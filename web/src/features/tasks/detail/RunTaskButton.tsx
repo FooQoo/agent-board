@@ -22,6 +22,7 @@ export function RunTaskButton({
   const [reason, setReason] = useState<string | null>(null);
   if (
     !projectId ||
+    task.draft !== null ||
     task.assignee !== 'ai' ||
     (task.taskStatus !== 'todo' && task.taskStatus !== 'doing')
   ) {
