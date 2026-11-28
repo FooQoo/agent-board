@@ -2,6 +2,7 @@ import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   agpjOk,
+  connectFixtureAgent,
   createEmptyProject,
   makeHome,
   projectId,
@@ -41,7 +42,8 @@ test('a person can register an agent and reassign a Doing card on PC and phone',
   const { task } = JSON.parse(
     cli(project, 'add', 'Review the release', '--assignee', 'ai', '--actor', 'human', '--json').stdout,
   ) as { task: { id: number } };
-  cli(project, 'mv', String(task.id), 'doing', '--actor', 'human');
+  connectFixtureAgent(home, project);
+  cli(project, 'mv', String(task.id), 'doing', '--actor', 'ai');
 
   const target = boardUrl(project);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -81,7 +83,7 @@ test('a person can register an agent and reassign a Doing card on PC and phone',
   await page.getByRole('button', { name: 'Change agent · Release reviewer' }).click();
   const picker = page.getByRole('dialog', { name: 'Change agent' });
   await expect(picker.getByRole('button', { name: /Release reviewer/ })).toContainText('Checks release notes');
-  await picker.getByRole('button', { name: /^Agent Disconnected$/ }).click();
+  await picker.getByRole('button', { name: /^Agent Connected$/ }).click();
   await expect(picker).toBeHidden();
   await expect(page.getByRole('button', { name: 'Change agent · Agent', exact: true })).toBeVisible();
   const taskState = JSON.parse(cli(project, 'show', String(task.id), '--json').stdout);
@@ -103,7 +105,9 @@ test('an existing card can use a default agent set up in Settings', async ({ pag
   await openHeaderItem(page, 'Settings');
   await page.getByRole('region', { name: 'Agents', exact: true }).getByRole('button', { name: 'Manage' }).click();
   const settings = page.getByRole('dialog', { name: 'Agents', exact: true });
-  await settings.getByRole('button', { name: 'Set up default agent' }).click();
+  // Reading the project gives a card without an agent the default agent, so nothing needs setting up.
+  await expect(settings.getByRole('button', { name: 'Set up default agent' })).toBeHidden();
+  await expect(settings.getByText('Agent', { exact: true })).toBeVisible();
   await settings.getByRole('button', { name: 'Connect', exact: true }).click();
   await settings.getByRole('button', { name: 'Issue connection code' }).click();
   const command = settings.locator('code');
