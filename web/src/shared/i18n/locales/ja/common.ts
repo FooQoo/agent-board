@@ -63,6 +63,7 @@ export const commonJa = {
       '新しいセッションがこのコードを使うと、現在のセッションが切断され、実行中のカードは稼働待に戻ります。',
     codeOnComputer: '接続コードの発行は、カンバンを動かしているPCで行ってください。',
     issueFailed: '接続コードを発行できませんでした。設定を開き直してください。',
+    tool: { label: 'ツール', none: 'ツールなし', codex: 'Codex', 'claude-code': 'Claude Code' },
     expires: '{{time}}までに使ってください。このコードは一度だけ有効です。',
     copy: 'コマンドをコピー',
     copied: 'コピーしました',

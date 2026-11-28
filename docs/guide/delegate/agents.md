@@ -77,6 +77,16 @@ The format is in [Markdown file format](../reference/file-format).
 
 Agents write history in the same language as the task body. Generated notes from browser operations use your selected screen language. CLI operations and automatic completion use Japanese when the body contains Japanese characters, otherwise English; empty bodies and the default template use the title. Existing history and reasons you entered stay unchanged.
 
+## Choose the tool of an agent {#choose-the-tool}
+
+Each agent can record which AI tool runs its tasks, **Codex** or **Claude Code**. The choice is optional and is only stored and shown for now: no task is started by it.
+
+1. Open **Settings** and choose **Manage** in the **Agents** row. The **Agents** dialog lists the project's agents with their roles and tools.
+2. To set or change the tool of an agent, choose **Edit** on its row, pick **Codex** or **Claude Code** under **Tool**, and choose **Save**. An agent that has no tool shows **No tool** until you choose one.
+3. To register another agent, choose **Add agent**, enter a name, an optional role, and the tool, then choose **Save**. The tool can stay **No tool**.
+
+`agpj agent ls` shows the tool of each agent too.
+
 ## The work loop
 
 ```mermaid
@@ -147,9 +157,9 @@ The agent uses `--no-wait` only when you explicitly ask it to register a questio
 
 ### Sleep mode {#sleep-mode}
 
-You can also switch the mode from the board: see [Mode](../watch/board#mode).
+For daily sleep, set a [sleep schedule](../watch/board#mode) on the board.
 
-When you go away on purpose, switch the project to sleep mode (`agpj mode sleep`). In sleep mode the agent does not bother you: the questions it would ask are decided by a subagent. The agent holds a question only when it truly needs you. A held question is not shown on the board, not notified, and not sent to the chat, and the task it belongs to does not wait for it. The board shows how many questions are held next to the mode. When sleep ends, whether you switch the mode or the daily window ends, all held questions reach you at once, in the order they were held, and behave like ordinary questions. The agent can withdraw a held question it no longer needs, and a withdrawn one is never delivered. The agent has a subagent decide, based on the existing code, the project's docs, and the answers you gave to earlier questions, and then continues with the conclusion without waiting. Work that only you can do, such as a check on a real device, is left undone; the agent notes in the task history that you need to complete it and why, and moves on to other work.
+When you go away on purpose, switch the project to sleep mode (`agpj mode sleep`). In sleep mode the agent does not bother you: the questions it would ask are decided by a subagent. The agent holds a question only when it truly needs you. A held question is not shown on the board, not notified, and not sent to the chat, and the task it belongs to does not wait for it. The board shows how many questions are held in the **Sleep** indicator. When sleep ends, whether you switch the mode or the daily window ends, all held questions reach you at once, in the order they were held, and behave like ordinary questions. The agent can withdraw a held question it no longer needs, and a withdrawn one is never delivered. The agent has a subagent decide, based on the existing code, the project's docs, and the answers you gave to earlier questions, and then continues with the conclusion without waiting. Work that only you can do, such as a check on a real device, is left undone; the agent notes in the task history that you need to complete it and why, and moves on to other work.
 
 When you come back, the task's history shows each decision: what the question was, what was chosen, who decided (`subagent:NAME`), why, and what it rests on (code, documents, or past questions such as `Q-12`). If you disagree, tell the agent and it changes course. `agpj mode sparring` returns to the default, where the agent listens and asks you again. The commands are in [Sleep mode](../reference/cli#sleep-mode).
 

@@ -63,6 +63,7 @@ export const commonEn = {
     codeOnComputer:
       'To issue a connection code, open Agent Project on the computer running the board.',
     issueFailed: 'Could not issue a connection code. Reopen Settings and try again.',
+    tool: { label: 'Tool', none: 'No tool', codex: 'Codex', 'claude-code': 'Claude Code' },
     expires: 'Use this code before {{time}}. It works once.',
     copy: 'Copy command',
     copied: 'Copied',

@@ -6,7 +6,7 @@ import { AgentCodePanel } from './AgentCodePanel';
 import { AgentIdentity } from '../../shared/ui/agent/AgentIdentity';
 import { AgentRegistrationForm } from './AgentRegistrationForm';
 import { loadAgents, type Agent } from '../../shared/api/agents';
-import { prepareDefaultAgent, saveAgent } from './api';
+import { prepareDefaultAgent, saveAgent, type AgentInput } from './api';
 import './agent-connection.css';
 
 export function AgentConnectionSettings({
@@ -54,7 +54,7 @@ export function AgentConnectionSettings({
     };
   }, [projectId]);
 
-  const save = async (value: Pick<Agent, 'name' | 'role'>) => {
+  const save = async (value: AgentInput) => {
     const id = edit && edit !== 'new' ? edit.id : undefined;
     const saved = await saveAgent(projectId, value, id);
     setAgents((current) =>

@@ -24,7 +24,10 @@ export function AgentIdentity({ agent }: { agent: Agent }) {
       <AgentAvatar {...agent} />
       <span className="agent-identity__text">
         <strong>{agent.name}</strong>
-        <span>{agent.role}</span>
+        <span>
+          {agent.tool ? `${t(`agentConnection.tool.${agent.tool}`)}${agent.role ? ' · ' : ''}` : ''}
+          {agent.role}
+        </span>
       </span>
       <span className="agent-identity__status">
         {t(agent.connection ? 'agentConnection.connected' : 'agentConnection.disconnected')}

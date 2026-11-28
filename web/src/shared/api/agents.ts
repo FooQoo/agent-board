@@ -1,9 +1,15 @@
 import { getJson, projectPath } from './http';
 
+/** The AI tools an agent can run its tasks with, spelled as the server stores them. */
+export const AGENT_TOOLS = ['codex', 'claude-code'] as const;
+export type AgentTool = (typeof AGENT_TOOLS)[number];
+
 export interface Agent {
   id: string;
   name: string;
   role: string;
+  /** The tool that runs this agent's tasks; `null` while none is chosen. */
+  tool: AgentTool | null;
   isDefault: boolean;
   archivedAt: string | null;
   connection: { id: string } | null;
