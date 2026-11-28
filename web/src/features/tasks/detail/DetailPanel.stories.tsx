@@ -160,11 +160,14 @@ export const DraftPhone: Story = {
   },
 };
 
-/** The Preview button, the archive icon and the close icon sit with the same gap between them. */
+/**
+ * The Preview button, the archive icon and the close icon sit with the same gap between them.
+ * The Run now button sits before them and is not part of that group.
+ */
 function expectActionIconSpacing(canvasElement: HTMLElement) {
   const controls = [
     ...canvasElement.querySelectorAll<HTMLElement>('.detail__toolbar > button, .detail__close'),
-  ];
+  ].filter((control) => !/^(Run now|今すぐ実行)/.test(control.textContent ?? ''));
   expect(controls).toHaveLength(3);
   const [first, second, third] = controls.map((control) => control.getBoundingClientRect());
   if (first === undefined || second === undefined || third === undefined) {
