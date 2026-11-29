@@ -223,10 +223,10 @@ Agent Projectは、自分を使っている外部のセッションを2通りの
 
 ### カードに送ったノートの届け方 {#notes-to-a-card}
 
-カードに送った依頼（`targetTaskId`付きの`POST …/messages/requests`）は、カードの状態に応じて`src/server/api/request_route.rs`が振り分けます。受信箱そのものは[ファイル](../reference/files.md)にあり、ここではノートがエージェントに届くまでを説明します。
+カードに送った依頼（`targetTaskId`付きの`POST …/messages/requests`）は、カードの状態に応じて`src/server/api/notes/route.rs`が振り分けます。受信箱そのものは[ファイル](../reference/files.md)にあり、ここではノートがエージェントに届くまでを説明します。
 
 - **カードが回答待ちのとき。** 依頼は、そのカードの開いている質問のうち番号が最も小さいものへの自由記述の回答として記録されます（`FileStore::open_question_of_card`のあと、選択肢なしで`answer_questions`）。その質問で止まっていた待機が終わります。依頼のファイルは作りません。別の依頼であると利用者が示したとき（`ifAwaiting=withdraw`）は、代わりにその質問を取り下げ（`withdraw_question_for_note`。人が質問を取り下げる唯一の経路）、回答は記録せず、依頼はノートとして保存されてカードの状態に応じた方法で届けられます。依頼を先に保存するので、Doneのカードでは質問はそのまま残ります。保留中の質問は選ばれません。
-- **カードがまだ始まっていないとき。** BacklogまたはTodoのカード（および最初の開始）では、まだ届いていないノートをすべて、古い順に**今すぐ実行**の最初の指示の「Notes from the user」に足します（`src/server/api/run_brief.rs`、`src/server/api/note_brief.rs`）。作業をキューに入れた時点で、方法`brief`で配達済みになります。最初の指示にはプロジェクト名も入り（`agpj --project "<名前>" …`）、セッションのフォルダーがプロジェクトに結び付けたパスと別の経路で到達されても動きます。
+- **カードがまだ始まっていないとき。** BacklogまたはTodoのカード（および最初の開始）では、まだ届いていないノートをすべて、古い順に**今すぐ実行**の最初の指示の「Notes from the user」に足します（`src/server/api/run_brief.rs`、`src/server/api/notes/brief.rs`）。作業をキューに入れた時点で、方法`brief`で配達済みになります。最初の指示にはプロジェクト名も入り（`agpj --project "<名前>" …`）、セッションのフォルダーがプロジェクトに結び付けたパスと別の経路で到達されても動きます。
 
 ## 初回案内のサンプルカード
 

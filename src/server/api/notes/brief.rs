@@ -6,7 +6,7 @@ use crate::file_store::FileStore;
 use crate::file_store::qa::{DeliveryWay, NoteState, RequestStatus, RequestView};
 
 /// The notes of the card that wait for delivery, oldest first.
-pub(super) fn pending_notes(
+pub(in crate::server::api) fn pending_notes(
     files: &FileStore,
     project: &ProjectId,
     task_id: i64,
@@ -26,7 +26,11 @@ pub(super) fn pending_notes(
 
 /// Record that these notes were delivered inside the first instruction. A note that cannot be
 /// recorded stays pending and is shown again by the hook, which is safe.
-pub(super) fn mark_delivered(files: &FileStore, project: &ProjectId, notes: &[RequestView]) {
+pub(in crate::server::api) fn mark_delivered(
+    files: &FileStore,
+    project: &ProjectId,
+    notes: &[RequestView],
+) {
     for note in notes {
         let _ =
             files.mark_note_delivered(project, &note.id, DeliveryWay::Brief, crate::clock::now());

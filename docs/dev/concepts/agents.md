@@ -225,10 +225,10 @@ A move on the board never starts work. After a person's move of one card to Todo
 
 ### Notes sent to a card {#notes-to-a-card}
 
-A request sent to a card (`POST …/messages/requests` with `targetTaskId`) is routed by the card's state in `src/server/api/request_route.rs`. The note inbox itself is described in [files](../reference/files.md); this is how a note reaches the agent.
+A request sent to a card (`POST …/messages/requests` with `targetTaskId`) is routed by the card's state in `src/server/api/notes/route.rs`. The note inbox itself is described in [files](../reference/files.md); this is how a note reaches the agent.
 
 - **The card waits for an answer.** The request is recorded as the free-text answer to the card's open question with the lowest number (`FileStore::open_question_of_card`, then `answer_questions` with no choice), so the wait that was blocked on that question ends. No request file is written. When the person says it is a different request (`ifAwaiting=withdraw`), the question is withdrawn instead (`withdraw_question_for_note`, the one place a person withdraws a question), no answer is recorded, and the request is stored as a note and delivered the way of the card's state. The request is stored first, so a card that is Done leaves the question as it was. A held question is never chosen.
-- **The card has not started.** For a card in Backlog or Todo (and for any first start), every note that is still pending is added to the first instruction of **Run now**, oldest first, under "Notes from the user" (`src/server/api/run_brief.rs`, `src/server/api/note_brief.rs`), and is marked delivered with way `brief` once the work is queued. The first instruction also names the project (`agpj --project "<name>" …`), because the folder of the session can be reached through another path than the one bound to the project.
+- **The card has not started.** For a card in Backlog or Todo (and for any first start), every note that is still pending is added to the first instruction of **Run now**, oldest first, under "Notes from the user" (`src/server/api/run_brief.rs`, `src/server/api/notes/brief.rs`), and is marked delivered with way `brief` once the work is queued. The first instruction also names the project (`agpj --project "<name>" …`), because the folder of the session can be reached through another path than the one bound to the project.
 
 ## Sample cards of the first-run guide
 
