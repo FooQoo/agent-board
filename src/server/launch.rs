@@ -178,6 +178,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             count_changes_as_use(&state);
         }
         super::stale_runs::release_stale_runs(&state);
+        super::series::spawn_driver(&state);
         paths::write_serve_info_in(
             &data_dir,
             &ServeInfo {

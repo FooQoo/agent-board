@@ -30,6 +30,7 @@ pub mod monitor_auth {
 pub mod monitor_connection;
 mod request;
 mod response;
+mod series;
 mod stale_runs;
 mod store;
 mod summary_response;
