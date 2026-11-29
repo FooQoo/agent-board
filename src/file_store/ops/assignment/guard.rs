@@ -98,8 +98,11 @@ fn check_session_write_inner(
     let secret = crate::agent::connection_store::load_secret().ok_or(CliError::NotConnected)?;
     let authorize = |verified: &Verified| {
         // An approved orchestrator writes any card, and may hand one to another agent.
-        let Some(agent) = verified.agent_id.as_deref() else {
+        if verified.role == ConnectionRole::Orchestrator {
             return Ok(());
+        }
+        let Some(agent) = verified.agent_id.as_deref() else {
+            return Err(CliError::NotConnected);
         };
         // A session never hands a card to another agent; only a person does.
         let kept = task.agent_id.as_deref() == old_agent

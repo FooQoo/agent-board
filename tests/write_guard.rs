@@ -811,3 +811,45 @@ fn a_revoked_or_unknown_orchestrator_secret_is_not_connected() {
     as_secret(Some(&agent_secret));
     fx.store.add_result(&fx.project, id, input(), t0()).unwrap();
 }
+
+#[test]
+fn a_record_whose_role_and_agent_disagree_is_not_trusted_as_either() {
+    let _session_env = SESSION_ENV_LOCK.lock().unwrap();
+    let fx = fx();
+    let id = fx.task(Assignee::Ai);
+    let orch = fx
+        .store
+        .open_orchestrator_connection(&fx.project, &orchestrator("chat-1"), t0())
+        .unwrap();
+    // Turn the orchestrator's record into an "agent" record that names no agent.
+    let path = walk_connections(fx.root.path());
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains("\"role\": \"orchestrator\""));
+    std::fs::write(
+        &path,
+        text.replace("\"role\": \"orchestrator\"", "\"role\": \"agent\""),
+    )
+    .unwrap();
+    let _session = enter_session_writes(fx.root.path().to_path_buf());
+    as_secret(Some(&orch.secret));
+    assert!(matches!(
+        fx.store
+            .move_work_task(&fx.project, id, Column::Doing, ctx(Actor::Ai), t0()),
+        Err(CliError::NotConnected)
+    ));
+}
+
+fn walk_connections(dir: &std::path::Path) -> std::path::PathBuf {
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            let found = walk_connections(&path);
+            if found.exists() {
+                return found;
+            }
+        } else if path.file_name().is_some_and(|n| n == "connections.json") {
+            return path;
+        }
+    }
+    dir.join("connections.json.missing")
+}

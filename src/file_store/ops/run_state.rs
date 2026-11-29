@@ -6,6 +6,7 @@ use super::super::FileStore;
 use super::super::model::TaskView;
 use super::super::reader;
 use super::agent::draft_refusal;
+use super::assignment::ConnectionRole;
 use super::{
     HistoryKind, Transition, ensure_ai_task_not_done, lock_project, save_task, stamp, task_waits,
     transition_event,
@@ -91,7 +92,7 @@ impl FileStore {
                     task.agent_id.as_deref(),
                 )?;
                 // An orchestrator may set the state of any agent's card.
-                if verified.agent_id.is_some() && owner != verified.agent_id {
+                if verified.role == ConnectionRole::Agent && owner != verified.agent_id {
                     return Err(CliError::NotAssignee { id });
                 }
             }
@@ -131,7 +132,7 @@ impl FileStore {
             None
         };
         let run_connection = match (&verified, state) {
-            (Some(verified), RunState::Running) if verified.agent_id.is_some() => {
+            (Some(verified), RunState::Running) if verified.role == ConnectionRole::Agent => {
                 Some(verified.connection_id.clone())
             }
             _ => None,

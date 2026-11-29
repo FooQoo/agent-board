@@ -200,6 +200,15 @@ fn authorize_locked_inner(
     if !is_active(record) {
         return Err(CliError::NotConnected);
     }
+    // A record is an agent's (with an agent) or an orchestrator's (with none); any other mix is
+    // not trusted as either.
+    let consistent = match record.role {
+        ConnectionRole::Agent => record.agent_id.is_some(),
+        ConnectionRole::Orchestrator => record.agent_id.is_none(),
+    };
+    if !consistent {
+        return Err(CliError::NotConnected);
+    }
     let verified = Verified {
         connection_id: record.id.clone(),
         role: record.role,
