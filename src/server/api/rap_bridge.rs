@@ -90,6 +90,13 @@ pub(super) async fn run_board_task(
         )
             .into_response();
     }
+    if let Some(reason) = stopped_run_blocker(&state, &project_id, task_id) {
+        return (
+            StatusCode::CONFLICT,
+            Json(serde_json::json!({ "error": reason })),
+        )
+            .into_response();
+    }
     if let Some(reason) = manual_run_blocker(&state, &workspace, provider, now_secs()) {
         return (
             StatusCode::CONFLICT,
@@ -135,6 +142,21 @@ pub(super) fn duplicate_run_blocker(
         Ok(_) => None,
         Err(error) => Some(error.to_string()),
     }
+}
+
+/// Why "Run now" does not start a second run: a person stopped the card's run and its session
+/// is saved, so the run continues from where it stopped when a note arrives.
+fn stopped_run_blocker(state: &AppState, project_id: &ProjectId, task_id: i64) -> Option<String> {
+    let store = &state.rap.store;
+    let stopped = store
+        .board_run_state(project_id.as_str(), task_id)
+        .is_ok_and(|run| run.state == "ended" && run.stopped);
+    let saved = store
+        .board_saved_session(project_id.as_str(), task_id)
+        .is_ok_and(|saved| saved.is_some());
+    (stopped && saved).then(|| {
+        "This task was stopped; send it a note to continue from where it stopped.".to_owned()
+    })
 }
 
 /// The state of the latest run started from the board for a task: `none`, `queued`,

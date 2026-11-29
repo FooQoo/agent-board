@@ -175,6 +175,13 @@ impl LiveHub {
         let input = self.input(work_id)?;
         input.dialect.clone().interrupt(&input)
     }
+
+    /// Close the session's input: the child ends after its current turn unless a background
+    /// task keeps it alive.
+    pub fn close(&self, work_id: i64) -> Result<(), LiveError> {
+        self.input(work_id)?.close();
+        Ok(())
+    }
 }
 
 /// The command of a live Claude Code run: the usual one without the prompt argument, with

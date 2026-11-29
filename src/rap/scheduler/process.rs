@@ -103,7 +103,7 @@ fn signal_group(pid: libc::pid_t, signal: libc::c_int) {
     }
 }
 
-fn wait_gone(pid: u32, fingerprint: &str, within: Duration) -> bool {
+pub fn wait_gone(pid: u32, fingerprint: &str, within: Duration) -> bool {
     let deadline = Instant::now() + within;
     loop {
         if !is_alive_as(pid, fingerprint) {

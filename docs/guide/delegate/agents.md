@@ -179,6 +179,10 @@ When you give a card to another agent, the card stays in its lane and the histor
 
 To give all the open cards of an epic to another agent at once, run `agpj epic assign <EPIC-ID> --agent <agent>` yourself in a terminal; add `--dry-run` first to see the list. Done and archived cards are left alone, and a card that changed meanwhile is skipped without stopping the rest. An agent cannot run this command, so ask it in the chat and it will tell you to run the command. See [Give an epic's cards to another agent](../reference/cli#epic-assign).
 
+### Stop a run {#stop-a-run}
+
+You can stop a run the board started. The agent is asked to stop what it is doing, and a run that does not leave within a few seconds is ended. The card goes to Paused, and its history gets one entry, "A person stopped the run." The agent's session stays saved, so the next note you send to the card resumes it from where it stopped. While the card is stopped, **Run now** does not start another run; send a note instead. Only you can stop a run from the board: an agent cannot stop its own or another agent's run. Stopping a card that is not running changes nothing.
+
 ## Wait for changes
 
 ```sh

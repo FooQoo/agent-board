@@ -101,6 +101,15 @@ impl CliProviderAdapter {
             .flatten()
     }
 
+    /// Whether a person asked to stop this run: its end is then final, never a retry.
+    fn stop_requested(&self, claim: &Claim) -> bool {
+        self.store.as_ref().is_some_and(|store| {
+            store
+                .board_run_stop_requested(claim.work_id)
+                .unwrap_or(false)
+        })
+    }
+
     fn close_connection(&self, claim: &Claim) {
         if let Some(sessions) = &self.sessions {
             sessions.close(claim);
@@ -263,7 +272,9 @@ impl ProviderAdapter for CliProviderAdapter {
                     status,
                     rate_limit.is_some()
                 );
-                let (outcome, plan_bytes) = if let Some(until) = rate_limit {
+                let (outcome, plan_bytes) = if self.stop_requested(claim) {
+                    (StoppedOutcome::Canceled, None)
+                } else if let Some(until) = rate_limit {
                     (StoppedOutcome::RateLimited { until }, None)
                 } else if !clean {
                     (StoppedOutcome::Retry { now: now_secs() }, None)

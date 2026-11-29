@@ -15,6 +15,8 @@ pub struct BoardRunState {
     pub exit_code: Option<i64>,
     /// Tools the provider reported as denied by its permission settings.
     pub denied_tools: Vec<String>,
+    /// Whether a person stopped this run. The card's session stays saved, so a note resumes it.
+    pub stopped: bool,
     /// The session of the run that is active now; `None` when the run is queued or ended.
     pub session: Option<RunSession>,
 }
@@ -45,12 +47,22 @@ impl BoardRunState {
             ended_at: None,
             exit_code: None,
             denied_tools: Vec::new(),
+            stopped: false,
             session: None,
         }
     }
 }
 
-type RunRow = (i64, String, String, Option<i64>, Option<i64>, String, bool);
+type RunRow = (
+    i64,
+    String,
+    String,
+    Option<i64>,
+    Option<i64>,
+    String,
+    Option<i64>,
+    bool,
+);
 
 impl RapStore {
     /// Links a work item to the board task it was started from.
@@ -114,6 +126,7 @@ impl RapStore {
         self.read(|conn| {
             let mut statement = conn.prepare(
                 "SELECT w.id, w.lane, w.phase, b.ended_at, b.exit_code, b.denied_tools,
+                        b.stopped_at,
                         EXISTS(SELECT 1 FROM scheduler_dispatches d
                                WHERE d.work_id = w.id AND d.state != 'released')
                  FROM board_runs b JOIN work_items w ON w.id = b.work_id
@@ -130,11 +143,12 @@ impl RapStore {
                         row.get(4)?,
                         row.get(5)?,
                         row.get(6)?,
+                        row.get(7)?,
                     ))
                 })?
                 .collect::<rusqlite::Result<Vec<_>>>()?;
             let mut latest_ended = None;
-            for (id, lane, phase, ended_at, exit_code, denied, dispatched) in rows {
+            for (id, lane, phase, ended_at, exit_code, denied, stopped_at, dispatched) in rows {
                 let open = lane != "done" && lane != "canceled";
                 let active = if open && dispatched {
                     Some("running")
@@ -153,6 +167,7 @@ impl RapStore {
                         .filter(|tool| !tool.is_empty())
                         .map(str::to_owned)
                         .collect(),
+                    stopped: stopped_at.is_some(),
                     session: None,
                 };
                 if active == Some("running") {

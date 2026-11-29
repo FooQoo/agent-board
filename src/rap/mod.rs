@@ -2,6 +2,7 @@
 
 mod board_resume;
 mod board_run_requests;
+mod board_run_stop;
 mod board_runs;
 mod change_requests;
 mod collaboration;
@@ -49,6 +50,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("notifications.sql"),
     include_str!("migration.sql"),
     include_str!("board_runs.sql"),
+    include_str!("board_run_stop.sql"),
 ];
 const APPLICATION_ID: i64 = 0x0052_4150;
 

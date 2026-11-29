@@ -24,6 +24,9 @@ pub(crate) struct RequestForm {
     pub plan: bool,
     /// What to do when the card waits for an answer: `answer` (the default) or `withdraw`.
     pub if_awaiting: IfAwaiting,
+    /// Stop the run of the target card first. The text is then optional: when given it is kept
+    /// as a note for the card, and the stopped session takes it when it is resumed.
+    pub stop: bool,
 }
 
 /// What a request sent to a card that waits for an answer means.
@@ -39,7 +42,8 @@ pub(crate) enum IfAwaiting {
 /// Read the multipart body of `POST …/messages/requests`: a `text` part, an optional
 /// `targetTaskId` part (the card the request is a note for), an optional `plan` part (`true`
 /// starts the planning session of a request without a card), an optional `ifAwaiting` part
-/// (`answer` or `withdraw`), and any number of image parts (`images`), each stored as
+/// (`answer` or `withdraw`), an optional `stop` part (`true` stops the run of the target card
+/// first), and any number of image parts (`images`), each stored as
 /// `attachments/<file name>`.
 pub(crate) async fn read_request_form(
     multipart: Result<Multipart, axum::extract::multipart::MultipartRejection>,
@@ -51,6 +55,7 @@ pub(crate) async fn read_request_form(
     let mut target = None;
     let mut if_awaiting = None;
     let mut plan = false;
+    let mut stop = false;
     let mut images = Vec::new();
     loop {
         let field = match multipart.next_field().await {
@@ -91,18 +96,26 @@ pub(crate) async fn read_request_form(
                 Ok("false") => {}
                 _ => return Err(invalid_body("plan is true or false.")),
             },
+            ("stop", None) => match std::str::from_utf8(&bytes).map(str::trim) {
+                Ok("true") => stop = true,
+                Ok("false") => {}
+                _ => return Err(invalid_body("stop is true or false.")),
+            },
             ("images", Some(file_name)) => images.push(RequestImage {
                 name: file_name,
                 bytes: bytes.to_vec(),
             }),
             _ => {
                 return Err(invalid_body(
-                    "Parts are text, targetTaskId, plan, ifAwaiting, and images.",
+                    "Parts are text, targetTaskId, plan, ifAwaiting, stop, and images.",
                 ));
             }
         }
     }
-    let Some(text) = text else {
+    if stop && (target.is_none() || plan) {
+        return Err(invalid_body("stop needs a card and starts no plan."));
+    }
+    let Some(text) = text.or_else(|| stop.then(String::new)) else {
         return Err(invalid_body("text is required."));
     };
     if plan && target.is_some() {
@@ -114,6 +127,7 @@ pub(crate) async fn read_request_form(
         images,
         plan,
         if_awaiting: if_awaiting.unwrap_or_default(),
+        stop,
     })
 }
 

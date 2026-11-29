@@ -15,6 +15,7 @@ mod guard;
 mod idle;
 mod model;
 mod registry;
+mod stop;
 mod store;
 
 use chrono::{DateTime, Duration, Utc};

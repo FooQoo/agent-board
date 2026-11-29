@@ -161,6 +161,10 @@ Neither entrance lets a connected AI session issue a code for itself:
 
 What a code gives is small. It is valid for ten minutes and works once. Exchanging it with `agpj connect` is the only way to get a secret, and a switch code replaces an existing connection rather than adding one. The person who holds the passcode can already read, edit, and delete the whole board from the phone, so issuing a code adds nothing that person could not do.
 
+## Stopping a run {#stopping-a-run}
+
+Stopping a run, `POST /api/projects/{projectId}/tasks/{id}/run/stop` or `stop=true` on the request route, is for people only. It passes the write guard like every local write: the page's Origin, `Sec-Fetch-Site: same-origin`, and the page token, which only the board page carries. A session started by the board, or any agent with its connection secret, has none of them and gets 403, so an agent cannot stop its own run or another agent's. The route sends signals only to the process recorded for the card's active run, and only while its fingerprint (process id plus start time) still matches, so a process that reused the id is never touched.
+
 ## Agent access setup
 
 `setup` adds only the resolved Agent Project data area, never the whole home directory or other folders. That grants the agent access to all of the user's board data, so it is applied to the agent's user settings.
