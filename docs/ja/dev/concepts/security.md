@@ -170,6 +170,14 @@ Serveは`Tailscale-User-Login`と`X-Forwarded-*`のヘッダーを付けます�
 - プロジェクト・アプリ・組織の設定がユーザー設定より優先されることがあるので、ファイルを更新してもアクセスは保証されません。利用者はセッションで確かめます。
 - 解決した絶対パスは利用者のローカルの設定にだけ保存し、共有のテンプレートやプロジェクトの文書には書きません。
 
+## ボードが始めるセッション {#sessions-the-board-starts}
+
+**今すぐ実行**は、確認する人がいないまま、ユーザーのマシンで`claude -p`または`codex exec`を起動します。すべてを許可すると、タスクの文章から任意のコマンドを実行できてしまうため、許可は狭く、明文化しています。
+
+- **Claude Code。** 実行セッションには、ワークスペース内のファイル編集を許す`--permission-mode acceptEdits`と、次の明示的な`--allowedTools`の一覧を渡します。`Bash(agpj:*)`、`Bash(cargo:*)`、`Bash(pnpm:*)`、`Bash(just:*)`、`Bash(git status:*)`、`Bash(git diff:*)`、`Bash(git log:*)`、`Bash(git show:*)`、`Bash(git add:*)`、`Bash(git commit:*)`。`agpj`での進捗の報告、プロジェクトのビルドとテストのツール、ローカルのコミットを賄えます。push、リセット、ブランチの切り替え、その他のシェルコマンドは一覧にないため拒否されます。一覧は`src/rap/scheduler/providers.rs`の`CLAUDE_EXECUTION_ALLOWED_TOOLS`にあり、テストで固定しています。計画のセッションは一覧なしの`plan`モードで動きます。`--dangerously-skip-permissions`は渡しません。
+- **Codex。** `codex exec`は、実行で`workspace-write`、計画で`read-only`のサンドボックスで動き、承認は求めません。制限するのは確認ではなくサンドボックスです。`agpj`が進捗を記録するデータフォルダーなど、ワークスペース外への書き込みは、ユーザー自身のCodex設定でそのフォルダーを許可していない限り拒否されます（[エージェントのアクセス設定](#エージェントのアクセス設定)を参照）。
+- **ユーザーが判断すること。** `Bash(cargo:*)`、`Bash(pnpm:*)`、`Bash(just:*)`はプロジェクトのスクリプトやビルドファイルを実行し、タスクの文章が影響し得るため、プロジェクト自体と同じだけ信頼することになります。狭めるには、一覧を編集して再ビルドします。
+
 ## プラグインの導入
 
 `setup`と`update`は、Agent Projectプラグインを導入し、ほかのプログラムの設定を変えるので、その境界をここに示します。仕組みは[setupとupdate](./agents.md#setupとupdate)にあります。

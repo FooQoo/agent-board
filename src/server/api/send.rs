@@ -135,6 +135,6 @@ fn queue_sent_task(state: &AppState, project_id: &ProjectId, task: &TaskView) {
         &task.description,
         task.position,
         provider,
-        false,
+        None,
     );
 }

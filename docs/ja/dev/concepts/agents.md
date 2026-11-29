@@ -200,6 +200,18 @@ Agent Projectは、自分を使っている外部のセッションを2通りの
 
 この制限は、ルールに従うエージェントの誤操作を防ぐためのものです。ファイルの直接編集やactorの偽装を防ぐ認証機能ではありません。
 
+## ボードから始める実行 {#runs-from-the-board}
+
+**今すぐ実行**と、BacklogからTodoへ送ったときの自動の開始は、タスクをRAPの作業としてキューに入れ（`src/server/api/rap_bridge.rs`）、スケジューラーがエージェントのツールを子プロセスとして起動します（`src/rap/scheduler/`）。ユーザーに見える動きは[エージェントと作業する](../../guide/delegate/agents.md)を参照してください。
+
+- **タスクごとに実行は1つ。** 手動の実行は、作業項目を`board_runs`（`src/rap/board_runs.rs`）でボードのタスクに結び付けます。`POST /api/projects/{id}/tasks/{taskId}/run`はプロセス全体で1つのロックを取り、そのタスクの最新の実行を確認し、同じロックのままキューに入れます。そのため、ほぼ同時の2つのリクエストでもタスクは1回だけキューに入ります。そのタスクにキュー待ち（`ready`のままの作業項目。再試行待ちを含みます）または実行中（有効なディスパッチ）の作業があるあいだは409を返します。Todoへ送ったときにキューに入った作業は結び付けず、**今すぐ実行**を妨げません。
+- **実行の終わり方。** ワーカーは、プロバイダーのプロセスが終了したことを`board_runs`の行に記録します。記録するのは時刻、終了コード（シグナルで終了したときは`null`）、そしてClaude Codeでは最後の`result`イベントの`permission_denials`にあるツールです。`GET /api/projects/{id}/tasks/{taskId}/run`は、これを`state`（`none`、`queued`、`running`、`ended`）、`workId`、`endedAt`、`exitCode`、`deniedTools`で返します。ボタンはこれを読んで1行の理由を表示します。エージェントはボードに代わって履歴を書けないため、タスクの履歴には何も書きません。
+- **権限。** この方法で始めたセッションは誰にも確認できないため、承認が必要なコマンドは拒否されます。Claude Codeの実行セッションは`--permission-mode acceptEdits`と、次の一覧を指定した`--allowedTools`で動きます（`src/rap/scheduler/providers.rs`の`CLAUDE_EXECUTION_ALLOWED_TOOLS`）。計画のセッションは`plan`モードで動き、一覧はありません。`--dangerously-skip-permissions`は使いません。理由は[ボードが始めるセッション](./security.md#sessions-the-board-starts)を参照してください。
+
+  - `Bash(agpj:*)`、`Bash(cargo:*)`、`Bash(pnpm:*)`、`Bash(just:*)`、`Bash(git status:*)`、`Bash(git diff:*)`、`Bash(git log:*)`、`Bash(git show:*)`、`Bash(git add:*)`、`Bash(git commit:*)`
+
+  Codexは、実行セッションで`codex exec --json -s workspace-write`、計画で`-s read-only`を使います。`codex exec`は承認を求めて止まらないため、設定する承認のフラグはありません。サンドボックスが禁じるコマンドは失敗します。
+
 ## 初回案内のサンプルカード
 
 以前のリリースは、初回の案内のためにサンプルカードを2枚作り、それぞれに`onboardingSample`の識別（実行IDと順番（1または2））を付けていました。今の案内はWeb UIの中で進み、カードは作りません。ただし、進行表、Hook、`wait --until task`は、この識別のあるカードを、レーンや稼働状態に関係なく今も除外します。そのため、エージェントがこのカードを扱うことはありません。サーバーは、古い案内のファイルを見つけたときに、このカードを一度だけアーカイブします（[保存と復旧](./saving-and-recovery.md#初回案内の状態)を参照）。

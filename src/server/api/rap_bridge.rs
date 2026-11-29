@@ -1,5 +1,5 @@
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use axum::Json;
 use axum::extract::{Path as AxumPath, State};
@@ -80,6 +80,16 @@ pub(super) async fn run_board_task(
         }
         Err(error) => return agpj_error_response(&error),
     };
+    // The check and the enqueue hold one lock, so two requests for the same task cannot both
+    // pass the check before either has queued its work.
+    let _guard = RUN_NOW_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(reason) = duplicate_run_blocker(&state, &project_id, task_id) {
+        return (
+            StatusCode::CONFLICT,
+            Json(serde_json::json!({ "error": reason })),
+        )
+            .into_response();
+    }
     if let Some(reason) = manual_run_blocker(&state, &workspace, provider, now_secs()) {
         return (
             StatusCode::CONFLICT,
@@ -95,13 +105,54 @@ pub(super) async fn run_board_task(
         &task.description,
         task.position,
         provider,
-        true,
+        Some(task_id),
     ) {
         Ok(work_id) => (
             StatusCode::ACCEPTED,
             Json(serde_json::json!({ "workId": work_id.0, "queued": true })),
         )
             .into_response(),
+        Err(error) => rap_error(error),
+    }
+}
+
+/// Serializes the duplicate check and the enqueue of "Run now" requests.
+static RUN_NOW_LOCK: Mutex<()> = Mutex::new(());
+
+/// Why a run cannot start because work for the same task is already queued or running.
+fn duplicate_run_blocker(state: &AppState, project_id: &ProjectId, task_id: i64) -> Option<String> {
+    match state
+        .rap
+        .store
+        .board_run_state(project_id.as_str(), task_id)
+    {
+        Ok(run) if run.state == "queued" => Some("This task is already queued to run.".to_owned()),
+        Ok(run) if run.state == "running" => Some("This task is already running.".to_owned()),
+        Ok(_) => None,
+        Err(error) => Some(error.to_string()),
+    }
+}
+
+/// The state of the latest run started from the board for a task: `none`, `queued`,
+/// `running`, or `ended` with its exit code and any permission denials.
+pub(super) async fn board_task_run_state(
+    State(state): State<Arc<AppState>>,
+    AxumPath((raw_project, raw_id)): AxumPath<(String, String)>,
+) -> Response {
+    let project_id = match parse_project_id(&raw_project) {
+        Ok(id) => id,
+        Err(error) => return agpj_error_response(&error),
+    };
+    let task_id = match parse_task_id(&raw_id) {
+        Ok(id) => id,
+        Err(response) => return *response,
+    };
+    match state
+        .rap
+        .store
+        .board_run_state(project_id.as_str(), task_id)
+    {
+        Ok(run) => Json(run).into_response(),
         Err(error) => rap_error(error),
     }
 }
@@ -180,7 +231,7 @@ pub(super) fn enqueue_board_task(
     description: &str,
     rank: i64,
     provider: Provider,
-    manual_run: bool,
+    manual_run_task: Option<i64>,
 ) -> Result<WorkId, crate::rap::RapError> {
     let item = state.rap.store.create_work(NewWork {
         project_id: project_id.as_str(),
@@ -199,7 +250,11 @@ pub(super) fn enqueue_board_task(
         .rap
         .store
         .authorize_direct_execution(item.id, brief.as_bytes(), "human", now_secs())?;
-    if manual_run {
+    if let Some(task_id) = manual_run_task {
+        state
+            .rap
+            .store
+            .link_board_run(item.id, project_id.as_str(), task_id)?;
         state.rap.enqueue_manual_run(item.id);
     }
     state
