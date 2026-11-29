@@ -1,7 +1,7 @@
 use rusqlite::params;
 use serde::Serialize;
 
-use super::{RapError, RapStore, WorkId};
+use super::{RapError, RapStore, SessionPhase, WorkId};
 
 /// Where the latest run started from a board task stands.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -15,6 +15,26 @@ pub struct BoardRunState {
     pub exit_code: Option<i64>,
     /// Tools the provider reported as denied by its permission settings.
     pub denied_tools: Vec<String>,
+    /// The session of the run that is active now; `None` when the run is queued or ended.
+    pub session: Option<RunSession>,
+}
+
+/// The provider session of a card's active run: what a person or the server needs to find
+/// the child process again, whatever has happened to the server since it started.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunSession {
+    pub work_id: i64,
+    /// `planning` or `execution`.
+    pub phase: String,
+    /// The id the provider reported for the session; `None` until it has printed one.
+    pub native_id: Option<String>,
+    /// The process id of the child, and the fingerprint (id plus start time) that proves a
+    /// process with this id is still that child.
+    pub pid: Option<u32>,
+    pub fingerprint: Option<String>,
+    /// The dispatch state: `reserved`, `starting`, `running`, `stopping`, or `unknown`.
+    pub state: String,
 }
 
 impl BoardRunState {
@@ -25,6 +45,7 @@ impl BoardRunState {
             ended_at: None,
             exit_code: None,
             denied_tools: Vec::new(),
+            session: None,
         }
     }
 }
@@ -131,7 +152,12 @@ impl RapStore {
                         .filter(|tool| !tool.is_empty())
                         .map(str::to_owned)
                         .collect(),
+                    session: None,
                 };
+                if active == Some("running") {
+                    let session = active_session(conn, None, id)?;
+                    return Ok(BoardRunState { session, ..run });
+                }
                 if active.is_some() {
                     return Ok(run);
                 }
@@ -142,4 +168,62 @@ impl RapStore {
             Ok(latest_ended.unwrap_or_else(BoardRunState::none))
         })
     }
+
+    /// The session of the active run of a board task, optionally of one phase. A card has at
+    /// most one active run, so the answer is unique; more than one is a broken invariant and
+    /// is reported instead of guessed.
+    pub fn board_run_session(
+        &self,
+        project_id: &str,
+        task_id: i64,
+        phase: Option<SessionPhase>,
+    ) -> Result<Option<RunSession>, RapError> {
+        self.read(|conn| {
+            let mut statement = conn.prepare(
+                "SELECT w.id FROM board_runs b JOIN work_items w ON w.id = b.work_id
+                 WHERE b.project_id = ?1 AND b.task_id = ?2
+                   AND w.lane NOT IN ('done', 'canceled')
+                   AND EXISTS(SELECT 1 FROM scheduler_dispatches d
+                              WHERE d.work_id = w.id AND d.state != 'released')",
+            )?;
+            let works = statement
+                .query_map(params![project_id, task_id], |row| row.get::<_, i64>(0))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            match works.as_slice() {
+                [] => Ok(None),
+                [work] => active_session(conn, phase, *work),
+                _ => Err(RapError::Conflict("more than one active run for a card")),
+            }
+        })
+    }
+}
+
+/// The session behind the one non-released dispatch of a work item.
+fn active_session(
+    conn: &rusqlite::Connection,
+    phase: Option<SessionPhase>,
+    work_id: i64,
+) -> Result<Option<RunSession>, RapError> {
+    use rusqlite::OptionalExtension;
+    Ok(conn
+        .query_row(
+            "SELECT s.phase, s.native_id, d.pid, d.process_fingerprint, d.state
+             FROM scheduler_dispatches d
+             JOIN attempts a ON a.id = d.attempt_id
+             JOIN sessions s ON s.id = a.session_id
+             WHERE d.work_id = ?1 AND d.state != 'released'
+               AND (?2 IS NULL OR s.phase = ?2)",
+            params![work_id, phase],
+            |row| {
+                Ok(RunSession {
+                    work_id,
+                    phase: row.get(0)?,
+                    native_id: row.get(1)?,
+                    pid: row.get(2)?,
+                    fingerprint: row.get(3)?,
+                    state: row.get(4)?,
+                })
+            },
+        )
+        .optional()?)
 }
