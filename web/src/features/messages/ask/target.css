@@ -191,6 +191,8 @@
   display: flex;
   /* biome-ignore lint/plugin: a choice cell keeps the 44px touch target */
   min-height: 44px;
+  /* Zero minimum width: a long label wraps in its cell instead of widening it, so both stay equal. */
+  min-width: 0;
   flex: 1 1 0;
   align-items: center;
   justify-content: center;
