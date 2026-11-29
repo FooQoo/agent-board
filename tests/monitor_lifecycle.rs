@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use agent_project::file_store::FileStore;
+use remote_agent_project::file_store::FileStore;
 use serde_json::{Value, json};
 use support::home;
 
@@ -27,7 +27,7 @@ use support::home;
 mod harness;
 use harness::*;
 
-const COOKIE: &str = "agpj_remote_session";
+const COOKIE: &str = "rap_remote_session";
 const OTHER_PUBLIC: &str = "https://other-xyz.ngrok.app";
 
 fn fixture() -> tempfile::TempDir {

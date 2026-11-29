@@ -105,9 +105,9 @@ jobs:
       - name: Build the binary
         run: cargo build --release --locked --target "${{ matrix.target }}"
       - name: Strip before any signing
-        run: strip -x "target/${{ matrix.target }}/release/agpj"
+        run: strip -x "target/${{ matrix.target }}/release/rap"
       - name: Package
-        run: scripts/release/package.sh "${{ matrix.target }}" "target/${{ matrix.target }}/release/agpj" dist
+        run: scripts/release/package.sh "${{ matrix.target }}" "target/${{ matrix.target }}/release/rap" dist
       - name: Verify the archive
         env:
           VERIFY_PORT: "9040"
@@ -181,7 +181,7 @@ jobs:
           PY
           scripts/release/verify-artifact.sh "candidate/agpj-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz" "${{ matrix.target }}"
           mkdir -p work evidence
-          tar -xzf "candidate/agpj-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz" -C work agpj
+          tar -xzf "candidate/agpj-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz" -C work rap
       - name: Create the temporary signing keychain
         env:
           MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
@@ -189,28 +189,28 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: scripts/release/sign-macos.sh prepare
       - name: Sign
-        run: scripts/release/sign-macos.sh sign work/agpj
+        run: scripts/release/sign-macos.sh sign work/rap
       - name: Verify the signature
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: scripts/release/verify-signature.sh work/agpj "${{ matrix.target }}" --json evidence/signature.json
+        run: scripts/release/verify-signature.sh work/rap "${{ matrix.target }}" --json evidence/signature.json
       - name: Notarize and wait for Accepted
         env:
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-        run: scripts/release/notarize-macos.sh work/agpj "${{ matrix.target }}" evidence
+        run: scripts/release/notarize-macos.sh work/rap "${{ matrix.target }}" evidence
       - name: Pack the same bytes and check the archive
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           VERIFY_PORT: "9040"
         run: |
-          scripts/release/package.sh "${{ matrix.target }}" work/agpj evidence
+          scripts/release/package.sh "${{ matrix.target }}" work/rap evidence
           archive="evidence/agpj-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz"
           scripts/release/verify-artifact.sh "$archive" "${{ matrix.target }}"
           mkdir unpacked
-          tar -xzf "$archive" -C unpacked agpj
-          scripts/release/verify-signature.sh unpacked/agpj "${{ matrix.target }}"
+          tar -xzf "$archive" -C unpacked rap
+          scripts/release/verify-signature.sh unpacked/rap "${{ matrix.target }}"
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: signed-${{ matrix.target }}
@@ -251,7 +251,7 @@ jobs:
         run: |
           mkdir -p release/formula
           python3 scripts/release/render-formula.py --tag "v${{ needs.version.outputs.version }}" \
-            --sums release/assets/SHA256SUMS --assets release/assets --out release/formula/agpj.rb
+            --sums release/assets/SHA256SUMS --assets release/assets --out release/formula/rap.rb
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: release-assets

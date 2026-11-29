@@ -6,7 +6,7 @@ use super::super::{HistoryKind, Transition, lock_project, stamp, transition_even
 use super::history_images::qualify_attachment_refs;
 use super::{message_change, options_line, referrers};
 use crate::domain::{ProjectId, RunState};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::model::HistoryRecord;
 use crate::file_store::qa::{self, Message, MessageState, Question, message_ids, read_message};
@@ -22,7 +22,7 @@ impl FileStore {
         &self,
         project: &ProjectId,
         now: DateTime<Utc>,
-    ) -> Result<Vec<String>, AgpjError> {
+    ) -> Result<Vec<String>, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut held: Vec<Question> = Vec::new();

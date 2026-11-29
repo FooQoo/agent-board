@@ -44,7 +44,7 @@ use std::sync::{Arc, RwLock};
 use tokio::sync::broadcast;
 
 use crate::domain::ProjectId;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::index::ProjectIndex;
 use crate::file_store::watch::{Reloader, WatchMode};
 use crate::paths;
@@ -101,7 +101,7 @@ pub fn run_until<F: Future<Output = ()>>(
     config: ServeConfig,
     shutdown: F,
     on_ready: impl FnOnce(SocketAddr),
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     let data_dir = paths::data_dir()?;
     run_until_in(&data_dir, WatchMode::from_env(), config, shutdown, on_ready)
 }
@@ -115,7 +115,7 @@ pub fn run_until_in<F: Future<Output = ()>>(
     config: ServeConfig,
     shutdown: F,
     on_ready: impl FnOnce(SocketAddr),
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     run_until_with_monitor_in(
         data_dir,
         watch,
@@ -133,7 +133,7 @@ pub fn run_until_with_monitor<F: Future<Output = ()>>(
     monitor: MonitorOptions,
     shutdown: F,
     on_ready: impl FnOnce(SocketAddr, Option<MonitorReady>),
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     // Resolve the process environment once. Another embedded caller can change
     // AGPJ_HOME while startup is awaiting file locks or filesystem watches.
     let data_dir = paths::data_dir()?;
@@ -155,7 +155,7 @@ pub fn run_until_with_monitor_in<F: Future<Output = ()>>(
     monitor: MonitorOptions,
     shutdown: F,
     on_ready: impl FnOnce(SocketAddr, Option<MonitorReady>),
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     let launch = launch::Launch {
         data_dir,
         watch,
@@ -177,7 +177,7 @@ pub fn run_auto_until<F: Future<Output = ()>>(
     monitor: MonitorOptions,
     shutdown: F,
     on_ready: impl FnOnce(Ready),
-) -> Result<Ended, AgpjError> {
+) -> Result<Ended, CliError> {
     let data_dir = paths::data_dir()?;
     run_auto_until_in(
         &data_dir,
@@ -199,7 +199,7 @@ pub fn run_auto_until_in<F: Future<Output = ()>>(
     monitor: MonitorOptions,
     shutdown: F,
     on_ready: impl FnOnce(Ready),
-) -> Result<Ended, AgpjError> {
+) -> Result<Ended, CliError> {
     let launch = launch::Launch {
         data_dir,
         watch,

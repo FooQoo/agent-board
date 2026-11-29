@@ -6,8 +6,10 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::time::Duration;
 
-use agent_project::rap::scheduler::{CliProviderAdapter, Provider, RapRunner, SchedulerStore};
-use agent_project::rap::{NewWork, RapStore, WorkKind};
+use remote_agent_project::rap::scheduler::{
+    CliProviderAdapter, Provider, RapRunner, SchedulerStore,
+};
+use remote_agent_project::rap::{NewWork, RapStore, WorkKind};
 
 #[test]
 fn a_run_shorter_than_the_sweep_still_saves_its_session_id() {

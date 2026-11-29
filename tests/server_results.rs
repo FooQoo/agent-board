@@ -65,7 +65,7 @@ fn results_route_returns_the_plans_with_their_delivered_state() {
         "---\nresultPlans:\n  - content: A screenshot\n    condition: When fixed\n  - content: The report\n    condition: When done\n    final: true\n---\n\nBody.\n",
     )
     .unwrap();
-    let (code, _, err) = common::agpj(
+    let (code, _, err) = common::rap(
         home.path(),
         &[
             "--project",

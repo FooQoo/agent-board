@@ -7,11 +7,11 @@ use super::{Printed, invalid};
 use crate::cli::Context;
 use crate::cli::args::{MessageAcceptArgs, MessageAckArgs, MessageSendArgs, read_reason};
 use crate::domain::Actor;
-use crate::error::{AgpjError, FileAction};
+use crate::error::{CliError, FileAction};
 use crate::file_store::{Accepted, RequestImage, SendRequestInput};
 
-fn read_image(path: &std::path::Path) -> Result<RequestImage, AgpjError> {
-    let bytes = std::fs::read(path).map_err(|e| AgpjError::FileError {
+fn read_image(path: &std::path::Path) -> Result<RequestImage, CliError> {
+    let bytes = std::fs::read(path).map_err(|e| CliError::FileError {
         action: FileAction::Read,
         file: path.display().to_string(),
         reason: e.to_string(),
@@ -23,7 +23,7 @@ fn read_image(path: &std::path::Path) -> Result<RequestImage, AgpjError> {
     Ok(RequestImage { name, bytes })
 }
 
-pub(super) fn send(ctx: &Context, args: &MessageSendArgs) -> Result<Printed, AgpjError> {
+pub(super) fn send(ctx: &Context, args: &MessageSendArgs) -> Result<Printed, CliError> {
     let text = read_reason(args.text.as_deref(), args.text_file.as_deref())?
         .ok_or_else(|| invalid("send", "Give the request with --text or --text-file."))?;
     let images = args
@@ -47,7 +47,7 @@ pub(super) fn send(ctx: &Context, args: &MessageSendArgs) -> Result<Printed, Agp
     })
 }
 
-pub(super) fn accept(ctx: &Context, args: &MessageAcceptArgs) -> Result<Printed, AgpjError> {
+pub(super) fn accept(ctx: &Context, args: &MessageAcceptArgs) -> Result<Printed, CliError> {
     let _session = crate::file_store::enter_session_writes(super::data_dir(ctx.files.shared_dir()));
     let accepted =
         ctx.files
@@ -66,7 +66,7 @@ pub(super) fn accept(ctx: &Context, args: &MessageAcceptArgs) -> Result<Printed,
     })
 }
 
-pub(super) fn ack(ctx: &Context, args: &MessageAckArgs) -> Result<Printed, AgpjError> {
+pub(super) fn ack(ctx: &Context, args: &MessageAckArgs) -> Result<Printed, CliError> {
     let _session = crate::file_store::enter_session_writes(super::data_dir(ctx.files.shared_dir()));
     let (request, changed) =
         ctx.files

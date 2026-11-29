@@ -1,16 +1,16 @@
 //! The first-run guide's one stored fact: whether this data area has seen it. The
 //! file, the legacy mapping and the cleanup of an older release's sample cards, and
-//! the two routes on a running `agpj serve`.
+//! the two routes on a running `rap serve`.
 
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
-use agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
-use agent_project::file_store::FileStore;
-use agent_project::file_store::onboarding_state::{GuideOutcome, GuideStatus};
 use chrono::{TimeZone, Utc};
+use remote_agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::onboarding_state::{GuideOutcome, GuideStatus};
 use serde_json::{Value, json};
 
 const RUN_ID: &str = "0123456789abcdef0123456789abcdef";
@@ -260,7 +260,7 @@ struct Server {
 
 impl Server {
     fn start(home: &Path) -> Server {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_agpj"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_rap"))
             .env("AGPJ_AUTOSTART", "0")
             .env("AGPJ_OPEN_BROWSER", "0")
             .env("AGPJ_WATCH", "poll")

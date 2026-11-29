@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sign the agpj binary with a Developer ID Application certificate held in
+# Sign the rap binary with a Developer ID Application certificate held in
 # a temporary keychain that lives only for the CI job.
 #
 # Usage:

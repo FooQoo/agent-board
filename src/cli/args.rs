@@ -40,11 +40,11 @@ use std::ffi::OsString;
 use clap::{Parser, Subcommand};
 
 use self::help::TOP_HELP;
-use crate::error::AgpjError;
+use crate::error::CliError;
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "agpj",
+    name = "rap",
     version,
     disable_help_subcommand = true,
     override_help = TOP_HELP
@@ -110,7 +110,7 @@ pub enum Command {
     /// Open the project's board in your browser, starting the server when needed
     Open(OpenArgs),
     /// Stop the running server (the one started with serve, or serve -d)
-    #[command(after_help = "Examples:\n  agpj stop\n  agpj stop --json")]
+    #[command(after_help = "Examples:\n  rap stop\n  rap stop --json")]
     Stop(StopArgs),
     /// Create the data folder and install the Agent Project plugin for Codex and Claude Code
     Setup(SetupArgs),
@@ -120,7 +120,7 @@ pub enum Command {
     Workspace(WorkspaceArgs),
     /// Show the tasks an agent can pick up, by epic in wave order
     #[command(
-        after_help = "A version option only narrows what is shown: which tasks are ready is decided on the whole board first, so hiding a task never makes another one ready. Requests, answers, and epics to close are not narrowed.\n\nExamples:\n  agpj progress\n  agpj progress --json\n  agpj progress --include-awaiting-answer --include-done 5\n  agpj progress --release-version\n  agpj progress --version v1.8.0 --json\n  agpj progress --unplanned\n  agpj --project \"My project\" progress --json"
+        after_help = "A version option only narrows what is shown: which tasks are ready is decided on the whole board first, so hiding a task never makes another one ready. Requests, answers, and epics to close are not narrowed.\n\nExamples:\n  rap progress\n  rap progress --json\n  rap progress --include-awaiting-answer --include-done 5\n  rap progress --release-version\n  rap progress --version v1.8.0 --json\n  rap progress --unplanned\n  rap --project \"My project\" progress --json"
     )]
     Progress(ProgressCommandArgs),
     /// List the project's versions, add one, or show, set, or clear the release version
@@ -169,11 +169,11 @@ pub enum Parsed {
 }
 
 /// Parse `args` (the first item is the program name).
-pub fn parse(args: &[OsString]) -> Result<Parsed, AgpjError> {
+pub fn parse(args: &[OsString]) -> Result<Parsed, CliError> {
     match Cli::try_parse_from(args) {
         // The parser lets a later `--project` after the subcommand replace an
         // earlier one before it; a command must never guess which one was meant.
-        Ok(_) if project_occurrences(args) > 1 => Err(AgpjError::InvalidArgument {
+        Ok(_) if project_occurrences(args) > 1 => Err(CliError::InvalidArgument {
             message: "--project can be given only once.".to_string(),
             command: subcommand_in(args),
         }),
@@ -184,7 +184,7 @@ pub fn parse(args: &[OsString]) -> Result<Parsed, AgpjError> {
                 ErrorKind::DisplayHelp | ErrorKind::DisplayVersion => {
                     Ok(Parsed::Print(error.to_string()))
                 }
-                kind => Err(AgpjError::InvalidArgument {
+                kind => Err(CliError::InvalidArgument {
                     message: match kind {
                         // The parser would print the whole help text here.
                         ErrorKind::MissingSubcommand

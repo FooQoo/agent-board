@@ -36,12 +36,12 @@ pub fn answer(facts: &Facts) -> Vec<Finding> {
         .map(|a| {
             Finding::new(match facts.lang {
                 Lang::En => format!(
-                    "Answer {id} (\"{title}\") is not taken in yet: read it with `agpj message show {id}`, act on it, then run `agpj message accept {id}`.",
+                    "Answer {id} (\"{title}\") is not taken in yet: read it with `rap message show {id}`, act on it, then run `rap message accept {id}`.",
                     id = a.id,
                     title = a.title
                 ),
                 Lang::Ja => format!(
-                    "回答 {id}(「{title}」)をまだ取り込んでいません。`agpj message show {id}` で読み、内容に沿って対応してから、`agpj message accept {id}` を実行してください。",
+                    "回答 {id}(「{title}」)をまだ取り込んでいません。`rap message show {id}` で読み、内容に沿って対応してから、`rap message accept {id}` を実行してください。",
                     id = a.id,
                     title = a.title
                 ),
@@ -62,12 +62,12 @@ pub fn request(facts: &Facts) -> Vec<Finding> {
         .map(|r| {
             Finding::new(match facts.lang {
                 Lang::En => format!(
-                    "Request {id} (\"{title}\") is open: read it with `agpj message show {id}`, accept it with `agpj message accept {id}`, and plan it.",
+                    "Request {id} (\"{title}\") is open: read it with `rap message show {id}`, accept it with `rap message accept {id}`, and plan it.",
                     id = r.id,
                     title = r.title
                 ),
                 Lang::Ja => format!(
-                    "依頼 {id}(「{title}」)が未対応です。`agpj message show {id}` で読み、`agpj message accept {id}` で受け付けて、計画を立ててください。",
+                    "依頼 {id}(「{title}」)が未対応です。`rap message show {id}` で読み、`rap message accept {id}` で受け付けて、計画を立ててください。",
                     id = r.id,
                     title = r.title
                 ),
@@ -149,12 +149,12 @@ pub fn stale_running(facts: &Facts) -> Vec<Finding> {
             (idle > limit).then(|| {
                 Finding::new(match facts.lang {
                     Lang::En => format!(
-                        "Task #{id} has been running for {minutes} minutes with no history entry: if you are actually working on it, continue (check its PR and CI state, and record progress with `agpj history add {id} --reason \"<progress>\"`; if you are blocked on a person, ask with `agpj message ask`, which pauses the task). If you are not working on it, pause it with `agpj state {id} paused --actor ai --reason \"<why you stopped>\"`.",
+                        "Task #{id} has been running for {minutes} minutes with no history entry: if you are actually working on it, continue (check its PR and CI state, and record progress with `rap history add {id} --reason \"<progress>\"`; if you are blocked on a person, ask with `rap message ask`, which pauses the task). If you are not working on it, pause it with `rap state {id} paused --actor ai --reason \"<why you stopped>\"`.",
                         id = t.id,
                         minutes = idle.num_minutes()
                     ),
                     Lang::Ja => format!(
-                        "タスク #{id} は {minutes} 分間、履歴の記録がないまま実行中です。実際に作業しているなら続けてください(PR と CI の状態を確かめ、`agpj history add {id} --reason \"<進捗>\"` で進捗を記録します。人の判断待ちなら、`agpj message ask` で質問すると、タスクは一時停止になります)。作業していないなら、`agpj state {id} paused --actor ai --reason \"<止めた理由>\"` で一時停止にしてください。",
+                        "タスク #{id} は {minutes} 分間、履歴の記録がないまま実行中です。実際に作業しているなら続けてください(PR と CI の状態を確かめ、`rap history add {id} --reason \"<進捗>\"` で進捗を記録します。人の判断待ちなら、`rap message ask` で質問すると、タスクは一時停止になります)。作業していないなら、`rap state {id} paused --actor ai --reason \"<止めた理由>\"` で一時停止にしてください。",
                         id = t.id,
                         minutes = idle.num_minutes()
                     ),
@@ -212,28 +212,28 @@ pub fn lane_review(facts: &Facts) -> Vec<Finding> {
     if !parked.is_empty() {
         text.push_str(&if ja {
             format!(
-                " Doing に、誰も作業していないカードがあります: {parked}。続けられるものは再開してください。順番待ちのカード(たとえばリリース待ち)は、`agpj message ask` で Todo に戻してよいか本人に確認してください(エージェントは Doing から Todo へ移せません)。完了条件を満たしているカードは、完了を確認してください。"
+                " Doing に、誰も作業していないカードがあります: {parked}。続けられるものは再開してください。順番待ちのカード(たとえばリリース待ち)は、`rap message ask` で Todo に戻してよいか本人に確認してください(エージェントは Doing から Todo へ移せません)。完了条件を満たしているカードは、完了を確認してください。"
             )
         } else {
             format!(
-                " Doing holds cards nothing is working on: {parked}. Resume the ones that can continue; for a card that is waiting its turn (for example, for a release), ask the person with `agpj message ask` whether to send it back to Todo (an agent cannot move Doing to Todo); for a card whose completion conditions are met, confirm its completion."
+                " Doing holds cards nothing is working on: {parked}. Resume the ones that can continue; for a card that is waiting its turn (for example, for a release), ask the person with `rap message ask` whether to send it back to Todo (an agent cannot move Doing to Todo); for a card whose completion conditions are met, confirm its completion."
             )
         });
     }
     if !queued.is_empty() {
         text.push_str(&if ja {
             format!(
-                " Todo に AI のカードがあります: {queued}。準備ができているものは、作業ループとエピックの順序に従って着手してください。順番待ちのカード(たとえばリリース待ち)は Todo に残し、理由がまだ記録されていなければ `agpj history add` で記録してください。"
+                " Todo に AI のカードがあります: {queued}。準備ができているものは、作業ループとエピックの順序に従って着手してください。順番待ちのカード(たとえばリリース待ち)は Todo に残し、理由がまだ記録されていなければ `rap history add` で記録してください。"
             )
         } else {
             format!(
-                " Todo holds AI cards: {queued}. Start the ones that are ready, following the work loop and the epic order; a card that is waiting its turn (for example, for a release) stays in Todo, with the reason recorded by `agpj history add` if it is not recorded yet."
+                " Todo holds AI cards: {queued}. Start the ones that are ready, following the work loop and the epic order; a card that is waiting its turn (for example, for a release) stays in Todo, with the reason recorded by `rap history add` if it is not recorded yet."
             )
         });
     }
     text.push_str(facts.lang.pick(
-        " Recording the decision with `agpj history add` keeps a card out of this reminder until the next lane move.",
-        " 判断を `agpj history add` で記録すると、次にレーン間の移動があるまで、そのカードはこの通知に出なくなります。",
+        " Recording the decision with `rap history add` keeps a card out of this reminder until the next lane move.",
+        " 判断を `rap history add` で記録すると、次にレーン間の移動があるまで、そのカードはこの通知に出なくなります。",
     ));
     vec![Finding::new(text)]
 }

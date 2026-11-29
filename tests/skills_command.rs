@@ -1,14 +1,14 @@
-//! `agpj skills`: the Agent Project Skill and its topics, printed by the
+//! `rap skills`: the Agent Project Skill and its topics, printed by the
 //! binary. It reads nothing, writes nothing, and always exits 0.
 
 use std::process::Command;
 
-/// Runs `agpj skills <args>` with an empty environment and a folder of its
+/// Runs `rap skills <args>` with an empty environment and a folder of its
 /// own as the only place it could write to; returns the exit code, stdout, and
 /// whether the folder is still empty.
 fn skills(args: &[&str]) -> (i32, String, bool) {
     let home = tempfile::tempdir().unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_agpj"))
+    let output = Command::new(env!("CARGO_BIN_EXE_rap"))
         .env_clear()
         .env("HOME", home.path())
         .env("AGPJ_HOME", home.path().join("data"))
@@ -33,7 +33,7 @@ fn skills(args: &[&str]) -> (i32, String, bool) {
 fn skills_prints_the_skill_body_without_frontmatter_and_writes_nothing() {
     let (code, out, untouched) = skills(&[]);
     assert_eq!(code, 0);
-    assert!(untouched, "agpj skills wrote a file");
+    assert!(untouched, "rap skills wrote a file");
     assert!(out.starts_with("# Agent Project\n"), "{}", &out[..80]);
     assert!(!out.starts_with("---"));
     assert!(out.contains("## 1. Resolve the project from the working folder"));
@@ -54,7 +54,7 @@ fn skills_prints_the_skill_body_without_frontmatter_and_writes_nothing() {
         "questions",
     ] {
         assert!(
-            out.contains(&format!("agpj skills {topic}")),
+            out.contains(&format!("rap skills {topic}")),
             "the body omits {topic}"
         );
     }
@@ -113,14 +113,14 @@ fn an_unknown_topic_exits_zero_and_lists_the_topics() {
     assert!(untouched);
     assert!(out.starts_with("# No topic named `nope`"));
     for topic in ["file-format", "enhancement-epic-template"] {
-        assert!(out.contains(&format!("`agpj skills {topic}`")), "{out}");
+        assert!(out.contains(&format!("`rap skills {topic}`")), "{out}");
     }
-    assert!(out.contains("upgrade agpj"));
+    assert!(out.contains("upgrade rap"));
 }
 
 #[test]
 fn skills_works_without_a_data_directory() {
-    let output = Command::new(env!("CARGO_BIN_EXE_agpj"))
+    let output = Command::new(env!("CARGO_BIN_EXE_rap"))
         .env_clear()
         .args(["skills"])
         .output()
@@ -131,7 +131,7 @@ fn skills_works_without_a_data_directory() {
 
 #[test]
 fn the_task_template_still_parses_as_new_task_input() {
-    use agent_project::file_store::history::{ParseMode, parse_task};
+    use remote_agent_project::file_store::history::{ParseMode, parse_task};
     let (_, template, _) = skills(&["task-template"]);
     let block = template
         .split("```markdown\n")

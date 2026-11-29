@@ -14,11 +14,11 @@ use axum::routing::get;
 use crate::mode::{self, ModeKind, Schedule, Target};
 use crate::server::AppState;
 use crate::server::request::ApiJson;
-use crate::server::response::{agpj_error_response, error_response, json_response};
+use crate::server::response::{error_response, json_response, rap_error_response};
 use crate::server::store::parse_project_id;
 
 fn known_project(state: &AppState, project: &str) -> Result<String, Box<Response>> {
-    let id = parse_project_id(project).map_err(|error| Box::new(agpj_error_response(&error)))?;
+    let id = parse_project_id(project).map_err(|error| Box::new(rap_error_response(&error)))?;
     let id = id.to_string();
     if state.shared.join("projects").join(&id).is_dir() {
         Ok(id)
@@ -55,7 +55,7 @@ async fn put_mode(
         // Check the target, save the mode, and wake a waiting agent: the same as the CLI.
         let project_id = match parse_project_id(&project) {
             Ok(project_id) => project_id,
-            Err(error) => return agpj_error_response(&error),
+            Err(error) => return rap_error_response(&error),
         };
         return match mode::start_brainstorm(
             &state.shared,
@@ -64,7 +64,7 @@ async fn put_mode(
             chrono::Utc::now(),
         ) {
             Ok(_) => json_response(StatusCode::OK, &current_json(&state, &id)),
-            Err(error) => agpj_error_response(&error),
+            Err(error) => rap_error_response(&error),
         };
     }
     let saved = match change {

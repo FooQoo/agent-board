@@ -7,7 +7,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use common::{agpj, agpj_with_connection, connect_default_agent, demo_project};
+use common::{connect_default_agent, demo_project, rap, rap_with_connection};
 
 /// The text of every `TASK.md` under `home`, joined.
 fn all_task_text(home: &Path) -> String {
@@ -26,14 +26,14 @@ fn all_task_text(home: &Path) -> String {
     out
 }
 
-/// Run `agpj` with `input` on standard input.
-fn agpj_stdin(
+/// Run `rap` with `input` on standard input.
+fn rap_stdin(
     home: &Path,
     secret: Option<&str>,
     args: &[&str],
     input: &str,
 ) -> (i32, String, String) {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_agpj"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
     if let Some(secret) = secret {
         command.env("AGPJ_CONNECTION_SECRET", secret);
     }
@@ -125,7 +125,7 @@ fn a_text_option_without_its_value_fails_instead_of_taking_the_next_flag() {
     for case in cases {
         let mut args = vec!["--project", "Demo"];
         args.extend_from_slice(case);
-        let (code, out, err) = agpj(home.path(), &args);
+        let (code, out, err) = rap(home.path(), &args);
         assert_eq!(code, 2, "{case:?} should be refused: {out}{err}");
         assert!(out.is_empty(), "{case:?} printed {out}");
         assert!(err.contains("invalid_argument"), "{case:?}: {err}");
@@ -140,7 +140,7 @@ fn a_reason_with_a_leading_dash_is_recorded_with_equals_a_file_or_stdin() {
     demo_project(home.path());
     let secret = connect_default_agent(home.path(), "Demo");
 
-    let (code, _, err) = agpj_with_connection(
+    let (code, _, err) = rap_with_connection(
         home.path(),
         &secret,
         &[
@@ -156,7 +156,7 @@ fn a_reason_with_a_leading_dash_is_recorded_with_equals_a_file_or_stdin() {
 
     let file = home.path().join("reason.txt");
     std::fs::write(&file, "- file form\n").unwrap();
-    let (code, _, err) = agpj_with_connection(
+    let (code, _, err) = rap_with_connection(
         home.path(),
         &secret,
         &[
@@ -171,7 +171,7 @@ fn a_reason_with_a_leading_dash_is_recorded_with_equals_a_file_or_stdin() {
     );
     assert_eq!(code, 0, "{err}");
 
-    let (code, _, err) = agpj_stdin(
+    let (code, _, err) = rap_stdin(
         home.path(),
         Some(&secret),
         &[
@@ -199,7 +199,7 @@ fn a_reason_with_a_leading_dash_is_recorded_with_equals_a_file_or_stdin() {
 fn a_spaced_dash_value_is_refused_with_a_hint_to_use_equals() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
-    let (code, _, err) = agpj(
+    let (code, _, err) = rap(
         home.path(),
         &[
             "--project",
@@ -220,7 +220,7 @@ fn a_spaced_dash_value_is_refused_with_a_hint_to_use_equals() {
 fn a_lone_dash_still_reads_the_description_from_standard_input() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
-    let (code, _, err) = agpj_stdin(
+    let (code, _, err) = rap_stdin(
         home.path(),
         None,
         &[

@@ -6,7 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use super::{Agent, claude, codex, env::display};
-use crate::error::{AgpjError, FileAction};
+use crate::error::{CliError, FileAction};
 
 /// One agent settings file, planned but not yet written.
 #[derive(Debug, Clone)]
@@ -72,7 +72,7 @@ pub(super) fn plan(
     agent: Agent,
     config_path: &Path,
     data_root: &str,
-) -> Result<SettingsPlan, AgpjError> {
+) -> Result<SettingsPlan, CliError> {
     let (file, original) = resolve_and_read(config_path)?;
     let text = match &original {
         Some(bytes) => Some(std::str::from_utf8(bytes).map_err(|_| {
@@ -98,16 +98,16 @@ pub(super) fn plan(
     })
 }
 
-/// The Codex rule that lets `agpj` run outside the sandbox without a
+/// The Codex rule that lets `rap` run outside the sandbox without a
 /// prompt. Written only when the file does not exist yet; a file the user
 /// already has is kept as it is.
-pub(super) const CODEX_RULES: &str = "# Written by agpj setup: lets Codex run agpj without asking each time.\nprefix_rule(pattern=[\"agpj\"], decision=\"allow\")\n";
+pub(super) const CODEX_RULES: &str = "# Written by rap setup: lets Codex run rap without asking each time.\nprefix_rule(pattern=[\"rap\"], decision=\"allow\")\n";
 
-pub(super) fn plan_rules(path: &Path) -> Result<Target, AgpjError> {
+pub(super) fn plan_rules(path: &Path) -> Result<Target, CliError> {
     let (file, original) = resolve_and_read(path)?;
     let planned = original.is_none().then(|| CODEX_RULES.as_bytes().to_vec());
     let changes = if planned.is_some() {
-        vec!["allow the agpj command (prefix_rule)".to_string()]
+        vec!["allow the rap command (prefix_rule)".to_string()]
     } else {
         Vec::new()
     };
@@ -123,12 +123,10 @@ pub(super) fn plan_rules(path: &Path) -> Result<Target, AgpjError> {
 
 /// The real file behind `config_path` and its bytes. A symbolic link is followed
 /// only when its target can be determined; the link itself is never replaced.
-pub(crate) fn resolve_and_read(
-    config_path: &Path,
-) -> Result<(PathBuf, Option<Vec<u8>>), AgpjError> {
+pub(crate) fn resolve_and_read(config_path: &Path) -> Result<(PathBuf, Option<Vec<u8>>), CliError> {
     let file = match fs::symlink_metadata(config_path) {
         Ok(meta) if meta.file_type().is_symlink() => {
-            fs::canonicalize(config_path).map_err(|error| AgpjError::FileError {
+            fs::canonicalize(config_path).map_err(|error| CliError::FileError {
                 action: FileAction::Read,
                 file: display(config_path),
                 reason: format!(
@@ -149,8 +147,8 @@ pub(crate) fn resolve_and_read(
     }
 }
 
-fn read_error(path: &Path, error: &io::Error) -> AgpjError {
-    AgpjError::FileError {
+fn read_error(path: &Path, error: &io::Error) -> CliError {
+    CliError::FileError {
         action: FileAction::Read,
         file: display(path),
         reason: error.to_string(),
@@ -158,8 +156,8 @@ fn read_error(path: &Path, error: &io::Error) -> AgpjError {
 }
 
 /// A settings file that exists but cannot be used as it is. Nothing is written.
-pub(crate) fn invalid_file(path: &Path, field: &str, reason: &str) -> AgpjError {
-    AgpjError::FileInvalid {
+pub(crate) fn invalid_file(path: &Path, field: &str, reason: &str) -> CliError {
+    CliError::FileInvalid {
         file: display(path),
         field: field.to_string(),
         reason: reason.to_string(),

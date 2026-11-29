@@ -99,9 +99,9 @@ title: 編集と画像添付
 コマンドラインでは次のようにします。
 
 ```sh
-agpj --project "My project" attachment add 1 --file diagram.png --actor ai
-agpj --project "My project" attachment ls 1 --json
-agpj --project "My project" attachment get 1 "<attachment-id>" --output diagram-copy.png
+rap --project "My project" attachment add 1 --file diagram.png --actor ai
+rap --project "My project" attachment ls 1 --json
+rap --project "My project" attachment get 1 "<attachment-id>" --output diagram-copy.png
 ```
 
 画像は、Markdownでは`attachment:<attachment-id>`として参照し、画像データはローカルのファイルに保存されます。スナップショットには画像のメタデータが含まれ、進行表とHookには含まれません。`attachment get`は、既存の出力ファイルを上書きしません。
@@ -127,7 +127,7 @@ PCのカンバンでは、タスクの予定バージョンをそのプレビュ
 タスクの`TASK.md`とエピックの`EPIC.md`は、テキストエディターで直接編集できます。Backlog・Todoの直接編集はそのまま受け入れます。Doing・Doneのカードを直接編集すると履歴に記録され、タスク詳細に確認ボタンが表示されます。現在のファイルを確認して確定するまで、自動完了を保留します。変更の検出はできますが、OS上の別プロセスによる書き込みは防げません。場所を推測せず、プロジェクトのフォルダを調べます。
 
 ```sh
-agpj --project "My project" workspace --json
+rap --project "My project" workspace --json
 ```
 
 結果には、`folder`（プロジェクトの絶対パス）、`projectId`、`readme`、`tasks`、`epics`が含まれます。まずプロジェクトの`README.md`を読みます。Agent Projectが書きかけのファイルを読まないよう、同じフォルダに一時ファイルを書いて、元のファイルへ名前を変更して置き換えます（rename）。メタデータや状態の変更にはCLIを使い、`task.json`・`epic.json`・`project.json`・ロックのファイルは編集せず、タスクやエピックのフォルダを手で削除しません。共有ファイルに個人の絶対パスを書かないでください。

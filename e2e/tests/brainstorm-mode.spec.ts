@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '../helpers/fixtures';
-import { agpjOk, mainProject, mainUrl, nextTaskId, questionJson, resetBoard } from '../helpers/agpj';
+import { rapOk, mainProject, mainUrl, nextTaskId, questionJson, resetBoard } from '../helpers/rap';
 import { answerDialog, messageList, openMessageList } from '../helpers/answer';
 import { resetPreferences } from '../helpers/preferences';
 import { openHeaderItem, waitForSync } from '../helpers/ui';
@@ -10,13 +10,13 @@ import { openHeaderItem, waitForSync } from '../helpers/ui';
 test.beforeEach(async () => {
   resetBoard(mainProject);
   await resetPreferences();
-  agpjOk(mainProject, ['mode', 'sparring']);
-  agpjOk(mainProject, ['mode', 'schedule', '--off']);
+  rapOk(mainProject, ['mode', 'sparring']);
+  rapOk(mainProject, ['mode', 'schedule', '--off']);
 });
 
 test.afterEach(() => {
-  agpjOk(mainProject, ['mode', 'auto']);
-  agpjOk(mainProject, ['mode', 'sparring']);
+  rapOk(mainProject, ['mode', 'auto']);
+  rapOk(mainProject, ['mode', 'sparring']);
 });
 
 const chip = (page: Page) => page.getByRole('banner').getByRole('status');
@@ -24,7 +24,7 @@ const taskButton = (page: Page, id: number) =>
   page.getByRole('button', { name: new RegExp(`^#${id}(?!\\d)`) });
 
 const ask = (body: string) =>
-  agpjOk(mainProject, [
+  rapOk(mainProject, [
     'message', 'ask', '--actor', 'ai', '--brainstorm', '--no-wait',
     '--questions-json', questionJson(body, []),
   ]);
@@ -33,7 +33,7 @@ test('brainstorming starts from a card, names its target in the chip and the que
   page,
 }) => {
   const id = nextTaskId(mainProject);
-  agpjOk(mainProject, ['add', 'Brainstorm this card', '--assignee', 'ai', '--actor', 'human']);
+  rapOk(mainProject, ['add', 'Brainstorm this card', '--assignee', 'ai', '--actor', 'human']);
   await page.goto(mainUrl());
   await waitForSync(page);
   await taskButton(page, id).click();
@@ -42,7 +42,7 @@ test('brainstorming starts from a card, names its target in the chip and the que
 
   await expect(chip(page)).toContainText(`Brainstorm: #${id}`);
   await expect(details.getByText('Brainstorming', { exact: true })).toBeVisible();
-  expect(agpjOk(mainProject, ['mode']).stdout.toLowerCase()).toContain('brainstorm');
+  expect(rapOk(mainProject, ['mode']).stdout.toLowerCase()).toContain('brainstorm');
 
   // A question asked with --brainstorm says which target it is about.
   ask('Who reads this card first?');
@@ -55,13 +55,13 @@ test('brainstorming starts from a card, names its target in the chip and the que
   // The chip ends it; the project goes back to sparring.
   await page.getByRole('banner').getByRole('button', { name: 'End brainstorm' }).click();
   await expect(chip(page)).toHaveCount(0);
-  expect(agpjOk(mainProject, ['mode']).stdout).toContain('sparring');
+  expect(rapOk(mainProject, ['mode']).stdout).toContain('sparring');
 });
 
 test('brainstorming starts from an epic, moves to another target, and ends in the settings', async ({ page }) => {
-  agpjOk(mainProject, ['epic', 'add', 'BRAINEPIC', '--name', 'Brainstorm epic sample', '--actor', 'ai']);
+  rapOk(mainProject, ['epic', 'add', 'BRAINEPIC', '--name', 'Brainstorm epic sample', '--actor', 'ai']);
   const id = nextTaskId(mainProject);
-  agpjOk(mainProject, ['add', 'Other target card', '--assignee', 'ai', '--actor', 'human']);
+  rapOk(mainProject, ['add', 'Other target card', '--assignee', 'ai', '--actor', 'human']);
   await page.goto(mainUrl());
   await waitForSync(page);
 
@@ -72,7 +72,7 @@ test('brainstorming starts from an epic, moves to another target, and ends in th
   await expect(chip(page)).toContainText('Brainstorm: BRAINEPIC');
 
   // Starting on another target moves the brainstorm: there is one target at a time.
-  agpjOk(mainProject, ['mode', 'brainstorm', '--target', String(id)]);
+  rapOk(mainProject, ['mode', 'brainstorm', '--target', String(id)]);
   await expect(chip(page)).toContainText(`Brainstorm: #${id}`, { timeout: 15_000 });
 
   await openHeaderItem(page, 'Settings');
@@ -86,8 +86,8 @@ test('brainstorming starts from an epic, moves to another target, and ends in th
 
 test('sleep disables the Brainstorm action and replaces a brainstorm', async ({ page }) => {
   const id = nextTaskId(mainProject);
-  agpjOk(mainProject, ['add', 'Sleeping card', '--assignee', 'ai', '--actor', 'human']);
-  agpjOk(mainProject, ['mode', 'sleep']);
+  rapOk(mainProject, ['add', 'Sleeping card', '--assignee', 'ai', '--actor', 'human']);
+  rapOk(mainProject, ['mode', 'sleep']);
   await page.goto(mainUrl());
   await waitForSync(page);
   await taskButton(page, id).click();
@@ -96,11 +96,11 @@ test('sleep disables the Brainstorm action and replaces a brainstorm', async ({ 
   await expect(details.getByText('Brainstorming is unavailable in sleep mode.')).toBeAttached();
 
   // Back to sparring the action works again. The CLI can put the project to sleep.
-  agpjOk(mainProject, ['mode', 'sparring']);
+  rapOk(mainProject, ['mode', 'sparring']);
   await expect(details.getByRole('button', { name: `Brainstorm #${id}` })).toBeEnabled({ timeout: 15_000 });
   await details.getByRole('button', { name: `Brainstorm #${id}` }).click();
   await expect(chip(page)).toContainText(`Brainstorm: #${id}`);
-  agpjOk(mainProject, ['mode', 'sleep']);
+  rapOk(mainProject, ['mode', 'sleep']);
   await expect(chip(page)).toContainText('Sleep', { timeout: 15_000 });
   await expect(chip(page)).not.toContainText('Brainstorm');
 });

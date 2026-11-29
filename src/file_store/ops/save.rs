@@ -6,7 +6,7 @@ pub(super) use shape::{content_digest, is_checkbox_only_edit, shape_digest};
 
 use std::path::Path;
 
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::frontmatter::{self};
 use crate::file_store::io;
 use crate::file_store::layout;
@@ -16,7 +16,7 @@ pub(super) fn save_task(
     shared: &Path,
     project_dir: &Path,
     task: &TaskFile,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     save_task_with_markdown(shared, project_dir, task, None)
 }
 
@@ -26,7 +26,7 @@ pub(super) fn save_task_planning(
     shared: &Path,
     project_dir: &Path,
     task: &TaskFile,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     let _exempt = super::assignment::exempt();
     save_task(shared, project_dir, task)
 }
@@ -36,7 +36,7 @@ pub(super) fn save_task_with_markdown(
     project_dir: &Path,
     task: &TaskFile,
     replacement: Option<&str>,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     save_task_text(shared, project_dir, task, replacement).map(drop)
 }
 
@@ -45,11 +45,11 @@ pub(super) fn save_task_expected(
     project_dir: &Path,
     task: &TaskFile,
     expected_markdown: Option<&[u8]>,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     use crate::file_store::transaction::save_pair_locked;
     let (targets, old, new) = task_pair(shared, project_dir, task, None)?;
     if expected_markdown.is_some_and(|expected| expected != old.markdown) {
-        return Err(AgpjError::TaskDocumentChanged { id: task.id });
+        return Err(CliError::TaskDocumentChanged { id: task.id });
     }
     save_pair_locked(project_dir, &targets, &old, &new)
 }
@@ -60,7 +60,7 @@ pub(super) fn confirm_external_edit(
     project: &crate::domain::ProjectId,
     task: &TaskFile,
     expected_document_version: &str,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     use crate::file_store::transaction::save_pair_locked;
     let (targets, old, mut new) = task_pair(shared, project_dir, task, None)?;
     let current = crate::file_store::reader::read_task_locked(shared, project, task.id)?;
@@ -68,7 +68,7 @@ pub(super) fn confirm_external_edit(
         || crate::file_store::detail_version::task_versions(&current).document
             != expected_document_version
     {
-        return Err(AgpjError::TaskDocumentChanged { id: task.id });
+        return Err(CliError::TaskDocumentChanged { id: task.id });
     }
     let mut metadata: crate::file_store::model::TaskMetadata =
         serde_json::from_slice(&new.metadata)
@@ -87,7 +87,7 @@ pub(super) fn save_task_text(
     project_dir: &Path,
     task: &TaskFile,
     replacement: Option<&str>,
-) -> Result<String, AgpjError> {
+) -> Result<String, CliError> {
     use crate::file_store::transaction::save_pair_locked;
     let (targets, old, new) = task_pair(shared, project_dir, task, replacement)?;
     save_pair_locked(project_dir, &targets, &old, &new)?;
@@ -100,7 +100,7 @@ pub(super) fn task_pair_changes(
     project_dir: &Path,
     task: &TaskFile,
     replacement: Option<&str>,
-) -> Result<Vec<crate::file_store::transaction::FileChange>, AgpjError> {
+) -> Result<Vec<crate::file_store::transaction::FileChange>, CliError> {
     use crate::file_store::transaction::FileChange;
     let (targets, old, new) = task_pair(shared, project_dir, task, replacement)?;
     Ok(vec![
@@ -129,7 +129,7 @@ fn task_pair(
         crate::file_store::transaction::PairBytes,
         crate::file_store::transaction::PairBytes,
     ),
-    AgpjError,
+    CliError,
 > {
     use crate::file_store::history::{ParseMode, compose_task, parse_task};
     use crate::file_store::model::TaskMetadata;
@@ -144,18 +144,17 @@ fn task_pair(
         metadata: io::read_bytes(&json_path, &json_label)?,
         markdown: io::read_bytes(&md_path, &md_label)?,
     };
-    let text = std::str::from_utf8(&old.markdown).map_err(|_| {
-        crate::error::AgpjError::FileUnreadable {
+    let text =
+        std::str::from_utf8(&old.markdown).map_err(|_| crate::error::CliError::FileUnreadable {
             file: md_label.clone(),
             reason: "the file is not valid UTF-8".into(),
-        }
-    })?;
+        })?;
     let old_meta: Option<crate::file_store::model::TaskMetadata> =
         serde_json::from_slice(&old.metadata).ok();
     super::assignment::check_session_write(shared, project_dir, old_meta.as_ref(), task)?;
     let parsed = parse_task(text, ParseMode::Stored);
     if let Some(defect) = parsed.history_defects.first() {
-        return Err(AgpjError::FileInvalid {
+        return Err(CliError::FileInvalid {
             file: md_label,
             field: defect.field.clone(),
             reason: defect.reason.clone(),
@@ -201,7 +200,7 @@ fn task_pair(
     let markdown = if let Some(replacement) = replacement {
         let parts = frontmatter::parse(replacement);
         compose_task(replacement, &parts.body, None, &history)
-            .map_err(|defect| AgpjError::FileInvalid {
+            .map_err(|defect| CliError::FileInvalid {
                 file: md_label.clone(),
                 field: defect.field,
                 reason: defect.reason,
@@ -211,7 +210,7 @@ fn task_pair(
         old.markdown.clone()
     } else {
         compose_task(text, &parsed.body, None, &history)
-            .map_err(|defect| AgpjError::FileInvalid {
+            .map_err(|defect| CliError::FileInvalid {
                 file: md_label.clone(),
                 field: defect.field,
                 reason: defect.reason,
@@ -249,7 +248,7 @@ fn sync_planned_version(
     markdown: Vec<u8>,
     task: &TaskFile,
     label: &str,
-) -> Result<Vec<u8>, AgpjError> {
+) -> Result<Vec<u8>, CliError> {
     let composed = String::from_utf8(markdown).expect("the composed TASK.md is UTF-8");
     let old = frontmatter::planned_version_of(old_text);
     let now = frontmatter::planned_version_of(&composed);
@@ -266,7 +265,7 @@ fn sync_planned_version(
     }
     frontmatter::compose_planned_version(&composed, task.planned_version.as_deref())
         .map(String::into_bytes)
-        .map_err(|defect| AgpjError::FileInvalid {
+        .map_err(|defect| CliError::FileInvalid {
             file: label.to_owned(),
             field: defect.field,
             reason: defect.reason,

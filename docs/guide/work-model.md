@@ -4,7 +4,7 @@ title: The work model
 
 # The work model
 
-Agent Project is built around a model of the work, not around a screen. The model lets an agent know what to do next, when it is finished, when to ask you, and what to leave behind. The board, the `agpj` command, and the files are all ways into the same model. Read this page once you have tried the loop; the other pages build on it.
+Agent Project is built around a model of the work, not around a screen. The model lets an agent know what to do next, when it is finished, when to ask you, and what to leave behind. The board, the `rap` command, and the files are all ways into the same model. Read this page once you have tried the loop; the other pages build on it.
 
 ## The elements
 
@@ -23,7 +23,7 @@ Agent Project is built around a model of the work, not around a screen. The mode
 
 A task also has a **title** and a **body** in free Markdown for the plan, the results, and links. A task belongs to at most one epic, and the epic's order and the task's place in a column are separate things.
 
-Everything is stored as plain files in a folder on your machine (by default `~/.agent-project/`). The browser, the `agpj` command, and the agents read and write the same files. See [Data and backups](./operations/data).
+Everything is stored as plain files in a folder on your machine (by default `~/.agent-project/`). The browser, the `rap` command, and the agents read and write the same files. See [Data and backups](./operations/data).
 
 ## States
 
@@ -93,9 +93,9 @@ Some things are not enforced by Agent Project yet. They depend on the agent foll
 
 - **Tasks with no conditions.** An agent could move a task without any acceptance conditions to Done by hand. Automatic Done never does this.
 - **Who answered.** Agent Project does not check who actually typed an answer. When you reply in the chat, the agent records your words on the board.
-- **Editing the files directly.** OS write access can still change `TASK.md` without these checks or automatic history. For Doing and later tasks, use `agpj edit` for the body and `agpj acceptance check <id> <AC-n>` for verified conditions.
+- **Editing the files directly.** OS write access can still change `TASK.md` without these checks or automatic history. For Doing and later tasks, use `rap edit` for the body and `rap acceptance check <id> <AC-n>` for verified conditions.
 - **Running.** Running is self-reported, so a task can look active when its agent has stopped.
-- **Automatic Done needs the server.** It happens only while `agpj serve` is running, so a finished task can wait in Doing until it is.
+- **Automatic Done needs the server.** It happens only while `rap serve` is running, so a finished task can wait in Doing until it is.
 - **Your own tasks.** Tasks you own are recorded, not verified.
 - **Epics.** Agent Project does not track whether an epic is finished; its completion conditions are written in its body.
 
@@ -116,7 +116,7 @@ Methods like these combine well with Agent Project: a spec or a phase plan can l
 - **The agent asks you and waits.** It asks on the board and stops until you answer. The assigned agent must have a fresh connection and take in the answer before the task resumes. You can answer from your phone too.
 - **You can watch and step in without stopping the agent.** You see the state as it changes and move cards, check conditions, or rewrite plans while it works.
 - **Another session or agent can pick up the work.** Every task keeps a history of what was done and why.
-- **Plain local files, any agent.** Data stays in files on your machine, and any agent that can run `agpj` can use it; the plugin covers Claude Code and Codex.
+- **Plain local files, any agent.** Data stays in files on your machine, and any agent that can run `rap` can use it; the plugin covers Claude Code and Codex.
 
 ## Next
 

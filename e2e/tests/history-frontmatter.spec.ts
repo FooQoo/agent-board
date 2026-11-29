@@ -4,16 +4,16 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '../helpers/fixtures';
 import {
-	agpjBinary,
-	agpjEnv,
+	rapBinary,
+	rapEnv,
 	connectFixtureAgent,
-	agpjOk,
+	rapOk,
 	askArgs,
 	makeHome,
 	replaceFileAtomically,
 	replaceTaskBodyPreservingFrontmatter,
 	workspace,
-} from '../helpers/agpj';
+} from '../helpers/rap';
 import { removeMonitorHome, startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
 import { waitForSync, openHeaderItem } from '../helpers/ui';
 import { putDraft } from '../helpers/drafts';
@@ -47,9 +47,9 @@ interface TaskView {
 }
 
 function cli(args: string[]): { code: number; stdout: string; stderr: string } {
-	const result = spawnSync(agpjBinary(), ['--project', project, ...args], {
+	const result = spawnSync(rapBinary(), ['--project', project, ...args], {
 		cwd: home,
-		env: agpjEnv(home, project),
+		env: rapEnv(home, project),
 		encoding: 'utf8',
 	});
 	if (result.error) throw result.error;
@@ -57,9 +57,9 @@ function cli(args: string[]): { code: number; stdout: string; stderr: string } {
 }
 
 function catalog(args: string[]): { code: number; stdout: string; stderr: string } {
-	const result = spawnSync(agpjBinary(), args, {
+	const result = spawnSync(rapBinary(), args, {
 		cwd: home,
-		env: agpjEnv(home, project),
+		env: rapEnv(home, project),
 		encoding: 'utf8',
 	});
 	if (result.error) throw result.error;
@@ -68,7 +68,7 @@ function catalog(args: string[]): { code: number; stdout: string; stderr: string
 
 function cliOk(args: string[]): string {
 	const result = cli([...args, '--json']);
-	if (result.code !== 0) throw new Error(`agpj ${args.join(' ')} failed (${result.code}): ${result.stderr}`);
+	if (result.code !== 0) throw new Error(`rap ${args.join(' ')} failed (${result.code}): ${result.stderr}`);
 	return result.stdout;
 }
 

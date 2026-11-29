@@ -14,7 +14,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 /** The repository root (the parent of e2e/). */
 export const repoRoot = path.resolve(here, '..', '..');
 export const seedFile = path.resolve(here, '..', 'fixtures', 'agent-board.json');
-const ptyAnswer = path.resolve(here, 'agpj_pty_answer.py');
+const ptyAnswer = path.resolve(here, 'rap_pty_answer.py');
 const serveCaughtUp = path.resolve(here, 'serve-caught-up.mjs');
 
 /**
@@ -28,8 +28,8 @@ export const betaFixture = path.resolve(here, '..', 'fixtures', 'multi-project-b
 /** The project the main serve shows. Every helper takes the project explicitly; none has a default. */
 export const mainProject = 'agent-board';
 
-export function agpjBinary(): string {
-  return process.env.AGPJ_E2E_BINARY ?? path.join(repoRoot, 'target', 'debug', 'agpj');
+export function rapBinary(): string {
+  return process.env.AGPJ_E2E_BINARY ?? path.join(repoRoot, 'target', 'debug', 'rap');
 }
 
 /*
@@ -88,34 +88,34 @@ export function removeHome(home: string): void {
   rmSync(home, { recursive: true, force: true });
 }
 
-export function agpjEnv(home: string, project?: string): NodeJS.ProcessEnv {
+export function rapEnv(home: string, project?: string): NodeJS.ProcessEnv {
   return fixtureEnv(home, project);
 }
 
 /**
- * The environment of an `agpj serve` the tests start. `AGPJ_WATCH=poll` makes the serve poll the shared
+ * The environment of an `rap serve` the tests start. `AGPJ_WATCH=poll` makes the serve poll the shared
  * folder instead of registering a macOS FSEvents watch, which can take tens of seconds per start.
  */
 export function serveEnv(home: string): NodeJS.ProcessEnv {
-  return { ...agpjEnv(home), AGPJ_WATCH: 'poll' };
+  return { ...rapEnv(home), AGPJ_WATCH: 'poll' };
 }
 
-export interface AgpjResult {
+export interface CliResult {
   code: number;
   stdout: string;
   stderr: string;
 }
 
 /**
- * Run a project command, `agpj --project <project> <args>`, against `home` (the main home by default),
+ * Run a project command, `rap --project <project> <args>`, against `home` (the main home by default),
  * without a terminal. The project is always named by the caller.
  */
-export function agpj(project: string, args: string[], home: string = mainHome()): AgpjResult {
+export function rap(project: string, args: string[], home: string = mainHome()): CliResult {
   return run(['--project', project, ...withTestDefaults(args)], home, project);
 }
 
 /** Run a whole-catalog command such as `project create NAME` or `project ls`, which takes no `--project`. */
-export function agpjCatalog(args: string[], home: string = mainHome()): AgpjResult {
+export function rapCatalog(args: string[], home: string = mainHome()): CliResult {
   return run(withOwnFolder(args, home), home);
 }
 
@@ -131,9 +131,9 @@ function withOwnFolder(args: string[], home: string): string[] {
   return [...args.slice(0, at + 3), '--folder', folder, ...args.slice(at + 3)];
 }
 
-function run(args: string[], home: string, project?: string): AgpjResult {
-  const result = spawnSync(agpjBinary(), args, {
-    env: agpjEnv(home, project),
+function run(args: string[], home: string, project?: string): CliResult {
+  const result = spawnSync(rapBinary(), args, {
+    env: rapEnv(home, project),
     cwd: home,
     encoding: 'utf8',
     input: '',
@@ -142,19 +142,19 @@ function run(args: string[], home: string, project?: string): AgpjResult {
   return { code: result.status ?? -1, stdout: result.stdout, stderr: result.stderr };
 }
 
-/** Like `agpj`, but the command must succeed. */
-export function agpjOk(project: string, args: string[], home: string = mainHome()): AgpjResult {
-  const result = agpj(project, args, home);
+/** Like `rap`, but the command must succeed. */
+export function rapOk(project: string, args: string[], home: string = mainHome()): CliResult {
+  const result = rap(project, args, home);
   if (result.code !== 0) {
-    throw new Error(`agpj --project ${project} ${args.join(' ')} exited ${result.code}: ${result.stderr}`);
+    throw new Error(`rap --project ${project} ${args.join(' ')} exited ${result.code}: ${result.stderr}`);
   }
   return result;
 }
 
-/** Like `agpjCatalog`, but the command must succeed. */
-export function agpjCatalogOk(args: string[], home: string = mainHome()): AgpjResult {
-  const result = agpjCatalog(args, home);
-  if (result.code !== 0) throw new Error(`agpj ${args.join(' ')} exited ${result.code}: ${result.stderr}`);
+/** Like `rapCatalog`, but the command must succeed. */
+export function rapCatalogOk(args: string[], home: string = mainHome()): CliResult {
+  const result = rapCatalog(args, home);
+  if (result.code !== 0) throw new Error(`rap ${args.join(' ')} exited ${result.code}: ${result.stderr}`);
   return result;
 }
 
@@ -164,9 +164,9 @@ export interface ProjectJson {
   createdAt: string;
 }
 
-/** The projects from `agpj project ls --json`. */
+/** The projects from `rap project ls --json`. */
 export function listProjects(home: string = mainHome()): ProjectJson[] {
-  return JSON.parse(agpjCatalogOk(['project', 'ls', '--json'], home).stdout).projects;
+  return JSON.parse(rapCatalogOk(['project', 'ls', '--json'], home).stdout).projects;
 }
 
 /** The immutable ID of the project called `name`. */
@@ -184,9 +184,9 @@ export interface WorkspaceJson {
   epics: string;
 }
 
-/** The shared folder of `project`, from `agpj workspace --json`. */
+/** The shared folder of `project`, from `rap workspace --json`. */
 export function workspace(project: string, home: string = mainHome()): WorkspaceJson {
-  return JSON.parse(agpjOk(project, ['workspace', '--json'], home).stdout);
+  return JSON.parse(rapOk(project, ['workspace', '--json'], home).stdout);
 }
 
 export interface TaskJson {
@@ -202,9 +202,9 @@ export interface TaskJson {
   pendingChoices?: { id: string; label: string }[];
 }
 
-/** The cards of `project` from `agpj ls --json`. */
+/** The cards of `project` from `rap ls --json`. */
 export function listTasks(project: string, home: string = mainHome()): TaskJson[] {
-  return JSON.parse(agpjOk(project, ['ls', '--json'], home).stdout).tasks;
+  return JSON.parse(rapOk(project, ['ls', '--json'], home).stdout).tasks;
 }
 
 /**
@@ -375,8 +375,8 @@ export function seedProject(project: string, file: string, home: string = mainHo
   if (fixture.tasks.some((task) => task.assignee === 'ai') && !fixtureEnv(home, project).AGPJ_CONNECTION_SECRET) {
     // This older data fixture writes tasks directly. Let the CLI register its default agent
     // before the fixture replaces the generated card and sets the fixture's task counter.
-    const agents = JSON.parse(agpjOk(project, ['agent', 'ls', '--json'], home).stdout).agents as { isDefault: boolean }[];
-    if (!agents.some((agent) => agent.isDefault)) agpjOk(project, ['add', 'Fixture agent setup'], home);
+    const agents = JSON.parse(rapOk(project, ['agent', 'ls', '--json'], home).stdout).agents as { isDefault: boolean }[];
+    if (!agents.some((agent) => agent.isDefault)) rapOk(project, ['add', 'Fixture agent setup'], home);
     connectFixtureAgent(home, project);
   }
   rmSync(path.join(folder, 'tasks'), { recursive: true, force: true });
@@ -418,22 +418,22 @@ export function seedProject(project: string, file: string, home: string = mainHo
 /** Create `project` if it does not exist yet. */
 export function ensureProject(project: string, home: string = mainHome()): void {
   if (!listProjects(home).some((existing) => existing.name === project)) {
-    agpjCatalogOk(['project', 'create', project], home);
+    rapCatalogOk(['project', 'create', project], home);
   }
 }
 
 /**
  * Answer a "[y/N] " prompt of a human-only command (`rm`, `project rm`) the way a person at a terminal
- * would. Runs `agpj` on a pseudo-terminal through a small Python helper, because Node cannot allocate one.
+ * would. Runs `rap` on a pseudo-terminal through a small Python helper, because Node cannot allocate one.
  */
-export function agpjOnTerminal(
+export function rapOnTerminal(
   project: string,
   answer: string,
   args: string[],
   home: string = mainHome(),
-): AgpjResult {
-  const result = spawnSync('python3', [ptyAnswer, answer, agpjBinary(), '--project', project, ...args], {
-    env: agpjEnv(home),
+): CliResult {
+  const result = spawnSync('python3', [ptyAnswer, answer, rapBinary(), '--project', project, ...args], {
+    env: rapEnv(home),
     cwd: home,
     encoding: 'utf8',
   });
@@ -478,7 +478,7 @@ function waitForServeToShow(url: string, project: string, file: string, id: stri
 
 /** Delete `project` and its cards the way a person does: with a `y` on a terminal. */
 export function removeProject(project: string, home: string = mainHome()): void {
-  const result = agpjOnTerminal(project, 'y', ['project', 'rm'], home);
+  const result = rapOnTerminal(project, 'y', ['project', 'rm'], home);
   if (result.code !== 0) throw new Error(`deleting ${project} failed: ${result.stdout}${result.stderr}`);
   forgetFixtureConnections(home, project);
 }
@@ -506,7 +506,7 @@ function withTestDefaults(args: string[]): string[] {
 
 /** A project with no cards. */
 export function createEmptyProject(home: string, name: string): void {
-  agpjCatalogOk(['project', 'create', name], home);
+  rapCatalogOk(['project', 'create', name], home);
 }
 
 async function portIsFree(port: number): Promise<boolean> {
@@ -531,7 +531,7 @@ export interface Serve {
 export const serveStartTimeout = 90_000;
 
 /**
- * The address on the startup line, `{"url":"http://127.0.0.1:<port>/"}`, which `agpj --json serve` prints once
+ * The address on the startup line, `{"url":"http://127.0.0.1:<port>/"}`, which `rap --json serve` prints once
  * it has bound its port.
  */
 function readStartupUrl(child: ChildProcess, stderr: () => string): Promise<string> {
@@ -547,9 +547,9 @@ function readStartupUrl(child: ChildProcess, stderr: () => string): Promise<stri
     };
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
-      finish(() => reject(new Error(`agpj serve printed no address within ${serveStartTimeout} ms: ${stderr()}`)));
+      finish(() => reject(new Error(`rap serve printed no address within ${serveStartTimeout} ms: ${stderr()}`)));
     }, serveStartTimeout);
-    const onExit = (code: number | null) => finish(() => reject(new Error(`agpj serve exited with ${code}: ${stderr()}`)));
+    const onExit = (code: number | null) => finish(() => reject(new Error(`rap serve exited with ${code}: ${stderr()}`)));
     const onData = (chunk: Buffer) => {
       buffer += chunk.toString('utf8');
       const newline = buffer.indexOf('\n');
@@ -559,7 +559,7 @@ function readStartupUrl(child: ChildProcess, stderr: () => string): Promise<stri
         try {
           resolve((JSON.parse(line) as { url: string }).url);
         } catch {
-          reject(new Error(`agpj serve printed an unexpected startup line: ${line}`));
+          reject(new Error(`rap serve printed an unexpected startup line: ${line}`));
         }
       });
     };
@@ -571,7 +571,7 @@ function readStartupUrl(child: ChildProcess, stderr: () => string): Promise<stri
 async function waitForHealth(url: string, child: ChildProcess): Promise<void> {
   const deadline = Date.now() + serveStartTimeout;
   while (Date.now() < deadline) {
-    if (child.exitCode !== null) throw new Error(`agpj serve exited with ${child.exitCode}`);
+    if (child.exitCode !== null) throw new Error(`rap serve exited with ${child.exitCode}`);
     try {
       const response = await fetch(`${url}api/health`);
       if (response.ok) return;
@@ -580,17 +580,17 @@ async function waitForHealth(url: string, child: ChildProcess): Promise<void> {
     }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  throw new Error(`agpj serve did not answer at ${url}`);
+  throw new Error(`rap serve did not answer at ${url}`);
 }
 
 /**
- * Start `agpj serve` on `home` and wait until it answers. It listens on a port the system picks (`--port 0`),
+ * Start `rap serve` on `home` and wait until it answers. It listens on a port the system picks (`--port 0`),
  * read back from its startup line. A spec that restarts a serve under an open page passes the earlier serve's
  * port, so the page reconnects to the same address.
  */
 export async function startServe(home: string, port = 0): Promise<Serve> {
   if (port !== 0 && !(await portIsFree(port))) throw new Error(`port ${port} is already in use`);
-  const child = spawn(agpjBinary(), ['--json', 'serve', '--port', String(port)], {
+  const child = spawn(rapBinary(), ['--json', 'serve', '--port', String(port)], {
     env: serveEnv(home),
     cwd: home,
     stdio: ['ignore', 'pipe', 'pipe'],

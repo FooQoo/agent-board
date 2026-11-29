@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::lock::LifecycleLock;
 
 pub struct LifecycleGuard {
@@ -14,7 +14,7 @@ pub struct LifecycleGuard {
 
 impl LifecycleGuard {
     /// Take the lifecycle lock of `data_dir`. A second holder gets `DatabaseBusy`.
-    pub fn acquire(data_dir: &Path) -> Result<Self, AgpjError> {
+    pub fn acquire(data_dir: &Path) -> Result<Self, CliError> {
         Ok(Self {
             _lock: LifecycleLock::acquire(data_dir)?,
         })
@@ -26,12 +26,12 @@ impl LifecycleGuard {
     pub fn acquire_waiting(
         data_dir: &Path,
         wait: Duration,
-        give_up: impl Fn() -> Option<AgpjError>,
-    ) -> Result<Self, AgpjError> {
+        give_up: impl Fn() -> Option<CliError>,
+    ) -> Result<Self, CliError> {
         let deadline = Instant::now() + wait;
         loop {
             match Self::acquire(data_dir) {
-                Err(AgpjError::DatabaseBusy) if Instant::now() < deadline => {
+                Err(CliError::DatabaseBusy) if Instant::now() < deadline => {
                     if let Some(error) = give_up() {
                         return Err(error);
                     }

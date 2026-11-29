@@ -8,10 +8,10 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use agent_project::file_store::FileStore;
 use chrono::Utc;
 use common::{Running, multipart};
+use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use remote_agent_project::file_store::FileStore;
 use serde_json::Value;
 
 /// The stand-in provider: it records its arguments as `args-<n>.txt`, prints the init event of

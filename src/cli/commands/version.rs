@@ -4,10 +4,10 @@ use serde_json::json;
 
 use crate::cli::args::{VersionAddArgs, VersionArgs, VersionCommand, VersionReleaseArgs};
 use crate::cli::{Context, Outcome};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::ProjectVersions;
 
-pub fn run(ctx: &mut Context, args: &VersionArgs) -> Result<Outcome, AgpjError> {
+pub fn run(ctx: &mut Context, args: &VersionArgs) -> Result<Outcome, CliError> {
     match &args.command {
         VersionCommand::Ls => {
             let versions = ctx.files.project_versions(ctx.project_id()?)?;
@@ -18,7 +18,7 @@ pub fn run(ctx: &mut Context, args: &VersionArgs) -> Result<Outcome, AgpjError> 
     }
 }
 
-fn add(ctx: &mut Context, args: &VersionAddArgs) -> Result<Outcome, AgpjError> {
+fn add(ctx: &mut Context, args: &VersionAddArgs) -> Result<Outcome, CliError> {
     let result = ctx
         .files
         .add_version(ctx.project_id()?, &args.version, ctx.clock.now())?;
@@ -30,7 +30,7 @@ fn add(ctx: &mut Context, args: &VersionAddArgs) -> Result<Outcome, AgpjError> {
     Ok(outcome(result.changed, text, &result.value))
 }
 
-fn release(ctx: &mut Context, args: &VersionReleaseArgs) -> Result<Outcome, AgpjError> {
+fn release(ctx: &mut Context, args: &VersionReleaseArgs) -> Result<Outcome, CliError> {
     let project = ctx.project_id()?.clone();
     if args.version.is_none() && !args.clear {
         let versions = ctx.files.project_versions(&project)?;

@@ -1,4 +1,4 @@
-//! Starting `agpj serve --auto` as a detached process and reading its
+//! Starting `rap serve --auto` as a detached process and reading its
 //! startup line from `serve.log`.
 //!
 //! The child inherits the open `autostart.lock` and lets go of it once it is
@@ -14,7 +14,7 @@ use std::process::{self, Child};
 use std::time::{Duration, Instant};
 
 use crate::domain::ProjectId;
-use crate::error::{AgpjError, PortHolder};
+use crate::error::{CliError, PortHolder};
 use crate::file_store::lock::AutostartLock;
 
 /// The variable that tells the child which descriptor holds `autostart.lock`.
@@ -43,14 +43,14 @@ impl Failure {
     /// The error the command reports. A refusal to use the local network and a
     /// taken port keep their codes; everything else is `board_unavailable`
     /// with the log to read.
-    pub(super) fn into_error(self, log: &Path) -> AgpjError {
+    pub(super) fn into_error(self, log: &Path) -> CliError {
         match self {
             Failure::Exited {
                 code: Some(code), ..
-            } if code == "local_network_denied" => AgpjError::LocalNetworkDenied,
+            } if code == "local_network_denied" => CliError::LocalNetworkDenied,
             Failure::Exited {
                 code: Some(code), ..
-            } if code == "port_in_use" => AgpjError::PortInUse {
+            } if code == "port_in_use" => CliError::PortInUse {
                 port: super::DEFAULT_PORT,
                 holder: PortHolder::Unknown,
             },
@@ -61,7 +61,7 @@ impl Failure {
                 } else {
                     format!(": {reason}")
                 };
-                AgpjError::BoardUnavailable {
+                CliError::BoardUnavailable {
                     reason: format!(
                         "The background server could not start ({}){detail}. See {}.",
                         code.as_deref().unwrap_or("no error was printed"),
@@ -69,7 +69,7 @@ impl Failure {
                     ),
                 }
             }
-            Failure::Timeout => AgpjError::BoardUnavailable {
+            Failure::Timeout => CliError::BoardUnavailable {
                 reason: format!(
                     "The background server was not ready within {} seconds. See {}.",
                     super::READY_TIMEOUT.as_secs(),
@@ -80,7 +80,7 @@ impl Failure {
     }
 }
 
-/// Start `agpj serve --auto` for `data_dir`, detached from the terminal,
+/// Start `rap serve --auto` for `data_dir`, detached from the terminal,
 /// working in the data directory, with its output in `log` (truncated, and
 /// readable only by the user). The child holds `lock` until it is ready, and
 /// then opens the board of `open`.
@@ -89,8 +89,8 @@ pub(super) fn spawn_server(
     log: &Path,
     lock: &AutostartLock,
     open: Option<&ProjectId>,
-) -> Result<Child, AgpjError> {
-    let unavailable = |what: &str, e: std::io::Error| AgpjError::BoardUnavailable {
+) -> Result<Child, CliError> {
+    let unavailable = |what: &str, e: std::io::Error| CliError::BoardUnavailable {
         reason: format!("{what}: {e}."),
     };
     std::fs::create_dir_all(data_dir)
@@ -106,7 +106,7 @@ pub(super) fn spawn_server(
         .try_clone()
         .map_err(|e| unavailable("Cannot open serve.log", e))?;
     let exe =
-        std::env::current_exe().map_err(|e| unavailable("Cannot find the agpj executable", e))?;
+        std::env::current_exe().map_err(|e| unavailable("Cannot find the rap executable", e))?;
     let fd = lock.file().as_raw_fd();
     let mut command = process::Command::new(exe);
     command
@@ -253,7 +253,7 @@ mod tests {
             }
         );
         let log = Path::new("serve.log");
-        assert_eq!(failure.into_error(log), AgpjError::LocalNetworkDenied);
+        assert_eq!(failure.into_error(log), CliError::LocalNetworkDenied);
         assert_eq!(
             exit_of("{\"error\":{\"code\":\"port_in_use\",\"reason\":\"x\"}}\n")
                 .into_error(log)

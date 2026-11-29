@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
-import { mainProject, resetBoard } from '../helpers/agpj';
+import { mainProject, resetBoard } from '../helpers/rap';
 import { readBoardAfterReset } from '../helpers/ui';
 
 // The seed is the eight sample cards; see fixtures/agent-board.json.

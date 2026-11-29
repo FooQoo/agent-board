@@ -1,11 +1,11 @@
 //! A request that names a card is a note in that card's inbox: its state, delivery way, and
 //! times are stored with the request, and a card that is Done takes none.
 
-use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use agent_project::error::AgpjError;
-use agent_project::file_store::qa::{DeliveryWay, NoteState, RequestStatus, notes_of};
-use agent_project::file_store::{FileStore, SendRequestInput};
 use chrono::Utc;
+use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use remote_agent_project::error::CliError;
+use remote_agent_project::file_store::qa::{DeliveryWay, NoteState, RequestStatus, notes_of};
+use remote_agent_project::file_store::{FileStore, SendRequestInput};
 
 struct Fixture {
     _root: tempfile::TempDir,
@@ -58,7 +58,7 @@ impl Fixture {
         id
     }
 
-    fn send(&self, text: &str, target: Option<i64>) -> Result<String, AgpjError> {
+    fn send(&self, text: &str, target: Option<i64>) -> Result<String, CliError> {
         self.store
             .send_request(
                 &self.project,
@@ -72,7 +72,7 @@ impl Fixture {
             .map(|r| r.id)
     }
 
-    fn requests(&self) -> Vec<agent_project::file_store::qa::RequestView> {
+    fn requests(&self) -> Vec<remote_agent_project::file_store::qa::RequestView> {
         self.store.snapshot(&self.project).unwrap().requests.clone()
     }
 }
@@ -104,15 +104,15 @@ fn a_done_missing_or_invalid_target_is_refused() {
     let done = f.card(Column::Done);
     assert!(matches!(
         f.send("Late.", Some(done)),
-        Err(AgpjError::NoteTargetClosed { id }) if id == done
+        Err(CliError::NoteTargetClosed { id }) if id == done
     ));
     assert!(matches!(
         f.send("Nowhere.", Some(999)),
-        Err(AgpjError::TaskNotFound { id: 999 })
+        Err(CliError::TaskNotFound { id: 999 })
     ));
     assert!(matches!(
         f.send("Zero.", Some(0)),
-        Err(AgpjError::InvalidValue { .. })
+        Err(CliError::InvalidValue { .. })
     ));
     assert!(f.requests().is_empty());
 }
@@ -164,7 +164,7 @@ fn only_a_note_can_be_delivered_and_a_withdrawn_one_is_left_out() {
     assert!(matches!(
         f.store
             .mark_note_delivered(&f.project, &plain, DeliveryWay::Live, Utc::now()),
-        Err(AgpjError::InvalidValue { .. })
+        Err(CliError::InvalidValue { .. })
     ));
     let note = f.send("Note.", Some(card)).unwrap();
     f.store
@@ -173,7 +173,7 @@ fn only_a_note_can_be_delivered_and_a_withdrawn_one_is_left_out() {
     assert!(matches!(
         f.store
             .mark_note_delivered(&f.project, &note, DeliveryWay::Live, Utc::now()),
-        Err(AgpjError::RequestWithdrawn { .. })
+        Err(CliError::RequestWithdrawn { .. })
     ));
     let requests = f.requests();
     assert!(notes_of(&requests, card).is_empty());

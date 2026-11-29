@@ -12,7 +12,7 @@ use crate::file_store::FileStore;
 use crate::file_store::qa::MessageView;
 use crate::rap::RequestPlanRun;
 use crate::server::AppState;
-use crate::server::response::agpj_error_response;
+use crate::server::response::rap_error_response;
 use crate::server::store::{parse_project_id, with_files};
 
 /// What a planning run created: the epics and tasks that appeared on the board while it ran.
@@ -50,7 +50,7 @@ impl Baseline {
     pub(super) fn of(
         files: &FileStore,
         project: &ProjectId,
-    ) -> Result<Self, crate::error::AgpjError> {
+    ) -> Result<Self, crate::error::CliError> {
         let board = files.board(project)?;
         Ok(Self {
             next_task_id: board.next_task_id,
@@ -70,7 +70,7 @@ pub(super) fn created_during(
     files: &FileStore,
     project: &ProjectId,
     run: &RequestPlanRun,
-) -> Result<CreatedByPlan, crate::error::AgpjError> {
+) -> Result<CreatedByPlan, crate::error::CliError> {
     let baseline: Baseline = serde_json::from_str(&run.baseline).unwrap_or(Baseline {
         next_task_id: i64::MAX,
         epics: Vec::new(),
@@ -110,7 +110,7 @@ pub(super) async fn message_detail(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(project) => project,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let run = match state.rap.store.request_plan_run(project.as_str(), &id) {
         Ok(run) => run,
@@ -151,7 +151,7 @@ pub(super) async fn message_detail(
         Ok((MessageView::Question(_), _, _)) => {
             crate::server::messages::message_response(state.shared.clone(), raw_project, id).await
         }
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }
 

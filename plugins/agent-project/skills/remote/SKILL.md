@@ -1,7 +1,7 @@
 ---
 name: remote
 description: Give the user the Agent Project phone remote-access URL and passcode in one step. Use when the user asks for the remote access URL, the phone link, the passcode, or wants to open the board on their phone, for example "remote access URL", "phone link", "リモートアクセスのURL", "スマホで開きたい".
-compatibility: Requires the agpj CLI on PATH and a running Agent Project server whose ngrok connection is ready.
+compatibility: Requires the rap CLI on PATH and a running Agent Project server whose ngrok connection is ready.
 ---
 
 # Agent Project remote access
@@ -10,31 +10,31 @@ Hand the user the address and passcode that open the board on their phone. This 
 
 ## Steps
 
-1. Find the project of the current folder. `agpj show remote` needs `--project` to give an address, so read the name from the progress table:
+1. Find the project of the current folder. `rap show remote` needs `--project` to give an address, so read the name from the progress table:
 
    ```sh
-   agpj progress --json
+   rap progress --json
    ```
 
-   Use `project.name`. If the user named a project, use that name instead. If the folder is not bound (`folder_unbound`), ask which project to use, or show the user `agpj project bind "<name>"` to run in their own terminal. Do not create or bind a project yourself.
+   Use `project.name`. If the user named a project, use that name instead. If the folder is not bound (`folder_unbound`), ask which project to use, or show the user `rap project bind "<name>"` to run in their own terminal. Do not create or bind a project yourself.
 
 2. Run:
 
    ```sh
-   agpj --project "<name>" show remote --json
+   rap --project "<name>" show remote --json
    ```
 
-3. When `status` is `ready`, reply with the `url` and the `passcode` from the JSON, as is. Add one short warning: anyone who can read this chat can open the board while the connection is up, so stop the connection when done (from the board's Settings, or `agpj stop`).
+3. When `status` is `ready`, reply with the `url` and the `passcode` from the JSON, as is. Add one short warning: anyone who can read this chat can open the board while the connection is up, so stop the connection when done (from the board's Settings, or `rap stop`).
 
 ## When it is not ready
 
 `show remote` prints no address and no passcode and exits with code 1 (`remote_unavailable`) when there is nothing to hand out. Relay the reason in one or two sentences and give the matching next step:
 
-- No server is running, or the connection is not `ready` (for example it is still starting, or its status shows a failure): ask the user to turn the connection on from the board's **Settings**, or to run `agpj serve --monitor ngrok` in their own terminal with `NGROK_AUTHTOKEN` already set in the environment. Then offer to run this skill again.
+- No server is running, or the connection is not `ready` (for example it is still starting, or its status shows a failure): ask the user to turn the connection on from the board's **Settings**, or to run `rap serve --monitor ngrok` in their own terminal with `NGROK_AUTHTOKEN` already set in the environment. Then offer to run this skill again.
 - Ready but no public address or passcode yet: ask the user to wait a moment and try again, or restart the connection.
-- Exit code 4: the project does not exist. Check the name with `agpj project ls --json`.
+- Exit code 4: the project does not exist. Check the name with `rap project ls --json`.
 - Exit code 2 (`invalid_argument`): the `--project` value was missing. Add it.
 
-Never ask for, print, or store the ngrok token. Never start `agpj serve`, `agpj serve -d`, or ngrok yourself, and never run `agpj stop` unless the user asks you to. Do not write the passcode to a file or the board.
+Never ask for, print, or store the ngrok token. Never start `rap serve`, `rap serve -d`, or ngrok yourself, and never run `rap stop` unless the user asks you to. Do not write the passcode to a file or the board.
 
 Answer in the language the user speaks with you.

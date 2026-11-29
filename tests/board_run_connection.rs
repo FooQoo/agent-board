@@ -1,6 +1,6 @@
 //! A session started with "Run now" works under a connection the board opens for its agent:
 //! the secret reaches the session in its environment only, the session can update its own
-//! card with the real `agpj` CLI but no other agent's, and the connection is revoked when the
+//! card with the real `rap` CLI but no other agent's, and the connection is revoked when the
 //! run ends. The provider is a stand-in `claude` script on `PATH` that runs the real CLI.
 
 use std::os::unix::fs::PermissionsExt;
@@ -8,11 +8,13 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use agent_project::file_store::FileStore;
-use agent_project::file_store::watch::WatchMode;
-use agent_project::server::{self, ServeConfig};
 use chrono::{TimeZone, Utc};
+use remote_agent_project::domain::{
+    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
+};
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::watch::WatchMode;
+use remote_agent_project::server::{self, ServeConfig};
 use serde_json::{Value, json};
 use tokio::sync::oneshot;
 
@@ -46,14 +48,14 @@ touch "$OUT/started"
 i=0
 while [ ! -f "$OUT/go" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done
 export AGPJ_HOME="{home}" AGPJ_AUTOSTART=0 AGPJ_OPEN_BROWSER=0 AGPJ_WATCH=poll
-AGPJ="{agpj}"
+AGPJ="{rap}"
 "$AGPJ" --project Alpha state {own} running --actor ai > "$OUT/own_state.txt" 2>&1; echo $? >> "$OUT/own_state.txt"
 "$AGPJ" --project Alpha history add {own} --reason "{NOTE}" > "$OUT/own_note.txt" 2>&1; echo $? >> "$OUT/own_note.txt"
 "$AGPJ" --project Alpha state {other} running --actor ai > "$OUT/other_state.txt" 2>&1; echo $? >> "$OUT/other_state.txt"
 "#,
         out = out.display(),
         home = home.display(),
-        agpj = env!("CARGO_BIN_EXE_agpj"),
+        rap = env!("CARGO_BIN_EXE_rap"),
     );
     let path = bin.join("claude");
     std::fs::write(&path, script).unwrap();
@@ -207,7 +209,7 @@ impl Board {
         }
     }
 
-    fn connection(&self) -> Option<agent_project::file_store::ConnectionView> {
+    fn connection(&self) -> Option<remote_agent_project::file_store::ConnectionView> {
         let agent = self.store.task(&self.project, self.own).unwrap().agent_id;
         self.store
             .list_agents(&self.project)

@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use serve_process::ServeProcess;
 
 fn bin(home: &Path) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_agpj"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
     command
         .env("AGPJ_AUTOSTART", "0")
         .env("AGPJ_OPEN_BROWSER", "0");
@@ -110,7 +110,7 @@ fn a_saved_change_says_when_the_recorded_server_is_gone() {
     );
     let stderr = String::from_utf8_lossy(&added.stderr);
     assert!(
-        stderr.contains("serve.json") && stderr.contains("agpj serve"),
+        stderr.contains("serve.json") && stderr.contains("rap serve"),
         "{stderr}"
     );
     let listed = bin(home.path())

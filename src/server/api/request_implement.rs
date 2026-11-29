@@ -139,7 +139,7 @@ async fn start_card(
             }
             reason
         }
-        Ok(Err(StartError::Agpj(error))) => error.to_string(),
+        Ok(Err(StartError::Cli(error))) => error.to_string(),
         Ok(Err(StartError::Rap(error))) => error.to_string(),
         Err(error) => error.to_string(),
     };

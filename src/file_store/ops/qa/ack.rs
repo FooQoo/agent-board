@@ -6,7 +6,7 @@ use chrono::{DateTime, Utc};
 use super::super::{lock_project, stamp};
 use super::message_change;
 use crate::domain::{Actor, Assignee, Column, ProjectId};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::model::HistoryRecord;
 use crate::file_store::qa::{Message, RequestView, read_message};
@@ -26,41 +26,41 @@ impl FileStore {
         id: &str,
         actor: Actor,
         now: DateTime<Utc>,
-    ) -> Result<(RequestView, bool), AgpjError> {
+    ) -> Result<(RequestView, bool), CliError> {
         if actor != Actor::Ai {
-            return Err(AgpjError::AiOnly {
+            return Err(CliError::AiOnly {
                 action: "acknowledging a note".into(),
             });
         }
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let Message::Request(mut request) = read_message(shared, &project_dir, id)? else {
-            return Err(AgpjError::MessageTypeMismatch {
+            return Err(CliError::MessageTypeMismatch {
                 id: id.to_owned(),
                 expected: "request".into(),
             });
         };
         let Some(target) = request.target else {
-            return Err(AgpjError::InvalidValue {
+            return Err(CliError::InvalidValue {
                 field: "id".into(),
                 reason: format!("{id} has no target card, so there is nothing to acknowledge."),
             });
         };
         if request.withdrawn_at.is_some() {
-            return Err(AgpjError::RequestWithdrawn { id: id.to_owned() });
+            return Err(CliError::RequestWithdrawn { id: id.to_owned() });
         }
         if request.delivery.acknowledged_at.is_some() {
             return Ok((RequestView::of(&request), false));
         }
         let mut task = reader::read_task_strict(shared, project, target)?;
         if task.archived_at.is_some() {
-            return Err(AgpjError::TaskArchived { id: target });
+            return Err(CliError::TaskArchived { id: target });
         }
         if task.task_status == Column::Done {
-            return Err(AgpjError::TaskIsDone { id: target });
+            return Err(CliError::TaskIsDone { id: target });
         }
         if task.task_status != Column::Doing || task.assignee != Assignee::Ai {
-            return Err(AgpjError::InvalidValue {
+            return Err(CliError::InvalidValue {
                 field: "id".into(),
                 reason: format!(
                     "Only an AI card in Doing takes an acknowledgement; #{target} is not."

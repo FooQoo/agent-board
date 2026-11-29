@@ -1,9 +1,9 @@
 use std::ffi::OsString;
 
-use agent_project::cli::args::{Command, Parsed, parse};
+use remote_agent_project::cli::args::{Command, Parsed, parse};
 
-fn parse_args(args: &[&str]) -> Result<Parsed, agent_project::error::AgpjError> {
-    let mut full = vec![OsString::from("agpj")];
+fn parse_args(args: &[&str]) -> Result<Parsed, remote_agent_project::error::CliError> {
+    let mut full = vec![OsString::from("rap")];
     full.extend(args.iter().map(OsString::from));
     parse(&full)
 }

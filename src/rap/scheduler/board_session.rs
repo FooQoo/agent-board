@@ -1,7 +1,7 @@
 //! The connection a session started from a board task works under.
 //!
 //! The board opens it just before it launches the session and revokes it when the session
-//! ends, so the session can update its own card with `agpj`. The
+//! ends, so the session can update its own card with `rap`. The
 //! secret exists only in the value handed to the launcher; the board keeps its digest.
 
 use std::collections::HashMap;

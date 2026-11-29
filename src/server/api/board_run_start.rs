@@ -1,7 +1,7 @@
 //! Starting a run from a board card: the one path behind "Run now" and the epic series.
 
 use crate::domain::ProjectId;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
 use crate::rap::{RapError, WorkId};
@@ -15,7 +15,7 @@ use super::rap_bridge::{
 /// Why a card's run was not started.
 #[derive(Debug)]
 pub(crate) enum StartError {
-    Agpj(AgpjError),
+    Cli(CliError),
     Rap(RapError),
     /// The card cannot run now. `kind` tells whether waiting helps.
     Refused {
@@ -49,10 +49,10 @@ pub(crate) fn start_board_run(
     task_id: i64,
 ) -> Result<WorkId, StartError> {
     let files = FileStore::open(&state.shared);
-    let task = files.task(project, task_id).map_err(StartError::Agpj)?;
-    let (_, workspace) = resolve_project(&files, project).map_err(StartError::Agpj)?;
+    let task = files.task(project, task_id).map_err(StartError::Cli)?;
+    let (_, workspace) = resolve_project(&files, project).map_err(StartError::Cli)?;
     let provider = task_provider(&files, project, task_id)
-        .map_err(StartError::Agpj)?
+        .map_err(StartError::Cli)?
         .ok_or_else(|| {
             refused(
                 Refusal::NoTool,

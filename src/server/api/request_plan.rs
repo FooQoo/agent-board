@@ -22,7 +22,7 @@ use crate::file_store::qa::{MessageView, RequestStatus, RequestView};
 use crate::rap::scheduler::Provider;
 use crate::rap::{NewWork, WorkKind};
 use crate::server::AppState;
-use crate::server::response::agpj_error_response;
+use crate::server::response::rap_error_response;
 use crate::server::store::{parse_project_id, refresh_index, with_files};
 
 fn conflict(reason: &str) -> Response {
@@ -46,7 +46,7 @@ pub(crate) async fn plan_provider(
     match with_files(state, move |store| store.default_agent_tool(&project)).await {
         Ok(Some((_, tool))) => provider_for_tool(Some(&tool)).ok_or_else(no_tool),
         Ok(None) => Err(no_tool()),
-        Err(error) => Err(agpj_error_response(&error)),
+        Err(error) => Err(rap_error_response(&error)),
     }
 }
 
@@ -64,7 +64,7 @@ pub(super) async fn plan_request(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(project) => project,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     start_request_plan(&state, &project, &id, false).await
 }
@@ -82,7 +82,7 @@ pub(crate) async fn start_request_plan(
     let request = match with_files(state, move |store| store.message(&pid, &rid)).await {
         Ok(MessageView::Request(request)) => request,
         Ok(MessageView::Question(_)) => return conflict("Only a request can be planned."),
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     if request.target_task_id.is_some() {
         return conflict("A request for a card is a note for it and starts no plan.");
@@ -97,7 +97,7 @@ pub(crate) async fn start_request_plan(
     let files = FileStore::open(&state.shared);
     let (name, workspace) = match resolve_project(&files, project) {
         Ok(pair) => pair,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let _guard = PLAN_START_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     match state.rap.store.request_plan_run(project.as_str(), id) {
@@ -161,7 +161,7 @@ fn begin(
         .configure_work(item.id, provider, true)
         .map_err(|e| Box::new(rap_error(e)))?;
     let brief = plan_brief(name, &request.id, &request.body, implement);
-    let baseline = Baseline::of(files, project).map_err(|e| Box::new(agpj_error_response(&e)))?;
+    let baseline = Baseline::of(files, project).map_err(|e| Box::new(rap_error_response(&e)))?;
     state
         .rap
         .store
@@ -182,7 +182,7 @@ fn begin(
     }
     files
         .accept_message(project, &request.id, Actor::Ai, crate::clock::now())
-        .map_err(|error| Box::new(agpj_error_response(&error)))?;
+        .map_err(|error| Box::new(rap_error_response(&error)))?;
     state.rap.enqueue_manual_run(item.id);
     state
         .rap

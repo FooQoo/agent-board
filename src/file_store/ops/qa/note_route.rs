@@ -1,7 +1,7 @@
 //! Finding the question a request sent to a card answers.
 
 use crate::domain::ProjectId;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::qa::{QuestionStatus, QuestionView};
 
@@ -13,7 +13,7 @@ impl FileStore {
         &self,
         project: &ProjectId,
         task_id: i64,
-    ) -> Result<Option<QuestionView>, AgpjError> {
+    ) -> Result<Option<QuestionView>, CliError> {
         Ok(self
             .snapshot(project)?
             .questions

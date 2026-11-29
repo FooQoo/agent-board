@@ -1,4 +1,4 @@
-use crate::error::AgpjError;
+use crate::error::CliError;
 
 pub const MAX_ATTACHMENT_BYTES: usize = 10 * 1024 * 1024;
 pub const MAX_TASK_ATTACHMENTS: usize = 20;
@@ -14,30 +14,30 @@ pub const MAX_CHOICE_LABEL_CHARS: usize = 200;
 pub const MAX_QUESTION_CHARS: usize = 5_000;
 pub const MAX_ANSWER_TEXT_CHARS: usize = 2_000;
 
-pub fn validate_attachment(id: &str, name: &str, bytes: &[u8]) -> Result<&'static str, AgpjError> {
+pub fn validate_attachment(id: &str, name: &str, bytes: &[u8]) -> Result<&'static str, CliError> {
     if id.len() != 32
         || !id
             .bytes()
             .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
     {
-        return Err(AgpjError::InvalidValue {
+        return Err(CliError::InvalidValue {
             field: "attachmentId".into(),
             reason: "Attachment IDs must be 32 lowercase hexadecimal characters.".into(),
         });
     }
     if name.is_empty() || name.rsplit(['/', '\\']).next().unwrap_or(name).is_empty() {
-        return Err(AgpjError::InvalidValue {
+        return Err(CliError::InvalidValue {
             field: "name".into(),
             reason: "Attachment names must not be empty.".into(),
         });
     }
     if bytes.is_empty() || bytes.len() > MAX_ATTACHMENT_BYTES {
-        return Err(AgpjError::InvalidValue {
+        return Err(CliError::InvalidValue {
             field: "attachment".into(),
             reason: "Images must be at most 10 MiB.".into(),
         });
     }
-    let format = image::guess_format(bytes).map_err(|_| AgpjError::InvalidValue {
+    let format = image::guess_format(bytes).map_err(|_| CliError::InvalidValue {
         field: "attachment".into(),
         reason: "Only PNG, JPEG, WebP, and GIF images are accepted.".into(),
     })?;
@@ -47,13 +47,13 @@ pub fn validate_attachment(id: &str, name: &str, bytes: &[u8]) -> Result<&'stati
         image::ImageFormat::WebP => "image/webp",
         image::ImageFormat::Gif => "image/gif",
         _ => {
-            return Err(AgpjError::InvalidValue {
+            return Err(CliError::InvalidValue {
                 field: "attachment".into(),
                 reason: "Only PNG, JPEG, WebP, and GIF images are accepted.".into(),
             });
         }
     };
-    image::load_from_memory_with_format(bytes, format).map_err(|_| AgpjError::InvalidValue {
+    image::load_from_memory_with_format(bytes, format).map_err(|_| CliError::InvalidValue {
         field: "attachment".into(),
         reason: "The image is invalid.".into(),
     })?;
@@ -65,8 +65,8 @@ pub const MAX_TITLE_CHARS: usize = 100;
 const REASON_MAX: usize = 100;
 const DESCRIPTION_MAX: usize = 50_000;
 
-fn invalid(field: &str, reason: impl Into<String>) -> AgpjError {
-    AgpjError::InvalidValue {
+fn invalid(field: &str, reason: impl Into<String>) -> CliError {
+    CliError::InvalidValue {
         field: field.to_string(),
         reason: reason.into(),
     }
@@ -82,7 +82,7 @@ fn one_line(value: &str, max: usize) -> Option<String> {
     Some(trimmed.to_string())
 }
 
-pub fn validate_board_name(value: &str) -> Result<String, AgpjError> {
+pub fn validate_board_name(value: &str) -> Result<String, CliError> {
     one_line(value, NAME_MAX).ok_or_else(|| {
         invalid(
             "name",
@@ -93,7 +93,7 @@ pub fn validate_board_name(value: &str) -> Result<String, AgpjError> {
 
 /// Project names follow the same rule as board names: trimmed, 1 to 50 Unicode
 /// scalar values, one line.
-pub fn validate_project_name(value: &str) -> Result<String, AgpjError> {
+pub fn validate_project_name(value: &str) -> Result<String, CliError> {
     one_line(value, NAME_MAX).ok_or_else(|| {
         invalid(
             "name",
@@ -102,14 +102,14 @@ pub fn validate_project_name(value: &str) -> Result<String, AgpjError> {
     })
 }
 
-pub fn validate_title(value: &str) -> Result<String, AgpjError> {
+pub fn validate_title(value: &str) -> Result<String, CliError> {
     one_line(value, MAX_TITLE_CHARS)
         .ok_or_else(|| invalid("title", "Titles must be 1 to 100 characters on one line."))
 }
 
 /// Convert CRLF to LF, then require at most 50,000 Unicode scalar values.
 /// Surrounding whitespace is kept.
-pub fn normalize_and_validate_description(value: &str) -> Result<String, AgpjError> {
+pub fn normalize_and_validate_description(value: &str) -> Result<String, CliError> {
     let normalized = value.replace("\r\n", "\n");
     let count = normalized.chars().count();
     if count > DESCRIPTION_MAX {
@@ -121,7 +121,7 @@ pub fn normalize_and_validate_description(value: &str) -> Result<String, AgpjErr
     Ok(normalized)
 }
 
-pub fn validate_reason(value: &str) -> Result<String, AgpjError> {
+pub fn validate_reason(value: &str) -> Result<String, CliError> {
     one_line(value, REASON_MAX)
         .ok_or_else(|| invalid("reason", "Reasons must be 1 to 100 characters on one line."))
 }

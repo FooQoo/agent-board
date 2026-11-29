@@ -5,12 +5,12 @@ mod common;
 
 use std::path::Path;
 
-use agent_project::domain::{Actor, Assignee, Draft, NewTask, ProjectId};
-use agent_project::file_store::FileStore;
-use agent_project::file_store::model::NewEpic;
-use agent_project::file_store::validate::EpicId;
 use chrono::{TimeZone, Utc};
-use common::{Running, agpj, json_ok};
+use common::{Running, json_ok, rap};
+use remote_agent_project::domain::{Actor, Assignee, Draft, NewTask, ProjectId};
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::model::NewEpic;
+use remote_agent_project::file_store::validate::EpicId;
 use serde_json::{Value, json};
 
 fn run(home: &Path, args: &[&str]) -> Value {
@@ -40,7 +40,7 @@ fn add(home: &Path, title: &str, epic: Option<&str>) {
 /// without an epic (6).
 fn fixture() -> tempfile::TempDir {
     let home = tempfile::tempdir().unwrap();
-    let (code, _, err) = agpj(home.path(), &["project", "create", "Demo"]);
+    let (code, _, err) = rap(home.path(), &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
     for id in ["HOTL", "LATER"] {
         run(

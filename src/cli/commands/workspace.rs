@@ -1,13 +1,13 @@
-//! `agpj --project NAME workspace`: where a project's shared files are.
+//! `rap --project NAME workspace`: where a project's shared files are.
 //! Read-only; it names absolute paths so an agent can open the files directly.
 
 use serde_json::json;
 
 use crate::cli::{Context, Outcome};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::layout;
 
-pub fn run(ctx: &Context) -> Result<Outcome, AgpjError> {
+pub fn run(ctx: &Context) -> Result<Outcome, CliError> {
     let project = ctx.project()?;
     let folder = layout::project_dir(ctx.files.shared_dir(), &project.id);
     let folder = std::path::absolute(&folder).unwrap_or(folder);

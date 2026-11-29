@@ -3,10 +3,10 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
-  agpj,
-  agpjBinary,
-  agpjCatalogOk,
-  agpjOk,
+  rap,
+  rapBinary,
+  rapCatalogOk,
+  rapOk,
   makeHome,
   projectId,
   removeHome,
@@ -14,7 +14,7 @@ import {
   stopServe,
   workspace,
   type Serve,
-} from '../helpers/agpj';
+} from '../helpers/rap';
 import { setPreferences } from '../helpers/preferences';
 import { waitForSync, openHeaderItem } from '../helpers/ui';
 
@@ -52,17 +52,17 @@ interface Fixture {
  */
 function buildHome(label: string): Fixture {
   const home = makeHome(label);
-  agpjCatalogOk(['project', 'create', PROJECT], home);
+  rapCatalogOk(['project', 'create', PROJECT], home);
   const folder = workspace(PROJECT, home).folder;
   const epics = path.join(folder, 'epics');
   for (const [id, name] of [['ALPHA', 'Alpha epic'], ['BETA', 'Beta epic'], ['GAMMA', 'Gamma epic']]) {
-    agpjOk(PROJECT, ['epic', 'add', id, '--name', name, '--color', '#7C3AED', '--actor', 'human'], home);
+    rapOk(PROJECT, ['epic', 'add', id, '--name', name, '--color', '#7C3AED', '--actor', 'human'], home);
   }
   // Cards 1-3 in ALPHA, 4-5 in BETA, 6 without an epic.
   for (const [index, epic] of [['1', 'ALPHA'], ['2', 'ALPHA'], ['3', 'ALPHA'], ['4', 'BETA'], ['5', 'BETA']]) {
-    agpjOk(PROJECT, ['add', `Card ${index}`, '--assignee', 'ai', '--actor', 'human', '--epic', epic], home);
+    rapOk(PROJECT, ['add', `Card ${index}`, '--assignee', 'ai', '--actor', 'human', '--epic', epic], home);
   }
-  agpjOk(PROJECT, ['add', 'Card 6', '--assignee', 'ai', '--actor', 'human'], home);
+  rapOk(PROJECT, ['add', 'Card 6', '--assignee', 'ai', '--actor', 'human'], home);
 
   // The image of ALPHA: the file in assets/ and its entry in epic.json.
   mkdirSync(path.join(epics, 'ALPHA', 'assets'), { recursive: true });
@@ -81,10 +81,10 @@ function buildHome(label: string): Fixture {
   return { home, folder, alpha, beta, gamma };
 }
 
-const json = (home: string, args: string[]) => JSON.parse(agpjOk(PROJECT, args, home).stdout);
+const json = (home: string, args: string[]) => JSON.parse(rapOk(PROJECT, args, home).stdout);
 
 function runWith(home: string, args: string[], input = '') {
-  return spawnSync(agpjBinary(), ['--project', PROJECT, ...args], {
+  return spawnSync(rapBinary(), ['--project', PROJECT, ...args], {
     env: { ...process.env, AGPJ_HOME: home, TZ: 'UTC' },
     cwd: home,
     encoding: 'utf8',
@@ -207,7 +207,7 @@ test('the CLI stores the epic details from --document, standard input, and --doc
   writeFileSync(file, 'Document from a file.\n');
 
 
-  const text = agpj(PROJECT, ['epic', 'edit', 'BETA', `--document=---\nwaves: [4, 5]\n---\n\nDocument from text.\n`, '--json'], fixture.home);
+  const text = rap(PROJECT, ['epic', 'edit', 'BETA', `--document=---\nwaves: [4, 5]\n---\n\nDocument from text.\n`, '--json'], fixture.home);
   expect(text.code, text.stderr).toBe(0);
   expect(JSON.parse(text.stdout).epic).toMatchObject({ body: 'Document from text.\n', waves: [[4], [5]] });
   expect(readFileSync(path.join(fixture.beta, 'EPIC.md'), 'utf8')).toContain('Document from text.');
@@ -216,17 +216,17 @@ test('the CLI stores the epic details from --document, standard input, and --doc
   expect(piped.status, piped.stderr).toBe(0);
   expect(readFileSync(path.join(fixture.gamma, 'EPIC.md'), 'utf8')).toContain('Document from standard input.');
 
-  const fromFile = agpj(PROJECT, ['epic', 'edit', 'GAMMA', '--document-file', file, '--json'], fixture.home);
+  const fromFile = rap(PROJECT, ['epic', 'edit', 'GAMMA', '--document-file', file, '--json'], fixture.home);
   expect(fromFile.code, fromFile.stderr).toBe(0);
   const gamma = JSON.parse(fromFile.stdout).epic;
   expect(gamma.document).toBe('Document from a file.') /* a file and standard input lose one final newline, as before */;
 
-  const help = agpj(PROJECT, ['epic', 'edit', '--help'], fixture.home);
+  const help = rap(PROJECT, ['epic', 'edit', '--help'], fixture.home);
   expect(help.stdout).toContain('--document-file');
 
   // Put the epic back for the page scenarios.
-  agpjOk(PROJECT, ['epic', 'edit', 'BETA', `--document=${DOC_BETA}`], fixture.home);
-  agpjOk(PROJECT, ['epic', 'edit', 'GAMMA', '--document', ''], fixture.home);
+  rapOk(PROJECT, ['epic', 'edit', 'BETA', `--document=${DOC_BETA}`], fixture.home);
+  rapOk(PROJECT, ['epic', 'edit', 'GAMMA', '--document', ''], fixture.home);
 });
 
 test('the page shows the epic details with its cards in order and the Markdown image; an edited document survives a restart', async ({ page }) => {

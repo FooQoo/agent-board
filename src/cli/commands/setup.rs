@@ -1,4 +1,4 @@
-//! `agpj setup` and `agpj update` on the command line.
+//! `rap setup` and `rap update` on the command line.
 //!
 //! On a terminal the agents are chosen with a cliclack prompt (for setup,
 //! when `--agent` is not given), the plan is shown, and nothing happens until
@@ -13,7 +13,7 @@
 use std::io::IsTerminal;
 
 use crate::cli::args::SetupAgentArg;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::setup::{self, Agent, Mode, SetupEnv, SetupOptions, SetupReport};
 
 /// What the command line asked for; the same for both commands.
@@ -33,7 +33,7 @@ pub enum Finished {
     Cancelled,
 }
 
-pub fn run(request: &Request) -> Result<Finished, AgpjError> {
+pub fn run(request: &Request) -> Result<Finished, CliError> {
     if request.background {
         let agent = match request.agent {
             Some(SetupAgentArg::Codex) => Agent::Codex,
@@ -82,7 +82,7 @@ pub fn run(request: &Request) -> Result<Finished, AgpjError> {
     };
     let prepared = setup::prepare(&env, &options)?;
     if interactive && !request.dry_run && !request.yes && prepared.has_work() {
-        let _ = cliclack::note(format!("agpj {command}"), prepared.describe());
+        let _ = cliclack::note(format!("rap {command}"), prepared.describe());
         let question = if prepared.trusts_hooks() {
             "Apply these changes? This also marks the Agent Project plugin's hooks as trusted in Codex, so Codex runs them without asking."
         } else {
@@ -112,7 +112,7 @@ pub fn run(request: &Request) -> Result<Finished, AgpjError> {
 /// Asks which agents to set up, among those whose command is on `PATH`.
 /// `None` when the user cancels.
 fn choose_agents(env: &SetupEnv) -> Option<Vec<Agent>> {
-    let _ = cliclack::intro("agpj setup");
+    let _ = cliclack::intro("rap setup");
     let found: Vec<Agent> = setup::available(env)
         .into_iter()
         .filter_map(|(agent, program)| {
@@ -151,8 +151,8 @@ fn choose_agents(env: &SetupEnv) -> Option<Vec<Agent>> {
     }
 }
 
-fn invalid(command: &str, message: &str) -> AgpjError {
-    AgpjError::InvalidArgument {
+fn invalid(command: &str, message: &str) -> CliError {
+    CliError::InvalidArgument {
         message: message.to_string(),
         command: Some(command.to_string()),
     }

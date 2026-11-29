@@ -4,10 +4,10 @@
 use std::fs;
 use std::path::Path;
 
-use agent_project::domain::ProjectId;
-use agent_project::error::AgpjError;
-use agent_project::file_store::FileStore;
 use chrono::{TimeZone, Utc};
+use remote_agent_project::domain::ProjectId;
+use remote_agent_project::error::CliError;
+use remote_agent_project::file_store::FileStore;
 
 fn now() -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, 4, 0, 0, 0).unwrap()
@@ -45,7 +45,7 @@ fn an_empty_data_area_gets_workspace_project_and_readme() {
     // The guidance for people and agents who touch the files directly (U9-6).
     for rule in [
         "Do not edit TASK.md of a task that is a draft.",
-        "Do not edit it; use the `agpj` CLI.",
+        "Do not edit it; use the `rap` CLI.",
         "Do not delete a task folder or an epic folder.",
         "a task's metadata such as its current status and assignee.",
         "a task's body, acceptance conditions, and operation history.",
@@ -75,7 +75,7 @@ fn project_names_are_trimmed_unique_and_case_sensitive_and_listed_by_name() {
     assert_eq!(alpha.name, "Alpha");
 
     let duplicate = store.create_project("Alpha", now()).unwrap_err();
-    assert!(matches!(duplicate, AgpjError::ProjectNameExists { .. }));
+    assert!(matches!(duplicate, CliError::ProjectNameExists { .. }));
     assert!(store.create_project("alpha", now()).is_ok());
 
     let names: Vec<String> = store
@@ -102,7 +102,7 @@ fn concurrent_creations_of_one_name_admit_exactly_one() {
     let created = results.iter().filter(|r| r.is_ok()).count();
     let refused = results
         .iter()
-        .filter(|r| matches!(r, Err(AgpjError::ProjectNameExists { .. })))
+        .filter(|r| matches!(r, Err(CliError::ProjectNameExists { .. })))
         .count();
     assert_eq!(created, 1);
     assert_eq!(refused, 3);
@@ -119,10 +119,7 @@ fn a_workspace_with_another_format_version_is_refused_and_not_converted() {
     fs::write(&path, text).unwrap();
 
     let err = store.projects().unwrap_err();
-    assert!(
-        matches!(err, AgpjError::FormatUnsupported { .. }),
-        "{err:?}"
-    );
+    assert!(matches!(err, CliError::FormatUnsupported { .. }), "{err:?}");
     assert_eq!(fs::read_to_string(&path).unwrap(), text);
 }
 
@@ -137,7 +134,7 @@ fn a_workspace_with_the_former_format_name_is_refused_and_left_untouched() {
     fs::write(&path, &text).unwrap();
 
     match store.projects().unwrap_err() {
-        AgpjError::FileInvalid { field, reason, .. } => {
+        CliError::FileInvalid { field, reason, .. } => {
             assert_eq!(field, "format");
             assert_eq!(reason, "The format must be agpj-files.");
         }
@@ -160,7 +157,7 @@ fn a_project_file_with_unknown_fields_is_refused_as_a_whole() {
     fs::write(&path, serde_json::to_string_pretty(&json).unwrap()).unwrap();
 
     match store.snapshot(&project.id).unwrap_err() {
-        AgpjError::FileInvalid { file, field, .. } => {
+        CliError::FileInvalid { file, field, .. } => {
             assert_eq!(field, "extra");
             assert_eq!(
                 file,
@@ -186,10 +183,7 @@ fn a_project_file_of_another_format_version_is_refused_and_unchanged() {
     fs::write(&path, &text).unwrap();
 
     let err = store.snapshot(&project.id).unwrap_err();
-    assert!(
-        matches!(err, AgpjError::FormatUnsupported { .. }),
-        "{err:?}"
-    );
+    assert!(matches!(err, CliError::FormatUnsupported { .. }), "{err:?}");
     assert_eq!(fs::read_to_string(&path).unwrap(), text);
 }
 
@@ -207,7 +201,7 @@ fn a_project_whose_id_does_not_match_its_folder_is_refused() {
     fs::write(&path, serde_json::to_string_pretty(&json).unwrap()).unwrap();
 
     match store.snapshot(&project.id).unwrap_err() {
-        AgpjError::FileInvalid { field, .. } => assert_eq!(field, "id"),
+        CliError::FileInvalid { field, .. } => assert_eq!(field, "id"),
         other => panic!("unexpected error: {other:?}"),
     }
 }
@@ -218,7 +212,7 @@ fn a_missing_project_is_project_not_found() {
     let id: ProjectId = "0123456789abcdef0123456789abcdef".parse().unwrap();
     assert!(matches!(
         store.snapshot(&id),
-        Err(AgpjError::ProjectNotFound { .. })
+        Err(CliError::ProjectNotFound { .. })
     ));
 }
 

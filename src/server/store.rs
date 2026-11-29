@@ -8,19 +8,19 @@ use axum::http::HeaderMap;
 use super::AppState;
 use super::guard::header_text;
 use crate::domain::ProjectId;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::index::ProjectEntry;
 
 /// Run `work` on the shared files on a blocking thread.
 pub(crate) async fn with_files<T: Send + 'static>(
     state: &AppState,
-    work: impl FnOnce(FileStore) -> Result<T, AgpjError> + Send + 'static,
-) -> Result<T, AgpjError> {
+    work: impl FnOnce(FileStore) -> Result<T, CliError> + Send + 'static,
+) -> Result<T, CliError> {
     let shared = state.shared.clone();
     tokio::task::spawn_blocking(move || work(FileStore::open(&shared)))
         .await
-        .map_err(|e| AgpjError::DatabaseError {
+        .map_err(|e| CliError::DatabaseError {
             reason: format!("The file task failed: {e}"),
         })?
 }
@@ -29,8 +29,8 @@ pub(crate) async fn with_files<T: Send + 'static>(
 pub(crate) async fn with_request_files<T: Send + 'static>(
     state: &AppState,
     headers: &HeaderMap,
-    work: impl FnOnce(FileStore) -> Result<T, AgpjError> + Send + 'static,
-) -> Result<T, AgpjError> {
+    work: impl FnOnce(FileStore) -> Result<T, CliError> + Send + 'static,
+) -> Result<T, CliError> {
     let language = header_text(headers, "x-agpj-language")
         .and_then(crate::file_store::history_language::HistoryLanguage::from_setting);
     with_files(state, move |store| {
@@ -54,7 +54,7 @@ pub(crate) fn refresh_index(state: &AppState) {
 
 /// The project named in the URL. The URL is a name for a project, never a
 /// credential: an ID that is not well formed is `invalid_value`.
-pub(crate) fn parse_project_id(raw: &str) -> Result<ProjectId, AgpjError> {
+pub(crate) fn parse_project_id(raw: &str) -> Result<ProjectId, CliError> {
     raw.parse()
 }
 
@@ -63,7 +63,7 @@ pub(crate) fn parse_project_id(raw: &str) -> Result<ProjectId, AgpjError> {
 pub(crate) fn indexed_view(
     state: &AppState,
     id: &ProjectId,
-) -> Result<Arc<crate::file_store::reader::ProjectSnapshot>, AgpjError> {
+) -> Result<Arc<crate::file_store::reader::ProjectSnapshot>, CliError> {
     indexed_view_in(&state.shared, &state.index, id)
 }
 
@@ -71,7 +71,7 @@ pub(crate) fn indexed_view_in(
     shared: &std::path::Path,
     index: &std::sync::RwLock<crate::file_store::index::ProjectIndex>,
     id: &ProjectId,
-) -> Result<Arc<crate::file_store::reader::ProjectSnapshot>, AgpjError> {
+) -> Result<Arc<crate::file_store::reader::ProjectSnapshot>, CliError> {
     indexed_ready_in(shared, index, id, |entry| match entry {
         ProjectEntry::Ready { view, .. } => Some(view.clone()),
         ProjectEntry::Invalid { .. } => None,
@@ -83,7 +83,7 @@ pub(crate) fn indexed_projection_in(
     shared: &std::path::Path,
     index: &std::sync::RwLock<crate::file_store::index::ProjectIndex>,
     id: &ProjectId,
-) -> Result<Arc<crate::file_store::projection::Projection>, AgpjError> {
+) -> Result<Arc<crate::file_store::projection::Projection>, CliError> {
     indexed_ready_in(shared, index, id, |entry| match entry {
         ProjectEntry::Ready { projection, .. } => Some(projection.clone()),
         ProjectEntry::Invalid { .. } => None,
@@ -97,10 +97,10 @@ fn indexed_ready_in<T>(
     index: &std::sync::RwLock<crate::file_store::index::ProjectIndex>,
     id: &ProjectId,
     pick: impl FnOnce(&ProjectEntry) -> Option<T>,
-) -> Result<T, AgpjError> {
+) -> Result<T, CliError> {
     // A folder that is gone is a deleted project, even before the watcher reloads.
     if !crate::file_store::layout::project_dir(shared, id).is_dir() {
-        return Err(AgpjError::ProjectNotFound {
+        return Err(CliError::ProjectNotFound {
             project: id.to_string(),
         });
     }
@@ -121,7 +121,7 @@ fn indexed_ready_in<T>(
         }
     }
     let index = index.read().unwrap_or_else(|e| e.into_inner());
-    let entry = index.entry(id).ok_or_else(|| AgpjError::ProjectNotFound {
+    let entry = index.entry(id).ok_or_else(|| CliError::ProjectNotFound {
         project: id.to_string(),
     })?;
     if let Some(found) = pick(entry) {
@@ -129,32 +129,29 @@ fn indexed_ready_in<T>(
     }
     match entry {
         ProjectEntry::Invalid { error, .. } => Err(match error {
-            AgpjError::FileInvalid {
+            CliError::FileInvalid {
                 file,
                 field,
                 reason,
-            } => AgpjError::FileInvalid {
+            } => CliError::FileInvalid {
                 file: file.clone(),
                 field: field.clone(),
                 reason: reason.clone(),
             },
-            other => AgpjError::FileError {
+            other => CliError::FileError {
                 action: crate::error::FileAction::Read,
                 file: id.to_string(),
                 reason: other.reason(),
             },
         }),
-        ProjectEntry::Ready { .. } => Err(AgpjError::ProjectNotFound {
+        ProjectEntry::Ready { .. } => Err(CliError::ProjectNotFound {
             project: id.to_string(),
         }),
     }
 }
 
 /// The bytes of a file the store has already checked the path of.
-pub(crate) fn read_checked(
-    store: &FileStore,
-    path: &std::path::Path,
-) -> Result<Vec<u8>, AgpjError> {
+pub(crate) fn read_checked(store: &FileStore, path: &std::path::Path) -> Result<Vec<u8>, CliError> {
     let label = crate::file_store::layout::shared_label(store.shared_dir(), path);
     crate::file_store::io::read_bytes(path, &label)
 }

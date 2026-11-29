@@ -8,7 +8,7 @@ use tempfile::tempdir;
 fn hook_adds_the_progress_table_for_supported_events_without_mutating_data() {
     let home = tempdir().unwrap();
     for project in ["Agent Board", "Other"] {
-        let init = Command::new(env!("CARGO_BIN_EXE_agpj"))
+        let init = Command::new(env!("CARGO_BIN_EXE_rap"))
             .env("AGPJ_AUTOSTART", "0")
             .env("AGPJ_OPEN_BROWSER", "0")
             .env("AGPJ_WATCH", "poll")
@@ -22,7 +22,7 @@ fn hook_adds_the_progress_table_for_supported_events_without_mutating_data() {
         } else {
             "Question"
         };
-        let add = Command::new(env!("CARGO_BIN_EXE_agpj"))
+        let add = Command::new(env!("CARGO_BIN_EXE_rap"))
             .env("AGPJ_AUTOSTART", "0")
             .env("AGPJ_OPEN_BROWSER", "0")
             .env("AGPJ_WATCH", "poll")
@@ -45,9 +45,13 @@ fn hook_adds_the_progress_table_for_supported_events_without_mutating_data() {
     let before = tree_of(&db_path);
     let input = br#"{"hook_event_name":"PostToolUseFailure","tool_name":"Bash","tool_input":{"command":"ignored"}}"#;
     let mut cursor = Cursor::new(input);
-    let result =
-        agent_project::agent::hook::run("claude", &mut cursor, &db_path, Some("Agent Board"))
-            .unwrap();
+    let result = remote_agent_project::agent::hook::run(
+        "claude",
+        &mut cursor,
+        &db_path,
+        Some("Agent Board"),
+    )
+    .unwrap();
     let parsed: Value = serde_json::from_str(&result).unwrap();
     assert_eq!(
         parsed["hookSpecificOutput"]["hookEventName"],
@@ -67,7 +71,7 @@ fn hook_adds_the_progress_table_for_supported_events_without_mutating_data() {
     assert_eq!(snapshot["epics"].as_array().unwrap().len(), 0);
     assert_eq!(before, tree_of(&db_path));
     assert!(
-        agent_project::agent::hook::run(
+        remote_agent_project::agent::hook::run(
             "codex",
             &mut Cursor::new(br#"{"hook_event_name":"PostToolUseFailure"}"#),
             &db_path,
@@ -82,21 +86,30 @@ fn hook_failure_is_bounded_and_does_not_create_a_missing_database() {
     let home = tempdir().unwrap();
     let db_path = home.path().join("missing.db");
     let input = br#"{"hook_event_name":"SessionStart"}"#;
-    let output =
-        agent_project::agent::hook::run("codex", &mut Cursor::new(input), &db_path, Some("demo"))
-            .unwrap();
+    let output = remote_agent_project::agent::hook::run(
+        "codex",
+        &mut Cursor::new(input),
+        &db_path,
+        Some("demo"),
+    )
+    .unwrap();
     assert!(output.contains("AGPJ_ERROR"));
     assert!(!db_path.exists());
     // A readable, unbound hook folder says nothing and creates nothing.
     assert!(
-        agent_project::agent::hook::run("codex", &mut Cursor::new(input), &db_path, None).is_none()
+        remote_agent_project::agent::hook::run("codex", &mut Cursor::new(input), &db_path, None)
+            .is_none()
     );
     assert!(!db_path.exists());
     // Input that is not JSON is reported, whatever its size.
     let broken = vec![b'x'; 200_000];
-    let output =
-        agent_project::agent::hook::run("claude", &mut Cursor::new(broken), &db_path, Some("demo"))
-            .unwrap();
+    let output = remote_agent_project::agent::hook::run(
+        "claude",
+        &mut Cursor::new(broken),
+        &db_path,
+        Some("demo"),
+    )
+    .unwrap();
     assert!(output.contains("invalid_hook_input"));
     assert!(!db_path.exists());
 }
@@ -127,8 +140,8 @@ fn task_body(text: &str) -> String {
 }
 
 fn board_with_descriptions(descriptions: &[String]) -> (tempfile::TempDir, std::path::PathBuf) {
-    use agent_project::domain::{Actor, Assignee, NewTask};
-    use agent_project::file_store::FileStore;
+    use remote_agent_project::domain::{Actor, Assignee, NewTask};
+    use remote_agent_project::file_store::FileStore;
     let home = tempdir().unwrap();
     let db_path = home.path().join("shared");
     let store = FileStore::open(&db_path);
@@ -157,7 +170,7 @@ fn board_with_descriptions(descriptions: &[String]) -> (tempfile::TempDir, std::
 
 fn hook_context(agent: &str, event: &str, db_path: &std::path::Path) -> String {
     let input = format!(r#"{{"hook_event_name":"{event}"}}"#);
-    let output = agent_project::agent::hook::run(
+    let output = remote_agent_project::agent::hook::run(
         agent,
         &mut Cursor::new(input.into_bytes()),
         db_path,
@@ -232,7 +245,7 @@ fn hook_adds_the_progress_table_after_a_large_tool_result() {
     ] {
         let input = large_tool_result_input(event, None, 4 * 1024 * 1024);
         assert!(input.len() > 4 * 1024 * 1024);
-        let output = agent_project::agent::hook::run(
+        let output = remote_agent_project::agent::hook::run(
             agent,
             &mut Cursor::new(input.into_bytes()),
             &db_path,
@@ -269,7 +282,7 @@ fn installed_binary_reads_a_large_hook_input_from_stdin_and_uses_its_cwd() {
 #[test]
 fn installed_binary_handles_hook_json_on_stdin() {
     let home = tempdir().unwrap();
-    let init = Command::new(env!("CARGO_BIN_EXE_agpj"))
+    let init = Command::new(env!("CARGO_BIN_EXE_rap"))
         .env("AGPJ_AUTOSTART", "0")
         .env("AGPJ_OPEN_BROWSER", "0")
         .env("AGPJ_WATCH", "poll")
@@ -278,7 +291,7 @@ fn installed_binary_handles_hook_json_on_stdin() {
         .output()
         .unwrap();
     assert!(init.status.success());
-    let mut child = Command::new(env!("CARGO_BIN_EXE_agpj"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_rap"))
         .env("AGPJ_AUTOSTART", "0")
         .env("AGPJ_OPEN_BROWSER", "0")
         .env("AGPJ_WATCH", "poll")
@@ -312,7 +325,7 @@ struct HookRun {
     stderr: String,
 }
 
-fn agpj_in(home: &std::path::Path, cwd: &std::path::Path, args: &[&str]) -> HookRun {
+fn rap_in(home: &std::path::Path, cwd: &std::path::Path, args: &[&str]) -> HookRun {
     hook_process(home, cwd, args, None)
 }
 
@@ -323,7 +336,7 @@ fn hook_process(
     stdin: Option<&str>,
 ) -> HookRun {
     use std::io::Write;
-    let mut child = Command::new(env!("CARGO_BIN_EXE_agpj"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_rap"))
         .env("AGPJ_AUTOSTART", "0")
         .env("AGPJ_OPEN_BROWSER", "0")
         .env("AGPJ_WATCH", "poll")
@@ -388,7 +401,7 @@ fn project_of(run: &HookRun) -> String {
 
 fn create_project(home: &std::path::Path, folder: &std::path::Path, name: &str) {
     std::fs::create_dir_all(folder).unwrap();
-    let run = agpj_in(home, folder, &["project", "create", name]);
+    let run = rap_in(home, folder, &["project", "create", name]);
     assert_eq!(run.status, 0, "{}", run.stderr);
 }
 
@@ -481,9 +494,9 @@ fn hook_reports_a_missing_nearest_project_and_never_uses_the_parent_bind() {
     create_project(home.path(), &root, "Alpha");
     create_project(home.path(), &nested, "Beta");
     std::fs::create_dir_all(nested.join("deeper")).unwrap();
-    let store = agent_project::file_store::FileStore::open(&home.path().join("shared"));
+    let store = remote_agent_project::file_store::FileStore::open(&home.path().join("shared"));
     let beta = store
-        .project_by_name(&agent_project::domain::validate_project_name("Beta").unwrap())
+        .project_by_name(&remote_agent_project::domain::validate_project_name("Beta").unwrap())
         .unwrap();
     store.delete_project(&beta.id).unwrap();
 
@@ -625,7 +638,7 @@ fn hook_keeps_its_event_allow_list_and_json_errors_for_unbound_folders() {
 fn normal_progress_keeps_folder_unbound_for_an_unbound_folder() {
     let home = tempdir().unwrap();
     let work = tempdir().unwrap();
-    let run = agpj_in(home.path(), work.path(), &["progress", "--json"]);
+    let run = rap_in(home.path(), work.path(), &["progress", "--json"]);
     assert_eq!(run.status, 4);
     assert_eq!(run.stdout, "");
     let err: Value = serde_json::from_str(&run.stderr).unwrap();

@@ -7,12 +7,12 @@ use std::collections::HashMap;
 use std::fs;
 use std::num::NonZeroU32;
 
-use agent_project::rap::scheduler::{
+use remote_agent_project::rap::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
     ProviderAdapter, RapRunner, SchedulerSettings, SchedulerStore, StoppedOutcome,
     build_provider_command, parse_rate_limit_until,
 };
-use agent_project::rap::{
+use remote_agent_project::rap::{
     BoardLane, CompletionBlocker, DecisionRisk, DelegationStatus, DeliveryOutcome, NewNotification,
     NewResult, NewWork, NotificationKind, NotificationState, RapError, RapStore, ResultLink,
     ResultStage, SessionPhase, WorkKind, WorkPhase, verify_irreversible_approval,

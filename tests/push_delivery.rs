@@ -10,11 +10,11 @@ mod support;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use agent_project::domain::{Actor, ChangeContext, Column, ResultKind};
-use agent_project::file_store::{FileStore, ResultInput};
-use agent_project::server::push_delivery::Request;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
+use remote_agent_project::domain::{Actor, ChangeContext, Column, ResultKind};
+use remote_agent_project::file_store::{FileStore, ResultInput};
+use remote_agent_project::server::push_delivery::Request;
 use ring::aead::{AES_128_GCM, Aad, LessSafeKey, Nonce, UnboundKey};
 use ring::agreement::{ECDH_P256, EphemeralPrivateKey, UnparsedPublicKey, agree_ephemeral};
 use ring::hkdf::{self, HKDF_SHA256, KeyType};
@@ -26,8 +26,8 @@ use support::home;
 mod harness;
 use harness::*;
 
-const SESSION: &str = "agpj_remote_session";
-const DEVICE: &str = "agpj_remote_device";
+const SESSION: &str = "rap_remote_session";
+const DEVICE: &str = "rap_remote_device";
 const ENDPOINT: &str = "https://web.push.apple.com/QGexample";
 
 struct Len(usize);

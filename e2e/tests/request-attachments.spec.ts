@@ -1,5 +1,5 @@
 import { expect, test } from '../helpers/fixtures';
-import { mainProject, resetBoard } from '../helpers/agpj';
+import { mainProject, resetBoard } from '../helpers/rap';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { openAskAi, fillRequest, requestField, sendRequest } from '../helpers/ask-ai';
 import { waitForSync } from '../helpers/ui';

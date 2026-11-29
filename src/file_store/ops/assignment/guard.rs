@@ -58,7 +58,7 @@ pub(in crate::file_store::ops) fn check_session_write(
     dir: &Path,
     old: Option<&TaskMetadata>,
     task: &TaskFile,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     check_session_write_inner(shared, dir, old, task, true)
 }
 
@@ -69,7 +69,7 @@ pub(in crate::file_store::ops) fn check_session_write_without_touch(
     dir: &Path,
     old: Option<&TaskMetadata>,
     task: &TaskFile,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     check_session_write_inner(shared, dir, old, task, false)
 }
 
@@ -79,7 +79,7 @@ fn check_session_write_inner(
     old: Option<&TaskMetadata>,
     task: &TaskFile,
     touch: bool,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     if SESSION.with(|s| s.borrow().is_none()) {
         return Ok(());
     }
@@ -95,14 +95,14 @@ fn check_session_write_inner(
         None => task.agent_id.as_deref(),
     };
     let owner = resolve_agent_id_locked(shared, dir, old_agent)?;
-    let secret = crate::agent::connection_store::load_secret().ok_or(AgpjError::NotConnected)?;
+    let secret = crate::agent::connection_store::load_secret().ok_or(CliError::NotConnected)?;
     let authorize = |verified: &Verified| {
         let agent = verified.agent_id.as_str();
         // A session never hands a card to another agent; only a person does.
         let kept = task.agent_id.as_deref() == old_agent
             || (old_agent.is_none() && task.agent_id.as_deref() == Some(agent));
         if owner.as_deref() != Some(agent) || !kept {
-            return Err(AgpjError::NotAssignee { id: task.id });
+            return Err(CliError::NotAssignee { id: task.id });
         }
         Ok(())
     };
@@ -120,7 +120,7 @@ pub(in crate::file_store::ops) fn ensure_session_may_write(
     shared: &Path,
     dir: &Path,
     task: &TaskFile,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     check_session_write(shared, dir, None, task)
 }
 
@@ -130,7 +130,7 @@ pub(in crate::file_store::ops) fn default_agent_id_locked(
     dir: &Path,
     language: crate::file_store::history_language::HistoryLanguage,
     now: DateTime<Utc>,
-) -> Result<String, AgpjError> {
+) -> Result<String, CliError> {
     let mut file: AgentsFile = load(shared, &agents_path(dir))?;
     if let Some(agent) = file
         .agents

@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { repoRoot } from './helpers/agpj';
+import { repoRoot } from './helpers/rap';
 import { buildPhoneBackend } from './helpers/phone-entrance.mjs';
 
 function run(command: string, args: string[]): void {
@@ -24,6 +24,6 @@ export default async function globalSetup(): Promise<void> {
   // The binary embeds web/dist, so the screen is built first.
   run('corepack', ['pnpm', '--dir', 'web', 'build']);
   run('cargo', ['build']);
-  // Building the phone backend links target/debug/agpj again, so it happens here, before the workers use it.
+  // Building the phone backend links target/debug/rap again, so it happens here, before the workers use it.
   process.env.AGPJ_E2E_PHONE_BACKEND = buildPhoneBackend();
 }

@@ -7,7 +7,7 @@
 use std::io;
 use std::net::TcpListener;
 
-use crate::error::{AgpjError, PortHolder};
+use crate::error::{CliError, PortHolder};
 
 /// The kind of a failure to listen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,14 +39,14 @@ pub(crate) fn is_denied(error: &io::Error) -> bool {
 }
 
 /// The error of a failure to listen on `port`.
-pub(crate) fn bind_error(error: &io::Error, port: u16) -> AgpjError {
+pub(crate) fn bind_error(error: &io::Error, port: u16) -> CliError {
     match classify(error) {
-        BindFailure::InUse => AgpjError::PortInUse {
+        BindFailure::InUse => CliError::PortInUse {
             port,
             holder: port_holder(port),
         },
-        BindFailure::Denied => AgpjError::LocalNetworkDenied,
-        BindFailure::Other => AgpjError::BoardUnavailable {
+        BindFailure::Denied => CliError::LocalNetworkDenied,
+        BindFailure::Other => CliError::BoardUnavailable {
             reason: format!("Cannot listen on 127.0.0.1:{port}: {error}."),
         },
     }
@@ -62,13 +62,13 @@ pub(crate) fn port_holder(port: u16) -> PortHolder {
 }
 
 /// Listen on exactly `port` (0 lets the OS choose).
-pub(crate) fn bind_exact(port: u16) -> Result<TcpListener, AgpjError> {
+pub(crate) fn bind_exact(port: u16) -> Result<TcpListener, CliError> {
     TcpListener::bind(("127.0.0.1", port)).map_err(|e| bind_error(&e, port))
 }
 
 /// Listen on `port`, or on a port the OS chooses when `port` is taken. The
 /// second value says why another port was used.
-pub(crate) fn bind_preferring(port: u16) -> Result<(TcpListener, Option<String>), AgpjError> {
+pub(crate) fn bind_preferring(port: u16) -> Result<(TcpListener, Option<String>), CliError> {
     if port == 0 {
         return bind_exact(0).map(|listener| (listener, None));
     }
@@ -157,7 +157,7 @@ mod tests {
         let error = bind_exact(port).unwrap_err();
         assert_eq!(
             error,
-            AgpjError::PortInUse {
+            CliError::PortInUse {
                 port,
                 holder: PortHolder::OtherProgram
             }

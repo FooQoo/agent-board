@@ -9,7 +9,7 @@ use std::path::Path;
 use toml_edit::{Array, DocumentMut, Item, Table, Value};
 
 use super::plan::{Planned, invalid_file};
-use crate::error::AgpjError;
+use crate::error::CliError;
 
 const SUPPORTED_MODE: &str = "workspace-write";
 
@@ -21,11 +21,7 @@ const FULL_ACCESS: &str = "danger-full-access";
 /// setup.
 const PROFILE_KEYS: [&str; 4] = ["default_permissions", "permissions", "profile", "profiles"];
 
-pub(crate) fn plan(
-    config: &Path,
-    original: Option<&str>,
-    root: &str,
-) -> Result<Planned, AgpjError> {
+pub(crate) fn plan(config: &Path, original: Option<&str>, root: &str) -> Result<Planned, CliError> {
     let text = original.unwrap_or("");
     let mut doc: DocumentMut = text.parse().map_err(|error: toml_edit::TomlError| {
         invalid_file(
@@ -48,7 +44,7 @@ pub(crate) fn plan(
     match doc.get("sandbox_mode") {
         None => {
             return Ok(Planned::manual(format!(
-                "sandbox_mode is not set in {}, so writable_roots would have no effect and it was not changed. To let Codex edit the shared files, set sandbox_mode = \"{SUPPORTED_MODE}\" there and run agpj setup again.",
+                "sandbox_mode is not set in {}, so writable_roots would have no effect and it was not changed. To let Codex edit the shared files, set sandbox_mode = \"{SUPPORTED_MODE}\" there and run rap setup again.",
                 config.display()
             )));
         }
@@ -57,7 +53,7 @@ pub(crate) fn plan(
             Some(FULL_ACCESS) => return Ok(Planned::full_access()),
             Some(other) => {
                 return Ok(Planned::manual(format!(
-                    "sandbox_mode is \"{other}\" in {}, which does not let writable_roots take effect, so it was not changed. To let Codex edit the shared files, set sandbox_mode = \"{SUPPORTED_MODE}\" yourself and run agpj setup again.",
+                    "sandbox_mode is \"{other}\" in {}, which does not let writable_roots take effect, so it was not changed. To let Codex edit the shared files, set sandbox_mode = \"{SUPPORTED_MODE}\" yourself and run rap setup again.",
                     config.display()
                 )));
             }

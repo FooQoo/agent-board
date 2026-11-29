@@ -14,9 +14,9 @@ use super::model::{HistoryRecord, TaskView};
 use crate::domain::{Column, TaskResult};
 
 /// The line that opens the generated block. Text outside the block is never touched.
-pub const START_MARKER: &str = "<!-- agpj:generated:start -->";
+pub const START_MARKER: &str = "<!-- rap:generated:start -->";
 /// The line that closes the generated block.
-pub const END_MARKER: &str = "<!-- agpj:generated:end -->";
+pub const END_MARKER: &str = "<!-- rap:generated:end -->";
 
 /// A planned-version change read from a task's history.
 #[derive(Debug, Clone, PartialEq, Eq)]

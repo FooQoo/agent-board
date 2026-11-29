@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Page } from '../helpers/fixtures';
-import { mainHome, mainProject, projectId, resetBoard } from '../helpers/agpj';
+import { mainHome, mainProject, projectId, resetBoard } from '../helpers/rap';
 import { waitForSync, openHeaderItem } from '../helpers/ui';
 
 // The project docs on the real page: open the dialog and choose a file, which is only shown; the

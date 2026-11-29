@@ -14,7 +14,7 @@ agpj-<version>-<target>.tar.gz. The gate passes only when, for BOTH CPUs:
   * the notary record is status Accepted with a submission ID;
   * the SHA-256 of the signed binary, of the notarized binary, and of the
     binary inside the final archive are the same bytes;
-  * the archive holds exactly agpj, LICENSE and THIRD_PARTY_NOTICES.txt;
+  * the archive holds exactly rap, LICENSE and THIRD_PARTY_NOTICES.txt;
   * the run SHA matches --sha when the record carries one.
 
 Any missing piece, including a whole CPU, fails the gate: there is no unsigned
@@ -32,7 +32,7 @@ from pathlib import Path
 
 IDENTIFIER = "io.github.FooQoo.agent-project.agpj"
 TARGETS = ("aarch64-apple-darwin", "x86_64-apple-darwin")
-MEMBERS = {"agpj", "LICENSE", "THIRD_PARTY_NOTICES.txt"}
+MEMBERS = {"rap", "LICENSE", "THIRD_PARTY_NOTICES.txt"}
 
 
 def load(path, problems, label):
@@ -52,7 +52,7 @@ def archive_binary_sha(path, problems, label):
             if names != MEMBERS:
                 problems.append(f"{label}: archive holds {sorted(names)}, expected {sorted(MEMBERS)}")
                 return None
-            return hashlib.sha256(tar.extractfile("agpj").read()).hexdigest()
+            return hashlib.sha256(tar.extractfile("rap").read()).hexdigest()
     except (tarfile.TarError, OSError):
         problems.append(f"{label}: the archive cannot be read")
         return None

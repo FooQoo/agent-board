@@ -1,9 +1,9 @@
-//! Arguments of `agpj version` and the version options of the other commands.
+//! Arguments of `rap version` and the version options of the other commands.
 
 use clap::{Args, Subcommand};
 
 use crate::domain::{VersionFilter, validate_version_name};
-use crate::error::AgpjError;
+use crate::error::CliError;
 
 #[derive(Args, Debug)]
 pub struct VersionArgs {
@@ -15,15 +15,15 @@ pub struct VersionArgs {
 pub enum VersionCommand {
     /// List the project's versions and its release version
     #[command(
-        after_help = "Examples:\n  agpj --project demo version ls\n  agpj --project demo version ls --json"
+        after_help = "Examples:\n  rap --project demo version ls\n  rap --project demo version ls --json"
     )]
     Ls,
     /// List a version in the project without making it the release version
-    #[command(after_help = "Examples:\n  agpj --project demo version add v1.9.0")]
+    #[command(after_help = "Examples:\n  rap --project demo version add v1.9.0")]
     Add(VersionAddArgs),
     /// Show the project's release version, set it, or clear it
     #[command(
-        after_help = "A version that is not listed yet is listed when it is set. Tasks keep the version they were given: changing the release version moves none of them.\n\nExamples:\n  agpj --project demo version release\n  agpj --project demo version release v1.8.0\n  agpj --project demo version release --clear"
+        after_help = "A version that is not listed yet is listed when it is set. Tasks keep the version they were given: changing the release version moves none of them.\n\nExamples:\n  rap --project demo version release\n  rap --project demo version release v1.8.0\n  rap --project demo version release --clear"
     )]
     Release(VersionReleaseArgs),
 }
@@ -61,7 +61,7 @@ pub struct PlanArgs {
 
 impl PlanArgs {
     /// The choice asked for, or `None` when no option was given.
-    pub fn choice(&self) -> Result<Option<crate::file_store::VersionChoice>, AgpjError> {
+    pub fn choice(&self) -> Result<Option<crate::file_store::VersionChoice>, CliError> {
         use crate::file_store::VersionChoice;
         if let Some(name) = &self.planned_version {
             return Ok(Some(VersionChoice::Named(validate_version_name(name)?)));
@@ -96,15 +96,15 @@ impl VersionFilterArgs {
     /// was given; a project with none is `no_release_version`.
     pub fn resolve(
         &self,
-        release: impl FnOnce() -> Result<Option<String>, AgpjError>,
-    ) -> Result<Option<VersionFilter>, AgpjError> {
+        release: impl FnOnce() -> Result<Option<String>, CliError>,
+    ) -> Result<Option<VersionFilter>, CliError> {
         if let Some(name) = &self.version {
             return Ok(Some(VersionFilter::Planned(validate_version_name(name)?)));
         }
         if self.release_version {
             return release()?
                 .map(|name| Some(VersionFilter::Planned(name)))
-                .ok_or(AgpjError::NoReleaseVersion);
+                .ok_or(CliError::NoReleaseVersion);
         }
         Ok(self.unplanned.then_some(VersionFilter::Unplanned))
     }

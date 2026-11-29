@@ -11,11 +11,11 @@ pub struct ProviderCommand {
 
 /// The commands a Claude Code execution session may run without approval. A non-interactive
 /// session cannot ask anyone, so anything outside this list and the `acceptEdits` file edits
-/// is denied. It lets the session report progress with `agpj`, run the project's
+/// is denied. It lets the session report progress with `rap`, run the project's
 /// verification tools, and commit locally; it does not allow pushing, resetting, or any
 /// other shell command.
 pub const CLAUDE_EXECUTION_ALLOWED_TOOLS: &[&str] = &[
-    "Bash(agpj:*)",
+    "Bash(rap:*)",
     "Bash(cargo:*)",
     "Bash(pnpm:*)",
     "Bash(just:*)",
@@ -272,7 +272,7 @@ mod tests {
             let args = &commands[1].args;
             let flag = args.iter().position(|a| a == "--allowedTools").unwrap();
             assert_eq!(args[flag + 1], CLAUDE_EXECUTION_ALLOWED_TOOLS.join(","));
-            assert!(args[flag + 1].contains("Bash(agpj:*)"));
+            assert!(args[flag + 1].contains("Bash(rap:*)"));
             // A flag follows the variadic list, so the prompt is not read as a tool name.
             assert!(args[flag + 2].starts_with("--"));
             assert!(!args.iter().any(|a| a.contains("dangerously")));

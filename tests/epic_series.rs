@@ -8,12 +8,12 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use agent_project::domain::{Actor, Assignee, Column, NewTask, ProjectId};
-use agent_project::file_store::FileStore;
-use agent_project::file_store::model::NewEpic;
-use agent_project::file_store::validate::EpicId;
 use chrono::Utc;
 use common::Running;
+use remote_agent_project::domain::{Actor, Assignee, Column, NewTask, ProjectId};
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::model::NewEpic;
+use remote_agent_project::file_store::validate::EpicId;
 use serde_json::Value;
 
 /// Run number `n` (in the order the provider is started) holds while `hold-n` exists until
@@ -321,7 +321,7 @@ fn stop_stops_the_running_card_and_the_whole_series() {
             &board.project,
             board.cards[0],
             Column::Doing,
-            agent_project::domain::ChangeContext {
+            remote_agent_project::domain::ChangeContext {
                 actor: Actor::Human,
                 reason: String::new(),
             },

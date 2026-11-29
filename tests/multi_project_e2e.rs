@@ -1,7 +1,7 @@
 //! End-to-end stories for a data area that holds several projects.
 //!
-//! Everything here runs the real `agpj` binary against the shared files in a temporary data area:
-//! the CLI, a real `agpj serve` on port 0 with HTTP and server-sent events, the agent hook and `wait`,
+//! Everything here runs the real `rap` binary against the shared files in a temporary data area:
+//! the CLI, a real `rap serve` on port 0 with HTTP and server-sent events, the agent hook and `wait`,
 //! and a pseudo-terminal for the commands that need a person. The projects come from the backup fixtures
 //! the browser specs use (`e2e/fixtures/multi-project-*.json`), which hold a task #1 each with different
 //! content.
@@ -21,7 +21,7 @@ use tempfile::tempdir;
 // ---------------------------------------------------------------- harness
 
 fn bin() -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_agpj"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
     command
         .env_remove("AGPJ_CONNECTION_SECRET")
         .env("AGPJ_AUTOSTART", "0")
@@ -36,7 +36,7 @@ fn fixture(name: &str) -> PathBuf {
         .join(name)
 }
 
-/// `agpj [--project NAME] ARGS...` with no terminal and nothing on stdin.
+/// `rap [--project NAME] ARGS...` with no terminal and nothing on stdin.
 fn run(home: &Path, project: Option<&str>, args: &[&str]) -> Output {
     let mut command = bin();
     command
@@ -56,7 +56,7 @@ fn run(home: &Path, project: Option<&str>, args: &[&str]) -> Output {
         .unwrap()
 }
 
-fn agpj(home: &Path, project: &str, args: &[&str]) -> Output {
+fn rap(home: &Path, project: &str, args: &[&str]) -> Output {
     run(home, Some(project), args)
 }
 
@@ -105,7 +105,7 @@ fn import_fixture(home: &Path, project: &str, file: &str) {
     for task in backup["tasks"].as_array().unwrap() {
         let body = valid_body(task["description"].as_str().unwrap());
         let assignee = task["assignee"].as_str().unwrap();
-        ok(&agpj(
+        ok(&rap(
             home,
             project,
             &[
@@ -122,7 +122,7 @@ fn import_fixture(home: &Path, project: &str, file: &str) {
         let id = task["id"].as_i64().unwrap().to_string();
         let lane = task["taskStatus"].as_str().unwrap();
         if lane != "todo" {
-            ok(&agpj(
+            ok(&rap(
                 home,
                 project,
                 &["mv", &id, lane, "--actor", "human", "--reason", "fixture"],
@@ -148,7 +148,7 @@ fn import_fixture(home: &Path, project: &str, file: &str) {
             } else {
                 vec!["state", &id, state, "--actor", "ai", "--reason", reason]
             };
-            ok(&agpj(home, project, &args));
+            ok(&rap(home, project, &args));
         }
     }
 }
@@ -180,7 +180,7 @@ fn pending_request(home: &Path, project: &str, id: i64) -> String {
 }
 
 fn snapshot(home: &Path, project: &str) -> Value {
-    stdout_json(&agpj(home, project, &["snapshot", "--json"]))
+    stdout_json(&rap(home, project, &["snapshot", "--json"]))
 }
 
 /// The snapshot without the time it was fetched, for comparing contents.
@@ -219,7 +219,7 @@ fn task(snapshot: &Value, id: i64) -> &Value {
         .unwrap_or_else(|| panic!("no task #{id}"))
 }
 
-/// A running `agpj serve --port 0`, stopped when dropped so that a failing test leaves nothing behind.
+/// A running `rap serve --port 0`, stopped when dropped so that a failing test leaves nothing behind.
 struct Serve {
     child: Child,
     addr: SocketAddr,
@@ -521,7 +521,7 @@ fn a_new_data_area_starts_with_no_projects_and_projects_are_managed_by_name() {
         2,
     );
     assert_error(
-        &agpj(
+        &rap(
             home.path(),
             "Beta",
             &["--json", "project", "rename", "Alpha"],
@@ -533,10 +533,10 @@ fn a_new_data_area_starts_with_no_projects_and_projects_are_managed_by_name() {
 
     // A rename keeps the ID; the old name no longer finds the project.
     let beta_id = project_id(home.path(), "Beta");
-    ok(&agpj(home.path(), "Beta", &["project", "rename", "Gamma"]));
+    ok(&rap(home.path(), "Beta", &["project", "rename", "Gamma"]));
     assert_eq!(project_id(home.path(), "Gamma"), beta_id);
     assert_error(
-        &agpj(home.path(), "Beta", &["--json", "snapshot"]),
+        &rap(home.path(), "Beta", &["--json", "snapshot"]),
         "project_not_found",
         4,
     );
@@ -595,23 +595,23 @@ fn every_command_that_works_on_a_project_refuses_to_guess_one() {
     }
     // The commands that are for the whole data area do not take a project.
     assert_error(
-        &agpj(home.path(), "Alpha", &["--json", "project", "ls"]),
+        &rap(home.path(), "Alpha", &["--json", "project", "ls"]),
         "invalid_argument",
         2,
     );
     assert_error(
-        &agpj(home.path(), "Alpha", &["--json", "project", "create", "Z"]),
+        &rap(home.path(), "Alpha", &["--json", "project", "create", "Z"]),
         "invalid_argument",
         2,
     );
     assert_error(
-        &agpj(home.path(), "Alpha", &["--json", "serve", "--port", "0"]),
+        &rap(home.path(), "Alpha", &["--json", "serve", "--port", "0"]),
         "invalid_argument",
         2,
     );
     // An unknown name is not found either.
     assert_error(
-        &agpj(home.path(), "Nope", &["--json", "snapshot"]),
+        &rap(home.path(), "Nope", &["--json", "snapshot"]),
         "project_not_found",
         4,
     );
@@ -650,7 +650,7 @@ fn the_server_writes_only_where_the_url_points_and_tells_browsers_what_changed()
 
     // The browser's connection hears about changes by the CLI, in either project.
     let mut events = server.events();
-    ok(&agpj(
+    ok(&rap(
         home.path(),
         "Beta",
         &["edit", "1", "--title", "Beta: renamed task"],
@@ -711,7 +711,7 @@ fn the_server_writes_only_where_the_url_points_and_tells_browsers_what_changed()
     );
 
     // A renamed project keeps its ID, so a page that holds the ID keeps working.
-    ok(&agpj(
+    ok(&rap(
         home.path(),
         "Alpha",
         &["project", "rename", "Alpha Renamed"],
@@ -796,12 +796,12 @@ fn the_hook_follows_one_project_from_a_web_answer_to_the_resumed_agent() {
     assert!(!hook(home.path(), "Beta", "claude").contains("Alpha"));
 
     // A change to Beta does not touch Alpha; the person's answer in the web does.
-    ok(&agpj(
+    ok(&rap(
         home.path(),
         "Beta",
         &["edit", "1", "--title", "Beta changes meanwhile"],
     ));
-    ok(&agpj(
+    ok(&rap(
         home.path(),
         "Beta",
         &[
@@ -836,7 +836,7 @@ fn the_hook_follows_one_project_from_a_web_answer_to_the_resumed_agent() {
     assert!(!received.to_string().contains("Beta"));
 
     // The agent resumes from the answer it was given, and the next hook shows active metadata only.
-    ok(&agpj(
+    ok(&rap(
         home.path(),
         "Alpha",
         &[

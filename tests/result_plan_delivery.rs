@@ -8,7 +8,7 @@ mod connected_demo;
 
 use connected_demo::ConnectedDemo;
 
-use common::agpj;
+use common::rap;
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -19,7 +19,7 @@ const FINAL_ONLY: &str = "---\nacceptance:\n  - id: AC-1\n    text: Done\n    do
 fn add_task(home: &Path, desc: &str) {
     let file = home.join("desc.md");
     std::fs::write(&file, desc).unwrap();
-    let (code, _, err) = agpj(
+    let (code, _, err) = rap(
         home,
         &[
             "--project",

@@ -7,11 +7,11 @@ use std::path::PathBuf;
 use std::sync::{Arc, Barrier, mpsc};
 use std::time::Duration;
 
-use agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
-use agent_project::error::AgpjError;
-use agent_project::file_store::FileStore;
-use agent_project::file_store::lock::WriteLock;
 use chrono::{TimeZone, Utc};
+use remote_agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
+use remote_agent_project::error::CliError;
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::lock::WriteLock;
 
 fn now() -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, 4, 0, 0, 0).unwrap()
@@ -97,10 +97,7 @@ fn renaming_to_a_taken_name_is_refused_and_changes_nothing() {
     let before = fs::read(fx.project_dir(&beta).join("project.json")).unwrap();
 
     let err = fx.store.rename_project(&beta, "Alpha").unwrap_err();
-    assert!(
-        matches!(err, AgpjError::ProjectNameExists { .. }),
-        "{err:?}"
-    );
+    assert!(matches!(err, CliError::ProjectNameExists { .. }), "{err:?}");
     assert_eq!(
         fs::read(fx.project_dir(&beta).join("project.json")).unwrap(),
         before
@@ -130,7 +127,7 @@ fn renaming_a_missing_project_is_project_not_found() {
     let missing: ProjectId = "0123456789abcdef0123456789abcdef".parse().unwrap();
     assert!(matches!(
         fx.store.rename_project(&missing, "X"),
-        Err(AgpjError::ProjectNotFound { .. })
+        Err(CliError::ProjectNotFound { .. })
     ));
 }
 
@@ -157,7 +154,7 @@ fn two_concurrent_renames_to_one_name_leave_exactly_one_success() {
     let succeeded = results.iter().filter(|r| r.is_ok()).count();
     let refused = results
         .iter()
-        .filter(|r| matches!(r, Err(AgpjError::ProjectNameExists { .. })))
+        .filter(|r| matches!(r, Err(CliError::ProjectNameExists { .. })))
         .count();
     assert_eq!(succeeded, 1, "{results:?}");
     assert_eq!(refused, 1, "{results:?}");
@@ -212,7 +209,7 @@ fn deleting_a_missing_project_is_project_not_found() {
     let missing: ProjectId = "0123456789abcdef0123456789abcdef".parse().unwrap();
     assert!(matches!(
         fx.store.delete_project(&missing),
-        Err(AgpjError::ProjectNotFound { .. })
+        Err(CliError::ProjectNotFound { .. })
     ));
 }
 

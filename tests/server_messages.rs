@@ -6,7 +6,7 @@ mod common;
 use std::path::Path;
 
 use common::{
-    Running, agpj_with_connection, connect_default_agent, demo_project, json_ok, multipart,
+    Running, connect_default_agent, demo_project, json_ok, multipart, rap_with_connection,
 };
 use serde_json::{Value, json};
 
@@ -29,7 +29,7 @@ fn project_id(home: &Path) -> String {
 fn ask(home: &Path) {
     let json = common::decision_json("Which plan?");
     let secret = connect_default_agent(home, "Demo");
-    let (code, _, err) = agpj_with_connection(
+    let (code, _, err) = rap_with_connection(
         home,
         &secret,
         &[

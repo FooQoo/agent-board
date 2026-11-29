@@ -6,7 +6,7 @@ use chrono::{DateTime, Utc};
 use super::super::{lock_project, stamp};
 use super::{message_change, referrers};
 use crate::domain::{Actor, Changed, ProjectId};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::model::HistoryRecord;
 use crate::file_store::qa::{Message, MessageState, MessageView, read_message};
@@ -21,7 +21,7 @@ impl FileStore {
         id: &str,
         actor: Actor,
         now: DateTime<Utc>,
-    ) -> Result<Changed<MessageView>, AgpjError> {
+    ) -> Result<Changed<MessageView>, CliError> {
         self.withdraw_inner(project, id, actor, false, now)
     }
 
@@ -33,7 +33,7 @@ impl FileStore {
         project: &ProjectId,
         id: &str,
         now: DateTime<Utc>,
-    ) -> Result<Changed<MessageView>, AgpjError> {
+    ) -> Result<Changed<MessageView>, CliError> {
         self.withdraw_inner(project, id, Actor::Human, true, now)
     }
 
@@ -44,18 +44,18 @@ impl FileStore {
         actor: Actor,
         person_withdraws_question: bool,
         now: DateTime<Utc>,
-    ) -> Result<Changed<MessageView>, AgpjError> {
+    ) -> Result<Changed<MessageView>, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut message = read_message(shared, &project_dir, id)?;
         match (&message, actor) {
             (Message::Question(_), Actor::Human) if !person_withdraws_question => {
-                return Err(AgpjError::AiOnly {
+                return Err(CliError::AiOnly {
                     action: "withdrawing a question".into(),
                 });
             }
             (Message::Request(_), Actor::Ai) => {
-                return Err(AgpjError::HumanOnly {
+                return Err(CliError::HumanOnly {
                     action: "withdrawing a request".into(),
                 });
             }
@@ -69,7 +69,7 @@ impl FileStore {
                 });
             }
             MessageState::Closed => {
-                return Err(AgpjError::MessageClosed { id: id.to_owned() });
+                return Err(CliError::MessageClosed { id: id.to_owned() });
             }
             MessageState::Open | MessageState::Held => {}
         }
@@ -112,7 +112,7 @@ impl FileStore {
 }
 
 /// The message as the snapshot reads it now; the caller holds the project lock.
-fn view_of(store: &FileStore, project: &ProjectId, id: &str) -> Result<MessageView, AgpjError> {
+fn view_of(store: &FileStore, project: &ProjectId, id: &str) -> Result<MessageView, CliError> {
     let (questions, requests) = super::read::views_locked(store.shared_dir(), project)?;
     questions
         .into_iter()
@@ -124,5 +124,5 @@ fn view_of(store: &FileStore, project: &ProjectId, id: &str) -> Result<MessageVi
                 .find(|r| r.id == id)
                 .map(MessageView::Request)
         })
-        .ok_or_else(|| AgpjError::MessageNotFound { id: id.to_owned() })
+        .ok_or_else(|| CliError::MessageNotFound { id: id.to_owned() })
 }

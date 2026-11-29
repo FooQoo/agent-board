@@ -9,7 +9,7 @@ use super::agent_cli;
 use super::plan::{self, Target};
 use super::plugin::{self, Source};
 use super::{Agent, Mode, SetupEnv, SetupOptions, VERSION, env};
-use crate::error::AgpjError;
+use crate::error::CliError;
 
 /// Everything a run would do, before anything is done.
 #[derive(Debug)]
@@ -74,11 +74,11 @@ pub fn available(env: &SetupEnv) -> Vec<(Agent, Option<PathBuf>)> {
 
 /// Plans a run. Fails only when the data directory cannot be resolved or a
 /// settings file cannot be used, before anything is written.
-pub fn prepare(env: &SetupEnv, options: &SetupOptions) -> Result<Prepared, AgpjError> {
+pub fn prepare(env: &SetupEnv, options: &SetupOptions) -> Result<Prepared, CliError> {
     let data_dir = env.data_dir()?;
     let root = data_dir
         .to_str()
-        .ok_or_else(|| AgpjError::BoardUnavailable {
+        .ok_or_else(|| CliError::BoardUnavailable {
             reason: "The data directory path is not UTF-8. Set AGPJ_HOME to a UTF-8 path.".into(),
         })?
         .to_string();
@@ -99,12 +99,7 @@ pub fn prepare(env: &SetupEnv, options: &SetupOptions) -> Result<Prepared, AgpjE
     })
 }
 
-fn plan_agent(
-    env: &SetupEnv,
-    mode: Mode,
-    agent: Agent,
-    root: &str,
-) -> Result<AgentPlan, AgpjError> {
+fn plan_agent(env: &SetupEnv, mode: Mode, agent: Agent, root: &str) -> Result<AgentPlan, CliError> {
     let override_location = env.marketplace_override();
     let forced = override_location.is_some();
     let mut planned = AgentPlan {
@@ -121,7 +116,7 @@ fn plan_agent(
     };
     let Some(program) = planned.program.clone() else {
         planned.skipped = Some(format!(
-            "The {} command was not found on PATH. Install {}, then run agpj {} again.",
+            "The {} command was not found on PATH. Install {}, then run rap {} again.",
             agent.key(),
             agent.label(),
             mode.command()
@@ -144,7 +139,7 @@ fn plan_agent(
     match mode {
         Mode::Update if planned.installed.is_none() => {
             planned.skipped = Some(format!(
-                "The Agent Project plugin is not installed in {}. Run agpj setup to install it.",
+                "The Agent Project plugin is not installed in {}. Run rap setup to install it.",
                 agent.label()
             ));
             return Ok(planned);
@@ -164,7 +159,7 @@ fn plan_files(
     agent: Agent,
     root: &str,
     planned: &mut AgentPlan,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     let config = match agent {
         Agent::Codex => env.codex_config()?,
         Agent::Claude => env.claude_settings()?,

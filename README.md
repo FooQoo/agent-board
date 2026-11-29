@@ -11,7 +11,7 @@
 Agent Project lets you hand off substantial work to Codex or Claude Code, from plan to verification, when you’re building a product on your own. The plan and its progress sit on the Kanban board, and the questions that need your decision arrive in Messages. With these two, the project moves without you watching over it.
 
 ```sh
-brew install fooqoo/tap/agpj
+brew install fooqoo/tap/rap
 ```
 
 [日本語](README.ja.md) · [Try the demo](https://fooqoo.github.io/agent-project/demo/) · [Usage guide](https://fooqoo.github.io/agent-project/guide/) · [Contributing](CONTRIBUTING.md) · [GitHub repository](https://github.com/FooQoo/agent-project)
@@ -39,7 +39,7 @@ It is built for people building a product alone with Codex or Claude Code. Every
 
 ```mermaid
 flowchart LR
-    A["AI agent"] -- "agpj CLI + hooks" --> M[("Work model: plain files")]
+    A["AI agent"] -- "rap CLI + hooks" --> M[("Work model: plain files")]
     U["You: board, phone, chat, CLI"] --> M
 ```
 
@@ -65,7 +65,7 @@ Agent Project has two main screens: the Kanban board and Messages. Watch the wor
 - **Check from anywhere.** Away from your desk, open the Kanban board and Messages on your phone or tablet with remote access, watch the work, and answer the agent. [Remote access](https://fooqoo.github.io/agent-project/guide/watch/remote-access)
 - **Project docs.** Open the design notes and specs in your project's `docs/` folder right from the Kanban board. In public preview. [Project docs](https://fooqoo.github.io/agent-project/guide/watch/docs)
 
-You can also answer in the chat with your agent, and the `agpj` command is what the agent and your scripts use. Plans and results are Markdown files on your machine (`EPIC.md` and `TASK.md`), with acceptance conditions and history in the frontmatter.
+You can also answer in the chat with your agent, and the `rap` command is what the agent and your scripts use. Plans and results are Markdown files on your machine (`EPIC.md` and `TASK.md`), with acceptance conditions and history in the frontmatter.
 
 See the [usage guide](https://fooqoo.github.io/agent-project/guide/) for editing, attachments, archiving, and settings.
 
@@ -83,8 +83,8 @@ See the [usage guide](https://fooqoo.github.io/agent-project/guide/) for editing
 Agent Project runs on macOS 15 or later, on Apple Silicon and Intel. Install it with [Homebrew](https://brew.sh). You do not need Rust or Node.js, and you do not build anything.
 
 ```sh
-brew install fooqoo/tap/agpj
-agpj --version
+brew install fooqoo/tap/rap
+rap --version
 ```
 
 Homebrew has its own requirements, such as the Command Line Tools on some Macs; see its documentation. To build from source, see the [developer guide](https://fooqoo.github.io/agent-project/dev/getting-started/setup).
@@ -94,32 +94,32 @@ Homebrew has its own requirements, such as the Command Line Tools on some Macs; 
 Set up your agents once, then create a project for your working folder:
 
 ```sh
-agpj setup
+rap setup
 cd my-project
-agpj project create "My project"
+rap project create "My project"
 ```
 
-`setup` creates the data folder and asks which agents you use (Codex, Claude Code, or both). It shows the plan, and after you answer `y` it installs the Agent Project plugin (the Skill and the Hook) with each agent's own plugin command, lets the agents use the shared folder, and, for Codex, trusts the plugin's hooks. It works in any folder and needs no project. `project create` binds the current folder to a project; for an existing project, run `agpj project bind "My project"`. See [Working with agents](https://fooqoo.github.io/agent-project/guide/delegate/agents#set-up-your-agents).
+`setup` creates the data folder and asks which agents you use (Codex, Claude Code, or both). It shows the plan, and after you answer `y` it installs the Agent Project plugin (the Skill and the Hook) with each agent's own plugin command, lets the agents use the shared folder, and, for Codex, trusts the plugin's hooks. It works in any folder and needs no project. `project create` binds the current folder to a project; for an existing project, run `rap project bind "My project"`. See [Working with agents](https://fooqoo.github.io/agent-project/guide/delegate/agents#set-up-your-agents).
 
 ## Start
 
 ```sh
-agpj serve
+rap serve
 ```
 
-Open [http://127.0.0.1:7420/](http://127.0.0.1:7420/), select your project, and choose **Ask AI**. Agents do not need you to keep it running: a command that waits for you, and the agent hook, start the server in the background, and it stops by itself after 30 minutes without use. A server started this way opens the project's board in your browser unless a board tab is already open, and `agpj open` opens it at any time. Most board commands use `--project NAME`; `agpj progress` and hooks resolve the project from the current folder unless explicitly overridden.
+Open [http://127.0.0.1:7420/](http://127.0.0.1:7420/), select your project, and choose **Ask AI**. Agents do not need you to keep it running: a command that waits for you, and the agent hook, start the server in the background, and it stops by itself after 30 minutes without use. A server started this way opens the project's board in your browser unless a board tab is already open, and `rap open` opens it at any time. Most board commands use `--project NAME`; `rap progress` and hooks resolve the project from the current folder unless explicitly overridden.
 
-To check progress and answer questions from your phone, open **Settings** → **Remote connection** and connect with ngrok (your ngrok authtoken) or Tailscale (a private address on your own Tailscale network). The phone has to enter a 4-digit passcode that the board shows on your computer and that changes each time the connection starts; the full board stays on your computer. You can also start it with `NGROK_AUTHTOKEN` set and `agpj serve --monitor ngrok`, which prints the passcode. A 4-digit passcode is weaker than an account sign-in, so keep the address private; the [remote access guide](https://fooqoo.github.io/agent-project/guide/watch/remote-access) explains the limits.
+To check progress and answer questions from your phone, open **Settings** → **Remote connection** and connect with ngrok (your ngrok authtoken) or Tailscale (a private address on your own Tailscale network). The phone has to enter a 4-digit passcode that the board shows on your computer and that changes each time the connection starts; the full board stays on your computer. You can also start it with `NGROK_AUTHTOKEN` set and `rap serve --monitor ngrok`, which prints the passcode. A 4-digit passcode is weaker than an account sign-in, so keep the address private; the [remote access guide](https://fooqoo.github.io/agent-project/guide/watch/remote-access) explains the limits.
 
 ## Update
 
 Update the command. The Agent Project plugin follows it:
 
 ```sh
-brew upgrade fooqoo/tap/agpj
+brew upgrade fooqoo/tap/rap
 ```
 
-The plugin updates itself: when a new agent session starts and the plugin differs from the one your `agpj` ships, it is reinstalled in the background and applies from the next session. Run `agpj update` yourself only when the automatic update could not finish, for example when Codex has to trust a changed hook definition, or to repair the plugin. It shows what will change and asks before it runs; `agpj update --yes` answers the question in advance. Restart `agpj serve` after an upgrade.
+The plugin updates itself: when a new agent session starts and the plugin differs from the one your `rap` ships, it is reinstalled in the background and applies from the next session. Run `rap update` yourself only when the automatic update could not finish, for example when Codex has to trust a changed hook definition, or to repair the plugin. It shows what will change and asks before it runs; `rap update --yes` answers the question in advance. Restart `rap serve` after an upgrade.
 
 ## Feature stages
 

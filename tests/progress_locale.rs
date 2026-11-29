@@ -1,5 +1,5 @@
 //! The saved language rides in the progress table as `locale`: in the hook
-//! context and in `agpj progress --json`. It is left out for English and
+//! context and in `rap progress --json`. It is left out for English and
 //! when no usable language is saved, and a broken file never fails either command.
 
 use std::io::Cursor;
@@ -15,7 +15,7 @@ const PREFS: &str =
 fn board() -> (TempDir, std::path::PathBuf) {
     let home = tempdir().unwrap();
     let shared = home.path().join("shared");
-    agent_project::file_store::FileStore::open(&shared)
+    remote_agent_project::file_store::FileStore::open(&shared)
         .create_project("Agent Board", chrono::Utc::now())
         .unwrap();
     (home, shared)
@@ -29,7 +29,7 @@ fn save_prefs(home: &Path, text: &str) {
 
 fn hook_table(shared: &Path) -> Value {
     let input = r#"{"hook_event_name":"SessionStart"}"#;
-    let output = agent_project::agent::hook::run(
+    let output = remote_agent_project::agent::hook::run(
         "claude",
         &mut Cursor::new(input.as_bytes().to_vec()),
         shared,
@@ -44,7 +44,7 @@ fn hook_table(shared: &Path) -> Value {
 }
 
 fn cli_table(home: &Path) -> Value {
-    let out = Command::new(env!("CARGO_BIN_EXE_agpj"))
+    let out = Command::new(env!("CARGO_BIN_EXE_rap"))
         .env("AGPJ_AUTOSTART", "0")
         .env("AGPJ_OPEN_BROWSER", "0")
         .env("AGPJ_WATCH", "poll")

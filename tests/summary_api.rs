@@ -9,13 +9,13 @@ mod support;
 use std::collections::BTreeSet;
 use std::sync::Mutex;
 
-use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use agent_project::file_store::frontmatter::AcceptanceItem;
-use agent_project::file_store::model::NewEpic;
-use agent_project::file_store::validate::EpicId;
-use agent_project::file_store::{FileStore, TaskTextParts};
-use agent_project::server::contracts::Summary;
 use chrono::{TimeZone, Utc};
+use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use remote_agent_project::file_store::frontmatter::AcceptanceItem;
+use remote_agent_project::file_store::model::NewEpic;
+use remote_agent_project::file_store::validate::EpicId;
+use remote_agent_project::file_store::{FileStore, TaskTextParts};
+use remote_agent_project::server::contracts::Summary;
 use serde_json::Value;
 
 /// The two harnesses guard the process environment with separate locks, so the tests of this

@@ -5,8 +5,8 @@ use serde_json::Value;
 
 /// The main text and every topic: the whole Skill.
 fn full_skill() -> String {
-    let mut text = agent_project::skills::AGENT_PROJECT.to_string();
-    for (_, topic) in agent_project::skills::TOPICS {
+    let mut text = remote_agent_project::skills::AGENT_PROJECT.to_string();
+    for (_, topic) in remote_agent_project::skills::TOPICS {
         text.push_str(topic);
     }
     text
@@ -56,7 +56,7 @@ fn every_template_command_uses_cwd_resolution_and_is_fixed() {
         for (event, hook) in handlers(&template) {
             assert_eq!(
                 command(&hook),
-                format!("agpj hook --agent {agent}"),
+                format!("rap hook --agent {agent}"),
                 "{agent} {event}"
             );
             assert_eq!(hook["type"], "command");
@@ -112,14 +112,14 @@ fn templates_hold_no_personal_or_machine_specific_paths() {
 
 #[test]
 fn the_skill_sends_an_unbound_folder_to_the_users_own_setup_run() {
-    let text = agent_project::skills::AGENT_PROJECT;
+    let text = remote_agent_project::skills::AGENT_PROJECT;
     assert!(
         text.contains("folder_unbound"),
         "the Skill omits folder_unbound"
     );
-    assert!(text.contains("agpj setup"), "the Skill omits setup");
-    assert!(!text.contains("agpj connect"), "the Skill names connect");
-    let skill = agent_project::skills::AGENT_PROJECT;
+    assert!(text.contains("rap setup"), "the Skill omits setup");
+    assert!(!text.contains("rap connect"), "the Skill names connect");
+    let skill = remote_agent_project::skills::AGENT_PROJECT;
     assert!(
         skill.contains("never run it"),
         "the Skill must not run setup itself"

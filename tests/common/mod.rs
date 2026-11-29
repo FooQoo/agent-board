@@ -1,7 +1,7 @@
 //! Shared harness for the epic, request, and shared-file HTTP and CLI tests.
 //!
 //! Servers listen on port 0 in a temporary data area. The CLI is the real
-//! `agpj` binary run against the same `AGPJ_HOME`.
+//! `rap` binary run against the same `AGPJ_HOME`.
 
 #![allow(dead_code)]
 
@@ -18,11 +18,11 @@ use std::time::Duration;
 #[path = "../support/server_thread.rs"]
 mod server_thread;
 
-use agent_project::error::AgpjError;
-use agent_project::file_store::FileStore;
-use agent_project::file_store::watch::WatchMode;
-use agent_project::server::{ServeConfig, run_until_in};
 use chrono::Utc;
+use remote_agent_project::error::CliError;
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::watch::WatchMode;
+use remote_agent_project::server::{ServeConfig, run_until_in};
 use serde_json::Value;
 
 /// A valid 1x1 PNG.
@@ -37,23 +37,19 @@ pub fn png() -> Vec<u8> {
 /// A TASK.md body that the file store accepts.
 pub const BODY: &str = "## 作業内容\n\nDetails\n\n## 完了条件と確認結果\n\n- [ ] AC-1. Done\n  - 確認結果: 未確認\n  - 根拠: 未記入\n  - 調整役の確認: 未確認\n\n## 実行記録\n\n";
 
-/// Run the `agpj` binary in `home` with no terminal on standard input.
+/// Run the `rap` binary in `home` with no terminal on standard input.
 /// Returns the exit code, standard output, and standard error.
-pub fn agpj(home: &Path, args: &[&str]) -> (i32, String, String) {
-    agpj_inner(home, args, None)
+pub fn rap(home: &Path, args: &[&str]) -> (i32, String, String) {
+    rap_inner(home, args, None)
 }
 
-/// Run `agpj` as an explicitly connected test session.
-pub fn agpj_with_connection(home: &Path, secret: &str, args: &[&str]) -> (i32, String, String) {
-    agpj_inner(home, args, Some(secret))
+/// Run `rap` as an explicitly connected test session.
+pub fn rap_with_connection(home: &Path, secret: &str, args: &[&str]) -> (i32, String, String) {
+    rap_inner(home, args, Some(secret))
 }
 
-fn agpj_inner(
-    home: &Path,
-    args: &[&str],
-    connection_secret: Option<&str>,
-) -> (i32, String, String) {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_agpj"));
+fn rap_inner(home: &Path, args: &[&str], connection_secret: Option<&str>) -> (i32, String, String) {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
     command
         .env("AGPJ_AUTOSTART", "0")
         .env("AGPJ_OPEN_BROWSER", "0")
@@ -124,21 +120,21 @@ pub fn fixture_project_arg<'a>(args: &[&'a str]) -> Option<&'a str> {
 pub fn json_ok_connected_fixture(home: &Path, args: &[&str]) -> Value {
     let secret =
         fixture_project_arg(args).and_then(|project| try_connect_default_agent(home, project));
-    let (code, out, err) = agpj_inner(home, args, secret.as_deref());
+    let (code, out, err) = rap_inner(home, args, secret.as_deref());
     assert_eq!(code, 0, "{args:?} failed: {err}");
     serde_json::from_str(&out).unwrap_or_else(|_| panic!("not JSON: {out}"))
 }
 
 /// Run a command that must succeed and parse its JSON output.
 pub fn json_ok(home: &Path, args: &[&str]) -> Value {
-    let (code, out, err) = agpj(home, args);
+    let (code, out, err) = rap(home, args);
     assert_eq!(code, 0, "{args:?} failed: {err}");
     serde_json::from_str(&out).unwrap_or_else(|_| panic!("not JSON: {out}"))
 }
 
 /// Run a command that must fail and return its JSON error code.
 pub fn json_error(home: &Path, args: &[&str]) -> (i32, String) {
-    let (code, _out, err) = agpj(home, &[&["--json"], args].concat());
+    let (code, _out, err) = rap(home, &[&["--json"], args].concat());
     assert_ne!(code, 0, "{args:?} unexpectedly succeeded");
     let value: Value =
         serde_json::from_str(&err).unwrap_or_else(|_| panic!("stderr is not JSON: {err}"));
@@ -147,9 +143,9 @@ pub fn json_error(home: &Path, args: &[&str]) -> (i32, String) {
 
 /// A project named "Demo" with one task (#1, AI, Doing, idle).
 pub fn demo_project(home: &Path) {
-    let (code, _, err) = agpj(home, &["project", "create", "Demo"]);
+    let (code, _, err) = rap(home, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
-    let (code, _, err) = agpj(
+    let (code, _, err) = rap(
         home,
         &[
             "--project",
@@ -163,15 +159,15 @@ pub fn demo_project(home: &Path) {
         ],
     );
     assert_eq!(code, 0, "{err}");
-    let store = agent_project::file_store::FileStore::open(&home.join("shared"));
+    let store = remote_agent_project::file_store::FileStore::open(&home.join("shared"));
     let project = store.project_by_name("Demo").unwrap().id;
     store
         .move_work_task_for_user(
             &project,
             1,
-            agent_project::domain::Column::Doing,
-            agent_project::domain::ChangeContext {
-                actor: agent_project::domain::Actor::Human,
+            remote_agent_project::domain::Column::Doing,
+            remote_agent_project::domain::ChangeContext {
+                actor: remote_agent_project::domain::Actor::Human,
                 reason: "Start.".into(),
             },
             chrono::Utc::now(),
@@ -203,11 +199,11 @@ impl Reply {
     }
 }
 
-/// A running `agpj serve` on port 0, stopped on drop.
+/// A running `rap serve` on port 0, stopped on drop.
 pub struct Running {
     pub addr: SocketAddr,
     stop: Option<tokio::sync::oneshot::Sender<()>>,
-    handle: Option<JoinHandle<Result<(), AgpjError>>>,
+    handle: Option<JoinHandle<Result<(), CliError>>>,
 }
 
 impl Running {

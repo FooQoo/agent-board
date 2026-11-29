@@ -11,7 +11,7 @@ use super::providers::ProviderCommand;
 /// What a planning session of a request may run without approval: the board commands, and
 /// read-only looks at the repository. Everything else is denied, because nobody can approve it.
 pub const CLAUDE_REQUEST_PLAN_ALLOWED_TOOLS: &[&str] = &[
-    "Bash(agpj:*)",
+    "Bash(rap:*)",
     "Read",
     "Grep",
     "Glob",
@@ -99,7 +99,7 @@ mod tests {
         assert_eq!(cmd.program, "claude");
         let at = |flag: &str| cmd.args.iter().position(|a| a == flag).unwrap();
         assert_eq!(cmd.args[at("--permission-mode") + 1], "plan");
-        assert!(cmd.args[at("--allowedTools") + 1].contains("Bash(agpj:*)"));
+        assert!(cmd.args[at("--allowedTools") + 1].contains("Bash(rap:*)"));
         assert!(!cmd.args[at("--allowedTools") + 1].contains("Edit"));
         assert_eq!(&cmd.args[cmd.args.len() - 2..], ["--", "Plan it."]);
         assert!(at("--allowedTools") < at("--permission-mode"));

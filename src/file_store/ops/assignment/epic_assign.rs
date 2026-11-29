@@ -62,7 +62,7 @@ impl FileStore {
         agent: &str,
         dry_run: bool,
         now: DateTime<Utc>,
-    ) -> Result<EpicAssignReport, AgpjError> {
+    ) -> Result<EpicAssignReport, CliError> {
         self.assign_epic_agent_with(project, epic, agent, dry_run, now, &|_| {})
     }
 
@@ -77,7 +77,7 @@ impl FileStore {
         dry_run: bool,
         now: DateTime<Utc>,
         after_plan: &dyn Fn(&[i64]),
-    ) -> Result<EpicAssignReport, AgpjError> {
+    ) -> Result<EpicAssignReport, CliError> {
         self.epic(project, epic)?;
         let agents = self.list_agents(project)?;
         let live = || agents.iter().filter(|a| a.archived_at.is_none());
@@ -89,7 +89,7 @@ impl FileStore {
         };
         let target = by_id
             .or_else(by_name)
-            .ok_or_else(|| AgpjError::AgentNotFound {
+            .ok_or_else(|| CliError::AgentNotFound {
                 agent: agent.into(),
             })?;
         let to = AgentRef {

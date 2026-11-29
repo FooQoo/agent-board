@@ -3,7 +3,7 @@
 use chrono::{DateTime, Utc};
 
 use crate::domain::{Actor, Changed, Draft, ProjectId};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::history::{ParseMode, parse_task};
 use crate::file_store::io;
 use crate::file_store::layout;
@@ -32,7 +32,7 @@ impl FileStore {
         condition: &str,
         done: bool,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         self.set_acceptance_done_inner(project, id, condition, done, now, false)
     }
 
@@ -43,7 +43,7 @@ impl FileStore {
         id: i64,
         condition: &str,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         self.set_acceptance_done_inner(project, id, condition, true, now, true)
     }
 
@@ -55,25 +55,25 @@ impl FileStore {
         done: bool,
         now: DateTime<Utc>,
         agent: bool,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
         if agent {
             if task.draft == Some(Draft::Human) {
-                return Err(AgpjError::TaskIsDraft { id });
+                return Err(CliError::TaskIsDraft { id });
             }
             super::super::ensure_ai_task_not_done(&task, Actor::Ai)?;
             super::super::assignment::ensure_session_may_write(shared, &project_dir, &task)?;
         }
         if task.archived_at.is_some() {
-            return Err(AgpjError::TaskArchived { id });
+            return Err(CliError::TaskArchived { id });
         }
         let md_path = layout::task_md(&layout::task_dir(&project_dir, id));
         let label = layout::shared_label(shared, &md_path);
         let parsed = parse_task(&io::read_text(&md_path, &label)?, ParseMode::Stored);
         if let Some(defect) = parsed.acceptance_defects.first() {
-            return Err(AgpjError::FileInvalid {
+            return Err(CliError::FileInvalid {
                 file: label,
                 field: defect.field.clone(),
                 reason: defect.reason.clone(),
@@ -81,7 +81,7 @@ impl FileStore {
         }
         let mut items = parsed.acceptance;
         let Some(item) = items.iter_mut().find(|item| item.id == condition) else {
-            return Err(AgpjError::InvalidArgument {
+            return Err(CliError::InvalidArgument {
                 message: format!("Task #{id} has no acceptance condition {condition}."),
                 command: None,
             });

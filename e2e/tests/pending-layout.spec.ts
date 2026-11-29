@@ -1,5 +1,5 @@
 import { expect, test } from '../helpers/fixtures';
-import { agpjOk, askArgs, mainProject, nextTaskId, projectId, questionJson, resetBoard } from '../helpers/agpj';
+import { rapOk, askArgs, mainProject, nextTaskId, projectId, questionJson, resetBoard } from '../helpers/rap';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { waitForSync } from '../helpers/ui';
 import { answerButton, answerSend, openAnswer, send } from '../helpers/answer';
@@ -23,9 +23,9 @@ for (const { locale, theme, height } of [
     resetBoard(mainProject);
     for (let i = 0; i < 3; i++) {
       const id = nextTaskId(mainProject);
-      agpjOk(mainProject, ['add', `Pending layout ${i}`, '--assignee', 'ai', '--actor', 'human']);
-      agpjOk(mainProject, ['mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Layout sample']);
-      agpjOk(mainProject, askArgs(String(id), questionJson(
+      rapOk(mainProject, ['add', `Pending layout ${i}`, '--assignee', 'ai', '--actor', 'human']);
+      rapOk(mainProject, ['mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Layout sample']);
+      rapOk(mainProject, askArgs(String(id), questionJson(
         `Which approach should be used for sample ${i}?`,
         [{ id: 'first', label: 'First approach' }, { id: 'second', label: 'Second approach' }],
       )));
@@ -50,12 +50,12 @@ for (const { locale, theme, height } of [
   test(`a crowded lane keeps a long pending request readable and answerable (${locale}, ${height})`, async ({ page }, testInfo) => {
     resetBoard(mainProject);
     for (let i = 0; i < 12; i++) {
-      agpjOk(mainProject, ['add', `Other work ${i}`, '--assignee', 'ai', '--actor', 'human']);
+      rapOk(mainProject, ['add', `Other work ${i}`, '--assignee', 'ai', '--actor', 'human']);
     }
     const id = nextTaskId(mainProject);
-    const question = '共有ホームとsetupの全体計画と詳細計画を承認しますか？ ~/.agent-projectを既定の保存先にし、agpj setupでCodex・Claude Codeの共有フォルダ設定へ追加します。既存設定を保持し、旧データの移行は行いません。';
-    agpjOk(mainProject, ['add', '共有ホームとsetupの計画をレビューする', '--assignee', 'ai', '--actor', 'human']);
-    agpjOk(mainProject, askArgs(String(id), questionJson(
+    const question = '共有ホームとsetupの全体計画と詳細計画を承認しますか？ ~/.agent-projectを既定の保存先にし、rap setupでCodex・Claude Codeの共有フォルダ設定へ追加します。既存設定を保持し、旧データの移行は行いません。';
+    rapOk(mainProject, ['add', '共有ホームとsetupの計画をレビューする', '--assignee', 'ai', '--actor', 'human']);
+    rapOk(mainProject, askArgs(String(id), questionJson(
       question,
       [{ id: 'approve', label: 'この計画を承認する' }, { id: 'revise', label: '計画を修正する' }],
     )));
@@ -100,7 +100,7 @@ for (const { locale, theme, height } of [
     await send(page);
     await closeMessages(page);
     await expect(answer).toHaveCount(0);
-    const result = JSON.parse(agpjOk(mainProject, ['show', String(id), '--json']).stdout).task;
+    const result = JSON.parse(rapOk(mainProject, ['show', String(id), '--json']).stdout).task;
     expect(result.agentStatus).toBe('idle');
     expect(result.history.at(-1).reason).toContain('この計画を承認する');
   });

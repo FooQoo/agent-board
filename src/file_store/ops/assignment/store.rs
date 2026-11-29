@@ -9,9 +9,9 @@ pub(crate) fn digest_of(text: &str) -> String {
         .collect()
 }
 
-pub(super) fn random_bytes<const N: usize>() -> Result<[u8; N], AgpjError> {
+pub(super) fn random_bytes<const N: usize>() -> Result<[u8; N], CliError> {
     let mut bytes = [0u8; N];
-    getrandom::fill(&mut bytes).map_err(|e| AgpjError::DatabaseError {
+    getrandom::fill(&mut bytes).map_err(|e| CliError::DatabaseError {
         reason: format!("No random bytes: {e}."),
     })?;
     Ok(bytes)
@@ -32,7 +32,7 @@ pub(super) fn connections_path(project_dir: &std::path::Path) -> std::path::Path
 pub(super) fn load<T: serde::de::DeserializeOwned + Default>(
     shared: &std::path::Path,
     path: &std::path::Path,
-) -> Result<T, AgpjError> {
+) -> Result<T, CliError> {
     let label = layout::shared_label(shared, path);
     // Only a confirmed missing file is an empty registry; an unreadable parent is an error.
     if !path.try_exists().map_err(|e| io::read_error(&label, e))? {
@@ -40,7 +40,7 @@ pub(super) fn load<T: serde::de::DeserializeOwned + Default>(
     }
     let text = io::read_text(path, &label)?;
     let value: serde_json::Value =
-        serde_json::from_str(&text).map_err(|e| AgpjError::FileInvalid {
+        serde_json::from_str(&text).map_err(|e| CliError::FileInvalid {
             file: label.clone(),
             field: String::new(),
             reason: format!("The JSON is malformed: {e}."),
@@ -48,7 +48,7 @@ pub(super) fn load<T: serde::de::DeserializeOwned + Default>(
     crate::file_store::validate::check_format_version(&value, &label)?;
     serde_json::from_value(value).map_err(|e| {
         let message = e.to_string();
-        AgpjError::FileInvalid {
+        CliError::FileInvalid {
             file: label,
             field: message.split('`').nth(1).unwrap_or("").to_string(),
             reason: message,
@@ -60,26 +60,26 @@ pub(super) fn save<T: Serialize>(
     shared: &std::path::Path,
     path: &std::path::Path,
     value: &T,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     io::write_json(path, value, &layout::shared_label(shared, path))
 }
 
-pub(super) fn check_text(field: &str, text: &str, max: usize) -> Result<String, AgpjError> {
+pub(super) fn check_text(field: &str, text: &str, max: usize) -> Result<String, CliError> {
     let trimmed = text.trim();
     if trimmed.is_empty() && field == "name" {
-        return Err(AgpjError::InvalidValue {
+        return Err(CliError::InvalidValue {
             field: field.into(),
             reason: "The name cannot be empty.".into(),
         });
     }
     if trimmed.chars().count() > max {
-        return Err(AgpjError::InvalidValue {
+        return Err(CliError::InvalidValue {
             field: field.into(),
             reason: format!("The {field} can have at most {max} characters."),
         });
     }
     if trimmed.chars().any(char::is_control) {
-        return Err(AgpjError::InvalidValue {
+        return Err(CliError::InvalidValue {
             field: field.into(),
             reason: format!("The {field} must be one line of plain text."),
         });
@@ -88,10 +88,10 @@ pub(super) fn check_text(field: &str, text: &str, max: usize) -> Result<String, 
 }
 
 /// The wire spellings of the tools an agent can run with (the same as `Tool::as_str`).
-pub(super) fn check_tool(tool: &str) -> Result<String, AgpjError> {
+pub(super) fn check_tool(tool: &str) -> Result<String, CliError> {
     match tool {
         "codex" | "claude-code" => Ok(tool.to_string()),
-        _ => Err(AgpjError::InvalidValue {
+        _ => Err(CliError::InvalidValue {
             field: "tool".into(),
             reason: "The tool must be codex or claude-code.".into(),
         }),
@@ -119,24 +119,24 @@ pub(super) fn view_of(agent: &AgentRecord, connections: &ConnectionsFile) -> Age
     }
 }
 
-pub(super) fn find_agent<'a>(file: &'a AgentsFile, id: &str) -> Result<&'a AgentRecord, AgpjError> {
+pub(super) fn find_agent<'a>(file: &'a AgentsFile, id: &str) -> Result<&'a AgentRecord, CliError> {
     file.agents
         .iter()
         .find(|agent| agent.id == id)
-        .ok_or_else(|| AgpjError::AgentNotFound { agent: id.into() })
+        .ok_or_else(|| CliError::AgentNotFound { agent: id.into() })
 }
 
 pub(super) fn ensure_name_free(
     file: &AgentsFile,
     name: &str,
     except: Option<&str>,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     let taken = file
         .agents
         .iter()
         .any(|a| a.archived_at.is_none() && a.name == name && Some(a.id.as_str()) != except);
     if taken {
-        Err(AgpjError::AgentNameTaken { name: name.into() })
+        Err(CliError::AgentNameTaken { name: name.into() })
     } else {
         Ok(())
     }
@@ -148,7 +148,7 @@ pub(in crate::file_store::ops) fn verify_locked(
     dir: &std::path::Path,
     secret: &str,
     now: DateTime<Utc>,
-) -> Result<Verified, AgpjError> {
+) -> Result<Verified, CliError> {
     authorize_locked(shared, dir, secret, now, |_| Ok(()))
 }
 
@@ -158,8 +158,8 @@ pub(in crate::file_store::ops) fn authorize_locked(
     dir: &std::path::Path,
     secret: &str,
     now: DateTime<Utc>,
-    authorize: impl FnOnce(&Verified) -> Result<(), AgpjError>,
-) -> Result<Verified, AgpjError> {
+    authorize: impl FnOnce(&Verified) -> Result<(), CliError>,
+) -> Result<Verified, CliError> {
     authorize_locked_inner(shared, dir, secret, now, true, authorize)
 }
 
@@ -167,8 +167,8 @@ pub(in crate::file_store::ops) fn authorize_locked_without_touch(
     shared: &std::path::Path,
     dir: &std::path::Path,
     secret: &str,
-    authorize: impl FnOnce(&Verified) -> Result<(), AgpjError>,
-) -> Result<Verified, AgpjError> {
+    authorize: impl FnOnce(&Verified) -> Result<(), CliError>,
+) -> Result<Verified, CliError> {
     authorize_locked_inner(shared, dir, secret, Utc::now(), false, authorize)
 }
 
@@ -178,8 +178,8 @@ fn authorize_locked_inner(
     secret: &str,
     now: DateTime<Utc>,
     touch: bool,
-    authorize: impl FnOnce(&Verified) -> Result<(), AgpjError>,
-) -> Result<Verified, AgpjError> {
+    authorize: impl FnOnce(&Verified) -> Result<(), CliError>,
+) -> Result<Verified, CliError> {
     let path = connections_path(dir);
     let mut connections: ConnectionsFile = load(shared, &path)?;
     let digest = digest_of(secret.trim());
@@ -188,10 +188,10 @@ fn authorize_locked_inner(
         .iter_mut()
         .find(|c| c.secret_digest == digest)
     else {
-        return Err(AgpjError::NotConnected);
+        return Err(CliError::NotConnected);
     };
     if !is_active(record) {
-        return Err(AgpjError::NotConnected);
+        return Err(CliError::NotConnected);
     }
     let verified = Verified {
         connection_id: record.id.clone(),

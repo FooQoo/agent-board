@@ -3,14 +3,14 @@
 
 mod common;
 
-use common::{agpj, demo_project, json_error, json_ok};
+use common::{demo_project, json_error, json_ok, rap};
 use serde_json::{Value, json};
 
 const QUESTION: &str = r#"{"questions":[{"body":"Who is the reader?"}]}"#;
 
 fn demo(home: &std::path::Path) {
     demo_project(home);
-    let (code, _, err) = agpj(
+    let (code, _, err) = rap(
         home,
         &[
             "--project",
@@ -50,7 +50,7 @@ fn ask(home: &std::path::Path, brainstorm: bool) -> (i32, String, String) {
     if brainstorm {
         args.push("--brainstorm");
     }
-    agpj(home, &args)
+    rap(home, &args)
 }
 
 fn error_code(err: &str) -> String {
@@ -88,13 +88,13 @@ fn brainstorm_on_an_epic_shows_in_mode_and_progress_and_sends_a_request() {
         mode(home.path(), &[])["mode"]["target"],
         json!({"type": "epic", "id": "WALL"})
     );
-    let (code, out, _) = agpj(
+    let (code, out, _) = rap(
         home.path(),
         &["--project", "Demo", "mode", "brainstorm", "--target", "1"],
     );
     assert_eq!(code, 0);
     assert!(out.contains("Mode: brainstorm on task #1."), "{out}");
-    assert!(out.contains("agpj skills brainstorm"), "{out}");
+    assert!(out.contains("rap skills brainstorm"), "{out}");
 
     let progress = json_ok(home.path(), &["--project", "Demo", "progress", "--json"]);
     assert_eq!(progress["mode"], "brainstorm");
@@ -183,7 +183,7 @@ fn brainstorm_questions_are_stored_with_the_target_and_refused_outside_brainstor
 #[test]
 fn the_skill_topic_is_served() {
     let home = tempfile::tempdir().unwrap();
-    let (code, out, _) = agpj(home.path(), &["skills", "brainstorm"]);
+    let (code, out, _) = rap(home.path(), &["skills", "brainstorm"]);
     assert_eq!(code, 0);
     assert!(out.contains("modeTarget"), "{out}");
 }

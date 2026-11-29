@@ -1,4 +1,4 @@
-//! Arguments of `agpj mode` and `agpj decision`.
+//! Arguments of `rap mode` and `rap decision`.
 
 use clap::{Args, Subcommand, ValueEnum};
 

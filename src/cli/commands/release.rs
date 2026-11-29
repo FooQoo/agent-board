@@ -4,15 +4,15 @@ use serde_json::json;
 
 use crate::cli::args::{ReleaseArgs, ReleaseCommand, ReleaseDocArgs};
 use crate::cli::{Context, Outcome};
-use crate::error::AgpjError;
+use crate::error::CliError;
 
-pub fn run(ctx: &mut Context, args: &ReleaseArgs) -> Result<Outcome, AgpjError> {
+pub fn run(ctx: &mut Context, args: &ReleaseArgs) -> Result<Outcome, CliError> {
     match &args.command {
         ReleaseCommand::Doc(args) => doc(ctx, args),
     }
 }
 
-fn doc(ctx: &mut Context, args: &ReleaseDocArgs) -> Result<Outcome, AgpjError> {
+fn doc(ctx: &mut Context, args: &ReleaseDocArgs) -> Result<Outcome, CliError> {
     let doc =
         ctx.files
             .generate_release_doc(ctx.project_id()?, &args.choice()?, ctx.clock.now())?;

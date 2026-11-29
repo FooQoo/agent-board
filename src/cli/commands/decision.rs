@@ -4,10 +4,10 @@ use serde_json::json;
 
 use crate::cli::args::{DecisionAddArgs, DecisionArgs, DecisionCommand};
 use crate::cli::{Context, Outcome};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::model::Decision;
 
-pub fn run(ctx: &mut Context, args: &DecisionArgs) -> Result<Outcome, AgpjError> {
+pub fn run(ctx: &mut Context, args: &DecisionArgs) -> Result<Outcome, CliError> {
     let DecisionCommand::Add(add) = &args.command;
     let decision = decision_of(add)?;
     let task = ctx
@@ -20,14 +20,14 @@ pub fn run(ctx: &mut Context, args: &DecisionArgs) -> Result<Outcome, AgpjError>
     })
 }
 
-fn invalid(message: &str) -> AgpjError {
-    AgpjError::InvalidArgument {
+fn invalid(message: &str) -> CliError {
+    CliError::InvalidArgument {
         message: message.to_string(),
         command: Some("decision add".to_string()),
     }
 }
 
-fn decision_of(add: &DecisionAddArgs) -> Result<Decision, AgpjError> {
+fn decision_of(add: &DecisionAddArgs) -> Result<Decision, CliError> {
     let decided_by = add.decided_by.trim();
     match decided_by.strip_prefix("subagent:") {
         Some(name) if !name.trim().is_empty() => {}

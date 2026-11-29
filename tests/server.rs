@@ -127,12 +127,14 @@ use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use agent_project::error::AgpjError;
-use agent_project::file_store::FileStore;
-use agent_project::file_store::watch::WatchMode;
-use agent_project::server::{ServeConfig, run_until_in};
 use chrono::{DateTime, TimeZone, Utc};
+use remote_agent_project::domain::{
+    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
+};
+use remote_agent_project::error::CliError;
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::watch::WatchMode;
+use remote_agent_project::server::{ServeConfig, run_until_in};
 
 // AGPJ_HOME is process-global. It is only needed while a server starts (the
 // server captures its paths then), so the lock is released once it is ready.
@@ -232,13 +234,13 @@ struct Running {
     /// `/api/projects/<id of "main">`, or empty when the data has no such project.
     base: String,
     stop: Option<tokio::sync::oneshot::Sender<()>>,
-    handle: Option<JoinHandle<Result<(), AgpjError>>>,
+    handle: Option<JoinHandle<Result<(), CliError>>>,
 }
 
 impl Running {
     /// Start a server for the data directory `home` on `port` (0 = any) and
     /// wait until it is ready, or return the error it stopped with.
-    fn start(home: &Path, port: u16) -> Result<Running, AgpjError> {
+    fn start(home: &Path, port: u16) -> Result<Running, CliError> {
         // The data area is passed in, so servers start in parallel without
         // touching AGPJ_HOME, and the poll watch starts without FSEvents.
         let data_dir = home.to_path_buf();
@@ -402,11 +404,11 @@ impl Running {
         events
     }
 
-    fn stop(mut self) -> Result<(), AgpjError> {
+    fn stop(mut self) -> Result<(), CliError> {
         self.shutdown()
     }
 
-    fn shutdown(&mut self) -> Result<(), AgpjError> {
+    fn shutdown(&mut self) -> Result<(), CliError> {
         match self.handle.take() {
             Some(handle) => match server_thread::finish(self.stop.take(), handle) {
                 Some(result) => result.expect("server thread panicked"),
@@ -493,7 +495,7 @@ fn index_is_html_with_a_fresh_64_hex_token() {
         page.body
             .contains(&format!("<meta name=\"agpj-token\" content=\"{token}\" />"))
     );
-    let script = agent_project::server::web_assets::APP_ASSETS
+    let script = remote_agent_project::server::web_assets::APP_ASSETS
         .iter()
         .find(|asset| asset.name.starts_with("app-") && asset.name.ends_with(".js"))
         .unwrap();
@@ -503,7 +505,7 @@ fn index_is_html_with_a_fresh_64_hex_token() {
     );
     assert!(page.body.contains(&format!(
         "<meta name=\"agpj-build\" content=\"{}\" />",
-        agent_project::server::web_assets::APP_BUILD_ID
+        remote_agent_project::server::web_assets::APP_BUILD_ID
     )));
 }
 
@@ -696,7 +698,7 @@ fn protected_api_creates_moves_and_answers_questions_with_full_history() {
         .withdraw_message(
             &main_id(home.path()),
             &open.id,
-            agent_project::domain::Actor::Ai,
+            remote_agent_project::domain::Actor::Ai,
             chrono::Utc::now(),
         )
         .unwrap();
@@ -789,8 +791,8 @@ fn archive_api_lists_newest_archived_first_with_ties_by_higher_id() {
 
 #[test]
 fn archive_api_resolves_the_epics_of_archived_tasks_in_the_same_response() {
-    use agent_project::file_store::model::NewEpic;
-    use agent_project::file_store::validate::EpicId;
+    use remote_agent_project::file_store::model::NewEpic;
+    use remote_agent_project::file_store::validate::EpicId;
     let home = board_home();
     let project = main_id(home.path());
     let store = store_in(home.path());
@@ -1273,7 +1275,7 @@ fn deleting_a_missing_task_is_404_with_the_error_body() {
         serde_json::json!({"error": {
             "code": "task_not_found",
             "message": "task #99 not found.",
-            "reason": "No task has ID 99. Run \"agpj ls\" to see the tasks.",
+            "reason": "No task has ID 99. Run \"rap ls\" to see the tasks.",
         }})
     );
     for bad_id in ["abc", "0", "-1", "1.5"] {
@@ -1314,7 +1316,7 @@ fn events_start_with_ready_and_the_right_headers() {
     );
     let ready = format!(
         "event: ready\ndata: {{\"build\":\"{}\"}}\n\n",
-        agent_project::server::web_assets::APP_BUILD_ID
+        remote_agent_project::server::web_assets::APP_BUILD_ID
     );
     assert!(events.received.contains(&ready), "{}", events.received);
 }
@@ -1416,7 +1418,7 @@ fn a_keep_alive_comment_arrives_within_sixteen_seconds() {
 
 // ---------------------------------------------------------------- serve.json and startup
 
-use agent_project::paths::ServeInfo;
+use remote_agent_project::paths::ServeInfo;
 
 fn serve_json(home: &Path) -> Option<ServeInfo> {
     let text = std::fs::read_to_string(home.join("serve.json")).ok()?;
@@ -1483,7 +1485,7 @@ fn serve_json_is_written_while_running_and_removed_when_the_server_stops() {
     assert_eq!(written.pid, std::process::id());
     assert_eq!(written.port, server.port());
     assert!(
-        agent_project::clock::parse_utc(&written.started_at).is_ok(),
+        remote_agent_project::clock::parse_utc(&written.started_at).is_ok(),
         "{}",
         written.started_at
     );
@@ -1523,7 +1525,7 @@ fn a_second_server_for_the_same_data_directory_is_already_serving() {
     let error = Running::start(home.path(), 0).err().unwrap();
     assert_eq!(
         error,
-        AgpjError::AlreadyServing {
+        CliError::AlreadyServing {
             port: first.port(),
             auto: false
         }
@@ -1535,7 +1537,7 @@ fn a_second_server_for_the_same_data_directory_is_already_serving() {
     let error = Running::start(home.path(), first.port()).err().unwrap();
     assert_eq!(
         error,
-        AgpjError::AlreadyServing {
+        CliError::AlreadyServing {
             port: first.port(),
             auto: false
         }
@@ -1551,9 +1553,9 @@ fn a_port_in_use_by_something_else_is_port_in_use() {
     let error = Running::start(home.path(), port).err().unwrap();
     assert_eq!(
         error,
-        AgpjError::PortInUse {
+        CliError::PortInUse {
             port,
-            holder: agent_project::error::PortHolder::OtherProgram
+            holder: remote_agent_project::error::PortHolder::OtherProgram
         }
     );
     assert_eq!(error.code(), "port_in_use");
@@ -1586,7 +1588,7 @@ fn a_serve_json_whose_port_answers_with_the_same_pid_means_already_serving() {
     let (port, fake) = fake_health_server(2);
     write_serve_json(home.path(), &info(2, port));
     let error = Running::start(home.path(), 0).err().unwrap();
-    assert_eq!(error, AgpjError::AlreadyServing { port, auto: false });
+    assert_eq!(error, CliError::AlreadyServing { port, auto: false });
     fake.join().unwrap();
 }
 
@@ -1627,7 +1629,10 @@ fn notify_serve_from_the_cli_side_reaches_connected_browsers() {
             t(12),
         )
         .unwrap();
-    let notified = with_home(home.path(), agent_project::interact::notify::notify_serve);
+    let notified = with_home(
+        home.path(),
+        remote_agent_project::interact::notify::notify_serve,
+    );
     assert!(notified);
     events.wait_for(
         "event: changed\ndata: {\"instanceId\":",
@@ -1644,12 +1649,12 @@ fn notify_serve_is_false_after_the_server_stopped() {
     // serve.json is gone, and a leftover one pointing at the closed port fails too.
     assert!(!with_home(
         home.path(),
-        agent_project::interact::notify::notify_serve
+        remote_agent_project::interact::notify::notify_serve
     ));
     write_serve_json(home.path(), &info(std::process::id(), port));
     assert!(!with_home(
         home.path(),
-        agent_project::interact::notify::notify_serve
+        remote_agent_project::interact::notify::notify_serve
     ));
 }
 
@@ -1658,9 +1663,9 @@ fn notify_serve_is_false_after_the_server_stopped() {
 use serve_process::ServeProcess;
 use std::process::{Child, Stdio};
 
-/// Start `agpj serve` with `args`, serving the data area in `home`.
+/// Start `rap serve` with `args`, serving the data area in `home`.
 fn spawn_serve(home: &Path, args: &[&str]) -> ServeProcess {
-    let child = Command::new(env!("CARGO_BIN_EXE_agpj"))
+    let child = Command::new(env!("CARGO_BIN_EXE_rap"))
         .env("AGPJ_AUTOSTART", "0")
         .env("AGPJ_OPEN_BROWSER", "0")
         .arg("serve")
@@ -1699,7 +1704,7 @@ fn wait_for_exit(child: &mut Child, within: Duration) -> Option<std::process::Ex
     child.try_wait().unwrap()
 }
 
-/// Start `agpj serve` on a port the OS picks, check it serves, send `signal`,
+/// Start `rap serve` on a port the OS picks, check it serves, send `signal`,
 /// and check it exits cleanly and removes serve.json.
 fn serve_stops_on(signal: &str) {
     let home = board_home();
@@ -1842,15 +1847,15 @@ fn a_task_md_with_a_missing_heading_is_reported_in_problems_until_it_is_fixed() 
     assert_eq!(detail_lines::document(&detail.body), "Some details\n");
     assert_eq!(std::fs::read_to_string(&md).unwrap(), defective);
 
-    let parsed = agent_project::file_store::history::parse_task(
+    let parsed = remote_agent_project::file_store::history::parse_task(
         &original,
-        agent_project::file_store::history::ParseMode::Stored,
+        remote_agent_project::file_store::history::ParseMode::Stored,
     );
-    let input = agent_project::file_store::history::parse_task(
+    let input = remote_agent_project::file_store::history::parse_task(
         BODY,
-        agent_project::file_store::history::ParseMode::NewInput,
+        remote_agent_project::file_store::history::ParseMode::NewInput,
     );
-    let fixed = agent_project::file_store::history::compose_task(
+    let fixed = remote_agent_project::file_store::history::compose_task(
         BODY,
         &input.body,
         Some(&input.acceptance),
@@ -1864,7 +1869,7 @@ fn a_task_md_with_a_missing_heading_is_reported_in_problems_until_it_is_fixed() 
 
 #[test]
 fn the_summary_lists_each_epic_and_its_detail_has_the_document() {
-    use agent_project::file_store::model::NewEpic;
+    use remote_agent_project::file_store::model::NewEpic;
     let home = board_home();
     let project = main_id(home.path());
     store_in(home.path())
@@ -1918,7 +1923,7 @@ fn the_summary_lists_each_epic_and_its_detail_has_the_document() {
     assert_eq!(detail.status, 200, "{}", detail.body);
     assert_eq!(
         detail_lines::document(&detail.body),
-        agent_project::file_store::validate::document_template()
+        remote_agent_project::file_store::validate::document_template()
     );
     let attachments = detail_lines::lines(&detail.body)
         .into_iter()
@@ -2002,13 +2007,13 @@ fn archive_done_refuses_empty_and_repeated_lists_and_changed_targets_and_resends
     assert!(body["tasks"][0]["archivedAt"].is_string());
 }
 
-fn two_choices() -> Vec<agent_project::file_store::model::Choice> {
+fn two_choices() -> Vec<remote_agent_project::file_store::model::Choice> {
     vec![
-        agent_project::file_store::model::Choice {
+        remote_agent_project::file_store::model::Choice {
             id: "a".into(),
             label: "Plan A".into(),
         },
-        agent_project::file_store::model::Choice {
+        remote_agent_project::file_store::model::Choice {
             id: "b".into(),
             label: "Plan B".into(),
         },
@@ -2048,8 +2053,8 @@ fn a_write_with_a_token_from_an_earlier_server_asks_for_a_reload() {
 
 #[test]
 fn the_summary_counts_each_epic_tasks_by_lane_with_archived_counted_once() {
-    use agent_project::file_store::model::NewEpic;
-    use agent_project::file_store::validate::EpicId;
+    use remote_agent_project::file_store::model::NewEpic;
+    use remote_agent_project::file_store::validate::EpicId;
     let home = board_home();
     let project = main_id(home.path());
     let store = store_in(home.path());
@@ -2244,8 +2249,8 @@ fn archive_api_cursor_survives_an_archive_and_a_restore_between_pages() {
 
 #[test]
 fn archive_api_returns_only_the_epics_of_the_rows_on_the_page() {
-    use agent_project::file_store::model::NewEpic;
-    use agent_project::file_store::validate::EpicId;
+    use remote_agent_project::file_store::model::NewEpic;
+    use remote_agent_project::file_store::validate::EpicId;
     let home = board_home();
     let project = main_id(home.path());
     let store = store_in(home.path());

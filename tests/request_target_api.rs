@@ -6,16 +6,16 @@ mod common;
 
 use std::path::Path;
 
-use agent_project::domain::{Actor, ChangeContext, Column};
-use agent_project::file_store::FileStore;
 use chrono::Utc;
 use common::{Running, demo_project, json_error, json_ok, multipart};
+use remote_agent_project::domain::{Actor, ChangeContext, Column};
+use remote_agent_project::file_store::FileStore;
 use serde_json::Value;
 
 /// A project with card 1 in Doing and card 2 in Done.
 fn fixture(home: &Path) -> String {
     demo_project(home);
-    let (code, _, err) = common::agpj(
+    let (code, _, err) = common::rap(
         home,
         &[
             "--project",

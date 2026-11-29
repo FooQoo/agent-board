@@ -13,11 +13,11 @@ use serde::Deserialize;
 use super::epics::parse_epic_id;
 use super::parse_task_id;
 use crate::domain::Actor;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::GroupSent;
 use crate::server::AppState;
 use crate::server::request::StrictJson;
-use crate::server::response::{agpj_error_response, json_response};
+use crate::server::response::{json_response, rap_error_response};
 use crate::server::store::{parse_project_id, refresh_index, with_request_files};
 
 /// The routes that send Backlog cards to Todo.
@@ -61,7 +61,7 @@ pub(super) async fn send_task(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -83,7 +83,7 @@ pub(super) async fn send_task(
             body["task"] = serde_json::json!(task);
             json_response(StatusCode::OK, &body)
         }
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }
 
@@ -114,10 +114,10 @@ pub(super) async fn send_tasks(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     if input.task_ids.is_empty() {
-        return agpj_error_response(&AgpjError::InvalidValue {
+        return rap_error_response(&CliError::InvalidValue {
             field: "taskIds".into(),
             reason: "Give at least one card.".into(),
         });
@@ -133,7 +133,7 @@ pub(super) async fn send_tasks(
             }
             json_response(StatusCode::OK, &group_json(&result.value, result.changed))
         }
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }
 
@@ -146,11 +146,11 @@ pub(super) async fn send_epic(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let epic_id = match parse_epic_id(&raw_epic) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let result = with_request_files(&state, &headers, move |store| {
         store.send_epic(
@@ -178,6 +178,6 @@ pub(super) async fn send_epic(
                 }),
             )
         }
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }

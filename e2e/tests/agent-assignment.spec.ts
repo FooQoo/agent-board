@@ -1,7 +1,7 @@
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  agpjOk,
+  rapOk,
   connectFixtureAgent,
   createEmptyProject,
   makeHome,
@@ -12,7 +12,7 @@ import {
   stopServe,
   workspace,
   type Serve,
-} from '../helpers/agpj';
+} from '../helpers/rap';
 import { expect, test } from '../helpers/fixtures';
 import { openHeaderItem } from '../helpers/ui';
 
@@ -35,7 +35,7 @@ test.afterAll(async () => {
 });
 
 const boardUrl = (project: string) => new URL(`/?project=${projectId(project, home)}`, serve!.url).href;
-const cli = (project: string, ...args: string[]) => agpjOk(project, args, home);
+const cli = (project: string, ...args: string[]) => rapOk(project, args, home);
 
 test('a person can register an agent and reassign a Doing card on PC and phone', async ({ page }) => {
   const project = assignmentProject;

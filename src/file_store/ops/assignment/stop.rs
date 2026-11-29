@@ -12,7 +12,7 @@ impl FileStore {
         project: &ProjectId,
         id: i64,
         now: DateTime<Utc>,
-    ) -> Result<bool, AgpjError> {
+    ) -> Result<bool, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let task = reader::read_task_strict(shared, project, id)?;

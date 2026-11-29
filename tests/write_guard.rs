@@ -1,15 +1,15 @@
 //! The write guard (AC-1 to AC-3 of the task protection): every AI task has an agent, and from
 //! Doing onward only a session connected as that agent can change it.
 
-use agent_project::domain::{
+use chrono::{DateTime, TimeZone, Utc};
+use remote_agent_project::domain::{
     Actor, Assignee, AttachmentInput, ChangeContext, Column, NewTask, ProjectId, ResultKind,
     RunState,
 };
-use agent_project::error::AgpjError;
-use agent_project::file_store::{
+use remote_agent_project::error::CliError;
+use remote_agent_project::file_store::{
     AskInput, AskQuestion, FileStore, ResultInput, enter_session_writes,
 };
-use chrono::{DateTime, TimeZone, Utc};
 use std::sync::Mutex;
 
 static SESSION_ENV_LOCK: Mutex<()> = Mutex::new(());
@@ -186,7 +186,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
                 .assign_task_agent(&fx.project, raced, Some(&other), t0())
                 .unwrap();
             let started = start.join().unwrap();
-            assert!(started.is_ok() || matches!(started, Err(AgpjError::NotAssignee { .. })));
+            assert!(started.is_ok() || matches!(started, Err(CliError::NotAssignee { .. })));
             let task = fx.store.task(&fx.project, raced).unwrap();
             assert_eq!(task.agent_id.as_deref(), Some(other.as_str()));
             assert_eq!(
@@ -223,10 +223,10 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
         .edit_task(&fx.project, id, None, Some("---\nacceptance:\n  - id: AC-1\n    text: Verified\n    done: false\n---\n\n## 概要\n\n計画\n"), t0())
         .unwrap();
     let before_refusal = other_activity();
-    assert!(matches!(to_doing(&fx), Err(AgpjError::NotAssignee { .. })));
+    assert!(matches!(to_doing(&fx), Err(CliError::NotAssignee { .. })));
     assert_eq!(other_activity(), before_refusal);
     as_session(None);
-    assert!(matches!(to_doing(&fx), Err(AgpjError::NotConnected)));
+    assert!(matches!(to_doing(&fx), Err(CliError::NotConnected)));
     assert_eq!(
         fx.store.task(&fx.project, id).unwrap().task_status,
         Column::Todo
@@ -242,13 +242,13 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
             &other_secret,
             before_refusal + chrono::Duration::minutes(5),
         ),
-        Err(AgpjError::NotAssignee { .. })
+        Err(CliError::NotAssignee { .. })
     ));
     assert_eq!(other_activity(), before_refusal);
 
     // The CLI checks the connection before changing the condition, including a retry.
     let check = |task_id: i64, secret: &str| {
-        std::process::Command::new(env!("CARGO_BIN_EXE_agpj"))
+        std::process::Command::new(env!("CARGO_BIN_EXE_rap"))
             .args([
                 "--project",
                 "Alpha",
@@ -312,7 +312,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
     assert!(matches!(
         fx.store
             .move_work_task(&fx.project, legacy, Column::Doing, ctx(Actor::Ai), t0()),
-        Err(AgpjError::NotConnected)
+        Err(CliError::NotConnected)
     ));
     as_session(Some(&default_secret));
     fx.store
@@ -330,7 +330,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
             &other_secret,
             before_refusal + chrono::Duration::minutes(5),
         ),
-        Err(AgpjError::NotAssignee { .. })
+        Err(CliError::NotAssignee { .. })
     ));
     assert_eq!(other_activity(), before_refusal);
     fx.store
@@ -377,7 +377,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
     assert!(matches!(
         fx.store
             .accept_message(&fx.project, &question.id, Actor::Ai, t0()),
-        Err(AgpjError::NotAssignee { id: task_id }) if task_id == id
+        Err(CliError::NotAssignee { id: task_id }) if task_id == id
     ));
     as_session(Some(&default_secret));
     fx.store
@@ -418,12 +418,11 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
     );
     let unrelated = fx.task(Assignee::Human);
     let project_dir =
-        agent_project::file_store::layout::project_dir(fx.store.shared_dir(), &fx.project);
+        remote_agent_project::file_store::layout::project_dir(fx.store.shared_dir(), &fx.project);
     std::fs::write(
-        agent_project::file_store::layout::task_md(&agent_project::file_store::layout::task_dir(
-            &project_dir,
-            unrelated,
-        )),
+        remote_agent_project::file_store::layout::task_md(
+            &remote_agent_project::file_store::layout::task_dir(&project_dir, unrelated),
+        ),
         "not valid task frontmatter",
     )
     .unwrap();
@@ -463,10 +462,10 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
     let images = fx.image_files();
     for secret in [Some(other_secret.as_str()), None] {
         as_session(secret);
-        let refused = |r: Result<(), AgpjError>| {
+        let refused = |r: Result<(), CliError>| {
             assert!(matches!(
                 r,
-                Err(AgpjError::NotAssignee { .. } | AgpjError::NotConnected)
+                Err(CliError::NotAssignee { .. } | CliError::NotConnected)
             ));
         };
         refused(
@@ -495,7 +494,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
             fx.store
                 .add_attachment(
                     &fx.project,
-                    &agent_project::file_store::model::AttachmentOwner::Task(id),
+                    &remote_agent_project::file_store::model::AttachmentOwner::Task(id),
                     AttachmentInput {
                         id: "img-1".into(),
                         name: "a.png".into(),
@@ -530,7 +529,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
     as_session(Some(&default_secret));
     assert!(matches!(
         fx.store.add_result(&fx.project, id, input(), t0()),
-        Err(AgpjError::NotAssignee { .. })
+        Err(CliError::NotAssignee { .. })
     ));
     as_session(Some(&other_secret));
     fx.store.add_result(&fx.project, id, input(), t0()).unwrap();
@@ -550,7 +549,7 @@ fn the_default_agent_cannot_start_without_a_connection() {
     assert!(matches!(
         fx.store
             .move_work_task(&fx.project, id, Column::Doing, ctx(Actor::Ai), t0()),
-        Err(AgpjError::NotConnected)
+        Err(CliError::NotConnected)
     ));
     let after = fx.store.task(&fx.project, id).unwrap();
     assert_eq!(after.task_status, Column::Todo);
@@ -578,7 +577,7 @@ fn a_board_written_without_a_registry_still_requires_a_connection_to_work() {
     let before = fx.store.task(&fx.project, id).unwrap();
     assert!(matches!(
         fx.store.add_result(&fx.project, id, input(), t0()),
-        Err(AgpjError::NotConnected)
+        Err(CliError::NotConnected)
     ));
     let after = fx.store.task(&fx.project, id).unwrap();
     assert_eq!(after.task_status, Column::Doing);
@@ -672,7 +671,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
         )
         .unwrap_err();
     assert!(
-        matches!(err, AgpjError::NotAssignee { id } if id == second),
+        matches!(err, CliError::NotAssignee { id } if id == second),
         "{err:?}"
     );
     assert_eq!(std::fs::read(&connections).unwrap(), before_connections);

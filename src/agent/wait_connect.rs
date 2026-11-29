@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use crate::{error::AgpjError, paths};
+use crate::{error::CliError, paths};
 
 const CONNECT_LIMIT: Duration = Duration::from_secs(3);
 
@@ -23,8 +23,8 @@ pub(crate) enum Connected {
     DeadlineReached,
 }
 
-fn unavailable(reason: impl Into<String>) -> AgpjError {
-    AgpjError::BoardUnavailable {
+fn unavailable(reason: impl Into<String>) -> CliError {
+    CliError::BoardUnavailable {
         reason: reason.into(),
     }
 }
@@ -45,14 +45,14 @@ fn connect_budget(deadline: Option<tokio::time::Instant>) -> Duration {
 /// anything else is described by `otherwise`.
 fn reach_error(
     error: reqwest::Error,
-    otherwise: impl FnOnce(&reqwest::Error) -> AgpjError,
-) -> AgpjError {
+    otherwise: impl FnOnce(&reqwest::Error) -> CliError,
+) -> CliError {
     let mut source: Option<&(dyn std::error::Error + 'static)> = Some(&error);
     while let Some(current) = source {
         if let Some(io) = current.downcast_ref::<std::io::Error>()
             && crate::server::bind::is_denied(io)
         {
-            return AgpjError::LocalNetworkDenied;
+            return CliError::LocalNetworkDenied;
         }
         source = current.source();
     }
@@ -63,9 +63,9 @@ fn reach_error(
 pub(crate) async fn connect(
     dir: &Path,
     deadline: Option<tokio::time::Instant>,
-) -> Result<Connected, AgpjError> {
+) -> Result<Connected, CliError> {
     let info = paths::read_serve_info_in(dir).ok_or_else(|| {
-        unavailable("No running Agent Project server was found. Run \"agpj serve\".")
+        unavailable("No running Agent Project server was found. Run \"rap serve\".")
     })?;
     let client = reqwest::Client::builder()
         .connect_timeout(CONNECT_LIMIT)
@@ -96,7 +96,7 @@ pub(crate) async fn connect(
         Ok(Err(error)) => {
             return Err(reach_error(error, |error| {
                 unavailable(format!(
-                    "serve.json names the server on port {}, which does not answer ({error}). The server may have stopped; run \"agpj serve\" again.",
+                    "serve.json names the server on port {}, which does not answer ({error}). The server may have stopped; run \"rap serve\" again.",
                     info.port
                 ))
             }));
@@ -116,7 +116,7 @@ pub(crate) async fn connect(
     };
     if !health.ok || health.pid != info.pid {
         return Err(unavailable(format!(
-            "serve.json names process {} on port {}, but that port is answered by another process. Run \"agpj serve\" again.",
+            "serve.json names process {} on port {}, but that port is answered by another process. Run \"rap serve\" again.",
             info.pid, info.port
         )));
     }

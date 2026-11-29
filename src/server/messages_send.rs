@@ -9,9 +9,9 @@ use axum::response::Response;
 use super::AppState;
 use super::api::request_plan;
 use super::messages::{AnswersInput, record_answers};
-use super::response::{agpj_error_response, json_response};
+use super::response::{json_response, rap_error_response};
 use super::store::{parse_project_id, refresh_index, with_request_files};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::{AnswerItem, RequestImage, SendRequestInput};
 
 /// A request as the form carries it.
@@ -153,7 +153,7 @@ pub(crate) async fn store_request(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(project) => project,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     // A request that starts a plan is refused before it is saved when no session can plan it.
     if form.plan
@@ -196,12 +196,12 @@ pub(crate) async fn store_request(
                 &serde_json::json!({ "request": request }),
             )
         }
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }
 
 pub(crate) fn invalid_body(reason: &str) -> Response {
-    agpj_error_response(&AgpjError::InvalidValue {
+    rap_error_response(&CliError::InvalidValue {
         field: "body".into(),
         reason: reason.into(),
     })
@@ -217,7 +217,7 @@ pub(crate) async fn answer_questions_multipart(
     multipart: Result<axum::extract::Multipart, axum::extract::multipart::MultipartRejection>,
 ) -> Response {
     let invalid_body = |reason: &str| {
-        agpj_error_response(&AgpjError::InvalidValue {
+        rap_error_response(&CliError::InvalidValue {
             field: "body".into(),
             reason: reason.into(),
         })
@@ -265,7 +265,7 @@ pub(crate) async fn answer_questions_multipart(
     // Each answer is built with the images of its question, so a repeated ID would copy the
     // uploaded bytes once per repeat. The store refuses it in the same words, but only later.
     if let Some(repeated) = repeated_answer(&input.answers) {
-        return agpj_error_response(&AgpjError::InvalidValue {
+        return rap_error_response(&CliError::InvalidValue {
             field: "answers".into(),
             reason: format!("{repeated} is answered twice."),
         });

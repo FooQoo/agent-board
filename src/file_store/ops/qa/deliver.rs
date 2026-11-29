@@ -6,7 +6,7 @@ use chrono::{DateTime, Utc};
 use super::super::{lock_project, stamp};
 use super::message_change;
 use crate::domain::ProjectId;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::qa::{DeliveryWay, Message, RequestView, read_message};
 use crate::file_store::transaction::save_batch_locked;
@@ -21,23 +21,23 @@ impl FileStore {
         id: &str,
         way: DeliveryWay,
         now: DateTime<Utc>,
-    ) -> Result<RequestView, AgpjError> {
+    ) -> Result<RequestView, CliError> {
         let (project_dir, _lock) = lock_project(self.shared_dir(), project)?;
         let Message::Request(mut request) = read_message(self.shared_dir(), &project_dir, id)?
         else {
-            return Err(AgpjError::InvalidValue {
+            return Err(CliError::InvalidValue {
                 field: "id".into(),
                 reason: format!("{id} is a question, not a note."),
             });
         };
         if request.target.is_none() {
-            return Err(AgpjError::InvalidValue {
+            return Err(CliError::InvalidValue {
                 field: "id".into(),
                 reason: format!("{id} has no target card."),
             });
         }
         if request.withdrawn_at.is_some() {
-            return Err(AgpjError::RequestWithdrawn { id: id.to_owned() });
+            return Err(CliError::RequestWithdrawn { id: id.to_owned() });
         }
         if request.delivery.delivered_at.is_none() {
             request.delivery.delivered_at = Some(stamp(now));

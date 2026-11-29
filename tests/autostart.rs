@@ -54,7 +54,7 @@ impl Board {
     }
 
     fn command(&self) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_agpj"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
         command
             .env_remove("AGPJ_AUTOSTART")
             .env_remove("AGPJ_IDLE_TIMEOUT")
@@ -371,7 +371,7 @@ fn serve_d_keeps_an_automatic_server_and_a_foreground_serve_points_to_it() {
         error["error"]["reason"]
             .as_str()
             .unwrap()
-            .contains("agpj serve -d"),
+            .contains("rap serve -d"),
         "{error}"
     );
 
@@ -435,7 +435,7 @@ fn autostart_off_keeps_the_old_error() {
         error["error"]["reason"]
             .as_str()
             .unwrap()
-            .contains("agpj serve -d"),
+            .contains("rap serve -d"),
         "{error}"
     );
     let hooked = board.hook();

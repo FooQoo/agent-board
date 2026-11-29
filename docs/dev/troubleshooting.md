@@ -8,7 +8,7 @@ Find the symptom, read the cause, and do what the last column says. Error codes 
 | --- | --- | --- |
 | `database_busy` | Another command or the server held the project write lock for more than 5 seconds. | Run the command again. If it keeps happening, look for a stuck process holding the project. See [Saving and recovery](./concepts/saving-and-recovery.md#locks). |
 | `task_is_draft` | The task is a person's draft: agents may not change it, and a send is refused. | Ask the person to finalize the draft in the web UI, and work on another task. Do not edit its `TASK.md`. |
-| `task_in_backlog` | The task is in the Backlog, which an agent may not move or run. | Leave it: it starts only after a send, which a person makes (`agpj mv <id> todo --actor human`) or an agent makes when the user told it to. Work on another task. |
+| `task_in_backlog` | The task is in the Backlog, which an agent may not move or run. | Leave it: it starts only after a send, which a person makes (`rap mv <id> todo --actor human`) or an agent makes when the user told it to. Work on another task. |
 | `send_with_open_questions` | A person's send was refused because the plan has open questions. | Answer the named questions, or confirm the send with `--force` (CLI) or `ack: true` (API). |
 | `epic_is_draft` | The epic is marked as a draft; the CLI may not edit its details or task order. | Wait for the person to save or discard the draft, or ask them to finalize it. `epic attachment` and membership changes still work. Do not edit its `EPIC.md`. |
 | `task_is_done` | The task is Done; agents may not change it. | Ask the person to reopen it. |
@@ -33,12 +33,12 @@ Find the symptom, read the cause, and do what the last column says. Error codes 
 
 | Symptom | Cause | What to do |
 | --- | --- | --- |
-| `already_serving` | Another `serve` runs on the same data area. | Use that one, or stop it first. If it was started automatically, `agpj serve -d` keeps it running. |
+| `already_serving` | Another `serve` runs on the same data area. | Use that one, or stop it first. If it was started automatically, `rap serve -d` keeps it running. |
 | `port_in_use` | The port given to `serve` is taken; the reason says whether another Agent Project server or another program holds it. | Pick another port with `--port`. Keep 7420 free for normal use; tests must use another port or port 0. |
-| `local_network_denied` | The OS or a sandbox does not let `agpj` use `127.0.0.1`. | In Codex, run `agpj setup`. Elsewhere, run the command outside the sandbox. |
-| `board_unavailable` from `message ask`, `message wait`, or the hook | Autostart is off, the server could not start, the server in `serve.json` does not answer, or the connection failed. It is a technical failure, not an answer. | Read the reason. When it names `serve.log`, read that file. When it names a pid, run `agpj stop`. For questions already saved, run `message wait <question-id>`. |
-| A test starts a server on 7420 | The test runs `agpj` without `AGPJ_AUTOSTART=0`. | Set `AGPJ_AUTOSTART=0`, or `AGPJ_AUTOSTART_PORT=0` in a test of autostart itself. |
-| A test opens a browser window | The test runs `agpj` with autostart on and without `AGPJ_OPEN_BROWSER=0`. | Set `AGPJ_OPEN_BROWSER=0`. A test of opening sets `AGPJ_BROWSER_OPENER` to a script that records the address instead. |
+| `local_network_denied` | The OS or a sandbox does not let `rap` use `127.0.0.1`. | In Codex, run `rap setup`. Elsewhere, run the command outside the sandbox. |
+| `board_unavailable` from `message ask`, `message wait`, or the hook | Autostart is off, the server could not start, the server in `serve.json` does not answer, or the connection failed. It is a technical failure, not an answer. | Read the reason. When it names `serve.log`, read that file. When it names a pid, run `rap stop`. For questions already saved, run `message wait <question-id>`. |
+| A test starts a server on 7420 | The test runs `rap` without `AGPJ_AUTOSTART=0`. | Set `AGPJ_AUTOSTART=0`, or `AGPJ_AUTOSTART_PORT=0` in a test of autostart itself. |
+| A test opens a browser window | The test runs `rap` with autostart on and without `AGPJ_OPEN_BROWSER=0`. | Set `AGPJ_OPEN_BROWSER=0`. A test of opening sets `AGPJ_BROWSER_OPENER` to a script that records the address instead. |
 | An automatic server did not open the board | A board page connected within the grace period, or opening is off. | Read `serve.log`: it says `Opened …`, `Did not open …` with the reason, or `Could not open …`. See [Opening the board](./concepts/server-and-ui.md#opening-the-board). |
 | `cursor_invalid` | The cursor is malformed or belongs to another project. | Take a fresh `cursor` from `snapshot` for the same project. |
 | `message ask` or `message wait` exits 5 | The `--timeout` passed before every question was answered. The questions stay open. | Run `message wait <question-id>` again. |
@@ -49,14 +49,14 @@ Find the symptom, read the cause, and do what the last column says. Error codes 
 | --- | --- | --- |
 | `AGPJ_ERROR` with `context_too_large` | The progress table exceeds 256 KiB. | Make the table smaller (finish or split tasks). Do not make board-dependent changes until a table can be read. |
 | `AGPJ_ERROR` with `folder_unbound` | The folder is not bound. | Bind the folder to a project, or name the project explicitly. |
-| The hook does not run | The hook is not registered, or `agpj` is not on `PATH`. | See [Set up your agents](../guide/delegate/agents.md#set-up-your-agents) and check `command -v agpj`. |
+| The hook does not run | The hook is not registered, or `rap` is not on `PATH`. | See [Set up your agents](../guide/delegate/agents.md#set-up-your-agents) and check `command -v rap`. |
 
 ## Building and testing
 
 | Symptom | Cause | What to do |
 | --- | --- | --- |
 | `cargo build` stops with `Run "pnpm --dir web build" first.` | The Rust build embeds the web UI, which is not built. | Run `pnpm --dir web install` and `pnpm --dir web build`, then build again. |
-| A change does not show up through a hook | Hooks run the installed `agpj`, not your working tree. | Reinstall with `cargo install --path . --locked --force`. See [Set up and run](./getting-started/setup.md#install-from-source). |
+| A change does not show up through a hook | Hooks run the installed `rap`, not your working tree. | Reinstall with `cargo install --path . --locked --force`. See [Set up and run](./getting-started/setup.md#install-from-source). |
 | A test failed on port 7420 or touched my board | A test used the default port or data area. | Tests must set `AGPJ_HOME` to a temporary directory and use an available port or port 0. |
 | Times in a test differ by machine | A test reads the machine's time zone. | Format through a function that takes the zone, as `src/clock.rs` does. The web tests are already fixed to UTC. |
 | `pnpm --dir docs build` reports a dead link | A page moved or a heading changed. | Fix the link; the build fails on dead links by design. |

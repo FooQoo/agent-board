@@ -3,10 +3,12 @@
 //! takes an agent over, and a running task returns to waiting when its connection ends or goes
 //! quiet.
 
-use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use agent_project::error::AgpjError;
-use agent_project::file_store::{FileStore, STALE_RUN_SECONDS};
 use chrono::{DateTime, Duration, TimeZone, Utc};
+use remote_agent_project::domain::{
+    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
+};
+use remote_agent_project::error::CliError;
+use remote_agent_project::file_store::{FileStore, STALE_RUN_SECONDS};
 
 #[path = "support/qa.rs"]
 mod qa;
@@ -76,7 +78,7 @@ impl Fx {
     }
 
     /// Open the board's connection for `agent`, replacing the one it had.
-    fn connect(&self, agent: &str, at: DateTime<Utc>) -> Result<String, AgpjError> {
+    fn connect(&self, agent: &str, at: DateTime<Utc>) -> Result<String, CliError> {
         let connected = self.store.open_board_connection(
             &self.project,
             agent,
@@ -98,7 +100,7 @@ impl Fx {
             .unwrap()
     }
 
-    fn run(&self, id: i64, secret: &str, at: DateTime<Utc>) -> Result<(), AgpjError> {
+    fn run(&self, id: i64, secret: &str, at: DateTime<Utc>) -> Result<(), CliError> {
         self.store
             .set_agent_status_connected(
                 &self.project,
@@ -138,7 +140,7 @@ fn a_rename_and_a_role_edit_keep_the_agent_id_on_cards() {
     assert!(matches!(
         fx.store
             .register_agent(&fx.project, "Screens", "", None, t0()),
-        Err(AgpjError::AgentNameTaken { .. })
+        Err(CliError::AgentNameTaken { .. })
     ));
     assert_eq!(
         fx.store
@@ -168,11 +170,11 @@ fn an_agent_has_an_optional_tool_that_is_checked_and_can_change_alone() {
     for bad in ["unknown", "Codex", "claude_code", ""] {
         assert!(matches!(
             fx.store.register_agent(&fx.project, "Bad", "", Some(bad), t0()),
-            Err(AgpjError::InvalidValue { field, .. }) if field == "tool"
+            Err(CliError::InvalidValue { field, .. }) if field == "tool"
         ));
         assert!(matches!(
             fx.store.update_agent(&fx.project, &none.id, None, None, Some(bad)),
-            Err(AgpjError::InvalidValue { field, .. }) if field == "tool"
+            Err(CliError::InvalidValue { field, .. }) if field == "tool"
         ));
     }
     // Only the tool changes; the name and role stay, and a later edit keeps the tool.
@@ -259,14 +261,14 @@ fn a_claimed_name_a_made_up_secret_and_a_human_claim_grant_nothing() {
     // Another agent's connection cannot touch the card.
     assert!(matches!(
         fx.run(id, &cli, t0()),
-        Err(AgpjError::NotAssignee { .. })
+        Err(CliError::NotAssignee { .. })
     ));
     // A secret nobody issued is not a connection, whatever the session says it is.
     assert!(matches!(
         fx.run(id, "agpjc_0000", t0()),
-        Err(AgpjError::NotConnected)
+        Err(CliError::NotConnected)
     ));
-    assert!(matches!(fx.run(id, "", t0()), Err(AgpjError::NotConnected)));
+    assert!(matches!(fx.run(id, "", t0()), Err(CliError::NotConnected)));
     assert_eq!(fx.store.task(&fx.project, id).unwrap(), before);
 }
 
@@ -329,7 +331,7 @@ fn an_agent_with_a_doing_card_or_a_connection_cannot_be_deleted() {
     let secret = fx.connect("A-1", t0()).unwrap();
     assert!(matches!(
         fx.store.archive_agent(&fx.project, "A-1", t0()),
-        Err(AgpjError::AgentInUse { .. })
+        Err(CliError::AgentInUse { .. })
     ));
     // After the user switches it away and nothing is Doing, an unconnected agent can go.
     fx.store
@@ -339,7 +341,7 @@ fn an_agent_with_a_doing_card_or_a_connection_cannot_be_deleted() {
     let _ = secret;
     assert!(matches!(
         fx.connect("A-2", t0()),
-        Err(AgpjError::AgentNotFound { .. })
+        Err(CliError::AgentNotFound { .. })
     ));
 }
 
@@ -394,7 +396,7 @@ fn a_run_state_without_a_connection_is_refused_for_the_default_agent() {
         ctx(Actor::Ai),
         t0(),
     );
-    assert!(matches!(refused, Err(AgpjError::NotConnected)));
+    assert!(matches!(refused, Err(CliError::NotConnected)));
     let human = fx.store.set_agent_status_unconnected(
         &fx.project,
         id,
@@ -402,7 +404,7 @@ fn a_run_state_without_a_connection_is_refused_for_the_default_agent() {
         ctx(Actor::Human),
         t0(),
     );
-    assert!(matches!(human, Err(AgpjError::HumanOnly { .. })));
+    assert!(matches!(human, Err(CliError::HumanOnly { .. })));
     let after = fx.store.task(&fx.project, id).unwrap();
     assert_eq!(after.agent_status, before.agent_status);
     assert_eq!(after.run_connection_id, before.run_connection_id);
@@ -410,7 +412,7 @@ fn a_run_state_without_a_connection_is_refused_for_the_default_agent() {
 }
 
 fn session_cmd(home: &std::path::Path, session: &str, args: &[&str]) -> std::process::Command {
-    let mut c = std::process::Command::new(env!("CARGO_BIN_EXE_agpj"));
+    let mut c = std::process::Command::new(env!("CARGO_BIN_EXE_rap"));
     c.env("AGPJ_AUTOSTART", "0")
         .env("AGPJ_HOME", home)
         .env("CLAUDE_CODE_SESSION_ID", session)
@@ -627,7 +629,7 @@ fn a_card_of_an_archived_agent_cannot_enter_doing_until_it_is_reassigned() {
     assert!(matches!(
         fx.store
             .move_work_task_for_user(&fx.project, id, Column::Doing, ctx(Actor::Human), t0()),
-        Err(AgpjError::AgentNotFound { .. })
+        Err(CliError::AgentNotFound { .. })
     ));
     fx.store
         .assign_task_agent(&fx.project, id, Some("A-2"), t0())
@@ -669,7 +671,8 @@ fn an_answer_does_not_resume_a_card_on_a_stale_connection() {
     let secret = fx.connect("A-1", t0()).unwrap();
     let id = fx.paused_on_an_answered_question(&secret);
     // The connection shows no activity for longer than the stale limit.
-    let late = t0() + chrono::Duration::seconds(agent_project::file_store::STALE_RUN_SECONDS + 60);
+    let late =
+        t0() + chrono::Duration::seconds(remote_agent_project::file_store::STALE_RUN_SECONDS + 60);
     fx.store
         .accept_message(&fx.project, "Q-1", Actor::Ai, late)
         .unwrap();
@@ -732,7 +735,7 @@ fn a_task_resolves_to_the_tool_of_its_agent() {
 
 // A running AI task whose history went quiet for 60 minutes returns to waiting (idle run).
 
-const IDLE: i64 = agent_project::file_store::IDLE_RUN_MINUTES;
+const IDLE: i64 = remote_agent_project::file_store::IDLE_RUN_MINUTES;
 
 impl Fx {
     fn running_task(&self) -> (i64, String) {

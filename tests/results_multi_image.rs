@@ -9,11 +9,13 @@ use connected_demo::ConnectedDemo;
 
 use std::path::{Path, PathBuf};
 
-use agent_project::domain::{Actor, Assignee, AttachmentInput, NewTask, ResultKind, TaskResult};
-use agent_project::error::AgpjError;
-use agent_project::file_store::model::AttachmentOwner;
-use agent_project::file_store::{FileStore, ResultInput};
 use chrono::{TimeZone, Utc};
+use remote_agent_project::domain::{
+    Actor, Assignee, AttachmentInput, NewTask, ResultKind, TaskResult,
+};
+use remote_agent_project::error::CliError;
+use remote_agent_project::file_store::model::AttachmentOwner;
+use remote_agent_project::file_store::{FileStore, ResultInput};
 use serde_json::Value;
 
 fn run(home: &ConnectedDemo, rest: &[&str]) -> Value {
@@ -252,6 +254,6 @@ fn an_image_used_by_any_image_of_a_result_cannot_be_deleted() {
         let error = store
             .delete_attachment(&project, &owner, &attachment.id, at)
             .unwrap_err();
-        assert!(matches!(error, AgpjError::InvalidValue { .. }), "{error:?}");
+        assert!(matches!(error, CliError::InvalidValue { .. }), "{error:?}");
     }
 }

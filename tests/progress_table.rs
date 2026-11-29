@@ -7,13 +7,13 @@ mod common;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use agent_project::file_store::frontmatter;
 use assert_cmd::Command;
+use remote_agent_project::file_store::frontmatter;
 use serde_json::{Value, json};
 use tempfile::{TempDir, tempdir};
 
-fn agpj(home: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
-    let mut command = Command::cargo_bin("agpj").unwrap();
+fn rap(home: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
+    let mut command = Command::cargo_bin("rap").unwrap();
     command.env_remove("AGPJ_CONNECTION_SECRET");
     if let Some(secret) = common::fixture_project_arg(args)
         .and_then(|project| common::try_connect_default_agent(home, project))
@@ -45,11 +45,11 @@ fn demo() -> TempDir {
     let folder = home.path().join("work");
     fs::create_dir_all(&folder).unwrap();
     let folder = folder.display().to_string();
-    ok(agpj(
+    ok(rap(
         home.path(),
         &["project", "create", "Demo", "--folder", &folder],
     ));
-    ok(agpj(
+    ok(rap(
         home.path(),
         &[
             "--project",
@@ -81,11 +81,11 @@ fn add(home: &Path, title: &str, epic: Option<&str>) -> i64 {
     if let Some(epic) = epic {
         args.extend(["--epic", epic]);
     }
-    ok_json(agpj(home, &args))["task"]["id"].as_i64().unwrap()
+    ok_json(rap(home, &args))["task"]["id"].as_i64().unwrap()
 }
 
 fn progress(home: &Path) -> Value {
-    ok_json(agpj(home, &["--project", "Demo", "progress", "--json"]))
+    ok_json(rap(home, &["--project", "Demo", "progress", "--json"]))
 }
 
 fn epic_task_ids(table: &Value, epic: &str) -> Vec<i64> {
@@ -188,7 +188,7 @@ fn the_progress_table_orders_epics_by_id_and_tasks_by_waves_then_creation() {
     let second = add(home.path(), "second", Some("ALPHA"));
     let third = add(home.path(), "third", Some("ALPHA"));
     let loose = add(home.path(), "loose", None);
-    ok(agpj(
+    ok(rap(
         home.path(),
         &[
             "--project",
@@ -217,7 +217,7 @@ fn the_progress_table_orders_epics_by_id_and_tasks_by_waves_then_creation() {
 #[test]
 fn epics_without_listed_tasks_are_left_out_and_done_and_pending_tasks_are_not_listed() {
     let home = demo();
-    ok(agpj(
+    ok(rap(
         home.path(),
         &[
             "--project",
@@ -236,7 +236,7 @@ fn epics_without_listed_tasks_are_left_out_and_done_and_pending_tasks_are_not_li
     let finished = add(home.path(), "finished", Some("ALPHA"));
     let _beta = add(home.path(), "beta task", Some("BETA"));
 
-    ok(agpj(
+    ok(rap(
         home.path(),
         &[
             "--project",
@@ -250,7 +250,7 @@ fn epics_without_listed_tasks_are_left_out_and_done_and_pending_tasks_are_not_li
             "start",
         ],
     ));
-    ok(agpj(
+    ok(rap(
         home.path(),
         &[
             "--project",
@@ -266,7 +266,7 @@ fn epics_without_listed_tasks_are_left_out_and_done_and_pending_tasks_are_not_li
             "--no-wait",
         ],
     ));
-    ok(agpj(
+    ok(rap(
         home.path(),
         &[
             "--project",
@@ -298,7 +298,7 @@ fn epics_without_listed_tasks_are_left_out_and_done_and_pending_tasks_are_not_li
 fn a_pending_task_returns_to_the_table_once_it_is_idle_again() {
     let home = demo();
     let task = add(home.path(), "asks", Some("ALPHA"));
-    ok(agpj(
+    ok(rap(
         home.path(),
         &[
             "--project",
@@ -312,7 +312,7 @@ fn a_pending_task_returns_to_the_table_once_it_is_idle_again() {
             "start",
         ],
     ));
-    ok(agpj(
+    ok(rap(
         home.path(),
         &[
             "--project",
@@ -329,7 +329,7 @@ fn a_pending_task_returns_to_the_table_once_it_is_idle_again() {
         ],
     ));
     assert!(epic_task_ids(&progress(home.path()), "ALPHA").is_empty());
-    ok(agpj(
+    ok(rap(
         home.path(),
         &[
             "--project",
@@ -382,7 +382,7 @@ fn epic_edit_stores_the_order_without_the_body_drops_tasks_that_left_and_refuses
     let home = demo();
     let kept = add(home.path(), "kept", Some("ALPHA"));
     let gone = add(home.path(), "gone", Some("ALPHA"));
-    ok(agpj(
+    ok(rap(
         home.path(),
         &[
             "--project",
@@ -394,7 +394,7 @@ fn epic_edit_stores_the_order_without_the_body_drops_tasks_that_left_and_refuses
             "# Document\n\nKeep this text.\n",
         ],
     ));
-    ok(agpj(
+    ok(rap(
         home.path(),
         &[
             "--project",
@@ -408,7 +408,7 @@ fn epic_edit_stores_the_order_without_the_body_drops_tasks_that_left_and_refuses
             "99",
         ],
     ));
-    ok(agpj(
+    ok(rap(
         home.path(),
         &[
             "--project",
@@ -429,7 +429,7 @@ fn epic_edit_stores_the_order_without_the_body_drops_tasks_that_left_and_refuses
     );
     assert_eq!(epic_task_ids(&progress(home.path()), "ALPHA"), vec![kept]);
 
-    let refused = agpj(
+    let refused = rap(
         home.path(),
         &[
             "--project",
@@ -455,7 +455,7 @@ fn the_human_table_lists_each_epic_and_the_unassigned_tasks() {
     let home = demo();
     add(home.path(), "inside", Some("ALPHA"));
     add(home.path(), "outside", None);
-    let text = ok(agpj(home.path(), &["--project", "Demo", "progress"]));
+    let text = ok(rap(home.path(), &["--project", "Demo", "progress"]));
     assert!(text.contains("ALPHA Alpha epic"));
     assert!(!text.contains("epic (acceptance"));
     assert!(text.contains("#1 inside [ai, todo, idle] acceptance 0/0"));
@@ -465,11 +465,11 @@ fn the_human_table_lists_each_epic_and_the_unassigned_tasks() {
 
 #[test]
 fn an_archived_task_is_never_listed() {
-    use agent_project::file_store::FileStore;
+    use remote_agent_project::file_store::FileStore;
     let home = demo();
     let task = add(home.path(), "to archive", Some("ALPHA"));
     let kept = add(home.path(), "still open", Some("ALPHA"));
-    ok(agpj(
+    ok(rap(
         home.path(),
         &[
             "--project",

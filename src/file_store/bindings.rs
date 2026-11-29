@@ -17,19 +17,19 @@ use super::layout::FORMAT_VERSION;
 use super::lock::WriteLock;
 use super::reader;
 use crate::domain::{Changed, ProjectId, ProjectMeta};
-use crate::error::AgpjError;
+use crate::error::CliError;
 
 /// The name of the project and the first of its bound folders that still exists.
 pub fn resolve_project(
     files: &FileStore,
     project: &ProjectId,
-) -> Result<(String, PathBuf), AgpjError> {
+) -> Result<(String, PathBuf), CliError> {
     let catalog = files.catalog()?;
     let meta = catalog
         .projects
         .iter()
         .find(|meta| meta.id == *project)
-        .ok_or_else(|| AgpjError::ProjectNotFound {
+        .ok_or_else(|| CliError::ProjectNotFound {
             project: project.to_string(),
         })?;
     let folder = files
@@ -38,7 +38,7 @@ pub fn resolve_project(
         .filter(|binding| binding.project_id == *project)
         .map(|binding| binding.folder)
         .find(|folder| folder.is_dir())
-        .ok_or_else(|| AgpjError::ProjectHasNoFolder {
+        .ok_or_else(|| CliError::ProjectHasNoFolder {
             project: meta.name.clone(),
         })?;
     Ok((meta.name.clone(), folder))
@@ -79,8 +79,8 @@ struct BindingEntry {
 
 /// The folder as an absolute path with no symbolic links, which is how
 /// bindings store it. A missing path or a file is refused.
-pub fn canonical_folder(path: &Path) -> Result<PathBuf, AgpjError> {
-    let refused = || AgpjError::InvalidValue {
+pub fn canonical_folder(path: &Path) -> Result<PathBuf, CliError> {
+    let refused = || CliError::InvalidValue {
         field: "--folder".to_string(),
         reason: "Use an existing folder.".to_string(),
     };
@@ -108,20 +108,20 @@ impl FileStore {
 
     /// Every binding. A missing file has none. A file that does not follow
     /// the format is an error, never silently taken as empty.
-    pub fn bindings(&self) -> Result<Vec<Binding>, AgpjError> {
+    pub fn bindings(&self) -> Result<Vec<Binding>, CliError> {
         let path = self.bindings_path();
         if !path.exists() {
             return Ok(Vec::new());
         }
         let text = io::read_text(&path, BINDINGS_FILE)?;
         let file: BindingsFile =
-            serde_json::from_str(&text).map_err(|e| AgpjError::FileInvalid {
+            serde_json::from_str(&text).map_err(|e| CliError::FileInvalid {
                 file: BINDINGS_FILE.to_string(),
                 field: String::new(),
                 reason: e.to_string(),
             })?;
         if file.format_version != FORMAT_VERSION {
-            return Err(AgpjError::FormatUnsupported {
+            return Err(CliError::FormatUnsupported {
                 file: BINDINGS_FILE.to_string(),
                 version: file.format_version.to_string(),
                 expected: FORMAT_VERSION,
@@ -134,7 +134,7 @@ impl FileStore {
                     entry
                         .project_id
                         .parse::<ProjectId>()
-                        .map_err(|_| AgpjError::FileInvalid {
+                        .map_err(|_| CliError::FileInvalid {
                             file: BINDINGS_FILE.to_string(),
                             field: entry.project_id.clone(),
                             reason: "The project ID is not valid.".to_string(),
@@ -147,7 +147,7 @@ impl FileStore {
             .collect()
     }
 
-    fn write_bindings(&self, bindings: &[Binding]) -> Result<(), AgpjError> {
+    fn write_bindings(&self, bindings: &[Binding]) -> Result<(), CliError> {
         let file = BindingsFile {
             format_version: FORMAT_VERSION,
             bindings: bindings
@@ -163,7 +163,7 @@ impl FileStore {
 
     /// The binding of this folder, if its project still exists. A binding
     /// whose project was deleted no longer holds the folder.
-    pub fn live_binding_for_folder(&self, folder: &Path) -> Result<Option<Binding>, AgpjError> {
+    pub fn live_binding_for_folder(&self, folder: &Path) -> Result<Option<Binding>, CliError> {
         let projects = reader::list_projects(self.shared_dir())?;
         Ok(self
             .bindings()?
@@ -175,11 +175,7 @@ impl FileStore {
     /// the project it already belongs to changes nothing. A folder that belongs
     /// to a project which still exists is refused, and nothing is written. A
     /// binding whose project was deleted gives way to the new one.
-    pub fn bind_folder(
-        &self,
-        id: &ProjectId,
-        folder: &Path,
-    ) -> Result<Changed<Binding>, AgpjError> {
+    pub fn bind_folder(&self, id: &ProjectId, folder: &Path) -> Result<Changed<Binding>, CliError> {
         let _lock = WriteLock::acquire(&self.bindings_lock_path())?;
         let mut bindings = self.bindings()?;
         let projects = reader::list_projects(self.shared_dir())?;
@@ -191,7 +187,7 @@ impl FileStore {
                 });
             }
             if projects.iter().any(|p| p.id == existing.project_id) {
-                return Err(AgpjError::FolderBoundElsewhere {
+                return Err(CliError::FolderBoundElsewhere {
                     folder: folder.display().to_string(),
                 });
             }
@@ -211,7 +207,7 @@ impl FileStore {
 
     /// The nearest binding whose folder contains `start`, which must already be
     /// canonical. The project is not looked up here.
-    fn nearest_binding(&self, start: &Path) -> Result<Option<Binding>, AgpjError> {
+    fn nearest_binding(&self, start: &Path) -> Result<Option<Binding>, CliError> {
         Ok(self
             .bindings()?
             .into_iter()
@@ -225,10 +221,10 @@ impl FileStore {
     /// exists the result is `BoundProjectMissing`, and a binding of a parent
     /// folder is never used instead. A `start` that cannot be resolved is
     /// `FolderUnbound`. Only a match reads the project registry.
-    pub fn resolve_binding(&self, start: &Path) -> Result<Option<ResolvedBinding>, AgpjError> {
+    pub fn resolve_binding(&self, start: &Path) -> Result<Option<ResolvedBinding>, CliError> {
         let shown = start.display().to_string();
         let Ok(canonical) = fs::canonicalize(start) else {
-            return Err(AgpjError::FolderUnbound { folder: shown });
+            return Err(CliError::FolderUnbound { folder: shown });
         };
         let Some(nearest) = self.nearest_binding(&canonical)? else {
             return Ok(None);
@@ -242,16 +238,16 @@ impl FileStore {
                     bound_root: nearest.folder,
                 })
             })
-            .ok_or(AgpjError::BoundProjectMissing { folder: shown })
+            .ok_or(CliError::BoundProjectMissing { folder: shown })
     }
 
     /// The project a folder works on: the binding of the nearest bound folder
     /// that contains `start`. Nothing is guessed. No binding, an unreadable
     /// folder, or a bound project that no longer exists is an error.
-    pub fn project_for_folder(&self, start: &Path) -> Result<ProjectMeta, AgpjError> {
+    pub fn project_for_folder(&self, start: &Path) -> Result<ProjectMeta, CliError> {
         match self.resolve_binding(start)? {
             Some(resolved) => Ok(resolved.project),
-            None => Err(AgpjError::FolderUnbound {
+            None => Err(CliError::FolderUnbound {
                 folder: start.display().to_string(),
             }),
         }

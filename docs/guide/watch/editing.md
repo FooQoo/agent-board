@@ -99,9 +99,9 @@ In the browser editor, select, drop, or paste an image, then insert it into the 
 From the command line:
 
 ```sh
-agpj --project "My project" attachment add 1 --file diagram.png --actor ai
-agpj --project "My project" attachment ls 1 --json
-agpj --project "My project" attachment get 1 "<attachment-id>" --output diagram-copy.png
+rap --project "My project" attachment add 1 --file diagram.png --actor ai
+rap --project "My project" attachment ls 1 --json
+rap --project "My project" attachment get 1 "<attachment-id>" --output diagram-copy.png
 ```
 
 Images are referenced in the Markdown as `attachment:<attachment-id>`, and the image bytes stay in local files. Snapshots include the image metadata; the progress table and hooks leave it out. `attachment get` never overwrites an existing output file.
@@ -127,7 +127,7 @@ The project's release version is changed with the version button in the header, 
 You can edit a task's `TASK.md` and an epic's `EPIC.md` as plain files; the board notices the change. Direct edits to Backlog and Todo tasks are accepted. A direct edit to a Doing or Done task is recorded in its history and shown in the task details for your confirmation. Automatic completion stays paused until you confirm that you reviewed the current file. The board detects these edits but cannot prevent another process from writing the files. Find the project's folder instead of guessing its location:
 
 ```sh
-agpj --project "My project" workspace --json
+rap --project "My project" workspace --json
 ```
 
 The result contains `folder` (the project's absolute path), `projectId`, `readme`, `tasks`, and `epics`. Read the project's `README.md` first. Write a temporary file in the same folder and rename it over the original, so that the board never reads a half-written file. Use the CLI for metadata and status changes; never edit `task.json`, `epic.json`, `project.json`, or the lock files, and never delete task or epic folders by hand. Keep personal absolute paths out of shared files.

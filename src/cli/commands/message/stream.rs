@@ -7,7 +7,7 @@ use crate::cli::Context;
 use crate::cli::Env;
 use crate::cli::args::{MessageAskArgs, MessageWaitArgs};
 use crate::cli::run::fail;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::qa::MessageState;
 
 /// The exit code of a wait that ran out of time; the questions stay open.
@@ -19,7 +19,7 @@ pub const EXIT_WITHDRAWN: i32 = 6;
 /// saved. When it is not running and starting is allowed, it is started now,
 /// so a server that cannot start leaves no question behind. A server started
 /// now opens the project's board.
-fn ensure_serving(ctx: &Context) -> Result<(), AgpjError> {
+fn ensure_serving(ctx: &Context) -> Result<(), CliError> {
     let dir = data_dir(ctx.files.shared_dir());
     if crate::autostart::enabled() {
         return crate::autostart::ensure_serving(&dir, Some(ctx.project_id()?)).map(|_| ());
@@ -29,9 +29,9 @@ fn ensure_serving(ctx: &Context) -> Result<(), AgpjError> {
     if running {
         Ok(())
     } else {
-        Err(AgpjError::BoardUnavailable {
+        Err(CliError::BoardUnavailable {
             reason:
-                "A wait needs a running server. Run \"agpj serve\" first, or ask with --no-wait."
+                "A wait needs a running server. Run \"rap serve\" first, or ask with --no-wait."
                     .into(),
         })
     }
@@ -104,7 +104,7 @@ pub(super) fn ask(ctx: &mut Context, env: &mut Env, args: &MessageAskArgs) -> i3
             ensure_serving(ctx)?;
         }
         let questions = ctx.files.ask_questions(&project, input, ctx.clock.now())?;
-        Ok::<_, AgpjError>((questions, timeout, held))
+        Ok::<_, CliError>((questions, timeout, held))
     })();
     let (questions, timeout, held) = match prepared {
         Ok(found) => found,
@@ -146,7 +146,7 @@ pub(super) fn wait(ctx: &mut Context, env: &mut Env, args: &MessageWaitArgs) -> 
         if questions.iter().any(|q| q.state() == MessageState::Open) {
             ensure_serving(ctx)?;
         }
-        Ok::<_, AgpjError>((questions, timeout))
+        Ok::<_, CliError>((questions, timeout))
     })();
     let (questions, timeout) = match prepared {
         Ok(found) => found,

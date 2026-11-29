@@ -9,7 +9,7 @@ use super::super::{lock_project, save_project, stamp};
 use crate::domain::{
     MAX_TASK_ATTACHMENT_BYTES, MAX_TASK_ATTACHMENTS, ProjectId, validate_attachment,
 };
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::qa::{
     self, Delivery, MAX_REQUEST_CHARS, Message, Request, RequestView, check_message, render_message,
@@ -32,15 +32,15 @@ pub struct SendRequestInput {
     pub target: Option<i64>,
 }
 
-fn invalid(field: &str, reason: &str) -> AgpjError {
-    AgpjError::InvalidValue {
+fn invalid(field: &str, reason: &str) -> CliError {
+    CliError::InvalidValue {
         field: field.into(),
         reason: reason.into(),
     }
 }
 
 /// The stored name of an image: its base name, plain ASCII, with the extension of its type.
-fn stored_name(name: &str, extension: &str) -> Result<String, AgpjError> {
+fn stored_name(name: &str, extension: &str) -> Result<String, CliError> {
     let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
     let plain = !base.is_empty()
         && base.len() <= 100
@@ -66,11 +66,9 @@ fn stored_name(name: &str, extension: &str) -> Result<String, AgpjError> {
 
 /// Check the images of a request or a question and name each one as it is stored: PNG, JPEG,
 /// WebP, or GIF, at most 20 images and 50 MiB in all, with unique names.
-pub(super) fn checked_images(
-    images: &[RequestImage],
-) -> Result<Vec<(String, &Vec<u8>)>, AgpjError> {
+pub(super) fn checked_images(images: &[RequestImage]) -> Result<Vec<(String, &Vec<u8>)>, CliError> {
     if images.len() > MAX_TASK_ATTACHMENTS {
-        return Err(AgpjError::AttachmentLimitExceeded);
+        return Err(CliError::AttachmentLimitExceeded);
     }
     let mut total = 0usize;
     let mut names = HashSet::new();
@@ -79,7 +77,7 @@ pub(super) fn checked_images(
         let media = validate_attachment(&"0".repeat(32), &image.name, &image.bytes)?;
         total = total.saturating_add(image.bytes.len());
         if total > MAX_TASK_ATTACHMENT_BYTES {
-            return Err(AgpjError::AttachmentLimitExceeded);
+            return Err(CliError::AttachmentLimitExceeded);
         }
         let extension = layout::asset_extension(media).ok_or_else(|| {
             invalid(
@@ -105,7 +103,7 @@ pub(super) fn checked_images(
 pub(super) fn stage_images(
     project_dir: &std::path::Path,
     images: &[Vec<(String, &Vec<u8>)>],
-) -> Result<Option<std::path::PathBuf>, AgpjError> {
+) -> Result<Option<std::path::PathBuf>, CliError> {
     if images.iter().all(Vec::is_empty) {
         return Ok(None);
     }
@@ -121,7 +119,7 @@ pub(super) fn stage_images(
     fs::create_dir_all(&root).map_err(|e| io::write_error("request-staging", e))?;
     let staging = root.join(io::random_hex(16).map_err(|e| io::write_error("request-staging", e))?);
     fs::create_dir(&staging).map_err(|e| io::write_error("request-staging", e))?;
-    let written = (|| -> Result<(), AgpjError> {
+    let written = (|| -> Result<(), CliError> {
         for (index, files) in images.iter().enumerate() {
             if files.is_empty() {
                 continue;
@@ -149,7 +147,7 @@ impl FileStore {
         project: &ProjectId,
         input: SendRequestInput,
         now: DateTime<Utc>,
-    ) -> Result<RequestView, AgpjError> {
+    ) -> Result<RequestView, CliError> {
         let text = input.text.replace("\r\n", "\n");
         let text = text.trim();
         if text.is_empty() || text.chars().count() > MAX_REQUEST_CHARS {
@@ -166,7 +164,7 @@ impl FileStore {
             // Under the lock, so the card cannot move to Done between this check and the save.
             let card = reader::read_task_metadata_strict(shared, project, id)?;
             if card.task_status == crate::domain::Column::Done || card.archived_at.is_some() {
-                return Err(AgpjError::NoteTargetClosed { id });
+                return Err(CliError::NoteTargetClosed { id });
             }
         }
         let mut project_file = reader::read_project_file(shared, project)?;
@@ -210,7 +208,7 @@ impl FileStore {
         let staging = staging_root
             .join(io::random_hex(16).map_err(|e| io::write_error("request-staging", e))?);
         fs::create_dir(&staging).map_err(|e| io::write_error("request-staging", e))?;
-        let result = (|| -> Result<(), AgpjError> {
+        let result = (|| -> Result<(), CliError> {
             io::write_atomic(&qa::message_file(&staging), markdown.as_bytes(), "QA.md")?;
             if !files.is_empty() {
                 let dir = qa::attachments_dir(&staging);

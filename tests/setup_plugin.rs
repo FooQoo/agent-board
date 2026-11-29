@@ -1,4 +1,4 @@
-//! `agpj setup` and `agpj update`: installing the Agent Project plugin with
+//! `rap setup` and `rap update`: installing the Agent Project plugin with
 //! the agents' own commands, trusting the Codex hooks, and what happens when
 //! an agent is missing or a command fails. The agents are the fakes of
 //! `support/fake_agents.rs`, the only commands on PATH, so nothing reaches a
@@ -44,7 +44,7 @@ fn fixture(agents: &[&str]) -> Fixture {
 
 impl Fixture {
     fn run(&self, extra: &[(&str, &str)], args: &[&str]) -> (i32, String, String) {
-        let output = Command::new(env!("CARGO_BIN_EXE_agpj"))
+        let output = Command::new(env!("CARGO_BIN_EXE_rap"))
             .env_clear()
             .env("HOME", &self.home)
             .env("PATH", &self.fakes.bin)
@@ -321,7 +321,7 @@ fn update_skips_an_agent_without_the_plugin() {
     assert_eq!(code, 0, "{json}");
     let codex = fx.agent(&json, "codex");
     assert_eq!(codex["status"], "skipped");
-    assert!(codex["reason"].as_str().unwrap().contains("agpj setup"));
+    assert!(codex["reason"].as_str().unwrap().contains("rap setup"));
     assert_eq!(fx.fakes.log("codex"), ["plugin list --json"]);
     assert_eq!(fx.agent(&json, "claude")["status"], "updated");
 }
@@ -356,7 +356,7 @@ fn the_plan_and_the_report_name_the_hook_trust() {
     let (code, out, err) = fx.run(&[], &["setup", "--agent", "codex", "--yes"]);
     assert_eq!(code, 0, "{err}");
     assert!(out.contains("hooks: trusted 2"), "{out}");
-    assert!(out.contains("rules/agpj.rules"), "{out}");
+    assert!(out.contains("rules/rap.rules"), "{out}");
 }
 
 #[test]
@@ -379,7 +379,7 @@ fn setup_needs_no_project_and_writes_inside_the_given_homes_only() {
         &["setup", "--agent", "all", "--yes"],
     );
     assert_eq!(code, 0, "{json}");
-    assert!(codex_home.join("rules/agpj.rules").is_file());
+    assert!(codex_home.join("rules/rap.rules").is_file());
     assert!(claude_dir.join("settings.json").is_file());
     assert!(!fx.home.join(".claude").exists());
     assert!(!fx.home.join(".codex/rules").exists());

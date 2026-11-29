@@ -4,7 +4,7 @@ use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 
-use crate::error::AgpjError;
+use crate::error::CliError;
 
 #[derive(Serialize)]
 struct ErrorBody {
@@ -34,68 +34,68 @@ pub(crate) fn error_response(
     json_response(status, &body)
 }
 
-pub(crate) fn agpj_error_response(error: &AgpjError) -> Response {
+pub(crate) fn rap_error_response(error: &CliError) -> Response {
     let status = match error {
-        AgpjError::TaskNotFound { .. }
-        | AgpjError::ResultPlanNotFound { .. }
-        | AgpjError::ProjectNotFound { .. }
-        | AgpjError::AttachmentNotFound { .. }
-        | AgpjError::EpicNotFound { .. }
-        | AgpjError::MessageNotFound { .. } => StatusCode::NOT_FOUND,
-        AgpjError::HumanOnly { .. }
-        | AgpjError::AiOnly { .. }
-        | AgpjError::NotConnected
-        | AgpjError::NotAssignee { .. } => StatusCode::FORBIDDEN,
-        AgpjError::AgentInUse { .. } | AgpjError::AgentNameTaken { .. } => StatusCode::CONFLICT,
-        AgpjError::AgentNotFound { .. } => StatusCode::NOT_FOUND,
-        AgpjError::NoteTargetClosed { .. } => StatusCode::BAD_REQUEST,
-        AgpjError::QuestionsUnanswered { .. }
-        | AgpjError::QuestionAnswered { .. }
-        | AgpjError::QuestionWithdrawn { .. }
-        | AgpjError::StartBlockedByQuestions { .. }
-        | AgpjError::MessageClosed { .. }
-        | AgpjError::RequestAccepted { .. }
-        | AgpjError::AnswerAccepted { .. }
-        | AgpjError::QuestionOpen { .. }
-        | AgpjError::RequestWithdrawn { .. }
-        | AgpjError::TaskStatusChanged { .. }
-        | AgpjError::PlannedVersionChanged { .. }
-        | AgpjError::ResultPlanDelivered { .. }
-        | AgpjError::TaskIsDraft { .. }
-        | AgpjError::TaskInBacklog { .. }
-        | AgpjError::EpicIsDraft { .. }
-        | AgpjError::SendWithOpenQuestions { .. }
-        | AgpjError::TaskIsDone { .. }
-        | AgpjError::TaskNotDraft { .. }
-        | AgpjError::InvalidStateForDraft { .. }
-        | AgpjError::ProjectNameExists { .. }
-        | AgpjError::EpicIdTaken { .. }
-        | AgpjError::EpicInUse { .. }
-        | AgpjError::ProjectHasNoFolder { .. } => StatusCode::CONFLICT,
-        AgpjError::TaskArchived { .. }
-        | AgpjError::TaskNotArchived { .. }
-        | AgpjError::ArchiveTargetsChanged
-        | AgpjError::TaskDocumentChanged { .. } => StatusCode::CONFLICT,
-        AgpjError::InvalidArgument { .. }
-        | AgpjError::InvalidValue { .. }
-        | AgpjError::NoReleaseVersion
-        | AgpjError::FileInvalid { .. }
-        | AgpjError::InvalidStateForColumn { .. }
-        | AgpjError::InvalidStateForAssignee
-        | AgpjError::InvalidStateChange { .. }
-        | AgpjError::ChoiceUnknown { .. }
-        | AgpjError::MessageTypeMismatch { .. }
-        | AgpjError::AttachmentLimitExceeded => StatusCode::UNPROCESSABLE_ENTITY,
-        AgpjError::DatabaseBusy => StatusCode::SERVICE_UNAVAILABLE,
-        AgpjError::DocsPathInvalid { .. } => StatusCode::BAD_REQUEST,
-        AgpjError::DocsNotFound { .. } => StatusCode::NOT_FOUND,
-        AgpjError::ReleaseDocRefused { .. } => StatusCode::CONFLICT,
-        AgpjError::DocsNotMarkdown { .. } | AgpjError::DocsAssetType { .. } => {
+        CliError::TaskNotFound { .. }
+        | CliError::ResultPlanNotFound { .. }
+        | CliError::ProjectNotFound { .. }
+        | CliError::AttachmentNotFound { .. }
+        | CliError::EpicNotFound { .. }
+        | CliError::MessageNotFound { .. } => StatusCode::NOT_FOUND,
+        CliError::HumanOnly { .. }
+        | CliError::AiOnly { .. }
+        | CliError::NotConnected
+        | CliError::NotAssignee { .. } => StatusCode::FORBIDDEN,
+        CliError::AgentInUse { .. } | CliError::AgentNameTaken { .. } => StatusCode::CONFLICT,
+        CliError::AgentNotFound { .. } => StatusCode::NOT_FOUND,
+        CliError::NoteTargetClosed { .. } => StatusCode::BAD_REQUEST,
+        CliError::QuestionsUnanswered { .. }
+        | CliError::QuestionAnswered { .. }
+        | CliError::QuestionWithdrawn { .. }
+        | CliError::StartBlockedByQuestions { .. }
+        | CliError::MessageClosed { .. }
+        | CliError::RequestAccepted { .. }
+        | CliError::AnswerAccepted { .. }
+        | CliError::QuestionOpen { .. }
+        | CliError::RequestWithdrawn { .. }
+        | CliError::TaskStatusChanged { .. }
+        | CliError::PlannedVersionChanged { .. }
+        | CliError::ResultPlanDelivered { .. }
+        | CliError::TaskIsDraft { .. }
+        | CliError::TaskInBacklog { .. }
+        | CliError::EpicIsDraft { .. }
+        | CliError::SendWithOpenQuestions { .. }
+        | CliError::TaskIsDone { .. }
+        | CliError::TaskNotDraft { .. }
+        | CliError::InvalidStateForDraft { .. }
+        | CliError::ProjectNameExists { .. }
+        | CliError::EpicIdTaken { .. }
+        | CliError::EpicInUse { .. }
+        | CliError::ProjectHasNoFolder { .. } => StatusCode::CONFLICT,
+        CliError::TaskArchived { .. }
+        | CliError::TaskNotArchived { .. }
+        | CliError::ArchiveTargetsChanged
+        | CliError::TaskDocumentChanged { .. } => StatusCode::CONFLICT,
+        CliError::InvalidArgument { .. }
+        | CliError::InvalidValue { .. }
+        | CliError::NoReleaseVersion
+        | CliError::FileInvalid { .. }
+        | CliError::InvalidStateForColumn { .. }
+        | CliError::InvalidStateForAssignee
+        | CliError::InvalidStateChange { .. }
+        | CliError::ChoiceUnknown { .. }
+        | CliError::MessageTypeMismatch { .. }
+        | CliError::AttachmentLimitExceeded => StatusCode::UNPROCESSABLE_ENTITY,
+        CliError::DatabaseBusy => StatusCode::SERVICE_UNAVAILABLE,
+        CliError::DocsPathInvalid { .. } => StatusCode::BAD_REQUEST,
+        CliError::DocsNotFound { .. } => StatusCode::NOT_FOUND,
+        CliError::ReleaseDocRefused { .. } => StatusCode::CONFLICT,
+        CliError::DocsNotMarkdown { .. } | CliError::DocsAssetType { .. } => {
             StatusCode::UNSUPPORTED_MEDIA_TYPE
         }
-        AgpjError::DocsTooLarge { .. } => StatusCode::PAYLOAD_TOO_LARGE,
-        AgpjError::DocsNotUtf8 { .. } => StatusCode::UNPROCESSABLE_ENTITY,
-        AgpjError::DocsNotImplemented => StatusCode::NOT_IMPLEMENTED,
+        CliError::DocsTooLarge { .. } => StatusCode::PAYLOAD_TOO_LARGE,
+        CliError::DocsNotUtf8 { .. } => StatusCode::UNPROCESSABLE_ENTITY,
+        CliError::DocsNotImplemented => StatusCode::NOT_IMPLEMENTED,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };
     error_response(status, error.code(), error.message(), error.reason())

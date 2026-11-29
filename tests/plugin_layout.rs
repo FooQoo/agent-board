@@ -2,7 +2,7 @@
 //! catalogs name one shared plugin folder, every version in them is the crate
 //! version (setup installs the plugin from the tag `v<version>`), the Hook
 //! commands carry no version, and the Skill is a thin entry that runs
-//! `agpj skills`.
+//! `rap skills`.
 
 use std::path::{Path, PathBuf};
 
@@ -68,7 +68,7 @@ fn every_plugin_version_is_the_crate_version() {
             "{path}: set the version to {VERSION} when the crate version changes"
         );
     }
-    let expected = |agent: &str| format!("agpj hook --agent {agent}");
+    let expected = |agent: &str| format!("rap hook --agent {agent}");
     for (path, agent) in [
         ("plugins/agent-project/hooks/claude.json", "claude"),
         ("plugins/agent-project/hooks/codex.json", "codex"),
@@ -90,7 +90,7 @@ fn every_plugin_version_is_the_crate_version() {
 }
 
 #[test]
-fn the_skill_is_a_thin_entry_that_runs_agpj_skills() {
+fn the_skill_is_a_thin_entry_that_runs_rap_skills() {
     let skill_dir = repo("plugins/agent-project/skills/agent-project");
     let skill = std::fs::read_to_string(skill_dir.join("SKILL.md")).unwrap();
     let (frontmatter, body) = skill
@@ -100,10 +100,10 @@ fn the_skill_is_a_thin_entry_that_runs_agpj_skills() {
     for key in ["name: agent-project\n", "description: ", "compatibility: "] {
         assert!(frontmatter.contains(key), "the frontmatter omits {key}");
     }
-    assert!(frontmatter.contains("\nallowed-tools: Bash(agpj *)"));
+    assert!(frontmatter.contains("\nallowed-tools: Bash(rap *)"));
     // The one line Claude Code replaces with the command's output.
-    assert!(body.lines().any(|line| line == "!`agpj skills`"));
-    assert!(body.contains("run `agpj skills` and follow its output"));
+    assert!(body.lines().any(|line| line == "!`rap skills`"));
+    assert!(body.contains("run `rap skills` and follow its output"));
     assert!(
         body.len() < 400,
         "the entry holds instructions; they belong in the binary"
@@ -153,13 +153,13 @@ fn the_remote_skill_hands_out_the_address_without_starting_anything() {
     let skill = std::fs::read_to_string(path).unwrap();
     assert!(skill.starts_with("---\nname: remote\n"));
     for needed in [
-        "agpj progress --json",
-        "agpj --project \"<name>\" show remote --json",
+        "rap progress --json",
+        "rap --project \"<name>\" show remote --json",
         "`ready`",
         "anyone who can read this chat",
         "remote_unavailable",
         "Never ask for, print, or store the ngrok token",
-        "Never start `agpj serve`",
+        "Never start `rap serve`",
     ] {
         assert!(skill.contains(needed), "the remote Skill omits {needed}");
     }

@@ -3,7 +3,7 @@ import { openHeaderItem, openHeaderMenu, readBoardAfterReset, waitForDrop } from
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page, type TestInfo } from '../helpers/fixtures';
-import { agpjOk, listTasks, mainProject, nextTaskId, resetBoard, taskBody, askArgs, decisionJson } from '../helpers/agpj';
+import { rapOk, listTasks, mainProject, nextTaskId, resetBoard, taskBody, askArgs, decisionJson } from '../helpers/rap';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { closeMessages } from '../helpers/answer-flow';
 import { messageList, answerButton, fillAnswer, openAnswer, pressSend, send, sendAnswer } from '../helpers/answer';
@@ -600,7 +600,7 @@ test('the answer dialog takes the focus and gives it back', async ({ page }) => 
 test('changing the language does not translate or alter what was entered', async ({ page }) => {
   await openFresh(page);
   // Enter a card in English, move it, and answer a decision request.
-  agpjOk(mainProject, ['add', 'Draft the release note', '--assignee', 'human', '--actor', 'human', `--desc=${taskBody('Line one\n\nLine two')}`]);
+  rapOk(mainProject, ['add', 'Draft the release note', '--assignee', 'human', '--actor', 'human', `--desc=${taskBody('Line one\n\nLine two')}`]);
   await expect(lane(page, 'Todo').getByRole('button', { name: new RegExp(`^#${fresh} User Draft the release note `) })).toBeVisible();
   await dragTaskTo(page, fresh, 'Doing');
   await expect(lane(page, 'Doing').getByRole('button', { name: new RegExp(`^#${fresh} `) })).toBeVisible();
@@ -651,7 +651,7 @@ test('create, move with a reason, answer, archive, and live updates work with a 
   });
 
   // A task added from the CLI appears on the board.
-  agpjOk(mainProject, ['add', 'Review the themes', '--assignee', 'ai', '--actor', 'human', `--desc=${taskBody('Check all 24 themes.')}`]);
+  rapOk(mainProject, ['add', 'Review the themes', '--assignee', 'ai', '--actor', 'human', `--desc=${taskBody('Check all 24 themes.')}`]);
   const created = lane(page, 'Todo').getByRole('button', { name: new RegExp(`^#${fresh} AI Review the themes \\d\\d\\/\\d\\d \\d\\d:\\d\\d$`) });
   await expect(created).toBeVisible();
   await expect(lane(page, 'Todo').getByText('4', { exact: true })).toBeVisible();
@@ -695,13 +695,13 @@ test('create, move with a reason, answer, archive, and live updates work with a 
   expect(listTasks(mainProject).map(({ id }) => id)).not.toContain(fresh);
 
   // Changes made outside the page arrive without a reload (server-sent events).
-  agpjOk(mainProject, ['add', 'Added by the CLI', `--desc=Live`]);
+  rapOk(mainProject, ['add', 'Added by the CLI', `--desc=Live`]);
   await expect(lane(page, 'Todo').getByRole('button', { name: new RegExp(`^#${fresh + 1} AI Added by the CLI `) })).toBeVisible();
-  agpjOk(mainProject, ['mv', String(fresh + 1), 'doing']);
+  rapOk(mainProject, ['mv', String(fresh + 1), 'doing']);
   await expect(lane(page, 'Doing').getByRole('button', { name: new RegExp(`^#${fresh + 1} AI Idle Added by the CLI `) })).toBeVisible();
-  agpjOk(mainProject, ['state', String(fresh + 1), 'running']);
+  rapOk(mainProject, ['state', String(fresh + 1), 'running']);
   await expect(lane(page, 'Doing').getByRole('button', { name: new RegExp(`^#${fresh + 1} AI Running Added by the CLI `) })).toBeVisible();
-  agpjOk(mainProject, askArgs(String(fresh + 1), decisionJson('Waiting for a theme review')));
+  rapOk(mainProject, askArgs(String(fresh + 1), decisionJson('Waiting for a theme review')));
   await expect(lane(page, 'Doing').getByRole('button', { name: new RegExp(`^#${fresh + 1} AI Awaiting answer Added by the CLI `) })).toBeVisible();
   // The card offers the answer button; the question is read in its dialog.
   await expect(await openAnswer(page, fresh + 1)).toContainText('Waiting for a theme review');
@@ -718,7 +718,7 @@ test('create, move with a reason, answer, archive, and live updates work with a 
 // ------------------------------------------------------------------ A failing request keeps the input
 
 const requestsText = (): string =>
-  agpjOk(mainProject, ['message', 'ls', '--type', 'request', '--status', 'all', '--json']).stdout;
+  rapOk(mainProject, ['message', 'ls', '--type', 'request', '--status', 'all', '--json']).stdout;
 
 test('a request that fails keeps what was typed, shows the reason, and can be sent again', async ({ page }) => {
   await openFresh(page);
@@ -814,7 +814,7 @@ test('a request that fails keeps what was typed, shows the reason, and can be se
 });
 
 test('an archive that fails keeps the task, the selection, and the confirmation', async ({ page }) => {
-  agpjOk(mainProject, ['add', 'Disposable task']);
+  rapOk(mainProject, ['add', 'Disposable task']);
   await openFresh(page);
   let fails = true;
   await page.route(`**/api/projects/*/tasks/${fresh}/archive`, async (route) => {
@@ -868,7 +868,7 @@ async function shot(page: Page, testInfo: TestInfo, name: string): Promise<void>
 test('screenshots of the settings, the light and dark boards, yellow and red, and the states', async ({
   page,
 }, testInfo) => {
-  agpjOk(mainProject, ['add', 'Disposable task']);
+  rapOk(mainProject, ['add', 'Disposable task']);
   await openFresh(page);
   await shot(page, testInfo, '01-board-light-blue.png');
   await task(page, 12).click();

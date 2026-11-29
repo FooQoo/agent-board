@@ -1,6 +1,6 @@
 import { expect, test } from '../helpers/fixtures';
 import path from 'node:path';
-import { agpjOk, mainProject, projectId, replaceFileAtomically, resetBoard, workspace } from '../helpers/agpj';
+import { rapOk, mainProject, projectId, replaceFileAtomically, resetBoard, workspace } from '../helpers/rap';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';
 
@@ -12,10 +12,10 @@ function markdown(source: string, count: number) {
 }
 
 function seed(project: string, home?: string) {
-  agpjOk(project, ['epic', 'add', 'CONDITION-TABS', '--name', 'Conditions epic', '--color', '#7C3AED', '--actor', 'human'], home);
+  rapOk(project, ['epic', 'add', 'CONDITION-TABS', '--name', 'Conditions epic', '--color', '#7C3AED', '--actor', 'human'], home);
   const folder = workspace(project, home).folder;
   replaceFileAtomically(path.join(folder, 'epics', 'CONDITION-TABS', 'EPIC.md'), 'Epic body.\n\n## Reference conditions\n\n- [ ] Epic reference check.\n');
-  return JSON.parse(agpjOk(project, ['add', 'Conditions detail', `--desc=${markdown('Task', 24)}`, '--assignee', 'human', '--actor', 'human', '--epic', 'CONDITION-TABS', '--json'], home).stdout).task.id as number;
+  return JSON.parse(rapOk(project, ['add', 'Conditions detail', `--desc=${markdown('Task', 24)}`, '--assignee', 'human', '--actor', 'human', '--epic', 'CONDITION-TABS', '--json'], home).stdout).task.id as number;
 }
 
 test.describe('PC condition tab', () => {
@@ -74,7 +74,7 @@ test('PC condition tab: a person checks and unchecks a condition and it is saved
   await detail.getByRole('tab', { name: 'Conditions', exact: true }).click();
   const panel = detail.getByRole('tabpanel');
   const done = () =>
-    (JSON.parse(agpjOk(mainProject, ['show', String(id), '--json']).stdout).task.acceptance as {
+    (JSON.parse(rapOk(mainProject, ['show', String(id), '--json']).stdout).task.acceptance as {
       id: string;
       done: boolean;
     }[]).map((item) => item.done);

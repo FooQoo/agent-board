@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::domain::ProjectId;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::lock::AutostartLock;
 use crate::lifecycle::LifecycleGuard;
 use crate::paths::{self, ServeInfo};
@@ -37,23 +37,23 @@ const READY_TIMEOUT: Duration = Duration::from_secs(30);
 /// in case it is starting or shutting down.
 const SETTLE_WAIT: Duration = Duration::from_secs(10);
 
-/// The marker `agpj stop` leaves so that the hook does not start the server again.
+/// The marker `rap stop` leaves so that the hook does not start the server again.
 const PAUSED: &str = "autostart.paused";
 
 static ALLOWED: AtomicBool = AtomicBool::new(false);
 
-/// Let this process start servers. Called once by the `agpj` command line.
+/// Let this process start servers. Called once by the `rap` command line.
 pub fn allow_in_this_process() {
     ALLOWED.store(true, Ordering::SeqCst);
 }
 
-/// Whether this process is the `agpj` command line, not the library
+/// Whether this process is the `rap` command line, not the library
 /// embedded in a test.
 pub fn in_command_line() -> bool {
     ALLOWED.load(Ordering::SeqCst)
 }
 
-/// Whether a command may start a server: only in the `agpj` command line,
+/// Whether a command may start a server: only in the `rap` command line,
 /// and not with `AGPJ_AUTOSTART=0`.
 pub fn enabled() -> bool {
     in_command_line() && std::env::var("AGPJ_AUTOSTART").map_or(true, |value| value.trim() != "0")
@@ -68,7 +68,7 @@ pub fn preferred_port(env: &dyn Fn(&str) -> Option<String>) -> u16 {
 }
 
 /// Keep the hook from starting a server until a command that waits, `serve`
-/// or `serve -d` starts one. Called by `agpj stop`.
+/// or `serve -d` starts one. Called by `rap stop`.
 pub fn pause(data_dir: &Path) {
     let _ = std::fs::create_dir_all(data_dir);
     let _ = std::fs::write(data_dir.join(PAUSED), b"");
@@ -87,7 +87,7 @@ pub fn is_paused(data_dir: &Path) -> bool {
 /// once it accepts connections. One line on standard error says when a server
 /// was started; standard output stays the command's own. A server started now
 /// opens the board of `open` in the browser, unless a board page connects.
-pub fn ensure_serving(data_dir: &Path, open: Option<&ProjectId>) -> Result<ServeInfo, AgpjError> {
+pub fn ensure_serving(data_dir: &Path, open: Option<&ProjectId>) -> Result<ServeInfo, CliError> {
     if let Some(info) = running(data_dir)? {
         return Ok(info);
     }
@@ -137,7 +137,7 @@ pub fn ensure_serving(data_dir: &Path, open: Option<&ProjectId>) -> Result<Serve
 }
 
 /// Start the server in the background without waiting, for the agent hook.
-/// Nothing happens when a server process is alive, after `agpj stop`, or
+/// Nothing happens when a server process is alive, after `rap stop`, or
 /// while another command is starting one. Failures are left in `serve.log`.
 /// The server opens the board of `open` as [`ensure_serving`] does.
 pub fn start_in_background(data_dir: &Path, open: Option<&ProjectId>) {
@@ -164,7 +164,7 @@ fn process_named(data_dir: &Path) -> bool {
 /// holds the data directory but does not answer is never replaced by a second
 /// server: it is reported, after a short wait in case it is starting or
 /// stopping.
-fn running(data_dir: &Path) -> Result<Option<ServeInfo>, AgpjError> {
+fn running(data_dir: &Path) -> Result<Option<ServeInfo>, CliError> {
     let Some(info) = paths::read_serve_info_in(data_dir) else {
         return Ok(None);
     };
@@ -172,7 +172,7 @@ fn running(data_dir: &Path) -> Result<Option<ServeInfo>, AgpjError> {
         return Ok(Some(info));
     }
     if connection_denied(info.port) {
-        return Err(AgpjError::LocalNetworkDenied);
+        return Err(CliError::LocalNetworkDenied);
     }
     let deadline = Instant::now() + SETTLE_WAIT;
     loop {
@@ -187,7 +187,7 @@ fn running(data_dir: &Path) -> Result<Option<ServeInfo>, AgpjError> {
         }
         if Instant::now() >= deadline {
             return Err(unavailable(format!(
-                "The server (pid {}) is not answering. Stop it with \"agpj stop\" and try again.",
+                "The server (pid {}) is not answering. Stop it with \"rap stop\" and try again.",
                 info.pid
             )));
         }
@@ -222,8 +222,8 @@ pub(crate) fn connection_denied(port: u16) -> bool {
         .is_some_and(|error| bind::is_denied(&error))
 }
 
-fn unavailable(reason: String) -> AgpjError {
-    AgpjError::BoardUnavailable { reason }
+fn unavailable(reason: String) -> CliError {
+    CliError::BoardUnavailable { reason }
 }
 
 #[cfg(test)]

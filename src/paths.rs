@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::AgpjError;
+use crate::error::CliError;
 
 /// Name of the data directory directly under the home directory.
 pub const DEFAULT_DATA_DIR_NAME: &str = ".agent-project";
@@ -18,7 +18,7 @@ pub enum ServeMode {
     Auto,
 }
 
-/// Contents of `serve.json`: how the CLI finds a running `agpj serve`.
+/// Contents of `serve.json`: how the CLI finds a running `rap serve`.
 /// A file without `mode` was written by a manual server.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ServeInfo {
@@ -39,22 +39,22 @@ pub struct ServeInfo {
 /// The data directory: `$AGPJ_HOME` when it is set and not empty, otherwise
 /// `.agent-project` directly under the home directory. When neither can be found
 /// this is an error; the working directory is never used instead.
-pub fn data_dir() -> Result<PathBuf, AgpjError> {
+pub fn data_dir() -> Result<PathBuf, CliError> {
     data_dir_from(std::env::var_os("AGPJ_HOME"), dirs::home_dir())
 }
 
 /// [`data_dir`] with its inputs given, so the rule needs no process environment.
 /// An empty `AGPJ_HOME` counts as unset.
 pub fn data_dir_from(
-    agpj_home: Option<OsString>,
+    rap_home: Option<OsString>,
     home: Option<PathBuf>,
-) -> Result<PathBuf, AgpjError> {
-    if let Some(dir) = agpj_home.filter(|value| !value.is_empty()) {
+) -> Result<PathBuf, CliError> {
+    if let Some(dir) = rap_home.filter(|value| !value.is_empty()) {
         return Ok(PathBuf::from(dir));
     }
     match home.filter(|dir| !dir.as_os_str().is_empty()) {
         Some(home) => Ok(home.join(DEFAULT_DATA_DIR_NAME)),
-        None => Err(AgpjError::BoardUnavailable {
+        None => Err(CliError::BoardUnavailable {
             reason: "The home directory cannot be found. Set AGPJ_HOME to the data directory."
                 .to_string(),
         }),
@@ -62,11 +62,11 @@ pub fn data_dir_from(
 }
 
 /// The shared file area: every project's canonical files live below it.
-pub fn shared_dir() -> Result<PathBuf, AgpjError> {
+pub fn shared_dir() -> Result<PathBuf, CliError> {
     Ok(data_dir()?.join("shared"))
 }
 
-pub fn serve_info_path() -> Result<PathBuf, AgpjError> {
+pub fn serve_info_path() -> Result<PathBuf, CliError> {
     Ok(data_dir()?.join("serve.json"))
 }
 
@@ -149,7 +149,7 @@ mod tests {
     }
 
     #[test]
-    fn agpj_home_takes_precedence_over_the_home_directory() {
+    fn rap_home_takes_precedence_over_the_home_directory() {
         let tmp = tempfile::tempdir().unwrap();
         let resolved = data_dir_from(Some(tmp.path().into()), Some(PathBuf::from("/srv/someone")));
         assert_eq!(resolved.unwrap(), tmp.path());
@@ -165,7 +165,7 @@ mod tests {
     }
 
     #[test]
-    fn an_empty_agpj_home_counts_as_unset() {
+    fn an_empty_rap_home_counts_as_unset() {
         let resolved = data_dir_from(Some(OsString::new()), Some(PathBuf::from("/srv/someone")));
         assert_eq!(
             resolved.unwrap(),
@@ -184,7 +184,7 @@ mod tests {
     }
 
     #[test]
-    fn data_dir_prefers_agpj_home() {
+    fn data_dir_prefers_rap_home() {
         let tmp = tempfile::tempdir().unwrap();
         with_home(Some(tmp.path()), || {
             assert_eq!(data_dir().unwrap(), tmp.path());

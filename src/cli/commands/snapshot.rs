@@ -1,11 +1,11 @@
 use crate::{
     cli::{Context, Outcome},
     clock::format_utc,
-    error::AgpjError,
+    error::CliError,
     file_store::reader::FetchedSnapshot,
 };
 
-pub fn run(ctx: &mut Context) -> Result<Outcome, AgpjError> {
+pub fn run(ctx: &mut Context) -> Result<Outcome, CliError> {
     let fetched_at = format_utc(ctx.clock.now());
     let snapshot = ctx.files.board(ctx.project_id()?)?;
     let json = serde_json::to_value(FetchedSnapshot {

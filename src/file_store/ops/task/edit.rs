@@ -5,7 +5,7 @@ use std::path::Path;
 use chrono::{DateTime, Utc};
 
 use crate::domain::{Actor, Attachment, Changed, Draft, ProjectId, validate_title};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::history_language::HistoryLanguage;
 use crate::file_store::model::TaskView;
 use crate::file_store::reader;
@@ -29,17 +29,17 @@ impl FileStore {
         title: Option<&str>,
         description: Option<&str>,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         let title = title.map(validate_title).transpose()?;
         let description = description.map(normalize_description).transpose()?;
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
         if task.archived_at.is_some() {
-            return Err(AgpjError::TaskArchived { id });
+            return Err(CliError::TaskArchived { id });
         }
         if task.draft == Some(Draft::Human) {
-            return Err(AgpjError::TaskIsDraft { id });
+            return Err(CliError::TaskIsDraft { id });
         }
         ensure_ai_task_not_done(&task, Actor::Ai)?;
         let (changed, markdown) =
@@ -67,16 +67,16 @@ impl FileStore {
         title: Option<&str>,
         parts: TaskTextParts<'_>,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         let title = title.map(validate_title).transpose()?;
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
         if task.archived_at.is_some() {
-            return Err(AgpjError::TaskArchived { id });
+            return Err(CliError::TaskArchived { id });
         }
         if task.draft == Some(Draft::Human) {
-            return Err(AgpjError::TaskIsDraft { id });
+            return Err(CliError::TaskIsDraft { id });
         }
         ensure_ai_task_not_done(&task, Actor::Ai)?;
         let title_changed = title.as_ref().is_some_and(|value| *value != task.title);
@@ -108,7 +108,7 @@ impl FileStore {
         description: Option<&str>,
         finalize: bool,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         self.edit_draft_task_to(
             project,
             id,
@@ -129,7 +129,7 @@ impl FileStore {
         description: Option<&str>,
         finalize: DraftSave,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         let title = title.map(validate_title).transpose()?;
         let description = description.map(normalize_description).transpose()?;
         let shared = self.shared_dir();
@@ -157,14 +157,14 @@ impl FileStore {
         (title, description): (Option<String>, Option<String>),
         (finalize, images): (DraftSave, Option<Vec<Attachment>>),
         now: DateTime<Utc>,
-    ) -> Result<SavedDraft, AgpjError> {
+    ) -> Result<SavedDraft, CliError> {
         let shared = self.shared_dir();
         let mut task = reader::read_task_strict(shared, project, id)?;
         if task.archived_at.is_some() {
-            return Err(AgpjError::TaskArchived { id });
+            return Err(CliError::TaskArchived { id });
         }
         let Some(owner) = task.draft else {
-            return Err(AgpjError::TaskNotDraft { id });
+            return Err(CliError::TaskNotDraft { id });
         };
         let current = Some(owner);
         let target = resolve_finalize(finalize.target, owner);
@@ -210,7 +210,7 @@ impl FileStore {
         parts: TaskTextParts<'_>,
         finalize: bool,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         self.edit_draft_task_parts_to(
             project,
             id,
@@ -230,16 +230,16 @@ impl FileStore {
         parts: TaskTextParts<'_>,
         finalize: DraftSave,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         let title = title.map(validate_title).transpose()?;
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
         if task.archived_at.is_some() {
-            return Err(AgpjError::TaskArchived { id });
+            return Err(CliError::TaskArchived { id });
         }
         let Some(owner) = task.draft else {
-            return Err(AgpjError::TaskNotDraft { id });
+            return Err(CliError::TaskNotDraft { id });
         };
         let current = Some(owner);
         let target = resolve_finalize(finalize.target, owner);

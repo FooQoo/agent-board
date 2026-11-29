@@ -7,13 +7,13 @@ use std::path::Path;
 use serde_json::{Value, json};
 
 use super::plan::{Planned, invalid_file};
-use crate::error::AgpjError;
+use crate::error::CliError;
 
 pub(crate) fn plan(
     settings: &Path,
     original: Option<&str>,
     root: &str,
-) -> Result<Planned, AgpjError> {
+) -> Result<Planned, CliError> {
     let mut value: Value = match original {
         None => json!({}),
         Some(text) => serde_json::from_str(text).map_err(|error| {

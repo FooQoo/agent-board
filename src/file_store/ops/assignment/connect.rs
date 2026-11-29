@@ -7,7 +7,7 @@ pub(in crate::file_store::ops) fn active_connection_locked(
     shared: &std::path::Path,
     project_dir: &std::path::Path,
     agent_id: &str,
-) -> Result<Option<String>, AgpjError> {
+) -> Result<Option<String>, CliError> {
     let connections: ConnectionsFile = load(shared, &connections_path(project_dir))?;
     Ok(connections
         .connections
@@ -23,7 +23,7 @@ pub(in crate::file_store::ops) fn fresh_connection_locked(
     project_dir: &std::path::Path,
     agent_id: &str,
     now: DateTime<Utc>,
-) -> Result<Option<String>, AgpjError> {
+) -> Result<Option<String>, CliError> {
     let connections: ConnectionsFile = load(shared, &connections_path(project_dir))?;
     let limit = Duration::seconds(STALE_RUN_SECONDS);
     Ok(connections
@@ -41,7 +41,7 @@ impl FileStore {
         project: &ProjectId,
         secret: &str,
         now: DateTime<Utc>,
-    ) -> Result<Verified, AgpjError> {
+    ) -> Result<Verified, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         verify_locked(shared, &dir, secret, stamp(now))
@@ -52,7 +52,7 @@ impl FileStore {
         &self,
         project: &ProjectId,
         agent_id: &str,
-    ) -> Result<Option<String>, AgpjError> {
+    ) -> Result<Option<String>, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         active_connection_locked(shared, &dir, agent_id)
@@ -64,7 +64,7 @@ impl FileStore {
         &self,
         project: &ProjectId,
         now: DateTime<Utc>,
-    ) -> Result<Vec<i64>, AgpjError> {
+    ) -> Result<Vec<i64>, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let now = stamp(now);

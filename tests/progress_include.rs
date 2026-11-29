@@ -12,10 +12,10 @@ use assert_cmd::Command;
 use serde_json::Value;
 use tempfile::{TempDir, tempdir};
 
-fn agpj(home: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
+fn rap(home: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
     let mut full = vec!["--project", "Demo"];
     full.extend(args);
-    Command::cargo_bin("agpj")
+    Command::cargo_bin("rap")
         .unwrap()
         .env("AGPJ_AUTOSTART", "0")
         .env("AGPJ_OPEN_BROWSER", "0")
@@ -48,7 +48,7 @@ fn add(home: &Path, title: &str, epic: Option<&str>) -> i64 {
     if let Some(epic) = epic {
         args.extend(["--epic", epic]);
     }
-    json(agpj(home, &args))["task"]["id"].as_i64().unwrap()
+    json(rap(home, &args))["task"]["id"].as_i64().unwrap()
 }
 
 fn ids(list: &Value) -> Vec<i64> {
@@ -72,7 +72,7 @@ fn board() -> Board {
     let folder = home.path().join("work");
     fs::create_dir_all(&folder).unwrap();
     let folder = folder.display().to_string();
-    Command::cargo_bin("agpj")
+    Command::cargo_bin("rap")
         .unwrap()
         .env("AGPJ_AUTOSTART", "0")
         .env("AGPJ_OPEN_BROWSER", "0")
@@ -82,7 +82,7 @@ fn board() -> Board {
         .assert()
         .success();
     for epic in ["ALPHA", "CLOSED"] {
-        out(agpj(
+        out(rap(
             home.path(),
             &["epic", "add", epic, "--name", epic, "--actor", "ai"],
         ));
@@ -98,7 +98,7 @@ fn board() -> Board {
     let secret = common::connect_default_agent(home.path(), "Demo");
     let agent_write = |args: &[&str]| {
         let args = [&["--project", "Demo"][..], args].concat();
-        let (code, _, err) = common::agpj_with_connection(home.path(), &secret, &args);
+        let (code, _, err) = common::rap_with_connection(home.path(), &secret, &args);
         assert_eq!(code, 0, "{args:?} failed: {err}");
     };
     let w = waiting.to_string();
@@ -139,11 +139,11 @@ fn board() -> Board {
 #[test]
 fn the_default_table_has_no_pending_or_done_sections() {
     let b = board();
-    let table = json(agpj(b.home.path(), &["progress", "--json"]));
+    let table = json(rap(b.home.path(), &["progress", "--json"]));
     assert!(table.get("awaitingAnswer").is_none());
     assert!(table.get("done").is_none());
     assert_eq!(ids(&table["epics"][0]["tasks"]), vec![b.open]);
-    let text = out(agpj(b.home.path(), &["progress"]));
+    let text = out(rap(b.home.path(), &["progress"]));
     assert!(!text.contains("Waiting for a decision"));
     assert!(!text.contains("Recently done"));
 }
@@ -151,7 +151,7 @@ fn the_default_table_has_no_pending_or_done_sections() {
 #[test]
 fn include_flags_add_the_waiting_question_and_the_newest_done_tasks() {
     let b = board();
-    let table = json(agpj(
+    let table = json(rap(
         b.home.path(),
         &[
             "progress",
@@ -166,7 +166,7 @@ fn include_flags_add_the_waiting_question_and_the_newest_done_tasks() {
     assert_eq!(ids(&table["done"]), vec![b.second]);
     assert_eq!(ids(&table["epics"][0]["tasks"]), vec![b.open]);
 
-    let text = out(agpj(
+    let text = out(rap(
         b.home.path(),
         &[
             "progress",
@@ -190,7 +190,7 @@ fn include_flags_add_the_waiting_question_and_the_newest_done_tasks() {
 fn the_hook_passes_the_flags_through() {
     let b = board();
     let input = br#"{"hook_event_name":"SessionStart"}"#;
-    let default = agent_project::agent::hook::run(
+    let default = remote_agent_project::agent::hook::run(
         "claude",
         &mut Cursor::new(input),
         &b.home.path().join("shared"),
@@ -198,12 +198,12 @@ fn the_hook_passes_the_flags_through() {
     )
     .unwrap();
     assert!(!default.contains("Proceed?"));
-    let with = agent_project::agent::hook::run_with(
+    let with = remote_agent_project::agent::hook::run_with(
         "claude",
         &mut Cursor::new(input),
         &b.home.path().join("shared"),
         Some("Demo"),
-        agent_project::progress::Include {
+        remote_agent_project::progress::Include {
             awaiting_answer: true,
             done: 1,
         },

@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
 import {
-  agpj,
-  agpjOk,
+  rap,
+  rapOk,
   mainProject,
   nextTaskId,
   projectId,
@@ -12,7 +12,7 @@ import {
   resetBoard,
   workspace,
   type TaskJson,
-} from '../helpers/agpj';
+} from '../helpers/rap';
 import { editorValue, readBoardAfterReset, waitForSync } from '../helpers/ui';
 import { putDraft } from '../helpers/drafts';
 
@@ -37,7 +37,7 @@ const details = (page: Page) => page.getByRole('complementary', { name: 'Task de
 const task = (page: Page, id: number) => page.getByRole('button', { name: new RegExp(`^#${id}(?!\\d)`) });
 
 function show(id: number): Shown {
-  return JSON.parse(agpjOk(mainProject, ['show', String(id), '--json']).stdout).task;
+  return JSON.parse(rapOk(mainProject, ['show', String(id), '--json']).stdout).task;
 }
 
 /** The TASK.md file of a card in the shared folder. */
@@ -48,7 +48,7 @@ function taskFile(id: number): string {
 /** A card the CLI writes with the given frontmatter and body; returns its ID. */
 function addTask(title: string, description: string): number {
   const id = nextTaskId(mainProject);
-  agpjOk(mainProject, ['add', title, `--desc=${description}`]);
+  rapOk(mainProject, ['add', title, `--desc=${description}`]);
   return id;
 }
 
@@ -226,7 +226,7 @@ test('a frontmatter that cannot be read is shown as a problem, the body stays vi
 
   // The product does not rewrite the file; the CLI reports the same problem.
   expect(readFileSync(taskFile(id), 'utf8')).toBe(broken);
-  const snapshot = JSON.parse(agpjOk(mainProject, ['snapshot', '--json']).stdout);
+  const snapshot = JSON.parse(rapOk(mainProject, ['snapshot', '--json']).stdout);
   expect(snapshot.problems).toEqual(
     expect.arrayContaining([expect.objectContaining({ file: expect.stringContaining(`tasks/${id}/TASK.md`) })]),
   );
@@ -241,7 +241,7 @@ test('a frontmatter that cannot be read is shown as a problem, the body stays vi
 
 test('an agent cannot move a task to Done while a condition is unmet, and a person can', async ({ page }) => {
   const id = addTask('Unmet', frontmatter([{ id: 'AC-1', text: 'Still open', done: false }]));
-  const refused = agpj(mainProject, ['mv', String(id), 'done', '--actor', 'ai', '--reason', 'Finished.']);
+  const refused = rap(mainProject, ['mv', String(id), 'done', '--actor', 'ai', '--reason', 'Finished.']);
   expect(refused.code).toBe(2);
   expect(refused.stderr).toContain('unmet acceptance conditions: AC-1');
   expect(show(id).taskStatus).toBe('todo');
@@ -309,15 +309,15 @@ test('the edit dialog wraps each condition onto two rows in a narrow width and k
 
 test('epic reference conditions stay in the Markdown body without a conditions dock', async ({ page }) => {
   const plan = path.join(os.tmpdir(), `epic-plan-${Date.now()}.md`);
-  agpjOk(mainProject, ['epic', 'add', 'PLAN-CHK', '--name', 'Checked plan', '--color', '#7C3AED', '--actor', 'human']);
+  rapOk(mainProject, ['epic', 'add', 'PLAN-CHK', '--name', 'Checked plan', '--color', '#7C3AED', '--actor', 'human']);
   const text = '## Goal\n\nGoal.\n\n## Reference conditions\n\n- [x] Planned\n- [ ] Open\n';
   replaceFileAtomically(plan, text);
-  agpjOk(mainProject, ['epic', 'edit', 'PLAN-CHK', '--document-file', plan]);
-  const stored = JSON.parse(agpjOk(mainProject, ['epic', 'show', 'PLAN-CHK', '--json']).stdout).epic;
+  rapOk(mainProject, ['epic', 'edit', 'PLAN-CHK', '--document-file', plan]);
+  const stored = JSON.parse(rapOk(mainProject, ['epic', 'show', 'PLAN-CHK', '--json']).stdout).epic;
   expect(stored).not.toHaveProperty('acceptance');
   expect(stored.body).toBe(text.trimEnd());
   const inPlan = addTask('In the checked plan', frontmatter([], 'Work for the plan.'));
-  agpjOk(mainProject, ['edit', String(inPlan), '--epic', 'PLAN-CHK']);
+  rapOk(mainProject, ['edit', String(inPlan), '--epic', 'PLAN-CHK']);
   await page.reload();
   await waitForSync(page);
   await readBoardAfterReset(page);

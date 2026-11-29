@@ -1,5 +1,5 @@
 [package]
-name = "agent-project"
+name = "remote-agent-project"
 version = "2.0.0"
 license = "MIT"
 description = "A local, history-backed work board for users and AI agents."
@@ -9,7 +9,7 @@ edition = "2024"
 autobins = false
 
 [[bin]]
-name = "agpj"
+name = "rap"
 path = "src/main.rs"
 
 [dependencies]

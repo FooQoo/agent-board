@@ -1,4 +1,4 @@
-//! `agpj message ask` and `message wait`: the events of a wait and how it ends, and that
+//! `rap message ask` and `message wait`: the events of a wait and how it ends, and that
 //! asking without waiting needs no server.
 
 mod common;
@@ -11,8 +11,8 @@ use serde_json::Value;
 use tempfile::tempdir;
 
 use common::{
-    Running, agpj, agpj_with_connection, connect_default_agent, decision_json, demo_project,
-    json_error, json_ok,
+    Running, connect_default_agent, decision_json, demo_project, json_error, json_ok, rap,
+    rap_with_connection,
 };
 
 fn demo(args: &[&str]) -> Vec<String> {
@@ -26,9 +26,9 @@ fn run(home: &Path, args: &[&str]) -> (i32, String, String) {
     let refs: Vec<&str> = all.iter().map(String::as_str).collect();
     if has_ai_actor(args) {
         let secret = connect_default_agent(home, "Demo");
-        agpj_with_connection(home, &secret, &refs)
+        rap_with_connection(home, &secret, &refs)
     } else {
-        agpj(home, &refs)
+        rap(home, &refs)
     }
 }
 
@@ -36,9 +36,9 @@ fn has_ai_actor(args: &[&str]) -> bool {
     args.windows(2).any(|pair| pair == ["--actor", "ai"])
 }
 
-fn connected_agpj(home: &Path, args: &[&str]) -> (i32, String, String) {
+fn connected_rap(home: &Path, args: &[&str]) -> (i32, String, String) {
     let secret = connect_default_agent(home, "Demo");
-    agpj_with_connection(home, &secret, args)
+    rap_with_connection(home, &secret, args)
 }
 
 fn lines(out: &str) -> Vec<Value> {
@@ -55,7 +55,7 @@ struct Waiter {
 
 impl Waiter {
     fn spawn(home: &Path, args: &[&str]) -> Waiter {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_agpj"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
         command
             .env("AGPJ_AUTOSTART", "0")
             .env("AGPJ_OPEN_BROWSER", "0")
@@ -372,7 +372,7 @@ fn edit_with_desc_file_keeps_question_refs_and_the_task_stays_pending() {
     let file = home.path().join("desc.md");
     std::fs::write(&file, "---\nquestions: [Q-9]\n---\nReplaced body\n").unwrap();
     let path = file.to_str().unwrap();
-    let (code, _, err) = connected_agpj(
+    let (code, _, err) = connected_rap(
         home.path(),
         &["--project", "Demo", "edit", "1", "--desc-file", path],
     );
@@ -384,7 +384,7 @@ fn edit_with_desc_file_keeps_question_refs_and_the_task_stays_pending() {
 
     // The same holds for a plain file without frontmatter.
     std::fs::write(&file, "Second body\n").unwrap();
-    let (code, _, err) = connected_agpj(
+    let (code, _, err) = connected_rap(
         home.path(),
         &["--project", "Demo", "edit", "1", "--desc-file", path],
     );

@@ -40,13 +40,13 @@ fn fixture_root(manifest_version: &str, lock_version: &str) -> tempfile::TempDir
     let dir = tempfile::tempdir().unwrap();
     fs::write(
         dir.path().join("Cargo.toml"),
-        format!("[package]\nname = \"agent-project\"\nversion = \"{manifest_version}\"\n"),
+        format!("[package]\nname = \"remote-agent-project\"\nversion = \"{manifest_version}\"\n"),
     )
     .unwrap();
     fs::write(
         dir.path().join("Cargo.lock"),
         format!(
-            "version = 4\n\n[[package]]\nname = \"agent-project\"\nversion = \"{lock_version}\"\n"
+            "version = 4\n\n[[package]]\nname = \"remote-agent-project\"\nversion = \"{lock_version}\"\n"
         ),
     )
     .unwrap();
@@ -79,7 +79,7 @@ fn write_plugin(root: &Path, version: &str) {
         fs::write(
             plugin.join(format!("hooks/{agent}.json")),
             format!(
-                r#"{{"hooks":{{"SessionStart":[{{"hooks":[{{"type":"command","command":"agpj hook --agent {agent}"}}]}}]}}}}"#
+                r#"{{"hooks":{{"SessionStart":[{{"hooks":[{{"type":"command","command":"rap hook --agent {agent}"}}]}}]}}}}"#
             ),
         )
         .unwrap();
@@ -98,7 +98,7 @@ fn package_metadata_is_mit_and_the_lockfile_names_the_same_version() {
     let lock = read("Cargo.lock");
     assert!(
         lock.contains(&format!(
-            "name = \"agent-project\"\nversion = \"{version}\""
+            "name = \"remote-agent-project\"\nversion = \"{version}\""
         )),
         "the lockfile names another version"
     );
@@ -203,7 +203,7 @@ fn check_version_rejects_a_plugin_of_another_version() {
     write_plugin(root, "1.2.3");
     fs::write(
         root.join("plugins/agent-project/hooks/codex.json"),
-        r#"{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"agpj hook --agent codex --plugin-version 1.2.3"}]}]}}"#,
+        r#"{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"rap hook --agent codex --plugin-version 1.2.3"}]}]}}"#,
     )
     .unwrap();
     let out = python(
@@ -340,7 +340,7 @@ fn archive(dir: &Path, name: &str, files: &[(&str, &[u8])]) -> PathBuf {
     fs::create_dir_all(&stage).unwrap();
     for (file, content) in files {
         fs::write(stage.join(file), content).unwrap();
-        if *file == "agpj" {
+        if *file == "rap" {
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(stage.join(file), fs::Permissions::from_mode(0o755)).unwrap();
         }
@@ -371,7 +371,7 @@ fn verify(archive: &Path, target: &str) -> Output {
 
 #[test]
 fn verifier_accepts_the_three_files_in_a_case_insensitive_locale() {
-    // A UTF-8 locale, as on the GitHub runners, sorts `agpj` before
+    // A UTF-8 locale, as on the GitHub runners, sorts `rap` before
     // `LICENSE`; the check must not depend on that order.
     let dir = tempfile::tempdir().unwrap();
     let license = read("LICENSE");
@@ -380,7 +380,7 @@ fn verifier_accepts_the_three_files_in_a_case_insensitive_locale() {
         dir.path(),
         &arm_archive_name(),
         &[
-            ("agpj", b"binary"),
+            ("rap", b"binary"),
             ("LICENSE", license.as_bytes()),
             ("THIRD_PARTY_NOTICES.txt", notices.as_bytes()),
         ],
@@ -405,7 +405,7 @@ fn verifier_rejects_an_archive_without_the_license() {
         dir.path(),
         &arm_archive_name(),
         &[
-            ("agpj", b"binary"),
+            ("rap", b"binary"),
             ("THIRD_PARTY_NOTICES.txt", notices.as_bytes()),
         ],
     );
@@ -421,7 +421,7 @@ fn verifier_rejects_an_archive_without_the_notices() {
     let path = archive(
         dir.path(),
         &arm_archive_name(),
-        &[("agpj", b"binary"), ("LICENSE", license.as_bytes())],
+        &[("rap", b"binary"), ("LICENSE", license.as_bytes())],
     );
     let out = verify(&path, "aarch64-apple-darwin");
     assert!(!out.status.success());
@@ -440,7 +440,7 @@ fn verifier_rejects_a_license_that_differs_from_the_repository_file() {
         dir.path(),
         &arm_archive_name(),
         &[
-            ("agpj", b"binary"),
+            ("rap", b"binary"),
             ("LICENSE", b"changed"),
             ("THIRD_PARTY_NOTICES.txt", notices.as_bytes()),
         ],
@@ -456,7 +456,7 @@ fn verifier_rejects_an_archive_named_for_another_version_or_target() {
     let license = read("LICENSE");
     let notices = read("THIRD_PARTY_NOTICES.txt");
     let files: [(&str, &[u8]); 3] = [
-        ("agpj", b"binary"),
+        ("rap", b"binary"),
         ("LICENSE", license.as_bytes()),
         ("THIRD_PARTY_NOTICES.txt", notices.as_bytes()),
     ];
@@ -479,7 +479,7 @@ fn verifier_rejects_a_binary_that_is_not_a_macho_for_the_target() {
         dir.path(),
         &arm_archive_name(),
         &[
-            ("agpj", b"#!/bin/sh\necho agpj 1.0.0\n"),
+            ("rap", b"#!/bin/sh\necho rap 1.0.0\n"),
             ("LICENSE", license.as_bytes()),
             ("THIRD_PARTY_NOTICES.txt", notices.as_bytes()),
         ],

@@ -10,10 +10,12 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use agent_project::file_store::FileStore;
 use chrono::Utc;
 use common::{Running, multipart};
+use remote_agent_project::domain::{
+    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
+};
+use remote_agent_project::file_store::FileStore;
 use serde_json::Value;
 
 /// A tiny `codex app-server`: the first turn never ends by itself; `turn/interrupt` answers `{}`

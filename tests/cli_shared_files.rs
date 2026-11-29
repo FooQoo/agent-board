@@ -6,8 +6,8 @@ use std::path::Path;
 use assert_cmd::Command;
 use serde_json::Value;
 
-fn agpj(home: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("agpj").unwrap();
+fn rap(home: &Path) -> Command {
+    let mut cmd = Command::cargo_bin("rap").unwrap();
     cmd.env("AGPJ_AUTOSTART", "0").env("AGPJ_OPEN_BROWSER", "0");
     cmd.env("AGPJ_WATCH", "poll")
         .env("AGPJ_HOME", home)
@@ -17,13 +17,13 @@ fn agpj(home: &Path) -> Command {
 }
 
 fn json(home: &Path, args: &[&str]) -> Value {
-    let out = agpj(home).args(args).assert().success();
+    let out = rap(home).args(args).assert().success();
     serde_json::from_slice(&out.get_output().stdout).unwrap()
 }
 
 /// A data area with one project named "Demo"; returns its ID.
 fn demo(home: &Path) -> String {
-    agpj(home)
+    rap(home)
         .args(["project", "create", "Demo"])
         .assert()
         .success();
@@ -83,7 +83,7 @@ fn init_empties_the_named_project_and_keeps_its_id_name_and_task_number() {
     let home = tempfile::tempdir().unwrap();
     let id = demo(home.path());
     let body = "## 作業内容\n\nWork.\n\n## 完了条件と確認結果\n\n- [ ] AC-1. Works\n  - 確認結果: 未確認\n  - 根拠: 未記入\n  - 調整役の確認: 未確認\n\n## 実行記録\n\n";
-    agpj(home.path())
+    rap(home.path())
         .args([
             "--project",
             "Demo",
@@ -100,7 +100,7 @@ fn init_empties_the_named_project_and_keeps_its_id_name_and_task_number() {
         .success();
     // An existing project is replaced only after a person says yes; with --json
     // the confirmation is refused and nothing changes.
-    agpj(home.path())
+    rap(home.path())
         .args(["--project", "Demo", "--json", "init"])
         .assert()
         .code(1)
@@ -115,7 +115,7 @@ fn init_empties_the_named_project_and_keeps_its_id_name_and_task_number() {
 
     // The confirmed replacement itself is the store's reset: the same ID and
     // name, no tasks, and the task number is kept.
-    let files = agent_project::file_store::FileStore::open(&home.path().join("shared"));
+    let files = remote_agent_project::file_store::FileStore::open(&home.path().join("shared"));
     let project = files.project_by_name("Demo").unwrap();
     assert_eq!(project.id.to_string(), id);
     assert!(files.reset_project(&project.id).unwrap().changed);

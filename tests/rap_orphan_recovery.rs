@@ -9,11 +9,11 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use agent_project::rap::scheduler::process::{inspect, is_alive_as};
-use agent_project::rap::scheduler::{
+use remote_agent_project::rap::scheduler::process::{inspect, is_alive_as};
+use remote_agent_project::rap::scheduler::{
     CliProviderAdapter, ProcessIdentity, Provider, RapRunner, SchedulerStore,
 };
-use agent_project::rap::{NewWork, RapStore, WorkId, WorkKind};
+use remote_agent_project::rap::{NewWork, RapStore, WorkId, WorkKind};
 
 fn wait_for(what: &str, done: impl Fn() -> bool) {
     let deadline = Instant::now() + Duration::from_secs(30);
@@ -168,12 +168,12 @@ fn an_orphan_is_stopped_and_resumed_and_a_foreign_pid_is_left_alone() {
 
     // Clean up the children this test left running.
     let third = recorded(&scheduler);
-    agent_project::rap::scheduler::process::stop_group(
+    remote_agent_project::rap::scheduler::process::stop_group(
         third.pid,
         &third.fingerprint,
         Duration::from_secs(5),
     );
-    agent_project::rap::scheduler::process::stop_group(
+    remote_agent_project::rap::scheduler::process::stop_group(
         real.pid,
         &real.fingerprint,
         Duration::from_secs(5),

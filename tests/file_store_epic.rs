@@ -4,12 +4,12 @@
 use std::fs;
 use std::path::PathBuf;
 
-use agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
-use agent_project::error::AgpjError;
-use agent_project::file_store::FileStore;
-use agent_project::file_store::model::{EpicUpdate, EpicView, NewEpic, TaskView};
-use agent_project::file_store::validate::EpicId;
 use chrono::{TimeZone, Utc};
+use remote_agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
+use remote_agent_project::error::CliError;
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::model::{EpicUpdate, EpicView, NewEpic, TaskView};
+use remote_agent_project::file_store::validate::EpicId;
 
 fn at(day: u32) -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, day, 0, 0, 0).unwrap()
@@ -52,7 +52,7 @@ impl Fixture {
         self.project_dir().join("tasks").join(id.to_string())
     }
 
-    fn new_epic(&self, id: &str) -> Result<EpicView, AgpjError> {
+    fn new_epic(&self, id: &str) -> Result<EpicView, CliError> {
         self.store.create_epic(
             &self.project,
             NewEpic {
@@ -157,7 +157,7 @@ fn creating_an_epic_with_a_taken_id_is_refused_and_changes_nothing() {
 
     let err = f.new_epic("file-share").unwrap_err();
 
-    assert!(matches!(err, AgpjError::EpicIdTaken { .. }), "{err:?}");
+    assert!(matches!(err, CliError::EpicIdTaken { .. }), "{err:?}");
     assert_eq!(err.code(), "epic_id_taken");
     assert_eq!(
         bytes_of(f.epic_dir("FILE-SHARE").join("epic.json")),
@@ -184,7 +184,7 @@ fn epic_ids_outside_the_grammar_are_refused_and_no_folder_is_made() {
     ] {
         let err = f.new_epic(bad).unwrap_err();
         assert!(
-            matches!(err, AgpjError::InvalidValue { .. }),
+            matches!(err, CliError::InvalidValue { .. }),
             "{bad:?} gave {err:?}"
         );
     }
@@ -223,7 +223,7 @@ fn colors_are_stored_as_uppercase_hex_and_other_colors_are_refused() {
             )
             .unwrap_err();
         assert!(
-            matches!(err, AgpjError::InvalidValue { .. }),
+            matches!(err, CliError::InvalidValue { .. }),
             "{bad:?} gave {err:?}"
         );
     }
@@ -243,7 +243,7 @@ fn an_epic_used_by_a_task_cannot_be_deleted_even_when_the_task_is_archived() {
 
     let err = f.store.delete_epic(&f.project, &epic).unwrap_err();
 
-    assert!(matches!(err, AgpjError::EpicInUse { .. }), "{err:?}");
+    assert!(matches!(err, CliError::EpicInUse { .. }), "{err:?}");
     assert_eq!(err.code(), "epic_in_use");
     assert_eq!(
         bytes_of(f.epic_dir("FILE-SHARE").join("epic.json")),
@@ -265,7 +265,7 @@ fn an_unused_epic_is_removed_with_its_folder() {
         .store
         .epic(&f.project, &epic_id("FILE-SHARE"))
         .unwrap_err();
-    assert!(matches!(err, AgpjError::EpicNotFound { .. }), "{err:?}");
+    assert!(matches!(err, CliError::EpicNotFound { .. }), "{err:?}");
     assert_eq!(err.code(), "epic_not_found");
 }
 
@@ -337,7 +337,7 @@ fn setting_an_unknown_epic_is_refused_and_changes_nothing() {
         )
         .unwrap_err();
 
-    assert!(matches!(err, AgpjError::EpicNotFound { .. }), "{err:?}");
+    assert!(matches!(err, CliError::EpicNotFound { .. }), "{err:?}");
     assert_eq!(bytes_of(f.task_dir(task.id).join("task.json")), task_before);
 }
 
@@ -355,7 +355,7 @@ fn an_agent_cannot_change_the_epic_of_an_archived_or_draft_task_but_a_human_can(
         .store
         .set_task_epic(&f.project, archived.id, Some(&alpha), Actor::Ai, at(6))
         .unwrap_err();
-    assert!(matches!(err, AgpjError::TaskArchived { .. }), "{err:?}");
+    assert!(matches!(err, CliError::TaskArchived { .. }), "{err:?}");
     let human = f
         .store
         .set_task_epic(&f.project, archived.id, Some(&alpha), Actor::Human, at(6))
@@ -367,7 +367,7 @@ fn an_agent_cannot_change_the_epic_of_an_archived_or_draft_task_but_a_human_can(
         .set_draft(
             &f.project,
             draft.id,
-            Some(agent_project::domain::Draft::Human),
+            Some(remote_agent_project::domain::Draft::Human),
             false,
             at(5),
         )
@@ -376,7 +376,7 @@ fn an_agent_cannot_change_the_epic_of_an_archived_or_draft_task_but_a_human_can(
         .store
         .set_task_epic(&f.project, draft.id, Some(&alpha), Actor::Ai, at(6))
         .unwrap_err();
-    assert!(matches!(err, AgpjError::TaskIsDraft { .. }), "{err:?}");
+    assert!(matches!(err, CliError::TaskIsDraft { .. }), "{err:?}");
     let human = f
         .store
         .set_task_epic(&f.project, draft.id, Some(&alpha), Actor::Human, at(6))
@@ -398,7 +398,7 @@ fn a_draft_epic_is_refused_when_asked_and_a_draft_toggle_keeps_the_update_time()
             &f.project,
             &id,
             EpicUpdate {
-                draft: Some(Some(agent_project::domain::Draft::Human)),
+                draft: Some(Some(remote_agent_project::domain::Draft::Human)),
                 ..EpicUpdate::default()
             },
             at(20),
@@ -437,13 +437,13 @@ fn a_draft_epic_is_refused_when_asked_and_a_draft_toggle_keeps_the_update_time()
                 at(21),
             )
             .unwrap_err();
-        assert!(matches!(err, AgpjError::EpicIsDraft { .. }), "{err:?}");
+        assert!(matches!(err, CliError::EpicIsDraft { .. }), "{err:?}");
     }
     let err = f
         .store
         .set_epic_waves(&f.project, &id, &[], true, at(21))
         .unwrap_err();
-    assert!(matches!(err, AgpjError::EpicIsDraft { .. }), "{err:?}");
+    assert!(matches!(err, CliError::EpicIsDraft { .. }), "{err:?}");
     assert_eq!(
         bytes_of(f.epic_dir("FILE-SHARE").join("epic.json")),
         json_before
@@ -485,7 +485,7 @@ fn update_changes_name_color_draft_and_document_and_refuses_a_broken_document() 
             EpicUpdate {
                 name: Some("Renamed".into()),
                 color: Some("#ff0000".into()),
-                draft: Some(Some(agent_project::domain::Draft::Human)),
+                draft: Some(Some(remote_agent_project::domain::Draft::Human)),
                 document: Some(valid_document("Updated goal")),
                 refuse_if_draft: false,
             },
@@ -533,7 +533,7 @@ fn update_changes_name_color_draft_and_document_and_refuses_a_broken_document() 
     assert!(
         matches!(
             err,
-            AgpjError::FileInvalid { .. } | AgpjError::InvalidValue { .. }
+            CliError::FileInvalid { .. } | CliError::InvalidValue { .. }
         ),
         "{err:?}"
     );
@@ -565,7 +565,7 @@ fn the_epic_name_is_trimmed_and_must_fit_on_one_line() {
                 at(5),
             )
             .unwrap_err();
-        assert!(matches!(err, AgpjError::InvalidValue { .. }), "{err:?}");
+        assert!(matches!(err, CliError::InvalidValue { .. }), "{err:?}");
     }
     let trimmed = f
         .store
@@ -608,8 +608,8 @@ fn an_ai_cannot_change_epic_membership_after_a_task_is_done() {
         .move_work_task(
             &f.project,
             task.id,
-            agent_project::domain::Column::Done,
-            agent_project::domain::ChangeContext {
+            remote_agent_project::domain::Column::Done,
+            remote_agent_project::domain::ChangeContext {
                 actor: Actor::Ai,
                 reason: "Finished".into(),
             },
@@ -627,7 +627,7 @@ fn an_ai_cannot_change_epic_membership_after_a_task_is_done() {
             at(6),
         )
         .unwrap_err();
-    assert!(matches!(err, AgpjError::TaskIsDone { id } if id == task.id));
+    assert!(matches!(err, CliError::TaskIsDone { id } if id == task.id));
 }
 
 fn epic_ids(f: &Fixture) -> Vec<String> {
@@ -689,6 +689,6 @@ fn a_default_epic_in_use_by_a_task_is_refused_and_kept() {
         .store
         .delete_epic(&f.project, &epic_id("BUG"))
         .unwrap_err();
-    assert!(matches!(err, AgpjError::EpicInUse { .. }), "{err:?}");
+    assert!(matches!(err, CliError::EpicInUse { .. }), "{err:?}");
     assert_eq!(epic_ids(&f), ["BUG", "ENHANCEMENT"]);
 }

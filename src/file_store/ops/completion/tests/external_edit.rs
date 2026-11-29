@@ -52,7 +52,7 @@ fn stale_external_edit_confirmation_conflicts_with_a_new_document_revision() {
     f.replace_description(id, &OPEN.replace("Work.", "Work, newer edit."));
     assert!(matches!(
         f.store.confirm_external_edit(&f.project, id, &version),
-        Err(crate::error::AgpjError::TaskDocumentChanged { .. })
+        Err(crate::error::CliError::TaskDocumentChanged { .. })
     ));
     assert!(f.store.task(&f.project, id).unwrap().external_edit);
 }

@@ -15,12 +15,12 @@ use super::decide::{Run, decide};
 use super::driver::{SERIES_LOCK, now_secs, step};
 use super::facts::gather;
 use crate::domain::ProjectId;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::validate::EpicId;
 use crate::rap::{EpicSeries, SeriesStop};
 use crate::server::AppState;
-use crate::server::response::{agpj_error_response, json_response};
+use crate::server::response::{json_response, rap_error_response};
 use crate::server::store::parse_project_id;
 
 pub(crate) fn routes() -> Router<Arc<AppState>> {
@@ -39,12 +39,12 @@ pub(crate) fn routes() -> Router<Arc<AppState>> {
         )
 }
 
-fn parse(raw_project: &str, raw_epic: &str) -> Result<(ProjectId, EpicId), AgpjError> {
+fn parse(raw_project: &str, raw_epic: &str) -> Result<(ProjectId, EpicId), CliError> {
     Ok((parse_project_id(raw_project)?, EpicId::normalize(raw_epic)?))
 }
 
-fn rap_failure(error: crate::rap::RapError) -> AgpjError {
-    AgpjError::DatabaseError {
+fn rap_failure(error: crate::rap::RapError) -> CliError {
+    CliError::DatabaseError {
         reason: error.to_string(),
     }
 }
@@ -55,7 +55,7 @@ fn view(
     state: &AppState,
     project: &ProjectId,
     epic: &EpicId,
-) -> Result<serde_json::Value, AgpjError> {
+) -> Result<serde_json::Value, CliError> {
     let stored = state
         .rap
         .store
@@ -93,12 +93,12 @@ fn view(
 
 async fn blocking<T: Send + 'static>(
     state: &Arc<AppState>,
-    work: impl FnOnce(&AppState) -> Result<T, AgpjError> + Send + 'static,
-) -> Result<T, AgpjError> {
+    work: impl FnOnce(&AppState) -> Result<T, CliError> + Send + 'static,
+) -> Result<T, CliError> {
     let state = state.clone();
     tokio::task::spawn_blocking(move || work(&state))
         .await
-        .map_err(|e| AgpjError::DatabaseError {
+        .map_err(|e| CliError::DatabaseError {
             reason: format!("The series task failed: {e}"),
         })?
 }
@@ -109,11 +109,11 @@ async fn get_series(
 ) -> Response {
     let (project, epic) = match parse(&raw_project, &raw_epic) {
         Ok(pair) => pair,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     match blocking(&state, move |state| view(state, &project, &epic)).await {
         Ok(body) => json_response(StatusCode::OK, &body),
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }
 
@@ -125,7 +125,7 @@ async fn start_series(
 ) -> Response {
     let (project, epic) = match parse(&raw_project, &raw_epic) {
         Ok(pair) => pair,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let result = blocking(&state, move |state| {
         let _guard = SERIES_LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -160,7 +160,7 @@ async fn start_series(
     .await;
     match result {
         Ok(body) => json_response(StatusCode::OK, &body),
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }
 
@@ -188,7 +188,7 @@ async fn stop_series(
 ) -> Response {
     let (project, epic) = match parse(&raw_project, &raw_epic) {
         Ok(pair) => pair,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let (p, e) = (project.clone(), epic.clone());
     let running = blocking(&state, move |state| {
@@ -230,7 +230,7 @@ async fn stop_series(
     .await;
     let cards = match running {
         Ok(cards) => cards,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     for id in cards {
         let _ = crate::server::api::run_stop::stop_card_run(&state, &headers, &project, id).await;
@@ -238,6 +238,6 @@ async fn stop_series(
     state.rap.notify("epic_series", None, None);
     match blocking(&state, move |state| view(state, &project, &epic)).await {
         Ok(body) => json_response(StatusCode::OK, &body),
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }

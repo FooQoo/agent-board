@@ -21,7 +21,7 @@ pub(in crate::file_store::ops) fn resolve_agent_id_locked(
     shared: &Path,
     project_dir: &Path,
     stored: Option<&str>,
-) -> Result<Option<String>, AgpjError> {
+) -> Result<Option<String>, CliError> {
     if let Some(stored) = stored {
         return Ok(Some(stored.to_owned()));
     }
@@ -39,11 +39,11 @@ pub(in crate::file_store::ops) fn ensure_agent_live_locked(
     shared: &Path,
     project_dir: &Path,
     agent_id: &str,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     let agents: AgentsFile = load(shared, &agents_path(project_dir))?;
     let agent = find_agent(&agents, agent_id)?;
     if agent.archived_at.is_some() {
-        return Err(AgpjError::AgentNotFound {
+        return Err(CliError::AgentNotFound {
             agent: agent_id.into(),
         });
     }
@@ -56,7 +56,7 @@ impl FileStore {
         &self,
         project: &ProjectId,
         now: DateTime<Utc>,
-    ) -> Result<String, AgpjError> {
+    ) -> Result<String, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let language = self
@@ -72,7 +72,7 @@ impl FileStore {
         &self,
         project: &ProjectId,
         task_id: i64,
-    ) -> Result<Option<String>, AgpjError> {
+    ) -> Result<Option<String>, CliError> {
         let task = self.task(project, task_id)?;
         let Some(agent_id) = task.agent_id else {
             return Ok(None);
@@ -85,7 +85,7 @@ impl FileStore {
     }
 
     /// Whether this project has a live agent in addition to its default agent.
-    pub fn has_agents(&self, project: &ProjectId) -> Result<bool, AgpjError> {
+    pub fn has_agents(&self, project: &ProjectId) -> Result<bool, CliError> {
         Ok(self
             .list_agents(project)?
             .iter()
@@ -93,7 +93,7 @@ impl FileStore {
     }
 
     /// The project's agents, oldest first, archived ones last.
-    pub fn list_agents(&self, project: &ProjectId) -> Result<Vec<AgentView>, AgpjError> {
+    pub fn list_agents(&self, project: &ProjectId) -> Result<Vec<AgentView>, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let mut agents: AgentsFile = load(shared, &agents_path(&dir))?;
@@ -142,7 +142,7 @@ impl FileStore {
         role: &str,
         tool: Option<&str>,
         now: DateTime<Utc>,
-    ) -> Result<AgentView, AgpjError> {
+    ) -> Result<AgentView, CliError> {
         let name = check_text("name", name, MAX_AGENT_NAME_CHARS)?;
         let role = check_text("role", role, MAX_AGENT_ROLE_CHARS)?;
         let tool = tool.map(check_tool).transpose()?;
@@ -173,7 +173,7 @@ impl FileStore {
         name: Option<&str>,
         role: Option<&str>,
         tool: Option<&str>,
-    ) -> Result<AgentView, AgpjError> {
+    ) -> Result<AgentView, CliError> {
         let name = name
             .map(|n| check_text("name", n, MAX_AGENT_NAME_CHARS))
             .transpose()?;
@@ -192,7 +192,7 @@ impl FileStore {
             .agents
             .iter_mut()
             .find(|agent| agent.id == id)
-            .ok_or_else(|| AgpjError::AgentNotFound { agent: id.into() })?;
+            .ok_or_else(|| CliError::AgentNotFound { agent: id.into() })?;
         if let Some(name) = name {
             record.name = name;
         }
@@ -215,12 +215,12 @@ impl FileStore {
         project: &ProjectId,
         id: &str,
         now: DateTime<Utc>,
-    ) -> Result<AgentView, AgpjError> {
+    ) -> Result<AgentView, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let mut file: AgentsFile = load(shared, &agents_path(&dir))?;
         if find_agent(&file, id)?.is_default {
-            return Err(AgpjError::InvalidValue {
+            return Err(CliError::InvalidValue {
                 field: "agentId".into(),
                 reason: "The default agent cannot be deleted.".into(),
             });
@@ -239,13 +239,13 @@ impl FileStore {
                 && task.archived_at.is_none();
         }
         if busy || holds_work {
-            return Err(AgpjError::AgentInUse { agent: id.into() });
+            return Err(CliError::AgentInUse { agent: id.into() });
         }
         let record = file
             .agents
             .iter_mut()
             .find(|agent| agent.id == id)
-            .ok_or_else(|| AgpjError::AgentNotFound { agent: id.into() })?;
+            .ok_or_else(|| CliError::AgentNotFound { agent: id.into() })?;
         if record.archived_at.is_none() {
             record.archived_at = Some(stamp(now));
         }
@@ -263,7 +263,7 @@ impl FileStore {
         project: &ProjectId,
         secret: &str,
         now: DateTime<Utc>,
-    ) -> Result<AgentScope, AgpjError> {
+    ) -> Result<AgentScope, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let verified = verify_locked(shared, &dir, secret, stamp(now))?;

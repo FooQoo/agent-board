@@ -11,7 +11,7 @@ impl FileStore {
         id: i64,
         agent_id: Option<&str>,
         now: DateTime<Utc>,
-    ) -> Result<crate::file_store::model::TaskView, AgpjError> {
+    ) -> Result<crate::file_store::model::TaskView, CliError> {
         self.assign_task_agent_inner(project, id, agent_id, now, false)
     }
 
@@ -25,34 +25,34 @@ impl FileStore {
         agent_id: Option<&str>,
         now: DateTime<Utc>,
         refuse_done: bool,
-    ) -> Result<crate::file_store::model::TaskView, AgpjError> {
+    ) -> Result<crate::file_store::model::TaskView, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
         if task.archived_at.is_some() {
-            return Err(AgpjError::TaskArchived { id });
+            return Err(CliError::TaskArchived { id });
         }
         if refuse_done && task.task_status == Column::Done {
-            return Err(AgpjError::TaskStatusChanged {
+            return Err(CliError::TaskStatusChanged {
                 id,
                 current: Column::Done,
             });
         }
         if task.assignee != Assignee::Ai {
-            return Err(AgpjError::NotAssignee { id });
+            return Err(CliError::NotAssignee { id });
         }
         match agent_id {
             Some(agent_id) => {
                 let agents: AgentsFile = load(shared, &agents_path(&dir))?;
                 let agent = find_agent(&agents, agent_id)?;
                 if agent.archived_at.is_some() {
-                    return Err(AgpjError::AgentNotFound {
+                    return Err(CliError::AgentNotFound {
                         agent: agent_id.into(),
                     });
                 }
             }
             None => {
-                return Err(AgpjError::InvalidValue {
+                return Err(CliError::InvalidValue {
                     field: "agentId".into(),
                     reason: "An AI task always has an agent.".into(),
                 });
@@ -128,7 +128,7 @@ impl FileStore {
         select: impl Fn(&TaskFile) -> bool,
         reason: &str,
         now: DateTime<Utc>,
-    ) -> Result<Vec<i64>, AgpjError> {
+    ) -> Result<Vec<i64>, CliError> {
         let shared = self.shared_dir();
         let _exempt = exempt();
         let mut paused = Vec::new();

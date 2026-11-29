@@ -7,7 +7,7 @@ import './result-plans.css';
 /**
  * One planned result as a box on the Results tab: what is to be delivered and when, whether it is
  * delivered, and the result that delivered it inside (`children`). An undelivered box is empty and
- * says so. Results are registered by agents with `agpj result add --plan`.
+ * says so. Results are registered by agents with `rap result add --plan`.
  */
 export function PlanBox({ plan, children }: { plan: ResultPlanView; children?: ReactNode }) {
   const { t } = useTranslation();

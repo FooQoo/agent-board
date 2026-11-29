@@ -9,15 +9,17 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use agent_project::error::AgpjError;
-use agent_project::file_store::watch::WatchMode;
-use agent_project::server::monitor_connection::contracts::PublicOrigin;
-use agent_project::server::monitor_connection::keychain::{TokenVault, VaultError};
-use agent_project::server::monitor_connection::lifecycle::{
+use remote_agent_project::error::CliError;
+use remote_agent_project::file_store::watch::WatchMode;
+use remote_agent_project::server::monitor_connection::contracts::PublicOrigin;
+use remote_agent_project::server::monitor_connection::keychain::{TokenVault, VaultError};
+use remote_agent_project::server::monitor_connection::lifecycle::{
     Connector, FailureCode, MonitorEnv, OpenFailure, OpenFuture, OpenRequest, OpenedTunnel, Secret,
 };
-use agent_project::server::push_delivery::{Outcome, PushTransport, Request, SendFuture};
-use agent_project::server::{MonitorOptions, MonitorReady, ServeConfig, run_until_with_monitor_in};
+use remote_agent_project::server::push_delivery::{Outcome, PushTransport, Request, SendFuture};
+use remote_agent_project::server::{
+    MonitorOptions, MonitorReady, ServeConfig, run_until_with_monitor_in,
+};
 use serde_json::{Value, json};
 
 use super::support::server_thread;
@@ -161,7 +163,7 @@ pub struct Server {
     pub push: Arc<RecordingPush>,
     pub ready: Option<MonitorReady>,
     stop: Option<tokio::sync::oneshot::Sender<()>>,
-    handle: Option<JoinHandle<Result<(), AgpjError>>>,
+    handle: Option<JoinHandle<Result<(), CliError>>>,
 }
 
 /// A keychain in memory: saved tokens, a switch to make it unusable, and a count
@@ -281,7 +283,7 @@ impl Default for Opts {
 }
 
 impl Server {
-    pub fn try_start(home: &Path, opts: Opts) -> Result<Self, AgpjError> {
+    pub fn try_start(home: &Path, opts: Opts) -> Result<Self, CliError> {
         let data_dir = home.to_path_buf();
         let (tx, rx) = mpsc::channel();
         let (stop_tx, stop_rx) = tokio::sync::oneshot::channel();

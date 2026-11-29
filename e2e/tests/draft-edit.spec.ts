@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
-import { agpjOk, listTasks, mainProject, nextTaskId, resetBoard, taskBody, type TaskJson } from '../helpers/agpj';
+import { rapOk, listTasks, mainProject, nextTaskId, resetBoard, taskBody, type TaskJson } from '../helpers/rap';
 import { putDraft } from '../helpers/drafts';
 import { editorValue, readBoardAfterReset, waitForSync } from '../helpers/ui';
 
@@ -16,7 +16,7 @@ interface ShownTask extends TaskJson {
 }
 
 function show(id: number): ShownTask {
-  return JSON.parse(agpjOk(mainProject, ['show', String(id), '--json']).stdout).task;
+  return JSON.parse(rapOk(mainProject, ['show', String(id), '--json']).stdout).task;
 }
 
 /** The names of the toolbar buttons beside the tabs, left to right, without the Run now button. */
@@ -36,7 +36,7 @@ let id: number;
 test.beforeEach(async ({ page }) => {
   resetBoard(mainProject);
   id = nextTaskId(mainProject);
-  agpjOk(mainProject, ['add', 'Draft me', `--desc=${SEED}`]);
+  rapOk(mainProject, ['add', 'Draft me', `--desc=${SEED}`]);
   await page.goto('/');
   await waitForSync(page);
   await readBoardAfterReset(page);

@@ -1,6 +1,6 @@
 import { expect, test } from "../helpers/fixtures";
 import { writeFileSync } from "node:fs";
-import { mainProject, resetBoard } from "../helpers/agpj";
+import { mainProject, resetBoard } from "../helpers/rap";
 import { resetPreferences, setPreferences } from "../helpers/preferences";
 import { openHeaderItem } from '../helpers/ui';
 

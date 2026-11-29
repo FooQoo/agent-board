@@ -5,7 +5,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::domain::ProjectId;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::validate::EpicId;
 use crate::file_store::{layout, reader};
 
@@ -24,8 +24,8 @@ pub struct Target {
     pub id: String,
 }
 
-fn invalid(reason: &str) -> AgpjError {
-    AgpjError::InvalidValue {
+fn invalid(reason: &str) -> CliError {
+    CliError::InvalidValue {
         field: "target".into(),
         reason: reason.into(),
     }
@@ -67,7 +67,7 @@ impl Target {
 
 /// Check that the target exists in the project: `task_not_found`, `task_archived`, or
 /// `epic_not_found` otherwise.
-pub fn check(shared: &Path, project: &ProjectId, target: &Target) -> Result<(), AgpjError> {
+pub fn check(shared: &Path, project: &ProjectId, target: &Target) -> Result<(), CliError> {
     match target.kind {
         TargetKind::Task => {
             let id: i64 = target
@@ -76,12 +76,12 @@ pub fn check(shared: &Path, project: &ProjectId, target: &Target) -> Result<(), 
                 .map_err(|_| invalid("A task target is a task number."))?;
             let task = reader::read_task_strict(shared, project, id)?;
             if task.archived_at.is_some() {
-                return Err(AgpjError::TaskArchived { id });
+                return Err(CliError::TaskArchived { id });
             }
             Ok(())
         }
         TargetKind::Epic => {
-            let not_found = || AgpjError::EpicNotFound {
+            let not_found = || CliError::EpicNotFound {
                 id: target.id.clone(),
             };
             let epic = EpicId::normalize(&target.id).map_err(|_| not_found())?;

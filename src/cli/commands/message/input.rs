@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use serde::Deserialize;
 
 use crate::domain::Actor;
-use crate::error::{AgpjError, FileAction};
+use crate::error::{CliError, FileAction};
 use crate::file_store::model::Choice;
 use crate::file_store::{AskInput, AskQuestion, RequestImage};
 
@@ -37,14 +37,14 @@ struct QuestionJson {
 }
 
 /// The value itself, or standard input when the value is `-`.
-pub(super) fn text_of(value: &str) -> Result<String, AgpjError> {
+pub(super) fn text_of(value: &str) -> Result<String, CliError> {
     if value != "-" {
         return Ok(value.to_string());
     }
     let mut text = String::new();
     std::io::stdin()
         .read_to_string(&mut text)
-        .map_err(|e| AgpjError::FileError {
+        .map_err(|e| CliError::FileError {
             action: FileAction::Read,
             file: "standard input".into(),
             reason: e.to_string(),
@@ -53,8 +53,8 @@ pub(super) fn text_of(value: &str) -> Result<String, AgpjError> {
 }
 
 /// An image file named in a question's `images`, stored under its own file name.
-fn read_image(path: &std::path::Path) -> Result<RequestImage, AgpjError> {
-    let bytes = std::fs::read(path).map_err(|e| AgpjError::FileError {
+fn read_image(path: &std::path::Path) -> Result<RequestImage, CliError> {
+    let bytes = std::fs::read(path).map_err(|e| CliError::FileError {
         action: FileAction::Read,
         file: path.display().to_string(),
         reason: e.to_string(),
@@ -62,7 +62,7 @@ fn read_image(path: &std::path::Path) -> Result<RequestImage, AgpjError> {
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
-        .ok_or_else(|| AgpjError::InvalidValue {
+        .ok_or_else(|| CliError::InvalidValue {
             field: "images".into(),
             reason: "Each image needs a file path.".into(),
         })?;
@@ -70,10 +70,10 @@ fn read_image(path: &std::path::Path) -> Result<RequestImage, AgpjError> {
 }
 
 /// The questions of `--questions-json` and the tasks of `--task`.
-pub(super) fn ask_input(value: &str, actor: Actor, tasks: &[i64]) -> Result<AskInput, AgpjError> {
+pub(super) fn ask_input(value: &str, actor: Actor, tasks: &[i64]) -> Result<AskInput, CliError> {
     let text = text_of(value)?;
     let parsed: QuestionsJson =
-        serde_json::from_str(&text).map_err(|e| AgpjError::InvalidValue {
+        serde_json::from_str(&text).map_err(|e| CliError::InvalidValue {
             field: "questions-json".into(),
             reason: format!(
                 "The questions must be JSON with 1 to 20 questions, each with a body and, if it has choices, 2 to 10 of them: {e}."
@@ -101,7 +101,7 @@ pub(super) fn ask_input(value: &str, actor: Actor, tasks: &[i64]) -> Result<AskI
                         .collect::<Result<Vec<_>, _>>()?,
                 })
             })
-            .collect::<Result<Vec<_>, AgpjError>>()?,
+            .collect::<Result<Vec<_>, CliError>>()?,
     })
 }
 
@@ -109,15 +109,15 @@ pub(super) fn ask_input(value: &str, actor: Actor, tasks: &[i64]) -> Result<AskI
 pub(super) fn urgent_reason(
     urgent: bool,
     reason: Option<&str>,
-) -> Result<Option<String>, AgpjError> {
+) -> Result<Option<String>, CliError> {
     match (urgent, reason) {
         (false, None) => Ok(None),
         (true, Some(reason)) => Ok(Some(reason.to_owned())),
-        (true, None) => Err(AgpjError::InvalidValue {
+        (true, None) => Err(CliError::InvalidValue {
             field: "reason".into(),
             reason: "--urgent needs --reason \"<why the question cannot wait>\".".into(),
         }),
-        (false, Some(_)) => Err(AgpjError::InvalidValue {
+        (false, Some(_)) => Err(CliError::InvalidValue {
             field: "urgent".into(),
             reason: "--reason is only for an urgent question; add --urgent.".into(),
         }),
@@ -125,13 +125,13 @@ pub(super) fn urgent_reason(
 }
 
 /// `--timeout`: seconds from 1 to 86400, or `none` for no limit. The default is 600.
-pub(super) fn timeout(value: Option<&str>) -> Result<Option<u64>, AgpjError> {
+pub(super) fn timeout(value: Option<&str>) -> Result<Option<u64>, CliError> {
     match value {
         None => Ok(Some(DEFAULT_TIMEOUT)),
         Some("none") => Ok(None),
         Some(raw) => match raw.parse::<u64>() {
             Ok(seconds) if (1..=MAX_TIMEOUT).contains(&seconds) => Ok(Some(seconds)),
-            _ => Err(AgpjError::InvalidValue {
+            _ => Err(CliError::InvalidValue {
                 field: "timeout".into(),
                 reason: format!(
                     "--timeout is a number of seconds from 1 to {MAX_TIMEOUT}, or none."

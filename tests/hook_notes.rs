@@ -5,17 +5,17 @@ mod common;
 
 use std::io::Cursor;
 
-use agent_project::agent::hook;
-use agent_project::file_store::FileStore;
-use agent_project::file_store::SendRequestInput;
-use agent_project::file_store::qa::{DeliveryWay, NoteState};
 use chrono::Utc;
-use common::{agpj_with_connection, connect_default_agent, demo_project};
+use common::{connect_default_agent, demo_project, rap_with_connection};
+use remote_agent_project::agent::hook;
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::SendRequestInput;
+use remote_agent_project::file_store::qa::{DeliveryWay, NoteState};
 
 struct Fx {
     root: tempfile::TempDir,
     store: FileStore,
-    project: agent_project::domain::ProjectId,
+    project: remote_agent_project::domain::ProjectId,
 }
 
 fn fx(running: bool) -> (Fx, String) {
@@ -23,7 +23,7 @@ fn fx(running: bool) -> (Fx, String) {
     demo_project(root.path());
     let secret = connect_default_agent(root.path(), "Demo");
     if running {
-        let (code, _, err) = agpj_with_connection(
+        let (code, _, err) = rap_with_connection(
             root.path(),
             &secret,
             &[
@@ -109,7 +109,7 @@ fn the_hook_hands_over_each_note_of_a_running_card_once() {
     let notes = notes_of(&output);
     assert!(notes.contains("Use the new API."), "{output:?}");
     assert!(notes.contains("Keep it small."), "{output:?}");
-    assert!(notes.contains("agpj message ack"), "{output:?}");
+    assert!(notes.contains("rap message ack"), "{output:?}");
     assert!(
         notes.find("Q-1").unwrap_or(usize::MAX) < notes.find("Q-2").unwrap_or(0),
         "oldest first"
@@ -143,7 +143,7 @@ fn a_note_delivered_another_way_or_for_a_card_that_is_not_running_is_not_shown()
     );
 
     // The card goes back to waiting: its note stays pending for the first instruction.
-    let (code, _, err) = agpj_with_connection(
+    let (code, _, err) = rap_with_connection(
         fx.root.path(),
         &secret,
         &[

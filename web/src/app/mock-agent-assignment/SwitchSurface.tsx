@@ -75,7 +75,7 @@ export function SwitchSurface({
           <div className="acode">
             <p>{m.switchCodeBody}</p>
             <div className="acode__row">
-              <code className="acode__cmd">agpj connect K7QM-4XD9</code>
+              <code className="acode__cmd">rap connect K7QM-4XD9</code>
               <Button type="button" size="s" variant="outline">
                 <CopyIcon aria-hidden="true" />
               </Button>

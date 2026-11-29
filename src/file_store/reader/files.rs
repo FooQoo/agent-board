@@ -7,14 +7,14 @@ use chrono::{DateTime, Utc};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::model::{EpicFile, Problem, TaskMetadata};
 use crate::file_store::validate;
 
 /// Parse one shared JSON file. Syntax errors, the `formatVersion` gate, and
 /// the strict shape (unknown or missing fields) are all reported here.
-pub(crate) fn parse_file<T: DeserializeOwned>(bytes: &[u8], label: &str) -> Result<T, AgpjError> {
-    let value: Value = serde_json::from_slice(bytes).map_err(|e| AgpjError::FileInvalid {
+pub(crate) fn parse_file<T: DeserializeOwned>(bytes: &[u8], label: &str) -> Result<T, CliError> {
+    let value: Value = serde_json::from_slice(bytes).map_err(|e| CliError::FileInvalid {
         file: label.to_string(),
         field: String::new(),
         reason: format!("The JSON is malformed: {e}."),
@@ -22,7 +22,7 @@ pub(crate) fn parse_file<T: DeserializeOwned>(bytes: &[u8], label: &str) -> Resu
     validate::check_format_version(&value, label)?;
     serde_json::from_value(value).map_err(|e| {
         let message = e.to_string();
-        AgpjError::FileInvalid {
+        CliError::FileInvalid {
             file: label.to_string(),
             field: message.split('`').nth(1).unwrap_or("").to_string(),
             reason: message,
@@ -30,8 +30,8 @@ pub(crate) fn parse_file<T: DeserializeOwned>(bytes: &[u8], label: &str) -> Resu
     })
 }
 
-fn parse_entity<T: DeserializeOwned>(bytes: &[u8], label: &str) -> Result<T, AgpjError> {
-    let value: Value = serde_json::from_slice(bytes).map_err(|e| AgpjError::FileInvalid {
+fn parse_entity<T: DeserializeOwned>(bytes: &[u8], label: &str) -> Result<T, CliError> {
+    let value: Value = serde_json::from_slice(bytes).map_err(|e| CliError::FileInvalid {
         file: label.to_string(),
         field: String::new(),
         reason: format!("The JSON is malformed: {e}."),
@@ -39,7 +39,7 @@ fn parse_entity<T: DeserializeOwned>(bytes: &[u8], label: &str) -> Result<T, Agp
     validate::check_entity_format_version(&value, label)?;
     serde_json::from_value(value).map_err(|e| {
         let message = e.to_string();
-        AgpjError::FileInvalid {
+        CliError::FileInvalid {
             file: label.to_string(),
             field: message.split('`').nth(1).unwrap_or("").to_string(),
             reason: message,
@@ -47,8 +47,8 @@ fn parse_entity<T: DeserializeOwned>(bytes: &[u8], label: &str) -> Result<T, Agp
     })
 }
 
-pub(super) fn parse_task_metadata(bytes: &[u8], label: &str) -> Result<TaskMetadata, AgpjError> {
-    let value: Value = serde_json::from_slice(bytes).map_err(|e| AgpjError::FileInvalid {
+pub(super) fn parse_task_metadata(bytes: &[u8], label: &str) -> Result<TaskMetadata, CliError> {
+    let value: Value = serde_json::from_slice(bytes).map_err(|e| CliError::FileInvalid {
         file: label.to_string(),
         field: String::new(),
         reason: format!("The JSON is malformed: {e}."),
@@ -60,7 +60,7 @@ pub(super) fn parse_task_metadata(bytes: &[u8], label: &str) -> Result<TaskMetad
     )?;
     serde_json::from_value(value).map_err(|e| {
         let message = e.to_string();
-        AgpjError::FileInvalid {
+        CliError::FileInvalid {
             file: label.to_string(),
             field: message.split('`').nth(1).unwrap_or("").to_string(),
             reason: message,
@@ -69,14 +69,14 @@ pub(super) fn parse_task_metadata(bytes: &[u8], label: &str) -> Result<TaskMetad
 }
 
 /// Parse an `epic.json`: its format versions are handled here.
-pub(crate) fn parse_epic_file(bytes: &[u8], label: &str) -> Result<EpicFile, AgpjError> {
+pub(crate) fn parse_epic_file(bytes: &[u8], label: &str) -> Result<EpicFile, CliError> {
     parse_entity(bytes, label)
 }
 
 /// The problem a tolerated read error stands for, with the file label kept.
-pub(crate) fn problem_of(error: AgpjError) -> Problem {
+pub(crate) fn problem_of(error: CliError) -> Problem {
     match error {
-        AgpjError::FileInvalid {
+        CliError::FileInvalid {
             file,
             field,
             reason,
@@ -85,7 +85,7 @@ pub(crate) fn problem_of(error: AgpjError) -> Problem {
             field,
             reason,
         },
-        AgpjError::FormatUnsupported {
+        CliError::FormatUnsupported {
             file,
             version,
             expected,
@@ -94,7 +94,7 @@ pub(crate) fn problem_of(error: AgpjError) -> Problem {
             field: "formatVersion".into(),
             reason: format!("Only formatVersion {expected} is supported, found {version}."),
         },
-        AgpjError::FileUnreadable { file, reason } => Problem {
+        CliError::FileUnreadable { file, reason } => Problem {
             file,
             field: String::new(),
             reason,

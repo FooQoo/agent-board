@@ -6,12 +6,12 @@ use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
-use agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
-use agent_project::file_store::FileStore;
-use agent_project::file_store::index::{ProjectEntry, ProjectIndex};
-use agent_project::file_store::projection::ChangeSet;
-use agent_project::file_store::watch::Watch;
 use chrono::{TimeZone, Utc};
+use remote_agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::index::{ProjectEntry, ProjectIndex};
+use remote_agent_project::file_store::projection::ChangeSet;
+use remote_agent_project::file_store::watch::Watch;
 use tokio::sync::broadcast;
 
 struct Fixture {
