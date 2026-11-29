@@ -44,6 +44,7 @@ pub(crate) fn rap_error_response(error: &CliError) -> Response {
         | CliError::MessageNotFound { .. } => StatusCode::NOT_FOUND,
         CliError::HumanOnly { .. }
         | CliError::AiOnly { .. }
+        | CliError::OrchestratorRefused { .. }
         | CliError::NotConnected
         | CliError::NotAssignee { .. } => StatusCode::FORBIDDEN,
         CliError::AgentInUse { .. } | CliError::AgentNameTaken { .. } => StatusCode::CONFLICT,

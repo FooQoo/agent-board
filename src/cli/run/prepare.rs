@@ -2,7 +2,8 @@
 //! handler, for the commands that work on a board.
 
 use crate::cli::args::{
-    Cli, Command, EpicCommand, MessageCommand, ProjectCommand, ResultCommand, VersionCommand,
+    Cli, Command, EpicCommand, MessageCommand, OrchestrateCommand, ProjectCommand, ResultCommand,
+    VersionCommand,
 };
 use crate::cli::{Context, Env, Outcome, Target, commands};
 use crate::clock::SystemClock;
@@ -54,6 +55,10 @@ fn access(command: &Command) -> Access {
                 Access::ReadProject
             }
             _ => Access::ChangeProject,
+        },
+        Command::Orchestrate(args) => match args.command {
+            OrchestrateCommand::Status => Access::ReadProject,
+            OrchestrateCommand::Request(_) | OrchestrateCommand::End => Access::ChangeProject,
         },
         Command::Result(args) => match args.command {
             ResultCommand::Ls(_) => Access::ReadProject,
@@ -174,6 +179,7 @@ fn dispatch(ctx: &mut Context, command: &Command) -> Result<Outcome, CliError> {
         Command::Hook(_)
         | Command::Skills(_)
         | Command::Message(_)
+        | Command::Orchestrate(_)
         | Command::Serve(_)
         | Command::Stop(_)
         | Command::Setup(_)

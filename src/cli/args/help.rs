@@ -21,6 +21,7 @@ Commands:
   history Append a work note
   state   Report a task's run state: idle or running
   message Ask the user questions, wait for the answers, and handle requests from the user
+  orchestrate Ask the user to approve your own chat as an orchestrator
   rm      Delete a task (humans only; asks for confirmation)
   ls      List tasks
   show    Show a task and its history, or the remote access (show remote)

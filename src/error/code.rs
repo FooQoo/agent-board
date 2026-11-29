@@ -39,6 +39,7 @@ impl CliError {
             CliError::AgentNameTaken { .. } => "agent_name_taken",
             CliError::HumanOnly { .. } => "human_only",
             CliError::AiOnly { .. } => "ai_only",
+            CliError::OrchestratorRefused { .. } => "orchestrator_refused",
             CliError::NoteTargetClosed { .. } => "note_target_closed",
             CliError::TaskIsDone { .. } => "task_is_done",
             CliError::AcceptanceUnmet { .. } => "acceptance_unmet",

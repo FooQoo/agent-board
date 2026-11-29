@@ -11,6 +11,8 @@ mod read;
 mod request;
 mod stream;
 
+pub(crate) use stream::ensure_serving;
+
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -76,7 +78,7 @@ fn finish(ctx: &Context, env: &mut Env, printed: Printed) -> i32 {
 }
 
 /// The data directory: the parent of the shared folder, where `serve.json` is.
-fn data_dir(shared: &Path) -> PathBuf {
+pub(crate) fn data_dir(shared: &Path) -> PathBuf {
     shared
         .parent()
         .filter(|dir| !dir.as_os_str().is_empty())

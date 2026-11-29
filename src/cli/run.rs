@@ -183,6 +183,10 @@ pub fn execute(args: &[OsString], env: &mut Env) -> i32 {
     if let Command::Message(args) = &cli.command {
         return commands::message::execute(&cli, env, args);
     }
+    // `orchestrate request` streams events and ends with its own exit code.
+    if let Command::Orchestrate(args) = &cli.command {
+        return commands::orchestrate::execute(&cli, env, args);
+    }
     match prepare_and_run(&cli, env) {
         Ok((ctx, outcome)) => {
             let text = if cli.json {

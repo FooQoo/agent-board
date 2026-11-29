@@ -103,6 +103,15 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("mv", Rules(&["history", "start-task", "lane-review"])),
     ("open", NoRule("opens the board in a browser")),
     ("progress", READ_ONLY),
+    (
+        "orchestrate end",
+        NoRule("ends the user's own chat's connection; nothing to forget"),
+    ),
+    (
+        "orchestrate request",
+        NoRule("the user approves it on the board; the agent waits for the answer"),
+    ),
+    ("orchestrate status", READ_ONLY),
     ("project bind", NoRule("project administration by a person")),
     (
         "project create",

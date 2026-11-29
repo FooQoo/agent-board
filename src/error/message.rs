@@ -76,6 +76,9 @@ impl CliError {
             }
             CliError::HumanOnly { action } => format!("{action} is for a person only."),
             CliError::AiOnly { action } => format!("{action} is for an agent only."),
+            CliError::OrchestratorRefused { reason } => {
+                format!("the request to become an orchestrator was refused ({reason}).")
+            }
             CliError::NoteTargetClosed { id } => {
                 format!("task #{id} is done or archived and takes no note.")
             }

@@ -11,6 +11,7 @@ mod help;
 mod history;
 mod message;
 mod mode;
+mod orchestrate;
 mod project;
 mod registry;
 mod release;
@@ -27,6 +28,7 @@ pub use self::epic::*;
 pub use self::history::*;
 pub use self::message::*;
 pub use self::mode::*;
+pub use self::orchestrate::*;
 pub use self::project::*;
 pub use self::registry::*;
 pub use self::release::*;
@@ -87,6 +89,8 @@ pub enum Command {
     Mode(ModeArgs),
     /// Ask the user questions, wait for the answers, and handle requests from the user
     Message(MessageArgs),
+    /// Ask the user to approve your own chat as an orchestrator, and wait for the answer
+    Orchestrate(OrchestrateArgs),
     /// Delete a task (humans only; asks for confirmation)
     Rm(RmArgs),
     /// List tasks
@@ -129,7 +133,7 @@ pub enum Command {
     Release(ReleaseArgs),
 }
 
-pub const SUBCOMMAND_NAMES: [&str; 27] = [
+pub const SUBCOMMAND_NAMES: [&str; 28] = [
     "project",
     "init",
     "add",
@@ -139,6 +143,7 @@ pub const SUBCOMMAND_NAMES: [&str; 27] = [
     "state",
     "history",
     "message",
+    "orchestrate",
     "rm",
     "ls",
     "show",

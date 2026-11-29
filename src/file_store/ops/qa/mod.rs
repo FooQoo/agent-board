@@ -10,6 +10,7 @@ mod accept_guard;
 mod ack;
 mod answer;
 mod answer_images;
+mod approval;
 mod ask;
 mod ask_text;
 mod deliver;
@@ -24,6 +25,7 @@ mod withdraw;
 
 pub use accept::Accepted;
 pub use answer::AnswerItem;
+pub use approval::FiledApproval;
 pub use ask::{AskInput, AskQuestion};
 pub(in crate::file_store) use migrate::migrate_legacy_locked;
 pub use send::{RequestImage, SendRequestInput};

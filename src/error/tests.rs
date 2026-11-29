@@ -82,6 +82,9 @@ pub(super) fn all_errors() -> Vec<CliError> {
         CliError::AiOnly {
             action: "withdrawing a question".into(),
         },
+        CliError::OrchestratorRefused {
+            reason: "board_session".into(),
+        },
         CliError::TaskStatusChanged {
             id: 5,
             current: Column::Done,
@@ -221,6 +224,7 @@ fn codes_and_exit_codes_follow_the_design_table() {
             ("question_open", 1),
             ("request_withdrawn", 1),
             ("ai_only", 1),
+            ("orchestrator_refused", 1),
             ("task_status_changed", 1),
             ("planned_version_changed", 1),
             ("confirmation_required", 1),

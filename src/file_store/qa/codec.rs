@@ -57,6 +57,8 @@ struct QuestionFront {
     brainstorm: Option<crate::mode::Target>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     urgent: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    approval: Option<super::approval::Approval>,
     #[serde(default)]
     reply: Option<ReplyFront>,
     #[serde(default, with = "crate::clock::serde_opt_utc")]
@@ -148,6 +150,7 @@ pub fn parse_message(id: &str, text: &str) -> Result<Message, Defect> {
                 created_at: f.created_at,
                 brainstorm: f.brainstorm,
                 urgent: f.urgent,
+                approval: f.approval,
             }))
         }
         Some("human") => {
@@ -189,6 +192,7 @@ pub fn render_message(message: &Message) -> Result<String, Defect> {
                 _asked_by: None,
                 brainstorm: q.brainstorm.clone(),
                 urgent: q.urgent.clone(),
+                approval: q.approval.clone(),
                 reply: q.reply.as_ref().map(|r| ReplyFront {
                     choice: r.choice.clone(),
                     text: r.text.clone(),
@@ -299,6 +303,7 @@ mod tests {
             created_at: at,
             brainstorm: None,
             urgent: None,
+            approval: None,
         };
         let written = render_message(&Message::Question(q.clone())).unwrap();
         assert!(written.contains("via: cli") && !written.contains("choice:"));

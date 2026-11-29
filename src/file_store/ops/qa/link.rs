@@ -52,6 +52,12 @@ impl FileStore {
         if link {
             for id in ids {
                 match index.find(id) {
+                    Some(Message::Question(q)) if q.approval.is_some() => {
+                        return Err(CliError::InvalidValue {
+                            field: "questions".into(),
+                            reason: format!("{id} is an approval request and links to no task."),
+                        });
+                    }
                     Some(Message::Question(_)) => {}
                     Some(Message::Request(_)) => {
                         return Err(CliError::MessageTypeMismatch {

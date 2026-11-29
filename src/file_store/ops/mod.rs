@@ -37,7 +37,9 @@ pub use assignment::{
 };
 pub(in crate::file_store) use qa::migrate_legacy_locked;
 use qa::task_waits;
-pub use qa::{Accepted, AnswerItem, AskInput, AskQuestion, RequestImage, SendRequestInput};
+pub use qa::{
+    Accepted, AnswerItem, AskInput, AskQuestion, FiledApproval, RequestImage, SendRequestInput,
+};
 pub use release_doc::ReleaseDoc;
 pub use send::EpicSent;
 pub use send_group::GroupSent;

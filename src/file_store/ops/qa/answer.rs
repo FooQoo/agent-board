@@ -172,6 +172,12 @@ impl FileStore {
                     );
                 }
             };
+            // The board's own approval API is the only way to approve; no chat or agent can.
+            if question.approval.is_some() {
+                return Err(CliError::HumanOnly {
+                    action: format!("answering the approval request {}", question.id),
+                });
+            }
             match question.state() {
                 MessageState::Closed => done.push(question.id.clone()),
                 MessageState::Withdrawn => withdrawn.push(question.id.clone()),
