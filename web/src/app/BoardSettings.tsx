@@ -91,7 +91,6 @@ export function BoardSettings({ open, onOpenChange, restoreFocusRef }: SettingsS
           key={projectId}
           onOpenChange={setAgentConnectionOpen}
           projectId={projectId}
-          canIssueCode={withConnection}
           restoreFocusRef={restoreFocusRef}
         />
       ) : null}
