@@ -15,14 +15,17 @@ export function buildRequestForm(
   text: string,
   attachments: readonly EditorAttachment[],
   targetTaskId?: number,
-  options: { ifAwaiting?: 'withdraw'; stop?: boolean } = {},
+  options: { ifAwaiting?: 'withdraw'; stop?: boolean; implement?: boolean } = {},
 ): FormData {
   const form = new FormData();
   const taken = new Set<string>();
   form.append('text', text);
   // A request with no card starts its planning session, as the server's plan start does.
-  if (targetTaskId === undefined) form.append('plan', 'true');
-  else form.append('targetTaskId', String(targetTaskId));
+  if (targetTaskId === undefined) {
+    form.append('plan', 'true');
+    // Going on to implementation is only for a request with no card.
+    if (options.implement) form.append('implement', 'true');
+  } else form.append('targetTaskId', String(targetTaskId));
   if (options.ifAwaiting) form.append('ifAwaiting', options.ifAwaiting);
   if (options.stop) form.append('stop', 'true');
   for (const attachment of attachments) {
@@ -43,6 +46,7 @@ export async function sendMessageRequest(
     targetTaskId?: number;
     ifAwaiting?: 'withdraw';
     stop?: boolean;
+    implement?: boolean;
   },
 ): Promise<void> {
   const response = await fetch(`${projectPath(projectId)}/messages/requests`, {
@@ -54,6 +58,7 @@ export async function sendMessageRequest(
     body: buildRequestForm(input.text, input.attachments, input.targetTaskId, {
       ifAwaiting: input.ifAwaiting,
       stop: input.stop,
+      implement: input.implement,
     }),
   });
   if (response.ok) return;

@@ -45,6 +45,18 @@ export const messagesEn = {
         delivered: 'Delivered to the card’s session.',
         acknowledged: 'The card’s session acknowledged it.',
       },
+      plan: {
+        label: 'Progress of the request',
+        running: 'The planning session is running.',
+        ended: 'The planning session has ended.',
+        card: 'It made card #{{id}}.',
+        run: {
+          queued: 'Card #{{id}} is queued to run.',
+          running: 'Card #{{id}} is running.',
+          ended: 'Card #{{id}} has finished its run.',
+        },
+        runFailed: 'The run of card #{{id}} ended with an error.',
+      },
       withdraw: 'Withdraw',
       withdrawing: 'Withdrawing…',
       later: 'Later',

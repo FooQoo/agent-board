@@ -1,6 +1,7 @@
 //! Durable work and execution state for Remote Agent Project.
 
 mod board_resume;
+mod board_run_implement;
 mod board_run_requests;
 mod board_run_stop;
 mod board_runs;
@@ -9,6 +10,7 @@ mod collaboration;
 mod completion;
 mod contracts;
 mod documents;
+mod epic_series;
 pub mod migration;
 mod model;
 mod notifications;
@@ -19,6 +21,7 @@ pub mod security;
 mod sleep;
 
 pub use board_resume::SavedSession;
+pub use board_run_implement::PendingImplementation;
 pub use board_run_requests::{BoardRunLink, RequestPlanRun};
 pub use board_runs::{BoardRunState, RunSession};
 pub use change_requests::*;
@@ -26,6 +29,7 @@ pub use collaboration::*;
 pub use completion::*;
 pub use contracts::*;
 pub use documents::DocumentHash;
+pub use epic_series::{EpicSeries, SeriesStop};
 pub use migration::{LegacyMapping, MigrationReport, copy_and_digest_tree, digest_tree};
 pub use model::*;
 pub use notifications::*;
@@ -51,6 +55,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migration.sql"),
     include_str!("board_runs.sql"),
     include_str!("board_run_stop.sql"),
+    include_str!("board_run_implement.sql"),
+    include_str!("epic_series.sql"),
 ];
 const APPLICATION_ID: i64 = 0x0052_4150;
 

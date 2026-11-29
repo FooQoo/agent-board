@@ -368,6 +368,18 @@
   align-self: flex-start;
 }
 
+/* The steps of a request that goes on to implementation: one short line each. */
+.message-detail__chain {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 12px 8px 28px;
+  border: 1px solid var(--r-border);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
 .message-detail__blocks {
   margin: 0;
   padding: 8px 12px;

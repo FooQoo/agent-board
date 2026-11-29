@@ -106,6 +106,7 @@ export function ActionDialog({
               targetTaskId: input.targetTaskId,
               ifAwaiting: input.ifAwaiting,
               stop: input.stop,
+              implement: input.implement,
             })
           }
           loadQuestion={

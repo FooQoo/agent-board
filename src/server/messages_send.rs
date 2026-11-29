@@ -22,6 +22,8 @@ pub(crate) struct RequestForm {
     pub images: Vec<RequestImage>,
     /// Start the planning session of a request that has no card.
     pub plan: bool,
+    /// With `plan`: the planning session makes one small card in Todo and the board starts it.
+    pub implement: bool,
     /// What to do when the card waits for an answer: `answer` (the default) or `withdraw`.
     pub if_awaiting: IfAwaiting,
     /// Stop the run of the target card first. The text is then optional: when given it is kept
@@ -41,7 +43,8 @@ pub(crate) enum IfAwaiting {
 
 /// Read the multipart body of `POST …/messages/requests`: a `text` part, an optional
 /// `targetTaskId` part (the card the request is a note for), an optional `plan` part (`true`
-/// starts the planning session of a request without a card), an optional `ifAwaiting` part
+/// starts the planning session of a request without a card), an optional `implement` part
+/// (`true`, with `plan`: the session makes one small Todo card and the board starts it), an optional `ifAwaiting` part
 /// (`answer` or `withdraw`), an optional `stop` part (`true` stops the run of the target card
 /// first), and any number of image parts (`images`), each stored as
 /// `attachments/<file name>`.
@@ -55,6 +58,7 @@ pub(crate) async fn read_request_form(
     let mut target = None;
     let mut if_awaiting = None;
     let mut plan = false;
+    let mut implement = false;
     let mut stop = false;
     let mut images = Vec::new();
     loop {
@@ -96,6 +100,11 @@ pub(crate) async fn read_request_form(
                 Ok("false") => {}
                 _ => return Err(invalid_body("plan is true or false.")),
             },
+            ("implement", None) => match std::str::from_utf8(&bytes).map(str::trim) {
+                Ok("true") => implement = true,
+                Ok("false") => {}
+                _ => return Err(invalid_body("implement is true or false.")),
+            },
             ("stop", None) => match std::str::from_utf8(&bytes).map(str::trim) {
                 Ok("true") => stop = true,
                 Ok("false") => {}
@@ -107,7 +116,7 @@ pub(crate) async fn read_request_form(
             }),
             _ => {
                 return Err(invalid_body(
-                    "Parts are text, targetTaskId, plan, ifAwaiting, stop, and images.",
+                    "Parts are text, targetTaskId, plan, implement, ifAwaiting, stop, and images.",
                 ));
             }
         }
@@ -121,11 +130,15 @@ pub(crate) async fn read_request_form(
     if plan && target.is_some() {
         return Err(invalid_body("A request for a card starts no plan."));
     }
+    if implement && !plan {
+        return Err(invalid_body("implement needs plan."));
+    }
     Ok(RequestForm {
         text,
         target,
         images,
         plan,
+        implement,
         if_awaiting: if_awaiting.unwrap_or_default(),
         stop,
     })
@@ -148,7 +161,7 @@ pub(crate) async fn store_request(
     {
         return response;
     }
-    let plan = form.plan;
+    let (plan, implement) = (form.plan, form.implement);
     let project_for_plan = project.clone();
     let result = with_request_files(&state, &headers, move |store| {
         store.send_request(
@@ -166,7 +179,8 @@ pub(crate) async fn store_request(
         Ok(request) if plan => {
             refresh_index(&state);
             let started =
-                request_plan::start_request_plan(&state, &project_for_plan, &request.id).await;
+                request_plan::start_request_plan(&state, &project_for_plan, &request.id, implement)
+                    .await;
             if started.status() != StatusCode::ACCEPTED {
                 return started;
             }

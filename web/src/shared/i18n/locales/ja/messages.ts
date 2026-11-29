@@ -45,6 +45,18 @@ export const messagesJa = {
         delivered: 'カードのセッションに届けました。',
         acknowledged: 'カードのセッションが受け取りました。',
       },
+      plan: {
+        label: '依頼の進み具合',
+        running: '計画のセッションが動いています。',
+        ended: '計画のセッションが終わりました。',
+        card: '#{{id}}のカードを作りました。',
+        run: {
+          queued: '#{{id}}のカードは実行待ちです。',
+          running: '#{{id}}のカードを実行中です。',
+          ended: '#{{id}}のカードの実行が終わりました。',
+        },
+        runFailed: '#{{id}}のカードの実行はエラーで終わりました。',
+      },
       withdraw: '取り下げる',
       withdrawing: '取り下げています…',
       later: 'あとでやる',
