@@ -19,6 +19,7 @@ export const commonJa = {
       body: 'サンプルで基本操作を体験できます。',
       action: '試してみる',
     },
+    themeChange: '変更',
     themeName: '{{mode}}・{{color}}',
     colors: {
       blue: 'ブルー',

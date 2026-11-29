@@ -116,7 +116,7 @@ A program that is already running on your PC can send requests straight to the m
 
 ## Connect from the PC
 
-1. Open the board, then open **Settings**. In **Remote connection**, choose **Connection settings**. The settings dialog closes and the **Remote connection** dialog opens with **Not connected**.
+1. Open the board, then open **Settings**. In **Remote connection**, choose **Connection settings**. The settings dialog closes and the **Remote connection** dialog opens with **Not connected**. Closing that dialog brings the settings dialog back.
 2. Choose **ngrok** (the default). With **Tailscale**, skip to [Choose ngrok or Tailscale](#choose-a-way).
 3. In step 1, **Get a token**, choose **Open the token page**. Sign in to ngrok and copy the authtoken.
 4. In step 2, **Paste and connect**, paste the token into **ngrok auth token**.
@@ -158,7 +158,7 @@ The address from the QR code, for example `https://….ngrok.app/?project=…`, 
 
 Two things stay on the PC even then: the **Remote connection** settings, and opening a project document in the PC's own application. A page opened through the address does not show **Remote connection** in **Settings**, even on a tablet wide enough for the PC layout. Anyone who has the address and the passcode can change your tasks, so keep both private.
 
-The monitor opens in the language and color theme saved on the PC. If you change them on the phone, from **Settings** in the bottom bar, which opens as a drawer, the new choice is saved on the PC too, so the board and every other browser or phone show it. A change made on the PC appears on an open monitor at once.
+The monitor opens in the language and color theme saved on the PC. If you change them on the phone, from **Settings** in the bottom bar, which opens as a drawer (the color theme is chosen in a second drawer that **Change** opens), the new choice is saved on the PC too, so the board and every other browser or phone show it. A change made on the PC appears on an open monitor at once.
 
 On ngrok's free plan, the first visit from a phone shows ngrok's warning page. Choose **Visit Site**, and the monitor opens. ngrok shows the warning to each visitor only once.
 

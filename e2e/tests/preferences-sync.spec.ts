@@ -51,8 +51,21 @@ async function choose(page: Page, dialogName: string, option: string, phone = fa
   if (phone) await page.getByRole('button', { name: dialogName, exact: true }).click();
   else await openHeaderItem(page, dialogName);
   const dialog = page.getByRole('dialog', { name: dialogName });
-  await dialog.getByRole('radio', { name: option, exact: true }).click();
-  await page.keyboard.press('Escape');
+  if (/^(Light|Dark|ライト|ダーク)/.test(option)) {
+    // The themes are in their own dialog: over the settings dialog on the PC, instead of the
+    // settings sheet on the phone. Escape closes it, and on the PC the settings once more.
+    await dialog.getByRole('button', { name: /^(Change|変更)$/ }).click();
+    const theme = page.getByRole('dialog', { name: /^(Color theme|カラーテーマ)$/ });
+    await theme.getByRole('radio', { name: option, exact: true }).click();
+    await page.keyboard.press('Escape');
+    if (!phone) {
+      await expect(page.getByRole('dialog')).toHaveCount(1);
+      await page.keyboard.press('Escape');
+    }
+  } else {
+    await dialog.getByRole('radio', { name: option, exact: true }).click();
+    await page.keyboard.press('Escape');
+  }
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 

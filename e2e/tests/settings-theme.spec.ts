@@ -135,6 +135,23 @@ async function openSettings(page: Page, name = 'Settings'): Promise<Locator> {
   return dialog;
 }
 
+/** Opens the color theme dialog from the settings dialog (it layers over it) and returns it. */
+async function openThemeDialog(page: Page, ja = false): Promise<Locator> {
+  const settings = page.getByRole('dialog', { name: ja ? '設定' : 'Settings', exact: true });
+  await settings.getByRole('button', { name: ja ? '変更' : 'Change', exact: true }).click();
+  const theme = page.getByRole('dialog', { name: ja ? 'カラーテーマ' : 'Color theme', exact: true });
+  await expect(theme).toBeVisible();
+  return theme;
+}
+
+/** Escape closes the theme dialog first and then the settings dialog. */
+async function closeThemeAndSettings(page: Page): Promise<void> {
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
 /** `withAddButton` is false on the loading and error screens, which have no Add card button. */
 async function expectTheme(page: Page, mode: Mode, accent: Accent, withAddButton = true): Promise<void> {
   const root = html(page);
@@ -176,36 +193,51 @@ test('every one of the 24 themes applies at once, is saved, and survives a reloa
   const headerBox = (await header.boundingBox())!;
   expect(settingsBox.x + settingsBox.width).toBeGreaterThan(headerBox.x + headerBox.width - 40);
   const dialog = await openSettings(page);
+  // The settings dialog holds one row for the theme (its swatch and name) and the language radios only.
+  await expect(dialog.getByRole('radio')).toHaveCount(2);
+  // The row stays in the page behind the theme dialog, hidden from the accessibility tree.
+  const row = page.getByRole('region', { name: 'Color theme', includeHidden: true });
+  await expect(row).toContainText('Light Blue');
+  await expect(dialog).toContainText('Changes apply immediately.');
+  const changeButton = dialog.getByRole('button', { name: 'Change', exact: true });
+  const theme = await openThemeDialog(page);
+  await expect(theme).toContainText('Light Blue');
 
   // Each row of Light and Dark lists the same 12 colors in the same order, named by mode and color.
-  const group = dialog.getByRole('radiogroup', { name: 'Color theme' });
+  const group = theme.getByRole('radiogroup', { name: 'Color theme' });
   const tiles = group.getByRole('radio');
   await expect(tiles).toHaveCount(24);
   expect(await tiles.evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')))).toEqual(
     THEME_NAMES.map(({ name }) => name),
   );
-  await expect(dialog.getByRole('radio', { name: 'Light Blue' })).toHaveAttribute('aria-checked', 'true');
-  await expect(dialog).toContainText('Changes apply immediately.');
+  await expect(theme.getByRole('radio', { name: 'Light Blue' })).toHaveAttribute('aria-checked', 'true');
+  // The checked radio has the focus when the dialog opens.
+  await expect(theme.getByRole('radio', { name: 'Light Blue' })).toBeFocused();
 
   // Dark first, so that no theme is the one already in effect when it is chosen.
   const order = [...THEME_NAMES.filter(({ mode }) => mode === 'Dark'), ...THEME_NAMES.filter(({ mode }) => mode === 'Light')];
   for (const { mode, accent, name } of order) {
-    const tile = dialog.getByRole('radio', { name, exact: true });
+    const tile = theme.getByRole('radio', { name, exact: true });
     await tile.click();
     // The choice shows at once, the dialog stays open, and exactly this tile is marked chosen.
-    await expect(dialog).toBeVisible();
+    await expect(theme).toBeVisible();
     await expect(tile).toHaveAttribute('aria-checked', 'true');
     await expect(group.getByRole('radio', { checked: true })).toHaveCount(1);
     await expect(tile).toBeFocused();
     await expect(tile.locator('svg')).toBeVisible();
     await expectTheme(page, mode, accent);
-    await expect(dialog).toContainText(name);
+    await expect(theme).toContainText(name);
+    await expect(row).toContainText(name);
     expect(JSON.parse((await storedTheme(page))!)).toEqual({ mode: mode.toLowerCase(), accent: accent.toLowerCase() });
   }
 
-  // Close with Escape on Dark Pink and keep working with the board.
-  await dialog.getByRole('radio', { name: 'Dark Pink', exact: true }).click();
+  // Escape on Dark Pink closes the theme dialog only, and the focus goes back to its Change button.
+  await theme.getByRole('radio', { name: 'Dark Pink', exact: true }).click();
   await expectTheme(page, 'Dark', 'Pink');
+  await page.keyboard.press('Escape');
+  await expect(theme).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(changeButton).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
@@ -216,8 +248,12 @@ test('every one of the 24 themes applies at once, is saved, and survives a reloa
   await expect(synced(page)).toHaveText(/^Synced/);
   await expectTheme(page, 'Dark', 'Pink');
   const reopened = await openSettings(page);
-  await expect(reopened.getByRole('radio', { name: 'Dark Pink', exact: true })).toHaveAttribute('aria-checked', 'true');
-  await expect(group.getByRole('radio', { checked: true })).toHaveCount(1);
+  await expect(reopened.getByRole('region', { name: 'Color theme' })).toContainText('Dark Pink');
+  const reopenedTheme = await openThemeDialog(page);
+  await expect(reopenedTheme.getByRole('radio', { name: 'Dark Pink', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await expect(reopenedTheme.getByRole('radio', { checked: true })).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(reopenedTheme).toHaveCount(0);
 
   // The language changes at once, keeps the dialog and the theme, and is saved.
   await reopened.getByRole('radio', { name: '日本語' }).click();
@@ -225,7 +261,7 @@ test('every one of the 24 themes applies at once, is saved, and survives a reloa
   const japanese = page.getByRole('dialog', { name: '設定', exact: true });
   await expect(japanese).toBeVisible();
   await expect(japanese.getByRole('radio', { name: '日本語' })).toHaveAttribute('aria-checked', 'true');
-  await expect(japanese.getByRole('radio', { name: 'ダーク・ピンク' })).toHaveAttribute('aria-checked', 'true');
+  await expect(japanese.getByRole('region', { name: 'カラーテーマ' })).toContainText('ダーク・ピンク');
   await expect(japanese).toContainText('変更はすぐに適用され、保存されます。');
   expect(await page.evaluate((key) => localStorage.getItem(key), LOCALE_KEY)).toBe('ja');
   await expectTheme(page, 'Dark', 'Pink');
@@ -243,28 +279,47 @@ test('the Japanese names of all 24 themes follow the same order', async ({ page 
   const dialog = await openSettings(page);
   await dialog.getByRole('radio', { name: '日本語' }).click();
   const japanese = page.getByRole('dialog', { name: '設定', exact: true });
-  const names = await japanese
+  const themeJa = await openThemeDialog(page, true);
+  const names = await themeJa
     .getByRole('radiogroup', { name: 'カラーテーマ' })
     .getByRole('radio')
     .evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')));
   expect(names).toEqual(
     THEME_NAMES.map(({ mode, accent }) => `${mode === 'Light' ? 'ライト' : 'ダーク'}・${JA_COLORS[accent]}`),
   );
-  await japanese.getByRole('radio', { name: 'ダーク・イエロー' }).click();
+  await themeJa.getByRole('radio', { name: 'ダーク・イエロー' }).click();
   await expectTheme(page, 'Dark', 'Yellow');
-  await expect(japanese).toContainText('ダーク・イエロー');
+  await expect(themeJa).toContainText('ダーク・イエロー');
 });
 
 test('choosing the theme that is already in effect keeps it', async ({ page }) => {
   await openFresh(page);
-  const dialog = await openSettings(page);
-  await dialog.getByRole('radio', { name: 'Light Blue' }).click();
-  await expect(dialog.getByRole('radio', { name: 'Light Blue' })).toHaveAttribute('aria-checked', 'true');
+  await openSettings(page);
+  const theme = await openThemeDialog(page);
+  await theme.getByRole('radio', { name: 'Light Blue' }).click();
+  await expect(theme.getByRole('radio', { name: 'Light Blue' })).toHaveAttribute('aria-checked', 'true');
   await expectTheme(page, 'Light', 'Blue');
-  await page.keyboard.press('Escape');
+  await closeThemeAndSettings(page);
   await page.reload();
   await expect(synced(page)).toHaveText(/^Synced/);
   await expectTheme(page, 'Light', 'Blue');
+});
+
+test('a theme that cannot be saved shows the failure in the theme dialog', async ({ page }) => {
+  await openFresh(page);
+  await page.route('**/api/preferences', (route) =>
+    route.request().method() === 'PUT' ? route.fulfill({ status: 500, body: 'no' }) : route.fallback(),
+  );
+  await openSettings(page);
+  const theme = await openThemeDialog(page);
+  await theme.getByRole('radio', { name: 'Dark Green' }).click();
+  // The alert is in the dialog where the choice was made, not only in the settings behind it.
+  await expect(theme.getByRole('alert')).toBeVisible();
+  // The theme dialog adds no second scrim over the settings dialog.
+  expect(await page.locator('[data-slot="dialog-overlay"]').evaluateAll((items) => items.map((item) => getComputedStyle(item).backgroundColor))).toContain(
+    'rgba(0, 0, 0, 0)',
+  );
+  await closeThemeAndSettings(page);
 });
 
 // ------------------------------------------------------------------ Initial theme and the storage
@@ -295,7 +350,8 @@ test.describe('the first theme in an OS dark browser', () => {
       expect(await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)).toBe(true);
       await expectTheme(page, 'Light', 'Blue');
       await expect(lane(page, 'Doing')).toBeVisible();
-      const dialog = await openSettings(page);
+      await openSettings(page);
+      const dialog = await openThemeDialog(page);
       const theme = dialog.getByRole('radiogroup', { name: 'Color theme' });
       await expect(theme.getByRole('radio', { checked: true })).toHaveCount(1);
       await expect(theme.getByRole('radio', { name: 'Light Blue' })).toHaveAttribute('aria-checked', 'true');
@@ -348,17 +404,19 @@ test.describe('a storage that fails', () => {
       };
     });
     const dialog = await openSettings(page);
-    await dialog.getByRole('radio', { name: 'Dark Purple' }).click();
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('radio', { name: 'Dark Purple' })).toHaveAttribute('aria-checked', 'true');
+    const theme = await openThemeDialog(page);
+    await theme.getByRole('radio', { name: 'Dark Purple' }).click();
+    await expect(theme).toBeVisible();
+    await expect(theme.getByRole('radio', { name: 'Dark Purple' })).toHaveAttribute('aria-checked', 'true');
     await expectTheme(page, 'Dark', 'Purple');
     expect(await storedTheme(page)).toBeNull();
+    await page.keyboard.press('Escape');
+    await expect(theme).toHaveCount(0);
     // The language is a different key and still saves.
     await dialog.getByRole('radio', { name: '日本語' }).click();
     await expect(page.getByRole('dialog', { name: '設定', exact: true })).toBeVisible();
-    await expect(page.getByRole('dialog', { name: '設定', exact: true }).getByRole('radio', { name: 'ダーク・パープル' })).toHaveAttribute(
-      'aria-checked',
-      'true',
+    await expect(page.getByRole('dialog', { name: '設定', exact: true }).getByRole('region', { name: 'カラーテーマ' })).toContainText(
+      'ダーク・パープル',
     );
     expect(await page.evaluate((key) => localStorage.getItem(key), LOCALE_KEY)).toBe('ja');
     await page.keyboard.press('Escape');
@@ -380,12 +438,15 @@ test.describe('a storage that fails', () => {
     });
     await expectTheme(page, 'Light', 'Blue');
     const dialog = await openSettings(page);
-    await dialog.getByRole('radio', { name: 'Dark Orange' }).click();
+    const theme = await openThemeDialog(page);
+    await theme.getByRole('radio', { name: 'Dark Orange' }).click();
     await expectTheme(page, 'Dark', 'Orange');
+    await page.keyboard.press('Escape');
+    await expect(theme).toHaveCount(0);
     await dialog.getByRole('radio', { name: '日本語' }).click();
     await expect(html(page)).toHaveAttribute('lang', 'ja');
     const japanese = page.getByRole('dialog', { name: '設定', exact: true });
-    await expect(japanese.getByRole('radio', { name: 'ダーク・オレンジ' })).toHaveAttribute('aria-checked', 'true');
+    await expect(japanese.getByRole('region', { name: 'カラーテーマ' })).toContainText('ダーク・オレンジ');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expectTheme(page, 'Dark', 'Orange');
@@ -411,10 +472,11 @@ test('the settings stay available while the board loads and when it cannot load'
   await expect(page.getByRole('status', { name: 'Loading board…' })).toBeVisible();
   // While loading there is no board, so no board name or Add card; the settings are there.
   await expect(page.getByRole('button', { name: 'Ask AI' })).toHaveCount(0);
-  const dialog = await openSettings(page);
-  await dialog.getByRole('radio', { name: 'Dark Teal' }).click();
+  await openSettings(page);
+  const loadingTheme = await openThemeDialog(page);
+  await loadingTheme.getByRole('radio', { name: 'Dark Teal' }).click();
   await expectTheme(page, 'Dark', 'Teal', false);
-  await page.keyboard.press('Escape');
+  await closeThemeAndSettings(page);
   await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
 
   failing = true;
@@ -425,11 +487,12 @@ test('the settings stay available while the board loads and when it cannot load'
   await expect(page.getByRole('contentinfo')).toContainText('Not synced');
   // The theme chosen while loading is still in effect, and can be changed on the error screen.
   await expectTheme(page, 'Dark', 'Teal', false);
-  const errorDialog = await openSettings(page);
+  await openSettings(page);
+  const errorDialog = await openThemeDialog(page);
   await errorDialog.getByRole('radio', { name: 'Light Red' }).click();
   await expect(errorDialog).toBeVisible();
   await expect(page.locator('body')).toHaveCSS('background-color', PAGE_BG.Light);
-  await page.keyboard.press('Escape');
+  await closeThemeAndSettings(page);
 
   failing = false;
   await page.getByRole('button', { name: 'Retry' }).click();
@@ -477,12 +540,17 @@ test('the settings dialog takes the focus, keeps it inside, and gives it back', 
   // The group moves the focus on a timer after the key goes down, so the key is held until
   // the focus has moved: a fixed short press can end first on a slow machine and select nothing.
   await openHeaderItem(page, 'Settings');
-  await dialog.getByRole('radio', { name: 'Light Blue' }).focus();
+  const theme = await openThemeDialog(page);
+  // The checked radio has the focus on open, and Escape gives the focus back to the Change button.
+  await expect(theme.getByRole('radio', { name: 'Light Blue' })).toBeFocused();
   await page.keyboard.down('ArrowRight');
-  await expect(dialog.getByRole('radio', { name: 'Light Sky' })).toBeFocused();
+  await expect(theme.getByRole('radio', { name: 'Light Sky' })).toBeFocused();
   await page.keyboard.up('ArrowRight');
-  await expect(dialog.getByRole('radio', { name: 'Light Sky' })).toHaveAttribute('aria-checked', 'true');
+  await expect(theme.getByRole('radio', { name: 'Light Sky' })).toHaveAttribute('aria-checked', 'true');
   await expectTheme(page, 'Light', 'Sky');
+  await page.keyboard.press('Escape');
+  await expect(theme).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Change', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
 });
 
@@ -572,10 +640,11 @@ test('changing the language does not translate or alter what was entered', async
 
 test('create, move with a reason, answer, archive, and live updates work with a chosen theme', async ({ page }) => {
   await openFresh(page);
-  const settings = await openSettings(page);
-  await settings.getByRole('radio', { name: 'Dark Red' }).click();
+  await openSettings(page);
+  const themeDialog = await openThemeDialog(page);
+  await themeDialog.getByRole('radio', { name: 'Dark Red' }).click();
   await expectTheme(page, 'Dark', 'Red');
-  await page.keyboard.press('Escape');
+  await closeThemeAndSettings(page);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.evaluate(() => {
     (window as unknown as { __opened: boolean }).__opened = true;
@@ -804,24 +873,25 @@ test('screenshots of the settings, the light and dark boards, yellow and red, an
   await shot(page, testInfo, '01-board-light-blue.png');
   await task(page, 12).click();
   await shot(page, testInfo, '02-pending-selected-light-blue.png');
-  const dialog = await openSettings(page);
+  await openSettings(page);
   await shot(page, testInfo, '03-settings-light-blue.png');
 
+  const dialog = await openThemeDialog(page);
   await dialog.getByRole('radio', { name: 'Dark Blue' }).click();
   await expectTheme(page, 'Dark', 'Blue');
   await shot(page, testInfo, '04-settings-dark-blue.png');
-  await page.keyboard.press('Escape');
+  await closeThemeAndSettings(page);
   await shot(page, testInfo, '05-board-dark-blue.png');
 
   for (const [mode, accent] of [
     ['Light', 'Yellow'],
     ['Dark', 'Red'],
   ] as const) {
-    const open = await openSettings(page);
+    await openSettings(page);
+    const open = await openThemeDialog(page);
     await open.getByRole('radio', { name: `${mode} ${accent}`, exact: true }).click();
     await expectTheme(page, mode, accent);
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await closeThemeAndSettings(page);
     await shot(page, testInfo, `06-board-${mode.toLowerCase()}-${accent.toLowerCase()}.png`);
   }
 

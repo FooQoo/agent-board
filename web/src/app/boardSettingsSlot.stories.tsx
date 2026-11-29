@@ -28,8 +28,8 @@ function Header(args: { open: boolean }) {
 
 /**
  * The connection entry sits below language and theme in the PC board's settings dialog. Choosing
- * it closes the settings dialog and opens the connection dialog alone; closing that returns the
- * focus to the settings button.
+ * it closes the settings dialog and opens the connection dialog alone; closing that brings the
+ * settings dialog back, and closing the settings returns the focus to the settings button.
  */
 export const WithConnectionEntry: StoryObj<typeof meta> = {
   args: { open: true, onOpenChange: () => {}, restoreFocusRef: { current: null } },
@@ -76,8 +76,8 @@ export const WithConnectionEntry: StoryObj<typeof meta> = {
   },
   play: async () => {
     const view = within(document.body);
-    // 24 themes and 2 languages; the notification choices live in their own dialog.
-    await waitFor(() => expect(view.getAllByRole('radio')).toHaveLength(26));
+    // The 2 languages; the 24 themes are in their own dialog and the notification choices in another.
+    await waitFor(() => expect(view.getAllByRole('radio')).toHaveLength(2));
     // Dialogs fade in, and toBeVisible fails while opacity is still below 1, so wait for it
     // rather than asserting the moment the element exists.
     const notification = await view.findByRole('button', { name: 'Notification settings' });
@@ -85,13 +85,18 @@ export const WithConnectionEntry: StoryObj<typeof meta> = {
     await expect(view.getAllByRole('dialog', { hidden: true })).toHaveLength(1);
     await userEvent.click(await view.findByRole('button', { name: 'Connection settings' }));
     // The settings dialog is gone and the connection dialog is the only one on the screen: the
-    // theme and language radios are gone and only its ngrok and Tailscale choice is left.
-    await waitFor(() => expect(view.queryAllByRole('radio')).toHaveLength(2));
+    // language radios are gone and only its ngrok and Tailscale choice is left.
+    await waitFor(() => expect(view.queryByRole('dialog', { name: 'Settings' })).toBeNull());
     await waitFor(() => expect(view.getAllByRole('dialog', { hidden: true })).toHaveLength(1));
     const heading = await view.findByRole('heading', { name: 'Remote connection' });
     await waitFor(() => expect(heading).toBeVisible());
     const token = await view.findByLabelText('ngrok auth token');
     await waitFor(() => expect(token).toBeVisible());
+    await userEvent.keyboard('{Escape}');
+    // Closing it brings the settings dialog back, and closing that gives the focus to the button.
+    const settings = await view.findByRole('dialog', { name: 'Settings' });
+    await waitFor(() => expect(settings).toBeVisible());
+    await waitFor(() => expect(view.getAllByRole('dialog', { hidden: true })).toHaveLength(1));
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(view.queryAllByRole('dialog', { hidden: true })).toHaveLength(0));
     await waitFor(() =>

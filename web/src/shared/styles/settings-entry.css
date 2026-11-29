@@ -28,6 +28,10 @@
   color: var(--r-text);
 }
 
+.settings-entry__swatch {
+  display: inline-flex;
+}
+
 .settings-entry__icon > svg {
   width: 24px;
   height: 24px;

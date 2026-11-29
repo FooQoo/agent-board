@@ -73,11 +73,15 @@ test('Reset token shows the setup without stopping, and closing the dialog keeps
   await expect(dialog.getByLabel('ngrok auth token')).toBeVisible();
   await expect(dialog.getByRole('link', { name: 'Open the token page' })).toHaveAttribute('target', '_blank');
   expect(await status(page)).toBe('ready');
-  // Closing the dialog returns the focus to the settings button and leaves the connection on.
+  // Closing the dialog brings the settings dialog back and leaves the connection on; closing the
+  // settings then returns the focus to the menu button.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  expect(await status(page)).toBe('ready');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
-  expect(await status(page)).toBe('ready');
   await openConnection(page);
   await expect(page.getByRole('dialog', { name: 'Remote connection' }).getByText('Accepting connections')).toBeVisible();
 });

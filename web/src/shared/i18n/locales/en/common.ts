@@ -19,6 +19,7 @@ export const commonEn = {
       body: 'Try the basics with sample tasks.',
       action: 'Try it',
     },
+    themeChange: 'Change',
     themeName: '{{mode}} {{color}}',
     colors: {
       blue: 'Blue',

@@ -44,6 +44,12 @@ test('the row opens the notification dialog, a choice is saved, and focus return
     page.getByRole('dialog', { name: 'Notifications' }).getByRole('checkbox', { name: /^History additions/ }),
   ).toBeChecked();
 
+  // Closing the dialog brings the settings dialog back; closing that gives the focus to the menu.
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Notifications' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
 });

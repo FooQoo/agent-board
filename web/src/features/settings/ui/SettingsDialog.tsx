@@ -1,17 +1,10 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-  type ReactNode,
-} from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckIcon, XIcon } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { RadioGroup as RadioGroupPrimitive } from 'radix-ui';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
 import { useWrite } from '../../../shared/data/react/use-write';
+import { onDismissSettingsSheets } from '../../../shared/lib/sheets/dismissSheets';
 import { Surface } from '../../../shared/ui/surface/Surface';
 import { THEME_SWATCHES } from './themeSwatches';
 import { RadioGroup } from '@/shared/ui/radio-group';
@@ -23,45 +16,14 @@ import {
   type PreferencesPatch,
 } from '../../../shared/preferences';
 import { selectLocale, type Locale, type LocaleStorageProvider } from '../../../shared/i18n';
-import {
-  ACCENTS,
-  MODES,
-  selectTheme,
-  type Accent,
-  type Mode,
-  type Theme,
-  type ThemeStorageProvider,
-} from '../../../shared/theme';
+import { selectTheme, type Theme, type ThemeStorageProvider } from '../../../shared/theme';
+import { ThemeDialog } from './ThemeDialog';
+import { ThemeEntryRow } from './ThemeEntryRow';
+import { currentTheme, isAccent, isMode, selectOnEnter } from './themeChoice';
 
 export { THEME_SWATCHES };
 
 const LOCALES: readonly Locale[] = ['ja', 'en'];
-
-function isMode(value: string | undefined): value is Mode {
-  return (MODES as readonly (string | undefined)[]).includes(value);
-}
-
-function isAccent(value: string | undefined): value is Accent {
-  return (ACCENTS as readonly (string | undefined)[]).includes(value);
-}
-
-/** The theme currently applied to the page (it stays correct when saving failed). */
-function currentTheme(): Theme {
-  const { mode, accent } = document.documentElement.dataset;
-  return { mode: isMode(mode) ? mode : 'light', accent: isAccent(accent) ? accent : 'blue' };
-}
-
-function themeValue(theme: Theme): string {
-  return `${theme.mode}-${theme.accent}`;
-}
-
-/** A radio that also selects on Enter, as the dialog is keyboard operated. */
-function selectOnEnter(event: KeyboardEvent<HTMLButtonElement>) {
-  if (event.key === 'Enter') {
-    event.preventDefault();
-    event.currentTarget.click();
-  }
-}
 
 export function SettingsDialog({
   open,
@@ -92,7 +54,8 @@ export function SettingsDialog({
   const [saveError, setSaveError] = useState(false);
   const openerRef = useRef<Element | null>(null);
   const languageId = useId();
-  const themeId = useId();
+  const changeRef = useRef<HTMLButtonElement | null>(null);
+  const [themeOpen, setThemeOpen] = useState(false);
   const locale: Locale = i18n.resolvedLanguage === 'ja' ? 'ja' : 'en';
   const themeName = (value: Theme) =>
     t('settings.themeName', {
@@ -102,7 +65,12 @@ export function SettingsDialog({
 
   useEffect(() => {
     if (open) setTheme(currentTheme());
-  }, [open]);
+    // A dialog layered over the settings goes with them; the theme sheet stands alone.
+    else if (kind === 'dialog') setThemeOpen(false);
+  }, [open, kind]);
+
+  // The phone bar switching tabs closes the theme sheet too, so the chosen screen is on show.
+  useEffect(() => onDismissSettingsSheets(() => setThemeOpen(false)), []);
 
   // A `preferences` event changes the page while the dialog is open; keep the tiles in step.
   useEffect(() => {
@@ -172,51 +140,16 @@ export function SettingsDialog({
         </RadioGroup>
       </section>
 
-      <section className="settings__section settings__section--theme">
-        <div className="settings__heading-row">
-          <h3 className="settings__heading" id={themeId}>
-            {t('settings.theme')}
-          </h3>
-          <span className="settings__current">{themeName(theme)}</span>
-        </div>
-        <RadioGroup
-          className="theme-rows"
-          aria-labelledby={themeId}
-          value={themeValue(theme)}
-          onValueChange={chooseTheme}
-        >
-          {MODES.map((mode) => (
-            <div className="theme-row" key={mode}>
-              <span className="theme-row__mode">{t(`settings.${mode}`)}</span>
-              <div className="theme-row__tiles">
-                {ACCENTS.map((accent) => {
-                  const value = themeValue({ mode, accent });
-                  const swatch = THEME_SWATCHES[value];
-                  return (
-                    <RadioGroupPrimitive.Item
-                      key={value}
-                      value={value}
-                      className="theme-tile"
-                      aria-label={themeName({ mode, accent })}
-                      title={themeName({ mode, accent })}
-                      style={
-                        {
-                          '--tile-bg': swatch?.bg,
-                          '--tile-accent': swatch?.accent,
-                        } as CSSProperties
-                      }
-                      onKeyDown={selectOnEnter}
-                    >
-                      <span className="theme-tile__dot" aria-hidden="true" />
-                      <CheckIcon className="theme-tile__check" aria-hidden="true" />
-                    </RadioGroupPrimitive.Item>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </RadioGroup>
-      </section>
+      <ThemeEntryRow
+        theme={theme}
+        name={themeName(theme)}
+        actionRef={changeRef}
+        onOpen={() => {
+          setThemeOpen(true);
+          // A sheet does not open over a sheet: the settings sheet closes, the theme sheet opens.
+          if (kind === 'sheet') onOpenChange(false);
+        }}
+      />
 
       {extra}
 
@@ -229,53 +162,78 @@ export function SettingsDialog({
     </>
   );
 
+  const themeDialog = themeOpen ? (
+    <ThemeDialog
+      kind={kind}
+      theme={theme}
+      themeName={themeName}
+      saveError={saveError}
+      layered={kind === 'dialog'}
+      onChoose={chooseTheme}
+      onClose={() => setThemeOpen(false)}
+      returnFocusTo={() =>
+        kind === 'dialog' ? changeRef.current : (restoreFocusRef?.current ?? null)
+      }
+    />
+  ) : null;
+
   if (kind === 'sheet') {
-    return open ? (
-      <Surface
-        kind="sheet"
-        title={t('settings.title')}
-        closeLabel={t('dialog.close')}
-        onClose={() => onOpenChange(false)}
-        className="settings-sheet"
-      >
-        {content}
-      </Surface>
-    ) : null;
+    return (
+      <>
+        {open ? (
+          <Surface
+            kind="sheet"
+            title={t('settings.title')}
+            closeLabel={t('dialog.close')}
+            onClose={() => onOpenChange(false)}
+            className="settings-sheet"
+          >
+            {content}
+          </Surface>
+        ) : null}
+        {themeDialog}
+      </>
+    );
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="modal settings-dialog"
-        showCloseButton={false}
-        aria-describedby={undefined}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          openerRef.current = document.activeElement;
-          document
-            .querySelector<HTMLElement>('[data-language-group] [role="radio"][aria-checked="true"]')
-            ?.focus();
-        }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          const target = restoreFocusRef?.current ?? openerRef.current;
-          if (target instanceof HTMLElement && target.isConnected) target.focus();
-        }}
-      >
-        <div className="modal__header">
-          <DialogTitle className="modal__title">{t('settings.title')}</DialogTitle>
-          <button
-            type="button"
-            className="modal__close"
-            aria-label={t('dialog.close')}
-            onClick={() => onOpenChange(false)}
-          >
-            <XIcon aria-hidden="true" />
-          </button>
-        </div>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent
+          className="modal settings-dialog"
+          showCloseButton={false}
+          aria-describedby={undefined}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            openerRef.current = document.activeElement;
+            document
+              .querySelector<HTMLElement>(
+                '[data-language-group] [role="radio"][aria-checked="true"]',
+              )
+              ?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const target = restoreFocusRef?.current ?? openerRef.current;
+            if (target instanceof HTMLElement && target.isConnected) target.focus();
+          }}
+        >
+          <div className="modal__header">
+            <DialogTitle className="modal__title">{t('settings.title')}</DialogTitle>
+            <button
+              type="button"
+              className="modal__close"
+              aria-label={t('dialog.close')}
+              onClick={() => onOpenChange(false)}
+            >
+              <XIcon aria-hidden="true" />
+            </button>
+          </div>
 
-        {content}
-      </DialogContent>
-    </Dialog>
+          {content}
+        </DialogContent>
+      </Dialog>
+      {themeDialog}
+    </>
   );
 }

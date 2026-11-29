@@ -36,9 +36,18 @@ export const LanguageAndThemes: Story = {
   play: async () => {
     const view = within(document.body);
     await expect(view.getByRole('dialog')).toBeInTheDocument();
-    await expect(view.getAllByRole('radio')).toHaveLength(26);
-    await userEvent.click(view.getByRole('radio', { name: '日本語' }));
-    await userEvent.click(view.getByRole('radio', { name: /dark.*purple/i }));
+    // The language radios only: the 24 themes sit behind the theme row's button.
+    await expect(view.getAllByRole('radio')).toHaveLength(2);
+    await expect(view.getByRole('region', { name: 'Color theme' })).toHaveTextContent('Light Blue');
+    await userEvent.click(view.getByRole('button', { name: 'Change' }));
+    const theme = await view.findByRole('dialog', { name: 'Color theme' });
+    await expect(within(theme).getAllByRole('radio')).toHaveLength(24);
+    await userEvent.click(within(theme).getByRole('radio', { name: /dark.*purple/i }));
+    await expect(view.getByRole('region', { hidden: true, name: 'Color theme' })).toHaveTextContent(
+      'Dark Purple',
+    );
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(await view.findByRole('radio', { name: '日本語' }));
   },
 };
 const failingStorage = (): Storage => ({
@@ -51,7 +60,10 @@ export const StorageFailure: Story = {
   args: { localeStorageProvider: failingStorage, themeStorageProvider: failingStorage },
   play: async () => {
     const view = within(document.body);
-    await userEvent.click(view.getByRole('radio', { name: /dark.*purple/i }));
-    await expect(view.getByRole('alert')).toBeInTheDocument();
+    await userEvent.click(view.getByRole('button', { name: 'Change' }));
+    const theme = await view.findByRole('dialog', { name: 'Color theme' });
+    await userEvent.click(within(theme).getByRole('radio', { name: /dark.*purple/i }));
+    // The failure shows in the dialog where the choice was made.
+    await expect(within(theme).getByRole('alert')).toBeInTheDocument();
   },
 };

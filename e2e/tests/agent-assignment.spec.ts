@@ -58,6 +58,10 @@ test('a person can register an agent and reassign a Doing card on PC and phone',
   await expect(settings.getByText('Release reviewer')).toBeVisible();
   await expect(settings.getByText('Checks release notes')).toBeVisible();
   await settings.getByRole('button', { name: 'Close', exact: true }).click();
+  // Closing the Agents dialog brings the Settings dialog back on the PC; close that too.
+  await expect(page.getByRole('dialog', { name: 'Settings', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const desktopCard = page.locator('.card[data-lane="doing"]').filter({ hasText: 'Review the release' });
   await expect(desktopCard.getByTitle('Agent', { exact: true })).toBeVisible();
@@ -117,6 +121,9 @@ test('an existing card can use a default agent set up in Settings', async ({ pag
   cli(project, 'mv', String(task.id), 'doing', '--actor', 'ai');
   cli(project, 'state', String(task.id), 'running', '--actor', 'ai');
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Settings', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   const card = page.locator('.card[data-lane="doing"]').filter({ hasText: 'Existing AI card' });
   await expect(card.getByTitle('Agent', { exact: true })).toBeVisible();
 });
