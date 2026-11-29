@@ -251,7 +251,7 @@ pub(super) fn enqueue_board_task(
         .scheduler
         .configure_work(item.id, provider, false)?;
     let files = FileStore::open(&state.shared);
-    let pending = super::note_brief::pending_notes(&files, project_id, task_id);
+    let pending = super::notes::pending_notes(&files, project_id, task_id);
     let project_name = resolve_project(&files, project_id)
         .map(|(name, _)| name)
         .unwrap_or_else(|_| project_id.to_string());
@@ -266,7 +266,7 @@ pub(super) fn enqueue_board_task(
         .store
         .link_board_run(item.id, project_id.as_str(), task_id)?;
     // The notes travel inside the first instruction, so each is delivered the "brief" way.
-    super::note_brief::mark_delivered(&files, project_id, &pending);
+    super::notes::mark_delivered(&files, project_id, &pending);
     state.rap.enqueue_manual_run(item.id);
     state
         .rap
