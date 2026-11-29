@@ -4,8 +4,43 @@ use std::time::Duration;
 use tokio::sync::watch;
 
 use super::worker::{CliProviderAdapter, now_secs};
-use super::{Provider, RapRunner};
-use crate::rap::RapRuntime;
+use super::{Provider, RapRunner, SchedulerStore};
+use crate::rap::{RapRuntime, WorkId};
+
+impl SchedulerStore {
+    /// The work items whose failed start is waiting for a retry that is now due. A work item
+    /// that is exhausted, rate limited, finished, or stopped by a person is not listed.
+    fn due_retries(&self, now: i64) -> Result<Vec<WorkId>, crate::rap::RapError> {
+        self.store.read(|connection| {
+            let mut statement = connection.prepare(
+                "SELECT w.id FROM work_items w JOIN scheduler_work sw ON sw.work_id = w.id
+                 WHERE sw.waiting_reason = 'retry_wait' AND sw.retry_at <= ?1
+                   AND w.lane IN ('todo', 'doing') ORDER BY w.rank, w.id",
+            )?;
+            let ids = statement.query_map([now], |row| Ok(WorkId(row.get(0)?)))?;
+            Ok(ids.collect::<Result<Vec<_>, _>>()?)
+        })
+    }
+}
+
+/// Starts again the work items whose retry time has come, and reports failures to the server log.
+fn dispatch_due_retries(
+    scheduler: &SchedulerStore,
+    runner: &RapRunner<'_>,
+    now: i64,
+    providers: &[Provider],
+) {
+    match scheduler.due_retries(now) {
+        Ok(due) => {
+            for work_id in due {
+                if let Err(error) = runner.dispatch_work_now(work_id, now, providers) {
+                    eprintln!("scheduler: retrying work {} failed: {error}", work_id.0);
+                }
+            }
+        }
+        Err(error) => eprintln!("scheduler: listing retries failed: {error}"),
+    }
+}
 
 /// Runs the background RAP scheduler loop inside `agpj serve`, reconciling in-flight
 /// attempts and dispatching the work items a person started as separate CLI sessions.
@@ -26,11 +61,16 @@ pub fn spawn_rap_worker(
             let ad = adapter.clone();
             let _ = tokio::task::spawn_blocking(move || {
                 let runner = RapRunner::new(&rt.store, &rt.scheduler, ad.as_ref());
-                let _ = runner.reconcile();
+                if let Err(error) = runner.reconcile() {
+                    eprintln!("scheduler: reconcile failed: {error}");
+                }
                 let now = now_secs();
                 while let Some(work_id) = rt.take_manual_run() {
-                    let _ = runner.dispatch_work_now(work_id, now, &providers);
+                    if let Err(error) = runner.dispatch_work_now(work_id, now, &providers) {
+                        eprintln!("scheduler: starting work {} failed: {error}", work_id.0);
+                    }
                 }
+                dispatch_due_retries(&rt.scheduler, &runner, now, &providers);
             })
             .await;
 
@@ -45,4 +85,134 @@ pub fn spawn_rap_worker(
             }
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::fs;
+
+    use super::*;
+    use crate::rap::scheduler::runner::{
+        AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter,
+    };
+    use crate::rap::scheduler::{Claim, ProcessIdentity};
+    use crate::rap::{NewWork, RapStore, WorkKind};
+
+    /// Fails every start until told to succeed, and counts the starts.
+    struct Flaky {
+        fail: Cell<bool>,
+        starts: Cell<u32>,
+    }
+
+    impl Flaky {
+        fn failing() -> Self {
+            Self {
+                fail: Cell::new(true),
+                starts: Cell::new(0),
+            }
+        }
+    }
+
+    impl ProviderAdapter for Flaky {
+        fn start_session(&self, _: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
+            self.starts.set(self.starts.get() + 1);
+            if self.fail.get() {
+                return Err(AdapterError::Failed("connection open failed".into()));
+            }
+            Ok(LaunchHandle {
+                process: ProcessIdentity {
+                    pid: 4000,
+                    fingerprint: "fp".into(),
+                },
+                native_id: None,
+            })
+        }
+
+        fn probe_session(&self, _: &Claim, _: Option<&ProcessIdentity>) -> ProbeState {
+            ProbeState::Unknown
+        }
+    }
+
+    fn setup() -> (tempfile::TempDir, RapStore, SchedulerStore, WorkId) {
+        let root = tempfile::tempdir().unwrap();
+        let ws = root.path().join("ws");
+        fs::create_dir(&ws).unwrap();
+        let store = RapStore::open(&root.path().join("rap.db")).unwrap();
+        let scheduler = SchedulerStore::new(store.clone());
+        let work = store
+            .create_work(NewWork {
+                project_id: "demo",
+                workspace: &ws,
+                kind: WorkKind::Task,
+                parent_epic_id: None,
+                title: "Run now",
+                rank: 1,
+            })
+            .unwrap()
+            .id;
+        scheduler
+            .configure_work(work, Provider::ClaudeCode, false)
+            .unwrap();
+        store
+            .authorize_direct_execution(work, b"brief", "human", 1)
+            .unwrap();
+        (root, store, scheduler, work)
+    }
+
+    const P: [Provider; 1] = [Provider::ClaudeCode];
+
+    #[test]
+    fn a_failed_start_is_retried_once_when_due_and_not_before() {
+        let (_root, store, scheduler, work) = setup();
+        let adapter = Flaky::failing();
+        let runner = RapRunner::new(&store, &scheduler, &adapter);
+        runner.dispatch_work_now(work, 100, &P).unwrap();
+        assert_eq!(adapter.starts.get(), 1);
+        assert_eq!(
+            scheduler.waiting_reason(work).unwrap(),
+            Some(("retry_wait".to_owned(), Some(105)))
+        );
+
+        dispatch_due_retries(&scheduler, &runner, 104, &P);
+        assert_eq!(adapter.starts.get(), 1);
+
+        adapter.fail.set(false);
+        dispatch_due_retries(&scheduler, &runner, 105, &P);
+        assert_eq!(adapter.starts.get(), 2);
+        // It is running now, so another sweep starts nothing.
+        dispatch_due_retries(&scheduler, &runner, 106, &P);
+        assert_eq!(adapter.starts.get(), 2);
+    }
+
+    #[test]
+    fn an_exhausted_work_item_is_not_retried() {
+        let (_root, store, scheduler, work) = setup();
+        let adapter = Flaky::failing();
+        let runner = RapRunner::new(&store, &scheduler, &adapter);
+        let mut now = 100;
+        runner.dispatch_work_now(work, now, &P).unwrap();
+        for _ in 0..3 {
+            now += 200;
+            dispatch_due_retries(&scheduler, &runner, now, &P);
+        }
+        assert_eq!(adapter.starts.get(), 4);
+        assert_eq!(
+            scheduler.waiting_reason(work).unwrap(),
+            Some(("retry_exhausted".to_owned(), None))
+        );
+        dispatch_due_retries(&scheduler, &runner, now + 1000, &P);
+        assert_eq!(adapter.starts.get(), 4);
+    }
+
+    #[test]
+    fn a_work_item_a_person_stopped_is_not_retried() {
+        let (_root, store, scheduler, work) = setup();
+        let adapter = Flaky::failing();
+        let runner = RapRunner::new(&store, &scheduler, &adapter);
+        runner.dispatch_work_now(work, 100, &P).unwrap();
+        store.cancel_failed_board_run(work.0).unwrap();
+        dispatch_due_retries(&scheduler, &runner, 200, &P);
+        assert_eq!(adapter.starts.get(), 1);
+    }
 }
