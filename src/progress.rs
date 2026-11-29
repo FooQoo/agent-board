@@ -78,7 +78,7 @@ pub struct Progress {
     pub last_lane_move_at: Option<DateTime<Utc>>,
 }
 
-pub use answers::{ProgressAnswer, unaccepted_answers};
+pub use answers::{ProgressAnswer, scoped_answers, unaccepted_answers};
 pub use count::Count;
 pub use final_result::{FinalResultMissing, final_result_missing};
 pub(crate) use next::gated_by_waves;
@@ -104,19 +104,22 @@ pub fn build_with(
     fetched_at: DateTime<Utc>,
     include: Include,
 ) -> Progress {
-    build_filtered(snapshot, shared, fetched_at, include, None)
+    build_scoped(snapshot, shared, fetched_at, include, None, None)
 }
 
 /// [`build_with`] narrowed to the tasks `filter` keeps. The filter only hides: which tasks are
 /// ready is decided on the whole board first, so a task whose blockers are hidden does not become
 /// ready, and `nextTasks` holds the first ready tasks that the filter keeps. An epic left with no
 /// task is dropped. Requests, answers, epics to close, and reminders are not narrowed.
-pub fn build_filtered(
+/// With a `scope`, `nextTasks` and the unaccepted answers hold only what belongs to the session's
+/// agent, so a session is never handed another agent's work; `None` is the view of a person.
+pub fn build_scoped(
     snapshot: &ProjectSnapshot,
     shared: &std::path::Path,
     fetched_at: DateTime<Utc>,
     include: Include,
     filter: Option<&crate::domain::VersionFilter>,
+    scope: Option<&crate::file_store::AgentScope>,
 ) -> Progress {
     let project_dir = layout::project_dir(shared, &snapshot.project.id);
     let listed = ordered_tasks(snapshot);
@@ -176,13 +179,14 @@ pub fn build_filtered(
         epics: groups,
         next_tasks: next::next_tasks(&listed, snapshot, &project_dir, fetched_at, &|task| {
             filter.is_none_or(|filter| filter.keeps(task.planned_version.as_deref()))
+                && scope.is_none_or(|scope| scope.owns(task.agent_id.as_deref()))
         }),
         unassigned: unassigned
             .into_iter()
             .map(|task| task_of(task, &project_dir))
             .collect(),
         requests: open_requests(snapshot),
-        answers: unaccepted_answers(snapshot, shared),
+        answers: answers::scoped_answers(snapshot, shared, scope),
         final_result_missing: final_result_missing(snapshot, &project_dir, fetched_at),
         epics_to_close: epic_close::epics_to_close(snapshot, &project_dir),
         reminders: Vec::new(),

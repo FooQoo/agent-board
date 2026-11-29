@@ -266,7 +266,15 @@ fn progress_context(
     // The end of a sleep window is noticed here; the file watcher tells the board.
     let _ = crate::mode::release_held(store.shared_dir(), &meta.id);
     let snapshot = store.board(&meta.id).map_err(failed)?;
-    let mut value = progress::build_with(&snapshot, store.shared_dir(), SystemClock.now(), include);
+    let scope = super::task_wait::session_scope(store.shared_dir(), &meta.id);
+    let mut value = progress::build_scoped(
+        &snapshot,
+        store.shared_dir(),
+        SystemClock.now(),
+        include,
+        None,
+        scope.as_ref(),
+    );
     value.locale = saved_locale(store.shared_dir());
     crate::mode::fill_progress(&mut value, store.shared_dir(), meta.id.as_str());
     let json = serde_json::to_string(&value)

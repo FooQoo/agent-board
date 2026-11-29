@@ -170,6 +170,10 @@ When you want to think an epic or a task through, switch the project to brainsto
 
 End the brainstorm with `agpj mode sparring`, and the agent goes back to listening. Questions about ordinary work are still accepted while you brainstorm. If the project goes to sleep, for example when a sleep window starts, the brainstorm ends and the agent stops asking. The commands are in [Brainstorm mode](../reference/cli#brainstorm-mode).
 
+### When a card changes hands
+
+When you give a card to another agent, the card stays in its lane and the history gets one entry that says which agent it was taken from and which it was given to. A card that was running goes back to waiting. The new agent is handed the card and the answers to the questions the previous agent left open, so you do not answer again or explain in the chat. Each session is shown only the work of its own agent, and the previous agent's session is refused if it still tries to change the card.
+
 ## Wait for changes
 
 ```sh

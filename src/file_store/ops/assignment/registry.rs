@@ -254,3 +254,22 @@ impl FileStore {
         Ok(view_of(&record, &connections))
     }
 }
+
+impl FileStore {
+    /// The agent a session's secret works as. A secret that is not an active connection is an
+    /// error, so a caller can fall back to the unscoped view.
+    pub fn agent_scope(
+        &self,
+        project: &ProjectId,
+        secret: &str,
+        now: DateTime<Utc>,
+    ) -> Result<AgentScope, AgpjError> {
+        let shared = self.shared_dir();
+        let (dir, _lock) = lock_project(shared, project)?;
+        let verified = verify_locked(shared, &dir, secret, stamp(now))?;
+        Ok(AgentScope {
+            agent: verified.agent_id,
+            default_agent: resolve_agent_id_locked(shared, &dir, None)?,
+        })
+    }
+}
