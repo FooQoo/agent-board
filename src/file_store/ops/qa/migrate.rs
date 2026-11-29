@@ -108,7 +108,6 @@ fn read_legacy(dirs: &[PathBuf]) -> Found {
                     withdrawn_at: None,
                     held_at: None,
                     created_at: request.created_at,
-                    asked_by: None,
                     brainstorm: None,
                 };
                 if question_defect(&question).is_some() {

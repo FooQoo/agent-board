@@ -64,9 +64,6 @@ pub struct Question {
     /// was never held. A held question is not shown to the person and no task waits on it.
     pub held_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
-    /// The launch ID of the board-launched session that asked it (`AGPJ_RESIDENT_ID`), when
-    /// one did. The board uses it to push the answer back to that session.
-    pub asked_by: Option<String>,
     /// The epic or task of the brainstorm this question belongs to, when it was asked with
     /// `--brainstorm`. It is not a task link: the target task does not wait on it.
     pub brainstorm: Option<crate::mode::Target>,

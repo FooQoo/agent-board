@@ -1,6 +1,6 @@
 # Plan a request: the Backlog, questions, then the send
 
-When a request, or a user's chat message, asks for more than one task, such as a feature, a change across several areas, or a list of things to do, decide what it asks for. If it asks for the plan only, put the plan in the Backlog and let the person see and correct it. If it asks you to carry out the work, create ordinary Todo tasks. If it is unclear which of the two the request asks for, ask with `message ask` (`agpj skills questions`) before you create anything: a plan made in the wrong lane either starts work nobody asked for or leaves requested work waiting. The question's answer is on the board, so the same answer holds after a resident restart and in another session.
+When a request, or a user's chat message, asks for more than one task, such as a feature, a change across several areas, or a list of things to do, decide what it asks for. If it asks for the plan only, put the plan in the Backlog and let the person see and correct it. If it asks you to carry out the work, create ordinary Todo tasks. If it is unclear which of the two the request asks for, ask with `message ask` (`agpj skills questions`) before you create anything: a plan made in the wrong lane either starts work nobody asked for or leaves requested work waiting. The question's answer is on the board, so the same answer holds in another session.
 
 | The request says | Place the tasks |
 | --- | --- |

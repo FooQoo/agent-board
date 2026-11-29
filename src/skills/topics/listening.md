@@ -1,6 +1,6 @@
 # Listen for tasks in one session
 
-Use this procedure only when the user explicitly asks you to listen for work. It keeps one already-open agent session working through one project's eligible tasks in order. It does not start an agent, resume a closed conversation, or claim tasks. The plugin's `wait` skill (`/agent-project:wait`) is the resident form of this procedure: it uses 3600 seconds when no timeout is given and starts the wait again after `idle_timeout`.
+Use this procedure only when the user explicitly asks you to listen for work. It keeps one already-open agent session working through one project's eligible tasks in order. It does not start an agent, resume a closed conversation, or claim tasks. The plugin's `wait` skill (`/agent-project:wait`) is the form of this procedure that never ends on idle: it uses 3600 seconds when no timeout is given and starts the wait again after `idle_timeout`. See "Keep listening without ending on idle" below.
 
 ## Start listening
 
@@ -36,7 +36,7 @@ Pause a task only when the stalled-task reminder flags it and you are not workin
   - Do not call `wait --until task` while the blocked task is unchanged, and do not set it to Running.
   - Block with `agpj --project "<current project name>" wait --after <cursor from the latest output> --timeout <the same number of seconds as the idle timeout> --json` until the project changes, so the listener keeps its idle bound.
   - After each change, first take in pending answers and requests from the progress table, as for any other wait. Then read the blocked task. If it is no longer eligible (archived, moved out of Todo or Doing, or no longer owned by AI), stop blocking and call `wait --until task` again. Once its cause is resolved (an answer, a change by a person, or new history by someone else), continue its work; if it is still `running`, leave its state as it is. Otherwise block again.
-  - On `wait_timeout`, finish the listener loop and do not call `wait --until task` again. Report the blocked task, its reason, and that the wait for a change timed out; do not report that no eligible task exists. The plugin's resident form starts the wait again.
+  - On `wait_timeout`, finish the listener loop and do not call `wait --until task` again. Report the blocked task, its reason, and that the wait for a change timed out; do not report that no eligible task exists. The plugin's `wait` skill starts the wait again.
   - Because the selector returns the first eligible task in order, tasks after a blocked `idle` or `paused` task are not returned while it stays eligible. If the user needs those tasks done, report the blocked task and stop listening instead of waiting.
 
 Every call gets a fresh idle interval. An unrelated change does not reset the active call's deadline.
@@ -59,3 +59,15 @@ Every call gets a fresh idle interval. An unrelated change does not reset the ac
 - `wait --until task --idle-timeout <seconds>` waits for one eligible task and returns it, or exits normally with `idle_timeout` after a continuous interval with no eligible task.
 
 All three use the event-driven wait engine. They have different conditions and return values; never interpret one mode's timeout or result as another mode's success.
+
+## Keep listening without ending on idle
+
+The plugin's `wait` skill (`/agent-project:wait`) follows this part. It keeps one session attached to one project and working until the user stops it. It does not end when the board is idle; that is the difference from the one-off request above, which ends at `idle_timeout`.
+
+- Use 3600 seconds when the user gave no idle timeout, and do not ask.
+- Never broaden the session to other projects. If the folder is not bound (`folder_unbound`), report it and stop.
+- **Claude Code**: a long command in the foreground is stopped by the harness. Run the wait with the Bash tool's `run_in_background` option, end your turn, and continue when its completion notification arrives. Read the result from the notification's output. A background command has its own time limit, so give it a `timeout` longer than the wait (3900000 milliseconds for 3600 seconds). If the harness stops the wait anyway, treat that like `idle_timeout` and wait again.
+- **Codex**: run the wait in the foreground. It blocks until it returns.
+- When a wait times out, returns `idle_timeout`, or returns with nothing left to do, run the same wait again immediately, within a few seconds. Do not summarize, report completion, or ask whether to continue. Run the next wait before long optional work, such as a final summary.
+- When a task needs a decision that is a person's, register it with `message ask --no-wait --task <id> ...`, record that the task waits for the answer, and go back to the loop. A task with an open question is never returned, so the session keeps working on other tasks while it waits.
+- Stop only when the user interrupts or asks you to stop, or on an error listed above. Report the error and its recovery step.

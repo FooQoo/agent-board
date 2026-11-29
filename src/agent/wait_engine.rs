@@ -25,8 +25,8 @@ pub(crate) trait WaitReader {
     /// The project followed, whose board a server started for the wait opens.
     fn project(&self) -> &ProjectId;
 
-    /// The session to tell the server about while the wait listens. Only a wait that keeps a
-    /// resident agent on the board names one.
+    /// The session to tell the server about while the wait listens. Only a wait that keeps an
+    /// agent session on the board names one.
     fn session(&self) -> Option<SessionIdentity> {
         None
     }

@@ -29,7 +29,6 @@ pub mod monitor_auth {
 }
 pub mod monitor_connection;
 mod request;
-pub mod resident;
 mod response;
 pub mod sessions;
 mod stale_runs;
@@ -90,8 +89,6 @@ pub(crate) struct AppState {
     pub activity: Arc<idle::Activity>,
     /// The agent sessions that wait on the board, counted while their streams are open.
     pub sessions: Arc<sessions::SessionRegistry>,
-    /// Starts and stops the headless sessions the board launches.
-    pub resident: Arc<resident::Launcher>,
     /// Shared RAP SQLite store, scheduler, and post-commit event feed.
     pub rap: Arc<crate::rap::RapRuntime>,
 }

@@ -74,9 +74,6 @@ pub(crate) fn agpj_error_response(error: &AgpjError) -> Response {
         | AgpjError::ProjectNameExists { .. }
         | AgpjError::EpicIdTaken { .. }
         | AgpjError::EpicInUse { .. }
-        | AgpjError::AgentCliMissing { .. }
-        | AgpjError::AgentCliLoggedOut { .. }
-        | AgpjError::SessionLaunchRefused { .. }
         | AgpjError::ProjectHasNoFolder { .. } => StatusCode::CONFLICT,
         AgpjError::TaskArchived { .. }
         | AgpjError::TaskNotArchived { .. }

@@ -216,14 +216,6 @@ impl AgpjError {
             AgpjError::BrowserOpenFailed { url, reason } => {
                 format!("{reason} Open {url} in your browser yourself.")
             }
-            AgpjError::AgentCliMissing { tool } => format!(
-                "Install {tool} and make it available on the PATH of the server, then try again."
-            ),
-            AgpjError::AgentCliLoggedOut { tool } => {
-                format!("Log in to {tool} in a terminal, then try again.")
-            }
-            AgpjError::SessionLaunchRefused { reason } => reason.clone(),
-            AgpjError::SessionLaunchFailed { reason } => reason.clone(),
             AgpjError::ProjectHasNoFolder { project } => format!(
                 "Bind a folder to project {project} with \"agpj project bind\" in that folder."
             ),

@@ -48,8 +48,10 @@ struct QuestionFront {
     choices: Vec<Choice>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     recommended: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    asked_by: Option<String>,
+    /// Read and dropped: files an earlier version wrote carry it, and `deny_unknown_fields`
+    /// would refuse them without it.
+    #[serde(default, rename = "askedBy", skip_serializing)]
+    _asked_by: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     brainstorm: Option<crate::mode::Target>,
     #[serde(default)]
@@ -125,7 +127,6 @@ pub fn parse_message(id: &str, text: &str) -> Result<Message, Defect> {
                 withdrawn_at: f.withdrawn_at,
                 held_at: f.held_at,
                 created_at: f.created_at,
-                asked_by: f.asked_by,
                 brainstorm: f.brainstorm,
             }))
         }
@@ -159,7 +160,7 @@ pub fn render_message(message: &Message) -> Result<String, Defect> {
                 tasks: q.tasks.clone(),
                 choices: q.choices.clone(),
                 recommended: q.recommended.clone(),
-                asked_by: q.asked_by.clone(),
+                _asked_by: None,
                 brainstorm: q.brainstorm.clone(),
                 reply: q.reply.as_ref().map(|r| ReplyFront {
                     choice: r.choice.clone(),
@@ -236,12 +237,10 @@ mod tests {
             withdrawn_at: None,
             held_at: None,
             created_at: at,
-            asked_by: Some("r1".into()),
             brainstorm: None,
         };
         let written = render_message(&Message::Question(q.clone())).unwrap();
         assert!(written.contains("via: cli") && !written.contains("choice:"));
-        assert!(written.contains("askedBy: r1"));
         assert_eq!(
             parse_message("Q-1", &written).unwrap(),
             Message::Question(q)

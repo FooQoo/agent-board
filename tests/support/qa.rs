@@ -30,7 +30,6 @@ pub fn ask(
             AskInput {
                 held: false,
                 actor: Actor::Ai,
-                asked_by: None,
                 brainstorm: None,
                 questions: vec![AskQuestion {
                     body: body.into(),
@@ -84,7 +83,6 @@ pub fn ask_choices(
             AskInput {
                 held: false,
                 actor: Actor::Ai,
-                asked_by: None,
                 brainstorm: None,
                 questions: vec![AskQuestion {
                     body: body.into(),

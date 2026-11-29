@@ -667,7 +667,6 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
             &fx.project,
             AskInput {
                 actor: Actor::Ai,
-                asked_by: None,
                 brainstorm: None,
                 held: false,
                 questions: vec![AskQuestion {

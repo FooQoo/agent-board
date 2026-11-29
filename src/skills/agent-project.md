@@ -38,7 +38,7 @@ After context compaction, read a fresh progress table before any board-dependent
 
 The `requests` and `answers` arrays of the progress table are for you to take in: run `agpj skills requests`.
 
-Start the serial listener loop only when the user explicitly asks you to listen for tasks: run `agpj skills listening`. Never start it as part of the ordinary work loop; a `wait --until task` result is not approval to implement. A session the board launched, or one a person told to stay on the board, follows `agpj skills resident` instead, and never ends on `idle_timeout`. The plugin's `wait` skill (`/agent-project:wait`) uses the same procedure.
+Start the serial listener loop only when the user explicitly asks you to listen for tasks: run `agpj skills listening`. Never start it as part of the ordinary work loop; a `wait --until task` result is not approval to implement. A session a person told to stay on the board follows "Keep listening without ending on idle" in that topic and never ends on `idle_timeout`. The plugin's `wait` skill (`/agent-project:wait`) uses the same procedure.
 
 ## 3. Find and edit the shared files
 

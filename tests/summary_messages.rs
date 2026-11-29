@@ -92,7 +92,6 @@ impl Fx {
                 AskInput {
                     held: false,
                     actor: Actor::Ai,
-                    asked_by: None,
                     brainstorm: None,
                     questions: vec![AskQuestion {
                         body: body.into(),

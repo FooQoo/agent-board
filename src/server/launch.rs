@@ -12,7 +12,7 @@ use tokio::sync::broadcast;
 use super::idle::{Activity, IdleStop};
 use super::monitor_connection::{config::ConfigStore, lifecycle::MonitorConnections};
 use super::{AppState, MonitorOptions, MonitorReady, api, assets, bind, change_feed, instance};
-use super::{STALE_TEMPORARY_AGE, notification_settings, preferences, resident, sessions};
+use super::{STALE_TEMPORARY_AGE, notification_settings, preferences, sessions};
 use crate::clock::format_utc;
 use crate::docs::DocsLocale;
 use crate::error::AgpjError;
@@ -158,7 +158,6 @@ pub(crate) fn run<F: Future<Output = ()>>(
             docs_changed,
             activity: activity.clone(),
             sessions: sessions.clone(),
-            resident: resident::Launcher::new(sessions, resident::Executables::from_env(), &data_dir),
             rap,
         });
         state.monitor.attach(&state);
@@ -215,7 +214,6 @@ pub(crate) fn run<F: Future<Output = ()>>(
         };
         let _ = rap_stop.send(true);
         state.monitor.shutdown();
-        state.resident.shutdown();
         instance::remove_serve_info_of(&serve_path, pid);
         result
     });

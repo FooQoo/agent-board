@@ -31,20 +31,10 @@ pub(super) fn run(
         return;
     };
     let now = SystemClock.now();
-    // A board-launched session keys its secret by `AGPJ_RESIDENT_ID`, which wins over the
-    // Claude session ID, so release the secrets held under either key.
     let mut keys: Vec<String> = Vec::new();
     keys.extend(session_id.map(super::session_identity::claude_key));
-    if std::env::var_os("AGPJ_RESIDENT_ID").is_some() {
-        let key = super::session_identity::SessionIdentity::from_env().key;
-        if !keys.contains(&key) {
-            keys.push(key);
-        }
-    }
     let mut ended: Vec<crate::domain::ProjectId> = Vec::new();
     if let Some(meta) = meta {
-        // Try every stored secret: one can belong to a replaced connection and be refused while
-        // another key holds the live one.
         let mut secrets: Vec<String> = keys
             .iter()
             .filter_map(|key| super::connection_store::load_secret_for_key(data_dir, &meta.id, key))

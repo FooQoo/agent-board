@@ -346,7 +346,6 @@ mod tests {
                 &project.id,
                 AskInput {
                     actor: Actor::Ai,
-                    asked_by: None,
                     brainstorm: None,
                     held: false,
                     questions: vec![AskQuestion {

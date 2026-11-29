@@ -5,14 +5,14 @@ compatibility: Requires the agpj CLI on PATH and a local Agent Project data area
 allowed-tools: Bash(agpj *)
 ---
 
-# Agent Project resident listening
+# Agent Project listening
 
 Invoking this skill is the user's explicit request to listen on the board. This session stays on the project of the current folder, waits for answers, requests, and eligible tasks, handles each one through the normal Agent Project procedure, and then waits again.
 
 ## Steps
 
 1. Run `agpj skills` and follow it as the main procedure (project selection, work loop, asking, accepting requests and answers).
-2. Run `agpj skills resident` and follow that resident procedure (it builds on `agpj skills listening`), with these differences:
+2. Run `agpj skills listening` and follow it, including "Keep listening without ending on idle", with these differences:
    - If the user gave no idle timeout, use 3600 seconds and do not ask.
    - When `wait --until task` returns `idle_timeout`, do not finish. Start the same wait again.
    - Stop only when the user interrupts or asks you to stop, or on an error the listening procedure says to stop on: `board_unavailable`, `local_network_denied`, `project_not_found`, or invalid arguments. Report the error and its recovery step.

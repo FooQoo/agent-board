@@ -62,48 +62,11 @@ fn overlapping_streams_of_one_session_stay_one_session_until_both_close() {
 }
 
 #[test]
-fn board_sessions_are_limited_to_one_in_total_and_external_ones_are_not() {
-    let registry = SessionRegistry::new(Duration::from_secs(30));
-    let _e1 = registry.register(attrs("e1", Tool::Codex, Origin::External));
-    let _e2 = registry.register(attrs("e2", Tool::Codex, Origin::External));
-    assert!(registry.check_board_launch().is_ok());
-    let _board = registry.register(attrs("b", Tool::Codex, Origin::Board));
-    assert_eq!(
-        registry.check_board_launch(),
-        Err(LaunchRefused { tool: Tool::Codex })
-    );
-}
-
-#[test]
 fn keys_are_limited_to_a_safe_alphabet() {
     assert!(valid_key("claude:0a1b-2c.3_d"));
     assert!(!valid_key(""));
     assert!(!valid_key("has space"));
     assert!(!valid_key(&"a".repeat(65)));
-}
-
-#[test]
-fn a_session_added_from_outside_the_registry_is_counted_with_the_external_ones() {
-    let registry = SessionRegistry::new(Duration::from_secs(30));
-    let _external = registry.register(attrs("ext", Tool::Codex, Origin::External));
-    let wall = Utc::now();
-    let board = SessionView {
-        id: "resident:r1".into(),
-        tool: Tool::ClaudeCode,
-        origin: Origin::Board,
-        connected_at: wall - chrono::Duration::seconds(5),
-        last_seen_at: wall,
-        state: State::Connected,
-    };
-    let list = registry.list(&project()).with_session(board);
-    assert_eq!(list.counts.total, 2);
-    assert_eq!(list.counts.connected, 2);
-    assert_eq!(list.counts.by_origin.board, 1);
-    assert_eq!(list.counts.by_origin.external, 1);
-    assert_eq!(list.counts.by_tool.claude_code, 1);
-    assert_eq!(list.counts.by_tool.codex, 1);
-    // The older one comes first.
-    assert_eq!(list.sessions[0].origin, Origin::Board);
 }
 
 fn minutes(n: u64) -> Duration {
@@ -188,30 +151,4 @@ fn an_access_shortly_before_a_wait_ends_keeps_the_session_for_the_window() {
     let list = registry.list_at(&project(), start + Duration::from_secs(120), wall);
     assert_eq!(list.counts.total, 1);
     assert_eq!(list.counts.connected, 0);
-}
-
-#[test]
-fn a_board_launched_session_is_not_counted_by_an_access() {
-    let registry = SessionRegistry::new(Duration::from_secs(30));
-    let start = Instant::now();
-    let wall = Utc::now();
-    registry.touch_at(attrs("b", Tool::Codex, Origin::Board), start, wall);
-    assert_eq!(registry.list_at(&project(), start, wall).counts.total, 0);
-    assert!(!registry.has_board(Tool::Codex));
-
-    // A board session that waits is counted once, and an access under the same key does not
-    // add an external entry or change its origin.
-    let _hold = registry.register_at(attrs("b", Tool::Codex, Origin::Board), start, wall);
-    registry.touch_at(attrs("b", Tool::Codex, Origin::External), start, wall);
-    let list = registry.list_at(&project(), start, wall);
-    assert_eq!(list.counts.total, 1);
-    assert_eq!(list.counts.by_origin.board, 1);
-    assert_eq!(list.counts.by_origin.external, 0);
-}
-
-#[test]
-fn an_access_does_not_count_against_the_board_launch_limit() {
-    let registry = SessionRegistry::new(Duration::from_secs(30));
-    registry.touch(attrs("e", Tool::Codex, Origin::External));
-    assert!(registry.check_board_launch().is_ok());
 }
