@@ -40,9 +40,9 @@ use crate::domain::{Draft, ProjectId, ProjectMeta};
 use crate::error::CliError;
 use model::TaskView;
 pub use ops::{
-    Accepted, AnswerItem, AskInput, AskQuestion, EpicSent, EpicVersionSet, GroupSent, ImageChanges,
-    MAX_RESULTS, ProjectVersions, RecordedResult, ReleaseDoc, RequestImage, ResultInput,
-    SendRequestInput, VersionChoice,
+    Accepted, AnswerItem, AskInput, AskQuestion, EpicSent, EpicVersionSet, FiledApproval,
+    GroupSent, ImageChanges, MAX_RESULTS, ProjectVersions, RecordedResult, ReleaseDoc,
+    RequestImage, ResultInput, SendRequestInput, VersionChoice,
 };
 pub use ops::{
     AgentRef, AgentScope, AgentView, Connected, ConnectionRole, ConnectionView, EpicAssignReport,

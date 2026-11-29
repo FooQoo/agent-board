@@ -2,6 +2,7 @@
 //! people and the requests people send agents, one `qa/Q-<n>/QA.md` each. Also the
 //! derivation of "waiting" from the questions a task refers to.
 
+mod approval;
 mod check;
 mod codec;
 mod derive;
@@ -10,6 +11,7 @@ mod note;
 mod store;
 mod view;
 
+pub use self::approval::*;
 pub use self::check::*;
 pub use self::codec::{parse_message, render_message};
 pub use self::derive::*;

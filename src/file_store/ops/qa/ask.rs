@@ -91,6 +91,7 @@ fn normalize(input: &AskInput) -> Result<Vec<Question>, CliError> {
             created_at: chrono::DateTime::<Utc>::UNIX_EPOCH,
             brainstorm: input.brainstorm.clone(),
             urgent: urgent_reason(input.urgent.as_deref())?,
+            approval: None,
         };
         if let Some(d) = question_defect(&question) {
             return Err(invalid(format!("questions[{index}].{}", d.field), d.reason));

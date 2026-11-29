@@ -134,6 +134,10 @@ fn messages_and_reasons_follow_the_design_table() {
             "An agent does this with --actor ai; a person has no way to do it.",
         ),
         (
+            "the request to become an orchestrator was refused (board_session).",
+            "A session the board started works as its card's agent and cannot become an orchestrator. Open your own chat and run it there.",
+        ),
+        (
             "task #5 is now done.",
             "Another change moved the task first. Check its current status and move it again.",
         ),

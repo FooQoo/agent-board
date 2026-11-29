@@ -16,6 +16,7 @@ impl Command {
             Command::Decision(_) => "decision",
             Command::Mode(_) => "mode",
             Command::Message(_) => "message",
+            Command::Orchestrate(_) => "orchestrate",
             Command::Rm(_) => "rm",
             Command::Ls(_) => "ls",
             Command::Show(_) => "show",

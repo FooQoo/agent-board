@@ -152,6 +152,11 @@ pub enum CliError {
     AiOnly {
         action: String,
     },
+    /// The board turned away a request to make a chat an orchestrator.
+    OrchestratorRefused {
+        /// `board_session`, `no_session`, or `too_many_requests`.
+        reason: String,
+    },
     /// A request names a card as its target, and that card is Done or archived.
     NoteTargetClosed {
         id: i64,

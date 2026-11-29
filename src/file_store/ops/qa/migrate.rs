@@ -110,6 +110,7 @@ fn read_legacy(dirs: &[PathBuf]) -> Found {
                     created_at: request.created_at,
                     brainstorm: None,
                     urgent: None,
+                    approval: None,
                 };
                 if question_defect(&question).is_some() {
                     found.dropped.push(old.id);

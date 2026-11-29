@@ -1,0 +1,225 @@
+//! The approval block of a question: a chat asks to become an orchestrator, and only a person
+//! can answer. The board writes the question, never the chat.
+
+use chrono::{DateTime, Duration, Utc};
+use serde::{Deserialize, Serialize};
+
+use super::model::{MessageState, Question};
+use crate::file_store::model::Choice;
+use crate::file_store::validate::Defect;
+
+/// The choice that approves.
+pub const APPROVE: &str = "approve";
+/// The choice that denies.
+pub const DENY: &str = "deny";
+/// The most approval requests that wait for an answer in one project.
+pub const MAX_OPEN_APPROVALS: usize = 3;
+/// How long a request waits before it is withdrawn.
+pub const APPROVAL_LIFETIME_SECONDS: i64 = 600;
+/// The `refused` value of a request the board turned away because the session was started by
+/// the board itself.
+pub const REFUSED_BOARD_SESSION: &str = "board_session";
+
+/// The reason an approval question is stored urgent: the board writes it, so a chat cannot
+/// word it.
+pub const URGENT_REASON: &str = "A chat asks to become an orchestrator. It needs your approval.";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ApprovalKind {
+    /// A session the user opened by hand asks to work the board as an orchestrator.
+    Orchestrator,
+}
+
+/// What the person approves: the session that asked, as the command line found it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Approval {
+    pub kind: ApprovalKind,
+    /// `claude-code` or `codex`.
+    pub tool: String,
+    pub working_folder: String,
+    pub session_label: String,
+    /// The key the connection of an approved session is found by.
+    pub session_key: String,
+    /// The process of the chat itself and its fingerprint (process id and start time).
+    pub process_pid: u32,
+    pub process_fingerprint: String,
+    /// The SHA-256 digest of the secret the session keeps. The secret never reaches the board.
+    pub secret_digest: String,
+    /// The fingerprints of the processes between the command and the chat, nearest first. Each
+    /// starts with its process id.
+    pub chain: Vec<String>,
+    /// Words the chat shows and the board shows, so that a person can match the request on the
+    /// phone to the chat that asked. They prove nothing.
+    pub phrase: String,
+    /// Set when the board turned the request away without showing it; the question is then
+    /// stored withdrawn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refused: Option<String>,
+}
+
+/// The two choices every approval question has.
+pub fn approval_choices() -> Vec<Choice> {
+    vec![
+        Choice {
+            id: APPROVE.into(),
+            label: "Approve".into(),
+        },
+        Choice {
+            id: DENY.into(),
+            label: "Deny".into(),
+        },
+    ]
+}
+
+/// The text of the question, written by the board.
+pub fn body_of(approval: &Approval) -> String {
+    format!(
+        "Approve this chat as an orchestrator?\n\nTool: {}\nFolder: {}\nSession: {}\nCode: {}",
+        approval.tool, approval.working_folder, approval.session_label, approval.phrase
+    )
+}
+
+impl Question {
+    /// Whether the question waits for a person's approval and has not expired.
+    pub fn approval_pending(&self, now: DateTime<Utc>) -> bool {
+        self.approval.is_some() && self.state() == MessageState::Open && !self.approval_expired(now)
+    }
+
+    /// Whether an open approval request is older than its lifetime.
+    pub fn approval_expired(&self, now: DateTime<Utc>) -> bool {
+        self.approval.is_some()
+            && self.state() == MessageState::Open
+            && now - self.created_at >= Duration::seconds(APPROVAL_LIFETIME_SECONDS)
+    }
+}
+
+fn defect(field: &str, reason: &str) -> Defect {
+    Defect {
+        field: field.into(),
+        reason: reason.into(),
+    }
+}
+
+/// The first defect of a question's approval block and what it fixes in the question.
+pub fn approval_defect(question: &Question) -> Option<Defect> {
+    let approval = question.approval.as_ref()?;
+    let ids: Vec<&str> = question.choices.iter().map(|c| c.id.as_str()).collect();
+    if ids != [APPROVE, DENY] {
+        return Some(defect(
+            "choices",
+            "An approval question has the choices approve and deny.",
+        ));
+    }
+    if !question.tasks.is_empty() || question.brainstorm.is_some() {
+        return Some(defect(
+            "tasks",
+            "An approval question is linked to no task.",
+        ));
+    }
+    if question.urgent.is_none() {
+        return Some(defect("urgent", "An approval question is always urgent."));
+    }
+    let digest = &approval.secret_digest;
+    if digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Some(defect(
+            "approval.secretDigest",
+            "The digest is 64 hexadecimal digits.",
+        ));
+    }
+    let blank = |text: &str| text.trim().is_empty() || text.chars().any(char::is_control);
+    if blank(&approval.tool)
+        || blank(&approval.working_folder)
+        || blank(&approval.session_label)
+        || blank(&approval.session_key)
+        || blank(&approval.phrase)
+        || approval.process_fingerprint.is_empty()
+    {
+        return Some(defect(
+            "approval",
+            "The tool, folder, session, key, and phrase are one line of text.",
+        ));
+    }
+    if approval.chain.is_empty() || approval.chain.iter().any(|entry| blank(entry)) {
+        return Some(defect("approval.chain", "The chain lists the processes."));
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::file_store::qa::{Message, check_message, parse_message, render_message};
+
+    fn sample() -> Question {
+        let approval = Approval {
+            kind: ApprovalKind::Orchestrator,
+            tool: "claude-code".into(),
+            working_folder: "a-folder".into(),
+            session_label: "claude-code 7 abcd".into(),
+            session_key: "claude-code:7:abcd".into(),
+            process_pid: 7,
+            process_fingerprint: "7:Mon Nov 30 09:00:00 2026".into(),
+            secret_digest: "a".repeat(64),
+            chain: vec!["8:x".into(), "7:y".into()],
+            phrase: "amber-birch-cedar".into(),
+            refused: None,
+        };
+        Question {
+            id: "Q-1".into(),
+            body: body_of(&approval),
+            tasks: vec![],
+            choices: approval_choices(),
+            recommended: None,
+            reply: None,
+            withdrawn_at: None,
+            held_at: None,
+            created_at: crate::clock::parse_utc("2026-11-30T09:00:00Z").unwrap(),
+            urgent: Some(URGENT_REASON.into()),
+            brainstorm: None,
+            approval: Some(approval),
+        }
+    }
+
+    #[test]
+    fn an_approval_round_trips_and_passes_the_checks() {
+        let question = sample();
+        assert!(check_message(&Message::Question(question.clone()), "Q-1").is_none());
+        let written = render_message(&Message::Question(question.clone())).unwrap();
+        assert!(written.contains("approval:") && written.contains("secretDigest:"));
+        assert!(written.contains("kind: orchestrator"));
+        assert!(!written.contains("refused"));
+        assert_eq!(
+            parse_message("Q-1", &written).unwrap(),
+            Message::Question(question)
+        );
+    }
+
+    #[test]
+    fn an_approval_question_is_urgent_with_fixed_choices_and_no_task() {
+        let check = |change: fn(&mut Question)| {
+            let mut question = sample();
+            change(&mut question);
+            check_message(&Message::Question(question), "Q-1")
+        };
+        assert!(check(|_| {}).is_none());
+        assert!(check(|q| q.urgent = None).is_some());
+        assert!(check(|q| q.tasks = vec![3]).is_some());
+        assert!(check(|q| q.choices.reverse()).is_some());
+        assert!(check(|q| q.approval.as_mut().unwrap().secret_digest = "short".into()).is_some());
+        assert!(check(|q| q.approval.as_mut().unwrap().chain.clear()).is_some());
+    }
+
+    #[test]
+    fn a_request_expires_after_ten_minutes() {
+        let question = sample();
+        let start = question.created_at;
+        assert!(question.approval_pending(start + Duration::seconds(599)));
+        assert!(!question.approval_pending(start + Duration::seconds(600)));
+        assert!(question.approval_expired(start + Duration::seconds(600)));
+        let mut withdrawn = question;
+        withdrawn.withdrawn_at = Some(start);
+        assert!(!withdrawn.approval_expired(start + Duration::seconds(900)));
+    }
+}

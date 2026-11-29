@@ -1,0 +1,45 @@
+//! `orchestrate`: the user's own chat asks to work the board as an orchestrator.
+
+use clap::{Args, Subcommand};
+
+#[derive(Args, Debug)]
+pub struct OrchestrateArgs {
+    #[command(subcommand)]
+    pub command: OrchestrateCommand,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum OrchestrateCommand {
+    /// Ask the user to approve this chat as an orchestrator, and wait for the answer
+    Request(OrchestrateRequestArgs),
+    /// Show which chat this is and where its request stands
+    Status,
+    /// Withdraw this chat's request and end its orchestrator connection
+    End,
+}
+
+impl OrchestrateCommand {
+    pub fn name(&self) -> &'static str {
+        match self {
+            OrchestrateCommand::Request(_) => "request",
+            OrchestrateCommand::Status => "status",
+            OrchestrateCommand::End => "end",
+        }
+    }
+}
+
+#[derive(Args, Debug)]
+#[command(
+    after_help = "Run it in a Claude Code or Codex chat you opened yourself. The request reaches the user's board as an urgent question that only the user can approve or deny; no code is typed anywhere. The command prints one event per line: requested first, then waiting every --heartbeat seconds, and last approved (exit 0), timeout or expired (exit 5), withdrawn (exit 6), denied (exit 7), or error. A request expires after 10 minutes. Asking again from the same chat returns the same request. A session the board started is refused with orchestrator_refused.\n\nExamples:\n  rap --project demo orchestrate request\n  rap --project demo orchestrate request --no-wait --json"
+)]
+pub struct OrchestrateRequestArgs {
+    /// Seconds to wait, 1 to 600 (default 600); the request itself expires after 10 minutes
+    #[arg(long, value_name = "SECONDS", value_parser = clap::value_parser!(u64).range(1..=600))]
+    pub timeout: Option<u64>,
+    /// Seconds between waiting lines, 10 to 600
+    #[arg(long, value_name = "SECONDS", default_value_t = 60, value_parser = clap::value_parser!(u64).range(10..=600))]
+    pub heartbeat: u64,
+    /// File the request and return at once, without waiting
+    #[arg(long)]
+    pub no_wait: bool,
+}

@@ -19,7 +19,7 @@ pub const EXIT_WITHDRAWN: i32 = 6;
 /// saved. When it is not running and starting is allowed, it is started now,
 /// so a server that cannot start leaves no question behind. A server started
 /// now opens the project's board.
-fn ensure_serving(ctx: &Context) -> Result<(), CliError> {
+pub(crate) fn ensure_serving(ctx: &Context) -> Result<(), CliError> {
     let dir = data_dir(ctx.files.shared_dir());
     if crate::autostart::enabled() {
         return crate::autostart::ensure_serving(&dir, Some(ctx.project_id()?)).map(|_| ());

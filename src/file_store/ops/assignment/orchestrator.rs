@@ -75,3 +75,45 @@ impl FileStore {
         })
     }
 }
+
+impl FileStore {
+    /// The active orchestrator connection the secret belongs to, without recording activity.
+    pub fn orchestrator_connection_of(
+        &self,
+        project: &ProjectId,
+        secret: &str,
+    ) -> Result<Option<ConnectionView>, CliError> {
+        let shared = self.shared_dir();
+        let (dir, _lock) = lock_project(shared, project)?;
+        let connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
+        let digest = digest_of(secret);
+        Ok(connections
+            .connections
+            .iter()
+            .find(|c| {
+                c.role == ConnectionRole::Orchestrator && is_active(c) && c.secret_digest == digest
+            })
+            .map(ConnectionView::from))
+    }
+
+    /// End the orchestrator connection the secret belongs to. Returns whether one was active.
+    pub fn end_orchestrator_connection(
+        &self,
+        project: &ProjectId,
+        secret: &str,
+        now: DateTime<Utc>,
+    ) -> Result<bool, CliError> {
+        let shared = self.shared_dir();
+        let (dir, _lock) = lock_project(shared, project)?;
+        let mut connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
+        let digest = digest_of(secret);
+        let Some(record) = connections.connections.iter_mut().find(|c| {
+            c.role == ConnectionRole::Orchestrator && is_active(c) && c.secret_digest == digest
+        }) else {
+            return Ok(false);
+        };
+        record.revoked_at = Some(stamp(now));
+        save(shared, &connections_path(&dir), &connections)?;
+        Ok(true)
+    }
+}

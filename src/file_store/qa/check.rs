@@ -36,6 +36,9 @@ pub fn question_defect(question: &Question) -> Option<Defect> {
     if let Some(d) = body_defect(&question.body, MAX_QUESTION_CHARS) {
         return Some(d);
     }
+    if let Some(d) = super::approval::approval_defect(question) {
+        return Some(d);
+    }
     if !question.choices.is_empty()
         && let Some(d) = choice_defect(&question.choices)
     {

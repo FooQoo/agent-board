@@ -16,6 +16,7 @@ pub mod message;
 pub mod mode;
 pub mod mv;
 pub mod open;
+pub mod orchestrate;
 pub mod progress;
 pub mod project;
 pub mod release;

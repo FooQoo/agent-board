@@ -85,6 +85,11 @@ impl CliError {
             CliError::HumanOnly { .. } => {
                 "Ask the user to do this in the web UI or run it with --actor human.".into()
             }
+            CliError::OrchestratorRefused { reason } => match reason.as_str() {
+                "board_session" => "A session the board started works as its card's agent and cannot become an orchestrator. Open your own chat and run it there.".into(),
+                "no_session" => "Run it inside a Claude Code or Codex session you opened yourself.".into(),
+                _ => "Wait until the user answers an open request or it expires after 10 minutes, then ask again.".into(),
+            },
             CliError::AiOnly { .. } => {
                 "An agent does this with --actor ai; a person has no way to do it.".into()
             }

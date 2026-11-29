@@ -77,6 +77,85 @@ fn inspect_ps(pid: u32) -> Option<Inspected> {
     })
 }
 
+/// What the process table says about one process, besides its fingerprint.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Lineage {
+    /// The process id of its parent; `None` for the first process of the system.
+    pub parent: Option<u32>,
+    /// The executable it runs.
+    pub command: String,
+    /// The whole command line, as the process table prints it.
+    pub arguments: String,
+}
+
+/// The parent, executable, and command line of the process with this id. `None` when no such
+/// process exists.
+pub fn lineage(pid: u32) -> Option<Lineage> {
+    let line = ps_line(&["ppid=", "comm="], pid)?;
+    let (parent, command) = line.trim().split_once(char::is_whitespace)?;
+    Some(Lineage {
+        parent: parent.parse::<u32>().ok().filter(|parent| *parent > 0),
+        command: command.trim().to_string(),
+        arguments: ps_line(&["args="], pid)
+            .unwrap_or_default()
+            .trim()
+            .to_string(),
+    })
+}
+
+fn ps_line(columns: &[&str], pid: u32) -> Option<String> {
+    let mut command = Command::new("ps");
+    for column in columns {
+        command.args(["-o", column]);
+    }
+    let output = command
+        .args(["-p", &pid.to_string()])
+        .env("LC_ALL", "C")
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .find(|line| !line.trim().is_empty())
+        .map(str::to_string)
+}
+
+/// One process of a chain of ancestors.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ancestor {
+    pub pid: u32,
+    /// The fingerprint of the process (see [`inspect`]).
+    pub fingerprint: String,
+    pub command: String,
+    pub arguments: String,
+}
+
+/// The ancestors of the process with this id, nearest first: its parent, the parent's parent,
+/// and so on up to the first process of the system. The walk stops at a process that cannot be
+/// inspected and never follows more than 64 steps.
+pub fn ancestors(pid: u32) -> Vec<Ancestor> {
+    let mut chain: Vec<Ancestor> = Vec::new();
+    let mut next = lineage(pid).and_then(|found| found.parent);
+    while let Some(current) = next {
+        if chain.len() >= 64 || chain.iter().any(|seen| seen.pid == current) {
+            break;
+        }
+        let (Some(found), Some(seen)) = (lineage(current), inspect(current)) else {
+            break;
+        };
+        chain.push(Ancestor {
+            pid: current,
+            fingerprint: seen.fingerprint,
+            command: found.command,
+            arguments: found.arguments,
+        });
+        next = found.parent;
+    }
+    chain
+}
+
 /// Stops the process group of a provider process: an interrupt first, then a kill when it has
 /// not left after `grace`. The caller has already checked the fingerprint. Returns whether
 /// the process is gone.
@@ -128,6 +207,18 @@ mod tests {
         assert!(is_alive_as(pid, &print));
         assert!(!is_alive_as(pid, &format!("{pid}:an earlier start")));
         assert!(!is_alive_as(pid, &format!("{pid}:unknown")));
+    }
+
+    #[test]
+    fn the_ancestors_of_a_child_start_with_this_process() {
+        let mut child = Command::new("sleep").arg("5").spawn().unwrap();
+        let chain = ancestors(child.id());
+        child.kill().unwrap();
+        child.wait().unwrap();
+        let first = chain.first().expect("the parent is found");
+        assert_eq!(first.pid, std::process::id());
+        assert_eq!(first.fingerprint, fingerprint_of(first.pid));
+        assert!(chain.len() > 1, "the parent has a parent");
     }
 
     #[test]
