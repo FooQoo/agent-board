@@ -210,14 +210,6 @@ To keep a session on the board without typing the command, invoke the plugin's `
 
 `idle_timeout` is a normal exit with code 0. It says only that no eligible task appeared for the full requested interval. A lost server connection, invalid board data, deleted project, or invalid command is an error; it must not be reported as an empty board. See the [CLI reference](../reference/cli#wait-for-changes-or-a-task) for the output and error codes.
 
-## Sessions the board starts {#sessions-the-board-starts}
-
-Instead of starting an agent yourself, the board can start a headless Claude Code or Codex session in a project's folder. The session stays attached to the board and works on what you hand it. The board sends it your requests, the answers to its questions, and ready tasks, one at a time and only when the session is idle, so there is no `wait` command to run or keep alive. A session you started yourself in a terminal still waits on the board with `agpj wait`. The board keeps at most one such session in total, whichever tool or project, and the session needs the `claude` or `codex` command on the `PATH` of the server and a login in that tool.
-
-> **Warning: nobody watches a session the board starts, and its approvals are automatic.** Claude Code runs in auto mode: a reviewer checks each action, and anything that would ask you is refused instead. Codex runs in its workspace-write sandbox with automatic review, and the board's data folder is added as writable so the agent can use `agpj`. Neither stops to ask you. Automatic review can approve actions you would not, and a mistaken instruction, for example one in a task or a web page the agent reads, can still do harm. Start sessions only in projects you trust, and stop one from the board when you are done. When the board server stops, it stops the sessions it started.
-
-Only the board on your own computer can start or stop these sessions. The phone connection cannot. The agent's output is written to `resident/<tool>.log` in the data folder; each launch starts a new file, and the four before it stay as `<tool>.1.log` to `<tool>.4.log`. When the agent stops or exits, the server records the time and the reason in its standard error, which is `serve.log` in the data folder for a background server (`serve -d`) and the terminal for a foreground one; such as your stop, a restart, a model change, the server closing, or an unexpected exit.
-
 ## Backlog and errors
 
 A draft a person is writing (`draft: "human"`) is read-only for agents: `edit`, `mv`, `state`, and `history add` fail with `task_is_draft`. Work on other tasks until the user finalizes it.

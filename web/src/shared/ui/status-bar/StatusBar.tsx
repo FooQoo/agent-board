@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { formatTime } from '../../lib/time/formatTime';
 import { useTranslation } from 'react-i18next';
 import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
@@ -11,8 +10,6 @@ export interface StatusBarProps {
   lastSyncedAt: Date | null;
   /** A project state that replaces the count and the sync state with one line of text. */
   note?: 'boardLoading' | 'notSynced' | 'noProjects' | 'noSelection';
-  /** An optional indicator drawn just left of the sync state (not drawn when `note` is set). */
-  slot?: ReactNode;
 }
 
 type Tone = 'ok' | 'idle' | 'warn';
@@ -59,7 +56,6 @@ export function StatusBar(props: StatusBarProps) {
               : t('status.cardCount', { count: props.taskCount })
           : '–'}
       </span>
-      {props.slot}
       <span className="status-bar__sync" role="status">
         <span className="status-bar__dot" data-tone={sync.tone} aria-hidden="true" />
         <span>{sync.text}</span>

@@ -1,5 +1,5 @@
 // A small bus between the phone navigation bar and the dialogs that the settings open (the
-// notification and resident-session dialogs). Those dialogs live outside the monitor screen, so
+// notification dialog). Those dialogs live outside the monitor screen, so
 // the bar cannot close them directly: it announces that the person switched tabs, and each dialog
 // that listens closes itself.
 

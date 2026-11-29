@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { CircleAlertIcon, CircleCheckIcon, CircleOffIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
@@ -18,14 +17,11 @@ export function Freshness({
   lastFetchedAt,
   problemCount,
   compact = false,
-  slot,
 }: {
   state: MonitorFreshnessState;
   lastFetchedAt: string | null;
   problemCount: number;
   compact?: boolean;
-  /** A display-only indicator after the message, such as the resident agent's state. */
-  slot?: ReactNode;
 }) {
   const { t } = useTranslation();
   const message =
@@ -48,7 +44,6 @@ export function Freshness({
       >
         {message}
       </span>
-      {slot}
       {lastFetchedAt && (
         <span className="monitor-freshness__time">
           {t('monitor.lastFetched', { time: formatShort(lastFetchedAt) })}

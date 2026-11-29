@@ -245,7 +245,6 @@ export function MonitorView(props: MonitorViewProps) {
         state={freshness.state}
         lastFetchedAt={freshness.lastFetchedAt}
         problemCount={freshness.snapshotProblems.length}
-        slot={props.statusSlot}
       />
       <PhoneNav
         settings={settings}
