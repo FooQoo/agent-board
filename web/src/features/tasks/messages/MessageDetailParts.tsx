@@ -5,6 +5,7 @@ import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner/Spinner';
 import { type BrainstormRef, brainstormLabel, type NoteDelivery } from './model/messages';
+import type { RequestPlan } from './model/requestPlan';
 
 /** How a failed write is told: a conflict (409) is the question changing under the person. */
 export function failureKey(error: unknown): 'conflict' | 'gone' | 'failed' {
@@ -72,9 +73,55 @@ export function BrainstormBadge({ target }: { target: BrainstormRef }) {
   );
 }
 
+/**
+ * How far a request that asked to go on to implementation has come: the planning session, the one
+ * card it made, and that card's run, or the reason the board started none. Nothing for a request
+ * that only planned.
+ */
+export function PlanChain({ plan }: { plan: RequestPlan | null | undefined }) {
+  const { t } = useTranslation();
+  if (!plan) return null;
+  const run = plan.implementation;
+  return (
+    <ul className="message-detail__chain" aria-label={t('messages.detail.plan.label')}>
+      <li>{t(`messages.detail.plan.${plan.state}`)}</li>
+      {plan.state === 'ended' && plan.cards.length === 1 && (
+        <li>{t('messages.detail.plan.card', { id: plan.cards[0] })}</li>
+      )}
+      {run && (
+        <li>
+          {t(
+            run.state === 'ended' && run.exitCode !== 0
+              ? 'messages.detail.plan.runFailed'
+              : `messages.detail.plan.run.${run.state}`,
+            { id: run.taskId },
+          )}
+        </li>
+      )}
+      {plan.followUp && <li>{plan.followUp}</li>}
+    </ul>
+  );
+}
+
 /** How far a note for a card has come; nothing while it is only stored. */
 export function DeliveryNote({ delivery }: { delivery: NoteDelivery | null | undefined }) {
   const { t } = useTranslation();
   if (delivery !== 'delivered' && delivery !== 'acknowledged') return null;
   return <p className="message-detail__blocks">{t(`messages.detail.delivery.${delivery}`)}</p>;
+}
+
+/** What a request for a card, or a request that goes on to implementation, shows of its progress. */
+export function RequestProgress({
+  delivery,
+  plan,
+}: {
+  delivery: NoteDelivery | null | undefined;
+  plan: RequestPlan | null | undefined;
+}) {
+  return (
+    <>
+      <DeliveryNote delivery={delivery} />
+      <PlanChain plan={plan} />
+    </>
+  );
 }

@@ -44,6 +44,7 @@ export function useDialogSubmit(
           targetTaskId: data.targetTaskId,
           ifAwaiting: data.ifAwaiting,
           stop: data.stop,
+          implement: data.implement,
         });
         // The sent request is shown where it waits: the Messages list on "Your requests".
         openMessages({ tab: 'fromYou' });

@@ -11,6 +11,11 @@ export const editEn = {
     targetClear: 'Remove the target',
     targetDone: 'A done card cannot take a note',
     previewPlan: 'Starts a planning session',
+    previewImplement:
+      'Plans it; a small request goes on to implementation, a larger one stops in the Backlog',
+    implementLabel: 'How far to take it',
+    choicePlanOnly: 'Plan only',
+    choiceImplement: 'Go on to implementation',
     previewQueued: 'Saved on the card; added to the first instruction when it starts',
     previewRunning: 'Delivered to the running session after its next tool call',
     previewResume: 'Resumes the saved session with this note',

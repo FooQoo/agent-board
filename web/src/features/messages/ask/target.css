@@ -18,6 +18,13 @@
   gap: 8px;
 }
 
+/* A request with no card: its choice above the preview line, in the footer's own width. */
+.ask-target__plain {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .ask-target__preview {
   margin: 0;
   font-size: 13px;
