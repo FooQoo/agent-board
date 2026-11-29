@@ -177,6 +177,42 @@ describe('the card target of the Ask AI composer', () => {
     });
   });
 
+  it('offers going on to implementation only without a card, off by default', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn(async () => {});
+    render(<AskAiDialog tasks={TASKS} onClose={vi.fn()} onSubmit={onSubmit} />);
+    expect(screen.getByRole('radio', { name: 'Plan only' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    await user.type(field(), 'Add hello.txt');
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit).toHaveBeenLastCalledWith({ text: 'Add hello.txt', attachments: [] });
+  });
+
+  it('sends implement when the choice is picked, and drops the choice for a card', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn(async () => {});
+    render(<AskAiDialog tasks={TASKS} onClose={vi.fn()} onSubmit={onSubmit} />);
+    await user.click(screen.getByRole('radio', { name: 'Go on to implementation' }));
+    expect(
+      screen.getByText(
+        'Plans it; a small request goes on to implementation, a larger one stops in the Backlog',
+      ),
+    ).toBeTruthy();
+    await pickCard(user, 648);
+    expect(screen.queryByRole('radio', { name: 'Go on to implementation' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Remove the target' }));
+    await user.type(field(), 'Add hello.txt');
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit).toHaveBeenLastCalledWith({
+      text: 'Add hello.txt',
+      attachments: [],
+      implement: true,
+    });
+  });
+
   it('starts from the first choice again for the next card', async () => {
     const user = userEvent.setup();
     render(<AskAiDialog tasks={TASKS} onClose={vi.fn()} onSubmit={vi.fn()} />);

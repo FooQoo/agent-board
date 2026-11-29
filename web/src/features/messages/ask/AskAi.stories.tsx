@@ -619,6 +619,43 @@ export const TargetPlanRefused: Story = {
   },
 };
 
+/** A request with no card offers planning only (the default) or going on to implementation. */
+export const ImplementChosen: Story = {
+  args: WITH_CARDS,
+  play: async ({ args }) => {
+    await expect(await page().findByRole('radio', { name: 'Plan only' })).toBeChecked();
+    await userEvent.click(await page().findByRole('radio', { name: 'Go on to implementation' }));
+    await shown(
+      'Plans it; a small request goes on to implementation, a larger one stops in the Backlog',
+    );
+    await userEvent.click(await sendButton());
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ implement: true })),
+    );
+  },
+};
+
+/** The same choice in Japanese and the dark theme. */
+export const ImplementChosenJapaneseDark: Story = {
+  args: WITH_CARDS,
+  globals: { locale: 'ja', mode: 'dark' },
+  play: async () => {
+    await expect(await page().findByRole('radio', { name: '計画のみ' })).toBeChecked();
+    await userEvent.click(await page().findByRole('radio', { name: '実装まで進める' }));
+    await expect(await page().findByRole('radio', { name: '実装まで進める' })).toBeChecked();
+  },
+};
+
+/** The choice on a phone. */
+export const SheetImplementChosen: Story = {
+  ...PHONE,
+  args: { kind: 'sheet', ...WITH_CARDS },
+  play: async () => {
+    await userEvent.click(await page().findByRole('radio', { name: 'Go on to implementation' }));
+    await expect(await page().findByRole('button', { name: 'Send request' })).toBeVisible();
+  },
+};
+
 /** The stop choice on a phone. */
 export const SheetTargetStopChosen: Story = {
   ...PHONE,

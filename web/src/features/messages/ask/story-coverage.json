@@ -240,6 +240,27 @@
               "id": "messages-askai--sheet-target-stop-chosen",
               "states": ["bottom sheet", "running card", "stop choice"],
               "interaction": true
+            },
+            {
+              "id": "messages-askai--implement-chosen",
+              "states": [
+                "modal",
+                "no card",
+                "plan only default",
+                "implement choice",
+                "implement part sent"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--implement-chosen-japanese-dark",
+              "states": ["modal", "no card", "implement choice", "japanese", "dark"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--sheet-implement-chosen",
+              "states": ["bottom sheet", "no card", "implement choice"],
+              "interaction": true
             }
           ]
         }

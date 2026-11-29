@@ -18,6 +18,13 @@
   gap: 8px;
 }
 
+/* A request with no card: its choice above the preview line, in the footer's own width. */
+.ask-target__plain {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .ask-target__preview {
   margin: 0;
   font-size: 13px;
@@ -184,6 +191,8 @@
   display: flex;
   /* biome-ignore lint/plugin: a choice cell keeps the 44px touch target */
   min-height: 44px;
+  /* Zero minimum width: a long label wraps in its cell instead of widening it, so both stay equal. */
+  min-width: 0;
   flex: 1 1 0;
   align-items: center;
   justify-content: center;
