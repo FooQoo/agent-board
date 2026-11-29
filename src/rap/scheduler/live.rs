@@ -67,7 +67,7 @@ impl Dialect for ClaudeDialect {
     }
 
     fn interrupt(&self, input: &LiveInput) -> Result<(), LiveError> {
-        input.write_line(&interrupt_request(&format!("agpj-{}", now_millis())))
+        input.write_line(&interrupt_request(&format!("rap-{}", now_millis())))
     }
 }
 

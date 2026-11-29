@@ -9,10 +9,10 @@ fn hook_adds_the_progress_table_for_supported_events_without_mutating_data() {
     let home = tempdir().unwrap();
     for project in ["Agent Board", "Other"] {
         let init = Command::new(env!("CARGO_BIN_EXE_rap"))
-            .env("AGPJ_AUTOSTART", "0")
-            .env("AGPJ_OPEN_BROWSER", "0")
-            .env("AGPJ_WATCH", "poll")
-            .env("AGPJ_HOME", home.path())
+            .env("RAP_AUTOSTART", "0")
+            .env("RAP_OPEN_BROWSER", "0")
+            .env("RAP_WATCH", "poll")
+            .env("RAP_HOME", home.path())
             .args(["--project", project, "init"])
             .output()
             .unwrap();
@@ -23,10 +23,10 @@ fn hook_adds_the_progress_table_for_supported_events_without_mutating_data() {
             "Question"
         };
         let add = Command::new(env!("CARGO_BIN_EXE_rap"))
-            .env("AGPJ_AUTOSTART", "0")
-            .env("AGPJ_OPEN_BROWSER", "0")
-            .env("AGPJ_WATCH", "poll")
-            .env("AGPJ_HOME", home.path())
+            .env("RAP_AUTOSTART", "0")
+            .env("RAP_OPEN_BROWSER", "0")
+            .env("RAP_WATCH", "poll")
+            .env("RAP_HOME", home.path())
             .args([
                 "--project",
                 project,
@@ -60,7 +60,7 @@ fn hook_adds_the_progress_table_for_supported_events_without_mutating_data() {
     let context = parsed["hookSpecificOutput"]["additionalContext"]
         .as_str()
         .unwrap();
-    assert!(context.starts_with("AGPJ_PROGRESS\n"));
+    assert!(context.starts_with("RAP_PROGRESS\n"));
     let snapshot: Value = serde_json::from_str(context.split_once('\n').unwrap().1).unwrap();
     assert_eq!(snapshot["project"]["name"], "Agent Board");
     // Work metadata is included, while details/history are not sent to the hook.
@@ -93,7 +93,7 @@ fn hook_failure_is_bounded_and_does_not_create_a_missing_database() {
         Some("demo"),
     )
     .unwrap();
-    assert!(output.contains("AGPJ_ERROR"));
+    assert!(output.contains("RAP_ERROR"));
     assert!(!db_path.exists());
     // A readable, unbound hook folder says nothing and creates nothing.
     assert!(
@@ -197,7 +197,7 @@ fn hook_omits_long_descriptions_from_the_progress_table() {
         ("codex", "SessionStart"),
     ] {
         let context = hook_context(agent, event, &db_path);
-        assert!(context.starts_with("AGPJ_PROGRESS\n"), "{agent} {event}");
+        assert!(context.starts_with("RAP_PROGRESS\n"), "{agent} {event}");
         assert!(context.len() < 10 * 1024);
         let snapshot: Value = serde_json::from_str(context.split_once('\n').unwrap().1).unwrap();
         assert!(snapshot.get("tasks").is_none());
@@ -214,7 +214,7 @@ fn hook_progress_size_depends_on_work_metadata_not_markdown_bodies() {
     let (_home, db_path) = board_with_descriptions(&["あ".repeat(50_000), "あ".repeat(50_000)]);
     for (agent, event) in [("claude", "PostToolUse"), ("codex", "SessionStart")] {
         let context = hook_context(agent, event, &db_path);
-        assert!(context.starts_with("AGPJ_PROGRESS\n"));
+        assert!(context.starts_with("RAP_PROGRESS\n"));
         assert!(context.len() < 10 * 1024);
         assert!(!context.contains("あ"));
     }
@@ -256,7 +256,7 @@ fn hook_adds_the_progress_table_after_a_large_tool_result() {
         let context = parsed["hookSpecificOutput"]["additionalContext"]
             .as_str()
             .unwrap();
-        assert!(context.starts_with("AGPJ_PROGRESS\n"), "{agent} {event}");
+        assert!(context.starts_with("RAP_PROGRESS\n"), "{agent} {event}");
         // The tool result is never passed on.
         assert!(context.len() < 10 * 1024);
     }
@@ -283,19 +283,19 @@ fn installed_binary_reads_a_large_hook_input_from_stdin_and_uses_its_cwd() {
 fn installed_binary_handles_hook_json_on_stdin() {
     let home = tempdir().unwrap();
     let init = Command::new(env!("CARGO_BIN_EXE_rap"))
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0")
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home.path())
+        .env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0")
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home.path())
         .args(["--project", "Agent Board", "init"])
         .output()
         .unwrap();
     assert!(init.status.success());
     let mut child = Command::new(env!("CARGO_BIN_EXE_rap"))
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0")
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home.path())
+        .env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0")
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home.path())
         .args(["--project", "Agent Board", "hook", "--agent", "codex"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -313,7 +313,7 @@ fn installed_binary_handles_hook_json_on_stdin() {
     assert!(
         String::from_utf8(result.stdout)
             .unwrap()
-            .contains("AGPJ_PROGRESS")
+            .contains("RAP_PROGRESS")
     );
 }
 
@@ -337,10 +337,10 @@ fn hook_process(
 ) -> HookRun {
     use std::io::Write;
     let mut child = Command::new(env!("CARGO_BIN_EXE_rap"))
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0")
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+        .env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0")
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .env("TZ", "UTC")
         .current_dir(cwd)
         .args(args)
@@ -383,7 +383,7 @@ fn error_of(run: &HookRun) -> Value {
         .as_str()
         .unwrap();
     let body = context
-        .strip_prefix("AGPJ_ERROR\n")
+        .strip_prefix("RAP_ERROR\n")
         .unwrap_or_else(|| panic!("not an error: {context}"));
     serde_json::from_str(body.lines().next().unwrap()).unwrap()
 }
@@ -394,7 +394,7 @@ fn project_of(run: &HookRun) -> String {
     let context = parsed["hookSpecificOutput"]["additionalContext"]
         .as_str()
         .unwrap();
-    let json = context.strip_prefix("AGPJ_PROGRESS\n").unwrap();
+    let json = context.strip_prefix("RAP_PROGRESS\n").unwrap();
     let snapshot: Value = serde_json::from_str(json).unwrap();
     snapshot["project"]["name"].as_str().unwrap().to_string()
 }
@@ -661,11 +661,11 @@ fn hook_takes_no_plugin_version_but_accepts_the_one_of_an_older_plugin() {
             .unwrap();
         // `fetchedAt` has second precision, so runs that straddle a second differ.
         let body = text
-            .strip_prefix("AGPJ_PROGRESS\n")
+            .strip_prefix("RAP_PROGRESS\n")
             .expect("progress prefix");
         let mut snapshot: Value = serde_json::from_str(body).unwrap();
         snapshot.as_object_mut().unwrap().remove("fetchedAt");
-        format!("AGPJ_PROGRESS\n{snapshot}")
+        format!("RAP_PROGRESS\n{snapshot}")
     };
     let plain = context(&[]);
     // Hook commands of an installed plugin that predates this release.

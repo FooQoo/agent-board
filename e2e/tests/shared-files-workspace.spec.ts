@@ -41,7 +41,7 @@ async function openBoard(page: Page, project = mainProject): Promise<void> {
 function cliFrom(cwd: string, args: string[]): { code: number; stdout: string; stderr: string } {
   const result = spawnSync(rapBinary(), args, {
     cwd,
-    env: { ...process.env, AGPJ_HOME: mainHome(), TZ: 'UTC' },
+    env: { ...process.env, RAP_HOME: mainHome(), TZ: 'UTC' },
     encoding: 'utf8',
   });
   return { code: result.status ?? -1, stdout: result.stdout, stderr: result.stderr };
@@ -66,7 +66,7 @@ test('a shared folder and an epic are created by the CLI, and the epic label sho
   const id = JSON.parse(rap(name, ['workspace', '--json']).stdout).projectId as string;
   const shared = path.join(mainHome(), 'shared');
   expect(JSON.parse(readFileSync(path.join(shared, 'workspace.json'), 'utf8'))).toEqual({
-    format: 'agpj-files',
+    format: 'rap-files',
     formatVersion: 1,
   });
   const folder = JSON.parse(rap(name, ['workspace', '--json']).stdout).folder as string;

@@ -36,8 +36,8 @@ fn setup(home: &Path, extra: &[(&str, &str)], args: &[&str]) -> (i32, String, St
     let fakes = fakes(home);
     let output = Command::new(env!("CARGO_BIN_EXE_rap"))
         .env_clear()
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0")
+        .env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0")
         .env("HOME", home)
         .env("PATH", &fakes.bin)
         .env("TZ", "UTC")
@@ -94,7 +94,7 @@ fn backups_in(dir: &Path) -> Vec<String> {
     fs::read_dir(dir)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .filter(|name| name.contains("agpj-backup"))
+        .filter(|name| name.contains("rap-backup"))
         .collect()
 }
 
@@ -221,7 +221,7 @@ fn rap_home_overrides_the_default_and_an_empty_value_does_not() {
     let custom = tmp.path().join("custom data");
     let json = setup_json(
         &home,
-        &[("AGPJ_HOME", custom.to_str().unwrap())],
+        &[("RAP_HOME", custom.to_str().unwrap())],
         &["--agent", "claude"],
     );
     assert_eq!(json["dataDir"], custom.display().to_string());
@@ -230,7 +230,7 @@ fn rap_home_overrides_the_default_and_an_empty_value_does_not() {
 
     let json = setup_json(
         &home,
-        &[("AGPJ_HOME", "")],
+        &[("RAP_HOME", "")],
         &["--agent", "claude", "--dry-run"],
     );
     assert_eq!(json["dataDir"], data_root(&home).display().to_string());
@@ -241,7 +241,7 @@ fn a_relative_rap_home_is_resolved_to_an_absolute_path_once() {
     let (_tmp, home) = home_with_settings("home");
     let json = setup_json(
         &home,
-        &[("AGPJ_HOME", "relative-data")],
+        &[("RAP_HOME", "relative-data")],
         &["--agent", "claude", "--dry-run"],
     );
     let data = json["dataDir"].as_str().unwrap();
@@ -729,8 +729,8 @@ fn serve_and_the_cli_share_the_default_root_created_by_setup() {
     setup_json(&home, &[], &[]);
     let child = Command::new(env!("CARGO_BIN_EXE_rap"))
         .env_clear()
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0")
+        .env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0")
         .env("HOME", &home)
         .env("TZ", "UTC")
         .current_dir(&home)

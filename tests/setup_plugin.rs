@@ -49,8 +49,8 @@ impl Fixture {
             .env("HOME", &self.home)
             .env("PATH", &self.fakes.bin)
             .env("TZ", "UTC")
-            .env("AGPJ_AUTOSTART", "0")
-            .env("AGPJ_OPEN_BROWSER", "0")
+            .env("RAP_AUTOSTART", "0")
+            .env("RAP_OPEN_BROWSER", "0")
             .current_dir(&self.home)
             .args(args)
             .envs(extra.iter().copied())
@@ -162,7 +162,7 @@ fn the_marketplace_override_installs_from_another_place_without_a_tag() {
     let fx = fixture(&["claude"]);
     let local = fx.home.parent().unwrap().join("checkout");
     let (code, _json) = fx.json(
-        &[("AGPJ_PLUGIN_MARKETPLACE", local.to_str().unwrap())],
+        &[("RAP_PLUGIN_MARKETPLACE", local.to_str().unwrap())],
         &["setup", "--agent", "claude", "--yes"],
     );
     assert_eq!(code, 0);

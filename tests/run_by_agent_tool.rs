@@ -68,7 +68,7 @@ impl Board {
             .body_mut()
             .read_to_string()
             .unwrap();
-        let marker = r#"name="agpj-token" content=""#;
+        let marker = r#"name="rap-token" content=""#;
         let start = html.find(marker).expect("page token meta") + marker.len();
         let end = html[start..].find('"').unwrap() + start;
         let token = html[start..end].to_owned();
@@ -91,7 +91,7 @@ impl Board {
             .build()
             .header("Origin", &self.base)
             .header("Sec-Fetch-Site", "same-origin")
-            .header("X-Agpj-Token", &self.token)
+            .header("X-Rap-Token", &self.token)
             .header("Content-Type", "application/json")
             .send(body.to_string())
             .unwrap();

@@ -24,15 +24,15 @@
 
 `src/progress.rs`は、`Include`に応じて任意の`awaitingAnswer`節と`done`節を作ります。`rap progress`と`rap hook`が`--include-awaiting-answer`と`--include-done`から`Include`を作ります。既定の`Include`は何も追加しないため、既定の表は変わりません。オプションは[エピックと進行表](../../guide/watch/epics.md#進行表を読む)を参照してください。
 
-Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登録済みの祖先からプロジェクトを識別します。セッションIDは使わず、登録がないときに全プロジェクトを選ぶことも、最も近い登録が壊れているときに親へ戻ることもありません。保存した言語が英語以外のときは、返答の言語の手がかりとして、`preferences.json`から直接読んだ値（`src/server/preferences/`の`saved_locale`）を、一覧の最上位の`locale`に載せます。一覧は`hookSpecificOutput.additionalContext`に`AGPJ_PROGRESS`のJSONとして返し、失敗したときは`bound_project_missing`などの`AGPJ_ERROR`を返します。登録がまったくないフォルダはエラーではありません。[Hookのスキップとエラー](#hookのスキップとエラー)を参照してください。
+Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登録済みの祖先からプロジェクトを識別します。セッションIDは使わず、登録がないときに全プロジェクトを選ぶことも、最も近い登録が壊れているときに親へ戻ることもありません。保存した言語が英語以外のときは、返答の言語の手がかりとして、`preferences.json`から直接読んだ値（`src/server/preferences/`の`saved_locale`）を、一覧の最上位の`locale`に載せます。一覧は`hookSpecificOutput.additionalContext`に`RAP_PROGRESS`のJSONとして返し、失敗したときは`bound_project_missing`などの`RAP_ERROR`を返します。登録がまったくないフォルダはエラーではありません。[Hookのスキップとエラー](#hookのスキップとエラー)を参照してください。
 
 - **Claude Code。** プラグインの`hooks/claude.json`が、プロジェクト名を固定せずに`rap hook --agent claude`をSessionStart（`startup`、`resume`、`clear`、`compact`）、PostToolUse、PostToolUseFailure、Stopに登録します。汎用スキルのfrontmatterのHookは使いません。
 - **Codex。** プラグインの`hooks/codex.json`が、`rap hook --agent codex`をSessionStart、PostToolUse、Stopに登録します。Codexはプラグインのhookを、信頼されたものだけ実行します。信頼の設定は`rap setup`と`rap update`が行います（[setupとupdate](#setupとupdate)を参照）。
 - **上限。** 一覧は256 KiB、一回の実行は10秒が上限です。Codexの`additionalContextLimit`は0にし、Hookが自分の上限を守ります。超えたら`context_too_large`を報告し、切り詰めて成功として報告することはありません。一覧を作れない、または入力を読めないときは、Hookがそれを伝え、元のツールの結果を保ちます。
-- **文脈を加える条件。** SessionStartでは、Hookは常に進行表をまるごと加えます。その後のPostToolUseとPostToolUseFailureは、このセッションに最後に渡した表から何かが変わったときだけ加えます。ボードの`version`が違うか、まだ見せていないリマインダー（ルールと、そのタスク・メッセージ・エピックで見分けます）が現れたときです。それ以外は何も出力しません。最後に渡した`version`とリマインダーのキーは、セッションごとに`<データフォルダ>/hook-sessions/<セッションキー>.json`に保存します（`src/agent/hook_state.rs`）。開始時に7日より古いものを消します。`session_id`がない呼び出しと、データフォルダがない場合は、常に表を渡します。エラー（`AGPJ_ERROR`）は常に出します。**今すぐ実行**で始めたセッションも、ほかのセッションと同じくSessionStartで表を受け取ります。最初のメッセージが加えるのはタスクと短いルールだけなので（`src/server/api/run_brief.rs`）、二重には渡しません。
+- **文脈を加える条件。** SessionStartでは、Hookは常に進行表をまるごと加えます。その後のPostToolUseとPostToolUseFailureは、このセッションに最後に渡した表から何かが変わったときだけ加えます。ボードの`version`が違うか、まだ見せていないリマインダー（ルールと、そのタスク・メッセージ・エピックで見分けます）が現れたときです。それ以外は何も出力しません。最後に渡した`version`とリマインダーのキーは、セッションごとに`<データフォルダ>/hook-sessions/<セッションキー>.json`に保存します（`src/agent/hook_state.rs`）。開始時に7日より古いものを消します。`session_id`がない呼び出しと、データフォルダがない場合は、常に表を渡します。エラー（`RAP_ERROR`）は常に出します。**今すぐ実行**で始めたセッションも、ほかのセッションと同じくSessionStartで表を受け取ります。最初のメッセージが加えるのはタスクと短いルールだけなので（`src/server/api/run_brief.rs`）、二重には渡しません。
 - **入力。** Hookは、大きさにかかわらず入力を最後まで読み、使うのは`hook_event_name`、`cwd`、`session_id`（Stopでは加えて`stop_hook_active`、`last_assistant_message`、`transcript_path`）だけです。エージェントはPostToolUseのたびにツールの結果をまるごと送るので、画像を読んだあとや長いコマンドの出力のあとは入力が大きくなります。ツールの入力と結果は読み飛ばし、残したり渡したりしません。
 - **Stop。** ターンの終わりに、Hookが、ターン終了時に当てはまる忘れごとの登録簿のルールを実行し（`src/nudge/`、[忘れごとのルール](#nudge-rules)を参照）、リマインダーが出たときは、チェックリストを理由にしてターンを1回だけブロックします（`{"decision":"block","reason":"..."}`。コードは`src/agent/stop/`です）。リマインダーは、Hookが確かめた違反である**確定**（Definite）か、引き金が引かれたのでエージェントが判断する**確認**（Check）のどちらかです。理由は短い見出しで始まり、確定のリマインダーを`- NG: ...`で並べた`Found:`の節、確認を`- [ ] ...`で並べた`Check:`の節が続きます。空の節は出さず、リマインダーがなければ、ターンはそのまま終わります。静かにするための制限が2つあります。`next-task`のリマインダー（「タスクNに着手してください」）は、一時停止中で、停止のあとに履歴が書かれている（理由が記録されている）タスクには出しません。また、同じタスクについては1セッションに最大1回だけ出します（上のセッションの状態ファイルに記録します）。`session_id`がない呼び出しは記録を持ちません。ルールが見るのは、Stopの入力、トランスクリプトから読んだターン（最後の返信とツール呼び出しのコマンド文）、バインドされたプロジェクトの進行表（プロセス内で計算）です。`stop_hook_active`がtrueのとき（ブロックは最大1回です）、フォルダがどのプロジェクトにも結び付いていないとき、ルールに必要なデータが読めないとき、エラーのときは、何もしません。ターンの開始は、Claude Codeでは直近の本物のユーザーメッセージ、Codexでは、注入されたコンテキストもユーザーメッセージとして記録されるので、入力の`turn_id`の`task_started`イベント（なければ最後のもの）です。トランスクリプトは末尾8 MiBを読み、Codexの`function_call`、`local_shell_call`、`custom_tool_call`をツール呼び出しとして数えます（`src/nudge/turn.rs`）。返信は`last_assistant_message`から、なければトランスクリプトから取ります。トランスクリプトはターンより遅れて書かれることがあり、ターン末尾の`rap`呼び出しを一度見逃すと、ブロックでターンが1回増えます。
-- **安全性。** コマンドは固定で、タスクのテキストや`tool_input`から何も組み立てません。Hookがエージェントのツールを呼ぶことも、自分自身を起動することもありません。Agent Projectのファイルも変えませんが、ノートを渡すときだけは、そのノートを配達済みにします。進行表を加えるとき、サーバーが動いていなければ、待たずに裏で起動します。`rap stop`で止めた後と`AGPJ_AUTOSTART=0`のときは起動しません（[サーバーと画面](./server-and-ui.md#コマンドがサーバーを起動する手順)を参照）。エージェントがファイルを編集するだけでも、自動Doneが働くようにするためです。こうして起動したサーバーは、そのプロジェクトのカンバンをブラウザーで一度だけ開きます（[カンバンを開く](./server-and-ui.md#opening-the-board)を参照）。パスはローカルのCLIとHookの出力にだけ現れ、リモート向けのJSONには出しません。
+- **安全性。** コマンドは固定で、タスクのテキストや`tool_input`から何も組み立てません。Hookがエージェントのツールを呼ぶことも、自分自身を起動することもありません。Agent Projectのファイルも変えませんが、ノートを渡すときだけは、そのノートを配達済みにします。進行表を加えるとき、サーバーが動いていなければ、待たずに裏で起動します。`rap stop`で止めた後と`RAP_AUTOSTART=0`のときは起動しません（[サーバーと画面](./server-and-ui.md#コマンドがサーバーを起動する手順)を参照）。エージェントがファイルを編集するだけでも、自動Doneが働くようにするためです。こうして起動したサーバーは、そのプロジェクトのカンバンをブラウザーで一度だけ開きます（[カンバンを開く](./server-and-ui.md#opening-the-board)を参照）。パスはローカルのCLIとHookの出力にだけ現れ、リモート向けのJSONには出しません。
 
 エージェントは、一覧を読めるまでカンバンに依存する変更をせず、コンテキスト圧縮後には一覧を新しく読みます。
 
@@ -73,7 +73,7 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 
 忘れごとのルール（nudge）は、エージェントが忘れやすいことを思い出させます。登録簿は1つ、`src/nudge/rules.rs`の`RULES`で、エージェントに知らせる2つの場面に使われます。作業中は[進行表](../reference/agent-output.md#進行表)の`reminders`、ターンの終わりはStopフックのチェックリストです。ルールは、次のフィールドを持つ1つの項目です。
 
-リマインダーとStopチェックリストの文言は、プロジェクトの言語、つまり進行表の`locale`（[進行表](../reference/agent-output.md#進行表)を参照）に従います。`"ja"`のときは日本語、`locale`がないときやそれ以外の値のときは、従来どおりの英語です。ルールは`Facts::lang`（`src/nudge/lang.rs`）で文を選ぶので、新しいルールは両方の言語で書きます。変わるのは文だけで、`rule`と`kind`の値、`NG:`と`[ ]`の印、コマンド、オプション、ID、ファイル名、JSONのキーはそのままです。Hookの失敗時の文（`AGPJ_ERROR`）は、プロジェクトの言語を読めないことがあるため、英語のままです。
+リマインダーとStopチェックリストの文言は、プロジェクトの言語、つまり進行表の`locale`（[進行表](../reference/agent-output.md#進行表)を参照）に従います。`"ja"`のときは日本語、`locale`がないときやそれ以外の値のときは、従来どおりの英語です。ルールは`Facts::lang`（`src/nudge/lang.rs`）で文を選ぶので、新しいルールは両方の言語で書きます。変わるのは文だけで、`rule`と`kind`の値、`NG:`と`[ ]`の印、コマンド、オプション、ID、ファイル名、JSONのキーはそのままです。Hookの失敗時の文（`RAP_ERROR`）は、プロジェクトの言語を読めないことがあるため、英語のままです。
 
 | フィールド | 値 |
 | --- | --- |
@@ -122,7 +122,7 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 エージェントは人が登録する役割（`agents.json`）で、接続はそれを動かしている親セッションです。ファイルと項目は[エージェントと接続](../reference/files.md#agents-and-connections)に、利用者の操作は[CLIガイド](../../guide/reference/cli.md#how-a-session-connects)にあります。
 
 - 人がカンバンの設定画面からエージェントを登録します。ボードは起動するセッションごとに接続を開き（`src/file_store/ops/assignment/board_connect.rs`の`open_board_connection`）、そのエージェントの前の接続を置き換えて稼働中のタスクを稼働待に戻し、秘密値を一度だけ返します。保存するのはそのダイジェストだけです。スケジューラーは秘密値を環境変数でセッションに渡し、実行が終わるか止められると接続を取り消します（`revoke_board_connection`。稼働中のタスクも稼働待に戻します）。ボードが起動していないセッションは接続を持ちません。
-- 秘密値は`AGPJ_CONNECTION_SECRET`だけから見つけます（`src/agent/connection_store.rs`）。変数のないセッション、でたらめな秘密値、`--actor human`では接続が見つからず、権限も得られません。
+- 秘密値は`RAP_CONNECTION_SECRET`だけから見つけます（`src/agent/connection_store.rs`）。変数のないセッション、でたらめな秘密値、`--actor human`では接続が見つからず、権限も得られません。
 - プロジェクトにエージェントがあると、`state`は`FileStore::set_agent_status_connected`を通ります。ロックの下で、何かを読み書きする前に秘密値を確かめ、別のエージェントのカードは`not_assignee`です。`state ... running`は`runConnectionId`を保存します。既定のエージェントより前から担当を持たないカードは、稼働中にした最初の接続のものになります（世代が増えます）。
 - 稼働中のタスクは、接続が取り消されたか置き換えられたとき、接続の活動が`STALE_RUN_SECONDS`（30分）ないときに、稼働待（paused）へ戻ります。サーバーは1分ごとに見回り（`src/server/stale_runs.rs`）、接続を使うコマンドは、活動を30秒に一度までの間隔で記録します。
 - 担当カードを作業する間は、同じセッションを使います。担当が交代した場合は、新しい担当がタスク、履歴、成果を読み取れます。操作手順は[カードの担当を変更する](../../guide/watch/board.md#assign-a-card-to-an-agent)を参照してください。
@@ -178,7 +178,7 @@ AIのタスクは必ず担当を持ち、担当がないのは人のタスクだ
 
 - **タスクごとに実行は1つ。** 手動の実行は、作業項目を`board_runs`（`src/rap/board_runs.rs`）でボードのタスクに結び付けます。`POST /api/projects/{id}/tasks/{taskId}/run`はプロセス全体で1つのロックを取り、そのタスクの最新の実行を確認し、同じロックのままキューに入れます。そのため、ほぼ同時の2つのリクエストでもタスクは1回だけキューに入ります。そのタスクにキュー待ち（`ready`のままの作業項目。再試行待ちを含みます）または実行中（有効なディスパッチ）の作業があるあいだは409を返します。Todoへ送っても作業はキューに入りません。
 - **カードの実行中セッション。** `RapStore::board_run_session(project, task, phase)`（`src/rap/board_runs.rs`）は、カードがどのセッションを実行しているかを答えます。プロバイダーの`native_id`、子プロセスの`pid`と`fingerprint`、ディスパッチの`state`を返し、フェーズで絞ることもできます。カードの有効な実行は最大1つです。キュー待ちまたは実行中のあいだは2回目の「今すぐ実行」を拒否するためです。万一2つが有効になったときは、どちらかを選ばずに競合を報告します。`GET /api/projects/{id}/tasks/{taskId}/run`は、実行中のあいだ同じ記録を`session`として返します。
-- **セッションの接続。** スケジューラーは、プロバイダーを起動する直前に、タスクのエージェントの接続を開きます（`src/rap/scheduler/board_session.rs`の`BoardSessions`が`FileStore::open_board_connection`を呼びます）。エージェントがすでに有効な接続を持っているときは置き換え、その接続で実行中だったカードは待機に戻ります。秘密値は`LaunchRequest.connection_secret`を通って、子プロセスの`AGPJ_CONNECTION_SECRET`にだけ渡ります。引数にもファイルにもログにも出ません。接続を作らない起動では、その変数を子プロセスの環境から外します。そのためセッションは、自分のエージェントのカードには書けて、ほかのエージェントのカードは`not_assignee`で拒否されます。プロバイダーのプロセスが終了したとき（または起動できなかったとき）に、`FileStore::revoke_board_connection`が接続を取り消し、その接続で実行中だったカードは待機に戻ります。次の実行では新しい接続を作ります。サーバーを再起動すると実行中のセッションとの結び付きが失われるため、その接続は、次の実行が置き換えるか、停滞した実行の確認がカードを待機に戻すまで残ります。
+- **セッションの接続。** スケジューラーは、プロバイダーを起動する直前に、タスクのエージェントの接続を開きます（`src/rap/scheduler/board_session.rs`の`BoardSessions`が`FileStore::open_board_connection`を呼びます）。エージェントがすでに有効な接続を持っているときは置き換え、その接続で実行中だったカードは待機に戻ります。秘密値は`LaunchRequest.connection_secret`を通って、子プロセスの`RAP_CONNECTION_SECRET`にだけ渡ります。引数にもファイルにもログにも出ません。接続を作らない起動では、その変数を子プロセスの環境から外します。そのためセッションは、自分のエージェントのカードには書けて、ほかのエージェントのカードは`not_assignee`で拒否されます。プロバイダーのプロセスが終了したとき（または起動できなかったとき）に、`FileStore::revoke_board_connection`が接続を取り消し、その接続で実行中だったカードは待機に戻ります。次の実行では新しい接続を作ります。サーバーを再起動すると実行中のセッションとの結び付きが失われるため、その接続は、次の実行が置き換えるか、停滞した実行の確認がカードを待機に戻すまで残ります。
 - **プロバイダーのセッションID。** プロバイダーが実行の最初に出すID（Codexの`thread.started`イベント、Claude Codeの`init`イベント）は、セッションの`native_id`として保存され、次の試行はそのIDで再開します。ワーカーは最後に見たIDを保持します。保存は、子プロセスの実行中の巡回で行うほか、巡回が子プロセスの終了済みを見つけたときにも行います（`ProbeState::Stopped`がIDを運びます）。そのため、2秒の巡回より短い実行でもIDが残ります。再開で別のIDが返ったときは、新しいIDが古いIDを置き換えます。
 - **再起動を越える。** スケジューラーは、子プロセスをそれぞれ専用のプロセスグループで、出力を試行ごとのログファイル（`rap-logs/`。[ファイル](../reference/files.md)を参照）に書かせて起動し、pidとフィンガープリントを記録します（`src/rap/scheduler/process.rs`。pidと開始時刻で、Linuxでは`/proc/<pid>/stat`とブートID、それ以外では`ps -o lstart=`から取ります）。再起動後は実行中の子プロセスのメモリ上の表が空なので、最初の巡回が記録したpidとフィンガープリントをアダプターに渡します（`src/rap/scheduler/worker.rs`の`recover_orphan`）。まだ一致するプロセスには割り込みを送り、猶予のあとに強制終了して、ログから読んだセッションIDとともに試行を`Retry`で解放します。次の起動はそのセッションを再開します。一致しないプロセスにはシグナルを送らず、止められないプロセスは試行を`unknown`のままにします。それまで枠と作業フォルダーは確保されたままなので、同じカードが2回起動されることはありません。pidを記録する前にクラッシュした起動の子プロセスは、この方法では見つけられません。
 - **実行の終わり方。** ワーカーは、プロバイダーのプロセスが終了したことを`board_runs`の行に記録します。記録するのは時刻、終了コード（シグナルで終了したときは`null`）、そしてClaude Codeでは最後の`result`イベントの`permission_denials`にあるツールです。`GET /api/projects/{id}/tasks/{taskId}/run`は、これを`state`（`none`、`queued`、`running`、`ended`）、`workId`、`endedAt`、`exitCode`、`deniedTools`で返します。ボタンはこれを読んで1行の理由を表示します。エージェントはボードに代わって履歴を書けないため、タスクの履歴には何も書きません。
@@ -250,10 +250,10 @@ Hookは、`FileStore::resolve_binding`でプロジェクトを解決します。
 
 | 入力・状態 | 動作 |
 | --- | --- |
-| `cwd`が登録済みのフォルダ、そのサブフォルダ、またはより近い入れ子の登録済みフォルダの中 | 最も近いプロジェクトだけを、`AGPJ_PROGRESS`として返します。 |
+| `cwd`が登録済みのフォルダ、そのサブフォルダ、またはより近い入れ子の登録済みフォルダの中 | 最も近いプロジェクトだけを、`RAP_PROGRESS`として返します。 |
 | フォルダの登録情報が正常で、`cwd`が読め、一致する登録がない | stdoutにもstderrにも出力せず、終了コード0。Agent Projectは読みません。 |
 | 最も近い登録のプロジェクトが存在しない | `bound_project_missing`。親へ戻りません。 |
-| フォルダの登録情報が壊れている、または読めない | 原因を付けた`AGPJ_ERROR`。未登録とは扱いません。 |
+| フォルダの登録情報が壊れている、または読めない | 原因を付けた`RAP_ERROR`。未登録とは扱いません。 |
 | 入力がJSONでない、型が違う、大きすぎる | これまでどおり`invalid_hook_input`。 |
 | `cwd`がない、`null`、空 | プロセスの作業フォルダを使います。 |
 | `cwd`が文字列でない、または相対パス | `invalid_hook_input`。 |
@@ -272,7 +272,7 @@ Hookは、`FileStore::resolve_binding`でプロジェクトを解決します。
 
 どちらのエージェントも、プラグインは、導入したタグのマーケットプレイスの写しとして持ちます。そのため新しい`rap`にしても、古いプラグインはそのまま残ります。ビルドスクリプト（`build.rs`）は`plugins/agent-project/`のすべてのファイル（`.DS_Store`を除く）をハッシュし、ファイルの一覧とハッシュを埋め込みます（`src/plugin_hash.rs`、`src/setup/auto_update.rs`）。ハッシュは、各ファイルの相対パスと内容に対するFNV-1aです。マニフェストにはクレートのバージョンが入っているので、リリースごとにハッシュが変わります。
 
-SessionStartで、Hookは進行表を出したあと、エージェントが設定するルートの環境変数から導入済みのプラグインを見つけます（Claude Codeは`CLAUDE_PLUGIN_ROOT`、Codexは`PLUGIN_ROOT`で、なければ`CLAUDE_PLUGIN_ROOT`）。そこにある同じ相対パスのファイルをハッシュして比べます（エージェントが加えたファイルは無視し、足りないファイルは違いとみなします）。一致する、環境変数がない・空、ほかのHookイベント、`AGPJ_NO_PLUGIN_AUTO_UPDATE`が`0`以外に設定されている、のいずれでも何もしません。違うときは`rap update --agent <agent> --yes --background`を、切り離したプロセス（`setsid`、入出力なし）として始めるので、Hookは制限時間内に戻ります。そして`AGPJ_NOTICE`を加えます。プラグインを`rap`のバージョンへ更新中で、次のセッションから有効になる、という内容です。フォルダが未登録のときは、この通知が出力のすべてになります。
+SessionStartで、Hookは進行表を出したあと、エージェントが設定するルートの環境変数から導入済みのプラグインを見つけます（Claude Codeは`CLAUDE_PLUGIN_ROOT`、Codexは`PLUGIN_ROOT`で、なければ`CLAUDE_PLUGIN_ROOT`）。そこにある同じ相対パスのファイルをハッシュして比べます（エージェントが加えたファイルは無視し、足りないファイルは違いとみなします）。一致する、環境変数がない・空、ほかのHookイベント、`RAP_NO_PLUGIN_AUTO_UPDATE`が`0`以外に設定されている、のいずれでも何もしません。違うときは`rap update --agent <agent> --yes --background`を、切り離したプロセス（`setsid`、入出力なし）として始めるので、Hookは制限時間内に戻ります。そして`RAP_NOTICE`を加えます。プラグインを`rap`のバージョンへ更新中で、次のセッションから有効になる、という内容です。フォルダが未登録のときは、この通知が出力のすべてになります。
 
 バックグラウンドの実行は、そのエージェントについて`rap update`と同じことをします。違いは次のとおりです。
 
@@ -283,7 +283,7 @@ SessionStartで、Hookは進行表を出したあと、エージェントが設�
 - **タグの確認。** 既定の取得元では、エージェントのコマンドより前に`git ls-remote --exit-code --tags <repo> refs/tags/v<version>`を実行し（制限時間15秒）、終了コード0のときだけ続けます。タグがない（終了コード2。最後のリリースより進んだ開発ビルド）、ネットワークエラー、タイムアウト、`git`がない、のいずれでも止めて失敗として記録します。追加し直せないマーケットプレイスを消さないためです。次にいつ試すかは、再試行の間隔が決めます。
 - **無言。** 何も出力せず、Hookは終わりを待ちません。
 
-`AGPJ_PLUGIN_MARKETPLACE`は、`rap update`と同じく取得元を置き換えます。テストはこれと`tests/support/fake_agents.rs`の偽のエージェントを使います。利用者から見た動きは、[プラグインを更新する](../../guide/delegate/agents.md#update-the-plugin)を参照してください。
+`RAP_PLUGIN_MARKETPLACE`は、`rap update`と同じく取得元を置き換えます。テストはこれと`tests/support/fake_agents.rs`の偽のエージェントを使います。利用者から見た動きは、[プラグインを更新する](../../guide/delegate/agents.md#update-the-plugin)を参照してください。
 
 ## setupとupdate
 
@@ -297,9 +297,9 @@ SessionStartで、Hookは進行表を出したあと、エージェントが設�
 各部分の役割は次のとおりです。
 
 - **エージェントのコマンド。** `agent_cli.rs`は、`codex`と`claude`をシェルを使わずに`PATH`から探し、入力なしで時間制限を付けて実行し、出力を受け取ります。テストは偽のコマンドを`PATH`の先頭に置くので（`tests/support/fake_agents.rs`）、本物のエージェントやネットワークに触れることはありません。
-- **プラグインの導入。** `plugin.rs`は、`https://github.com/FooQoo/agent-project.git`のタグ`v<version>`でマーケットプレイスを追加し、`codex plugin add agent-project@agent-project`、または`claude plugin install`と`claude plugin update`を実行します。マーケットプレイスがすでに別の取得元から追加されているとき（Codexは別の取得元から追加済みであることを、Claude Codeは失敗コード`declared`を報告します）は、マーケットプレイスを削除して追加し直します。どちらのエージェントでも、これがマーケットプレイスを新しいタグへ移す方法です。開発では、`AGPJ_PLUGIN_MARKETPLACE`で取得元をローカルのチェックアウトなど別の場所に差し替えられます。
+- **プラグインの導入。** `plugin.rs`は、`https://github.com/FooQoo/agent-project.git`のタグ`v<version>`でマーケットプレイスを追加し、`codex plugin add agent-project@agent-project`、または`claude plugin install`と`claude plugin update`を実行します。マーケットプレイスがすでに別の取得元から追加されているとき（Codexは別の取得元から追加済みであることを、Claude Codeは失敗コード`declared`を報告します）は、マーケットプレイスを削除して追加し直します。どちらのエージェントでも、これがマーケットプレイスを新しいタグへ移す方法です。開発では、`RAP_PLUGIN_MARKETPLACE`で取得元をローカルのチェックアウトなど別の場所に差し替えられます。
 - **設定ファイル。** `plan.rs`、`codex.rs`、`claude.rs`が各ファイルの新しい内容を求めます。CodexのTOMLは`toml_edit`で編集し、コメント・ほかのキー・配列を保ちます。Claude CodeのJSONは未知のキーを保ちます。Codexには`sandbox_workspace_write.writable_roots`へのデータフォルダの追加と、ルールファイル`$CODEX_HOME/rules/rap.rules`を、Claude Codeには`permissions.additionalDirectories`へのデータフォルダの追加を行います。`update`は設定ファイルを変えません。
-- **書き込み。** `apply.rs`と`apply/files.rs`は、既存の各ファイルを同じフォルダの`<file>.agpj-backup…`に退避し、一時ファイルと名前の変更で置き換え、後の書き込みが失敗したときは、その実行が書いたものを戻します。計画の後に変わったファイルは上書きしません。シンボリックリンクは解決して実体のファイルを編集します。
+- **書き込み。** `apply.rs`と`apply/files.rs`は、既存の各ファイルを同じフォルダの`<file>.rap-backup…`に退避し、一時ファイルと名前の変更で置き換え、後の書き込みが失敗したときは、その実行が書いたものを戻します。計画の後に変わったファイルは上書きしません。シンボリックリンクは解決して実体のファイルを編集します。
 - **hookの信頼。** `trust.rs`は`codex app-server`を起動し、`hooks/list`でhookの一覧を受け取り、Agent Projectの各hookの現在のハッシュを`config/value/write`で`hooks.state`に保存します。触れるのはこのプラグインのhookだけです。Codexは信頼をプラグインの内容に結び付けるので、導入や更新のたびにhookを信頼し直します。
 - **報告。** `report.rs`が、各エージェントの結果を`updated`、`unchanged`、`planned`、`skipped`、`failed`のいずれかとして、テキストかJSONで示します。終了コードは、失敗したエージェントがあるとき、または`setup`が1つのエージェントも設定できなかったときに1です。
 

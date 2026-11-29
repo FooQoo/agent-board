@@ -5,7 +5,7 @@ use super::hook::Failure;
 pub(super) fn error_context(failure: &Failure) -> String {
     let body = serde_json::json!({"code": failure.code, "reason": failure.reason});
     format!(
-        "AGPJ_ERROR\n{body}\nDo not make board-dependent changes until a complete progress table is available."
+        "RAP_ERROR\n{body}\nDo not make board-dependent changes until a complete progress table is available."
     )
 }
 

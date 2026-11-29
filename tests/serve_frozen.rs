@@ -14,11 +14,11 @@ use serve_process::ServeProcess;
 fn bin(home: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
     command
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0");
+        .env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0");
     command
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .env("TZ", "UTC");
     command
 }

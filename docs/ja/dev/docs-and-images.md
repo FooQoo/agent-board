@@ -36,13 +36,13 @@ node e2e/scripts/docs-screenshots.mjs   # docs/images/guide/*.png(英日26枚)
 node e2e/scripts/demo-video.mjs         # docs/public/videos/(ffmpegも必要)
 ```
 
-どちらのスクリプトも、一時的な`AGPJ_HOME`と専用のループバックポートを使うため、普段のカンバンやポート7420には影響しません。手元で生成した画像や動画はコミットしないでください。
+どちらのスクリプトも、一時的な`RAP_HOME`と専用のループバックポートを使うため、普段のカンバンやポート7420には影響しません。手元で生成した画像や動画はコミットしないでください。
 
 ### 撮影を決まった結果にする
 
 同じコミットから2回撮影すると同じ画像になります。そのため、画像が変わったときは製品が変わったと分かります。3つのスクリプト(`readme-screenshots.mjs`、`docs-screenshots.mjs`、`demo-video.mjs`)は、`e2e/scripts/lib/sample-board.mjs`の設定を共有します。
 
-- **「現在」を1つに固定します。** `FIXED_NOW`(`2026-10-15T09:41:00Z`)を、`AGPJ_FIXED_NOW`としてCLIとサーバーに渡します。製品のコードは時刻を`crate::clock::now()`から取り、この変数にUTCの時刻が入っていればその時刻を返すので、サンプルデータに書かれる時刻はすべて同じになります。カードの更新日のようにタスクファイルの更新時刻から読む日付も、これに従います。変数がない、または読み取れない場合は何も起きません。
+- **「現在」を1つに固定します。** `FIXED_NOW`(`2026-10-15T09:41:00Z`)を、`RAP_FIXED_NOW`としてCLIとサーバーに渡します。製品のコードは時刻を`crate::clock::now()`から取り、この変数にUTCの時刻が入っていればその時刻を返すので、サンプルデータに書かれる時刻はすべて同じになります。カードの更新日のようにタスクファイルの更新時刻から読む日付も、これに従います。変数がない、または読み取れない場合は何も起きません。
 - **ブラウザにも同じ時計を持たせます。** `freezeClock(context)`が`context.clock.setFixedTime`を呼ぶので、どのページでも`Date.now()`と`new Date()`が同じ時刻を返します。「同期済み」の時刻とカードの日付が、データと一致します。タイマーは動き続けます。コンテキストのタイムゾーンもUTCです。
 - **描画を安定させます。** Chromiumは`--disable-gpu --disable-lcd-text --font-render-hinting=none`で起動します。`settle()`は繰り返しのアニメーション(スピナー)を最初のフレームで止め、そのあと3回続けて同じ画面が撮れるまで待つので、フェードやカルーセルの途中は撮りません。
 
@@ -50,12 +50,12 @@ node e2e/scripts/demo-video.mjs         # docs/public/videos/(ffmpegも必要)
 
 ### 撮影結果をコミット済みのファイルと比べる
 
-`e2e/scripts/compare-captures.mjs`は、撮影したファイルのうち、見た目がリポジトリのコミット済みファイルと異なるものだけを報告します。`AGPJ_MEDIA_OUT`に一時フォルダーを指定して撮影し、比べます。
+`e2e/scripts/compare-captures.mjs`は、撮影したファイルのうち、見た目がリポジトリのコミット済みファイルと異なるものだけを報告します。`RAP_MEDIA_OUT`に一時フォルダーを指定して撮影し、比べます。
 
 ```sh
-AGPJ_MEDIA_OUT=/tmp/captures node e2e/scripts/readme-screenshots.mjs
-AGPJ_MEDIA_OUT=/tmp/captures node e2e/scripts/docs-screenshots.mjs
-AGPJ_MEDIA_OUT=/tmp/captures node e2e/scripts/demo-video.mjs
+RAP_MEDIA_OUT=/tmp/captures node e2e/scripts/readme-screenshots.mjs
+RAP_MEDIA_OUT=/tmp/captures node e2e/scripts/docs-screenshots.mjs
+RAP_MEDIA_OUT=/tmp/captures node e2e/scripts/demo-video.mjs
 node e2e/scripts/compare-captures.mjs --captured /tmp/captures            # 変わったファイルを一覧する
 node e2e/scripts/compare-captures.mjs --captured /tmp/captures --json     # {"changed":[{"file","status","target"}],"unchanged":N}
 node e2e/scripts/compare-captures.mjs --captured /tmp/captures --apply    # 変わったファイルを所定の場所へコピーする
@@ -65,14 +65,14 @@ node e2e/scripts/compare-captures.mjs --captured /tmp/captures --apply    # 変�
 
 - PNGはRGBAに復号し、画素で比べるため、エンコーダーのメタデータや圧縮の違いは差になりません。`--image-tolerance <n>`を付けると、チャンネルあたり`n`までのずれを許します。縁のアンチエイリアスによるノイズを無視したいときに使います(例: `4`)。
 - MP4は`ffmpeg`で1秒に1フレーム、480×300に復号します。フレームがすべて同じなら変更なしです。そうでなければ、各フレームを前後1秒のフレームと比べ、画素の0.3%を超えて違うフレームが全体の1割を超えたときだけ変更とします。カードの日付のような小さな変化は動画では気づけません。その場合はスクリーンショットに現れます。
-- `--against <dir>`を付けると、リポジトリではなく別の`AGPJ_MEDIA_OUT`フォルダーと比べます。2回の撮影が一致するかを確かめるときに使います。
+- `--against <dir>`を付けると、リポジトリではなく別の`RAP_MEDIA_OUT`フォルダーと比べます。2回の撮影が一致するかを確かめるときに使います。
 
 ### mainでの自動撮り直し
 
 `.github/workflows/ci.yml`の`retake-media`ジョブが、手作業で撮り直さなくてもコミット済みの画像と動画を最新に保ちます。画像と動画は手元でもプルリクエストでも撮り直しません。撮り直すのはこのジョブだけで、追うのは`main`です。
 
 - **動くとき。** `main`へのpushで、Rust・web・カバレッジ・E2Eの各ジョブがすべて成功した後にだけ動きます。E2Eビルドのジョブがアップロードした CLI のバイナリを使うので、ビルドし直しません。プルリクエストでは動きません。
-- **やること。** 3つの撮影スクリプトを一時的な`AGPJ_MEDIA_OUT`フォルダーに実行し、`compare-captures.mjs --image-tolerance 4`で比べます。ファイルのバイト列ではなく復号した画素を比べます。見た目の差がなければ、何も push せずに終わります。
+- **やること。** 3つの撮影スクリプトを一時的な`RAP_MEDIA_OUT`フォルダーに実行し、`compare-captures.mjs --image-tolerance 4`で比べます。ファイルのバイト列ではなく復号した画素を比べます。見た目の差がなければ、何も push せずに終わります。
 - **パスの検査。** 差があれば`--apply`で変わったファイルを所定の場所に写します。そのうえで、変更または追加されたファイルをすべて列挙し、`docs/images/`と`docs/public/videos/`の外のパスが1つでもあれば、push せずにジョブを失敗させます。
 - **push。** `agpj-images`GitHub App のインストールトークン(`actions/create-github-app-token`、権限は Contents: write のみ、シークレットは`AUTO_IMAGES_APP_ID`と`AUTO_IMAGES_APP_PRIVATE_KEY`)を取得し、App の名義でコミットして`main`へ push します。`main`のルールセットはこの App にプルリクエストとステータスチェックの規則を免除しているため、[AGENTS.md](https://github.com/FooQoo/agent-project/blob/main/AGENTS.md)の「`main`へ直接 push しない」の唯一の例外です。push の前に`main`を取得し、撮影したコミットより`main`が進んでいれば、push せずに止めて、新しいコミットの実行に撮り直しを任せます。push が拒否されても、失敗ではなく警告として報告します。
 - **競合しない。** ジョブは専用の並行実行グループ`retake-media`を持ち、実行中のものを取り消さないので、2つの撮り直しが同時には動きません。
@@ -125,6 +125,6 @@ pnpm --dir e2e exec playwright install chromium
 node e2e/scripts/readme-screenshots.mjs
 ```
 
-スクリプトは一時的な`AGPJ_HOME`に使い捨てのプロジェクトを作り、空いているループバックのポートで独自のサーバーを起動し、PCのカンバン、エピックの進捗パネル、タブレット幅（1024×768）で開いたカンバン（リモートの入口の背後）、スマホの4画面（タブ付きの進行中レーン、スライドして移動とアーカイブのボタンを出した選択中のカード、選択肢を選んだ質問、下部のドロワー）を英語と日本語で撮影します。普段のカンバンやポート7420は使いません。ブラウザはビルドした画面を実際のAPIに接続して描画するので、画像はモックではありません。詳細の4つのタブ、タスクの編集画面の折りたたんだ完了条件の欄、ブラウザのエラーを確かめ、終わったら一時データを消します。
+スクリプトは一時的な`RAP_HOME`に使い捨てのプロジェクトを作り、空いているループバックのポートで独自のサーバーを起動し、PCのカンバン、エピックの進捗パネル、タブレット幅（1024×768）で開いたカンバン（リモートの入口の背後）、スマホの4画面（タブ付きの進行中レーン、スライドして移動とアーカイブのボタンを出した選択中のカード、選択肢を選んだ質問、下部のドロワー）を英語と日本語で撮影します。普段のカンバンやポート7420は使いません。ブラウザはビルドした画面を実際のAPIに接続して描画するので、画像はモックではありません。詳細の4つのタブ、タスクの編集画面の折りたたんだ完了条件の欄、ブラウザのエラーを確かめ、終わったら一時データを消します。
 
 `docs/images/`の14枚はCIがコミットします。サンプルの文章に個人情報を含めないでください。スクリーンショットは回帰テストやスマホのキーボードの確認の代わりにはなりません。`docs/images/guide/`のガイドの画像（26枚）は上の別のスクリプトで作り、これもCIが撮り直します。

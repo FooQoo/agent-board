@@ -8,7 +8,7 @@ use std::path::Path;
 use common::{Reply, Running, demo_project, multipart, png, rap};
 use serde_json::{Value, json};
 
-const BOUNDARY: &str = "agpj-simple-request";
+const BOUNDARY: &str = "rap-simple-request";
 fn project_id(home: &Path) -> String {
     common::json_ok(home, &["project", "ls", "--json"])["projects"][0]["id"]
         .as_str()

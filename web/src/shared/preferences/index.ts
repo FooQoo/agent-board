@@ -177,7 +177,7 @@ async function putPreferences(
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
-        ...(token ? { 'X-Agpj-Token': token } : {}),
+        ...(token ? { 'X-Rap-Token': token } : {}),
         ...extra,
       },
       body: JSON.stringify(patch),

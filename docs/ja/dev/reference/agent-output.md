@@ -78,12 +78,12 @@
 `rap hook --agent claude|codex`は、エージェント向けにJSONを出力します。
 
 ```json
-{ "hookSpecificOutput": { "hookEventName": "PostToolUse", "additionalContext": "AGPJ_PROGRESS\n{…}" } }
+{ "hookSpecificOutput": { "hookEventName": "PostToolUse", "additionalContext": "RAP_PROGRESS\n{…}" } }
 ```
 
-- **ノート。** セッションの担当エージェントが実行しているカードに利用者がノートを送り、ライブのメッセージがセッションに届かなかったときは、Hookは進行表のあと（進行表に新しい内容がなければ`AGPJ_NOTES`だけ）に`AGPJ_NOTES`とJSON本文`{"notes": [{"id", "taskId", "text", "attachments"}], "instruction"}`を付けます。古い順で、`attachments`はノートに添えた画像のパスです。ノートは付けるときに方法`hook`で配達済みになるので、1回だけ表示されます。ほかの方法で配達済みのノート、実行中でないカードのノート、接続のないセッションには何も付きません。エージェントは`rap message ack`でノートを確認済みにします。
-- `additionalContext`には、成功時は`AGPJ_PROGRESS`と進行表のJSONが入ります。失敗時は`AGPJ_ERROR`に続き、`code`と理由、カンバンに依存する変更を止めるよう促す注意文が入ります。
-- `AGPJ_ERROR`のコード: `bound_project_missing`・`project_not_found`・`board_unavailable`・`context_too_large`・`invalid_hook_input`（JSONが不正、または`cwd`が文字列でない、絶対パスでない）・`hook_cwd_unavailable`（`cwd`が存在しない、または読めない）。`folder_unbound`は、Hookの出力ではなくなりました。
+- **ノート。** セッションの担当エージェントが実行しているカードに利用者がノートを送り、ライブのメッセージがセッションに届かなかったときは、Hookは進行表のあと（進行表に新しい内容がなければ`RAP_NOTES`だけ）に`RAP_NOTES`とJSON本文`{"notes": [{"id", "taskId", "text", "attachments"}], "instruction"}`を付けます。古い順で、`attachments`はノートに添えた画像のパスです。ノートは付けるときに方法`hook`で配達済みになるので、1回だけ表示されます。ほかの方法で配達済みのノート、実行中でないカードのノート、接続のないセッションには何も付きません。エージェントは`rap message ack`でノートを確認済みにします。
+- `additionalContext`には、成功時は`RAP_PROGRESS`と進行表のJSONが入ります。失敗時は`RAP_ERROR`に続き、`code`と理由、カンバンに依存する変更を止めるよう促す注意文が入ります。
+- `RAP_ERROR`のコード: `bound_project_missing`・`project_not_found`・`board_unavailable`・`context_too_large`・`invalid_hook_input`（JSONが不正、または`cwd`が文字列でない、絶対パスでない）・`hook_cwd_unavailable`（`cwd`が存在しない、または読めない）。`folder_unbound`は、Hookの出力ではなくなりました。
 - **静かなスキップ。** フォルダの登録情報が正常で、`cwd`が読め、一致する登録がないとき、Hookはstdoutにもstderrにも出力せず、終了コード0で終わります。そのため、GlobalのHookが、プロジェクトのないフォルダでの作業を妨げることはありません。[Hookのスキップとエラー](../concepts/agents.md#hookのスキップとエラー)を参照してください。
 - **Stop。** StopイベントではHookは何も出力しません。ターンの終わりにルールが項目（カンバンにない質問、記録されていない成果）を出したときだけ、一度`{ "decision": "block", "reason": "..." }`を出します。理由はチェックリストで、確定した違反は`Found:`の下に`- NG: ...`、エージェントが判断する項目は`Check:`の下に`- [ ] ...`で並びます。[Stop](../concepts/agents.md)を参照してください。チェックリストと各項目は、プロジェクトの言語（`locale`）で書かれます。`"ja"`のときは日本語、それ以外は英語です。日本語では2つの見出しが`見つかったこと:`と`確認すること:`になり、`NG:`と`[ ]`の印とコマンドはそのままです。
 - 表を加えるとき、サーバーが動いていなければ、Hookは裏で起動もします。出力は変わらず、失敗は`serve.log`に残ります。
@@ -95,13 +95,13 @@
 
 ## open
 
-`rap open --json`は、サーバーが動いていなければ起動し（`AGPJ_AUTOSTART=0`のときを除く）、登録されたプロジェクトか指定したプロジェクトのカンバンを開いて、オブジェクトを一つ出します。
+`rap open --json`は、サーバーが動いていなければ起動し（`RAP_AUTOSTART=0`のときを除く）、登録されたプロジェクトか指定したプロジェクトのカンバンを開いて、オブジェクトを一つ出します。
 
 ```json
 {"url":"http://127.0.0.1:7420/?project=<id>","projectId":"<id>","opened":true}
 ```
 
-`--print`のときと、ブラウザーを開いてはいけないときは`opened`が`false`になり、`notice`に理由が入ります。例：`"AGPJ_OPEN_BROWSER=0 turns opening the browser off."`。サーバーに届かなければ`board_unavailable`、開くためのプログラムを起動できなければ`browser_open_failed`です。[エラーコード](./errors.md#サーバーと待機)を参照してください。
+`--print`のときと、ブラウザーを開いてはいけないときは`opened`が`false`になり、`notice`に理由が入ります。例：`"RAP_OPEN_BROWSER=0 turns opening the browser off."`。サーバーに届かなければ`board_unavailable`、開くためのプログラムを起動できなければ`browser_open_failed`です。[エラーコード](./errors.md#サーバーと待機)を参照してください。
 
 ## remote
 

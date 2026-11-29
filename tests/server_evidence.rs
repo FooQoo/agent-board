@@ -10,7 +10,7 @@ use remote_agent_project::domain::ProjectId;
 use remote_agent_project::file_store::FileStore;
 use serde_json::{Value, json};
 
-const BOUNDARY: &str = "agpj-test-boundary";
+const BOUNDARY: &str = "rap-test-boundary";
 const IMAGE_ID: &str = "0123456789abcdef0123456789abcdef";
 
 fn project_id(home: &Path) -> String {

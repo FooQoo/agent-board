@@ -57,7 +57,7 @@ impl Fx {
 fn has_table(output: &Option<String>) -> bool {
     output
         .as_deref()
-        .is_some_and(|text| text.contains("AGPJ_PROGRESS"))
+        .is_some_and(|text| text.contains("RAP_PROGRESS"))
 }
 
 #[test]

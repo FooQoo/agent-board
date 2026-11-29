@@ -69,7 +69,7 @@ def check_plugin(root, version):
 
 
 def check_assets(directory, version):
-    expected = {f"agpj-{version}-{t}.tar.gz" for t in ("aarch64-apple-darwin", "x86_64-apple-darwin")}
+    expected = {f"rap-{version}-{t}.tar.gz" for t in ("aarch64-apple-darwin", "x86_64-apple-darwin")}
     found = {p.name for p in Path(directory).iterdir()} if Path(directory).is_dir() else set()
     if found != expected:
         fail(f"assets in {directory} differ: missing {sorted(expected - found)}, unexpected {sorted(found - expected)}")

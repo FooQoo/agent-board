@@ -237,7 +237,7 @@ test('an image attached to the task shows in the sheet from the attachment route
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgaPj/HwAEggJ/59habAAAAABJRU5ErkJggg==',
     'base64',
   );
-  const file = path.join(mkdtempSync(path.join(os.tmpdir(), 'agpj-question-image-')), 'question.png');
+  const file = path.join(mkdtempSync(path.join(os.tmpdir(), 'rap-question-image-')), 'question.png');
   writeFileSync(file, png);
   const attachment: string = json(['attachment', 'add', String(id), '--file', file, '--actor', 'ai']).attachment.id;
   const question = `Which one?\n\n![the picture](attachment:${attachment})`;
@@ -261,7 +261,7 @@ test('an image in a history reason shows in the History tab from the attachment 
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgaPj/HwAEggJ/59habAAAAABJRU5ErkJggg==',
     'base64',
   );
-  const file = path.join(mkdtempSync(path.join(os.tmpdir(), 'agpj-history-image-')), 'evidence.png');
+  const file = path.join(mkdtempSync(path.join(os.tmpdir(), 'rap-history-image-')), 'evidence.png');
   writeFileSync(file, png);
   const added = json(['attachment', 'add', String(id), '--file', file, '--actor', 'ai']);
   const reason = `Checked.\n\n| Screen | Result |\n| --- | --- |\n| Board | Passed |\n\n![the evidence](${added.path})`;
@@ -291,7 +291,7 @@ test('nothing is read or answered without a session, and a replaced tunnel needs
     expect(response.headers()['set-cookie']).toBeUndefined();
   }
   const forged = await bare.post(`${base}/projects/${alpha}/messages/answers`, {
-    headers: { Cookie: 'rap_remote_session=' + '0'.repeat(64), 'X-Agpj-Csrf': '0'.repeat(64) },
+    headers: { Cookie: 'rap_remote_session=' + '0'.repeat(64), 'X-Rap-Csrf': '0'.repeat(64) },
     data: { answers: [{ questionId: 'Q-1', text: 'forged' }] },
   });
   expect(forged.status()).toBe(401);

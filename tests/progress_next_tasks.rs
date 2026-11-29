@@ -15,10 +15,10 @@ fn rap(home: &Path, args: &[&str]) -> Value {
     full.extend(args);
     let assert = Command::cargo_bin("rap")
         .unwrap()
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0")
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+        .env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0")
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .env("TZ", "UTC")
         .current_dir(home)
         .args(full)
@@ -34,10 +34,10 @@ fn board(epics: &[&str]) -> TempDir {
     fs::create_dir_all(&folder).unwrap();
     Command::cargo_bin("rap")
         .unwrap()
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0")
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home.path())
+        .env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0")
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home.path())
         .args([
             "project",
             "create",

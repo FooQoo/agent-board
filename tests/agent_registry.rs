@@ -265,7 +265,7 @@ fn a_claimed_name_a_made_up_secret_and_a_human_claim_grant_nothing() {
     ));
     // A secret nobody issued is not a connection, whatever the session says it is.
     assert!(matches!(
-        fx.run(id, "agpjc_0000", t0()),
+        fx.run(id, "rapc_0000", t0()),
         Err(CliError::NotConnected)
     ));
     assert!(matches!(fx.run(id, "", t0()), Err(CliError::NotConnected)));
@@ -413,10 +413,10 @@ fn a_run_state_without_a_connection_is_refused_for_the_default_agent() {
 
 fn session_cmd(home: &std::path::Path, session: &str, args: &[&str]) -> std::process::Command {
     let mut c = std::process::Command::new(env!("CARGO_BIN_EXE_rap"));
-    c.env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_HOME", home)
+    c.env("RAP_AUTOSTART", "0")
+        .env("RAP_HOME", home)
         .env("CLAUDE_CODE_SESSION_ID", session)
-        .env_remove("AGPJ_CONNECTION_SECRET")
+        .env_remove("RAP_CONNECTION_SECRET")
         .current_dir(home)
         .args(args)
         .stdin(std::process::Stdio::null());
@@ -434,7 +434,7 @@ fn cli_runs_and_resumes_the_default_agents_card_on_its_connection() {
         .unwrap();
     let run = |args: &[&str]| {
         let output = session_cmd(fx._root.path(), "session-1", args)
-            .env("AGPJ_CONNECTION_SECRET", &secret)
+            .env("RAP_CONNECTION_SECRET", &secret)
             .output()
             .unwrap();
         assert!(output.status.success(), "{output:?}");

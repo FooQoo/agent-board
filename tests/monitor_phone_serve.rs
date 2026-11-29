@@ -7,7 +7,7 @@
 //! carries the passcode of the start, as the PC would show it.
 //!
 //! The Playwright specs stand in for the Edge with a small proxy. Those specs set
-//! `AGPJ_PHONE_HOME` to serve a data area they filled through the CLI; the
+//! `RAP_PHONE_HOME` to serve a data area they filled through the CLI; the
 //! decision request below is then left to them. The data area may already hold
 //! the saved setting of an earlier run.
 
@@ -49,7 +49,7 @@ fn announce(s: &Server) {
 #[test]
 #[ignore = "started by e2e/helpers/phone-entrance.mjs"]
 fn serve_the_phone_backend_until_told_to_quit() {
-    let external = std::env::var_os("AGPJ_PHONE_HOME").map(std::path::PathBuf::from);
+    let external = std::env::var_os("RAP_PHONE_HOME").map(std::path::PathBuf::from);
     let temp = external.is_none().then(home);
     let path = external
         .clone()
@@ -111,9 +111,9 @@ fn serve_the_phone_backend_until_told_to_quit() {
 #[test]
 #[ignore = "started by e2e/helpers/rap.ts"]
 fn connect_fixture_agent() {
-    let home = std::path::PathBuf::from(std::env::var_os("AGPJ_HOME").unwrap());
+    let home = std::path::PathBuf::from(std::env::var_os("RAP_HOME").unwrap());
     assert!(home.starts_with(std::env::temp_dir()));
-    let name = std::env::var("AGPJ_E2E_CONNECT_PROJECT").unwrap();
+    let name = std::env::var("RAP_E2E_CONNECT_PROJECT").unwrap();
     let store = FileStore::open(&home.join("shared"));
     let project = store.project_by_name(&name).unwrap().id;
     let default = store

@@ -41,17 +41,17 @@ fn write_fake_claude(bin: &Path, out: &Path, home: &Path, own: i64, other: i64) 
         r#"#!/bin/sh
 OUT="{out}"
 printf '%s\n' "$@" > "$OUT/args.txt"
-printf '%s' "${{AGPJ_CONNECTION_SECRET:+set}}" > "$OUT/envset.txt"
-case "$*" in *agpjc_*) echo leaked > "$OUT/leak.txt";; esac
+printf '%s' "${{RAP_CONNECTION_SECRET:+set}}" > "$OUT/envset.txt"
+case "$*" in *rapc_*) echo leaked > "$OUT/leak.txt";; esac
 echo '{{"type":"system","subtype":"init","session_id":"stand-in-session"}}'
 touch "$OUT/started"
 i=0
 while [ ! -f "$OUT/go" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done
-export AGPJ_HOME="{home}" AGPJ_AUTOSTART=0 AGPJ_OPEN_BROWSER=0 AGPJ_WATCH=poll
-AGPJ="{rap}"
-"$AGPJ" --project Alpha state {own} running --actor ai > "$OUT/own_state.txt" 2>&1; echo $? >> "$OUT/own_state.txt"
-"$AGPJ" --project Alpha history add {own} --reason "{NOTE}" > "$OUT/own_note.txt" 2>&1; echo $? >> "$OUT/own_note.txt"
-"$AGPJ" --project Alpha state {other} running --actor ai > "$OUT/other_state.txt" 2>&1; echo $? >> "$OUT/other_state.txt"
+export RAP_HOME="{home}" RAP_AUTOSTART=0 RAP_OPEN_BROWSER=0 RAP_WATCH=poll
+RAP="{rap}"
+"$RAP" --project Alpha state {own} running --actor ai > "$OUT/own_state.txt" 2>&1; echo $? >> "$OUT/own_state.txt"
+"$RAP" --project Alpha history add {own} --reason "{NOTE}" > "$OUT/own_note.txt" 2>&1; echo $? >> "$OUT/own_note.txt"
+"$RAP" --project Alpha state {other} running --actor ai > "$OUT/other_state.txt" 2>&1; echo $? >> "$OUT/other_state.txt"
 "#,
         out = out.display(),
         home = home.display(),
@@ -147,7 +147,7 @@ impl Board {
             .body_mut()
             .read_to_string()
             .unwrap();
-        let marker = r#"name="agpj-token" content=""#;
+        let marker = r#"name="rap-token" content=""#;
         let start = html.find(marker).expect("page token meta") + marker.len();
         let end = html[start..].find('"').unwrap() + start;
         let token = html[start..end].to_owned();
@@ -180,7 +180,7 @@ impl Board {
         .build()
         .header("Origin", &self.base)
         .header("Sec-Fetch-Site", "same-origin")
-        .header("X-Agpj-Token", &self.token)
+        .header("X-Rap-Token", &self.token)
         .header("Content-Type", "application/json")
         .send(json!({}).to_string())
         .unwrap();
@@ -305,7 +305,7 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
     {
         let bytes = std::fs::read(&file).unwrap();
         assert!(
-            !String::from_utf8_lossy(&bytes).contains("agpjc_"),
+            !String::from_utf8_lossy(&bytes).contains("rapc_"),
             "a secret was written to {file:?}"
         );
     }

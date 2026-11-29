@@ -18,7 +18,7 @@ export interface ChunkGraph {
  */
 export function chunkGraph(): Plugin {
   return {
-    name: 'agpj-chunk-graph',
+    name: 'rap-chunk-graph',
     apply: 'build',
     generateBundle(_options, bundle) {
       const graph: ChunkGraph = { chunks: {} };

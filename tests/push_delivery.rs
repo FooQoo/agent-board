@@ -164,7 +164,7 @@ fn subscribed_phone(s: &Server) -> Phone {
             ("Origin", PUBLIC),
             ("Sec-Fetch-Site", "same-origin"),
             ("Content-Type", "application/json"),
-            ("X-Agpj-Csrf", &csrf),
+            ("X-Rap-Csrf", &csrf),
         ],
         &body.to_string(),
     );

@@ -53,7 +53,7 @@ jobs:
         run: |
           mkdir -p "${RUNNER_TEMP}/assets"
           gh release download "${TAG}" --repo "${GITHUB_REPOSITORY}" --dir "${RUNNER_TEMP}/assets" \
-            --pattern 'agpj-*.tar.gz' --pattern SHA256SUMS
+            --pattern 'rap-*.tar.gz' --pattern SHA256SUMS
       - name: Render the Formula
         run: |
           mkdir -p "${RUNNER_TEMP}/formula"

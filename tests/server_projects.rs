@@ -3,7 +3,7 @@
 //! notifications that reach connected browsers.
 //!
 //! Servers listen on port 0 in a temporary data directory. The CLI is run as
-//! the real `rap` binary against the same `AGPJ_HOME`.
+//! the real `rap` binary against the same `RAP_HOME`.
 
 #[path = "support/detail_lines.rs"]
 mod detail_lines;
@@ -138,7 +138,7 @@ struct Running {
 impl Running {
     fn start(home: &Path) -> Running {
         // The data area is passed in, so servers start in parallel without
-        // touching AGPJ_HOME, and the poll watch starts without FSEvents.
+        // touching RAP_HOME, and the poll watch starts without FSEvents.
         let data_dir = home.to_path_buf();
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
@@ -171,7 +171,7 @@ impl Running {
 
     fn token(&self) -> String {
         let page = self.get("/").body;
-        let marker = "name=\"agpj-token\" content=\"";
+        let marker = "name=\"rap-token\" content=\"";
         let start = page.find(marker).expect("token meta tag") + marker.len();
         page[start..start + 64].to_string()
     }
@@ -180,7 +180,7 @@ impl Running {
         vec![
             ("Origin".into(), format!("http://127.0.0.1:{}", self.port())),
             ("Sec-Fetch-Site".into(), "same-origin".into()),
-            ("X-Agpj-Token".into(), token.into()),
+            ("X-Rap-Token".into(), token.into()),
         ]
     }
 
@@ -333,10 +333,10 @@ impl EventStream {
 
 fn rap(home: &Path, args: &[&str]) -> (i32, String, String) {
     let output = Command::new(env!("CARGO_BIN_EXE_rap"))
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0")
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+        .env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0")
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .env("TZ", "UTC")
         .current_dir(home)
         .args(args)
@@ -945,7 +945,7 @@ fn a_guard_violation_is_403_for_existing_and_missing_projects_alike() {
         let mut headers = vec![
             ("Origin".to_string(), format!("http://127.0.0.1:{port}")),
             ("Sec-Fetch-Site".to_string(), "same-origin".to_string()),
-            ("X-Agpj-Token".to_string(), token.clone()),
+            ("X-Rap-Token".to_string(), token.clone()),
         ];
         headers.retain(|(name, _)| name != skip);
         headers
@@ -960,8 +960,8 @@ fn a_guard_violation_is_403_for_existing_and_missing_projects_alike() {
         ("bad origin", wrong("Origin", "http://evil.example")),
         ("no fetch site", good("Sec-Fetch-Site")),
         ("cross-site", wrong("Sec-Fetch-Site", "cross-site")),
-        ("no token", good("X-Agpj-Token")),
-        ("bad token", wrong("X-Agpj-Token", &"0".repeat(64))),
+        ("no token", good("X-Rap-Token")),
+        ("bad token", wrong("X-Rap-Token", &"0".repeat(64))),
         ("bad host", {
             let mut headers = good("");
             headers.push(("Host".to_string(), "evil.example".to_string()));

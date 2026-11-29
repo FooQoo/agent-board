@@ -245,7 +245,7 @@ impl TokenVault for MockVault {
 pub struct Opts {
     pub vault: Arc<MockVault>,
     pub env_token: bool,
-    /// `AGPJ_NGROK_DOMAIN`.
+    /// `RAP_NGROK_DOMAIN`.
     pub env_domain: Option<String>,
     pub explicit: bool,
     pub mock: Arc<MockConnector>,
@@ -342,7 +342,7 @@ impl Server {
             &[
                 ("Origin", &origin),
                 ("Sec-Fetch-Site", "same-origin"),
-                ("X-Agpj-Token", &self.token),
+                ("X-Rap-Token", &self.token),
                 ("Content-Type", "application/json"),
             ],
             &body.to_string(),

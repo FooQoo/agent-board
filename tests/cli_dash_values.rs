@@ -35,13 +35,13 @@ fn rap_stdin(
 ) -> (i32, String, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
     if let Some(secret) = secret {
-        command.env("AGPJ_CONNECTION_SECRET", secret);
+        command.env("RAP_CONNECTION_SECRET", secret);
     }
     let mut child = command
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0")
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+        .env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0")
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .env("TZ", "UTC")
         .current_dir(home)
         .args(args)

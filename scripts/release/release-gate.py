@@ -6,7 +6,7 @@ Usage: release-gate.py --evidence DIR --version X.Y.Z --out DIR
 
 DIR holds one sub-directory per target (aarch64-apple-darwin and
 x86_64-apple-darwin) with signature.json, notary.json, and the final archive
-agpj-<version>-<target>.tar.gz. The gate passes only when, for BOTH CPUs:
+rap-<version>-<target>.tar.gz. The gate passes only when, for BOTH CPUs:
 
   * the signature record names the fixed identifier, a Developer ID
     Application authority, Hardened Runtime and a secure timestamp;
@@ -61,7 +61,7 @@ def archive_binary_sha(path, problems, label):
 def check_target(evidence, target, version, expect_sha, problems):
     label = target
     directory = evidence / target
-    archive = directory / f"agpj-{version}-{target}.tar.gz"
+    archive = directory / f"rap-{version}-{target}.tar.gz"
     sig = load(directory / "signature.json", problems, label)
     notary = load(directory / "notary.json", problems, label)
     if not archive.is_file():

@@ -15,7 +15,7 @@ Agent Projectのデータは、すべて手元のマシンの一つのフォル�
 | macOS | `~/.agent-project/` |
 | Windows | `%USERPROFILE%\.agent-project\` |
 
-別のデータフォルダを使うには`AGPJ_HOME`を設定します。空の値は未設定として扱います。プロジェクトのデータを共有するには、CLI、サーバー、Hook、`rap setup`が同じフォルダを使う必要があります。
+別のデータフォルダを使うには`RAP_HOME`を設定します。空の値は未設定として扱います。プロジェクトのデータを共有するには、CLI、サーバー、Hook、`rap setup`が同じフォルダを使う必要があります。
 
 ```text
 .agent-project/
@@ -119,7 +119,7 @@ Claude Code: planned
     - add "<home>/.agent-project" to permissions.additionalDirectories
 ```
 
-setupは既存の設定をすべて残し、上の配列だけを変更します。既存の設定ファイルを変更する前に、そのファイルの隣へ`<file>.agpj-backup…`という名前でバックアップを書き込みます。バックアップには元の設定が入っているので、共有フォルダには置かないでください。もう一度実行しても何も変わらず、各ファイルは`unchanged`と表示されます。読めない、または形の誤った設定ファイルがあるときは、何も書き込まずにそのファイルを示します。
+setupは既存の設定をすべて残し、上の配列だけを変更します。既存の設定ファイルを変更する前に、そのファイルの隣へ`<file>.rap-backup…`という名前でバックアップを書き込みます。バックアップには元の設定が入っているので、共有フォルダには置かないでください。もう一度実行しても何も変わらず、各ファイルは`unchanged`と表示されます。読めない、または形の誤った設定ファイルがあるときは、何も書き込まずにそのファイルを示します。
 
 setupがCodexの`config.toml`を変更するのは、`sandbox_mode`が`"workspace-write"`で、権限プロファイル（`default_permissions`、`permissions`、`profile`、`profiles`）を設定していないときだけです。そうでないときは、ファイルをそのままにして、手作業の手順を表示します。プラグインは導入します。setupが`sandbox_mode`自体を変えることはありません。`sandbox_mode = "danger-full-access"`では、Codexはすでにすべてのフォルダを扱えるので、権限もルールファイルも書き込みません。
 

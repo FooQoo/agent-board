@@ -65,7 +65,7 @@ pub(super) async fn write_guard(
     let command_call = request.uri().path() == "/api/notify";
     if reads || command_call || allowed {
         next.run(request).await
-    } else if request.headers().contains_key("x-agpj-token")
+    } else if request.headers().contains_key("x-rap-token")
         && matches!(
             guard::write_refusal(request.headers(), context.port, &context.token),
             Some(guard::Denial::Token)

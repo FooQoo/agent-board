@@ -9,7 +9,7 @@
 # only the target CPU, built for macOS 15.0, and links only system libraries;
 # and, when this machine can run it, the extracted binary reports its version
 # and serves the embedded web UI. The serve check listens on VERIFY_PORT
-# (default 9040) on 127.0.0.1 with a temporary AGPJ_HOME.
+# (default 9040) on 127.0.0.1 with a temporary RAP_HOME.
 set -euo pipefail
 
 archive=${1:?usage: verify-artifact.sh <archive> <target>}
@@ -26,7 +26,7 @@ case "$target" in
 esac
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/Cargo.toml" | head -n 1)
 [ -f "$archive" ] || fail "no such archive: $archive"
-expected="agpj-$version-$target.tar.gz"
+expected="rap-$version-$target.tar.gz"
 [ "$(basename "$archive")" = "$expected" ] || fail "archive is named $(basename "$archive"), expected $expected"
 
 # Byte order, so the expected list holds in every locale.
@@ -72,8 +72,8 @@ if [ "$host" != "$arch" ]; then
   fi
 fi
 
-export AGPJ_HOME="$work/home" HOME="$work/home" TZ=UTC
-mkdir -p "$AGPJ_HOME"
+export RAP_HOME="$work/home" HOME="$work/home" TZ=UTC
+mkdir -p "$RAP_HOME"
 reported=$(cd "$work/x" && ${runner[@]+"${runner[@]}"} ./rap --version)
 case "$reported" in *"$version"*) ;; *) fail "--version printed '$reported', expected $version" ;; esac
 

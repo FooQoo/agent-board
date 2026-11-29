@@ -17,10 +17,10 @@ pub enum WatchMode {
 }
 
 impl WatchMode {
-    /// The mode named by `AGPJ_WATCH`: `poll` selects [`WatchMode::Poll`]; anything else,
+    /// The mode named by `RAP_WATCH`: `poll` selects [`WatchMode::Poll`]; anything else,
     /// or no value, is [`WatchMode::Native`].
     pub fn from_env() -> WatchMode {
-        match std::env::var("AGPJ_WATCH") {
+        match std::env::var("RAP_WATCH") {
             Ok(value) if value.eq_ignore_ascii_case("poll") => WatchMode::Poll,
             _ => WatchMode::Native,
         }

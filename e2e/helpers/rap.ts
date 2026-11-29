@@ -29,7 +29,7 @@ export const betaFixture = path.resolve(here, '..', 'fixtures', 'multi-project-b
 export const mainProject = 'agent-board';
 
 export function rapBinary(): string {
-  return process.env.AGPJ_E2E_BINARY ?? path.join(repoRoot, 'target', 'debug', 'rap');
+  return process.env.RAP_E2E_BINARY ?? path.join(repoRoot, 'target', 'debug', 'rap');
 }
 
 /*
@@ -41,15 +41,15 @@ const notInWorker = 'is not set; import test from helpers/fixtures';
 
 /** The data directory of this worker, shared by its main serve and the CLI helper. */
 export function mainHome(): string {
-  const home = process.env.AGPJ_E2E_HOME;
-  if (!home) throw new Error(`AGPJ_E2E_HOME ${notInWorker}`);
+  const home = process.env.RAP_E2E_HOME;
+  if (!home) throw new Error(`RAP_E2E_HOME ${notInWorker}`);
   return home;
 }
 
 /** The URL of this worker's main serve, such as `http://127.0.0.1:53124/`. */
 export function mainUrl(): string {
-  const url = process.env.AGPJ_E2E_MAIN_URL;
-  if (!url) throw new Error(`AGPJ_E2E_MAIN_URL ${notInWorker}`);
+  const url = process.env.RAP_E2E_MAIN_URL;
+  if (!url) throw new Error(`RAP_E2E_MAIN_URL ${notInWorker}`);
   return url;
 }
 
@@ -93,11 +93,11 @@ export function rapEnv(home: string, project?: string): NodeJS.ProcessEnv {
 }
 
 /**
- * The environment of an `rap serve` the tests start. `AGPJ_WATCH=poll` makes the serve poll the shared
+ * The environment of an `rap serve` the tests start. `RAP_WATCH=poll` makes the serve poll the shared
  * folder instead of registering a macOS FSEvents watch, which can take tens of seconds per start.
  */
 export function serveEnv(home: string): NodeJS.ProcessEnv {
-  return { ...rapEnv(home), AGPJ_WATCH: 'poll' };
+  return { ...rapEnv(home), RAP_WATCH: 'poll' };
 }
 
 export interface CliResult {
@@ -372,7 +372,7 @@ function questionMarkdownFor(item: FixtureTask): string {
 export function seedProject(project: string, file: string, home: string = mainHome()): void {
   const folder = workspace(project, home).folder;
   const fixture = JSON.parse(readFileSync(file, 'utf8')) as Fixture;
-  if (fixture.tasks.some((task) => task.assignee === 'ai') && !fixtureEnv(home, project).AGPJ_CONNECTION_SECRET) {
+  if (fixture.tasks.some((task) => task.assignee === 'ai') && !fixtureEnv(home, project).RAP_CONNECTION_SECRET) {
     // This older data fixture writes tasks directly. Let the CLI register its default agent
     // before the fixture replaces the generated card and sets the fixture's task counter.
     const agents = JSON.parse(rapOk(project, ['agent', 'ls', '--json'], home).stdout).agents as { isDefault: boolean }[];
@@ -457,7 +457,7 @@ export function resetBoard(project: string, home: string = mainHome()): void {
 export function restoreProject(project: string, file: string, home: string = mainHome(), serveUrl?: string): void {
   ensureProject(project, home);
   seedProject(project, file, home);
-  const url = serveUrl ?? (home === process.env.AGPJ_E2E_HOME ? process.env.AGPJ_E2E_MAIN_URL : undefined);
+  const url = serveUrl ?? (home === process.env.RAP_E2E_HOME ? process.env.RAP_E2E_MAIN_URL : undefined);
   if (url) waitForServeToShow(url, project, file, projectId(project, home));
 }
 

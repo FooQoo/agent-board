@@ -169,7 +169,7 @@ fn the_board_works_through_the_entrance_with_a_session_and_the_csrf_token() {
             ("Cookie", &session.cookie),
             ("Origin", ORIGIN),
             ("Sec-Fetch-Site", "same-origin"),
-            ("X-Agpj-Csrf", &session.csrf),
+            ("X-Rap-Csrf", &session.csrf),
             ("Content-Type", "multipart/form-data; boundary=x"),
         ],
         "--x\r\nContent-Disposition: form-data; name=\"metadata\"\r\n\r\n{}\r\n--x--\r\n",
@@ -214,7 +214,7 @@ fn a_write_needs_the_session_the_origin_the_fetch_metadata_and_the_csrf_token() 
             ("Cookie", session.cookie.as_str()),
             ("Origin", ORIGIN),
             ("Sec-Fetch-Site", "same-origin"),
-            ("X-Agpj-Csrf", session.csrf.as_str()),
+            ("X-Rap-Csrf", session.csrf.as_str()),
             ("Content-Type", "application/json"),
         ];
         headers.retain(|(name, _)| !extra.iter().any(|(n, _)| n == name));
@@ -222,8 +222,8 @@ fn a_write_needs_the_session_the_origin_the_fetch_metadata_and_the_csrf_token() 
         server.request("POST", &path, &headers, &body)
     };
     // Each condition removed or spoiled on its own.
-    assert_eq!(good(&[("X-Agpj-Csrf", "wrong")]).status, 403);
-    assert_eq!(good(&[("X-Agpj-Csrf", "")]).status, 403);
+    assert_eq!(good(&[("X-Rap-Csrf", "wrong")]).status, 403);
+    assert_eq!(good(&[("X-Rap-Csrf", "")]).status, 403);
     assert_eq!(good(&[("Origin", "https://evil.ngrok.app")]).status, 403);
     assert_eq!(good(&[("Sec-Fetch-Site", "cross-site")]).status, 403);
     assert_eq!(good(&[("Cookie", "rap_remote_session=nope")]).status, 401);
@@ -235,7 +235,7 @@ fn a_write_needs_the_session_the_origin_the_fetch_metadata_and_the_csrf_token() 
             ("Cookie", &session.cookie),
             ("Origin", ORIGIN),
             ("Sec-Fetch-Site", "same-origin"),
-            ("X-Agpj-Token", "0000"),
+            ("X-Rap-Token", "0000"),
             ("Content-Type", "application/json"),
         ],
         &body,
@@ -420,9 +420,9 @@ fn the_page_and_its_static_files_carry_no_token_and_need_no_session() {
     let page = server.request("GET", "/", &[], "");
     assert_eq!(page.status, 200, "{}", page.body);
     assert_eq!(page.header("cache-control"), Some("no-store"));
-    assert!(page.body.contains("name=\"agpj-token\" content=\"\""));
+    assert!(page.body.contains("name=\"rap-token\" content=\"\""));
     assert!(!page.body.contains(&board_token));
-    assert!(!page.body.contains("{{AGPJ"));
+    assert!(!page.body.contains("{{RAP"));
     let csp = page.header("content-security-policy").unwrap();
     assert!(csp.contains("frame-ancestors 'none'") && csp.contains("default-src 'none'"));
     assert_eq!(page.header("referrer-policy"), Some("no-referrer"));
@@ -475,7 +475,7 @@ fn the_page_and_its_static_files_carry_no_token_and_need_no_session() {
     let session = server.session();
     let again = server.get(&session, "/");
     assert!(!again.body.contains(&board_token));
-    assert!(again.body.contains("name=\"agpj-token\" content=\"\""));
+    assert!(again.body.contains("name=\"rap-token\" content=\"\""));
 }
 
 // -------------------------------------------------------------------- AC-4
@@ -527,10 +527,10 @@ fn the_local_entrance_keeps_its_token_page_and_checks_with_the_tunnel_up() {
             ("Content-Type", "application/json".to_string()),
         ];
         if let Some(token) = token {
-            h.push(("X-Agpj-Token", token.to_string()));
+            h.push(("X-Rap-Token", token.to_string()));
         }
         if csrf {
-            h.push(("X-Agpj-Csrf", "x".repeat(64)));
+            h.push(("X-Rap-Csrf", "x".repeat(64)));
         }
         h
     };
@@ -595,7 +595,7 @@ fn the_old_monitor_addresses_are_not_found_through_the_entrance_with_or_without_
     }
     // The bodies do not point anywhere: no page, no redirect, no token.
     let page = server.get(&session, "/monitor/");
-    assert!(!page.body.contains("agpj-monitor-token"));
+    assert!(!page.body.contains("rap-monitor-token"));
     assert!(!page.body.contains("<html"));
 }
 
@@ -675,7 +675,7 @@ fn projects_are_listed_and_switched_through_the_entrance_as_on_the_pc() {
     for id in [first.as_str(), second.as_str()] {
         let page = server.request("GET", &format!("/?project={id}"), &[], "");
         assert_eq!(page.status, 200, "{id}");
-        assert!(page.body.contains("name=\"agpj-token\" content=\"\""));
+        assert!(page.body.contains("name=\"rap-token\" content=\"\""));
         assert!(!page.body.contains("Only in the second project"));
     }
 
@@ -689,7 +689,7 @@ fn projects_are_listed_and_switched_through_the_entrance_as_on_the_pc() {
         "",
     );
     assert_eq!(link.status, 200);
-    assert!(link.body.contains("name=\"agpj-token\" content=\"\""));
+    assert!(link.body.contains("name=\"rap-token\" content=\"\""));
     assert!(!link.body.contains("Only in the second project"));
 
     // Without a session neither the list nor a project is readable.

@@ -108,7 +108,7 @@ pub fn run_until<F: Future<Output = ()>>(
 
 /// [`run_until`] with the data area and the watch mode given, not read from the
 /// environment. Embedded servers in the tests use it so that they need not set
-/// `AGPJ_HOME` for the whole process.
+/// `RAP_HOME` for the whole process.
 pub fn run_until_in<F: Future<Output = ()>>(
     data_dir: &Path,
     watch: WatchMode,
@@ -135,7 +135,7 @@ pub fn run_until_with_monitor<F: Future<Output = ()>>(
     on_ready: impl FnOnce(SocketAddr, Option<MonitorReady>),
 ) -> Result<(), CliError> {
     // Resolve the process environment once. Another embedded caller can change
-    // AGPJ_HOME while startup is awaiting file locks or filesystem watches.
+    // RAP_HOME while startup is awaiting file locks or filesystem watches.
     let data_dir = paths::data_dir()?;
     run_until_with_monitor_in(
         &data_dir,
