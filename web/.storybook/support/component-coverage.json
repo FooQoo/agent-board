@@ -18,6 +18,10 @@
         "reason": "Wires the task editor's picker to the project Summary and the version write routes; the picker is covered by the Versions/Fields Stories and the whole path by the E2E suite."
       },
       {
+        "file": "features/epics/series/EpicSeriesPanel.tsx",
+        "reason": "Connects the series control to the series routes through its hook; the control is covered by the Epic/Series Stories and the whole path by the E2E suite."
+      },
+      {
         "file": "features/versions/ui/EpicPlan.tsx",
         "reason": "Wires the epic editor's field to the project Summary and the dry-run route; the field is covered by the Versions/Fields Stories and the whole path by the E2E suite."
       }

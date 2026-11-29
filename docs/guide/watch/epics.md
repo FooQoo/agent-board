@@ -84,6 +84,17 @@ The epic editor shows the outline on the left, the name and the "Epic details (M
 - While a person has an epic in draft, `agpj epic edit` refuses changes to its details and task order with `epic_is_draft`. Attachments and a task's membership in the epic still change.
 - If a draft is left behind, choose **Finalize** in the epic's details to release it.
 
+## Run an epic in order {#run-in-order}
+
+When an epic's cards are ready, press **Run in order** at the top of the progress list in the epic dialog. The board starts the first Todo card that has an AI assignee whose agent has a tool, in wave order, exactly as **Run now** would. There is no confirmation: the press is your go-ahead.
+
+- When a card's run ends well (the tool exits normally and the card has no open question), the board starts the next card by itself. Cards of the same wave start together as far as the session limit and the project's folder allow, and the next wave begins when the waves before it have finished.
+- A line next to the button says which card is running or next. Cards that are done, in Backlog, drafts, a person's, or already being worked on are skipped.
+- The series stops, and the line says why, when a card waits for your answer, a card is paused or you stopped it, a run failed, a card has no agent with a tool, or no runnable card remains.
+- Press the button again to continue from where it stopped. While the series runs the same button reads **Stop the series**: it stops the running card and the whole series.
+- The state is kept with the board, so closing the page or restarting the server does not lose it and never starts a card twice. On a phone the same control sits at the top of the Epic tab of a card's details.
+
+
 ## Plan an epic at once {#plan-an-epic}
 
 On the PC board, the epic's preview dialog has a folded **Planned versions** section in its right column, under the label row. Open it to give every task of the epic the same planned version in one save. It is a single dropdown. Its choices are:
