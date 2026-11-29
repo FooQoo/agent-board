@@ -8,7 +8,7 @@ use remote_agent_project::domain::{
 };
 use remote_agent_project::error::CliError;
 use remote_agent_project::file_store::{
-    AskInput, AskQuestion, FileStore, ResultInput, enter_session_writes,
+    AskInput, AskQuestion, FileStore, NewOrchestrator, ResultInput, enter_session_writes,
 };
 use std::sync::Mutex;
 
@@ -681,4 +681,133 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
     drop(_session);
     // SAFETY: restore the environment after this test's single-threaded session.
     unsafe { std::env::remove_var("RAP_CONNECTION_SECRET") };
+}
+
+fn orchestrator<'a>(key: &'a str) -> NewOrchestrator<'a> {
+    NewOrchestrator {
+        tool: "claude-code",
+        session_label: "chat",
+        session_key: key,
+        working_folder: "work",
+        process_pid: 4242,
+        process_fingerprint: "4242:1",
+    }
+}
+
+fn as_secret(secret: Option<&str>) {
+    // SAFETY: the callers hold SESSION_ENV_LOCK and run on one thread.
+    unsafe {
+        match secret {
+            Some(secret) => std::env::set_var("RAP_CONNECTION_SECRET", secret),
+            None => std::env::remove_var("RAP_CONNECTION_SECRET"),
+        }
+    }
+}
+
+#[test]
+fn an_orchestrator_may_write_any_card_and_an_assigned_agent_still_may_not() {
+    let _session_env = SESSION_ENV_LOCK.lock().unwrap();
+    let fx = fx();
+    let id = fx.task(Assignee::Ai);
+    let default_agent = fx.store.list_agents(&fx.project).unwrap()[0].id.clone();
+    let other = fx
+        .store
+        .register_agent(&fx.project, "Screen", "UI", None, t0())
+        .unwrap()
+        .id;
+    let agent_secret = fx.connect(&other);
+    let orch = fx
+        .store
+        .open_orchestrator_connection(&fx.project, &orchestrator("chat-1"), t0())
+        .unwrap();
+    let _session = enter_session_writes(fx.root.path().to_path_buf());
+
+    // The card belongs to the default agent: another agent's connection is refused, the
+    // orchestrator is not, on every kind of write.
+    as_secret(Some(&agent_secret));
+    assert!(matches!(
+        fx.store
+            .move_work_task(&fx.project, id, Column::Doing, ctx(Actor::Ai), t0()),
+        Err(CliError::NotAssignee { .. })
+    ));
+    as_secret(Some(&orch.secret));
+    fx.store
+        .move_work_task(&fx.project, id, Column::Doing, ctx(Actor::Ai), t0())
+        .unwrap();
+    assert_eq!(
+        fx.store.task(&fx.project, id).unwrap().agent_id.as_deref(),
+        Some(default_agent.as_str())
+    );
+    fx.store.add_result(&fx.project, id, input(), t0()).unwrap();
+    fx.store
+        .set_agent_status_connected(
+            &fx.project,
+            id,
+            RunState::Running,
+            ctx(Actor::Ai),
+            &orch.secret,
+            t0(),
+        )
+        .unwrap();
+    let running = fx.store.task(&fx.project, id).unwrap();
+    // It runs the card without taking it: the owner and the run connection stay.
+    assert_eq!(running.agent_id.as_deref(), Some(default_agent.as_str()));
+    assert_eq!(running.run_connection_id, None);
+    // A change of agent is allowed to it; the assigned agent's connection may not.
+    fx.store
+        .assign_task_agent(&fx.project, id, Some(&other), t0())
+        .unwrap();
+    // The card is now the other agent's: it writes it but cannot hand it back.
+    as_secret(Some(&agent_secret));
+    fx.store.add_result(&fx.project, id, input(), t0()).unwrap();
+    assert!(matches!(
+        fx.store
+            .assign_task_agent(&fx.project, id, Some(&default_agent), t0()),
+        Err(CliError::NotAssignee { .. })
+    ));
+    as_secret(Some(&orch.secret));
+    fx.store.add_result(&fx.project, id, input(), t0()).unwrap();
+    fx.store
+        .move_work_task(&fx.project, id, Column::Done, ctx(Actor::Ai), t0())
+        .unwrap();
+    // A card in Done is writable by it too.
+    fx.store.add_result(&fx.project, id, input(), t0()).unwrap();
+}
+
+#[test]
+fn a_revoked_or_unknown_orchestrator_secret_is_not_connected() {
+    let _session_env = SESSION_ENV_LOCK.lock().unwrap();
+    let fx = fx();
+    let id = fx.task(Assignee::Ai);
+    let agent = fx.store.list_agents(&fx.project).unwrap()[0].id.clone();
+    let agent_secret = fx.connect(&agent);
+    let first = fx
+        .store
+        .open_orchestrator_connection(&fx.project, &orchestrator("chat-1"), t0())
+        .unwrap();
+    let other_chat = fx
+        .store
+        .open_orchestrator_connection(&fx.project, &orchestrator("chat-2"), t0())
+        .unwrap();
+    // The same session approved again replaces only its own earlier record.
+    let second = fx
+        .store
+        .open_orchestrator_connection(&fx.project, &orchestrator("chat-1"), t0())
+        .unwrap();
+    let _session = enter_session_writes(fx.root.path().to_path_buf());
+    let to_doing = || {
+        fx.store
+            .move_work_task(&fx.project, id, Column::Doing, ctx(Actor::Ai), t0())
+    };
+    as_secret(Some(&first.secret));
+    assert!(matches!(to_doing(), Err(CliError::NotConnected)));
+    as_secret(Some("rapc_unknown"));
+    assert!(matches!(to_doing(), Err(CliError::NotConnected)));
+    // The agent's connection and another session's orchestrator are still live.
+    as_secret(Some(&other_chat.secret));
+    fx.store.add_result(&fx.project, id, input(), t0()).unwrap();
+    as_secret(Some(&second.secret));
+    to_doing().unwrap();
+    as_secret(Some(&agent_secret));
+    fx.store.add_result(&fx.project, id, input(), t0()).unwrap();
 }

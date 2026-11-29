@@ -102,6 +102,13 @@ pub(super) fn is_active(record: &ConnectionRecord) -> bool {
     record.revoked_at.is_none()
 }
 
+/// Whether the record is an active connection of this agent. An orchestrator never is.
+pub(super) fn is_agent_connection(record: &ConnectionRecord, agent_id: &str) -> bool {
+    record.role == ConnectionRole::Agent
+        && record.agent_id.as_deref() == Some(agent_id)
+        && is_active(record)
+}
+
 pub(super) fn view_of(agent: &AgentRecord, connections: &ConnectionsFile) -> AgentView {
     AgentView {
         id: agent.id.clone(),
@@ -114,7 +121,7 @@ pub(super) fn view_of(agent: &AgentRecord, connections: &ConnectionsFile) -> Age
         connection: connections
             .connections
             .iter()
-            .find(|c| c.agent_id == agent.id && is_active(c))
+            .find(|c| is_agent_connection(c, &agent.id))
             .map(ConnectionView::from),
     }
 }
@@ -195,6 +202,7 @@ fn authorize_locked_inner(
     }
     let verified = Verified {
         connection_id: record.id.clone(),
+        role: record.role,
         agent_id: record.agent_id.clone(),
     };
     authorize(&verified)?;

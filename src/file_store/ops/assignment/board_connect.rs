@@ -30,7 +30,7 @@ impl FileStore {
             .connections
             .iter()
             .enumerate()
-            .filter(|(_, c)| c.agent_id == agent.id && is_active(c))
+            .filter(|(_, c)| is_agent_connection(c, &agent.id))
             .map(|(i, _)| i)
             .collect();
         let replaced: Vec<String> = active
@@ -44,10 +44,16 @@ impl FileStore {
         }
         let record = ConnectionRecord {
             id,
-            agent_id: agent.id.clone(),
+            role: ConnectionRole::Agent,
+            agent_id: Some(agent.id.clone()),
             secret_digest: digest_of(&secret),
             tool: new.tool.to_string(),
             session_label: new.session_label.to_string(),
+            session_key: None,
+            working_folder: None,
+            process_pid: None,
+            process_fingerprint: None,
+            approved_at: None,
             issued_at: now,
             last_activity_at: now,
             revoked_at: None,
