@@ -35,6 +35,8 @@ export interface TaskCardProps {
 export interface CardSelection {
   checked: boolean;
   onToggle: () => void;
+  /** The card has no circle of its own (its epic is picked as a whole), but it is drawn picked and dragged with the rest. */
+  noCheck?: boolean;
   /** The selected cards are being dragged: how many, on the card under the pointer; the others dim. */
   drag?: { count: number; lead: boolean };
 }
@@ -137,12 +139,14 @@ export function TaskCardView({
 
   return (
     <div
-      className={selection ? 'card__item card__item--selecting' : 'card__item'}
+      className={
+        selection && !selection.noCheck ? 'card__item card__item--selecting' : 'card__item'
+      }
       role="group"
       aria-description={task.assignedAgent?.name}
       tabIndex={-1}
     >
-      {selection && (
+      {selection && !selection.noCheck && (
         <Checkbox
           className="card__pick"
           checked={selection.checked}

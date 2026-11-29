@@ -1,6 +1,7 @@
 import type { ProjectId, Task, TaskSummary } from '../../shared/api/contracts';
 import { projectPath } from '../../shared/api/http';
 import { postTask } from '../../shared/api/write';
+import type { MovedEpics } from './epicSelection';
 
 /** The lanes a person can drop a Backlog card on. */
 export type BacklogTarget = 'todo' | 'doing' | 'done';
@@ -17,12 +18,34 @@ export function sendTask(
 ) {
   const base = `${projectPath(projectId)}/tasks/${id}`;
   return to === 'todo'
-    ? postTask<{ task: Task; changed: boolean }>(`${base}/send`, { ack })
+    ? postTask<{ task: Task; changed: boolean } & SentCards>(`${base}/send`, { ack })
     : postTask<{ task: Task; changed: boolean }>(`${base}/move`, {
         taskStatus: to,
         fromStatus: 'backlog',
         ack,
       });
+}
+
+/** What a send to Todo moved: every card (the asked ones and the rest of their epics) and the count per epic. */
+export interface SentCards {
+  sent: number[];
+  epics: { epicId: string; count: number }[];
+}
+
+/**
+ * Sends Backlog cards to Todo as a person, in one request and one save. The server brings the other
+ * Backlog cards of each card's epic along and answers every card that moved.
+ */
+export function sendCards(projectId: ProjectId, ids: readonly number[], ack: boolean) {
+  return postTask<SentCards & { changed: boolean }>(`${projectPath(projectId)}/tasks/send`, {
+    taskIds: [...ids],
+    ack,
+  });
+}
+
+/** What the screen says about a send that went to Todo, or `null` when it moved no epic. */
+export function movedOf(answer: SentCards): MovedEpics | null {
+  return answer.epics.length > 0 ? { total: answer.sent.length, epics: answer.epics } : null;
 }
 
 /** Sends the Backlog cards of an epic to Todo in one save. */
@@ -36,11 +59,14 @@ export function sendEpic(projectId: ProjectId, epicId: string, ack: boolean, tas
 export interface SendOutcome {
   sent: number[];
   failed: number[];
+  /** What moved to Todo by epic, for the toast; `null` when no epic took part or the send was not to Todo. */
+  moved?: MovedEpics | null;
 }
 
 /**
- * Sends the cards one after another. The server sends one card or one epic at a time, so a list of
- * cards from several epics is not one save: the ones that went are reported with the ones that did not.
+ * Sends the cards. To Todo it is one request and one save, with the rest of each card's epic. A move
+ * to Doing or Done is made one card after another: the ones that went are reported with the ones
+ * that did not.
  */
 export async function sendTasks(
   projectId: ProjectId,
@@ -48,6 +74,19 @@ export async function sendTasks(
   ack: boolean,
   to: BacklogTarget = 'todo',
 ): Promise<SendOutcome> {
+  if (to === 'todo') {
+    try {
+      const answer = await sendCards(projectId, ids, ack);
+      // A card that had already left the Backlog changes nothing and counts as sent.
+      return {
+        sent: answer.sent.length > 0 ? answer.sent : [...ids],
+        failed: [],
+        moved: movedOf(answer),
+      };
+    } catch {
+      return { sent: [], failed: [...ids] };
+    }
+  }
   const outcome: SendOutcome = { sent: [], failed: [] };
   for (const id of ids) {
     try {

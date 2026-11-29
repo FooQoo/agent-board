@@ -91,6 +91,11 @@ function AppScreen({ initial }: AppProps) {
       {/* Above the width switch too: a dialog left open becomes a sheet when the window narrows. */}
       <NotificationDialogHost />
       <TransientNotice message={actions.moveNotice} onDismiss={actions.dismissMoveNotice} />
+      <TransientNotice
+        tone="success"
+        message={actions.movedNotice}
+        onDismiss={actions.dismissMovedNotice}
+      />
       {actions.backlogSend.confirming ? (
         <SendConfirm
           kind={narrow ? 'sheet' : 'dialog'}

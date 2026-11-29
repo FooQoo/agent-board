@@ -649,6 +649,31 @@
           ]
         }
       ]
+    },
+    {
+      "file": "pages/monitor/components/MonitorPickList.tsx",
+      "exports": [
+        {
+          "name": "MonitorPickList",
+          "stories": [
+            {
+              "id": "pages-monitor-monitorpicklist--grouped",
+              "states": ["phone selection grouped by epic"],
+              "interaction": true
+            },
+            {
+              "id": "pages-monitor-monitorpicklist--tap-picks-epic",
+              "states": ["epic cards without a check", "summary names the epic"],
+              "interaction": true
+            },
+            {
+              "id": "pages-monitor-monitorpicklist--loose-card",
+              "states": ["card without an epic keeps its check"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
     }
   ]
 }

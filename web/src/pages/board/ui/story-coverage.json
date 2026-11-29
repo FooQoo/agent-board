@@ -68,6 +68,11 @@
               "id": "pages-board-board--send-waits-for-confirmation",
               "states": ["send with confirmation", "selection kept"],
               "interaction": true
+            },
+            {
+              "id": "pages-board-board--epic-grouped-selection",
+              "states": ["epic merged cell", "moves too", "one send brings the epic"],
+              "interaction": true
             }
           ]
         }
