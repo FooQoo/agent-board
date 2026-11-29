@@ -98,6 +98,9 @@ impl AgpjError {
             AgpjError::AiOnly { .. } => {
                 "An agent does this with --actor ai; a person has no way to do it.".into()
             }
+            AgpjError::NoteTargetClosed { .. } => {
+                "Send the note to a card that is not Done, or send it without a card.".into()
+            }
             AgpjError::TaskIsDone { .. } => {
                 "A person must move the task out of Done before you can change it.".into()
             }

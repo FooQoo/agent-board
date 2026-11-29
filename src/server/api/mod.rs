@@ -31,6 +31,7 @@ mod task_acceptance;
 mod task_attachments;
 mod task_edit;
 mod task_multipart;
+mod task_notes;
 mod tasks;
 mod version_plan;
 mod versions;
@@ -64,6 +65,7 @@ use task_acceptance::*;
 use task_attachments::*;
 use task_edit::*;
 use task_multipart::*;
+use task_notes::list_task_notes;
 use tasks::*;
 use version_plan::{set_epic_version, set_task_version};
 use versions::{add_version, generate_release_doc, get_versions, set_release_version};
@@ -155,6 +157,10 @@ fn routes(index_page: axum::routing::MethodRouter<Arc<AppState>>) -> Router<Arc<
             get(list_task_attachments)
                 .post(add_task_attachment)
                 .patch(edit_task_multipart),
+        )
+        .route(
+            "/api/projects/{project_id}/tasks/{id}/notes",
+            get(list_task_notes),
         )
         .route(
             "/api/projects/{project_id}/tasks/{id}/results",

@@ -13,8 +13,9 @@ use super::store::{parse_project_id, refresh_index, with_request_files};
 use crate::error::AgpjError;
 use crate::file_store::{AnswerItem, RequestImage, SendRequestInput};
 
-/// `POST …/messages/requests`: a person sends a request. The multipart body has a `text` part
-/// and any number of image parts (`images`), each stored as `attachments/<file name>`.
+/// `POST …/messages/requests`: a person sends a request. The multipart body has a `text` part,
+/// an optional `targetTaskId` part (the card the request is a note for), and any number of
+/// image parts (`images`), each stored as `attachments/<file name>`.
 pub(crate) async fn send_request(
     headers: HeaderMap,
     state: Arc<AppState>,
@@ -29,6 +30,7 @@ pub(crate) async fn send_request(
         return invalid_body("The body must be multipart/form-data.");
     };
     let mut text = None;
+    let mut target = None;
     let mut images = Vec::new();
     loop {
         let field = match multipart.next_field().await {
@@ -46,11 +48,20 @@ pub(crate) async fn send_request(
                 Ok(value) if text.is_none() => text = Some(value),
                 _ => return invalid_body("text is sent once, as UTF-8."),
             },
+            ("targetTaskId", None) => {
+                match std::str::from_utf8(&bytes)
+                    .ok()
+                    .and_then(|v| v.trim().parse::<i64>().ok())
+                {
+                    Some(id) if target.is_none() => target = Some(id),
+                    _ => return invalid_body("targetTaskId is sent once, as a card number."),
+                }
+            }
             ("images", Some(file_name)) => images.push(RequestImage {
                 name: file_name,
                 bytes: bytes.to_vec(),
             }),
-            _ => return invalid_body("Parts are text and images."),
+            _ => return invalid_body("Parts are text, targetTaskId, and images."),
         }
     }
     let Some(text) = text else {
@@ -62,7 +73,7 @@ pub(crate) async fn send_request(
             SendRequestInput {
                 text,
                 images,
-                target: None,
+                target,
             },
             crate::clock::now(),
         )

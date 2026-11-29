@@ -29,6 +29,7 @@
 | `agent_name_taken` | プロジェクトの別の有効なエージェントが同じ名前です。 | 1 | 409 |
 | `connect_code_invalid` | 接続コードが不明、使用済み、または10分を過ぎています。 | 1 | 400 |
 | `task_not_draft` | 下書きでないタスクへのWebの編集。 | 1 | 409 |
+| `note_target_closed` | 依頼が対象に指定したカードが、DoneまたはアーカイブされているAIのカードです。 | 2 | 400 |
 | `task_is_done` | DoneのタスクへのAIの変更。許可されるのは、最終の成果がまだないDoneのタスクへの最初の`result add --final`と、公開の記録（`result add --published`）です。 | 1 | 409 |
 | `acceptance_unmet` | 条件が未達成、またはfrontmatterが不正なタスクを、AIがDoneへ移そうとした。 | 2 | なし |
 | `invalid_state_for_column` | そのレーンで無効な稼働状態（例: 未着手でRunning）。 | 1 | 422 |

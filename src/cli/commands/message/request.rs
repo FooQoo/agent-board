@@ -36,7 +36,7 @@ pub(super) fn send(ctx: &Context, args: &MessageSendArgs) -> Result<Printed, Agp
         SendRequestInput {
             text,
             images,
-            target: None,
+            target: args.task,
         },
         ctx.clock.now(),
     )?;

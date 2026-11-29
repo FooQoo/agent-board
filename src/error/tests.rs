@@ -48,6 +48,7 @@ pub(super) fn all_errors() -> Vec<AgpjError> {
         AgpjError::HumanOnly {
             action: "start".into(),
         },
+        AgpjError::NoteTargetClosed { id: 5 },
         AgpjError::TaskIsDone { id: 5 },
         AgpjError::AcceptanceUnmet {
             id: 5,
@@ -204,6 +205,7 @@ fn codes_and_exit_codes_follow_the_design_table() {
             ("epic_is_draft", 1),
             ("send_with_open_questions", 1),
             ("human_only", 1),
+            ("note_target_closed", 2),
             ("task_is_done", 1),
             ("acceptance_unmet", 2),
             ("task_not_draft", 1),

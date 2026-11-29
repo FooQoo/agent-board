@@ -210,7 +210,7 @@ pub struct MessageLinkArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "The images are stored under the request's attachments/ folder; write ![](attachments/NAME) in the text to show one.\n\nExamples:\n  agpj --project demo message send --actor human --text \"Add a reset link to the login page.\"\n  agpj --project demo message send --actor human --text-file request.md --image login.png --json"
+    after_help = "The images are stored under the request's attachments/ folder; write ![](attachments/NAME) in the text to show one. With --task the request is a note in that card's inbox; a card that is Done or archived is refused with note_target_closed.\n\nExamples:\n  agpj --project demo message send --actor human --text \"Add a reset link to the login page.\"\n  agpj --project demo message send --actor human --text-file request.md --image login.png --json\n  agpj --project demo message send --actor human --task 12 --text \"Use the new endpoint.\" --json"
 )]
 pub struct MessageSendArgs {
     /// Who sends: only a person
@@ -230,6 +230,9 @@ pub struct MessageSendArgs {
     /// An image to attach (PNG, JPEG, WebP, or GIF); repeat for more
     #[arg(long = "image", value_name = "PATH")]
     pub images: Vec<PathBuf>,
+    /// Send the request as a note to this card's inbox (a card that is not Done)
+    #[arg(long = "task", value_name = "ID")]
+    pub task: Option<i64>,
 }
 
 #[derive(Args, Debug)]

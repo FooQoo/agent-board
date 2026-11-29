@@ -9,6 +9,21 @@ use crate::file_store::qa::{MessageView, QuestionView, RequestView};
 use crate::file_store::reader;
 use crate::file_store::{io, layout, qa};
 
+impl FileStore {
+    /// The notes in a card's inbox, oldest first. An unknown card is `task_not_found`.
+    pub fn card_notes(
+        &self,
+        project: &ProjectId,
+        task_id: i64,
+    ) -> Result<Vec<RequestView>, AgpjError> {
+        let snapshot = self.snapshot(project)?;
+        if !snapshot.tasks.iter().any(|t| t.id == task_id) {
+            return Err(AgpjError::TaskNotFound { id: task_id });
+        }
+        Ok(qa::notes_of(&snapshot.requests, task_id))
+    }
+}
+
 /// The questions and the requests of a project, read while its lock is held.
 pub(super) fn views_locked(
     shared: &Path,

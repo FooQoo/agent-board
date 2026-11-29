@@ -166,10 +166,7 @@ impl FileStore {
             // Under the lock, so the card cannot move to Done between this check and the save.
             let card = reader::read_task_metadata_strict(shared, project, id)?;
             if card.task_status == crate::domain::Column::Done || card.archived_at.is_some() {
-                return Err(invalid(
-                    "targetTaskId",
-                    "A card that is Done or archived takes no note.",
-                ));
+                return Err(AgpjError::NoteTargetClosed { id });
             }
         }
         let mut project_file = reader::read_project_file(shared, project)?;

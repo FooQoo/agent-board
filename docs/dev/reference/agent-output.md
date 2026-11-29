@@ -200,7 +200,7 @@ The other `message` commands print one JSON object with `--json`:
 | `message answer` | `{questions}`: the recorded questions. When a question already has a reply, the error output adds `questions` with the recorded reply. |
 | `message ls` | `{messages}`: questions and requests together. |
 | `message show` | `{question}` or `{request}`. |
-| `message send` | `{request}`. |
+| `message send` | `{request}`. A request with `--task` carries `targetTaskId` and `delivery` (`state`, `way`, `deliveredAt`, `acknowledgedAt`); without a target both are `null`. |
 | `message accept` | `{request}` for a request, `{question}` for an answered question. The text output for a question is `Accepted the answer of Q-12.` |
 | `message withdraw` | `{question}` or `{request}`, whichever was withdrawn. |
 
