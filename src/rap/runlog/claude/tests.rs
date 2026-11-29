@@ -1,5 +1,5 @@
 use super::*;
-use crate::rap::runlog::{INPUT_LIMIT, OUTPUT_LIMIT};
+use crate::rap::runlog::{INPUT_LIMIT, Normalizer, OUTPUT_LIMIT};
 
 const SESSION: &str = include_str!("../../../../tests/fixtures/runlog/claude-session.jsonl");
 const FAILED: &str = include_str!("../../../../tests/fixtures/runlog/claude-failed.jsonl");
