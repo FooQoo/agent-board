@@ -222,6 +222,15 @@ Agent Projectは、自分を使っている外部のセッションを2通りの
 
   Codexは、実行セッションで`codex app-server`（スレッドのサンドボックスは`workspace-write`）、計画で`codex exec --json -s read-only`を使います。`codex exec`は承認を求めて止まらないため、設定する承認のフラグはありません。サンドボックスが禁じるコマンドは失敗します。
 
+### 実装まで進める {#request-implementation}
+
+対象カードのないリクエストは、実装まで進めるようボードに頼めます。リクエスト送信の`implement`パートがそれです（[web-api](../reference/web-api.md)を参照）。計画の実行の`board_runs`の行に`implement`として保存され（`src/rap/board_run_implement.rs`の`RapStore::mark_request_implement`）、`plan`と一緒に使います。
+
+- **指示文。** `implement`のとき、`plan_brief`（`src/server/api/run_brief.rs`）は、作業の大きさを判断するようセッションに指示します。小さなカード1枚で足りるときは、`--backlog`を付けない`agpj add ... --assignee ai --actor ai`でそのカードだけを作ります。カードはTodoに入り、エピックは作りません。カードが2枚以上必要な計画では、これまでどおりエピックとBacklogのカードを登録し、最後のメッセージで、計画が複数のカードになることとその理由を述べます。リポジトリのファイルは書きません。
+- **後続の処理。** サーバーと一緒に起動する2秒ごとの巡回（`src/server/api/request_implement.rs`の`sweep_implementations`）が、実装まで進めるよう頼まれ、まだ後続が決まっていない、終了済みの計画の実行を読みます（`RapStore::pending_implementations`）。状態は`rap.db`にあるため、再起動しても失われず、二重に決めることもありません。各実行には1回だけ判断があり、`RapStore::record_follow_up`で記録されます。
+- **判断。** 実行中に現れたカードとエピックは、リクエストの詳細と同じ方法で読みます。終了コードが0でない実行は何も開始しません。エピックが1つでもあるか、カードが2枚以上のときは、`The plan has several cards; sent to Backlog.`と記録します。Todoにあり、AIが担当で、担当エージェントにツールがあるカード1枚だけのときは、今すぐ実行のエンドポイントと同じ`start_board_run`（`src/server/api/board_run_start.rs`）で開始します。確認も実行結果も同じです。それ以外は理由を記録して何も開始しません。終了した計画のセッションがまだセッションやワークスペースを使っていて開始が断られたときは、1分間やり直します。
+- **詳細。** `GET …/messages/{id}`の`plan`に、計画の実行、`created`（カード番号）、`followUp`（カードを開始しなかった理由）、`implementation`（カードの実行状態）という流れが出ます。
+
 ### カードに送ったノートの届け方 {#notes-to-a-card}
 
 カードに送った依頼（`targetTaskId`付きの`POST …/messages/requests`）は、カードの状態に応じて`src/server/api/notes/route.rs`が振り分けます。受信箱そのものは[ファイル](../reference/files.md)にあり、ここではノートがエージェントに届くまでを説明します。

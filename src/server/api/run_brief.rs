@@ -71,7 +71,48 @@ pub(super) fn live_brief(task_id: i64, notes: &[String]) -> String {
 /// The first message of the planning session a request without a target card starts: the
 /// request, and the exact commands that register the plan in the Backlog. The session
 /// plans; it never implements, so it must not change any file of the repository.
-pub(super) fn plan_brief(project: &str, request_id: &str, text: &str) -> String {
+///
+/// With `implement`, a request that needs only one small card is registered as that one card
+/// in Todo, which the board starts itself; a larger plan still stops at the Backlog and the
+/// session says why in its last message.
+pub(super) fn plan_brief(project: &str, request_id: &str, text: &str, implement: bool) -> String {
+    let brief = plan_brief_backlog(project, request_id, text);
+    if !implement {
+        return brief;
+    }
+    let (head, _) = brief
+        .split_once("2. When the questions are settled")
+        .unwrap_or((&brief, ""));
+    format!(
+        "{head}\
+         2. When the questions are settled, decide the size of the work. If one small card does \
+         it all (a change one session can finish and check), create only that card, directly in \
+         Todo, with everything the implementing session needs in its description: \
+         `agpj --project \"{project}\" add \"<title>\" --assignee ai --actor ai --desc-file <file>`. \
+         Do not pass `--backlog` and do not create an epic. The board starts that card by itself \
+         when you finish; do not start it, and do not move it.\n\
+         3. If the work needs more than one card, do not create the single Todo card. Register \
+         the plan in the Backlog instead: create the epic with `agpj --project \"{project}\" epic \
+         add <EPIC-ID> --name \"<name>\" --actor ai` and its document with `epic edit <EPIC-ID> \
+         --document-file <file>`, create each task with `agpj --project \"{project}\" add \
+         \"<title>\" --assignee ai --actor ai --backlog --epic <EPIC-ID> --desc-file <file>`, and \
+         set the order with `epic edit <EPIC-ID> --waves <task ids>`. Never send a task to Todo \
+         in this case. A person decides that on the board. Your last message must say that the \
+         plan has several cards and why; the person reads it in the request.\n\
+         4. This session plans only. Do not create, edit, or delete any file of the repository \
+         (write the files named above outside it, for example under a temporary directory). The \
+         card you create does the implementation.\n\
+         5. This session runs in plan mode, and plan mode does not stop the `agpj` commands \
+         above: they write only to the board's data area, outside the repository, and they are \
+         exactly what this request expects, so run them. Do not write a plan file, and do not \
+         wait for plan mode to end.\n\
+         6. The progress hook may say you edited files or suggest picking up a task. Ignore it: \
+         this session is not a card.\n\
+         7. Finish by stating which card, or which epic and cards, you created, then stop.\n"
+    )
+}
+
+fn plan_brief_backlog(project: &str, request_id: &str, text: &str) -> String {
     format!(
         "# Plan the request {request_id}\n\n\
          A person sent this request to the Agent Project project `{project}`. It names no card, \
@@ -137,7 +178,7 @@ mod tests {
 
     #[test]
     fn the_plan_brief_names_the_project_the_commands_and_the_backlog_rule() {
-        let brief = plan_brief("demo", "Q-9", "Build the export.");
+        let brief = plan_brief("demo", "Q-9", "Build the export.", false);
         assert!(brief.starts_with("# Plan the request Q-9\n"));
         assert!(brief.contains("Build the export."));
         assert!(brief.contains("`demo`"));
@@ -156,5 +197,18 @@ mod tests {
         assert!(brief.contains("Do not create, edit, or delete any file of the repository"));
         assert!(brief.contains("plan mode does not stop the `agpj` commands"));
         assert!(brief.contains("which epic and which tasks you created"));
+    }
+
+    #[test]
+    fn the_implement_brief_makes_one_todo_card_or_stops_at_the_backlog() {
+        let brief = plan_brief("demo", "Q-9", "Add hello.txt.", true);
+        assert!(brief.contains("Add hello.txt."));
+        assert!(brief.contains("add \"<title>\" --assignee ai --actor ai --desc-file <file>"));
+        assert!(brief.contains("Do not pass `--backlog`"));
+        assert!(brief.contains("needs more than one card"));
+        assert!(brief.contains("the plan has several cards and why"));
+        assert!(brief.contains("Do not create, edit, or delete any file of the repository"));
+        let plain = plan_brief("demo", "Q-9", "Add hello.txt.", false);
+        assert!(!plain.contains("Do not pass `--backlog`"));
     }
 }
