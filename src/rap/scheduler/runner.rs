@@ -166,7 +166,11 @@ impl<'a> RapRunner<'a> {
                 self.scheduler.mark_unknown(&claim)?;
                 Ok(None)
             }
-            Err(AdapterError::Failed(_)) => {
+            Err(AdapterError::Failed(reason)) => {
+                eprintln!(
+                    "scheduler: work {} could not start a session: {reason}",
+                    claim.work_id.0
+                );
                 self.scheduler
                     .confirm_stopped(&claim, StoppedOutcome::Retry { now })?;
                 Ok(None)
