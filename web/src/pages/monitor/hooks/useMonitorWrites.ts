@@ -3,7 +3,7 @@ import type { ProjectId, Task } from '../../../shared/api/contracts';
 import { moveFailureNotice } from '../../../features/tasks/api/lifecycle';
 import { useBacklogMove } from '../../../features/backlog/useBacklogMove';
 import { useBacklogSend } from '../../../features/backlog/useBacklogSend';
-import { useStartAsk } from '../../../features/tasks/start/useStartAsk';
+import { shouldOfferStart, useStartAsk } from '../../../features/tasks/start/useStartAsk';
 import { useLaneWrites } from './useLaneWrites';
 
 type LaneWritesInput = Parameters<typeof useLaneWrites>[0];
@@ -18,8 +18,8 @@ export function useMonitorWrites(input: LaneWritesInput & { tasks: readonly Task
   const project = writes ? (projectId as ProjectId) : null;
   // Only a person's move to Todo or Doing asks whether to start the agent.
   const startAsk = useStartAsk(project, tasks, () => onWritten?.());
-  const askToStart = (id: number, to: string) => {
-    if (to === 'todo' || to === 'doing') startAsk.offer(id);
+  const askToStart = (id: number, to: string, from = 'backlog') => {
+    if (shouldOfferStart(from, to)) startAsk.offer(id);
   };
   const backlogSend = useBacklogSend(project, [...tasks], () => onWritten?.(), askToStart);
   const backlogMove = useBacklogMove(project, [...tasks], {

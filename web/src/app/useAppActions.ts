@@ -12,7 +12,7 @@ import type { ColumnName, ProjectId } from '../shared/api/contracts';
 import { useLaneMove } from '../features/tasks/useLaneMove';
 import { useBacklogMove } from '../features/backlog/useBacklogMove';
 import { useBacklogSend } from '../features/backlog/useBacklogSend';
-import { useStartAsk } from '../features/tasks/start/useStartAsk';
+import { shouldOfferStart, useStartAsk } from '../features/tasks/start/useStartAsk';
 import { isProjectId } from './model/projectSession';
 
 export function useAppActions(model: AppControllerModel) {
@@ -41,8 +41,8 @@ export function useAppActions(model: AppControllerModel) {
   };
   // Only a person's move to Todo or Doing asks whether to start the agent; moves by agents never reach here.
   const startAsk = useStartAsk(sendProjectId, tasks, reloadBoard);
-  const askToStart = (id: number, to: string) => {
-    if (to === 'todo' || to === 'doing') startAsk.offer(id);
+  const askToStart = (id: number, to: string, from = 'backlog') => {
+    if (shouldOfferStart(from, to)) startAsk.offer(id);
   };
   const backlogSend = useBacklogSend(sendProjectId, tasks, reloadBoard, askToStart);
 

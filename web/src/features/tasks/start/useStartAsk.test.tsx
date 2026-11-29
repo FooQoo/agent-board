@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectId, TaskSummary } from '../../../shared/api/contracts';
-import { useStartAsk } from './useStartAsk';
+import { shouldOfferStart, useStartAsk } from './useStartAsk';
 
 afterEach(() => {
   cleanup();
@@ -101,5 +101,20 @@ describe('useStartAsk', () => {
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(result.current.asking).toBeNull();
     expect(posts(fetcher)).toHaveLength(0);
+  });
+});
+
+describe('shouldOfferStart', () => {
+  it('asks only for moves that make a card ready to run', () => {
+    expect(shouldOfferStart('backlog', 'todo')).toBe(true);
+    expect(shouldOfferStart('backlog', 'doing')).toBe(true);
+    expect(shouldOfferStart('todo', 'doing')).toBe(true);
+  });
+
+  it('never asks when a card moves back', () => {
+    expect(shouldOfferStart('doing', 'todo')).toBe(false);
+    expect(shouldOfferStart('done', 'todo')).toBe(false);
+    expect(shouldOfferStart('done', 'doing')).toBe(false);
+    expect(shouldOfferStart('todo', 'backlog')).toBe(false);
   });
 });
