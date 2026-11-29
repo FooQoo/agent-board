@@ -80,9 +80,9 @@ fn check_session_write_inner(
     task: &TaskFile,
     touch: bool,
 ) -> Result<(), AgpjError> {
-    let Some(data_dir) = SESSION.with(|s| s.borrow().clone()) else {
+    if SESSION.with(|s| s.borrow().is_none()) {
         return Ok(());
-    };
+    }
     if EXEMPT.with(Cell::get) > 0 {
         return Ok(());
     }
@@ -90,18 +90,12 @@ fn check_session_write_inner(
     if !old_guarded && !guarded(task.assignee, task.task_status) {
         return Ok(());
     }
-    let project = dir
-        .file_name()
-        .and_then(|name| name.to_str())
-        .and_then(|name| name.parse::<ProjectId>().ok())
-        .ok_or(AgpjError::NotConnected)?;
     let old_agent = match old {
         Some(o) => o.agent_id.as_deref(),
         None => task.agent_id.as_deref(),
     };
     let owner = resolve_agent_id_locked(shared, dir, old_agent)?;
-    let secret = crate::agent::connection_store::load_secret(&data_dir, &project)
-        .ok_or(AgpjError::NotConnected)?;
+    let secret = crate::agent::connection_store::load_secret().ok_or(AgpjError::NotConnected)?;
     let authorize = |verified: &Verified| {
         let agent = verified.agent_id.as_str();
         // A session never hands a card to another agent; only a person does.

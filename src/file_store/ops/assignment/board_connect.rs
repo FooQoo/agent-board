@@ -6,17 +6,13 @@ use super::*;
 /// What a new connection is made for.
 pub(super) struct NewConnection<'a> {
     pub(super) agent: &'a AgentRecord,
-    pub(super) origin: ConnectionOrigin,
     pub(super) tool: &'a str,
     pub(super) session_label: &'a str,
-    /// Replace the agent's active connection instead of refusing with `agent_busy`.
-    pub(super) replace: bool,
 }
 
 impl FileStore {
     /// Add a new connection to `connections` under the project lock the caller holds, revoking
-    /// the agent's earlier active ones when `replace` is set and putting their running tasks
-    /// back to waiting. `store_secret` gets the new secret before anything is saved; the caller
+    /// the agent's earlier active ones and putting their running tasks back to waiting. `store_secret` gets the new secret before anything is saved; the caller
     /// saves `connections` afterwards.
     pub(super) fn install_connection_locked(
         &self,
@@ -37,11 +33,6 @@ impl FileStore {
             .filter(|(_, c)| c.agent_id == agent.id && is_active(c))
             .map(|(i, _)| i)
             .collect();
-        if !active.is_empty() && !new.replace {
-            return Err(AgpjError::AgentBusy {
-                agent: agent.id.clone(),
-            });
-        }
         let replaced: Vec<String> = active
             .iter()
             .map(|&i| connections.connections[i].id.clone())
@@ -55,7 +46,6 @@ impl FileStore {
             id,
             agent_id: agent.id.clone(),
             secret_digest: digest_of(&secret),
-            origin: new.origin,
             tool: new.tool.to_string(),
             session_label: new.session_label.to_string(),
             issued_at: now,
@@ -107,10 +97,8 @@ impl FileStore {
             &mut connections,
             NewConnection {
                 agent: &agent,
-                origin: ConnectionOrigin::Board,
                 tool,
                 session_label,
-                replace: true,
             },
             now,
             |_| Ok(()),

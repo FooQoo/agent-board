@@ -9,8 +9,8 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use agent_project::file_store::FileStore;
 use agent_project::file_store::watch::WatchMode;
-use agent_project::file_store::{ConnectionOrigin, FileStore};
 use agent_project::server::{self, ServeConfig};
 use chrono::{TimeZone, Utc};
 use serde_json::{Value, json};
@@ -256,16 +256,11 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
         .unwrap()
         .agent_id
         .unwrap();
-    let code = board
-        .store
-        .issue_connect_code(&board.project, &agent, false, Utc::now())
-        .unwrap();
     board
         .store
-        .exchange_connect_code(
+        .open_board_connection(
             &board.project,
-            &code.code,
-            ConnectionOrigin::External,
+            &agent,
             "claude-code",
             "claude:1",
             Utc::now(),
@@ -292,7 +287,6 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
     assert_eq!(status, 409, "{body}");
     assert!(body.contains("already running"), "{body}");
     let first = board.connection().expect("the board's connection");
-    assert_eq!(first.origin, ConnectionOrigin::Board);
     assert_eq!(first.session_label, "board run");
     std::fs::write(board.out.join("go"), "").unwrap();
     board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");

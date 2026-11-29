@@ -9,8 +9,6 @@ pub const REGISTRY_FORMAT_VERSION: u32 = 1;
 pub const MAX_AGENT_NAME_CHARS: usize = 50;
 /// The longest one-line role, in characters.
 pub const MAX_AGENT_ROLE_CHARS: usize = 100;
-/// How long a connection code works.
-pub const CONNECT_CODE_MINUTES: i64 = 10;
 /// A running task whose connection shows no activity for this long counts as waiting. A session
 /// that is killed or crashes sends no end notice, so this is how its task returns to waiting.
 pub const STALE_RUN_SECONDS: i64 = 30 * 60;
@@ -19,8 +17,6 @@ pub const STALE_RUN_SECONDS: i64 = 30 * 60;
 pub const IDLE_RUN_MINUTES: i64 = 60;
 /// A connection's `lastActivityAt` is rewritten at most this often.
 pub(super) const TOUCH_INTERVAL_SECONDS: i64 = 30;
-pub(super) const CODE_ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-pub(super) const CODE_LENGTH: usize = 8;
 pub(super) const SECRET_PREFIX: &str = "agpjc_";
 
 /// One registered agent. The ID never changes, so cards keep pointing at it through renames.
@@ -62,23 +58,12 @@ impl Default for AgentsFile {
     }
 }
 
-/// Who started a connection's session.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum ConnectionOrigin {
-    /// A session the user started in a terminal or an app.
-    External,
-    /// A session the board launched.
-    Board,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(super) struct ConnectionRecord {
     pub(super) id: String,
     pub(super) agent_id: String,
     pub(super) secret_digest: String,
-    pub(super) origin: ConnectionOrigin,
     pub(super) tool: String,
     pub(super) session_label: String,
     #[serde(with = "crate::clock::serde_utc")]
@@ -90,23 +75,11 @@ pub(super) struct ConnectionRecord {
     pub(super) replaced_by: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub(super) struct ConnectCode {
-    pub(super) digest: String,
-    pub(super) agent_id: String,
-    /// The code was issued by "switch": the exchange replaces the agent's active connection.
-    pub(super) switch: bool,
-    #[serde(with = "crate::clock::serde_utc")]
-    pub(super) expires_at: DateTime<Utc>,
-}
-
 /// `.internal/connections.json`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(super) struct ConnectionsFile {
     pub(super) format_version: u32,
-    pub(super) codes: Vec<ConnectCode>,
     pub(super) connections: Vec<ConnectionRecord>,
 }
 
@@ -114,7 +87,6 @@ impl Default for ConnectionsFile {
     fn default() -> Self {
         Self {
             format_version: REGISTRY_FORMAT_VERSION,
-            codes: Vec::new(),
             connections: Vec::new(),
         }
     }
@@ -126,7 +98,6 @@ impl Default for ConnectionsFile {
 pub struct ConnectionView {
     pub id: String,
     pub agent_id: String,
-    pub origin: ConnectionOrigin,
     pub tool: String,
     pub session_label: String,
     #[serde(with = "crate::clock::serde_utc")]
@@ -140,7 +111,6 @@ impl From<&ConnectionRecord> for ConnectionView {
         Self {
             id: record.id.clone(),
             agent_id: record.agent_id.clone(),
-            origin: record.origin,
             tool: record.tool.clone(),
             session_label: record.session_label.clone(),
             issued_at: record.issued_at,
@@ -165,17 +135,7 @@ pub struct AgentView {
     pub connection: Option<ConnectionView>,
 }
 
-/// A connection code as shown to the person once.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct IssuedCode {
-    pub agent_id: String,
-    pub code: String,
-    #[serde(with = "crate::clock::serde_utc")]
-    pub expires_at: DateTime<Utc>,
-}
-
-/// The result of exchanging a code: the secret is returned once and not stored.
+/// A connection the board opened: the secret is returned once and not stored.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Connected {

@@ -3,7 +3,7 @@
 
 use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use agent_project::error::AgpjError;
-use agent_project::file_store::{ConnectionOrigin, ConnectionView, FileStore};
+use agent_project::file_store::{ConnectionView, FileStore};
 use chrono::{DateTime, TimeZone, Utc};
 
 fn t0() -> DateTime<Utc> {
@@ -105,20 +105,16 @@ fn files_under(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
 }
 
 #[test]
-fn the_board_opens_a_board_origin_connection_without_a_code() {
+fn the_board_opens_a_connection_for_its_session() {
     let fx = fx();
     let connected = fx.open();
-    assert_eq!(connected.connection.origin, ConnectionOrigin::Board);
     assert_eq!(connected.connection.tool, "claude-code");
     let verified = fx
         .store
         .verify_connection(&fx.project, &connected.secret, t0())
         .unwrap();
     assert_eq!(verified.agent_id, "A-1");
-    assert_eq!(
-        fx.agent_connection().unwrap().origin,
-        ConnectionOrigin::Board
-    );
+    assert_eq!(fx.agent_connection().unwrap().session_label, "board run");
     // Only the digest is stored: the secret is in no file.
     let mut files = Vec::new();
     files_under(fx.root.path(), &mut files);

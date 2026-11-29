@@ -19,8 +19,8 @@ use std::time::Duration;
 mod server_thread;
 
 use agent_project::error::AgpjError;
+use agent_project::file_store::FileStore;
 use agent_project::file_store::watch::WatchMode;
-use agent_project::file_store::{ConnectionOrigin, FileStore};
 use agent_project::server::{ServeConfig, run_until_in};
 use chrono::Utc;
 use serde_json::Value;
@@ -101,14 +101,10 @@ pub fn try_connect_default_agent(home: &Path, project_name: &str) -> Option<Stri
         .into_iter()
         .find(|agent| agent.is_default)?;
     let now = Utc::now();
-    let code = store
-        .issue_connect_code(&project_id, &agent.id, false, now)
-        .unwrap();
     let secret = store
-        .exchange_connect_code(
+        .open_board_connection(
             &project_id,
-            &code.code,
-            ConnectionOrigin::External,
+            &agent.id,
             "test-agent",
             &format!("test:{}:{}", project_id.as_str(), std::process::id()),
             now,

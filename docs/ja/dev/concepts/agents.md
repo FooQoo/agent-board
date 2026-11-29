@@ -28,7 +28,7 @@
 
 Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登録済みの祖先からプロジェクトを識別します。セッションIDは使わず、登録がないときに全プロジェクトを選ぶことも、最も近い登録が壊れているときに親へ戻ることもありません。保存した言語が英語以外のときは、返答の言語の手がかりとして、`preferences.json`から直接読んだ値（`src/server/preferences/`の`saved_locale`）を、一覧の最上位の`locale`に載せます。一覧は`hookSpecificOutput.additionalContext`に`AGPJ_PROGRESS`のJSONとして返し、失敗したときは`bound_project_missing`などの`AGPJ_ERROR`を返します。登録がまったくないフォルダはエラーではありません。[Hookのスキップとエラー](#hookのスキップとエラー)を参照してください。
 
-- **Claude Code。** プラグインの`hooks/claude.json`が、プロジェクト名を固定せずに`agpj hook --agent claude`をSessionStart（`startup`、`resume`、`clear`、`compact`）、PostToolUse、PostToolUseFailure、SessionEnd（そのセッションの稼働中のタスクを稼働待に戻します）、Stopに登録します。汎用スキルのfrontmatterのHookは使いません。
+- **Claude Code。** プラグインの`hooks/claude.json`が、プロジェクト名を固定せずに`agpj hook --agent claude`をSessionStart（`startup`、`resume`、`clear`、`compact`）、PostToolUse、PostToolUseFailure、Stopに登録します。汎用スキルのfrontmatterのHookは使いません。
 - **Codex。** プラグインの`hooks/codex.json`が、`agpj hook --agent codex`をSessionStart、PostToolUse、Stopに登録します。Codexはプラグインのhookを、信頼されたものだけ実行します。信頼の設定は`agpj setup`と`agpj update`が行います（[setupとupdate](#setupとupdate)を参照）。
 - **上限。** 一覧は256 KiB、一回の実行は10秒が上限です。Codexの`additionalContextLimit`は0にし、Hookが自分の上限を守ります。超えたら`context_too_large`を報告し、切り詰めて成功として報告することはありません。一覧を作れない、または入力を読めないときは、Hookがそれを伝え、元のツールの結果を保ちます。
 - **文脈を加える条件。** SessionStartでは、Hookは常に進行表をまるごと加えます。その後のPostToolUseとPostToolUseFailureは、このセッションに最後に渡した表から何かが変わったときだけ加えます。ボードの`version`が違うか、まだ見せていないリマインダー（ルールと、そのタスク・メッセージ・エピックで見分けます）が現れたときです。それ以外は何も出力しません。最後に渡した`version`とリマインダーのキーは、セッションごとに`<データフォルダ>/hook-sessions/<セッションキー>.json`に保存します（`src/agent/hook_state.rs`）。SessionEndがこのファイルを消し、終わりを報告しなかったセッションの分は、開始時に7日より古いものを消します。`session_id`がない呼び出しと、データフォルダがない場合は、常に表を渡します。エラー（`AGPJ_ERROR`）は常に出します。**今すぐ実行**で始めたセッションも、ほかのセッションと同じくSessionStartで表を受け取ります。最初のメッセージが加えるのはタスクと短いルールだけなので（`src/server/api/run_brief.rs`）、二重には渡しません。
@@ -120,12 +120,12 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 
 ## エージェントと接続 {#agents-and-connections}
 
-エージェントは人が登録する役割（`agents.json`）で、接続はそれを動かしている親セッションです。ファイルと項目は[エージェントと接続](../reference/files.md#agents-and-connections)に、利用者の操作は[CLIガイド](../../guide/reference/cli.md#connect-a-session-to-an-agent)にあります。
+エージェントは人が登録する役割（`agents.json`）で、接続はそれを動かしている親セッションです。ファイルと項目は[エージェントと接続](../reference/files.md#agents-and-connections)に、利用者の操作は[CLIガイド](../../guide/reference/cli.md#how-a-session-connects)にあります。
 
-- 人がカンバンの設定画面からエージェントを登録し、一度きりの接続コードを、ローカルの入口か、リモートの入口を通したスマホから発行します（[リモートの経路が安全な理由](./security.md#接続コードとリモートの入口)）。`agpj connect <コード>`がプロジェクトのロックの下で交換します。コードを使い切り、秘密値を一度だけ返し、保存するのはそのダイジェストだけです。1つのセッションが持てるエージェントは1つです。セッションがすでに有効な接続を持っている間、`connect`は拒否されます。`agpj disconnect`は置き換えなしで接続を取り消し（稼働中のタスクは稼働待に戻り、保存した秘密値は削除され、エージェントは空きに戻って、接続も削除もできます）、秘密値はプロジェクトのロックの下で、接続を有効として保存する前に保存します。保存できなければ何も変わらず、コードも有効なままです。通常のコードは有効な接続を置き換えません（`agent_busy`）。「切り替え」で出したコードは、同じ交換のなかで旧接続を失効させ、その稼働中のタスクを稼働待に戻します。
-- 秘密値は、ボードが起動したセッションでは`AGPJ_CONNECTION_SECRET`から、それ以外ではセッション鍵の名前のファイルから見つけます。鍵はエージェント自身のセッション変数から作るので、別名、でたらめなセッションID、`--actor human`では秘密値が見つからず、権限も得られません。ツールがセッション変数を設定しないときは、鍵は親プロセスIDにフォールバックします。コマンドごとに新しいシェルを起動するツールでは、コマンドごとに鍵が変わるため、`connect`が成功しても、後の`state`は秘密値を見つけられず`not_connected`を返します。この場合は、人が切り替えコードでセッションを復旧します。
+- 人がカンバンの設定画面からエージェントを登録します。ボードは起動するセッションごとに接続を開き（`src/file_store/ops/assignment/board_connect.rs`の`open_board_connection`）、そのエージェントの前の接続を置き換えて稼働中のタスクを稼働待に戻し、秘密値を一度だけ返します。保存するのはそのダイジェストだけです。スケジューラーは秘密値を環境変数でセッションに渡し、実行が終わるか止められると接続を取り消します（`revoke_board_connection`。稼働中のタスクも稼働待に戻します）。ボードが起動していないセッションは接続を持ちません。
+- 秘密値は`AGPJ_CONNECTION_SECRET`だけから見つけます（`src/agent/connection_store.rs`）。変数のないセッション、でたらめな秘密値、`--actor human`では接続が見つからず、権限も得られません。
 - プロジェクトにエージェントがあると、`state`は`FileStore::set_agent_status_connected`を通ります。ロックの下で、何かを読み書きする前に秘密値を確かめ、別のエージェントのカードは`not_assignee`です。`state ... running`は`runConnectionId`を保存します。既定のエージェントより前から担当を持たないカードは、稼働中にした最初の接続のものになります（世代が増えます）。
-- 稼働中のタスクは、セッションが終わったとき（Claude Codeの`SessionEnd`フック。`src/agent/session_end.rs`）、接続が置き換えられたとき、接続の活動が`STALE_RUN_SECONDS`（30分）ないときに、稼働待（paused）へ戻ります。サーバーは1分ごとに見回り（`src/server/stale_runs.rs`）、接続を使うコマンドは、活動を30秒に一度までの間隔で記録します。
+- 稼働中のタスクは、接続が取り消されたか置き換えられたとき、接続の活動が`STALE_RUN_SECONDS`（30分）ないときに、稼働待（paused）へ戻ります。サーバーは1分ごとに見回り（`src/server/stale_runs.rs`）、接続を使うコマンドは、活動を30秒に一度までの間隔で記録します。
 - 担当カードを作業する間は、同じセッションを使います。担当が交代した場合は、新しい担当がタスク、履歴、成果を読み取れます。操作手順は[カードの担当を変更する](../../guide/watch/board.md#assign-a-card-to-an-agent)を参照してください。
 - 有効な接続を持つセッションには、自分のエージェントの仕事だけが渡されます。フックと `agpj progress` の `nextTasks`、`wait --until task` が返すタスク、およびその三つの `answers` から、ほかのエージェントのカードは除かれます(`src/file_store/ops/assignment/model.rs` の `AgentScope`。`src/agent/task_wait.rs` の `session_scope` が決めます。エージェントが書かれていないカードは既定のエージェントのものです)。回答は、質問したエージェントではなく、その質問を参照するカードを今持っているエージェントのものです。そのため担当を交代すると、前の担当が未回答のまま残した質問の回答が新しい担当に届きます。有効な接続を持たないプロセスと Web UI には、ボード全体が見えます。
 

@@ -5,7 +5,7 @@
 
 use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use agent_project::error::AgpjError;
-use agent_project::file_store::{ConnectionOrigin, FileStore, enter_session_writes};
+use agent_project::file_store::{FileStore, enter_session_writes};
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::Value;
 use std::sync::Mutex;
@@ -83,19 +83,8 @@ impl Fx {
     }
 
     fn connect(&self, agent: &str, session: &str) -> String {
-        let code = self
-            .store
-            .issue_connect_code(&self.project, agent, false, t0())
-            .unwrap();
         self.store
-            .exchange_connect_code(
-                &self.project,
-                &code.code,
-                ConnectionOrigin::External,
-                "claude-code",
-                session,
-                t0(),
-            )
+            .open_board_connection(&self.project, agent, "claude-code", session, t0())
             .unwrap()
             .secret
     }

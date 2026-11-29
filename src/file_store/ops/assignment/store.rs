@@ -17,24 +17,8 @@ pub(super) fn random_bytes<const N: usize>() -> Result<[u8; N], AgpjError> {
     Ok(bytes)
 }
 
-pub(super) fn new_code() -> Result<String, AgpjError> {
-    let bytes = random_bytes::<CODE_LENGTH>()?;
-    Ok(bytes
-        .iter()
-        .map(|b| CODE_ALPHABET[*b as usize % CODE_ALPHABET.len()] as char)
-        .collect())
-}
-
 pub(super) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
-}
-
-/// Codes are typed by a person: case and a dash in the middle do not matter.
-pub(super) fn normalize_code(raw: &str) -> String {
-    raw.chars()
-        .filter(|c| !c.is_whitespace() && *c != '-')
-        .collect::<String>()
-        .to_ascii_uppercase()
 }
 
 pub(super) fn agents_path(project_dir: &std::path::Path) -> std::path::PathBuf {
@@ -207,7 +191,7 @@ fn authorize_locked_inner(
         return Err(AgpjError::NotConnected);
     };
     if !is_active(record) {
-        return Err(AgpjError::ConnectionReplaced);
+        return Err(AgpjError::NotConnected);
     }
     let verified = Verified {
         connection_id: record.id.clone(),

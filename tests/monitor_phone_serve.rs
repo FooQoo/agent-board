@@ -23,7 +23,7 @@ mod harness;
 
 use std::io::BufRead;
 
-use agent_project::file_store::{ConnectionOrigin, FileStore};
+use agent_project::file_store::FileStore;
 use harness::*;
 use serde_json::json;
 use support::home;
@@ -123,18 +123,8 @@ fn connect_fixture_agent() {
         .find(|agent| agent.is_default)
         .expect("fixture project has an AI task");
     let now = chrono::Utc::now();
-    let issued = store
-        .issue_connect_code(&project, &default.id, false, now)
-        .unwrap();
     let connected = store
-        .exchange_connect_code(
-            &project,
-            &issued.code,
-            ConnectionOrigin::External,
-            "playwright",
-            "browser-fixture",
-            now,
-        )
+        .open_board_connection(&project, &default.id, "playwright", "browser-fixture", now)
         .unwrap();
     println!("CONNECTION {}", connected.secret);
 }

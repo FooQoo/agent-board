@@ -20,14 +20,11 @@ For causes and fixes of the common ones, see [Troubleshooting](../troubleshootin
 | `send_with_open_questions` | A person's `mv <id> todo`, `epic send`, or Web move to Todo targets a plan with open questions and no confirmation (`--force`, or `ack: true` in the API). Nothing is saved; the message lists the question IDs. After a confirmed send the question stays and the task is Awaiting answer until it is answered. | 1 | 409 |
 | `epic_is_draft` | A CLI `epic edit`, or `epic edit --waves`, targets a person's draft epic; or a person sends an epic in a person's draft. | 1 | 409 |
 | `human_only` | An agent withdraws a request, confirms a send with open questions (`--force`), runs `mv ... backlog`, or moves a task from Doing back to Todo ("moving a task from Doing back to Todo is for a person only."). Only a person can. | 1 | 403 |
-| `not_connected` | The session has no connection to an agent: it never ran `agpj connect`, or the secret is unknown. Starting or changing an AI task from Doing onward needs one once another live agent has been registered; a project with only its default agent needs no connection. | 1 | 403 |
-| `connection_replaced` | The connection was revoked because the user switched the agent to another session. | 1 | 403 |
+| `not_connected` | The session has no connection to an agent: the board did not start it, or its connection ended. Starting or changing an AI task from Doing onward needs one once another live agent has been registered; a project with only its default agent needs no connection. | 1 | 403 |
 | `not_assignee` | The task belongs to another agent or to a person. | 1 | 403 |
-| `agent_busy` | The agent already has an active connection; only a code the user issued with Switch replaces it. | 1 | 409 |
 | `agent_in_use` | The agent still has a Doing task or an active connection, so it cannot be deleted. | 1 | 409 |
 | `agent_not_found` | No live agent has this ID. | 1 | 404 |
 | `agent_name_taken` | Another live agent of the project has this name. | 1 | 409 |
-| `connect_code_invalid` | The connection code is unknown, already used, or older than ten minutes. | 1 | 400 |
 | `task_not_draft` | A web edit targets a task that is not a draft. | 1 | 409 |
 | `note_target_closed` | A request names a card as its target, and the card is Done or archived. | 2 | 400 |
 | `task_is_done` | An AI change targets a Done task. Two changes are allowed: the first `result add --final` on a Done task with no final result, and a publication record (`result add --published`). | 1 | 409 |

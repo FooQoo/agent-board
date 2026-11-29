@@ -77,10 +77,6 @@ pub enum Command {
     Mv(MvArgs),
     /// Report a task's run state: idle or running
     State(StateArgs),
-    /// Join this session to an agent with a connection code from the board
-    Connect(ConnectArgs),
-    /// Leave the agent this session is connected to, so the agent is free again
-    Disconnect,
     /// List the project's agents
     Agent(AgentArgs),
     /// Append a work note to a task history

@@ -3,9 +3,9 @@
 //! runs the real binary against a temporary data area.
 
 use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use agent_project::file_store::FileStore;
 use agent_project::file_store::model::{NewEpic, TaskView};
 use agent_project::file_store::validate::EpicId;
-use agent_project::file_store::{ConnectionOrigin, FileStore};
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::Value;
 
@@ -163,19 +163,8 @@ impl Fx {
     }
 
     fn connect_default_agent(&self) -> String {
-        let code = self
-            .store
-            .issue_connect_code(&self.project, &self.a, false, t0())
-            .unwrap();
         self.store
-            .exchange_connect_code(
-                &self.project,
-                &code.code,
-                ConnectionOrigin::External,
-                "claude-code",
-                "session-a",
-                t0(),
-            )
+            .open_board_connection(&self.project, &self.a, "claude-code", "session-a", t0())
             .unwrap()
             .secret
     }

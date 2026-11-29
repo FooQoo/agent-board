@@ -7,7 +7,7 @@ use agent_project::domain::{
 };
 use agent_project::error::AgpjError;
 use agent_project::file_store::{
-    AskInput, AskQuestion, ConnectionOrigin, FileStore, ResultInput, enter_session_writes,
+    AskInput, AskQuestion, FileStore, ResultInput, enter_session_writes,
 };
 use chrono::{DateTime, TimeZone, Utc};
 use std::sync::Mutex;
@@ -66,19 +66,8 @@ impl Fx {
     }
 
     fn connect(&self, agent: &str) -> String {
-        let code = self
-            .store
-            .issue_connect_code(&self.project, agent, false, t0())
-            .unwrap();
         self.store
-            .exchange_connect_code(
-                &self.project,
-                &code.code,
-                ConnectionOrigin::External,
-                "claude-code",
-                "claude:1",
-                t0(),
-            )
+            .open_board_connection(&self.project, agent, "claude-code", "claude:1", t0())
             .unwrap()
             .secret
     }
@@ -623,11 +612,11 @@ fn listing_agents_repairs_the_default_for_a_legacy_project_before_connection_cod
     let agents = fx.store.list_agents(&fx.project).unwrap();
     assert_eq!(agents.len(), 1);
     assert!(agents[0].is_default);
-    let issued = fx
+    let opened = fx
         .store
-        .issue_connect_code(&fx.project, &agents[0].id, false, t0())
+        .open_board_connection(&fx.project, &agents[0].id, "codex", "board run", t0())
         .unwrap();
-    assert!(!issued.code.is_empty());
+    assert!(!opened.secret.is_empty());
 }
 
 #[test]

@@ -45,15 +45,10 @@ pub(crate) fn agpj_error_response(error: &AgpjError) -> Response {
         AgpjError::HumanOnly { .. }
         | AgpjError::AiOnly { .. }
         | AgpjError::NotConnected
-        | AgpjError::ConnectionReplaced
         | AgpjError::NotAssignee { .. } => StatusCode::FORBIDDEN,
-        AgpjError::AgentBusy { .. }
-        | AgpjError::AgentInUse { .. }
-        | AgpjError::AgentNameTaken { .. } => StatusCode::CONFLICT,
+        AgpjError::AgentInUse { .. } | AgpjError::AgentNameTaken { .. } => StatusCode::CONFLICT,
         AgpjError::AgentNotFound { .. } => StatusCode::NOT_FOUND,
-        AgpjError::ConnectCodeInvalid | AgpjError::NoteTargetClosed { .. } => {
-            StatusCode::BAD_REQUEST
-        }
+        AgpjError::NoteTargetClosed { .. } => StatusCode::BAD_REQUEST,
         AgpjError::QuestionsUnanswered { .. }
         | AgpjError::QuestionAnswered { .. }
         | AgpjError::QuestionWithdrawn { .. }
