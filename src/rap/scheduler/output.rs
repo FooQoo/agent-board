@@ -1,0 +1,177 @@
+//! What the server learns from a provider's output. The child writes its output to a log file
+//! of its own instead of a pipe, so it can outlive the server; the server follows that file
+//! while the child runs and reads it again after a restart.
+
+use std::fs::File;
+use std::io::{BufRead, BufReader};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
+use std::time::Duration;
+
+use super::Provider;
+use super::providers::extract_session_id;
+use super::runner::{parse_permission_denials, parse_rate_limit_until};
+use super::worker::now_secs;
+
+/// How many output lines are kept for the plan text of a planning session.
+const KEPT_LINES: usize = 200;
+
+/// The log file that holds the output (stdout) of one attempt.
+pub fn output_path(log_dir: &Path, attempt_id: i64) -> PathBuf {
+    log_dir.join(format!("attempt-{attempt_id}.jsonl"))
+}
+
+/// The log file that holds the error output (stderr) of one attempt.
+pub fn error_path(log_dir: &Path, attempt_id: i64) -> PathBuf {
+    log_dir.join(format!("attempt-{attempt_id}.err"))
+}
+
+/// What has been read from a run's output so far.
+#[derive(Clone, Default)]
+pub struct Observed {
+    pub native_id: Arc<Mutex<Option<String>>>,
+    pub rate_limit_until: Arc<Mutex<Option<i64>>>,
+    pub lines: Arc<Mutex<Vec<String>>>,
+    pub denied_tools: Arc<Mutex<Vec<String>>>,
+}
+
+impl Observed {
+    pub fn set_native_id(&self, id: Option<String>) {
+        *lock(&self.native_id) = id;
+    }
+
+    pub fn native_id(&self) -> Option<String> {
+        lock(&self.native_id).clone()
+    }
+
+    pub fn rate_limit(&self) -> Option<i64> {
+        *lock(&self.rate_limit_until)
+    }
+
+    /// The kept output lines, joined: the text of a planning session's plan.
+    pub fn output(&self) -> String {
+        lock(&self.lines).join("\n")
+    }
+
+    pub fn denied(&self) -> Vec<String> {
+        lock(&self.denied_tools).clone()
+    }
+
+    fn take_line(&self, provider: Provider, line: String) {
+        let found = parse_permission_denials(provider, &line);
+        if !found.is_empty() {
+            *lock(&self.denied_tools) = found;
+        }
+        if let Some(found) = extract_session_id(provider, &line) {
+            *lock(&self.native_id) = Some(found);
+        }
+        if let Some(until) = parse_rate_limit_until(provider, &line, now_secs() + 300) {
+            *lock(&self.rate_limit_until) = Some(until);
+        }
+        let mut kept = lock(&self.lines);
+        if kept.len() < KEPT_LINES {
+            kept.push(line);
+        }
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Follows the log file of a running child line by line. Once `done` is set, which the
+/// caller does after the child has exited, the thread reads to the end of the file and
+/// stops, so a joined thread has seen every line.
+pub fn follow(
+    path: PathBuf,
+    provider: Provider,
+    observed: Observed,
+    done: Arc<AtomicBool>,
+) -> JoinHandle<()> {
+    std::thread::spawn(move || {
+        let Ok(file) = File::open(&path) else {
+            return;
+        };
+        let mut reader = BufReader::new(file);
+        let mut pending = String::new();
+        loop {
+            let finished = done.load(Ordering::SeqCst);
+            let read = reader.read_line(&mut pending).unwrap_or(0);
+            if read > 0 {
+                if pending.ends_with('\n') {
+                    let line = std::mem::take(&mut pending);
+                    observed.take_line(provider, line.trim_end().to_owned());
+                }
+                continue;
+            }
+            if finished {
+                if !pending.is_empty() {
+                    observed.take_line(provider, std::mem::take(&mut pending));
+                }
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    })
+}
+
+/// The latest session id a run's log file reports; `None` when the file is missing or has
+/// none. Used after a restart, when no thread followed the child.
+pub fn session_id_in(path: &Path, provider: Provider) -> Option<String> {
+    let file = File::open(path).ok()?;
+    BufReader::new(file)
+        .lines()
+        .map_while(Result::ok)
+        .filter_map(|line| extract_session_id(provider, &line))
+        .last()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_latest_session_id_in_a_log_wins() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("log.jsonl");
+        std::fs::write(
+            &path,
+            "{\"type\":\"thread.started\",\"thread_id\":\"old\"}\nnot json\n{\"type\":\"thread.started\",\"thread_id\":\"new\"}\n",
+        )
+        .unwrap();
+        assert_eq!(
+            session_id_in(&path, Provider::Codex).as_deref(),
+            Some("new")
+        );
+        assert_eq!(
+            session_id_in(&dir.path().join("none"), Provider::Codex),
+            None
+        );
+    }
+
+    #[test]
+    fn following_a_file_sees_every_line_once_done_is_set() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("log.jsonl");
+        std::fs::write(&path, "").unwrap();
+        let observed = Observed::default();
+        let done = Arc::new(AtomicBool::new(false));
+        let handle = follow(
+            path.clone(),
+            Provider::Codex,
+            observed.clone(),
+            done.clone(),
+        );
+        std::fs::write(
+            &path,
+            "{\"type\":\"thread.started\",\"thread_id\":\"t1\"}\nlast",
+        )
+        .unwrap();
+        done.store(true, Ordering::SeqCst);
+        handle.join().unwrap();
+        assert_eq!(lock(&observed.native_id).as_deref(), Some("t1"));
+        assert_eq!(lock(&observed.lines).len(), 2);
+    }
+}

@@ -43,7 +43,7 @@ fn a_run_shorter_than_the_sweep_still_saves_its_session_id() {
     scheduler
         .configure_work(work, Provider::Codex, true)
         .unwrap();
-    let adapter = CliProviderAdapter::new();
+    let adapter = CliProviderAdapter::with_log_dir(&root.path().join("logs"));
     let runner = RapRunner::new(&store, &scheduler, &adapter);
     runner
         .dispatch_work_now(work, 10, &[Provider::Codex])
