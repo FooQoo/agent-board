@@ -77,6 +77,21 @@ describe('the request body', () => {
     expect(buildRequestForm('Note', [], 552).get('targetTaskId')).toBe('552');
   });
 
+  it('starts the planning session of a request with no card, and of no other', () => {
+    expect(buildRequestForm('Plan', []).get('plan')).toBe('true');
+    expect(buildRequestForm('Note', [], 552).has('plan')).toBe(false);
+  });
+
+  it('adds the stop and the withdraw parts only when they are chosen', () => {
+    const plain = buildRequestForm('Note', [], 552);
+    expect(plain.has('stop')).toBe(false);
+    expect(plain.has('ifAwaiting')).toBe(false);
+    expect(buildRequestForm('Note', [], 552, { stop: true }).get('stop')).toBe('true');
+    expect(buildRequestForm('Note', [], 640, { ifAwaiting: 'withdraw' }).get('ifAwaiting')).toBe(
+      'withdraw',
+    );
+  });
+
   it('posts to the messages endpoint with the token and raises the server reason', async () => {
     const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
       Response.json(
@@ -93,6 +108,19 @@ describe('the request body', () => {
     expect(init.method).toBe('POST');
     expect(init.headers).toMatchObject({ 'X-Agpj-Token': 'test-token' });
     expect(init.body).toBeInstanceOf(FormData);
+  });
+});
+
+describe('a planning start that cannot happen', () => {
+  it('raises the 409 reason, so the dialog can show it and keep the input', async () => {
+    const reason = 'The project’s default agent has no tool set; choose one in settings.';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ error: reason }, { status: 409 })),
+    );
+    await expect(sendMessageRequest(PROJECT, { text: 'x', attachments: [] })).rejects.toThrow(
+      reason,
+    );
   });
 });
 

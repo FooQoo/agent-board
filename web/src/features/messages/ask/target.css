@@ -173,3 +173,31 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+/* Two ways to send, side by side: the same width and height, the picked one told apart by its frame. */
+.ask-target__choices {
+  display: flex;
+  gap: 8px;
+}
+
+.ask-target__choice {
+  display: flex;
+  /* biome-ignore lint/plugin: a choice cell keeps the 44px touch target */
+  min-height: 44px;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--r-border);
+  border-radius: 8px;
+  font-size: 14px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.ask-target__choice[data-checked="true"] {
+  border-color: var(--r-accent);
+  background: var(--r-accent-soft, transparent);
+  font-weight: 600;
+}

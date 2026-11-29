@@ -9,7 +9,8 @@ import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes
 import { useAttachmentState } from '../../../shared/ui/editor/useAttachmentState';
 import { AskAiToolbar } from './AskAiToolbar';
 import { PickTarget } from './PickTarget';
-import type { PickerTask } from './pickerTasks';
+import { TargetChoices } from './TargetChoices';
+import type { CardState, PickerTask } from './pickerTasks';
 import { TargetPreview } from './TargetPreview';
 import { useTarget } from './useTarget';
 import './ask-ai.css';
@@ -21,6 +22,21 @@ export interface AskAiInput {
   attachments: EditorAttachment[];
   /** The card the request is for; absent for a request with no card. */
   targetTaskId?: number;
+  /** A card that waits on an answer: withdraw its question and keep the text as a note. */
+  ifAwaiting?: 'withdraw';
+  /** A Running card: stop the run, and keep its session so it can be resumed. */
+  stop?: true;
+}
+
+/** The send button's label when it is not "Send request": a stop, or an answer to a question. */
+function sendLabelOf(
+  state: CardState | null,
+  second: boolean,
+  t: (key: string) => string,
+): string | undefined {
+  if (state === 'running' && second) return t('askAi.submitStop');
+  if (state === 'awaitingAnswer' && !second) return t('askAi.submitAnswer');
+  return undefined;
 }
 
 /** The demo build keeps nothing it could save pictures to. */
@@ -114,6 +130,10 @@ export function AskAiDialog({
         text: text.trim(),
         attachments: images.attachments,
         ...(card.target ? { targetTaskId: card.target.id } : {}),
+        ...(card.second && card.state === 'awaitingAnswer'
+          ? { ifAwaiting: 'withdraw' as const }
+          : {}),
+        ...(card.second && card.state === 'running' ? { stop: true as const } : {}),
       });
       onClose();
     } catch (cause) {
@@ -160,14 +180,22 @@ export function AskAiDialog({
             error={error || notice}
             saving={saving}
             canSend={dirty && card.sendable}
-            sendLabel={card.state === 'awaitingAnswer' ? t('askAi.submitAnswer') : undefined}
+            sendLabel={sendLabelOf(card.state, card.second, t)}
             preview={
               <TargetPreview
                 task={card.target}
                 question={card.question}
+                second={card.second}
                 disabled={saving}
                 onClear={card.clear}
-              />
+              >
+                <TargetChoices
+                  state={card.state}
+                  second={card.second}
+                  disabled={saving}
+                  onChange={card.setSecond}
+                />
+              </TargetPreview>
             }
             canAddImages={PICTURES_ALLOWED}
             onFiles={addImages}

@@ -17,6 +17,7 @@ import {
   BrainstormBadge,
   DetailState,
   failureKey,
+  DeliveryNote,
 } from './MessageDetailParts';
 import { MessageList } from './MessageRows';
 import {
@@ -291,6 +292,7 @@ export function MessagesSurface({
       <div className="message-detail">
         {back}
         <p className="message-detail__blocks">{t('messages.detail.requestNote')}</p>
+        <DeliveryNote delivery={detail.delivery} />
         <DecisionQuestion
           question={detail.body}
           resolveAttachment={resolveAttachment}

@@ -4,6 +4,15 @@ import { mainProject, makeHome, removeHome, resetBoard, serveStartTimeout, start
 // Every spec imports `test` and `expect` from here instead of from @playwright/test.
 export * from '@playwright/test';
 
+interface TestOptions {
+  /**
+   * The fixture agents have no tool, so a request with no card could not start its planning session
+   * (the server answers 409). By default the browser drops the `plan` part of such a request, so the
+   * request is saved as it was before; a spec of the planning start itself sets this to false.
+   */
+  dropPlanPart: boolean;
+}
+
 interface WorkerFixtures {
   /** This worker's data area and the main serve on it. */
   mainServe: Serve & { home: string };
@@ -15,7 +24,19 @@ interface WorkerFixtures {
  * `mainUrl()` and the CLI helpers read them, and every page opens on that serve through `baseURL`. Specs in
  * one worker run one after another, so they share the area as they did when the suite had one worker.
  */
-export const test = base.extend<object, WorkerFixtures>({
+export const test = base.extend<TestOptions, WorkerFixtures>({
+  dropPlanPart: [true, { option: true }],
+  context: async ({ context, dropPlanPart }, use) => {
+    if (dropPlanPart) {
+      await context.route('**/api/projects/*/messages/requests', async (route) => {
+        const body = route.request().postDataBuffer();
+        if (route.request().method() !== 'POST' || !body) return route.continue();
+        const text = body.toString('latin1').replace(/--[^\r\n]+\r\nContent-Disposition: form-data; name="plan"\r\n\r\ntrue\r\n/, '');
+        return route.continue({ postData: Buffer.from(text, 'latin1') });
+      });
+    }
+    await use(context);
+  },
   mainServe: [
     async ({}, use, workerInfo) => {
       const home = makeHome(`main-${workerInfo.workerIndex}`);

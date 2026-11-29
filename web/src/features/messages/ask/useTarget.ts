@@ -17,6 +17,9 @@ export function useTarget(
   loadQuestion?: (questionId: string) => Promise<string>,
 ) {
   const [targetId, setTargetId] = useState<number | null>(null);
+  // The second choice of a state that offers two: stop the run (Running), or withdraw the question
+  // and send a different request (Awaiting answer). It starts again from the first for each card.
+  const [second, setSecond] = useState(false);
   const target = (targetId !== null && tasks.find((task) => task.id === targetId)) || null;
   const state: CardState | null = target ? cardStateOf(target) : null;
   const questionId = target && state === 'awaitingAnswer' ? firstOpenQuestionId(target) : null;
@@ -41,7 +44,15 @@ export function useTarget(
     /** Whether a send to this target can go out: a Done card cannot take one. */
     sendable: target === null || isPickable(target),
     question: read !== null && read.id === questionId ? read.text : null,
-    pick: (task: PickerTask) => setTargetId(task.id),
-    clear: () => setTargetId(null),
+    second: second && (state === 'running' || state === 'awaitingAnswer'),
+    setSecond,
+    pick: (task: PickerTask) => {
+      setTargetId(task.id);
+      setSecond(false);
+    },
+    clear: () => {
+      setTargetId(null);
+      setSecond(false);
+    },
   };
 }

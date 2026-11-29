@@ -151,4 +151,86 @@ describe('the card target of the Ask AI composer', () => {
     await user.type(field(), 'New');
     expect(screen.getByRole('button', { name: 'Send answer' })).toHaveProperty('disabled', false);
   });
+
+  it('offers a note or a stop for a Running card, and sends the stop', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn(async () => {});
+    render(<AskAiDialog tasks={TASKS} onClose={vi.fn()} onSubmit={onSubmit} />);
+    await pickCard(user, 651);
+    expect(screen.queryByRole('radio', { name: 'Stop the run' })).toBeNull();
+    await pickCard(user, 552);
+    expect(screen.getByRole('radio', { name: 'Send note' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    await user.click(screen.getByRole('radio', { name: 'Stop the run' }));
+    expect(
+      screen.getByText('Stops the run; the session is kept so you can resume it'),
+    ).toBeTruthy();
+    await user.type(field(), 'Stop, then use the short wording');
+    await user.click(screen.getByRole('button', { name: 'Stop and send' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit).toHaveBeenCalledWith({
+      text: 'Stop, then use the short wording',
+      attachments: [],
+      targetTaskId: 552,
+      stop: true,
+    });
+  });
+
+  it('starts from the first choice again for the next card', async () => {
+    const user = userEvent.setup();
+    render(<AskAiDialog tasks={TASKS} onClose={vi.fn()} onSubmit={vi.fn()} />);
+    await pickCard(user, 552);
+    await user.click(screen.getByRole('radio', { name: 'Stop the run' }));
+    await pickCard(user, 648);
+    await pickCard(user, 552);
+    expect(screen.getByRole('radio', { name: 'Send note' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+  });
+
+  it('offers to withdraw the question of an Awaiting-answer card and sends that', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn(async () => {});
+    render(
+      <AskAiDialog
+        tasks={TASKS}
+        loadQuestion={async () => 'Updated or New?'}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+    await pickCard(user, 640);
+    expect(await screen.findByText('Updated or New?')).toBeTruthy();
+    await user.type(field(), 'Something else first');
+    await user.click(screen.getByRole('radio', { name: 'Send a different request' }));
+    expect(
+      screen.getByText('Withdraws the open question and keeps this as a note on the card'),
+    ).toBeTruthy();
+    // The question stays in view, and the button no longer says "answer".
+    expect(screen.getByText('Updated or New?')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit).toHaveBeenCalledWith({
+      text: 'Something else first',
+      attachments: [],
+      targetTaskId: 640,
+      ifAwaiting: 'withdraw',
+    });
+  });
+
+  it('keeps the text and the card and shows the reason when the send is refused', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn(async () => {
+      throw new Error('The project’s default agent has no tool set.');
+    });
+    render(<AskAiDialog tasks={TASKS} onClose={vi.fn()} onSubmit={onSubmit} />);
+    await user.type(field(), 'Plan the export');
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    expect(await screen.findByRole('alert')).toHaveProperty(
+      'textContent',
+      'The project’s default agent has no tool set.',
+    );
+    expect(field()).toHaveProperty('value', 'Plan the export');
+  });
 });
