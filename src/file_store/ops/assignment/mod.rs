@@ -7,6 +7,7 @@
 //! changes anything. The secret's digest is stored; the secret itself never is.
 
 mod assign;
+mod board_connect;
 mod connect;
 mod epic_assign;
 mod guard;
@@ -28,6 +29,7 @@ use super::{HistoryKind, Transition, lock_project, save_task, stamp, transition_
 use crate::domain::{Assignee, Column, ProjectId, RunState};
 use crate::error::AgpjError;
 
+use board_connect::NewConnection;
 pub(in crate::file_store::ops) use connect::fresh_connection_locked;
 pub use epic_assign::{AgentRef, EpicAssignReport, EpicAssignRow, EpicAssignState};
 pub use guard::{SessionWrites, enter_session_writes};
