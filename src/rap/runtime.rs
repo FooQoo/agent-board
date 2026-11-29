@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use serde::Serialize;
 use tokio::sync::{Notify, broadcast};
 
-use super::scheduler::SchedulerStore;
+use super::scheduler::{LiveHub, SchedulerStore};
 use super::{RapError, RapStore, WorkId};
 
 #[derive(Debug, Clone, Serialize)]
@@ -20,6 +20,8 @@ pub struct RapEvent {
 pub struct RapRuntime {
     pub store: RapStore,
     pub scheduler: SchedulerStore,
+    /// The Claude Code sessions that take messages while they run.
+    pub live: LiveHub,
     events: broadcast::Sender<RapEvent>,
     wake: Arc<Notify>,
     manual_runs: Mutex<VecDeque<WorkId>>,
@@ -33,6 +35,7 @@ impl RapRuntime {
         Ok(Arc::new(Self {
             store,
             scheduler,
+            live: LiveHub::default(),
             events,
             wake: Arc::new(Notify::new()),
             manual_runs: Mutex::new(VecDeque::new()),

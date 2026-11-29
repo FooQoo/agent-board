@@ -3,6 +3,7 @@
 
 mod brief;
 mod list;
+mod live;
 mod resume;
 mod route;
 

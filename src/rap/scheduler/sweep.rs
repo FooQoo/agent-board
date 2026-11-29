@@ -15,11 +15,10 @@ pub fn spawn_rap_worker(
     log_dir: std::path::PathBuf,
     mut shutdown: watch::Receiver<bool>,
 ) -> tokio::task::JoinHandle<()> {
-    let adapter = Arc::new(CliProviderAdapter::with_board(
-        runtime.store.clone(),
-        &shared,
-        &log_dir,
-    ));
+    let adapter = Arc::new(
+        CliProviderAdapter::with_board(runtime.store.clone(), &shared, &log_dir)
+            .with_live(runtime.live.clone()),
+    );
     tokio::spawn(async move {
         let providers = [Provider::Codex, Provider::ClaudeCode];
         loop {
