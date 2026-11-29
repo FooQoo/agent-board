@@ -5,10 +5,11 @@
 
 use std::path::Path;
 
+use super::hook_state;
 use crate::clock::{Clock, SystemClock};
 use crate::domain::{ProjectId, validate_project_name};
 use crate::file_store::FileStore;
-use crate::nudge::{self, Facts, Kind, Lang, RULES, Rule};
+use crate::nudge::{self, Facts, Kind, Lang, RULES};
 use crate::progress::{self, Include};
 
 /// The fields of a Stop event's input the rules use.
@@ -33,6 +34,7 @@ pub(crate) fn run_hook(
     project: Option<&str>,
     cwd: Option<&serde_json::Value>,
     input: &StopFields,
+    session_id: Option<&str>,
 ) -> Option<String> {
     if input.stop_hook_active == Some(true) {
         return None;
@@ -46,11 +48,16 @@ pub(crate) fn run_hook(
         let folder = super::hook::folder_or_none(cwd)?;
         store.resolve_binding(&folder).ok()??.project
     };
-    run(input, shared, &meta.id)
+    run(input, shared, &meta.id, session_id)
 }
 
 /// The hook's output for a bound project, or `None` to let the turn end.
-pub(crate) fn run(input: &StopFields, shared: &Path, project: &ProjectId) -> Option<String> {
+pub(crate) fn run(
+    input: &StopFields,
+    shared: &Path,
+    project: &ProjectId,
+    session_id: Option<&str>,
+) -> Option<String> {
     if input.stop_hook_active == Some(true) {
         return None;
     }
@@ -60,8 +67,9 @@ pub(crate) fn run(input: &StopFields, shared: &Path, project: &ProjectId) -> Opt
         .as_deref()
         .and_then(|path| nudge::read_turn(path, input.turn_id.as_deref()));
     let now = SystemClock.now();
-    let progress = store.board(project).ok().map(|snapshot| {
-        progress::build_with(&snapshot, store.shared_dir(), now, Include::default())
+    let snapshot = store.board(project).ok();
+    let progress = snapshot.as_ref().map(|snapshot| {
+        progress::build_with(snapshot, store.shared_dir(), now, Include::default())
     });
     let facts = Facts {
         progress: progress.as_ref(),
@@ -70,14 +78,68 @@ pub(crate) fn run(input: &StopFields, shared: &Path, project: &ProjectId) -> Opt
         now,
         lang: Lang::from_locale(progress.as_ref().and_then(|p| p.locale.as_deref())),
     };
-    decide(&facts, RULES)
+    let paused: Vec<i64> = snapshot.as_ref().map_or_else(Vec::new, |snapshot| {
+        snapshot
+            .tasks
+            .iter()
+            .filter(|task| pause_explained(task))
+            .map(|task| task.id)
+            .collect()
+    });
+    let session = session_id
+        .map(super::session_identity::claude_key)
+        .zip(shared.parent());
+    let mut state = session
+        .as_ref()
+        .map(|(key, dir)| hook_state::load(dir, key))
+        .unwrap_or_default();
+    let mut items = nudge::turn_end_reminders(&facts, RULES);
+    // The same "start task N" is never asked twice in a session, and never for
+    // a task whose pause already has its reason recorded.
+    items.retain(|item| {
+        item.rule != "next-task"
+            || item
+                .task_id
+                .is_none_or(|id| !paused.contains(&id) && !state.next_task_sent.contains(&id))
+    });
+    let sent: Vec<i64> = items
+        .iter()
+        .filter(|item| item.rule == "next-task")
+        .filter_map(|item| item.task_id)
+        .collect();
+    let out = render(facts.lang, &items);
+    if out.is_some()
+        && !sent.is_empty()
+        && let Some((key, dir)) = &session
+    {
+        state.next_task_sent.extend(sent);
+        hook_state::save(dir, key, &state);
+    }
+    out
+}
+
+/// A paused task whose latest history entry was written after the pause: its
+/// reason is recorded, so there is nothing to start.
+fn pause_explained(task: &crate::file_store::model::TaskView) -> bool {
+    task.agent_status == crate::domain::RunState::Paused
+        && task
+            .history
+            .iter()
+            .map(|entry| entry.at)
+            .max()
+            .is_some_and(|at| at > task.agent_status_changed_at)
 }
 
 /// Runs every rule shown at the turn end; one block with the checklist, or
 /// `None` when no rule has an item. Items the hook confirmed (`NG`) are listed apart from items
 /// the agent must judge (`[ ]`).
-pub(crate) fn decide(facts: &Facts, rules: &[Rule]) -> Option<String> {
-    let items = nudge::turn_end_reminders(facts, rules);
+#[cfg(test)]
+pub(crate) fn decide(facts: &Facts, rules: &[nudge::Rule]) -> Option<String> {
+    render(facts.lang, &nudge::turn_end_reminders(facts, rules))
+}
+
+/// The block for `items`, or `None` when there are none.
+fn render(lang: Lang, items: &[nudge::Reminder]) -> Option<String> {
     if items.is_empty() {
         return None;
     }
@@ -88,7 +150,6 @@ pub(crate) fn decide(facts: &Facts, rules: &[Rule]) -> Option<String> {
             .map(|i| format!("- {mark}{}", i.text))
             .collect()
     };
-    let lang = facts.lang;
     let mut reason = String::from(lang.pick(
         "Agent Project turn-end checklist. Items under 'Found' are confirmed by the hook; handle them. Items under 'Check' are triggered by this turn; handle those that apply and ignore the rest.",
         "Agent Project のターン終了チェックリスト。「見つかったこと」はフックが確認した項目なので、対応してください。「確認すること」はこのターンで該当しうる項目なので、当てはまるものに対応し、当てはまらないものは無視してください。",

@@ -66,8 +66,8 @@ fn an_active_stop_hook_never_blocks() {
         transcript_path: path.to_str().map(String::from),
         ..Default::default()
     };
-    assert!(run(&input(false), &shared, &project).is_some());
-    assert!(run(&input(true), &shared, &project).is_none());
+    assert!(run(&input(false), &shared, &project, None).is_some());
+    assert!(run(&input(true), &shared, &project, None).is_none());
 }
 
 fn ja(mut progress: crate::progress::Progress) -> crate::progress::Progress {
@@ -120,4 +120,85 @@ fn english_stays_the_default_without_a_locale() {
     let r = reason(&decide_for(&scenario).unwrap());
     assert!(r.starts_with("Agent Project turn-end checklist."));
     assert!(r.contains("- NG: Task #4 has all conditions met"));
+}
+
+mod next_task {
+    use super::*;
+    use crate::domain::{Actor, Assignee, ChangeContext, Column, NewTask, RunState};
+    use chrono::{Duration, Utc};
+
+    fn ctx() -> ChangeContext {
+        ChangeContext {
+            actor: Actor::Human,
+            reason: String::new(),
+        }
+    }
+
+    /// An AI task in Doing, paused at `paused_at`, and its project.
+    fn paused_task(root: &Path, paused_at: chrono::DateTime<Utc>) -> (ProjectId, i64) {
+        let store = FileStore::open(&root.join("shared"));
+        let t0 = paused_at - Duration::hours(3);
+        let project = store.create_project("Demo", t0).unwrap().id;
+        let new = NewTask {
+            title: "work".into(),
+            description: String::new(),
+            assignee: Assignee::Ai,
+            actor: Actor::Human,
+            draft: None,
+        };
+        let id = store.create_task(&project, new, t0).unwrap().id;
+        store
+            .move_work_task_for_user(&project, id, Column::Doing, ctx(), t0)
+            .unwrap();
+        for (state, at) in [(RunState::Running, t0), (RunState::Paused, paused_at)] {
+            store
+                .set_agent_status(&project, id, state, ctx(), at)
+                .unwrap();
+        }
+        (project, id)
+    }
+
+    fn stop(root: &Path, project: &ProjectId, session: Option<&str>) -> Option<String> {
+        run(
+            &StopFields::default(),
+            &root.join("shared"),
+            project,
+            session,
+        )
+    }
+
+    #[test]
+    fn a_pause_with_a_recorded_reason_is_not_asked_to_start_again() {
+        let root = tempfile::tempdir().unwrap();
+        let paused_at = Utc::now() - Duration::hours(1);
+        let (project, id) = paused_task(root.path(), paused_at);
+        let out = stop(root.path(), &project, None).unwrap();
+        assert!(out.contains(&format!("task #{id} is next")), "{out}");
+        FileStore::open(&root.path().join("shared"))
+            .add_history(
+                &project,
+                id,
+                Some("Waiting for the release"),
+                paused_at + Duration::minutes(5),
+            )
+            .unwrap();
+        let out = stop(root.path(), &project, None);
+        assert!(
+            !out.unwrap_or_default().contains("is next"),
+            "the reminder is dropped once the pause has its reason"
+        );
+    }
+
+    #[test]
+    fn a_next_task_is_asked_once_per_session() {
+        let root = tempfile::tempdir().unwrap();
+        let (project, id) = paused_task(root.path(), Utc::now() - Duration::hours(1));
+        let first = stop(root.path(), &project, Some("s1")).unwrap();
+        assert!(first.contains(&format!("task #{id} is next")));
+        let again = stop(root.path(), &project, Some("s1"));
+        assert!(!again.unwrap_or_default().contains("is next"));
+        // Another session is asked once too.
+        let other = stop(root.path(), &project, Some("s2")).unwrap();
+        assert!(other.contains("is next"));
+    }
 }

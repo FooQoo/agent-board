@@ -15,6 +15,9 @@ pub(super) fn run(
     cwd: Option<&serde_json::Value>,
     session_id: Option<&str>,
 ) {
+    if let (Some(id), Some(data_dir)) = (session_id, shared.parent()) {
+        super::hook_state::remove(data_dir, &super::session_identity::claude_key(id));
+    }
     let store = FileStore::open(shared);
     let meta = if let Some(name) = project {
         let Ok(name) = validate_project_name(name) else {

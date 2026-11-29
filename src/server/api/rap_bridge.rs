@@ -246,7 +246,7 @@ pub(super) fn enqueue_board_task(
         .rap
         .scheduler
         .configure_work(item.id, provider, false)?;
-    let brief = format!("# {title}\n\n{description}");
+    let brief = super::run_brief::run_brief(task_id, title, description);
     state
         .rap
         .store
