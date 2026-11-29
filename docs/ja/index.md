@@ -13,7 +13,7 @@ landing:
     lead: Remote Agent Projectは、一人でプロダクトを育てる人が、大きな仕事を計画から検証までCodexやClaude Codeに任せるためのツールです。計画と進み具合はカンバンに並び、あなたの判断が要る質問はメッセージに届きます。この2つがあれば、付きっきりにならなくてもプロジェクトは進みます。
     install: brew install fooqoo/tap/rap
     primary: { text: はじめる, link: /ja/guide/getting-started }
-    secondary: { text: GitHub, link: https://github.com/FooQoo/agent-project }
+    secondary: { text: GitHub, link: https://github.com/FooQoo/remote-agent-project }
     meta: macOS · Claude Code / Codex · MIT License
     videoLabel: デモ動画。AI に依頼で頼むと、エージェントがタスクに分けて質問し、回答すると作業を進めて、完了まで進む
   pm:
@@ -154,7 +154,7 @@ landing:
     noteJoin: と
     noteEnd: を参照してください。
     primary: { text: インストールと起動を読む, link: /ja/guide/getting-started }
-    secondary: { text: GitHub, link: https://github.com/FooQoo/agent-project }
+    secondary: { text: GitHub, link: https://github.com/FooQoo/remote-agent-project }
 ---
 
 <LandingPage />

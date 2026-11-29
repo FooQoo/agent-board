@@ -47,7 +47,7 @@ function release(tag: string, over: Record<string, unknown> = {}) {
   return {
     tag_name: tag,
     body: body(),
-    html_url: `https://github.com/FooQoo/agent-project/releases/tag/${tag}`,
+    html_url: `https://github.com/FooQoo/remote-agent-project/releases/tag/${tag}`,
     published_at: '2026-11-01T10:00:00Z',
     draft: false,
     prerelease: false,
@@ -100,7 +100,7 @@ test.describe('docs-release script', () => {
     expect(header).toEqual({
       state: 'published',
       version: '1.10.0',
-      url: 'https://github.com/FooQoo/agent-project/releases/tag/v1.10.0',
+      url: 'https://github.com/FooQoo/remote-agent-project/releases/tag/v1.10.0',
     });
     const cargo = /^version = "(.*)"$/m.exec(readRepoFile('Cargo.toml'))![1];
     if (cargo !== '1.10.0') expect(header.version).not.toBe(cargo);

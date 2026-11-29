@@ -6,7 +6,7 @@
 //   .vitepress/release.json   the release state that was found (git-ignored)
 //
 // Source of the releases (exactly one):
-//   --github          the GitHub API of --repo (default FooQoo/agent-project); the
+//   --github          the GitHub API of --repo (default FooQoo/remote-agent-project); the
 //                     public build uses this. Any API error or invalid release
 //                     stops the script and writes nothing, so the last
 //                     published site stays as it is.
@@ -23,7 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const DEFAULT_REPO = 'FooQoo/agent-project';
+const DEFAULT_REPO = 'FooQoo/remote-agent-project';
 const TAG = /^v(\d+)\.(\d+)\.(\d+)$/;
 
 // The release notes are written in English and carry these headings.

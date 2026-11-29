@@ -1,6 +1,6 @@
 # Release notes
 
-What changed in each published version of Remote Agent Project, formerly Agent Project and Agent Board, newest first. Each version also has a [GitHub Release](https://github.com/FooQoo/agent-project/releases) with its downloads.
+What changed in each published version of Remote Agent Project, formerly Agent Project and Agent Board, newest first. Each version also has a [GitHub Release](https://github.com/FooQoo/remote-agent-project/releases) with its downloads.
 
 ## v3.0.0
 

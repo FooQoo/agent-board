@@ -70,7 +70,7 @@ cargo run -- serve --port <port>
 
 ## デモビルド {#demo-build}
 
-デモビルドは、同じサンプルデータのカンバンをサーバーなしの静的サイトで動かします。ドキュメントサイトの`/agent-project/demo/`で公開するのはこのビルドです。
+デモビルドは、同じサンプルデータのカンバンをサーバーなしの静的サイトで動かします。ドキュメントサイトの`/remote-agent-project/demo/`で公開するのはこのビルドです。
 
 ```sh
 pnpm --dir web build:demo     # web/dist-demo/ に書き出す
@@ -79,7 +79,7 @@ pnpm --dir web preview:demo   # http://127.0.0.1:4174/agent-project/demo/
 
 製品のビルドとの違いは次のとおりです。
 
-- ページは`/<リポジトリ名>/demo/`から配信します。`GITHUB_REPOSITORY`から決まり、未設定なら`/agent-project/demo/`です。別のフォルダで配信するときは、ビルド時に`RAP_DEMO_BASE`を指定します（例: `RAP_DEMO_BASE=/demo/`）。
+- ページは`/<リポジトリ名>/demo/`から配信します。`GITHUB_REPOSITORY`から決まり、未設定なら`/remote-agent-project/demo/`です。別のフォルダで配信するときは、ビルド時に`RAP_DEMO_BASE`を指定します（例: `RAP_DEMO_BASE=/demo/`）。
 - サンプルデータのサーバーは、ページの中のService Worker（MSW）の後ろで動き、`/api/`へのリクエスト、ライブ更新、添付画像に応答します。ワーカーのスクリプトは`index.html`の隣に書き出します。Service Workerに対応しないブラウザでは、カンバンの代わりにお知らせを表示します。
 - トークンは固定で、ビルドIDは空です。そのため新しいビルドを理由に再読み込みすることはありません。ページを再読み込みするとサンプルデータが元に戻り、初回の案内がもう一度表示されます。
 - パソコンが必要な機能は表示しません。対象は、プロジェクトのDocs（ファイルやフォルダを開くボタンを含む）、リモートアクセスの接続、貼り付けやドロップした画像の保存です。

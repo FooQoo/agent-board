@@ -3,9 +3,9 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/FooQoo/agent-project.git"
+    "url": "git+https://github.com/FooQoo/remote-agent-project.git"
   },
-  "homepage": "https://github.com/FooQoo/agent-project#readme",
+  "homepage": "https://github.com/FooQoo/remote-agent-project#readme",
   "version": "0.0.0",
   "type": "module",
   "scripts": {

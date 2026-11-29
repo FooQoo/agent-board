@@ -17,11 +17,11 @@ pnpm --dir docs preview --port <port>   # ビルドしたサイトを配信
 
 トップページにはMarkdownの本文がありません。文言は`docs/index.md`と`docs/ja/index.md`のfrontmatterにある`landing`に置き、`docs/.vitepress/theme/LandingPage.vue`がそれを配置します。言語に合ったスクリーンショットを選び、ダークテーマではカンバンの画像をダーク版に切り替えるのもこのコンポーネントです。文言は両方のファイルで直し、キーをそろえてください。frontmatterのリンクはbuildのリンク切れ検査の対象外なので、サイトのテストがトップページのすべてのリンクを開いて確かめます。配色は`custom.css`の`--lp-*`変数で、アプリの列と待機中の色に合わせています。
 
-サイトとデモはリポジトリ名のパスで配信するので、ベースパスもリポジトリ名に従います。`docs/.vitepress/repo.ts`と`web/demo-build.ts`が`GITHUB_REPOSITORY`（`owner/name`の形。GitHub Actionsが設定します）を読み、手元のビルドでは`FooQoo/agent-project`を既定にします。サイトのテストも`e2e/site-base.ts`で同じように読みます。以下の例は既定の名前を使います。
+サイトとデモはリポジトリ名のパスで配信するので、ベースパスもリポジトリ名に従います。`docs/.vitepress/repo.ts`と`web/demo-build.ts`が`GITHUB_REPOSITORY`（`owner/name`の形。GitHub Actionsが設定します）を読み、手元のビルドでは`FooQoo/remote-agent-project`を既定にします。サイトのテストも`e2e/site-base.ts`で同じように読みます。以下の例は既定の名前を使います。
 
-英語のトップページ(`/agent-project/`)は、ブラウザの中で表示する言語を選びます。
+英語のトップページ(`/remote-agent-project/`)は、ブラウザの中で表示する言語を選びます。
 
-- ブラウザの優先言語が日本語(`navigator.languages`の先頭が`ja`で始まる)なら、`/agent-project/ja/`へ移ります。
+- ブラウザの優先言語が日本語(`navigator.languages`の先頭が`ja`で始まる)なら、`/remote-agent-project/ja/`へ移ります。
 - ナビの言語切り替え(PCでもスマートフォンでも)で選んだ言語は、`localStorage`の`agent-project-docs-lang`に保存します。以後はブラウザの言語より保存した選択を優先します。
 - 移動するのは英語のトップページだけです。個別ページへの直接のリンク、日本語のページ、サイト内の移動では移りません。ストレージが使えないときは選択を保存せず、ブラウザの言語で決めます。
 
@@ -74,7 +74,7 @@ node e2e/scripts/compare-captures.mjs --captured /tmp/captures --apply    # 変�
 - **動くとき。** `main`へのpushで、Rust・web・カバレッジ・E2Eの各ジョブがすべて成功した後にだけ動きます。E2Eビルドのジョブがアップロードした CLI のバイナリを使うので、ビルドし直しません。プルリクエストでは動きません。
 - **やること。** 3つの撮影スクリプトを一時的な`RAP_MEDIA_OUT`フォルダーに実行し、`compare-captures.mjs --image-tolerance 4`で比べます。ファイルのバイト列ではなく復号した画素を比べます。見た目の差がなければ、何も push せずに終わります。
 - **パスの検査。** 差があれば`--apply`で変わったファイルを所定の場所に写します。そのうえで、変更または追加されたファイルをすべて列挙し、`docs/images/`と`docs/public/videos/`の外のパスが1つでもあれば、push せずにジョブを失敗させます。
-- **push。** `agpj-images`GitHub App のインストールトークン(`actions/create-github-app-token`、権限は Contents: write のみ、シークレットは`AUTO_IMAGES_APP_ID`と`AUTO_IMAGES_APP_PRIVATE_KEY`)を取得し、App の名義でコミットして`main`へ push します。`main`のルールセットはこの App にプルリクエストとステータスチェックの規則を免除しているため、[AGENTS.md](https://github.com/FooQoo/agent-project/blob/main/AGENTS.md)の「`main`へ直接 push しない」の唯一の例外です。push の前に`main`を取得し、撮影したコミットより`main`が進んでいれば、push せずに止めて、新しいコミットの実行に撮り直しを任せます。push が拒否されても、失敗ではなく警告として報告します。
+- **push。** `agpj-images`GitHub App のインストールトークン(`actions/create-github-app-token`、権限は Contents: write のみ、シークレットは`AUTO_IMAGES_APP_ID`と`AUTO_IMAGES_APP_PRIVATE_KEY`)を取得し、App の名義でコミットして`main`へ push します。`main`のルールセットはこの App にプルリクエストとステータスチェックの規則を免除しているため、[AGENTS.md](https://github.com/FooQoo/remote-agent-project/blob/main/AGENTS.md)の「`main`へ直接 push しない」の唯一の例外です。push の前に`main`を取得し、撮影したコミットより`main`が進んでいれば、push せずに止めて、新しいコミットの実行に撮り直しを任せます。push が拒否されても、失敗ではなく警告として報告します。
 - **競合しない。** ジョブは専用の並行実行グループ`retake-media`を持ち、実行中のものを取り消さないので、2つの撮り直しが同時には動きません。
 - **ループしない。** App トークンでの push は CI を再び起動します。実行者が`agpj-images[bot]`のときはジョブを飛ばします。それがなくても、撮影は決まった結果になる(上記)ので、ボット自身のコミットの撮り直しには見た目の差が出ず、何も push しません。
 - **サイトの公開。** ワークフローのトークンではなく App トークンで push するので、`.github/workflows/docs.yml`が起動します。その`push`の対象は`docs/**`を含むため、新しい画像でサイトとデモが再ビルドされます。
@@ -99,7 +99,7 @@ node e2e/scripts/compare-captures.mjs --captured /tmp/captures --apply    # 変�
 - サイトのリリースノートのページ。`docs/releases.md`とその日本語訳の`docs/ja/releases.md`で、公開済みのバージョンを新しい順に並べます。Releaseを公開したら、新しいバージョンを両方のページに書き足してください。スクリプトはこのページを書きません。
 
 ```sh
-node scripts/release/docs-release.mjs --github --repo FooQoo/agent-project   # 公開するサイト
+node scripts/release/docs-release.mjs --github --repo FooQoo/remote-agent-project   # 公開するサイト
 node scripts/release/docs-release.mjs --fixture                              # 公開済みの状態を手元で確認
 node scripts/release/docs-release.mjs --none                                 # リリース前の状態（既定）
 pnpm --dir docs build

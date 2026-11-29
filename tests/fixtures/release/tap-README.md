@@ -9,7 +9,7 @@ brew upgrade fooqoo/tap/rap
 
 `Formula/rap.rb` is generated, not edited by hand. It requires macOS 15 or
 later and installs the prebuilt, signed binary from the Release of the same tag
-in FooQoo/agent-project.
+in FooQoo/remote-agent-project.
 
 ## Agent Board (agboard)
 
@@ -28,16 +28,16 @@ installed side by side.
 Only two files change:
 
 - `Formula/rap.rb`, rendered by `scripts/release/render-formula.py` in
-  FooQoo/agent-project.
+  FooQoo/remote-agent-project.
 - This README, when the install or upgrade wording changes.
 
-Nothing else is copied from FooQoo/agent-project: no archives, no scripts, no
+Nothing else is copied from FooQoo/remote-agent-project: no archives, no scripts, no
 tokens.
 
 `Formula/rap.rb` is pushed to the default branch by the `homebrew-tap`
-workflow of FooQoo/agent-project when a Release is published, using a deploy key
+workflow of FooQoo/remote-agent-project when a Release is published, using a deploy key
 of this repository. Re-run it with
-`gh workflow run homebrew-tap.yml --repo FooQoo/agent-project --ref vX.Y.Z`.
+`gh workflow run homebrew-tap.yml --repo FooQoo/remote-agent-project --ref vX.Y.Z`.
 
 ## Update procedure (manual fallback)
 

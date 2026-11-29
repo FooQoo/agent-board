@@ -4,7 +4,7 @@
 
 # Remote Agent Project
 
-[![CI](https://github.com/FooQoo/agent-project/actions/workflows/ci.yml/badge.svg)](https://github.com/FooQoo/agent-project/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/FooQoo/agent-project/graph/badge.svg)](https://codecov.io/gh/FooQoo/agent-project)
+[![CI](https://github.com/FooQoo/remote-agent-project/actions/workflows/ci.yml/badge.svg)](https://github.com/FooQoo/remote-agent-project/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/FooQoo/remote-agent-project/graph/badge.svg)](https://codecov.io/gh/FooQoo/remote-agent-project)
 
 **人が回さなくても、大きな仕事が進む。**
 
@@ -16,7 +16,7 @@ Remote Agent Project（RAP、コマンドは`rap`）は、バージョン3.0.0�
 brew install fooqoo/tap/rap
 ```
 
-[English](README.md) · [デモを試す](https://fooqoo.github.io/agent-project/demo/) · [使い方](https://fooqoo.github.io/agent-project/ja/guide/) · [開発に参加する](CONTRIBUTING.ja.md) · [GitHubリポジトリ](https://github.com/FooQoo/agent-project)
+[English](README.md) · [デモを試す](https://fooqoo.github.io/remote-agent-project/demo/) · [使い方](https://fooqoo.github.io/remote-agent-project/ja/guide/) · [開発に参加する](CONTRIBUTING.ja.md) · [GitHubリポジトリ](https://github.com/FooQoo/remote-agent-project)
 
 ![ローカル完結](https://img.shields.io/badge/data-local%20only-1f6feb)
 ![通常のファイル](https://img.shields.io/badge/storage-plain%20files-1f6feb)
@@ -45,7 +45,7 @@ flowchart LR
     U["あなた: カンバン・スマホ・チャット・CLI"] --> M
 ```
 
-実際に触ってみたい場合は、[デモ](https://fooqoo.github.io/agent-project/demo/)をブラウザで試せます。インストールは不要です。サンプルデータで初回の案内が始まり、ページを再読み込みすると最初からやり直せます。
+実際に触ってみたい場合は、[デモ](https://fooqoo.github.io/remote-agent-project/demo/)をブラウザで試せます。インストールは不要です。サンプルデータで初回の案内が始まり、ページを再読み込みすると最初からやり直せます。
 
 ## 任せる流れ
 
@@ -55,21 +55,21 @@ flowchart LR
 4. **途中で答える。** エージェントはタスクを順に進め、あなたのために止まるのは、意図が分からない、好みで決まる、取り返しがつかない、頼んだ範囲を超えて広がる、のときだけです。
 5. **結果を受け取る。** エージェントがタスクのすべての完了条件を確かめ、あなたを待つものがなくなると、タスクは自動で完了に移り、やったことと決めたことは履歴と結果に残ります。
 
-関わり方は二つあります。エージェントが止まって聞くときは、答えやすい場所で答えれば、回答は一度だけ記録されます（Human-in-the-Loop）。作業の間は、止めずに見守り、カードを戻す、条件にチェックを付ける、計画を書き換える、ができて、エージェントは変更に従います（Human-on-the-Loop）。[仕事のモデル](https://fooqoo.github.io/agent-project/ja/guide/work-model)と[クイックスタート](https://fooqoo.github.io/agent-project/ja/guide/quickstart)を参照してください。
+関わり方は二つあります。エージェントが止まって聞くときは、答えやすい場所で答えれば、回答は一度だけ記録されます（Human-in-the-Loop）。作業の間は、止めずに見守り、カードを戻す、条件にチェックを付ける、計画を書き換える、ができて、エージェントは変更に従います（Human-on-the-Loop）。[仕事のモデル](https://fooqoo.github.io/remote-agent-project/ja/guide/work-model)と[クイックスタート](https://fooqoo.github.io/remote-agent-project/ja/guide/quickstart)を参照してください。
 
 ## カンバンとメッセージ
 
 Remote Agent Projectの主な画面は、カンバンとメッセージの2つです。カンバンで仕事の進み具合を見守り、メッセージでエージェントの質問に答えます。この2つがあれば、プロジェクトを進められます。
 
-- **カンバン。** 計画と仕事が、バックログ・未着手・進行中・完了の列に並びます。どこまで進み、どのタスクが止まっているかがひと目でわかり、エージェントを止めずにカードへ介入できます。[カンバンの使い方](https://fooqoo.github.io/agent-project/ja/guide/watch/board)
-- **メッセージ。** エージェントからの質問と、あなたからの依頼が一か所に集まります。選択肢を選んで答えると、エージェントがその回答を受け取って作業を続けます。[判断依頼](https://fooqoo.github.io/agent-project/ja/guide/delegate/decisions)
-- **エピックと進行表。** エピックが計画とタスクの順序を持ち、進行表が、いま進められる作業をエージェントに返します。[エピックと進行表](https://fooqoo.github.io/agent-project/ja/guide/watch/epics)
-- **どこからでも確認。** 席を離れていても、リモートアクセスでスマホやタブレットからカンバンとメッセージを開き、仕事を見守り、エージェントの質問に答えられます。[リモートアクセス](https://fooqoo.github.io/agent-project/ja/guide/watch/remote-access)
-- **プロジェクトのドキュメント。** プロジェクトの`docs/`にある設計書や仕様を、カンバンから開いて読めます。パブリックプレビューです。[プロジェクトのドキュメント](https://fooqoo.github.io/agent-project/ja/guide/watch/docs)
+- **カンバン。** 計画と仕事が、バックログ・未着手・進行中・完了の列に並びます。どこまで進み、どのタスクが止まっているかがひと目でわかり、エージェントを止めずにカードへ介入できます。[カンバンの使い方](https://fooqoo.github.io/remote-agent-project/ja/guide/watch/board)
+- **メッセージ。** エージェントからの質問と、あなたからの依頼が一か所に集まります。選択肢を選んで答えると、エージェントがその回答を受け取って作業を続けます。[判断依頼](https://fooqoo.github.io/remote-agent-project/ja/guide/delegate/decisions)
+- **エピックと進行表。** エピックが計画とタスクの順序を持ち、進行表が、いま進められる作業をエージェントに返します。[エピックと進行表](https://fooqoo.github.io/remote-agent-project/ja/guide/watch/epics)
+- **どこからでも確認。** 席を離れていても、リモートアクセスでスマホやタブレットからカンバンとメッセージを開き、仕事を見守り、エージェントの質問に答えられます。[リモートアクセス](https://fooqoo.github.io/remote-agent-project/ja/guide/watch/remote-access)
+- **プロジェクトのドキュメント。** プロジェクトの`docs/`にある設計書や仕様を、カンバンから開いて読めます。パブリックプレビューです。[プロジェクトのドキュメント](https://fooqoo.github.io/remote-agent-project/ja/guide/watch/docs)
 
 エージェントとのチャットで答えることもでき、`rap`コマンドはエージェントやスクリプトが使う入口です。計画と結果は、手元のMarkdownファイル（`EPIC.md`と`TASK.md`）に残り、完了条件と履歴はfrontmatterに入ります。
 
-編集・画像添付・アーカイブ・設定の詳細は[使い方ガイド](https://fooqoo.github.io/agent-project/ja/guide/)を参照してください。
+編集・画像添付・アーカイブ・設定の詳細は[使い方ガイド](https://fooqoo.github.io/remote-agent-project/ja/guide/)を参照してください。
 
 <details>
 <summary>エピックの進行表とモバイルの画面を見る</summary>
@@ -89,7 +89,7 @@ brew install fooqoo/tap/rap
 rap --version
 ```
 
-Homebrew自体にも、環境によってはCommand Line Toolsなどの前提があります。詳しくはHomebrewのドキュメントを参照してください。ソースからビルドする場合は、[開発者ガイド](https://fooqoo.github.io/agent-project/ja/dev/getting-started/setup)を参照してください。
+Homebrew自体にも、環境によってはCommand Line Toolsなどの前提があります。詳しくはHomebrewのドキュメントを参照してください。ソースからビルドする場合は、[開発者ガイド](https://fooqoo.github.io/remote-agent-project/ja/dev/getting-started/setup)を参照してください。
 
 ## セットアップする
 
@@ -101,7 +101,7 @@ cd my-project
 rap project create "My project"
 ```
 
-`setup`はデータフォルダを作成し、使うエージェント（Codex、Claude Code、または両方）を尋ねます。計画を表示し、`y`と答えると、各エージェント自身のプラグインコマンドでRemote Agent Projectプラグイン（SkillとHook）を導入し、エージェントが共有フォルダを使えるようにします。Codexでは、プラグインのHookを信頼済みにします。どのフォルダでも実行でき、プロジェクトは不要です。`project create`は、現在のフォルダをプロジェクトに登録します。既存のプロジェクトを使うときは`rap project bind "My project"`を実行します。詳しくは[エージェントとの連携](https://fooqoo.github.io/agent-project/ja/guide/delegate/agents#set-up-your-agents)を参照してください。
+`setup`はデータフォルダを作成し、使うエージェント（Codex、Claude Code、または両方）を尋ねます。計画を表示し、`y`と答えると、各エージェント自身のプラグインコマンドでRemote Agent Projectプラグイン（SkillとHook）を導入し、エージェントが共有フォルダを使えるようにします。Codexでは、プラグインのHookを信頼済みにします。どのフォルダでも実行でき、プロジェクトは不要です。`project create`は、現在のフォルダをプロジェクトに登録します。既存のプロジェクトを使うときは`rap project bind "My project"`を実行します。詳しくは[エージェントとの連携](https://fooqoo.github.io/remote-agent-project/ja/guide/delegate/agents#set-up-your-agents)を参照してください。
 
 ## 使い始める
 
@@ -111,7 +111,7 @@ rap serve
 
 [http://127.0.0.1:7420/](http://127.0.0.1:7420/)を開き、プロジェクトを選んで**AI に依頼**を選びます。エージェントのためにサーバーを動かし続ける必要はありません。あなたを待つコマンドとエージェントのHookが裏で起動し、30分使われないと自分で止まります。こうして起動したサーバーは、カンバンのタブが開いていなければプロジェクトのカンバンをブラウザーで開きます。`rap open`でいつでも開けます。`rap progress`とHookはカレントフォルダに最も近い登録済みプロジェクトを使います。別プロジェクトを対象にする場合は`--project NAME`で指定します。
 
-スマホから進捗の確認や質問への回答をするには、**設定** → **リモート接続**を開き、ngrok（ngrokのauthtoken）またはTailscale（自分のTailscaleネットワーク内だけのアドレス）で接続します。スマホでは、パソコンの接続設定に表示される4桁の合言葉（接続を開始するたびに変わります）を入力します。プロジェクトのデータはあなたのコンピューターに残ります。環境変数`NGROK_AUTHTOKEN`を設定して`rap serve --monitor ngrok`で起動することもでき、その場合は合言葉が表示されます。4桁の合言葉はアカウント認証より弱いため、URLは他の人に教えないでください。制限は[リモートアクセスのガイド](https://fooqoo.github.io/agent-project/ja/guide/watch/remote-access)で説明しています。
+スマホから進捗の確認や質問への回答をするには、**設定** → **リモート接続**を開き、ngrok（ngrokのauthtoken）またはTailscale（自分のTailscaleネットワーク内だけのアドレス）で接続します。スマホでは、パソコンの接続設定に表示される4桁の合言葉（接続を開始するたびに変わります）を入力します。プロジェクトのデータはあなたのコンピューターに残ります。環境変数`NGROK_AUTHTOKEN`を設定して`rap serve --monitor ngrok`で起動することもでき、その場合は合言葉が表示されます。4桁の合言葉はアカウント認証より弱いため、URLは他の人に教えないでください。制限は[リモートアクセスのガイド](https://fooqoo.github.io/remote-agent-project/ja/guide/watch/remote-access)で説明しています。
 
 ## 更新する
 
@@ -125,7 +125,7 @@ brew upgrade fooqoo/tap/rap
 
 ## 機能の提供段階
 
-Remote Agent Projectには、一般提供（GA）の機能と、パブリックプレビューの機能が混在しています。ドキュメント、質問と依頼はパブリックプレビューで、今後変わる可能性があります。GAは、何も変わらないことや、不具合がないことを約束するものではありません。詳しくは[機能の提供段階](https://fooqoo.github.io/agent-project/ja/guide/feature-stages)を参照してください。
+Remote Agent Projectには、一般提供（GA）の機能と、パブリックプレビューの機能が混在しています。ドキュメント、質問と依頼はパブリックプレビューで、今後変わる可能性があります。GAは、何も変わらないことや、不具合がないことを約束するものではありません。詳しくは[機能の提供段階](https://fooqoo.github.io/remote-agent-project/ja/guide/feature-stages)を参照してください。
 
 ## ライセンス
 
@@ -133,8 +133,8 @@ Remote Agent Projectは、[MITライセンス](LICENSE)で公開しています�
 
 ## ドキュメント
 
-- [使い方ガイド](https://fooqoo.github.io/agent-project/ja/guide/) — ブラウザ操作、CLIの例、エージェントの作業手順、共有ファイル、バックアップ。
-- [リモートアクセス](https://fooqoo.github.io/agent-project/ja/guide/watch/remote-access) — ngrokまたはTailscaleと合言葉によるスマホの接続、モニターの表示内容、確認方法。
-- [リリース](https://github.com/FooQoo/agent-project/releases) — 公開した各バージョンの変更点。
+- [使い方ガイド](https://fooqoo.github.io/remote-agent-project/ja/guide/) — ブラウザ操作、CLIの例、エージェントの作業手順、共有ファイル、バックアップ。
+- [リモートアクセス](https://fooqoo.github.io/remote-agent-project/ja/guide/watch/remote-access) — ngrokまたはTailscaleと合言葉によるスマホの接続、モニターの表示内容、確認方法。
+- [リリース](https://github.com/FooQoo/remote-agent-project/releases) — 公開した各バージョンの変更点。
 - [Remote Agent Projectプラグイン（英語）](plugins/rap/README.md) — `setup`がClaude CodeとCodexに導入するものと、Hookの仕組み。
 - [開発に参加する](CONTRIBUTING.ja.md) — 開発と検証。
