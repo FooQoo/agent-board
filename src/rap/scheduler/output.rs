@@ -49,6 +49,15 @@ pub struct Observed {
 }
 
 impl Observed {
+    /// The exit code to record: a run the board ended after its last turn finished cleanly.
+    pub fn recorded_exit(&self, code: Option<i32>) -> Option<i32> {
+        if self.idle_ended.load(Ordering::SeqCst) {
+            Some(0)
+        } else {
+            code
+        }
+    }
+
     pub fn set_native_id(&self, id: Option<String>) {
         *lock(&self.native_id) = id;
     }
