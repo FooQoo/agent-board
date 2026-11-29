@@ -152,7 +152,7 @@ fn edits_files(call: &Call) -> bool {
 
 fn is_ignored_path(path: &str) -> bool {
     let tmp = path == "/tmp" || path.starts_with("/tmp/");
-    let data = path.contains("/.agent-project/") || path.ends_with("/.agent-project");
+    let data = path.contains("/.rap/") || path.ends_with("/.rap");
     let home = std::env::var("RAP_HOME")
         .ok()
         .filter(|h| !h.is_empty())

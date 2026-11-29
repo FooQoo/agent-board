@@ -8,17 +8,17 @@ Agent Project keeps everything as plain files in one folder on your machine. Thi
 
 ## Where the data lives
 
-The default data folder is `.agent-project/` directly in your home directory:
+The default data folder is `.rap/` directly in your home directory:
 
 | OS | Default folder |
 | --- | --- |
-| macOS | `~/.agent-project/` |
-| Windows | `%USERPROFILE%\.agent-project\` |
+| macOS | `~/.rap/` |
+| Windows | `%USERPROFILE%\.rap\` |
 
 Set `RAP_HOME` to use another data folder. An empty value counts as unset. The CLI, server, hooks, and `rap setup` must use the same folder to share a board.
 
 ```text
-.agent-project/
+.rap/
   bindings.json          folder registrations (machine-specific)
   serve.json             how the CLI finds a running rap serve
   serve.log              output of a server started in the background
@@ -105,18 +105,18 @@ rap setup
 
 ```text
 Dry run: nothing was installed, created, or changed.
-Data directory: <home>/.agent-project
-Shared folder: <home>/.agent-project/shared
+Data directory: <home>/.rap
+Shared folder: <home>/.rap/shared
 Codex: planned
   plugin: install version X.Y.Z from https://github.com/FooQoo/agent-project.git at vX.Y.Z
   planned <home>/.codex/config.toml
-    - add "<home>/.agent-project" to sandbox_workspace_write.writable_roots
+    - add "<home>/.rap" to sandbox_workspace_write.writable_roots
   planned <home>/.codex/rules/rap.rules
     - allow the rap command (prefix_rule)
 Claude Code: planned
   plugin: install version X.Y.Z from https://github.com/FooQoo/agent-project.git at vX.Y.Z
   planned <home>/.claude/settings.json
-    - add "<home>/.agent-project" to permissions.additionalDirectories
+    - add "<home>/.rap" to permissions.additionalDirectories
 ```
 
 Setup keeps every existing setting and changes only the arrays above. Before it changes an existing settings file, it writes a backup next to that file, named `<file>.rap-backup…`. The backup holds your original settings, so keep it out of shared folders. Running setup again changes nothing, and each file is reported as `unchanged`. If a settings file cannot be read or has the wrong shape, setup writes nothing at all and names the file.

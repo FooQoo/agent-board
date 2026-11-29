@@ -8,17 +8,17 @@ Agent Projectのデータは、すべて手元のマシンの一つのフォル�
 
 ## データの保存先
 
-既定のデータフォルダは、ホームフォルダ直下の`.agent-project/`です。
+既定のデータフォルダは、ホームフォルダ直下の`.rap/`です。
 
 | OS | 既定のフォルダ |
 | --- | --- |
-| macOS | `~/.agent-project/` |
-| Windows | `%USERPROFILE%\.agent-project\` |
+| macOS | `~/.rap/` |
+| Windows | `%USERPROFILE%\.rap\` |
 
 別のデータフォルダを使うには`RAP_HOME`を設定します。空の値は未設定として扱います。プロジェクトのデータを共有するには、CLI、サーバー、Hook、`rap setup`が同じフォルダを使う必要があります。
 
 ```text
-.agent-project/
+.rap/
   bindings.json          フォルダの登録(マシン固有)
   serve.json             CLIが起動中のrap serveを見つける情報
   serve.log              裏で起動したサーバーの出力
@@ -105,18 +105,18 @@ rap setup
 
 ```text
 Dry run: nothing was installed, created, or changed.
-Data directory: <home>/.agent-project
-Shared folder: <home>/.agent-project/shared
+Data directory: <home>/.rap
+Shared folder: <home>/.rap/shared
 Codex: planned
   plugin: install version X.Y.Z from https://github.com/FooQoo/agent-project.git at vX.Y.Z
   planned <home>/.codex/config.toml
-    - add "<home>/.agent-project" to sandbox_workspace_write.writable_roots
+    - add "<home>/.rap" to sandbox_workspace_write.writable_roots
   planned <home>/.codex/rules/rap.rules
     - allow the rap command (prefix_rule)
 Claude Code: planned
   plugin: install version X.Y.Z from https://github.com/FooQoo/agent-project.git at vX.Y.Z
   planned <home>/.claude/settings.json
-    - add "<home>/.agent-project" to permissions.additionalDirectories
+    - add "<home>/.rap" to permissions.additionalDirectories
 ```
 
 setupは既存の設定をすべて残し、上の配列だけを変更します。既存の設定ファイルを変更する前に、そのファイルの隣へ`<file>.rap-backup…`という名前でバックアップを書き込みます。バックアップには元の設定が入っているので、共有フォルダには置かないでください。もう一度実行しても何も変わらず、各ファイルは`unchanged`と表示されます。読めない、または形の誤った設定ファイルがあるときは、何も書き込まずにそのファイルを示します。
