@@ -7,13 +7,13 @@ use chrono::{DateTime, Utc};
 use super::target::{self, Target};
 use super::{data_dir_of, set_brainstorm};
 use crate::domain::ProjectId;
-use crate::error::{AgpjError, FileAction};
+use crate::error::{CliError, FileAction};
 use crate::file_store::FileStore;
 use crate::file_store::SendRequestInput;
 
 fn request_text(target: &Target) -> String {
     format!(
-        "Start brainstorming on {}. Read its body and what is already decided, then ask one deepening question with `agpj message ask --brainstorm`. Follow `agpj skills brainstorm`. If the mode is no longer brainstorm, just accept this request.",
+        "Start brainstorming on {}. Read its body and what is already decided, then ask one deepening question with `rap message ask --brainstorm`. Follow `rap skills brainstorm`. If the mode is no longer brainstorm, just accept this request.",
         target.label()
     )
 }
@@ -26,11 +26,11 @@ pub fn start_brainstorm(
     project: &ProjectId,
     target: Target,
     now: DateTime<Utc>,
-) -> Result<Target, AgpjError> {
+) -> Result<Target, CliError> {
     let target = target.normalized();
     target::check(shared, project, &target)?;
     set_brainstorm(&data_dir_of(shared), project.as_str(), &target, now).map_err(|error| {
-        AgpjError::FileError {
+        CliError::FileError {
             action: FileAction::Write,
             file: "modes.json".to_string(),
             reason: error.to_string(),

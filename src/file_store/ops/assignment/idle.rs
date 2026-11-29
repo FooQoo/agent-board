@@ -12,7 +12,7 @@ impl FileStore {
         &self,
         project: &ProjectId,
         now: DateTime<Utc>,
-    ) -> Result<Vec<i64>, AgpjError> {
+    ) -> Result<Vec<i64>, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let now = stamp(now);

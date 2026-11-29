@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
-import { agpj, agpjCatalogOk, connectFixtureAgent, projectId, skipGuide, taskBody } from '../helpers/agpj';
+import { rap, rapCatalogOk, connectFixtureAgent, projectId, skipGuide, taskBody } from '../helpers/rap';
 import { startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
 
 // The phone monitor's lane view through the phone entrance, driven with a finger: one lane on screen,
@@ -23,13 +23,13 @@ let entrance: PhoneEntrance;
 const ids = new Map<string, number>();
 
 function cli(project: string, args: string[]): string {
-  const result = agpj(project, args, home);
-  if (result.code !== 0) throw new Error(`agpj ${args.join(' ')} failed: ${result.stderr}`);
+  const result = rap(project, args, home);
+  if (result.code !== 0) throw new Error(`rap ${args.join(' ')} failed: ${result.stderr}`);
   return result.stdout;
 }
 
 function seed(project: string, cards: Seed[]): void {
-  agpjCatalogOk(['project', 'create', project], home);
+  rapCatalogOk(['project', 'create', project], home);
   for (const { title, lane } of cards) {
     const added = JSON.parse(
       cli(project, ['add', title, `--desc=${taskBody(`${title} body.`)}`, '--assignee', 'ai', '--actor', 'human', '--json', ...(lane === 'backlog' ? ['--backlog'] : [])]),

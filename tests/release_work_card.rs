@@ -6,11 +6,11 @@ mod common;
 use std::fs;
 use std::path::PathBuf;
 
-use agent_project::domain::{Actor, Assignee, ChangeContext, Column, ProjectId};
-use agent_project::file_store::FileStore;
-use agent_project::file_store::history_language::HistoryLanguage;
 use chrono::{DateTime, TimeZone, Utc};
-use common::{Running, agpj};
+use common::{Running, rap};
+use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, ProjectId};
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::history_language::HistoryLanguage;
 
 fn at(day: u32) -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, day, 3, 0, 0).unwrap()
@@ -236,7 +236,7 @@ fn cli(home: &std::path::Path, args: &[&str]) -> serde_json::Value {
 fn ac2_the_cli_advances_the_release_version_when_the_card_is_done() {
     let home = tempfile::tempdir().unwrap();
     let h = home.path();
-    let (code, _, err) = agpj(h, &["project", "create", "Demo"]);
+    let (code, _, err) = rap(h, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
     let added = cli(h, &["version", "add", "v1.8.0"]);
     assert_eq!(added["versions"][0], "v1.8.0");
@@ -277,7 +277,7 @@ fn ac2_the_cli_advances_the_release_version_when_the_card_is_done() {
 fn ac2_the_web_move_advances_the_release_version_when_the_card_is_done() {
     let home = tempfile::tempdir().unwrap();
     let h = home.path();
-    let (code, _, err) = agpj(h, &["project", "create", "Demo"]);
+    let (code, _, err) = rap(h, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
     cli(h, &["version", "add", "v1.8.0"]);
     cli(h, &["version", "add", "v1.9.0"]);

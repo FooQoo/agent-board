@@ -4,11 +4,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Page } from '../helpers/fixtures';
 import {
-  agpj,
-  agpjBinary,
-  agpjCatalog,
-  agpjCatalogOk,
-  agpjOk,
+  rap,
+  rapBinary,
+  rapCatalog,
+  rapCatalogOk,
+  rapOk,
   listTasks,
   mainHome,
   mainProject,
@@ -18,9 +18,9 @@ import {
   resetBoard,
   taskBody,
   workspace,
-  type AgpjResult,
+  type CliResult,
   type TaskJson,
-} from '../helpers/agpj';
+} from '../helpers/rap';
 import { waitForSync } from '../helpers/ui';
 import { putDraft } from '../helpers/drafts';
 
@@ -39,12 +39,12 @@ const details = (page: Page) => page.getByRole('complementary', { name: 'Task de
 const task = (page: Page, id: number) => page.getByRole('button', { name: new RegExp(`^#${id}(?!\\d)`) });
 
 function show(id: number): ShownTask {
-  return JSON.parse(agpjOk(mainProject, ['show', String(id), '--json']).stdout).task;
+  return JSON.parse(rapOk(mainProject, ['show', String(id), '--json']).stdout).task;
 }
 
 /** The whole board as the CLI reports it, without the time of the report. */
 function board(): string {
-  const { fetchedAt, ...rest } = JSON.parse(agpjOk(mainProject, ['snapshot', '--json']).stdout);
+  const { fetchedAt, ...rest } = JSON.parse(rapOk(mainProject, ['snapshot', '--json']).stdout);
   void fetchedAt;
   return JSON.stringify(rest);
 }
@@ -95,13 +95,13 @@ test('a draft is read-only for edit, mv, and state, and everything else still wo
     ['state', ['state', '13', 'running', '--actor', 'ai', '--reason', 'Resuming.']],
   ];
   for (const [name, args] of refused) {
-    const result: AgpjResult = agpj(mainProject, args);
+    const result: CliResult = rap(mainProject, args);
     expect(result.code, name).toBe(1);
     expect(result.stdout, name).toBe('');
     // The message is English and says what to do.
     expect(result.stderr, name).toContain('task #13 is a draft and read-only for agents.');
     expect(result.stderr, name).toContain('Wait for the user to finalize it, then try again.');
-    const json = agpj(mainProject, [...args, '--json']);
+    const json = rap(mainProject, [...args, '--json']);
     expect(json.code, name).toBe(1);
     expect(JSON.parse(json.stderr || json.stdout).error.code, name).toBe('task_is_draft');
   }
@@ -110,27 +110,27 @@ test('a draft is read-only for edit, mv, and state, and everything else still wo
 
   // Reading, listing, and adding keep working, and the draft is visible in each.
   expect(show(13)).toMatchObject({ id: 13, draft: 'human' });
-  expect(agpjOk(mainProject, ['show', '13']).stdout).toContain('Draft: human');
-  expect(agpjOk(mainProject, ['ls']).stdout).toMatch(/#13 Check the board display \[AI\] \[draft\]/);
-  expect(agpjOk(mainProject, ['ls']).stdout).not.toMatch(/#14 .*\[draft\]/);
-  expect(JSON.parse(agpjOk(mainProject, ['ls', '--json']).stdout).tasks.find((c: ShownTask) => c.id === 13).draft).toBe('human');
-  expect(JSON.parse(agpjOk(mainProject, ['snapshot', '--json']).stdout).tasks.find((c: ShownTask) => c.id === 13).draft).toBe('human');
-  const added = JSON.parse(agpjOk(mainProject, ['add', 'Made while a draft exists', '--json']).stdout).task;
+  expect(rapOk(mainProject, ['show', '13']).stdout).toContain('Draft: human');
+  expect(rapOk(mainProject, ['ls']).stdout).toMatch(/#13 Check the board display \[AI\] \[draft\]/);
+  expect(rapOk(mainProject, ['ls']).stdout).not.toMatch(/#14 .*\[draft\]/);
+  expect(JSON.parse(rapOk(mainProject, ['ls', '--json']).stdout).tasks.find((c: ShownTask) => c.id === 13).draft).toBe('human');
+  expect(JSON.parse(rapOk(mainProject, ['snapshot', '--json']).stdout).tasks.find((c: ShownTask) => c.id === 13).draft).toBe('human');
+  const added = JSON.parse(rapOk(mainProject, ['add', 'Made while a draft exists', '--json']).stdout).task;
   expect(added).toMatchObject({ draft: null, taskStatus: 'todo', agentStatus: 'idle' });
 
   // The page and the CLI agree; a person can finalize and the agent can write again.
   await details(page).getByRole('button', { name: 'Finalize' }).click();
   await expect(details(page).getByRole('region', { name: 'Draft' })).toHaveCount(0);
   expect(show(13).draft).toBeNull();
-  expect(agpjOk(mainProject, ['edit', '13', '--title', 'Changed by an agent']).code).toBe(0);
-  agpjOk(mainProject, ['state', '13', 'running', '--actor', 'ai', '--reason', 'Resuming.']);
-  agpjOk(mainProject, ['mv', '13', 'done', '--actor', 'ai', '--reason', 'Finished.']);
+  expect(rapOk(mainProject, ['edit', '13', '--title', 'Changed by an agent']).code).toBe(0);
+  rapOk(mainProject, ['state', '13', 'running', '--actor', 'ai', '--reason', 'Resuming.']);
+  rapOk(mainProject, ['mv', '13', 'done', '--actor', 'ai', '--reason', 'Finished.']);
   expect(show(13)).toMatchObject({ title: 'Changed by an agent', taskStatus: 'done' });
 });
 
 test('a plan in the Backlog takes AI edits and history but not a move to Doing or state; the AI sends it to Todo when told, and a person can too', async () => {
   const id = nextTaskId(mainProject);
-  agpjOk(mainProject, [
+  rapOk(mainProject, [
     'add',
     'Proposed by the AI',
     '--assignee',
@@ -140,13 +140,13 @@ test('a plan in the Backlog takes AI edits and history but not a move to Doing o
     '--backlog',
   ]);
   expect(show(id)).toMatchObject({ draft: null, taskStatus: 'backlog' });
-  expect(agpjOk(mainProject, ['ls']).stdout).toMatch(
+  expect(rapOk(mainProject, ['ls']).stdout).toMatch(
     new RegExp(`Backlog\\n\\s+#${id} Proposed by the AI \\[AI\\]`),
   );
 
   // The AI can keep shaping its own plan.
-  agpjOk(mainProject, ['edit', String(id), '--title', 'Proposed again']);
-  agpjOk(mainProject, ['history', 'add', String(id), '--reason', 'Refined the plan.']);
+  rapOk(mainProject, ['edit', String(id), '--title', 'Proposed again']);
+  rapOk(mainProject, ['history', 'add', String(id), '--reason', 'Refined the plan.']);
   expect(show(id)).toMatchObject({ title: 'Proposed again', taskStatus: 'backlog' });
 
   // It cannot start or run it from the Backlog, and nothing changes.
@@ -155,23 +155,23 @@ test('a plan in the Backlog takes AI edits and history but not a move to Doing o
     [['mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Go.'], 'task_in_backlog'],
     [['state', String(id), 'running', '--actor', 'ai', '--reason', 'Go.'], 'task_in_backlog'],
   ] as const) {
-    const refused = agpj(mainProject, [...args, '--json']);
+    const refused = rap(mainProject, [...args, '--json']);
     expect(refused.code, args[0]).toBe(1);
     expect(JSON.parse(refused.stderr || refused.stdout).error.code, args[0]).toBe(code);
   }
   expect(board()).toBe(before);
 
   // When the user tells it to start, the AI sends it to Todo, and then works on it.
-  agpjOk(mainProject, ['mv', String(id), 'todo', '--actor', 'ai', '--reason', 'The user said to start it.']);
+  rapOk(mainProject, ['mv', String(id), 'todo', '--actor', 'ai', '--reason', 'The user said to start it.']);
   expect(show(id).taskStatus).toBe('todo');
   expect(show(id).history.at(-1)?.reason).toContain('The user said to start it.');
-  agpjOk(mainProject, ['mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Go.']);
+  rapOk(mainProject, ['mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Go.']);
   expect(show(id).taskStatus).toBe('doing');
 
   // A person can send a Backlog card to Todo too.
   const other = nextTaskId(mainProject);
-  agpjOk(mainProject, ['add', 'Proposed later', '--assignee', 'ai', '--actor', 'ai', '--backlog']);
-  agpjOk(mainProject, ['mv', String(other), 'todo', '--actor', 'human']);
+  rapOk(mainProject, ['add', 'Proposed later', '--assignee', 'ai', '--actor', 'ai', '--backlog']);
+  rapOk(mainProject, ['mv', String(other), 'todo', '--actor', 'human']);
   expect(show(other).taskStatus).toBe('todo');
 });
 
@@ -180,9 +180,9 @@ test('a draft stays a draft over time; history updates the displayed time', asyn
 }) => {
   await open(page, 13);
   const first = show(13);
-  const cursor = JSON.parse(agpjOk(mainProject, ['snapshot', '--json']).stdout).cursor as string;
+  const cursor = JSON.parse(rapOk(mainProject, ['snapshot', '--json']).stdout).cursor as string;
   await startFromDraft(page);
-  const received = JSON.parse(agpjOk(mainProject, ['snapshot', '--json']).stdout) as { tasks: ShownTask[]; cursor: string };
+  const received = JSON.parse(rapOk(mainProject, ['snapshot', '--json']).stdout) as { tasks: ShownTask[]; cursor: string };
   expect(received.tasks.find((c) => c.id === 13)).toMatchObject({ draft: 'human' });
   expect(received.cursor).not.toBe(cursor);
   const drafted = show(13);
@@ -216,9 +216,9 @@ test('a body of exactly 50,000 characters is accepted for add, edit, and --desc 
   writeFileSync(overFile, over);
 
   const id = nextTaskId(mainProject);
-  agpjOk(mainProject, ['add', 'Exact limit', '--desc-file', exactFile]);
+  rapOk(mainProject, ['add', 'Exact limit', '--desc-file', exactFile]);
   expect([...show(id).body].length).toBe(50_000);
-  const stdin = spawnSync(agpjBinary(), ['--project', mainProject, 'add', 'From stdin', '--desc', '-', '--assignee', 'ai', '--actor', 'human'], {
+  const stdin = spawnSync(rapBinary(), ['--project', mainProject, 'add', 'From stdin', '--desc', '-', '--assignee', 'ai', '--actor', 'human'], {
     env: { ...process.env, AGPJ_HOME: mainHome(), TZ: 'UTC' },
     input: exact,
     encoding: 'utf8',
@@ -232,7 +232,7 @@ test('a body of exactly 50,000 characters is accepted for add, edit, and --desc 
     ['add', 'Too long', '--desc-file', overFile],
     ['edit', String(id), '--desc-file', overFile],
   ]) {
-    const result = agpj(mainProject, args);
+    const result = rap(mainProject, args);
     expect(result.code, args.join(' ')).toBe(2);
     expect(result.stderr).toContain('Descriptions must be 50,000 characters or fewer. This one has 50001.');
   }
@@ -241,7 +241,7 @@ test('a body of exactly 50,000 characters is accepted for add, edit, and --desc 
   // CRLF is stored as LF.
   const crlfFile = path.join(work, 'crlf.md');
   writeFileSync(crlfFile, taskBody('line one\nline two').replace(/\n/g, '\r\n'));
-  agpjOk(mainProject, ['edit', String(id), '--desc-file', crlfFile]);
+  rapOk(mainProject, ['edit', String(id), '--desc-file', crlfFile]);
   expect(show(id).description).not.toContain('\r');
   expect(show(id).description).toContain('line one\nline two');
 });
@@ -281,10 +281,10 @@ test('the hook hands over active progress metadata without task bodies, even whe
   const bodyFile = path.join(work, 'hook.md');
   writeFileSync(bodyFile, body);
   const id = nextTaskId(mainProject);
-  agpjOk(mainProject, ['add', 'Long hook task', '--desc-file', bodyFile]);
+  rapOk(mainProject, ['add', 'Long hook task', '--desc-file', bodyFile]);
 
   const hook = () =>
-    spawnSync(agpjBinary(), ['--project', mainProject, 'hook', '--agent', 'claude'], {
+    spawnSync(rapBinary(), ['--project', mainProject, 'hook', '--agent', 'claude'], {
       env: { ...process.env, AGPJ_HOME: mainHome(), TZ: 'UTC' },
       encoding: 'utf8',
       input: JSON.stringify({ hook_event_name: 'PostToolUse' }),
@@ -307,8 +307,8 @@ test('the hook hands over active progress metadata without task bodies, even whe
   // Large task bodies do not inflate the progress context or cause the hook to truncate it.
   const huge = path.join(work, 'huge.md');
   writeFileSync(huge, bodyOfLength(49_000));
-  agpjOk(mainProject, ['add', 'Huge one', '--desc-file', huge]);
-  agpjOk(mainProject, ['add', 'Huge two', '--desc-file', huge]);
+  rapOk(mainProject, ['add', 'Huge one', '--desc-file', huge]);
+  rapOk(mainProject, ['add', 'Huge two', '--desc-file', huge]);
   const over = hook();
   expect(over.status).toBe(0);
   const overContext = (JSON.parse(over.stdout) as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput
@@ -320,14 +320,14 @@ test('the hook hands over active progress metadata without task bodies, even whe
 });
 
 test('the help explains Markdown descriptions and what a refused write to a draft means', async () => {
-  const general = agpjCatalog(['--help']);
+  const general = rapCatalog(['--help']);
   expect(general.code).toBe(0);
   expect(general.stdout).toContain('Markdown');
   expect(general.stdout).toContain('50,000');
   expect(general.stdout).toContain('"draft"');
   expect(general.stdout).toContain('task_is_draft');
   for (const command of ['add', 'edit']) {
-    const help = agpjCatalog([command, '--help']);
+    const help = rapCatalog([command, '--help']);
     expect(help.stdout, command).toContain('Markdown');
     expect(help.stdout, command).toContain('50,000');
   }

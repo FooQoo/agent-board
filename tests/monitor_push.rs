@@ -10,9 +10,9 @@ mod support;
 
 use std::path::Path;
 
-use agent_project::file_store::FileStore;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
+use remote_agent_project::file_store::FileStore;
 use serde_json::{Value, json};
 use support::home;
 
@@ -20,8 +20,8 @@ use support::home;
 mod harness;
 use harness::*;
 
-const SESSION: &str = "agpj_remote_session";
-const DEVICE: &str = "agpj_remote_device";
+const SESSION: &str = "rap_remote_session";
+const DEVICE: &str = "rap_remote_device";
 const ENDPOINT: &str = "https://web.push.apple.com/QGexample";
 
 fn up(home: &Path) -> Server {

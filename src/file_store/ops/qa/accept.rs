@@ -6,7 +6,7 @@ use chrono::{DateTime, Utc};
 use super::super::{HistoryKind, Transition, lock_project, save_task, stamp, transition_event};
 use super::message_change;
 use crate::domain::{Actor, Assignee, Column, ProjectId, RunState};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::history::{ParseMode, parse_task};
 use crate::file_store::qa::{
@@ -54,9 +54,9 @@ impl FileStore {
         id: &str,
         actor: Actor,
         now: DateTime<Utc>,
-    ) -> Result<Accepted, AgpjError> {
+    ) -> Result<Accepted, CliError> {
         if actor != Actor::Ai {
-            return Err(AgpjError::AiOnly {
+            return Err(CliError::AiOnly {
                 action: "accepting a message".into(),
             });
         }
@@ -66,10 +66,10 @@ impl FileStore {
             Message::Request(mut request) => {
                 match request.state() {
                     MessageState::Withdrawn => {
-                        return Err(AgpjError::RequestWithdrawn { id: id.to_owned() });
+                        return Err(CliError::RequestWithdrawn { id: id.to_owned() });
                     }
                     MessageState::Closed => {
-                        return Err(AgpjError::RequestAccepted { id: id.to_owned() });
+                        return Err(CliError::RequestAccepted { id: id.to_owned() });
                     }
                     MessageState::Open | MessageState::Held => {}
                 }
@@ -79,12 +79,12 @@ impl FileStore {
             Message::Question(mut question) => {
                 match question.state() {
                     MessageState::Withdrawn => {
-                        return Err(AgpjError::QuestionWithdrawn {
+                        return Err(CliError::QuestionWithdrawn {
                             ids: vec![id.to_owned()],
                         });
                     }
                     MessageState::Open | MessageState::Held => {
-                        return Err(AgpjError::QuestionOpen { id: id.to_owned() });
+                        return Err(CliError::QuestionOpen { id: id.to_owned() });
                     }
                     MessageState::Closed => {}
                 }
@@ -96,7 +96,7 @@ impl FileStore {
                     // A retry after a failed resume: finish the resume (a no-op when it
                     // already happened), then report the answer as taken in.
                     self.resume_after_answers(project, &project_dir, &[question], now)?;
-                    return Err(AgpjError::AnswerAccepted { id: id.to_owned() });
+                    return Err(CliError::AnswerAccepted { id: id.to_owned() });
                 }
                 self.ensure_answer_session_may_write(project, &project_dir, &question)?;
                 let reply = question.reply.as_mut().expect("an answered question");
@@ -125,7 +125,7 @@ impl FileStore {
         project: &ProjectId,
         ids: &[String],
         now: DateTime<Utc>,
-    ) -> Result<Vec<String>, AgpjError> {
+    ) -> Result<Vec<String>, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let at = stamp(now);
@@ -153,7 +153,7 @@ impl FileStore {
             }
             match self.ensure_answer_session_may_write(project, &project_dir, &question) {
                 Ok(()) => {}
-                Err(AgpjError::NotAssignee { .. } | AgpjError::NotConnected) => continue,
+                Err(CliError::NotAssignee { .. } | CliError::NotConnected) => continue,
                 Err(error) => return Err(error),
             }
             question
@@ -188,7 +188,7 @@ impl FileStore {
         project_dir: &std::path::Path,
         answered: &[crate::file_store::qa::Question],
         now: DateTime<Utc>,
-    ) -> Result<(), AgpjError> {
+    ) -> Result<(), CliError> {
         let shared = self.shared_dir();
         let index = QaIndex::load(shared, project_dir)?;
         let at = stamp(now);
@@ -276,7 +276,7 @@ impl FileStore {
                 // Taking in the answer is already committed. A session that cannot resume a
                 // particular task must leave it paused without turning that success into an
                 // apparent failure (or blocking other tasks that can resume).
-                Err(AgpjError::NotAssignee { .. } | AgpjError::NotConnected) => continue,
+                Err(CliError::NotAssignee { .. } | CliError::NotConnected) => continue,
                 result => result?,
             }
         }

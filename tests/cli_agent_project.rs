@@ -4,13 +4,13 @@ mod common;
 use serde_json::Value;
 use tempfile::tempdir;
 
-/// Run `agpj --project "Agent Board" <args>`.
+/// Run `rap --project "Agent Board" <args>`.
 fn invoke(home: &std::path::Path, args: &[&str]) -> assert_cmd::assert::Assert {
     invoke_for(home, "Agent Board", args)
 }
 
 fn invoke_for(home: &std::path::Path, project: &str, args: &[&str]) -> assert_cmd::assert::Assert {
-    let mut command = Command::cargo_bin("agpj").unwrap();
+    let mut command = Command::cargo_bin("rap").unwrap();
     command.env_remove("AGPJ_CONNECTION_SECRET");
     if let Some(secret) =
         Some(project).and_then(|project| common::try_connect_default_agent(home, project))
@@ -36,7 +36,7 @@ fn json_of(assert: assert_cmd::assert::Assert) -> Value {
 }
 
 #[test]
-fn agpj_requires_assignee_actor_and_reason_and_records_the_exchange() {
+fn rap_requires_assignee_actor_and_reason_and_records_the_exchange() {
     let home = tempdir().unwrap();
     invoke(home.path(), &["init"]).success();
     invoke(home.path(), &["add", "Work"]).failure();
@@ -225,7 +225,7 @@ fn a_command_needs_a_project_that_exists_and_never_guesses_one() {
     let home = tempdir().unwrap();
     invoke_for(home.path(), "Only", &["init"]).success();
     // No --project: refused even though exactly one project exists.
-    Command::cargo_bin("agpj")
+    Command::cargo_bin("rap")
         .unwrap()
         .env("AGPJ_AUTOSTART", "0")
         .env_remove("CLAUDE_CODE_SESSION_ID")
@@ -254,13 +254,13 @@ fn a_command_needs_a_project_that_exists_and_never_guesses_one() {
 
 /// Mark a task as a draft the way the Web does, through the file store.
 fn make_draft(home: &std::path::Path, project: &str, id: i64) {
-    let files = agent_project::file_store::FileStore::open(&home.join("shared"));
+    let files = remote_agent_project::file_store::FileStore::open(&home.join("shared"));
     let meta = files.project_by_name(project).unwrap();
     files
         .set_draft(
             &meta.id,
             id,
-            Some(agent_project::domain::Draft::Human),
+            Some(remote_agent_project::domain::Draft::Human),
             false,
             chrono::Utc::now(),
         )
@@ -268,7 +268,7 @@ fn make_draft(home: &std::path::Path, project: &str, id: i64) {
 }
 
 fn invoke_none(home: &std::path::Path, args: &[&str]) -> assert_cmd::assert::Assert {
-    Command::cargo_bin("agpj")
+    Command::cargo_bin("rap")
         .unwrap()
         .env("AGPJ_AUTOSTART", "0")
         .env_remove("CLAUDE_CODE_SESSION_ID")
@@ -434,7 +434,7 @@ fn descriptions_up_to_the_limit_pass_through_every_input() {
             .unwrap()
             .contains("history:")
     );
-    let piped = Command::cargo_bin("agpj")
+    let piped = Command::cargo_bin("rap")
         .unwrap()
         .env("AGPJ_AUTOSTART", "0")
         .env_remove("CLAUDE_CODE_SESSION_ID")
@@ -480,7 +480,7 @@ fn descriptions_up_to_the_limit_pass_through_every_input() {
 #[test]
 fn help_describes_markdown_limits_and_drafts() {
     let help = |args: &[&str]| {
-        let out = Command::cargo_bin("agpj")
+        let out = Command::cargo_bin("rap")
             .unwrap()
             .env("AGPJ_AUTOSTART", "0")
             .env_remove("CLAUDE_CODE_SESSION_ID")

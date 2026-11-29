@@ -4,10 +4,10 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from '../helpers/fixtures';
-import { agpjBinary, replaceFileAtomically } from '../helpers/agpj';
+import { rapBinary, replaceFileAtomically } from '../helpers/rap';
 import { fakeAgents } from '../helpers/fake-agents';
 
-// `agpj setup` and a CLI project that uses the shared folder it prepares, run with the real binary.
+// `rap setup` and a CLI project that uses the shared folder it prepares, run with the real binary.
 // Every run has a cleared environment (only HOME, TZ, and a PATH that holds only fake `codex` and `claude`
 // commands), a temporary HOME, and no server or port.
 
@@ -89,14 +89,14 @@ test.beforeEach(() => {
 	mkdirSync(path.dirname(claudeSettings), { recursive: true });
 	writeFileSync(codexConfig, CODEX_SENTINEL);
 	writeFileSync(claudeSettings, CLAUDE_SENTINEL);
-	fakeBin = fakeAgents(root, agpjVersion());
+	fakeBin = fakeAgents(root, rapVersion());
 });
 
 /** The version of the binary, which the fake agents report as the installed plugin version. */
-function agpjVersion(): string {
-	const result = spawnSync(agpjBinary(), ['--version'], { env: {}, encoding: 'utf8' });
+function rapVersion(): string {
+	const result = spawnSync(rapBinary(), ['--version'], { env: {}, encoding: 'utf8' });
 	const version = /\d+\.\d+\.\d+\S*/.exec(result.stdout)?.[0];
-	if (!version) throw new Error(`agpj --version printed no version: ${result.stdout}${result.stderr}`);
+	if (!version) throw new Error(`rap --version printed no version: ${result.stdout}${result.stderr}`);
 	return version;
 }
 
@@ -110,7 +110,7 @@ test.afterEach(() => {
  * the run unless the test passes it.
  */
 function cli(args: string[], options: { cwd?: string; env?: Record<string, string> } = {}): CliResult {
-	const result = spawnSync(agpjBinary(), args, {
+	const result = spawnSync(rapBinary(), args, {
 		cwd: options.cwd ?? home,
 		env: { HOME: home, TZ: 'UTC', PATH: fakeBin, AGPJ_AUTOSTART: '0', AGPJ_OPEN_BROWSER: '0', ...options.env },
 		encoding: 'utf8',
@@ -122,11 +122,11 @@ function cli(args: string[], options: { cwd?: string; env?: Record<string, strin
 
 function cliOk(args: string[], options: { cwd?: string; env?: Record<string, string> } = {}): CliResult {
 	const result = cli(args, options);
-	if (result.code !== 0) throw new Error(`agpj ${args.join(' ')} exited ${result.code}: ${result.stderr}`);
+	if (result.code !== 0) throw new Error(`rap ${args.join(' ')} exited ${result.code}: ${result.stderr}`);
 	return result;
 }
 
-/** `agpj --json setup --agent all`, with `--yes` unless it is a dry run; it must succeed. `env` adds variables. */
+/** `rap --json setup --agent all`, with `--yes` unless it is a dry run; it must succeed. `env` adds variables. */
 function setup(args: string[] = [], env?: Record<string, string>): SetupJson {
 	const confirm = args.includes('--dry-run') ? [] : ['--yes'];
 	return JSON.parse(cliOk(['--json', 'setup', '--agent', 'all', ...confirm, ...args], { env }).stdout) as SetupJson;
@@ -302,7 +302,7 @@ test('after setup, a CLI project hands out a shared folder whose TASK.md can be 
 test('the old OS application-support folder is never created or read by the setup and project run', () => {
 	const oldArea = path.join(home, 'Library', 'Application Support', 'agboard');
 	mkdirSync(oldArea, { recursive: true });
-	writeFileSync(path.join(oldArea, 'marker.txt'), 'Not agpj data.\n');
+	writeFileSync(path.join(oldArea, 'marker.txt'), 'Not rap data.\n');
 	const libraryBefore = hashes(path.join(home, 'Library'));
 
 	setup();

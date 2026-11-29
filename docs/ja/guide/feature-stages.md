@@ -42,7 +42,7 @@ GAの機能には、この表示はありません。
 | プロジェクトと作業フォルダ | CLI、パソコンのブラウザ | フォルダがどのプロジェクトに属するかは、最も近い登録済みのフォルダで決まります。 | [CLIリファレンス](./reference/cli#projects) |
 | データの保存と復旧 | macOS | `formatVersion`が1のファイルだけに対応します。 | [データとバックアップ](./operations/data) |
 | 表示言語とテーマ | パソコン、リモートアクセス | 日本語と英語、24のテーマです。 | [設定](./watch/board#settings) |
-| エージェント向けのCLI・JSON出力・Hook | Claude Code、Codex | Skillはインストールした`agpj`が出力し、プラグインはセッションの開始時に自分で更新されます。Codexのhookも、定義が`agpj`同梱のものと同じ間は、更新時に信頼されます。`agpj update`が必要なのは、自動更新が終わらなかったときと、プラグインを直したいときだけです。エージェントの起動は人が行います。 | [エージェントとの連携](./delegate/agents) |
+| エージェント向けのCLI・JSON出力・Hook | Claude Code、Codex | Skillはインストールした`rap`が出力し、プラグインはセッションの開始時に自分で更新されます。Codexのhookも、定義が`rap`同梱のものと同じ間は、更新時に信頼されます。`rap update`が必要なのは、自動更新が終わらなかったときと、プラグインを直したいときだけです。エージェントの起動は人が行います。 | [エージェントとの連携](./delegate/agents) |
 | `setup`と`update` | macOS。`PATH`上にClaude CodeかCodexがあり、GitHubへ接続できる環境 | ターミナルでは、どちらのコマンドも先に確認します。`--yes`はあらかじめ同意します。Claude CodeとCodexのプラグインコマンドに依存します。 | [エージェントとの連携](./delegate/agents#set-up-your-agents)、[CLIリファレンス](./reference/cli#setup-and-update) |
 | リモートアクセス | スマートフォン、タブレット、ほかのパソコンのブラウザ。ngrokまたはTailscaleを経由します。幅768px未満ではスマホ向けの画面、768px以上ではPCと同じカンバンになります。 | ngrokまたはTailscaleに依存します。ngrokではHTTPSがngrokで終端され、Tailscaleでは自分のTailscaleネットワークの端末からだけアドレスに届きます。パソコンが起動していて、サーバーが動いている間だけ使えます。 | [リモートアクセス](./watch/remote-access) |
 | 初回の案内 | パソコンとスマホのブラウザ | データ領域ごとに1回提示し、設定からもう一度表示できます。ブラウザの中で動き、実際のプロジェクトデータに影響しません。 | [初回の案内](./watch/board#the-first-run-guide) |

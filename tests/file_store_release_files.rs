@@ -4,9 +4,9 @@
 use std::fs;
 use std::path::PathBuf;
 
-use agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
-use agent_project::file_store::{FileStore, VersionChoice};
 use chrono::{DateTime, TimeZone, Utc};
+use remote_agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
+use remote_agent_project::file_store::{FileStore, VersionChoice};
 
 fn at(day: u32) -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, day, 3, 0, 0).unwrap()
@@ -126,7 +126,7 @@ fn adding_creates_the_file_from_the_template_and_never_overwrites_one() {
     let file = f.release().join("v1.8.0.md");
     assert_eq!(
         fs::read_to_string(&file).unwrap(),
-        agent_project::file_store::releases::STANDARD_TEMPLATE
+        remote_agent_project::file_store::releases::STANDARD_TEMPLATE
     );
 
     // Someone writes the release document; listing the version again keeps it.

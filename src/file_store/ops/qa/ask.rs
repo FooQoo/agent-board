@@ -11,7 +11,7 @@ use super::history_images::qualify_attachment_refs;
 use super::send::{RequestImage, checked_images, stage_images};
 use super::{message_change, options_line};
 use crate::domain::{Actor, ProjectId, RunState};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::frontmatter::compose_questions;
 use crate::file_store::history::{ParseMode, parse_task};
@@ -52,17 +52,17 @@ pub struct AskInput {
     pub tasks: Vec<i64>,
 }
 
-fn invalid(field: impl Into<String>, reason: impl Into<String>) -> AgpjError {
-    AgpjError::InvalidValue {
+fn invalid(field: impl Into<String>, reason: impl Into<String>) -> CliError {
+    CliError::InvalidValue {
         field: field.into(),
         reason: reason.into(),
     }
 }
 
 /// Check and normalize the questions before anything is read or written.
-fn normalize(input: &AskInput) -> Result<Vec<Question>, AgpjError> {
+fn normalize(input: &AskInput) -> Result<Vec<Question>, CliError> {
     if input.actor != Actor::Ai {
-        return Err(AgpjError::AiOnly {
+        return Err(CliError::AiOnly {
             action: "asking a question".into(),
         });
     }
@@ -108,7 +108,7 @@ impl FileStore {
         project: &ProjectId,
         input: AskInput,
         now: DateTime<Utc>,
-    ) -> Result<Vec<Question>, AgpjError> {
+    ) -> Result<Vec<Question>, CliError> {
         let mut questions = normalize(&input)?;
         let staged_images = input
             .questions
@@ -116,7 +116,7 @@ impl FileStore {
             .enumerate()
             .map(|(index, asked)| {
                 checked_images(&asked.images).map_err(|error| match error {
-                    AgpjError::InvalidValue { field, reason } => {
+                    CliError::InvalidValue { field, reason } => {
                         invalid(format!("questions[{index}].{field}"), reason)
                     }
                     other => other,
@@ -142,10 +142,10 @@ impl FileStore {
         for (id, _) in &per_task {
             let task = reader::read_task_strict(shared, project, *id)?;
             if task.archived_at.is_some() {
-                return Err(AgpjError::TaskArchived { id: *id });
+                return Err(CliError::TaskArchived { id: *id });
             }
             if task.draft == Some(crate::domain::Draft::Human) {
-                return Err(AgpjError::TaskIsDraft { id: *id });
+                return Err(CliError::TaskIsDraft { id: *id });
             }
             ensure_ai_task_not_done(&task, input.actor)?;
             super::super::assignment::check_session_write_without_touch(
@@ -197,7 +197,7 @@ impl FileStore {
                 &layout::task_md(&layout::task_dir(&project_dir, task.id)),
             );
             if let Some(d) = parsed.questions_defects.first() {
-                return Err(AgpjError::FileInvalid {
+                return Err(CliError::FileInvalid {
                     file: label,
                     field: d.field.clone(),
                     reason: d.reason.clone(),
@@ -247,7 +247,7 @@ impl FileStore {
                 task.agent_status_changed_at = at;
             }
             task.updated_at = at;
-            let composed = compose_questions(&text, &ids).map_err(|d| AgpjError::FileInvalid {
+            let composed = compose_questions(&text, &ids).map_err(|d| CliError::FileInvalid {
                 file: label,
                 field: d.field,
                 reason: d.reason,
@@ -269,7 +269,7 @@ impl FileStore {
         if let Some(dir) = staging {
             // The question files are in place; each image folder now moves under its question
             // with one rename.
-            let placed = (|| -> Result<(), AgpjError> {
+            let placed = (|| -> Result<(), CliError> {
                 for (index, question) in questions.iter().enumerate() {
                     let from = dir.join(index.to_string());
                     if from.is_dir() {

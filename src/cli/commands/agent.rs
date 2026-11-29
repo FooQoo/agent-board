@@ -5,9 +5,9 @@ use serde_json::json;
 
 use crate::cli::args::{AgentArgs, AgentCommand};
 use crate::cli::{Context, Outcome};
-use crate::error::AgpjError;
+use crate::error::CliError;
 
-pub fn agent(ctx: &mut Context, args: &AgentArgs) -> Result<Outcome, AgpjError> {
+pub fn agent(ctx: &mut Context, args: &AgentArgs) -> Result<Outcome, CliError> {
     match args.command {
         AgentCommand::Ls => {
             let agents = ctx.files.list_agents(ctx.project_id()?)?;

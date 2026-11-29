@@ -7,7 +7,7 @@
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::path::Path;
 
-use crate::error::{AgpjError, FileAction};
+use crate::error::{CliError, FileAction};
 
 /// The write lock of one project or of the catalog. Acquiring it waits for
 /// the current holder. Keep it only for reading the latest JSON through the
@@ -20,9 +20,9 @@ pub struct WriteLock {
 impl WriteLock {
     /// Wait at most `WRITE_LOCK_WAIT` for the holder; after that the write is
     /// refused with `database_busy` and nothing is changed.
-    pub fn acquire(path: &Path) -> Result<WriteLock, AgpjError> {
+    pub fn acquire(path: &Path) -> Result<WriteLock, CliError> {
         let label = path.display().to_string();
-        let file = open_lock_file(path).map_err(|e| AgpjError::FileError {
+        let file = open_lock_file(path).map_err(|e| CliError::FileError {
             action: FileAction::Write,
             file: label.clone(),
             reason: e.to_string(),
@@ -34,9 +34,9 @@ impl WriteLock {
                 Err(TryLockError::WouldBlock) if began.elapsed() < WRITE_LOCK_WAIT => {
                     std::thread::sleep(std::time::Duration::from_millis(10));
                 }
-                Err(TryLockError::WouldBlock) => return Err(AgpjError::DatabaseBusy),
+                Err(TryLockError::WouldBlock) => return Err(CliError::DatabaseBusy),
                 Err(TryLockError::Error(e)) => {
-                    return Err(AgpjError::FileError {
+                    return Err(CliError::FileError {
                         action: FileAction::Write,
                         file: label,
                         reason: e.to_string(),
@@ -57,19 +57,19 @@ pub struct LifecycleLock {
 }
 
 impl LifecycleLock {
-    pub fn acquire(data_dir: &Path) -> Result<LifecycleLock, AgpjError> {
-        fs::create_dir_all(data_dir).map_err(|e| AgpjError::DatabaseError {
+    pub fn acquire(data_dir: &Path) -> Result<LifecycleLock, CliError> {
+        fs::create_dir_all(data_dir).map_err(|e| CliError::DatabaseError {
             reason: e.to_string(),
         })?;
         let file = open_lock_file(&data_dir.join("lifecycle.lock")).map_err(|e| {
-            AgpjError::DatabaseError {
+            CliError::DatabaseError {
                 reason: e.to_string(),
             }
         })?;
         match file.try_lock() {
             Ok(()) => Ok(LifecycleLock { _file: file }),
-            Err(TryLockError::WouldBlock) => Err(AgpjError::DatabaseBusy),
-            Err(TryLockError::Error(e)) => Err(AgpjError::DatabaseError {
+            Err(TryLockError::WouldBlock) => Err(CliError::DatabaseBusy),
+            Err(TryLockError::Error(e)) => Err(CliError::DatabaseError {
                 reason: e.to_string(),
             }),
         }
@@ -85,7 +85,7 @@ pub struct AutostartLock {
 
 impl AutostartLock {
     /// Wait at most `wait` for another command that is starting the server.
-    pub fn acquire_waiting(data_dir: &Path, wait: std::time::Duration) -> Result<Self, AgpjError> {
+    pub fn acquire_waiting(data_dir: &Path, wait: std::time::Duration) -> Result<Self, CliError> {
         let file = Self::open(data_dir)?;
         let began = std::time::Instant::now();
         loop {
@@ -95,9 +95,9 @@ impl AutostartLock {
                     std::thread::sleep(std::time::Duration::from_millis(50));
                 }
                 Err(TryLockError::WouldBlock) => {
-                    return Err(AgpjError::BoardUnavailable {
+                    return Err(CliError::BoardUnavailable {
                         reason: format!(
-                            "Another agpj command was still starting the server after {} seconds. Try again.",
+                            "Another rap command was still starting the server after {} seconds. Try again.",
                             wait.as_secs()
                         ),
                     });
@@ -119,13 +119,13 @@ impl AutostartLock {
         &self.file
     }
 
-    fn open(data_dir: &Path) -> Result<File, AgpjError> {
+    fn open(data_dir: &Path) -> Result<File, CliError> {
         open_lock_file(&data_dir.join("autostart.lock")).map_err(unavailable)
     }
 }
 
-fn unavailable(error: std::io::Error) -> AgpjError {
-    AgpjError::BoardUnavailable {
+fn unavailable(error: std::io::Error) -> CliError {
+    CliError::BoardUnavailable {
         reason: format!("Cannot open autostart.lock: {error}."),
     }
 }

@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use crate::domain::ProjectId;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::qa::{MessageView, QuestionView, RequestView};
 use crate::file_store::reader;
@@ -15,10 +15,10 @@ impl FileStore {
         &self,
         project: &ProjectId,
         task_id: i64,
-    ) -> Result<Vec<RequestView>, AgpjError> {
+    ) -> Result<Vec<RequestView>, CliError> {
         let snapshot = self.snapshot(project)?;
         if !snapshot.tasks.iter().any(|t| t.id == task_id) {
-            return Err(AgpjError::TaskNotFound { id: task_id });
+            return Err(CliError::TaskNotFound { id: task_id });
         }
         Ok(qa::notes_of(&snapshot.requests, task_id))
     }
@@ -28,19 +28,19 @@ impl FileStore {
 pub(super) fn views_locked(
     shared: &Path,
     project: &ProjectId,
-) -> Result<(Vec<QuestionView>, Vec<RequestView>), AgpjError> {
+) -> Result<(Vec<QuestionView>, Vec<RequestView>), CliError> {
     let snapshot = reader::read_snapshot_locked(shared, project)?;
     Ok((snapshot.questions, snapshot.requests))
 }
 
 impl FileStore {
     /// Every question of the project, in ID order, with the tasks that refer to it.
-    pub fn questions(&self, project: &ProjectId) -> Result<Vec<QuestionView>, AgpjError> {
+    pub fn questions(&self, project: &ProjectId) -> Result<Vec<QuestionView>, CliError> {
         Ok(self.snapshot(project)?.questions)
     }
 
     /// Every message of the project, in ID order.
-    pub fn messages(&self, project: &ProjectId) -> Result<Vec<MessageView>, AgpjError> {
+    pub fn messages(&self, project: &ProjectId) -> Result<Vec<MessageView>, CliError> {
         let snapshot = self.snapshot(project)?;
         let mut all: Vec<MessageView> = snapshot
             .questions
@@ -54,7 +54,7 @@ impl FileStore {
 
     /// One message. A message that is not found while a message file is broken reports the
     /// broken file.
-    pub fn message(&self, project: &ProjectId, id: &str) -> Result<MessageView, AgpjError> {
+    pub fn message(&self, project: &ProjectId, id: &str) -> Result<MessageView, CliError> {
         let snapshot = self.snapshot(project)?;
         if let Some(view) = snapshot.questions.into_iter().find(|q| q.id == id) {
             return Ok(MessageView::Question(view));
@@ -67,20 +67,20 @@ impl FileStore {
             .into_iter()
             .find(|p| p.file.contains("/qa/") || p.file.starts_with("qa/"));
         Err(match broken {
-            Some(p) => AgpjError::FileInvalid {
+            Some(p) => CliError::FileInvalid {
                 file: p.file,
                 field: p.field,
                 reason: p.reason,
             },
-            None => AgpjError::MessageNotFound { id: id.to_owned() },
+            None => CliError::MessageNotFound { id: id.to_owned() },
         })
     }
 
     /// One question. A request is `message_type_mismatch`.
-    pub fn question(&self, project: &ProjectId, id: &str) -> Result<QuestionView, AgpjError> {
+    pub fn question(&self, project: &ProjectId, id: &str) -> Result<QuestionView, CliError> {
         match self.message(project, id)? {
             MessageView::Question(view) => Ok(view),
-            MessageView::Request(_) => Err(AgpjError::MessageTypeMismatch {
+            MessageView::Request(_) => Err(CliError::MessageTypeMismatch {
                 id: id.to_owned(),
                 expected: "question".into(),
             }),
@@ -88,10 +88,10 @@ impl FileStore {
     }
 
     /// One request. A question is `message_type_mismatch`.
-    pub fn request(&self, project: &ProjectId, id: &str) -> Result<RequestView, AgpjError> {
+    pub fn request(&self, project: &ProjectId, id: &str) -> Result<RequestView, CliError> {
         match self.message(project, id)? {
             MessageView::Request(view) => Ok(view),
-            MessageView::Question(_) => Err(AgpjError::MessageTypeMismatch {
+            MessageView::Question(_) => Err(CliError::MessageTypeMismatch {
                 id: id.to_owned(),
                 expected: "request".into(),
             }),
@@ -107,14 +107,14 @@ impl FileStore {
         project: &ProjectId,
         id: &str,
         name: &str,
-    ) -> Result<(String, Vec<u8>), AgpjError> {
+    ) -> Result<(String, Vec<u8>), CliError> {
         let shared = self.shared_dir();
         let project_dir = reader::project_dir_checked(shared, project)?;
         let dir = qa::message_dir(&project_dir, id);
         if qa::question_number(id).is_none() || !dir.is_dir() {
-            return Err(AgpjError::MessageNotFound { id: id.to_owned() });
+            return Err(CliError::MessageNotFound { id: id.to_owned() });
         }
-        let not_found = || AgpjError::AttachmentNotFound {
+        let not_found = || CliError::AttachmentNotFound {
             id: name.to_owned(),
         };
         let plain = !name.is_empty()

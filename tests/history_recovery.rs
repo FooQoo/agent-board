@@ -1,13 +1,13 @@
 use std::fs;
 use std::path::PathBuf;
 
-use agent_project::domain::{Actor, Assignee, NewTask};
-use agent_project::file_store::FileStore;
-use agent_project::file_store::lock::WriteLock;
-use agent_project::file_store::transaction::{
+use chrono::{TimeZone, Utc};
+use remote_agent_project::domain::{Actor, Assignee, NewTask};
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::lock::WriteLock;
+use remote_agent_project::file_store::transaction::{
     Fault, PairBytes, PairTargets, Stage, save_pair_with_hook_locked,
 };
-use chrono::{TimeZone, Utc};
 
 #[test]
 fn public_snapshot_recovers_an_interrupted_pair_before_returning_a_task() {

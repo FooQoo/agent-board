@@ -18,7 +18,7 @@ impl CliProviderAdapter {
             && is_alive_as(process.pid, &process.fingerprint)
         {
             eprintln!(
-                "agpj: rap stopping orphan work={} attempt={} pid={}",
+                "rap: rap stopping orphan work={} attempt={} pid={}",
                 claim.work_id.0, claim.attempt_id.0, process.pid
             );
             if !stop_group(process.pid, &process.fingerprint, self.stop_grace) {

@@ -4,10 +4,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Page } from '../helpers/fixtures';
 import {
-  agpj,
-  agpjBinary,
-  agpjCatalogOk,
-  agpjOk,
+  rap,
+  rapBinary,
+  rapCatalogOk,
+  rapOk,
   mainHome,
   mainOrigin,
   mainProject,
@@ -19,7 +19,7 @@ import {
   resetBoard,
   taskBody,
   workspace,
-} from '../helpers/agpj';
+} from '../helpers/rap';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';
 
 // The shared folder as the product keeps it: created by the CLI, read by two working directories, and edited
@@ -39,7 +39,7 @@ async function openBoard(page: Page, project = mainProject): Promise<void> {
 
 /** Run the CLI from `cwd`, the way a working directory of an agent would, against the test data area. */
 function cliFrom(cwd: string, args: string[]): { code: number; stdout: string; stderr: string } {
-  const result = spawnSync(agpjBinary(), args, {
+  const result = spawnSync(rapBinary(), args, {
     cwd,
     env: { ...process.env, AGPJ_HOME: mainHome(), TZ: 'UTC' },
     encoding: 'utf8',
@@ -62,23 +62,23 @@ test.beforeEach(() => {
 test('a shared folder and an epic are created by the CLI, and the epic label shows on the task in its colour', async ({ page }) => {
   // A new data area gets the shared folder, a project folder with its ID, and the README.
   const name = `Shared demo ${Date.now()}`;
-  agpjCatalogOk(['project', 'create', name]);
-  const id = JSON.parse(agpj(name, ['workspace', '--json']).stdout).projectId as string;
+  rapCatalogOk(['project', 'create', name]);
+  const id = JSON.parse(rap(name, ['workspace', '--json']).stdout).projectId as string;
   const shared = path.join(mainHome(), 'shared');
   expect(JSON.parse(readFileSync(path.join(shared, 'workspace.json'), 'utf8'))).toEqual({
     format: 'agpj-files',
     formatVersion: 1,
   });
-  const folder = JSON.parse(agpj(name, ['workspace', '--json']).stdout).folder as string;
+  const folder = JSON.parse(rap(name, ['workspace', '--json']).stdout).folder as string;
   expect(folder.startsWith(shared)).toBe(true);
   expect(JSON.parse(readFileSync(path.join(folder, 'project.json'), 'utf8'))).toMatchObject({ id, name, nextTaskId: 1 });
   expect(readFileSync(path.join(folder, 'README.md'), 'utf8')).toContain('TASK.md');
 
   // An epic with an empty document and a colour; a card in it.
-  agpjOk(name, ['epic', 'add', 'FILE-SHARE', '--name', 'File share', '--color', '#7C3AED', '--actor', 'human']);
+  rapOk(name, ['epic', 'add', 'FILE-SHARE', '--name', 'File share', '--color', '#7C3AED', '--actor', 'human']);
   expect(readFileSync(path.join(folder, 'epics', 'FILE-SHARE', 'EPIC.md'), 'utf8')).toBe('');
-  const taskId = JSON.parse(agpjOk(name, ['add', 'Upload a picture', '--epic', 'FILE-SHARE', '--json']).stdout).task.id as number;
-  expect(JSON.parse(agpjOk(name, ['ls', '--json']).stdout).tasks.find((c: { id: number }) => c.id === taskId)).toMatchObject({
+  const taskId = JSON.parse(rapOk(name, ['add', 'Upload a picture', '--epic', 'FILE-SHARE', '--json']).stdout).task.id as number;
+  expect(JSON.parse(rapOk(name, ['ls', '--json']).stdout).tasks.find((c: { id: number }) => c.id === taskId)).toMatchObject({
     epic: { id: 'FILE-SHARE', name: 'File share', color: '#7C3AED' },
   });
 
@@ -132,7 +132,7 @@ test('an image reference that points at another owner or outside the folder is n
   // Card 14 owns a picture; card 13 refers to it, with a path that is not its own, and to paths outside the folder.
   const owned = path.join(work, 'owned.png');
   writeFileSync(owned, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgaPj/HwAEggJ/59habAAAAABJRU5ErkJggg==', 'base64'));
-  const added = JSON.parse(agpjOk(mainProject, ['attachment', 'add', '14', '--file', owned, '--actor', 'ai', '--json']).stdout);
+  const added = JSON.parse(rapOk(mainProject, ['attachment', 'add', '14', '--file', owned, '--actor', 'ai', '--json']).stdout);
   const otherId = (added.attachment?.id ?? added.id) as string;
   const folder = folderOf(mainProject);
   const body = taskBody(

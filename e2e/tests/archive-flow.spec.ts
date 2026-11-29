@@ -1,6 +1,6 @@
 import { expect, test } from '../helpers/fixtures';
 import { writeFileSync } from 'node:fs';
-import { agpjOk, listTasks, mainProject, nextTaskId, resetBoard } from '../helpers/agpj';
+import { rapOk, listTasks, mainProject, nextTaskId, resetBoard } from '../helpers/rap';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { waitForSync, openHeaderItem } from '../helpers/ui';
 
@@ -19,7 +19,7 @@ test('real archive detail preserves content, restores the lane, and permanently 
 	const keepId = nextTaskId(mainProject);
 	const keepTitle = 'Archive flow keep with attachment';
 	const keepDescription = 'Preserve this **Markdown** description through archive and restore.';
-	agpjOk(mainProject, [
+	rapOk(mainProject, [
 		'add',
 		keepTitle,
 		`--desc=${keepDescription}`,
@@ -30,12 +30,12 @@ test('real archive detail preserves content, restores the lane, and permanently 
 	]);
 	const imagePath = testInfo.outputPath('archive-attachment.png');
 	writeFileSync(imagePath, png);
-	agpjOk(mainProject, ['attachment', 'add', String(keepId), '--file', imagePath, '--actor', 'ai']);
-	agpjOk(mainProject, ['mv', String(keepId), 'done', '--actor', 'ai', '--reason', 'Prepare archive E2E']);
+	rapOk(mainProject, ['attachment', 'add', String(keepId), '--file', imagePath, '--actor', 'ai']);
+	rapOk(mainProject, ['mv', String(keepId), 'done', '--actor', 'ai', '--reason', 'Prepare archive E2E']);
 
 	const deleteId = nextTaskId(mainProject);
 	const deleteTitle = 'Archive flow permanent delete';
-	agpjOk(mainProject, [
+	rapOk(mainProject, [
 		'add',
 		deleteTitle,
 		'--assignee',
@@ -43,7 +43,7 @@ test('real archive detail preserves content, restores the lane, and permanently 
 		'--actor',
 		'human',
 	]);
-	agpjOk(mainProject, ['mv', String(deleteId), 'done', '--actor', 'ai', '--reason', 'Prepare delete E2E']);
+	rapOk(mainProject, ['mv', String(deleteId), 'done', '--actor', 'ai', '--reason', 'Prepare delete E2E']);
 
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await setPreferences({ locale: 'ja', theme: { mode: 'light', accent: 'blue' } });

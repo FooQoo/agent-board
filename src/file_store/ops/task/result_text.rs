@@ -12,16 +12,16 @@ use super::super::super::model::TaskFile;
 use super::super::super::reader;
 use super::result::{MAX_RESULT_KEY_CHARS, MAX_RESULT_TEXT_CHARS};
 use crate::domain::{AttachmentInput, MAX_RESULT_TITLE_CHARS, ProjectId, ResultKind, TaskResult};
-use crate::error::AgpjError;
+use crate::error::CliError;
 
-pub(super) fn invalid(field: &str, reason: &str) -> AgpjError {
-    AgpjError::InvalidValue {
+pub(super) fn invalid(field: &str, reason: &str) -> CliError {
+    CliError::InvalidValue {
         field: field.into(),
         reason: reason.into(),
     }
 }
 
-pub(super) fn clean_text(field: &str, value: &str) -> Result<String, AgpjError> {
+pub(super) fn clean_text(field: &str, value: &str) -> Result<String, CliError> {
     let text = value.replace("\r\n", "\n").replace('\r', "\n");
     let text = text.trim();
     let count = text.chars().count();
@@ -34,7 +34,7 @@ pub(super) fn clean_text(field: &str, value: &str) -> Result<String, AgpjError> 
     Ok(text.to_owned())
 }
 
-pub(super) fn clean_title(value: &str) -> Result<String, AgpjError> {
+pub(super) fn clean_title(value: &str) -> Result<String, CliError> {
     let title = value.trim();
     let count = title.chars().count();
     if count == 0 || count > MAX_RESULT_TITLE_CHARS {
@@ -49,7 +49,7 @@ pub(super) fn clean_title(value: &str) -> Result<String, AgpjError> {
     Ok(title.to_owned())
 }
 
-pub(super) fn clean_link(value: &str) -> Result<String, AgpjError> {
+pub(super) fn clean_link(value: &str) -> Result<String, CliError> {
     let link = clean_text("link", value)?;
     if link.chars().any(char::is_control) {
         return Err(invalid("link", "A link must be on one line."));
@@ -57,7 +57,7 @@ pub(super) fn clean_link(value: &str) -> Result<String, AgpjError> {
     Ok(link)
 }
 
-pub(super) fn clean_key(value: &str) -> Result<String, AgpjError> {
+pub(super) fn clean_key(value: &str) -> Result<String, CliError> {
     let key = value.trim();
     let valid = !key.is_empty()
         && key.chars().count() <= MAX_RESULT_KEY_CHARS
@@ -131,7 +131,7 @@ pub(super) fn resolve_plan(
     plan_id: &str,
     kind: ResultKind,
     publication: bool,
-) -> Result<ResultPlan, AgpjError> {
+) -> Result<ResultPlan, CliError> {
     if publication {
         return Err(invalid(
             "plan",
@@ -142,7 +142,7 @@ pub(super) fn resolve_plan(
     let text = reader::read_body(shared, project, id)?;
     let (plans, _) = frontmatter::result_plans_of(&text, true);
     let plan = plans.into_iter().find(|p| p.id == plan_id).ok_or_else(|| {
-        AgpjError::ResultPlanNotFound {
+        CliError::ResultPlanNotFound {
             id,
             plan: plan_id.to_owned(),
         }

@@ -20,45 +20,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "agent-project"
-version = "2.0.0"
-dependencies = [
- "assert_cmd",
- "axum",
- "base64 0.22.1",
- "chrono",
- "clap",
- "cliclack",
- "dirs",
- "eventsource-stream",
- "expectrl",
- "flate2",
- "futures-util",
- "getrandom 0.4.3",
- "image",
- "keyring",
- "libc",
- "ngrok",
- "notify",
- "predicates",
- "pulldown-cmark",
- "reqwest",
- "ring",
- "rusqlite",
- "serde",
- "serde_json",
- "serde_yaml_ng",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tokio-stream",
- "toml_edit",
- "ureq",
- "url",
-]
-
-[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2533,6 +2494,45 @@ name = "regex-syntax"
 version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
+
+[[package]]
+name = "remote-agent-project"
+version = "2.0.0"
+dependencies = [
+ "assert_cmd",
+ "axum",
+ "base64 0.22.1",
+ "chrono",
+ "clap",
+ "cliclack",
+ "dirs",
+ "eventsource-stream",
+ "expectrl",
+ "flate2",
+ "futures-util",
+ "getrandom 0.4.3",
+ "image",
+ "keyring",
+ "libc",
+ "ngrok",
+ "notify",
+ "predicates",
+ "pulldown-cmark",
+ "reqwest",
+ "ring",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "serde_yaml_ng",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-stream",
+ "toml_edit",
+ "ureq",
+ "url",
+]
 
 [[package]]
 name = "reqwest"

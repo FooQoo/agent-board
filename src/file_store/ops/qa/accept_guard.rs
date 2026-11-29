@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use crate::domain::ProjectId;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::history::{ParseMode, parse_task};
 use crate::file_store::qa::Question;
@@ -15,7 +15,7 @@ impl FileStore {
         project: &ProjectId,
         project_dir: &Path,
         question: &Question,
-    ) -> Result<(), AgpjError> {
+    ) -> Result<(), CliError> {
         let shared = self.shared_dir();
         let mut tasks = Vec::new();
         // The question's task list is authoritative for ordinary links. Check it first and

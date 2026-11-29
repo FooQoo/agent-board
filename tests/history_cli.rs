@@ -1,11 +1,11 @@
 mod common;
 
 use common::{
-    Running, agpj_with_connection, connect_default_agent, demo_project, json_error, json_ok,
+    Running, connect_default_agent, demo_project, json_error, json_ok, rap_with_connection,
 };
 
 fn connected_json(home: &std::path::Path, secret: &str, args: &[&str]) -> serde_json::Value {
-    let (code, out, err) = agpj_with_connection(home, secret, args);
+    let (code, out, err) = rap_with_connection(home, secret, args);
     assert_eq!(code, 0, "{args:?} failed: {err}");
     serde_json::from_str(&out).unwrap()
 }

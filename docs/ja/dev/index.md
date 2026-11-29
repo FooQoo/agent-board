@@ -2,12 +2,12 @@
 
 この章では、Agent Projectの開発に必要な構成・実装・検証方法を説明します。カンバンの使い方は、[利用ガイド](../guide/index.md)を読んでください。
 
-Agent Projectは、CLIとWebサーバーを兼ねる一つのRust製プログラム`agpj`です。データはすべてファイルに保存され、CLI・Markdownの直接編集・ブラウザから同じデータを読み書きできます。
+Agent Projectは、CLIとWebサーバーを兼ねる一つのRust製プログラム`rap`です。データはすべてファイルに保存され、CLI・Markdownの直接編集・ブラウザから同じデータを読み書きできます。
 
 ```mermaid
 flowchart LR
     CLI["CLI"] --> Files[("ファイル")]
-    Files <--> Serve["agpj serve"]
+    Files <--> Serve["rap serve"]
     Serve <--> Browser["ブラウザ"]
 ```
 

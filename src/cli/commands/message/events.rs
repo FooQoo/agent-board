@@ -9,7 +9,7 @@ use super::answer_text;
 use super::stream::{EXIT_TIMEOUT, EXIT_WITHDRAWN};
 use crate::agent::message_wait::{Heartbeat, MessageWaitEnd};
 use crate::cli::output;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::qa::{MessageState, Question, QuestionView};
 
 /// Writes the events, as JSON Lines or as English sentences.
@@ -157,7 +157,7 @@ impl Events<'_> {
     }
 
     /// A failure after the questions were asked: they stay.
-    pub(super) fn error(&mut self, error: &AgpjError, stderr: &mut dyn Write) -> i32 {
+    pub(super) fn error(&mut self, error: &CliError, stderr: &mut dyn Write) -> i32 {
         if self.json {
             self.line(
                 json!({"type": "error", "error": {"code": error.code(), "message": error.message(), "reason": error.reason()}}),

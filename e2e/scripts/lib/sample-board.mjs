@@ -8,7 +8,7 @@ import { buildPhoneBackend, startPhoneEntrance } from '../../helpers/phone-entra
 
 // Shared disposable sample board for the screenshot scripts. Build web/ and the CLI first.
 export const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-export const binary = process.env.AGPJ_E2E_BINARY ?? path.join(repo, 'target/debug/agpj');
+export const binary = process.env.AGPJ_E2E_BINARY ?? path.join(repo, 'target/debug/rap');
 export const project = 'website-launch';
 
 // The one instant every capture treats as now, so two captures of the same commit show the same dates and times.

@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { agpj, agpjCatalogOk, projectId, skipGuide, taskBody } from '../helpers/agpj';
+import { rap, rapCatalogOk, projectId, skipGuide, taskBody } from '../helpers/rap';
 import { expect, test } from '../helpers/fixtures';
 import { startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
 
@@ -20,9 +20,9 @@ test.beforeAll(async () => {
   test.setTimeout(240_000);
   home = mkdtempSync(path.join(os.tmpdir(), 'agent-project-phone-drawer-'));
   skipGuide(home);
-  agpjCatalogOk(['project', 'create', 'Live'], home);
+  rapCatalogOk(['project', 'create', 'Live'], home);
   const added = JSON.parse(
-    agpj('Live', ['add', 'Live card', `--desc=${taskBody('Body.')}`, '--assignee', 'ai', '--actor', 'human', '--json'], home).stdout,
+    rap('Live', ['add', 'Live card', `--desc=${taskBody('Body.')}`, '--assignee', 'ai', '--actor', 'human', '--json'], home).stdout,
   ) as { task: { id: number } };
   id = added.task.id;
   entrance = await startPhoneEntrance(home);
@@ -35,7 +35,7 @@ test.afterAll(async () => {
 
 test('the phone screen follows edits made before, during and after an open drawer', async ({ page }) => {
   const edit = (title: string) => {
-    const result = agpj('Live', ['edit', String(id), '--title', title], home);
+    const result = rap('Live', ['edit', String(id), '--title', title], home);
     if (result.code !== 0) throw new Error(result.stderr);
   };
   await entrance.open(page, `${entrance.phoneOrigin}/?project=${projectId('Live', home)}`);

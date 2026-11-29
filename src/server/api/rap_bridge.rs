@@ -15,7 +15,7 @@ use crate::file_store::bindings::resolve_project;
 use crate::rap::scheduler::Provider;
 use crate::rap::{NewWork, WorkId, WorkKind};
 use crate::server::AppState;
-use crate::server::response::agpj_error_response;
+use crate::server::response::rap_error_response;
 use crate::server::store::parse_project_id;
 
 /// Maps an agent's tool name to the RAP provider that runs it; `None` for no tool or an
@@ -33,7 +33,7 @@ pub(super) fn task_provider(
     files: &FileStore,
     project: &ProjectId,
     task_id: i64,
-) -> Result<Option<Provider>, crate::error::AgpjError> {
+) -> Result<Option<Provider>, crate::error::CliError> {
     let tool = files.task_agent_tool(project, task_id)?;
     Ok(provider_for_tool(tool.as_deref()))
 }
@@ -46,7 +46,7 @@ pub(super) async fn run_board_task(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let task_id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -60,7 +60,7 @@ pub(super) async fn run_board_task(
             Json(serde_json::json!({ "workId": work_id.0, "queued": true })),
         )
             .into_response(),
-        Ok(Err(StartError::Agpj(error))) => agpj_error_response(&error),
+        Ok(Err(StartError::Cli(error))) => rap_error_response(&error),
         Ok(Err(StartError::Rap(error))) => rap_error(error),
         Ok(Err(StartError::Refused { reason, .. })) => (
             StatusCode::CONFLICT,
@@ -104,7 +104,7 @@ pub(super) async fn board_task_run_state(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let task_id = match parse_task_id(&raw_id) {
         Ok(id) => id,

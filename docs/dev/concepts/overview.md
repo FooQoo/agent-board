@@ -15,13 +15,13 @@ flowchart LR
     Person["Person"] --> Monitors
 ```
 
-The board, the phone, the chat, and the `agpj` command are monitors for the same work model, places to watch, answer, and step in, not separate features. Each one reads and writes the same files through the same operations, so a rule holds the same way whichever monitor you use. [The work model in code](./work-model.md) lists those rules, where the code enforces each one, and which parts still rely on the agent. The user's view of the model is in [The work model](../../guide/work-model.md).
+The board, the phone, the chat, and the `rap` command are monitors for the same work model, places to watch, answer, and step in, not separate features. Each one reads and writes the same files through the same operations, so a rule holds the same way whichever monitor you use. [The work model in code](./work-model.md) lists those rules, where the code enforces each one, and which parts still rely on the agent. The user's view of the model is in [The work model](../../guide/work-model.md).
 
 The rest of this page describes the implementation that carries the model.
 
 ## The big picture
 
-Agent Project is a single Rust executable, `agpj`. The same binary is the CLI that agents and people run, and the web server (`agpj serve`) that shows the board in a browser.
+Agent Project is a single Rust executable, `rap`. The same binary is the CLI that agents and people run, and the web server (`rap serve`) that shows the board in a browser.
 
 There is no database. Every project lives as plain files in the shared area, `.agent-project/shared/` in the user's home directory (or under `AGPJ_HOME`). Markdown holds what people and agents write: task bodies, acceptance conditions, history, and epic details. JSON holds the operational state: lanes, run states, and the project's questions and answers. Because the files are the source of truth, agents may also edit `TASK.md` and `EPIC.md` directly, and the server notices.
 
@@ -32,11 +32,11 @@ The CLI and browser read and write the same local files. Task state is stored in
 ```mermaid
 flowchart LR
     CLI["CLI"] --> Files[("Shared files")]
-    Files <--> Serve["agpj serve"]
+    Files <--> Serve["rap serve"]
     Serve <--> Browser["Browser"]
 ```
 
-Agents use commands such as `agpj add`, `mv`, and `state`; users work in the browser. Users run `rm` and `init` in the CLI for deletion and resets. `TASK.md` and `EPIC.md` can also be edited directly, and the server detects the changes. CLI saves use locks and temporary-file renames.
+Agents use commands such as `rap add`, `mv`, and `state`; users work in the browser. Users run `rm` and `init` in the CLI for deletion and resets. `TASK.md` and `EPIC.md` can also be edited directly, and the server detects the changes. CLI saves use locks and temporary-file renames.
 
 ### Change notifications
 
@@ -68,7 +68,7 @@ flowchart LR
 
 ### Remote access
 
-A phone browser reaches the read-mostly monitor through an ngrok tunnel that runs inside `serve`. You start it from **Settings** or with `agpj serve --monitor ngrok`; the exact public Host and a 4-digit passcode made for each start guard it. The tunnel forwards to a dedicated loopback entry. That entry uses the same FileStore, file watcher, and notifications as local access. See [Remote access](./remote-access.md).
+A phone browser reaches the read-mostly monitor through an ngrok tunnel that runs inside `serve`. You start it from **Settings** or with `rap serve --monitor ngrok`; the exact public Host and a 4-digit passcode made for each start guard it. The tunnel forwards to a dedicated loopback entry. That entry uses the same FileStore, file watcher, and notifications as local access. See [Remote access](./remote-access.md).
 
 ```mermaid
 flowchart LR
@@ -100,7 +100,7 @@ Three ideas run through the whole design:
 
 ### An agent moves a task
 
-When an agent runs `agpj --project demo mv 12 doing --actor ai`:
+When an agent runs `rap --project demo mv 12 doing --actor ai`:
 
 1. The CLI resolves the project by name to its ProjectId.
 2. It takes the project's write lock (`.internal/write.lock`), waiting up to 5 seconds.

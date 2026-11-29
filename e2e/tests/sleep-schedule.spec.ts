@@ -1,22 +1,22 @@
 import { expect, test, type Page } from '../helpers/fixtures';
-import { agpjOk, mainProject, mainUrl, resetBoard } from '../helpers/agpj';
+import { rapOk, mainProject, mainUrl, resetBoard } from '../helpers/rap';
 import { resetPreferences } from '../helpers/preferences';
 import { openHeaderItem } from '../helpers/ui';
 
 test.beforeEach(async () => {
   resetBoard(mainProject);
   await resetPreferences();
-  agpjOk(mainProject, ['mode', 'schedule', '--start', clock(-4), '--end', clock(4)]);
-  agpjOk(mainProject, ['mode', 'schedule', '--off']);
-  agpjOk(mainProject, ['mode', 'auto']);
+  rapOk(mainProject, ['mode', 'schedule', '--start', clock(-4), '--end', clock(4)]);
+  rapOk(mainProject, ['mode', 'schedule', '--off']);
+  rapOk(mainProject, ['mode', 'auto']);
 });
 
 test.afterEach(() => {
-  agpjOk(mainProject, ['mode', 'schedule', '--off']);
-  agpjOk(mainProject, ['mode', 'auto']);
+  rapOk(mainProject, ['mode', 'schedule', '--off']);
+  rapOk(mainProject, ['mode', 'auto']);
 });
 
-const readMode = () => JSON.parse(agpjOk(mainProject, ['mode', '--json']).stdout);
+const readMode = () => JSON.parse(rapOk(mainProject, ['mode', '--json']).stdout);
 const chip = (page: Page) => page.getByRole('status', { name: /^Sleep mode:/ });
 
 async function openSettings(page: Page, phone = false) {
@@ -58,7 +58,7 @@ test('a sleep schedule saved on the PC updates both headers and can be turned of
     await expect(chip(page)).toContainText('Sleep');
     await expect(chip(page).getByText(/^until /)).toBeVisible();
     await expect(chip(phonePage)).toContainText('Sleep', { timeout: 15_000 });
-    expect(agpjOk(mainProject, ['mode']).stdout).toContain('by the schedule');
+    expect(rapOk(mainProject, ['mode']).stdout).toContain('by the schedule');
 
     const phoneSettings = await openSettings(phonePage, true);
     await expect(phoneSettings.getByLabel('From')).toHaveValue(start);
@@ -81,21 +81,21 @@ test('a sleep schedule saved on the PC updates both headers and can be turned of
 test('a CLI override changes the open board, and settings can return control to the schedule', async ({
   page,
 }) => {
-  agpjOk(mainProject, ['mode', 'schedule', '--start', clock(-2), '--end', clock(2)]);
+  rapOk(mainProject, ['mode', 'schedule', '--start', clock(-2), '--end', clock(2)]);
   await page.goto(mainUrl());
   await expect(chip(page)).toContainText('Sleep');
 
-  agpjOk(mainProject, ['mode', 'sparring']);
+  rapOk(mainProject, ['mode', 'sparring']);
   await expect(chip(page)).toHaveCount(0, { timeout: 15_000 });
   const dialog = await openSettings(page);
   await dialog.getByRole('button', { name: 'Follow the schedule' }).click();
   await page.keyboard.press('Escape');
   await expect(chip(page)).toContainText('Sleep');
-  expect(agpjOk(mainProject, ['mode']).stdout).toContain('by the schedule');
+  expect(rapOk(mainProject, ['mode']).stdout).toContain('by the schedule');
 });
 
 test('settings can end manual sleep without enabling a schedule', async ({ page }) => {
-  agpjOk(mainProject, ['mode', 'sleep']);
+  rapOk(mainProject, ['mode', 'sleep']);
   await page.goto(mainUrl());
   await expect(chip(page)).toContainText('Sleep');
 

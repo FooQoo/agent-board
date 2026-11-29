@@ -5,16 +5,16 @@ use serde_json::json;
 use crate::cli::args::{StateArgs, read_reason};
 use crate::cli::{Context, Outcome};
 use crate::domain::{Actor, ChangeContext, validate_work_reason};
-use crate::error::AgpjError;
+use crate::error::CliError;
 
-pub fn run(ctx: &mut Context, args: &StateArgs) -> Result<Outcome, AgpjError> {
+pub fn run(ctx: &mut Context, args: &StateArgs) -> Result<Outcome, CliError> {
     let state = args.state.run_state();
     let actor = args.actor.actor();
     let reason = read_reason(args.reason.as_deref(), args.reason_file.as_deref())?
         .filter(|raw| !raw.trim().is_empty())
         .map(|raw| {
             validate_work_reason(&raw)?;
-            Ok::<_, AgpjError>(raw)
+            Ok::<_, CliError>(raw)
         })
         .transpose()?
         .unwrap_or_default();
@@ -24,7 +24,7 @@ pub fn run(ctx: &mut Context, args: &StateArgs) -> Result<Outcome, AgpjError> {
     let secret = crate::agent::connection_store::load_secret();
     let result = if let Some(secret) = secret {
         if actor == Actor::Human {
-            return Err(AgpjError::HumanOnly {
+            return Err(CliError::HumanOnly {
                 action: "Changing a run state from the command line as a person".into(),
             });
         }

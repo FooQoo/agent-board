@@ -10,7 +10,7 @@ use super::epics::parse_epic_id;
 use super::multipart::{multipart_too_large, parse_multipart};
 use crate::file_store::model::AttachmentOwner;
 use crate::server::AppState;
-use crate::server::response::{agpj_error_response, error_response, file_response, json_response};
+use crate::server::response::{error_response, file_response, json_response, rap_error_response};
 use crate::server::store::{parse_project_id, read_checked, refresh_index, with_files};
 
 pub(super) async fn list_epic_attachments(
@@ -19,18 +19,18 @@ pub(super) async fn list_epic_attachments(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let epic_id = match parse_epic_id(&raw_epic) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     match with_files(&state, move |store| store.epic(&project_id, &epic_id)).await {
         Ok(epic) => json_response(
             StatusCode::OK,
             &serde_json::json!({"epicId": epic.id, "attachments": epic.attachments}),
         ),
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }
 
@@ -41,11 +41,11 @@ pub(super) async fn add_epic_attachment(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let epic_id = match parse_epic_id(&raw_epic) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let Ok(multipart) = multipart else {
         return multipart_too_large();
@@ -84,7 +84,7 @@ pub(super) async fn add_epic_attachment(
             refresh_index(&state);
             json_response(StatusCode::CREATED, &serde_json::json!({"epic": epic}))
         }
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }
 
@@ -94,11 +94,11 @@ pub(super) async fn get_epic_attachment(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let epic_id = match parse_epic_id(&raw_epic) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let result = with_files(&state, move |store| {
         let stored =
@@ -109,7 +109,7 @@ pub(super) async fn get_epic_attachment(
     .await;
     match result {
         Ok((media_type, bytes)) => file_response(&media_type, bytes),
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }
 
@@ -119,11 +119,11 @@ pub(super) async fn delete_epic_attachment(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let epic_id = match parse_epic_id(&raw_epic) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let result = with_files(&state, move |store| {
         store.delete_attachment_for_user(
@@ -140,6 +140,6 @@ pub(super) async fn delete_epic_attachment(
             refresh_index(&state);
             json_response(StatusCode::OK, &serde_json::json!({"epic": epic}))
         }
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }

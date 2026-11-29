@@ -6,9 +6,9 @@ const TOKEN_PATTERN = /<meta name="agpj-token" content="([0-9a-f]{64})"/;
 /** Get the current delete token from the Rust server's rendered index. */
 async function fetchToken(backendOrigin: string): Promise<string> {
   const response = await fetch(backendOrigin, { signal: AbortSignal.timeout(2_000) });
-  if (!response.ok) throw new Error(`agpj serve returned ${response.status}`);
+  if (!response.ok) throw new Error(`rap serve returned ${response.status}`);
   const token = (await response.text()).match(TOKEN_PATTERN)?.[1];
-  if (!token) throw new Error('agpj serve did not return a delete token');
+  if (!token) throw new Error('rap serve did not return a delete token');
   return token;
 }
 

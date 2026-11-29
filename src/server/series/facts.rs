@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::decide::{Card, Run};
 use crate::domain::{Assignee, Column};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::validate::EpicId;
 use crate::rap::RapStore;
@@ -20,13 +20,13 @@ pub(super) fn gather(
     rap: &RapStore,
     project: &crate::domain::ProjectId,
     epic: &EpicId,
-) -> Result<Facts, AgpjError> {
+) -> Result<Facts, CliError> {
     let snapshot = files.board(project)?;
     let view = snapshot
         .epics
         .iter()
         .find(|candidate| candidate.id == *epic)
-        .ok_or_else(|| AgpjError::EpicNotFound {
+        .ok_or_else(|| CliError::EpicNotFound {
             id: epic.as_str().to_owned(),
         })?;
     let mut members: Vec<_> = snapshot
@@ -57,14 +57,14 @@ pub(super) fn gather(
                 .is_some_and(|tool| matches!(tool.as_str(), "claude-code" | "codex"));
         let run = rap
             .board_run_state(project.as_str(), task.id)
-            .map_err(|e| AgpjError::DatabaseError {
+            .map_err(|e| CliError::DatabaseError {
                 reason: e.to_string(),
             })?;
         let work_id = run.work_id;
         let waiting = match (run.state, run.ended_at, run.exit_code, work_id) {
             ("queued", Some(_), Some(code), Some(work)) if code != 0 => rap
                 .work_waiting_reason(work)
-                .map_err(|e| AgpjError::DatabaseError {
+                .map_err(|e| CliError::DatabaseError {
                     reason: e.to_string(),
                 })?,
             _ => None,

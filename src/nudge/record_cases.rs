@@ -85,7 +85,7 @@ pub fn all() -> Vec<Case> {
             false,
             running(vec![
                 call("git commit -m x"),
-                call("agpj history add 5 --message m --actor ai"),
+                call("rap history add 5 --message m --actor ai"),
             ]),
         ),
         case(
@@ -94,7 +94,7 @@ pub fn all() -> Vec<Case> {
             false,
             running(vec![
                 call("git commit -m x"),
-                call("agpj state 5 idle --reason r --actor ai"),
+                call("rap state 5 idle --reason r --actor ai"),
             ]),
         ),
         case(
@@ -103,7 +103,7 @@ pub fn all() -> Vec<Case> {
             false,
             running(vec![
                 call("git commit -m x"),
-                call("agpj result add 5 --summary s --actor ai"),
+                call("rap result add 5 --summary s --actor ai"),
             ]),
         ),
         case(

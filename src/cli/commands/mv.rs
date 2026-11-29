@@ -1,20 +1,20 @@
 use crate::cli::args::MvArgs;
 use crate::cli::{Context, Outcome};
 use crate::domain::Actor;
-use crate::{domain::ChangeContext, error::AgpjError};
+use crate::{domain::ChangeContext, error::CliError};
 use serde_json::json;
 
 /// Only a person can confirm a warning; `--force` from an agent is refused.
-pub(super) fn ack_of(actor: Actor, force: bool) -> Result<bool, AgpjError> {
+pub(super) fn ack_of(actor: Actor, force: bool) -> Result<bool, CliError> {
     if force && actor == Actor::Ai {
-        return Err(AgpjError::HumanOnly {
+        return Err(CliError::HumanOnly {
             action: "confirming a send with open questions (--force)".into(),
         });
     }
     Ok(force)
 }
 
-pub fn run(ctx: &mut Context, args: &MvArgs) -> Result<Outcome, AgpjError> {
+pub fn run(ctx: &mut Context, args: &MvArgs) -> Result<Outcome, CliError> {
     let reason = args.change.resolve_reason()?;
     let actor = args.change.actor.actor();
     let ack = ack_of(actor, args.force)?;

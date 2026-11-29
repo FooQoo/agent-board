@@ -15,7 +15,7 @@ Agent Projectの開発に必要な環境を用意し、ビルド・動作確認�
 
 - **一時的なデータ領域を使う。** 既定のデータ領域（macOSは`~/.agent-project/`、Windowsは`%USERPROFILE%\.agent-project\`）は普段使っているAgent Projectの保存先です。試すときやテストでは、`AGPJ_HOME`に一時ディレクトリを設定してください。この設定は現在のシェル内で有効です。
 - **ポート7420を空けておく。** 通常の利用の既定のポートです。ほかのポートか、テストではポート0を使ってください。
-- **コマンドがサーバーを起動することを知っておく。** 答えを待つ質問、`open`、Hookは、サーバーが動いていなければ、そのデータ領域のサーバーを裏で起動します。こうして起動したサーバーは、カンバンをブラウザーでも開きます。試している間にサーバーを起動させたくなければ`AGPJ_AUTOSTART=0`を、ブラウザーだけ開かせたくなければ`AGPJ_OPEN_BROWSER=0`を設定してください。`agpj stop`で止められます。
+- **コマンドがサーバーを起動することを知っておく。** 答えを待つ質問、`open`、Hookは、サーバーが動いていなければ、そのデータ領域のサーバーを裏で起動します。こうして起動したサーバーは、カンバンをブラウザーでも開きます。試している間にサーバーを起動させたくなければ`AGPJ_AUTOSTART=0`を、ブラウザーだけ開かせたくなければ`AGPJ_OPEN_BROWSER=0`を設定してください。`rap stop`で止められます。
 
 ## ビルド
 
@@ -27,7 +27,7 @@ pnpm --dir web build
 cargo build
 ```
 
-実行ファイルは`target/debug/agpj`です。`cargo build`が`Run "pnpm --dir web build" first.`で止まったら、Web画面がまだビルドされていません。
+実行ファイルは`target/debug/rap`です。`cargo build`が`Run "pnpm --dir web build" first.`で止まったら、Web画面がまだビルドされていません。
 
 開発用ビルドはデバッグ情報を行番号の表だけに絞っています（`Cargo.toml`の`[profile.dev]`）。panicやバックトレースにはファイル名と行番号が出たまま、`target/`が小さく済みます。それでも依存やブランチを切り替えるたびに`target/`は増え、worktreeごとに別に作られます。ディスクの空きが減ったら`cargo clean`で消してください。
 
@@ -133,7 +133,7 @@ Storyで使う架空の画像は`web/.storybook/static/`にあります。Storyb
 
 - **バージョン。** バージョンは`Cargo.toml`と`Cargo.lock`が持ち、タグは`v`にそのバージョンを付けたものです。`scripts/release/check-version.py --tag vX.Y.Z`が、食い違いを失敗にします。`main`のバージョンは開発中のバージョンで、公開済みのGitHub Releaseだけがリリース済みのバージョンです。
 - **ビルド。** CPUごとに専用のmacOSランナー（Apple Siliconは`macos-15`、Intelは`macos-15-intel`）で、Web画面、`cargo build --release --locked`の順にビルドします。`MACOSX_DEPLOYMENT_TARGET=15.0`で、両CPUとも最低のmacOSは15です。stripをする場合は、署名の前に行います。
-- **アーカイブ。** `package.sh`が`agpj-<version>-<target>.tar.gz`を作ります。中身は`agpj`、`LICENSE`、`THIRD_PARTY_NOTICES.txt`だけで、Web画面、Skill、Hookのテンプレートはバイナリの中にあります。`verify-artifact.sh`が、名前、2つのライセンスファイル、CPU、deployment target、システムライブラリだけにリンクしていること、実行できる環境では`--version`と埋め込んだWeb画面を確認します。
+- **アーカイブ。** `package.sh`が`agpj-<version>-<target>.tar.gz`を作ります。中身は`rap`、`LICENSE`、`THIRD_PARTY_NOTICES.txt`だけで、Web画面、Skill、Hookのテンプレートはバイナリの中にあります。`verify-artifact.sh`が、名前、2つのライセンスファイル、CPU、deployment target、システムライブラリだけにリンクしていること、実行できる環境では`--version`と埋め込んだWeb画面を確認します。
 - **通知。** `generate-notices.py`が`THIRD_PARTY_NOTICES.txt`を作り、`--check`で古いと失敗します。MITの本文は`LICENSE`にあり、リリースの前に、著作権表示へ実際の権利者と年を入れる必要があります。
 - **Actions。** `release.yml`のすべての`uses:`は、40文字のコミットSHAに固定し、行末のコメントにバージョンを書きます（`actions/checkout@<sha> # v7.0.1`）。更新するときは、タグをコミットに解決し（注釈付きタグは実体のコミット）、SHAとコメントを一緒に変えます。
 - **候補とリリース。** プルリクエストと手動の実行は、署名なしの候補（`candidate.json`が`signed: false`）だけを作ります。候補がリリースのファイルになることはありません。
@@ -152,13 +152,13 @@ Storyで使う架空の画像は`web/.storybook/static/`にあります。Storyb
 
 ### Homebrewへの公開
 
-Releaseを公開すると、`.github/workflows/homebrew-tap.yml`がFormulaを自動で公開します。`scripts/release/render-formula.py --tag vX.Y.Z --sums SHA256SUMS --assets <dir> --out Formula/agpj.rb`は、公開したファイルからFormulaを作り、CPUの欠け、バージョンの違い、ハッシュの不一致を拒否します。Formulaは、`on_macos`でCPUごとにアーカイブを選び、macOS 15を要求し（`depends_on macos: :sequoia`）、MITを宣言し、`agpj`を`bin`へ、2つのライセンスファイルを`pkgshare`へインストールします。`test do`では、`--version`を確認し、一時的な`AGPJ_HOME`を使います。
+Releaseを公開すると、`.github/workflows/homebrew-tap.yml`がFormulaを自動で公開します。`scripts/release/render-formula.py --tag vX.Y.Z --sums SHA256SUMS --assets <dir> --out Formula/rap.rb`は、公開したファイルからFormulaを作り、CPUの欠け、バージョンの違い、ハッシュの不一致を拒否します。Formulaは、`on_macos`でCPUごとにアーカイブを選び、macOS 15を要求し（`depends_on macos: :sequoia`）、MITを宣言し、`rap`を`bin`へ、2つのライセンスファイルを`pkgshare`へインストールします。`test do`では、`--version`を確認し、一時的な`AGPJ_HOME`を使います。
 
 ワークフローはReleaseの公開時に動き、下書きとプレリリースは対象外です。次の順に進めます。
 
 1. `gh release download`で、そのタグの2つのアーカイブと`SHA256SUMS`を取得します。
 2. macOS 15でFormulaを作り、`scripts/release/test-formula.sh`と`ruby -c`で確認します。
-3. SSHで`FooQoo/homebrew-tap`をcloneし、`Formula/agpj.rb`をコピーします。ファイルが変わったときだけ、`github-actions[bot]`として`agpj X.Y.Z`をコミットし、既定ブランチへ直接pushします。
+3. SSHで`FooQoo/homebrew-tap`をcloneし、`Formula/rap.rb`をコピーします。ファイルが変わったときだけ、`github-actions[bot]`として`rap X.Y.Z`をコミットし、既定ブランチへ直接pushします。
 
 ジョブは`homebrew-tap` Environmentで動きます。このEnvironmentは`v*`タグだけを受け付け、シークレット`HOMEBREW_TAP_DEPLOY_KEY`を持ちます。これはtapリポジトリの読み書きできるデプロイキーで、pushのあいだだけ権限0600の一時ファイルに書き、ジョブの最後に削除します。SSHは固定したGitHubのホスト鍵だけを受け入れます。権限は`contents: read`だけで、コマンドラインにシークレットは現れません。`release.yml`は関与しません。
 
@@ -174,18 +174,18 @@ gh workflow run homebrew-tap.yml --ref vX.Y.Z
 
 ## ソースからインストール
 
-エージェントとHookは`PATH`の`agpj`を実行するので、変更をエージェント経由で試すには、ビルドした実行ファイルをインストールします。
+エージェントとHookは`PATH`の`rap`を実行するので、変更をエージェント経由で試すには、ビルドした実行ファイルをインストールします。
 
 ```sh
 pnpm --dir web install
 pnpm --dir web build
 cargo install --path . --locked --force
-command -v agpj
+command -v rap
 ```
 
-`cargo install`は`~/.cargo/bin`（または`$CARGO_HOME/bin`）に書き込みます。そのディレクトリが`PATH`に入っている必要があります。`command -v agpj`が何も表示しなければ、例えば`export PATH="$HOME/.cargo/bin:$PATH"`で追加し、新しいシェルを開きます。
+`cargo install`は`~/.cargo/bin`（または`$CARGO_HOME/bin`）に書き込みます。そのディレクトリが`PATH`に入っている必要があります。`command -v rap`が何も表示しなければ、例えば`export PATH="$HOME/.cargo/bin:$PATH"`で追加し、新しいシェルを開きます。
 
-インストールした`agpj`と開発中のビルドは別のファイルです。Hookはインストールした方を呼び、`cargo build`・`cargo run`・`target/debug/agpj`は作業ツリーを使います。Hookで変更を確かめる前に、インストールし直してください。
+インストールした`rap`と開発中のビルドは別のファイルです。Hookはインストールした方を呼び、`cargo build`・`cargo run`・`target/debug/rap`は作業ツリーを使います。Hookで変更を確かめる前に、インストールし直してください。
 
 ### macOSでキーチェーンの許可を保つ
 
@@ -210,7 +210,7 @@ macOSでは、テストが極端に遅くなることもあります。macOSは�
 root="$(mktemp -d)"
 cargo install --path . --locked --root "$root"
 export AGPJ_HOME="$(mktemp -d)"
-"$root/bin/agpj" --help
-"$root/bin/agpj" project create demo
-"$root/bin/agpj" --project demo ls
+"$root/bin/rap" --help
+"$root/bin/rap" project create demo
+"$root/bin/rap" --project demo ls
 ```

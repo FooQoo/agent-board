@@ -1,4 +1,4 @@
-//! `agpj setup` run as the real binary: the data directory and the agent
+//! `rap setup` run as the real binary: the data directory and the agent
 //! settings files. Every run gets a cleared environment, a temporary HOME, and
 //! fake `codex` and `claude` commands as the only ones on PATH, so neither the
 //! real home, the real agents, nor the network is reachable. Sentinel contents
@@ -29,12 +29,12 @@ fn fakes(home: &Path) -> FakeAgents {
     FakeAgents::new(home.parent().unwrap(), &["codex", "claude"])
 }
 
-/// Runs `agpj` with a cleared environment: HOME is `home`, PATH holds only
+/// Runs `rap` with a cleared environment: HOME is `home`, PATH holds only
 /// the fake agents, and only `extra` variables are added. Returns exit code,
 /// stdout, and stderr.
 fn setup(home: &Path, extra: &[(&str, &str)], args: &[&str]) -> (i32, String, String) {
     let fakes = fakes(home);
-    let output = Command::new(env!("CARGO_BIN_EXE_agpj"))
+    let output = Command::new(env!("CARGO_BIN_EXE_rap"))
         .env_clear()
         .env("AGPJ_AUTOSTART", "0")
         .env("AGPJ_OPEN_BROWSER", "0")
@@ -54,7 +54,7 @@ fn setup(home: &Path, extra: &[(&str, &str)], args: &[&str]) -> (i32, String, St
     )
 }
 
-/// `agpj --json setup` with `--agent all` and `--yes` unless `args` name an
+/// `rap --json setup` with `--agent all` and `--yes` unless `args` name an
 /// agent or a dry run.
 fn setup_json(home: &Path, extra: &[(&str, &str)], args: &[&str]) -> Value {
     let mut all = vec!["--json", "setup"];
@@ -140,7 +140,7 @@ fn default_root_is_directly_under_home_and_setup_creates_it() {
         assert_eq!(files[0]["status"], "updated");
         assert_eq!(files[0]["changes"].as_array().unwrap().len(), 1);
     }
-    // Codex also gets the rule that allows the agpj command.
+    // Codex also gets the rule that allows the rap command.
     assert_eq!(agents[0]["files"].as_array().unwrap().len(), 2);
     assert_eq!(agents[1]["files"].as_array().unwrap().len(), 1);
 }
@@ -199,7 +199,7 @@ fn json_output_has_the_documented_keys() {
         files[1]["path"]
             .as_str()
             .unwrap()
-            .ends_with(".codex/rules/agpj.rules")
+            .ends_with(".codex/rules/rap.rules")
     );
     assert_eq!(agent["plugin"]["version"], env!("CARGO_PKG_VERSION"));
 }
@@ -216,7 +216,7 @@ fn human_output_is_english_and_names_the_next_step() {
 }
 
 #[test]
-fn agpj_home_overrides_the_default_and_an_empty_value_does_not() {
+fn rap_home_overrides_the_default_and_an_empty_value_does_not() {
     let (tmp, home) = home_with_settings("home");
     let custom = tmp.path().join("custom data");
     let json = setup_json(
@@ -237,7 +237,7 @@ fn agpj_home_overrides_the_default_and_an_empty_value_does_not() {
 }
 
 #[test]
-fn a_relative_agpj_home_is_resolved_to_an_absolute_path_once() {
+fn a_relative_rap_home_is_resolved_to_an_absolute_path_once() {
     let (_tmp, home) = home_with_settings("home");
     let json = setup_json(
         &home,
@@ -434,7 +434,7 @@ fn codex_home_and_claude_config_dir_overrides_are_honored() {
             .unwrap()
             .contains(".agent-project")
     );
-    assert!(codex_home.join("rules/agpj.rules").is_file());
+    assert!(codex_home.join("rules/rap.rules").is_file());
     assert!(!home.join(".codex/rules").exists());
     assert!(
         fs::read_to_string(claude_dir.join("settings.json"))
@@ -519,7 +519,7 @@ fn a_codex_config_without_workspace_write_is_left_alone_with_a_manual_step() {
             text,
             "the sandbox settings are never changed"
         );
-        assert!(home.join(".codex/rules/agpj.rules").is_file());
+        assert!(home.join(".codex/rules/rap.rules").is_file());
         assert!(backups_in(&home.join(".codex")).is_empty());
     }
 }
@@ -547,23 +547,23 @@ fn full_access_codex_needs_no_permission_and_no_rule() {
 fn an_existing_rule_file_is_kept_as_it_is() {
     let (_tmp, home) = home_with_settings("home");
     fs::create_dir_all(home.join(".codex/rules")).unwrap();
-    let mine = "# my own rules\nprefix_rule(pattern=[\"agpj\"], decision=\"prompt\")\n";
-    fs::write(home.join(".codex/rules/agpj.rules"), mine).unwrap();
+    let mine = "# my own rules\nprefix_rule(pattern=[\"rap\"], decision=\"prompt\")\n";
+    fs::write(home.join(".codex/rules/rap.rules"), mine).unwrap();
     let json = setup_json(&home, &[], &["--agent", "codex"]);
     assert_eq!(json["agents"][0]["files"][1]["status"], "unchanged");
     assert_eq!(
-        fs::read_to_string(home.join(".codex/rules/agpj.rules")).unwrap(),
+        fs::read_to_string(home.join(".codex/rules/rap.rules")).unwrap(),
         mine
     );
 }
 
 #[test]
-fn the_written_rule_allows_the_agpj_command() {
+fn the_written_rule_allows_the_rap_command() {
     let (_tmp, home) = home_with_settings("home");
     setup_json(&home, &[], &["--agent", "codex"]);
-    let rules = fs::read_to_string(home.join(".codex/rules/agpj.rules")).unwrap();
+    let rules = fs::read_to_string(home.join(".codex/rules/rap.rules")).unwrap();
     assert!(
-        rules.contains("prefix_rule(pattern=[\"agpj\"], decision=\"allow\")"),
+        rules.contains("prefix_rule(pattern=[\"rap\"], decision=\"allow\")"),
         "{rules}"
     );
 }
@@ -689,7 +689,7 @@ fn a_dangling_symbolic_link_is_refused() {
 #[test]
 fn the_old_os_application_folder_is_neither_read_nor_changed() {
     let (_tmp, home) = home_with_settings("home");
-    let old = home.join("Library/Application Support/agpj");
+    let old = home.join("Library/Application Support/rap");
     fs::create_dir_all(old.join("shared/projects")).unwrap();
     fs::write(old.join("shared/projects/sentinel.txt"), "old data").unwrap();
     fs::write(old.join("bindings.json"), "{\"sentinel\":true}").unwrap();
@@ -727,7 +727,7 @@ fn serve_and_the_cli_share_the_default_root_created_by_setup() {
     use std::io::{BufRead, BufReader};
     let (_tmp, home) = home_with_settings("home");
     setup_json(&home, &[], &[]);
-    let child = Command::new(env!("CARGO_BIN_EXE_agpj"))
+    let child = Command::new(env!("CARGO_BIN_EXE_rap"))
         .env_clear()
         .env("AGPJ_AUTOSTART", "0")
         .env("AGPJ_OPEN_BROWSER", "0")

@@ -1,5 +1,5 @@
 import { test as base } from '@playwright/test';
-import { mainProject, makeHome, removeHome, resetBoard, serveStartTimeout, startServe, stopServe, type Serve } from './agpj';
+import { mainProject, makeHome, removeHome, resetBoard, serveStartTimeout, startServe, stopServe, type Serve } from './rap';
 
 // Every spec imports `test` and `expect` from here instead of from @playwright/test.
 export * from '@playwright/test';
@@ -20,7 +20,7 @@ interface WorkerFixtures {
 
 /**
  * Each worker gets its own data area with the board fixture in the `agent-board` project, and its own
- * `agpj serve` on a port the system picks. The worker records both in its environment, where `mainHome()`,
+ * `rap serve` on a port the system picks. The worker records both in its environment, where `mainHome()`,
  * `mainUrl()` and the CLI helpers read them, and every page opens on that serve through `baseURL`. Specs in
  * one worker run one after another, so they share the area as they did when the suite had one worker.
  */

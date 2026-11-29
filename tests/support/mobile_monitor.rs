@@ -6,15 +6,15 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use agent_project::domain::{Actor, Assignee, NewTask};
-use agent_project::error::AgpjError;
-use agent_project::file_store::FileStore;
-use agent_project::file_store::watch::WatchMode;
-use agent_project::server::monitor_connection::contracts::PublicOrigin;
-use agent_project::server::monitor_connection::lifecycle::{
+use remote_agent_project::domain::{Actor, Assignee, NewTask};
+use remote_agent_project::error::CliError;
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::watch::WatchMode;
+use remote_agent_project::server::monitor_connection::contracts::PublicOrigin;
+use remote_agent_project::server::monitor_connection::lifecycle::{
     Connector, MonitorEnv, OpenFuture, OpenRequest, OpenedTunnel, Secret,
 };
-use agent_project::server::{MonitorOptions, ServeConfig, run_until_with_monitor_in};
+use remote_agent_project::server::{MonitorOptions, ServeConfig, run_until_with_monitor_in};
 use serde_json::Value;
 
 #[path = "server_thread.rs"]
@@ -80,7 +80,7 @@ pub struct Running {
     /// The passcode the start announced, as the PC would show it.
     pub passcode: String,
     stop: Option<tokio::sync::oneshot::Sender<()>>,
-    handle: Option<JoinHandle<Result<(), AgpjError>>>,
+    handle: Option<JoinHandle<Result<(), CliError>>>,
 }
 
 impl Running {

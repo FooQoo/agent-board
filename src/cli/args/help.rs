@@ -1,10 +1,10 @@
-//! The text printed by `agpj --help`.
+//! The text printed by `rap --help`.
 
-/// `agpj --help`: the board workflow for agents.
+/// `rap --help`: the board workflow for agents.
 pub(super) const TOP_HELP: &str = "\
-agpj - a shared local work board for users and agents
+rap - a shared local work board for users and agents
 
-Usage: agpj [--project NAME] [--json] <COMMAND>
+Usage: rap [--project NAME] [--json] <COMMAND>
 
 Most board commands name a project with --project NAME. `progress`, `open`,
 and `hook` resolve the nearest registered folder binding when omitted; an
@@ -41,16 +41,16 @@ Commands:
   update  Update the installed Agent Project plugin to this version
 
 Workflow for agents:
-  agpj project ls --json
-  agpj --project NAME workspace --json
-  agpj progress --json
-  agpj --project NAME progress --json
-  agpj --project NAME ls --json
-  agpj ls --all-projects --json
-  agpj --project NAME show remote --json
-  agpj --project NAME mv <id> doing --actor ai --reason \"Start\"
-  agpj --project NAME state <id> running --actor ai --reason \"Working\"
-  agpj --project NAME message ask --actor ai --task <id> --json --questions-json '{\"questions\":[{\"body\":\"Which plan?\",\"choices\":[{\"id\":\"a\",\"label\":\"Plan A\"},{\"id\":\"b\",\"label\":\"Plan B\"}]}]}'
+  rap project ls --json
+  rap --project NAME workspace --json
+  rap progress --json
+  rap --project NAME progress --json
+  rap --project NAME ls --json
+  rap ls --all-projects --json
+  rap --project NAME show remote --json
+  rap --project NAME mv <id> doing --actor ai --reason \"Start\"
+  rap --project NAME state <id> running --actor ai --reason \"Working\"
+  rap --project NAME message ask --actor ai --task <id> --json --questions-json '{\"questions\":[{\"body\":\"Which plan?\",\"choices\":[{\"id\":\"a\",\"label\":\"Plan A\"},{\"id\":\"b\",\"label\":\"Plan B\"}]}]}'
 
 Rules for agents:
   - Move a task to doing before you report running.

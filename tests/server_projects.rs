@@ -1,9 +1,9 @@
-//! The multi-project HTTP surface of `agpj serve`: the project list, the
+//! The multi-project HTTP surface of `rap serve`: the project list, the
 //! per-project board and task routes, guard ordering, and the change
 //! notifications that reach connected browsers.
 //!
 //! Servers listen on port 0 in a temporary data directory. The CLI is run as
-//! the real `agpj` binary against the same `AGPJ_HOME`.
+//! the real `rap` binary against the same `AGPJ_HOME`.
 
 #[path = "support/detail_lines.rs"]
 mod detail_lines;
@@ -20,12 +20,14 @@ use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use agent_project::error::AgpjError;
-use agent_project::file_store::FileStore;
-use agent_project::file_store::watch::WatchMode;
-use agent_project::server::{ServeConfig, run_until_in};
 use chrono::{DateTime, TimeZone, Utc};
+use remote_agent_project::domain::{
+    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
+};
+use remote_agent_project::error::CliError;
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::watch::WatchMode;
+use remote_agent_project::server::{ServeConfig, run_until_in};
 use serde_json::{Value, json};
 
 // ---------------------------------------------------------------- harness
@@ -58,15 +60,15 @@ fn body_of(count: usize) -> String {
 
 fn replace_task_body_preserving_history(path: &Path, description: &str) {
     let current = std::fs::read_to_string(path).unwrap();
-    let stored = agent_project::file_store::history::parse_task(
+    let stored = remote_agent_project::file_store::history::parse_task(
         &current,
-        agent_project::file_store::history::ParseMode::Stored,
+        remote_agent_project::file_store::history::ParseMode::Stored,
     );
-    let input = agent_project::file_store::history::parse_task(
+    let input = remote_agent_project::file_store::history::parse_task(
         description,
-        agent_project::file_store::history::ParseMode::NewInput,
+        remote_agent_project::file_store::history::ParseMode::NewInput,
     );
-    let next = agent_project::file_store::history::compose_task(
+    let next = remote_agent_project::file_store::history::compose_task(
         description,
         &input.body,
         Some(&input.acceptance),
@@ -130,7 +132,7 @@ impl Reply {
 struct Running {
     addr: SocketAddr,
     stop: Option<tokio::sync::oneshot::Sender<()>>,
-    handle: Option<JoinHandle<Result<(), AgpjError>>>,
+    handle: Option<JoinHandle<Result<(), CliError>>>,
 }
 
 impl Running {
@@ -329,8 +331,8 @@ impl EventStream {
     }
 }
 
-fn agpj(home: &Path, args: &[&str]) -> (i32, String, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_agpj"))
+fn rap(home: &Path, args: &[&str]) -> (i32, String, String) {
+    let output = Command::new(env!("CARGO_BIN_EXE_rap"))
         .env("AGPJ_AUTOSTART", "0")
         .env("AGPJ_OPEN_BROWSER", "0")
         .env("AGPJ_WATCH", "poll")
@@ -560,7 +562,7 @@ fn the_catalog_version_follows_catalog_changes_and_the_list_is_re_read() {
         .as_str()
         .unwrap()
         .to_string();
-    let (code, _, err) = agpj(home.path(), &["project", "create", "fresh"]);
+    let (code, _, err) = rap(home.path(), &["project", "create", "fresh"]);
     assert_eq!(code, 0, "{err}");
     let after = server.get("/api/projects").json();
     assert_eq!(after["projects"].as_array().unwrap().len(), 1);
@@ -883,7 +885,7 @@ fn a_write_to_a_project_that_was_deleted_is_404_and_never_lands_in_another() {
 fn renaming_a_project_keeps_the_same_id_working() {
     let (home, a, _) = two_projects();
     let server = Running::start(home.path());
-    let (code, _, err) = agpj(
+    let (code, _, err) = rap(
         home.path(),
         &["--project", "alpha", "project", "rename", "renamed"],
     );
@@ -1046,8 +1048,8 @@ fn a_busy_database_is_503() {
     let (home, a, _) = two_projects();
     let server = Running::start(home.path());
     let project_dir = home.path().join("shared/projects").join(a.as_str());
-    let _held = agent_project::file_store::lock::WriteLock::acquire(
-        &agent_project::file_store::layout::write_lock(&project_dir),
+    let _held = remote_agent_project::file_store::lock::WriteLock::acquire(
+        &remote_agent_project::file_store::layout::write_lock(&project_dir),
     )
     .unwrap();
     let reply = server.write(
@@ -1068,7 +1070,7 @@ fn a_cli_change_reaches_an_open_event_stream_after_ready() {
     let (home, _, _) = two_projects();
     let server = Running::start(home.path());
     let mut events = server.events();
-    let (code, _, err) = agpj(
+    let (code, _, err) = rap(
         home.path(),
         &[
             "--project",
@@ -1102,7 +1104,7 @@ fn catalog_changes_by_the_cli_are_notified_and_visible_in_the_list() {
             vec!["uno"],
         ),
     ] {
-        let (code, _, err) = agpj(home.path(), &args);
+        let (code, _, err) = rap(home.path(), &args);
         assert_eq!(code, 0, "{err}");
         let before = events.changed_count();
         assert!(events.changed() || before > 0, "{}", events.received);
@@ -1140,7 +1142,7 @@ fn changes_that_do_not_change_anything_send_nothing() {
             "human",
         ],
     ] {
-        agpj(home.path(), &args);
+        rap(home.path(), &args);
     }
     // HTTP: a no-op move, a refused request and a rolled-back write.
     let moved = server.write(
@@ -1211,7 +1213,7 @@ fn a_cli_change_notifies_the_server_of_the_same_data_area_only() {
     let two = Running::start(home_two.path());
     let mut events_one = one.events();
     let mut events_two = two.events();
-    let (code, _, err) = agpj(
+    let (code, _, err) = rap(
         home_one.path(),
         &[
             "--project",
@@ -1249,7 +1251,7 @@ fn draft_task(home: &Path, project: &ProjectId, id: i64) {
         .set_draft(
             project,
             id,
-            Some(agent_project::domain::Draft::Human),
+            Some(remote_agent_project::domain::Draft::Human),
             false,
             t(9),
         )
@@ -1680,13 +1682,13 @@ fn the_page_carries_a_content_security_policy_and_no_referrer() {
     }
 }
 
-fn two_choices() -> Vec<agent_project::file_store::model::Choice> {
+fn two_choices() -> Vec<remote_agent_project::file_store::model::Choice> {
     vec![
-        agent_project::file_store::model::Choice {
+        remote_agent_project::file_store::model::Choice {
             id: "a".into(),
             label: "Plan A".into(),
         },
-        agent_project::file_store::model::Choice {
+        remote_agent_project::file_store::model::Choice {
             id: "b".into(),
             label: "Plan B".into(),
         },

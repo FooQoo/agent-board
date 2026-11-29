@@ -1,10 +1,12 @@
 //! A connection the board opens for a session it launches: no code, origin `board`, replaces an
 //! earlier connection, and is revoked when the run ends.
 
-use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use agent_project::error::AgpjError;
-use agent_project::file_store::{ConnectionView, FileStore};
 use chrono::{DateTime, TimeZone, Utc};
+use remote_agent_project::domain::{
+    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
+};
+use remote_agent_project::error::CliError;
+use remote_agent_project::file_store::{ConnectionView, FileStore};
 
 fn t0() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 11, 29, 9, 0, 0).unwrap()
@@ -73,7 +75,7 @@ impl Fx {
             .connection
     }
 
-    fn open(&self) -> agent_project::file_store::Connected {
+    fn open(&self) -> remote_agent_project::file_store::Connected {
         self.store
             .open_board_connection(&self.project, "A-1", "claude-code", "board run", t0())
             .unwrap()
@@ -134,7 +136,7 @@ fn an_unknown_agent_gets_no_connection() {
     assert!(matches!(
         fx.store
             .open_board_connection(&fx.project, "A-9", "codex", "board run", t0()),
-        Err(AgpjError::AgentNotFound { .. })
+        Err(CliError::AgentNotFound { .. })
     ));
 }
 

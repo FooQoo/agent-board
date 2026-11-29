@@ -3,11 +3,11 @@
 Homebrew tap for Agent Project.
 
 ```sh
-brew install fooqoo/tap/agpj
-brew upgrade fooqoo/tap/agpj
+brew install fooqoo/tap/rap
+brew upgrade fooqoo/tap/rap
 ```
 
-`Formula/agpj.rb` is generated, not edited by hand. It requires macOS 15 or
+`Formula/rap.rb` is generated, not edited by hand. It requires macOS 15 or
 later and installs the prebuilt, signed binary from the Release of the same tag
 in FooQoo/agent-project.
 
@@ -20,21 +20,21 @@ the last Agent Board, v1.7.0, as it was, and is no longer updated:
 brew install fooqoo/tap/agboard
 ```
 
-The two formulas install different commands (`agpj` and `agboard`) and can be
+The two formulas install different commands (`rap` and `agboard`) and can be
 installed side by side.
 
 ## What this repository receives
 
 Only two files change:
 
-- `Formula/agpj.rb`, rendered by `scripts/release/render-formula.py` in
+- `Formula/rap.rb`, rendered by `scripts/release/render-formula.py` in
   FooQoo/agent-project.
 - This README, when the install or upgrade wording changes.
 
 Nothing else is copied from FooQoo/agent-project: no archives, no scripts, no
 tokens.
 
-`Formula/agpj.rb` is pushed to the default branch by the `homebrew-tap`
+`Formula/rap.rb` is pushed to the default branch by the `homebrew-tap`
 workflow of FooQoo/agent-project when a Release is published, using a deploy key
 of this repository. Re-run it with
 `gh workflow run homebrew-tap.yml --repo FooQoo/agent-project --ref vX.Y.Z`.
@@ -52,29 +52,29 @@ The workflow normally does this. Update the Formula by hand only when all of the
 
    ```sh
    python3 scripts/release/render-formula.py --tag vX.Y.Z \
-     --sums <dir>/SHA256SUMS --assets <dir> --out Formula/agpj.rb
+     --sums <dir>/SHA256SUMS --assets <dir> --out Formula/rap.rb
    ```
 
    The command refuses a missing CPU, an archive of another version, an
    unlisted file, or a hash that differs from the downloaded archive, and then
    writes nothing. Rendering again gives the same text.
 4. Run `bash scripts/release/test-formula.sh`, then in a local tap:
-   `brew style`, `brew audit --strict --new fooqoo/tap/agpj`,
-   `brew install fooqoo/tap/agpj`, `brew test fooqoo/tap/agpj`,
-   `brew uninstall fooqoo/tap/agpj`.
+   `brew style`, `brew audit --strict --new fooqoo/tap/rap`,
+   `brew install fooqoo/tap/rap`, `brew test fooqoo/tap/rap`,
+   `brew uninstall fooqoo/tap/rap`.
 5. Confirm the install did not change the binary. For each CPU, compare the
-   installed `$(brew --prefix agpj)/bin/agpj` with the one extracted from
+   installed `$(brew --prefix rap)/bin/rap` with the one extracted from
    the Release archive:
 
    ```sh
-   shasum -a 256 "$(brew --prefix agpj)/bin/agpj" extracted/agpj
-   codesign --verify --strict --verbose=2 "$(brew --prefix agpj)/bin/agpj"
-   codesign -dv "$(brew --prefix agpj)/bin/agpj" 2>&1 | grep -E 'Identifier|TeamIdentifier|flags'
+   shasum -a 256 "$(brew --prefix rap)/bin/rap" extracted/rap
+   codesign --verify --strict --verbose=2 "$(brew --prefix rap)/bin/rap"
+   codesign -dv "$(brew --prefix rap)/bin/rap" 2>&1 | grep -E 'Identifier|TeamIdentifier|flags'
    ```
 
    The hashes must be equal, the signature must verify, and the identifier and
    Team ID must equal the Release binary's. Also check that
-   `$(brew --prefix agpj)/share/agpj/LICENSE` and
+   `$(brew --prefix rap)/share/rap/LICENSE` and
    `THIRD_PARTY_NOTICES.txt` are non-empty and equal the archive's files.
    If anything differs, find the cause and fix it before publishing. Do not
    grant blanket Keychain access or disable Gatekeeper to get past it.

@@ -1,6 +1,6 @@
 //! The saved ngrok connection settings, read and written from the command line.
 //!
-//! `agpj setup remote` and the optional step of `agpj setup` both go
+//! `rap setup remote` and the optional step of `rap setup` both go
 //! through here, so they validate and store exactly as the board's connection
 //! dialog does: the non-secret settings in
 //! `<data-root>/.internal/monitor-connection.json` (the server's own
@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use crate::error::{AgpjError, FileAction};
+use crate::error::{CliError, FileAction};
 use crate::server::monitor_connection::config::{ConfigError, ConfigStore};
 use crate::server::monitor_connection::contracts::{ConnectionConfig, Provider};
 use crate::server::monitor_connection::keychain::{
@@ -109,21 +109,21 @@ impl Change {
 }
 
 /// A domain as typed, or `invalid_domain`.
-pub fn domain_of(raw: &str) -> Result<String, AgpjError> {
-    parse_domain(raw).ok_or(AgpjError::InvalidDomain)
+pub fn domain_of(raw: &str) -> Result<String, CliError> {
+    parse_domain(raw).ok_or(CliError::InvalidDomain)
 }
 
 /// A token as typed, or an `invalid_argument` that never echoes it.
-pub fn token_of(raw: &str) -> Result<Secret, AgpjError> {
-    parse_token(raw).ok_or_else(|| AgpjError::InvalidArgument {
+pub fn token_of(raw: &str) -> Result<Secret, CliError> {
+    parse_token(raw).ok_or_else(|| CliError::InvalidArgument {
         message: "the ngrok token is not valid: it must not be empty or contain spaces."
             .to_string(),
         command: Some("setup".to_string()),
     })
 }
 
-fn file_error(action: FileAction, error: &ConfigError) -> AgpjError {
-    AgpjError::FileError {
+fn file_error(action: FileAction, error: &ConfigError) -> CliError {
+    CliError::FileError {
         action,
         file: FILE.to_string(),
         reason: match error {
@@ -133,14 +133,14 @@ fn file_error(action: FileAction, error: &ConfigError) -> AgpjError {
     }
 }
 
-fn vault_error() -> AgpjError {
-    AgpjError::KeychainUnavailable {
+fn vault_error() -> CliError {
+    CliError::KeychainUnavailable {
         reason: "Secure storage on this computer is not available. Nothing was saved. Start the connection with NGROK_AUTHTOKEN in the environment, or enter the token in the board.".to_string(),
     }
 }
 
 /// The saved settings. A file that cannot be read is an error here.
-pub fn read(data_dir: &std::path::Path, vault: &dyn TokenVault) -> Result<Saved, AgpjError> {
+pub fn read(data_dir: &std::path::Path, vault: &dyn TokenVault) -> Result<Saved, CliError> {
     let config = ConfigStore::new(data_dir)
         .load()
         .map_err(|e| file_error(FileAction::Read, &e))?;
@@ -166,7 +166,7 @@ pub fn apply(
     data_dir: &std::path::Path,
     vault: &dyn TokenVault,
     change: Change,
-) -> Result<Saved, AgpjError> {
+) -> Result<Saved, CliError> {
     let store = ConfigStore::new(data_dir);
     // The keychain can stop to ask the user, so it is written before the lock is taken and read
     // after it is released: the lock is held only for the read and the save of the file.
@@ -176,7 +176,7 @@ pub fn apply(
     };
     // When the settings file cannot be saved the token goes back, so the keychain and the
     // revision a running board follows never disagree.
-    let undo = |error: AgpjError| {
+    let undo = |error: CliError| {
         if let Some(previous) = previous.clone() {
             put_back(vault, previous);
         }

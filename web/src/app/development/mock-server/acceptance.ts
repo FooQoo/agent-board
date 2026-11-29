@@ -65,7 +65,7 @@ export const acceptanceRoutes: Routes = (context, request) => {
       422,
       'invalid_argument',
       `Task #${id} has no acceptance condition ${condition}.`,
-      'Run "agpj --help" for usage.',
+      'Run "rap --help" for usage.',
     );
   if (item.done === input.done) return json(200, { task: toWireTask(task), changed: false });
 

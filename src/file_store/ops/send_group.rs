@@ -4,14 +4,14 @@
 //! it, in the same save. A card without an epic goes alone; a card that is already out of the
 //! Backlog, archived, or a person's draft is left as it is, and a draft epic does not pull its
 //! cards along. The cards that came along carry one history entry that says so. An agent's move
-//! (`agpj mv`) never comes here: it sends exactly the card it names.
+//! (`rap mv`) never comes here: it sends exactly the card it names.
 
 use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
 
 use crate::domain::{Actor, Changed, Column, Draft, ProjectId};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::model::TaskFile;
 use crate::file_store::reader;
@@ -49,7 +49,7 @@ impl FileStore {
         ids: &[i64],
         ack: bool,
         now: DateTime<Utc>,
-    ) -> Result<Changed<GroupSent>, AgpjError> {
+    ) -> Result<Changed<GroupSent>, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut all = Vec::new();
@@ -61,12 +61,12 @@ impl FileStore {
             let task = all
                 .iter()
                 .find(|t| t.id == *id)
-                .ok_or(AgpjError::TaskNotFound { id: *id })?;
+                .ok_or(CliError::TaskNotFound { id: *id })?;
             if task.archived_at.is_some() {
-                return Err(AgpjError::TaskArchived { id: *id });
+                return Err(CliError::TaskArchived { id: *id });
             }
             if task.draft == Some(Draft::Human) {
-                return Err(AgpjError::TaskIsDraft { id: *id });
+                return Err(CliError::TaskIsDraft { id: *id });
             }
             if task.task_status == Column::Backlog && !asked.contains(id) {
                 asked.push(*id);

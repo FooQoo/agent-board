@@ -3,7 +3,7 @@
 use chrono::{DateTime, Utc};
 
 use crate::domain::{AttachmentInput, Changed, ProjectId, validate_title};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::model::TaskView;
 use crate::file_store::reader;
 use crate::file_store::{DraftSave, FileStore};
@@ -32,7 +32,7 @@ impl FileStore {
         finalize: DraftSave,
         images: ImageChanges,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         let title = text.0.map(validate_title).transpose()?;
         let description = text.1.map(normalize_description).transpose()?;
         let shared = self.shared_dir();
@@ -40,10 +40,10 @@ impl FileStore {
         let task = reader::read_task_strict(shared, project, id)?;
         super::super::assignment::ensure_session_may_write(shared, &project_dir, &task)?;
         if task.archived_at.is_some() {
-            return Err(AgpjError::TaskArchived { id });
+            return Err(CliError::TaskArchived { id });
         }
         if task.draft.is_none() {
-            return Err(AgpjError::TaskNotDraft { id });
+            return Err(CliError::TaskNotDraft { id });
         }
         let touched = !images.removed.is_empty() || !images.added.is_empty();
         let staged = stage_images(

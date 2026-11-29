@@ -21,7 +21,7 @@ use crate::rap::scheduler::process::STOP_GRACE;
 use crate::rap::scheduler::stop_run;
 use crate::rap::{BoardRunState, WorkId};
 use crate::server::AppState;
-use crate::server::response::{agpj_error_response, json_response};
+use crate::server::response::{json_response, rap_error_response};
 use crate::server::store::{parse_project_id, refresh_index, with_files, with_request_files};
 
 /// What a stop did: whether a run was stopped, the card, and the run as it stands.
@@ -46,7 +46,7 @@ pub(super) async fn stop_board_run(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let task_id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -79,7 +79,7 @@ pub(crate) async fn stop_card_run(
     };
     let task = read(state, project)
         .await
-        .map_err(|e| Box::new(agpj_error_response(&e)))?;
+        .map_err(|e| Box::new(rap_error_response(&e)))?;
     let session = state
         .rap
         .store
@@ -116,7 +116,7 @@ pub(crate) async fn stop_card_run(
             store.stop_run_by_person(&project, task_id, crate::clock::now())
         })
         .await
-        .map_err(|e| Box::new(agpj_error_response(&e)))?
+        .map_err(|e| Box::new(rap_error_response(&e)))?
     };
     if paused {
         refresh_index(state);
@@ -143,7 +143,7 @@ pub(crate) async fn stop_card_run(
     }
     let task = read(state, project)
         .await
-        .map_err(|e| Box::new(agpj_error_response(&e)))?;
+        .map_err(|e| Box::new(rap_error_response(&e)))?;
     Ok(StopResult {
         stopped: true,
         task,

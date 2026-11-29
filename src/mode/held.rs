@@ -11,13 +11,13 @@ use chrono::Utc;
 
 use super::{ModeKind, current, data_dir_of};
 use crate::domain::ProjectId;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::qa::{MessageState, message_ids, read_message};
 
 /// Release the project's held questions if it is not asleep now. Returns the IDs released, in
 /// the order they were held; empty when asleep or when nothing is held.
-pub fn release_held(shared: &Path, project: &ProjectId) -> Result<Vec<String>, AgpjError> {
+pub fn release_held(shared: &Path, project: &ProjectId) -> Result<Vec<String>, CliError> {
     if current(&data_dir_of(shared), project.as_str()) == ModeKind::Sleep {
         return Ok(Vec::new());
     }

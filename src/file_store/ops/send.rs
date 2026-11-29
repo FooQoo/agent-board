@@ -11,7 +11,7 @@ use std::path::Path;
 use chrono::{DateTime, Utc};
 
 use crate::domain::{Actor, ChangeContext, Changed, Column, Draft, ProjectId};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::history_language::HistoryLanguage;
 use crate::file_store::layout;
@@ -38,7 +38,7 @@ pub(super) fn open_questions(
     shared: &Path,
     project: &ProjectId,
     tasks: &[i64],
-) -> Result<Vec<String>, AgpjError> {
+) -> Result<Vec<String>, CliError> {
     let project_dir = layout::project_dir(shared, project);
     let index = QaIndex::load(shared, &project_dir)?;
     let mut open: Vec<_> = index
@@ -53,14 +53,14 @@ pub(super) fn open_questions(
 /// A person or an agent (on the user's instruction) sends a plan. An open
 /// question is a warning only a person confirms with `ack`; the question stays,
 /// so no agent can run the card until it is answered.
-pub(super) fn check_sender(actor: Actor, ack: bool, open: Vec<String>) -> Result<(), AgpjError> {
+pub(super) fn check_sender(actor: Actor, ack: bool, open: Vec<String>) -> Result<(), CliError> {
     if ack && actor == Actor::Ai {
-        return Err(AgpjError::HumanOnly {
+        return Err(CliError::HumanOnly {
             action: "confirming a send with open questions".into(),
         });
     }
     if !open.is_empty() && !ack {
-        return Err(AgpjError::SendWithOpenQuestions { ids: open });
+        return Err(CliError::SendWithOpenQuestions { ids: open });
     }
     Ok(())
 }
@@ -79,7 +79,7 @@ fn send_event(
     note: &str,
     at: DateTime<Utc>,
     language: HistoryLanguage,
-) -> Result<HistoryRecord, AgpjError> {
+) -> Result<HistoryRecord, CliError> {
     let base = match actor {
         Actor::Human => language.text(
             "A person sent the task to Todo.",
@@ -115,7 +115,7 @@ pub(super) fn move_to_todo(
     note: &str,
     at: DateTime<Utc>,
     language: HistoryLanguage,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     let event = send_event(task, actor, note, at, language)?;
     task.task_status = Column::Todo;
     task.position = position;
@@ -136,7 +136,7 @@ impl FileStore {
         actor: Actor,
         ack: bool,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let task = reader::read_task_strict(shared, project, id)?;
@@ -156,15 +156,15 @@ impl FileStore {
         ctx: &ChangeContext,
         ack: bool,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         let (actor, note) = (ctx.actor, ctx.reason.as_str());
         let shared = self.shared_dir();
         let id = task.id;
         if task.archived_at.is_some() {
-            return Err(AgpjError::TaskArchived { id });
+            return Err(CliError::TaskArchived { id });
         }
         if task.draft == Some(Draft::Human) {
-            return Err(AgpjError::TaskIsDraft { id });
+            return Err(CliError::TaskIsDraft { id });
         }
         if task.task_status != Column::Backlog {
             return Ok(Changed {
@@ -197,12 +197,12 @@ impl FileStore {
         ack: bool,
         note: &str,
         now: DateTime<Utc>,
-    ) -> Result<Changed<EpicSent>, AgpjError> {
+    ) -> Result<Changed<EpicSent>, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let (_, epic) = read_epic_file(shared, project, id)?;
         if epic.draft == Some(Draft::Human) {
-            return Err(AgpjError::EpicIsDraft { id: id.to_string() });
+            return Err(CliError::EpicIsDraft { id: id.to_string() });
         }
         let mut members = Vec::new();
         for task_id in reader::task_ids(&project_dir)? {
@@ -214,7 +214,7 @@ impl FileStore {
         if let Some(stray) =
             task_ids.and_then(|ids| ids.iter().find(|n| !members.iter().any(|t| t.id == **n)))
         {
-            return Err(AgpjError::InvalidValue {
+            return Err(CliError::InvalidValue {
                 field: "taskIds".into(),
                 reason: format!("task #{stray} is not an open card of epic {id}."),
             });
@@ -226,7 +226,7 @@ impl FileStore {
             .collect();
         chosen.sort_by_key(|t| (t.position, t.id));
         if let Some(task) = chosen.iter().find(|t| t.draft == Some(Draft::Human)) {
-            return Err(AgpjError::TaskIsDraft { id: task.id });
+            return Err(CliError::TaskIsDraft { id: task.id });
         }
         let sent: Vec<i64> = chosen.iter().map(|t| t.id).collect();
         if chosen.is_empty() {

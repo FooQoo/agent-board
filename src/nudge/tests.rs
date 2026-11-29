@@ -168,7 +168,7 @@ mod locale {
         let ja = state_reminders(&table, now);
         assert_eq!(ja[0].rule, "final-result");
         assert!(ja[0].text.starts_with("タスク #3 は"));
-        assert!(ja[0].text.contains("`agpj result add 3 --final ...`"));
+        assert!(ja[0].text.contains("`rap result add 3 --final ...`"));
     }
 
     #[test]
@@ -190,8 +190,8 @@ mod locale {
             .find(|r| r.rule == "stale-running")
             .unwrap();
         assert!(stale.text.contains("120 分間"));
-        assert!(stale.text.contains("`agpj state "));
+        assert!(stale.text.contains("`rap state "));
         assert!(stale.text.contains("paused --actor ai --reason"));
-        assert!(stale.text.contains("`agpj message ask`"));
+        assert!(stale.text.contains("`rap message ask`"));
     }
 }

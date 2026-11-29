@@ -2,12 +2,12 @@
 //! makes of the state, that a task that has run never goes back to idle, and that a person's
 //! task stays idle.
 
-use agent_project::domain::{
+use chrono::{TimeZone, Utc};
+use remote_agent_project::domain::{
     Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState, check_state_change,
 };
-use agent_project::error::AgpjError;
-use agent_project::file_store::FileStore;
-use chrono::{TimeZone, Utc};
+use remote_agent_project::error::CliError;
+use remote_agent_project::file_store::FileStore;
 
 fn now() -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, 4, 0, 0, 0).unwrap()
@@ -77,7 +77,7 @@ impl Fx {
             .agent_status
     }
 
-    fn state(&self, id: i64, state: RunState) -> Result<RunState, AgpjError> {
+    fn state(&self, id: i64, state: RunState) -> Result<RunState, CliError> {
         self.store
             .set_agent_status(&self.project, id, state, ctx(Actor::Ai), now())
             .map(|c| c.value.agent_status)
@@ -143,20 +143,20 @@ fn refused_changes_leave_the_state_as_it_was() {
     // An idle task cannot be paused, by an agent or by anyone.
     let err = fx.state(id, RunState::Paused).unwrap_err();
     assert!(
-        matches!(err, AgpjError::InvalidStateChange { .. }),
+        matches!(err, CliError::InvalidStateChange { .. }),
         "{err:?}"
     );
     fx.state(id, RunState::Running).unwrap();
     // running -> idle: a task that has run never goes back to idle.
     let err = fx.state(id, RunState::Idle).unwrap_err();
     assert!(
-        matches!(err, AgpjError::InvalidStateChange { .. }),
+        matches!(err, CliError::InvalidStateChange { .. }),
         "{err:?}"
     );
     fx.pause(id);
     let err = fx.state(id, RunState::Idle).unwrap_err();
     assert!(
-        matches!(err, AgpjError::InvalidStateChange { .. }),
+        matches!(err, CliError::InvalidStateChange { .. }),
         "{err:?}"
     );
     // `ran` and `awaiting_answer` are no run states: they are unknown values.
@@ -206,12 +206,12 @@ fn a_person_task_stays_idle() {
     let id = fx.task(Assignee::Human);
     assert_eq!(fx.mv(id, Column::Doing), RunState::Idle);
     let err = fx.state(id, RunState::Running).unwrap_err();
-    assert!(matches!(err, AgpjError::InvalidStateForAssignee), "{err:?}");
+    assert!(matches!(err, CliError::InvalidStateForAssignee), "{err:?}");
     let err = fx
         .store
         .set_agent_status(&fx.project, id, RunState::Paused, ctx(Actor::Human), now())
         .unwrap_err();
-    assert!(matches!(err, AgpjError::InvalidStateForAssignee), "{err:?}");
+    assert!(matches!(err, CliError::InvalidStateForAssignee), "{err:?}");
     assert_eq!(fx.mv(id, Column::Done), RunState::Idle);
 }
 

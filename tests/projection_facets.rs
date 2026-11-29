@@ -9,15 +9,17 @@ mod qa;
 use std::fs;
 use std::path::PathBuf;
 
-use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use agent_project::file_store::FileStore;
-use agent_project::file_store::TaskTextParts;
-use agent_project::file_store::frontmatter::AcceptanceItem;
-use agent_project::file_store::index::{ProjectEntry, ProjectIndex};
-use agent_project::file_store::model::{EpicUpdate, NewEpic};
-use agent_project::file_store::projection::{ChangeSet, Facet, Projection, Resource, ResourceId};
-use agent_project::file_store::validate::EpicId;
 use chrono::{DateTime, TimeZone, Utc};
+use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::TaskTextParts;
+use remote_agent_project::file_store::frontmatter::AcceptanceItem;
+use remote_agent_project::file_store::index::{ProjectEntry, ProjectIndex};
+use remote_agent_project::file_store::model::{EpicUpdate, NewEpic};
+use remote_agent_project::file_store::projection::{
+    ChangeSet, Facet, Projection, Resource, ResourceId,
+};
+use remote_agent_project::file_store::validate::EpicId;
 
 fn at(minute: u32) -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, 10, 1, 0, 0).unwrap()

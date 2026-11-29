@@ -1,5 +1,5 @@
 //! Opening the board in the browser: once when a server starts automatically,
-//! and on request with `agpj open`.
+//! and on request with `rap open`.
 //!
 //! These tests run the real binary with `AGPJ_HOME` in a temporary
 //! directory. No real browser is opened: `AGPJ_BROWSER_OPENER` names a
@@ -64,7 +64,7 @@ impl Board {
     }
 
     fn command(&self) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_agpj"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
         command
             .env_remove("AGPJ_AUTOSTART")
             .env_remove("AGPJ_IDLE_TIMEOUT")
@@ -385,7 +385,7 @@ fn open_without_autostart_needs_a_running_server() {
         error["error"]["reason"]
             .as_str()
             .unwrap()
-            .contains("agpj serve -d"),
+            .contains("rap serve -d"),
         "{error}"
     );
     assert!(board.serve_info().is_none());

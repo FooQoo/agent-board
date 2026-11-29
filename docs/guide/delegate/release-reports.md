@@ -4,13 +4,13 @@ title: Version reports and theme retrospectives
 
 # Version reports and theme retrospectives
 
-Use this page when you ask an agent what a version delivered, what is left, or how a goal that spans several versions has advanced. The agent builds both reports from the board, so every statement can be traced back to a card, a result, or a history entry. The skill it follows is printed by `agpj skills release-report`.
+Use this page when you ask an agent what a version delivered, what is left, or how a goal that spans several versions has advanced. The agent builds both reports from the board, so every statement can be traced back to a card, a result, or a history entry. The skill it follows is printed by `rap skills release-report`.
 
 ## A report for one version
 
 Ask for a report of a version. The agent runs [`release doc`](../reference/cli#generate-a-release-document) for it, which writes `docs/release/VERSION.md`, and then writes the summary around the generated block.
 
-The generated block lists the cards planned for the version, those verified, those done without acceptance conditions, those remaining, and those moved to another version, each with the card number and a pointer to `agpj show <id>`. Three points keep it honest:
+The generated block lists the cards planned for the version, those verified, those done without acceptance conditions, those remaining, and those moved to another version, each with the card number and a pointer to `rap show <id>`. Three points keep it honest:
 
 - A card that left the version is found from its history and listed once, with where it went. Archived cards count.
 - Verified means the card has acceptance conditions and every one is done. A Done card with no acceptance conditions is not verified and is not left in Remaining either: it is listed apart as done without acceptance conditions, because nothing says whether it met its goal.
@@ -22,7 +22,7 @@ The generated block lists the cards planned for the version, those verified, tho
 A card Done is not a card published. Agent Project counts a card as published for a version only when one of its results has a line `Published: VERSION` in its summary and a link to what was published, such as a release page or a package:
 
 ```sh
-agpj --project "My project" result add 12 --actor ai --final --title "Released in v1.0.0" \
+rap --project "My project" result add 12 --actor ai --final --title "Released in v1.0.0" \
   --summary "Released.
 Published: v1.0.0" --link https://example.com/releases/v1.0.0
 ```
@@ -32,7 +32,7 @@ A result with the line but no link is only a claim, and the report lists the car
 The explicit form checks the version name, requires the link, and writes the `Published:` line for you:
 
 ```sh
-agpj --project "My project" result add 12 --actor ai --published v1.0.0 \
+rap --project "My project" result add 12 --actor ai --published v1.0.0 \
   --link https://example.com/releases/v1.0.0 --summary "Released."
 ```
 
@@ -60,10 +60,10 @@ This block comes from a demo project in which one of the two verified cards has 
 ### Verified
 
 - #3 Queue edits while offline (done; acceptance 1/1)
-  - Source: `agpj show 3`, results 1, history entries 6
+  - Source: `rap show 3`, results 1, history entries 6
   - Result: Offline queue released [final] (https://example.com/releases/v1.0.0)
 - #5 Open the last board without network (done, archived; acceptance 1/1)
-  - Source: `agpj show 5`, results 1, history entries 6
+  - Source: `rap show 5`, results 1, history entries 6
   - Result: Offline board cache done [final]
 
 ### Done without acceptance conditions
@@ -77,7 +77,7 @@ Nothing remains.
 ### Moved to another version
 
 - #4 Merge conflicting edits on reconnect (todo; acceptance 1/2)
-  - Source: `agpj show 4`, results 0, history entries 4
+  - Source: `rap show 4`, results 0, history entries 4
   - Moved to: v1.1.0
 
 ### Publication
@@ -87,7 +87,7 @@ A task counts as published only when one of its results states `Published: VERSI
 ### Published
 
 - #3 Queue edits while offline (done; acceptance 1/1)
-  - Record: `agpj show 3`, result 1 (https://example.com/releases/v1.0.0)
+  - Record: `rap show 3`, result 1 (https://example.com/releases/v1.0.0)
 
 ### Not confirmed as published
 
@@ -101,7 +101,7 @@ The report says "1 / 2" because only #3 is backed by a record. #5 is Done and ve
 
 A theme is a goal the board has no field for, such as "offline support". Name it to the agent. It finds the epics and cards that belong to it, says which ones it took in, and then compares:
 
-1. The completion conditions of each epic (`agpj epic show ID`).
+1. The completion conditions of each epic (`rap epic show ID`).
 2. The acceptance conditions, verification text, results, and history of the cards that bear on each condition, across versions and including archived cards and cards that moved.
 
 Each condition is marked verified, advanced but not met, not started, or unconfirmed, and each mark names its card and result. The retrospective lists what advanced by version and what is unconfirmed with what would confirm it. It never gives a percentage or a completion rate from counts of cards or conditions, and it does not tick a condition in an `EPIC.md`; the person who owns the condition does.
@@ -113,7 +113,7 @@ This is the retrospective an agent wrote from a demo project. The theme is "Offl
 ```markdown
 # Retrospective: Offline support (v1.0.0 to v1.1.0)
 
-Scope: the theme "Offline support", which the board holds as two epics, `SYNC` (Offline sync) and `CACHE` (Local cache), across the versions v1.0.0 and v1.1.0. Sources: `agpj epic show SYNC`, `agpj epic show CACHE`, `agpj show <id>` for #3 to #7, and the generated reports `docs/release/v1.0.0.md` and `docs/release/v1.1.0.md`. Every line below names the card, result or history entry it comes from. Nothing here is an achievement rate: the board holds four completion conditions for the theme, and each is judged on its own evidence.
+Scope: the theme "Offline support", which the board holds as two epics, `SYNC` (Offline sync) and `CACHE` (Local cache), across the versions v1.0.0 and v1.1.0. Sources: `rap epic show SYNC`, `rap epic show CACHE`, `rap show <id>` for #3 to #7, and the generated reports `docs/release/v1.0.0.md` and `docs/release/v1.1.0.md`. Every line below names the card, result or history entry it comes from. Nothing here is an achievement rate: the board holds four completion conditions for the theme, and each is judged on its own evidence.
 
 ## Epic SYNC: Offline sync
 

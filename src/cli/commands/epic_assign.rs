@@ -6,12 +6,12 @@ use serde_json::json;
 
 use crate::cli::args::EpicAssignArgs;
 use crate::cli::{Context, Outcome};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::validate::EpicId;
 use crate::file_store::{EpicAssignReport, EpicAssignState};
 use crate::interact::confirm;
 
-pub fn run(ctx: &mut Context, args: &EpicAssignArgs) -> Result<Outcome, AgpjError> {
+pub fn run(ctx: &mut Context, args: &EpicAssignArgs) -> Result<Outcome, CliError> {
     // Not `ctx.interactive`: that is false with --json, and a person can ask for JSON too. What
     // matters is that a person is at a terminal, because an agent has none.
     let terminal = std::io::stdin().is_terminal() && std::io::stderr().is_terminal();
@@ -30,7 +30,7 @@ pub fn run_with_io(
     terminal: bool,
     input: &mut impl BufRead,
     output: &mut impl Write,
-) -> Result<Outcome, AgpjError> {
+) -> Result<Outcome, CliError> {
     let project = ctx.project_id()?;
     let epic = EpicId::normalize(&args.id)?;
     let now = ctx.clock.now();
@@ -42,7 +42,7 @@ pub fn run_with_io(
         return Ok(outcome(preview, false));
     }
     if !terminal {
-        return Err(AgpjError::ConfirmationRequired {
+        return Err(CliError::ConfirmationRequired {
             operation: "giving an epic's cards to another agent".into(),
         });
     }

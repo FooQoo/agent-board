@@ -1,4 +1,4 @@
-import { mainOrigin } from './agpj';
+import { mainOrigin } from './rap';
 
 export type Locale = 'en' | 'ja';
 export type Mode = 'light' | 'dark';

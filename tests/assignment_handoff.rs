@@ -3,10 +3,12 @@
 //! `nextTasks`, `wait`, and the hook never hand work to a different agent; and sessions of
 //! different tasks waiting at once each receive only their own questions and answers.
 
-use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use agent_project::error::AgpjError;
-use agent_project::file_store::{FileStore, enter_session_writes};
 use chrono::{DateTime, TimeZone, Utc};
+use remote_agent_project::domain::{
+    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
+};
+use remote_agent_project::error::CliError;
+use remote_agent_project::file_store::{FileStore, enter_session_writes};
 use serde_json::Value;
 use std::sync::Mutex;
 
@@ -95,13 +97,13 @@ impl Fx {
             .unwrap();
     }
 
-    fn view(&self, id: i64) -> agent_project::file_store::model::TaskView {
+    fn view(&self, id: i64) -> remote_agent_project::file_store::model::TaskView {
         self.store.task(&self.project, id).unwrap()
     }
 
-    /// A real `agpj` process as one session.
+    /// A real `rap` process as one session.
     fn cli(&self, session: &str, secret: &str, args: &[&str]) -> (i32, String, String) {
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_agpj"))
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_rap"))
             .env("AGPJ_AUTOSTART", "0")
             .env("AGPJ_HOME", self.root.path())
             .env("CLAUDE_CODE_SESSION_ID", session)
@@ -224,7 +226,7 @@ fn after_a_b_a_the_first_runs_connection_no_longer_holds_the_run() {
             .store
             .add_result(&fx.project, id, result_input(), t0())
             .unwrap_err();
-        assert!(matches!(err, AgpjError::NotAssignee { .. }), "{err:?}");
+        assert!(matches!(err, CliError::NotAssignee { .. }), "{err:?}");
         unsafe { std::env::remove_var("AGPJ_CONNECTION_SECRET") };
     }
     fx.give(id, &fx.a);
@@ -244,9 +246,9 @@ fn after_a_b_a_the_first_runs_connection_no_longer_holds_the_run() {
     assert_eq!(fx.view(id).agent_status, RunState::Running);
 }
 
-fn result_input() -> agent_project::file_store::ResultInput {
-    agent_project::file_store::ResultInput {
-        kind: agent_project::domain::ResultKind::Progress,
+fn result_input() -> remote_agent_project::file_store::ResultInput {
+    remote_agent_project::file_store::ResultInput {
+        kind: remote_agent_project::domain::ResultKind::Progress,
         title: Some("part".into()),
         summary: "A part is done.".into(),
         link: None,
@@ -328,7 +330,7 @@ fn next_tasks_and_the_hook_hand_each_session_only_its_own_agents_work() {
     // The hook shows the session's own next tasks.
     // SAFETY: serialized by SESSION_ENV_LOCK; restored below.
     unsafe { std::env::set_var("AGPJ_CONNECTION_SECRET", &secret_b) };
-    let out = agent_project::agent::hook::run(
+    let out = remote_agent_project::agent::hook::run(
         "claude",
         &mut std::io::Cursor::new(r#"{"hook_event_name":"SessionStart"}"#),
         &fx.root.path().join("shared"),

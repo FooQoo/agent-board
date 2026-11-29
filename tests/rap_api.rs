@@ -1,7 +1,7 @@
 use std::sync::mpsc;
 
-use agent_project::file_store::watch::WatchMode;
-use agent_project::server::{self, ServeConfig};
+use remote_agent_project::file_store::watch::WatchMode;
+use remote_agent_project::server::{self, ServeConfig};
 use serde_json::{Value, json};
 use tokio::sync::oneshot;
 

@@ -12,7 +12,7 @@ use super::super::super::model::AttachmentOwner;
 use super::owner::{load, save};
 use super::{asset_file, stamp, write_image};
 use crate::domain::{Attachment, AttachmentInput, ProjectId};
-use crate::error::AgpjError;
+use crate::error::CliError;
 
 /// `add_attachment_gated` for a caller that already holds the project lock.
 pub(in crate::file_store::ops) fn add_image_locked(
@@ -23,7 +23,7 @@ pub(in crate::file_store::ops) fn add_image_locked(
     input: AttachmentInput,
     now: DateTime<Utc>,
     block_drafts: bool,
-) -> Result<Attachment, AgpjError> {
+) -> Result<Attachment, CliError> {
     {
         let mut loaded = load(shared, project, owner)?;
         loaded.ensure_writable(block_drafts)?;
@@ -55,7 +55,7 @@ pub(in crate::file_store::ops) fn delete_image_locked(
     attachment_id: &str,
     now: DateTime<Utc>,
     block_drafts: bool,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     let mut loaded = load(shared, project, owner)?;
     loaded.ensure_writable(block_drafts)?;
     loaded.ensure_session_may_write(shared, project_dir)?;
@@ -63,11 +63,11 @@ pub(in crate::file_store::ops) fn delete_image_locked(
         .attachments()
         .iter()
         .position(|a| a.id == attachment_id)
-        .ok_or_else(|| AgpjError::AttachmentNotFound {
+        .ok_or_else(|| CliError::AttachmentNotFound {
             id: attachment_id.to_string(),
         })?;
     if let Some(version) = loaded.result_using(attachment_id) {
-        return Err(AgpjError::InvalidValue {
+        return Err(CliError::InvalidValue {
             field: "attachmentId".into(),
             reason: format!("Result version {version} uses this image."),
         });

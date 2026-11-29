@@ -1,8 +1,8 @@
-//! `agpj serve` and the automatic notification after a write.
+//! `rap serve` and the automatic notification after a write.
 //!
-//! These tests run the real `agpj` binary with `AGPJ_HOME` in a temporary
+//! These tests run the real `rap` binary with `AGPJ_HOME` in a temporary
 //! directory and `TZ=UTC`. Every server listens on a port the OS picks (never
-//! 7420), and the tests run one at a time. Every `agpj serve` child is
+//! 7420), and the tests run one at a time. Every `rap serve` child is
 //! stopped when its handle is dropped, and the port is checked to be free again.
 
 mod common;
@@ -31,8 +31,8 @@ fn serial() -> MutexGuard<'static, ()> {
     SERIAL.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-fn agpj(home: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("agpj").unwrap();
+fn rap(home: &Path) -> Command {
+    let mut cmd = Command::cargo_bin("rap").unwrap();
     cmd.env("AGPJ_AUTOSTART", "0")
         .env_remove("CLAUDE_CODE_SESSION_ID")
         .env_remove("CODEX_THREAD_ID")
@@ -65,7 +65,7 @@ fn run(home: &Path, args: &[&str]) -> Output {
     if command != Some("serve") {
         args.splice(0..0, ["--project", "demo"]);
     }
-    let mut cli = agpj(home);
+    let mut cli = rap(home);
     if matches!(command, Some("mv" | "state")) {
         let secret = common::connect_default_agent(home, "demo");
         cli.env("AGPJ_CONNECTION_SECRET", secret);
@@ -81,7 +81,7 @@ fn run(home: &Path, args: &[&str]) -> Output {
 
 fn run_ok(home: &Path, args: &[&str]) -> Output {
     let o = run(home, args);
-    assert_eq!(o.code, 0, "agpj {args:?} failed: {}", o.err);
+    assert_eq!(o.code, 0, "rap {args:?} failed: {}", o.err);
     o
 }
 
@@ -115,7 +115,7 @@ fn port_in(text: &str) -> u16 {
     rest.split('/').next().unwrap().parse().unwrap()
 }
 
-/// A stand-in for `agpj serve`: answers every request with 204 and reports the
+/// A stand-in for `rap serve`: answers every request with 204 and reports the
 /// request line of each one.
 struct FakeServe {
     requests: Receiver<String>,
@@ -183,7 +183,7 @@ impl Drop for FakeServe {
     }
 }
 
-/// A running `agpj serve`. Dropping it stops the child (SIGTERM, then kill)
+/// A running `rap serve`. Dropping it stops the child (SIGTERM, then kill)
 /// and checks that its port is free again.
 struct Serving {
     child: Child,
@@ -200,7 +200,7 @@ impl Serving {
     }
 
     fn spawn(home: &Path, args: &[&str]) -> Serving {
-        let mut child = StdCommand::new(assert_cmd::cargo::cargo_bin("agpj"))
+        let mut child = StdCommand::new(assert_cmd::cargo::cargo_bin("rap"))
             .env("AGPJ_AUTOSTART", "0")
             .env_remove("CLAUDE_CODE_SESSION_ID")
             .env_remove("CODEX_THREAD_ID")
@@ -231,7 +231,7 @@ impl Serving {
         }
     }
 
-    /// `agpj serve --port 0`, waiting until it prints its first line.
+    /// `rap serve --port 0`, waiting until it prints its first line.
     fn start(home: &Path) -> (Serving, String) {
         Serving::start_with(home, &["serve", "--port", "0"])
     }
@@ -239,7 +239,7 @@ impl Serving {
     fn first_line(&mut self) -> String {
         self.lines
             .recv_timeout(Duration::from_secs(10))
-            .expect("agpj serve printed nothing within 10 s")
+            .expect("rap serve printed nothing within 10 s")
     }
 
     fn addr(&self) -> SocketAddr {
@@ -379,7 +379,7 @@ fn a_write_that_changes_the_board_notifies_the_running_serve() {
         assert_eq!(
             fake.next(QUICK).as_deref(),
             Some(NOTIFY_LINE),
-            "agpj {args:?} sent no notification"
+            "rap {args:?} sent no notification"
         );
     }
     assert_eq!(fake.next(SILENCE), None, "more notifications than writes");
@@ -545,7 +545,7 @@ fn a_subscriber_receives_changed_after_add_mv_and_state() {
         run_ok(home.path(), args);
         assert!(
             events.wait_for_changed(i + 1, QUICK),
-            "no changed event within 2 s after agpj {args:?}; got {:?}",
+            "no changed event within 2 s after rap {args:?}; got {:?}",
             events.received
         );
         assert!(start.elapsed() < QUICK + Duration::from_secs(1));
@@ -618,7 +618,7 @@ fn serve_takes_no_project_and_changes_made_through_two_projects_are_notified() {
     let _lock = serial();
     let home = tempfile::tempdir().unwrap();
     let port = free_port();
-    let o = agpj(home.path())
+    let o = rap(home.path())
         .args(["--project", "x", "serve", "--port", &port.to_string()])
         .output()
         .unwrap();
@@ -628,7 +628,7 @@ fn serve_takes_no_project_and_changes_made_through_two_projects_are_notified() {
 
     let (serving, _) = Serving::start(home.path());
     for name in ["alpha", "beta"] {
-        let o = agpj(home.path())
+        let o = rap(home.path())
             .args(folder_args(home.path(), &["project", "create", name]))
             .output()
             .unwrap();

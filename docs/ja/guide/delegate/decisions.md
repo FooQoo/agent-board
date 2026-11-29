@@ -132,7 +132,7 @@ sequenceDiagram
 ```
 
 ```sh
-cat question.json | agpj --project "My project" message ask --actor ai --task 1 --questions-json - --json
+cat question.json | rap --project "My project" message ask --actor ai --task 1 --questions-json - --json
 ```
 
 - `questions`は1〜20件です。
@@ -164,17 +164,17 @@ cat question.json | agpj --project "My project" message ask --actor ai --task 1 
 タイムアウトやエラーのあとにもう一度待つときは、質問IDを渡します。質問を再び出すことはありません。
 
 ```sh
-agpj --project "My project" message wait Q-12 Q-13 --json
+rap --project "My project" message wait Q-12 Q-13 --json
 ```
 
 ### 質問を読む・取り下げる・参照する
 
 ```sh
-agpj --project "My project" message ls --json
-agpj --project "My project" message show Q-12 --json
-agpj --project "My project" message withdraw Q-12 --actor ai
-agpj --project "My project" message link Q-12 --task 3
-agpj --project "My project" message unlink Q-12 --task 3
+rap --project "My project" message ls --json
+rap --project "My project" message show Q-12 --json
+rap --project "My project" message withdraw Q-12 --actor ai
+rap --project "My project" message link Q-12 --task 3
+rap --project "My project" message unlink Q-12 --task 3
 ```
 
 - `message ls`は、未対応のメッセージ（質問と依頼）を一覧にします。`--status closed`は回答済みの質問と受け付け済みの依頼、`--status withdrawn`は取り下げられたもの、`--status all`はすべてを出します。`--type question`か`--type request`で片方に絞れ、`--task`を付けると、そのタスクが参照する質問に絞ります。
@@ -187,15 +187,15 @@ agpj --project "My project" message unlink Q-12 --task 3
 人はCLIからも、質問IDを指定して回答できます。1回のコマンドで答えられる質問は1件です。
 
 ```sh
-agpj --project "My project" message answer Q-12 --actor human --via cli --choice preview --text "公開前にフィードバックをもらいたい"
+rap --project "My project" message answer Q-12 --actor human --via cli --choice preview --text "公開前にフィードバックをもらいたい"
 ```
 
 選択肢のある質問には`--choice`かメモ（またはその両方）が必要で、メモだけの回答は選択肢なしの回答になります。選択肢のない質問にはメモが必要です。メモは`--text`か`--text-file`で渡します。ユーザーがチャットで答えたときは、エージェントがその言葉を`--via chat`で記録します。最初に記録された回答が確定します。回答済みの質問に答えようとすると`question_answered`で失敗し、記録済みの回答が表示されます。
 
-エージェントが回答を受け取ると、進行中の稼働待のタスクは、ほかに未回答の質問を参照していなければ自動で稼働中に戻ります。エージェントはタスクを読み直し、まだ自分が進めるべきタスクである場合だけ続けます。進行中の稼働待または未稼働のままで、人が一時停止も変更もしていなければ、エージェントが稼働中にします。人が一時停止したり進行中から動かしたりしていれば、そのままにします。詳しい規則は`agpj skills questions`にあります。稼働中にするときは次のようにします。
+エージェントが回答を受け取ると、進行中の稼働待のタスクは、ほかに未回答の質問を参照していなければ自動で稼働中に戻ります。エージェントはタスクを読み直し、まだ自分が進めるべきタスクである場合だけ続けます。進行中の稼働待または未稼働のままで、人が一時停止も変更もしていなければ、エージェントが稼働中にします。人が一時停止したり進行中から動かしたりしていれば、そのままにします。詳しい規則は`rap skills questions`にあります。稼働中にするときは次のようにします。
 
 ```sh
-agpj --project "My project" state 1 running --actor ai --reason "ユーザーに頼まれたプレビューを準備する"
+rap --project "My project" state 1 running --actor ai --reason "ユーザーに頼まれたプレビューを準備する"
 ```
 
 ## 依頼
@@ -203,9 +203,9 @@ agpj --project "My project" state 1 running --actor ai --reason "ユーザーに
 依頼は、質問とは逆向きのメッセージです。人がエージェントに向けて書きます。質問と同じ連番の`Q-13`のようなIDで保存され、`message ls --type request`で一覧にできます。
 
 ```sh
-agpj --project "My project" message send --actor human --text "ガイドにWindowsの節を足して" --image ./sketch.png
-agpj --project "My project" message accept Q-13 --actor ai
-agpj --project "My project" message withdraw Q-13 --actor human
+rap --project "My project" message send --actor human --text "ガイドにWindowsの節を足して" --image ./sketch.png
+rap --project "My project" message accept Q-13 --actor ai
+rap --project "My project" message withdraw Q-13 --actor human
 ```
 
 - `message send`は、`--text`か`--text-file`で1〜20,000文字の依頼を記録します。`--image`を繰り返すと画像を添付できます。

@@ -4,12 +4,12 @@ use super::{
     AttachmentArgs, AttachmentCommand, Cli, Command, EpicArgs, EpicCommand, ProjectArgs,
     ProjectCommand, ServeArgs, ShowArgs, ShowCommand,
 };
-use crate::error::AgpjError;
+use crate::error::CliError;
 
 impl Cli {
     /// Checks that depend on the combination of arguments, done before any
     /// board access so that a wrong command line always exits with 2.
-    pub fn validate(&self) -> Result<(), AgpjError> {
+    pub fn validate(&self) -> Result<(), CliError> {
         let command = self.command.name();
         match (&self.command, self.project()) {
             // `show remote` works without a project (the saved settings) and with one
@@ -23,14 +23,14 @@ impl Cli {
             ) => {}
             // The read-only list of every project names no single project.
             (Command::Ls(args), Some(_)) if args.all_projects => {
-                return Err(AgpjError::InvalidArgument {
+                return Err(CliError::InvalidArgument {
                     message: "ls --all-projects does not take --project.".to_string(),
                     command: Some(command.to_string()),
                 });
             }
             // Each project has its own release version, so no one version stands for all.
             (Command::Ls(args), None) if args.all_projects && args.version.release_version => {
-                return Err(AgpjError::InvalidArgument {
+                return Err(CliError::InvalidArgument {
                     message: "ls --all-projects does not take --release-version.".to_string(),
                     command: Some(command.to_string()),
                 });
@@ -41,7 +41,7 @@ impl Cli {
                 Command::Serve(_) | Command::Stop(_) | Command::Setup(_) | Command::Update(_),
                 Some(_),
             ) => {
-                return Err(AgpjError::InvalidArgument {
+                return Err(CliError::InvalidArgument {
                     message: format!("{command} does not take --project."),
                     command: Some(command.to_string()),
                 });
@@ -56,7 +56,7 @@ impl Cli {
                 }),
                 Some(_),
             ) => {
-                return Err(AgpjError::InvalidArgument {
+                return Err(CliError::InvalidArgument {
                     message: format!(
                         "project {} does not take --project.",
                         self.project_subcommand_name()
@@ -83,7 +83,7 @@ impl Cli {
                 None,
             ) => {}
             (_, None) => {
-                return Err(AgpjError::InvalidArgument {
+                return Err(CliError::InvalidArgument {
                     message: "--project NAME is required.".to_string(),
                     command: Some(command.to_string()),
                 });
@@ -92,7 +92,7 @@ impl Cli {
         }
         match &self.command {
             Command::Show(args) if args.id.is_none() && args.command.is_none() => {
-                Err(AgpjError::InvalidArgument {
+                Err(CliError::InvalidArgument {
                     message: "give the ID of the task to show, or \"remote\" to show the remote access.".to_string(),
                     command: Some("show".to_string()),
                 })
@@ -105,7 +105,7 @@ impl Cli {
                     && !args.clear_epic
                     && args.plan.choice()?.is_none() =>
             {
-                Err(AgpjError::InvalidArgument {
+                Err(CliError::InvalidArgument {
                     message: "nothing to change; give --title, --desc, --desc-file, --epic, --clear-epic, --planned-version, --release-version, or --unplanned.".to_string(),
                     command: Some("edit".to_string()),
                 })
@@ -118,18 +118,18 @@ impl Cli {
                 && args.document.document.is_none()
                 && args.document.document_file.is_none() =>
             {
-                Err(AgpjError::InvalidArgument {
+                Err(CliError::InvalidArgument {
                     message: "nothing to change; give --name, --color, --waves, --document, or --document-file.".to_string(),
                     command: Some("epic edit".to_string()),
                 })
             }
-            Command::Snapshot(_) if !self.json => Err(AgpjError::InvalidArgument {
+            Command::Snapshot(_) if !self.json => Err(CliError::InvalidArgument {
                 message: "snapshot requires --json.".into(),
                 command: Some("snapshot".into()),
             }),
             Command::Attachment(AttachmentArgs {
                 command: AttachmentCommand::Get(args),
-            }) if args.output.as_os_str().is_empty() => Err(AgpjError::InvalidArgument {
+            }) if args.output.as_os_str().is_empty() => Err(CliError::InvalidArgument {
                 message: "--output PATH is required.".into(),
                 command: Some("attachment get".into()),
             }),
@@ -148,8 +148,8 @@ impl Cli {
 pub fn validate_monitor_args(
     args: &ServeArgs,
     env: &dyn Fn(&str) -> Option<String>,
-) -> Result<bool, AgpjError> {
-    let invalid = |message: &str| AgpjError::InvalidArgument {
+) -> Result<bool, CliError> {
+    let invalid = |message: &str| CliError::InvalidArgument {
         message: message.to_string(),
         command: Some("serve".into()),
     };

@@ -2,178 +2,178 @@ mod messages;
 
 use super::*;
 
-pub(super) fn all_errors() -> Vec<AgpjError> {
+pub(super) fn all_errors() -> Vec<CliError> {
     vec![
-        AgpjError::ProjectNotFound {
+        CliError::ProjectNotFound {
             project: "Alpha".into(),
         },
-        AgpjError::ProjectNameExists {
+        CliError::ProjectNameExists {
             name: "Alpha".into(),
         },
-        AgpjError::TaskNotFound { id: 7 },
-        AgpjError::ResultPlanNotFound {
+        CliError::TaskNotFound { id: 7 },
+        CliError::ResultPlanNotFound {
             id: 7,
             plan: "RP-9".into(),
         },
-        AgpjError::ResultPlanDelivered {
+        CliError::ResultPlanDelivered {
             id: 7,
             plan: "RP-1".into(),
             version: 2,
         },
-        AgpjError::InvalidArgument {
+        CliError::InvalidArgument {
             message: "unexpected argument '--x'".into(),
             command: Some("add".into()),
         },
-        AgpjError::InvalidValue {
+        CliError::InvalidValue {
             field: "title".into(),
             reason: "r".into(),
         },
-        AgpjError::InvalidStateForColumn {
+        CliError::InvalidStateForColumn {
             id: 11,
             state: RunState::Running,
             column: Column::Todo,
         },
-        AgpjError::InvalidStateForAssignee,
-        AgpjError::InvalidStateChange {
+        CliError::InvalidStateForAssignee,
+        CliError::InvalidStateChange {
             from: RunState::Running,
             to: RunState::Idle,
         },
-        AgpjError::NoReleaseVersion,
-        AgpjError::TaskIsDraft { id: 5 },
-        AgpjError::TaskInBacklog { id: 5 },
-        AgpjError::EpicIsDraft { id: "E".into() },
-        AgpjError::SendWithOpenQuestions {
+        CliError::NoReleaseVersion,
+        CliError::TaskIsDraft { id: 5 },
+        CliError::TaskInBacklog { id: 5 },
+        CliError::EpicIsDraft { id: "E".into() },
+        CliError::SendWithOpenQuestions {
             ids: vec!["Q-1".into()],
         },
-        AgpjError::HumanOnly {
+        CliError::HumanOnly {
             action: "start".into(),
         },
-        AgpjError::NoteTargetClosed { id: 5 },
-        AgpjError::TaskIsDone { id: 5 },
-        AgpjError::AcceptanceUnmet {
+        CliError::NoteTargetClosed { id: 5 },
+        CliError::TaskIsDone { id: 5 },
+        CliError::AcceptanceUnmet {
             id: 5,
             unmet: vec!["AC-2".into()],
         },
-        AgpjError::TaskNotDraft { id: 5 },
-        AgpjError::InvalidStateForDraft {
+        CliError::TaskNotDraft { id: 5 },
+        CliError::InvalidStateForDraft {
             id: 6,
             state: RunState::Running,
         },
-        AgpjError::QuestionsUnanswered { id: 5 },
-        AgpjError::QuestionAnswered {
+        CliError::QuestionsUnanswered { id: 5 },
+        CliError::QuestionAnswered {
             ids: vec!["Q-1".into()],
         },
-        AgpjError::QuestionWithdrawn {
+        CliError::QuestionWithdrawn {
             ids: vec!["Q-2".into()],
         },
-        AgpjError::StartBlockedByQuestions {
+        CliError::StartBlockedByQuestions {
             ids: vec!["Q-2".into()],
         },
-        AgpjError::MessageNotFound { id: "Q-3".into() },
-        AgpjError::MessageClosed { id: "Q-3".into() },
-        AgpjError::MessageTypeMismatch {
+        CliError::MessageNotFound { id: "Q-3".into() },
+        CliError::MessageClosed { id: "Q-3".into() },
+        CliError::MessageTypeMismatch {
             id: "Q-3".into(),
             expected: "request".into(),
         },
-        AgpjError::RequestAccepted { id: "Q-4".into() },
-        AgpjError::AnswerAccepted { id: "Q-4".into() },
-        AgpjError::QuestionOpen { id: "Q-4".into() },
-        AgpjError::RequestWithdrawn { id: "Q-4".into() },
-        AgpjError::AiOnly {
+        CliError::RequestAccepted { id: "Q-4".into() },
+        CliError::AnswerAccepted { id: "Q-4".into() },
+        CliError::QuestionOpen { id: "Q-4".into() },
+        CliError::RequestWithdrawn { id: "Q-4".into() },
+        CliError::AiOnly {
             action: "withdrawing a question".into(),
         },
-        AgpjError::TaskStatusChanged {
+        CliError::TaskStatusChanged {
             id: 5,
             current: Column::Done,
         },
-        AgpjError::PlannedVersionChanged {
+        CliError::PlannedVersionChanged {
             id: 5,
             current: Some("v1".into()),
         },
-        AgpjError::ConfirmationRequired {
+        CliError::ConfirmationRequired {
             operation: "deleting a task".into(),
         },
-        AgpjError::FileError {
+        CliError::FileError {
             action: FileAction::Read,
             file: "a.json".into(),
             reason: "No such file or directory (os error 2)".into(),
         },
-        AgpjError::FileInvalid {
+        CliError::FileInvalid {
             file: "projects/p/tasks/1/task.json".into(),
             field: "title".into(),
             reason: "Titles must be 1 to 100 characters on one line.".into(),
         },
-        AgpjError::FileUnreadable {
+        CliError::FileUnreadable {
             file: "projects/p/project.json".into(),
             reason: "Permission denied (os error 13)".into(),
         },
-        AgpjError::FormatUnsupported {
+        CliError::FormatUnsupported {
             file: "workspace.json".into(),
             version: "2".into(),
             expected: 1,
         },
-        AgpjError::ChoiceUnknown {
+        CliError::ChoiceUnknown {
             question_id: "Q-1".into(),
             choice_id: "b".into(),
         },
-        AgpjError::DatabaseBusy,
-        AgpjError::DatabaseError {
+        CliError::DatabaseBusy,
+        CliError::DatabaseError {
             reason: "boom".into(),
         },
-        AgpjError::AlreadyServing {
+        CliError::AlreadyServing {
             port: 7420,
             auto: false,
         },
-        AgpjError::PortInUse {
+        CliError::PortInUse {
             port: 7420,
             holder: PortHolder::Unknown,
         },
-        AgpjError::LocalNetworkDenied,
-        AgpjError::BoardUnavailable {
+        CliError::LocalNetworkDenied,
+        CliError::BoardUnavailable {
             reason: "no running server".into(),
         },
-        AgpjError::CursorInvalid {
+        CliError::CursorInvalid {
             reason: "wrong project".into(),
         },
-        AgpjError::DocsPathInvalid {
+        CliError::DocsPathInvalid {
             reason: "Paths are relative and use /.".into(),
         },
-        AgpjError::DocsNotFound {
+        CliError::DocsNotFound {
             path: "a/b.md".into(),
         },
-        AgpjError::DocsNotMarkdown {
+        CliError::DocsNotMarkdown {
             path: "a.txt".into(),
         },
-        AgpjError::DocsTooLarge {
+        CliError::DocsTooLarge {
             path: "a.md".into(),
             limit: 2_097_152,
         },
-        AgpjError::DocsNotUtf8 {
+        CliError::DocsNotUtf8 {
             path: "a.md".into(),
         },
-        AgpjError::DocsAssetType {
+        CliError::DocsAssetType {
             path: "a.svg".into(),
         },
-        AgpjError::DocsNotImplemented,
-        AgpjError::DocsOpenFailed {
+        CliError::DocsNotImplemented,
+        CliError::DocsOpenFailed {
             reason: "xdg-open is not installed".into(),
         },
-        AgpjError::ReleaseDocRefused {
+        CliError::ReleaseDocRefused {
             file: "docs/release/v1.8.0.md".into(),
             reason: "The file changed while it was generated.".into(),
         },
-        AgpjError::RemoteUnavailable {
+        CliError::RemoteUnavailable {
             reason: "No server is running.".into(),
         },
-        AgpjError::InvalidDomain,
-        AgpjError::KeychainUnavailable {
+        CliError::InvalidDomain,
+        CliError::KeychainUnavailable {
             reason: "The keychain is not available.".into(),
         },
-        AgpjError::BrowserOpenFailed {
+        CliError::BrowserOpenFailed {
             url: "http://127.0.0.1:7420/?project=0123456789abcdef0123456789abcdef".into(),
             reason: "Cannot start xdg-open: No such file or directory (os error 2).".into(),
         },
-        AgpjError::ProjectHasNoFolder {
+        CliError::ProjectHasNoFolder {
             project: "demo".into(),
         },
     ]
@@ -256,16 +256,16 @@ fn codes_and_exit_codes_follow_the_design_table() {
 
 #[test]
 fn invalid_argument_without_command_points_to_top_level_help() {
-    let e = AgpjError::InvalidArgument {
+    let e = CliError::InvalidArgument {
         message: "bad".into(),
         command: None,
     };
-    assert_eq!(e.reason(), "Run \"agpj --help\" for usage.");
+    assert_eq!(e.reason(), "Run \"rap --help\" for usage.");
 }
 
 #[test]
 fn write_file_error_says_cannot_write() {
-    let e = AgpjError::FileError {
+    let e = CliError::FileError {
         action: FileAction::Write,
         file: "out.json".into(),
         reason: "denied".into(),
@@ -275,5 +275,5 @@ fn write_file_error_says_cannot_write() {
 
 #[test]
 fn display_is_the_message() {
-    assert_eq!(AgpjError::DatabaseBusy.to_string(), "the board is busy.");
+    assert_eq!(CliError::DatabaseBusy.to_string(), "the board is busy.");
 }

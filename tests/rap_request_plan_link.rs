@@ -1,7 +1,7 @@
 //! A planning run started from a request that has no target card: it is linked to the request,
 //! a request starts one run, and the run ends like any board run.
 
-use agent_project::rap::{BoardRunLink, NewWork, RapError, RapStore, WorkId, WorkKind};
+use remote_agent_project::rap::{BoardRunLink, NewWork, RapError, RapStore, WorkId, WorkKind};
 
 fn work(root: &std::path::Path, store: &RapStore, name: &str) -> WorkId {
     let ws = root.join(name);

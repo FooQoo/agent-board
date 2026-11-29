@@ -5,11 +5,11 @@ mod common;
 
 use std::io::Cursor;
 
-use common::{agpj, json_ok};
+use common::{json_ok, rap};
 use serde_json::Value;
 
 fn project(home: &std::path::Path) {
-    let (code, _, err) = agpj(home, &["project", "create", "Demo"]);
+    let (code, _, err) = rap(home, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
 }
 
@@ -103,7 +103,7 @@ fn the_hook_carries_the_open_requests() {
     project(home.path());
     let id = send(home.path(), "Fix the typo");
     let input = r#"{"hook_event_name":"SessionStart"}"#;
-    let out = agent_project::agent::hook::run(
+    let out = remote_agent_project::agent::hook::run(
         "claude",
         &mut Cursor::new(input),
         &home.path().join("shared"),

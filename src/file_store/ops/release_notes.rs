@@ -4,7 +4,7 @@
 use chrono::{DateTime, Utc};
 
 use crate::domain::{Actor, Assignee, Column, NewTask, ProjectId, compare_versions};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::history_language::HistoryLanguage;
 use crate::file_store::layout;
@@ -24,7 +24,7 @@ impl FileStore {
         project: &ProjectId,
         name: &str,
         now: DateTime<Utc>,
-    ) -> Result<bool, AgpjError> {
+    ) -> Result<bool, CliError> {
         for id in reader::task_ids(project_dir)? {
             let path = layout::task_json(&layout::task_dir(project_dir, id));
             // A card that cannot be read cannot be the marked one; it must not block the add.
@@ -82,7 +82,7 @@ impl FileStore {
         task: &mut TaskFile,
         now: DateTime<Utc>,
         expected_markdown: Option<&[u8]>,
-    ) -> Result<(), AgpjError> {
+    ) -> Result<(), CliError> {
         super::assignment::ensure_session_may_write(self.shared_dir(), project_dir, task)?;
         let previous = self.advance_release_for_done(project, project_dir, task, now)?;
         if let Err(error) =
@@ -107,7 +107,7 @@ impl FileStore {
         project_dir: &std::path::Path,
         task: &mut TaskFile,
         now: DateTime<Utc>,
-    ) -> Result<Option<ProjectFile>, AgpjError> {
+    ) -> Result<Option<ProjectFile>, CliError> {
         let Some(version) = task.release_notes_version.clone() else {
             return Ok(None);
         };

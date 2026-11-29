@@ -1,4 +1,4 @@
-//! The `agpj` command line interface.
+//! The `rap` command line interface.
 
 pub mod args;
 pub mod commands;
@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use crate::clock::{Clock, SystemClock};
 use crate::domain::{ProjectId, ProjectMeta};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 
 /// The project a command was told to work on, resolved once from `--project`
@@ -45,13 +45,13 @@ impl Context {
     /// The resolved project. A project that does not exist is
     /// `project_not_found`; a catalog-wide command has none. Nothing is
     /// substituted.
-    pub fn project(&self) -> Result<&ProjectMeta, AgpjError> {
+    pub fn project(&self) -> Result<&ProjectMeta, CliError> {
         match &self.target {
             Target::Existing(meta) => Ok(meta),
-            Target::Missing { name } => Err(AgpjError::ProjectNotFound {
+            Target::Missing { name } => Err(CliError::ProjectNotFound {
                 project: name.clone(),
             }),
-            Target::Catalog => Err(AgpjError::InvalidArgument {
+            Target::Catalog => Err(CliError::InvalidArgument {
                 message: "--project NAME is required.".to_string(),
                 command: None,
             }),
@@ -59,7 +59,7 @@ impl Context {
     }
 
     /// The resolved project's ID. Fixed for this run.
-    pub fn project_id(&self) -> Result<&ProjectId, AgpjError> {
+    pub fn project_id(&self) -> Result<&ProjectId, CliError> {
         self.project().map(|meta| &meta.id)
     }
 }

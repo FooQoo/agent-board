@@ -5,11 +5,13 @@ use std::cell::RefCell;
 use std::fs;
 use std::num::NonZeroU32;
 
-use agent_project::rap::scheduler::{
+use remote_agent_project::rap::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
     ProviderAdapter, RapRunner, SchedulerSettings, SchedulerStore, StoppedOutcome,
 };
-use agent_project::rap::{BoardLane, NewWork, RapStore, SessionPhase, WorkId, WorkKind, WorkPhase};
+use remote_agent_project::rap::{
+    BoardLane, NewWork, RapStore, SessionPhase, WorkId, WorkKind, WorkPhase,
+};
 
 struct Stand {
     outcome: RefCell<StoppedOutcome>,

@@ -21,11 +21,11 @@ pub enum PortHolder {
     OtherProgram,
 }
 
-/// Every error `agpj` can report. Each variant maps to one error code in the
+/// Every error `rap` can report. Each variant maps to one error code in the
 /// design's error table.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[error("{}", self.message())]
-pub enum AgpjError {
+pub enum CliError {
     /// `project` is the name or ID the caller used to look the project up.
     ProjectNotFound {
         project: String,
@@ -318,7 +318,7 @@ pub enum AgpjError {
     DocsOpenFailed {
         reason: String,
     },
-    /// `agpj show remote` with a project has no ready ngrok connection to report.
+    /// `rap show remote` with a project has no ready ngrok connection to report.
     RemoteUnavailable {
         reason: String,
     },
@@ -328,7 +328,7 @@ pub enum AgpjError {
     KeychainUnavailable {
         reason: String,
     },
-    /// `agpj open` could not start the program that opens the browser.
+    /// `rap open` could not start the program that opens the browser.
     BrowserOpenFailed {
         url: String,
         reason: String,

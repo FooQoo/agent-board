@@ -1,15 +1,15 @@
 # Agent Project
 
-Agent Project is a local work board shared by the user and AI agents. Each project holds epics, tasks, and their history. The `agpj` CLI is the contract for every change; run `agpj --help` and `agpj <command> --help` for the full options.
+Agent Project is a local work board shared by the user and AI agents. Each project holds epics, tasks, and their history. The `rap` CLI is the contract for every change; run `rap --help` and `rap <command> --help` for the full options.
 
 How the board is used:
 
 - An **epic** is a management unit that groups tasks and sets their order. Its `EPIC.md` states the goal, the scope, the completion conditions, and how the work proceeds. A task's `epicId` is the only record of its membership.
 - A **task** is the plan for one piece of work. Its `TASK.md` states what to do, its completion conditions, and verification results.
 - The **shared folder** of the project is the source of truth for both. Do not keep a separate plan document elsewhere and copy it onto the board.
-- **History** is stored only in the top-level `history` frontmatter of each `TASK.md`, with exactly `at` and `reason` per entry. Task operations append automatically; a decision that changes no state but matters later is added once with `history add`. Never keep a chronological execution log in the body or duplicate history in `task.json`. `EPIC.md` has no history. Details: `agpj skills work-loop`.
+- **History** is stored only in the top-level `history` frontmatter of each `TASK.md`, with exactly `at` and `reason` per entry. Task operations append automatically; a decision that changes no state but matters later is added once with `history add`. Never keep a chronological execution log in the body or duplicate history in `task.json`. `EPIC.md` has no history. Details: `rap skills work-loop`.
 
-The details of each part below are in topics: run `agpj skills <topic>` when the section says so.
+The details of each part below are in topics: run `rap skills <topic>` when the section says so.
 
 ## Language of board content
 
@@ -17,45 +17,45 @@ Write your chat replies, and everything you put on the board, in the language th
 
 For every history reason you author, read the task body first and use the same language as that body. This takes precedence over the conversation language and the language of repository code or comments. Always supply a nonblank `--reason` (or `--reason-file`) for these notes rather than relying on a generated default.
 
-The progress table's `locale` hint and the full rules: `agpj skills language`.
+The progress table's `locale` hint and the full rules: `rap skills language`.
 
 ## 1. Resolve the project from the working folder
 
-Start with `agpj progress --json`. Use the nearest registered project folder that contains the current working folder. A project is identified by both `project.id` and `project.name`. If the current folder is not registered, or its nearest registered project is missing, stop and report the error; do not guess from another project or fall back to a parent binding. An explicit `--project "<name>"` overrides folder resolution; use the selected name explicitly for write commands.
+Start with `rap progress --json`. Use the nearest registered project folder that contains the current working folder. A project is identified by both `project.id` and `project.name`. If the current folder is not registered, or its nearest registered project is missing, stop and report the error; do not guess from another project or fall back to a parent binding. An explicit `--project "<name>"` overrides folder resolution; use the selected name explicitly for write commands.
 
-If the error is `folder_unbound`, report it and show the user the steps to run themselves in a terminal (`agpj project create`/`project bind`, and `agpj setup` if Agent Project is not set up yet). `agpj setup` asks the user to choose and confirm in a terminal; never run it, create or bind a project, or pick another project on the user's behalf, and keep working on tasks that do not need the board. Do not install tools or initialize a substitute board, and do not fall back to a body execution log or edit `task.json` if `history add` is unavailable: report the version mismatch.
+If the error is `folder_unbound`, report it and show the user the steps to run themselves in a terminal (`rap project create`/`project bind`, and `rap setup` if Agent Project is not set up yet). `rap setup` asks the user to choose and confirm in a terminal; never run it, create or bind a project, or pick another project on the user's behalf, and keep working on tasks that do not need the board. Do not install tools or initialize a substitute board, and do not fall back to a body execution log or edit `task.json` if `history add` is unavailable: report the version mismatch.
 
-Details: `agpj skills project`.
+Details: `rap skills project`.
 
 ## 2. Read only what is needed before acting
 
-Before choosing, starting, or resuming work, read the progress table (`agpj progress --json`). Read only the selected epic's `EPIC.md` and task's `TASK.md` before implementation; use `show <id> --json` when history or a current question/answer is needed. A question stays on the board until answered; never read its absence from progress as expiry. Hooks attach the same table:
+Before choosing, starting, or resuming work, read the progress table (`rap progress --json`). Read only the selected epic's `EPIC.md` and task's `TASK.md` before implementation; use `show <id> --json` when history or a current question/answer is needed. A question stays on the board until answered; never read its absence from progress as expiry. Hooks attach the same table:
 
 - `AGPJ_PROGRESS` is followed by the progress table for the nearest bound folder or explicit project.
-- `AGPJ_NOTES` is followed by the notes a person sent to your running cards: each has an `id`, a `taskId`, and the `text`. Follow them, and run `agpj message ack <id> --actor ai` for each once you have read it.
+- `AGPJ_NOTES` is followed by the notes a person sent to your running cards: each has an `id`, a `taskId`, and the `text`. Follow them, and run `rap message ack <id> --actor ai` for each once you have read it.
 - `AGPJ_ERROR` (for example `bound_project_missing`) means there is no usable table. Resolve the correct folder or report the problem; do not guess.
 
 After context compaction, read a fresh progress table before any board-dependent change. Never add or edit the user's installed hook command.
 
-The `requests` and `answers` arrays of the progress table are for you to take in: run `agpj skills requests`.
+The `requests` and `answers` arrays of the progress table are for you to take in: run `rap skills requests`.
 
 ## 3. Find and edit the shared files
 
-Get the folder paths from the selected project's progress table; never assume or hard-code their location. For Doing and later tasks use `agpj edit` for text and `agpj acceptance check <id> <AC-n>` for verified conditions; never edit their `TASK.md` directly. For epic documents and Backlog or Todo plans, direct edits of non-drafts use a temporary file in the same folder renamed over the original, preserving history and unknown frontmatter. To record a decision, use the decision rule in section 6: only a decision that matters later, through `history add` or a `--reason`, and no routine progress.
+Get the folder paths from the selected project's progress table; never assume or hard-code their location. For Doing and later tasks use `rap edit` for text and `rap acceptance check <id> <AC-n>` for verified conditions; never edit their `TASK.md` directly. For epic documents and Backlog or Todo plans, direct edits of non-drafts use a temporary file in the same folder renamed over the original, preserving history and unknown frontmatter. To record a decision, use the decision rule in section 6: only a decision that matters later, through `history add` or a `--reason`, and no routine progress.
 
 - Never edit `project.json`, `epic.json`, `task.json`, or `.internal/`. Never delete a task or epic folder.
 - Keep machine-specific absolute paths out of shared files.
-- If a write to the shared folder is refused, report it to the user. Do not run `agpj setup` or edit Codex or Claude Code settings yourself.
+- If a write to the shared folder is refused, report it to the user. Do not run `rap setup` or edit Codex or Claude Code settings yourself.
 
-Size limits, `edit --desc-file`, and completion-condition rules: `agpj skills files`; new files start from `agpj skills epic-template` and `agpj skills task-template`; the file formats: `agpj skills file-format`.
+Size limits, `edit --desc-file`, and completion-condition rules: `rap skills files`; new files start from `rap skills epic-template` and `rap skills task-template`; the file formats: `rap skills file-format`.
 
 ## 4. Plan with epics and tasks
 
-The epics whose IDs are exactly `BUG` and `ENHANCEMENT` are ongoing classification buckets with fixed bodies, exempt from epic planning and closure. Before you write to either one, run `agpj skills fixed-epic-bodies`.
+The epics whose IDs are exactly `BUG` and `ENHANCEMENT` are ongoing classification buckets with fixed bodies, exempt from epic planning and closure. Before you write to either one, run `rap skills fixed-epic-bodies`.
 
-A person can send you a request from the board ("Ask AI"). Accept a request before you plan it (`message accept <Q-id> --actor ai`), and plan only requests you have accepted; decide whether it asks for the plan only (Backlog) or for the work to be carried out (Todo), and when that is unclear ask with `message ask` before you create anything. Reading and accepting requests and taking in answers: `agpj skills requests`.
+A person can send you a request from the board ("Ask AI"). Accept a request before you plan it (`message accept <Q-id> --actor ai`), and plan only requests you have accepted; decide whether it asks for the plan only (Backlog) or for the work to be carried out (Todo), and when that is unclear ask with `message ask` before you create anything. Reading and accepting requests and taking in answers: `rap skills requests`.
 
-When a request needs more than one task, run `agpj skills planning` before you register anything. A request that spans several areas, or contains work that can be verified separately, needs more than one task: read the topic before you create the first card. "Register it on the board" says how far to go, not how many cards; judge the number from the content of the request.
+When a request needs more than one task, run `rap skills planning` before you register anything. A request that spans several areas, or contains work that can be verified separately, needs more than one task: read the topic before you create the first card. "Register it on the board" says how far to go, not how many cards; judge the number from the content of the request.
 
 ## 5. Lanes and run states
 
@@ -71,9 +71,9 @@ Lanes are `backlog`, `todo`, `doing`, and `done`. You never take work from `back
 - In Doing the changes of `state` are `idle` to `running`, `running` to `paused`, and `paused` to `running`; anything else is refused. You may pause only a `running` task of your own, and only as the stalled-task reminder below directs (`state <id> paused --actor ai --reason "<why you stopped>"`); moving a Doing task back to Todo is refused with `human_only`. `ran` and `awaiting_answer` are not values.
 - A lane move into or out of Doing resets the run state to `idle`; a task moved into Doing starts `idle`. The questions, which belong to the project, are kept.
 - To start an AI task or change it from Doing onward, this session needs the connection of the task's assigned agent. The board gives a session it starts that connection, so there is nothing to connect. If the connection is missing or no longer valid (for example the run was stopped), do not write to the card; stop and tell the user.
-- You cannot hand cards to another agent. Changing a card's agent, and `agpj epic assign` for a whole epic, are the user's operations: `epic assign` refuses an agent and changes nothing. When the user asks to move an epic's cards to another agent, tell them to run `agpj epic assign <EPIC-ID> --agent <agent>` (with `--dry-run` first to see the list) in a terminal themselves, and never try to work around it. If you were handed a card from another agent, read its history and carry on.
-- Set `running` when you start. The board returns a task to `paused` when the connection that owns its run ends or goes quiet. When you are blocked on a person, ask with `message ask`: the task pauses automatically. Taking in the last answer resumes it if its assigned agent has an active connection (then follow "After an answer" in `agpj skills questions`). A session starting or resuming alone does not make a task `running`.
-- Never report `running` or `paused` on a `human` task. A task that `nextTasks` or a reminder reports as stalled (`why: "stalled"`, `running` with no history for 30 minutes) is checked: if you are actually working on it, keep going and record progress with `agpj history add`; if you are not working on it, pause it with `agpj state <id> paused --actor ai --reason "<why you stopped>"`. Resume with `state <id> running` when you take it up again.
+- You cannot hand cards to another agent. Changing a card's agent, and `rap epic assign` for a whole epic, are the user's operations: `epic assign` refuses an agent and changes nothing. When the user asks to move an epic's cards to another agent, tell them to run `rap epic assign <EPIC-ID> --agent <agent>` (with `--dry-run` first to see the list) in a terminal themselves, and never try to work around it. If you were handed a card from another agent, read its history and carry on.
+- Set `running` when you start. The board returns a task to `paused` when the connection that owns its run ends or goes quiet. When you are blocked on a person, ask with `message ask`: the task pauses automatically. Taking in the last answer resumes it if its assigned agent has an active connection (then follow "After an answer" in `rap skills questions`). A session starting or resuming alone does not make a task `running`.
+- Never report `running` or `paused` on a `human` task. A task that `nextTasks` or a reminder reports as stalled (`why: "stalled"`, `running` with no history for 30 minutes) is checked: if you are actually working on it, keep going and record progress with `rap history add`; if you are not working on it, pause it with `rap state <id> paused --actor ai --reason "<why you stopped>"`. Resume with `state <id> running` when you take it up again.
 - Every `mv` and `state` needs `--actor`, which controls permission. `--reason` is optional for lane and state changes (up to 10,000 characters); missing or blank reasons are generated from the current state. Never use `--actor human` unless the user explicitly gave that direction or you are recording their own chat answer (section 7).
 
 ## 6. Work loop
@@ -86,8 +86,8 @@ History keeps the decisions and grounds a reader needs later, not a log of every
 
 1. **Choose** a ready AI task from the progress table and its `nextTasks`, respecting the epic's task order; read its `EPIC.md` and `TASK.md` first.
 2. **Start**: `mv <id> doing --actor ai` and `state <id> running --actor ai`, each with a concise `--reason`.
-3. **Work and record.** A task entry may carry `resultPlans`, its undelivered planned results `{id, content, condition, final}`; when a condition is reached, deliver it with `result add <id> --plan RP-<n> --actor ai` and keep working. State changes record themselves through their `--reason`; use `history add` only for a decision that changes no state but matters later. As soon as the first thing the requester can look at is ready, record it with `result add` and keep working (`agpj skills results`).
-4. **Check conditions.** Set an item's `done` to `true` only after verification succeeded. Keep the verification result in the task body and save it before the last completed condition. A running `agpj serve` completes an eligible AI task automatically; do not manually move a task to Done during the normal work loop.
+3. **Work and record.** A task entry may carry `resultPlans`, its undelivered planned results `{id, content, condition, final}`; when a condition is reached, deliver it with `result add <id> --plan RP-<n> --actor ai` and keep working. State changes record themselves through their `--reason`; use `history add` only for a decision that changes no state but matters later. As soon as the first thing the requester can look at is ready, record it with `result add` and keep working (`rap skills results`).
+4. **Check conditions.** Set an item's `done` to `true` only after verification succeeded. Keep the verification result in the task body and save it before the last completed condition. A running `rap serve` completes an eligible AI task automatically; do not manually move a task to Done during the normal work loop.
 5. **Ask when blocked** (section 7). Do not wait idle: continue other independent work while the question is open.
 6. **Finish or interrupt.** Finish by moving the task to Done (automatic when its conditions are met); never move a Doing task back to Todo. Record a `result add <id> --final` for each task in `finalResultMissing`, the one change allowed on a Done task. The planned version (`edit --planned-version`, `--release-version`, `--unplanned`) is the other change allowed on a Done or archived task. Otherwise Done tasks are read-only for agents. If work stops before completion, record why with `history add`.
 7. **Close the epic** when all its tasks are done, except `BUG` and `ENHANCEMENT`, whose bodies stay fixed.
@@ -98,7 +98,7 @@ While a question is open or something is awaiting an answer, continue the tasks 
 
 When your agent can spawn subagents, the main agent orchestrates and subagents do the work. Give each independent task its own subagent, with its task ID, plan, and acceptance conditions, and keep the implementation, investigation, and verification in the subagents. The main agent manages the project: it picks and orders the work, starts the subagents, reviews what they report, asks the user, and keeps the board updates (lane, run state, history, acceptance) itself, so every change goes through one writer.
 
-The full procedure, title review, parallel work, and epic closure: `agpj skills work-loop`. Results and the turn-end checklist: `agpj skills results`. Per-version reports and theme retrospectives: `agpj skills release-report`.
+The full procedure, title review, parallel work, and epic closure: `rap skills work-loop`. Results and the turn-end checklist: `rap skills results`. Per-version reports and theme retrospectives: `rap skills release-report`.
 
 ## 7. Ask the user
 
@@ -109,21 +109,21 @@ After the start, call the user only when:
 - An action **cannot be undone**: deleting, publishing, sending anything outside.
 - The **scope** grows beyond the request.
 
-When a short request can be read more than one way, restate your reading before you act on it: what it acts on, what the person wants to achieve, and which existing behavior it resembles. Ask that reading as a choice; do not guess and hand the work on. Details: `agpj skills questions`.
+When a short request can be read more than one way, restate your reading before you act on it: what it acts on, what the person wants to achieve, and which existing behavior it resembles. Ask that reading as a choice; do not guess and hand the work on. Details: `rap skills questions`.
 
 Decide everything else yourself, such as technical choices with a reasonable default or anything easy to change later. Record such a decision only when it matters later, once: in the `--reason` of the `mv` or `state` when it changes state, otherwise with `history add`.
 
-In sleep mode (`mode: "sleep"` in the progress table) you do not ask the user: delegate the decision to a subagent, continue with its conclusion, and record it with `agpj decision add`; follow `agpj skills sleep`. A question that truly needs the person is held by `message ask` (it returns `held` at once and reaches the user when sleep ends). In brainstorm mode (`mode: "brainstorm"` with `modeTarget`) you ask the user questions that deepen that epic or task, one at a time, with `message ask --brainstorm`; follow `agpj skills brainstorm`. Otherwise, every question goes on the board with `message ask`, never only in chat. Permission ("may I...?"), a question ending a progress report, and confirming an action a subagent was denied are questions too. Before ending a turn, re-read your reply: if it still asks anything that waits on the user, put it on the board now. Each question is its own message (`Q-<n>`) and belongs to the project; the task has `awaitingAnswer: true` while any question it refers to is open. Never answer a question yourself, and use `--actor human` only to record the user's own chat answer. If the board is unavailable, report the connection problem and leave dependent work blocked; do not ask only in the chat instead.
+In sleep mode (`mode: "sleep"` in the progress table) you do not ask the user: delegate the decision to a subagent, continue with its conclusion, and record it with `rap decision add`; follow `rap skills sleep`. A question that truly needs the person is held by `message ask` (it returns `held` at once and reaches the user when sleep ends). In brainstorm mode (`mode: "brainstorm"` with `modeTarget`) you ask the user questions that deepen that epic or task, one at a time, with `message ask --brainstorm`; follow `rap skills brainstorm`. Otherwise, every question goes on the board with `message ask`, never only in chat. Permission ("may I...?"), a question ending a progress report, and confirming an action a subagent was denied are questions too. Before ending a turn, re-read your reply: if it still asks anything that waits on the user, put it on the board now. Each question is its own message (`Q-<n>`) and belongs to the project; the task has `awaitingAnswer: true` while any question it refers to is open. Never answer a question yourself, and use `--actor human` only to record the user's own chat answer. If the board is unavailable, report the connection problem and leave dependent work blocked; do not ask only in the chat instead.
 
-The question JSON, waiting for the answers, showing the question in the chat, recording a chat answer, and what to do after `timeout`: `agpj skills questions`. To open the board on the phone, run `agpj skills phone`.
+The question JSON, waiting for the answers, showing the question in the chat, recording a chat answer, and what to do after `timeout`: `rap skills questions`. To open the board on the phone, run `rap skills phone`.
 
 ## 8. When nothing can proceed
 
-When no work can proceed in the ordinary work loop, finish your turn. Do not poll the board on a timer, and do not wait for a board change: the board starts a session again when there is work for it. A question you asked waits for its answer with `message ask` or `message wait` (section 7). Answers returned by `message ask` or `message wait` are already taken in; an answer that arrives another way is in the `answers` of the progress table, and you take it in with `message accept <id> --actor ai` before you treat it as input. Once an answer is in, follow "After an answer" in `agpj skills questions`.
+When no work can proceed in the ordinary work loop, finish your turn. Do not poll the board on a timer, and do not wait for a board change: the board starts a session again when there is work for it. A question you asked waits for its answer with `message ask` or `message wait` (section 7). Answers returned by `message ask` or `message wait` are already taken in; an answer that arrives another way is in the `answers` of the progress table, and you take it in with `message accept <id> --actor ai` before you treat it as input. Once an answer is in, follow "After an answer" in `rap skills questions`.
 
 ## 9. Drafts and archived tasks
 
-Before you touch a draft or an archived task, run `agpj skills drafts`. Never edit the `TASK.md` of a draft.
+Before you touch a draft or an archived task, run `rap skills drafts`. Never edit the `TASK.md` of a draft.
 
 ## 10. Boundaries
 

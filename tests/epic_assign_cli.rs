@@ -1,12 +1,12 @@
-//! `agpj epic assign`: giving the open cards of an epic to another agent in one go. A person's
+//! `rap epic assign`: giving the open cards of an epic to another agent in one go. A person's
 //! command: it needs a terminal, so a connected agent is refused and nothing changes. Every test
 //! runs the real binary against a temporary data area.
 
-use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use agent_project::file_store::FileStore;
-use agent_project::file_store::model::{NewEpic, TaskView};
-use agent_project::file_store::validate::EpicId;
 use chrono::{DateTime, TimeZone, Utc};
+use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::model::{NewEpic, TaskView};
+use remote_agent_project::file_store::validate::EpicId;
 use serde_json::Value;
 
 fn t0() -> DateTime<Utc> {
@@ -129,7 +129,7 @@ impl Fx {
     }
 
     fn command(&self, args: &[&str]) -> std::process::Command {
-        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_agpj"));
+        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_rap"));
         command
             .env("AGPJ_AUTOSTART", "0")
             .env("AGPJ_OPEN_BROWSER", "0")

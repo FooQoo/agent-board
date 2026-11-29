@@ -16,7 +16,7 @@ use super::{
     task_waits, transition_event,
 };
 use crate::domain::{Actor, ChangeContext, Changed, Column, Draft, ProjectId, RunState};
-use crate::error::AgpjError;
+use crate::error::CliError;
 
 /// Who moves: the CLI (drafts stay), the CLI with the open questions confirmed (`--force`), a
 /// person in the Web UI, or that person after confirming the open questions.
@@ -37,7 +37,7 @@ impl FileStore {
         to: Column,
         ctx: ChangeContext,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         self.move_task(project, id, to, None, ctx, now, MoveMode::Agent)
     }
 
@@ -50,7 +50,7 @@ impl FileStore {
         to: Column,
         ctx: ChangeContext,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         self.move_task(project, id, to, None, ctx, now, MoveMode::AgentConfirmed)
     }
 
@@ -62,7 +62,7 @@ impl FileStore {
         to: Column,
         ctx: ChangeContext,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         self.move_task(project, id, to, None, ctx, now, MoveMode::User)
     }
 
@@ -77,7 +77,7 @@ impl FileStore {
         to: Column,
         ctx: ChangeContext,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         self.move_task(project, id, to, Some(from), ctx, now, MoveMode::User)
     }
 
@@ -90,7 +90,7 @@ impl FileStore {
         to: Column,
         ctx: ChangeContext,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         self.move_task(
             project,
             id,
@@ -112,19 +112,19 @@ impl FileStore {
         ctx: ChangeContext,
         now: DateTime<Utc>,
         mode: MoveMode,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         let block_drafts = matches!(mode, MoveMode::Agent | MoveMode::AgentConfirmed);
         let ack = matches!(mode, MoveMode::UserConfirmed | MoveMode::AgentConfirmed);
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
         if task.archived_at.is_some() {
-            return Err(AgpjError::TaskArchived { id });
+            return Err(CliError::TaskArchived { id });
         }
         if let Some(from) = from
             && task.task_status != from
         {
-            return Err(AgpjError::TaskStatusChanged {
+            return Err(CliError::TaskStatusChanged {
                 id,
                 current: task.task_status,
             });
@@ -141,10 +141,10 @@ impl FileStore {
                 return self.send_task_locked(project, &project_dir, task, &ctx, ack, now);
             }
             if ctx.actor != Actor::Human {
-                return Err(AgpjError::TaskInBacklog { id });
+                return Err(CliError::TaskInBacklog { id });
             }
             if task.draft == Some(Draft::Human) {
-                return Err(AgpjError::TaskIsDraft { id });
+                return Err(CliError::TaskIsDraft { id });
             }
             check_sender(Actor::Human, ack, open_questions(shared, project, &[id])?)?;
         }
@@ -152,7 +152,7 @@ impl FileStore {
             // Taking a card back to the Backlog is a person's decision, and only
             // for a card nobody has started.
             if ctx.actor == Actor::Ai {
-                return Err(AgpjError::HumanOnly {
+                return Err(CliError::HumanOnly {
                     action: "moving a card back to the Backlog".into(),
                 });
             }
@@ -160,7 +160,7 @@ impl FileStore {
                 || task.agent_status != RunState::Idle
                 || !task.results.is_empty()
             {
-                return Err(AgpjError::InvalidValue {
+                return Err(CliError::InvalidValue {
                     field: "to".into(),
                     reason:
                         "Only a Todo card that has not been started can go back to the Backlog."
@@ -171,11 +171,11 @@ impl FileStore {
         if ctx.actor == Actor::Ai && to == Column::Done && task.task_status != Column::Done {
             ensure_acceptance_met(shared, project, id)?;
             if task_waits(shared, project, id)? {
-                return Err(AgpjError::QuestionsUnanswered { id });
+                return Err(CliError::QuestionsUnanswered { id });
             }
         }
         if ctx.actor == Actor::Ai && task.task_status == Column::Doing && to == Column::Todo {
-            return Err(AgpjError::HumanOnly {
+            return Err(CliError::HumanOnly {
                 action: "moving a task from Doing back to Todo".into(),
             });
         }
@@ -229,8 +229,8 @@ impl FileStore {
 
 /// The refusal of a move or state change on a draft: a person's own draft waits for its
 /// owner to finalize it.
-pub(super) fn draft_refusal(id: i64, draft: crate::domain::Draft) -> AgpjError {
+pub(super) fn draft_refusal(id: i64, draft: crate::domain::Draft) -> CliError {
     match draft {
-        crate::domain::Draft::Human => AgpjError::TaskIsDraft { id },
+        crate::domain::Draft::Human => CliError::TaskIsDraft { id },
     }
 }

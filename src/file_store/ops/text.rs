@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use crate::domain::ProjectId;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::TaskTextParts;
 use crate::file_store::frontmatter::{
     compose_questions, compose_result_plans, normalize_result_plans, questions_of,
@@ -24,7 +24,7 @@ pub(super) fn write_text(
     task: &mut TaskFile,
     title: Option<String>,
     description: Option<String>,
-) -> Result<(bool, Option<String>), AgpjError> {
+) -> Result<(bool, Option<String>), CliError> {
     let current_body = reader::read_body(shared, project, task.id)?;
     let next_title = title.unwrap_or_else(|| task.title.clone());
     let next_body = description.unwrap_or_else(|| current_body.clone());
@@ -41,7 +41,7 @@ pub(super) fn write_text(
         );
         crate::file_store::validate::ensure_task_body(&next_body, &label)?;
         let parts = crate::file_store::frontmatter::parse(&next_body);
-        let invalid = |defect: crate::file_store::validate::Defect| AgpjError::FileInvalid {
+        let invalid = |defect: crate::file_store::validate::Defect| CliError::FileInvalid {
             file: label.clone(),
             field: defect.field,
             reason: defect.reason,
@@ -73,7 +73,7 @@ pub(super) fn write_parts(
     project_dir: &Path,
     task: &mut TaskFile,
     parts: TaskTextParts<'_>,
-) -> Result<Option<String>, AgpjError> {
+) -> Result<Option<String>, CliError> {
     let TaskTextParts {
         body,
         acceptance,
@@ -87,7 +87,7 @@ pub(super) fn write_parts(
     let original = io::read_text(&md_path, &label)?;
     let parsed = parse_task(&original, ParseMode::Stored);
     if let Some(defect) = parsed.history_defects.first() {
-        return Err(AgpjError::FileInvalid {
+        return Err(CliError::FileInvalid {
             file: label,
             field: defect.field.clone(),
             reason: defect.reason.clone(),
@@ -97,7 +97,7 @@ pub(super) fn write_parts(
     crate::domain::normalize_and_validate_description(&next_body)?;
     let composed =
         compose_task(&original, &next_body, acceptance, &task.history).map_err(|defect| {
-            AgpjError::FileInvalid {
+            CliError::FileInvalid {
                 file: label.clone(),
                 field: defect.field,
                 reason: defect.reason,
@@ -105,7 +105,7 @@ pub(super) fn write_parts(
         })?;
     let composed = match result_plans {
         Some(plans) => {
-            compose_result_plans(&composed, plans).map_err(|defect| AgpjError::FileInvalid {
+            compose_result_plans(&composed, plans).map_err(|defect| CliError::FileInvalid {
                 file: label.clone(),
                 field: defect.field,
                 reason: defect.reason,

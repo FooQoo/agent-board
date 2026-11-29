@@ -3,7 +3,7 @@
 use chrono::{DateTime, Utc};
 
 use crate::domain::{Column, RunState};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::model::HistoryRecord;
 
 /// Context used to generate an informative default reason.
@@ -35,7 +35,7 @@ pub(super) fn agent_clause(state: RunState) -> String {
     format!("agent is {}", state.as_str())
 }
 
-pub(super) fn transition_event(t: Transition<'_>) -> Result<HistoryRecord, AgpjError> {
+pub(super) fn transition_event(t: Transition<'_>) -> Result<HistoryRecord, CliError> {
     let fallback = match t.kind {
         HistoryKind::Created => format!(
             "Created task in {} with agent {}.",
@@ -95,7 +95,7 @@ pub(super) fn transition_event(t: Transition<'_>) -> Result<HistoryRecord, AgpjE
 pub(super) fn reason_or_default(
     reason: Option<&str>,
     fallback: String,
-) -> Result<String, AgpjError> {
+) -> Result<String, CliError> {
     let reason = reason
         .filter(|reason| !reason.trim().is_empty())
         .unwrap_or(&fallback);

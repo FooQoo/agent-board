@@ -27,7 +27,7 @@ use crate::domain::validate_version_name;
 use crate::domain::{
     Attachment, AttachmentInput, Draft, ProjectId, ResultKind, TaskResult, derive_result_title,
 };
-use crate::error::AgpjError;
+use crate::error::CliError;
 
 /// The most results one task keeps.
 pub const MAX_RESULTS: usize = 100;
@@ -84,7 +84,7 @@ impl FileStore {
         id: i64,
         input: ResultInput,
         now: DateTime<Utc>,
-    ) -> Result<RecordedResult, AgpjError> {
+    ) -> Result<RecordedResult, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
@@ -191,14 +191,14 @@ impl FileStore {
                 .iter()
                 .find(|r| r.plan_id.as_deref() == Some(plan_id.as_str()))
         {
-            return Err(AgpjError::ResultPlanDelivered {
+            return Err(CliError::ResultPlanDelivered {
                 id,
                 plan: plan_id.clone(),
                 version: delivered.version,
             });
         }
         if task.archived_at.is_some() {
-            return Err(AgpjError::TaskArchived { id });
+            return Err(CliError::TaskArchived { id });
         }
         // A final result may still be recorded on a Done task that has none: automatic Done
         // can happen before the agent writes it.
@@ -208,7 +208,7 @@ impl FileStore {
             ensure_ai_task_not_done(&task, crate::domain::Actor::Ai)?;
         }
         if task.draft == Some(Draft::Human) {
-            return Err(AgpjError::TaskIsDraft { id });
+            return Err(CliError::TaskIsDraft { id });
         }
         if task.results.len() >= MAX_RESULTS {
             return Err(invalid(

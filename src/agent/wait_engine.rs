@@ -13,13 +13,13 @@ use futures_util::StreamExt;
 
 use super::wait_connect::{Connected, connect};
 use crate::domain::ProjectId;
-use crate::error::AgpjError;
+use crate::error::CliError;
 
 /// A source that keeps reading exactly one project after its name is resolved.
 pub(crate) trait WaitReader {
     type Snapshot;
 
-    fn read(&self) -> Result<Self::Snapshot, AgpjError>;
+    fn read(&self) -> Result<Self::Snapshot, CliError>;
 
     /// The project followed, whose board a server started for the wait opens.
     fn project(&self) -> &ProjectId;
@@ -41,7 +41,7 @@ const SETTLE: Duration = Duration::from_millis(250);
 async fn read_settled<R: WaitReader>(
     reader: &R,
     deadline: Option<tokio::time::Instant>,
-) -> Result<R::Snapshot, AgpjError> {
+) -> Result<R::Snapshot, CliError> {
     let snapshot = reader.read()?;
     if !reader.needs_settle(&snapshot) {
         return Ok(snapshot);
@@ -64,8 +64,8 @@ pub(crate) enum WaitResult<T, S> {
     DeadlineReached(S),
 }
 
-fn unavailable(reason: impl Into<String>) -> AgpjError {
-    AgpjError::BoardUnavailable {
+fn unavailable(reason: impl Into<String>) -> CliError {
+    CliError::BoardUnavailable {
         reason: reason.into(),
     }
 }
@@ -77,10 +77,10 @@ fn remaining(deadline: Option<tokio::time::Instant>) -> Option<Duration> {
 async fn final_read<R, T, F>(
     reader: &R,
     evaluate: &mut F,
-) -> Result<WaitResult<T, R::Snapshot>, AgpjError>
+) -> Result<WaitResult<T, R::Snapshot>, CliError>
 where
     R: WaitReader,
-    F: FnMut(&R::Snapshot) -> Result<Evaluation<T>, AgpjError>,
+    F: FnMut(&R::Snapshot) -> Result<Evaluation<T>, CliError>,
 {
     let snapshot = reader.read()?;
     match evaluate(&snapshot)? {
@@ -101,10 +101,10 @@ pub(crate) async fn wait_until<R, T, F>(
     reader: &R,
     deadline: Option<tokio::time::Instant>,
     mut evaluate: F,
-) -> Result<WaitResult<T, R::Snapshot>, AgpjError>
+) -> Result<WaitResult<T, R::Snapshot>, CliError>
 where
     R: WaitReader,
-    F: FnMut(&R::Snapshot) -> Result<Evaluation<T>, AgpjError>,
+    F: FnMut(&R::Snapshot) -> Result<Evaluation<T>, CliError>,
 {
     let first = read_settled(reader, deadline).await?;
     if let Evaluation::Ready(value) = evaluate(&first)? {
@@ -129,7 +129,7 @@ where
         match connect(dir, deadline).await {
             Ok(Connected::Stream(response)) => break response,
             Ok(Connected::DeadlineReached) => return final_read(reader, &mut evaluate).await,
-            Err(AgpjError::BoardUnavailable { .. }) if !retried && crate::autostart::enabled() => {
+            Err(CliError::BoardUnavailable { .. }) if !retried && crate::autostart::enabled() => {
                 retried = true;
             }
             Err(error) => return Err(error),
@@ -181,7 +181,7 @@ mod tests {
     impl WaitReader for SequenceReader {
         type Snapshot = usize;
 
-        fn read(&self) -> Result<Self::Snapshot, AgpjError> {
+        fn read(&self) -> Result<Self::Snapshot, CliError> {
             Ok(self.0.fetch_add(1, Ordering::SeqCst))
         }
 
@@ -228,7 +228,7 @@ mod tests {
     impl WaitReader for TornReader {
         type Snapshot = usize;
 
-        fn read(&self) -> Result<Self::Snapshot, AgpjError> {
+        fn read(&self) -> Result<Self::Snapshot, CliError> {
             Ok(usize::from(self.0.fetch_add(1, Ordering::SeqCst) == 0))
         }
 

@@ -8,7 +8,7 @@ use super::super::{
 };
 use super::{broken_file_error, message_change};
 use crate::domain::{Actor, ProjectId, RunState};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::frontmatter::compose_questions;
 use crate::file_store::history::{ParseMode, parse_task};
@@ -28,9 +28,9 @@ impl FileStore {
         link: bool,
         actor: Actor,
         now: DateTime<Utc>,
-    ) -> Result<TaskView, AgpjError> {
+    ) -> Result<TaskView, CliError> {
         if ids.is_empty() {
-            return Err(AgpjError::InvalidValue {
+            return Err(CliError::InvalidValue {
                 field: "questions".into(),
                 reason: "Name at least one question.".into(),
             });
@@ -42,10 +42,10 @@ impl FileStore {
             super::super::assignment::ensure_session_may_write(shared, &project_dir, &task)?;
         }
         if task.archived_at.is_some() {
-            return Err(AgpjError::TaskArchived { id: task_id });
+            return Err(CliError::TaskArchived { id: task_id });
         }
         if actor == Actor::Ai && task.draft == Some(crate::domain::Draft::Human) {
-            return Err(AgpjError::TaskIsDraft { id: task_id });
+            return Err(CliError::TaskIsDraft { id: task_id });
         }
         ensure_ai_task_not_done(&task, actor)?;
         let index = QaIndex::load(shared, &project_dir)?;
@@ -54,14 +54,14 @@ impl FileStore {
                 match index.find(id) {
                     Some(Message::Question(_)) => {}
                     Some(Message::Request(_)) => {
-                        return Err(AgpjError::MessageTypeMismatch {
+                        return Err(CliError::MessageTypeMismatch {
                             id: id.clone(),
                             expected: "question".into(),
                         });
                     }
                     None => {
                         return Err(broken_file_error(&index)
-                            .unwrap_or(AgpjError::MessageNotFound { id: id.clone() }));
+                            .unwrap_or(CliError::MessageNotFound { id: id.clone() }));
                     }
                 }
             }
@@ -73,7 +73,7 @@ impl FileStore {
         );
         let parsed = parse_task(&text, ParseMode::Stored);
         if let Some(d) = parsed.questions_defects.first() {
-            return Err(AgpjError::FileInvalid {
+            return Err(CliError::FileInvalid {
                 file: label,
                 field: d.field.clone(),
                 reason: d.reason.clone(),
@@ -149,7 +149,7 @@ impl FileStore {
             }
             task.updated_at = at;
             let composed =
-                compose_questions(&text, &current).map_err(|d| AgpjError::FileInvalid {
+                compose_questions(&text, &current).map_err(|d| CliError::FileInvalid {
                     file: label,
                     field: d.field,
                     reason: d.reason,

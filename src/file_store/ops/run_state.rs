@@ -14,7 +14,7 @@ use crate::domain::{
     Actor, ChangeContext, Changed, Column, ProjectId, RunState, check_state_change,
     check_work_state,
 };
-use crate::error::AgpjError;
+use crate::error::CliError;
 
 impl FileStore {
     /// Change a task's run state. Only an AI-owned task in Doing can run or pause, and only
@@ -29,7 +29,7 @@ impl FileStore {
         state: RunState,
         ctx: ChangeContext,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         self.set_agent_status_guarded(project, id, state, ctx, now, None)
     }
 
@@ -42,11 +42,11 @@ impl FileStore {
         _state: RunState,
         ctx: ChangeContext,
         _now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         Err(if ctx.actor == Actor::Ai {
-            AgpjError::NotConnected
+            CliError::NotConnected
         } else {
-            AgpjError::HumanOnly {
+            CliError::HumanOnly {
                 action: "Changing a run state from the command line as a person".into(),
             }
         })
@@ -64,7 +64,7 @@ impl FileStore {
         ctx: ChangeContext,
         secret: &str,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         self.set_agent_status_guarded(project, id, state, ctx, now, Some(secret))
     }
 
@@ -76,14 +76,14 @@ impl FileStore {
         ctx: ChangeContext,
         now: DateTime<Utc>,
         secret: Option<&str>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
         let validate = |verified: Option<&super::assignment::Verified>| {
             if let Some(verified) = verified {
                 if task.assignee != crate::domain::Assignee::Ai {
-                    return Err(AgpjError::NotAssignee { id });
+                    return Err(CliError::NotAssignee { id });
                 }
                 let owner = super::assignment::resolve_agent_id_locked(
                     shared,
@@ -91,18 +91,18 @@ impl FileStore {
                     task.agent_id.as_deref(),
                 )?;
                 if owner.as_deref() != Some(verified.agent_id.as_str()) {
-                    return Err(AgpjError::NotAssignee { id });
+                    return Err(CliError::NotAssignee { id });
                 }
             }
             if task.archived_at.is_some() {
-                return Err(AgpjError::TaskArchived { id });
+                return Err(CliError::TaskArchived { id });
             }
             ensure_ai_task_not_done(&task, ctx.actor)?;
             if let Some(draft) = task.draft {
                 return Err(draft_refusal(id, draft));
             }
             if task.task_status == Column::Backlog {
-                return Err(AgpjError::TaskInBacklog { id });
+                return Err(CliError::TaskInBacklog { id });
             }
             check_work_state(task.assignee, task.task_status, state)?;
             if task.agent_status != state {
@@ -112,7 +112,7 @@ impl FileStore {
                 && state == RunState::Running
                 && task_waits(shared, project, id)?
             {
-                return Err(AgpjError::QuestionsUnanswered { id });
+                return Err(CliError::QuestionsUnanswered { id });
             }
             Ok(())
         };

@@ -2,9 +2,9 @@ mod common;
 #[path = "support/qa.rs"]
 mod qa;
 
-use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, RunState};
-use agent_project::file_store::{FileStore, history_language::HistoryLanguage};
 use chrono::Utc;
+use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, RunState};
+use remote_agent_project::file_store::{FileStore, history_language::HistoryLanguage};
 
 fn new_task(body: &str) -> NewTask {
     NewTask {
@@ -93,7 +93,7 @@ fn japanese_body_localizes_generated_operations_and_preserves_authored_reasons()
         .set_draft(
             &project,
             id,
-            Some(agent_project::domain::Draft::Human),
+            Some(remote_agent_project::domain::Draft::Human),
             false,
             Utc::now(),
         )
@@ -115,7 +115,7 @@ fn japanese_body_localizes_generated_operations_and_preserves_authored_reasons()
         .set_draft(
             &project,
             id,
-            Some(agent_project::domain::Draft::Human),
+            Some(remote_agent_project::domain::Draft::Human),
             false,
             Utc::now(),
         )
@@ -128,8 +128,8 @@ fn japanese_body_localizes_generated_operations_and_preserves_authored_reasons()
         discarded.history.last().unwrap().reason,
         "下書きの変更を破棄しました。"
     );
-    use agent_project::file_store::model::NewEpic;
-    use agent_project::file_store::validate::EpicId;
+    use remote_agent_project::file_store::model::NewEpic;
+    use remote_agent_project::file_store::validate::EpicId;
     store
         .create_epic(
             &project,

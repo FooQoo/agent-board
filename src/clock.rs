@@ -65,7 +65,7 @@ where
     dt.with_timezone(tz).format("%m/%d %H:%M").to_string()
 }
 
-/// serde adapter: `#[serde(with = "agent_project::clock::serde_utc")]`.
+/// serde adapter: `#[serde(with = "remote_agent_project::clock::serde_utc")]`.
 pub mod serde_utc {
     use chrono::{DateTime, Utc};
     use serde::{Deserialize, Deserializer, Serializer, de::Error};

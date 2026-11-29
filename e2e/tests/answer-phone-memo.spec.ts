@@ -1,4 +1,4 @@
-import { agpjOk, listTasks, mainProject, resetBoard } from '../helpers/agpj';
+import { rapOk, listTasks, mainProject, resetBoard } from '../helpers/rap';
 import { listRow, messagesItem, openMessageList } from '../helpers/answer';
 import { expect, test } from '../helpers/fixtures';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
@@ -41,7 +41,7 @@ for (const size of [
         };
       });
       const id = listTasks(mainProject).find((task) => task.taskStatus === 'doing' && task.assignee === 'ai')!.id;
-      agpjOk(mainProject, [
+      rapOk(mainProject, [
         'message', 'ask', '--actor', 'ai', '--no-wait', '--task', String(id), '--questions-json',
         JSON.stringify({ questions: [{ body: question, choices: [{ id: 'a', label: 'メールとパスワードだけ' }, { id: 'b', label: '外部アカウントも足す' }] }] }),
       ]);

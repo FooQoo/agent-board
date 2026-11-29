@@ -3,7 +3,7 @@
 // are covered by the Rust suite with a stand-in provider.
 
 import { expect, test, type Page } from '../helpers/fixtures';
-import { agpjOk, mainProject, projectId, resetBoard } from '../helpers/agpj';
+import { rapOk, mainProject, projectId, resetBoard } from '../helpers/rap';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';
 
 // The series is stored beside the board, which a board reset does not clear, so each test uses an epic of its own.
@@ -12,9 +12,9 @@ const epicOf = () => (test.info().title.includes('phone') ? 'PHONESERIES' : 'SER
 test.beforeEach(() => {
   resetBoard(mainProject);
   const epic = epicOf();
-  agpjOk(mainProject, ['epic', 'add', epic, '--name', 'Series epic', '--color', '#7C3AED', '--actor', 'human']);
-  agpjOk(mainProject, ['add', 'First step', '--assignee', 'ai', '--actor', 'human', '--epic', epic]);
-  agpjOk(mainProject, ['add', 'Second step', '--assignee', 'ai', '--actor', 'human', '--epic', epic]);
+  rapOk(mainProject, ['epic', 'add', epic, '--name', 'Series epic', '--color', '#7C3AED', '--actor', 'human']);
+  rapOk(mainProject, ['add', 'First step', '--assignee', 'ai', '--actor', 'human', '--epic', epic]);
+  rapOk(mainProject, ['add', 'Second step', '--assignee', 'ai', '--actor', 'human', '--epic', epic]);
 });
 
 async function openEpic(page: Page) {

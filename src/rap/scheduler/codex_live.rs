@@ -188,7 +188,8 @@ impl Dialect for CodexDialect {
 /// Open the session: initialize, start (or resume) the thread, and start the first turn with
 /// `prompt`. The thread id is reported as the session's id.
 fn open(dialect: &CodexDialect, input: &LiveInput, request: &LaunchRequest, prompt: &str) -> bool {
-    let init = json!({"clientInfo": {"name": "agpj", "title": "agpj", "version": "0"}, "capabilities": {}});
+    let init =
+        json!({"clientInfo": {"name": "rap", "title": "rap", "version": "0"}, "capabilities": {}});
     if dialect.request(input, "initialize", init).is_err() {
         return false;
     }

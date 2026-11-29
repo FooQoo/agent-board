@@ -8,7 +8,7 @@ use std::sync::Mutex;
 use super::decide::{Run, decide};
 use super::facts::gather;
 use crate::domain::ProjectId;
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::validate::EpicId;
 use crate::rap::{EpicSeries, SeriesStop};
@@ -22,8 +22,8 @@ pub(super) fn now_secs() -> i64 {
     crate::clock::now().timestamp()
 }
 
-fn rap_failure(error: crate::rap::RapError) -> AgpjError {
-    AgpjError::DatabaseError {
+fn rap_failure(error: crate::rap::RapError) -> CliError {
+    CliError::DatabaseError {
         reason: error.to_string(),
     }
 }
@@ -40,14 +40,14 @@ pub(super) fn step(
     project: &ProjectId,
     epic: &EpicId,
     series: &mut EpicSeries,
-) -> Result<(), AgpjError> {
+) -> Result<(), CliError> {
     if !series.running {
         return Ok(());
     }
     let files = FileStore::open(&state.shared);
     let facts = match gather(&files, &state.rap.store, project, epic) {
         Ok(facts) => facts,
-        Err(AgpjError::EpicNotFound { .. }) => {
+        Err(CliError::EpicNotFound { .. }) => {
             let stop = SeriesStop {
                 kind: "error".to_owned(),
                 task_id: None,
@@ -122,7 +122,7 @@ pub(super) fn step(
                         },
                         format!("Card {id} did not start: {reason}"),
                     ),
-                    StartError::Agpj(error) => ("error", error.to_string()),
+                    StartError::Cli(error) => ("error", error.to_string()),
                     StartError::Rap(error) => ("error", error.to_string()),
                 };
                 let stop = SeriesStop {

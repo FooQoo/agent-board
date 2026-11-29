@@ -11,7 +11,7 @@ use super::{
     stamp,
 };
 use crate::domain::{Actor, Changed, Draft, ProjectId, validate_version_name};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::model::{HistoryRecord, ProjectFile, TaskFile, TaskView};
 use crate::file_store::reader;
@@ -61,7 +61,7 @@ pub struct EpicVersionSet {
 impl FileStore {
     /// The project's versions (the files in `docs/release/`) and its release version. A release
     /// version whose file is missing is reported as none.
-    pub fn project_versions(&self, project: &ProjectId) -> Result<ProjectVersions, AgpjError> {
+    pub fn project_versions(&self, project: &ProjectId) -> Result<ProjectVersions, CliError> {
         let file = reader::read_project_file(self.shared_dir(), project)?;
         Ok(versions_of(self.shared_dir(), project, &file))
     }
@@ -75,7 +75,7 @@ impl FileStore {
         project: &ProjectId,
         name: &str,
         now: DateTime<Utc>,
-    ) -> Result<Changed<ProjectVersions>, AgpjError> {
+    ) -> Result<Changed<ProjectVersions>, CliError> {
         let name = validate_version_name(name)?;
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
@@ -96,7 +96,7 @@ impl FileStore {
         project: &ProjectId,
         name: Option<&str>,
         now: DateTime<Utc>,
-    ) -> Result<Changed<ProjectVersions>, AgpjError> {
+    ) -> Result<Changed<ProjectVersions>, CliError> {
         let name = name.map(validate_version_name).transpose()?;
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
@@ -129,7 +129,7 @@ impl FileStore {
         &self,
         project: &ProjectId,
         choice: &VersionChoice,
-    ) -> Result<VersionChoice, AgpjError> {
+    ) -> Result<VersionChoice, CliError> {
         Ok(match resolve(self.shared_dir(), project, choice)? {
             Some(name) => VersionChoice::Named(name),
             None => VersionChoice::Unset,
@@ -147,14 +147,14 @@ impl FileStore {
         choice: &VersionChoice,
         actor: Actor,
         now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, AgpjError> {
+    ) -> Result<Changed<TaskView>, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let target = resolve(shared, project, choice)?;
         let mut task = reader::read_task_strict(shared, project, task_id)?;
         // The plan is the one field that stays open on a Done or archived task.
         if actor == Actor::Ai && task.draft == Some(Draft::Human) {
-            return Err(AgpjError::TaskIsDraft { id: task_id });
+            return Err(CliError::TaskIsDraft { id: task_id });
         }
         let changed = self.apply_version(project, &mut task, target, now)?;
         if changed {
@@ -176,7 +176,7 @@ impl FileStore {
         choice: &VersionChoice,
         actor: Actor,
         now: DateTime<Utc>,
-    ) -> Result<EpicVersionSet, AgpjError> {
+    ) -> Result<EpicVersionSet, CliError> {
         self.set_epic_planned_version_in_scope(
             project,
             epic,
@@ -197,7 +197,7 @@ impl FileStore {
         scope: EpicVersionScope,
         actor: Actor,
         now: DateTime<Utc>,
-    ) -> Result<EpicVersionSet, AgpjError> {
+    ) -> Result<EpicVersionSet, CliError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         read_epic_file(shared, project, epic)?;
@@ -240,7 +240,7 @@ impl FileStore {
         task: &mut TaskFile,
         markdown: Option<&str>,
         now: DateTime<Utc>,
-    ) -> Result<(), AgpjError> {
+    ) -> Result<(), CliError> {
         if let Some(Ok(Some(version))) =
             markdown.map(crate::file_store::frontmatter::planned_version_of)
         {
@@ -256,7 +256,7 @@ impl FileStore {
         task: &mut TaskFile,
         target: Option<String>,
         now: DateTime<Utc>,
-    ) -> Result<bool, AgpjError> {
+    ) -> Result<bool, CliError> {
         if task.planned_version == target {
             return Ok(false);
         }

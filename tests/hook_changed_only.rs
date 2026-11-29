@@ -3,10 +3,10 @@
 
 use std::io::Cursor;
 
-use agent_project::agent::hook;
-use agent_project::domain::{Actor, Assignee, NewTask};
-use agent_project::file_store::FileStore;
 use chrono::Utc;
+use remote_agent_project::agent::hook;
+use remote_agent_project::domain::{Actor, Assignee, NewTask};
+use remote_agent_project::file_store::FileStore;
 
 struct Fx {
     root: tempfile::TempDir,

@@ -12,13 +12,13 @@ use serde::{Deserialize, Deserializer};
 use super::epics::{whole_or_parts, whole_text};
 use super::{changed_task_response, parse_task_id};
 use crate::domain::{Actor, Draft};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::frontmatter::{self, AcceptanceItem, ResultPlan};
 use crate::file_store::validate::{self, EpicId};
 use crate::file_store::{DraftSave, TaskTextParts};
 use crate::server::AppState;
 use crate::server::request::StrictJson;
-use crate::server::response::{agpj_error_response, error_response};
+use crate::server::response::{error_response, rap_error_response};
 use crate::server::store::{parse_project_id, with_request_files};
 
 pub(super) fn external_edit_route() -> Router<Arc<AppState>> {
@@ -65,7 +65,7 @@ pub(super) fn create_description(
     body: Option<String>,
     acceptance: Option<Vec<AcceptanceItem>>,
     result_plans: Option<Vec<ResultPlan>>,
-) -> Result<String, AgpjError> {
+) -> Result<String, CliError> {
     if result_plans.is_some() && given.is_some() {
         return Err(whole_or_parts());
     }
@@ -78,7 +78,7 @@ pub(super) fn create_description(
     } else {
         text
     };
-    frontmatter::compose_result_plans(&base, &plans).map_err(|defect| AgpjError::InvalidValue {
+    frontmatter::compose_result_plans(&base, &plans).map_err(|defect| CliError::InvalidValue {
         field: defect.field,
         reason: defect.reason,
     })
@@ -93,7 +93,7 @@ pub(super) async fn edit_task(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -107,7 +107,7 @@ pub(super) async fn edit_task(
         && !input.finalize
         && input.draft.is_none()
     {
-        return agpj_error_response(&AgpjError::InvalidArgument {
+        return rap_error_response(&CliError::InvalidArgument {
             message: "Nothing to change.".to_string(),
             command: None,
         });
@@ -156,7 +156,7 @@ pub(super) async fn set_draft(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -186,7 +186,7 @@ pub(super) async fn confirm_external_edit(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -236,7 +236,7 @@ pub(super) async fn set_task_epic(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -254,7 +254,7 @@ pub(super) async fn set_task_epic(
         Some(None) => None,
         Some(Some(raw)) => match raw.parse::<EpicId>() {
             Ok(id) => Some(id),
-            Err(error) => return agpj_error_response(&error),
+            Err(error) => return rap_error_response(&error),
         },
     };
     let result = with_request_files(&state, &headers, move |store| {

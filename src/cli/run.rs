@@ -10,7 +10,7 @@ pub(crate) use self::prepare::prepare;
 use self::prepare::prepare_and_run;
 use crate::cli::args::{self, Command, Parsed};
 use crate::cli::{Context, Env, commands, errors, output};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::setup::Mode;
 
 /// Runs a command line when no data directory can be resolved (no
@@ -21,7 +21,7 @@ pub fn execute_without_data_dir(
     args: &[OsString],
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
-    error: &AgpjError,
+    error: &CliError,
 ) -> i32 {
     let json_requested = args.iter().any(|arg| arg == "--json");
     match args::parse(args) {
@@ -54,7 +54,7 @@ pub fn execute_without_data_dir(
     }
 }
 
-/// The Markdown `agpj skills` prints.
+/// The Markdown `rap skills` prints.
 fn skills_text(command: &Command) -> String {
     match command {
         Command::Skills(args) => crate::skills::render(args.topic.as_deref()),
@@ -139,7 +139,7 @@ pub fn execute(args: &[OsString], env: &mut Env) -> i32 {
             },
         );
         // At session start only: when the installed plugin is not the one this
-        // agpj ships, start its update in the background and say so.
+        // rap ships, start its update in the background and say so.
         let notice = (run.event.as_deref() == Some("SessionStart"))
             .then(|| {
                 let agent = match args.agent {
@@ -216,7 +216,7 @@ fn data_dir_of(shared: &std::path::Path) -> std::path::PathBuf {
         .to_path_buf()
 }
 
-pub(crate) fn fail(env: &mut Env, error: &AgpjError, json: bool) -> i32 {
+pub(crate) fn fail(env: &mut Env, error: &CliError, json: bool) -> i32 {
     let text = if json {
         errors::json(error)
     } else {
@@ -226,7 +226,7 @@ pub(crate) fn fail(env: &mut Env, error: &AgpjError, json: bool) -> i32 {
     error.exit_code()
 }
 
-/// Print and flush; a closed pipe (`agpj ls | head`) is not an error.
+/// Print and flush; a closed pipe (`rap ls | head`) is not an error.
 pub(crate) fn write_text(out: &mut dyn Write, text: &str) {
     let _ = out.write_all(text.as_bytes());
     if !text.ends_with('\n') {
@@ -236,7 +236,7 @@ pub(crate) fn write_text(out: &mut dyn Write, text: &str) {
 }
 
 /// Called once after a command that changed the board: tells a running
-/// `agpj serve` so open browsers refresh. Best effort, and the change is
+/// `rap serve` so open browsers refresh. Best effort, and the change is
 /// already saved whatever happens here. When the server that `serve.json` names
 /// does not answer, the open board will not refresh, so a warning on stderr says
 /// why and what to do.
@@ -248,7 +248,7 @@ pub fn after_commit(_ctx: &Context, dir: &std::path::Path) {
         && !crate::server::is_serving(&info)
     {
         eprintln!(
-            "Saved. The open board is not updated: serve.json names the server on port {}, which is not running. Run \"agpj serve\" again.",
+            "Saved. The open board is not updated: serve.json names the server on port {}, which is not running. Run \"rap serve\" again.",
             info.port
         );
     }

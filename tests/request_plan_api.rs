@@ -1,7 +1,7 @@
 //! A request without a target card starts a planning session of the project's default agent:
 //! it is refused with a reason while that agent has no tool, otherwise the request is accepted
 //! for the session, the session (a stand-in `claude` script on `PATH`) asks and registers an
-//! epic and Backlog tasks with `agpj`, and the request's detail shows what it created. The
+//! epic and Backlog tasks with `rap`, and the request's detail shows what it created. The
 //! stand-in changes the process environment, so this test lives in its own binary.
 
 mod common;
@@ -11,8 +11,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use agent_project::file_store::FileStore;
 use common::{Running, demo_project};
+use remote_agent_project::file_store::FileStore;
 use serde_json::Value;
 
 fn send_plan(server: &Running, project: &str, text: &str) -> common::Reply {
@@ -48,7 +48,7 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
              echo \"secret=${{AGPJ_CONNECTION_SECRET:+set}} cwd=$(pwd)\" >> \"{out}/env.txt\"\n\
              echo '{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"plan-session\"}}'\n\
              export AGPJ_HOME=\"{home}\" AGPJ_AUTOSTART=0 AGPJ_WATCH=poll\n\
-             A=\"{agpj} --project Demo\"\n\
+             A=\"{rap} --project Demo\"\n\
              $A message ask --actor ai --no-wait --questions-json '{{\"questions\":[{{\"body\":\"Which scope?\"}}]}}' >> \"{out}/ask.txt\" 2>&1\n\
              $A epic add PLAN-E --name 'Planned epic' --actor ai >> \"{out}/cmd.txt\" 2>&1\n\
              $A add First --assignee ai --actor ai --backlog --epic PLAN-E >> \"{out}/cmd.txt\" 2>&1\n\
@@ -57,7 +57,7 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
              echo '{{\"type\":\"result\",\"subtype\":\"success\"}}'\n",
             out = out.display(),
             home = home.display(),
-            agpj = env!("CARGO_BIN_EXE_agpj"),
+            rap = env!("CARGO_BIN_EXE_rap"),
         ),
     )
     .unwrap();
@@ -129,7 +129,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     let args = fs::read_to_string(out.join("args.txt")).unwrap();
     assert_eq!(args.matches("START ").count(), 1, "one start: {args}");
     assert!(args.contains("--permission-mode plan"), "{args}");
-    assert!(args.contains("--allowedTools Bash(agpj:*)"), "{args}");
+    assert!(args.contains("--allowedTools Bash(rap:*)"), "{args}");
     assert!(args.contains("-- # Plan the request"), "{args}");
     assert!(args.contains("--project \"Demo\""), "{args}");
     assert!(

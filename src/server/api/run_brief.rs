@@ -26,9 +26,9 @@ pub(super) fn run_brief(
          You are working on board task #{task_id}. The project's progress table is added to this \
          session by the Agent Project hook; read it before you start.\n\n\
          - Write only to your own cards.\n\
-         - Record confirmed progress with `agpj --project \"{project}\" history add {task_id} --reason \"<what you confirmed>\"` \
+         - Record confirmed progress with `rap --project \"{project}\" history add {task_id} --reason \"<what you confirmed>\"` \
          about every 30 minutes.\n\
-         - Ask the user with `agpj --project \"{project}\" message ask` and wait for the answer; do not guess.\n"
+         - Ask the user with `rap --project \"{project}\" message ask` and wait for the answer; do not guess.\n"
     ));
     brief
 }
@@ -53,7 +53,7 @@ pub(super) fn live_brief(task_id: i64, notes: &[String]) -> String {
     let mut message = format!(
         "The user just sent {} for board task #{task_id}. Follow {} as you continue. {} listed \
          under `requests` in your progress table; acknowledge each with \
-         `agpj message ack <id> --actor ai` once you have read it.\n\n",
+         `rap message ack <id> --actor ai` once you have read it.\n\n",
         if notes.len() == 1 { "a note" } else { "notes" },
         if notes.len() == 1 { "it" } else { "them" },
         if notes.len() == 1 {
@@ -88,13 +88,13 @@ pub(super) fn plan_brief(project: &str, request_id: &str, text: &str, implement:
          2. When the questions are settled, decide the size of the work. If one small card does \
          it all (a change one session can finish and check), create only that card, directly in \
          Todo, with everything the implementing session needs in its description: \
-         `agpj --project \"{project}\" add \"<title>\" --assignee ai --actor ai --desc-file <file>`. \
+         `rap --project \"{project}\" add \"<title>\" --assignee ai --actor ai --desc-file <file>`. \
          Do not pass `--backlog` and do not create an epic. The board starts that card by itself \
          when you finish; do not start it, and do not move it.\n\
          3. If the work needs more than one card, do not create the single Todo card. Register \
-         the plan in the Backlog instead: create the epic with `agpj --project \"{project}\" epic \
+         the plan in the Backlog instead: create the epic with `rap --project \"{project}\" epic \
          add <EPIC-ID> --name \"<name>\" --actor ai` and its document with `epic edit <EPIC-ID> \
-         --document-file <file>`, create each task with `agpj --project \"{project}\" add \
+         --document-file <file>`, create each task with `rap --project \"{project}\" add \
          \"<title>\" --assignee ai --actor ai --backlog --epic <EPIC-ID> --desc-file <file>`, and \
          set the order with `epic edit <EPIC-ID> --waves <task ids>`. Never send a task to Todo \
          in this case. A person decides that on the board. Your last message must say that the \
@@ -102,7 +102,7 @@ pub(super) fn plan_brief(project: &str, request_id: &str, text: &str, implement:
          4. This session plans only. Do not create, edit, or delete any file of the repository \
          (write the files named above outside it, for example under a temporary directory). The \
          card you create does the implementation.\n\
-         5. This session runs in plan mode, and plan mode does not stop the `agpj` commands \
+         5. This session runs in plan mode, and plan mode does not stop the `rap` commands \
          above: they write only to the board's data area, outside the repository, and they are \
          exactly what this request expects, so run them. Do not write a plan file, and do not \
          wait for plan mode to end.\n\
@@ -121,22 +121,22 @@ fn plan_brief_backlog(project: &str, request_id: &str, text: &str) -> String {
          ## What to do\n\n\
          The project's progress table is added to this session by the Agent Project hook; read it \
          first, then the epics and tasks the request touches, so the plan reuses what exists.\n\n\
-         1. If anything is unclear, ask the person with `agpj --project \"{project}\" message ask \
+         1. If anything is unclear, ask the person with `rap --project \"{project}\" message ask \
          --actor ai --questions-json '<JSON>'` (choices and a recommendation where you can) and \
          wait for the answer. Do not guess. Ask again the same way if the answers leave something \
          open.\n\
          2. When the questions are settled, register the plan. Create the epic: \
-         `agpj --project \"{project}\" epic add <EPIC-ID> --name \"<name>\" --actor ai`, then write \
-         its goal, scope, and completion conditions with `agpj --project \"{project}\" epic edit \
+         `rap --project \"{project}\" epic add <EPIC-ID> --name \"<name>\" --actor ai`, then write \
+         its goal, scope, and completion conditions with `rap --project \"{project}\" epic edit \
          <EPIC-ID> --document-file <file>`. Create each task in the Backlog, in work order: \
-         `agpj --project \"{project}\" add \"<title>\" --assignee ai --actor ai --backlog \
+         `rap --project \"{project}\" add \"<title>\" --assignee ai --actor ai --backlog \
          --epic <EPIC-ID> --desc-file <file>` (a human task uses `--assignee human`). Finally set \
-         the order as waves with `agpj --project \"{project}\" epic edit <EPIC-ID> --waves <task ids>`.\n\
+         the order as waves with `rap --project \"{project}\" epic edit <EPIC-ID> --waves <task ids>`.\n\
          3. Register only in the Backlog. Never send a task to Todo, never start one, and never \
          move one to Doing; a person decides that on the board.\n\
          4. This session plans only. Do not create, edit, or delete any file of the repository \
          (write the files named above outside it, for example under a temporary directory).\n\
-         5. This session runs in plan mode, and plan mode does not stop the `agpj` commands above: \
+         5. This session runs in plan mode, and plan mode does not stop the `rap` commands above: \
          they write only to the board's data area, outside the repository, and they are exactly \
          what this request expects, so run them. The epic and tasks you register are the plan; do \
          not write a plan file, and do not wait for plan mode to end.\n\
@@ -155,9 +155,9 @@ mod tests {
         let brief = run_brief(7, "Fix it", "Details here.", &[], "Demo");
         assert!(brief.starts_with("# Fix it\n\nDetails here.\n"));
         assert!(brief.contains("board task #7"));
-        assert!(brief.contains("`agpj --project \"Demo\" history add 7 --reason"));
+        assert!(brief.contains("`rap --project \"Demo\" history add 7 --reason"));
         assert!(brief.contains("about every 30 minutes"));
-        assert!(brief.contains("`agpj --project \"Demo\" message ask`"));
+        assert!(brief.contains("`rap --project \"Demo\" message ask`"));
         assert!(brief.contains("only to your own cards"));
         assert!(!brief.contains("AGPJ_PROGRESS"));
         assert!(!brief.contains("Notes from the user"));
@@ -195,7 +195,7 @@ mod tests {
         assert!(brief.contains("--project \"demo\""));
         assert!(brief.contains("Never send a task to Todo"));
         assert!(brief.contains("Do not create, edit, or delete any file of the repository"));
-        assert!(brief.contains("plan mode does not stop the `agpj` commands"));
+        assert!(brief.contains("plan mode does not stop the `rap` commands"));
         assert!(brief.contains("which epic and which tasks you created"));
     }
 

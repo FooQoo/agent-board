@@ -9,7 +9,7 @@ fn messages_and_reasons_follow_the_design_table() {
     let expected: Vec<(&str, &str)> = vec![
         (
             "project not found.",
-            "No project matches \"Alpha\". Run \"agpj project ls\" to see the projects.",
+            "No project matches \"Alpha\". Run \"rap project ls\" to see the projects.",
         ),
         (
             "project \"Alpha\" already exists.",
@@ -17,11 +17,11 @@ fn messages_and_reasons_follow_the_design_table() {
         ),
         (
             "task #7 not found.",
-            "No task has ID 7. Run \"agpj ls\" to see the tasks.",
+            "No task has ID 7. Run \"rap ls\" to see the tasks.",
         ),
         (
             "task #7 has no result plan RP-9.",
-            "Run \"agpj show 7 --json\" and use an ID from resultPlans.",
+            "Run \"rap show 7 --json\" and use an ID from resultPlans.",
         ),
         (
             "result plan RP-1 of task #7 is already delivered by result v2.",
@@ -29,7 +29,7 @@ fn messages_and_reasons_follow_the_design_table() {
         ),
         (
             "unexpected argument '--x'",
-            "Run \"agpj add --help\" for usage.",
+            "Run \"rap add --help\" for usage.",
         ),
         ("title is invalid.", "r"),
         (
@@ -54,7 +54,7 @@ fn messages_and_reasons_follow_the_design_table() {
         ),
         (
             "task #5 is in the Backlog and has not been sent to Todo.",
-            "Send it to Todo first (agpj mv <id> todo --actor human), then try again.",
+            "Send it to Todo first (rap mv <id> todo --actor human), then try again.",
         ),
         (
             "epic E is a draft and read-only for the CLI.",
@@ -90,7 +90,7 @@ fn messages_and_reasons_follow_the_design_table() {
         ),
         (
             "task #5 waits for answers to its questions.",
-            "Wait for the answers with \"agpj message wait\", or see the questions with \"agpj message ls --task ID\".",
+            "Wait for the answers with \"rap message wait\", or see the questions with \"rap message ls --task ID\".",
         ),
         (
             "Q-1 already answered.",
@@ -102,11 +102,11 @@ fn messages_and_reasons_follow_the_design_table() {
         ),
         (
             "cannot send while Q-2 has no answer.",
-            "Answer the questions (the board, or \"agpj message answer\"), then send again.",
+            "Answer the questions (the board, or \"rap message answer\"), then send again.",
         ),
         (
             "message Q-3 not found.",
-            "Run \"agpj message ls --status all\" to see the messages of the project.",
+            "Run \"rap message ls --status all\" to see the messages of the project.",
         ),
         (
             "message Q-3 already has its reply.",
@@ -119,11 +119,11 @@ fn messages_and_reasons_follow_the_design_table() {
         ),
         (
             "the answer of Q-4 was already accepted.",
-            "An agent took this answer in before. Read it with \"agpj message show ID\".",
+            "An agent took this answer in before. Read it with \"rap message show ID\".",
         ),
         (
             "question Q-4 has no answer yet.",
-            "Only an answered question can be accepted. Wait for the answer with \"agpj message wait\".",
+            "Only an answered question can be accepted. Wait for the answer with \"rap message wait\".",
         ),
         (
             "request Q-4 was withdrawn.",
@@ -167,12 +167,12 @@ fn messages_and_reasons_follow_the_design_table() {
         ),
         (
             "the board is busy.",
-            "Another agpj command is writing. Try again.",
+            "Another rap command is writing. Try again.",
         ),
         ("cannot open the board.", "boom"),
         (
             "the board is already being served.",
-            "Open http://127.0.0.1:7420/ or stop the other \"agpj serve\".",
+            "Open http://127.0.0.1:7420/ or stop the other \"rap serve\".",
         ),
         (
             "port 7420 is already in use.",
@@ -180,7 +180,7 @@ fn messages_and_reasons_follow_the_design_table() {
         ),
         (
             "local network connections are not allowed.",
-            "This environment does not allow local network connections, so the Agent Project server cannot be started or reached. In Codex, run \"agpj setup\" to allow agpj to run outside the sandbox.",
+            "This environment does not allow local network connections, so the Agent Project server cannot be started or reached. In Codex, run \"rap setup\" to allow rap to run outside the sandbox.",
         ),
         ("the board is unavailable.", "no running server"),
         ("the cursor is invalid.", "wrong project"),
@@ -235,7 +235,7 @@ fn messages_and_reasons_follow_the_design_table() {
         ),
         (
             "the project has no bound folder.",
-            "Bind a folder to project demo with \"agpj project bind\" in that folder.",
+            "Bind a folder to project demo with \"rap project bind\" in that folder.",
         ),
     ];
     let expected: Vec<(String, String)> = expected
@@ -247,7 +247,7 @@ fn messages_and_reasons_follow_the_design_table() {
 
 #[test]
 fn port_in_use_names_what_holds_the_port() {
-    let board = AgpjError::PortInUse {
+    let board = CliError::PortInUse {
         port: 7420,
         holder: crate::error::PortHolder::AgentBoard { pid: 41235 },
     };
@@ -255,7 +255,7 @@ fn port_in_use_names_what_holds_the_port() {
         board.reason(),
         "Port 7420 is used by another Agent Project server (pid 41235) with a different data folder. Choose another port with --port."
     );
-    let other = AgpjError::PortInUse {
+    let other = CliError::PortInUse {
         port: 7420,
         holder: crate::error::PortHolder::OtherProgram,
     };
@@ -267,7 +267,7 @@ fn port_in_use_names_what_holds_the_port() {
 
 #[test]
 fn already_serving_says_when_the_server_was_started_automatically() {
-    let auto = AgpjError::AlreadyServing {
+    let auto = CliError::AlreadyServing {
         port: 52114,
         auto: true,
     };
@@ -276,5 +276,5 @@ fn already_serving_says_when_the_server_was_started_automatically() {
         "{}",
         auto.reason()
     );
-    assert!(auto.reason().contains("agpj serve -d"), "{}", auto.reason());
+    assert!(auto.reason().contains("rap serve -d"), "{}", auto.reason());
 }

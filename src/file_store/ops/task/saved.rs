@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use crate::domain::{Changed, ProjectId};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::model::{TaskFile, TaskView};
 use crate::file_store::qa::{self, QaIndex};
 use crate::file_store::reader;
@@ -17,11 +17,7 @@ pub(super) struct SavedDraft {
 
 impl SavedDraft {
     /// A save that wrote nothing: the stored TASK.md, read before any commit.
-    pub fn unchanged(
-        shared: &Path,
-        project: &ProjectId,
-        task: TaskFile,
-    ) -> Result<Self, AgpjError> {
+    pub fn unchanged(shared: &Path, project: &ProjectId, task: TaskFile) -> Result<Self, CliError> {
         let description = reader::read_body(shared, project, task.id)?;
         Ok(Self {
             task,

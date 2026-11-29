@@ -11,7 +11,7 @@ landing:
   hero:
     title: "Big work moves on\nwithout you driving it."
     lead: Agent Project lets you hand off substantial work to Codex or Claude Code, from plan to verification, when you’re building a product on your own. The plan and its progress sit on the Kanban board, and the questions that need your decision arrive in Messages. With these two, the project moves without you watching over it.
-    install: brew install fooqoo/tap/agpj
+    install: brew install fooqoo/tap/rap
     primary: { text: Get started, link: /guide/getting-started }
     secondary: { text: GitHub, link: https://github.com/FooQoo/agent-project }
     meta: macOS · Claude Code / Codex · MIT License
@@ -113,19 +113,19 @@ landing:
   agents:
     eyebrow: Integrations
     title: Works with the agents you already use.
-    lead: agpj setup installs the Agent Project plugin, with the Skill and the Hook, for Claude Code and Codex. The same work model works across both. Your agent reads the progress table, plans the work, asks questions, and waits for your answer.
+    lead: rap setup installs the Agent Project plugin, with the Skill and the Hook, for Claude Code and Codex. The same work model works across both. Your agent reads the progress table, plans the work, asks questions, and waits for your answer.
     supportedLabel: Supported agents
     supported:
       - { text: Claude Code, link: https://www.claude.com/product/claude-code }
       - { text: Codex, link: https://developers.openai.com/codex }
     trademark: Claude Code is a product of Anthropic and Codex is a product of OpenAI; their names are trademarks of their respective owners. Agent Project is an independent project and is not affiliated with or endorsed by either company.
-    command: agpj setup
+    command: rap setup
     terminal:
       label: In your terminal
       caption: Choose your agents and confirm, and the plugin is in place.
       lines:
-        - { kind: command, text: $ agpj setup }
-        - { kind: frame, text: "┌  agpj setup" }
+        - { kind: command, text: $ rap setup }
+        - { kind: frame, text: "┌  rap setup" }
         - { kind: question, text: "◇  Which agent do you use with Agent Project?" }
         - { kind: answer, text: "│  Both" }
         - { kind: question, text: "◇  Apply these changes? …" }
@@ -145,9 +145,9 @@ landing:
     title: Start in three steps.
     lead: You need macOS 15 or later, Homebrew, and Claude Code or Codex.
     steps:
-      - { title: Install, commands: [brew install fooqoo/tap/agpj] }
-      - { title: Set up your agent and a project, commands: [agpj setup, 'agpj project create "My project"'] }
-      - { title: Open the Kanban board, commands: [agpj serve] }
+      - { title: Install, commands: [brew install fooqoo/tap/rap] }
+      - { title: Set up your agent and a project, commands: [rap setup, 'rap project create "My project"'] }
+      - { title: Open the Kanban board, commands: [rap serve] }
     note: "Some features, such as Docs, are in public preview. See "
     noteLinks:
       - { text: Feature stages, link: /guide/feature-stages }

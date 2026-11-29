@@ -8,7 +8,7 @@ impl FileStore {
     pub fn default_agent_tool(
         &self,
         project: &ProjectId,
-    ) -> Result<Option<(String, String)>, AgpjError> {
+    ) -> Result<Option<(String, String)>, CliError> {
         let dir = layout::project_dir(self.shared_dir(), project);
         let Some(id) = registered_default_agent_id(self.shared_dir(), &dir) else {
             return Ok(None);

@@ -11,8 +11,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use agent_project::file_store::FileStore;
 use common::{Running, demo_project};
+use remote_agent_project::file_store::FileStore;
 use serde_json::Value;
 
 fn send(server: &Running, project: &str, text: &str, implement: Option<&str>) -> common::Reply {
@@ -55,7 +55,7 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
              case \"$*\" in\n\
              *'permission-mode plan'*)\n\
                export AGPJ_HOME=\"{home}\" AGPJ_AUTOSTART=0 AGPJ_WATCH=poll\n\
-               A=\"{agpj} --project Demo\"\n\
+               A=\"{rap} --project Demo\"\n\
                printf 'PLAN %s\\n' \"$*\" >> \"{out}/plan.txt\"\n\
                if [ \"$(cat {out}/mode)\" = one ]; then\n\
                  $A add 'Write hello' --assignee ai --actor ai >> \"{out}/cmd.txt\" 2>&1\n\
@@ -69,7 +69,7 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
              echo '{{\"type\":\"result\",\"subtype\":\"success\"}}'\n",
             out = out.display(),
             home = home.display(),
-            agpj = env!("CARGO_BIN_EXE_agpj"),
+            rap = env!("CARGO_BIN_EXE_rap"),
         ),
     )
     .unwrap();

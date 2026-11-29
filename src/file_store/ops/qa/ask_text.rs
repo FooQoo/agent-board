@@ -1,18 +1,18 @@
 //! The words of `message ask`: an urgent question's reason and the history entry of a question.
 
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::qa::Question;
 
 /// The reason of an urgent question, trimmed to one line; it is required and at most 500
 /// characters.
-pub(super) fn urgent_reason(reason: Option<&str>) -> Result<Option<String>, AgpjError> {
+pub(super) fn urgent_reason(reason: Option<&str>) -> Result<Option<String>, CliError> {
     let Some(reason) = reason else {
         return Ok(None);
     };
     let reason = reason.trim();
     let count = reason.chars().count();
     if count == 0 || count > 500 {
-        return Err(AgpjError::InvalidValue {
+        return Err(CliError::InvalidValue {
             field: "reason".into(),
             reason: "The reason must be 1 to 500 characters.".into(),
         });

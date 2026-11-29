@@ -30,7 +30,7 @@ impl Failure {
 /// registered ancestor of the `cwd` supplied in the hook input. When the input
 /// has no `cwd`, the process working directory is used.
 ///
-/// The hook returns the same progress data as `agpj progress --json`. It
+/// The hook returns the same progress data as `rap progress --json`. It
 /// changes no board file except to mark a note it hands over, and never builds a shell command from hook input.
 pub fn run(
     agent: &str,

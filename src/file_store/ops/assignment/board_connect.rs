@@ -21,8 +21,8 @@ impl FileStore {
         connections: &mut ConnectionsFile,
         new: NewConnection<'_>,
         now: DateTime<Utc>,
-        store_secret: impl FnOnce(&str) -> Result<(), AgpjError>,
-    ) -> Result<(ConnectionRecord, String), AgpjError> {
+        store_secret: impl FnOnce(&str) -> Result<(), CliError>,
+    ) -> Result<(ConnectionRecord, String), CliError> {
         let agent = new.agent;
         let id = format!("C-{}", hex(&random_bytes::<6>()?));
         let secret = format!("{SECRET_PREFIX}{}", hex(&random_bytes::<24>()?));
@@ -81,14 +81,14 @@ impl FileStore {
         tool: &str,
         session_label: &str,
         now: DateTime<Utc>,
-    ) -> Result<Connected, AgpjError> {
+    ) -> Result<Connected, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let now = stamp(now);
         let agents: AgentsFile = load(shared, &agents_path(&dir))?;
         let agent = find_agent(&agents, agent_id)?.clone();
         if agent.archived_at.is_some() {
-            return Err(AgpjError::AgentNotFound { agent: agent.id });
+            return Err(CliError::AgentNotFound { agent: agent.id });
         }
         let mut connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
         let (record, secret) = self.install_connection_locked(
@@ -119,7 +119,7 @@ impl FileStore {
         project: &ProjectId,
         connection_id: &str,
         now: DateTime<Utc>,
-    ) -> Result<Vec<i64>, AgpjError> {
+    ) -> Result<Vec<i64>, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let now = stamp(now);

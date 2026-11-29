@@ -8,7 +8,7 @@ use crate::cli::args::{
     MessageLinkArgs, MessageLsArgs, MessageShowArgs, MessageStatusArg, MessageTypeArg,
     MessageWithdrawArgs,
 };
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::qa::{MessageView, QuestionView, RequestView};
 
 fn referenced(question: &QuestionView) -> String {
@@ -24,7 +24,7 @@ fn referenced(question: &QuestionView) -> String {
     }
 }
 
-pub(super) fn list(ctx: &Context, args: &MessageLsArgs) -> Result<Printed, AgpjError> {
+pub(super) fn list(ctx: &Context, args: &MessageLsArgs) -> Result<Printed, CliError> {
     let wanted = match args.status {
         MessageStatusArg::Open => Some("open"),
         MessageStatusArg::Closed => Some("closed"),
@@ -114,7 +114,7 @@ fn describe_request(r: &RequestView) -> String {
     text
 }
 
-pub(super) fn show(ctx: &Context, args: &MessageShowArgs) -> Result<Printed, AgpjError> {
+pub(super) fn show(ctx: &Context, args: &MessageShowArgs) -> Result<Printed, CliError> {
     let project = ctx.project_id()?;
     let project_dir = crate::file_store::layout::project_dir(ctx.files.shared_dir(), project);
     Ok(match ctx.files.message(project, &args.id)? {
@@ -134,7 +134,7 @@ pub(super) fn show(ctx: &Context, args: &MessageShowArgs) -> Result<Printed, Agp
     })
 }
 
-pub(super) fn withdraw(ctx: &Context, args: &MessageWithdrawArgs) -> Result<Printed, AgpjError> {
+pub(super) fn withdraw(ctx: &Context, args: &MessageWithdrawArgs) -> Result<Printed, CliError> {
     let project = ctx.project_id()?;
     let changed =
         ctx.files
@@ -150,7 +150,7 @@ pub(super) fn withdraw(ctx: &Context, args: &MessageWithdrawArgs) -> Result<Prin
     })
 }
 
-pub(super) fn link(ctx: &Context, args: &MessageLinkArgs, add: bool) -> Result<Printed, AgpjError> {
+pub(super) fn link(ctx: &Context, args: &MessageLinkArgs, add: bool) -> Result<Printed, CliError> {
     let _session = crate::file_store::enter_session_writes(super::data_dir(ctx.files.shared_dir()));
     let project = ctx.project_id()?;
     let task = ctx.files.link_questions(

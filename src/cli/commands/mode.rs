@@ -4,27 +4,27 @@ use serde_json::{Value, json};
 
 use crate::cli::args::{ModeArg, ModeArgs};
 use crate::cli::{Context, Outcome};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::mode::{self, ModeKind, Schedule, Source, Target};
 use crate::mode_schedule::{format_time, parse_time};
 
-fn write_failed(error: std::io::Error) -> AgpjError {
-    AgpjError::FileError {
+fn write_failed(error: std::io::Error) -> CliError {
+    CliError::FileError {
         action: crate::error::FileAction::Write,
         file: "modes.json".to_string(),
         reason: error.to_string(),
     }
 }
 
-fn invalid(field: &str, reason: &str) -> AgpjError {
-    AgpjError::InvalidValue {
+fn invalid(field: &str, reason: &str) -> CliError {
+    CliError::InvalidValue {
         field: field.into(),
         reason: reason.into(),
     }
 }
 
 /// The window after `--start`, `--end`, or `--off` are applied to the saved one.
-fn next_schedule(args: &ModeArgs, saved: Option<Schedule>) -> Result<Schedule, AgpjError> {
+fn next_schedule(args: &ModeArgs, saved: Option<Schedule>) -> Result<Schedule, CliError> {
     let time = |field: &str, text: &Option<String>| match text {
         None => Ok(None),
         Some(text) => parse_time(text).map(Some).ok_or_else(|| {
@@ -52,7 +52,7 @@ fn next_schedule(args: &ModeArgs, saved: Option<Schedule>) -> Result<Schedule, A
     })
 }
 
-pub fn run(ctx: &mut Context, args: &ModeArgs) -> Result<Outcome, AgpjError> {
+pub fn run(ctx: &mut Context, args: &ModeArgs) -> Result<Outcome, CliError> {
     let project_id = ctx.project_id()?.clone();
     let project = project_id.to_string();
     let data_dir = mode::data_dir_of(ctx.files.shared_dir());
@@ -115,11 +115,11 @@ pub fn run(ctx: &mut Context, args: &ModeArgs) -> Result<Outcome, AgpjError> {
                 .map(|target| target.label())
                 .unwrap_or_default();
             format!(
-                "Mode: brainstorm on {label}. Read it and ask one deepening question at a time with \"agpj message ask --brainstorm\"; see \"agpj skills brainstorm\".\n"
+                "Mode: brainstorm on {label}. Read it and ask one deepening question at a time with \"rap message ask --brainstorm\"; see \"rap skills brainstorm\".\n"
             )
         }
         (ModeKind::Sleep, Source::Manual) => {
-            "Mode: sleep. Questions to the user are held until sleep ends; have a subagent decide and record it with \"agpj decision add\".\n"
+            "Mode: sleep. Questions to the user are held until sleep ends; have a subagent decide and record it with \"rap decision add\".\n"
                 .to_string()
         }
         (ModeKind::Sleep, Source::Schedule) => {
@@ -128,7 +128,7 @@ pub fn run(ctx: &mut Context, args: &ModeArgs) -> Result<Outcome, AgpjError> {
                 .map(|time| format_time(time.with_timezone(&chrono::Local).time()))
                 .unwrap_or_default();
             format!(
-                "Mode: sleep, by the schedule until {until}. Questions to the user are held until sleep ends; have a subagent decide and record it with \"agpj decision add\".\n"
+                "Mode: sleep, by the schedule until {until}. Questions to the user are held until sleep ends; have a subagent decide and record it with \"rap decision add\".\n"
             )
         }
     };

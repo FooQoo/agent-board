@@ -1,4 +1,4 @@
-//! `agpj result add|ls`: results recorded with versions, safe to retry.
+//! `rap result add|ls`: results recorded with versions, safe to retry.
 
 mod common;
 #[path = "support/connected_demo.rs"]

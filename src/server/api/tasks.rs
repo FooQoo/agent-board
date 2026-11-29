@@ -9,12 +9,12 @@ use serde::Deserialize;
 
 use super::task_edit::create_description;
 use crate::domain::{Actor, Assignee, ChangeContext, Changed, Column, Draft, NewTask, RunState};
-use crate::error::AgpjError;
+use crate::error::CliError;
 use crate::file_store::frontmatter::{AcceptanceItem, ResultPlan};
 use crate::file_store::model::TaskView;
 use crate::server::AppState;
 use crate::server::request::ApiJson;
-use crate::server::response::{agpj_error_response, error_response, json_response};
+use crate::server::response::{error_response, json_response, rap_error_response};
 use crate::server::store::{parse_project_id, refresh_index, with_files, with_request_files};
 
 #[derive(Deserialize)]
@@ -80,7 +80,7 @@ pub(super) async fn create_task(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let description = match create_description(
         input.description,
@@ -89,7 +89,7 @@ pub(super) async fn create_task(
         input.result_plans,
     ) {
         Ok(description) => description,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     match with_request_files(&state, &headers, move |store| {
         store.create_task(
@@ -110,7 +110,7 @@ pub(super) async fn create_task(
             refresh_index(&state);
             json_response(StatusCode::CREATED, &serde_json::json!({"task": task}))
         }
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }
 
@@ -122,7 +122,7 @@ pub(super) async fn move_task(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let Ok(id) = raw_id.parse::<i64>() else {
         return error_response(
@@ -175,7 +175,7 @@ pub(super) async fn move_task(
             )
         }
         // The page names the status the task has now, so it can show it without reading again.
-        Err(error @ AgpjError::TaskStatusChanged { current, .. }) => json_response(
+        Err(error @ CliError::TaskStatusChanged { current, .. }) => json_response(
             StatusCode::CONFLICT,
             &serde_json::json!({
                 "error": {
@@ -186,7 +186,7 @@ pub(super) async fn move_task(
                 "currentStatus": current,
             }),
         ),
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }
 
@@ -197,7 +197,7 @@ pub(super) async fn reorder_task(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let Ok(id) = raw_id.parse::<i64>() else {
         return error_response(
@@ -221,7 +221,7 @@ pub(super) async fn reorder_task(
                 &serde_json::json!({"task": result.value, "changed": result.changed}),
             )
         }
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }
 
@@ -233,7 +233,7 @@ pub(super) async fn set_agent_status(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
+        Err(error) => return rap_error_response(&error),
     };
     let Ok(id) = raw_id.parse::<i64>() else {
         return error_response(
@@ -266,14 +266,14 @@ pub(super) async fn set_agent_status(
                 &serde_json::json!({"task": result.value, "changed": result.changed}),
             )
         }
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }
 
 /// A task as `{"task": ...}`, telling the browsers only if something changed.
 pub(super) fn changed_task_response(
     state: &AppState,
-    result: Result<Changed<TaskView>, AgpjError>,
+    result: Result<Changed<TaskView>, CliError>,
 ) -> Response {
     match result {
         Ok(result) => {
@@ -282,6 +282,6 @@ pub(super) fn changed_task_response(
             }
             json_response(StatusCode::OK, &serde_json::json!({"task": result.value}))
         }
-        Err(error) => agpj_error_response(&error),
+        Err(error) => rap_error_response(&error),
     }
 }

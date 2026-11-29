@@ -2,10 +2,12 @@
 //! confirmed once its history has been quiet for 30 minutes, and only the agent it is assigned to
 //! now is nudged. Time is injected through the `fetched_at` of the progress table, never slept.
 
-use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use agent_project::file_store::{AgentScope, FileStore};
-use agent_project::progress::{self, Include};
 use chrono::{DateTime, Duration, TimeZone, Utc};
+use remote_agent_project::domain::{
+    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
+};
+use remote_agent_project::file_store::{AgentScope, FileStore};
+use remote_agent_project::progress::{self, Include};
 
 fn t0() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 11, 29, 9, 0, 0).unwrap()

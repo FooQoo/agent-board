@@ -4,11 +4,11 @@
 use std::fs;
 use std::num::NonZeroU32;
 
-use agent_project::rap::scheduler::{
+use remote_agent_project::rap::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
     ProviderAdapter, RapRunner, SchedulerSettings, SchedulerStore,
 };
-use agent_project::rap::{NewWork, RapError, RapStore, SessionPhase, WorkId, WorkKind};
+use remote_agent_project::rap::{NewWork, RapError, RapStore, SessionPhase, WorkId, WorkKind};
 
 struct Stand;
 
