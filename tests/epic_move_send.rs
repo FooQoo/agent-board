@@ -1,0 +1,304 @@
+//! A person's send of Backlog cards moves the whole epic in one request; an agent's move does
+//! not. Every test uses a temporary data area; servers listen on port 0.
+
+mod common;
+
+use std::path::Path;
+
+use agent_project::domain::{Actor, Assignee, Draft, NewTask, ProjectId};
+use agent_project::file_store::FileStore;
+use agent_project::file_store::model::NewEpic;
+use agent_project::file_store::validate::EpicId;
+use chrono::{TimeZone, Utc};
+use common::{Running, agpj, json_ok};
+use serde_json::{Value, json};
+
+fn run(home: &Path, args: &[&str]) -> Value {
+    let mut all = vec!["--project", "Demo"];
+    all.extend(args);
+    all.push("--json");
+    json_ok(home, &all)
+}
+
+fn add(home: &Path, title: &str, epic: Option<&str>) {
+    let mut args = vec![
+        "add",
+        title,
+        "--assignee",
+        "ai",
+        "--actor",
+        "ai",
+        "--backlog",
+    ];
+    if let Some(epic) = epic {
+        args.extend(["--epic", epic]);
+    }
+    run(home, &args);
+}
+
+/// Demo with epic HOTL (cards 1-3 in the Backlog, card 4 in Doing), epic LATER (card 5) and a card
+/// without an epic (6).
+fn fixture() -> tempfile::TempDir {
+    let home = tempfile::tempdir().unwrap();
+    let (code, _, err) = agpj(home.path(), &["project", "create", "Demo"]);
+    assert_eq!(code, 0, "{err}");
+    for id in ["HOTL", "LATER"] {
+        run(
+            home.path(),
+            &["epic", "add", id, "--name", id, "--actor", "ai"],
+        );
+    }
+    for title in ["A", "B", "C"] {
+        add(home.path(), title, Some("HOTL"));
+    }
+    run(
+        home.path(),
+        &[
+            "add",
+            "D",
+            "--assignee",
+            "ai",
+            "--actor",
+            "ai",
+            "--epic",
+            "HOTL",
+        ],
+    );
+    add(home.path(), "E", Some("LATER"));
+    add(home.path(), "F", None);
+    home
+}
+
+fn project_id(home: &Path) -> String {
+    json_ok(home, &["project", "ls", "--json"])["projects"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+/// The card as the file store reads it, as JSON.
+fn task(home: &Path, base: &str, id: i64) -> Value {
+    let store = FileStore::open(&home.join("shared"));
+    let project: ProjectId = base.trim_start_matches("/api/projects/").parse().unwrap();
+    serde_json::to_value(store.task(&project, id).unwrap()).unwrap()
+}
+
+fn last_reason(task: &Value) -> String {
+    task["history"].as_array().unwrap().last().unwrap()["reason"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+#[test]
+fn one_request_moves_the_asked_card_with_the_rest_of_its_epic() {
+    let home = fixture();
+    let base = format!("/api/projects/{}", project_id(home.path()));
+    let server = Running::start(home.path());
+    start_card_four(&server, &base);
+
+    let reply = server.write(
+        "POST",
+        &format!("{base}/tasks/send"),
+        Some(&json!({"taskIds": [2]}).to_string()),
+    );
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    let body = reply.json();
+    assert_eq!(body["sent"], json!([1, 2, 3]));
+    assert_eq!(body["epics"], json!([{"epicId": "HOTL", "count": 3}]));
+    assert_eq!(body["changed"], true);
+
+    let statuses: Vec<String> = (1..=6)
+        .map(|id| {
+            task(home.path(), &base, id)["taskStatus"]
+                .as_str()
+                .unwrap()
+                .to_string()
+        })
+        .collect();
+    // Doing stays; the other epic and the card without an epic stay in the Backlog.
+    assert_eq!(
+        statuses,
+        ["todo", "todo", "todo", "doing", "backlog", "backlog"]
+    );
+
+    // The asked card says a person sent it; each card that came along has one entry that says why.
+    assert_eq!(
+        last_reason(&task(home.path(), &base, 2)),
+        "A person sent the task to Todo."
+    );
+    for id in [1, 3] {
+        let card = task(home.path(), &base, id);
+        let reason = last_reason(&card);
+        assert!(reason.contains("as part of the epic's series"), "{reason}");
+        let entries = card["history"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| {
+                e["reason"]
+                    .as_str()
+                    .is_some_and(|r| r.contains("epic's series"))
+            })
+            .count();
+        assert_eq!(entries, 1, "card {id}");
+    }
+
+    // A retry changes nothing.
+    let again = server.write(
+        "POST",
+        &format!("{base}/tasks/send"),
+        Some(&json!({"taskIds": [2]}).to_string()),
+    );
+    assert_eq!(again.json()["changed"], false);
+    assert_eq!(again.json()["sent"], json!([]));
+    server.stop();
+}
+
+#[test]
+fn a_card_without_an_epic_goes_alone_and_two_epics_are_counted() {
+    let home = fixture();
+    let base = format!("/api/projects/{}", project_id(home.path()));
+    let server = Running::start(home.path());
+    start_card_four(&server, &base);
+
+    let alone = server.write("POST", &format!("{base}/tasks/6/send"), Some("{}"));
+    assert_eq!(alone.status, 200, "{}", alone.body);
+    assert_eq!(alone.json()["sent"], json!([6]));
+    assert_eq!(alone.json()["epics"], json!([]));
+    assert_eq!(alone.json()["task"]["taskStatus"], "todo");
+
+    let both = server.write(
+        "POST",
+        &format!("{base}/tasks/send"),
+        Some(&json!({"taskIds": [1, 5]}).to_string()),
+    );
+    assert_eq!(both.status, 200, "{}", both.body);
+    assert_eq!(both.json()["sent"], json!([1, 2, 3, 5]));
+    assert_eq!(
+        both.json()["epics"],
+        json!([{"epicId": "HOTL", "count": 3}, {"epicId": "LATER", "count": 1}])
+    );
+    let empty = server.write(
+        "POST",
+        &format!("{base}/tasks/send"),
+        Some(r#"{"taskIds":[]}"#),
+    );
+    assert_eq!(empty.status, 422, "{}", empty.body);
+    server.stop();
+}
+
+#[test]
+fn an_agent_move_sends_only_the_card_it_names() {
+    let home = fixture();
+    let sent = run(
+        home.path(),
+        &[
+            "mv",
+            "1",
+            "todo",
+            "--actor",
+            "ai",
+            "--reason",
+            "The user said to start it",
+        ],
+    );
+    assert_eq!(sent["task"]["taskStatus"], "todo");
+    let base = format!("/api/projects/{}", project_id(home.path()));
+    let server = Running::start(home.path());
+    start_card_four(&server, &base);
+    for id in [2, 3] {
+        assert_eq!(
+            task(home.path(), &base, id)["taskStatus"],
+            "backlog",
+            "card {id}"
+        );
+    }
+    server.stop();
+}
+
+#[test]
+fn a_draft_epic_and_a_draft_card_do_not_come_along() {
+    let root = tempfile::tempdir().unwrap();
+    let store = FileStore::open(&root.path().join("shared"));
+    let at = Utc.with_ymd_and_hms(2026, 11, 29, 0, 0, 0).unwrap();
+    let project: ProjectId = store.create_project("Alpha", at).unwrap().id;
+    let epic = |id: &str, draft: Option<Draft>| -> EpicId {
+        store
+            .create_epic(
+                &project,
+                NewEpic {
+                    id: id.into(),
+                    name: id.into(),
+                    color: None,
+                    draft,
+                    document: None,
+                },
+                at,
+            )
+            .unwrap()
+            .id
+    };
+    let card = |epic: &EpicId, draft: Option<Draft>| -> i64 {
+        let id = store
+            .create_task_in_backlog(
+                &project,
+                NewTask {
+                    title: "Work".into(),
+                    description: String::new(),
+                    assignee: Assignee::Ai,
+                    actor: Actor::Human,
+                    draft,
+                },
+                at,
+            )
+            .unwrap()
+            .id;
+        store
+            .set_task_epic(&project, id, Some(epic), Actor::Human, at)
+            .unwrap();
+        id
+    };
+    let open = epic("OPEN", None);
+    let drafted = epic("DRAFT", Some(Draft::Human));
+    let (a, b, editing) = (
+        card(&open, None),
+        card(&open, None),
+        card(&open, Some(Draft::Human)),
+    );
+    let (c, d) = (card(&drafted, None), card(&drafted, None));
+
+    let sent = store
+        .send_tasks_with_epics(&project, &[a, c], false, at)
+        .unwrap();
+    assert!(sent.changed);
+    // The open epic brings its other card, but not the one a person is editing; the draft epic
+    // brings nothing, so only the card that was asked for goes.
+    assert_eq!(sent.value.sent, vec![a, b, c]);
+    assert_eq!(
+        store.task(&project, editing).unwrap().task_status.as_str(),
+        "backlog"
+    );
+    assert_eq!(
+        store.task(&project, d).unwrap().task_status.as_str(),
+        "backlog"
+    );
+
+    // Asking for the card a person is editing is refused and nothing moves.
+    let refused = store.send_tasks_with_epics(&project, &[d, editing], false, at);
+    assert!(refused.is_err());
+    assert_eq!(
+        store.task(&project, d).unwrap().task_status.as_str(),
+        "backlog"
+    );
+}
+
+/// Card 4 is HOTL's card that a person already started: it is in Doing and must stay there.
+fn start_card_four(server: &Running, base: &str) {
+    let moved = server.write(
+        "POST",
+        &format!("{base}/tasks/4/move"),
+        Some(r#"{"taskStatus":"doing"}"#),
+    );
+    assert_eq!(moved.status, 200, "{}", moved.body);
+}

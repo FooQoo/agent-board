@@ -1,6 +1,5 @@
-import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
+import { ChoiceCells } from './ChoiceCells';
 import type { CardState } from './pickerTasks';
 
 /**
@@ -21,31 +20,18 @@ export function TargetChoices({
   onChange: (second: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const name = useId();
   if (state !== 'running' && state !== 'awaitingAnswer') return null;
   const labels =
     state === 'running'
-      ? [t('askAi.choiceNote'), t('askAi.choiceStop')]
-      : [t('askAi.choiceAnswer'), t('askAi.choiceWithdraw')];
+      ? ([t('askAi.choiceNote'), t('askAi.choiceStop')] as const)
+      : ([t('askAi.choiceAnswer'), t('askAi.choiceWithdraw')] as const);
   return (
-    <RadioGroup
-      className="ask-target__choices"
-      aria-label={t('askAi.choiceLabel')}
-      value={second ? 'second' : 'first'}
+    <ChoiceCells
+      label={t('askAi.choiceLabel')}
+      labels={labels}
+      second={second}
       disabled={disabled}
-      onValueChange={(value) => onChange(value === 'second')}
-    >
-      {(['first', 'second'] as const).map((value, index) => (
-        <label
-          key={value}
-          htmlFor={`${name}-${value}`}
-          className="ask-target__choice"
-          data-checked={(value === 'second') === second}
-        >
-          <RadioGroupItem value={value} id={`${name}-${value}`} />
-          {labels[index]}
-        </label>
-      ))}
-    </RadioGroup>
+      onChange={onChange}
+    />
   );
 }

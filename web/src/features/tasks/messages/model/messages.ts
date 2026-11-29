@@ -1,6 +1,7 @@
 import type { Choice, ProjectId } from '@/shared/api/contracts';
 import type { Message } from '@/shared/data/api/contracts';
 import type { EditorAttachment } from '@/shared/ui/editor/attachmentTypes';
+import { parseRequestPlan, type RequestPlan } from './requestPlan';
 
 /** The two tabs of messages: what the AI asks you, and what you asked the AI. */
 export type MessageKindTab = 'fromAi' | 'fromYou';
@@ -124,6 +125,8 @@ export interface MessageDetail {
   brainstorm?: BrainstormRef | null;
   /** A request for a card: how far the note has come; null for a request with no card. */
   delivery?: NoteDelivery | null;
+  /** A request that asked to go on to implementation: the chain from its plan to the card's run. */
+  plan?: RequestPlan | null;
 }
 
 function replyOf(value: unknown): MessageReply | null {
@@ -167,6 +170,7 @@ export function parseMessageDetail(value: unknown): MessageDetail {
     reply: replyOf(body.reply),
     brainstorm: brainstormOf(body.brainstorm),
     delivery: deliveryOf(body.delivery),
+    plan: parseRequestPlan((wire as { plan?: unknown }).plan),
   };
 }
 

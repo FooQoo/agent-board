@@ -6,9 +6,15 @@ use axum::http::{Method, header};
 use axum::middleware::Next;
 use axum::response::Response;
 
-use super::GuardContext;
 use crate::server::guard::{self, header_text};
 use crate::server::response::{forbidden, page_out_of_date};
+
+/// What the guards check: the port the board listens on and the page token.
+#[derive(Clone)]
+pub(super) struct GuardContext {
+    pub(super) port: u16,
+    pub(super) token: String,
+}
 
 /// Every response tells the browser not to send a `Referer`.
 pub(super) async fn no_referrer(request: Request, next: Next) -> Response {

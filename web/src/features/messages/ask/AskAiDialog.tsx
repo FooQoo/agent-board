@@ -8,6 +8,7 @@ import { attachmentNoticeText } from '../../../shared/ui/editor/AttachmentPanel'
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 import { useAttachmentState } from '../../../shared/ui/editor/useAttachmentState';
 import { AskAiToolbar } from './AskAiToolbar';
+import { ImplementChoice } from './ImplementChoice';
 import { PickTarget } from './PickTarget';
 import { TargetChoices } from './TargetChoices';
 import type { CardState, PickerTask } from './pickerTasks';
@@ -26,6 +27,8 @@ export interface AskAiInput {
   ifAwaiting?: 'withdraw';
   /** A Running card: stop the run, and keep its session so it can be resumed. */
   stop?: true;
+  /** A request with no card: the planning session makes one small card and the board starts it. */
+  implement?: true;
 }
 
 /** The send button's label when it is not "Send request": a stop, or an answer to a question. */
@@ -84,6 +87,7 @@ export function AskAiDialog({
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [implement, setImplement] = useState(false);
   const card = useTarget(tasks, loadQuestion);
   const images = useAttachmentState({ resolveStoredUrl: () => '' });
   const addImages = (files: File[]) => {
@@ -134,6 +138,7 @@ export function AskAiDialog({
           ? { ifAwaiting: 'withdraw' as const }
           : {}),
         ...(card.second && card.state === 'running' ? { stop: true as const } : {}),
+        ...(!card.target && implement ? { implement: true as const } : {}),
       });
       onClose();
     } catch (cause) {
@@ -185,10 +190,17 @@ export function AskAiDialog({
               <TargetPreview
                 task={card.target}
                 question={card.question}
-                second={card.second}
+                second={card.target ? card.second : implement}
                 disabled={saving}
                 onClear={card.clear}
               >
+                {!card.target && (
+                  <ImplementChoice
+                    implement={implement}
+                    disabled={saving}
+                    onChange={setImplement}
+                  />
+                )}
                 <TargetChoices
                   state={card.state}
                   second={card.second}

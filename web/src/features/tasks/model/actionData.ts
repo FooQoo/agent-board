@@ -22,4 +22,5 @@ export interface ActionDialogData {
   targetTaskId?: number;
   ifAwaiting?: 'withdraw';
   stop?: boolean;
+  implement?: boolean;
 }

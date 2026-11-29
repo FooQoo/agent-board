@@ -24,6 +24,7 @@ mod projects;
 mod rap;
 mod rap_actions;
 mod rap_bridge;
+pub(in crate::server) mod request_implement;
 pub(in crate::server) mod request_plan;
 mod request_plan_detail;
 mod run_brief;
@@ -54,13 +55,12 @@ use archive_page::archive;
 use detail::{epic_detail, task_detail};
 use docs::*;
 use finish::Finish;
-use guards::{host_guard, write_guard};
+use guards::{GuardContext, host_guard, write_guard};
 use messages::*;
 use notes::list_task_notes;
 use onboarding::*;
 use pages::*;
 use projects::*;
-use send::{send_epic, send_task};
 use summaries::{dismiss_summary, list_summaries};
 use summary::summary;
 use task_acceptance::*;
@@ -71,12 +71,6 @@ use tasks::*;
 use version_plan::{set_epic_version, set_task_version};
 use versions::{add_version, generate_release_doc, get_versions, set_release_version};
 use {epic_attachments::*, epics::*};
-
-#[derive(Clone)]
-struct GuardContext {
-    port: u16,
-    token: String,
-}
 
 /// The board router of the local entrance: the Host guard, the write guard and the page token.
 pub(crate) fn router(state: Arc<AppState>) -> Router {
@@ -197,14 +191,7 @@ fn routes(index_page: axum::routing::MethodRouter<Arc<AppState>>) -> Router<Arc<
             put(set_draft),
         )
         .merge(task_edit::external_edit_route())
-        .route(
-            "/api/projects/{project_id}/tasks/{id}/send",
-            post(send_task),
-        )
-        .route(
-            "/api/projects/{project_id}/epics/{epic_id}/send",
-            post(send_epic),
-        )
+        .merge(send::routes())
         .route(
             "/api/projects/{project_id}/versions",
             get(get_versions).post(add_version),
