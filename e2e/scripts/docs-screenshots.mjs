@@ -186,7 +186,7 @@ try {
       await shot('notification-settings', notifications, page);
       await page.keyboard.press('Escape');
       await expect(notifications).toHaveCount(0);
-      await openMenuItem(more.settings);
+      // Closing a dialog that a settings row opened brings the settings dialog back.
       await expect(settings).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(settings).toHaveCount(0);
