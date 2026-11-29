@@ -2,19 +2,19 @@
 # Do not edit by hand: render it again from the published SHA256SUMS.
 class Rap < Formula
   desc "Local, history-backed work board for users and AI agents"
-  homepage "https://github.com/FooQoo/agent-project"
+  homepage "https://github.com/FooQoo/remote-agent-project"
   license "MIT"
 
   depends_on macos: :sequoia
 
   on_macos do
     on_arm do
-      url "https://github.com/FooQoo/agent-project/releases/download/v1.0.0/rap-1.0.0-aarch64-apple-darwin.tar.gz"
+      url "https://github.com/FooQoo/remote-agent-project/releases/download/v1.0.0/rap-1.0.0-aarch64-apple-darwin.tar.gz"
       sha256 "a62be1ba72648bfa3d5936541df51cfd916c11e3acee42ca63206ea2a66cafc8"
     end
 
     on_intel do
-      url "https://github.com/FooQoo/agent-project/releases/download/v1.0.0/rap-1.0.0-x86_64-apple-darwin.tar.gz"
+      url "https://github.com/FooQoo/remote-agent-project/releases/download/v1.0.0/rap-1.0.0-x86_64-apple-darwin.tar.gz"
       sha256 "6d961249ecd12c58c5312b17b65614de95a4bcbff324d32fbbd4cd682762e2c5"
     end
   end
@@ -30,7 +30,7 @@ class Rap < Formula
       The app and the command-line tool cannot run on the same Mac. Sign in, then
       turn on MagicDNS and HTTPS Certificates in the Tailscale admin console:
         https://login.tailscale.com/admin/dns
-      Details: https://github.com/FooQoo/agent-project/blob/main/docs/guide/watch/remote-access.md
+      Details: https://github.com/FooQoo/remote-agent-project/blob/main/docs/guide/watch/remote-access.md
     EOS
   end
 

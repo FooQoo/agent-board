@@ -1,6 +1,6 @@
 # リリースノート
 
-Remote Agent Project（旧Agent Project、Agent Board）の公開バージョンごとの変更点です。新しいバージョンから順に並べています。各バージョンのダウンロードは、[GitHub Release](https://github.com/FooQoo/agent-project/releases)にあります。
+Remote Agent Project（旧Agent Project、Agent Board）の公開バージョンごとの変更点です。新しいバージョンから順に並べています。各バージョンのダウンロードは、[GitHub Release](https://github.com/FooQoo/remote-agent-project/releases)にあります。
 
 ## v3.0.0
 

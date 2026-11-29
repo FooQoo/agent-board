@@ -10,7 +10,7 @@ SHA256SUMS, and (optionally) the archives themselves. Both per-CPU archives
 must be listed once, with the version of the tag; with --assets every listed
 archive must exist and hash to its listed value. Anything else is refused and
 no output file is written. URLs always point at the same tagged Release of
-FooQoo/agent-project, never at "latest", and the same inputs give the same text.
+FooQoo/remote-agent-project, never at "latest", and the same inputs give the same text.
 
 The script only writes the file named by --out (or stdout). It never contacts
 the network or the Tap; submitting the Formula is a separate, manual step.
@@ -23,7 +23,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-REPO_URL = "https://github.com/FooQoo/agent-project"
+REPO_URL = "https://github.com/FooQoo/remote-agent-project"
 TARGETS = {"arm": "aarch64-apple-darwin", "intel": "x86_64-apple-darwin"}
 TAG = re.compile(r"^v(\d+\.\d+\.\d+)$")
 SUM_LINE = re.compile(r"^([0-9a-f]{64}) [ *](\S+)$")
@@ -206,7 +206,7 @@ def self_test():
     refused("duplicate", "v1.0.0", arm + "\n" + arm + "\n" + intel + "\n", "twice")
     refused("unknown file", "v1.0.0", sums + f"{sha}  rap-1.0.0-x86_64-unknown-linux-gnu.tar.gz\n", "unexpected file")
     refused("extra target", "v1.0.0", sums + f"{sha}  rap-1.0.0-riscv64-apple-darwin.tar.gz\n", "unsupported targets")
-    refused("bad url base", "v1.0.0", sums, "release URL base must be", repo_url="https://example.com/FooQoo/agent-project")
+    refused("bad url base", "v1.0.0", sums, "release URL base must be", repo_url="https://example.com/FooQoo/remote-agent-project")
     refused("latest url base", "v1.0.0", sums, "release URL base must be", repo_url=REPO_URL + "/releases/latest")
 
     with tempfile.TemporaryDirectory() as directory:

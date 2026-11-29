@@ -79,7 +79,7 @@ Exit codes of both commands are in the [CLI reference](../reference/cli#setup-an
 
 ## macOS will not run rap
 
-The command from Homebrew is signed with a Developer ID certificate and notarized by Apple. If macOS blocks it, do not turn off Gatekeeper or remove the quarantine yourself. First check that `brew install fooqoo/tap/rap` finished without an error, that your Mac runs macOS 15 or later, and that `rap --version` runs. The first launch may need a network connection so that macOS can check the notarization. If it is still blocked, [open an issue](https://github.com/FooQoo/agent-project/issues) with the macOS version and the message.
+The command from Homebrew is signed with a Developer ID certificate and notarized by Apple. If macOS blocks it, do not turn off Gatekeeper or remove the quarantine yourself. First check that `brew install fooqoo/tap/rap` finished without an error, that your Mac runs macOS 15 or later, and that `rap --version` runs. The first launch may need a network connection so that macOS can check the notarization. If it is still blocked, [open an issue](https://github.com/FooQoo/remote-agent-project/issues) with the macOS version and the message.
 
 ## Still stuck?
 

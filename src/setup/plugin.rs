@@ -16,7 +16,7 @@ pub const MARKETPLACE: &str = "rap";
 /// The plugin as both agents name it.
 pub const PLUGIN_ID: &str = "rap@rap";
 /// The repository that holds the marketplace. HTTPS, so no SSH key is needed.
-pub const REPOSITORY: &str = "https://github.com/FooQoo/agent-project.git";
+pub const REPOSITORY: &str = "https://github.com/FooQoo/remote-agent-project.git";
 
 /// Where the plugin comes from: a Git repository at a tag, or a folder.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -225,7 +225,7 @@ mod tests {
         let source = Source::for_version("1.2.3", None);
         assert_eq!(
             source.location,
-            "https://github.com/FooQoo/agent-project.git"
+            "https://github.com/FooQoo/remote-agent-project.git"
         );
         assert_eq!(source.reference.as_deref(), Some("v1.2.3"));
         let local = Source::for_version("1.2.3", Some("/src/agent-project".into()));

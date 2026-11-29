@@ -13,7 +13,7 @@ landing:
     lead: Remote Agent Project lets you hand off substantial work to Codex or Claude Code, from plan to verification, when you’re building a product on your own. The plan and its progress sit on the Kanban board, and the questions that need your decision arrive in Messages. With these two, the project moves without you watching over it.
     install: brew install fooqoo/tap/rap
     primary: { text: Get started, link: /guide/getting-started }
-    secondary: { text: GitHub, link: https://github.com/FooQoo/agent-project }
+    secondary: { text: GitHub, link: https://github.com/FooQoo/remote-agent-project }
     meta: macOS · Claude Code / Codex · MIT License
     videoLabel: "Demo: you send a request with Ask AI, the agent turns it into tasks and asks a question, you answer, and the agent works until the task is done"
   pm:
@@ -154,7 +154,7 @@ landing:
     noteJoin: " and "
     noteEnd: .
     primary: { text: Read Install and start, link: /guide/getting-started }
-    secondary: { text: GitHub, link: https://github.com/FooQoo/agent-project }
+    secondary: { text: GitHub, link: https://github.com/FooQoo/remote-agent-project }
 ---
 
 <LandingPage />

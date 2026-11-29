@@ -411,7 +411,7 @@ fn the_tag_is_checked_before_any_agent_command_and_a_missing_tag_stops_the_updat
         assert_eq!(
             git_log(&fx),
             [format!(
-                "ls-remote --exit-code --tags https://github.com/FooQoo/agent-project.git refs/tags/v{VERSION}"
+                "ls-remote --exit-code --tags https://github.com/FooQoo/remote-agent-project.git refs/tags/v{VERSION}"
             )]
         );
         // Not even `plugin list` ran, and nothing was removed.

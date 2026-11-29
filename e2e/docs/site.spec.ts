@@ -15,7 +15,7 @@ import { siteBase } from '../site-base';
 
 const langs: Lang[] = ['en', 'ja'];
 // The landing links come from the frontmatter of docs/index.md, so they do not follow the repository name.
-const repoUrl = 'https://github.com/FooQoo/agent-project';
+const repoUrl = 'https://github.com/FooQoo/remote-agent-project';
 
 // Markdown syntax must not leak into rendered prose. Code samples may intentionally contain it.
 async function unparsedStrongMarkers(page: Page): Promise<string[]> {

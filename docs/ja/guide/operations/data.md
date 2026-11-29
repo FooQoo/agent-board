@@ -108,13 +108,13 @@ Dry run: nothing was installed, created, or changed.
 Data directory: <home>/.rap
 Shared folder: <home>/.rap/shared
 Codex: planned
-  plugin: install version X.Y.Z from https://github.com/FooQoo/agent-project.git at vX.Y.Z
+  plugin: install version X.Y.Z from https://github.com/FooQoo/remote-agent-project.git at vX.Y.Z
   planned <home>/.codex/config.toml
     - add "<home>/.rap" to sandbox_workspace_write.writable_roots
   planned <home>/.codex/rules/rap.rules
     - allow the rap command (prefix_rule)
 Claude Code: planned
-  plugin: install version X.Y.Z from https://github.com/FooQoo/agent-project.git at vX.Y.Z
+  plugin: install version X.Y.Z from https://github.com/FooQoo/remote-agent-project.git at vX.Y.Z
   planned <home>/.claude/settings.json
     - add "<home>/.rap" to permissions.additionalDirectories
 ```

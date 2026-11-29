@@ -17,11 +17,11 @@ Run `pnpm --dir docs build` before committing any change under `docs/`. Links to
 
 The home page has no Markdown body. Its copy lives in the `landing` frontmatter of `docs/index.md` and `docs/ja/index.md`, and `docs/.vitepress/theme/LandingPage.vue` lays it out, picks the screenshots for the language, and swaps the board image for its dark version. Edit the copy in both files and keep their keys the same. The build's dead-link check does not see links in frontmatter, so the site tests open every link on the home page instead. Its colors are the `--lp-*` variables in `custom.css`, which follow the app's lane and pending colors.
 
-The site and the demo are served from the repository name, so the base path follows it. `docs/.vitepress/repo.ts` and `web/demo-build.ts` read `GITHUB_REPOSITORY` (`owner/name`, set by GitHub Actions) and default to `FooQoo/agent-project` for local builds, and the site tests read it the same way through `e2e/site-base.ts`. The examples below use the default name.
+The site and the demo are served from the repository name, so the base path follows it. `docs/.vitepress/repo.ts` and `web/demo-build.ts` read `GITHUB_REPOSITORY` (`owner/name`, set by GitHub Actions) and default to `FooQoo/remote-agent-project` for local builds, and the site tests read it the same way through `e2e/site-base.ts`. The examples below use the default name.
 
-The English top page (`/agent-project/`) chooses its language in the browser:
+The English top page (`/remote-agent-project/`) chooses its language in the browser:
 
-- A reader whose browser prefers Japanese (the first entry of `navigator.languages` starts with `ja`) is sent to `/agent-project/ja/`.
+- A reader whose browser prefers Japanese (the first entry of `navigator.languages` starts with `ja`) is sent to `/remote-agent-project/ja/`.
 - A language picked in the nav's language menu, on a desktop or a phone, is saved in `localStorage` under `agent-project-docs-lang`. From then on the saved choice wins over the browser language.
 - Only the English top page moves. Deep links, the Japanese pages, and in-site navigation never redirect. When storage is blocked, the choice is not kept and the browser language decides.
 
@@ -74,7 +74,7 @@ The `retake-media` job in `.github/workflows/ci.yml` keeps the committed images 
 - **When it runs.** Only on a push to `main`, after the Rust, web, coverage, and E2E jobs have all passed. It reuses the CLI binary that the E2E build job uploaded, so it does not build again. It never runs on a pull request.
 - **What it does.** It runs the three capture scripts into a temporary `RAP_MEDIA_OUT` folder and compares them with `compare-captures.mjs --image-tolerance 4`, which compares decoded pixels and not file bytes. When nothing visibly differs, the job ends and pushes nothing.
 - **Path guard.** When something differs, `--apply` copies the changed files into place. The job then lists every changed or new file and fails, without pushing, if any path is outside `docs/images/` and `docs/public/videos/`.
-- **The push.** The job asks for an installation token of the `agpj-images` GitHub App (`actions/create-github-app-token`, Contents: write only, from the secrets `AUTO_IMAGES_APP_ID` and `AUTO_IMAGES_APP_PRIVATE_KEY`), commits as the App, and pushes to `main`. The `main` ruleset lets this App bypass its pull request and status check rules, so it is the only exception to "never push directly to `main`" in [AGENTS.md](https://github.com/FooQoo/agent-project/blob/main/AGENTS.md). Before pushing, the job fetches `main`; if `main` has moved past the commit it captured, it stops without pushing and leaves the retake to the run for the newer commit. A rejected push is reported as a warning, not a failure.
+- **The push.** The job asks for an installation token of the `agpj-images` GitHub App (`actions/create-github-app-token`, Contents: write only, from the secrets `AUTO_IMAGES_APP_ID` and `AUTO_IMAGES_APP_PRIVATE_KEY`), commits as the App, and pushes to `main`. The `main` ruleset lets this App bypass its pull request and status check rules, so it is the only exception to "never push directly to `main`" in [AGENTS.md](https://github.com/FooQoo/remote-agent-project/blob/main/AGENTS.md). Before pushing, the job fetches `main`; if `main` has moved past the commit it captured, it stops without pushing and leaves the retake to the run for the newer commit. A rejected push is reported as a warning, not a failure.
 - **No race.** The job has its own concurrency group, `retake-media`, and never cancels a run in progress, so two retakes do not run at once.
 - **No loop.** A push with an App token starts CI again. The job is skipped when the actor is `agpj-images[bot]`. Even without that, the captures are deterministic (see above), so the retake of the bot's own commit finds no visible change and pushes nothing.
 - **Site publish.** Because the push uses the App token and not the workflow token, it starts `.github/workflows/docs.yml`, whose `push` trigger covers `docs/**`, so the site and its demo are rebuilt with the new images.
@@ -99,7 +99,7 @@ The release notes live in two places:
 - The site's release notes page, `docs/releases.md` and its Japanese translation `docs/ja/releases.md`, with every published version newest first. Add the new version to both pages when its Release is published; the script does not write them.
 
 ```sh
-node scripts/release/docs-release.mjs --github --repo FooQoo/agent-project   # the published site
+node scripts/release/docs-release.mjs --github --repo FooQoo/remote-agent-project   # the published site
 node scripts/release/docs-release.mjs --fixture                              # local preview of a published state
 node scripts/release/docs-release.mjs --none                                 # the state before any release (default)
 pnpm --dir docs build

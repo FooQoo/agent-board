@@ -12,7 +12,7 @@ import { withBase } from 'vitepress'
 
 Remote Agent Projectは、人が回さなくても大きな仕事が進むようにします。**AI に依頼**で計画を頼み、その計画を未着手へ移して始めてもらい、途中で出てくる決定に答えます。受け取るのは、完了条件に照らして確かめた結果で、タスクのすべての完了条件を確かめると、そのタスクは自動で完了へ移ります。
 
-実際に触ってみたい場合は、[デモを試す](https://fooqoo.github.io/agent-project/demo/)からブラウザで操作できます。インストールは不要です。サンプルデータで初回の案内が始まります。ブラウザの言語が日本語なら日本語で、それ以外なら英語で表示されます。ページを再読み込みすると最初からやり直せます。
+実際に触ってみたい場合は、[デモを試す](https://fooqoo.github.io/remote-agent-project/demo/)からブラウザで操作できます。インストールは不要です。サンプルデータで初回の案内が始まります。ブラウザの言語が日本語なら日本語で、それ以外なら英語で表示されます。ページを再読み込みすると最初からやり直せます。
 
 ## 課題: 長い仕事には、回し役が要る
 
@@ -97,4 +97,4 @@ flowchart LR
 | ファイルの場所を知る、バックアップを取る | [データとバックアップ](./operations/data) |
 | うまくいかないことを直す | [トラブルシューティング](./operations/troubleshooting) |
 
-Remote Agent ProjectプラグインがClaude CodeとCodexに導入するものは、[プラグインのガイド（英語）](https://github.com/FooQoo/agent-project/blob/main/plugins/rap/README.md)を参照してください。Remote Agent Project自体を変更したいときは、[開発者ガイド](../dev/)を読んでください。
+Remote Agent ProjectプラグインがClaude CodeとCodexに導入するものは、[プラグインのガイド（英語）](https://github.com/FooQoo/remote-agent-project/blob/main/plugins/rap/README.md)を参照してください。Remote Agent Project自体を変更したいときは、[開発者ガイド](../dev/)を読んでください。
