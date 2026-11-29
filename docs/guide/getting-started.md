@@ -23,7 +23,7 @@ brew install fooqoo/tap/rap
 rap --version
 ```
 
-The command is signed with a Developer ID certificate and notarized by Apple. If macOS refuses to run it, do not turn off Gatekeeper; see [Troubleshooting](./operations/troubleshooting#macos-will-not-run-agpj).
+The command is signed with a Developer ID certificate and notarized by Apple. If macOS refuses to run it, do not turn off Gatekeeper; see [Troubleshooting](./operations/troubleshooting#macos-will-not-run-rap).
 
 Remote Agent Project is released under the MIT License. The license and the notices for bundled third-party components are installed in `share/rap` under your Homebrew prefix (`$(brew --prefix)/share/rap`).
 

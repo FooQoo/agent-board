@@ -25,7 +25,7 @@ function run(args: string[], out: string): { status: number; stderr: string } {
 }
 
 function tmp(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'agent-project-docs-release-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'remote-agent-project-docs-release-'));
 }
 
 const body = (extra = '') => `Opening.

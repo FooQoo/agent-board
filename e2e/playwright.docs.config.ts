@@ -16,7 +16,7 @@ export default defineConfig({
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  outputDir: path.join(os.tmpdir(), 'agent-project-docs-e2e-results'),
+  outputDir: path.join(os.tmpdir(), 'remote-agent-project-docs-e2e-results'),
   reporter: [['list']],
   webServer: {
     command: `pnpm --dir ../docs preview --port ${port} --strictPort --host 127.0.0.1`,

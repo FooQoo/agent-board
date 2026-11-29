@@ -44,7 +44,7 @@ just serve        # saved board with Vite HMR and Rust watch (port 7420)
 ```
 
 - `just dev` serves sample data and updates the browser through HMR when web files change.
-- `just docs` serves the documentation site at `http://127.0.0.1:8662/agent-project/`. Pass another port as an argument when needed, for example `just docs 8663`.
+- `just docs` serves the documentation site at `http://127.0.0.1:8662/remote-agent-project/`. Pass another port as an argument when needed, for example `just docs 8663`.
 - `just storybook` serves the component and page Stories at `http://127.0.0.1:8610/`.
 - `just serve` uses the real API. It restarts the Rust server when Rust files change and serves the UI through Vite with HMR. Open `http://127.0.0.1:7420/`; the Rust API uses port 7421. The board comes from the normal location, or from `RAP_HOME` if set. A Rust restart reloads the page to refresh its write token.
 - Pass other ports as arguments, for example `just dev 5174` or `just serve 7500 7501` (web port, then Rust API port).
@@ -74,7 +74,7 @@ The demo build runs the board with the same sample data on a static site, with n
 
 ```sh
 pnpm --dir web build:demo     # writes web/dist-demo/
-pnpm --dir web preview:demo   # http://127.0.0.1:4174/agent-project/demo/
+pnpm --dir web preview:demo   # http://127.0.0.1:4174/remote-agent-project/demo/
 ```
 
 How it differs from the product build:

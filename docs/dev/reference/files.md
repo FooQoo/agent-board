@@ -341,7 +341,7 @@ The ngrok remote connection keeps its non-secret settings in `<data-root>/.inter
 | `provider` | Optional. `ngrok` (the default when left out) or `tailscale`: how the phone reaches the board. Any other value makes the file unreadable. |
 | `domain` | Optional. The ngrok domain the endpoint is requested on, a bare lower-case host name, so the public address is the same at every start. Left out when none is saved. A saved value that is not a bare host name is ignored when read. `RAP_NGROK_DOMAIN`, when set, is used instead of it and is never written to the file. |
 
-The file never holds the ngrok token, the phone passcode, a session, or a CSRF token. A token the user chooses to save lives in the PC's secure storage (the OS credential store) instead (service `agent-project`, account `ngrok-authtoken`). There is no `monitor/config.json`.
+The file never holds the ngrok token, the phone passcode, a session, or a CSRF token. A token the user chooses to save lives in the PC's secure storage (the OS credential store) instead (service `remote-agent-project`, account `ngrok-authtoken`). There is no `monitor/config.json`.
 
 
 ## Registered devices

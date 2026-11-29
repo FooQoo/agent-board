@@ -44,7 +44,7 @@ just serve        # 保存されたカンバンとViteのHMR、Rustの監視(ポ
 ```
 
 - `just dev`はサンプルデータを配信し、Webのファイルが変わるとHMRでブラウザを更新します。
-- `just docs`はドキュメントサイトを`http://127.0.0.1:8662/agent-project/`で配信します。必要なら`just docs 8663`のように別のポートを指定できます。
+- `just docs`はドキュメントサイトを`http://127.0.0.1:8662/remote-agent-project/`で配信します。必要なら`just docs 8663`のように別のポートを指定できます。
 - `just storybook`は部品とページのStoryを`http://127.0.0.1:8610/`で配信します。
 - `just serve`は実際のAPIに接続します。Rustのファイルが変わるとRustのサーバーを起動し直し、画面はViteのHMRで配信します。`http://127.0.0.1:7420/`を開きます。RustのAPIはポート7421を使います。カンバンは通常の場所、または設定されていれば`RAP_HOME`から読みます。Rustが起動し直すと、書き込み用トークンを更新するためにページが再読み込みされます。
 - ほかのポートは引数で渡します。例: `just dev 5174`、`just serve 7500 7501`（Webのポート、RustのAPIのポートの順）。
@@ -74,7 +74,7 @@ cargo run -- serve --port <port>
 
 ```sh
 pnpm --dir web build:demo     # web/dist-demo/ に書き出す
-pnpm --dir web preview:demo   # http://127.0.0.1:4174/agent-project/demo/
+pnpm --dir web preview:demo   # http://127.0.0.1:4174/remote-agent-project/demo/
 ```
 
 製品のビルドとの違いは次のとおりです。

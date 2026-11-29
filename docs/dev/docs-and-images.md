@@ -22,7 +22,7 @@ The site and the demo are served from the repository name, so the base path foll
 The English top page (`/remote-agent-project/`) chooses its language in the browser:
 
 - A reader whose browser prefers Japanese (the first entry of `navigator.languages` starts with `ja`) is sent to `/remote-agent-project/ja/`.
-- A language picked in the nav's language menu, on a desktop or a phone, is saved in `localStorage` under `agent-project-docs-lang`. From then on the saved choice wins over the browser language.
+- A language picked in the nav's language menu, on a desktop or a phone, is saved in `localStorage` under `remote-agent-project-docs-lang`. From then on the saved choice wins over the browser language.
 - Only the English top page moves. Deep links, the Japanese pages, and in-site navigation never redirect. When storage is blocked, the choice is not kept and the browser language decides.
 
 The redirect is client-side only, so the built HTML of every page stays the same for crawlers. `docs/.vitepress/theme/languageChoice.ts` holds both parts. `config.ts` inlines its redirect script right after the charset of the top page only, ahead of the stylesheets, so the English page barely shows before it moves. The script reads `base` from the config. The theme's `enhanceApp` saves the choice when a language menu link is clicked. The site tests in `e2e/docs/language.spec.ts` cover Japanese and English browsers, a saved choice, the phone menu, blocked storage, and deep links.

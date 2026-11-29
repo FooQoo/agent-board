@@ -51,7 +51,7 @@ function parseArgs(argv) {
 }
 
 async function fetchReleases(options) {
-  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'agent-project-docs-release', 'X-GitHub-Api-Version': '2022-11-28' };
+  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'remote-agent-project-docs-release', 'X-GitHub-Api-Version': '2022-11-28' };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   const all = [];
   for (let page = 1; page <= 10; page++) {
