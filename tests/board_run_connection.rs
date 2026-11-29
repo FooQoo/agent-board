@@ -41,6 +41,7 @@ OUT="{out}"
 printf '%s\n' "$@" > "$OUT/args.txt"
 printf '%s' "${{AGPJ_CONNECTION_SECRET:+set}}" > "$OUT/envset.txt"
 case "$*" in *agpjc_*) echo leaked > "$OUT/leak.txt";; esac
+echo '{{"type":"system","subtype":"init","session_id":"stand-in-session"}}'
 touch "$OUT/started"
 i=0
 while [ ! -f "$OUT/go" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done
@@ -163,6 +164,11 @@ impl Board {
     }
 
     fn run_now(&self) {
+        let (status, body) = self.post_run();
+        assert_eq!(status, 202, "{body}");
+    }
+
+    fn post_run(&self) -> (u16, String) {
         let mut response = ureq::post(&format!(
             "{}/api/projects/{}/tasks/{}/run",
             self.base, self.project, self.own
@@ -177,8 +183,7 @@ impl Board {
         .send(json!({}).to_string())
         .unwrap();
         let status = response.status().as_u16();
-        let body = response.body_mut().read_to_string().unwrap();
-        assert_eq!(status, 202, "{body}");
+        (status, response.body_mut().read_to_string().unwrap())
     }
 
     fn run_state(&self) -> Value {
@@ -269,6 +274,23 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
 
     board.run_now();
     board.wait_for("the session to start", |b| b.out.join("started").exists());
+    // The card resolves to its live session: the provider's id, the pid, and a fingerprint.
+    board.wait_for("the session id to be saved", |b| {
+        b.run_state()["session"]["nativeId"] == "stand-in-session"
+    });
+    let session = board.run_state()["session"].clone();
+    assert_eq!(session["phase"], "execution");
+    assert_eq!(session["state"], "running");
+    assert!(session["pid"].as_u64().is_some_and(|pid| pid > 0));
+    assert!(
+        session["fingerprint"]
+            .as_str()
+            .is_some_and(|f| !f.is_empty())
+    );
+    // A second run of the same card is refused while this one is active.
+    let (status, body) = board.post_run();
+    assert_eq!(status, 409, "{body}");
+    assert!(body.contains("already running"), "{body}");
     let first = board.connection().expect("the board's connection");
     assert_eq!(first.origin, ConnectionOrigin::Board);
     assert_eq!(first.session_label, "board run");

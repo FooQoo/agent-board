@@ -15,7 +15,7 @@ pub mod scheduler;
 pub mod security;
 mod sleep;
 
-pub use board_runs::BoardRunState;
+pub use board_runs::{BoardRunState, RunSession};
 pub use change_requests::*;
 pub use collaboration::*;
 pub use completion::*;
