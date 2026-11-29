@@ -7,16 +7,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use super::live::{self, LiveHub, build_live_command};
+use super::live::{self, LiveHub};
 use super::output::{Observed, error_path, follow, output_path, session_id_in};
-use super::plan_command::build_request_plan_command;
 use super::process::{STOP_GRACE, fingerprint_of, is_alive_as, stop_group};
-use super::providers::build_provider_command;
 use super::runner::{AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter};
-use super::{BoardSessions, Claim, ProcessIdentity, Provider, StoppedOutcome};
+use super::{BoardSessions, Claim, ProcessIdentity, StoppedOutcome};
 use crate::agent::connection_store::SECRET_ENV;
 use crate::rap::{RapStore, SessionPhase};
 
+mod command;
 mod orphan;
 
 struct LiveAttempt {
@@ -75,7 +74,7 @@ impl CliProviderAdapter {
         }
     }
 
-    /// Run Claude Code execution sessions live, registered in `hub`.
+    /// Run execution sessions live, registered in `hub`.
     #[must_use]
     pub fn with_live(mut self, hub: LiveHub) -> Self {
         self.hub = Some(hub);
@@ -141,31 +140,12 @@ impl ProviderAdapter for CliProviderAdapter {
         let out = File::create(&out_path).map_err(|e| AdapterError::Failed(e.to_string()))?;
         let err = File::create(error_path(&self.log_dir, attempt))
             .map_err(|e| AdapterError::Failed(e.to_string()))?;
-        let plan_cmd = match (self.request_plan_brief(&request.claim), &self.data_dir) {
-            (Some(brief), Some(data_dir)) => Some(build_request_plan_command(
-                request.claim.provider,
-                request.claim.native_id.as_deref(),
-                &request.claim.workspace,
-                data_dir,
-                &brief,
-            )),
-            _ => None,
-        };
-        let live_hub = self.hub.as_ref().filter(|_| {
-            plan_cmd.is_none()
-                && request.claim.provider == Provider::ClaudeCode
-                && request.claim.phase == SessionPhase::Execution
-        });
-        let cmd = match plan_cmd {
-            Some(cmd) => cmd,
-            None if live_hub.is_some() => build_live_command(request),
-            None => build_provider_command(request, &prompt),
-        };
+        let (cmd, kind) = self.launch_command(request, &prompt);
         let mut command = Command::new(&cmd.program);
         command
             .args(&cmd.args)
             .current_dir(&request.claim.workspace)
-            .stdin(if live_hub.is_some() {
+            .stdin(if kind.is_some() {
                 Stdio::piped()
             } else {
                 Stdio::null()
@@ -208,12 +188,13 @@ impl ProviderAdapter for CliProviderAdapter {
             done.clone(),
         ));
 
-        let closer = live_hub.and_then(|hub| {
+        let closer = kind.zip(self.hub.as_ref()).and_then(|(kind, hub)| {
             live::attach(
+                kind,
                 &mut child,
+                request,
                 &prompt,
                 hub,
-                request.claim.work_id.0,
                 observed.clone(),
                 done.clone(),
             )
@@ -268,6 +249,11 @@ impl ProviderAdapter for CliProviderAdapter {
                 let rate_limit = entry.observed.rate_limit();
                 let output = entry.observed.output();
                 let denied = entry.observed.denied();
+                let clean = live::exited_clean(
+                    status.success(),
+                    live::kind_of(self.hub.is_some(), claim.provider, claim.phase),
+                    &entry.observed,
+                );
                 live.remove(&claim.attempt_id.0);
                 self.record_end(claim, status.code(), &denied);
                 eprintln!(
@@ -279,7 +265,7 @@ impl ProviderAdapter for CliProviderAdapter {
                 );
                 let (outcome, plan_bytes) = if let Some(until) = rate_limit {
                     (StoppedOutcome::RateLimited { until }, None)
-                } else if !status.success() {
+                } else if !clean {
                     (StoppedOutcome::Retry { now: now_secs() }, None)
                 } else if self.request_plan_brief(claim).is_some() {
                     (StoppedOutcome::Planned, None)

@@ -1,7 +1,9 @@
-//! Live input to a Claude Code session the board started. The child runs with
-//! `--input-format stream-json`: its stdin stays open and the worker writes one JSON line per
-//! message. Its output still goes to a log file. A message sent while a turn runs joins that
-//! turn (the provider gives one `result` for both), so delivery is never counted by results.
+//! Live input to a session the board started. A Claude Code child runs with
+//! `--input-format stream-json`; a Codex child is `codex app-server` spoken to in JSON-RPC
+//! (`codex_live.rs`). Either way its stdin stays open and the worker writes one JSON line per
+//! message, while its output still goes to a log file. A message sent while a turn runs joins
+//! that turn (one `result`, or one `turn/completed`, for both), so delivery is never counted
+//! by results.
 //!
 //! The process ends when its stdin closes and no background task runs, so a closer thread
 //! closes stdin once a turn has ended and nothing was written for a quiet period.
@@ -16,6 +18,8 @@ use std::time::Duration;
 use super::output::Observed;
 use super::providers::{ProviderCommand, build_provider_command};
 use super::runner::LaunchRequest;
+use super::{Provider, codex_live};
+use crate::rap::SessionPhase;
 
 pub(super) fn now_millis() -> i64 {
     std::time::SystemTime::now()
@@ -34,6 +38,8 @@ pub enum LiveError {
     NoSession,
     /// Its input is closed, or the write failed.
     Closed,
+    /// The session has not finished starting (a Codex thread is still being opened).
+    NotReady,
 }
 
 impl std::fmt::Display for LiveError {
@@ -41,25 +47,47 @@ impl std::fmt::Display for LiveError {
         match self {
             Self::NoSession => f.write_str("no live session"),
             Self::Closed => f.write_str("the session no longer takes input"),
+            Self::NotReady => f.write_str("the session has not started yet"),
         }
+    }
+}
+
+/// How a provider takes a user message and an interrupt over the child's stdin.
+pub(super) trait Dialect: Send + Sync {
+    fn send_user(&self, input: &LiveInput, text: &str) -> Result<(), LiveError>;
+    fn interrupt(&self, input: &LiveInput) -> Result<(), LiveError>;
+}
+
+/// Claude Code's stream-json input.
+struct ClaudeDialect;
+
+impl Dialect for ClaudeDialect {
+    fn send_user(&self, input: &LiveInput, text: &str) -> Result<(), LiveError> {
+        input.write_line(&user_message(text))
+    }
+
+    fn interrupt(&self, input: &LiveInput) -> Result<(), LiveError> {
+        input.write_line(&interrupt_request(&format!("agpj-{}", now_millis())))
     }
 }
 
 /// The write end of a live child's stdin.
 pub struct LiveInput {
     writer: Mutex<Option<ChildStdin>>,
-    last_write_ms: AtomicI64,
+    pub(super) last_write_ms: AtomicI64,
+    dialect: Arc<dyn Dialect>,
 }
 
 impl LiveInput {
-    fn new(stdin: ChildStdin) -> Arc<Self> {
+    pub(super) fn new(stdin: ChildStdin, dialect: Arc<dyn Dialect>) -> Arc<Self> {
         Arc::new(Self {
             writer: Mutex::new(Some(stdin)),
             last_write_ms: AtomicI64::new(now_millis()),
+            dialect,
         })
     }
 
-    fn write_line(&self, line: &str) -> Result<(), LiveError> {
+    pub(super) fn write_line(&self, line: &str) -> Result<(), LiveError> {
         let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
         let stdin = writer.as_mut().ok_or(LiveError::Closed)?;
         let wrote = stdin
@@ -116,7 +144,7 @@ impl LiveHub {
             .ok_or(LiveError::NoSession)
     }
 
-    fn register(&self, work_id: i64, input: Arc<LiveInput>) {
+    pub(super) fn register(&self, work_id: i64, input: Arc<LiveInput>) {
         self.inputs
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -138,13 +166,14 @@ impl LiveHub {
 
     /// Send `text` to the session as a user message.
     pub fn send_user(&self, work_id: i64, text: &str) -> Result<(), LiveError> {
-        self.input(work_id)?.write_line(&user_message(text))
+        let input = self.input(work_id)?;
+        input.dialect.clone().send_user(&input, text)
     }
 
     /// Interrupt the running turn; the session stays and accepts the next message.
     pub fn interrupt(&self, work_id: i64) -> Result<(), LiveError> {
-        self.input(work_id)?
-            .write_line(&interrupt_request(&format!("agpj-{}", now_millis())))
+        let input = self.input(work_id)?;
+        input.dialect.clone().interrupt(&input)
     }
 }
 
@@ -165,34 +194,77 @@ pub fn build_live_command(request: &LaunchRequest) -> ProviderCommand {
     command
 }
 
-/// Take the child's stdin, send the first message, register the session, and start the closer.
-/// Returns the closer thread, joined when the child has exited.
+/// Which protocol a live child speaks.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Kind {
+    Claude,
+    Codex,
+}
+
+/// Whether a launch runs live: only execution sessions, and only when the server keeps a hub.
+pub(super) fn kind_of(hub_set: bool, provider: Provider, phase: SessionPhase) -> Option<Kind> {
+    match (hub_set && phase == SessionPhase::Execution, provider) {
+        (true, Provider::ClaudeCode) => Some(Kind::Claude),
+        (true, Provider::Codex) => Some(Kind::Codex),
+        (false, _) => None,
+    }
+}
+
+/// The command of a live run of `kind`.
+pub(super) fn command_of(kind: Kind, request: &LaunchRequest) -> ProviderCommand {
+    match kind {
+        Kind::Claude => build_live_command(request),
+        Kind::Codex => codex_live::command(),
+    }
+}
+
+/// Take the child's stdin, start the session with `prompt`, register it, and start the thread
+/// that closes stdin when the turns are over. Returns that thread, joined when the child has
+/// exited.
 pub(super) fn attach(
+    kind: Kind,
     child: &mut Child,
-    first_message: &str,
+    request: &LaunchRequest,
+    prompt: &str,
     hub: &LiveHub,
-    work_id: i64,
     observed: Observed,
     done: Arc<AtomicBool>,
 ) -> Option<std::thread::JoinHandle<()>> {
-    let input = LiveInput::new(child.stdin.take()?);
-    input.write_line(&user_message(first_message)).ok()?;
-    hub.register(work_id, input.clone());
-    Some(std::thread::spawn(move || {
-        while !done.load(Ordering::SeqCst) {
-            if observed.quiet_since_turn_end(&input, QUIET) {
-                input.close();
-                return;
-            }
-            std::thread::sleep(Duration::from_millis(100));
+    let work_id = request.claim.work_id.0;
+    match kind {
+        Kind::Claude => {
+            let input = LiveInput::new(child.stdin.take()?, Arc::new(ClaudeDialect));
+            input.write_line(&user_message(prompt)).ok()?;
+            hub.register(work_id, input.clone());
+            Some(std::thread::spawn(move || {
+                close_when_idle(&input, &observed, &done);
+            }))
         }
-    }))
+        Kind::Codex => codex_live::attach(child, request, prompt, hub, observed, done),
+    }
+}
+
+/// Close stdin once a turn has ended and the input was quiet, or stop when the child exits.
+pub(super) fn close_when_idle(input: &LiveInput, observed: &Observed, done: &AtomicBool) {
+    while !done.load(Ordering::SeqCst) {
+        if observed.quiet_since_turn_end(input, QUIET) {
+            input.close();
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// Whether the child's exit was a clean end of its work: it exited with success, and a live
+/// Codex session also finished a turn (an app-server that never ran one did not do the work).
+pub(super) fn exited_clean(success: bool, kind: Option<Kind>, observed: &Observed) -> bool {
+    success && (kind != Some(Kind::Codex) || observed.turns_ended() > 0)
 }
 
 impl Observed {
     /// Whether a turn has ended, no turn runs, and neither an event nor a write happened for
     /// `quiet`: the moment stdin can close without cutting a message off.
-    fn quiet_since_turn_end(&self, input: &LiveInput, quiet: Duration) -> bool {
+    pub(super) fn quiet_since_turn_end(&self, input: &LiveInput, quiet: Duration) -> bool {
         let quiet_ms = i64::try_from(quiet.as_millis()).unwrap_or(i64::MAX);
         let idle_since = self
             .last_turn_event_ms()
@@ -233,7 +305,7 @@ mod tests {
             .spawn()
             .unwrap();
         let hub = LiveHub::default();
-        let input = LiveInput::new(child.stdin.take().unwrap());
+        let input = LiveInput::new(child.stdin.take().unwrap(), Arc::new(ClaudeDialect));
         hub.register(7, input);
         assert!(hub.is_live(7));
         hub.send_user(7, "first").unwrap();
@@ -264,15 +336,15 @@ mod tests {
             .stdout(std::process::Stdio::null())
             .spawn()
             .unwrap();
-        let input = LiveInput::new(child.stdin.take().unwrap());
+        let input = LiveInput::new(child.stdin.take().unwrap(), Arc::new(ClaudeDialect));
         let quiet = Duration::from_millis(150);
         let init = r#"{"type":"system","subtype":"init","session_id":"s"}"#;
         let result = r#"{"type":"result","subtype":"success","session_id":"s"}"#;
         // No turn has ended yet.
         std::thread::sleep(quiet * 2);
         assert!(!observed.quiet_since_turn_end(&input, quiet));
-        observed.track_turns(init);
-        observed.track_turns(result);
+        observed.track_turns(Provider::ClaudeCode, init);
+        observed.track_turns(Provider::ClaudeCode, result);
         // A turn just ended: not quiet yet.
         assert!(!observed.quiet_since_turn_end(&input, quiet));
         std::thread::sleep(quiet * 2);
@@ -281,10 +353,10 @@ mod tests {
         // is never cut off.
         input.write_line(&user_message("more")).unwrap();
         assert!(!observed.quiet_since_turn_end(&input, quiet));
-        observed.track_turns(init);
+        observed.track_turns(Provider::ClaudeCode, init);
         std::thread::sleep(quiet * 2);
         assert!(!observed.quiet_since_turn_end(&input, quiet));
-        observed.track_turns(result);
+        observed.track_turns(Provider::ClaudeCode, result);
         std::thread::sleep(quiet * 2);
         assert!(observed.quiet_since_turn_end(&input, quiet));
         input.close();
