@@ -11,7 +11,7 @@ use axum::response::Response;
 use axum::routing::{get, post};
 use serde_json::json;
 
-use super::decide::{Run, decide};
+use super::decide::{Run, decide, waits_for_slot};
 use super::driver::{SERIES_LOCK, now_secs, step};
 use super::facts::gather;
 use crate::domain::ProjectId;
@@ -81,8 +81,23 @@ fn view(
         Some(series) if series.running => "running",
         Some(_) => "stopped",
     };
+    let slots = state
+        .rap
+        .scheduler
+        .in_flight()
+        .ok()
+        .zip(state.rap.scheduler.settings().ok());
+    let waiting_for_slot = slots.is_some_and(|(in_flight, settings)| {
+        waits_for_slot(
+            status == "running",
+            decision.start.first().copied(),
+            in_flight.len(),
+            settings.max_sessions.get() as usize,
+        )
+    });
     Ok(json!({
         "state": status,
+        "waitingForSlot": waiting_for_slot,
         "stop": stored.as_ref().and_then(|s| s.stop.clone()),
         "nextTaskId": decision.start.first(),
         "activeTaskIds": active,

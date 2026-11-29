@@ -258,13 +258,14 @@ impl ProviderAdapter for CliProviderAdapter {
                 let rate_limit = entry.observed.rate_limit();
                 let output = entry.observed.output();
                 let denied = entry.observed.denied();
+                let exit_code = entry.observed.recorded_exit(status.code());
                 let clean = live::exited_clean(
                     status.success(),
                     live::kind_of(self.hub.is_some(), claim.provider, claim.phase),
                     &entry.observed,
                 );
                 live.remove(&claim.attempt_id.0);
-                self.record_end(claim, status.code(), &denied);
+                self.record_end(claim, exit_code, &denied);
                 eprintln!(
                     "rap: rap exited work={} attempt={} status={} rate_limited={}",
                     claim.work_id.0,

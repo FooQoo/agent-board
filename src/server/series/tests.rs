@@ -168,3 +168,12 @@ fn a_failed_run_waiting_for_its_retry_stops_the_series_but_only_waits_when_not_o
     let d = judge(&[&[1], &[2]], &cards, &[]);
     assert_eq!((d.active, d.start.is_empty()), (vec![1], true));
 }
+
+#[test]
+fn a_ready_card_waits_for_a_free_session_slot_only_while_the_series_runs() {
+    use super::decide::waits_for_slot;
+    assert!(waits_for_slot(true, Some(2), 1, 1));
+    assert!(!waits_for_slot(true, Some(2), 0, 1));
+    assert!(!waits_for_slot(true, None, 1, 1));
+    assert!(!waits_for_slot(false, Some(2), 1, 1));
+}
