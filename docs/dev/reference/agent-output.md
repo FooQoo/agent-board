@@ -201,6 +201,7 @@ The other `message` commands print one JSON object with `--json`:
 | `message ls` | `{messages}`: questions and requests together. |
 | `message show` | `{question}` or `{request}`. |
 | `message send` | `{request}`. A request with `--task` carries `targetTaskId` and `delivery` (`state`, `way`, `deliveredAt`, `acknowledgedAt`); without a target both are `null`. |
+| `message ack` | `{request, changed}`: the acknowledged note, and whether anything was written (`false` when it was already acknowledged). The text output is `Acknowledged note Q-12.` |
 | `message accept` | `{request}` for a request, `{question}` for an answered question. The text output for a question is `Accepted the answer of Q-12.` |
 | `message withdraw` | `{question}` or `{request}`, whichever was withdrawn. |
 

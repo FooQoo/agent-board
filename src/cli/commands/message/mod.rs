@@ -56,6 +56,7 @@ pub fn execute(cli: &Cli, env: &mut Env, args: &MessageArgs) -> i32 {
         MessageCommand::Unlink(link) => read::link(&ctx, link, false),
         MessageCommand::Send(send) => request::send(&ctx, send),
         MessageCommand::Accept(accept) => request::accept(&ctx, accept),
+        MessageCommand::Ack(ack) => request::ack(&ctx, ack),
     };
     match result {
         Ok(printed) => finish(&ctx, env, printed),

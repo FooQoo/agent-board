@@ -5,7 +5,7 @@ use serde_json::json;
 
 use super::{Printed, invalid};
 use crate::cli::Context;
-use crate::cli::args::{MessageAcceptArgs, MessageSendArgs, read_reason};
+use crate::cli::args::{MessageAcceptArgs, MessageAckArgs, MessageSendArgs, read_reason};
 use crate::domain::Actor;
 use crate::error::{AgpjError, FileAction};
 use crate::file_store::{Accepted, RequestImage, SendRequestInput};
@@ -63,5 +63,21 @@ pub(super) fn accept(ctx: &Context, args: &MessageAcceptArgs) -> Result<Printed,
             human: format!("Accepted the answer of {}.\n", question.id),
             json: json!({"question": question}),
         },
+    })
+}
+
+pub(super) fn ack(ctx: &Context, args: &MessageAckArgs) -> Result<Printed, AgpjError> {
+    let _session = crate::file_store::enter_session_writes(super::data_dir(ctx.files.shared_dir()));
+    let (request, changed) =
+        ctx.files
+            .acknowledge_note(ctx.project_id()?, &args.id, Actor::Ai, ctx.clock.now())?;
+    Ok(Printed {
+        changed,
+        human: if changed {
+            format!("Acknowledged note {}.\n", request.id)
+        } else {
+            format!("Note {} was already acknowledged.\n", request.id)
+        },
+        json: json!({"request": request, "changed": changed}),
     })
 }

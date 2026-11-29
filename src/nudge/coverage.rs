@@ -70,6 +70,10 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("init", NoRule("one-time board setup")),
     ("ls", READ_ONLY),
     ("message accept", Rules(&["answer", "request"])),
+    (
+        "message ack",
+        NoRule("acknowledging closes the note; nothing to follow up"),
+    ),
     ("message answer", Rules(&["question"])),
     (
         "message ask",

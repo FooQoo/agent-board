@@ -209,6 +209,7 @@ agpj --project "My project" message withdraw Q-13 --actor human
 
 - `message send`は、`--text`か`--text-file`で1〜20,000文字の依頼を記録します。`--image`を繰り返すと画像を添付できます。
 - `message send --task 12`は、依頼をカード12へのノートとして送ります。カードには送られたノートがすべて残り、それぞれに配信状態（`pending`、`delivered`、`acknowledged`の順）、届いた方法、時刻が付きます。Doneまたはアーカイブされたカードはノートを受け付けず、コマンドは`note_target_closed`で失敗します。存在しないカードは`task_not_found`です。
+- `message ack Q-13 --actor ai`は、自分のカードに送られたノートを確認済みにします。ノートは確認済みで完了になり、カードの履歴に1行が加わります。実行できるのはカードの担当エージェントだけです。別のエージェントは`not_assignee`、接続のないセッションは`not_connected`で失敗します。対象はDoingにあるAIのカードで、Doneのカードは`task_is_done`で失敗します。対象のカードがない依頼は`invalid_value`、取り下げたノートは`request_withdrawn`で失敗します。確認済みのノートにもう一度実行しても何も変わらず、履歴に2行目は加わりません。
 - `message accept`は、未対応の依頼を受け付け済みにし、その時刻を記録します。回答済みの質問の回答も受け取れます。`message accept Q-12 --actor ai`は`Accepted the answer of Q-12.`と出力します。受け付けられるのはエージェントだけで、1回だけです。回答のない質問は`question_open`、すでに受け取った質問は`answer_accepted`で失敗します。
 - Hook・進行表・`wait --until task`で回答を見たエージェントは、`message accept`で回答を受け取ります。`message ask`と`message wait`は、返した回答を自分で受け取り、チャットから記録した回答は書かれた時点で受け付け済みです。
 - 依頼を取り下げられるのは人だけで、未対応のあいだに限ります。受け付け済みの依頼は取り下げられません。
