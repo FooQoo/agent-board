@@ -1,6 +1,6 @@
 # History and decisions
 
-How Agent Project records what happened (history), asks people for decisions (project questions and their answers), and decides when a task is finished (acceptance conditions and automatic Done).
+How Remote Agent Project records what happened (history), asks people for decisions (project questions and their answers), and decides when a task is finished (acceptance conditions and automatic Done).
 
 ## Messages
 

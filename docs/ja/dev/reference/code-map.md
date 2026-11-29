@@ -1,6 +1,6 @@
 # コード構成
 
-リポジトリ内の各モジュールと、その役割をまとめます。各部分がどう連携するかは[Agent Projectの仕組み](../concepts/overview.md)を読んでください。
+リポジトリ内の各モジュールと、その役割をまとめます。各部分がどう連携するかは[Remote Agent Projectの仕組み](../concepts/overview.md)を読んでください。
 
 ## コードの場所
 
@@ -16,7 +16,7 @@
 | `autostart` | コマンドが必要とするときに共有のサーバーを起動する。確認、`autostart.lock`、切り離した`serve --auto`の子プロセス（`spawn`）、`autostart.paused`の目印。 |
 | `progress` | `rap progress`とHookが共有する進行表を組み立てる。 |
 | `interact` | 人による確認（端末の判定、y/N入力）、通知のクライアント、カンバンのページをブラウザーで開く処理（`browser`：カンバンのアドレス、開かない場合の判定、OSごとに開くプログラム）。 |
-| `setup` | Agent Projectプラグインを導入・更新し、データ領域へのエージェントのアクセスを準備する。 |
+| `setup` | Remote Agent Projectプラグインを導入・更新し、データ領域へのエージェントのアクセスを準備する。 |
 | `paths`<br>`lifecycle`<br>`clock`<br>`error` | データ領域の解決、`serve`のロック、UTCの時刻、`CliError`（コード・終了コード・message・reason）。 |
 
 依存は一方向です。
@@ -81,7 +81,7 @@
 - `tests/`: Rustの結合テストとCLIのテストを置きます。
 - `e2e/`: Playwrightのテストと、スクリーンショット・動画の生成スクリプトを置きます。
 - `docs/`: このドキュメントサイトです。
-- `plugins/rap/`: Agent Projectプラグインです。マニフェスト、`skills/rap/`の`rap`スキルの薄い入口、`skills/remote/`の`remote`スキル、`hooks/`の各エージェントのHookを置きます。
+- `plugins/rap/`: Remote Agent Projectプラグインです。マニフェスト、`skills/rap/`の`rap`スキルの薄い入口、`skills/remote/`の`remote`スキル、`hooks/`の各エージェントのHookを置きます。
 - `.agents/plugins/marketplace.json`と`.claude-plugin/marketplace.json`: CodexとClaude Codeのマーケットプレイスのカタログです。
 
 ### プラグインのsetupとupdate

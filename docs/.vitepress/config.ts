@@ -74,7 +74,7 @@ const devGroups: Group[] = [
     en: 'Concepts',
     ja: '基本の考え方',
     pages: [
-      { file: 'concepts/overview', en: 'How Agent Project works', ja: 'Agent Projectの仕組み' },
+      { file: 'concepts/overview', en: 'How Remote Agent Project works', ja: 'Remote Agent Projectの仕組み' },
       { file: 'concepts/work-model', en: 'The work model in code', ja: '仕事のモデルと実装' },
       { file: 'concepts/tasks-and-states', en: 'Tasks and states', ja: 'タスクと状態' },
       { file: 'concepts/history-and-decisions', en: 'History and decisions', ja: '履歴と判断依頼' },
@@ -126,7 +126,7 @@ function sidebar(prefix: string, chapter: string, lang: 'en' | 'ja', groups: Gro
 // https://vitepress.dev/reference/site-config
 export default withMermaid(
   defineConfig({
-    title: 'Agent Project',
+    title: 'Remote Agent Project',
     base,
     cleanUrls: true,
     mermaid: {
@@ -220,7 +220,7 @@ export default withMermaid(
     },
 
     themeConfig: {
-      logo: { light: '/logo.png', dark: '/logo-white.png', alt: 'Agent Project' },
+      logo: { light: '/logo.png', dark: '/logo-white.png', alt: 'Remote Agent Project' },
       socialLinks: [{ icon: 'github', link: repo }],
       search: {
         provider: 'local',

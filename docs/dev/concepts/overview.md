@@ -1,16 +1,20 @@
-# How Agent Project works
+# How Remote Agent Project works
 
-Start here. This page gives you the mental model: what Agent Project is for, what runs, where the data lives, and how one change travels from an agent to the browser. The other concept pages go deeper into each part.
+Start here. This page gives you the mental model: what Remote Agent Project is for, what runs, where the data lives, and how one change travels from an agent to the browser. The other concept pages go deeper into each part.
+
+## Names
+
+**RAP** is short for Remote Agent Project, the product, and `rap` is its command. Inside the code, the name also marks the part that runs work: the RAP core under `src/rap/` (the SQLite database `rap.db`, `RapStore`, the scheduler, and the workspace leases) and the `rap_bridge` that connects the web server to it. When a page says "the RAP core" or "RAP work", it means that part, not the whole product. Before version 3.0.0 the product was called Agent Project and its command was `agpj`.
 
 ## The agent's runtime and the project around it
 
 An AI agent such as Claude Code or Codex runs inside its own runtime: the tools it can call, the context it holds, and the loop that drives it. That runtime decides how the agent works inside one session. It does not decide what the work is, when it is finished, or when to ask a person, and it does not outlive the session.
 
-Agent Project is the **project management** layer on top of it, shared by the agent and a person: the agent plans and reports, and the person answers. It keeps the plan, the acceptance conditions that say when a task is finished, the questions that stop the agent until a person answers, and the history that lets the next session continue. These live in files, outside any one agent, so a different agent or a new session can pick the work up where the last one stopped.
+Remote Agent Project is the **project management** layer on top of it, shared by the agent and a person: the agent plans and reports, and the person answers. It keeps the plan, the acceptance conditions that say when a task is finished, the questions that stop the agent until a person answers, and the history that lets the next session continue. These live in files, outside any one agent, so a different agent or a new session can pick the work up where the last one stopped.
 
 ```mermaid
 flowchart LR
-    Agent["Agent runtime<br/>tools, context, loop"] --> Work["Agent Project<br/>plan, conditions,<br/>questions, history"]
+    Agent["Agent runtime<br/>tools, context, loop"] --> Work["Remote Agent Project<br/>plan, conditions,<br/>questions, history"]
     Work --> Monitors["Monitors<br/>board, phone, chat, CLI"]
     Person["Person"] --> Monitors
 ```
@@ -21,7 +25,7 @@ The rest of this page describes the implementation that carries the model.
 
 ## The big picture
 
-Agent Project is a single Rust executable, `rap`. The same binary is the CLI that agents and people run, and the web server (`rap serve`) that shows the board in a browser.
+Remote Agent Project is a single Rust executable, `rap`. The same binary is the CLI that agents and people run, and the web server (`rap serve`) that shows the board in a browser.
 
 There is no database. Every project lives as plain files in the shared area, `.rap/shared/` in the user's home directory (or under `RAP_HOME`). Markdown holds what people and agents write: task bodies, acceptance conditions, history, and epic details. JSON holds the operational state: lanes, run states, and the project's questions and answers. Because the files are the source of truth, agents may also edit `TASK.md` and `EPIC.md` directly, and the server notices.
 

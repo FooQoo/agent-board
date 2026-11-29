@@ -8,7 +8,7 @@ This is how you hand work to an agent. You ask in the chat; the agent turns the 
 
 ## Set up your agents {#set-up-your-agents}
 
-Run `rap setup` once on your computer. It installs the **Agent Project plugin** for Claude Code, Codex, or both. The plugin holds the **Skill** (`rap`, which tells the agent how to work) and the **Hook** (which hands the agent the progress table).
+Run `rap setup` once on your computer. It installs the **Remote Agent Project plugin** for Claude Code, Codex, or both. The plugin holds the **Skill** (`rap`, which tells the agent how to work) and the **Hook** (which hands the agent the progress table).
 
 ```sh
 rap setup
@@ -18,7 +18,7 @@ rap setup
 
 1. **Agents.** It looks for `codex` and `claude` on your `PATH`. An agent it cannot find is named with the reason. When it finds both, choose **Codex**, **Claude Code**, or **Both** with the arrow keys and Enter. When it finds one, it uses that one.
 2. **Plan.** It shows, for each agent, how the plugin will be installed or updated, every settings file it will change, whether the Codex hooks will be trusted, and any step you have to take yourself.
-3. **Confirmation.** It asks **Apply these changes?** When Codex is in the plan, the question also says that the Agent Project hooks will be marked as trusted in Codex. Press `y` to go on. Any other answer, Esc, or Ctrl+C changes nothing.
+3. **Confirmation.** It asks **Apply these changes?** When Codex is in the plan, the question also says that the Remote Agent Project hooks will be marked as trusted in Codex. Press `y` to go on. Any other answer, Esc, or Ctrl+C changes nothing.
 
 4. **Remote access (optional).** After the plugin is installed, it asks whether to set up the remote connection for your phone now; the default is no. If you answer yes, it shows what is saved and asks whether the phone connects through ngrok or Tailscale. For ngrok it then asks for the fixed domain and the ngrok token, which you type hidden; for Tailscale it checks that Tailscale is ready and says what to do next if it is not. Each question can be skipped. This is the same step as [`rap setup remote`](../reference/cli#save-the-remote-access-settings), which you can also run later.
 
@@ -29,10 +29,10 @@ Without a terminal, or with `--json`, `setup` asks nothing. Name the agent with 
 ### What setup changes
 
 - **The data folder.** It creates the data folder and its `shared` folder (see [Data and backups](../operations/data)).
-- **The plugin.** It installs the plugin with the agent's own plugin command. The marketplace is the Agent Project repository at the tag of your `rap` version, so the plugin always matches the command. Codex runs `codex plugin marketplace add https://github.com/FooQoo/agent-project.git --ref vX.Y.Z` and `codex plugin add rap@rap`. Claude Code runs `claude plugin marketplace add https://github.com/FooQoo/agent-project.git#vX.Y.Z` and `claude plugin install rap@rap`. When the plugin of this version is installed already, nothing is installed.
+- **The plugin.** It installs the plugin with the agent's own plugin command. The marketplace is the Remote Agent Project repository at the tag of your `rap` version, so the plugin always matches the command. Codex runs `codex plugin marketplace add https://github.com/FooQoo/agent-project.git --ref vX.Y.Z` and `codex plugin add rap@rap`. Claude Code runs `claude plugin marketplace add https://github.com/FooQoo/agent-project.git#vX.Y.Z` and `claude plugin install rap@rap`. When the plugin of this version is installed already, nothing is installed.
 - **Access to the shared folder.** For Claude Code it adds the data folder to `permissions.additionalDirectories` in `~/.claude/settings.json`. For Codex it adds it to `sandbox_workspace_write.writable_roots` in `~/.codex/config.toml`. This works only with `sandbox_mode = "workspace-write"`. With any other mode, or a permission profile, setup leaves the file as it is and shows the step to take yourself; it never changes the sandbox mode. With `danger-full-access` nothing is needed, so nothing is written.
 - **The rap command in Codex.** It writes `~/.codex/rules/rap.rules`, which lets Codex run `rap` without asking each time: `prefix_rule(pattern=["rap"], decision="allow")`. A file you already have is kept as it is. It is not written for `danger-full-access`.
-- **Codex hook trust.** Codex runs a plugin's hook only after you trust it. With your consent, setup trusts the Agent Project hooks through Codex itself. Other hooks are not touched.
+- **Codex hook trust.** Codex runs a plugin's hook only after you trust it. With your consent, setup trusts the Remote Agent Project hooks through Codex itself. Other hooks are not touched.
 
 `CLAUDE_CONFIG_DIR` and `CODEX_HOME` move the Claude Code and Codex paths. Before it changes a settings file, setup copies it next to the original as `<name>.rap-backup…`. It keeps your other settings and comments. If a settings file cannot be read, nothing is written and the file is named.
 
@@ -40,11 +40,11 @@ Exit codes: `0` for success, nothing to change, or a cancel; `1` when an agent f
 
 ### Trust hooks
 
-Writing the files does not mean the agent has loaded them. Start a new Claude Code session, or restart Codex, after setup. In Claude Code, review the Hook with `/hooks`. In Codex, setup has trusted the Agent Project hooks when you agreed; you can review them with `/hooks`.
+Writing the files does not mean the agent has loaded them. Start a new Claude Code session, or restart Codex, after setup. In Claude Code, review the Hook with `/hooks`. In Codex, setup has trusted the Remote Agent Project hooks when you agreed; you can review them with `/hooks`.
 
 ### Update the plugin {#update-the-plugin}
 
-After `brew upgrade fooqoo/tap/rap`, the plugin updates itself. When a new agent session starts, the Hook compares the plugin the agent runs with the one your `rap` ships. If they differ, it reinstalls the plugin from the tag of your `rap` version in the background, and the agent tells you so; the new plugin applies from the next session. Nothing is asked. For Codex, the update also marks the Agent Project hooks as trusted, but only when the hook definition it installed is exactly the one your `rap` ships; your consent in `rap setup` covers trusting Agent Project's own hook. A changed or unknown definition is never trusted. This is the same reinstall that `rap update` does, so you can also run it yourself, which is needed in these cases:
+After `brew upgrade fooqoo/tap/rap`, the plugin updates itself. When a new agent session starts, the Hook compares the plugin the agent runs with the one your `rap` ships. If they differ, it reinstalls the plugin from the tag of your `rap` version in the background, and the agent tells you so; the new plugin applies from the next session. Nothing is asked. For Codex, the update also marks the Remote Agent Project hooks as trusted, but only when the hook definition it installed is exactly the one your `rap` ships; your consent in `rap setup` covers trusting Remote Agent Project's own hook. A changed or unknown definition is never trusted. This is the same reinstall that `rap update` does, so you can also run it yourself, which is needed in these cases:
 
 - **Codex, when the hook definition is not the one `rap` ships.** Codex runs a plugin's hooks only after they are trusted, and the trust is tied to the hook definition. The definition rarely changes, and the automatic update trusts only the definition `rap` ships. If the installed one differs, nothing is trusted and the agent tells you: run `rap update` once (it asks the same question as `setup`).
 - **The automatic update could not finish.** The agent then tells you that it did not complete (for example, no network to GitHub). The update is not tried again for six hours; run `rap update` to try now.

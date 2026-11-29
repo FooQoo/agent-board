@@ -5,7 +5,7 @@ This guide explains how to set up Remote Agent Project (RAP) with Codex and Clau
 ## Prerequisites and naming
 
 - Install `codex` (0.172.0 or newer) and/or `claude` (Claude Code 2.1.x or newer) and sign in locally.
-- The `rap` subcommand/binary name was checked locally (`which rap` reported no conflicting command). Packaging continues under the `agent-project` distribution until the final CLI naming decision in the release gate.
+- The `rap` subcommand/binary name was checked locally (`which rap` reported no conflicting command). Remote Agent Project is distributed as the `rap` formula (`brew install fooqoo/tap/rap`); the old `agpj` and `agboard` formulas are not updated.
 
 ## Remote access with Tailscale (retiring ngrok)
 

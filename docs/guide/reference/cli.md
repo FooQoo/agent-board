@@ -27,7 +27,7 @@ Use the browser to review and edit work, and `rap` for agent updates and project
 | Get the phone address and passcode, or see the remote access settings | `show remote` |
 | Save the remote access settings (ngrok or Tailscale, domain, token) | `setup remote` |
 | Run the server and the hook | `serve`, `stop`, `hook` |
-| Install and update the Agent Project plugin | `setup`, `update` |
+| Install and update the Remote Agent Project plugin | `setup`, `update` |
 | Give an epic's open cards to another agent (people only) | `epic assign` |
 | Delete things (people only) | `rm`, `project rm`, `epic rm`, `init` |
 
@@ -341,7 +341,7 @@ Renaming keeps the project's ID, folder registrations, and tasks. Folder registr
 You rarely need to start the server yourself. A question that waits for its answer, `open`, and the agent hook start it in the background when none is running. A command that starts it prints one line on standard error:
 
 ```text
-Started the Agent Project server at http://127.0.0.1:7420/ in the background. It stops by itself after 30 minutes without use.
+Started the Remote Agent Project server at http://127.0.0.1:7420/ in the background. It stops by itself after 30 minutes without use.
 ```
 
 A server started this way keeps running while the board is open in a browser, while a question waits for its answer, or while the phone is connected. It stops after 30 minutes without any of these; set `RAP_IDLE_TIMEOUT` (60 to 86,400 seconds) to change that. If port 7420 is taken, it uses a free port and says so. Set `RAP_AUTOSTART=0` to turn automatic starts off; commands that need the server then fail with `board_unavailable`, as when no server runs. Other commands, such as `add`, `mv`, and `ls`, never start the server.
@@ -368,7 +368,7 @@ rap open --print
 
 It prints the board's address, such as `http://127.0.0.1:7420/?project=<id>`, even when it opens it. `--print` only prints the address. With `--json`, it prints `{"url":"…","projectId":"…","opened":true}`; when the browser was not opened, `opened` is `false` and `notice` says why. With `RAP_AUTOSTART=0` and no server running, it fails with `board_unavailable`; a program that cannot be started fails with `browser_open_failed`, and the message names the address to open yourself.
 
-Agent Project uses `open` on macOS and `xdg-open` on Linux. To use another program, set `RAP_BROWSER_OPENER` to it; Agent Project runs it with the address as its only argument, also over SSH or without a display.
+Remote Agent Project uses `open` on macOS and `xdg-open` on Linux. To use another program, set `RAP_BROWSER_OPENER` to it; Remote Agent Project runs it with the address as its only argument, also over SSH or without a display.
 
 ### Start the server yourself
 
@@ -474,7 +474,7 @@ If a server you started is already running, or the options differ, `serve -d` as
 
 ## Setup and update {#setup-and-update}
 
-`setup` creates the data folder and installs the Agent Project plugin (the Skill and the Hook) for Codex, Claude Code, or both. `update` moves an installed plugin to the version of the command. What they ask and change is in [Working with agents](../delegate/agents#set-up-your-agents).
+`setup` creates the data folder and installs the Remote Agent Project plugin (the Skill and the Hook) for Codex, Claude Code, or both. `update` moves an installed plugin to the version of the command. What they ask and change is in [Working with agents](../delegate/agents#set-up-your-agents).
 
 ```sh
 rap setup
@@ -486,7 +486,7 @@ rap update --yes
 
 | Command | What it does | Exit codes |
 | --- | --- | --- |
-| `rap setup` | Creates the data folder, asks which agents to set up, shows the plan, and after you answer `y` installs the plugin, lets the agents use the shared folder, and trusts the Agent Project hooks in Codex. Needs no project. | `0` success, nothing to change, or a cancel. `1` an agent failed, or no agent could be set up. `2` bad command line, or missing options without a terminal. |
+| `rap setup` | Creates the data folder, asks which agents to set up, shows the plan, and after you answer `y` installs the plugin, lets the agents use the shared folder, and trusts the Remote Agent Project hooks in Codex. Needs no project. | `0` success, nothing to change, or a cancel. `1` an agent failed, or no agent could be set up. `2` bad command line, or missing options without a terminal. |
 | `rap setup remote` | Saves the remote access settings: the ngrok domain, whether it is on, and the token. Needs no project. See [Save the remote access settings](#save-the-remote-access-settings). | `0` success. `1` the keychain or the settings file cannot be used. `2` bad command line, an invalid domain, or no option without a terminal. |
 | `rap update` | Moves the plugin of every agent that has it to this version and trusts the new Codex hooks. Shows the plan and asks first. Needed after an upgrade only when the automatic update cannot do it (Codex hook trust) or to repair the plugin; see [Update the plugin](../delegate/agents#update-the-plugin). | `0` success, nothing to update, or a cancel. `1` an agent failed. `2` bad command line, or missing options without a terminal. |
 
