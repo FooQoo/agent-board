@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "owner": "U5",
+  "files": [
+    {
+      "file": "features/agent-connection/AgentConnectionSettings.tsx",
+      "exports": [
+        {
+          "name": "AgentConnectionSettings",
+          "stories": [
+            {
+              "id": "features-agent-connection-agent-connection-settings--phone",
+              "states": [
+                "phone sheet",
+                "connect and switch buttons on the phone",
+                "no PC-only note",
+                "issue a connection code",
+                "issue a replacement code"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "features-agent-connection-agent-connection-settings--desktop",
+              "states": ["PC dialog", "agent list"],
+              "interaction": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

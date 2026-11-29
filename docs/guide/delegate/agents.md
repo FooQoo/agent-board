@@ -84,6 +84,7 @@ Each agent can record which AI tool runs its tasks, **Codex** or **Claude Code**
 1. Open **Settings** and choose **Manage** in the **Agents** row. The **Agents** dialog lists the project's agents with their roles and tools.
 2. To set or change the tool of an agent, choose **Edit** on its row, pick **Codex** or **Claude Code** under **Tool**, and choose **Save**. An agent that has no tool shows **No tool** until you choose one.
 3. To register another agent, choose **Add agent**, enter a name, an optional role, and the tool, then choose **Save**. The tool can stay **No tool**.
+4. To connect a session to an agent, choose **Connect** on its row (**Switch connection** when the agent is already connected), then **Issue connection code** (**Issue replacement code**). The code works once and expires after ten minutes. You can do this on the PC or, after entering the passcode, on your phone. Run `agpj connect <code>` in the session to use it.
 
 `agpj agent ls` shows the tool of each agent too.
 

@@ -14,13 +14,11 @@ export function AgentConnectionSettings({
   projectId,
   restoreFocusRef,
   kind = 'dialog',
-  canIssueCode = kind === 'dialog',
 }: {
   onOpenChange: (open: boolean) => void;
   projectId: string;
   restoreFocusRef?: { current: HTMLElement | null };
   kind?: 'dialog' | 'sheet';
-  canIssueCode?: boolean;
 }) {
   const { t } = useTranslation();
   const [agents, setAgents] = useState<Agent[] | null>(null);
@@ -141,23 +139,19 @@ export function AgentConnectionSettings({
                     >
                       {t('agentConnection.edit')}
                     </Button>
-                    {canIssueCode && (
-                      <Button
-                        type="button"
-                        size="s"
-                        variant="outline"
-                        onClick={() => {
-                          setEdit(null);
-                          setConnect(agent);
-                        }}
-                      >
-                        {t(
-                          agent.connection
-                            ? 'agentConnection.switch'
-                            : 'agentConnection.prepareCode',
-                        )}
-                      </Button>
-                    )}
+                    <Button
+                      type="button"
+                      size="s"
+                      variant="outline"
+                      onClick={() => {
+                        setEdit(null);
+                        setConnect(agent);
+                      }}
+                    >
+                      {t(
+                        agent.connection ? 'agentConnection.switch' : 'agentConnection.prepareCode',
+                      )}
+                    </Button>
                   </div>
                 )}
                 {connect?.id === agent.id && (
@@ -171,7 +165,6 @@ export function AgentConnectionSettings({
               </li>
             ))}
           </ul>
-          {!canIssueCode && <p>{t('agentConnection.codeOnComputer')}</p>}
         </>
       )}
     </Surface>

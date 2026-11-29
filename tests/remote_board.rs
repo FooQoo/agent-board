@@ -701,3 +701,110 @@ fn projects_are_listed_and_switched_through_the_entrance_as_on_the_pc() {
         401
     );
 }
+
+// ------------------------------------------------------- connection codes from the phone
+
+/// Registers an agent through the entrance and returns the path of its connection code.
+fn registered_agent_code_path(server: &Running, session: &Session, base: &str) -> String {
+    let made = change(
+        server,
+        session,
+        "POST",
+        &format!("{base}/agents"),
+        &json!({"name": "Phone agent", "role": "Reviews", "tool": "claude-code"}),
+    );
+    assert_eq!(made.status, 201, "{}", made.body);
+    let id = json_of(&made)["agent"]["id"].as_str().unwrap().to_string();
+    format!("{base}/agents/{id}/connect-code")
+}
+
+#[test]
+fn a_connection_code_and_a_switch_code_are_issued_through_the_entrance_with_a_session() {
+    let home = home();
+    let server = Running::start(home.path());
+    let session = server.session();
+    let path = registered_agent_code_path(&server, &session, &server.base(home.path()));
+
+    for switch in [false, true] {
+        let issued = change(&server, &session, "POST", &path, &json!({"switch": switch}));
+        assert_eq!(issued.status, 200, "{}", issued.body);
+        let code = &json_of(&issued)["connectCode"];
+        assert!(
+            code["code"].as_str().is_some_and(|c| !c.is_empty()),
+            "{code}"
+        );
+        assert!(code["expiresAt"].is_string(), "{code}");
+    }
+}
+
+#[test]
+fn a_connected_session_cannot_issue_a_code_for_itself_through_the_entrance() {
+    let home = home();
+    let server = Running::start(home.path());
+    let session = server.session();
+    let path = registered_agent_code_path(&server, &session, &server.base(home.path()));
+    let body = json!({"switch": true}).to_string();
+
+    // A connected session has the connection secret and no passcode session: no cookie.
+    let secret_only = server.request(
+        "POST",
+        &path,
+        &[
+            ("Authorization", "Bearer agpj_secret_of_a_connected_session"),
+            ("Content-Type", "application/json"),
+        ],
+        &body,
+    );
+    assert_eq!(secret_only.status, 401, "{}", secret_only.body);
+    // Even with the browser headers, a forged or missing session or CSRF token is refused.
+    for headers in [
+        vec![
+            ("Cookie", "agpj_remote_session=forged"),
+            ("Origin", ORIGIN),
+            ("Sec-Fetch-Site", "same-origin"),
+            ("X-Agpj-Csrf", session.csrf.as_str()),
+        ],
+        vec![
+            ("Cookie", session.cookie.as_str()),
+            ("Origin", ORIGIN),
+            ("Sec-Fetch-Site", "same-origin"),
+        ],
+        vec![
+            ("Cookie", session.cookie.as_str()),
+            ("Origin", "https://evil.ngrok.app"),
+            ("Sec-Fetch-Site", "same-origin"),
+            ("X-Agpj-Csrf", session.csrf.as_str()),
+        ],
+    ] {
+        let mut all = headers.clone();
+        all.push(("Content-Type", "application/json"));
+        let reply = server.request("POST", &path, &all, &body);
+        assert!(matches!(reply.status, 401 | 403), "{}", reply.status);
+    }
+}
+
+#[test]
+fn the_local_entrance_still_issues_a_code_only_to_the_board_page() {
+    let home = home();
+    let server = Running::start(home.path());
+    let session = server.session();
+    let path = registered_agent_code_path(&server, &session, &server.base(home.path()));
+    let page = local(&server, "GET", "/", &[], "");
+    let board_token = token(&page.body);
+    let origin = format!("http://{}", server.local);
+    let body = json!({"switch": false}).to_string();
+    let with = |token: Option<&str>| {
+        let mut h = vec![
+            ("Origin", origin.clone()),
+            ("Sec-Fetch-Site", "same-origin".to_string()),
+            ("Content-Type", "application/json".to_string()),
+        ];
+        if let Some(token) = token {
+            h.push(("X-Agpj-Token", token.to_string()));
+        }
+        local(&server, "POST", &path, &h, &body)
+    };
+    // What a connected session on the PC sends: no page token.
+    assert_eq!(with(None).status, 403);
+    assert_eq!(with(Some(&board_token)).status, 200);
+}
