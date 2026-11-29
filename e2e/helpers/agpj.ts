@@ -315,6 +315,17 @@ interface Fixture {
   tasks: FixtureTask[];
 }
 
+/**
+ * The serve pauses a running AI task in Doing whose start time and history are all older than the idle
+ * limit (60 minutes) right after it starts. A running fixture card therefore starts now, so the sweep
+ * leaves it running while a spec runs. Its history and updatedAt keep the fixture's times, which the
+ * screen shows.
+ */
+function runStartedAt(item: FixtureTask): string {
+  const running = item.assignee === 'ai' && item.taskStatus === 'doing' && item.agentStatus === 'running';
+  return running ? new Date().toISOString().replace(/\.\d+Z$/, 'Z') : item.agentStatusChangedAt;
+}
+
 /** The task.json and TASK.md of one fixture card, in the current file format. A card that awaits an answer refers to `question`. */
 function taskFilesFor(item: FixtureTask, question?: string): { task: Record<string, unknown>; markdown: string } {
   const history = item.history.map(({ at, reason }) => ({ at, reason }));
@@ -333,7 +344,7 @@ function taskFilesFor(item: FixtureTask, question?: string): { task: Record<stri
     archivedAt: null,
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
-    agentStatusChangedAt: item.agentStatusChangedAt,
+    agentStatusChangedAt: runStartedAt(item),
     attachments: [],
     agentId: null,
     assignmentGeneration: 1,
