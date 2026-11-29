@@ -9,7 +9,7 @@ use crate::file_store::qa::DeliveryWay;
 use crate::rap::SessionPhase;
 use crate::server::AppState;
 
-use super::note_brief::pending_notes;
+use super::brief::pending_notes;
 
 /// The work item of the card's active run when that run takes live messages.
 pub(super) fn live_work(state: &AppState, project: &ProjectId, task_id: i64) -> Option<i64> {
@@ -41,7 +41,10 @@ pub(super) fn deliver(
     state
         .rap
         .live
-        .send_user(work_id, &super::run_brief::live_brief(task_id, &texts))
+        .send_user(
+            work_id,
+            &crate::server::api::run_brief::live_brief(task_id, &texts),
+        )
         .map_err(|e| e.to_string())?;
     for note in &notes {
         let _ =

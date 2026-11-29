@@ -6,14 +6,14 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::Response;
 
-use super::parse_task_id;
 use crate::server::AppState;
+use crate::server::api::parse_task_id;
 use crate::server::response::{agpj_error_response, json_response};
 use crate::server::store::{parse_project_id, with_files};
 
 /// `GET …/tasks/{id}/notes`: the card's notes, oldest first, with their delivery state, way
 /// and times. Read-only.
-pub(super) async fn list_task_notes(
+pub(in crate::server::api) async fn list_task_notes(
     State(state): State<Arc<AppState>>,
     Path((raw_project, raw_id)): Path<(String, String)>,
 ) -> Response {

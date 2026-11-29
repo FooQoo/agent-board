@@ -12,9 +12,11 @@ use crate::rap::scheduler::Provider;
 use crate::rap::{NewWork, SavedSession, WorkId, WorkKind};
 use crate::server::AppState;
 
-use super::note_brief::pending_notes;
-use super::rap::now_secs;
-use super::rap_bridge::{RUN_NOW_LOCK, duplicate_run_blocker, manual_run_blocker, task_provider};
+use super::brief::pending_notes;
+use crate::server::api::rap::now_secs;
+use crate::server::api::rap_bridge::{
+    RUN_NOW_LOCK, duplicate_run_blocker, manual_run_blocker, task_provider,
+};
 
 fn provider_name(provider: Provider) -> &'static str {
     match provider {
@@ -101,7 +103,7 @@ pub(super) fn deliver(
     }
     let task = files.task(project, task_id).map_err(|e| e.to_string())?;
     let texts: Vec<String> = notes.iter().map(|n| n.body.clone()).collect();
-    let brief = super::run_brief::resume_brief(task_id, &texts);
+    let brief = crate::server::api::run_brief::resume_brief(task_id, &texts);
     let work = start(
         state,
         project,
