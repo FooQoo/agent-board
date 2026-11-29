@@ -110,3 +110,11 @@
   width: auto;
   padding: 8px var(--kb-pad);
 }
+
+/* Ask AI: the chosen card and the line that says what a send will do fold away while typing; the
+   card button still names the card, and they are back once the keyboard closes. */
+:root:is([data-visual-keyboard], [data-keyboard])
+  [data-slot="dialog-content"].top-\[50\%\]
+  :is(.ask-target__chosen, .ask-target__preview) {
+  display: none;
+}
