@@ -21,7 +21,7 @@ class Rap < Formula
 
   def caveats
     <<~EOS
-      To check the board from your phone, Agent Project can connect through ngrok
+      To check the board from your phone, Remote Agent Project can connect through ngrok
       or through Tailscale. Tailscale is optional and is not installed with this
       formula. Install either the Tailscale Mac app (App Store or tailscale.com)
       or the command-line tool:

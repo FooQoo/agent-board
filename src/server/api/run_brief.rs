@@ -24,7 +24,7 @@ pub(super) fn run_brief(
     brief.push_str(&format!(
         "---\n\n\
          You are working on board task #{task_id}. The project's progress table is added to this \
-         session by the Agent Project hook; read it before you start.\n\n\
+         session by the Remote Agent Project hook; read it before you start.\n\n\
          - Write only to your own cards.\n\
          - Record confirmed progress with `rap --project \"{project}\" history add {task_id} --reason \"<what you confirmed>\"` \
          about every 30 minutes.\n\
@@ -115,11 +115,11 @@ pub(super) fn plan_brief(project: &str, request_id: &str, text: &str, implement:
 fn plan_brief_backlog(project: &str, request_id: &str, text: &str) -> String {
     format!(
         "# Plan the request {request_id}\n\n\
-         A person sent this request to the Agent Project project `{project}`. It names no card, \
+         A person sent this request to the Remote Agent Project project `{project}`. It names no card, \
          so you plan it here and you do not carry it out.\n\n\
          ## The request\n\n{text}\n\n---\n\n\
          ## What to do\n\n\
-         The project's progress table is added to this session by the Agent Project hook; read it \
+         The project's progress table is added to this session by the Remote Agent Project hook; read it \
          first, then the epics and tasks the request touches, so the plan reuses what exists.\n\n\
          1. If anything is unclear, ask the person with `rap --project \"{project}\" message ask \
          --actor ai --questions-json '<JSON>'` (choices and a recommendation where you can) and \

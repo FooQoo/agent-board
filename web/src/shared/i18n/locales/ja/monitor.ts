@@ -9,7 +9,7 @@ export const monitorJa = {
     cards: 'タスク',
     readOnly: '閲覧専用 · 取得した最新の状態',
     detailFooter: '閲覧専用 · {{time}}に取得',
-    drawerIdentity: 'Agent Project · #{{id}}',
+    drawerIdentity: 'Remote Agent Project · #{{id}}',
     body: '本文',
     epic: 'エピック',
     epicLoading: 'エピックを読み込んでいます…',
@@ -170,7 +170,7 @@ export const monitorJa = {
       unreadable: '保存済みの設定を読み込めませんでした。保存し直してから続けてください。',
       startFailed: '接続を開始できませんでした。もう一度お試しください。',
       keychainUnavailable: 'このPCでは保存できません（都度入力）。',
-      unreachable: 'このPCのAgent Projectに接続できませんでした。もう一度お試しください。',
+      unreachable: 'このPCのRemote Agent Projectに接続できませんでした。もう一度お試しください。',
       deviceNotFound: 'このスマホはすでに解除されています。',
     },
     failure: {

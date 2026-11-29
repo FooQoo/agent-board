@@ -20,7 +20,7 @@ fn the_checklist_separates_found_items_from_checks() {
         Some(progress_with(true, &[3])),
     );
     let reason = reason(&decide_for(&scenario).unwrap());
-    assert!(reason.starts_with("Agent Project turn-end checklist."));
+    assert!(reason.starts_with("Remote Agent Project turn-end checklist."));
     let found = reason.find("\nFound:\n").unwrap();
     let check = reason.find("\nCheck:\n").unwrap();
     assert!(found < check);
@@ -83,7 +83,7 @@ fn a_japanese_project_gets_the_checklist_in_japanese() {
         Some(ja(progress_with(true, &[3]))),
     );
     let reason = reason(&decide_for(&scenario).unwrap());
-    assert!(reason.starts_with("Agent Project のターン終了チェックリスト。"));
+    assert!(reason.starts_with("Remote Agent Project のターン終了チェックリスト。"));
     let found = reason.find("\n見つかったこと:\n").unwrap();
     let check = reason.find("\n確認すること:\n").unwrap();
     assert!(found < check);
@@ -118,7 +118,7 @@ fn commands_stay_verbatim_in_every_japanese_rule_text() {
 fn english_stays_the_default_without_a_locale() {
     let scenario = Scenario::turn("Done.", vec![], Some(progress_with(false, &[4])));
     let r = reason(&decide_for(&scenario).unwrap());
-    assert!(r.starts_with("Agent Project turn-end checklist."));
+    assert!(r.starts_with("Remote Agent Project turn-end checklist."));
     assert!(r.contains("- NG: Task #4 has all conditions met"));
 }
 

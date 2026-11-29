@@ -188,7 +188,7 @@ test('the phone shows the planned version, filters by it, lists a new one and ma
 	expect(metaTag!.x + metaTag!.width).toBeLessThanOrEqual(metaTime!.x);
 
 	// The top bar shows the logo alone, and the version filter starts on the release version.
-	await expect(page.locator('.header__app').getByText('Agent Project')).toHaveClass(/visually-hidden/);
+	await expect(page.locator('.header__app').getByText('Remote Agent Project')).toHaveClass(/visually-hidden/);
 	await expect(page.locator('.header__logo img')).toBeVisible();
 	const filter = page.getByRole('button', { name: /^Version filter:/ });
 	await expect(filter).toHaveAccessibleName('Version filter: v1.8.0');

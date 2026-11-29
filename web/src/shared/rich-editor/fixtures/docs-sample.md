@@ -4,7 +4,7 @@
 
 ## 概要
 
-Agent Project のドキュメント機能は、**太字**と*斜体*、`インラインコード`、[リンク](https://example.com/guide)を含む本文を扱います。
+Remote Agent Project のドキュメント機能は、**太字**と*斜体*、`インラインコード`、[リンク](https://example.com/guide)を含む本文を扱います。
 
 - 箇条書きの一つ目
 - 二つ目

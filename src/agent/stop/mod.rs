@@ -151,8 +151,8 @@ fn render(lang: Lang, items: &[nudge::Reminder]) -> Option<String> {
             .collect()
     };
     let mut reason = String::from(lang.pick(
-        "Agent Project turn-end checklist. Items under 'Found' are confirmed by the hook; handle them. Items under 'Check' are triggered by this turn; handle those that apply and ignore the rest.",
-        "Agent Project のターン終了チェックリスト。「見つかったこと」はフックが確認した項目なので、対応してください。「確認すること」はこのターンで該当しうる項目なので、当てはまるものに対応し、当てはまらないものは無視してください。",
+        "Remote Agent Project turn-end checklist. Items under 'Found' are confirmed by the hook; handle them. Items under 'Check' are triggered by this turn; handle those that apply and ignore the rest.",
+        "Remote Agent Project のターン終了チェックリスト。「見つかったこと」はフックが確認した項目なので、対応してください。「確認すること」はこのターンで該当しうる項目なので、当てはまるものに対応し、当てはまらないものは無視してください。",
     ));
     for (title, body) in [
         (

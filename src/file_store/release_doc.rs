@@ -85,7 +85,7 @@ pub enum Publication<'a> {
     None,
 }
 
-/// The publication record of Agent Project: a result whose summary holds a line
+/// The publication record of Remote Agent Project: a result whose summary holds a line
 /// `Published: <version>` and whose link points to the published artifact (a release page, a
 /// package, a merged pull request). The line without the link is only a claim. The newest
 /// confirmed result wins; otherwise the newest unlinked claim.

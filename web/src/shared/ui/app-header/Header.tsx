@@ -98,7 +98,7 @@ export function Header({
         <span className="header__logo">
           <img src={logoSrc} alt="" width="24" height="24" />
         </span>
-        <span className={logoOnly ? 'visually-hidden' : undefined}>Agent Project</span>
+        <span className={logoOnly ? 'visually-hidden' : undefined}>Remote Agent Project</span>
       </h1>
       {projects !== null && (
         <>

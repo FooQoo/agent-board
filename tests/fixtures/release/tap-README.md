@@ -1,6 +1,6 @@
 # FooQoo/homebrew-tap
 
-Homebrew tap for Agent Project.
+Homebrew tap for Remote Agent Project.
 
 ```sh
 brew install fooqoo/tap/rap
@@ -13,7 +13,7 @@ in FooQoo/agent-project.
 
 ## Agent Board (agboard)
 
-Agent Board was renamed to Agent Project in v2.0.0. `Formula/agboard.rb` keeps
+Agent Board was renamed to Remote Agent Project in v2.0.0. `Formula/agboard.rb` keeps
 the last Agent Board, v1.7.0, as it was, and is no longer updated:
 
 ```sh
