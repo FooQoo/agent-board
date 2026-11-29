@@ -8,7 +8,9 @@ use remote_agent_project::domain::{
     Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
 };
 use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::{FileStore, STALE_RUN_SECONDS};
+use remote_agent_project::file_store::{
+    ConnectionRole, FileStore, NewOrchestrator, STALE_RUN_SECONDS,
+};
 
 #[path = "support/qa.rs"]
 mod qa;
@@ -907,6 +909,120 @@ fn a_history_entry_saved_before_the_check_wins_and_a_late_note_changes_nothing()
     assert!(
         fx.store
             .release_idle_runs(&fx.project, again + Duration::minutes(IDLE - 1))
+            .unwrap()
+            .is_empty()
+    );
+}
+
+fn orchestrator_input(key: &str) -> NewOrchestrator<'_> {
+    NewOrchestrator {
+        tool: "claude-code",
+        session_label: "chat",
+        session_key: key,
+        working_folder: "work",
+        process_pid: 4242,
+        process_fingerprint: "4242:1",
+    }
+}
+
+#[test]
+fn an_orchestrator_is_never_the_agents_connection() {
+    let fx = fx();
+    fx.store
+        .register_agent(&fx.project, "Screen", "", None, t0())
+        .unwrap();
+    let orch = fx
+        .store
+        .open_orchestrator_connection(&fx.project, &orchestrator_input("chat-1"), t0())
+        .unwrap();
+    assert_eq!(
+        fx.store.active_connection_of(&fx.project, "A-1").unwrap(),
+        None
+    );
+    assert!(
+        fx.store.list_agents(&fx.project).unwrap()[0]
+            .connection
+            .is_none()
+    );
+    // With only an orchestrator connected, the agent can still be deleted.
+    let agent_secret = fx.connect("A-1", t0()).unwrap();
+    let agent_view = fx.store.list_agents(&fx.project).unwrap()[0]
+        .connection
+        .clone()
+        .unwrap();
+    assert_eq!(agent_view.role, ConnectionRole::Agent);
+    assert_eq!(agent_view.agent_id.as_deref(), Some("A-1"));
+    assert_eq!(
+        fx.store.active_connection_of(&fx.project, "A-1").unwrap(),
+        Some(agent_view.id.clone())
+    );
+    // Neither connection replaces the other.
+    let again = fx
+        .store
+        .open_orchestrator_connection(&fx.project, &orchestrator_input("chat-2"), t0())
+        .unwrap();
+    assert_eq!(
+        fx.store.active_connection_of(&fx.project, "A-1").unwrap(),
+        Some(agent_view.id)
+    );
+    let verified = fx
+        .store
+        .verify_connection(&fx.project, &agent_secret, t0())
+        .unwrap();
+    assert_eq!(verified.role, ConnectionRole::Agent);
+    assert_eq!(verified.agent_id.as_deref(), Some("A-1"));
+    for secret in [&orch.secret, &again.secret] {
+        let verified = fx
+            .store
+            .verify_connection(&fx.project, secret, t0())
+            .unwrap();
+        assert_eq!(verified.role, ConnectionRole::Orchestrator);
+        assert_eq!(verified.agent_id, None);
+    }
+}
+
+#[test]
+fn a_connection_view_names_its_role() {
+    let fx = fx();
+    fx.store
+        .register_agent(&fx.project, "Screen", "", None, t0())
+        .unwrap();
+    let agent = fx
+        .store
+        .open_board_connection(&fx.project, "A-1", "codex", "run", t0())
+        .unwrap();
+    let json = serde_json::to_value(&agent.connection).unwrap();
+    assert_eq!(json["role"], "agent");
+    assert_eq!(json["agentId"], "A-1");
+    let orch = fx
+        .store
+        .open_orchestrator_connection(&fx.project, &orchestrator_input("chat-1"), t0())
+        .unwrap();
+    let json = serde_json::to_value(&orch.connection).unwrap();
+    assert_eq!(json["role"], "orchestrator");
+    assert!(json["agentId"].is_null());
+    assert!(json.get("secretDigest").is_none());
+}
+
+#[test]
+fn a_quiet_orchestrator_releases_nothing_and_holds_no_run() {
+    let fx = fx();
+    fx.store
+        .register_agent(&fx.project, "Screen", "", None, t0())
+        .unwrap();
+    let orch = fx
+        .store
+        .open_orchestrator_connection(&fx.project, &orchestrator_input("chat-1"), t0())
+        .unwrap();
+    let id = fx.doing_task();
+    fx.run(id, &orch.secret, t0()).unwrap();
+    let task = fx.store.task(&fx.project, id).unwrap();
+    assert_eq!(task.agent_status, RunState::Running);
+    assert_eq!(task.run_connection_id, None);
+    let quiet = t0() + Duration::seconds(STALE_RUN_SECONDS + 60);
+    assert!(
+        fx.store
+            .release_stale_runs(&fx.project, quiet)
             .unwrap()
             .is_empty()
     );

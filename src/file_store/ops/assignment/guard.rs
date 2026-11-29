@@ -3,7 +3,7 @@
 //! A command-line process marks itself as a session once ([`enter_session_writes`]); the web server
 //! never does, because a person acts there. While marked, every task save checks, under the project
 //! lock and against the files as they are, that the connection of the calling session belongs to
-//! the agent the task is assigned to. A Todo plan stays co-editable. Nothing is trusted from the
+//! the agent the task is assigned to, or is an orchestrator the user approved, which may write any task. A Todo plan stays co-editable. Nothing is trusted from the
 //! caller: not the task number, an agent name, a session ID, or the claimed actor.
 
 use std::cell::{Cell, RefCell};
@@ -97,7 +97,13 @@ fn check_session_write_inner(
     let owner = resolve_agent_id_locked(shared, dir, old_agent)?;
     let secret = crate::agent::connection_store::load_secret().ok_or(CliError::NotConnected)?;
     let authorize = |verified: &Verified| {
-        let agent = verified.agent_id.as_str();
+        // An approved orchestrator writes any card, and may hand one to another agent.
+        if verified.role == ConnectionRole::Orchestrator {
+            return Ok(());
+        }
+        let Some(agent) = verified.agent_id.as_deref() else {
+            return Err(CliError::NotConnected);
+        };
         // A session never hands a card to another agent; only a person does.
         let kept = task.agent_id.as_deref() == old_agent
             || (old_agent.is_none() && task.agent_id.as_deref() == Some(agent));

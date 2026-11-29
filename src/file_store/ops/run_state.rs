@@ -6,6 +6,7 @@ use super::super::FileStore;
 use super::super::model::TaskView;
 use super::super::reader;
 use super::agent::draft_refusal;
+use super::assignment::ConnectionRole;
 use super::{
     HistoryKind, Transition, ensure_ai_task_not_done, lock_project, save_task, stamp, task_waits,
     transition_event,
@@ -90,7 +91,8 @@ impl FileStore {
                     &project_dir,
                     task.agent_id.as_deref(),
                 )?;
-                if owner.as_deref() != Some(verified.agent_id.as_str()) {
+                // An orchestrator may set the state of any agent's card.
+                if verified.role == ConnectionRole::Agent && owner != verified.agent_id {
                     return Err(CliError::NotAssignee { id });
                 }
             }
@@ -130,17 +132,21 @@ impl FileStore {
             None
         };
         let run_connection = match (&verified, state) {
-            (Some(verified), RunState::Running) => Some(verified.connection_id.clone()),
+            (Some(verified), RunState::Running) if verified.role == ConnectionRole::Agent => {
+                Some(verified.connection_id.clone())
+            }
             _ => None,
         };
-        let claims = verified
-            .as_ref()
-            .is_some_and(|verified| task.agent_id.as_deref() != Some(verified.agent_id.as_str()));
+        // An orchestrator never claims a card: it keeps its agent.
+        let claimed_by = verified.as_ref().and_then(|v| v.agent_id.clone());
+        let claims = claimed_by
+            .as_deref()
+            .is_some_and(|agent| task.agent_id.as_deref() != Some(agent));
         // A request without a verified connection (the web UI) never changes the connection, so
         // the same state is a no-op whatever connection the card is on.
         if task.agent_status == state
             && !claims
-            && (verified.is_none() || task.run_connection_id == run_connection)
+            && (claimed_by.is_none() || task.run_connection_id == run_connection)
         {
             return Ok(Changed {
                 value: reader::read_task_locked(shared, project, id)?,
@@ -150,9 +156,9 @@ impl FileStore {
         if task.agent_status == state {
             // The same state on another connection (a switch) or a free card: only the owner
             // and the connection change, so there is no history line of a transition.
-            if let Some(verified) = &verified {
+            if claimed_by.is_some() {
                 if claims {
-                    task.agent_id = Some(verified.agent_id.clone());
+                    task.agent_id = claimed_by.clone();
                     task.assignment_generation += 1;
                 }
                 task.run_connection_id = run_connection;
@@ -164,10 +170,8 @@ impl FileStore {
                 changed: true,
             });
         }
-        if let Some(verified) = &verified
-            && claims
-        {
-            task.agent_id = Some(verified.agent_id.clone());
+        if claims {
+            task.agent_id = claimed_by.clone();
             task.assignment_generation += 1;
         }
         task.run_connection_id = run_connection;

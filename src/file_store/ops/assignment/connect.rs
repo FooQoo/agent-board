@@ -12,7 +12,7 @@ pub(in crate::file_store::ops) fn active_connection_locked(
     Ok(connections
         .connections
         .iter()
-        .find(|c| c.agent_id == agent_id && is_active(c))
+        .find(|c| is_agent_connection(c, agent_id))
         .map(|c| c.id.clone()))
 }
 
@@ -29,7 +29,7 @@ pub(in crate::file_store::ops) fn fresh_connection_locked(
     Ok(connections
         .connections
         .iter()
-        .find(|c| c.agent_id == agent_id && is_active(c) && now - c.last_activity_at <= limit)
+        .find(|c| is_agent_connection(c, agent_id) && now - c.last_activity_at <= limit)
         .map(|c| c.id.clone()))
 }
 
@@ -78,6 +78,8 @@ impl FileStore {
                     return false;
                 };
                 match connections.connections.iter().find(|c| c.id == id) {
+                    // An orchestrator holds no run, so it never releases one.
+                    Some(c) if c.role == ConnectionRole::Orchestrator => false,
                     Some(c) => !is_active(c) || now - c.last_activity_at > limit,
                     None => true,
                 }

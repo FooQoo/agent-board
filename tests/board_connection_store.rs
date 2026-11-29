@@ -115,7 +115,7 @@ fn the_board_opens_a_connection_for_its_session() {
         .store
         .verify_connection(&fx.project, &connected.secret, t0())
         .unwrap();
-    assert_eq!(verified.agent_id, "A-1");
+    assert_eq!(verified.agent_id.as_deref(), Some("A-1"));
     assert_eq!(fx.agent_connection().unwrap().session_label, "board run");
     // Only the digest is stored: the secret is in no file.
     let mut files = Vec::new();

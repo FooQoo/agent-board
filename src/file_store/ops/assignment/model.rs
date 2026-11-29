@@ -58,14 +58,36 @@ impl Default for AgentsFile {
     }
 }
 
+/// What a connection may do. An agent connection works the cards of its own agent; an
+/// orchestrator is a session the user approved for their own chat and may write any card.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ConnectionRole {
+    Agent,
+    Orchestrator,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(super) struct ConnectionRecord {
     pub(super) id: String,
-    pub(super) agent_id: String,
+    pub(super) role: ConnectionRole,
+    /// The agent the connection works as; `null` for an orchestrator.
+    pub(super) agent_id: Option<String>,
     pub(super) secret_digest: String,
     pub(super) tool: String,
     pub(super) session_label: String,
+    /// Orchestrator only: the key of the chat session that was approved.
+    pub(super) session_key: Option<String>,
+    /// Orchestrator only: the folder the approved session works in.
+    pub(super) working_folder: Option<String>,
+    /// Orchestrator only: the process id of the approved session.
+    pub(super) process_pid: Option<u32>,
+    /// Orchestrator only: the process id plus start time, to tell a reused id apart.
+    pub(super) process_fingerprint: Option<String>,
+    /// Orchestrator only: when the user approved the connection.
+    #[serde(with = "crate::clock::serde_opt_utc")]
+    pub(super) approved_at: Option<DateTime<Utc>>,
     #[serde(with = "crate::clock::serde_utc")]
     pub(super) issued_at: DateTime<Utc>,
     #[serde(with = "crate::clock::serde_utc")]
@@ -97,7 +119,8 @@ impl Default for ConnectionsFile {
 #[serde(rename_all = "camelCase")]
 pub struct ConnectionView {
     pub id: String,
-    pub agent_id: String,
+    pub role: ConnectionRole,
+    pub agent_id: Option<String>,
     pub tool: String,
     pub session_label: String,
     #[serde(with = "crate::clock::serde_utc")]
@@ -110,6 +133,7 @@ impl From<&ConnectionRecord> for ConnectionView {
     fn from(record: &ConnectionRecord) -> Self {
         Self {
             id: record.id.clone(),
+            role: record.role,
             agent_id: record.agent_id.clone(),
             tool: record.tool.clone(),
             session_label: record.session_label.clone(),
@@ -148,8 +172,18 @@ pub struct Connected {
 /// The connection a verified secret belongs to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Verified {
+    pub role: ConnectionRole,
+    /// The agent an agent connection works as; `None` for an orchestrator.
+    pub agent_id: Option<String>,
     pub connection_id: String,
-    pub agent_id: String,
+}
+
+/// An orchestrator connection the user approved: the secret is returned once and not stored.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OrchestratorConnected {
+    pub connection: ConnectionView,
+    pub secret: String,
 }
 
 /// The agent a connected session works as, and the project's default agent. An older task file

@@ -236,7 +236,9 @@ history:
 
 `<project>/agents.json`は`{formatVersion: 1, nextAgentId, agents: [{id, name, role, tool?, createdAt, archivedAt, isDefault}]}`です。`tool`はエージェントのタスクを実行するAIツール（`codex`または`claude-code`）で、設定したときだけ書かれます。`tool`のないファイルは、同じ`formatVersion`のまま「ツールなし」として読み込まれます。`isDefault`は`true`のときだけ書かれ、すべてのAIタスクが最初に付く既定のエージェントに付きます。ID（`A-1`、`A-2`…）は変わらず再利用もしないので、改名や役割の編集をしても、カードの`agentId`はそのまま残ります。有効な名前は重複できず、50文字までです。役割は100文字までの1行です。エージェントを削除すると`archivedAt`が入ります。
 
-`<project>/.internal/connections.json`は`{formatVersion: 1, connections}`です。接続は`id`（`C-<hex>`）、`agentId`、`secretDigest`、`tool`、`sessionLabel`、`issuedAt`、`lastActivityAt`、`revokedAt`、`replacedBy`を持ちます。秘密値そのものは共有ファイルに書きません。ボードは、起動するセッションに`RAP_CONNECTION_SECRET`で渡します。
+`<project>/.internal/connections.json`は`{formatVersion: 1, connections}`です。接続は`id`（`C-<hex>`）、`role`、`agentId`、`secretDigest`、`tool`、`sessionLabel`、`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`、`issuedAt`、`lastActivityAt`、`revokedAt`、`replacedBy`を持ちます。秘密値そのものは共有ファイルに書きません。ボードは、起動するセッションに`RAP_CONNECTION_SECRET`で渡します。
+
+`role`は`agent`か`orchestrator`です。`agent`の接続は、ボードが起動したセッションのために開くものです。`agentId`は働くエージェントで、オーケストレーター専用のフィールド（`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`）は`null`です。`orchestrator`の接続は、ユーザーが自分のチャットのために承認したものです。`agentId`は`null`で、`sessionKey`はチャットのセッション、`workingFolder`は作業フォルダー、`processPid`と`processFingerprint`（プロセスIDと起動時刻）はそのプロセスを示し、`approvedAt`はユーザーが承認した時刻です。orchestratorの接続を開くと、同じ`sessionKey`の有効な接続だけが取り消されます。agentの接続は置き換えられず、orchestratorはエージェントの有効な接続として数えられません。`connections.json`の`formatVersion`は1のままで、`role`のない記録は不正なファイルとして拒否されます。
 
 ## メッセージ
 
