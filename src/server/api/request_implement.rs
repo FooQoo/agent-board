@@ -5,10 +5,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum::response::Response;
-
+use super::board_run_start::{Refusal, StartError, start_board_run};
 use super::rap::now_secs;
-use super::rap_bridge::{start_task_run, task_provider};
+use super::rap_bridge::task_provider;
 use super::request_plan_detail::created_during;
 use crate::domain::{Assignee, ProjectId};
 use crate::rap::{PendingImplementation, RapStore};
@@ -45,7 +44,7 @@ pub(in crate::server) fn sweep_implementations(state: &Arc<AppState>) {
     });
 }
 
-async fn follow_up(state: &AppState, run: &PendingImplementation) {
+async fn follow_up(state: &Arc<AppState>, run: &PendingImplementation) {
     let store: &RapStore = &state.rap.store;
     if let Decision::Done(reason, task) = decide(state, run).await {
         let _ = store.record_follow_up(run.work_id, now_secs(), &reason, task);
@@ -53,7 +52,7 @@ async fn follow_up(state: &AppState, run: &PendingImplementation) {
     }
 }
 
-async fn decide(state: &AppState, run: &PendingImplementation) -> Decision {
+async fn decide(state: &Arc<AppState>, run: &PendingImplementation) -> Decision {
     if run.exit_code != Some(0) {
         return Decision::Done(
             "The planning session did not end well; no card was started.".to_owned(),
@@ -101,7 +100,7 @@ async fn decide(state: &AppState, run: &PendingImplementation) -> Decision {
 }
 
 async fn start_card(
-    state: &AppState,
+    state: &Arc<AppState>,
     run: &PendingImplementation,
     project: &ProjectId,
     id: i64,
@@ -129,24 +128,20 @@ async fn start_card(
         }
         Err(_) => return Decision::Retry,
     }
-    let response = start_task_run(state, project, id).await;
-    if response.status().is_success() {
-        return Decision::Done(String::new(), Some(id));
-    }
-    let reason = refusal(response).await;
-    if now_secs() - run.ended_at < RETRY_SECONDS {
-        return Decision::Retry;
-    }
+    let (shared, pid) = (state.clone(), project.clone());
+    let started = tokio::task::spawn_blocking(move || start_board_run(&shared, &pid, id)).await;
+    let reason = match started {
+        Ok(Ok(_)) => return Decision::Done(String::new(), Some(id)),
+        Ok(Err(StartError::Refused { kind, reason })) => {
+            // A busy session or workspace is released a moment after the planning run ends.
+            if kind == Refusal::Busy && now_secs() - run.ended_at < RETRY_SECONDS {
+                return Decision::Retry;
+            }
+            reason
+        }
+        Ok(Err(StartError::Agpj(error))) => error.to_string(),
+        Ok(Err(StartError::Rap(error))) => error.to_string(),
+        Err(error) => error.to_string(),
+    };
     Decision::Done(format!("The card was not started: {reason}"), None)
-}
-
-/// The reason in the body of a refused start.
-async fn refusal(response: Response) -> String {
-    let bytes = axum::body::to_bytes(response.into_body(), 64 * 1024)
-        .await
-        .unwrap_or_default();
-    serde_json::from_slice::<serde_json::Value>(&bytes)
-        .ok()
-        .and_then(|json| json["error"].as_str().map(str::to_owned))
-        .unwrap_or_else(|| "the start was refused.".to_owned())
 }

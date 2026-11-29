@@ -6,6 +6,7 @@ use axum::extract::{Path as AxumPath, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
+use super::board_run_start::{StartError, start_board_run};
 use super::parse_task_id;
 use super::rap::{now_secs, rap_error};
 use crate::domain::ProjectId;
@@ -16,7 +17,7 @@ use crate::rap::{NewWork, WorkId, WorkKind};
 use crate::server::AppState;
 use crate::server::response::agpj_error_response;
 use crate::server::sessions::Tool;
-use crate::server::store::{parse_project_id, with_files};
+use crate::server::store::parse_project_id;
 
 /// Maps an agent's tool name to the RAP provider that runs it; `None` for no tool or an
 /// unknown one.
@@ -52,85 +53,26 @@ pub(super) async fn run_board_task(
         Ok(id) => id,
         Err(response) => return *response,
     };
-    start_task_run(&state, &project_id, task_id).await
-}
-
-/// The start of "Run now" for a card: the checks, and the queued run. The response is the
-/// answer of the endpoint: `202` when queued, otherwise `409` with the reason.
-pub(crate) async fn start_task_run(
-    state: &AppState,
-    project_id: &ProjectId,
-    task_id: i64,
-) -> Response {
-    let project_id = project_id.clone();
-    let shared = state.shared.clone();
-    let pid_for_read = project_id.clone();
-    let task = match with_files(state, move |store| store.task(&pid_for_read, task_id)).await {
-        Ok(task) => task,
-        Err(error) => return agpj_error_response(&error),
-    };
-    let (_, workspace) = match resolve_project(&FileStore::open(&shared), &project_id) {
-        Ok(pair) => pair,
-        Err(error) => return agpj_error_response(&error),
-    };
-    let pid_for_tool = project_id.clone();
-    let provider = match with_files(state, move |store| {
-        task_provider(&store, &pid_for_tool, task_id)
-    })
-    .await
-    {
-        Ok(Some(provider)) => provider,
-        Ok(None) => {
-            return (
-                    StatusCode::CONFLICT,
-                    Json(serde_json::json!({
-                        "error": "This task has no agent with a tool set; choose a tool for its agent in settings."
-                    })),
-                )
-                    .into_response();
-        }
-        Err(error) => return agpj_error_response(&error),
-    };
-    // The check and the enqueue hold one lock, so two requests for the same task cannot both
-    // pass the check before either has queued its work.
-    let _guard = RUN_NOW_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(reason) = duplicate_run_blocker(state, &project_id, task_id) {
-        return (
-            StatusCode::CONFLICT,
-            Json(serde_json::json!({ "error": reason })),
-        )
-            .into_response();
-    }
-    if let Some(reason) = stopped_run_blocker(state, &project_id, task_id) {
-        return (
-            StatusCode::CONFLICT,
-            Json(serde_json::json!({ "error": reason })),
-        )
-            .into_response();
-    }
-    if let Some(reason) = manual_run_blocker(state, &workspace, provider, now_secs()) {
-        return (
-            StatusCode::CONFLICT,
-            Json(serde_json::json!({ "error": reason })),
-        )
-            .into_response();
-    }
-    match enqueue_board_task(
-        state,
-        &project_id,
-        &workspace,
-        &task.title,
-        &task.description,
-        task.position,
-        provider,
-        task_id,
-    ) {
-        Ok(work_id) => (
+    let started =
+        tokio::task::spawn_blocking(move || start_board_run(&state, &project_id, task_id)).await;
+    match started {
+        Ok(Ok(work_id)) => (
             StatusCode::ACCEPTED,
             Json(serde_json::json!({ "workId": work_id.0, "queued": true })),
         )
             .into_response(),
-        Err(error) => rap_error(error),
+        Ok(Err(StartError::Agpj(error))) => agpj_error_response(&error),
+        Ok(Err(StartError::Rap(error))) => rap_error(error),
+        Ok(Err(StartError::Refused { reason, .. })) => (
+            StatusCode::CONFLICT,
+            Json(serde_json::json!({ "error": reason })),
+        )
+            .into_response(),
+        Err(error) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": error.to_string() })),
+        )
+            .into_response(),
     }
 }
 
@@ -155,19 +97,28 @@ pub(super) fn duplicate_run_blocker(
     }
 }
 
-/// Why "Run now" does not start a second run: a person stopped the card's run and its session
-/// is saved, so the run continues from where it stopped when a note arrives.
-fn stopped_run_blocker(state: &AppState, project_id: &ProjectId, task_id: i64) -> Option<String> {
-    let store = &state.rap.store;
-    let stopped = store
+/// The state of the latest run started from the board for a task: `none`, `queued`,
+/// `running`, or `ended` with its exit code and any permission denials.
+pub(super) async fn board_task_run_state(
+    State(state): State<Arc<AppState>>,
+    AxumPath((raw_project, raw_id)): AxumPath<(String, String)>,
+) -> Response {
+    let project_id = match parse_project_id(&raw_project) {
+        Ok(id) => id,
+        Err(error) => return agpj_error_response(&error),
+    };
+    let task_id = match parse_task_id(&raw_id) {
+        Ok(id) => id,
+        Err(response) => return *response,
+    };
+    match state
+        .rap
+        .store
         .board_run_state(project_id.as_str(), task_id)
-        .is_ok_and(|run| run.state == "ended" && run.stopped);
-    let saved = store
-        .board_saved_session(project_id.as_str(), task_id)
-        .is_ok_and(|saved| saved.is_some());
-    (stopped && saved).then(|| {
-        "This task was stopped; send it a note to continue from where it stopped.".to_owned()
-    })
+    {
+        Ok(run) => Json(run).into_response(),
+        Err(error) => rap_error(error),
+    }
 }
 
 pub(super) fn manual_run_blocker(
