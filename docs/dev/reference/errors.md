@@ -29,6 +29,7 @@ For causes and fixes of the common ones, see [Troubleshooting](../troubleshootin
 | `agent_name_taken` | Another live agent of the project has this name. | 1 | 409 |
 | `connect_code_invalid` | The connection code is unknown, already used, or older than ten minutes. | 1 | 400 |
 | `task_not_draft` | A web edit targets a task that is not a draft. | 1 | 409 |
+| `note_target_closed` | A request names a card as its target, and the card is Done or archived. | 2 | 400 |
 | `task_is_done` | An AI change targets a Done task. Two changes are allowed: the first `result add --final` on a Done task with no final result, and a publication record (`result add --published`). | 1 | 409 |
 | `acceptance_unmet` | An AI moves a task to Done while a condition is unmet or the frontmatter is invalid. | 2 | n/a |
 | `invalid_state_for_column` | The run state is not valid in that lane (for example Running in Todo). | 1 | 422 |

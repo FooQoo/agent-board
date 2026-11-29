@@ -104,7 +104,7 @@ fn a_done_missing_or_invalid_target_is_refused() {
     let done = f.card(Column::Done);
     assert!(matches!(
         f.send("Late.", Some(done)),
-        Err(AgpjError::InvalidValue { field, .. }) if field == "targetTaskId"
+        Err(AgpjError::NoteTargetClosed { id }) if id == done
     ));
     assert!(matches!(
         f.send("Nowhere.", Some(999)),

@@ -51,7 +51,9 @@ pub(crate) fn agpj_error_response(error: &AgpjError) -> Response {
         | AgpjError::AgentInUse { .. }
         | AgpjError::AgentNameTaken { .. } => StatusCode::CONFLICT,
         AgpjError::AgentNotFound { .. } => StatusCode::NOT_FOUND,
-        AgpjError::ConnectCodeInvalid => StatusCode::BAD_REQUEST,
+        AgpjError::ConnectCodeInvalid | AgpjError::NoteTargetClosed { .. } => {
+            StatusCode::BAD_REQUEST
+        }
         AgpjError::QuestionsUnanswered { .. }
         | AgpjError::QuestionAnswered { .. }
         | AgpjError::QuestionWithdrawn { .. }
