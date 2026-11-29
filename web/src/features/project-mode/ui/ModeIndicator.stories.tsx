@@ -27,11 +27,15 @@ export const AsleepWithHeldQuestions: Story = {
   },
 };
 
-/** Sparring is the default and shows nothing. */
+/** Sparring is the default: the sleep mark is shown dimmed and is not a status. */
 export const Sparring: Story = {
   args: { mode: SPARRING },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByRole('status')).toBeNull();
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole('status')).toBeNull();
+    const mark = canvas.getByRole('img', { name: /Sleep mode is off/ });
+    await expect(mark).toBeVisible();
+    await expect(mark).toHaveAttribute('aria-disabled', 'true');
   },
 };
 

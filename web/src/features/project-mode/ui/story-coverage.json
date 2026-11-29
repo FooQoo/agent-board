@@ -60,7 +60,7 @@
             },
             {
               "id": "projectmode-modeindicator--sparring",
-              "states": ["no chip in sparring"],
+              "states": ["dimmed sleep mark in sparring"],
               "interaction": true
             },
             {

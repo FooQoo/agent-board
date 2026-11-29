@@ -219,7 +219,7 @@ The dialog has a language switch and one row for the color theme. On a narrow wi
 
 In settings, turn on **Sleep on a schedule** and set **From** and **Until**. Changes save automatically. The window repeats daily in the local time of the computer running Agent Project. Set a window such as 23:00 to 08:00 to sleep overnight. You can change the schedule from a PC or a phone.
 
-During sleep, the PC and phone headers show **Sleep** with a moon icon. The indicator updates when the window starts and ends, even while the board is open. It also shows the number of held questions if there are any. Those questions arrive together when sleep ends. See [Sleep mode](../delegate/agents#sleep-mode). The schedule is saved per project on this computer.
+The PC and phone headers always show **Sleep** with a moon icon: dimmed and not clickable while the project is awake, and in normal color during sleep. The indicator updates when the window starts and ends, even while the board is open. It also shows the number of held questions if there are any. Those questions arrive together when sleep ends. See [Sleep mode](../delegate/agents#sleep-mode). The schedule is saved per project on this computer.
 
 A manual change made with `agpj mode` holds until the current window ends or, outside a window, until the next one starts. With the schedule off, it holds until you change it. In settings, choose **Follow the schedule** when the schedule is on, or **End sleep** when it is off and the project is asleep. You can also clear the manual change with `agpj mode auto`.
 

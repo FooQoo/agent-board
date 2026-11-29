@@ -5,6 +5,7 @@ mod claim;
 mod lifecycle;
 mod live;
 mod output;
+pub mod plan_command;
 pub mod process;
 pub mod providers;
 pub mod runner;
@@ -16,6 +17,7 @@ mod workspace;
 pub use board_session::BoardSessions;
 pub use lifecycle::{InFlight, ProcessIdentity};
 pub use live::{LiveError, LiveHub};
+pub use plan_command::build_request_plan_command;
 pub use providers::{ProviderCommand, build_provider_command, extract_session_id};
 pub use runner::{
     AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter, RapRunner,

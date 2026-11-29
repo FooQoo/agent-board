@@ -9,12 +9,15 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::live::{self, LiveHub, build_live_command};
 use super::output::{Observed, error_path, follow, output_path, session_id_in};
+use super::plan_command::build_request_plan_command;
 use super::process::{STOP_GRACE, fingerprint_of, is_alive_as, stop_group};
 use super::providers::build_provider_command;
 use super::runner::{AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter};
 use super::{BoardSessions, Claim, ProcessIdentity, Provider, StoppedOutcome};
 use crate::agent::connection_store::SECRET_ENV;
 use crate::rap::{RapStore, SessionPhase};
+
+mod orphan;
 
 struct LiveAttempt {
     child: Child,
@@ -41,9 +44,10 @@ pub struct CliProviderAdapter {
     store: Option<RapStore>,
     /// Opens and revokes the connection of a session started from a board task, when set.
     sessions: Option<BoardSessions>,
-    /// Where the live Claude Code sessions are registered, when set. Without it every child
-    /// runs one-shot, with its stdin closed.
+    /// Where live sessions are registered; without it every child runs one-shot.
     hub: Option<LiveHub>,
+    /// The board's data area, which the planning run of a request needs to write, when set.
+    data_dir: Option<PathBuf>,
 }
 
 impl CliProviderAdapter {
@@ -56,6 +60,7 @@ impl CliProviderAdapter {
             store: None,
             sessions: None,
             hub: None,
+            data_dir: None,
         }
     }
 
@@ -65,12 +70,12 @@ impl CliProviderAdapter {
         Self {
             sessions: Some(BoardSessions::new(shared, store.clone())),
             store: Some(store),
+            data_dir: Some(shared.to_path_buf()),
             ..Self::with_log_dir(log_dir)
         }
     }
 
-    /// Run Claude Code execution sessions live, registered in `hub`: they take further
-    /// messages on stdin while they run.
+    /// Run Claude Code execution sessions live, registered in `hub`.
     #[must_use]
     pub fn with_live(mut self, hub: LiveHub) -> Self {
         self.hub = Some(hub);
@@ -84,6 +89,19 @@ impl CliProviderAdapter {
         self
     }
 
+    /// The first instruction of the work item's planning run when it is the planning run of a
+    /// request, which registers its plan on the board and has no plan to approve.
+    fn request_plan_brief(&self, claim: &Claim) -> Option<String> {
+        if claim.phase != SessionPhase::Planning {
+            return None;
+        }
+        self.store
+            .as_ref()?
+            .request_plan_brief(claim.work_id)
+            .ok()
+            .flatten()
+    }
+
     fn close_connection(&self, claim: &Claim) {
         if let Some(sessions) = &self.sessions {
             sessions.close(claim);
@@ -94,33 +112,6 @@ impl CliProviderAdapter {
         self.close_connection(claim);
         if let Some(store) = &self.store {
             let _ = store.record_board_run_end(claim.work_id, now_secs(), exit_code, denied);
-        }
-    }
-
-    /// The attempt has no child of this server: the server restarted since it was started. If
-    /// the recorded process is still the same process, it is an orphan and is stopped; a pid
-    /// that no longer matches its fingerprint is a different process and is never touched.
-    /// Either way the attempt is retried, and the retry resumes the session whose id the
-    /// log file holds.
-    fn recover_orphan(&self, claim: &Claim, process: Option<&ProcessIdentity>) -> ProbeState {
-        if let Some(process) = process
-            && is_alive_as(process.pid, &process.fingerprint)
-        {
-            eprintln!(
-                "agpj: rap stopping orphan work={} attempt={} pid={}",
-                claim.work_id.0, claim.attempt_id.0, process.pid
-            );
-            if !stop_group(process.pid, &process.fingerprint, self.stop_grace) {
-                return ProbeState::Unknown;
-            }
-        }
-        let log = output_path(&self.log_dir, claim.attempt_id.0);
-        let native_id = session_id_in(&log, claim.provider).or_else(|| claim.native_id.clone());
-        self.record_end(claim, None, &[]);
-        ProbeState::Stopped {
-            outcome: StoppedOutcome::Retry { now: now_secs() },
-            plan_bytes: None,
-            native_id,
         }
     }
 }
@@ -150,14 +141,25 @@ impl ProviderAdapter for CliProviderAdapter {
         let out = File::create(&out_path).map_err(|e| AdapterError::Failed(e.to_string()))?;
         let err = File::create(error_path(&self.log_dir, attempt))
             .map_err(|e| AdapterError::Failed(e.to_string()))?;
+        let plan_cmd = match (self.request_plan_brief(&request.claim), &self.data_dir) {
+            (Some(brief), Some(data_dir)) => Some(build_request_plan_command(
+                request.claim.provider,
+                request.claim.native_id.as_deref(),
+                &request.claim.workspace,
+                data_dir,
+                &brief,
+            )),
+            _ => None,
+        };
         let live_hub = self.hub.as_ref().filter(|_| {
-            request.claim.provider == Provider::ClaudeCode
+            plan_cmd.is_none()
+                && request.claim.provider == Provider::ClaudeCode
                 && request.claim.phase == SessionPhase::Execution
         });
-        let cmd = if live_hub.is_some() {
-            build_live_command(request)
-        } else {
-            build_provider_command(request, &prompt)
+        let cmd = match plan_cmd {
+            Some(cmd) => cmd,
+            None if live_hub.is_some() => build_live_command(request),
+            None => build_provider_command(request, &prompt),
         };
         let mut command = Command::new(&cmd.program);
         command
@@ -279,6 +281,8 @@ impl ProviderAdapter for CliProviderAdapter {
                     (StoppedOutcome::RateLimited { until }, None)
                 } else if !status.success() {
                     (StoppedOutcome::Retry { now: now_secs() }, None)
+                } else if self.request_plan_brief(claim).is_some() {
+                    (StoppedOutcome::Planned, None)
                 } else if claim.phase == SessionPhase::Planning {
                     (StoppedOutcome::PlanReady, Some(output.into_bytes()))
                 } else {

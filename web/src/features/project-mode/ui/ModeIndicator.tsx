@@ -7,8 +7,9 @@ import { endBrainstormOn, useProjectMode } from '../store';
 import './mode.css';
 
 /**
- * The chip the header shows while a project is asleep or brainstorming. Sparring is the default
- * and shows nothing. A brainstorm names its target and can be ended from the chip.
+ * The chip the header shows for a project's mode. The sleep mark is always there: normal while the
+ * project sleeps, dimmed (not interactive) otherwise. A brainstorm replaces it with a chip that
+ * names its target and can be ended from the chip.
  */
 export function ModeIndicatorView({
   mode,
@@ -50,7 +51,22 @@ export function ModeIndicatorView({
       </span>
     );
   }
-  if (mode?.mode !== 'sleep') return null;
+  if (!mode) return null;
+  if (mode.mode !== 'sleep') {
+    const title = t('mode.sleepOffTitle');
+    return (
+      <span
+        className="mode-indicator mode-indicator--off"
+        role="img"
+        aria-disabled="true"
+        aria-label={title}
+        title={title}
+      >
+        <MoonIcon aria-hidden="true" />
+        <span>{t('mode.sleep')}</span>
+      </span>
+    );
+  }
   return (
     <span className="mode-indicator" role="status" title={t('mode.indicatorTitle')}>
       <MoonIcon aria-hidden="true" />
