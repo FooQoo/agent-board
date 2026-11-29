@@ -16,7 +16,6 @@ export const guideFiles = [
   'feature-stages',
   'delegate/agents',
   'delegate/decisions',
-  'delegate/resident-session',
   'watch/board',
   'watch/remote-access',
   'watch/epics',
@@ -91,7 +90,6 @@ export const guideScreenshots: Record<string, GuideFile> = {
   editor: 'watch/editing',
   'ask-ai': 'watch/editing',
   docs: 'watch/docs',
-  'resident-session': 'delegate/resident-session',
 };
 
 export function screenshotFile(name: string, lang: Lang): string {

@@ -7,7 +7,6 @@ import { Header } from '../shared/ui/app-header/Header';
 import { ProjectSwitcher } from '../features/projects/switcher/ProjectSwitcher';
 import { boardSettingsSlot } from './boardSettingsSlot';
 import { useBoardVersions } from './useBoardVersions';
-import { residentFooterSlot } from './residentSlot';
 import { Board } from '../pages/board/ui/Board';
 import { ArchiveList } from '../pages/archive/ui/ArchiveList';
 import { EpicList } from '../pages/epics/ui/EpicList';
@@ -51,13 +50,10 @@ const renderEpicLabel = (epic: EpicRef) => <EpicBadge epic={epic} className="det
 export function BoardWorkspace({
   model,
   actions,
-  residentSessions = false,
   messagesApi = productMessagesApi,
 }: {
   model: AppControllerModel;
   actions: AppWorkspaceActions;
-  /** Show the resident-session footer indicator and dialog; they read the board's own API, which a Story has none of. */
-  residentSessions?: boolean;
   /** The messages and summaries API; a Story passes samples, as it has no product API. */
   messagesApi?: MessagesApi;
 }) {
@@ -273,7 +269,6 @@ export function BoardWorkspace({
         ) : null}
       </div>
       <StatusBar
-        slot={residentSessions ? residentFooterSlot(known ? activeId : null) : undefined}
         status={archiveVisible ? archive.status : epicsVisible ? board.status : barStatus}
         taskCount={
           archiveVisible

@@ -74,20 +74,6 @@
               "id": "pages-monitor--standalone-iphone-notch",
               "states": ["390x844", "47px status bar inset", "header below the bar"],
               "interaction": true
-            },
-            {
-              "id": "pages-monitor--resident-status-line",
-              "states": [
-                "resident agent in the status line",
-                "display-only",
-                "tool and state word"
-              ],
-              "interaction": true
-            },
-            {
-              "id": "pages-monitor--no-resident-status",
-              "states": ["nothing launched", "no indicator"],
-              "interaction": true
             }
           ]
         }

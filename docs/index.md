@@ -148,7 +148,7 @@ landing:
       - { title: Install, commands: [brew install fooqoo/tap/agpj] }
       - { title: Set up your agent and a project, commands: [agpj setup, 'agpj project create "My project"'] }
       - { title: Open the Kanban board, commands: [agpj serve] }
-    note: "Some features, such as Docs and resident agents, are in public preview. See "
+    note: "Some features, such as Docs, are in public preview. See "
     noteLinks:
       - { text: Feature stages, link: /guide/feature-stages }
     noteJoin: " and "

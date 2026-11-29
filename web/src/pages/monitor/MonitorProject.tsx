@@ -1,5 +1,5 @@
 import type { HeaderSettings } from '../../shared/ui/app-header/Header';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProjectId } from '../../shared/api/contracts';
 import { httpStatusOf } from '../../shared/api/httpStatus';
 import { DataProvider, usePresentationHold, useSummary } from '../../shared/data/react';
@@ -63,8 +63,6 @@ export interface MonitorScreenProps extends MonitorEnvironment {
   header?: MonitorHeaderProps;
   /** The first-run guide's link to this screen, when the app runs the guide. */
   guideLink?: PhoneGuideLink;
-  /** A display-only indicator for the status line at the bottom. */
-  statusSlot?: ReactNode;
   /** The result a link points at: the drawer opens on it once its task is listed. */
   resultLink?: ResultLinkTarget | null;
   /** The drawer of the link's task was closed: the app takes the link out of the address. */
@@ -128,7 +126,6 @@ export function MonitorScreen({
   stream,
   header,
   guideLink,
-  statusSlot,
   writes,
   settings,
   planning = false,
@@ -226,7 +223,6 @@ export function MonitorScreen({
       ),
     },
     guideLink,
-    statusSlot,
     resultLink,
     onResultLinkClose,
     summaryLink,

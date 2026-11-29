@@ -11,7 +11,6 @@ import { preloadable } from '../shared/lib/lazy/preloadable';
 import { createPhoneGuideLink } from '../features/onboarding/model/phoneGuideLink';
 import { guideLayer } from './onboarding/lazyGuide';
 import { NotificationDialogHost } from './notificationSlot';
-import { ResidentDialogHost } from './residentSlot';
 import { isProjectId } from './model/projectSession';
 import { SendConfirm } from '../features/backlog/SendConfirm';
 
@@ -69,7 +68,7 @@ function AppScreen({ initial }: AppProps) {
         </>
       ) : (
         <Suspense fallback={null}>
-          <boardWorkspace.Component model={model} actions={actions.workspace} residentSessions />
+          <boardWorkspace.Component model={model} actions={actions.workspace} />
         </Suspense>
       )}
       {/* One guide above the width switch: a change of width keeps the screen it is on. */}
@@ -89,7 +88,6 @@ function AppScreen({ initial }: AppProps) {
         />
       </Suspense>
       {/* Above the width switch too: a dialog left open becomes a sheet when the window narrows. */}
-      <ResidentDialogHost projectId={known && isProjectId(activeId) ? activeId : null} />
       <NotificationDialogHost />
       <TransientNotice message={actions.moveNotice} onDismiss={actions.dismissMoveNotice} />
       {actions.backlogSend.confirming ? (

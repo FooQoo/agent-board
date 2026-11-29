@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium, expect } from '@playwright/test';
@@ -21,7 +21,6 @@ const extra = {
     archive: { trigger: 'Archive completed tasks', bar: 'Archive the picked completed tasks', submit: /^Archive \(\d+\)$/, open: 'Archive', doneLane: 'Done' },
     preview: 'Open full screen (task)', close: 'Close', settings: 'Settings', menu: 'Menu',
     notificationRow: 'Notification settings', notificationDialog: 'Notifications',
-    residentRow: 'Agent settings', residentDialog: 'Resident agent', residentWaiting: 'Waiting', residentStart: 'Start',
     askAi: 'Ask AI', promptLabel: 'What would you like done?',
     messages: 'Messages', later: 'Later', discard: 'Discard and close',
     attachLabel: 'Image attachments', requestText: 'Review the attached logo and prepare a short launch checklist.',
@@ -40,7 +39,6 @@ const extra = {
     archive: { trigger: '完了タスクをアーカイブ', bar: '選んだ完了タスクをアーカイブする', submit: /^アーカイブ \(\d+\)$/, open: 'アーカイブ', doneLane: '完了' },
     preview: '全画面で開く（タスク）', close: '閉じる', settings: '設定', menu: 'メニュー',
     notificationRow: '通知の設定', notificationDialog: '通知',
-    residentRow: 'エージェントの設定', residentDialog: '常駐エージェント', residentWaiting: '待機中', residentStart: '起動',
     askAi: 'AI に依頼', promptLabel: '何をしてほしいですか？',
     messages: 'メッセージ', later: 'あとでやる', discard: '破棄して閉じる',
     attachLabel: '画像添付', requestText: '添付したロゴを確認して、公開前の短いチェックリストを作成してください。',
@@ -64,23 +62,6 @@ function addDocs(home, id, locale, more) {
   return docs;
 }
 
-// A stand-in for the `claude` command, so the resident agent dialog can show a running session without
-// a real agent: it is logged in, and it ends every turn at once, so the board sees it waiting.
-function fakeClaude(dir) {
-  const file = path.join(dir, 'claude');
-  writeFileSync(file, `#!/bin/sh
-case "$1" in
-  auth|login) echo '{"loggedIn":true}'; exit 0 ;;
-esac
-while IFS= read -r line; do
-  echo '{"type":"system","subtype":"init","session_id":"docs-fake","claude_code_version":"9.9.9"}'
-  echo '{"type":"result","subtype":"success","is_error":false,"result":"done"}'
-done
-`);
-  chmodSync(file, 0o755);
-  return file;
-}
-
 function addSamples(home, id, text, more) {
   const run = (...args) => cli(home, ['--project', project, ...args]);
   run('edit', String(more.editorTask + 1), `--desc=${markdown(more.editorBody, more.editorChecks, 1)}`);
@@ -101,11 +82,6 @@ try {
       const text = copy[locale];
       const more = extra[locale];
       const id = addSamples(home, seed(home, text), text, more);
-      // The resident agent needs a bound folder and a command to start; the stand-in keeps the shot free of a real agent.
-      const folder = path.join(home, 'work');
-      mkdirSync(folder);
-      cli(home, ['project', 'bind', project, '--folder', folder]);
-      process.env.AGPJ_CLAUDE_BIN = fakeClaude(home);
       seedProposal(home, text);
       const docs = addDocs(home, id, locale, more);
       const started = await startServer(home);
@@ -212,17 +188,6 @@ try {
       await expect(notifications).toHaveCount(0);
       await openMenuItem(more.settings);
       await expect(settings).toBeVisible();
-      // The resident agent needs the same slot the sample CLI used to seed the board.
-      cli(home, ['--project', project, 'disconnect']);
-      // resident-session: the dialog of a running session, opened from the Resident agent row of Settings.
-      await settings.getByRole('button', { name: more.residentRow }).click();
-      const resident = page.getByRole('dialog', { name: more.residentDialog });
-      await expect(resident).toBeVisible();
-      await resident.getByRole('button', { name: more.residentStart, exact: true }).click();
-      await expect(resident.getByText(more.residentWaiting, { exact: true }).first()).toBeVisible();
-      await shot('resident-session', resident, page);
-      await page.keyboard.press('Escape');
-      await expect(resident).toHaveCount(0);
       await page.keyboard.press('Escape');
       await expect(settings).toHaveCount(0);
 

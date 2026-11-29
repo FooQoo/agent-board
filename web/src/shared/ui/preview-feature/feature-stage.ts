@@ -9,7 +9,6 @@ import type { Locale } from '@/shared/i18n';
  */
 export const PREVIEW_FEATURES = {
   docs: { anchor: 'docs' },
-  resident: { anchor: 'resident-sessions' },
   requests: { anchor: 'questions-and-requests' },
 } as const;
 

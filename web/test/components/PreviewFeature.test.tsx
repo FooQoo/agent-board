@@ -4,8 +4,6 @@ import { i18n } from '../../src/shared/i18n';
 import '../../src/shared/i18n/docs-strings';
 import { DocsDialogView } from '../../src/features/docs/ui/shell/DocsDialogView';
 import { ConnectionSettingsView } from '../../src/features/monitor-connections/ui/ConnectionSettingsView';
-import { ResidentView } from '../../src/features/resident-sessions/ui/ResidentView';
-import { logs, scenarios } from '../../src/features/resident-sessions/ui/scenarios';
 import { OnboardingWelcome } from '../../src/features/onboarding/ui/OnboardingWelcome';
 import { Header } from '../../src/shared/ui/app-header/Header';
 import {
@@ -35,10 +33,9 @@ afterEach(async () => {
 
 describe('the list of preview features', () => {
   it('names exactly the approved features, each with its own anchor', () => {
-    expect(Object.keys(PREVIEW_FEATURES).sort()).toEqual(['docs', 'requests', 'resident'].sort());
+    expect(Object.keys(PREVIEW_FEATURES).sort()).toEqual(['docs', 'requests'].sort());
     expect(Object.values(PREVIEW_FEATURES).map((f) => f.anchor)).toEqual([
       'docs',
-      'resident-sessions',
       'questions-and-requests',
     ]);
   });
@@ -46,7 +43,7 @@ describe('the list of preview features', () => {
   it('builds the documentation link from the language and the anchor', () => {
     expect(FEATURE_STAGES_URL).toEqual({ en: EN, ja: JA });
     expect(featureStagesUrl('docs', 'en')).toBe(`${EN}#docs`);
-    expect(featureStagesUrl('resident', 'ja')).toBe(`${JA}#resident-sessions`);
+    expect(featureStagesUrl('requests', 'ja')).toBe(`${JA}#questions-and-requests`);
   });
 });
 
@@ -61,9 +58,6 @@ const entries = {
       onResize={() => {}}
       onClose={() => {}}
     />
-  ),
-  resident: () => (
-    <ResidentView kind="dialog" onClose={() => {}} log={logs.running} {...scenarios.working} />
   ),
 } satisfies Partial<Record<PreviewFeature, () => React.ReactElement>>;
 
@@ -84,7 +78,7 @@ describe.each(['en', 'ja'] as const)('the preview entries in %s', (locale) => {
     expect(badge.getAttribute('data-variant')).toBe('outline');
   });
 
-  it.each(['docs', 'resident'] as const)('%s shows the notice with its link', async (name) => {
+  it.each(['docs'] as const)('%s shows the notice with its link', async (name) => {
     await i18n.changeLanguage(locale);
     render(entries[name]());
     const link = within(screen.getByRole('dialog')).getByRole('link', { name: words.link });

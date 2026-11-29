@@ -148,7 +148,7 @@ landing:
       - { title: インストールする, commands: [brew install fooqoo/tap/agpj] }
       - { title: エージェントとプロジェクトを設定する, commands: [agpj setup, 'agpj project create "My project"'] }
       - { title: カンバンを開く, commands: [agpj serve] }
-    note: "ドキュメントや常駐エージェントなど、一部の機能はパブリックプレビューです。詳しくは"
+    note: "ドキュメントなど、一部の機能はパブリックプレビューです。詳しくは"
     noteLinks:
       - { text: 機能の提供段階, link: /ja/guide/feature-stages }
     noteJoin: と

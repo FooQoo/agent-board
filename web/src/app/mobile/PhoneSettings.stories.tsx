@@ -3,12 +3,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { modalDocsParameters } from '../../../.storybook/support/modal-docs';
 import { onTutorialRequest } from '../onboarding/tutorialRequest';
-import { snapshotOf } from '../../features/resident-sessions/fixtures';
-import { ResidentEntryRow } from '../../features/resident-sessions/ui/ResidentEntryRow';
-import {
-  requestResidentDialog,
-  onResidentDialogRequest,
-} from '../../features/resident-sessions/events';
 import {
   requestNotificationDialog,
   onNotificationDialogRequest,
@@ -28,7 +22,7 @@ const meta = {
 export default meta;
 
 /** The header's side of the slot: a settings button, and the state that opens the dialog. */
-function Header(args: { open: boolean; resident?: boolean; notification?: boolean }) {
+function Header(args: { open: boolean; notification?: boolean }) {
   const [open, setOpen] = useState(args.open);
   const button = useRef<HTMLButtonElement>(null);
   return (
@@ -40,17 +34,6 @@ function Header(args: { open: boolean; resident?: boolean; notification?: boolea
         open={open}
         onOpenChange={setOpen}
         restoreFocusRef={button}
-        residentRow={
-          args.resident ? (
-            <ResidentEntryRow
-              snapshot={snapshotOf({ state: 'failed', tool: 'codex' })}
-              onOpen={() => {
-                setOpen(false);
-                requestResidentDialog();
-              }}
-            />
-          ) : undefined
-        }
         notificationRow={
           args.notification ? (
             <NotificationEntryRow
@@ -92,33 +75,7 @@ export const WithTutorialEntry: StoryObj<typeof meta> = {
 };
 
 /**
- * The resident-session row below the tutorial, with a one-line summary. Choosing it closes the
- * settings and asks for the dialog, which the board shows as a bottom sheet at this width.
- */
-export const WithResidentEntry: StoryObj<typeof meta> = {
-  args: { open: true, onOpenChange: () => {}, restoreFocusRef: { current: null } },
-  render: (args) => <Header open={args.open} resident />,
-  play: async ({ canvasElement }) => {
-    const body = within(canvasElement.ownerDocument.body);
-    const dialog = await body.findByRole('dialog');
-    // The sheet fades in, so wait until the summary is visible rather than asserting at once.
-    await waitFor(() => expect(within(dialog).getByText('Codex · failed')).toBeVisible());
-    let requested = 0;
-    const stop = onResidentDialogRequest(() => {
-      requested += 1;
-    });
-    try {
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Agent settings' }));
-      await waitFor(() => expect(body.queryByRole('dialog')).toBeNull());
-      expect(requested).toBe(1);
-    } finally {
-      stop();
-    }
-  },
-};
-
-/**
- * The notifications row below the resident-session row. Choosing it closes the settings and
+ * The notifications row below the tutorial. Choosing it closes the settings and
  * asks for the dialog, which holds the notification choices and, on the Home Screen app, the
  * control that turns notifications on.
  */

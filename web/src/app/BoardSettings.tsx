@@ -10,7 +10,6 @@ import { TutorialEntryRow } from './onboarding/TutorialEntryRow';
 import { requestTutorial } from './onboarding/tutorialRequest';
 import { ModeSettingsSection } from './modeSlot';
 import { NotificationSettingsRow } from './notificationSlot';
-import { ResidentSettingsRow } from './residentSlot';
 import { usesRemoteSession } from './remote/session';
 import type { PreferencesEndpoint } from '../shared/preferences';
 import type { SettingsSlotState } from '../shared/ui/app-header/Header';
@@ -28,7 +27,7 @@ const boardPreferences: PreferencesEndpoint | undefined =
 const phoneConnection = () => import.meta.env.MODE !== 'demo' && !usesRemoteSession();
 
 /**
- * The settings dialog of the PC board, the remote connection dialog, and the resident-session and notification dialogs its entry rows open.
+ * The settings dialog of the PC board, the remote connection dialog, and the notification dialog its entry rows open.
  * The dialogs are siblings: the settings dialog closes before the connection dialog opens,
  * so only one of them is ever on the screen.
  */
@@ -72,7 +71,6 @@ export function BoardSettings({ open, onOpenChange, restoreFocusRef }: SettingsS
                   }}
                 />
               ) : null}
-              <ResidentSettingsRow projectId={projectId} onClose={() => onOpenChange(false)} />
               {boardPreferences ? (
                 <NotificationSettingsRow onClose={() => onOpenChange(false)} />
               ) : null}

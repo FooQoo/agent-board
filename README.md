@@ -123,7 +123,7 @@ The plugin updates itself: when a new agent session starts and the plugin differ
 
 ## Feature stages
 
-Agent Project mixes generally available (GA) features and features in public preview. Docs, resident agents, and questions and requests are in public preview and may change. GA is not a promise that nothing changes or that nothing is broken. See [Feature stages](https://fooqoo.github.io/agent-project/guide/feature-stages).
+Agent Project mixes generally available (GA) features and features in public preview. Docs, and questions and requests are in public preview and may change. GA is not a promise that nothing changes or that nothing is broken. See [Feature stages](https://fooqoo.github.io/agent-project/guide/feature-stages).
 
 ## License
 

@@ -123,7 +123,7 @@ brew upgrade fooqoo/tap/agpj
 
 ## 機能の提供段階
 
-Agent Projectには、一般提供（GA）の機能と、パブリックプレビューの機能が混在しています。ドキュメント、常駐エージェント、質問と依頼はパブリックプレビューで、今後変わる可能性があります。GAは、何も変わらないことや、不具合がないことを約束するものではありません。詳しくは[機能の提供段階](https://fooqoo.github.io/agent-project/ja/guide/feature-stages)を参照してください。
+Agent Projectには、一般提供（GA）の機能と、パブリックプレビューの機能が混在しています。ドキュメント、質問と依頼はパブリックプレビューで、今後変わる可能性があります。GAは、何も変わらないことや、不具合がないことを約束するものではありません。詳しくは[機能の提供段階](https://fooqoo.github.io/agent-project/ja/guide/feature-stages)を参照してください。
 
 ## ライセンス
 

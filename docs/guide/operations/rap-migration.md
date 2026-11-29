@@ -20,7 +20,7 @@ RAP standardizes mobile remote access on Tailscale.
 
 Before migrating a legacy `FileStore` (`shared/`):
 
-1. Stop all legacy resident sessions and `agpj serve`. RAP refuses migration while any legacy session is active.
+1. Stop all agent sessions that use the board and `agpj serve`. RAP refuses migration while any legacy session is active.
 2. Create a verified backup copy of `shared/` with SHA-256 digests (`copy_and_digest_tree`) so you can roll back cleanly.
 3. Run the migration into `rap.db`. Migration preserves:
    - Epics, tasks, and parent-epic membership
