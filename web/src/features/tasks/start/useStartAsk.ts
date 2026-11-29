@@ -31,12 +31,12 @@ export interface StartAsk {
 
 /**
  * Whether a person's move asks to start the agent: only a move that makes the card ready to run,
- * into Todo from Backlog or into Doing from Todo or Backlog. Moving a card back (Doing to Todo,
- * or out of Done) never asks.
+ * into Todo from Backlog or into Doing from Backlog, Todo, or Done. Moving a card back to Todo
+ * (from Doing or Done) never asks.
  */
 export function shouldOfferStart(from: string, to: string): boolean {
   if (to === 'todo') return from === 'backlog';
-  if (to === 'doing') return from === 'backlog' || from === 'todo';
+  if (to === 'doing') return from === 'backlog' || from === 'todo' || from === 'done';
   return false;
 }
 

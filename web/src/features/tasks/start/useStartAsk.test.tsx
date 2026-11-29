@@ -109,12 +109,12 @@ describe('shouldOfferStart', () => {
     expect(shouldOfferStart('backlog', 'todo')).toBe(true);
     expect(shouldOfferStart('backlog', 'doing')).toBe(true);
     expect(shouldOfferStart('todo', 'doing')).toBe(true);
+    expect(shouldOfferStart('done', 'doing')).toBe(true);
   });
 
-  it('never asks when a card moves back', () => {
+  it('never asks when a card moves back to Todo or Backlog', () => {
     expect(shouldOfferStart('doing', 'todo')).toBe(false);
     expect(shouldOfferStart('done', 'todo')).toBe(false);
-    expect(shouldOfferStart('done', 'doing')).toBe(false);
     expect(shouldOfferStart('todo', 'backlog')).toBe(false);
   });
 });
