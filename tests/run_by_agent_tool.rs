@@ -191,7 +191,7 @@ fn run_now_uses_the_tool_of_the_tasks_agent_and_refuses_without_one() {
 }
 
 #[test]
-fn sending_to_todo_queues_only_a_task_whose_agent_has_a_tool() {
+fn sending_to_todo_queues_no_work_even_when_the_agent_has_a_tool() {
     let board = Board::start();
     let store = &board.store;
     let project = &board.project;
@@ -215,7 +215,8 @@ fn sending_to_todo_queues_only_a_task_whose_agent_has_a_tool() {
         .unwrap();
     let (status, _) = board.send(with);
     assert_eq!(status, 200);
-    assert_eq!(board.queued(), 1);
+    // Only "Run now" starts work, so sending leaves no queued row behind.
+    assert_eq!(board.queued(), 0);
 }
 
 impl Board {

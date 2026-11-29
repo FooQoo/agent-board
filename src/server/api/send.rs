@@ -10,10 +10,7 @@ use serde::Deserialize;
 
 use super::epics::parse_epic_id;
 use super::parse_task_id;
-use crate::domain::{Actor, ProjectId};
-use crate::file_store::FileStore;
-use crate::file_store::bindings::resolve_project;
-use crate::file_store::model::TaskView;
+use crate::domain::Actor;
 use crate::server::AppState;
 use crate::server::request::StrictJson;
 use crate::server::response::{agpj_error_response, json_response};
@@ -52,16 +49,20 @@ pub(super) async fn send_task(
         Ok(id) => id,
         Err(response) => return *response,
     };
-    let pid = project_id.clone();
     let result = with_request_files(&state, &headers, move |store| {
-        store.send_task(&pid, id, Actor::Human, input.ack, crate::clock::now())
+        store.send_task(
+            &project_id,
+            id,
+            Actor::Human,
+            input.ack,
+            crate::clock::now(),
+        )
     })
     .await;
     match result {
         Ok(result) => {
             if result.changed {
                 refresh_index(&state);
-                queue_sent_task(&state, &project_id, &result.value);
             }
             json_response(
                 StatusCode::OK,
@@ -115,26 +116,4 @@ pub(super) async fn send_epic(
         }
         Err(error) => agpj_error_response(&error),
     }
-}
-
-/// Queues a task sent to Todo for the tool of its agent. With no tool there is nothing to run
-/// it, so it is not queued.
-fn queue_sent_task(state: &AppState, project_id: &ProjectId, task: &TaskView) {
-    let files = FileStore::open(&state.shared);
-    let Ok((_, workspace)) = resolve_project(&files, project_id) else {
-        return;
-    };
-    let Ok(Some(provider)) = super::rap_bridge::task_provider(&files, project_id, task.id) else {
-        return;
-    };
-    let _ = super::rap_bridge::enqueue_board_task(
-        state,
-        project_id,
-        &workspace,
-        &task.title,
-        &task.description,
-        task.position,
-        provider,
-        None,
-    );
 }

@@ -105,7 +105,7 @@ pub(super) async fn run_board_task(
         &task.description,
         task.position,
         provider,
-        Some(task_id),
+        task_id,
     ) {
         Ok(work_id) => (
             StatusCode::ACCEPTED,
@@ -221,7 +221,8 @@ fn manual_run_blocker(
     None
 }
 
-/// Registers a board task in `rap.db` as an authorized direct-execution work item.
+/// Registers a board task in `rap.db` as an authorized direct-execution work item and queues
+/// it for a manual run.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn enqueue_board_task(
     state: &AppState,
@@ -231,7 +232,7 @@ pub(super) fn enqueue_board_task(
     description: &str,
     rank: i64,
     provider: Provider,
-    manual_run_task: Option<i64>,
+    task_id: i64,
 ) -> Result<WorkId, crate::rap::RapError> {
     let item = state.rap.store.create_work(NewWork {
         project_id: project_id.as_str(),
@@ -250,13 +251,11 @@ pub(super) fn enqueue_board_task(
         .rap
         .store
         .authorize_direct_execution(item.id, brief.as_bytes(), "human", now_secs())?;
-    if let Some(task_id) = manual_run_task {
-        state
-            .rap
-            .store
-            .link_board_run(item.id, project_id.as_str(), task_id)?;
-        state.rap.enqueue_manual_run(item.id);
-    }
+    state
+        .rap
+        .store
+        .link_board_run(item.id, project_id.as_str(), task_id)?;
+    state.rap.enqueue_manual_run(item.id);
     state
         .rap
         .notify("direct_authorized", Some(item.id), Some(item.version));

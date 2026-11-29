@@ -79,7 +79,7 @@ Agents write history in the same language as the task body. Generated notes from
 
 ## Choose the tool of an agent {#choose-the-tool}
 
-Each agent can record which AI tool runs its tasks, **Codex** or **Claude Code**. The choice is optional. It is the tool that runs a task given to that agent: **Run now** in the task details uses it, and so does the automatic start when you send a task from the Backlog to Todo. A task whose agent has no tool is not started by either, and **Run now** is hidden for it, so choose a tool for the agent first.
+Each agent can record which AI tool runs its tasks, **Codex** or **Claude Code**. The choice is optional. It is the tool that runs a task given to that agent: **Run now** in the task details uses it. Sending a task from the Backlog to Todo does not start it. A task whose agent has no tool cannot be run, and **Run now** is hidden for it, so choose a tool for the agent first.
 
 While a task has queued or running work, the button is disabled and reads **Queued** or **Running…**, so pressing it twice, or from two screens, starts one run. When the run ends, a line beside the button says how: for example that it stopped waiting for approval and which tool was denied, that it exited with an error status, or that it exited normally without finishing the task. You can then press **Run now** again. A run started this way can run `agpj`, the build and test tools, and local commits without asking, and nothing else; see [Sessions the board starts](../../dev/concepts/security.md#sessions-the-board-starts).
 
