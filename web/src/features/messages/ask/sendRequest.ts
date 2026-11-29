@@ -10,11 +10,16 @@ export { storedImageName };
 /** The longest request the server keeps, in characters. */
 export const REQUEST_LIMIT = 20_000;
 
-/** The multipart body of a request: the `text` and one `images` part per picture. */
-export function buildRequestForm(text: string, attachments: readonly EditorAttachment[]): FormData {
+/** The multipart body of a request: the `text`, the card's number when it has one, and one `images` part per picture. */
+export function buildRequestForm(
+  text: string,
+  attachments: readonly EditorAttachment[],
+  targetTaskId?: number,
+): FormData {
   const form = new FormData();
   const taken = new Set<string>();
   form.append('text', text);
+  if (targetTaskId !== undefined) form.append('targetTaskId', String(targetTaskId));
   for (const attachment of attachments) {
     if (attachment.source !== 'local' || !attachment.file) continue;
     const name = storedImageName(attachment, taken);
@@ -27,7 +32,7 @@ export function buildRequestForm(text: string, attachments: readonly EditorAttac
 /** Sends a request to the agents: `POST /api/projects/{id}/messages/requests`. */
 export async function sendMessageRequest(
   projectId: ProjectId,
-  input: { text: string; attachments: readonly EditorAttachment[] },
+  input: { text: string; attachments: readonly EditorAttachment[]; targetTaskId?: number },
 ): Promise<void> {
   const response = await fetch(`${projectPath(projectId)}/messages/requests`, {
     method: 'POST',
@@ -35,7 +40,7 @@ export async function sendMessageRequest(
       ...authHeaders(),
       'X-Agpj-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
     },
-    body: buildRequestForm(input.text, input.attachments),
+    body: buildRequestForm(input.text, input.attachments, input.targetTaskId),
   });
   if (response.ok) return;
   let error: ApiError['error'] | undefined;

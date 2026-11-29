@@ -41,6 +41,7 @@ export function useDialogSubmit(
         await sendMessageRequest(projectId, {
           text: data.requestText ?? '',
           attachments: data.attachments ?? [],
+          targetTaskId: data.targetTaskId,
         });
         // The sent request is shown where it waits: the Messages list on "Your requests".
         openMessages({ tab: 'fromYou' });

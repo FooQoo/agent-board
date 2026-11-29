@@ -3,6 +3,7 @@ import type { ProjectId } from '../../../shared/api/contracts';
 import { AskAiDialog, type AskAiInput } from './AskAiDialog';
 import type { PickerTask } from './pickerTasks';
 import { useWrite } from '../../../shared/data/react/use-write';
+import { loadQuestionText } from './loadQuestion';
 import { sendMessageRequest } from './sendRequest';
 
 export interface AskAiProps {
@@ -15,7 +16,7 @@ export interface AskAiProps {
   initialText?: string;
   /** Receives the dialog's guarded close (see `AskAiDialog`). */
   closeGuard?: MutableRefObject<((after: () => void) => void) | null>;
-  /** The project's tasks, for "Attach task". */
+  /** The project's tasks, for the "Card" picker. */
   tasks?: readonly PickerTask[];
 }
 
@@ -39,6 +40,7 @@ export function AskAi({
       initialText={initialText}
       closeGuard={closeGuard}
       tasks={tasks}
+      loadQuestion={(id) => loadQuestionText(projectId, id)}
       onClose={onClose}
       onSubmit={async (input) => {
         await send.mutateAsync(input);

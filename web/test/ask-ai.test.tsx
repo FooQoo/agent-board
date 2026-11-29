@@ -72,6 +72,11 @@ describe('the request body', () => {
     expect(files.map((file) => file.name)).toEqual(['image.png', 'image-2.png']);
   });
 
+  it('names the target card only when there is one', () => {
+    expect(buildRequestForm('Note', []).has('targetTaskId')).toBe(false);
+    expect(buildRequestForm('Note', [], 552).get('targetTaskId')).toBe('552');
+  });
+
   it('posts to the messages endpoint with the token and raises the server reason', async () => {
     const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
       Response.json(
