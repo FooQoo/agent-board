@@ -4,7 +4,7 @@ title: Data and backups
 
 # Data and backups
 
-Agent Project keeps everything as plain files in one folder on your machine. This page shows where they are, how projects and folders are registered, how to give agents access to the folder, and how to back it up.
+Remote Agent Project keeps everything as plain files in one folder on your machine. This page shows where they are, how projects and folders are registered, how to give agents access to the folder, and how to back it up.
 
 ## Where the data lives
 
@@ -57,9 +57,9 @@ Projects that were saved by an earlier build are converted once, the first time 
 
 A `task.json` or `epic.json` that holds `"draft": "ai"` is an invalid file: the board reports it, leaves it out, and leaves it unchanged.
 
-Each project's `docs/` folder holds your own Markdown documents, which you read and edit from **Docs** in the board header menu. Agent Project creates the folder with a short `README.md` and an empty `docs/release/` folder (an existing project gets `docs/release/` the first time you add or generate a version), but it does not treat the files as board data: changing them never changes the board, with one exception: the `*.md` files directly inside `docs/release/` are the project's list of versions (`v1.8.0.md` lists `v1.8.0`), so adding or removing one changes that list. See [Project docs](../watch/docs).
+Each project's `docs/` folder holds your own Markdown documents, which you read and edit from **Docs** in the board header menu. Remote Agent Project creates the folder with a short `README.md` and an empty `docs/release/` folder (an existing project gets `docs/release/` the first time you add or generate a version), but it does not treat the files as board data: changing them never changes the board, with one exception: the `*.md` files directly inside `docs/release/` are the project's list of versions (`v1.8.0.md` lists `v1.8.0`), so adding or removing one changes that list. See [Project docs](../watch/docs).
 
-Agent Project checks task ownership when supported CLI operations save a task. These checks do not prevent a program with OS write access from changing `TASK.md`, `task.json`, or other shared files directly. They are coordination checks, not filesystem access controls.
+Remote Agent Project checks task ownership when supported CLI operations save a task. These checks do not prevent a program with OS write access from changing `TASK.md`, `task.json`, or other shared files directly. They are coordination checks, not filesystem access controls.
 
 ## Projects and folders
 
@@ -89,7 +89,7 @@ Registrations live separately in `bindings.json` in the data folder and contain 
 
 ## Set up the shared folder
 
-`rap setup` prepares the data folder for Codex and Claude Code, and installs the Agent Project plugin (see [Working with agents](../delegate/agents#set-up-your-agents)). It needs no project. For the data folder it does the following:
+`rap setup` prepares the data folder for Codex and Claude Code, and installs the Remote Agent Project plugin (see [Working with agents](../delegate/agents#set-up-your-agents)). It needs no project. For the data folder it does the following:
 
 - creates the data folder and its `shared/` folder;
 - adds the data folder to `sandbox_workspace_write.writable_roots` in Codex's `config.toml`, in `$CODEX_HOME` or `~/.codex`;

@@ -19,7 +19,7 @@ title: バージョン別レポートとテーマ別の振り返り
 
 ### 公開済みと数える条件
 
-カードがDoneでも、公開済みとは限りません。Agent Projectは、成果の本文に`Published: バージョン名`の行があり、公開物（リリースページやパッケージなど）へのリンクが付いている場合だけ、そのバージョンで公開済みと数えます。
+カードがDoneでも、公開済みとは限りません。Remote Agent Projectは、成果の本文に`Published: バージョン名`の行があり、公開物（リリースページやパッケージなど）へのリンクが付いている場合だけ、そのバージョンで公開済みと数えます。
 
 ```sh
 rap --project "My project" result add 12 --actor ai --final --title "Released in v1.0.0" \

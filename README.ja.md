@@ -1,14 +1,16 @@
 <div align="center">
 
-<img src="web/public/logo.png" alt="Agent Projectのロゴ" width="120">
+<img src="web/public/logo.png" alt="Remote Agent Projectのロゴ" width="120">
 
-# Agent Project
+# Remote Agent Project
 
 [![CI](https://github.com/FooQoo/agent-project/actions/workflows/ci.yml/badge.svg)](https://github.com/FooQoo/agent-project/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/FooQoo/agent-project/graph/badge.svg)](https://codecov.io/gh/FooQoo/agent-project)
 
 **人が回さなくても、大きな仕事が進む。**
 
-Agent Projectは、一人でプロダクトを育てる人が、大きな仕事を計画から検証までCodexやClaude Codeに任せるためのツールです。計画と進み具合はカンバンに並び、あなたの判断が要る質問はメッセージに届きます。この2つがあれば、付きっきりにならなくてもプロジェクトは進みます。
+Remote Agent Projectは、一人でプロダクトを育てる人が、大きな仕事を計画から検証までCodexやClaude Codeに任せるためのツールです。計画と進み具合はカンバンに並び、あなたの判断が要る質問はメッセージに届きます。この2つがあれば、付きっきりにならなくてもプロジェクトは進みます。
+
+Remote Agent Project（RAP、コマンドは`rap`）は、バージョン3.0.0より前はAgent Projectという名前でした。
 
 ```sh
 brew install fooqoo/tap/rap
@@ -24,11 +26,11 @@ brew install fooqoo/tap/rap
 
 </div>
 
-## Agent Projectとは
+## Remote Agent Projectとは
 
 AIエージェントは大きな仕事を引き受けられますが、長い仕事には、まだ誰かが回し役として付く必要があります。エージェントは途中で迷い、止まり、終わったつもりになり、あなたは計画を書き、ログに埋もれた質問を拾い、次のセッションで経緯を説明し直し、最後に本当に終わったかを確かめることになります。
 
-Agent Projectは、エージェントに足りないプロジェクトマネジメントを与え、人が回さなくても仕事が進むようにします。Claude CodeやCodexのようなエージェントのそばに置くもので、エージェントを動かすことはしません。エージェントも人も読み書きできる記録が4つあります。
+Remote Agent Projectは、エージェントに足りないプロジェクトマネジメントを与え、人が回さなくても仕事が進むようにします。Claude CodeやCodexのようなエージェントのそばに置くもので、エージェントを動かすことはしません。エージェントも人も読み書きできる記録が4つあります。
 
 - **順番のある計画。** 目標がエピックとタスクに分かれ、次に進められる作業を、進行表がエージェントに伝えます。
 - **終わりの定義。** タスクごとに、作業の前に決める完了条件です。
@@ -57,7 +59,7 @@ flowchart LR
 
 ## カンバンとメッセージ
 
-Agent Projectの主な画面は、カンバンとメッセージの2つです。カンバンで仕事の進み具合を見守り、メッセージでエージェントの質問に答えます。この2つがあれば、プロジェクトを進められます。
+Remote Agent Projectの主な画面は、カンバンとメッセージの2つです。カンバンで仕事の進み具合を見守り、メッセージでエージェントの質問に答えます。この2つがあれば、プロジェクトを進められます。
 
 - **カンバン。** 計画と仕事が、バックログ・未着手・進行中・完了の列に並びます。どこまで進み、どのタスクが止まっているかがひと目でわかり、エージェントを止めずにカードへ介入できます。[カンバンの使い方](https://fooqoo.github.io/agent-project/ja/guide/watch/board)
 - **メッセージ。** エージェントからの質問と、あなたからの依頼が一か所に集まります。選択肢を選んで答えると、エージェントがその回答を受け取って作業を続けます。[判断依頼](https://fooqoo.github.io/agent-project/ja/guide/delegate/decisions)
@@ -80,7 +82,7 @@ Agent Projectの主な画面は、カンバンとメッセージの2つです。
 
 ## インストール
 
-Agent Projectは、macOS 15以降のApple SiliconとIntelで動作します。[Homebrew](https://brew.sh)でインストールします。RustやNode.jsは不要で、ビルドもしません。
+Remote Agent Projectは、macOS 15以降のApple SiliconとIntelで動作します。[Homebrew](https://brew.sh)でインストールします。RustやNode.jsは不要で、ビルドもしません。
 
 ```sh
 brew install fooqoo/tap/rap
@@ -99,7 +101,7 @@ cd my-project
 rap project create "My project"
 ```
 
-`setup`はデータフォルダを作成し、使うエージェント（Codex、Claude Code、または両方）を尋ねます。計画を表示し、`y`と答えると、各エージェント自身のプラグインコマンドでAgent Projectプラグイン（SkillとHook）を導入し、エージェントが共有フォルダを使えるようにします。Codexでは、プラグインのHookを信頼済みにします。どのフォルダでも実行でき、プロジェクトは不要です。`project create`は、現在のフォルダをプロジェクトに登録します。既存のプロジェクトを使うときは`rap project bind "My project"`を実行します。詳しくは[エージェントとの連携](https://fooqoo.github.io/agent-project/ja/guide/delegate/agents#set-up-your-agents)を参照してください。
+`setup`はデータフォルダを作成し、使うエージェント（Codex、Claude Code、または両方）を尋ねます。計画を表示し、`y`と答えると、各エージェント自身のプラグインコマンドでRemote Agent Projectプラグイン（SkillとHook）を導入し、エージェントが共有フォルダを使えるようにします。Codexでは、プラグインのHookを信頼済みにします。どのフォルダでも実行でき、プロジェクトは不要です。`project create`は、現在のフォルダをプロジェクトに登録します。既存のプロジェクトを使うときは`rap project bind "My project"`を実行します。詳しくは[エージェントとの連携](https://fooqoo.github.io/agent-project/ja/guide/delegate/agents#set-up-your-agents)を参照してください。
 
 ## 使い始める
 
@@ -113,7 +115,7 @@ rap serve
 
 ## 更新する
 
-コマンドを更新します。Agent Projectプラグインはそれに追従します。
+コマンドを更新します。Remote Agent Projectプラグインはそれに追従します。
 
 ```sh
 brew upgrade fooqoo/tap/rap
@@ -123,16 +125,16 @@ brew upgrade fooqoo/tap/rap
 
 ## 機能の提供段階
 
-Agent Projectには、一般提供（GA）の機能と、パブリックプレビューの機能が混在しています。ドキュメント、質問と依頼はパブリックプレビューで、今後変わる可能性があります。GAは、何も変わらないことや、不具合がないことを約束するものではありません。詳しくは[機能の提供段階](https://fooqoo.github.io/agent-project/ja/guide/feature-stages)を参照してください。
+Remote Agent Projectには、一般提供（GA）の機能と、パブリックプレビューの機能が混在しています。ドキュメント、質問と依頼はパブリックプレビューで、今後変わる可能性があります。GAは、何も変わらないことや、不具合がないことを約束するものではありません。詳しくは[機能の提供段階](https://fooqoo.github.io/agent-project/ja/guide/feature-stages)を参照してください。
 
 ## ライセンス
 
-Agent Projectは、[MITライセンス](LICENSE)で公開しています。同梱する第三者コンポーネントには、それぞれのライセンスが適用されます。詳細は[THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)を参照してください。
+Remote Agent Projectは、[MITライセンス](LICENSE)で公開しています。同梱する第三者コンポーネントには、それぞれのライセンスが適用されます。詳細は[THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)を参照してください。
 
 ## ドキュメント
 
 - [使い方ガイド](https://fooqoo.github.io/agent-project/ja/guide/) — ブラウザ操作、CLIの例、エージェントの作業手順、共有ファイル、バックアップ。
 - [リモートアクセス](https://fooqoo.github.io/agent-project/ja/guide/watch/remote-access) — ngrokまたはTailscaleと合言葉によるスマホの接続、モニターの表示内容、確認方法。
 - [リリース](https://github.com/FooQoo/agent-project/releases) — 公開した各バージョンの変更点。
-- [Agent Projectプラグイン（英語）](plugins/rap/README.md) — `setup`がClaude CodeとCodexに導入するものと、Hookの仕組み。
+- [Remote Agent Projectプラグイン（英語）](plugins/rap/README.md) — `setup`がClaude CodeとCodexに導入するものと、Hookの仕組み。
 - [開発に参加する](CONTRIBUTING.ja.md) — 開発と検証。

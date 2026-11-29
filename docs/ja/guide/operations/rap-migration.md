@@ -5,7 +5,7 @@ Remote Agent Project（RAP）で Codex・Claude Code を使うための準備、
 ## 前提条件と名称確認
 
 - `codex`（0.172.0 以降）および `claude`（Claude Code 2.1.x 以降）をインストールし、ローカルでサインインしておきます。
-- ローカル環境で `rap` のコマンド名衝突がないこと（`which rap` 未登録）を確認済みです。正式な配布名称の最終決定までは既存の `agent-project` 配布経路を維持します。
+- ローカル環境で `rap` のコマンド名衝突がないこと（`which rap` 未登録）を確認済みです。Remote Agent Projectは`rap` Formula（`brew install fooqoo/tap/rap`）で配布します。旧`agpj`・`agboard`のFormulaは更新しません。
 
 ## Tailscale によるリモート接続（ngrok からの移行）
 

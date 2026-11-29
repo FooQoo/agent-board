@@ -1,6 +1,6 @@
 # Shared files
 
-Every file Agent Project stores, with its fields and an example. For how the files are used, see [Tasks and states](../concepts/tasks-and-states.md) and [Saving and recovery](../concepts/saving-and-recovery.md).
+Every file Remote Agent Project stores, with its fields and an example. For how the files are used, see [Tasks and states](../concepts/tasks-and-states.md) and [Saving and recovery](../concepts/saving-and-recovery.md).
 
 ## Tasks
 
@@ -22,7 +22,7 @@ A task is one unit of work on the board. A task's state lives in `task.json`; it
 | `draft` | `null` or `"human"`. `human` is a draft a person is writing in the browser, an edit lock. Files of earlier versions hold `isDraft`: `true` reads as `human` and `false` as `null`; writing uses `draft` only. For an epic, the CLI `epic edit` refuses a `human` draft with `epic_is_draft`. |
 | `questions` | In `TASK.md` frontmatter: the IDs of the project questions the task refers to, such as `[Q-12, Q-15]`. Omitted, `null`, and empty all mean none; duplicates are rejected. |
 | `plannedVersion` | In `TASK.md` frontmatter: the version the task is planned for, such as `v1.8.0`. Absent means unplanned. See [Planned versions](#planned-versions). |
-| `requestAnswers` | Answers recorded by earlier versions of Agent Project, kept as a record. Nothing adds to it. |
+| `requestAnswers` | Answers recorded by earlier versions of Remote Agent Project, kept as a record. Nothing adds to it. |
 | `archivedAt` | `null`, or the archive time. |
 | `attachments` | ID, name, size, MIME type, and creation time of each image. |
 | `results` | The results delivered to the requester, oldest first (`[]` when none). See [Results](#results). |
@@ -221,7 +221,7 @@ A result is something the requester can look at, delivered by an agent with `rap
 | `summary` | 1 to 2,000 characters of text. A publication record (`result add --published V`) has no field of its own: its first line is `Published: V` and its `link` is required, which is what `release doc` reads. |
 | `attachmentId` | Optional. The ID of the image of a result that has exactly one image, in the task's `attachments`; the file is read from the attachment route. A result with one image is written with this field so that older versions still read the file. |
 | `attachmentIds` | Optional. The IDs of the images of a result that has two or more, in the order the agent gave them, up to 20. Readers take the images from `attachmentIds` when it is present and otherwise from `attachmentId`, so data written with one image keeps working. An image a result uses by either field cannot be deleted. |
-| `link` | Optional. A URL or a storage location of the main artifact, 1 to 2,000 characters on one line. It is stored as given; Agent Project never opens it. |
+| `link` | Optional. A URL or a storage location of the main artifact, 1 to 2,000 characters on one line. It is stored as given; Remote Agent Project never opens it. |
 | `planId` | Optional. The ID (`RP-<n>`) of the [result plan](#result-plans) this result delivers (`result add --plan`); absent for a result recorded without a plan. It is the only place the link is stored. |
 | `at` | UTC time the result was recorded. Together with `title` it lets the server list the results recorded in a period without reading `summary`. |
 
@@ -526,7 +526,7 @@ A folder binding maps a real folder to a ProjectId so the hook and `rap progress
 
 ## Project docs
 
-`shared/projects/<project-id>/docs/` is the project's document folder. It belongs to the user, not to the board: its files have no format, no `formatVersion`, and no fields, and Agent Project never validates them.
+`shared/projects/<project-id>/docs/` is the project's document folder. It belongs to the user, not to the board: its files have no format, no `formatVersion`, and no fields, and Remote Agent Project never validates them.
 
 - **Created with the project.** `project create`, and `init` when it creates the project, build `docs/` inside the new project's temporary folder, with a `README.md`, before the folder is renamed into place. The README is English or Japanese, following the app's language in `.internal/preferences.json` (`ja` gives Japanese; anything else, English). Its text is in `src/docs/templates/`.
 - **Filled in at startup.** `serve` creates `docs/` and its README for every project that has no `docs/` folder. A folder that exists is left alone, so a README the user deleted stays deleted. A failure here is skipped, because a missing folder reads as an empty tree.

@@ -118,7 +118,7 @@ separate rows, and each attempt records its own state. For example, a planning
 session can be running while its epic remains in Backlog. Opening the database
 after a restart preserves the relationships and the recorded states.
 
-The existing Agent Project board continues to read its own file store.
+The existing Remote Agent Project board continues to read its own file store.
 
 ## RAP scheduler and workspace leases
 

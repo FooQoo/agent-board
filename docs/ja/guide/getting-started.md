@@ -14,7 +14,7 @@ title: インストールと起動
 - [Homebrew](https://brew.sh)。Homebrew自体にも、環境によってはCommand Line Toolsなどの前提があります。その内容はHomebrewのドキュメントに従ってください。
 - 設定の手順で使う、`PATH`上のClaude CodeまたはCodex（`claude`か`codex`のコマンド）と、GitHubへのネットワーク接続。
 
-Agent Projectを自分でビルドする必要はありません。Homebrewで入るのは、Web画面を内蔵したビルド済みのコマンドです。Rust、Node.js、pnpmは不要で、リポジトリをcloneすることもありません。ソースからビルドする場合は、[開発環境のセットアップ](../dev/getting-started/setup)を参照してください。
+Remote Agent Projectを自分でビルドする必要はありません。Homebrewで入るのは、Web画面を内蔵したビルド済みのコマンドです。Rust、Node.js、pnpmは不要で、リポジトリをcloneすることもありません。ソースからビルドする場合は、[開発環境のセットアップ](../dev/getting-started/setup)を参照してください。
 
 ## インストール
 
@@ -25,7 +25,7 @@ rap --version
 
 このコマンドは、Developer ID証明書で署名され、Appleの公証を受けています。macOSが実行を拒否したときは、Gatekeeperを無効にせず、[トラブルシューティング](./operations/troubleshooting#macos-will-not-run-agpj)を参照してください。
 
-Agent ProjectはMITライセンスで公開しています。ライセンスと、同梱する第三者コンポーネントの通知は、Homebrewのprefix配下の`share/rap`（`$(brew --prefix)/share/rap`）にインストールされます。
+Remote Agent ProjectはMITライセンスで公開しています。ライセンスと、同梱する第三者コンポーネントの通知は、Homebrewのprefix配下の`share/rap`（`$(brew --prefix)/share/rap`）にインストールされます。
 
 ## プロジェクトを作成する、またはフォルダを登録する {#create-or-bind-a-project}
 
@@ -50,7 +50,7 @@ rap project bind "My project"
 rap setup
 ```
 
-`setup`は、使うエージェントを尋ねて計画を表示し、`y`と答えると、Claude Code、Codex、または両方にAgent Projectプラグイン（SkillとHook）を導入します。コンピューターごとに一度実行すればよく、どのフォルダでも実行できます。尋ねる内容、変更するもの、その後の操作は、[エージェントを設定する](./delegate/agents#set-up-your-agents)を参照してください。
+`setup`は、使うエージェントを尋ねて計画を表示し、`y`と答えると、Claude Code、Codex、または両方にRemote Agent Projectプラグイン（SkillとHook）を導入します。コンピューターごとに一度実行すればよく、どのフォルダでも実行できます。尋ねる内容、変更するもの、その後の操作は、[エージェントを設定する](./delegate/agents#set-up-your-agents)を参照してください。
 
 ## カンバンを使い始める {#ボードを開始する}
 
@@ -64,7 +64,7 @@ rap serve
 
 AI のカードを初めて作ると、プロジェクトに既定の担当が作られます。カードを実行すると、ボードがその担当のセッションを起動して接続するので、手で接続する必要はありません。カードがバックログにある場合は、先に Todo へ送ります。
 
-![プロジェクトを選んだブラウザのAgent Project。未着手・進行中・完了にタスクが並ぶ](../../images/board.ja.png){.screenshot}
+![プロジェクトを選んだブラウザのRemote Agent Project。未着手・進行中・完了にタスクが並ぶ](../../images/board.ja.png){.screenshot}
 
 選んだプロジェクトがヘッダーに表示されてカンバンが開きます。タスクは未着手・進行中・完了の列に並びます。
 
@@ -79,7 +79,7 @@ brew upgrade fooqoo/tap/rap
 rap --version
 ```
 
-`brew upgrade`が置き換えるのは、コマンドとその中のWeb画面です。エージェントのAgent Projectプラグインは、自分で更新されます。次にエージェントのセッションが始まるとき、Hookがプラグインの違いに気づき、バックグラウンドで入れ直します。新しいプラグインは、その次のセッションから有効になります。Agent Projectについてのエージェントへの指示はコマンド自身が出すので、すぐに新しいものになります。`rap update`を自分で実行するのは、Codexのhookの信頼など自動更新ではできないとき、またはプラグインを直したいときだけです。詳しくは[プラグインを更新する](./delegate/agents#update-the-plugin)を参照してください。
+`brew upgrade`が置き換えるのは、コマンドとその中のWeb画面です。エージェントのRemote Agent Projectプラグインは、自分で更新されます。次にエージェントのセッションが始まるとき、Hookがプラグインの違いに気づき、バックグラウンドで入れ直します。新しいプラグインは、その次のセッションから有効になります。Remote Agent Projectについてのエージェントへの指示はコマンド自身が出すので、すぐに新しいものになります。`rap update`を自分で実行するのは、Codexのhookの信頼など自動更新ではできないとき、またはプラグインを直したいときだけです。詳しくは[プラグインを更新する](./delegate/agents#update-the-plugin)を参照してください。
 
 更新したら、新しいコマンドと画面を使うために、`rap serve`を止めて起動し直します。開いているカンバンやモニターは、サーバーが戻ると自動で再読み込みします。編集中や回答の入力中は、それが終わるまで待ちます。
 

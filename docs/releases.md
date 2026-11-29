@@ -1,6 +1,76 @@
 # Release notes
 
-What changed in each published version of Agent Project, formerly Agent Board, newest first. Each version also has a [GitHub Release](https://github.com/FooQoo/agent-project/releases) with its downloads.
+What changed in each published version of Remote Agent Project, formerly Agent Project and Agent Board, newest first. Each version also has a [GitHub Release](https://github.com/FooQoo/agent-project/releases) with its downloads.
+
+## v3.0.0
+
+Remote Agent Project v3.0.0 renames Agent Project to Remote Agent Project and the command to `rap`, and moves the board to a model where you start every run, steer it from one request screen, and can stop it.
+
+### Changes
+
+- **Agent Project is now Remote Agent Project.** The product is called RAP for short, and the command is `rap`, installed with `brew install fooqoo/tap/rap`. The board, the phone screens, the home screen app, and notifications say Remote Agent Project.
+- **Only the board starts a run.** A run starts when you press **Run now**, move a card to Todo or Doing and confirm the start question, or send a request. Agents no longer attach to the board by themselves, so a card moved back to Todo or kept in Backlog asks nothing. The question to start also appears when a card returns from Done to Doing.
+- **One request screen for every intervention.** From Ask AI you pick one target card, send a request, add a note to a running card, withdraw a question, or stop the run. A request to a card is routed by the state of the card, and the delivery state of each request is kept.
+- **Stop a run.** Stopping a board-started run keeps its session, so a later note resumes the same conversation.
+- **Notes reach a running agent.** A note for a card in a running session is delivered through the hook, typed into a live Claude Code session, or sent to a live Codex session. The card's agent acknowledges it, and a note for a stopped card resumes the saved session.
+- **Planning sessions.** A request that names no card starts a planning run in a session of the default agent, and the run is linked to the request. When the plan is ready, you can go on to implementation from the same request screen.
+- **Run an epic in series.** One press runs the Todo cards of an epic one after another in wave order, from the progress table of the epic on the PC or from the Epic tab of the phone drawer.
+- **Move the rest of an epic to Todo.** When you send a Backlog card to Todo, the rest of its epic moves with it. In Backlog, an epic's cards select as one merged cell and the message names the epic that moved.
+- **Urgent questions in sleep mode.** An agent can mark a question urgent so that it reaches you even while sleep mode holds the other questions.
+- **Agents, results, and reminders.** Register several agents and hand each task to one, run a task with the tool of its agent, and plan the results a task should deliver with `rap result add --plan RP-<n>`. A running card with no history for 60 minutes goes back to waiting, and the 30-minute progress note goes only to the agent that holds the task.
+- **Sleep and brainstorm modes.** `rap mode sleep` holds questions until sleep ends, on a daily window if you set one, and `rap mode brainstorm --target <task or epic>` asks the agent to question you about one epic or task.
+- **Slimmer hook.** The hook passes only the context that changed since the last one.
+- **Tidier settings.** The sleep schedule has fewer fields, and the color theme choices have their own dialog.
+
+### Fixes
+
+- **A run whose session failed to start is retried.**
+- **A server restart recovers provider processes** that were left running.
+- **The provider session id is saved however short the run was.**
+- **Choice buttons stay equal** when a label is long, and the implementation choice and the chosen card fold while a tablet keyboard is open.
+- **Editing an acceptance checkbox directly in the file** can complete the card when it is the last one.
+- **Question images show in the task history.**
+
+### Breaking changes
+
+- **New command, plugin, and names.** The command is `rap`, the plugin is `rap@rap` (skills `rap:rap` and `rap:remote`), the Homebrew formula is `rap`, and the release archives are `rap-<version>-<target>.tar.gz`. The data folder is `~/.rap`, environment variables start with `RAP_`, and agents receive `RAP_PROGRESS`, `RAP_NOTES`, `RAP_ERROR`, and `RAP_NOTICE`. HTTP headers start with `X-Rap-`, the release document markers are `<!-- rap:generated:start -->` and `<!-- rap:generated:end -->`, and Codex uses `~/.codex/rules/rap.rules`. The old `agpj` and `agboard` formulas, folders, and plugin are not read or updated; move them by hand (see below).
+- **The storage format name changed.** `workspace.json` now says `"format": "rap-files"`. A folder that still says `agpj-files` is reported as invalid and left untouched.
+- **Phone and ngrok sign-in start over.** The cookies and the keychain entry have new names, so each phone signs in again with the passcode, and a saved ngrok token has to be saved again.
+- **The resident session is removed.** The board no longer owns a live agent: there is no push to a resident session, no automatic restart, and no resident settings, screens, or skill topic. A run starts only from the board.
+- **The `auto_run` setting and the Todo auto-queue are removed.** Nothing starts by itself when a card moves to Todo.
+- **External sessions are removed.** The connect and disconnect commands, connection codes, the wait command and listening skills, the session registry, and the SessionEnd hook are gone. The board gives a session it starts its agent's connection by itself.
+- **Task work needs the assigned agent.** Only the session of the task's assigned agent can write cards in Doing or later.
+
+### Required update steps
+
+Update the command:
+
+```sh
+brew install fooqoo/tap/rap
+```
+
+The old `agpj` formula stays and is not replaced. Move your data before you run `rap` for the first time. If `~/.rap` already exists, `mv` puts the old folder inside it, so rename the existing one out of the way first.
+
+To keep your boards, stop the old server, move the data folder, and rename any `AGPJ_*` variables in your shell profile to `RAP_*`:
+
+```sh
+agpj stop
+mv ~/.agent-project ~/.rap
+```
+
+Remote Agent Project does not convert stored files. Before you start it, edit the moved folder by hand:
+
+- In `~/.rap/shared/workspace.json`, change `"format": "agpj-files"` to `"format": "rap-files"`.
+- If you use the `<!-- agpj:generated:start -->` markers in release documents, change them to `<!-- rap:generated:start -->` and `<!-- rap:generated:end -->`.
+
+Then replace the plugin and the old command:
+
+1. Run `rap setup` to install the `rap` plugin in Claude Code and Codex.
+2. Remove the old plugin, `agent-project@agent-project`, with each agent's plugin command, and remove the old command with `brew uninstall agpj`.
+3. In Codex, review the new hooks with `/hooks` and trust them again, or accept the trust question in `rap setup`. Start a new agent session afterward.
+4. Sign in again on each phone with the passcode, and save the ngrok token again if you use one.
+
+`rap update` is needed after this release because the hook commands changed and Codex has to trust them again.
 
 ## v2.1.0
 
