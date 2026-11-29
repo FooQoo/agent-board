@@ -247,8 +247,9 @@ test.describe('a request with no card', () => {
       const through = composer.getByRole('radio', { name: 'Go on to implementation' });
       await expect(planOnly).toBeChecked();
       const [a, b] = [await planOnly.locator('xpath=..').boundingBox(), await through.locator('xpath=..').boundingBox()];
-      expect(Math.round(a?.width ?? 0)).toBe(Math.round(b?.width ?? 1));
-      expect(Math.round(a?.height ?? 0)).toBe(Math.round(b?.height ?? 1));
+      // Equal up to the rounding of a half pixel.
+      expect(Math.abs((a?.width ?? 0) - (b?.width ?? 99))).toBeLessThanOrEqual(1);
+      expect(Math.abs((a?.height ?? 0) - (b?.height ?? 99))).toBeLessThanOrEqual(1);
       if (implement) {
         await through.click();
         await expect(composer.getByText(/a small request goes on to implementation/)).toBeVisible();
