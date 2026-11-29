@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../shared/ui/button';
 import { Surface } from '../../shared/ui/surface/Surface';
-import { AgentCodePanel } from './AgentCodePanel';
 import { AgentIdentity } from '../../shared/ui/agent/AgentIdentity';
 import { AgentRegistrationForm } from './AgentRegistrationForm';
 import { loadAgents, type Agent } from '../../shared/api/agents';
@@ -24,7 +23,6 @@ export function AgentConnectionSettings({
   const [agents, setAgents] = useState<Agent[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [edit, setEdit] = useState<Agent | 'new' | null>(null);
-  const [connect, setConnect] = useState<Agent | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [prepareFailed, setPrepareFailed] = useState(false);
 
@@ -105,14 +103,7 @@ export function AgentConnectionSettings({
           {edit === 'new' ? (
             <AgentRegistrationForm onSave={save} onClose={() => setEdit(null)} />
           ) : (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setConnect(null);
-                setEdit('new');
-              }}
-            >
+            <Button type="button" variant="outline" onClick={() => setEdit('new')}>
               {t('agentConnection.add')}
             </Button>
           )}
@@ -128,39 +119,10 @@ export function AgentConnectionSettings({
                   />
                 ) : (
                   <div className="agent-settings__actions">
-                    <Button
-                      type="button"
-                      size="s"
-                      variant="outline"
-                      onClick={() => {
-                        setConnect(null);
-                        setEdit(agent);
-                      }}
-                    >
+                    <Button type="button" size="s" variant="outline" onClick={() => setEdit(agent)}>
                       {t('agentConnection.edit')}
                     </Button>
-                    <Button
-                      type="button"
-                      size="s"
-                      variant="outline"
-                      onClick={() => {
-                        setEdit(null);
-                        setConnect(agent);
-                      }}
-                    >
-                      {t(
-                        agent.connection ? 'agentConnection.switch' : 'agentConnection.prepareCode',
-                      )}
-                    </Button>
                   </div>
-                )}
-                {connect?.id === agent.id && (
-                  <AgentCodePanel
-                    key={agent.id}
-                    agent={connect}
-                    projectId={projectId}
-                    onClose={() => setConnect(null)}
-                  />
                 )}
               </li>
             ))}

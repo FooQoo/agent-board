@@ -13,8 +13,7 @@
   border-bottom: 1px solid var(--border);
 }
 
-.agent-settings__form,
-.agent-settings__code {
+.agent-settings__form {
   display: grid;
   gap: 0.5rem;
   margin-block: 0.5rem;
