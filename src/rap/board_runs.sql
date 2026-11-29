@@ -6,6 +6,8 @@ CREATE TABLE board_runs (
     project_id TEXT NOT NULL CHECK (trim(project_id) <> ''),
     task_id INTEGER,
     request_id TEXT CHECK (request_id IS NULL OR trim(request_id) <> ''),
+    -- The first instruction of a request's planning run; empty for a card's run.
+    brief TEXT NOT NULL DEFAULT '',
     linked_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s', 'now') AS INTEGER)),
     ended_at INTEGER,
     exit_code INTEGER,

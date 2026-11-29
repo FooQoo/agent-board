@@ -31,13 +31,15 @@ pub struct RequestPlanRun {
 }
 
 impl RapStore {
-    /// Links a work item to the request whose planning run it is. A request that already has a
-    /// run is `Conflict`: it is started once.
+    /// Links a work item to the request whose planning run it is, and keeps the first
+    /// instruction (`brief`) the session is started with. A request that already has a run is
+    /// `Conflict`: it is started once.
     pub fn link_request_run(
         &self,
         work_id: WorkId,
         project_id: &str,
         request_id: &str,
+        brief: &str,
     ) -> Result<(), RapError> {
         self.write(|tx| {
             let taken: bool = tx.query_row(
@@ -49,8 +51,9 @@ impl RapStore {
                 return Err(RapError::Conflict("a request that already started a plan"));
             }
             tx.execute(
-                "INSERT INTO board_runs (work_id, project_id, request_id) VALUES (?1, ?2, ?3)",
-                params![work_id.0, project_id, request_id],
+                "INSERT INTO board_runs (work_id, project_id, request_id, brief)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![work_id.0, project_id, request_id, brief],
             )?;
             Ok(())
         })
@@ -78,6 +81,20 @@ impl RapStore {
                             },
                         })
                     },
+                )
+                .optional()?)
+        })
+    }
+
+    /// The first instruction of the planning run of a work item; `None` when the work item is
+    /// not the planning run of a request.
+    pub fn request_plan_brief(&self, work_id: WorkId) -> Result<Option<String>, RapError> {
+        self.read(|conn| {
+            Ok(conn
+                .query_row(
+                    "SELECT brief FROM board_runs WHERE work_id = ?1 AND request_id IS NOT NULL",
+                    [work_id.0],
+                    |row| row.get(0),
                 )
                 .optional()?)
         })
