@@ -183,3 +183,23 @@ A question has `id`, `type`, `from`, `to`, `body`, `tasks`, `choices`, `recommen
 ## Sample cards of the first-run guide
 
 The progress table and the hook output leave out the cards that carry an `onboardingSample` identity, whatever their lane or state. See [agent integration](../concepts/agents.md#sample-cards-of-the-first-run-guide).
+## Run log events
+
+A run's conversation is shown from `LogEvent` values, a provider-neutral JSON model in `src/rap/runlog/`. `normalize_claude` turns one line of the Claude Code stream-json file `rap-logs/attempt-N.jsonl` into events, and a `Normalizer` numbers them so that `seq` depends only on the lines read so far, never on how the file was chunked. Lines that are malformed, partial, or not understood give no events.
+
+```json
+{ "seq": 3, "ts": "2026-11-29T17:54:52.000Z", "kind": "tool_call",
+  "tool": { "id": "toolu_01", "name": "Bash", "input": "ls -la", "inputTruncated": false } }
+```
+
+Only the fields of the `kind` are present.
+
+| `kind` | Fields | Source line |
+| --- | --- | --- |
+| `assistant_text` | `text` | An assistant `text` block. |
+| `tool_call` | `tool`: `id`, `name`, `input`, `inputTruncated` | An assistant `tool_use` block. `input` is the command or the file path; otherwise the input JSON. It is cut at 2 KB. |
+| `tool_result` | `result`: `toolId`, `output`, `truncated`, `totalBytes`, `isError` | A user `tool_result` block. `output` is cut at 8 KB; `totalBytes` is the full size. |
+| `status` | `status`: `started`, `ended`, `error`, `turn_started`, `turn_ended`; `detail` | `init` gives `started`. The final `result` gives `ended`, or `error` when it failed, with `terminal_reason` as `detail`. |
+| `user_note` | `text` | A user message that is plain text. |
+
+Hook and task notices, token counts, rate limit events, partial stream deltas, and thinking blocks are dropped. `ts` is present when the source line has a timestamp.

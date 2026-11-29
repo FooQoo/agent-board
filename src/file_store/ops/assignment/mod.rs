@@ -14,6 +14,7 @@ mod epic_assign;
 mod guard;
 mod idle;
 mod model;
+mod orchestrator;
 mod registry;
 mod stop;
 mod store;
@@ -40,6 +41,7 @@ pub(in crate::file_store::ops) use guard::{
 };
 pub use model::*;
 use model::{ConnectionRecord, ConnectionsFile};
+pub use orchestrator::NewOrchestrator;
 pub(in crate::file_store::ops) use registry::{ensure_agent_live_locked, resolve_agent_id_locked};
 pub(crate) use registry::{registered_agents, registered_default_agent_id};
 pub(crate) use store::digest_of;
