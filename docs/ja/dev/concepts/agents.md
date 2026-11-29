@@ -6,13 +6,13 @@
 
 | 部分 | 場所 | 役割 |
 | --- | --- | --- |
-| スキル`agent-project` | `src/skills/agent-project.md`と`src/skills/topics/`。`rap skills`が出力する。プラグインの`SKILL.md`はそのコマンドを実行するだけ | 判断。作業の選び方、進捗の報告、質問の出し方、下書きとDoneのタスクの扱い。 |
-| スキル`remote` | `plugins/agent-project/skills/remote/SKILL.md` | `rap --project "<名前>" show remote --json`のスマホ用アドレスと合言葉をユーザーに渡す。何も起動しない。 |
+| スキル `rap` | `src/skills/rap.md`と`src/skills/topics/`。`rap skills`が出力する。プラグインの`SKILL.md`はそのコマンドを実行するだけ | 判断。作業の選び方、進捗の報告、質問の出し方、下書きとDoneのタスクの扱い。 |
+| スキル`remote` | `plugins/rap/skills/remote/SKILL.md` | `rap --project "<名前>" show remote --json`のスマホ用アドレスと合言葉をユーザーに渡す。何も起動しない。 |
 | Hook |（`src/agent/hook.rs`） | 取得と整形。ツールの呼び出しの後に、現在の進行表をエージェントのコンテキストに添える。 |
 | 進行表 | `src/progress.rs` | 進められるタスクの一覧。`rap progress`とHookが共有する。 |
 | `message ask`、`message wait` | `src/cli/commands/message/`、`src/agent/message_wait.rs` | ユーザーに質問し、開いている質問がなくなるまで待つ。 |
 
-スキルの名前は`agent-project`、実行ファイルは`rap`です。典型的な流れは次のとおりです。Hookが進行表を見せる → エージェントは必要な`EPIC.md`と`TASK.md`だけを読む → タイトルが分かりにくければ原依頼を保持して`rap edit --title`で整理する → タスクをDoingとRunningにする → 後で効く判断があるときだけ`history add`で記録する → ユーザーの判断が必要になったら`message ask`で質問して回答を待つ → 条件を満たしていき、自動Doneがタスクを完了させる。タイトル整理は、通常の作業の流れに共通するスキルの指示であり、サーバーによる自動要約機能ではありません。
+スキルの名前は`rap`、実行ファイルは`rap`です。典型的な流れは次のとおりです。Hookが進行表を見せる → エージェントは必要な`EPIC.md`と`TASK.md`だけを読む → タイトルが分かりにくければ原依頼を保持して`rap edit --title`で整理する → タスクをDoingとRunningにする → 後で効く判断があるときだけ`history add`で記録する → ユーザーの判断が必要になったら`message ask`で質問して回答を待つ → 条件を満たしていき、自動Doneがタスクを完了させる。タイトル整理は、通常の作業の流れに共通するスキルの指示であり、サーバーによる自動要約機能ではありません。
 
 履歴には判断と根拠を残します。状態を変える判断は`mv`や`state`の`--reason`に書き、状態を変えないが後で効く判断は`history add`で一度だけ追加します。一覧を見ただけの場合と`result add`には追記せず、項目ごとの承認は求めません。本文には計画と簡潔な検証結果を記録します。同じ見回りが`release_idle_runs`（`src/file_store/ops/assignment/idle.rs`）も呼びます。Doingで稼働中の、下書きでないAIタスクは、`agentStatusChangedAt`と最後の履歴のうち遅いほうから`IDLE_RUN_MINUTES`（60分）が過ぎると稼働待へ戻り、履歴に「No history was recorded for 60 minutes; the task is waiting.」を残します。各タスクはプロジェクトのロックの下で読んで判定するので、先に保存された履歴があれば稼働中のままです。判定は保存された時刻だけを使うので再起動しても変わらず、稼働待に戻ったタスクはもう稼働中ではないため、記録は一度だけです。再開すると時計は新しく数え直します。`stale-running`のリマインダー（`STALE_RUNNING_MINUTES`、30分）は、それより先にエージェントへ出る催促です。見た目の確認が有用な場合は画像を添付できます。
 
@@ -231,16 +231,16 @@ AIのタスクは必ず担当を持ち、担当がないのは人のタスクだ
 
 ## プラグイン
 
-SkillとHookは、このリポジトリのマーケットプレイスから、1つのプラグイン`agent-project`として配布します。どちらのエージェントも自分のプラグインのコマンドで導入するので、rapはHookやマニフェストのファイルの写しを埋め込みません。例外はSkillの本文で、バイナリが埋め込みます（[バイナリから出すSkill](#バイナリから出すskill)）。プラグインのSkillは、`rap`に本文を尋ねる入口だけです。
+SkillとHookは、このリポジトリのマーケットプレイスから、1つのプラグイン`rap`として配布します。どちらのエージェントも自分のプラグインのコマンドで導入するので、rapはHookやマニフェストのファイルの写しを埋め込みません。例外はSkillの本文で、バイナリが埋め込みます（[バイナリから出すSkill](#バイナリから出すskill)）。プラグインのSkillは、`rap`に本文を尋ねる入口だけです。
 
 | パス | 内容 |
 | --- | --- |
-| `.agents/plugins/marketplace.json` | Codexのマーケットプレイスのカタログ。名前は`agent-project`。 |
-| `.claude-plugin/marketplace.json` | Claude Codeのマーケットプレイスのカタログ。名前は`agent-project`。 |
-| `plugins/agent-project/.codex-plugin/plugin.json`<br>`plugins/agent-project/.claude-plugin/plugin.json` | プラグインのマニフェスト。 |
-| `plugins/agent-project/skills/agent-project/` | Skillの薄い入口。`SKILL.md`のみ。 |
-| `plugins/agent-project/skills/remote/` | `remote` Skill。`SKILL.md`のみ。 |
-| `plugins/agent-project/hooks/codex.json`<br>`plugins/agent-project/hooks/claude.json` | 各エージェントのHook。 |
+| `.agents/plugins/marketplace.json` | Codexのマーケットプレイスのカタログ。名前は`rap`。 |
+| `.claude-plugin/marketplace.json` | Claude Codeのマーケットプレイスのカタログ。名前は`rap`。 |
+| `plugins/rap/.codex-plugin/plugin.json`<br>`plugins/rap/.claude-plugin/plugin.json` | プラグインのマニフェスト。 |
+| `plugins/rap/skills/rap/` | Skillの薄い入口。`SKILL.md`のみ。 |
+| `plugins/rap/skills/remote/` | `remote` Skill。`SKILL.md`のみ。 |
+| `plugins/rap/hooks/codex.json`<br>`plugins/rap/hooks/claude.json` | 各エージェントのHook。 |
 
 両方のマニフェストのプラグインのバージョンはクレートのバージョンと同じで、Hookのコマンドはバージョンを持たず、`rap hook --agent <agent>`そのものです。`tests/plugin_layout.rs`と`scripts/release/check-version.py`がこれを確かめるので、リリースのタグには、常にバイナリと同じバージョンのプラグインが入っています。
 
@@ -264,13 +264,13 @@ Hookは、`FileStore::resolve_binding`でプロジェクトを解決します。
 
 ## バイナリから出すSkill
 
-`agent-project` Skillの本文は、ビルド時に`rap`へ埋め込むので、実行するバイナリと常に一致します。`rap skills`は本文（`src/skills/agent-project.md`、frontmatterなし）を出力します。`rap skills <topic>`は、参照や雛形を1つ出力します。トピックは`project`、`language`、`files`、`requests`、`work-loop`、`questions`、`file-format`、`planning`、`fixed-epic-bodies`、`drafts`、`phone`、`results`、`release-report`、`task-template`、`epic-template`、`bug-epic-template`、`enhancement-epic-template`です（`src/skills/topics/`）。本文には、エージェントが毎回守る規則だけを置き、各節から、手順、コマンドの使い方、例を載せたトピックを案内します。Claude Codeは`!`コマンドの出力を約30,000文字までしか取り込まず（超えるとプレビューに切り詰めます）、単体テストが本文と各トピックを28,000文字以下に保ちます。増えたときは、状況に応じた節をトピックへ移します。トピックにない名前は、トピックの一覧を出力します。このコマンドは何も読み書きせず、ロックを取らず、サーバーを起動せず、ネットワークを使わず、常に終了コード0で終わります。データ領域を解決できなくても同じです。
+`rap` Skillの本文は、ビルド時に`rap`へ埋め込むので、実行するバイナリと常に一致します。`rap skills`は本文（`src/skills/rap.md`、frontmatterなし）を出力します。`rap skills <topic>`は、参照や雛形を1つ出力します。トピックは`project`、`language`、`files`、`requests`、`work-loop`、`questions`、`file-format`、`planning`、`fixed-epic-bodies`、`drafts`、`phone`、`results`、`release-report`、`task-template`、`epic-template`、`bug-epic-template`、`enhancement-epic-template`です（`src/skills/topics/`）。本文には、エージェントが毎回守る規則だけを置き、各節から、手順、コマンドの使い方、例を載せたトピックを案内します。Claude Codeは`!`コマンドの出力を約30,000文字までしか取り込まず（超えるとプレビューに切り詰めます）、単体テストが本文と各トピックを28,000文字以下に保ちます。増えたときは、状況に応じた節をトピックへ移します。トピックにない名前は、トピックの一覧を出力します。このコマンドは何も読み書きせず、ロックを取らず、サーバーを起動せず、ネットワークを使わず、常に終了コード0で終わります。データ領域を解決できなくても同じです。
 
-プラグインの`SKILL.md`は、`name`、`description`、`compatibility`を残し、`allowed-tools: Bash(rap *)`を加え、本文は`` !`rap skills` ``の1行です。Claude Codeは、Skillを呼び出すときにこの行をコマンドの出力に置き換えます。`allowed-tools`の規則により、このコマンドと、そのあとのエージェントの`rap`コマンドは確認なしで実行できます。置き換えが働くのは単純なコマンドだけで、`$(...)`や複合コマンドは置き換わりません。コマンドの埋め込みがないエージェント（Codex）は、その次の文を読み、自分で`rap skills`を実行します。`remote`のSkillは、これまでどおりプラグイン内の静的なファイルです。プロジェクトの`.claude/skills/agent-project`はプラグインのSkillフォルダへのシンボリックリンクなので、このリポジトリ自身のClaude Codeのセッションも、同じ入口と`PATH`の`rap`を使います。
+プラグインの`SKILL.md`は、`name`、`description`、`compatibility`を残し、`allowed-tools: Bash(rap *)`を加え、本文は`` !`rap skills` ``の1行です。Claude Codeは、Skillを呼び出すときにこの行をコマンドの出力に置き換えます。`allowed-tools`の規則により、このコマンドと、そのあとのエージェントの`rap`コマンドは確認なしで実行できます。置き換えが働くのは単純なコマンドだけで、`$(...)`や複合コマンドは置き換わりません。コマンドの埋め込みがないエージェント（Codex）は、その次の文を読み、自分で`rap skills`を実行します。`remote`のSkillは、これまでどおりプラグイン内の静的なファイルです。プロジェクトの`.claude/skills/rap`はプラグインのSkillフォルダへのシンボリックリンクなので、このリポジトリ自身のClaude Codeのセッションも、同じ入口と`PATH`の`rap`を使います。
 
 ## プラグインの自動更新
 
-どちらのエージェントも、プラグインは、導入したタグのマーケットプレイスの写しとして持ちます。そのため新しい`rap`にしても、古いプラグインはそのまま残ります。ビルドスクリプト（`build.rs`）は`plugins/agent-project/`のすべてのファイル（`.DS_Store`を除く）をハッシュし、ファイルの一覧とハッシュを埋め込みます（`src/plugin_hash.rs`、`src/setup/auto_update.rs`）。ハッシュは、各ファイルの相対パスと内容に対するFNV-1aです。マニフェストにはクレートのバージョンが入っているので、リリースごとにハッシュが変わります。
+どちらのエージェントも、プラグインは、導入したタグのマーケットプレイスの写しとして持ちます。そのため新しい`rap`にしても、古いプラグインはそのまま残ります。ビルドスクリプト（`build.rs`）は`plugins/rap/`のすべてのファイル（`.DS_Store`を除く）をハッシュし、ファイルの一覧とハッシュを埋め込みます（`src/plugin_hash.rs`、`src/setup/auto_update.rs`）。ハッシュは、各ファイルの相対パスと内容に対するFNV-1aです。マニフェストにはクレートのバージョンが入っているので、リリースごとにハッシュが変わります。
 
 SessionStartで、Hookは進行表を出したあと、エージェントが設定するルートの環境変数から導入済みのプラグインを見つけます（Claude Codeは`CLAUDE_PLUGIN_ROOT`、Codexは`PLUGIN_ROOT`で、なければ`CLAUDE_PLUGIN_ROOT`）。そこにある同じ相対パスのファイルをハッシュして比べます（エージェントが加えたファイルは無視し、足りないファイルは違いとみなします）。一致する、環境変数がない・空、ほかのHookイベント、`RAP_NO_PLUGIN_AUTO_UPDATE`が`0`以外に設定されている、のいずれでも何もしません。違うときは`rap update --agent <agent> --yes --background`を、切り離したプロセス（`setsid`、入出力なし）として始めるので、Hookは制限時間内に戻ります。そして`RAP_NOTICE`を加えます。プラグインを`rap`のバージョンへ更新中で、次のセッションから有効になる、という内容です。フォルダが未登録のときは、この通知が出力のすべてになります。
 
@@ -297,7 +297,7 @@ SessionStartで、Hookは進行表を出したあと、エージェントが設�
 各部分の役割は次のとおりです。
 
 - **エージェントのコマンド。** `agent_cli.rs`は、`codex`と`claude`をシェルを使わずに`PATH`から探し、入力なしで時間制限を付けて実行し、出力を受け取ります。テストは偽のコマンドを`PATH`の先頭に置くので（`tests/support/fake_agents.rs`）、本物のエージェントやネットワークに触れることはありません。
-- **プラグインの導入。** `plugin.rs`は、`https://github.com/FooQoo/agent-project.git`のタグ`v<version>`でマーケットプレイスを追加し、`codex plugin add agent-project@agent-project`、または`claude plugin install`と`claude plugin update`を実行します。マーケットプレイスがすでに別の取得元から追加されているとき（Codexは別の取得元から追加済みであることを、Claude Codeは失敗コード`declared`を報告します）は、マーケットプレイスを削除して追加し直します。どちらのエージェントでも、これがマーケットプレイスを新しいタグへ移す方法です。開発では、`RAP_PLUGIN_MARKETPLACE`で取得元をローカルのチェックアウトなど別の場所に差し替えられます。
+- **プラグインの導入。** `plugin.rs`は、`https://github.com/FooQoo/agent-project.git`のタグ`v<version>`でマーケットプレイスを追加し、`codex plugin add rap@rap`、または`claude plugin install`と`claude plugin update`を実行します。マーケットプレイスがすでに別の取得元から追加されているとき（Codexは別の取得元から追加済みであることを、Claude Codeは失敗コード`declared`を報告します）は、マーケットプレイスを削除して追加し直します。どちらのエージェントでも、これがマーケットプレイスを新しいタグへ移す方法です。開発では、`RAP_PLUGIN_MARKETPLACE`で取得元をローカルのチェックアウトなど別の場所に差し替えられます。
 - **設定ファイル。** `plan.rs`、`codex.rs`、`claude.rs`が各ファイルの新しい内容を求めます。CodexのTOMLは`toml_edit`で編集し、コメント・ほかのキー・配列を保ちます。Claude CodeのJSONは未知のキーを保ちます。Codexには`sandbox_workspace_write.writable_roots`へのデータフォルダの追加と、ルールファイル`$CODEX_HOME/rules/rap.rules`を、Claude Codeには`permissions.additionalDirectories`へのデータフォルダの追加を行います。`update`は設定ファイルを変えません。
 - **書き込み。** `apply.rs`と`apply/files.rs`は、既存の各ファイルを同じフォルダの`<file>.rap-backup…`に退避し、一時ファイルと名前の変更で置き換え、後の書き込みが失敗したときは、その実行が書いたものを戻します。計画の後に変わったファイルは上書きしません。シンボリックリンクは解決して実体のファイルを編集します。
 - **hookの信頼。** `trust.rs`は`codex app-server`を起動し、`hooks/list`でhookの一覧を受け取り、Agent Projectの各hookの現在のハッシュを`config/value/write`で`hooks.state`に保存します。触れるのはこのプラグインのhookだけです。Codexは信頼をプラグインの内容に結び付けるので、導入や更新のたびにhookを信頼し直します。

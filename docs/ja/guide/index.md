@@ -95,4 +95,4 @@ flowchart LR
 | ファイルの場所を知る、バックアップを取る | [データとバックアップ](./operations/data) |
 | うまくいかないことを直す | [トラブルシューティング](./operations/troubleshooting) |
 
-Agent ProjectプラグインがClaude CodeとCodexに導入するものは、[プラグインのガイド（英語）](https://github.com/FooQoo/agent-project/blob/main/plugins/agent-project/README.md)を参照してください。Agent Project自体を変更したいときは、[開発者ガイド](../dev/)を読んでください。
+Agent ProjectプラグインがClaude CodeとCodexに導入するものは、[プラグインのガイド（英語）](https://github.com/FooQoo/agent-project/blob/main/plugins/rap/README.md)を参照してください。Agent Project自体を変更したいときは、[開発者ガイド](../dev/)を読んでください。

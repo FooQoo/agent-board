@@ -8,7 +8,7 @@ A project is identified by both `project.id` and `project.name` in the progress 
 
 If `rap` is not on `PATH`, use an executable supplied by the user or the project runtime. Do not install tools, create a project, or initialize a substitute board on your own.
 
-If the error is `folder_unbound`, report it and show the user these steps to run themselves in a terminal: `rap project create "<name>"` (or `rap project bind "<name>"` for an existing project), and `rap setup` if Agent Project is not set up yet for every agent they use. `rap setup` installs this Skill and the Hook and asks the user to choose and confirm in a terminal; never run it, create or bind a project, or pick another project on the user's behalf, and keep working on tasks that do not need the board.
+If the error is `folder_unbound`, report it and show the user these steps to run themselves in a terminal: `rap project create "<name>"` (or `rap project bind "<name>"` for an existing project), and `rap setup` if Remote Agent Project is not set up yet for every agent they use. `rap setup` installs this Skill and the Hook and asks the user to choose and confirm in a terminal; never run it, create or bind a project, or pick another project on the user's behalf, and keep working on tasks that do not need the board.
 
 Use a CLI that supports `history add`. If the command is unavailable, report the version mismatch; do not fall back to a body execution log or edit `task.json`. Do not replace the installed executable automatically.
 

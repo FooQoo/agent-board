@@ -32,13 +32,13 @@ Commands:
   release Generate the release document of a version in docs/release/
   version List the project's versions, or show, set, or clear the release version
   hook    Add the current progress table to an agent hook
-  skills  Print the instructions of the agent-project Skill
+  skills  Print the instructions of the rap Skill
   workspace Show the project's shared folder and where its files are
   serve   Show the board in your browser (-d runs it in the background)
   open    Open the project's board in your browser
   stop    Stop the running server
-  setup   Install the Agent Project plugin for Codex and Claude Code; set up remote access (setup remote)
-  update  Update the installed Agent Project plugin to this version
+  setup   Install the Remote Agent Project plugin for Codex and Claude Code; set up remote access (setup remote)
+  update  Update the installed Remote Agent Project plugin to this version
 
 Workflow for agents:
   rap project ls --json

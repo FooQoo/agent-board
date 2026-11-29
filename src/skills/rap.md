@@ -1,6 +1,6 @@
-# Agent Project
+# Remote Agent Project
 
-Agent Project is a local work board shared by the user and AI agents. Each project holds epics, tasks, and their history. The `rap` CLI is the contract for every change; run `rap --help` and `rap <command> --help` for the full options.
+Remote Agent Project is a local work board shared by the user and AI agents. Each project holds epics, tasks, and their history. The `rap` CLI is the contract for every change; run `rap --help` and `rap <command> --help` for the full options.
 
 How the board is used:
 
@@ -23,7 +23,7 @@ The progress table's `locale` hint and the full rules: `rap skills language`.
 
 Start with `rap progress --json`. Use the nearest registered project folder that contains the current working folder. A project is identified by both `project.id` and `project.name`. If the current folder is not registered, or its nearest registered project is missing, stop and report the error; do not guess from another project or fall back to a parent binding. An explicit `--project "<name>"` overrides folder resolution; use the selected name explicitly for write commands.
 
-If the error is `folder_unbound`, report it and show the user the steps to run themselves in a terminal (`rap project create`/`project bind`, and `rap setup` if Agent Project is not set up yet). `rap setup` asks the user to choose and confirm in a terminal; never run it, create or bind a project, or pick another project on the user's behalf, and keep working on tasks that do not need the board. Do not install tools or initialize a substitute board, and do not fall back to a body execution log or edit `task.json` if `history add` is unavailable: report the version mismatch.
+If the error is `folder_unbound`, report it and show the user the steps to run themselves in a terminal (`rap project create`/`project bind`, and `rap setup` if Remote Agent Project is not set up yet). `rap setup` asks the user to choose and confirm in a terminal; never run it, create or bind a project, or pick another project on the user's behalf, and keep working on tasks that do not need the board. Do not install tools or initialize a substitute board, and do not fall back to a body execution log or edit `task.json` if `history add` is unavailable: report the version mismatch.
 
 Details: `rap skills project`.
 

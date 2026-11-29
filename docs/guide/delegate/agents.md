@@ -8,7 +8,7 @@ This is how you hand work to an agent. You ask in the chat; the agent turns the 
 
 ## Set up your agents {#set-up-your-agents}
 
-Run `rap setup` once on your computer. It installs the **Agent Project plugin** for Claude Code, Codex, or both. The plugin holds the **Skill** (`agent-project`, which tells the agent how to work) and the **Hook** (which hands the agent the progress table).
+Run `rap setup` once on your computer. It installs the **Agent Project plugin** for Claude Code, Codex, or both. The plugin holds the **Skill** (`rap`, which tells the agent how to work) and the **Hook** (which hands the agent the progress table).
 
 ```sh
 rap setup
@@ -29,7 +29,7 @@ Without a terminal, or with `--json`, `setup` asks nothing. Name the agent with 
 ### What setup changes
 
 - **The data folder.** It creates the data folder and its `shared` folder (see [Data and backups](../operations/data)).
-- **The plugin.** It installs the plugin with the agent's own plugin command. The marketplace is the Agent Project repository at the tag of your `rap` version, so the plugin always matches the command. Codex runs `codex plugin marketplace add https://github.com/FooQoo/agent-project.git --ref vX.Y.Z` and `codex plugin add agent-project@agent-project`. Claude Code runs `claude plugin marketplace add https://github.com/FooQoo/agent-project.git#vX.Y.Z` and `claude plugin install agent-project@agent-project`. When the plugin of this version is installed already, nothing is installed.
+- **The plugin.** It installs the plugin with the agent's own plugin command. The marketplace is the Agent Project repository at the tag of your `rap` version, so the plugin always matches the command. Codex runs `codex plugin marketplace add https://github.com/FooQoo/agent-project.git --ref vX.Y.Z` and `codex plugin add rap@rap`. Claude Code runs `claude plugin marketplace add https://github.com/FooQoo/agent-project.git#vX.Y.Z` and `claude plugin install rap@rap`. When the plugin of this version is installed already, nothing is installed.
 - **Access to the shared folder.** For Claude Code it adds the data folder to `permissions.additionalDirectories` in `~/.claude/settings.json`. For Codex it adds it to `sandbox_workspace_write.writable_roots` in `~/.codex/config.toml`. This works only with `sandbox_mode = "workspace-write"`. With any other mode, or a permission profile, setup leaves the file as it is and shows the step to take yourself; it never changes the sandbox mode. With `danger-full-access` nothing is needed, so nothing is written.
 - **The rap command in Codex.** It writes `~/.codex/rules/rap.rules`, which lets Codex run `rap` without asking each time: `prefix_rule(pattern=["rap"], decision="allow")`. A file you already have is kept as it is. It is not written for `danger-full-access`.
 - **Codex hook trust.** Codex runs a plugin's hook only after you trust it. With your consent, setup trusts the Agent Project hooks through Codex itself. Other hooks are not touched.

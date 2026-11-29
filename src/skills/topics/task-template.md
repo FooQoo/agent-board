@@ -1,6 +1,6 @@
 # New task template
 
-Start the `TASK.md` of a new task from this template. The frontmatter is input: Agent Project generates the first history entry.
+Start the `TASK.md` of a new task from this template. The frontmatter is input: Remote Agent Project generates the first history entry.
 
 ```markdown
 ---
@@ -16,7 +16,7 @@ resultPlans:
   - content: (The finished outcome.)
     condition: (When to deliver it, such as "When every acceptance condition is verified".)
     final: true
-# Creation input: Agent Project generates the initial history entry.
+# Creation input: Remote Agent Project generates the initial history entry.
 # Stored entries have exactly at (UTC YYYY-MM-DDTHH:MM:SSZ) and reason (content).
 # at uses whole seconds only; timezone offsets and fractional seconds are rejected.
 history: []

@@ -1,4 +1,4 @@
-//! Installing and updating the Agent Project plugin with the agents' own
+//! Installing and updating the Remote Agent Project plugin with the agents' own
 //! commands. The repository is the marketplace of both agents; it is added
 //! at the tag of this rap's version, so the plugin matches the binary.
 //! A marketplace added at another tag is removed and added again, which is how
@@ -12,9 +12,9 @@ use super::Agent;
 use super::agent_cli::{self, CliOutput};
 
 /// The marketplace name in both catalogs.
-pub const MARKETPLACE: &str = "agent-project";
+pub const MARKETPLACE: &str = "rap";
 /// The plugin as both agents name it.
-pub const PLUGIN_ID: &str = "agent-project@agent-project";
+pub const PLUGIN_ID: &str = "rap@rap";
 /// The repository that holds the marketplace. HTTPS, so no SSH key is needed.
 pub const REPOSITORY: &str = "https://github.com/FooQoo/agent-project.git";
 
@@ -27,7 +27,7 @@ pub struct Source {
 }
 
 impl Source {
-    /// The release tag of `version` in the Agent Project repository, unless
+    /// The release tag of `version` in the Remote Agent Project repository, unless
     /// `override_location` names another marketplace.
     pub fn for_version(version: &str, override_location: Option<String>) -> Source {
         match override_location {
@@ -114,7 +114,7 @@ pub fn installed(
                 let dir = codex_dir?
                     .join("plugins/cache")
                     .join(text("marketplaceName").unwrap_or(MARKETPLACE))
-                    .join(text("name").unwrap_or("agent-project"))
+                    .join(text("name").unwrap_or("rap"))
                     .join(&version);
                 dir.is_dir().then_some(dir)
             };
@@ -242,9 +242,7 @@ mod tests {
         };
         assert!(added_elsewhere(
             Agent::Codex,
-            &out(
-                "Error: marketplace 'agent-project' is already added from a different source; remove it"
-            )
+            &out("Error: marketplace 'rap' is already added from a different source; remove it")
         ));
         assert!(!added_elsewhere(Agent::Codex, &out("network unreachable")));
         let claude = CliOutput {

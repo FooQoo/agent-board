@@ -1,6 +1,6 @@
-//! `rap skills`: the text of the Agent Project Skill, served by the binary.
+//! `rap skills`: the text of the Remote Agent Project Skill, served by the binary.
 //!
-//! The authoritative text is embedded at build time: `agent-project.md` is the
+//! The authoritative text is embedded at build time: `rap.md` is the
 //! Skill body, and `topics/` holds the references and templates it points to
 //! with `rap skills <topic>`. The plugin's `SKILL.md` is only a thin entry
 //! that runs `rap skills`, so the instructions always match the binary
@@ -10,7 +10,7 @@
 //! topic included, is Markdown printed with exit code 0.
 
 /// The Skill body, as Markdown without frontmatter.
-pub const AGENT_PROJECT: &str = include_str!("agent-project.md");
+pub const RAP_SKILL: &str = include_str!("rap.md");
 
 /// The topics: name and text.
 pub const TOPICS: &[(&str, &str)] = &[
@@ -48,7 +48,7 @@ pub const TOPICS: &[(&str, &str)] = &[
 /// name that is no topic, the list of topics.
 pub fn render(topic: Option<&str>) -> String {
     let Some(topic) = topic else {
-        return AGENT_PROJECT.to_string();
+        return RAP_SKILL.to_string();
     };
     match TOPICS.iter().find(|(name, _)| *name == topic) {
         Some((_, text)) => (*text).to_string(),
@@ -74,13 +74,13 @@ mod tests {
 
     #[test]
     fn the_main_text_has_no_frontmatter_and_names_no_file_the_plugin_lacks() {
-        assert!(AGENT_PROJECT.starts_with("# Agent Project\n"));
+        assert!(RAP_SKILL.starts_with("# Remote Agent Project\n"));
         for stale in ["references/", "SKILL.md"] {
-            assert!(!AGENT_PROJECT.contains(stale), "the text mentions {stale}");
+            assert!(!RAP_SKILL.contains(stale), "the text mentions {stale}");
         }
         // `assets/<attachment-id>` is the image path of a task body.
         assert!(
-            !AGENT_PROJECT
+            !RAP_SKILL
                 .replace("assets/<attachment-id>", "")
                 .contains("assets/")
         );
@@ -88,7 +88,7 @@ mod tests {
 
     #[test]
     fn every_topic_the_text_names_exists() {
-        let all = std::iter::once(AGENT_PROJECT).chain(TOPICS.iter().map(|(_, text)| *text));
+        let all = std::iter::once(RAP_SKILL).chain(TOPICS.iter().map(|(_, text)| *text));
         for text in all {
             for (at, _) in text.match_indices("rap skills ") {
                 let name: String = text[at + "rap skills ".len()..]
@@ -113,7 +113,7 @@ mod tests {
 
     #[test]
     fn every_text_stays_under_the_claude_code_injection_limit() {
-        let all = std::iter::once(("the main text", AGENT_PROJECT))
+        let all = std::iter::once(("the main text", RAP_SKILL))
             .chain(TOPICS.iter().map(|(name, text)| (*name, *text)));
         for (name, text) in all {
             let chars = text.chars().count();
@@ -129,7 +129,7 @@ mod tests {
         for (name, _) in TOPICS {
             let command = format!("rap skills {name}");
             assert!(
-                AGENT_PROJECT.contains(&command)
+                RAP_SKILL.contains(&command)
                     || TOPICS.iter().any(|(_, text)| text.contains(&command)),
                 "nothing points at the topic {name}"
             );

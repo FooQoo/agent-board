@@ -72,7 +72,7 @@ pub fn installed_from_marketplace(root: &Path) -> bool {
 }
 
 /// The Codex hook definition this rap ships.
-const SHIPPED_CODEX_HOOKS: &str = include_str!("../../plugins/agent-project/hooks/codex.json");
+const SHIPPED_CODEX_HOOKS: &str = include_str!("../../plugins/rap/hooks/codex.json");
 
 /// Whether the Codex hook definition in `root` differs from the shipped one.
 /// Codex keys its trust on the definition, so only then must the user trust
@@ -146,7 +146,7 @@ fn start(agent: Agent, root: &Path) -> Option<String> {
 fn started_notice(agent: Agent, hooks_changed: bool) -> String {
     let version = super::VERSION;
     let mut text = format!(
-        "RAP_NOTICE\nThe Agent Project plugin differs from the one this rap (version {version}) ships. rap started updating it to version {version} in the background; the update applies from the next session, and nothing needs to be done now."
+        "RAP_NOTICE\nThe Remote Agent Project plugin differs from the one this rap (version {version}) ships. rap started updating it to version {version} in the background; the update applies from the next session, and nothing needs to be done now."
     );
     if agent == Agent::Codex && hooks_changed {
         text.push_str(" The hook definition changed, and Codex runs a plugin's hooks only after they are trusted. rap marks them trusted itself when the installed definition is identical to its own, and never otherwise. If the hooks do not run in the next session, tell the user to run `rap update` in a terminal, then start a new session.");
@@ -155,7 +155,7 @@ fn started_notice(agent: Agent, hooks_changed: bool) -> String {
 }
 
 fn failed_notice() -> String {
-    "RAP_NOTICE\nThe automatic update of the Agent Project plugin did not complete. Tell the user to run `rap update` in a terminal, then start a new session. Setting RAP_NO_PLUGIN_AUTO_UPDATE=1 turns the automatic update off.".to_string()
+    "RAP_NOTICE\nThe automatic update of the Remote Agent Project plugin did not complete. Tell the user to run `rap update` in a terminal, then start a new session. Setting RAP_NO_PLUGIN_AUTO_UPDATE=1 turns the automatic update off.".to_string()
 }
 
 /// Starts the background update as a process of its own, so it outlives the
@@ -277,7 +277,7 @@ mod tests {
 
     #[test]
     fn the_embedded_hash_matches_the_plugin_folder() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/agent-project");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/rap");
         assert!(installed_matches(&root));
         assert!(PLUGIN_FILES.contains(&"hooks/claude.json"));
     }

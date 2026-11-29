@@ -95,4 +95,4 @@ New here? Read the first four pages in order.
 | Know where files live, back them up | [Data and backups](./operations/data) |
 | Fix something that does not work | [Troubleshooting](./operations/troubleshooting) |
 
-For what the Agent Project plugin installs in Claude Code and Codex, see the [plugin guide](https://github.com/FooQoo/agent-project/blob/main/plugins/agent-project/README.md). If you want to change Agent Project itself, read the [developer guide](../dev/).
+For what the Agent Project plugin installs in Claude Code and Codex, see the [plugin guide](https://github.com/FooQoo/agent-project/blob/main/plugins/rap/README.md). If you want to change Agent Project itself, read the [developer guide](../dev/).

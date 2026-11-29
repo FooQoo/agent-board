@@ -136,5 +136,5 @@ see [Third-party notices](THIRD_PARTY_NOTICES.txt).
 - [Usage guide](https://fooqoo.github.io/agent-project/guide/) — browser operations, CLI examples, agent workflow, shared files, and backups.
 - [Remote access](https://fooqoo.github.io/agent-project/guide/watch/remote-access) — connect a phone with ngrok or Tailscale and a passcode, what the monitor shows, and how to check it.
 - [Releases](https://github.com/FooQoo/agent-project/releases) — what each published version changes.
-- [The Agent Project plugin](plugins/agent-project/README.md) — what `setup` installs for Claude Code and Codex, and how the hooks work.
+- [The Agent Project plugin](plugins/rap/README.md) — what `setup` installs for Claude Code and Codex, and how the hooks work.
 - [Contributing](CONTRIBUTING.md) — development and verification.
