@@ -15,6 +15,7 @@ pub mod migration;
 mod model;
 mod notifications;
 mod results;
+pub mod runlog;
 pub mod runtime;
 pub mod scheduler;
 pub mod security;
