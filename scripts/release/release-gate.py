@@ -30,7 +30,7 @@ import sys
 import tarfile
 from pathlib import Path
 
-IDENTIFIER = "io.github.FooQoo.agent-project.agpj"
+IDENTIFIER = "io.github.FooQoo.remote-agent-project.rap"
 TARGETS = ("aarch64-apple-darwin", "x86_64-apple-darwin")
 MEMBERS = {"rap", "LICENSE", "THIRD_PARTY_NOTICES.txt"}
 
