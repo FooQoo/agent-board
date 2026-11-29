@@ -48,6 +48,20 @@ impl RapStore {
         })
     }
 
+    /// The project and board task a work item was started from, if it was started from one.
+    pub fn board_run_of(&self, work_id: WorkId) -> Result<Option<(String, i64)>, RapError> {
+        self.read(|conn| {
+            use rusqlite::OptionalExtension;
+            Ok(conn
+                .query_row(
+                    "SELECT project_id, task_id FROM board_runs WHERE work_id = ?1",
+                    [work_id.0],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .optional()?)
+        })
+    }
+
     /// Records that the provider process of a work item exited. A work item that was not
     /// started from a board task has no row, so this does nothing for it.
     pub fn record_board_run_end(

@@ -2,17 +2,16 @@ use std::collections::HashMap;
 use std::io::{BufRead, BufReader};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
-
-use tokio::sync::watch;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::providers::{build_provider_command, extract_session_id};
 use super::runner::{
-    AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter, RapRunner,
+    AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter,
     parse_permission_denials, parse_rate_limit_until,
 };
-use super::{Claim, ProcessIdentity, Provider, StoppedOutcome};
-use crate::rap::{RapRuntime, RapStore, SessionPhase};
+use super::{BoardSessions, Claim, ProcessIdentity, StoppedOutcome};
+use crate::agent::connection_store::SECRET_ENV;
+use crate::rap::{RapStore, SessionPhase};
 
 struct LiveAttempt {
     child: Child,
@@ -21,6 +20,9 @@ struct LiveAttempt {
     rate_limit_until: Arc<Mutex<Option<i64>>>,
     captured_lines: Arc<Mutex<Vec<String>>>,
     denied_tools: Arc<Mutex<Vec<String>>>,
+    /// The thread that reads the child's output; joined when the child has exited so that
+    /// every line, including the one that carries the session id, has been seen.
+    reader: Option<std::thread::JoinHandle<()>>,
 }
 
 /// Real subprocess adapter that spawns `codex` or `claude` per RAP attempt.
@@ -28,6 +30,8 @@ pub struct CliProviderAdapter {
     live: Mutex<HashMap<i64, LiveAttempt>>,
     /// Where the end of a run started from a board task is recorded, when set.
     store: Option<RapStore>,
+    /// Opens and revokes the connection of a session started from a board task, when set.
+    sessions: Option<BoardSessions>,
 }
 
 impl Default for CliProviderAdapter {
@@ -41,19 +45,28 @@ impl CliProviderAdapter {
         Self {
             live: Mutex::new(HashMap::new()),
             store: None,
+            sessions: None,
         }
     }
 
-    /// An adapter that records how each run ended in `store`.
-    pub fn with_store(store: RapStore) -> Self {
+    /// An adapter that records how each run ended in `store` and gives each session started
+    /// from a board task the connection of its agent in the files under `shared`.
+    pub fn with_board(store: RapStore, shared: &std::path::Path) -> Self {
         Self {
             live: Mutex::new(HashMap::new()),
+            sessions: Some(BoardSessions::new(shared, store.clone())),
             store: Some(store),
+        }
+    }
+
+    fn close_connection(&self, claim: &Claim) {
+        if let Some(sessions) = &self.sessions {
+            sessions.close(claim);
         }
     }
 }
 
-fn now_secs() -> i64 {
+pub(super) fn now_secs() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
@@ -73,14 +86,22 @@ impl ProviderAdapter for CliProviderAdapter {
                 .unwrap_or_else(|| "Execute the approved task.".to_owned()),
         };
         let cmd = build_provider_command(request, &prompt);
-        let mut child = Command::new(&cmd.program)
+        let mut command = Command::new(&cmd.program);
+        command
             .args(&cmd.args)
             .current_dir(&request.claim.workspace)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|e| AdapterError::Failed(e.to_string()))?;
+            .stderr(Stdio::null());
+        // The secret travels in the environment only: not in the arguments, a file, or a log.
+        match &request.connection_secret {
+            Some(secret) => command.env(SECRET_ENV, secret),
+            None => command.env_remove(SECRET_ENV),
+        };
+        let mut child = command.spawn().map_err(|e| {
+            self.close_connection(&request.claim);
+            AdapterError::Failed(e.to_string())
+        })?;
 
         let pid = child.id();
         eprintln!(
@@ -100,13 +121,14 @@ impl ProviderAdapter for CliProviderAdapter {
         let captured_lines = Arc::new(Mutex::new(Vec::new()));
         let denied_tools = Arc::new(Mutex::new(Vec::new()));
 
+        let mut reader = None;
         if let Some(stdout) = child.stdout.take() {
             let provider = request.claim.provider;
             let nid = native_id.clone();
             let rl = rate_limit_until.clone();
             let lines = captured_lines.clone();
             let denied = denied_tools.clone();
-            std::thread::spawn(move || {
+            reader = Some(std::thread::spawn(move || {
                 let reader = BufReader::new(stdout);
                 for line in reader.lines().map_while(Result::ok) {
                     let found = parse_permission_denials(provider, &line);
@@ -124,7 +146,7 @@ impl ProviderAdapter for CliProviderAdapter {
                         buf.push(line);
                     }
                 }
-            });
+            }));
         }
 
         self.live.lock().unwrap_or_else(|e| e.into_inner()).insert(
@@ -136,6 +158,7 @@ impl ProviderAdapter for CliProviderAdapter {
                 rate_limit_until,
                 captured_lines,
                 denied_tools,
+                reader,
             },
         );
         Ok(LaunchHandle {
@@ -144,12 +167,20 @@ impl ProviderAdapter for CliProviderAdapter {
         })
     }
 
+    fn open_connection(&self, claim: &Claim) -> Result<Option<String>, AdapterError> {
+        match &self.sessions {
+            Some(sessions) => sessions.open(claim),
+            None => Ok(None),
+        }
+    }
+
     fn probe_session(&self, claim: &Claim, _process: Option<&ProcessIdentity>) -> ProbeState {
         let mut live = self.live.lock().unwrap_or_else(|e| e.into_inner());
         let Some(entry) = live.get_mut(&claim.attempt_id.0) else {
             return ProbeState::Stopped {
                 outcome: StoppedOutcome::Retry { now: now_secs() },
                 plan_bytes: None,
+                native_id: None,
             };
         };
         let native_id = entry
@@ -163,6 +194,14 @@ impl ProviderAdapter for CliProviderAdapter {
                 native_id,
             },
             Ok(Some(status)) => {
+                if let Some(reader) = entry.reader.take() {
+                    let _ = reader.join();
+                }
+                let native_id = entry
+                    .native_id
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone();
                 let rate_limit = *entry
                     .rate_limit_until
                     .lock()
@@ -178,6 +217,7 @@ impl ProviderAdapter for CliProviderAdapter {
                     .unwrap_or_else(|e| e.into_inner())
                     .clone();
                 live.remove(&claim.attempt_id.0);
+                self.close_connection(claim);
                 if let Some(store) = &self.store {
                     let _ = store.record_board_run_end(
                         claim.work_id,
@@ -197,6 +237,7 @@ impl ProviderAdapter for CliProviderAdapter {
                     return ProbeState::Stopped {
                         outcome: StoppedOutcome::RateLimited { until },
                         plan_bytes: None,
+                        native_id: native_id.clone(),
                     };
                 }
                 if status.success() {
@@ -204,55 +245,23 @@ impl ProviderAdapter for CliProviderAdapter {
                         SessionPhase::Planning => ProbeState::Stopped {
                             outcome: StoppedOutcome::PlanReady,
                             plan_bytes: Some(output.into_bytes()),
+                            native_id: native_id.clone(),
                         },
                         SessionPhase::Execution => ProbeState::Stopped {
                             outcome: StoppedOutcome::Verify,
                             plan_bytes: None,
+                            native_id: native_id.clone(),
                         },
                     }
                 } else {
                     ProbeState::Stopped {
                         outcome: StoppedOutcome::Retry { now: now_secs() },
                         plan_bytes: None,
+                        native_id: native_id.clone(),
                     }
                 }
             }
             Err(_) => ProbeState::Unknown,
         }
     }
-}
-
-/// Runs the background RAP scheduler loop inside `agpj serve`, reconciling in-flight
-/// attempts and dispatching the work items a person started as separate CLI sessions.
-pub fn spawn_rap_worker(
-    runtime: Arc<RapRuntime>,
-    mut shutdown: watch::Receiver<bool>,
-) -> tokio::task::JoinHandle<()> {
-    let adapter = Arc::new(CliProviderAdapter::with_store(runtime.store.clone()));
-    tokio::spawn(async move {
-        let providers = [Provider::Codex, Provider::ClaudeCode];
-        loop {
-            let rt = runtime.clone();
-            let ad = adapter.clone();
-            let _ = tokio::task::spawn_blocking(move || {
-                let runner = RapRunner::new(&rt.store, &rt.scheduler, ad.as_ref());
-                let _ = runner.reconcile();
-                let now = now_secs();
-                while let Some(work_id) = rt.take_manual_run() {
-                    let _ = runner.dispatch_work_now(work_id, now, &providers);
-                }
-            })
-            .await;
-
-            tokio::select! {
-                _ = runtime.woken() => {}
-                _ = tokio::time::sleep(Duration::from_secs(2)) => {}
-                _ = shutdown.changed() => {
-                    if *shutdown.borrow() {
-                        break;
-                    }
-                }
-            }
-        }
-    })
 }
