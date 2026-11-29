@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -92,7 +92,7 @@ test('a shared folder and an epic are created by the CLI, and the epic label sho
   removeProject(name);
 });
 
-test('two working directories read and write one shared TASK.md; the page and wait follow the file without a reload', async ({ page }) => {
+test('two working directories read and write one shared TASK.md; the page follows the file without a reload', async ({ page }) => {
   const folder = folderOf(mainProject);
   const worktreeA = mkdtempSync(path.join(work, 'worktree-a-'));
   const worktreeB = mkdtempSync(path.join(work, 'worktree-b-'));
@@ -104,45 +104,19 @@ test('two working directories read and write one shared TASK.md; the page and wa
   await task(page, 13).click();
   await expect(details(page)).toContainText('Check the layout at 1280, 800, and 480 px.');
 
-  // Worktree B waits for a change; its command is started first.
-  const cursor = JSON.parse(cliFrom(worktreeB, ['--project', mainProject, 'snapshot', '--json']).stdout).cursor as string;
-  const waiter = spawn(agpjBinary(), ['--project', mainProject, '--json', 'wait', '--after', cursor, '--timeout', '30'], {
-    cwd: worktreeB,
-    env: { ...process.env, AGPJ_HOME: mainHome(), TZ: 'UTC' },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let waited = '';
-  waiter.stdout.on('data', (chunk) => (waited += chunk));
-  const waitEnded = new Promise<number | null>((resolve) => waiter.once('exit', (code) => resolve(code)));
-
   // Worktree A saves its TASK.md with an ordinary file write (in place), with a new line of work.
   const file = path.join(folder, 'tasks', '13', 'TASK.md');
   const original = readFileSync(file, 'utf8');
   writeFileSync(file, original.replace('Check the layout', 'Checked from worktree A. Check the layout'));
-  expect(await waitEnded).toBe(0);
-  expect(JSON.parse(waited).tasks.find((c: { id: number }) => c.id === 13).description).toContain('Checked from worktree A.');
+  await expect
+    .poll(() => JSON.parse(cliFrom(worktreeB, ['--project', mainProject, 'show', '13', '--json']).stdout).task.description)
+    .toContain('Checked from worktree A.');
 
   // The page shows the new text with no reload and no manual step, also when the task is opened again.
   await details(page).getByRole('button', { name: 'Close details' }).click();
   await page.waitForTimeout(3_500);
   await task(page, 13).click();
   await expect(details(page)).toContainText('Checked from worktree A.');
-
-  // A save with the same content is no change: a new wait stays open, and reports nothing when it times out.
-  const cursor2 = JSON.parse(cliFrom(worktreeB, ['--project', mainProject, 'snapshot', '--json']).stdout).cursor as string;
-  let quietOut = '';
-  const quiet = spawn(agpjBinary(), ['--project', mainProject, '--json', 'wait', '--after', cursor2, '--timeout', '6'], {
-    cwd: worktreeB,
-    env: { ...process.env, AGPJ_HOME: mainHome(), TZ: 'UTC' },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  quiet.stdout.on('data', (chunk) => (quietOut += chunk));
-  const quietEnded = new Promise<number | null>((resolve) => quiet.once('exit', (code) => resolve(code)));
-  writeFileSync(file, readFileSync(file, 'utf8'));
-  await new Promise((resolve) => setTimeout(resolve, 2000));
-  expect(quiet.exitCode).toBeNull();
-  await quietEnded;
-  expect(quietOut).not.toContain('"tasks"');
 
   // Worktree A's CLI and worktree B's CLI both read the same card, and B can change it too.
   const seen = JSON.parse(cliFrom(worktreeA, ['--project', mainProject, 'show', '13', '--json']).stdout).task;

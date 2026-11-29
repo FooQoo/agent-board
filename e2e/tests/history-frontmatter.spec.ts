@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '../helpers/fixtures';
@@ -104,23 +104,6 @@ async function openPc(page: Page): Promise<void> {
 	await waitForSync(page);
 }
 
-function beginWait(cursor: string): { child: ChildProcess; result: Promise<{ code: number | null; stdout: string; stderr: string }> } {
-	const child = spawn(agpjBinary(), ['--project', project, 'wait', '--after', cursor, '--timeout', '10', '--json'], {
-		cwd: home,
-		env: agpjEnv(home, project),
-		stdio: ['ignore', 'pipe', 'pipe'],
-	});
-	let stdout = '';
-	let stderr = '';
-	child.stdout?.setEncoding('utf8').on('data', (chunk: string) => { stdout += chunk; });
-	child.stderr?.setEncoding('utf8').on('data', (chunk: string) => { stderr += chunk; });
-	const result = new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve, reject) => {
-		child.once('error', reject);
-		child.once('close', (code) => resolve({ code, stdout, stderr }));
-	});
-	return { child, result };
-}
-
 function hash(file: string): string {
 	return createHash('sha256').update(readFileSync(file)).digest('hex');
 }
@@ -173,7 +156,7 @@ test('new task history survives restart and appears in PC and mobile details', a
 	expect(task.history).toHaveLength(2);
 });
 
-test('a mobile answer updates TASK.md, resumes wait, and exposes the same answer in show', async ({ page }) => {
+test('a mobile answer updates TASK.md and exposes the same answer in show', async ({ page }) => {
 	const id = addTask('Pending history answer');
 	cliOk(['mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Begin review']);
 	const request = {
@@ -184,9 +167,6 @@ test('a mobile answer updates TASK.md, resumes wait, and exposes the same answer
 	const pending = show(id);
 	const requestId = pending.pendingRequestId;
 	expect(requestId).toBeTruthy();
-	const pendingCursor = snapshot().cursor;
-	const waiting = beginWait(pendingCursor);
-	await new Promise((resolve) => setTimeout(resolve, 150));
 	await page.setViewportSize({ width: 375, height: 812 });
 	await serve.open(page, `${serve.phoneOrigin}/?project=${pid}`);
 	// The phone shows one lane at a time; the task is in Doing.
@@ -204,10 +184,6 @@ test('a mobile answer updates TASK.md, resumes wait, and exposes the same answer
 	await closeMessages(page);
 	await expect(article.getByRole('button', { name: 'Answer the question' })).toHaveCount(0);
 
-	const waited = await waiting.result;
-	expect(waited.code, waited.stderr).toBe(0);
-	const waitSnapshot = JSON.parse(waited.stdout) as { cursor: string; tasks: TaskView[] };
-	expect(waitSnapshot.cursor).not.toBe(pendingCursor);
 	const task = show(id);
 	expect(task.agentStatus).toBe('idle');
 	expect(task.history.at(-1)).toMatchObject({ reason: expect.stringContaining('Ship the stable release.') });
@@ -307,17 +283,12 @@ test('auto-Done is recorded once, and archive/restore retain their history in th
 	expect(readFileSync(file, 'utf8')).toContain('Restored');
 });
 
-test('direct TASK.md edits advance watch and wait; invalid history stays visible and rejects writes unchanged', async ({ page }) => {
+test('direct TASK.md edits advance watch; invalid history stays visible and rejects writes unchanged', async ({ page }) => {
 	const id = addTask('Direct history edits', 'Before external edit.');
 	await openPc(page);
 	const before = snapshot();
-	const wait = beginWait(before.cursor);
-	await new Promise((resolve) => setTimeout(resolve, 150));
 	replaceTaskBodyPreservingFrontmatter(taskFile(id), 'After external edit.');
-	const waited = await wait.result;
-	expect(waited.code, waited.stderr).toBe(0);
-	const next = JSON.parse(waited.stdout) as { cursor: string; tasks: TaskView[] };
-	expect(next.cursor).not.toBe(before.cursor);
+	await expect.poll(() => snapshot().cursor).not.toBe(before.cursor);
 	await expect.poll(() => show(id).body).toContain('After external edit.');
 	await page.reload();
 	await waitForSync(page);

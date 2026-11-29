@@ -15,16 +15,15 @@ use crate::rap::scheduler::Provider;
 use crate::rap::{NewWork, WorkId, WorkKind};
 use crate::server::AppState;
 use crate::server::response::agpj_error_response;
-use crate::server::sessions::Tool;
 use crate::server::store::{parse_project_id, with_files};
 
 /// Maps an agent's tool name to the RAP provider that runs it; `None` for no tool or an
 /// unknown one.
 pub(super) fn provider_for_tool(tool: Option<&str>) -> Option<Provider> {
-    match Tool::parse(tool?) {
-        Tool::ClaudeCode => Some(Provider::ClaudeCode),
-        Tool::Codex => Some(Provider::Codex),
-        Tool::Unknown => None,
+    match tool? {
+        "claude-code" => Some(Provider::ClaudeCode),
+        "codex" => Some(Provider::Codex),
+        _ => None,
     }
 }
 

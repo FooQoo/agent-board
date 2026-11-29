@@ -5,9 +5,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use super::session_identity::SessionIdentity;
-use crate::server::sessions;
-use crate::{domain::ProjectId, error::AgpjError, paths};
+use crate::{error::AgpjError, paths};
 
 const CONNECT_LIMIT: Duration = Duration::from_secs(3);
 
@@ -65,7 +63,6 @@ fn reach_error(
 pub(crate) async fn connect(
     dir: &Path,
     deadline: Option<tokio::time::Instant>,
-    session: Option<(&ProjectId, &SessionIdentity)>,
 ) -> Result<Connected, AgpjError> {
     let info = paths::read_serve_info_in(dir).ok_or_else(|| {
         unavailable("No running Agent Project server was found. Run \"agpj serve\".")
@@ -128,17 +125,10 @@ pub(crate) async fn connect(
     if budget.is_zero() {
         return Ok(Connected::DeadlineReached);
     }
-    let mut request = client
+    let request = client
         .get(format!("{base}/api/events"))
         .header("Host", format!("127.0.0.1:{}", info.port))
         .header(crate::server::WAITING_COMMAND_HEADER, "1");
-    if let Some((project, identity)) = session {
-        request = request
-            .header(sessions::SESSION_HEADER, &identity.key)
-            .header(sessions::SESSION_TOOL_HEADER, identity.tool.as_str())
-            .header(sessions::SESSION_ORIGIN_HEADER, identity.origin.as_str())
-            .header(sessions::SESSION_PROJECT_HEADER, project.as_str());
-    }
     let connecting = tokio::time::timeout(budget, request.send()).await;
     match connecting {
         Ok(Ok(response)) => response

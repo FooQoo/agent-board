@@ -117,20 +117,13 @@ impl Board {
         std::fs::read_to_string(self.dir().join("serve.log")).unwrap_or_default()
     }
 
-    /// Start a server with a short wait for a task.
-    fn start_by_waiting(&self) {
-        let output = self.run(&[
-            "--project",
-            "Auto",
-            "--json",
-            "wait",
-            "--until",
-            "task",
-            "--idle-timeout",
-            "1",
-        ]);
-        assert_eq!(output.status.code(), Some(0), "{output:?}");
-        assert!(self.serve_info().is_some());
+    /// Start a server with the hook, and wait until it runs.
+    fn start_by_hook(&self) {
+        self.hook();
+        assert!(
+            until(Duration::from_secs(20), || self.serve_info().is_some()),
+            "the hook should start a server"
+        );
     }
 
     fn hook(&self) {
@@ -204,7 +197,7 @@ fn text(bytes: &[u8]) -> String {
 #[test]
 fn an_automatic_server_opens_its_projects_board_once() {
     let board = Board::opening("200");
-    board.start_by_waiting();
+    board.start_by_hook();
     assert!(
         until(Duration::from_secs(10), || !board.opened().is_empty()),
         "the server should open the board: {}",
@@ -220,9 +213,8 @@ fn an_automatic_server_opens_its_projects_board_once() {
         board.log()
     );
 
-    // The waiting command's own stream is not a board page, and a later
-    // command that uses the running server opens nothing.
-    board.start_by_waiting();
+    // A later command that uses the running server opens nothing.
+    board.start_by_hook();
     std::thread::sleep(Duration::from_secs(1));
     assert_eq!(board.opened().len(), 1);
 }
@@ -302,7 +294,7 @@ fn a_manual_server_and_a_question_open_nothing() {
 #[test]
 fn opening_can_be_turned_off() {
     let board = Board::with_env(&[("AGPJ_OPEN_GRACE_MS", "200")]);
-    board.start_by_waiting();
+    board.start_by_hook();
     assert!(
         until(Duration::from_secs(10), || board
             .log()
@@ -345,7 +337,7 @@ fn open_starts_the_server_and_opens_the_bound_projects_board() {
 #[test]
 fn open_print_only_prints_the_address() {
     let board = Board::opening("200");
-    board.start_by_waiting();
+    board.start_by_hook();
     assert!(until(Duration::from_secs(10), || !board
         .opened()
         .is_empty()));

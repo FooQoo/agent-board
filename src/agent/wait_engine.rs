@@ -11,7 +11,6 @@ use std::time::Duration;
 use eventsource_stream::Eventsource;
 use futures_util::StreamExt;
 
-use super::session_identity::SessionIdentity;
 use super::wait_connect::{Connected, connect};
 use crate::domain::ProjectId;
 use crate::error::AgpjError;
@@ -24,12 +23,6 @@ pub(crate) trait WaitReader {
 
     /// The project followed, whose board a server started for the wait opens.
     fn project(&self) -> &ProjectId;
-
-    /// The session to tell the server about while the wait listens. Only a wait that keeps an
-    /// agent session on the board names one.
-    fn session(&self) -> Option<SessionIdentity> {
-        None
-    }
 
     /// Whether `snapshot` would end the wait but may be a read of a file that is being saved.
     /// The engine then reads again after [`SETTLE`] and uses only that later read.
@@ -133,14 +126,7 @@ where
         if crate::autostart::enabled() {
             crate::autostart::ensure_serving(dir, Some(reader.project()))?;
         }
-        let session = reader.session();
-        match connect(
-            dir,
-            deadline,
-            session.as_ref().map(|s| (reader.project(), s)),
-        )
-        .await
-        {
+        match connect(dir, deadline).await {
             Ok(Connected::Stream(response)) => break response,
             Ok(Connected::DeadlineReached) => return final_read(reader, &mut evaluate).await,
             Err(AgpjError::BoardUnavailable { .. }) if !retried && crate::autostart::enabled() => {

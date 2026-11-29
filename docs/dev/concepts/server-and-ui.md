@@ -6,7 +6,7 @@
 
 A data area has at most one server. It runs in one of two modes, recorded as `mode` in `serve.json`:
 
-- **Automatic.** A command that cannot work without a server starts one in the background: `wait --after`, `wait --until task`, `message ask` unless `--no-wait`, and `message wait` for an open question. The agent hook starts one too, without waiting. The server stops by itself after it has gone unused.
+- **Automatic.** A command that cannot work without a server starts one in the background: `message ask` unless `--no-wait`, `message wait` for an open question, and `open`. The agent hook starts one too, without waiting. The server stops by itself after it has gone unused.
 - **Manual.** A person runs `agpj serve` (in the foreground) or `agpj serve -d` (in the background). It runs until Ctrl+C or `agpj stop`.
 
 Every other command works on the files alone and starts nothing.
@@ -57,7 +57,7 @@ An automatic server opens the board of the project it was started for, once. The
 An automatic server is in use while any of these is true:
 
 - a request other than `GET /api/health` arrived within the idle time;
-- an event stream (`GET /api/events`) is open: a browser tab, a `wait`, or a question that waits (the waiting commands mark theirs with the `X-Agpj-Wait` header, see [Opening the board](#opening-the-board));
+- an event stream (`GET /api/events`) is open: a browser tab or a question that waits (the waiting commands mark theirs with the `X-Agpj-Wait` header, see [Opening the board](#opening-the-board));
 - the remote access connection is starting, ready, reconnecting, or stopping;
 - the file watcher saw a change to the board or the Docs within the idle time, so an agent that edits files keeps the server running for automatic Done.
 

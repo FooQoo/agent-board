@@ -87,7 +87,7 @@ pub(crate) fn run(
             .collect()
     });
     let session = session_id
-        .map(super::session_identity::claude_key)
+        .map(super::session_key::claude_key)
         .zip(shared.parent());
     let mut state = session
         .as_ref()

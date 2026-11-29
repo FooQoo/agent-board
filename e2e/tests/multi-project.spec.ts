@@ -16,7 +16,7 @@ import {
   agpjEnv,
   type Serve,
 } from '../helpers/agpj';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { resetPreferences, setPreferences, type Accent, type Mode } from '../helpers/preferences';
 import { fillRequest, openAskAi, requestField, sendRequest } from '../helpers/ask-ai';
 import { waitForDrop } from '../helpers/ui';
@@ -634,51 +634,34 @@ test.describe('two projects with the same task numbers', () => {
     await expect.poll(() => projectParam(page)).toBe(beta);
   });
 
-  test('a person answers on the page; the waiting agent gets the answer, and its hook shows only that project progress', async ({
+  test('a person answers on the page; the answer reaches the hook of that project only', async ({
     page,
   }) => {
     const env = agpjEnv(home, 'Alpha');
-    const snapshot = JSON.parse(
+
+    // Another project changes: nothing of it reaches Alpha.
+    agpjOk('Beta', ['edit', '1', '--title', 'Beta: edited while Alpha is open'], home);
+
+    // The person answers the request of Alpha's card #2 on the page.
+    await open(page, alpha);
+    await task(page, 2).click();
+    await answerCard(page, 2, 'Use the MIT license, please.');
+    await expect(answerButton(page, 2)).toHaveCount(0);
+
+    const received = JSON.parse(
       spawnSync(agpjBinary(), ['--project', 'Alpha', 'snapshot', '--json'], { env, encoding: 'utf8' }).stdout,
-    ) as { cursor: string };
+    ) as {
+      project: { id: string; name: string };
+      tasks: { id: number; agentStatus: string; history: { at: string; reason: string }[] }[];
+    };
+    expect(received.project).toMatchObject({ id: alpha, name: 'Alpha' });
+    const answered = received.tasks.find(({ id }) => id === 2)!;
+    expect(answered.agentStatus).toBe('paused');
+    expectHistoryNote(answered.history.at(-1), ['Which license should Alpha use?', 'Use the MIT license, please.']);
+    expect(JSON.stringify(received)).not.toContain('Beta');
 
-    // The agent waits on Alpha from the cursor it holds.
-    const waiter = spawn(agpjBinary(), ['--project', 'Alpha', '--json', 'wait', '--after', snapshot.cursor, '--timeout', '60'], {
-      env,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let out = '';
-    waiter.stdout.on('data', (chunk) => (out += chunk));
-    const ended = new Promise<number | null>((resolve) => waiter.once('exit', (code) => resolve(code)));
-    try {
-      await delay(500);
-      // Another project changes: the wait goes on.
-      agpjOk('Beta', ['edit', '1', '--title', 'Beta: edited while Alpha waits'], home);
-      await delay(1500);
-      expect(waiter.exitCode).toBeNull();
-
-      // The person answers the request of Alpha's card #2 on the page.
-      await open(page, alpha);
-      await task(page, 2).click();
-      await answerCard(page, 2, 'Use the MIT license, please.');
-      await expect(answerButton(page, 2)).toHaveCount(0);
-
-      expect(await ended).toBe(0);
-      const received = JSON.parse(out) as {
-        project: { id: string; name: string };
-        tasks: { id: number; agentStatus: string; history: { at: string; reason: string }[] }[];
-      };
-      expect(received.project).toMatchObject({ id: alpha, name: 'Alpha' });
-      const answered = received.tasks.find(({ id }) => id === 2)!;
-      expect(answered.agentStatus).toBe('paused');
-      expectHistoryNote(answered.history.at(-1), ['Which license should Alpha use?', 'Use the MIT license, please.']);
-      expect(out).not.toContain('Beta');
-    } finally {
-      waiter.kill();
-    }
-
-    // The agent resumes; the hook hands over active progress for Alpha only. A plain wait does not take the answer
-    // in, so the hook carries it until the agent accepts it.
+    // The agent resumes; the hook hands over active progress for Alpha only. The hook carries the answer
+    // until the agent accepts it.
     agpjOk('Alpha', ['state', '2', 'running', '--actor', 'ai', '--reason', 'Resuming with the MIT license.'], home);
     const hookContext = () => {
       const hook = spawnSync(agpjBinary(), ['--project', 'Alpha', 'hook', '--agent', 'claude'], {

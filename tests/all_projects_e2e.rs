@@ -878,7 +878,6 @@ fn only_a_list_may_ask_for_every_project_and_never_together_with_a_project() {
         ],
         vec!["--json", "rm", "1"],
         vec!["--json", "init"],
-        vec!["--json", "wait", "--after", "0:0"],
     ] {
         assert_error(&run(home.path(), &args), "invalid_argument", 2);
     }

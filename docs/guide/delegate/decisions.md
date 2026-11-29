@@ -191,7 +191,7 @@ agpj --project "My project" message answer Q-12 --actor human --via cli --choice
 
 A question with choices needs `--choice`, a note, or both (a note alone is an answer with no choice); a question without choices needs a note. Give a note with `--text` or `--text-file`. When the user answers in the chat, the agent records the user's words with `--via chat`. The first recorded answer is final: answering an answered question fails with `question_answered` and prints the recorded answer.
 
-After the agent takes in the answers, a Paused task in Doing returns to Running by itself when no other question it refers to is open. The agent re-reads the task and continues only if it is still its to run. If the task is still Paused or Idle in Doing and no person has paused or changed it, the agent sets it to Running; if a person paused it or moved it out of Doing, the agent leaves it as it is. For the full rule, see `agpj skills waiting`. Setting it to Running looks like this:
+After the agent takes in the answers, a Paused task in Doing returns to Running by itself when no other question it refers to is open. The agent re-reads the task and continues only if it is still its to run. If the task is still Paused or Idle in Doing and no person has paused or changed it, the agent sets it to Running; if a person paused it or moved it out of Doing, the agent leaves it as it is. For the full rule, see `agpj skills questions`. Setting it to Running looks like this:
 
 ```sh
 agpj --project "My project" state 1 running --actor ai --reason "Preparing the preview requested by the user"
@@ -211,7 +211,7 @@ agpj --project "My project" message withdraw Q-13 --actor human
 - `message send --task 12` sends the request as a note to card 12. The card keeps every note sent to it, each with a delivery state (`pending`, then `delivered`, then `acknowledged`), the way it was delivered, and the times. A card that is Done or archived takes no note: the command fails with `note_target_closed`, and an unknown card with `task_not_found`.
 - `message ack Q-13 --actor ai` acknowledges a note that was sent to your card. The note becomes acknowledged and closed, and the card's history gets one line. Only the agent the card is assigned to can do it: another agent fails with `not_assignee` and a session with no connection with `not_connected`. The card must be an AI card in Doing (a Done card fails with `task_is_done`); a request with no target card fails with `invalid_value` and a withdrawn note with `request_withdrawn`. Acknowledging a note again changes nothing and adds no second history line.
 - `message accept` marks an open request as accepted and records when. It also takes in the answer of an answered question: `message accept Q-12 --actor ai` prints `Accepted the answer of Q-12.` Only an agent accepts, and only once. A question with no answer yet fails with `question_open`, and one already taken in with `answer_accepted`.
-- An agent that sees an answer through the hook, the progress table, or `wait --until task` takes it in with `message accept`. `message ask` and `message wait` take in the answers they return, and an answer recorded from the chat is accepted as it is written.
+- An agent that sees an answer through the hook or the progress table takes it in with `message accept`. `message ask` and `message wait` take in the answers they return, and an answer recorded from the chat is accepted as it is written.
 - Only a person withdraws a request, and only while it is open. An accepted request cannot be withdrawn.
 
 ## Next

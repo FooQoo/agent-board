@@ -79,18 +79,9 @@ impl Board {
             .unwrap()
     }
 
-    /// `wait --until task` that gives up after `seconds`.
-    fn wait_args(seconds: &str) -> Vec<&str> {
-        vec![
-            "--project",
-            "Auto",
-            "--json",
-            "wait",
-            "--until",
-            "task",
-            "--idle-timeout",
-            seconds,
-        ]
+    /// `open --print`: a command that needs the server and changes nothing else.
+    fn start_args() -> Vec<&'static str> {
+        vec!["--project", "Auto", "--json", "open", "--print"]
     }
 
     fn serve_info(&self) -> Option<Value> {
@@ -186,44 +177,25 @@ fn started_port(stderr: &str) -> u16 {
     port.parse().unwrap()
 }
 
-/// Start a server with a short wait, and return its port.
-fn start_by_waiting(board: &Board) -> u16 {
-    let output = board.run(&Board::wait_args("1"));
+/// Start a server with a command that needs it, and return its port.
+fn start_by_command(board: &Board) -> u16 {
+    let output = board.run(&Board::start_args());
     let stderr = text(&output.stderr);
     assert_eq!(output.status.code(), Some(0), "{stderr}");
     started_port(&stderr)
 }
 
 #[test]
-fn a_wait_starts_the_server_once_and_hears_a_new_task() {
+fn a_command_that_needs_the_server_starts_it_once() {
     let board = Board::new();
-    let waiter = board.spawn(&Board::wait_args("20"));
-    assert!(
-        until(Duration::from_secs(20), || board.serve_info().is_some()),
-        "the wait should start a server"
-    );
+    let output = board.run(&Board::start_args());
+    let stdout = text(&output.stdout);
+    let stderr = text(&output.stderr);
+    assert!(output.status.success(), "{stdout}\n{stderr}");
     let info = board.serve_info().unwrap();
     assert_eq!(info["mode"], "auto");
     assert_eq!(info["idleTimeoutSeconds"], 1800);
     assert_ne!(info["port"], 7420);
-    std::thread::sleep(Duration::from_millis(500));
-
-    let added = board.run(&[
-        "--project",
-        "Auto",
-        "add",
-        "Heard",
-        "--assignee",
-        "ai",
-        "--actor",
-        "human",
-    ]);
-    assert!(added.status.success(), "{added:?}");
-    let output = waiter.wait_with_output().unwrap();
-    let stdout = text(&output.stdout);
-    let stderr = text(&output.stderr);
-    assert!(output.status.success(), "{stdout}\n{stderr}");
-    assert!(stdout.contains("Heard"), "{stdout}");
     assert_eq!(started_port(&stderr), info["port"].as_u64().unwrap() as u16);
     assert!(
         stderr.contains("in the background. It stops by itself after 30 minutes without use."),
@@ -235,7 +207,7 @@ fn a_wait_starts_the_server_once_and_hears_a_new_task() {
     );
 
     // The next command uses the running server and says nothing about it.
-    let again = board.run(&Board::wait_args("1"));
+    let again = board.run(&Board::start_args());
     assert!(started_line(&text(&again.stderr)).is_none(), "{again:?}");
     assert_eq!(board.serve_info().unwrap()["pid"], info["pid"]);
 }
@@ -323,9 +295,7 @@ fn a_question_that_waits_starts_the_server_before_it_is_saved() {
 #[test]
 fn commands_started_together_share_one_server() {
     let board = Board::new();
-    let waiters: Vec<Child> = (0..4)
-        .map(|_| board.spawn(&Board::wait_args("3")))
-        .collect();
+    let waiters: Vec<Child> = (0..4).map(|_| board.spawn(&Board::start_args())).collect();
     let outputs: Vec<Output> = waiters
         .into_iter()
         .map(|w| w.wait_with_output().unwrap())
@@ -343,9 +313,9 @@ fn commands_started_together_share_one_server() {
 }
 
 #[test]
-fn an_unused_server_stops_by_itself_and_the_next_wait_starts_another() {
+fn an_unused_server_stops_by_itself_and_the_next_command_starts_another() {
     let board = Board::with_env(&[("AGPJ_IDLE_TIMEOUT", "60"), ("AGPJ_IDLE_CHECK_MS", "500")]);
-    let output = board.run(&Board::wait_args("1"));
+    let output = board.run(&Board::start_args());
     let stderr = text(&output.stderr);
     assert!(
         stderr.contains("It stops by itself after 1 minute without use."),
@@ -362,15 +332,15 @@ fn an_unused_server_stops_by_itself_and_the_next_wait_starts_another() {
     assert!(board.serve_info().is_none(), "serve.json is removed");
     let log = std::fs::read_to_string(board.dir().join("serve.log")).unwrap();
     assert!(log.contains("Stopped after 1 minute without use."), "{log}");
-    // It let go of the data directory, so the next wait starts a new server.
-    let next = board.run(&Board::wait_args("1"));
+    // It let go of the data directory, so the next command starts a new server.
+    let next = board.run(&Board::start_args());
     assert!(started_line(&text(&next.stderr)).is_some(), "{next:?}");
 }
 
 #[test]
 fn an_open_event_stream_keeps_the_server_running() {
     let board = Board::with_env(&[("AGPJ_IDLE_TIMEOUT", "60"), ("AGPJ_IDLE_CHECK_MS", "500")]);
-    let port = start_by_waiting(&board);
+    let port = start_by_command(&board);
     let pid = board.serve_info().unwrap()["pid"].as_u64().unwrap();
     let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
     write!(
@@ -390,7 +360,7 @@ fn an_open_event_stream_keeps_the_server_running() {
 #[test]
 fn serve_d_keeps_an_automatic_server_and_a_foreground_serve_points_to_it() {
     let board = Board::new();
-    let port = start_by_waiting(&board);
+    let port = start_by_command(&board);
     let pid = board.serve_info().unwrap()["pid"].clone();
 
     let foreground = board.run(&["--json", "serve", "--port", "0"]);
@@ -449,15 +419,15 @@ fn the_hook_starts_the_server_in_the_background_but_not_after_stop() {
     std::thread::sleep(Duration::from_secs(2));
     assert!(board.serve_info().is_none(), "the hook honors stop");
 
-    // A wait starts it again and lets the hook start it later.
-    start_by_waiting(&board);
+    // A command starts it again and lets the hook start it later.
+    start_by_command(&board);
     assert!(!board.dir().join("autostart.paused").exists());
 }
 
 #[test]
 fn autostart_off_keeps_the_old_error() {
     let board = Board::with_env(&[("AGPJ_AUTOSTART", "0")]);
-    let output = board.run(&Board::wait_args("1"));
+    let output = board.run(&Board::start_args());
     assert!(!output.status.success(), "{output:?}");
     let error: Value = serde_json::from_slice(&output.stderr).unwrap();
     assert_eq!(error["error"]["code"], "board_unavailable");
@@ -465,7 +435,7 @@ fn autostart_off_keeps_the_old_error() {
         error["error"]["reason"]
             .as_str()
             .unwrap()
-            .contains("Run \"agpj serve\""),
+            .contains("agpj serve -d"),
         "{error}"
     );
     let hooked = board.hook();
@@ -480,7 +450,7 @@ fn a_taken_preferred_port_gives_another_and_says_why() {
     let held = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     let taken = held.local_addr().unwrap().port();
     let board = Board::with_env(&[("AGPJ_AUTOSTART_PORT", &taken.to_string())]);
-    let output = board.run(&Board::wait_args("1"));
+    let output = board.run(&Board::start_args());
     let stderr = text(&output.stderr);
     let port = started_port(&stderr);
     assert_ne!(port, taken);
@@ -508,7 +478,7 @@ fn a_manual_serve_names_what_holds_its_port() {
 
     // Another Agent Project server, of another data folder, is named with its pid.
     let other = Board::new();
-    let port = start_by_waiting(&other);
+    let port = start_by_command(&other);
     let other_pid = other.serve_info().unwrap()["pid"].clone();
     let output = board.run(&["--json", "serve", "--port", &port.to_string()]);
     let error: Value = serde_json::from_slice(&output.stderr).unwrap();

@@ -70,7 +70,6 @@ impl AgpjError {
             AgpjError::LocalNetworkDenied => "local_network_denied",
             AgpjError::BoardUnavailable { .. } => "board_unavailable",
             AgpjError::CursorInvalid { .. } => "cursor_invalid",
-            AgpjError::WaitTimeout => "wait_timeout",
             AgpjError::DocsPathInvalid { .. } => "docs_path_invalid",
             AgpjError::DocsNotFound { .. } => "docs_not_found",
             AgpjError::DocsNotMarkdown { .. } => "docs_not_markdown",

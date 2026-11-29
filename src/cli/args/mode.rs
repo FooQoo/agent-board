@@ -23,7 +23,7 @@ pub struct ModeArgs {
 
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModeArg {
-    /// The default: listen with "wait" and handle requests and answers
+    /// The default: handle requests and answers as they arrive
     Sparring,
     /// Do not accept questions to the user; subagents decide
     Sleep,

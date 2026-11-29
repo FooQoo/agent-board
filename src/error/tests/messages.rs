@@ -185,10 +185,6 @@ fn messages_and_reasons_follow_the_design_table() {
         ("the board is unavailable.", "no running server"),
         ("the cursor is invalid.", "wrong project"),
         (
-            "no board change before the timeout.",
-            "Nothing changed in the project. This is not an answer; read the snapshot before acting.",
-        ),
-        (
             "the document path is invalid.",
             "Paths are relative and use /.",
         ),

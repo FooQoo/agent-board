@@ -33,17 +33,14 @@ afterEach(async () => {
 
 describe('the list of preview features', () => {
   it('names exactly the approved features, each with its own anchor', () => {
-    expect(Object.keys(PREVIEW_FEATURES).sort()).toEqual(['docs', 'requests'].sort());
-    expect(Object.values(PREVIEW_FEATURES).map((f) => f.anchor)).toEqual([
-      'docs',
-      'questions-and-requests',
-    ]);
+    expect(Object.keys(PREVIEW_FEATURES).sort()).toEqual(['docs']);
+    expect(Object.values(PREVIEW_FEATURES).map((f) => f.anchor)).toEqual(['docs']);
   });
 
   it('builds the documentation link from the language and the anchor', () => {
     expect(FEATURE_STAGES_URL).toEqual({ en: EN, ja: JA });
     expect(featureStagesUrl('docs', 'en')).toBe(`${EN}#docs`);
-    expect(featureStagesUrl('requests', 'ja')).toBe(`${JA}#questions-and-requests`);
+    expect(featureStagesUrl('docs', 'ja')).toBe(`${JA}#docs`);
   });
 });
 

@@ -22,7 +22,6 @@ title: CLIリファレンス
 | 画像を添付する | `attachment` |
 | 成果を依頼者に届ける | `result add`、`result ls` |
 | タスクをまとめて順序づける | `epic`、`progress` |
-| 変更を待つ | `wait` |
 | プロジェクトとフォルダを管理する | `project`、`workspace` |
 | カンバンをブラウザーで開く | `open` |
 | スマホ用のアドレスと合言葉を確認する、リモートアクセスの設定を見る | `show remote` |
@@ -118,7 +117,7 @@ agpj --project "My project" message ask --actor ai --task 1 --questions-json - -
 
 ## スリープモード {#sleep-mode}
 
-`mode`はプロジェクトのモードを表示・切り替えます。既定は組手（`sparring`）で、エージェントは待ち受けて、ボードであなたに質問します。スリープ（`sleep`）にすると、質問はスリープが解けるまで保留されます。
+`mode`はプロジェクトのモードを表示・切り替えます。既定は組手（`sparring`）で、エージェントはあなたの依頼を受け付け、ボードであなたに質問します。スリープ（`sleep`）にすると、質問はスリープが解けるまで保留されます。
 
 ```sh
 agpj --project "My project" mode            # 現在のモードを表示
@@ -147,7 +146,7 @@ agpj --project "My project" mode brainstorm --target 12                  # タ�
 agpj --project "My project" mode sparring                                # 終わる
 ```
 
-`--target`は必須で、`brainstorm`のときだけ使えます。存在しない対象と、アーカイブ済みのタスクは拒否されます。壁打ちを始めると、エージェントへ「Start brainstorming on ...」という依頼も送るので、`wait`で待ち受けているエージェントはすぐに始めます。進行表には`mode: "brainstorm"`と`modeTarget`が入り、`mode`コマンドも対象を表示します。
+`--target`は必須で、`brainstorm`のときだけ使えます。存在しない対象と、アーカイブ済みのタスクは拒否されます。壁打ちを始めると、エージェントへ「Start brainstorming on ...」という依頼も送るので、依頼はエージェントの進行表に届きます。進行表には`mode: "brainstorm"`と`modeTarget`が入り、`mode`コマンドも対象を表示します。
 
 エージェントは`--brainstorm`を付けて質問します。タスクには紐付かないので、対象のタスクは動き続けます。
 
@@ -335,29 +334,9 @@ agpj project bind "My project" --folder ./docs
 
 名前を変えても、プロジェクトのID・フォルダの登録・タスクは保たれます。フォルダの登録とプロジェクトの削除は、[データとバックアップ](../operations/data#projects-and-folders)に説明があります。
 
-## 変更またはタスクを待つ
-
-`wait`には二つのモードがあります。`--after <cursor>`は[エージェントとの連携](../delegate/agents#変更を待つ)のとおりプロジェクトの変更を待ちます。`--until task`は、対象となるAI担当タスクを一件返します。リッスンを始める前から未着手にあったタスクや、未稼働のまま進行中にあるタスクも対象です。
-
-```sh
-agpj --project "My project" wait --until task --idle-timeout 300 --json
-```
-
-`--until task`には`--idle-timeout`が必須です。1〜86,400秒を指定し、既定値はありません。一回の呼び出しで返すのは進行表と同じ順序の一件で、タスクを占有したり変更したりしません。取得したタスクを解決したら、再び`wait`を呼び出します。セッション全体の流れと、回答待のタスクの扱いは[エージェントとの連携](../delegate/agents#listen-for-the-next-task)を参照してください。
-
-取得成功時は、一つのJSONオブジェクトを出力して終了コード0を返します。
-
-```json
-{"kind":"task","projectId":"<id>","cursor":"<cursor>","task":{"id":1},"taskPath":"…/tasks/1/TASK.md","documentPath":null}
-```
-
-タスクより先に、`{"kind":"answers",…}`（エージェントがまだ受け取っていない回答）や`{"kind":"requests",…}`（未処理の依頼）を返すことがあり、回答が先です。それぞれ`message accept`で受け取ってから、あらためて待ちます。
-
-指定した時間に対象タスクがなかった場合は、`{"kind":"idle_timeout","projectId":"<id>","idleTimeoutSeconds":300}`を出力して終了コード0を返します。これは対象なしでの正常終了であり、それまでの作業成功を示しません。`board_unavailable`・`project_not_found`・不正なプロジェクトデータ・引数誤りは、引き続き終了コード0以外のエラーです。`--timeout`は`--after`モードだけに指定でき、変更待ちが成立しなければエラー`wait_timeout`になります。質問への回答にはなりません。
-
 ## サーバーを起動する
 
-サーバーを自分で起動することは、ほとんどありません。`wait`、回答を待つ質問、エージェントのHookが、動いていなければ裏で起動します。起動したコマンドは、標準エラーに1行出します。
+サーバーを自分で起動することは、ほとんどありません。回答を待つ質問、`open`、エージェントのHookが、動いていなければ裏で起動します。起動したコマンドは、標準エラーに1行出します。
 
 ```text
 Started the Agent Project server at http://127.0.0.1:7420/ in the background. It stops by itself after 30 minutes without use.
@@ -524,7 +503,7 @@ agpj update --yes
 
 ## Skillの本文 {#skill-text}
 
-`agpj skills`は、`agent-project`スキルの指示を出力します。`agpj skills <topic>`は、参照や雛形を1つ出力します。トピックは`project`、`language`、`files`、`requests`、`work-loop`、`questions`、`waiting`、`file-format`、`listening`、`planning`、`fixed-epic-bodies`、`drafts`、`phone`、`task-template`、`epic-template`、`bug-epic-template`、`enhancement-epic-template`です。プラグインの`SKILL.md`が`agpj skills`を実行するので、エージェントは、インストールした`agpj`の指示をいつも受け取ります。このコマンドはMarkdownを出力し、何も書き込まず、サーバーも起動せず、常に終了コード`0`で終わります。トピックにない名前は、トピックの一覧を出力します。
+`agpj skills`は、`agent-project`スキルの指示を出力します。`agpj skills <topic>`は、参照や雛形を1つ出力します。トピックは`project`、`language`、`files`、`requests`、`work-loop`、`questions`、`file-format`、`planning`、`fixed-epic-bodies`、`drafts`、`phone`、`task-template`、`epic-template`、`bug-epic-template`、`enhancement-epic-template`です。プラグインの`SKILL.md`が`agpj skills`を実行するので、エージェントは、インストールした`agpj`の指示をいつも受け取ります。このコマンドはMarkdownを出力し、何も書き込まず、サーバーも起動せず、常に終了コード`0`で終わります。トピックにない名前は、トピックの一覧を出力します。
 
 ## 出力と確認
 

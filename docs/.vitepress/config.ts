@@ -94,7 +94,7 @@ const devGroups: Group[] = [
       { file: 'reference/files', en: 'Shared files', ja: '共有ファイル' },
       { file: 'reference/web-api', en: 'Web API', ja: 'Web API' },
       { file: 'reference/errors', en: 'Error codes', ja: 'エラーコード' },
-      { file: 'reference/agent-output', en: 'Hook, progress, and wait output', ja: 'Hook・進行表・waitの出力' },
+      { file: 'reference/agent-output', en: 'Hook, progress, and message output', ja: 'Hook・進行表・messageの出力' },
       { file: 'reference/remote-routes', en: 'Entrance routes', ja: '入口のルート' },
       { file: 'reference/code-map', en: 'Code map', ja: 'コード構成' },
     ],

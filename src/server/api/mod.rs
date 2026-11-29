@@ -28,7 +28,6 @@ mod request_plan_detail;
 mod run_brief;
 mod run_stop;
 mod send;
-mod sessions;
 mod summaries;
 mod summary;
 mod task_acceptance;
@@ -118,7 +117,6 @@ fn routes(index_page: axum::routing::MethodRouter<Arc<AppState>>) -> Router<Arc<
         .route("/api/projects", get(projects))
         .route("/api/projects/{project_id}/archive", get(archive))
         .route("/api/projects/{project_id}/summary", get(summary))
-        .merge(local::session_routes())
         .merge(agents::routes())
         .merge(rap::routes())
         .route(

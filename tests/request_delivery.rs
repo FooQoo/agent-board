@@ -1,5 +1,5 @@
-//! An open request reaches an agent: it is in the progress table, in the hook's progress
-//! output, and it ends a listening `wait --until task`. Every test uses a temporary data area.
+//! An open request reaches an agent: it is in the progress table and in the hook's progress
+//! output. Every test uses a temporary data area.
 
 mod common;
 
@@ -118,74 +118,4 @@ fn the_hook_carries_the_open_requests() {
         serde_json::from_str(context.strip_prefix("AGPJ_PROGRESS\n").unwrap()).unwrap();
     assert_eq!(table["requests"][0]["id"], id.as_str());
     assert_eq!(table["requests"][0]["title"], "Fix the typo");
-}
-
-#[test]
-fn listening_returns_an_open_request_before_any_task() {
-    let home = tempfile::tempdir().unwrap();
-    project(home.path());
-    json_ok(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "add",
-            "Work",
-            "--assignee",
-            "ai",
-            "--actor",
-            "human",
-            "--json",
-        ],
-    );
-    let id = send(home.path(), "Please look at this first");
-    let out = json_ok(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "--json",
-            "wait",
-            "--until",
-            "task",
-            "--idle-timeout",
-            "30",
-        ],
-    );
-    assert_eq!(out["kind"], "requests");
-    assert_eq!(out["requests"][0]["id"], id.as_str());
-    assert_eq!(out["requests"][0]["title"], "Please look at this first");
-    assert!(out["cursor"].is_string());
-    assert!(out["projectId"].is_string());
-
-    json_ok(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "message",
-            "accept",
-            &id,
-            "--actor",
-            "ai",
-            "--json",
-        ],
-    );
-    let out = json_ok(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "--json",
-            "wait",
-            "--until",
-            "task",
-            "--idle-timeout",
-            "30",
-        ],
-    );
-    assert_eq!(
-        out["kind"], "task",
-        "the request is accepted, the task comes"
-    );
 }

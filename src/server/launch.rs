@@ -12,7 +12,7 @@ use tokio::sync::broadcast;
 use super::idle::{Activity, IdleStop};
 use super::monitor_connection::{config::ConfigStore, lifecycle::MonitorConnections};
 use super::{AppState, MonitorOptions, MonitorReady, api, assets, bind, change_feed, instance};
-use super::{STALE_TEMPORARY_AGE, notification_settings, preferences, sessions};
+use super::{STALE_TEMPORARY_AGE, notification_settings, preferences};
 use crate::clock::format_utc;
 use crate::docs::DocsLocale;
 use crate::error::AgpjError;
@@ -22,15 +22,6 @@ use crate::lifecycle::LifecycleGuard;
 use crate::paths::{self, ServeInfo, ServeMode};
 
 const AUTO_LIFECYCLE_WAIT: Duration = Duration::from_secs(10);
-
-/// How long a session whose wait ended stays counted: `AGPJ_SESSION_GRACE_MS` when set to a
-/// number of milliseconds (tests shorten it), else [`sessions::GRACE`].
-fn session_grace() -> Duration {
-    std::env::var("AGPJ_SESSION_GRACE_MS")
-        .ok()
-        .and_then(|text| text.trim().parse::<u64>().ok())
-        .map_or(sessions::GRACE, Duration::from_millis)
-}
 
 /// What to start.
 pub(crate) struct Launch<'a> {
@@ -136,7 +127,6 @@ pub(crate) fn run<F: Future<Output = ()>>(
             }),
         )?;
         let activity = Activity::new();
-        let sessions = sessions::SessionRegistry::new(session_grace());
         let rap = crate::rap::RapRuntime::open(&data_dir.join("rap.db"))
             .map_err(|e| internal(format!("Cannot open the RAP database: {e}")))?;
         let state = Arc::new(AppState {
@@ -157,7 +147,6 @@ pub(crate) fn run<F: Future<Output = ()>>(
             preferences_changed: broadcast::channel(16).0,
             docs_changed,
             activity: activity.clone(),
-            sessions: sessions.clone(),
             rap,
         });
         state.monitor.attach(&state);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '../helpers/fixtures';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -183,28 +183,6 @@ test('the CLI, snapshot, progress, hook, wait, and API return document and docum
   expect(context.startsWith('AGPJ_PROGRESS\n')).toBe(true);
   const handed = JSON.parse(context.slice('AGPJ_PROGRESS\n'.length));
   expect(handed.epics.find((epic: { id: string }) => epic.id === 'ALPHA').documentPath).toBe(alphaPath);
-
-  // `wait --after` returns the new snapshot when an epic document changes.
-  const waiter = spawn(agpjBinary(), ['--project', PROJECT, 'wait', '--after', snapshot.cursor, '--timeout', '20', '--json'], {
-    env: { ...process.env, AGPJ_HOME: fixture.home, TZ: 'UTC' },
-    cwd: fixture.home,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let waited = '';
-  waiter.stdout?.on('data', (chunk) => (waited += chunk));
-  const waitExit = new Promise<number | null>((resolve) => waiter.once('exit', resolve));
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  agpjOk(PROJECT, ['epic', 'edit', 'GAMMA', `--document=Wakes the waiting command.\n`], fixture.home);
-  expect(await waitExit).toBe(0);
-  const woken = JSON.parse(waited);
-  expect(woken.epics.find((epic: { id: string }) => epic.id === 'GAMMA').document).toBe('Wakes the waiting command.\n');
-
-  const waitedTask = runWith(fixture.home, ['wait', '--until', 'task', '--idle-timeout', '1', '--json']);
-  expect(waitedTask.status, waitedTask.stderr).toBe(0);
-  const selected = JSON.parse(waitedTask.stdout);
-  expect(selected.kind).toBe('task');
-  expect(selected.documentPath).toMatch(/\/epics\/(ALPHA|BETA)\/EPIC\.md$/);
-  expect(existsSync(selected.documentPath)).toBe(true);
 
   const base = `http://127.0.0.1:${port}/api/projects/${projectId(PROJECT, fixture.home)}`;
   const one = await (await fetch(`${base}/epics/ALPHA`)).json();

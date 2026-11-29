@@ -158,45 +158,9 @@ pub fn execute(args: &[OsString], env: &mut Env) -> i32 {
         // An agent is working on a board: keep its server running, so that
         // automatic Done and live updates follow its direct file edits.
         if let Some(project) = &run.board {
-            crate::agent::session_touch::touch_from_env(&data_dir_of(&env.shared_dir), project);
             crate::autostart::start_in_background(&data_dir_of(&env.shared_dir), Some(project));
         }
         return 0;
-    }
-    if let Command::Wait(args) = &cli.command {
-        // The name is resolved against the same board file the other
-        // commands use, and `validate` has already required it.
-        let result = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .map_err(|error| AgpjError::BoardUnavailable {
-                reason: error.to_string(),
-            })
-            .and_then(|runtime| match args.until {
-                Some(args::WaitUntilArg::Task) => {
-                    runtime.block_on(crate::agent::task_wait::wait_for_task(
-                        &env.shared_dir,
-                        cli.project().unwrap_or_default(),
-                        args.idle_timeout
-                            .expect("wait task mode requires --idle-timeout"),
-                    ))
-                }
-                None => runtime.block_on(crate::agent::wait::wait_for_change(
-                    &env.shared_dir,
-                    cli.project().unwrap_or_default(),
-                    args.after
-                        .clone()
-                        .unwrap_or_else(|| unreachable!("wait args validated")),
-                    args.timeout,
-                )),
-            });
-        return match result {
-            Ok(output) => {
-                write_text(env.stdout, &output);
-                0
-            }
-            Err(error) => fail(env, &error, cli.json),
-        };
     }
     // `serve` needs no project and no task context: it opens the data area
     // itself, writes its startup line while it runs, and prints nothing after.
@@ -227,9 +191,6 @@ pub fn execute(args: &[OsString], env: &mut Env) -> i32 {
                 outcome.human
             };
             write_text(env.stdout, &text);
-            if let Some(Ok(project)) = ctx.as_ref().map(|ctx| ctx.project_id()) {
-                crate::agent::session_touch::touch_from_env(&data_dir_of(&env.shared_dir), project);
-            }
             if let (true, Some(ctx)) = (outcome.changed, &ctx) {
                 let dir = env
                     .shared_dir

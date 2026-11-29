@@ -62,7 +62,7 @@
 - Todo または Doing の AI タスクに、まだ届けていない[成果の予定](./files.md#result-plans)があるときは、タスクのエントリーに`resultPlans`が付きます。`[{"id":"RP-2","content":"The working endpoint","condition":"When the endpoint answers its first request","final":false}]`のように、保存済みの成果がない予定（`show`で`deliveredResultVersion`が`null`のもの）だけを予定の順に並べ、`content`と`condition`は300文字までに切ります。全文は`show`で読みます。`result add <id> --plan RP-<n>`で届けると、次の表からその予定が消え、残りが「まだ届けるもの」になります。別のセッションで再開するAIも、`progress`をもう一度呼ぶ（またはフックの出力を読む）だけで同じ一覧を得られ、専用のコマンドは要りません。未届けの予定がないとき、予定のないタスクや読めない予定のタスク、人のタスク、Backlog、Done、アーカイブ済みのタスクでは、このフィールドは出ません。`progress`のテキスト表示では、タスクの下に`undelivered RP-n: … - deliver when: …`の行が1件ずつ出ます。トップレベルではなくタスクエントリーのフィールドなので、nudgeルールは要りません。着手・再開時に読むことはスキル（`planning`、`results`、`work-loop`）が指示します。
 - `reminders`は、この表だけを読む[忘れごとのルール](../concepts/agents.md#nudge-rules)が見つけたことの一覧です。`[{"rule":"final-result","kind":"definite","text":"Task #21 has all conditions met but no final result: record agpj result add 21 --final ...","taskId":21}]`のような形です。`rule`はルールのID、`kind`はルールが確かめた違反なら`definite`、エージェントが判断すべきことなら`check`、`text`はリマインダーの本文です。`taskId`、`messageId`、`epicId`は、リマインダーがそれらに関するときだけ付きます。並びは登録簿の順です。Hookは作業中に表を渡すので、コマンドを実行しなくてもリマインダーがエージェントに届きます。リマインダーがなければフィールドはありません。既存のフィールドは変わりません。
 - 本文も履歴もありません。エージェントは、必要な`documentPath`と`taskPath`のファイルを読みます。
-- `cursor`は`wait --after`に渡す値です。
+- `cursor`は、プロジェクトとその内容のversionを表す`f1:<ProjectId>:<version>`です。
 - `locale`は、設定画面で選んだ言語で、エージェントが返答する言語の短い手がかりです。サーバーを介さず`<データ領域>/.internal/preferences.json`から読み、保存した言語が英語以外のとき（現在は`"ja"`）だけ含まれます。英語のとき、言語が保存されていないとき、ファイルがないか不正なときはフィールドがないため、既存の読み手には影響しません。`agpj progress`のテキスト形式には表示しません。
 - パスはローカルのCLIとHookの出力にだけ現れ、リモート向けのJSONには出ません。
 - 以前の`planPath`は出力されなくなりました。[データとバックアップ](../../guide/operations/data.md)のEPIC.mdへの移行の節を参照してください。
@@ -89,39 +89,9 @@
 - 表を加えるとき、サーバーが動いていなければ、Hookは裏で起動もします。出力は変わらず、失敗は`serve.log`に残ります。
 - 上限: 表は256 KiB、一回の実行は10秒。入力は大きさにかかわらず読み、使うのは`hook_event_name`と`cwd`だけです。表が上限を超えると`context_too_large`を報告し、切り詰めて成功とすることはありません。
 
-## スナップショットとwait
+## スナップショット
 
-`agpj snapshot --json`と`agpj wait --after <cursor> --json`は、プロジェクトのスナップショットを返します。`fetchedAt`・`project`・`version`・`cursor`・`epics`・`tasks`（それぞれ全履歴を持つ）・`nextTaskId`・`problems`です。次の`wait`には、新しい`cursor`を使います。
-
-`wait`は、プロジェクトのversionがcursorと違うまで待ちます。`wait_timeout`・`board_unavailable`・`cursor_invalid`・`project_not_found`のときは、スナップショットではなくエラーで終わります。どれも「回答された」という意味ではありません。[エラーコード](./errors.md)を参照してください。
-
-`wait --until task --idle-timeout <seconds> --json`は、待機を始める前から存在するタスクも含め、AI担当で未着手または進行中、かつ稼働状態がIdleまたはPausedで、回答待でない対象タスクを一件選びます。エピックの前のウェーブにDoneでないタスクがある間、そのウェーブの未着手のタスクは選びません。順序は進行表と同じです。結果にはタスクと、その`TASK.md`、およびエピックがあれば`documentPath`（`EPIC.md`のパス）が含まれます。取得はタスクを占有したり編集したりしません。
-
-taskの項目を省略した例です。
-
-```json
-{"kind":"task","projectId":"<id>","cursor":"<cursor>","task":{"id":1},"taskPath":"…/tasks/1/TASK.md","documentPath":"…/epics/DESIGN/EPIC.md"}
-```
-
-受け取っていない回答があるとき、waitは何よりも先にその回答を返します。結果には、そうした回答すべてが進行表の`answers`と同じ形で入ります。エージェントは`message show`で読み、回答に基づいて動き、`message accept`で受け取ってから、あらためて待ち受けます。受け取るまでは、次のwaitも同じ回答を返します。
-
-```json
-{"kind":"answers","projectId":"<id>","cursor":"<cursor>","answers":[{"id":"Q-12","title":"Keep the old records?","tasks":[21],"choiceId":"keep","choiceLabel":"Keep","text":null,"answeredAt":"2026-11-17T09:00:00Z"}]}
-```
-
-未処理の回答がなく、未処理の依頼があるとき、waitは人が頼んだものなので、どのタスクよりも先にその依頼を返します。結果には、未処理の依頼すべてが進行表と同じ形で入ります。エージェントは`message show`で読み、`message accept`で引き受けてから、あらためて待ち受けます。引き受けるまでは、次のwaitも同じ依頼を返します。順序は、回答、依頼、タスクの順です。
-
-```json
-{"kind":"requests","projectId":"<id>","cursor":"<cursor>","requests":[{"id":"Q-3","createdAt":"2026-11-17T09:00:00Z","title":"Add a reset link"}]}
-```
-
-指定時間に対象タスクも、未処理の依頼も、受け取っていない回答も現れない場合は、成功結果（終了コード0）を返します。
-
-```json
-{"kind":"idle_timeout","projectId":"<id>","idleTimeoutSeconds":300}
-```
-
-待機秒数は必須で、1〜86,400秒です。接続・プロジェクト・データ・引数のエラーは、`idle_timeout`にはなりません。[エラーコード](./errors.md#サーバーと待機)を参照してください。
+`agpj snapshot --json`は、プロジェクトのスナップショットを返します。`fetchedAt`・`project`・`version`・`cursor`・`epics`・`tasks`（それぞれ全履歴を持つ）・`nextTaskId`・`problems`です。
 
 ## open
 
@@ -208,8 +178,8 @@ taskの項目を省略した例です。
 
 質問は`id`・`type`・`from`・`to`・`body`・`tasks`・`choices`・`recommendedChoiceId`・`reply`（`choiceId`・`choiceLabel`・`text`・`images`・`imagePaths`・`via`・`at`・`acceptedAt`、なければ`null`）・`status`・`referencedBy`・`createdAt`・`withdrawnAt`を持ちます。`images`は人が回答に添えた画像のファイル名、`imagePaths`はその絶対パスで、エージェントはこれを開けます。`imagePaths`はCLIの出力と進捗の表にだけあり、サーバーのルートには出ません。`message show`・`message ask`・`message wait`のテキスト出力は、画像ごとに`Image: <path>`の行を1つ出します。`reply`の`acceptedAt`は常にあり、AIが回答を受け取るまでは`null`、受け取るとタイムスタンプです。`message show`は、受け取り済みの回答に`Accepted at …`の行を出します。依頼は`id`・`type`・`from`・`to`・`body`・`status`・`acceptedAt`・`withdrawnAt`・`createdAt`を持ちます。状態の意味は[メッセージ](./files.md#メッセージ)を参照してください。
 
-`message ask`と`message wait`は、質問が回答または取り下げで終わって待機が終わったとき、返した回答を受け取ります。タイムアウトでは何も受け取りません。エージェントがチャットから人の代わりに記録した回答（`message answer --via chat`）は、受け付け済みで書かれます。したがって`message accept`が必要なのは、Hook・進行表・`wait --until task`で見た回答だけです。
+`message ask`と`message wait`は、質問が回答または取り下げで終わって待機が終わったとき、返した回答を受け取ります。タイムアウトでは何も受け取りません。エージェントがチャットから人の代わりに記録した回答（`message answer --via chat`）は、受け付け済みで書かれます。したがって`message accept`が必要なのは、Hookと進行表で見た回答だけです。
 
 ## 初回案内のサンプルカード
 
-進行表、Hookの出力、`wait --until task`は、`onboardingSample`の識別があるカードを、レーンや状態に関係なく除外します。[エージェント連携](../concepts/agents.md#初回案内のサンプルカード)を参照してください。
+進行表とHookの出力は、`onboardingSample`の識別があるカードを、レーンや状態に関係なく除外します。[エージェント連携](../concepts/agents.md#初回案内のサンプルカード)を参照してください。

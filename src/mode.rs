@@ -1,6 +1,6 @@
 //! The interaction mode of a project: how the agent works with the user.
 //!
-//! The default is sparring (組手): the agent listens with `agpj wait` and handles requests and
+//! The default is sparring (組手): the agent handles requests and
 //! answers. In sleep mode (スリープ) questions to the user are not accepted, and a subagent
 //! decides in the user's place. In brainstorm mode (壁打ち) the agent asks the user questions that
 //! deepen one epic or task, the target saved with the mode. A mode is saved per project in the app's internal area as
@@ -29,7 +29,7 @@ use store::{read_projects, update, update_with};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ModeKind {
-    /// The default: the agent listens and handles requests and answers.
+    /// The default: the agent handles requests and answers.
     #[default]
     Sparring,
     /// Questions to the user are not accepted; a subagent decides.

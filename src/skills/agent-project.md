@@ -39,8 +39,6 @@ After context compaction, read a fresh progress table before any board-dependent
 
 The `requests` and `answers` arrays of the progress table are for you to take in: run `agpj skills requests`.
 
-Start the serial listener loop only when the user explicitly asks you to listen for tasks: run `agpj skills listening`. Never start it as part of the ordinary work loop; a `wait --until task` result is not approval to implement. A session a person told to stay on the board follows "Keep listening without ending on idle" in that topic and never ends on `idle_timeout`. The plugin's `wait` skill (`/agent-project:wait`) uses the same procedure.
-
 ## 3. Find and edit the shared files
 
 Get the folder paths from the selected project's progress table; never assume or hard-code their location. For Doing and later tasks use `agpj edit` for text and `agpj acceptance check <id> <AC-n>` for verified conditions; never edit their `TASK.md` directly. For epic documents and Backlog or Todo plans, direct edits of non-drafts use a temporary file in the same folder renamed over the original, preserving history and unknown frontmatter. To record a decision, use the decision rule in section 6: only a decision that matters later, through `history add` or a `--reason`, and no routine progress.
@@ -74,7 +72,7 @@ Lanes are `backlog`, `todo`, `doing`, and `done`. You never take work from `back
 - A lane move into or out of Doing resets the run state to `idle`; a task moved into Doing starts `idle`. The questions, which belong to the project, are kept.
 - To start an AI task or change it from Doing onward, this session needs the connection of the task's assigned agent. The board gives a session it starts that connection, so there is nothing to connect. If the connection is missing or no longer valid (for example the run was stopped), do not write to the card; stop and tell the user.
 - You cannot hand cards to another agent. Changing a card's agent, and `agpj epic assign` for a whole epic, are the user's operations: `epic assign` refuses an agent and changes nothing. When the user asks to move an epic's cards to another agent, tell them to run `agpj epic assign <EPIC-ID> --agent <agent>` (with `--dry-run` first to see the list) in a terminal themselves, and never try to work around it. If you were handed a card from another agent, read its history and carry on.
-- Set `running` when you start. The board returns a task to `paused` when the connection that owns its run ends or goes quiet. When you are blocked on a person, ask with `message ask`: the task pauses automatically. Taking in the last answer resumes it if its assigned agent has an active connection (then follow "After an answer" in `agpj skills waiting`). A session starting or resuming alone does not make a task `running`.
+- Set `running` when you start. The board returns a task to `paused` when the connection that owns its run ends or goes quiet. When you are blocked on a person, ask with `message ask`: the task pauses automatically. Taking in the last answer resumes it if its assigned agent has an active connection (then follow "After an answer" in `agpj skills questions`). A session starting or resuming alone does not make a task `running`.
 - Never report `running` or `paused` on a `human` task. A task that `nextTasks` or a reminder reports as stalled (`why: "stalled"`, `running` with no history for 30 minutes) is checked: if you are actually working on it, keep going and record progress with `agpj history add`; if you are not working on it, pause it with `agpj state <id> paused --actor ai --reason "<why you stopped>"`. Resume with `state <id> running` when you take it up again.
 - Every `mv` and `state` needs `--actor`, which controls permission. `--reason` is optional for lane and state changes (up to 10,000 characters); missing or blank reasons are generated from the current state. Never use `--actor human` unless the user explicitly gave that direction or you are recording their own chat answer (section 7).
 
@@ -119,9 +117,9 @@ In sleep mode (`mode: "sleep"` in the progress table) you do not ask the user: d
 
 The question JSON, waiting for the answers, showing the question in the chat, recording a chat answer, and what to do after `timeout`: `agpj skills questions`. To open the board on the phone, run `agpj skills phone`.
 
-## 8. Wait and resume
+## 8. When nothing can proceed
 
-When no work can proceed in the ordinary work loop, wait for a change with `agpj --project "<name>" wait --after "<cursor>" --json`, using the `cursor` of the latest snapshot. Never poll the board on a timer. When `wait --after` returns, check the snapshot for the answer you waited on: if an answer is there, read it and take it in with `message accept <id> --actor ai` before treating it as input or resuming. If the wait returned because of a project change and the answer is not there, re-check the snapshot for independent ready work and do it; wait again with the `cursor` of the latest snapshot only when none is left. Answers returned by `message ask` or `message wait` are already taken in. Once an answer is in, follow "After an answer" in `agpj skills waiting`. The error codes of a wait and the listener distinction: `agpj skills waiting`.
+When no work can proceed in the ordinary work loop, finish your turn. Do not poll the board on a timer, and do not wait for a board change: the board starts a session again when there is work for it. A question you asked waits for its answer with `message ask` or `message wait` (section 7). Answers returned by `message ask` or `message wait` are already taken in; an answer that arrives another way is in the `answers` of the progress table, and you take it in with `message accept <id> --actor ai` before you treat it as input. Once an answer is in, follow "After an answer" in `agpj skills questions`.
 
 ## 9. Drafts and archived tasks
 

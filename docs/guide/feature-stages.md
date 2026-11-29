@@ -26,7 +26,6 @@ Where you see it:
 | Feature | Where the notice appears |
 | --- | --- |
 | [Docs](#docs) | The heading of the Docs dialog shows a **Public preview** badge, with the notice and a link to this page below it. |
-| [Questions and requests](#questions-and-requests) | No screen. This page and the agent skill describe it. |
 
 Features that are GA show no notice.
 
@@ -43,7 +42,7 @@ Features that are GA show no notice.
 | Projects and working folders | CLI, PC browser | The nearest bound folder decides which project a folder belongs to. | [CLI reference](./reference/cli#projects) |
 | Saving and recovery of data | macOS | Only files with `formatVersion` 1 are supported. | [Data and backups](./operations/data) |
 | Language and themes | PC, remote access | English and Japanese, and 24 themes. | [Settings](./watch/board#settings) |
-| Agent CLI, JSON output, Hook, and `wait` | Claude Code, Codex | The Skill comes from the installed `agpj`, and the plugin updates itself when a session starts, trusting the Codex hook as well while its definition is the one `agpj` ships. Run `agpj update` only when the automatic update could not finish or the plugin needs repair. You start the agent yourself. | [Working with agents](./delegate/agents) |
+| Agent CLI, JSON output, and Hook | Claude Code, Codex | The Skill comes from the installed `agpj`, and the plugin updates itself when a session starts, trusting the Codex hook as well while its definition is the one `agpj` ships. Run `agpj update` only when the automatic update could not finish or the plugin needs repair. You start the agent yourself. | [Working with agents](./delegate/agents) |
 | `setup` and `update` | macOS, with Claude Code or Codex found on your `PATH` and a network connection to GitHub | On a terminal both commands ask first; `--yes` agrees in advance. They depend on the plugin commands of Claude Code and Codex. | [Working with agents](./delegate/agents#set-up-your-agents), [CLI reference](./reference/cli#setup-and-update) |
 | Remote access | A browser on a phone, a tablet, or another computer, through ngrok or Tailscale. Below 768px wide it shows the phone screen; at 768px or wider, the same board as on the PC. | It depends on ngrok or Tailscale. With ngrok, ngrok ends the HTTPS connection; with Tailscale, the address is reachable only from your own Tailscale network. It works only while your computer is on and the server is running. | [Remote access](./watch/remote-access) |
 | First-run welcome | PC and phone browsers | It is offered once for a data area, and you can show it again from Settings. It runs in the browser and never changes your board. | [The first-run guide](./watch/board#the-first-run-guide) |
@@ -57,14 +56,6 @@ The Docs dialog lets you browse and read the files in a project's `docs/` folder
 - **Supported range:** the board in a PC browser, and the board through remote access at 768px or wider. Opening a document in an app on the PC works only on the PC.
 - **Limits:** a Markdown or MDX file can be up to 2 MiB, and an image up to 10 MiB.
 - **Guide:** [Project docs](./watch/docs).
-
-### Questions and requests {#questions-and-requests}
-
-An agent session you open yourself can keep itself on the board. One `agpj wait --until task` returns one of your requests, the answers to its questions, or a task, or ends with `idle_timeout`. The `wait` skill (`/agent-project:wait` in Claude Code) runs it again and again, so the session receives them one after another.
-
-- **Supported range:** Claude Code and Codex, following the procedure in the agent skill. A person starts it in the agent's session.
-- **Limits:** a task is not reserved when it is returned, so two sessions can still pick the same task. Only requests and answers are protected: the first `message accept` wins, and another session that tries gets `request_accepted` for a request and `answer_accepted` for an answer. The session ends when you interrupt it or when an error stops it.
-- **Guide:** [Listen for the next task](./delegate/agents#listen-for-the-next-task).
 
 ## Related
 

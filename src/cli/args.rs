@@ -105,8 +105,6 @@ pub enum Command {
     Hook(HookArgs),
     /// Print the instructions of the agent-project Skill
     Skills(SkillsArgs),
-    /// Wait for a board change or the next task
-    Wait(WaitArgs),
     /// Show the board in your browser
     Serve(ServeArgs),
     /// Open the project's board in your browser, starting the server when needed
@@ -131,7 +129,7 @@ pub enum Command {
     Release(ReleaseArgs),
 }
 
-pub const SUBCOMMAND_NAMES: [&str; 28] = [
+pub const SUBCOMMAND_NAMES: [&str; 27] = [
     "project",
     "init",
     "add",
@@ -152,7 +150,6 @@ pub const SUBCOMMAND_NAMES: [&str; 28] = [
     "open",
     "stop",
     "hook",
-    "wait",
     "workspace",
     "progress",
     "version",

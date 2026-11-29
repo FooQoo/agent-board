@@ -5,24 +5,14 @@
 use std::sync::Arc;
 
 use axum::Router;
-use axum::routing::{get, post};
+use axum::routing::post;
 
 use super::docs::open_docs_path;
-use super::sessions::{list_sessions, touch_session};
 use super::{monitor_connections, notify};
 use crate::server::AppState;
 
 pub(super) fn routes() -> Router<Arc<AppState>> {
     monitor_connections::routes()
         .route("/api/notify", post(notify))
-        .route(
-            "/api/projects/{project_id}/sessions/touch",
-            post(touch_session),
-        )
         .route("/api/projects/{project_id}/docs/open", post(open_docs_path))
-}
-
-/// The session listing route, served on both local and remote routers.
-pub(super) fn session_routes() -> Router<Arc<AppState>> {
-    Router::new().route("/api/projects/{project_id}/sessions", get(list_sessions))
 }

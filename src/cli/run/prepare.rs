@@ -83,8 +83,7 @@ fn access(command: &Command) -> Access {
         | Command::Setup(_)
         | Command::Update(_)
         | Command::Hook(_)
-        | Command::Skills(_)
-        | Command::Wait(_) => Access::Catalog,
+        | Command::Skills(_) => Access::Catalog,
     }
 }
 
@@ -175,7 +174,6 @@ fn dispatch(ctx: &mut Context, command: &Command) -> Result<Outcome, AgpjError> 
         Command::Hook(_)
         | Command::Skills(_)
         | Command::Message(_)
-        | Command::Wait(_)
         | Command::Serve(_)
         | Command::Stop(_)
         | Command::Setup(_)
