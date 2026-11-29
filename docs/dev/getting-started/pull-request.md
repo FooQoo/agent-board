@@ -67,8 +67,6 @@ The [CI workflow](https://github.com/FooQoo/remote-agent-project/blob/main/.gith
 
 On a pull request, a newer commit cancels the run in progress. On `main`, a run is never cancelled; a newer push waits for it, so every merge gets a finished run. When a pull request is merged or closed, the [Cancel CI of a closed pull request](https://github.com/FooQoo/remote-agent-project/blob/main/.github/workflows/cancel-closed-pr.yml) workflow cancels its remaining CI and Release build runs, so they do not hold the runners that the run on `main` needs.
 
-Before you merge a change to code, have it reviewed by a reviewer that did not write it, for example a Claude Code review of the diff run by a separate agent. Check every finding against the current code, then fix it and point to the commit, or reply with the reason you leave it. A change to documentation only is decided by CI.
-
 Check that the Rust and web jobs pass before you merge, and run `pnpm --dir e2e test` locally when the change affects the app. When the E2E job fails, its traces are attached to the run as the `e2e-results-<shard>` artifact of the shard that failed.
 
 The Rust tests run with [cargo-nextest](https://nexte.st/) (`cargo install cargo-nextest --locked`). Each test runs in its own process, and `.config/nextest.toml` stops a test that runs longer than two minutes. `cargo test` still works, but it runs each test binary's tests in one process and has no time limit.

@@ -67,8 +67,6 @@ Webのフォーマットを適用するには`pnpm --dir web format`を実行し
 
 プルリクエストに新しいコミットが届くと、実行中のCIは取り消されます。`main`のCIは取り消されず、新しいpushは前の実行が終わるのを待ちます。そのため、マージのたびに最後まで走ったCIが残ります。プルリクエストがマージまたはクローズされると、[Cancel CI of a closed pull request](https://github.com/FooQoo/remote-agent-project/blob/main/.github/workflows/cancel-closed-pr.yml)のワークフローがそのプルリクエストの残りのCIとRelease buildを取り消します。これで、`main`のCIが必要とするmacOSのランナーを占有し続けることはありません。
 
-コードの変更は、マージの前に、書いた人とは別のレビュアーにレビューしてもらいます。たとえば、別のエージェントに Claude Code のレビューで差分を見せます。指摘はひとつずつ今のコードで確かめ、直したものはコミットを示し、直さないものには理由を返信します。ドキュメントだけの変更は、CI の結果で判断します。
-
 マージする前に、RustとWebのジョブが成功していることを確かめます。アプリの動作に関わる変更では、手元で`pnpm --dir e2e test`も実行します。E2Eのジョブが失敗したときは、失敗したシャードのトレースが`e2e-results-<シャード>`という成果物として実行結果に添付されます。
 
 Rustのテストは[cargo-nextest](https://nexte.st/)で実行します（`cargo install cargo-nextest --locked`でインストールします）。テストはそれぞれ別のプロセスで動き、`.config/nextest.toml`の設定で、2分を超えたテストは止まります。`cargo test`も使えますが、テストバイナリごとに1つのプロセスでまとめて動き、時間の上限もありません。
