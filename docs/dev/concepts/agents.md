@@ -220,6 +220,13 @@ This restrains cooperative agents; it does not authenticate against direct file 
 
   Codex runs `codex exec --json -s workspace-write` for an execution session, and `-s read-only` for planning. `codex exec` never stops to ask for approval, so it has no approval flag to set; a command the sandbox forbids fails instead.
 
+### Notes sent to a card {#notes-to-a-card}
+
+A request sent to a card (`POST …/messages/requests` with `targetTaskId`) is routed by the card's state in `src/server/api/request_route.rs`. The note inbox itself is described in [files](../reference/files.md); this is how a note reaches the agent.
+
+- **The card waits for an answer.** The request is recorded as the free-text answer to the card's open question with the lowest number (`FileStore::open_question_of_card`, then `answer_questions` with no choice), so the wait that was blocked on that question ends. No request file is written. When the person says it is a different request (`ifAwaiting=withdraw`), the question is withdrawn instead (`withdraw_question_for_note`, the one place a person withdraws a question), no answer is recorded, and the request is stored as a note and delivered the way of the card's state. The request is stored first, so a card that is Done leaves the question as it was. A held question is never chosen.
+- **The card has not started.** For a card in Backlog or Todo (and for any first start), every note that is still pending is added to the first instruction of **Run now**, oldest first, under "Notes from the user" (`src/server/api/run_brief.rs`, `src/server/api/note_brief.rs`), and is marked delivered with way `brief` once the work is queued. The first instruction also names the project (`agpj --project "<name>" …`), because the folder of the session can be reached through another path than the one bound to the project.
+
 ## Sample cards of the first-run guide
 
 Earlier releases created two sample cards for the first-run guide and marked each with an `onboardingSample` identity, which holds the run ID and the ordinal (1 or 2). The current guide runs in the web UI and creates no cards, but the progress table, the hook, and `wait --until task` still leave out every card with this identity, whatever its lane or run state, so an agent never picks one up. The server archives such cards once, when it finds an old guide file (see [saving and recovery](./saving-and-recovery.md#the-first-run-guides-state)).

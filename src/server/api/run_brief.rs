@@ -1,18 +1,36 @@
-//! The first message of a session the board starts with "Run now": the task, and the few
-//! working rules the agent needs from the first turn. The project's progress table is not
-//! repeated here: the session-start hook of the plugin already adds it to this session.
+//! The first message of a session the board starts with "Run now": the task, the notes the
+//! person already sent to the card, and the few working rules the agent needs from the first
+//! turn. The project's progress table is not repeated here: the session-start hook of the
+//! plugin already adds it to this session.
 
-/// The brief for `task_id`: its title and description, then the short rules.
-pub(super) fn run_brief(task_id: i64, title: &str, description: &str) -> String {
-    format!(
-        "# {title}\n\n{description}\n\n---\n\n\
+/// The brief for `task_id`: its title and description, every note waiting in the card's inbox
+/// (oldest first), then the short rules. `project` is named in the first command so that the
+/// session finds the project even when its folder is reached through another path.
+pub(super) fn run_brief(
+    task_id: i64,
+    title: &str,
+    description: &str,
+    notes: &[String],
+    project: &str,
+) -> String {
+    let mut brief = format!("# {title}\n\n{description}\n\n");
+    if !notes.is_empty() {
+        brief.push_str("## Notes from the user\n\n");
+        brief.push_str("The user sent these to this card before you started. Follow them.\n\n");
+        for (index, note) in notes.iter().enumerate() {
+            brief.push_str(&format!("### Note {}\n\n{}\n\n", index + 1, note.trim()));
+        }
+    }
+    brief.push_str(&format!(
+        "---\n\n\
          You are working on board task #{task_id}. The project's progress table is added to this \
          session by the Agent Project hook; read it before you start.\n\n\
          - Write only to your own cards.\n\
-         - Record confirmed progress with `agpj history add {task_id} --reason \"<what you confirmed>\"` \
+         - Record confirmed progress with `agpj --project \"{project}\" history add {task_id} --reason \"<what you confirmed>\"` \
          about every 30 minutes.\n\
-         - Ask the user with `agpj message ask` and wait for the answer; do not guess.\n"
-    )
+         - Ask the user with `agpj --project \"{project}\" message ask` and wait for the answer; do not guess.\n"
+    ));
+    brief
 }
 
 #[cfg(test)]
@@ -21,13 +39,27 @@ mod tests {
 
     #[test]
     fn the_brief_keeps_the_task_and_adds_the_short_rules_without_the_table() {
-        let brief = run_brief(7, "Fix it", "Details here.");
+        let brief = run_brief(7, "Fix it", "Details here.", &[], "Demo");
         assert!(brief.starts_with("# Fix it\n\nDetails here.\n"));
         assert!(brief.contains("board task #7"));
-        assert!(brief.contains("`agpj history add 7 --reason"));
+        assert!(brief.contains("`agpj --project \"Demo\" history add 7 --reason"));
         assert!(brief.contains("about every 30 minutes"));
-        assert!(brief.contains("`agpj message ask`"));
+        assert!(brief.contains("`agpj --project \"Demo\" message ask`"));
         assert!(brief.contains("only to your own cards"));
         assert!(!brief.contains("AGPJ_PROGRESS"));
+        assert!(!brief.contains("Notes from the user"));
+    }
+
+    #[test]
+    fn every_note_is_added_before_the_rules_in_order() {
+        let notes = vec![
+            "Use the new API.".to_owned(),
+            "  Keep it small.\n".to_owned(),
+        ];
+        let brief = run_brief(7, "Fix it", "Details.", &notes, "Demo");
+        let first = brief.find("### Note 1\n\nUse the new API.").unwrap();
+        let second = brief.find("### Note 2\n\nKeep it small.").unwrap();
+        let rules = brief.find("---").unwrap();
+        assert!(first < second && second < rules);
     }
 }
