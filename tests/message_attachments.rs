@@ -24,6 +24,7 @@ fn fx() -> Fx {
         .send_request(
             &project,
             SendRequestInput {
+                target: None,
                 text: "See ![screen](attachments/screen.png)".into(),
                 images: vec![RequestImage {
                     name: "screen.png".into(),

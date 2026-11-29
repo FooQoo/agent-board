@@ -78,6 +78,11 @@ pub struct Request {
     pub accepted_at: Option<DateTime<Utc>>,
     pub withdrawn_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
+    /// The card this request is a note for, or `None` for a request to the whole project.
+    /// It is not a task link: `tasks` of the common shape stays empty for a request.
+    pub target: Option<i64>,
+    /// How and when the note reached the agent. Empty unless there is a target.
+    pub delivery: super::note::Delivery,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
