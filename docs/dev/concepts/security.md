@@ -170,6 +170,14 @@ What a code gives is small. It is valid for ten minutes and works once. Exchangi
 - Project, application, or organization settings may take precedence over user settings, so updating a file does not guarantee access; users confirm in a session.
 - The resolved absolute path is stored only in the user's local settings, never in shared templates or project documents.
 
+## Sessions the board starts {#sessions-the-board-starts}
+
+**Run now** starts `claude -p` or `codex exec` on the user's machine with no one to answer a prompt. Granting it everything would let any task text run any command, so the grant is narrow and written down.
+
+- **Claude Code.** An execution session gets `--permission-mode acceptEdits`, which allows file edits in the workspace, and an explicit `--allowedTools` list: `Bash(agpj:*)`, `Bash(cargo:*)`, `Bash(pnpm:*)`, `Bash(just:*)`, `Bash(git status:*)`, `Bash(git diff:*)`, `Bash(git log:*)`, `Bash(git show:*)`, `Bash(git add:*)`, and `Bash(git commit:*)`. That covers reporting progress with `agpj`, the project's build and test tools, and local commits. Pushing, resetting, branch changes, and every other shell command are not on the list, so they are denied. The list lives in `CLAUDE_EXECUTION_ALLOWED_TOOLS` in `src/rap/scheduler/providers.rs`, and a test pins it. A planning session runs in `plan` mode with no list. `--dangerously-skip-permissions` is never passed.
+- **Codex.** `codex exec` runs with the `workspace-write` sandbox for execution and `read-only` for planning, and never asks for approval. The sandbox, not a prompt, limits it; writes outside the workspace, such as the data folder that `agpj` records progress in, are refused unless the user's own Codex settings allow that folder (see [Agent access setup](#agent-access-setup)).
+- **What stays the user's call.** `Bash(cargo:*)`, `Bash(pnpm:*)`, and `Bash(just:*)` run the project's scripts and build files, which task text can influence, so they are as trusted as the project itself. To narrow them, edit the list and rebuild.
+
 ## Plugin installation
 
 `setup` and `update` install the Agent Project plugin and change the settings of other programs, so their boundary is stated here. The mechanics are in [Setup and update](./agents.md#setup-and-update).

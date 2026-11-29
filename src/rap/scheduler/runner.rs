@@ -210,6 +210,34 @@ impl<'a> RapRunner<'a> {
     }
 }
 
+/// Extracts the names of the tools a Claude Code session was denied from its final
+/// `result` event; empty for any other line or provider.
+pub fn parse_permission_denials(provider: Provider, line: &str) -> Vec<String> {
+    if provider != Provider::ClaudeCode {
+        return Vec::new();
+    }
+    let Ok(value) = serde_json::from_str::<Value>(line) else {
+        return Vec::new();
+    };
+    if value.get("type").and_then(Value::as_str) != Some("result") {
+        return Vec::new();
+    }
+    let mut names: Vec<String> = Vec::new();
+    for denial in value
+        .get("permission_denials")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        if let Some(name) = denial.get("tool_name").and_then(Value::as_str)
+            && !names.iter().any(|n| n == name)
+        {
+            names.push(name.to_owned());
+        }
+    }
+    names
+}
+
 /// Extracts a rate-limit reset epoch (seconds) from a provider JSONL event line.
 pub fn parse_rate_limit_until(provider: Provider, line: &str, fallback_until: i64) -> Option<i64> {
     let value: Value = serde_json::from_str(line).ok()?;
@@ -251,6 +279,20 @@ mod tests {
     use super::*;
     use crate::rap::scheduler::SchedulerSettings;
     use crate::rap::{NewWork, WorkId, WorkKind, WorkPhase};
+
+    #[test]
+    fn permission_denials_come_from_the_claude_result_event() {
+        let line = r#"{"type":"result","is_error":false,"permission_denials":[{"tool_name":"Bash","tool_input":{}},{"tool_name":"Bash"},{"tool_name":"Edit"}]}"#;
+        assert_eq!(
+            parse_permission_denials(Provider::ClaudeCode, line),
+            vec!["Bash".to_owned(), "Edit".to_owned()]
+        );
+        assert!(parse_permission_denials(Provider::Codex, line).is_empty());
+        assert!(
+            parse_permission_denials(Provider::ClaudeCode, r#"{"type":"assistant"}"#).is_empty()
+        );
+        assert!(parse_permission_denials(Provider::ClaudeCode, "not json").is_empty());
+    }
 
     struct FakeAdapter {
         launches: RefCell<Vec<LaunchRequest>>,

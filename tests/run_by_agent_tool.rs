@@ -217,3 +217,80 @@ fn sending_to_todo_queues_only_a_task_whose_agent_has_a_tool() {
     assert_eq!(status, 200);
     assert_eq!(board.queued(), 1);
 }
+
+impl Board {
+    fn run_state(&self, id: i64) -> Value {
+        let text = ureq::get(&format!(
+            "{}/api/projects/{}/tasks/{id}/run",
+            self.base, self.project
+        ))
+        .call()
+        .unwrap()
+        .body_mut()
+        .read_to_string()
+        .unwrap();
+        serde_json::from_str(&text).unwrap()
+    }
+
+    fn coder_task(&self, title: &str) -> i64 {
+        let coder = self
+            .store
+            .register_agent(&self.project, title, "", Some("claude-code"), now())
+            .unwrap();
+        let id = self
+            .store
+            .create_task(&self.project, new_task(title), now())
+            .unwrap()
+            .id;
+        self.store
+            .assign_task_agent(&self.project, id, Some(&coder.id), now())
+            .unwrap();
+        id
+    }
+}
+
+#[test]
+fn run_now_refuses_a_task_that_is_already_queued_or_running() {
+    let board = Board::start();
+    let id = board.coder_task("coder");
+    assert_eq!(board.run_state(id)["state"], "none");
+
+    let (status, body) = board.run(id);
+    assert_eq!(status, 202, "{body}");
+    let state = board.run_state(id);
+    assert!(
+        ["queued", "running", "ended"].contains(&state["state"].as_str().unwrap()),
+        "{state}"
+    );
+
+    // While the work is queued or running, a second press is refused and queues nothing.
+    if state["state"] != "ended" {
+        let (status, body) = board.run(id);
+        assert_eq!(status, 409, "{body}");
+        assert!(
+            body["error"].as_str().unwrap().contains("already"),
+            "{body}"
+        );
+        assert_eq!(board.queued(), 1);
+    }
+}
+
+#[test]
+fn simultaneous_run_now_requests_for_one_task_queue_it_once() {
+    let board = Board::start();
+    let id = board.coder_task("coder");
+    let statuses: Vec<u16> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..4).map(|_| scope.spawn(|| board.run(id).0)).collect();
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    assert_eq!(
+        statuses.iter().filter(|s| **s == 202).count(),
+        1,
+        "{statuses:?}"
+    );
+    assert!(
+        statuses.iter().all(|s| *s == 202 || *s == 409),
+        "{statuses:?}"
+    );
+    assert_eq!(board.queued(), 1);
+}

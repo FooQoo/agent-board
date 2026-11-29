@@ -17,7 +17,7 @@ use super::rap_actions::{
     answer_question, approve_plan, authorize_direct, create_change_request, enter_sleep,
     list_results, revise_result, run_work_now, update_settings, wake_sleep,
 };
-use super::rap_bridge::run_board_task;
+use super::rap_bridge::{board_task_run_state, run_board_task};
 use crate::rap::scheduler::SchedulerSettings;
 use crate::rap::{
     ChangeRequest, CompletionCheck, NewWork, RapError, RapResult, WorkId, WorkItem, WorkKind,
@@ -42,7 +42,7 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
         .route("/api/rap/work/{work_id}/run", post(run_work_now))
         .route(
             "/api/projects/{project_id}/tasks/{id}/run",
-            post(run_board_task),
+            post(run_board_task).get(board_task_run_state),
         )
         .route("/api/rap/work/{work_id}/results", get(list_results))
         .route(

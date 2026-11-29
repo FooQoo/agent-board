@@ -9,6 +9,24 @@ pub struct ProviderCommand {
     pub args: Vec<String>,
 }
 
+/// The commands a Claude Code execution session may run without approval. A non-interactive
+/// session cannot ask anyone, so anything outside this list and the `acceptEdits` file edits
+/// is denied. It lets the session report progress with `agpj`, run the project's
+/// verification tools, and commit locally; it does not allow pushing, resetting, or any
+/// other shell command.
+pub const CLAUDE_EXECUTION_ALLOWED_TOOLS: &[&str] = &[
+    "Bash(agpj:*)",
+    "Bash(cargo:*)",
+    "Bash(pnpm:*)",
+    "Bash(just:*)",
+    "Bash(git status:*)",
+    "Bash(git diff:*)",
+    "Bash(git log:*)",
+    "Bash(git show:*)",
+    "Bash(git add:*)",
+    "Bash(git commit:*)",
+];
+
 /// Builds the non-interactive CLI invocation for Codex or Claude Code from a
 /// claimed RAP launch request, honoring planning vs. execution and resume.
 pub fn build_provider_command(request: &LaunchRequest, prompt: &str) -> ProviderCommand {
@@ -54,6 +72,12 @@ pub fn build_provider_command(request: &LaunchRequest, prompt: &str) -> Provider
             if let Some(native_id) = &request.claim.native_id {
                 args.push("--resume".into());
                 args.push(native_id.clone());
+            }
+            if request.claim.phase == SessionPhase::Execution {
+                // Placed before the next flag: `--allowedTools` is variadic, so the flag that
+                // follows it is what keeps the prompt from being read as one more tool.
+                args.push("--allowedTools".into());
+                args.push(CLAUDE_EXECUTION_ALLOWED_TOOLS.join(","));
             }
             args.extend([
                 "--permission-mode".into(),
@@ -235,6 +259,18 @@ mod tests {
                 .args
                 .contains(&"acceptEdits".into())
         );
+        {
+            let commands = adapter.commands.borrow();
+            let args = &commands[1].args;
+            let flag = args.iter().position(|a| a == "--allowedTools").unwrap();
+            assert_eq!(args[flag + 1], CLAUDE_EXECUTION_ALLOWED_TOOLS.join(","));
+            assert!(args[flag + 1].contains("Bash(agpj:*)"));
+            // A flag follows the variadic list, so the prompt is not read as a tool name.
+            assert!(args[flag + 2].starts_with("--"));
+            assert!(!args.iter().any(|a| a.contains("dangerously")));
+            // The planning session runs in plan mode and gets no allowlist.
+            assert!(!commands[0].args.contains(&"--allowedTools".into()));
+        }
 
         // 3. Question pause -> reopen DB (restart recovery) -> answer -> resume with `--resume`.
         let q = store

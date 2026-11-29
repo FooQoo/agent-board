@@ -1,5 +1,5 @@
 import { PlayIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import type { TaskSummary } from '../../../shared/api/contracts';
@@ -33,6 +33,75 @@ function useAgentHasTool(projectId: string | null, agentId: string | undefined) 
   return hasTool?.key === key ? hasTool.value : null;
 }
 
+export interface BoardRun {
+  state: 'none' | 'queued' | 'running' | 'ended';
+  workId: number | null;
+  endedAt: number | null;
+  exitCode: number | null;
+  deniedTools: string[];
+}
+
+const NO_RUN: BoardRun = {
+  state: 'none',
+  workId: null,
+  endedAt: null,
+  exitCode: null,
+  deniedTools: [],
+};
+const POLL_MS = 3000;
+
+/** The latest run started from the board for the task, refreshed while it is queued or running. */
+function useBoardRun(projectId: string | null, taskId: number, enabled: boolean) {
+  const [run, setRun] = useState<BoardRun>(NO_RUN);
+  const refresh = useCallback(async () => {
+    if (!projectId) return;
+    try {
+      const response = await fetch(
+        `/api/projects/${encodeURIComponent(projectId)}/tasks/${taskId}/run`,
+        { cache: 'no-store', headers: { Accept: 'application/json', ...authHeaders() } },
+      );
+      const body = (await response.json().catch(() => null)) as Partial<BoardRun> | null;
+      if (!response.ok || !body || typeof body.state !== 'string') return;
+      setRun({ ...NO_RUN, ...body, deniedTools: body.deniedTools ?? [] } as BoardRun);
+    } catch {
+      // Keep the last known state; the next poll retries.
+    }
+  }, [projectId, taskId]);
+  useEffect(() => {
+    if (enabled) void refresh();
+  }, [enabled, refresh]);
+  const active = run.state === 'queued' || run.state === 'running';
+  useEffect(() => {
+    if (!enabled || !active) return;
+    const timer = setInterval(() => void refresh(), POLL_MS);
+    return () => clearInterval(timer);
+  }, [enabled, active, refresh]);
+  return { run, refresh };
+}
+
+/**
+ * A one-line account of how the latest run ended, or `null` while there is none. The button is
+ * only shown for a task that is not done, so a run that ended did not finish the task.
+ */
+export function runOutcomeNote(run: BoardRun, ja: boolean): string | null {
+  if (run.state !== 'ended') return null;
+  if (run.deniedTools.length > 0) {
+    const tools = run.deniedTools.join(', ');
+    return ja
+      ? `許可待ちで止まりました(${tools} が拒否されました)`
+      : `Stopped waiting for approval (${tools} was denied)`;
+  }
+  if (run.exitCode === null) {
+    return ja ? 'プロセスが途中で終了しました' : 'The process was terminated';
+  }
+  if (run.exitCode !== 0) {
+    return ja ? `終了コード ${run.exitCode} で終了しました` : `Exited with status ${run.exitCode}`;
+  }
+  return ja
+    ? '終了コード 0 で終了しましたが、タスクは完了していません'
+    : 'Exited 0 without finishing the task';
+}
+
 export function RunTaskButton({
   projectId,
   task,
@@ -46,9 +115,10 @@ export function RunTaskButton({
 }) {
   const { i18n } = useTranslation();
   const ja = i18n.language.startsWith('ja');
-  const [state, setState] = useState<'idle' | 'sending' | 'queued' | 'error'>('idle');
+  const [state, setState] = useState<'idle' | 'sending' | 'error'>('idle');
   const [reason, setReason] = useState<string | null>(null);
   const hasTool = useAgentHasTool(projectId, task.assignedAgent?.id);
+  const { run, refresh } = useBoardRun(projectId, task.id, hasTool === true);
   if (
     !projectId ||
     hasTool !== true ||
@@ -77,7 +147,8 @@ export function RunTaskButton({
         },
       );
       if (response.ok) {
-        setState('queued');
+        await refresh();
+        setState('idle');
       } else {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
         setReason(body?.error ?? null);
@@ -88,33 +159,46 @@ export function RunTaskButton({
     }
   };
 
+  const active = run.state === 'queued' || run.state === 'running';
+  const note = runOutcomeNote(run, ja);
   const label =
     state === 'sending'
       ? ja
         ? '起動中…'
         : 'Starting…'
-      : state === 'queued'
-        ? ja
-          ? '実行開始'
-          : 'Started'
-        : state === 'error'
-          ? (reason ?? (ja ? '起動不可' : 'Blocked'))
-          : ja
-            ? '今すぐ実行'
-            : 'Run now';
+      : state === 'error'
+        ? (reason ?? (ja ? '起動不可' : 'Blocked'))
+        : run.state === 'queued'
+          ? ja
+            ? '実行待ち'
+            : 'Queued'
+          : run.state === 'running'
+            ? ja
+              ? '実行中…'
+              : 'Running…'
+            : ja
+              ? '今すぐ実行'
+              : 'Run now';
 
   return (
-    <Button
-      type="button"
-      size="s"
-      className={compact ? 'h-6 gap-1 px-2 text-[11px] [&_svg]:size-3' : 'detail-btn'}
-      title={reason ?? undefined}
-      disabled={disabled || state === 'sending'}
-      onPointerDown={(event) => event.stopPropagation()}
-      onClick={() => void runNow()}
-    >
-      <PlayIcon aria-hidden="true" />
-      {label}
-    </Button>
+    <>
+      <Button
+        type="button"
+        size="s"
+        className={compact ? 'h-6 gap-1 px-2 text-[11px] [&_svg]:size-3' : 'detail-btn'}
+        title={reason ?? note ?? undefined}
+        disabled={disabled || state === 'sending' || active}
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={() => void runNow()}
+      >
+        <PlayIcon aria-hidden="true" />
+        {label}
+      </Button>
+      {note && !compact ? (
+        <span role="status" className="text-xs text-[var(--muted-foreground,inherit)]">
+          {note}
+        </span>
+      ) : null}
+    </>
   );
 }

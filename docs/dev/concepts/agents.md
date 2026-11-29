@@ -202,6 +202,18 @@ The rule is defined in [Data model](./history-and-decisions.md#acceptance-condit
 
 This restrains cooperative agents; it does not authenticate against direct file edits or a spoofed actor.
 
+## Runs started from the board {#runs-from-the-board}
+
+**Run now** and the automatic start on Backlog to Todo queue the task as RAP work (`src/server/api/rap_bridge.rs`) and the scheduler launches the agent's tool as a child process (`src/rap/scheduler/`). For what the user sees, see [Working with agents](../../guide/delegate/agents.md).
+
+- **One run per task.** A manual run links its work item to the board task in `board_runs` (`src/rap/board_runs.rs`). `POST /api/projects/{id}/tasks/{taskId}/run` takes one process-wide lock, checks the task's latest run, and enqueues under the same lock, so two near-simultaneous requests queue the task once. It answers 409 while that task has queued work (a work item still `ready`, including one waiting for a retry) or running work (an active dispatch). Work queued by a send to Todo is not linked and never blocks **Run now**.
+- **How a run ends.** The worker records the exit of the provider process on the `board_runs` row: the time, the exit code (`null` for a signal), and, for Claude Code, the tools its final `result` event lists in `permission_denials`. `GET /api/projects/{id}/tasks/{taskId}/run` returns this as `state` (`none`, `queued`, `running`, `ended`), `workId`, `endedAt`, `exitCode`, and `deniedTools`. The button reads it and shows a one-line reason; nothing is written to the task history, because an agent may not write there on the board's behalf.
+- **Permissions.** A session started this way cannot ask anyone, so a command that needs approval is denied. A Claude Code execution session runs with `--permission-mode acceptEdits` and `--allowedTools` set to the list below (`CLAUDE_EXECUTION_ALLOWED_TOOLS` in `src/rap/scheduler/providers.rs`). The planning session runs in `plan` mode and gets no list. `--dangerously-skip-permissions` is never used. See [Sessions the board starts](./security.md#sessions-the-board-starts) for the reasoning.
+
+  - `Bash(agpj:*)`, `Bash(cargo:*)`, `Bash(pnpm:*)`, `Bash(just:*)`, `Bash(git status:*)`, `Bash(git diff:*)`, `Bash(git log:*)`, `Bash(git show:*)`, `Bash(git add:*)`, and `Bash(git commit:*)`.
+
+  Codex runs `codex exec --json -s workspace-write` for an execution session, and `-s read-only` for planning. `codex exec` never stops to ask for approval, so it has no approval flag to set; a command the sandbox forbids fails instead.
+
 ## Sample cards of the first-run guide
 
 Earlier releases created two sample cards for the first-run guide and marked each with an `onboardingSample` identity, which holds the run ID and the ordinal (1 or 2). The current guide runs in the web UI and creates no cards, but the progress table, the hook, and `wait --until task` still leave out every card with this identity, whatever its lane or run state, so an agent never picks one up. The server archives such cards once, when it finds an old guide file (see [saving and recovery](./saving-and-recovery.md#the-first-run-guides-state)).

@@ -9,10 +9,10 @@ use tokio::sync::watch;
 use super::providers::{build_provider_command, extract_session_id};
 use super::runner::{
     AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter, RapRunner,
-    parse_rate_limit_until,
+    parse_permission_denials, parse_rate_limit_until,
 };
 use super::{Claim, ProcessIdentity, Provider, StoppedOutcome};
-use crate::rap::{RapRuntime, SessionPhase};
+use crate::rap::{RapRuntime, RapStore, SessionPhase};
 
 struct LiveAttempt {
     child: Child,
@@ -20,11 +20,14 @@ struct LiveAttempt {
     native_id: Arc<Mutex<Option<String>>>,
     rate_limit_until: Arc<Mutex<Option<i64>>>,
     captured_lines: Arc<Mutex<Vec<String>>>,
+    denied_tools: Arc<Mutex<Vec<String>>>,
 }
 
 /// Real subprocess adapter that spawns `codex` or `claude` per RAP attempt.
 pub struct CliProviderAdapter {
     live: Mutex<HashMap<i64, LiveAttempt>>,
+    /// Where the end of a run started from a board task is recorded, when set.
+    store: Option<RapStore>,
 }
 
 impl Default for CliProviderAdapter {
@@ -37,6 +40,15 @@ impl CliProviderAdapter {
     pub fn new() -> Self {
         Self {
             live: Mutex::new(HashMap::new()),
+            store: None,
+        }
+    }
+
+    /// An adapter that records how each run ended in `store`.
+    pub fn with_store(store: RapStore) -> Self {
+        Self {
+            live: Mutex::new(HashMap::new()),
+            store: Some(store),
         }
     }
 }
@@ -86,15 +98,21 @@ impl ProviderAdapter for CliProviderAdapter {
         let native_id = Arc::new(Mutex::new(request.claim.native_id.clone()));
         let rate_limit_until = Arc::new(Mutex::new(None));
         let captured_lines = Arc::new(Mutex::new(Vec::new()));
+        let denied_tools = Arc::new(Mutex::new(Vec::new()));
 
         if let Some(stdout) = child.stdout.take() {
             let provider = request.claim.provider;
             let nid = native_id.clone();
             let rl = rate_limit_until.clone();
             let lines = captured_lines.clone();
+            let denied = denied_tools.clone();
             std::thread::spawn(move || {
                 let reader = BufReader::new(stdout);
                 for line in reader.lines().map_while(Result::ok) {
+                    let found = parse_permission_denials(provider, &line);
+                    if !found.is_empty() {
+                        *denied.lock().unwrap_or_else(|e| e.into_inner()) = found;
+                    }
                     if let Some(found) = extract_session_id(provider, &line) {
                         *nid.lock().unwrap_or_else(|e| e.into_inner()) = Some(found);
                     }
@@ -117,6 +135,7 @@ impl ProviderAdapter for CliProviderAdapter {
                 native_id,
                 rate_limit_until,
                 captured_lines,
+                denied_tools,
             },
         );
         Ok(LaunchHandle {
@@ -153,7 +172,20 @@ impl ProviderAdapter for CliProviderAdapter {
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
                     .join("\n");
+                let denied = entry
+                    .denied_tools
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone();
                 live.remove(&claim.attempt_id.0);
+                if let Some(store) = &self.store {
+                    let _ = store.record_board_run_end(
+                        claim.work_id,
+                        now_secs(),
+                        status.code(),
+                        &denied,
+                    );
+                }
                 eprintln!(
                     "agpj: rap exited work={} attempt={} status={} rate_limited={}",
                     claim.work_id.0,
@@ -196,7 +228,7 @@ pub fn spawn_rap_worker(
     runtime: Arc<RapRuntime>,
     mut shutdown: watch::Receiver<bool>,
 ) -> tokio::task::JoinHandle<()> {
-    let adapter = Arc::new(CliProviderAdapter::new());
+    let adapter = Arc::new(CliProviderAdapter::with_store(runtime.store.clone()));
     tokio::spawn(async move {
         let providers = [Provider::Codex, Provider::ClaudeCode];
         loop {
