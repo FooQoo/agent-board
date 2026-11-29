@@ -35,6 +35,9 @@ pub enum ProbeState {
     Stopped {
         outcome: StoppedOutcome,
         plan_bytes: Option<Vec<u8>>,
+        /// The session id the provider reported before it stopped, so a run that ends
+        /// between two sweeps still leaves its id behind for the next resume.
+        native_id: Option<String>,
     },
     Unknown,
 }
@@ -193,7 +196,11 @@ impl<'a> RapRunner<'a> {
                 ProbeState::Stopped {
                     outcome,
                     plan_bytes,
+                    native_id,
                 } => {
+                    if let Some(native_id) = native_id.as_deref() {
+                        self.scheduler.record_native_id(&entry.claim, native_id)?;
+                    }
                     self.scheduler.confirm_stopped(&entry.claim, outcome)?;
                     if outcome == StoppedOutcome::PlanReady
                         && let Some(bytes) = plan_bytes
@@ -363,6 +370,44 @@ mod tests {
     }
 
     #[test]
+    fn the_session_id_of_a_stopped_run_is_saved_and_the_latest_id_wins() {
+        let (_root, store, scheduler, work) = setup();
+        scheduler
+            .configure_work(work, Provider::Codex, true)
+            .unwrap();
+        let adapter = FakeAdapter::new();
+        let runner = RapRunner::new(&store, &scheduler, &adapter);
+        let claim = runner
+            .dispatch_next(10, &[Provider::Codex])
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            store.sessions(work).unwrap()[0].native_id.as_deref(),
+            Some("native-1")
+        );
+        // A resume that yields a new id replaces the old one.
+        scheduler.record_native_id(&claim, "native-2").unwrap();
+        assert_eq!(
+            store.sessions(work).unwrap()[0].native_id.as_deref(),
+            Some("native-2")
+        );
+        // The run ends before any sweep saw it running: the stop carries the id.
+        adapter.probes.borrow_mut().insert(
+            claim.attempt_id.0,
+            ProbeState::Stopped {
+                outcome: StoppedOutcome::PlanReady,
+                plan_bytes: Some(b"# Plan".to_vec()),
+                native_id: Some("native-3".into()),
+            },
+        );
+        assert_eq!(runner.reconcile().unwrap().confirmed_stopped, 1);
+        assert_eq!(
+            store.sessions(work).unwrap()[0].native_id.as_deref(),
+            Some("native-3")
+        );
+    }
+
+    #[test]
     fn hands_off_from_stopped_planning_session_to_separate_execution_session() {
         let (_root, store, scheduler, work) = setup();
         scheduler
@@ -384,6 +429,7 @@ mod tests {
             ProbeState::Stopped {
                 outcome: StoppedOutcome::PlanReady,
                 plan_bytes: Some(b"# Approved Plan".to_vec()),
+                native_id: None,
             },
         );
         let report = runner.reconcile().unwrap();
@@ -482,6 +528,7 @@ mod tests {
             ProbeState::Stopped {
                 outcome: StoppedOutcome::Verify,
                 plan_bytes: None,
+                native_id: None,
             },
         );
         assert_eq!(runner.reconcile().unwrap().confirmed_stopped, 1);

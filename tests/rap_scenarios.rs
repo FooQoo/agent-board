@@ -115,6 +115,7 @@ fn verify_provider_end_to_end(provider: Provider) {
         ProbeState::Stopped {
             outcome: StoppedOutcome::PlanReady,
             plan_bytes: Some(b"# Plan v1".to_vec()),
+            native_id: None,
         },
     );
     assert_eq!(runner.reconcile().unwrap().confirmed_stopped, 1);
