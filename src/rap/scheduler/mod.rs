@@ -1,21 +1,25 @@
 //! Transactional scheduler for authorized work in local workspaces.
 
+mod board_session;
 mod claim;
 mod lifecycle;
 pub mod providers;
 pub mod runner;
+mod sweep;
 mod transitions;
 pub mod worker;
 mod workspace;
 
+pub use board_session::BoardSessions;
 pub use lifecycle::{InFlight, ProcessIdentity};
 pub use providers::{ProviderCommand, build_provider_command, extract_session_id};
 pub use runner::{
     AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter, RapRunner,
     ReconcileReport, parse_permission_denials, parse_rate_limit_until,
 };
+pub use sweep::spawn_rap_worker;
 pub use transitions::StoppedOutcome;
-pub use worker::{CliProviderAdapter, spawn_rap_worker};
+pub use worker::CliProviderAdapter;
 
 use std::num::NonZeroU32;
 use std::path::PathBuf;

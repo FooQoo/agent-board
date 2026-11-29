@@ -176,7 +176,11 @@ pub(crate) fn run<F: Future<Output = ()>>(
             }
         };
         let (rap_stop, rap_rx) = tokio::sync::watch::channel(false);
-        let _rap_worker = crate::rap::scheduler::spawn_rap_worker(state.rap.clone(), rap_rx);
+        let _rap_worker = crate::rap::scheduler::spawn_rap_worker(
+            state.rap.clone(),
+            state.shared.clone(),
+            rap_rx,
+        );
         let pid = std::process::id();
         let auto = Arc::new(AtomicBool::new(launch.auto.is_some()));
         if launch.auto.is_some() {

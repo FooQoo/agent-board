@@ -232,6 +232,7 @@ mod tests {
             ProbeState::Stopped {
                 outcome: StoppedOutcome::PlanReady,
                 plan_bytes: Some(b"# Claude Plan".to_vec()),
+                native_id: None,
             },
         );
         runner.reconcile().unwrap();
