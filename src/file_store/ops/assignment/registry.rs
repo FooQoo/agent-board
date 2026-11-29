@@ -229,7 +229,7 @@ impl FileStore {
         let busy = connections
             .connections
             .iter()
-            .any(|c| c.agent_id == id && is_active(c));
+            .any(|c| is_agent_connection(c, id));
         // A task that cannot be read might be this agent's Doing card, so it stops the deletion.
         let mut holds_work = false;
         for task_id in reader::task_ids(&dir)? {
@@ -267,8 +267,11 @@ impl FileStore {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let verified = verify_locked(shared, &dir, secret, stamp(now))?;
+        // An orchestrator works as no agent, so it gets the unscoped view like a caller with no
+        // connection.
+        let agent = verified.agent_id.ok_or(CliError::NotConnected)?;
         Ok(AgentScope {
-            agent: verified.agent_id,
+            agent,
             default_agent: resolve_agent_id_locked(shared, &dir, None)?,
         })
     }
