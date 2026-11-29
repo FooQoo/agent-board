@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { TaskAgentPicker } from '../../../features/tasks/assignee/TaskAgentPicker';
 import { RunTaskButton } from '../../../features/tasks/detail/RunTaskButton';
 import { Drawer } from '../../../shared/ui/drawer';
 import { MonitorDrawerPanels } from './MonitorDrawerPanels';
@@ -56,6 +57,18 @@ export function MonitorDetailDrawer({
         </div>
       }
     >
+      {open && task.assignedAgent && (
+        <div className="monitor-task-agent">
+          <TaskAgentPicker
+            key={`${item.projectId}:${task.id}`}
+            projectId={item.projectId}
+            taskId={task.id}
+            agent={task.assignedAgent}
+            phone
+            readOnly={task.taskStatus === 'done'}
+          />
+        </div>
+      )}
       <MonitorDrawerPanels
         item={item}
         tab={tab}

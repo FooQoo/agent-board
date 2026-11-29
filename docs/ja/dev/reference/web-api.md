@@ -8,6 +8,8 @@
 
 ngrokの入口は、カンバンのページと以下のルートを同じパスで配信します。ローカルのHost・Origin・トークンの検査の代わりに、合言葉のsessionの背後に置きます。そこのページはトークンを持ちません。変更にはsessionのCSRFトークンを`X-Agpj-Csrf`で送り、sessionは`/api/remote/session`と`/api/remote/unlock`で開きます。この2つの経路と、入口が配信しないもの（接続設定、`POST /api/notify`、`docs/open`）は、[入口のルート](./remote-routes.md#入口から使うagent-projectのアプリ)を参照してください。
 
+Summary の AI タスクには、担当の `id` と `name` を持つ `assignedAgent` が含まれることがあります。担当名が変わるとカンバンの表示と対象の Summary のバージョンが変わります。接続状態と役割はエージェント一覧から取得します。
+
 ## エンドポイント
 
 | API | 入出力と動作 |
@@ -27,9 +29,10 @@ ngrokの入口は、カンバンのページと以下のルートを同じパス
 | `POST /api/projects/{projectId}/release-doc` | `{"version": string \| null}`で、そのバージョン（`null`はリリースバージョン）のリリースドキュメントを`release doc`と同じように生成する。`version`、`path`（`docs/release/VERSION.md`）、`created`、`changed`、件数の`planned`・`verified`・`doneWithoutAcceptance`（受入条件がないDoneの予定カード）・`remaining`・`moved`、`published`（リンク付きの公開記録がある予定のカード数。[バージョン別レポート](../../guide/delegate/release-reports)を参照）を返す。リリースバージョンがなければ422 `no_release_version`、マーカーが壊れている、または生成中にファイルが変わったときは409 `release_doc_refused`。パスはDocsのルートで開く。 |
 | `PUT /api/projects/{projectId}/tasks/{id}/planned-version` | 利用者として1つのタスクの予定のバージョンを設定する。`{"choice": "named" \| "current" \| "unset", "version"?, "expectedPlannedVersion"?}`。`{task, changed}`を返す。Doneやアーカイブされたタスクにも使える。古い`expectedPlannedVersion`は409 `planned_version_changed`。[予定のバージョン](#planned-versions)を参照。 |
 | `GET`/`POST /api/projects/{projectId}/agents` | 登録済みのエージェントと、その有効な接続（秘密値は含まない）を読むか、`{"name", "role"?, "tool"?}`で登録します。応答のエージェントには`tool`（`"codex"`、`"claude-code"`、または`null`）が入ります。これ以外の`tool`は`invalid_value`（422）です。`POST`は201で`{agent}`を返します。`agent_name_taken`は409です。 |
+| `POST /api/projects/{projectId}/agents/default` | 既定の担当がなければ作成し、`{agentId}` を返します。既定の担当があればその ID を返します。 |
 | `PATCH`/`DELETE /api/projects/{projectId}/agents/{agentId}` | エージェントの改名・役割・ツールの変更（`{"name"?, "role"?, "tool"?}`。`tool`だけを送ると名前と役割は変わりません。IDとカードの`agentId`は変わりません）か、削除をします。`DELETE`は、Doingのカードか有効な接続が残っていると`agent_in_use`（409）です。 |
 | `POST /api/projects/{projectId}/agents/{agentId}/connect-code` | ローカルの入口だけです。`{"switch"?: bool}`を送ると`{connectCode: {agentId, code, expiresAt}}`を返します。10分間有効な一度きりのコードで、セッションが`agpj connect`で交換します。`switch`がなければ、エージェントが接続中のあいだは`agent_busy`（409）です。`switch`付きの交換は接続を置き換え、古い接続は`connection_replaced`になります。 |
-| `PUT /api/projects/{projectId}/tasks/{id}/agent` | タスクをエージェントに渡します（`{"agentId": "A-1" \| null}`）。担当が変わるときだけ、世代が増え、稼働中のタスクは稼働待に戻ります。すでにその担当のタスクを渡しても何も起きません。Doingのタスクからエージェントを外すことはできません。`{task}`を返します。 |
+| `PUT /api/projects/{projectId}/tasks/{id}/agent` | タスクをエージェントに渡します（`{"agentId": "A-1" \| null}`）。担当が変わるときだけ、世代が増え、稼働中のタスクは稼働待に戻ります。すでにその担当のタスクを渡しても何も起きません。AI のタスクには常に担当が付きます。`{task}`を返します。 |
 | `POST /api/projects/{projectId}/epics/{epicId}/planned-version` | 利用者がチェックを残したエピックのタスクに予定のバージョンを設定する。`dryRun`なら設定せずに結果だけ返す。`{changed, unchanged, skipped, skippedReasons, dryRun}`を返す。[予定のバージョン](#planned-versions)を参照。 |
 | `PUT /api/projects/{projectId}/tasks/{id}/epic` | `{epicId: string \| null}`。未知のEPIC-IDは404 `epic_not_found`。 |
 | `POST /api/projects/{projectId}/tasks/{id}/move` | `taskStatus`、任意の`reason`、任意の`fromStatus`（利用者が移動を選んだときに画面が表示していた状態）。`fromStatus`があるとき、タスクがもうその状態にいなければ409 `task_status_changed`で、何も書かない。本文には今の状態の`currentStatus`を加えるので、画面はそれを表示し、利用者はそこからもう一度移動できる。カンバンとスマホの画面は`reason`を送らず（サーバーが理由を生成します）、いつも`fromStatus`を送る。移動が拒否されたときは、カードはその列のままで、画面に短い通知を出す。人によるバックログのタスクの未着手への移動は送信です。DoingやDoneへの移動は通常のカードと同じく移動し、送信と同じ規則に従います。編集中のカードは422 `task_is_draft`、未回答の質問があれば、リクエストに`ack: true`を付けるまで409 `send_with_open_questions`です。エージェントの移動はこのルートでは行われず、CLIは`human_only`（未着手への移動）または`task_in_backlog`（DoingやDoneへの移動）で拒否します。 |

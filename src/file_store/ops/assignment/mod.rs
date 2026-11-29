@@ -35,8 +35,8 @@ pub(in crate::file_store::ops) use guard::{
 };
 pub use model::*;
 use model::{ConnectCode, ConnectionRecord, ConnectionsFile};
-pub(crate) use registry::registered_default_agent_id;
 pub(in crate::file_store::ops) use registry::{ensure_agent_live_locked, resolve_agent_id_locked};
+pub(crate) use registry::{registered_agents, registered_default_agent_id};
 pub(crate) use store::digest_of;
 use store::*;
 pub(in crate::file_store::ops) use store::{authorize_locked, authorize_locked_without_touch};
