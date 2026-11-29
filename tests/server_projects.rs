@@ -1564,7 +1564,7 @@ fn put_draft_refuses_running_but_allows_pending_tasks() {
     let s = store(home.path());
     s.move_work_task(&a, 2, Column::Doing, ctx("Start"), t(3))
         .unwrap();
-    s.set_agent_status(&a, 2, RunState::Running, ctx("Go"), t(4))
+    s.set_agent_status(&a, 2, RunState::Running, ctx("Go"), Utc::now())
         .unwrap();
     let before = snapshot_json(home.path(), &a);
     let server = Running::start(home.path());
