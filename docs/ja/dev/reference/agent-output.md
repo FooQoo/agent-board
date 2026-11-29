@@ -81,6 +81,7 @@
 { "hookSpecificOutput": { "hookEventName": "PostToolUse", "additionalContext": "AGPJ_PROGRESS\n{…}" } }
 ```
 
+- **ノート。** セッションの担当エージェントが実行しているカードに利用者がノートを送り、ライブのメッセージがセッションに届かなかったときは、Hookは進行表のあと（進行表に新しい内容がなければ`AGPJ_NOTES`だけ）に`AGPJ_NOTES`とJSON本文`{"notes": [{"id", "taskId", "text", "attachments"}], "instruction"}`を付けます。古い順で、`attachments`はノートに添えた画像のパスです。ノートは付けるときに方法`hook`で配達済みになるので、1回だけ表示されます。ほかの方法で配達済みのノート、実行中でないカードのノート、接続のないセッションには何も付きません。エージェントは`agpj message ack`でノートを確認済みにします。
 - `additionalContext`には、成功時は`AGPJ_PROGRESS`と進行表のJSONが入ります。失敗時は`AGPJ_ERROR`に続き、`code`と理由、カンバンに依存する変更を止めるよう促す注意文が入ります。
 - `AGPJ_ERROR`のコード: `bound_project_missing`・`project_not_found`・`board_unavailable`・`context_too_large`・`invalid_hook_input`（JSONが不正、または`cwd`が文字列でない、絶対パスでない）・`hook_cwd_unavailable`（`cwd`が存在しない、または読めない）。`folder_unbound`は、Hookの出力ではなくなりました。
 - **静かなスキップ。** フォルダの登録情報が正常で、`cwd`が読め、一致する登録がないとき、Hookはstdoutにもstderrにも出力せず、終了コード0で終わります。そのため、GlobalのHookが、プロジェクトのないフォルダでの作業を妨げることはありません。[Hookのスキップとエラー](../concepts/agents.md#hookのスキップとエラー)を参照してください。

@@ -31,7 +31,7 @@ impl Failure {
 /// has no `cwd`, the process working directory is used.
 ///
 /// The hook returns the same progress data as `agpj progress --json`. It
-/// changes no board file and never builds a shell command from hook input.
+/// changes no board file except to mark a note it hands over, and never builds a shell command from hook input.
 pub fn run(
     agent: &str,
     input: &mut dyn Read,
@@ -168,15 +168,19 @@ fn hook_output(
                 .session_id
                 .as_deref()
                 .map(super::session_identity::claude_key);
-            match (session, shared.parent()) {
+            // Notes the person sent to this session's cards are handed over whatever the
+            // table says: they are marked delivered, so each is shown once.
+            let notes = super::hook_notes::take(shared, &found.project);
+            let table = match (session, shared.parent()) {
                 (Some(key), Some(data_dir)) => {
-                    let news = remember(data_dir, &key, event, &found);
-                    if !news {
-                        return None;
-                    }
-                    found.text
+                    remember(data_dir, &key, event, &found).then_some(found.text)
                 }
-                _ => found.text,
+                _ => Some(found.text),
+            };
+            match (table, notes) {
+                (None, None) => return None,
+                (Some(text), None) | (None, Some(text)) => text,
+                (Some(table), Some(notes)) => format!("{table}\n\n{notes}"),
             }
         }
         // A readable folder with no bound ancestor is not an error: say nothing.
