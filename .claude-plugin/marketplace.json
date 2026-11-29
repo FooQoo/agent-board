@@ -1,13 +1,13 @@
 {
-  "name": "agent-project",
+  "name": "rap",
   "owner": {
     "name": "FooQoo"
   },
   "plugins": [
     {
-      "name": "agent-project",
-      "source": "./plugins/agent-project",
-      "description": "The Agent Project Skill and the Hook that shows the progress table.",
+      "name": "rap",
+      "source": "./plugins/rap",
+      "description": "The Remote Agent Project Skill and the Hook that shows the progress table.",
       "version": "2.0.0"
     }
   ]

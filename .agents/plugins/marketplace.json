@@ -1,14 +1,14 @@
 {
-  "name": "agent-project",
+  "name": "rap",
   "interface": {
-    "displayName": "Agent Project"
+    "displayName": "Remote Agent Project"
   },
   "plugins": [
     {
-      "name": "agent-project",
+      "name": "rap",
       "source": {
         "source": "local",
-        "path": "./plugins/agent-project"
+        "path": "./plugins/rap"
       },
       "policy": {
         "installation": "AVAILABLE",

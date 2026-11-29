@@ -8,7 +8,7 @@ title: エージェントとの連携
 
 ## エージェントを設定する {#set-up-your-agents}
 
-コンピューターごとに一度、`rap setup`を実行します。Claude Code、Codex、または両方に、**Agent Projectプラグイン**を導入します。プラグインには、**Skill**（エージェントに作業の進め方を伝える`agent-project`）と、**Hook**（エージェントに進行表を渡す仕組み）が入っています。
+コンピューターごとに一度、`rap setup`を実行します。Claude Code、Codex、または両方に、**Agent Projectプラグイン**を導入します。プラグインには、**Skill**（エージェントに作業の進め方を伝える`rap`）と、**Hook**（エージェントに進行表を渡す仕組み）が入っています。
 
 ```sh
 rap setup
@@ -29,7 +29,7 @@ rap setup
 ### setupが変更するもの
 
 - **データフォルダ。** データフォルダと、その中の`shared`フォルダを作成します（[データとバックアップ](../operations/data)を参照）。
-- **プラグイン。** エージェント自身のプラグインコマンドで導入します。マーケットプレイスは、`rap`のバージョンのタグを指定したAgent Projectのリポジトリなので、プラグインは常にコマンドと同じバージョンになります。Codexでは`codex plugin marketplace add https://github.com/FooQoo/agent-project.git --ref vX.Y.Z`と`codex plugin add agent-project@agent-project`を、Claude Codeでは`claude plugin marketplace add https://github.com/FooQoo/agent-project.git#vX.Y.Z`と`claude plugin install agent-project@agent-project`を実行します。同じバージョンのプラグインが導入済みなら、何も導入しません。
+- **プラグイン。** エージェント自身のプラグインコマンドで導入します。マーケットプレイスは、`rap`のバージョンのタグを指定したAgent Projectのリポジトリなので、プラグインは常にコマンドと同じバージョンになります。Codexでは`codex plugin marketplace add https://github.com/FooQoo/agent-project.git --ref vX.Y.Z`と`codex plugin add rap@rap`を、Claude Codeでは`claude plugin marketplace add https://github.com/FooQoo/agent-project.git#vX.Y.Z`と`claude plugin install rap@rap`を実行します。同じバージョンのプラグインが導入済みなら、何も導入しません。
 - **共有フォルダへのアクセス。** Claude Codeでは、`~/.claude/settings.json`の`permissions.additionalDirectories`にデータフォルダを追加します。Codexでは、`~/.codex/config.toml`の`sandbox_workspace_write.writable_roots`に追加します。これが効くのは`sandbox_mode = "workspace-write"`のときだけです。ほかのモードや権限プロファイルを使っているときは、ファイルをそのままにして、自分で行う手順を表示します。サンドボックスのモードを変えることはありません。`danger-full-access`では何も必要ないので、何も書き込みません。
 - **Codexでのrapコマンド。** Codexが毎回確認せずに`rap`を実行できるよう、`~/.codex/rules/rap.rules`に`prefix_rule(pattern=["rap"], decision="allow")`を書き込みます。すでにあるファイルはそのまま残します。`danger-full-access`では書き込みません。
 - **CodexのHookの信頼。** Codexは、信頼済みのプラグインのHookだけを実行します。あなたが同意すると、setupはCodex自身の仕組みでAgent ProjectのHookを信頼済みにします。ほかのHookには触れません。

@@ -1,6 +1,6 @@
-# The Agent Project plugin
+# The Remote Agent Project plugin
 
-This folder is the Agent Project plugin for Claude Code and Codex. It holds the `agent-project` Skill, the `remote` Skill (the phone address and passcode, `/agent-project:remote` in Claude Code), and the Hook. Install it with:
+This folder is the Remote Agent Project plugin for Claude Code and Codex. It holds the `rap` Skill, the `remote` Skill (the phone address and passcode, `/rap:remote` in Claude Code), and the Hook. Install it with:
 
 ```sh
 rap setup
@@ -8,7 +8,7 @@ rap setup
 
 For browser operations, CLI examples, and shared-file editing, see the [usage guide](https://fooqoo.github.io/agent-project/guide/), in particular [CLI reference](https://fooqoo.github.io/agent-project/guide/reference/cli) and [Editing and image attachments](https://fooqoo.github.io/agent-project/guide/watch/editing).
 
-Agent Project hooks read the same read-only progress table as `rap progress --json` after tools run and pass it to the agent as `additionalContext`. The `agent-project` skill (its text is printed by `rap skills agent-project`) describes how to choose work from that table, read only the needed plan and task files, record work, and verify acceptance conditions.
+Remote Agent Project hooks read the same read-only progress table as `rap progress --json` after tools run and pass it to the agent as `additionalContext`. The `rap` skill (its text is printed by `rap skills`) describes how to choose work from that table, read only the needed plan and task files, record work, and verify acceptance conditions.
 
 ## Resolve the project from the working folder
 
@@ -27,11 +27,11 @@ To install the plugin by hand instead, run the same commands, with `X.Y.Z` repla
 ```sh
 # Codex
 codex plugin marketplace add https://github.com/FooQoo/agent-project.git --ref vX.Y.Z
-codex plugin add agent-project@agent-project
+codex plugin add rap@rap
 
 # Claude Code
 claude plugin marketplace add https://github.com/FooQoo/agent-project.git#vX.Y.Z
-claude plugin install agent-project@agent-project
+claude plugin install rap@rap
 ```
 
 The plugin is installed for your user, so it works in every folder. In a folder with no project, the Hook prints nothing and exits normally. Hooks and the Skill run `rap` from `PATH`, so they use the installed version. The Skill's instructions are embedded in `rap`, so they always match it.
@@ -40,19 +40,19 @@ The plugin is installed for your user, so it works in every folder. In a folder 
 | --- | --- |
 | `.agents/plugins/marketplace.json` | The Codex marketplace catalog, at the repository root |
 | `.claude-plugin/marketplace.json` | The Claude Code marketplace catalog, at the repository root |
-| `plugins/agent-project/.codex-plugin/plugin.json` | The Codex plugin manifest |
-| `plugins/agent-project/.claude-plugin/plugin.json` | The Claude Code plugin manifest |
-| `plugins/agent-project/skills/agent-project/SKILL.md` | A thin entry for the Skill, shared by both agents; the instructions themselves come from `rap skills agent-project` |
-| `plugins/agent-project/skills/remote/` | The Skill that gives the phone address and passcode, shared by both agents |
-| `plugins/agent-project/hooks/codex.json`, `hooks/claude.json` | The Hook of each agent |
+| `plugins/rap/.codex-plugin/plugin.json` | The Codex plugin manifest |
+| `plugins/rap/.claude-plugin/plugin.json` | The Claude Code plugin manifest |
+| `plugins/rap/skills/rap/SKILL.md` | A thin entry for the Skill, shared by both agents; the instructions themselves come from `rap skills` |
+| `plugins/rap/skills/remote/` | The Skill that gives the phone address and passcode, shared by both agents |
+| `plugins/rap/hooks/codex.json`, `hooks/claude.json` | The Hook of each agent |
 
 ## Trust hooks
 
-Codex runs a plugin's hook only after you trust it, and the trust is tied to the hook's content. `rap setup` and `rap update` trust the Agent Project hooks for you when you agree on their confirmation screen; other hooks are not touched. If you installed by hand, review and trust the hooks with `/hooks` in Codex. In Claude Code, review them with `/hooks` after you start a new session. Check the project binding from the working folder with `rap progress --json`.
+Codex runs a plugin's hook only after you trust it, and the trust is tied to the hook's content. `rap setup` and `rap update` trust the Remote Agent Project hooks for you when you agree on their confirmation screen; other hooks are not touched. If you installed by hand, review and trust the hooks with `/hooks` in Codex. In Claude Code, review them with `/hooks` after you start a new session. Check the project binding from the working folder with `rap progress --json`.
 
 ## Update the plugin
 
-After `brew upgrade fooqoo/tap/rap`, the plugin updates itself: when a session starts, the Hook compares the plugin's files with the ones this `rap` ships, and when they differ it reinstalls the plugin from the tag of the `rap` version in the background. The new plugin applies from the next session. For Codex it also trusts the Agent Project hooks, but only when the installed hook definition is byte-identical to the one `rap` ships (your consent in `rap setup` covers Agent Project's own hook); a different definition is never trusted, and then you run `rap update` yourself (or `rap update --yes`, which answers the question in advance). `rap update` also reinstalls and repairs the plugin in either agent. Set `RAP_NO_PLUGIN_AUTO_UPDATE=1` to turn the automatic update off.
+After `brew upgrade fooqoo/tap/rap`, the plugin updates itself: when a session starts, the Hook compares the plugin's files with the ones this `rap` ships, and when they differ it reinstalls the plugin from the tag of the `rap` version in the background. The new plugin applies from the next session. For Codex it also trusts the Remote Agent Project hooks, but only when the installed hook definition is byte-identical to the one `rap` ships (your consent in `rap setup` covers Remote Agent Project's own hook); a different definition is never trusted, and then you run `rap update` yourself (or `rap update --yes`, which answers the question in advance). `rap update` also reinstalls and repairs the plugin in either agent. Set `RAP_NO_PLUGIN_AUTO_UPDATE=1` to turn the automatic update off.
 
 ## Rules for agents on the shared files
 
@@ -76,7 +76,7 @@ Done tasks are read-only for agents and do not return to progress unless a user 
 - `PostToolUseFailure`: a fresh progress table after a failed tool.
 - `Stop`: reminds the agent once at the end of a turn, with a list of rules: a question asked only in the chat, and a result that was not recorded (see the developer guide).
 
-Inspect `/hooks` and review the fixed command. The `agent-project` Skill does not register hooks itself.
+Inspect `/hooks` and review the fixed command. The `rap` Skill does not register hooks itself.
 
 ## Codex CLI and Codex App
 

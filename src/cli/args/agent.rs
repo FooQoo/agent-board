@@ -29,10 +29,10 @@ pub struct ProgressCommandArgs {
     pub version: super::version::VersionFilterArgs,
 }
 
-/// `skills` prints the Agent Project Skill, or one of its topics.
+/// `skills` prints the Remote Agent Project Skill, or one of its topics.
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Prints the instructions of the agent-project Skill as Markdown. The plugin's SKILL.md runs this command, so the instructions always match this rap.\nNothing is read or written, and no server is started.\n\nExamples:\n  rap skills\n  rap skills file-format"
+    after_help = "Prints the instructions of the rap Skill as Markdown. The plugin's SKILL.md runs this command, so the instructions always match this rap.\nNothing is read or written, and no server is started.\n\nExamples:\n  rap skills\n  rap skills file-format"
 )]
 pub struct SkillsArgs {
     /// A part of the Skill to print instead of the main text; an unknown topic lists the topics

@@ -1,4 +1,4 @@
-//! `rap setup` and `rap update`: installing the Agent Project plugin with
+//! `rap setup` and `rap update`: installing the Remote Agent Project plugin with
 //! the agents' own commands, trusting the Codex hooks, and what happens when
 //! an agent is missing or a command fails. The agents are the fakes of
 //! `support/fake_agents.rs`, the only commands on PATH, so nothing reaches a
@@ -116,7 +116,7 @@ fn setup_installs_the_plugin_from_the_release_tag_with_each_agents_commands() {
 }
 
 #[test]
-fn setup_trusts_only_the_agent_project_hooks_in_codex() {
+fn setup_trusts_only_the_rap_hooks_in_codex() {
     let fx = fixture(&["codex"]);
     let (code, json) = fx.json(&[], &["setup", "--agent", "codex", "--yes"]);
     assert_eq!(code, 0, "{json}");
@@ -130,7 +130,7 @@ fn setup_trusts_only_the_agent_project_hooks_in_codex() {
     let value = params["value"].as_object().unwrap();
     assert_eq!(value.len(), 2, "{value:?}");
     for (key, state) in value {
-        assert!(key.starts_with("agent-project@agent-project:"), "{key}");
+        assert!(key.starts_with("rap@rap:"), "{key}");
         assert!(
             state["trusted_hash"]
                 .as_str()
@@ -287,7 +287,7 @@ fn update_moves_the_marketplace_to_this_tag_and_trusts_the_hooks_again() {
         [
             "plugin list --json".to_string(),
             format!("plugin marketplace add {REPOSITORY} --ref {tag} --json"),
-            "plugin marketplace remove agent-project --json".to_string(),
+            "plugin marketplace remove rap --json".to_string(),
             format!("plugin marketplace add {REPOSITORY} --ref {tag} --json"),
             format!("plugin add {PLUGIN} --json"),
             "app-server".to_string(),
@@ -296,7 +296,7 @@ fn update_moves_the_marketplace_to_this_tag_and_trusts_the_hooks_again() {
     assert_eq!(
         fx.fakes.log("claude")[2..4],
         [
-            "plugin marketplace remove agent-project --json".to_string(),
+            "plugin marketplace remove rap --json".to_string(),
             format!("plugin marketplace add {REPOSITORY}#{tag} --json"),
         ]
     );
@@ -402,7 +402,7 @@ fn plugin_copy(into: &Path, extra: Option<&str>) -> PathBuf {
     }
     let root = into.join("installed-plugin");
     copy(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/agent-project"),
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/rap"),
         &root,
     );
     if let Some(extra) = extra {

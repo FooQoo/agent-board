@@ -7,7 +7,7 @@ With --assets, DIR must also hold exactly the two per-CPU archives of that
 version (aarch64 and x86_64) and nothing else, so a missing CPU, a stray file,
 or an archive of another version fails the check.
 
-The Agent Project plugin's manifests and its Claude Code catalog entry must name
+The Remote Agent Project plugin's manifests and its Claude Code catalog entry must name
 the same version, because setup installs the plugin from the tag of that
 version. Its Hook commands carry no version: they must be exactly
 "rap hook --agent <agent>".
@@ -44,13 +44,13 @@ def lock_version(root, name):
 
 
 PLUGIN_FILES = (
-    ("plugins/agent-project/.codex-plugin/plugin.json", lambda d: [d["version"]]),
-    ("plugins/agent-project/.claude-plugin/plugin.json", lambda d: [d["version"]]),
+    ("plugins/rap/.codex-plugin/plugin.json", lambda d: [d["version"]]),
+    ("plugins/rap/.claude-plugin/plugin.json", lambda d: [d["version"]]),
     (".claude-plugin/marketplace.json", lambda d: [p["version"] for p in d["plugins"]]),
 )
 HOOK_FILES = (
-    ("plugins/agent-project/hooks/claude.json", "claude"),
-    ("plugins/agent-project/hooks/codex.json", "codex"),
+    ("plugins/rap/hooks/claude.json", "claude"),
+    ("plugins/rap/hooks/codex.json", "codex"),
 )
 
 

@@ -81,7 +81,7 @@ The main files and directories outside `src/` are:
 - `tests/`: Rust integration and CLI tests.
 - `e2e/`: Playwright tests and the screenshot and video scripts.
 - `docs/`: this documentation site.
-- `plugins/agent-project/`: the Agent Project plugin: the manifests, the thin entry of the `agent-project` skill in `skills/agent-project/`, the `remote` skill in `skills/remote/`, and the Hook of each agent in `hooks/`.
+- `plugins/rap/`: the Agent Project plugin: the manifests, the thin entry of the `rap` skill in `skills/rap/`, the `remote` skill in `skills/remote/`, and the Hook of each agent in `hooks/`.
 - `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json`: the marketplace catalogs of Codex and Claude Code.
 
 ### Plugin setup and update
@@ -92,7 +92,7 @@ The main files and directories outside `src/` are:
 - `src/file_store/release_doc.rs` (with `release_doc/render.rs`) and `src/file_store/ops/release_doc.rs`: the release document of a version (`rap release doc`, `POST …/release-doc`). The first is pure: it groups the tasks (planned, verified, done without acceptance conditions, remaining, moved, read from the planned-version history entries in either language), writes the block between the `rap:generated` markers, and splices it into a file. The second holds the project lock, reads the snapshot with archived tasks, and saves the file atomically after checking it did not change. `src/cli/commands/release.rs`, `src/cli/args/release.rs`, and `src/server/api/versions.rs` are the entrances.
 - `src/cli/commands/setup.rs`: `rap setup` and `rap update`: the options, the agent choice, and the confirmation question. `setup_remote.rs` is `rap setup remote` and the optional remote access step of `setup`; `remote.rs` is `rap show remote`; `src/cli/run/remote.rs` runs both when no project store is needed. `src/remote_settings.rs` is the shared validation and storage of the saved ngrok settings.
 - `src/nudge/`: the reminders of what agents forget. `mod.rs` has the rule registry types and the two ways to run it (`state_reminders` for the progress table, `turn_end_reminders` for the Stop hook), `rules.rs` the `RULES` list, `turn.rs` the transcript reader for Claude Code and Codex, `cases.rs` the test cases of every rule, and `coverage.rs` the table that maps every command and progress field to its rules. The Stop hook itself is `src/agent/stop/`. See [Nudge rules](../concepts/agents.md#nudge-rules).
-- `src/skills/`: the text of the `agent-project` skill (`agent-project.md`, `topics/`) that `rap skills` prints.
+- `src/skills/`: the text of the `rap` skill (`rap.md`, `topics/`) that `rap skills` prints.
 - `src/plugin_hash.rs`, `src/setup/auto_update.rs`, and `src/setup/auto_update/`: the content hash of the plugin (computed by `build.rs`), and the hook's automatic update with its lock and record. `tests/plugin_auto_update.rs` and `tests/skills_command.rs` test them.
 - `tests/setup.rs` and `tests/setup_plugin.rs`: setup and update against fake agent commands (`tests/support/fake_agents.rs`). `tests/plugin_layout.rs` checks the marketplace and plugin files and their versions.
 - `src/cli/commands/message/` and `src/cli/args/message.rs`: the `rap message` commands, their JSON input (`input.rs`), and the JSON Lines events of `message ask` and `message wait` (`stream.rs`). The wait itself is `src/agent/message_wait.rs`, built on the shared wait engine.

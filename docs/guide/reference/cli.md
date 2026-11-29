@@ -416,7 +416,7 @@ Token: saved in the keychain
 
 The address opens that project. With `--json` it prints `{"status":"ready","url":"…","entrance":"…","passcode":"…","project":{"id":"…","name":"…"},"enabled":true,"domain":"…","tokenSaved":true,"keychainAvailable":true}`; `entrance` is the address without a project. The last four fields are the saved settings below.
 
-The plugin ships the skill `remote` (`/agent-project:remote` in Claude Code) for this: ask your agent for the remote access URL or the phone link, and it runs `rap --project "<name>" show remote --json` for the project of the folder and replies with the address and passcode. It never starts the server or ngrok.
+The plugin ships the skill `remote` (`/rap:remote` in Claude Code) for this: ask your agent for the remote access URL or the phone link, and it runs `rap --project "<name>" show remote --json` for the project of the folder and replies with the address and passcode. It never starts the server or ngrok.
 
 With `--project`, `show remote` starts nothing. When no server is running, or the connection is not ready, it prints no address and no passcode, says why, and exits with code 1 as `remote_unavailable`. A project that does not exist exits with code 4.
 
@@ -505,7 +505,7 @@ Neither command waits on a pipe. Without a terminal, or with `--json`, `setup` n
 
 ## Skill text {#skill-text}
 
-`rap skills` prints the instructions of the `agent-project` skill, and `rap skills <topic>` prints one reference or template: `project`, `language`, `files`, `requests`, `work-loop`, `questions`, `file-format`, `planning`, `fixed-epic-bodies`, `drafts`, `phone`, `task-template`, `epic-template`, `bug-epic-template`, or `enhancement-epic-template`. The plugin's `SKILL.md` runs `rap skills`, so the agent always gets the instructions of the `rap` you have installed. The command prints Markdown, writes nothing, starts no server, and always exits `0`; a name that is no topic prints the list of topics.
+`rap skills` prints the instructions of the `rap` skill, and `rap skills <topic>` prints one reference or template: `project`, `language`, `files`, `requests`, `work-loop`, `questions`, `file-format`, `planning`, `fixed-epic-bodies`, `drafts`, `phone`, `task-template`, `epic-template`, `bug-epic-template`, or `enhancement-epic-template`. The plugin's `SKILL.md` runs `rap skills`, so the agent always gets the instructions of the `rap` you have installed. The command prints Markdown, writes nothing, starts no server, and always exits `0`; a name that is no topic prints the list of topics.
 
 ## Output and confirmation
 

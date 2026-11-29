@@ -23,43 +23,34 @@ fn json(path: &str) -> Value {
 fn both_catalogs_name_the_shared_plugin_folder() {
     let codex = json(".agents/plugins/marketplace.json");
     let claude = json(".claude-plugin/marketplace.json");
-    assert_eq!(codex["name"], "agent-project");
-    assert_eq!(claude["name"], "agent-project");
+    assert_eq!(codex["name"], "rap");
+    assert_eq!(claude["name"], "rap");
     let codex_plugins = codex["plugins"].as_array().unwrap();
     let claude_plugins = claude["plugins"].as_array().unwrap();
     assert_eq!(codex_plugins.len(), 1);
     assert_eq!(claude_plugins.len(), 1);
-    assert_eq!(codex_plugins[0]["name"], "agent-project");
+    assert_eq!(codex_plugins[0]["name"], "rap");
     assert_eq!(codex_plugins[0]["source"]["source"], "local");
-    assert_eq!(
-        codex_plugins[0]["source"]["path"],
-        "./plugins/agent-project"
-    );
-    assert_eq!(claude_plugins[0]["name"], "agent-project");
-    assert_eq!(claude_plugins[0]["source"], "./plugins/agent-project");
+    assert_eq!(codex_plugins[0]["source"]["path"], "./plugins/rap");
+    assert_eq!(claude_plugins[0]["name"], "rap");
+    assert_eq!(claude_plugins[0]["source"], "./plugins/rap");
 
-    let codex_manifest = json("plugins/agent-project/.codex-plugin/plugin.json");
+    let codex_manifest = json("plugins/rap/.codex-plugin/plugin.json");
     assert_eq!(codex_manifest["skills"], "./skills/");
     assert_eq!(codex_manifest["hooks"], "./hooks/codex.json");
-    let claude_manifest = json("plugins/agent-project/.claude-plugin/plugin.json");
+    let claude_manifest = json("plugins/rap/.claude-plugin/plugin.json");
     assert_eq!(claude_manifest["hooks"], "./hooks/claude.json");
     for manifest in [codex_manifest, claude_manifest] {
-        assert_eq!(manifest["name"], "agent-project");
+        assert_eq!(manifest["name"], "rap");
     }
-    assert!(repo("plugins/agent-project/skills/agent-project/SKILL.md").is_file());
+    assert!(repo("plugins/rap/skills/rap/SKILL.md").is_file());
 }
 
 #[test]
 fn every_plugin_version_is_the_crate_version() {
     for (path, pointer) in [
-        (
-            "plugins/agent-project/.codex-plugin/plugin.json",
-            "/version",
-        ),
-        (
-            "plugins/agent-project/.claude-plugin/plugin.json",
-            "/version",
-        ),
+        ("plugins/rap/.codex-plugin/plugin.json", "/version"),
+        ("plugins/rap/.claude-plugin/plugin.json", "/version"),
         (".claude-plugin/marketplace.json", "/plugins/0/version"),
     ] {
         assert_eq!(
@@ -70,8 +61,8 @@ fn every_plugin_version_is_the_crate_version() {
     }
     let expected = |agent: &str| format!("rap hook --agent {agent}");
     for (path, agent) in [
-        ("plugins/agent-project/hooks/claude.json", "claude"),
-        ("plugins/agent-project/hooks/codex.json", "codex"),
+        ("plugins/rap/hooks/claude.json", "claude"),
+        ("plugins/rap/hooks/codex.json", "codex"),
     ] {
         let hooks = json(path);
         let mut commands = Vec::new();
@@ -91,13 +82,13 @@ fn every_plugin_version_is_the_crate_version() {
 
 #[test]
 fn the_skill_is_a_thin_entry_that_runs_rap_skills() {
-    let skill_dir = repo("plugins/agent-project/skills/agent-project");
+    let skill_dir = repo("plugins/rap/skills/rap");
     let skill = std::fs::read_to_string(skill_dir.join("SKILL.md")).unwrap();
     let (frontmatter, body) = skill
         .strip_prefix("---\n")
         .and_then(|rest| rest.split_once("\n---\n"))
         .expect("SKILL.md has frontmatter");
-    for key in ["name: agent-project\n", "description: ", "compatibility: "] {
+    for key in ["name: rap\n", "description: ", "compatibility: "] {
         assert!(frontmatter.contains(key), "the frontmatter omits {key}");
     }
     assert!(frontmatter.contains("\nallowed-tools: Bash(rap *)"));
@@ -138,7 +129,7 @@ fn the_plugin_holds_no_links_or_machine_specific_paths() {
         repo(".agents/plugins/marketplace.json"),
         repo(".claude-plugin/marketplace.json"),
     ];
-    walk(&repo("plugins/agent-project"), &mut files);
+    walk(&repo("plugins/rap"), &mut files);
     for file in files {
         let text = std::fs::read_to_string(&file).unwrap();
         for personal in ["/Users/", "/home/", "C:\\Users", "target/debug"] {
@@ -149,7 +140,7 @@ fn the_plugin_holds_no_links_or_machine_specific_paths() {
 
 #[test]
 fn the_remote_skill_hands_out_the_address_without_starting_anything() {
-    let path = repo("plugins/agent-project/skills/remote/SKILL.md");
+    let path = repo("plugins/rap/skills/remote/SKILL.md");
     let skill = std::fs::read_to_string(path).unwrap();
     assert!(skill.starts_with("---\nname: remote\n"));
     for needed in [

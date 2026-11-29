@@ -50,11 +50,11 @@ fn main() {
 /// `plugin_files.rs`: the files of the plugin folder and their content hash,
 /// which the hook compares with the installed plugin.
 fn write_plugin_table(manifest_dir: &Path, out_dir: &Path) {
-    let root = manifest_dir.join("plugins/agent-project");
-    let files = plugin_hash::list_files(&root)
-        .unwrap_or_else(|| fail("plugins/agent-project cannot be read"));
+    let root = manifest_dir.join("plugins/rap");
+    let files =
+        plugin_hash::list_files(&root).unwrap_or_else(|| fail("plugins/rap cannot be read"));
     let hash = plugin_hash::hash_files(&root, &files)
-        .unwrap_or_else(|| fail("a file of plugins/agent-project cannot be read"));
+        .unwrap_or_else(|| fail("a file of plugins/rap cannot be read"));
     let mut source = String::new();
     writeln!(source, "pub const PLUGIN_HASH: &str = {hash:?};").unwrap();
     writeln!(source, "pub const PLUGIN_FILES: &[&str] = &[").unwrap();
@@ -65,7 +65,7 @@ fn write_plugin_table(manifest_dir: &Path, out_dir: &Path) {
     std::fs::write(out_dir.join("plugin_files.rs"), source)
         .expect("the build script can write to OUT_DIR");
     // A folder is watched recursively: a changed, added, or removed file reruns.
-    println!("cargo:rerun-if-changed=plugins/agent-project");
+    println!("cargo:rerun-if-changed=plugins/rap");
 }
 
 fn fail(message: &str) -> ! {

@@ -1,5 +1,5 @@
 //! `rap setup` and `rap update`: prepare the data directory, install
-//! the Agent Project plugin (the Skill and the Hook) with each agent's own
+//! the Remote Agent Project plugin (the Skill and the Hook) with each agent's own
 //! plugin commands, give the agents access to the shared folder, and, for
 //! Codex, trust the plugin's hooks.
 //!

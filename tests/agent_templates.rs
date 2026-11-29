@@ -5,7 +5,7 @@ use serde_json::Value;
 
 /// The main text and every topic: the whole Skill.
 fn full_skill() -> String {
-    let mut text = remote_agent_project::skills::AGENT_PROJECT.to_string();
+    let mut text = remote_agent_project::skills::RAP_SKILL.to_string();
     for (_, topic) in remote_agent_project::skills::TOPICS {
         text.push_str(topic);
     }
@@ -13,11 +13,11 @@ fn full_skill() -> String {
 }
 
 fn claude() -> Value {
-    serde_json::from_str(include_str!("../plugins/agent-project/hooks/claude.json")).unwrap()
+    serde_json::from_str(include_str!("../plugins/rap/hooks/claude.json")).unwrap()
 }
 
 fn codex() -> Value {
-    serde_json::from_str(include_str!("../plugins/agent-project/hooks/codex.json")).unwrap()
+    serde_json::from_str(include_str!("../plugins/rap/hooks/codex.json")).unwrap()
 }
 
 /// Every `(event, handler)` of a template.
@@ -94,9 +94,9 @@ fn every_template_command_uses_cwd_resolution_and_is_fixed() {
 #[test]
 fn templates_hold_no_personal_or_machine_specific_paths() {
     for text in [
-        include_str!("../plugins/agent-project/hooks/claude.json"),
-        include_str!("../plugins/agent-project/hooks/codex.json"),
-        include_str!("../plugins/agent-project/README.md"),
+        include_str!("../plugins/rap/hooks/claude.json"),
+        include_str!("../plugins/rap/hooks/codex.json"),
+        include_str!("../plugins/rap/README.md"),
     ] {
         for personal in [
             "/Users/",
@@ -112,14 +112,14 @@ fn templates_hold_no_personal_or_machine_specific_paths() {
 
 #[test]
 fn the_skill_sends_an_unbound_folder_to_the_users_own_setup_run() {
-    let text = remote_agent_project::skills::AGENT_PROJECT;
+    let text = remote_agent_project::skills::RAP_SKILL;
     assert!(
         text.contains("folder_unbound"),
         "the Skill omits folder_unbound"
     );
     assert!(text.contains("rap setup"), "the Skill omits setup");
     assert!(!text.contains("rap connect"), "the Skill names connect");
-    let skill = remote_agent_project::skills::AGENT_PROJECT;
+    let skill = remote_agent_project::skills::RAP_SKILL;
     assert!(
         skill.contains("never run it"),
         "the Skill must not run setup itself"
