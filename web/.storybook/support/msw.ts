@@ -15,9 +15,13 @@ import fixture from '../../test/fixtures/board.json';
 import longMarkdown from '../../test/fixtures/long-markdown.md?raw';
 
 // The board asks for the project's mode on every screen, so a Story that serves no sample data still
-// gets one answer: the default, sparring.
+// gets one answer: the default, sparring. The epic dialog likewise asks for the epic's series, and
+// none has been started.
 export const worker = setupWorker(
   http.get('/api/projects/:projectId/mode', () => HttpResponse.json({ mode: 'sparring' })),
+  http.get('/api/projects/:projectId/epics/:epicId/series', () =>
+    HttpResponse.json({ state: 'idle', stop: null, nextTaskId: null, activeTaskIds: [] }),
+  ),
 );
 
 const PRODUCT_PREFIXES = ['/api/', '/__mock/'];
