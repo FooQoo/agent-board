@@ -201,6 +201,7 @@ taskの項目を省略した例です。
 | `message ls` | `{messages}`: 質問と依頼をまとめたもの。 |
 | `message show` | `{question}`または`{request}`。 |
 | `message send` | `{request}`。`--task`を付けた依頼は`targetTaskId`と`delivery`（`state`・`way`・`deliveredAt`・`acknowledgedAt`）を持ち、対象がなければどちらも`null`。 |
+| `message ack` | `{request, changed}`。確認済みになったノートと、書き込みがあったか（すでに確認済みなら`false`）。テキスト出力は`Acknowledged note Q-12.`です。 |
 | `message accept` | 依頼なら`{request}`、回答済みの質問なら`{question}`。質問のテキスト出力は`Accepted the answer of Q-12.`です。 |
 | `message withdraw` | 取り下げたものに応じて`{question}`または`{request}`。 |
 

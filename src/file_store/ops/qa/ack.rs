@@ -1,0 +1,104 @@
+//! An agent acknowledges a note: it has read the note sent to its card. The acknowledgement
+//! closes the request and writes one history line on the card, in one batch.
+
+use chrono::{DateTime, Utc};
+
+use super::super::{lock_project, stamp};
+use super::message_change;
+use crate::domain::{Actor, Assignee, Column, ProjectId};
+use crate::error::AgpjError;
+use crate::file_store::FileStore;
+use crate::file_store::model::HistoryRecord;
+use crate::file_store::qa::{Message, RequestView, read_message};
+use crate::file_store::reader;
+use crate::file_store::transaction::save_batch_locked;
+
+impl FileStore {
+    /// The agent that works the card acknowledges the note `id`, and the result says whether
+    /// anything was written. Only an agent acknowledges, and only the card's current assignee:
+    /// the write guard refuses any other session (`not_assignee`, `not_connected`), and a card
+    /// that is not an AI card in Doing is refused (`task_is_done`, `task_archived`, or
+    /// `invalid_value`). A withdrawn note is `request_withdrawn` and a request without a target
+    /// is `invalid_value`. Acknowledging again changes nothing and adds no history line.
+    pub fn acknowledge_note(
+        &self,
+        project: &ProjectId,
+        id: &str,
+        actor: Actor,
+        now: DateTime<Utc>,
+    ) -> Result<(RequestView, bool), AgpjError> {
+        if actor != Actor::Ai {
+            return Err(AgpjError::AiOnly {
+                action: "acknowledging a note".into(),
+            });
+        }
+        let shared = self.shared_dir();
+        let (project_dir, _lock) = lock_project(shared, project)?;
+        let Message::Request(mut request) = read_message(shared, &project_dir, id)? else {
+            return Err(AgpjError::MessageTypeMismatch {
+                id: id.to_owned(),
+                expected: "request".into(),
+            });
+        };
+        let Some(target) = request.target else {
+            return Err(AgpjError::InvalidValue {
+                field: "id".into(),
+                reason: format!("{id} has no target card, so there is nothing to acknowledge."),
+            });
+        };
+        if request.withdrawn_at.is_some() {
+            return Err(AgpjError::RequestWithdrawn { id: id.to_owned() });
+        }
+        if request.delivery.acknowledged_at.is_some() {
+            return Ok((RequestView::of(&request), false));
+        }
+        let mut task = reader::read_task_strict(shared, project, target)?;
+        if task.archived_at.is_some() {
+            return Err(AgpjError::TaskArchived { id: target });
+        }
+        if task.task_status == Column::Done {
+            return Err(AgpjError::TaskIsDone { id: target });
+        }
+        if task.task_status != Column::Doing || task.assignee != Assignee::Ai {
+            return Err(AgpjError::InvalidValue {
+                field: "id".into(),
+                reason: format!(
+                    "Only an AI card in Doing takes an acknowledgement; #{target} is not."
+                ),
+            });
+        }
+        // Refuses, before anything is written, every session but the card's current assignee.
+        super::super::assignment::ensure_session_may_write(shared, &project_dir, &task)?;
+
+        let at = stamp(now);
+        request.delivery.delivered_at.get_or_insert(at);
+        request.delivery.acknowledged_at = Some(at);
+        request.accepted_at.get_or_insert(at);
+        let title = crate::file_store::message::title_of(&request.body);
+        let language = self.history_language(project, &task)?;
+        task.history.push(HistoryRecord {
+            at,
+            reason: language
+                .text(
+                    &format!("Acknowledged the note {id}: {title}"),
+                    &format!("ノート {id} を確認しました: {title}"),
+                )
+                .to_owned(),
+        });
+        task.updated_at = at;
+        let text = reader::read_body(shared, project, target)?;
+        let mut changes = vec![message_change(
+            &project_dir,
+            &Message::Request(request.clone()),
+            false,
+        )?];
+        changes.extend(super::super::save::task_pair_changes(
+            shared,
+            &project_dir,
+            &task,
+            Some(&text),
+        )?);
+        save_batch_locked(&project_dir, changes)?;
+        Ok((RequestView::of(&request), true))
+    }
+}

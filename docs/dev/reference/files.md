@@ -304,7 +304,7 @@ Fields of a request:
 | `target` | Optional; left out unless set. The number of the card the request is a note for. A request with a target is a note in that card's inbox. It is not a task link: `tasks` of the common message shape stays empty for a request, so no band or notification treats the card as waiting. A card that is Done or archived cannot be a target when the request is sent. |
 | `deliveryWay` | Optional; only with `target` and `deliveredAt`. How the note reached the agent: `live` (typed into the running session), `resume` (handed over when a stopped session was resumed), `hook` (handed over by the agent's hook), or `brief` (added to the first instruction when the card started). Left out when the way was not recorded. |
 | `deliveredAt` | Optional; only with `target`. When the note was delivered. Written once; a later delivery changes nothing. |
-| `acknowledgedAt` | Optional; only with `deliveredAt`, and not before it. When the agent acknowledged the note. |
+| `acknowledgedAt` | Optional; only with `deliveredAt`, and not before it. When the agent acknowledged the note with `message ack`. The same write sets `acceptedAt` (so the request leaves the open list), sets `deliveredAt` when it was empty, and adds one history line to the card. |
 
 A note has a delivery state, derived and never stored: `pending` without `deliveredAt`, `delivered` with it, and `acknowledged` with `acknowledgedAt`. A request without a target has no delivery state (`delivery` is `null` in the API). Every note sent to a card is kept; withdrawing one leaves it out of the card's inbox.
 

@@ -34,6 +34,8 @@ pub enum MessageCommand {
     Send(MessageSendArgs),
     /// Accept a request, or the answer of a question (an agent)
     Accept(MessageAcceptArgs),
+    /// Acknowledge a note sent to your card (an agent)
+    Ack(MessageAckArgs),
 }
 
 impl MessageCommand {
@@ -49,6 +51,7 @@ impl MessageCommand {
             MessageCommand::Unlink(_) => "unlink",
             MessageCommand::Send(_) => "send",
             MessageCommand::Accept(_) => "accept",
+            MessageCommand::Ack(_) => "ack",
         }
     }
 }
@@ -243,6 +246,18 @@ pub struct MessageAcceptArgs {
     /// The request, or the answered question, to accept
     pub id: String,
     /// Who accepts: only an agent
+    #[arg(long, value_enum, required = true)]
+    pub actor: AiActorArg,
+}
+
+#[derive(Args, Debug)]
+#[command(
+    after_help = "A note is a request a person sent to your card with message send --task. Acknowledge it once you have read it: the note becomes acknowledged and one line is written to the card's history. Only the agent the card is assigned to can acknowledge; another agent fails with not_assignee (exit 1). A card that is not an AI card in Doing, or a request with no target card, is refused with invalid_value (exit 2); acknowledging again changes nothing.\n\nExamples:\n  agpj --project demo message ack Q-14 --actor ai"
+)]
+pub struct MessageAckArgs {
+    /// The note to acknowledge
+    pub id: String,
+    /// Who acknowledges: only an agent
     #[arg(long, value_enum, required = true)]
     pub actor: AiActorArg,
 }
