@@ -6,29 +6,6 @@ use super::event::{
     INPUT_LIMIT, LogEvent, LogKind, LogStatus, OUTPUT_LIMIT, ToolCall, ToolOutput, cut,
 };
 
-/// Numbers the events of one output file in order. The number depends only on the lines fed
-/// so far, never on how the file was split into reads.
-#[derive(Debug, Default)]
-pub struct Normalizer {
-    next_seq: u64,
-}
-
-impl Normalizer {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// The events of one complete line, numbered. A line that is not understood adds none.
-    pub fn push_line(&mut self, line: &str) -> Vec<LogEvent> {
-        let mut events = normalize_claude(line);
-        for event in &mut events {
-            event.seq = self.next_seq;
-            self.next_seq += 1;
-        }
-        events
-    }
-}
-
 /// The events of one line of the file. `seq` is left 0; use [`Normalizer`] to number them.
 /// A malformed or unknown line gives no events.
 pub fn normalize_claude(line: &str) -> Vec<LogEvent> {

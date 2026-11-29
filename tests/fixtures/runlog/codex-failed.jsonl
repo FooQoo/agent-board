@@ -1,0 +1,3 @@
+{"method":"turn/started","params":{"threadId":"th1","turn":{"id":"t1"}}}
+{"method":"error","params":{"error":{"message":"stream disconnected"},"willRetry":false}}
+{"method":"turn/completed","params":{"threadId":"th1","turn":{"id":"t1","status":"failed","error":{"message":"stream disconnected"}}}}

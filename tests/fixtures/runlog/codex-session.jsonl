@@ -1,0 +1,18 @@
+{"id":1,"result":{"userAgent":"codex-app-server/0"}}
+{"method":"thread/started","params":{"thread":{"id":"th1"}}}
+{"id":2,"result":{"thread":{"id":"th1"}}}
+{"method":"mcpServer/startupStatus/updated","params":{"id":"x","status":"ready"}}
+{"id":3,"result":{"turn":{"id":"t1"}}}
+{"method":"turn/started","params":{"threadId":"th1","turn":{"id":"t1"}}}
+{"method":"item/started","params":{"threadId":"th1","item":{"type":"userMessage","id":"i0","content":[{"type":"text","text":"List the files."}]}}}
+{"method":"item/agentMessage/delta","params":{"itemId":"i1","delta":"I will"}}
+{"method":"item/completed","params":{"threadId":"th1","item":{"type":"agentMessage","id":"i1","text":"I will list the files."}}}
+{"method":"item/started","params":{"threadId":"th1","item":{"type":"commandExecution","id":"i2","command":"ls -la","status":"inProgress"}}}
+{"method":"item/commandExecution/outputDelta","params":{"itemId":"i2","delta":"a.txt\n"}}
+{"method":"item/completed","params":{"threadId":"th1","item":{"type":"commandExecution","id":"i2","command":"ls -la","aggregatedOutput":"a.txt\nb.txt","exitCode":0,"status":"completed"}}}
+{"method":"item/started","params":{"threadId":"th1","item":{"type":"mcpToolCall","id":"i3","server":"docs","tool":"read","arguments":{"path":"/work/project/a.txt"},"status":"inProgress"}}}
+{"method":"item/completed","params":{"threadId":"th1","item":{"type":"mcpToolCall","id":"i3","server":"docs","tool":"read","arguments":{"path":"/work/project/a.txt"},"error":{"message":"file not found"},"status":"failed"}}}
+{"method":"item/completed","params":{"threadId":"th1","item":{"type":"reasoning","id":"i4","summary":[]}}}
+{"method":"thread/tokenUsage/updated","params":{"threadId":"th1"}}
+{"method":"item/completed","params":{"threadId":"th1","item":{"type":"agentMessage","id":"i5","text":"Done."}}}
+{"method":"turn/completed","params":{"threadId":"th1","turn":{"id":"t1","status":"completed"}}}
