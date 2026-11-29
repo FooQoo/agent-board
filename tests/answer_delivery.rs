@@ -1,6 +1,6 @@
-//! An answer no agent has taken in reaches an agent: it is in the progress table, in the hook,
-//! and it ends a listening `wait --until task`, until an agent accepts it. A wait that returns
-//! an answer accepts it. Every test uses a temporary data area.
+//! An answer no agent has taken in reaches an agent: it is in the progress table and in the hook
+//! until an agent accepts it. A wait that returns an answer accepts it. Every test uses a
+//! temporary data area.
 
 mod common;
 
@@ -119,24 +119,6 @@ fn the_hook_carries_the_unaccepted_answers() {
         serde_json::from_str(context.strip_prefix("AGPJ_PROGRESS\n").unwrap()).unwrap();
     assert_eq!(table["answers"][0]["id"], id.as_str());
     assert_eq!(table["answers"][0]["choiceLabel"], "Blue");
-}
-
-#[test]
-fn listening_returns_an_answer_before_any_task_until_it_is_accepted() {
-    let home = tempfile::tempdir().unwrap();
-    let id = answered(home.path());
-    let listen = ["--json", "wait", "--until", "task", "--idle-timeout", "30"];
-    let out = run(home.path(), &listen);
-    assert_eq!(out["kind"], "answers");
-    assert_eq!(out["answers"][0]["id"], id.as_str());
-    let again = run(home.path(), &listen);
-    assert_eq!(again["kind"], "answers", "returned until it is accepted");
-
-    run(
-        home.path(),
-        &["message", "accept", &id, "--actor", "ai", "--json"],
-    );
-    assert_eq!(run(home.path(), &listen)["kind"], "task");
 }
 
 #[test]

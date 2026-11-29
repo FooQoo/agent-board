@@ -31,7 +31,6 @@ pub mod monitor_connection;
 mod request;
 mod response;
 mod series;
-pub mod sessions;
 mod stale_runs;
 mod store;
 mod summary_response;
@@ -88,8 +87,6 @@ pub(crate) struct AppState {
     pub docs_changed: broadcast::Sender<Option<ProjectId>>,
     /// When the server was last used; an automatic server stops after its idle time.
     pub activity: Arc<idle::Activity>,
-    /// The agent sessions that wait on the board, counted while their streams are open.
-    pub sessions: Arc<sessions::SessionRegistry>,
     /// Shared RAP SQLite store, scheduler, and post-commit event feed.
     pub rap: Arc<crate::rap::RapRuntime>,
 }

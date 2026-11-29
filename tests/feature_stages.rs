@@ -41,7 +41,7 @@ fn the_documented_stages_match_the_confirmed_classification() {
         .filter_map(|line| line.split_once("anchor: '"))
         .map(|(_, rest)| rest.split('\'').next().unwrap().to_string())
         .collect();
-    assert_eq!(in_product, ["docs", "questions-and-requests"]);
+    assert_eq!(in_product, ["docs"]);
     let mut expected = in_product.clone();
     expected.sort();
 

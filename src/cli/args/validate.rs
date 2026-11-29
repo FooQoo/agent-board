@@ -2,7 +2,7 @@
 
 use super::{
     AttachmentArgs, AttachmentCommand, Cli, Command, EpicArgs, EpicCommand, ProjectArgs,
-    ProjectCommand, ServeArgs, ShowArgs, ShowCommand, WaitUntilArg,
+    ProjectCommand, ServeArgs, ShowArgs, ShowCommand,
 };
 use crate::error::AgpjError;
 
@@ -135,26 +135,6 @@ impl Cli {
             }),
             Command::Serve(args) => {
                 validate_monitor_args(args, &|name| std::env::var(name).ok()).map(|_| ())
-            }
-            Command::Wait(args) if args.until.is_none() && args.after.is_none() => {
-                Err(AgpjError::InvalidArgument {
-                    message: "wait requires --after CURSOR or --until task --idle-timeout SECONDS.".into(),
-                    command: Some("wait".into()),
-                })
-            }
-            Command::Wait(args)
-                if args.until == Some(WaitUntilArg::Task) && args.idle_timeout.is_none() =>
-            {
-                Err(AgpjError::InvalidArgument {
-                    message: "wait --until task requires --idle-timeout SECONDS.".into(),
-                    command: Some("wait".into()),
-                })
-            }
-            Command::Wait(args) if args.until.is_none() && args.idle_timeout.is_some() => {
-                Err(AgpjError::InvalidArgument {
-                    message: "--idle-timeout is only valid with --until task.".into(),
-                    command: Some("wait".into()),
-                })
             }
             _ => Ok(()),
         }

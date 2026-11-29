@@ -141,7 +141,6 @@ pub const COMMANDS: &[(&str, Cover)] = &[
         NoRule("a person or an agent sets the release version; nothing to forget"),
     ),
     ("version ls", READ_ONLY),
-    ("wait", NoRule("the listener itself; it waits by design")),
     ("workspace", NoRule("sets up the folder a person works in")),
 ];
 

@@ -33,7 +33,6 @@ Commands:
   version List the project's versions, or show, set, or clear the release version
   hook    Add the current progress table to an agent hook
   skills  Print the instructions of the agent-project Skill
-  wait    Wait for a board change or the next task
   workspace Show the project's shared folder and where its files are
   serve   Show the board in your browser (-d runs it in the background)
   open    Open the project's board in your browser
@@ -72,7 +71,7 @@ Descriptions and drafts:
     --desc-file PATH (or --desc - on standard input), not --desc TEXT.
   - `edit` replaces the body and acceptance conditions only. The stored history and
     question references stay; `history` and `questions` in the input are ignored.
-  - Snapshots, `show`, and `wait` return descriptions in full. Progress and hooks
+  - Snapshots and `show` return descriptions in full. Progress and hooks
     return metadata only. If the hook's progress table exceeds 256 KiB, it reports AGPJ_ERROR
     (context_too_large) instead; read only the needed EPIC.md and TASK.md files.
   - A task with \"draft\": \"human\" is a draft the user is still writing. It is
@@ -87,4 +86,4 @@ Descriptions and drafts:
     `state`, fail (task_in_backlog). You send a Backlog task to Todo (`mv <id> todo`,
     or `epic send`) only when the user tells you to, and say so in --reason; never on
     your own judgment. You cannot confirm a send with open questions (--force).
-    `add`, `show`, `ls`, `snapshot`, and `wait` still work.";
+    `add`, `show`, `ls`, and `snapshot` still work.";

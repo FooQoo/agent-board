@@ -125,14 +125,6 @@ impl Fx {
         serde_json::from_str(out.lines().last().unwrap()).unwrap()
     }
 
-    fn wait_task(&self, session: &str, secret: &str) -> Value {
-        self.cli_json(
-            session,
-            secret,
-            &["wait", "--until", "task", "--idle-timeout", "30"],
-        )
-    }
-
     fn progress(&self, session: &str, secret: &str) -> Value {
         self.cli_json(session, secret, &["progress"])
     }
@@ -292,16 +284,12 @@ fn the_new_agent_receives_the_answer_and_resumes_without_the_person_repeating_it
     fx.give(id, &fx.b);
     qa::answer(&fx.store, &fx.project, &question.id, Some("a"), None);
 
-    // The old assignee is not handed the answer; the new one is, in the table and in `wait`.
+    // The old assignee is not handed the answer; the new one is, in the table.
     assert!(answer_ids(&fx.progress("a", &secret_a)).is_empty());
     assert_eq!(
         answer_ids(&fx.progress("b", &secret_b)),
         vec![question.id.clone()]
     );
-    let waited = fx.wait_task("b", &secret_b);
-    assert_eq!(waited["kind"], "answers");
-    assert_eq!(waited["answers"][0]["id"], question.id.as_str());
-    assert_eq!(waited["answers"][0]["choiceId"], "a");
 
     // The old assignee cannot take the answer in; the new one can, and the card resumes on B.
     let (code, _, err) = fx.cli(
@@ -323,7 +311,7 @@ fn the_new_agent_receives_the_answer_and_resumes_without_the_person_repeating_it
 // AC-3 and AC-4
 
 #[test]
-fn next_tasks_wait_and_the_hook_hand_each_session_only_its_own_agents_work() {
+fn next_tasks_and_the_hook_hand_each_session_only_its_own_agents_work() {
     let _env = SESSION_ENV_LOCK.lock().unwrap();
     let fx = fx();
     let one = fx.task(Column::Doing);
@@ -336,18 +324,6 @@ fn next_tasks_wait_and_the_hook_hand_each_session_only_its_own_agents_work() {
     let table_b = fx.progress("b", &secret_b);
     assert!(next_ids(&table_a).contains(&one) && !next_ids(&table_a).contains(&two));
     assert_eq!(next_ids(&table_b), vec![two]);
-
-    // Both sessions wait at the same moment; each is handed its own card, never the other's.
-    let (ra, rb) = std::thread::scope(|scope| {
-        let a = scope.spawn(|| fx.wait_task("a", &secret_a));
-        let b = scope.spawn(|| fx.wait_task("b", &secret_b));
-        (a.join().unwrap(), b.join().unwrap())
-    });
-    assert_eq!(ra["kind"], "task");
-    assert_ne!(ra["task"]["id"], two, "never the other agent's card");
-    assert!(ra["task"]["id"] == 1 || ra["task"]["id"] == one);
-    assert_eq!(rb["kind"], "task");
-    assert_eq!(rb["task"]["id"], two);
 
     // The hook shows the session's own next tasks.
     // SAFETY: serialized by SESSION_ENV_LOCK; restored below.
@@ -395,7 +371,7 @@ fn answers_of_different_tasks_reach_their_own_assignee_and_no_fetch_takes_anothe
     qa::answer(&fx.store, &fx.project, &q1.id, Some("x"), None);
     qa::answer(&fx.store, &fx.project, &q2.id, Some("y"), None);
 
-    // Each session's table and `wait` carry only its own answer.
+    // Each session's table carries only its own answer.
     assert_eq!(
         answer_ids(&fx.progress("a", &secret_a)),
         vec![q1.id.clone()]
@@ -404,16 +380,6 @@ fn answers_of_different_tasks_reach_their_own_assignee_and_no_fetch_takes_anothe
         answer_ids(&fx.progress("b", &secret_b)),
         vec![q2.id.clone()]
     );
-    let (wa, wb) = std::thread::scope(|scope| {
-        let a = scope.spawn(|| fx.wait_task("a", &secret_a));
-        let b = scope.spawn(|| fx.wait_task("b", &secret_b));
-        (a.join().unwrap(), b.join().unwrap())
-    });
-    assert_eq!(wa["answers"].as_array().unwrap().len(), 1);
-    assert_eq!(wa["answers"][0]["id"], q1.id.as_str());
-    assert_eq!(wb["answers"].as_array().unwrap().len(), 1);
-    assert_eq!(wb["answers"][0]["id"], q2.id.as_str());
-
     // A fetch of the other task's question hands over nothing and accepts nothing.
     let (_, _, _) = fx.cli("a", &secret_a, &["message", "wait", &q2.id]);
     let still = fx.cli_json("b", &secret_b, &["progress"]);

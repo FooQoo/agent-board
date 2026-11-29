@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -175,31 +175,16 @@ test('a plan in the Backlog takes AI edits and history but not a move to Doing o
   expect(show(other).taskStatus).toBe('todo');
 });
 
-test('a draft stays a draft over time, and toggling it wakes wait; history updates the displayed time', async ({
+test('a draft stays a draft over time; history updates the displayed time', async ({
   page,
 }) => {
   await open(page, 13);
   const first = show(13);
   const cursor = JSON.parse(agpjOk(mainProject, ['snapshot', '--json']).stdout).cursor as string;
-  const env = { ...process.env, AGPJ_HOME: mainHome(), TZ: 'UTC' };
-  const waiter = spawn(agpjBinary(), ['--project', mainProject, '--json', 'wait', '--after', cursor, '--timeout', '30'], {
-    env,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let out = '';
-  waiter.stdout.on('data', (chunk) => (out += chunk));
-  const ended = new Promise<number | null>((resolve) => waiter.once('exit', (code) => resolve(code)));
-  try {
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    expect(waiter.exitCode).toBeNull();
-    await startFromDraft(page);
-    expect(await ended).toBe(0);
-    const received = JSON.parse(out) as { tasks: ShownTask[]; cursor: string };
-    expect(received.tasks.find((c) => c.id === 13)).toMatchObject({ draft: 'human' });
-    expect(received.cursor).not.toBe(cursor);
-  } finally {
-    waiter.kill();
-  }
+  await startFromDraft(page);
+  const received = JSON.parse(agpjOk(mainProject, ['snapshot', '--json']).stdout) as { tasks: ShownTask[]; cursor: string };
+  expect(received.tasks.find((c) => c.id === 13)).toMatchObject({ draft: 'human' });
+  expect(received.cursor).not.toBe(cursor);
   const drafted = show(13);
   // The draft reason is recorded in TASK.md and its new mtime advances displayed updatedAt.
   expect(Date.parse(drafted.updatedAt)).toBeGreaterThan(Date.parse(first.updatedAt));
@@ -211,11 +196,9 @@ test('a draft stays a draft over time, and toggling it wakes wait; history updat
   await new Promise((resolve) => setTimeout(resolve, 3000));
   expect(show(13).draft).toBe('human');
 
-  // Finalizing is a change too: wait wakes, and it adds one more history event and advances the display time.
-  const cursor2 = JSON.parse(agpjOk(mainProject, ['snapshot', '--json']).stdout).cursor as string;
-  const second = spawnSyncWait(cursor2);
+  // Finalizing is a change too: it adds one more history event and advances the display time.
   await details(page).getByRole('button', { name: 'Finalize' }).click();
-  expect((await second).code).toBe(0);
+  await expect.poll(() => show(13).draft).toBeNull();
   const finalized = show(13);
   expect(finalized.draft).toBeNull();
   expect(Date.parse(finalized.updatedAt)).toBeGreaterThan(Date.parse(drafted.updatedAt));
@@ -223,14 +206,6 @@ test('a draft stays a draft over time, and toggling it wakes wait; history updat
   expect(finalized.history.at(-1)?.reason).toContain('draft');
   expect(Object.keys(finalized.history.at(-1)!).sort()).toEqual(['at', 'reason']);
 });
-
-function spawnSyncWait(cursor: string): Promise<{ code: number | null }> {
-  const child = spawn(agpjBinary(), ['--project', mainProject, '--json', 'wait', '--after', cursor, '--timeout', '30'], {
-    env: { ...process.env, AGPJ_HOME: mainHome(), TZ: 'UTC' },
-    stdio: 'ignore',
-  });
-  return new Promise((resolve) => child.once('exit', (code) => resolve({ code })));
-}
 
 test('a body of exactly 50,000 characters is accepted for add, edit, and --desc -, and one more is refused with nothing stored', async () => {
   const exact = bodyOfLength(50_000);

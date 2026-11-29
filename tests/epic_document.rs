@@ -163,26 +163,6 @@ fn json_outputs_use_document_and_document_path() {
     let document_path = table["epics"][0]["documentPath"].as_str().unwrap();
     assert!(document_path.ends_with("/EPIC.md"), "{document_path}");
     assert!(Path::new(document_path).is_file());
-
-    let selected = json_ok(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "--json",
-            "wait",
-            "--until",
-            "task",
-            "--idle-timeout",
-            "10",
-        ],
-    );
-    assert!(
-        selected["documentPath"]
-            .as_str()
-            .unwrap()
-            .ends_with("/EPIC.md")
-    );
 }
 
 #[test]

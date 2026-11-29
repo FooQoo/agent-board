@@ -238,7 +238,6 @@ fn every_project_command_refuses_a_missing_project() {
     let home = tempdir().unwrap();
     two_projects(home.path());
     let before = world(home.path());
-    let cursor = "0123456789abcdef0123456789abcdef:1";
     let commands: Vec<Vec<&str>> = vec![
         vec!["init"],
         vec!["add", "x", "--assignee", "ai", "--actor", "human"],
@@ -249,7 +248,6 @@ fn every_project_command_refuses_a_missing_project() {
         vec!["ls"],
         vec!["show", "1"],
         vec!["snapshot", "--json"],
-        vec!["wait", "--after", cursor, "--timeout", "1", "--json"],
         vec!["project", "rename", "New"],
         vec!["project", "rm"],
     ];
@@ -272,9 +270,6 @@ fn every_project_command_refuses_a_missing_project() {
             .get_output()
             .stderr
             .clone();
-        if command.first() == Some(&"wait") {
-            continue;
-        }
         let error: Value = serde_json::from_slice(&output).unwrap();
         assert_eq!(error["error"]["code"], "invalid_argument", "{command:?}");
         assert!(
@@ -960,7 +955,6 @@ fn help_lists_project_commands_and_every_example_names_its_project() {
         "snapshot",
         "progress",
         "hook",
-        "wait",
         "workspace",
         "serve",
     ]

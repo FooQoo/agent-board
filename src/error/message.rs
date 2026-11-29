@@ -143,7 +143,6 @@ impl AgpjError {
             }
             AgpjError::BoardUnavailable { .. } => "the board is unavailable.".to_string(),
             AgpjError::CursorInvalid { .. } => "the cursor is invalid.".to_string(),
-            AgpjError::WaitTimeout => "no board change before the timeout.".to_string(),
             AgpjError::DocsPathInvalid { .. } => "the document path is invalid.".to_string(),
             AgpjError::DocsNotFound { path } => format!("document {path} not found."),
             AgpjError::DocsNotMarkdown { path } => format!("{path} is not a Markdown file."),

@@ -1,6 +1,6 @@
 # The Agent Project plugin
 
-This folder is the Agent Project plugin for Claude Code and Codex. It holds the `agent-project` Skill, the `remote` Skill (the phone address and passcode, `/agent-project:remote` in Claude Code), the `wait` Skill (keeps a session listening on the board, `/agent-project:wait`), and the Hook. Install it with:
+This folder is the Agent Project plugin for Claude Code and Codex. It holds the `agent-project` Skill, the `remote` Skill (the phone address and passcode, `/agent-project:remote` in Claude Code), and the Hook. Install it with:
 
 ```sh
 agpj setup
@@ -44,7 +44,6 @@ The plugin is installed for your user, so it works in every folder. In a folder 
 | `plugins/agent-project/.claude-plugin/plugin.json` | The Claude Code plugin manifest |
 | `plugins/agent-project/skills/agent-project/SKILL.md` | A thin entry for the Skill, shared by both agents; the instructions themselves come from `agpj skills agent-project` |
 | `plugins/agent-project/skills/remote/` | The Skill that gives the phone address and passcode, shared by both agents |
-| `plugins/agent-project/skills/wait/` | The Skill that keeps a session listening on the board, shared by both agents |
 | `plugins/agent-project/hooks/codex.json`, `hooks/claude.json` | The Hook of each agent |
 
 ## Trust hooks
@@ -89,17 +88,10 @@ A rename keeps the project's ID and its folder bindings. If you explicitly pass 
 
 ## Waiting for a user response
 
-When no work can proceed, read the snapshot of your project and use its `cursor`:
+Ask the user with `agpj message ask` and wait for the answer with it, or with `agpj message wait <Q-id>` after a timeout. The command listens for a local board-change event from the server of the same data area, which it starts in the background when none runs; it does not poll or update tasks. The Hook also starts that server, without waiting, so automatic Done works while an agent only edits files. After `agpj stop`, the Hook does not start it until a command that needs it or `agpj serve` does. Set `AGPJ_AUTOSTART=0` to turn this off. When the command returns, read the full snapshot and history, reconsider the user's reason, then continue or ask a follow-up question.
 
-```sh
-agpj --project "My project" snapshot --json
-agpj --project "My project" wait --after <cursor> --json
-```
-
-`wait` resolves the project name once, checks that the cursor belongs to that project, and then follows that same project. Changes to other projects do not end it. If the project is renamed while waiting, it keeps following the same project and returns its latest snapshot. If the project is deleted it fails with `project_not_found`, and it never switches to a project created later with the same name. It listens for a local board-change event from the server of the same data area, which it starts in the background when none runs; it does not poll or update tasks. The Hook also starts that server, without waiting, so automatic Done works while an agent only edits files. After `agpj stop`, the Hook does not start it until a waiting command or `agpj serve` does. Set `AGPJ_AUTOSTART=0` to turn this off. When it returns, read the full snapshot and history, reconsider the user's reason, then continue or ask a follow-up question.
-
-`wait_timeout`, `board_unavailable`, `local_network_denied`, `cursor_invalid`, and `project_not_found` are errors, not answers.
+`timeout`, `board_unavailable`, and `local_network_denied` are not answers.
 
 ## Verification status
 
-The repository tests exercise the hook payloads and the wait/SSE round trip with a real local server and temporary data. They do not prove that a particular Claude Code or Codex installation trusted the hook or delivered the entire context to a model. Complete the in-session check for your installed agent after reviewing the hook in `/hooks`. The Codex App cannot be checked automatically; verify it by hand.
+The repository tests exercise the hook payloads and the question wait/SSE round trip with a real local server and temporary data. They do not prove that a particular Claude Code or Codex installation trusted the hook or delivered the entire context to a model. Complete the in-session check for your installed agent after reviewing the hook in `/hooks`. The Codex App cannot be checked automatically; verify it by hand.

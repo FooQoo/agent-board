@@ -416,44 +416,6 @@ impl EventStream {
     }
 }
 
-/// Waits for `child` for at most `limit`; kills it and fails when it is still running.
-fn finish(mut child: Child, limit: Duration) -> Output {
-    let began = Instant::now();
-    loop {
-        if child.try_wait().unwrap().is_some() {
-            return child.wait_with_output().unwrap();
-        }
-        if began.elapsed() > limit {
-            let _ = child.kill();
-            let _ = child.wait();
-            panic!("the command did not end within {limit:?}");
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-}
-
-fn spawn_wait(home: &Path, project: &str, after: &str, timeout: Option<&str>) -> Child {
-    let mut command = bin();
-    command
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
-        .args(["--project", project, "--json", "wait", "--after", after]);
-    if let Some(timeout) = timeout {
-        command.args(["--timeout", timeout]);
-    }
-    command
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap()
-}
-
-fn still_running(child: &mut Child, for_how_long: Duration) -> bool {
-    std::thread::sleep(for_how_long);
-    child.try_wait().unwrap().is_none()
-}
-
 fn hook(home: &Path, project: &str, agent: &str) -> String {
     let mut child = bin()
         .env("AGPJ_WATCH", "poll")
@@ -599,13 +561,6 @@ fn every_command_that_works_on_a_project_refuses_to_guess_one() {
         vec!["init"],
         vec!["workspace"],
         vec!["hook", "--agent", "claude"],
-        vec![
-            "wait",
-            "--after",
-            "0123456789abcdef0123456789abcdef:1",
-            "--timeout",
-            "1",
-        ],
         vec!["project", "rename", "X"],
         vec!["project", "rm"],
     ];
@@ -627,11 +582,6 @@ fn every_command_that_works_on_a_project_refuses_to_guess_one() {
             let text = String::from_utf8_lossy(&output.stdout).into_owned();
             assert!(text.contains("AGPJ_ERROR"), "{text}");
             assert!(!text.contains("AGPJ_SNAPSHOT"), "{text}");
-            continue;
-        }
-        if args.first() == Some(&"wait") {
-            // A cursor of the old form is refused while the arguments are read (exit 2).
-            assert_eq!(output.status.code(), Some(2), "{args:?}");
             continue;
         }
         assert_error(&output, "invalid_argument", 2);
@@ -817,7 +767,7 @@ fn the_server_writes_only_where_the_url_points_and_tells_browsers_what_changed()
 }
 
 #[test]
-fn hook_and_wait_follow_one_project_from_a_web_answer_to_the_resumed_agent() {
+fn the_hook_follows_one_project_from_a_web_answer_to_the_resumed_agent() {
     let home = tempdir().unwrap();
     two_projects(home.path());
     let server = serve(home.path());
@@ -845,13 +795,7 @@ fn hook_and_wait_follow_one_project_from_a_web_answer_to_the_resumed_agent() {
     }
     assert!(!hook(home.path(), "Beta", "claude").contains("Alpha"));
 
-    // The agent waits on Alpha. A change to Beta does not end the wait; the person's answer in the web does.
-    let after = snapshot(home.path(), "Alpha")["cursor"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    let mut waiter = spawn_wait(home.path(), "Alpha", &after, None);
-    std::thread::sleep(Duration::from_millis(500));
+    // A change to Beta does not touch Alpha; the person's answer in the web does.
     ok(&agpj(
         home.path(),
         "Beta",
@@ -872,18 +816,13 @@ fn hook_and_wait_follow_one_project_from_a_web_answer_to_the_resumed_agent() {
             "--no-wait",
         ],
     ));
-    assert!(
-        still_running(&mut waiter, Duration::from_millis(1500)),
-        "a change to another project must not end the wait"
-    );
     let reply = server.write(
         "POST",
         &format!("/api/projects/{alpha_id}/messages/answers"),
         Some(&json!({ "answers": [{ "questionId": pending_request(home.path(), "Alpha", 2), "choiceId": "a", "text": "Use the MIT license." }] })),
     );
     assert_eq!(reply.status, 200, "{}", reply.body);
-    let output = finish(waiter, Duration::from_secs(15));
-    let received = stdout_json(&output);
+    let received = snapshot(home.path(), "Alpha");
     assert_eq!(received["project"]["id"], alpha_id.as_str());
     assert_eq!(received["project"]["name"], "Alpha");
     assert_eq!(task(&received, 2)["agentStatus"], "idle");
@@ -894,8 +833,7 @@ fn hook_and_wait_follow_one_project_from_a_web_answer_to_the_resumed_agent() {
             .unwrap()
             .contains("Use the MIT license.")
     );
-    assert_eq!(history.last().unwrap().as_object().unwrap().len(), 2);
-    assert!(!String::from_utf8_lossy(&output.stdout).contains("Beta"));
+    assert!(!received.to_string().contains("Beta"));
 
     // The agent resumes from the answer it was given, and the next hook shows active metadata only.
     ok(&agpj(
@@ -923,68 +861,6 @@ fn hook_and_wait_follow_one_project_from_a_web_answer_to_the_resumed_agent() {
     assert_eq!(resumed["agentStatus"], "running");
     assert!(resumed.get("description").is_none());
     assert!(!context.contains("Beta"));
-
-    // A rename while waiting keeps the same project and returns its latest snapshot.
-    let after = snapshot(home.path(), "Alpha")["cursor"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    let waiter = spawn_wait(home.path(), "Alpha", &after, None);
-    std::thread::sleep(Duration::from_millis(500));
-    ok(&agpj(
-        home.path(),
-        "Alpha",
-        &["project", "rename", "Alpha Two"],
-    ));
-    ok(&agpj(
-        home.path(),
-        "Alpha Two",
-        &[
-            "add",
-            "After the rename",
-            "--assignee",
-            "ai",
-            "--actor",
-            "human",
-        ],
-    ));
-    let received = stdout_json(&finish(waiter, Duration::from_secs(15)));
-    assert_eq!(received["project"]["id"], alpha_id.as_str());
-    assert_eq!(received["project"]["name"], "Alpha Two");
-    // The addition itself is in the project the wait followed (the wait may have ended at the rename).
-    assert_eq!(
-        task(&snapshot(home.path(), "Alpha Two"), 4)["title"],
-        "After the rename"
-    );
-
-    // Deleting the project ends the wait with an error, and a project made later with the same name is not
-    // followed; the old cursor is not valid for it either.
-    #[cfg(unix)]
-    {
-        let after = snapshot(home.path(), "Alpha Two")["cursor"]
-            .as_str()
-            .unwrap()
-            .to_string();
-        let waiter = spawn_wait(home.path(), "Alpha Two", &after, None);
-        std::thread::sleep(Duration::from_millis(500));
-        let (code, _) = on_terminal(home.path(), "Alpha Two", "y", &["project", "rm"]);
-        assert_eq!(code, 0);
-        let output = finish(waiter, Duration::from_secs(15));
-        assert_error(&output, "project_not_found", 4);
-        assert!(output.stdout.is_empty());
-
-        ok(&run(home.path(), None, &["project", "create", "Alpha Two"]));
-        ok(&agpj(
-            home.path(),
-            "Alpha Two",
-            &["add", "New project", "--assignee", "ai", "--actor", "human"],
-        ));
-        let output = finish(
-            spawn_wait(home.path(), "Alpha Two", &after, Some("2")),
-            Duration::from_secs(15),
-        );
-        assert_error(&output, "cursor_invalid", 1);
-    }
 }
 
 /// `project create` binds the folder it runs in, and one folder belongs to one

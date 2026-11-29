@@ -98,7 +98,7 @@ impl FileStore {
         let (dir, _lock) = lock_project(shared, project)?;
         let mut agents: AgentsFile = load(shared, &agents_path(&dir))?;
         // Older projects can have AI cards from before the agent registry existed. The
-        // settings page is where a person requests a connection code, so repair that legacy
+        // settings page lists the agents, so repair that legacy
         // default here under the same project lock before returning the agent list.
         if !agents
             .agents

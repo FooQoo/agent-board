@@ -8,7 +8,6 @@ use crate::error::AgpjError;
 use crate::file_store::FileStore;
 use crate::file_store::validate::EpicId;
 use crate::rap::RapStore;
-use crate::server::sessions::Tool;
 
 pub(super) struct Facts {
     /// The waves in order; cards that no wave names follow, one each, in board order.
@@ -55,7 +54,7 @@ pub(super) fn gather(
         let has_tool = !runnable_lane
             || files
                 .task_agent_tool(project, task.id)?
-                .is_some_and(|tool| Tool::parse(&tool) != Tool::Unknown);
+                .is_some_and(|tool| matches!(tool.as_str(), "claude-code" | "codex"));
         let run = rap
             .board_run_state(project.as_str(), task.id)
             .map_err(|e| AgpjError::DatabaseError {

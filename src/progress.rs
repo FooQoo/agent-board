@@ -81,7 +81,6 @@ pub struct Progress {
 pub use answers::{ProgressAnswer, scoped_answers, unaccepted_answers};
 pub use count::Count;
 pub use final_result::{FinalResultMissing, final_result_missing};
-pub(crate) use next::gated_by_waves;
 pub use next::{MAX_NEXT_TASKS, NextReason, NextTask, STALE_RUNNING_MINUTES};
 pub use requests::{ProgressRequest, open_requests};
 use task_entry::task_of;

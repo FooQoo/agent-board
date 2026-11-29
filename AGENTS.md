@@ -11,7 +11,7 @@ Read the page for the area you are about to change. Start with [docs/dev/index.m
 | Locks, atomic saves, recovery, and invalid files | [docs/dev/concepts/saving-and-recovery.md](docs/dev/concepts/saving-and-recovery.md) |
 | Versions, file watching, and live updates | [docs/dev/concepts/notifications.md](docs/dev/concepts/notifications.md) |
 | Request handling, the web UI, and its failure behavior | [docs/dev/concepts/server-and-ui.md](docs/dev/concepts/server-and-ui.md) |
-| The skill, the hook, `wait`, and `setup` | [docs/dev/concepts/agents.md](docs/dev/concepts/agents.md) |
+| The skill, the hook, the question wait, and `setup` | [docs/dev/concepts/agents.md](docs/dev/concepts/agents.md) |
 | Remote access | [docs/dev/concepts/remote-access.md](docs/dev/concepts/remote-access.md) |
 | The browser demo and its suite | [docs/dev/concepts/demo.md](docs/dev/concepts/demo.md) |
 | What is protected and what is not | [docs/dev/concepts/security.md](docs/dev/concepts/security.md) |

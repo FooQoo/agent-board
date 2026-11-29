@@ -1,4 +1,4 @@
-# Hook, progress, and wait output
+# Hook, progress, and message output
 
 The JSON that agents receive. The pieces are explained in [Agent integration](../concepts/agents.md). Task and epic fields are described in [Shared files](./files.md#task-json-and-snapshots).
 
@@ -62,7 +62,7 @@ The JSON that agents receive. The pieces are explained in [Agent integration](..
 - An AI task in Todo or Doing that has [result plans](./files.md#result-plans) not yet delivered carries `resultPlans`: `[{"id":"RP-2","content":"The working endpoint","condition":"When the endpoint answers its first request","final":false}]`. It lists only the plans with no saved result (`deliveredResultVersion` null in `show`), in plan order, with `content` and `condition` cut to 300 characters; `show` has the full text. Delivering one with `result add <id> --plan RP-<n>` removes it from the next table, so the remaining plans are the ones still to deliver, and an agent that resumes from another session reads the same list from a fresh `progress` or the hook, with no extra command. The field is left out when nothing is undelivered, for a task with no plans or unreadable plans, and for human, Backlog, Done, and archived tasks. The text form of `progress` prints one `undelivered RP-n: … - deliver when: …` line under the task. It is a field of the task entry, not a top-level field, so it needs no nudge rule: the skills (`planning`, `results`, `work-loop`) tell the agent to read it when it starts or resumes.
 - `reminders` lists what the [nudge rules](../concepts/agents.md#nudge-rules) that read only this table found: `[{"rule":"final-result","kind":"definite","text":"Task #21 has all conditions met but no final result: record agpj result add 21 --final ...","taskId":21}]`. `rule` is the rule's id. `kind` is `definite` for a violation the rule verified and `check` for something the agent should judge. `text` is the reminder. `taskId`, `messageId`, and `epicId` appear only when the reminder is about one. The entries follow the registry order. The hook attaches the table during work, so the reminders reach the agent without a command. Without a reminder the field is absent. The existing fields are unchanged.
 - There are no bodies and no history. Agents read the `documentPath` and `taskPath` files they need.
-- `cursor` is what `wait --after` takes.
+- `cursor` names the project and its content version, `f1:<ProjectId>:<version>`.
 - `locale` is the language saved in the board's settings, a short hint for the language of the agent's replies. It is read from `<data-root>/.internal/preferences.json` without the server, and is present only when the saved language is not English (today, `"ja"`). It is absent for English, when no language is saved, and when the file is missing or invalid, so existing readers are unaffected. The text form of `agpj progress` does not show it.
 - The paths appear only in local CLI and hook output, never in remote JSON.
 - The earlier `planPath` field is no longer produced or accepted. See the [data guide](../../guide/operations/data.md).
@@ -89,39 +89,9 @@ In brainstorm mode the table carries `"mode": "brainstorm"`, `"modeSource": "man
 - When it adds a table, the hook also starts the server in the background if none runs. Its output does not change, and failures are left in `serve.log`.
 - Limits: 256 KiB for the table, 10 seconds per run. The input is read whatever its size; only `hook_event_name` and `cwd` are used. Over the limit, the hook reports `context_too_large`; it never truncates and calls it a success.
 
-## Snapshot and wait
+## Snapshot
 
-`agpj snapshot --json` and `agpj wait --after <cursor> --json` return the project snapshot: `fetchedAt`, `project`, `version`, `cursor`, `epics`, `tasks` (each with full history), `nextTaskId`, and `problems`. Use the new `cursor` for the next `wait`.
-
-`wait` blocks until the project's version differs from the cursor. It exits with an error instead of a snapshot for `wait_timeout`, `board_unavailable`, `cursor_invalid`, and `project_not_found`; none of them means "answered". See [Error codes](./errors.md).
-
-`wait --until task --idle-timeout <seconds> --json` selects one eligible AI-owned Todo or Doing task whose run state is Idle or Paused and that is not waiting for an answer, including tasks that existed before listening began. A Todo task is not selected while an earlier wave of its epic has a task that is not Done. The selection order matches the progress table. The result includes the task and local paths for its `TASK.md` and, when assigned to an epic, `documentPath` for its `EPIC.md`. Selection does not claim or edit the task.
-
-Abbreviated example; task fields are omitted.
-
-```json
-{"kind":"task","projectId":"<id>","cursor":"<cursor>","task":{"id":1},"taskPath":"…/tasks/1/TASK.md","documentPath":"…/epics/DESIGN/EPIC.md"}
-```
-
-When an answer has not been taken in, the wait returns it before anything else. The result lists every such answer in the same shape as the progress table's `answers`. The agent reads it with `message show`, acts on it, takes it in with `message accept`, and then listens again; until it does, the next wait returns the same answer.
-
-```json
-{"kind":"answers","projectId":"<id>","cursor":"<cursor>","answers":[{"id":"Q-12","title":"Keep the old records?","tasks":[21],"choiceId":"keep","choiceLabel":"Keep","text":null,"answeredAt":"2026-11-17T09:00:00Z"}]}
-```
-
-When no answer waits and a request is open, the wait returns the request before any task, because a person asked for it. The result lists every open request in the same shape as the progress table. The agent reads one with `message show`, takes it with `message accept`, and then listens again; until it does, the next wait returns the same request. The order is answers, then requests, then tasks.
-
-```json
-{"kind":"requests","projectId":"<id>","cursor":"<cursor>","requests":[{"id":"Q-3","createdAt":"2026-11-17T09:00:00Z","title":"Add a reset link"}]}
-```
-
-If the requested interval passes with no eligible task, no open request, and no answer to take in, the command returns a successful result (exit code 0):
-
-```json
-{"kind":"idle_timeout","projectId":"<id>","idleTimeoutSeconds":300}
-```
-
-The timeout is required and ranges from 1 to 86,400 seconds. Connection, project, data, and argument errors remain errors; they are not encoded as `idle_timeout`. See [Error codes](./errors.md#server-and-waiting).
+`agpj snapshot --json` returns the project snapshot: `fetchedAt`, `project`, `version`, `cursor`, `epics`, `tasks` (each with full history), `nextTaskId`, and `problems`.
 
 ## Open
 
@@ -208,8 +178,8 @@ The other `message` commands print one JSON object with `--json`:
 
 A question has `id`, `type`, `from`, `to`, `body`, `tasks`, `choices`, `recommendedChoiceId`, `reply` (`choiceId`, `choiceLabel`, `text`, `images`, `imagePaths`, `via`, `at`, `acceptedAt`, or `null`), `status`, `referencedBy`, `createdAt`, and `withdrawnAt`. `images` lists the file names of the pictures the person attached to the answer, and `imagePaths` their absolute paths, which an agent can open. `imagePaths` appears only in CLI output and the progress table, never on the board's routes, and the text output of `message show`, `message ask`, and `message wait` prints one `Image: <path>` line for each picture. In a reply, `acceptedAt` is always present: `null` until an agent takes the answer in, then a timestamp. `message show` prints an `Accepted at …` line for an accepted answer. A request has `id`, `type`, `from`, `to`, `body`, `status`, `acceptedAt`, `withdrawnAt`, and `createdAt`. The statuses are described in [Messages](./files.md#messages).
 
-`message ask` and `message wait` accept the answers they return when the wait ends because the questions were answered or withdrawn; a timeout accepts nothing. An answer an agent records for a person from the chat (`message answer --via chat`) is written already accepted. So `message accept` is needed only for an answer the agent saw through the hook, the progress table, or `wait --until task`.
+`message ask` and `message wait` accept the answers they return when the wait ends because the questions were answered or withdrawn; a timeout accepts nothing. An answer an agent records for a person from the chat (`message answer --via chat`) is written already accepted. So `message accept` is needed only for an answer the agent saw through the hook or the progress table.
 
 ## Sample cards of the first-run guide
 
-The progress table, the hook output, and `wait --until task` leave out the cards that carry an `onboardingSample` identity, whatever their lane or state. See [agent integration](../concepts/agents.md#sample-cards-of-the-first-run-guide).
+The progress table and the hook output leave out the cards that carry an `onboardingSample` identity, whatever their lane or state. See [agent integration](../concepts/agents.md#sample-cards-of-the-first-run-guide).

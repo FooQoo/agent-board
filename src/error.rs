@@ -277,16 +277,14 @@ pub enum AgpjError {
     },
     /// The OS or a sandbox does not allow listening on or connecting to 127.0.0.1.
     LocalNetworkDenied,
-    /// `agpj wait` could not read the board or reach the server.
+    /// A command could not read the board or reach the server.
     BoardUnavailable {
         reason: String,
     },
-    /// The `--after` cursor does not fit the project or the board.
+    /// A cursor does not fit the project or the board.
     CursorInvalid {
         reason: String,
     },
-    /// `agpj wait` reached its `--timeout` with no change.
-    WaitTimeout,
     /// A Docs path that cannot name a file under the Docs root.
     DocsPathInvalid {
         reason: String,

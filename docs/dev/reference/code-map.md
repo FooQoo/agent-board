@@ -12,7 +12,7 @@ Where things live in the repository. For how the parts work together, read [How 
 | `docs` | The project docs: path rules (`paths`), the shared types (`model`), the tree, file and image reads (`reader`), the revision of a file's content (`revision`), and the README placed in a new `docs/` folder (`templates`). |
 | `domain` | Tasks, lanes, run states, epics, questions, input limits, and rules.<br>No I/O. |
 | `server` | The axum app, API, SSE, write guards, embedded web assets, and the ngrok entrance. |
-| `agent` | The hook and `wait`. |
+| `agent` | The hook and the question wait. |
 | `autostart` | Starting the shared server when a command needs it: the check, `autostart.lock`, the detached `serve --auto` child (`spawn`), and the `autostart.paused` marker. |
 | `progress` | Builds the progress table shared by `agpj progress` and the hook. |
 | `interact` | Human confirmation (terminal detection, y/N), the notify client, and opening a board page in the browser (`browser`: the board address, when no browser is opened, and the platform's opener). |
@@ -81,7 +81,7 @@ The main files and directories outside `src/` are:
 - `tests/`: Rust integration and CLI tests.
 - `e2e/`: Playwright tests and the screenshot and video scripts.
 - `docs/`: this documentation site.
-- `plugins/agent-project/`: the Agent Project plugin: the manifests, the thin entry of the `agent-project` skill in `skills/agent-project/`, the `remote` skill in `skills/remote/`, the `wait` skill in `skills/wait/`, and the Hook of each agent in `hooks/`.
+- `plugins/agent-project/`: the Agent Project plugin: the manifests, the thin entry of the `agent-project` skill in `skills/agent-project/`, the `remote` skill in `skills/remote/`, and the Hook of each agent in `hooks/`.
 - `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json`: the marketplace catalogs of Codex and Claude Code.
 
 ### Plugin setup and update
@@ -107,7 +107,6 @@ The main files and directories outside `src/` are:
 - `src/docs/`: paths, reads, and the README templates (`templates/README.en.md`, `templates/README.ja.md`).
 - `src/server/api/docs/`: the four routes on the board router.
 - `src/server/push_delivery/`: Web Push delivery of board changes (`events.rs`: compare what tasks showed before and after a change, and choose one notification per task; `message.rs`: the text and link; `webpush.rs`: RFC 8291 encryption and the RFC 8292 signature; `transport.rs`: the `PushTransport` trait and its `reqwest` implementation; `ledger.rs`: `.internal/push-ledger.json`; `deliver.rs`: sending and retrying; `runtime.rs`: the task that follows the change feed; `summary.rs`, `summary/run.rs`: the periodic summary schedule and its notification). The summaries themselves are stored by `src/file_store/notify.rs` (`notify/stock.rs` keeps the newest ten and dismisses the rest after each write) and served by `src/server/api/summaries.rs`. See [Web Push delivery](../concepts/notifications.md#web-push-delivery).
-- `src/server/sessions/`, `src/server/api/sessions.rs`, `src/agent/session_identity.rs`, and `src/agent/session_touch.rs`: the in-memory registry of attached agent sessions, its read and touch routes, how a command names its session, and the best-effort report that every command and hook sends.
 - `src/file_store/project.rs`: creates `docs/` with a new project (`create_project_with_docs`) and fills it in at startup (`ensure_docs_dirs`).
 - `web/src/features/docs/`: the request client (`api/docsApi.ts`), the tree, the chosen file, and following changes on disk (`model/`), and the dialog (`ui/DocsDialogContainer.tsx`, `ui/shell/` for the frame and file list, `ui/document/` for the body pane, front matter, file viewer and MDX frame).
 - `web/src/shared/markdown/frontmatter.ts` and `resolveRelativeImage.ts`: the front matter split and the relative image paths the dialog uses.
@@ -159,11 +158,11 @@ The main files and directories outside `src/` are:
 | --- | --- | --- |
 | Language | Rust (stable) | Types, ownership, and the compiler act as a harness for AI-written code. |
 | CLI | clap (derive) | Standard subcommands, help, and validation. |
-| Web server | axum<br>tokio | SSE and JSON APIs with little code. tokio also runs `wait`. |
+| Web server | axum<br>tokio | SSE and JSON APIs with little code. tokio also runs the question wait. |
 | File watching | notify 8.2 | FSEvents on macOS and ReadDirectoryChangesW on Windows. Events are coalesced on tokio without a separate debouncer. |
 | Frontmatter | serde_yaml_ng 0.10 | `serde_yaml` is deprecated and `serde_yml` unmaintained. Unknown keys are kept as `Value`. |
 | JSON, time, hashing | serde / serde_json<br>chrono<br>sha2 | Shared types for output and the API; UTC storage; content versions. |
-| Other Rust crates | dirs<br>thiserror<br>getrandom<br>reqwest + eventsource-stream<br>toml_edit<br>ngrok<br>keyring | Home directory, typed errors, random IDs and tokens, SSE for `wait`, comment-preserving TOML edits in `setup`, the in-process ngrok tunnel for remote access, and the OS credential store for a saved ngrok token. |
+| Other Rust crates | dirs<br>thiserror<br>getrandom<br>reqwest + eventsource-stream<br>toml_edit<br>ngrok<br>keyring | Home directory, typed errors, random IDs and tokens, SSE for the question wait, comment-preserving TOML edits in `setup`, the in-process ngrok tunnel for remote access, and the OS credential store for a saved ngrok token. |
 | UI | TypeScript<br>Vite<br>React | Typed UI state and API shapes. The build is embedded in the binary. |
 | UI libraries | nuqs<br>shadcn/ui (Radix)<br>Tailwind CSS<br>lucide-react<br>i18next<br>@dnd-kit/react | URL state, accessible primitives, styling, icons, English and Japanese strings, drag and drop. |
 | Markdown | react-markdown + remark-gfm<br>Milkdown Crepe 7.22<br>mermaid 12 | Rendering without raw HTML, WYSIWYG editing that round-trips to Markdown, strict-mode diagrams. |

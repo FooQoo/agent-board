@@ -63,8 +63,6 @@ Summary の AI タスクには、担当の `id` と `name` を持つ `assignedAg
 | `POST …/tasks/archive-done` | `{ids: number[]}`。空・重複・不正なIDは422。`{tasks, archivedCount}`を返す。 |
 | `GET /api/projects/{projectId}/archive` | アーカイブ済みのタスクを1ページ分返す。[アーカイブのページ分け](#アーカイブのページ分け)を参照。 |
 | `GET /api/projects/{projectId}/summary` | カンバンの一覧に使うデータ。プロジェクト、`version`、タスク、エピック、problemsを返し、本文は含めない。[SummaryとDetail](#summaryとdetail)を参照。 |
-| `GET /api/projects/{projectId}/sessions` | プロジェクトに張り付いているエージェントセッションとその数。[張り付いたセッション](#張り付いたセッション)を参照。キャッシュしません。 |
-| `POST /api/projects/{projectId}/sessions/touch` | ヘッダーで名乗った外部のセッションを5分間数える。すべての`agpj`コマンドとフックが送る。常に204。ローカルのリスナーのみ。[張り付いたセッション](#張り付いたセッション)を参照。 |
 | `GET /api/projects/{projectId}/tasks/{id}/detail` | 1件のタスクの本文・完了条件・履歴をNDJSONのストリームで返す。アーカイブ済みのタスクも同じ方法で読む。 |
 | `GET /api/projects/{projectId}/epics/{epicId}/detail` | 1件のエピックのドキュメントをNDJSONのストリームで返す。 |
 | `GET /api/projects/{projectId}/docs/tree`<br>`GET /api/projects/{projectId}/docs/file`<br>`GET /api/projects/{projectId}/docs/assets`<br>`POST /api/projects/{projectId}/docs/open` | プロジェクトの`docs/`にある文書を読むだけのルート。フォルダのツリー、MarkdownかMDXのファイル1つ、画像、フォルダやファイルをコンピュータのアプリで開く操作。[プロジェクトのドキュメント](#プロジェクトのドキュメント)を参照。 |
@@ -151,47 +149,6 @@ versionはすべて不透明な文字列で、解析済みデータの内容ハ�
 `seq`の欠番、新しい`instanceId`、未知のイベントを見たクライアントは、Summaryと関係するキャッシュ済みのDetailを破棄します。`ready`と`preferences`は変わりません。
 
 サーバーは再読込のたびに解析済みデータを前後で比べるため、SummaryにもDetailにも見える内容が変わらない保存ではイベントを送りません。解析できないファイルは、そのリソースのすべてのfacetを変更とします。遅れすぎたストリームには、取りこぼしたイベントの代わりに`resync`（`{"instanceId", "seq"}`。`seq`は最新の番号）を送り、クライアントは全体を取得し直します。
-
-### 張り付いたセッション
-
-`GET /api/projects/{projectId}/sessions`は、プロジェクトを待っているエージェントセッションを返します。外部のセッションは、`wait --until task`コマンドが`/api/events`のストリームを開いている間、およびそのセッションの`agpj`コマンドまたはフックがサーバーに届いてから5分間、張り付いているとみなします。ほかの読み取りと同じく、ngrokの入口でもパスコードのセッションの内側で同じルートを使えます。パス、プロセスID、環境変数の値は含みません。
-
-```json
-{
-  "sessions": [
-    {
-      "id": "claude:0a1b2c3d4e5f6071",
-      "tool": "claude-code",
-      "origin": "external",
-      "connectedAt": "2026-11-19T01:00:00Z",
-      "lastSeenAt": "2026-11-19T01:12:30Z",
-      "state": "connected"
-    }
-  ],
-  "counts": {
-    "total": 1,
-    "connected": 1,
-    "byTool": { "claude-code": 1, "codex": 0, "unknown": 0 },
-    "byOrigin": { "board": 0, "external": 1 }
-  }
-}
-```
-
-- `tool`は`claude-code`、`codex`、`unknown`のいずれかです。`origin`は`external`です。Agent Projectはセッションを起動しません。
-- `state`は、ストリームが開いている間は`connected`です。それ以外は`grace`で、最後のストリームが閉じてから30秒間（待機から次の待機までの間に数がちらつかないようにするため）と、セッションの最後の`agpj`コマンドまたはフックがサーバーに届いてから5分間のうち、最後に終わるものまで続きます。`grace`のセッションも`total`などの数に含まれ、`connected`は開いているストリームだけを数えます。そのため、待機せずにカンバンを使うセッションは`connected`になりません。どちらの期間も過ぎるとセッションは消えます。`lastSeenAt`は、接続中は現在時刻、それ以外は最後に閉じたストリームまたは最後のコマンドの時刻です。間に合って再接続した、または別のコマンドを実行したセッションは同じセッションとして扱い、最初の`connectedAt`を保ちます。
-- セッションは`connectedAt`順に並びます。形式の誤ったプロジェクトIDは422 `invalid_value`です。セッションがないプロジェクト（存在しないプロジェクトも）は空のリストを返します。
-- 登録はサーバーのメモリにだけ置きます。再起動すると空になり、待機が再接続し、コマンドが実行されるたびに戻ります。一覧はリクエストのたびに読みます。UIはポーリングし、変更を知らせるイベントはありません。
-
-セッションが名乗る方法は次のとおりです。タスクを待つコマンドは、`GET /api/events`のリクエストに4つのヘッダーを付けます。ほかのコマンドとフックは、同じ4つのヘッダーを`POST /api/projects/{projectId}/sessions/touch`に付けます（ヘッダーのプロジェクトは、パスのプロジェクトと同じでなければなりません）。正しい組がないリクエストは、数えられないだけで、ストリームは通常どおり使え、touchは204を返します。起動元が`board`のtouchは無視するため、Agent Projectが起動したセッションが二重に数えられることはありません。
-
-| ヘッダー | 値 |
-| --- | --- |
-| `X-Agpj-Session` | セッションのキー。`A-Z a-z 0-9 . _ : -`の1〜64文字。 |
-| `X-Agpj-Session-Project` | プロジェクトのID。 |
-| `X-Agpj-Session-Tool` | `claude-code`、`codex`、`unknown`のいずれか。 |
-| `X-Agpj-Session-Origin` | `board`または`external`。 |
-
-`AGPJ_SESSION_GRACE_MS`は、30秒の猶予を指定したミリ秒に置き換えます。テストで使います。5分の窓は固定です。
 
 ### リモート接続
 

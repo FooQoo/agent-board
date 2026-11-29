@@ -1,9 +1,7 @@
-//! Arguments of the agent and server commands: `progress`, `hook`, `wait`,
+//! Arguments of the agent and server commands: `progress`, `hook`,
 //! `setup`, `update`, `serve`, and `stop`.
 
 use clap::{Args, ValueEnum};
-
-use crate::domain::ChangeCursor;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum AgentArg {
@@ -54,34 +52,6 @@ pub struct HookArgs {
     /// Accepted and ignored, so the Hook command of an older plugin still works
     #[arg(long, value_name = "VERSION", hide = true)]
     pub plugin_version: Option<String>,
-}
-
-#[derive(Args, Debug)]
-#[command(
-    after_help = "Examples:\n  agpj --project demo wait --after f1:0123456789abcdef0123456789abcdef:0123456789abcdef0123456789abcdef --json\n  agpj --project demo wait --after f1:0123456789abcdef0123456789abcdef:0123456789abcdef0123456789abcdef --timeout 60 --json\n  agpj --project demo wait --until task --idle-timeout 300 --json"
-)]
-pub struct WaitArgs {
-    /// Cursor to wait after, as printed by snapshot: f1:<project-id>:<version>
-    #[arg(long, value_name = "CURSOR", value_parser = parse_cursor, conflicts_with_all = ["until", "idle_timeout"])]
-    pub after: Option<ChangeCursor>,
-    /// Maximum time to wait for a board change; only with --after
-    #[arg(long, requires = "after", conflicts_with_all = ["until", "idle_timeout"])]
-    pub timeout: Option<u64>,
-    /// Wait for the next eligible task
-    #[arg(long, value_enum, conflicts_with_all = ["after", "timeout"])]
-    pub until: Option<WaitUntilArg>,
-    /// Seconds with no eligible task before normal idle completion (1..86400)
-    #[arg(long, value_name = "SECONDS", value_parser = clap::value_parser!(u64).range(1..=86400), requires = "until")]
-    pub idle_timeout: Option<u64>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
-pub enum WaitUntilArg {
-    Task,
-}
-
-fn parse_cursor(text: &str) -> Result<ChangeCursor, String> {
-    text.parse::<ChangeCursor>().map_err(|e| e.reason())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]

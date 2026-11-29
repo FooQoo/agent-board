@@ -22,7 +22,6 @@ Use the browser to review and edit work, and `agpj` for agent updates and projec
 | Attach images | `attachment` |
 | Deliver a result to the requester | `result add`, `result ls` |
 | Group and order tasks | `epic`, `progress` |
-| Wait for a change | `wait` |
 | Manage projects and folders | `project`, `workspace` |
 | Open the board in the browser | `open` |
 | Get the phone address and passcode, or see the remote access settings | `show remote` |
@@ -117,7 +116,7 @@ It ends with `answered` (exit 0), `timeout` (exit 5, the questions stay open), o
 
 ## Sleep mode {#sleep-mode}
 
-`mode` shows or switches the project's mode. Sparring is the default: the agent listens and asks you on the board. In sleep mode questions are held until sleep ends.
+`mode` shows or switches the project's mode. Sparring is the default: the agent handles your requests and asks you on the board. In sleep mode questions are held until sleep ends.
 
 ```sh
 agpj --project "My project" mode            # show the current mode
@@ -146,7 +145,7 @@ agpj --project "My project" mode brainstorm --target 12                  # a tas
 agpj --project "My project" mode sparring                                # end it
 ```
 
-`--target` is required, and it is accepted only with `brainstorm`. A target that does not exist is refused, and so is an archived task. Starting a brainstorm also sends the agent a request, "Start brainstorming on ...", so an agent that is listening with `wait` begins at once. The progress table then shows `mode: "brainstorm"` and `modeTarget`, and `mode` prints the target.
+`--target` is required, and it is accepted only with `brainstorm`. A target that does not exist is refused, and so is an archived task. Starting a brainstorm also sends the agent a request, "Start brainstorming on ...", so the request reaches the agent in its progress table. The progress table then shows `mode: "brainstorm"` and `modeTarget`, and `mode` prints the target.
 
 The agent asks its questions with `--brainstorm`. They are not linked to a task, so the target task keeps running:
 
@@ -335,35 +334,15 @@ agpj project bind "My project" --folder ./docs
 
 Renaming keeps the project's ID, folder registrations, and tasks. Folder registrations and project deletion are described in [Data and backups](../operations/data#projects-and-folders).
 
-## Wait for changes or a task
-
-The `wait` command has two modes. `--after <cursor>` waits for a project change as described in [Working with agents](../delegate/agents#wait-for-changes). `--until task` returns one eligible AI task, including one that was already in Todo or an idle task in Doing before listening started:
-
-```sh
-agpj --project "My project" wait --until task --idle-timeout 300 --json
-```
-
-`--idle-timeout` is required with `--until task` and accepts 1 to 86,400 seconds. It has no default. Each invocation returns at most one task, in the same order as the progress table; it does not claim or change the task. After resolving the returned task, call `wait` again to continue. See [Working with agents](../delegate/agents#listen-for-the-next-task) for the full session workflow and how Awaiting answer tasks are handled.
-
-On success, task mode prints one JSON object and exits 0:
-
-```json
-{"kind":"task","projectId":"<id>","cursor":"<cursor>","task":{"id":1},"taskPath":"…/tasks/1/TASK.md","documentPath":null}
-```
-
-Before a task, the wait can return `{"kind":"answers",…}` (answers to questions that no agent has taken in) or `{"kind":"requests",…}` (open requests), answers first. Take each in with `message accept` and wait again.
-
-When there has been no eligible task for the full interval, it prints `{"kind":"idle_timeout","projectId":"<id>","idleTimeoutSeconds":300}` and exits 0. This is a normal idle completion; it does not say that previous work succeeded. `board_unavailable`, `project_not_found`, invalid board data, and invalid arguments remain errors with non-zero exit codes. `--timeout` applies only to `--after` mode; it reports `wait_timeout` as an error and does not answer a question.
-
 ## Run the server
 
-You rarely need to start the server yourself. `wait`, a question that waits for its answer, and the agent hook start it in the background when none is running. A command that starts it prints one line on standard error:
+You rarely need to start the server yourself. A question that waits for its answer, `open`, and the agent hook start it in the background when none is running. A command that starts it prints one line on standard error:
 
 ```text
 Started the Agent Project server at http://127.0.0.1:7420/ in the background. It stops by itself after 30 minutes without use.
 ```
 
-A server started this way keeps running while the board is open in a browser, while an agent waits, or while the phone is connected. It stops after 30 minutes without any of these; set `AGPJ_IDLE_TIMEOUT` (60 to 86,400 seconds) to change that. If port 7420 is taken, it uses a free port and says so. Set `AGPJ_AUTOSTART=0` to turn automatic starts off; commands that need the server then fail with `board_unavailable`, as when no server runs. Other commands, such as `add`, `mv`, and `ls`, never start the server.
+A server started this way keeps running while the board is open in a browser, while a question waits for its answer, or while the phone is connected. It stops after 30 minutes without any of these; set `AGPJ_IDLE_TIMEOUT` (60 to 86,400 seconds) to change that. If port 7420 is taken, it uses a free port and says so. Set `AGPJ_AUTOSTART=0` to turn automatic starts off; commands that need the server then fail with `board_unavailable`, as when no server runs. Other commands, such as `add`, `mv`, and `ls`, never start the server.
 
 ### Open the board in the browser
 
@@ -524,7 +503,7 @@ Neither command waits on a pipe. Without a terminal, or with `--json`, `setup` n
 
 ## Skill text {#skill-text}
 
-`agpj skills` prints the instructions of the `agent-project` skill, and `agpj skills <topic>` prints one reference or template: `project`, `language`, `files`, `requests`, `work-loop`, `questions`, `waiting`, `file-format`, `listening`, `planning`, `fixed-epic-bodies`, `drafts`, `phone`, `task-template`, `epic-template`, `bug-epic-template`, or `enhancement-epic-template`. The plugin's `SKILL.md` runs `agpj skills`, so the agent always gets the instructions of the `agpj` you have installed. The command prints Markdown, writes nothing, starts no server, and always exits `0`; a name that is no topic prints the list of topics.
+`agpj skills` prints the instructions of the `agent-project` skill, and `agpj skills <topic>` prints one reference or template: `project`, `language`, `files`, `requests`, `work-loop`, `questions`, `file-format`, `planning`, `fixed-epic-bodies`, `drafts`, `phone`, `task-template`, `epic-template`, `bug-epic-template`, or `enhancement-epic-template`. The plugin's `SKILL.md` runs `agpj skills`, so the agent always gets the instructions of the `agpj` you have installed. The command prints Markdown, writes nothing, starts no server, and always exits `0`; a name that is no topic prints the list of topics.
 
 ## Output and confirmation
 

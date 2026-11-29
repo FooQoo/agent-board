@@ -61,10 +61,8 @@ pub(super) async fn write_guard(
         Method::GET | Method::HEAD | Method::OPTIONS
     );
     let allowed = guard::write_allowed(request.headers(), context.port, &context.token);
-    // Like `/api/notify`, a session touch comes from a local command, which has no page token.
-    let path = request.uri().path();
-    let command_call = path == "/api/notify"
-        || (path.starts_with("/api/projects/") && path.ends_with("/sessions/touch"));
+    // `/api/notify` comes from a local command, which has no page token.
+    let command_call = request.uri().path() == "/api/notify";
     if reads || command_call || allowed {
         next.run(request).await
     } else if request.headers().contains_key("x-agpj-token")

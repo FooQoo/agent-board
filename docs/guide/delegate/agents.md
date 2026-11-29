@@ -118,7 +118,7 @@ flowchart TD
 
 For the progress table, see [Epics and progress](../watch/epics).
 
-After reading an editable AI task, the agent shortens an unclear title to describe the affected area and requested change before starting work. The original request and images stay in the task body and attachments. An already clear title stays as it is. This happens in the agent session, including listener mode; the form still initially uses the request's first non-empty line. Completed tasks are not renamed by the agent.
+After reading an editable AI task, the agent shortens an unclear title to describe the affected area and requested change before starting work. The original request and images stay in the task body and attachments. An already clear title stays as it is. This happens in the agent session; the form still initially uses the request's first non-empty line. Completed tasks are not renamed by the agent.
 
 ### Break a request into tasks
 
@@ -154,7 +154,7 @@ The agent keeps `message ask` running until every question is answered, up to 10
 - **Claude Code** waits in the background and ends its turn. An answer on the board finishes the wait and wakes the agent, so it continues without a message from you. If you reply in the chat instead, the agent records your reply and continues.
 - **Codex** waits in the foreground after writing the question in the chat. Answer on the board, or interrupt the agent and reply in the chat; it then records your reply.
 
-The agent writes its chat replies in the language you use with it. If you chose a language other than English in the board's settings, the progress table also carries it as a hint, so the agent keeps replying in your language even after long English tool output. What you write in the conversation still wins. When nobody is in the conversation, such as while it listens for tasks, the agent asks only on the board.
+The agent writes its chat replies in the language you use with it. If you chose a language other than English in the board's settings, the progress table also carries it as a hint, so the agent keeps replying in your language even after long English tool output. What you write in the conversation still wins. When nobody is in the conversation, such as during a long unattended run, the agent asks only on the board.
 
 The agent uses `--no-wait` only when you explicitly ask it to register a question and return immediately. If the board is unavailable, it reports the problem and waits to ask there.
 
@@ -164,13 +164,13 @@ For daily sleep, set a [sleep schedule](../watch/board#mode) on the board.
 
 When you go away on purpose, switch the project to sleep mode (`agpj mode sleep`). In sleep mode the agent does not bother you: the questions it would ask are decided by a subagent. The agent holds a question only when it truly needs you. A held question is not shown on the board, not notified, and not sent to the chat, and the task it belongs to does not wait for it. The board shows how many questions are held in the **Sleep** indicator. When sleep ends, whether you switch the mode or the daily window ends, all held questions reach you at once, in the order they were held, and behave like ordinary questions. The agent can withdraw a held question it no longer needs, and a withdrawn one is never delivered. The agent has a subagent decide, based on the existing code, the project's docs, and the answers you gave to earlier questions, and then continues with the conclusion without waiting. Work that only you can do, such as a check on a real device, is left undone; the agent notes in the task history that you need to complete it and why, and moves on to other work.
 
-When you come back, the task's history shows each decision: what the question was, what was chosen, who decided (`subagent:NAME`), why, and what it rests on (code, documents, or past questions such as `Q-12`). If you disagree, tell the agent and it changes course. `agpj mode sparring` returns to the default, where the agent listens and asks you again. The commands are in [Sleep mode](../reference/cli#sleep-mode).
+When you come back, the task's history shows each decision: what the question was, what was chosen, who decided (`subagent:NAME`), why, and what it rests on (code, documents, or past questions such as `Q-12`). If you disagree, tell the agent and it changes course. `agpj mode sparring` returns to the default, where the agent asks you again. The commands are in [Sleep mode](../reference/cli#sleep-mode).
 
 ### Brainstorm mode {#brainstorm-mode}
 
 When you want to think an epic or a task through, switch the project to brainstorm mode with a target (`agpj mode brainstorm --target <epic-id|task-number>`). The agent reads the epic or the task and what is already decided, and asks you one question at a time about the biggest gap: the purpose, the reader, the constraints, the alternatives, or the risks. The questions arrive on the board like any other question, and the task you chose keeps running, because a brainstorm question does not pause it. The agent follows up on each answer and records a decision you reach in the task's history or the epic's document.
 
-End the brainstorm with `agpj mode sparring`, and the agent goes back to listening. Questions about ordinary work are still accepted while you brainstorm. If the project goes to sleep, for example when a sleep window starts, the brainstorm ends and the agent stops asking. The commands are in [Brainstorm mode](../reference/cli#brainstorm-mode).
+End the brainstorm with `agpj mode sparring`, and the agent stops asking brainstorm questions. Questions about ordinary work are still accepted while you brainstorm. If the project goes to sleep, for example when a sleep window starts, the brainstorm ends and the agent stops asking. The commands are in [Brainstorm mode](../reference/cli#brainstorm-mode).
 
 ### When a card changes hands
 
@@ -182,46 +182,13 @@ To give all the open cards of an epic to another agent at once, run `agpj epic a
 
 You can stop a run the board started. The agent is asked to stop what it is doing, and a run that does not leave within a few seconds is ended. The card goes to Paused, and its history gets one entry, "A person stopped the run." The agent's session stays saved, so the next note you send to the card resumes it from where it stopped. While the card is stopped, **Run now** does not start another run; send a note instead. Only you can stop a run from the board: an agent cannot stop its own or another agent's run. Stopping a card that is not running changes nothing.
 
-## Wait for changes
+## When a card waits for an answer {#awaiting-answer}
 
-```sh
-agpj --project "My project" snapshot --json
-agpj --project "My project" wait --after "<cursor>" --json
-```
+When a task the agent is working on in Todo or Doing is Awaiting answer, the agent waits for that answer before it continues that task, and goes on with other work in the meantime. An AI task in Backlog or Done with an open question is left alone. When the answer is taken in, a Paused task in Doing goes back to Running by itself, and a task that a person paused or moved to another column keeps its current state.
 
-A cursor has the format `f1:<project-id>:<version>`. Use the value that `snapshot` returns; do not construct one.
-
-- `wait` needs the server of the same data area. It starts one in the background when none runs, then listens for changes without polling.
-- A server started in the background, by `wait`, a question that waits, or the hook, opens the project's board in your browser once, unless a board tab is already connected. See [Open the board in the browser](../reference/cli#open-the-board-in-the-browser) for when it does not, and for `agpj open`.
-- It follows the same project through a rename, so update the name in future commands and hooks. Changes to other projects do not end it. If the project is deleted, it fails with `project_not_found`.
-- `wait_timeout`, `board_unavailable`, `cursor_invalid`, and `project_not_found` are errors, never answers.
-- When `wait` returns, read the full snapshot and history, reconsider the user's reason, then continue or ask a follow-up question.
-
-## Listen for the next task
-
-You can keep one already-open Codex or Claude Code session working through AI tasks in one project. Start listening explicitly (the command starts the server of the same data area if none runs) and choose how many seconds the board must have no eligible task before the command ends:
-
-```sh
-agpj --project "My project" wait --until task --idle-timeout 300 --json
-```
-
-The timeout is required and must be from 1 to 86,400 seconds; there is no default. A task already in Todo is returned immediately, so tasks created before listening are included. An AI task already in Doing is also eligible when its `agentStatus` is `idle` or `paused`.
-
-Before starting or resuming the listener, inspect AI tasks by `agentStatus`: if any task is `running`, or has `awaitingAnswer` set while in Todo or Doing, resolve that work first (an AI task in Backlog or Done with an open question is left alone). A Running task that has had no history entry for 30 minutes is listed first in `nextTasks` as stalled; the agent continues it, or records why it cannot with `history add`. A Doing lane by itself does not block the listener.
-
-Each successful call returns one task. Finish that task, then call `wait` again in the same session to take the next one. The selector follows the same order as the progress table: epics sorted by ID, each epic's saved waves and then task ID, followed by ungrouped tasks by ID. It selects only AI-owned Todo/Doing tasks with `agentStatus` of `idle` or `paused` that do not wait for an answer and are non-draft and non-archived.
-
-It does not claim or edit the task. Read its epic's `EPIC.md` when it has one, its body, attachments, and current state before deciding whether its work is approved and ready to start. A task created with `agpj add` is the same kind of task, and the listener can pick it up later.
-
-Use the listener procedure of the agent-project skill (printed by `agpj skills listening`) for the full loop, including decisions waiting for an answer and recovery after a session is interrupted.
-
-When the task the session is working on in Todo or Doing is Awaiting answer, the session waits for that answer before taking another task, and the waiting time does not count toward idle timeout. An AI task in Backlog or Done with an open question is left alone, and the listener continues other work. When the answer is taken in, follow "After an answer" in `agpj skills waiting`: a Paused task in Doing goes back to Running by itself, and a task that a person paused or moved to another column keeps its current state. Only then does the session listen again.
+## Pausing and progress notes {#pausing-and-progress-notes}
 
 An agent pauses a task in one case: when the reminder says a Running task has had no history entry for 30 minutes and the agent is not working on it, it runs `state <id> paused --actor ai --reason "<why>"`, and an agent that is working on it keeps going. When it is blocked on a person, it asks a question so that the task shows Awaiting answer; for any other cause it records why with `history add`. The same reminder asks the agent to write down what it has confirmed so far, or what blocks it, about every 30 minutes while the card is in progress; a note recorded earlier, a state change, or a hand-over restarts the 30 minutes. Only the agent the card is assigned to now is asked, and nothing is asked once the work ended, the card moved to Awaiting answer, or the agent changed. This also works for a session started with **Run now**, because the reminder arrives with the progress table after each tool call, not only when a turn ends; for Codex the plugin hooks must be trusted. The board never writes a progress note on the agent's behalf.
-
-To keep a session on the board without typing the command, invoke the plugin's `wait` skill (`/agent-project:wait` in Claude Code). It follows the listener procedure with a 3600-second idle timeout when you give none, and starts the wait again after each `idle_timeout`, so the session stays attached until you interrupt it or an error stops it. It handles answers and requests before tasks.
-
-`idle_timeout` is a normal exit with code 0. It says only that no eligible task appeared for the full requested interval. A lost server connection, invalid board data, deleted project, or invalid command is an error; it must not be reported as an empty board. See the [CLI reference](../reference/cli#wait-for-changes-or-a-task) for the output and error codes.
 
 ## Backlog and errors
 

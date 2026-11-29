@@ -73,10 +73,25 @@ Right after `registered`, write the question, each choice with its `id` and labe
 agpj --project "<name>" message answer <Q-id> --actor human --via chat [--choice <id>] [--text "<their words>"]
 ```
 
-The waiting command then ends with `answered` on its own; do not record the answer twice. If the board already has an answer, `message answer` fails with `question_answered` and prints it: the first answer stands. Continue with it and tell the user which answer stands; if they want the other one, ask a new question. Never answer a question yourself, and use `--actor human` only for the user's own words. When nobody is in the conversation, such as while listening or during a long unattended run, ask and wait on the board only.
+The waiting command then ends with `answered` on its own; do not record the answer twice. If the board already has an answer, `message answer` fails with `question_answered` and prints it: the first answer stands. Continue with it and tell the user which answer stands; if they want the other one, ask a new question. Never answer a question yourself, and use `--actor human` only for the user's own words. When nobody is in the conversation, such as during a long unattended run, ask and wait on the board only.
 
 ## Afterwards
 
 If the board is unavailable, report the connection problem and leave dependent work blocked; do not ask only in the chat instead. To show the user the board, run `agpj open`. Read a question and its answer with `agpj --project "<name>" message show <Q-id> --json`, and the open messages with `message ls --json`. An answer also appends a concise history reason to each task that refers to the question. To open the board on the phone, run `agpj skills phone`.
 
-After an answer, follow "After an answer" in `agpj skills waiting`.
+## After an answer
+
+This is the single rule for what to do once an answer has been taken in; other pages point here. Re-read the task (snapshot and history), then decide from the first case that applies:
+
+- `awaitingAnswer` is true, whatever the run state: another question it refers to is still open. Keep waiting for that answer only and do not continue the task meanwhile. Other independent work may go on.
+- The task is a draft, archived, owned by a person, or not in Todo or Doing (it is in Backlog or Done): it is not yours to run now. Leave it unchanged and go on with other work.
+- It is in Doing and `running`: continue the work.
+- It is in Doing and `paused` or `idle`: if the history shows that a person paused it, or changed it, after the answer, leave it unchanged. Otherwise, from a session connected to its assigned agent, set it to `running` with a reason, which the state operation records:
+
+```sh
+agpj --project "<name>" state <id> running --actor ai --reason "<how the answer changes the work>"
+```
+
+- It is in Todo and `idle`: it had not started. Start it as the work loop describes (`agpj skills`, section 6), respecting epic order.
+
+Then reconsider the plan in light of the answer. If the answer changes the scope or completion conditions, update `TASK.md` (and `EPIC.md`) before continuing; if information still conflicts, ask again.

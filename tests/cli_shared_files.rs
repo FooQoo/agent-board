@@ -67,7 +67,7 @@ fn workspace_json_names_the_project_id_the_folder_and_the_readme() {
 }
 
 #[test]
-fn a_cursor_names_the_content_version_and_a_different_version_answers_at_once() {
+fn a_cursor_names_the_project_and_the_content_version() {
     let home = tempfile::tempdir().unwrap();
     let id = demo(home.path());
     let before = json(home.path(), &["--project", "Demo", "snapshot", "--json"]);
@@ -76,67 +76,6 @@ fn a_cursor_names_the_content_version_and_a_different_version_answers_at_once() 
         cursor,
         format!("f1:{id}:{}", before["version"].as_str().unwrap())
     );
-
-    // The same version does not answer: with no time to wait, the answer is a timeout.
-    agpj(home.path())
-        .args([
-            "--project",
-            "Demo",
-            "wait",
-            "--after",
-            &cursor,
-            "--timeout",
-            "0",
-            "--json",
-        ])
-        .assert()
-        .code(1)
-        .stderr(predicates::str::contains("wait_timeout"));
-
-    // After a change the version differs, so the same old cursor is answered at once.
-    agpj(home.path())
-        .args([
-            "--project", "Demo", "add", "Changed", "--assignee", "ai", "--actor", "human",
-            "--desc", "## 作業内容\n\nWork.\n\n## 完了条件と確認結果\n\n- [ ] AC-1. Works\n  - 確認結果: 未確認\n  - 根拠: 未記入\n  - 調整役の確認: 未確認\n\n## 実行記録\n\n",
-        ])
-        .assert()
-        .success();
-    let answer = json(
-        home.path(),
-        &[
-            "--project",
-            "Demo",
-            "wait",
-            "--after",
-            &cursor,
-            "--timeout",
-            "0",
-            "--json",
-        ],
-    );
-    assert_eq!(answer["tasks"][0]["title"], "Changed");
-    assert_ne!(answer["cursor"], cursor);
-}
-
-#[test]
-fn the_old_revision_cursor_is_refused() {
-    let home = tempfile::tempdir().unwrap();
-    let id = demo(home.path());
-    let old = format!("{id}:3");
-    agpj(home.path())
-        .args([
-            "--project",
-            "Demo",
-            "wait",
-            "--after",
-            &old,
-            "--timeout",
-            "0",
-            "--json",
-        ])
-        .assert()
-        .failure()
-        .stderr(predicates::str::contains("f1:"));
 }
 
 #[test]

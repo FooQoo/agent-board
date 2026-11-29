@@ -106,7 +106,7 @@ pub fn run(ctx: &mut Context, args: &ModeArgs) -> Result<Outcome, AgpjError> {
     let effective = state.effective_at(now);
     let mut human = match (effective.kind, effective.source) {
         (ModeKind::Sparring, _) => {
-            "Mode: sparring. Listen with \"agpj wait\" and ask the user with \"message ask\".\n"
+            "Mode: sparring. Ask the user with \"message ask\".\n"
                 .to_string()
         }
         (ModeKind::Brainstorm, _) => {

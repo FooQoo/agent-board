@@ -1,7 +1,7 @@
 //! The identity of the first-run guide's sample cards.
 //!
-//! A sample card carries `onboardingSample` from the moment it is created, so progress, hooks,
-//! and `wait --until task` never select it, and it stays identified through archive, restore,
+//! A sample card carries `onboardingSample` from the moment it is created, so progress and hooks
+//! never select it, and it stays identified through archive, restore,
 //! and history updates. Only the guide's own run writes this field; general create and edit
 //! inputs have no way to set it.
 

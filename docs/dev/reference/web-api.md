@@ -63,8 +63,6 @@ Each AI task in the Summary may include `assignedAgent` with the agent's `id` an
 | `POST …/tasks/archive-done` | `{ids: number[]}`; empty, duplicate, or invalid IDs are 422. Returns `{tasks, archivedCount}`. |
 | `GET /api/projects/{projectId}/archive` | One page of the archived tasks. See [Archive pages](#archive-pages). |
 | `GET /api/projects/{projectId}/summary` | The list data for the board: project, `version`, tasks, epics, and problems, without any body text. See [Summary and Detail](#summary-and-detail). |
-| `GET /api/projects/{projectId}/sessions` | The agent sessions attached to the project and their counts. See [Attached sessions](#attached-sessions). Never cached. |
-| `POST /api/projects/{projectId}/sessions/touch` | Counts the external session named in the headers for five minutes. Sent by every `agpj` command and hook; 204 always. Local listener only. See [Attached sessions](#attached-sessions). |
 | `GET /api/projects/{projectId}/tasks/{id}/detail` | One task's body, acceptance conditions, and history as an NDJSON stream. Archived tasks are read the same way. |
 | `GET /api/projects/{projectId}/epics/{epicId}/detail` | One epic's document as an NDJSON stream. |
 | `GET /api/projects/{projectId}/docs/tree`<br>`GET /api/projects/{projectId}/docs/file`<br>`GET /api/projects/{projectId}/docs/assets`<br>`POST /api/projects/{projectId}/docs/open` | The project's documents in `docs/`, read-only: the folder tree, one Markdown or MDX file, an image, and opening the folder or a file in the computer's own app. See [Project docs](#project-docs). |
@@ -151,47 +149,6 @@ The order is `start`, then for each requested section `section-start`, its items
 A client that sees a gap in `seq`, a new `instanceId`, or an event it does not know drops the Summary and the related cached details. `ready` and `preferences` are unchanged.
 
 The server compares the parsed data before and after every reload, so a save that changes nothing the Summary or a Detail shows sends no event. A file that cannot be parsed changes every facet of its resource. A stream that fell too far behind gets `resync` (`{"instanceId", "seq"}`, the newest number) instead of the events it missed, and the client fetches everything again.
-
-### Attached sessions
-
-`GET /api/projects/{projectId}/sessions` lists the agent sessions that wait on a project, for tools that show attached sessions. A session is attached while a `wait --until task` command of it holds an `/api/events` stream open, and for five minutes after any `agpj` command or hook of it reached the server. The same route is served through the ngrok entrance behind the passcode session, like the other reads. It carries no paths, process IDs, or environment values.
-
-```json
-{
-  "sessions": [
-    {
-      "id": "claude:0a1b2c3d4e5f6071",
-      "tool": "claude-code",
-      "origin": "external",
-      "connectedAt": "2026-11-19T01:00:00Z",
-      "lastSeenAt": "2026-11-19T01:12:30Z",
-      "state": "connected"
-    }
-  ],
-  "counts": {
-    "total": 1,
-    "connected": 1,
-    "byTool": { "claude-code": 1, "codex": 0, "unknown": 0 },
-    "byOrigin": { "board": 0, "external": 1 }
-  }
-}
-```
-
-- `tool` is `claude-code`, `codex`, or `unknown`. `origin` is `external`: the board starts no sessions.
-- `state` is `connected` while a stream is open. Otherwise it is `grace`: for 30 seconds after the last stream closed (so the gap between one wait and the next does not make the count flicker), and for five minutes after the last `agpj` command or hook of the session reached the server, whichever ends last. A session in grace still counts in `total` and the other counts; `connected` counts only open streams, so a session that uses the board without waiting is never `connected`. After both periods the session is gone. `lastSeenAt` is the current time while connected, else the time of the last closed stream or the last command. A session that reconnects or runs another command in time is the same session and keeps its first `connectedAt`.
-- Sessions are ordered by `connectedAt`. A malformed project ID is 422 `invalid_value`; a project with no sessions (or one that does not exist) has an empty list.
-- The server keeps the registry in memory only. After a restart it is empty and fills again as the waits reconnect and the commands run. The list is read on request; the UI polls it, and no event announces a change.
-
-How a session names itself: a command that waits for tasks sends four headers with its `GET /api/events` request, and every other command or hook sends the same four with `POST /api/projects/{projectId}/sessions/touch` (the project in the headers must be the one in the path). A request without a valid set is simply not counted.
-
-| Header | Value |
-| --- | --- |
-| `X-Agpj-Session` | The session key: 1 to 64 characters of `A-Z a-z 0-9 . _ : -`. |
-| `X-Agpj-Session-Project` | The project's ID. |
-| `X-Agpj-Session-Tool` | `claude-code`, `codex`, or `unknown`. |
-| `X-Agpj-Session-Origin` | `board` or `external`. |
-
-`AGPJ_SESSION_GRACE_MS` replaces the 30-second grace period with a number of milliseconds; tests use it. The five-minute access window is fixed.
 
 ### Remote connection
 

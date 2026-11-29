@@ -19,8 +19,8 @@ fn request_text(target: &Target) -> String {
 }
 
 /// Check the target, save brainstorm as the manual mode, and send the request (human to agent)
-/// that wakes an `agpj wait` agent. The CLI and the board's API both call this. The mode is saved
-/// first, so an agent that wakes sees brainstorm. Returns the target in its canonical form.
+/// that reaches the agent in its progress table. The CLI and the board's API both call this. The
+/// mode is saved first, so the agent sees brainstorm. Returns the target in its canonical form.
 pub fn start_brainstorm(
     shared: &Path,
     project: &ProjectId,

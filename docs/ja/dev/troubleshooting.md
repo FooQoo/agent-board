@@ -36,12 +36,11 @@
 | `already_serving` | 同じデータ領域で別の`serve`が動いている。 | そちらを使うか、先に止めます。自動で起動したサーバーなら、`agpj serve -d`で動かし続けられます。 |
 | `port_in_use` | `serve`に指定したポートが使われている。理由に、別のAgent Projectのサーバーか別のプログラムかが出る。 | `--port`でほかのポートを選びます。7420は通常の利用のために空けておき、テストでは別のポートかポート0を使います。 |
 | `local_network_denied` | OSやサンドボックスが、`agpj`に`127.0.0.1`を使わせない。 | Codexでは`agpj setup`を実行します。それ以外では、サンドボックスの外でコマンドを実行します。 |
-| `wait`・`message ask`・`message wait`・Hookの`board_unavailable` | 自動起動が無効、サーバーを起動できない、`serve.json`のサーバーが応えない、接続に失敗した、のどれか。技術的な失敗で、回答ではない。 | 理由を読みます。`serve.log`が示されていればそのファイルを、pidが示されていれば`agpj stop`を実行します。そのうえで`wait`を実行し直します。保存済みの質問は`message wait <question-id>`で待ち直します。 |
+| `message ask`・`message wait`・Hookの`board_unavailable` | 自動起動が無効、サーバーを起動できない、`serve.json`のサーバーが応えない、接続に失敗した、のどれか。技術的な失敗で、回答ではない。 | 理由を読みます。`serve.log`が示されていればそのファイルを、pidが示されていれば`agpj stop`を実行します。保存済みの質問は`message wait <question-id>`で待ち直します。 |
 | テストが7420でサーバーを起動する | テストが`AGPJ_AUTOSTART=0`を付けずに`agpj`を実行している。 | `AGPJ_AUTOSTART=0`を付けます。自動起動そのものの試験では`AGPJ_AUTOSTART_PORT=0`を付けます。 |
 | テストがブラウザーのウィンドウを開く | 自動起動を有効にしたまま、`AGPJ_OPEN_BROWSER=0`を付けずに`agpj`を実行している。 | `AGPJ_OPEN_BROWSER=0`を付けます。開く処理の試験では、代わりに`AGPJ_BROWSER_OPENER`をアドレスを記録するスクリプトに向けます。 |
 | 自動のサーバーがカンバンを開かなかった | 待つ時間のうちにカンバンのページがつながった、または開く処理が無効になっている。 | `serve.log`を読みます。`Opened …`、理由つきの`Did not open …`、`Could not open …`のどれかが書かれています。[カンバンを開く](./concepts/server-and-ui.md#opening-the-board)を参照。 |
 | `cursor_invalid` | cursorの形式が誤っている、または別のプロジェクトのもの。 | 同じプロジェクトの`snapshot`から新しい`cursor`を取ります。 |
-| `wait_timeout` | `wait --after`の任意の`--timeout`が経過しても変更がなかった。 | もう一度待ちます。 |
 | `message ask`や`message wait`が終了コード5で終わる | すべての質問に回答が付く前に`--timeout`が過ぎた。質問は未回答のまま残る。 | `message wait <question-id>`をもう一度実行します。 |
 
 ## Hook

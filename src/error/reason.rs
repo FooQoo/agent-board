@@ -178,10 +178,6 @@ impl AgpjError {
             AgpjError::LocalNetworkDenied => LOCAL_NETWORK_DENIED.to_string(),
             AgpjError::BoardUnavailable { reason } => reason.clone(),
             AgpjError::CursorInvalid { reason } => reason.clone(),
-            AgpjError::WaitTimeout => {
-                "Nothing changed in the project. This is not an answer; read the snapshot before acting."
-                    .to_string()
-            }
             AgpjError::DocsPathInvalid { reason } => reason.clone(),
             AgpjError::DocsNotFound { .. } => {
                 "No such file in the project's Docs. Choose a file from the tree.".to_string()

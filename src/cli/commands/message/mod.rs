@@ -33,9 +33,6 @@ pub fn execute(cli: &Cli, env: &mut Env, args: &MessageArgs) -> i32 {
         Ok(ctx) => ctx,
         Err(error) => return fail(env, &error, cli.json),
     };
-    if let Ok(project) = ctx.project_id() {
-        crate::agent::session_touch::touch_from_env(&data_dir(ctx.files.shared_dir()), project);
-    }
     // The end of a sleep window is noticed here, so held questions are delivered when an agent
     // next works with the messages (a manual switch and the board's stream release them too).
     if !matches!(&args.command, MessageCommand::Ask(_))

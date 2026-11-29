@@ -12,7 +12,7 @@ use crate::file_store::qa::{DeliveryWay, NoteState, RequestStatus};
 /// that was delivered another way (the first instruction, a resume, a live message) is never
 /// shown again. A session with no connection knows no agent, so it is handed no note.
 pub(super) fn take(shared: &Path, project: &ProjectId) -> Option<String> {
-    let scope = super::task_wait::session_scope(shared, project)?;
+    let scope = super::session_scope::session_scope(shared, project)?;
     let files = FileStore::open(shared);
     let snapshot = files.board(project).ok()?;
     let mut shown = Vec::new();

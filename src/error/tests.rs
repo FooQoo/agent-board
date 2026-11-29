@@ -135,7 +135,6 @@ pub(super) fn all_errors() -> Vec<AgpjError> {
         AgpjError::CursorInvalid {
             reason: "wrong project".into(),
         },
-        AgpjError::WaitTimeout,
         AgpjError::DocsPathInvalid {
             reason: "Paths are relative and use /.".into(),
         },
@@ -237,7 +236,6 @@ fn codes_and_exit_codes_follow_the_design_table() {
             ("local_network_denied", 1),
             ("board_unavailable", 1),
             ("cursor_invalid", 1),
-            ("wait_timeout", 1),
             ("docs_path_invalid", 1),
             ("docs_not_found", 1),
             ("docs_not_markdown", 1),

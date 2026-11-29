@@ -22,9 +22,7 @@ pub const TOPICS: &[(&str, &str)] = &[
     ("questions", include_str!("topics/questions.md")),
     ("sleep", include_str!("topics/sleep.md")),
     ("brainstorm", include_str!("topics/brainstorm.md")),
-    ("waiting", include_str!("topics/waiting.md")),
     ("file-format", include_str!("topics/file-format.md")),
-    ("listening", include_str!("topics/listening.md")),
     ("planning", include_str!("topics/planning.md")),
     (
         "fixed-epic-bodies",

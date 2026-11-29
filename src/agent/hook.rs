@@ -158,7 +158,7 @@ fn hook_output(
             let session = input
                 .session_id
                 .as_deref()
-                .map(super::session_identity::claude_key);
+                .map(super::session_key::claude_key);
             // Notes the person sent to this session's cards are handed over whatever the
             // table says: they are marked delivered, so each is shown once.
             let notes = super::hook_notes::take(shared, &found.project);
