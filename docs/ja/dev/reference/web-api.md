@@ -56,9 +56,8 @@ Summary の AI タスクには、担当の `id` と `name` を持つ `assignedAg
 | `POST …/tasks/archive-done` | `{ids: number[]}`。空・重複・不正なIDは422。`{tasks, archivedCount}`を返す。 |
 | `GET /api/projects/{projectId}/archive` | アーカイブ済みのタスクを1ページ分返す。[アーカイブのページ分け](#アーカイブのページ分け)を参照。 |
 | `GET /api/projects/{projectId}/summary` | カンバンの一覧に使うデータ。プロジェクト、`version`、タスク、エピック、problemsを返し、本文は含めない。[SummaryとDetail](#summaryとdetail)を参照。 |
-| `GET /api/projects/{projectId}/sessions` | プロジェクトに張り付いているエージェントセッションとその数、およびAgent Projectが起動したセッション。[張り付いたセッション](#張り付いたセッション)を参照。キャッシュしません。 |
+| `GET /api/projects/{projectId}/sessions` | プロジェクトに張り付いているエージェントセッションとその数。[張り付いたセッション](#張り付いたセッション)を参照。キャッシュしません。 |
 | `POST /api/projects/{projectId}/sessions/touch` | ヘッダーで名乗った外部のセッションを5分間数える。すべての`agpj`コマンドとフックが送る。常に204。ローカルのリスナーのみ。[張り付いたセッション](#張り付いたセッション)を参照。 |
-| `GET …/sessions/models`、`GET …/sessions/log`、`POST …/sessions/launch`、`POST …/sessions/stop` | 画面を持たないClaude CodeとCodexのセッションを起動・停止する。ローカルのリスナーのみ。[セッションの起動](#セッションの起動)を参照。 |
 | `GET /api/projects/{projectId}/tasks/{id}/detail` | 1件のタスクの本文・完了条件・履歴をNDJSONのストリームで返す。アーカイブ済みのタスクも同じ方法で読む。 |
 | `GET /api/projects/{projectId}/epics/{epicId}/detail` | 1件のエピックのドキュメントをNDJSONのストリームで返す。 |
 | `GET /api/projects/{projectId}/docs/tree`<br>`GET /api/projects/{projectId}/docs/file`<br>`GET /api/projects/{projectId}/docs/assets`<br>`POST /api/projects/{projectId}/docs/open` | プロジェクトの`docs/`にある文書を読むだけのルート。フォルダのツリー、MarkdownかMDXのファイル1つ、画像、フォルダやファイルをコンピュータのアプリで開く操作。[プロジェクトのドキュメント](#プロジェクトのドキュメント)を参照。 |
@@ -148,7 +147,7 @@ versionはすべて不透明な文字列で、解析済みデータの内容ハ�
 
 ### 張り付いたセッション
 
-`GET /api/projects/{projectId}/sessions`は、プロジェクトを待っているエージェントセッションを返します。設定画面とフッターが使います。外部のセッションは、`wait --until task`コマンドが`/api/events`のストリームを開いている間、およびそのセッションの`agpj`コマンドまたはフックがサーバーに届いてから5分間、張り付いているとみなします。Agent Projectが起動したセッションは、起動処理が加えます。ほかの読み取りと同じく、ngrokの入口でもパスコードのセッションの内側で同じルートを使えます。パス、プロセスID、環境変数の値は含みません。
+`GET /api/projects/{projectId}/sessions`は、プロジェクトを待っているエージェントセッションを返します。外部のセッションは、`wait --until task`コマンドが`/api/events`のストリームを開いている間、およびそのセッションの`agpj`コマンドまたはフックがサーバーに届いてから5分間、張り付いているとみなします。ほかの読み取りと同じく、ngrokの入口でもパスコードのセッションの内側で同じルートを使えます。パス、プロセスID、環境変数の値は含みません。
 
 ```json
 {
@@ -171,7 +170,7 @@ versionはすべて不透明な文字列で、解析済みデータの内容ハ�
 }
 ```
 
-- `tool`は`claude-code`、`codex`、`unknown`のいずれかです。`origin`は、Agent Projectが起動したセッションなら`board`、それ以外は`external`です。
+- `tool`は`claude-code`、`codex`、`unknown`のいずれかです。`origin`は`external`です。Agent Projectはセッションを起動しません。
 - `state`は、ストリームが開いている間は`connected`です。それ以外は`grace`で、最後のストリームが閉じてから30秒間（待機から次の待機までの間に数がちらつかないようにするため）と、セッションの最後の`agpj`コマンドまたはフックがサーバーに届いてから5分間のうち、最後に終わるものまで続きます。`grace`のセッションも`total`などの数に含まれ、`connected`は開いているストリームだけを数えます。そのため、待機せずにカンバンを使うセッションは`connected`になりません。どちらの期間も過ぎるとセッションは消えます。`lastSeenAt`は、接続中は現在時刻、それ以外は最後に閉じたストリームまたは最後のコマンドの時刻です。間に合って再接続した、または別のコマンドを実行したセッションは同じセッションとして扱い、最初の`connectedAt`を保ちます。
 - セッションは`connectedAt`順に並びます。形式の誤ったプロジェクトIDは422 `invalid_value`です。セッションがないプロジェクト（存在しないプロジェクトも）は空のリストを返します。
 - 登録はサーバーのメモリにだけ置きます。再起動すると空になり、待機が再接続し、コマンドが実行されるたびに戻ります。一覧はリクエストのたびに読みます。UIはポーリングし、変更を知らせるイベントはありません。
@@ -185,60 +184,7 @@ versionはすべて不透明な文字列で、解析済みデータの内容ハ�
 | `X-Agpj-Session-Tool` | `claude-code`、`codex`、`unknown`のいずれか。 |
 | `X-Agpj-Session-Origin` | `board`または`external`。 |
 
-起動の上限は起動処理が持ちます。生きている子プロセスや待っている再起動があるときは起動を拒否し、起動処理が知らないカンバン起動元の待機を`SessionRegistry::check_board_launch()`が見つけたときも拒否します。Agent Projectが起動したセッションは、2つのツールと全プロジェクトを通して全体で1つまでです。拒否の理由には、枠を持っているツールが入ります。外部のセッションには上限がなく、この上限の数にも入りません。`AGPJ_SESSION_GRACE_MS`は、30秒の猶予を指定したミリ秒に置き換えます。テストで使います。5分の窓は固定です。
-
-### セッションの起動
-
-このルートは、Agent Projectが起動する、画面を持たないセッションを起動・停止します（[張り付くセッションの起動](../concepts/agents.md#張り付くセッションの起動)を参照）。**起動したセッションは、無人で自動承認のまま動きます。** [Agent Projectが起動するセッション](../concepts/security.md#agent-projectが起動するセッション)を参照してください。このルートは、[リモート接続](#リモート接続)のルートと同じく、ローカルのリスナーだけにあります。ngrokの入口は提供しません（404）。読み取りはローカルのページから行う必要があり、2つの書き込みはブラウザーの書き込みガードを通ります。形式が誤ったプロジェクトIDは422 `invalid_value`です。
-
-| API | 内容 |
-| --- | --- |
-| `GET /api/projects/{projectId}/sessions/models?tool=` | `tool`は`claude-code`か`codex`です（ほかの値は422 `invalid_value`）。`{"models": [{"id", "label"}], "reason": null}`を返します。一覧を読めないときは`{"models": [], "reason": "<理由>"}`で、モデルを指定しない起動ではツールの既定のモデルを使います。コマンドがないときは409 `agent_cli_missing`です。 |
-| `GET /api/projects/{projectId}/sessions/log?tool=` | `tool`は`claude-code`か`codex`です（ほかの値は422 `invalid_value`）。そのツールの起動ログ（`resident/<tool>.log`、[共有ファイル](./files.md)を参照）の末尾を`{"tool", "exists", "text", "truncated", "size"}`で返します。`text`は最大で末尾64 KiBで、不正なバイトは置き換えてUTF-8として読みます。ファイルがそれより大きいときは行の境目から始まり（途中で切れた先頭行は捨てます）、`truncated`は`true`です。`size`はファイル全体のバイト数です。読むのはファイルの末尾だけです。起動したことのないツールにはファイルがないので、`exists`は`false`、`text`は空で、ステータスは200です。ログにはエージェントが出力したものがそのまま入りうるため、ローカルのページにだけ提供します。 |
-| `POST /api/projects/{projectId}/sessions/launch` | `{"tool": "claude-code" \| "codex", "model"?: string}`。`model`がない、空、または`"default"`のときは、ツールに任せます。既定のエージェントに接続し、プロジェクトに結び付いたフォルダでセッションを起動して、`{"launched": {"tool", "projectId", "model", "startedAt"}}`を返します。示していないモデルやモデル名でない値は422 `invalid_value`、存在しないプロジェクトは404 `project_not_found`、存在する結び付いたフォルダがないプロジェクトは409 `project_has_no_folder`、CLIがない・ログインしていないときは409 `agent_cli_missing`・`agent_cli_logged_out`、そのツールのセッションがすでに起動済みか、カンバン起動として張り付いているときは理由付きの409 `session_launch_refused`、既定のエージェントに別のセッションが接続しているときは409 `agent_busy`、プロセスを起動できなかったときは500 `session_launch_failed`です。 |
-| `PUT /api/projects/{projectId}/sessions/autostart` | `{"enabled": boolean, "tool"?: "claude-code" \| "codex", "model"?: string}`。サーバーと一緒にセッションを起動するかどうかと、どれを起動するか（このツール、このプロジェクト、このモデル）を保存します（`model`がない、空、または`"default"`のときは、ツールに任せます）。選択は全体で1つで、保存すると置き換わります。`enabled`が`true`のときは`tool`が必須です（ないとき、未知のツール、フラグに読めるモデルは422 `invalid_value`）。起動はせず、動いているセッションも止めません。`{"autoStart": {"tool", "projectId", "model"}}`を返し、`enabled`が`false`のときは`{"autoStart": null}`です。存在しないプロジェクトは404 `project_not_found`、存在する結び付いたフォルダがないときは409 `project_has_no_folder`です。保存するファイルは[共有ファイル](./files.md#セッションの自動起動)にあります。 |
-| `POST /api/projects/{projectId}/sessions/stop` | `{}`。起動済みのセッションを止めます。全体で1つなので、リクエストにツールは要りません（本文の`tool`は受け付けて無視します）。常駐セッションの接続を解除し、その接続で稼働中のタスクを稼働待に戻します。子プロセスを停止したか、保存済みの接続を解除したときは`{"stopped": true}`を返します。待っている再起動や表示中の失敗も消します。セッションは数えられなくなるので、すぐに新しく起動できます。 |
-
-`GET /api/projects/{projectId}/sessions`は、そのプロジェクトで起動処理がプロセスを持っているセッションを、`launched`として`[{"tool", "projectId", "model", "startedAt"}]`の形でも返します。プロセスIDは含みません。起動したセッションは、ドライバーが最初のイベントを報告すると`sessions`に（`origin: "board"`、`id`は`resident:`に起動IDを続けたもので）現れます。Agent Projectを待たないので、サーバーがレジストリの一覧と数に加えます。`state`は、ターンの合間は`connected`、作業中は`grace`です。外部のセッションはこれまでどおり、待機で一覧に載り、数えられます。
-
-#### セッションの健全性
-
-`GET /api/projects/{projectId}/sessions`は、`health`も返します。Agent Projectのセッションの枠は1つなので、オブジェクト1つです。プロジェクトではなくカンバンに属するので、`projectId`でどのプロジェクトのセッションかを示します。パスやプロセスIDは含みません。
-
-```json
-"health": {
-  "tool": "claude-code",
-  "state": "restarting",
-  "projectId": "0123456789abcdef0123456789abcdef",
-  "model": "sonnet",
-  "reason": "The claude-code session exited (signal: 9 (SIGKILL)).",
-  "waiting": false,
-  "backgroundTasks": [],
-  "pushStalled": [],
-  "restartCount": 2,
-  "lastExitAt": "2026-11-19T03:00:00Z",
-  "nextRestartAt": "2026-11-19T03:00:04Z",
-  "autoStart": { "tool": "claude-code", "projectId": "0123456789abcdef0123456789abcdef", "model": "sonnet" }
-}
-```
-
-何も起動していないときは`{"tool": null, "state": "stopped", "projectId": null, "model": null, "reason": null, "waiting": false, "backgroundTasks": [], "pushStalled": [], "restartCount": 0, "lastExitAt": null, "nextRestartAt": null, "autoStart": null}`です（選択が保存されていれば`autoStart`が入ります）。
-
-| 項目 | 意味 |
-| --- | --- |
-| `tool` | Agent Projectが動かし続けているセッションのツールです。`stopped`のときは`null`です。 |
-| `state` | `running`はAgent Projectがセッションを動かし続けていて、子プロセスがある状態です。`restarting`は子プロセスが終了し、`nextRestartAt`に再起動が待っている状態です。`failed`はAgent Projectが諦めた、またはセッションを起動できなかった状態で、`reason`に理由があります。`stopped`は何も動かし続けていない状態です。 |
-| `projectId`、`model` | Agent Projectが起動し直す対象です。`stopped`のときは`null`です。 |
-| `reason` | `restarting`または`failed`の理由です。それ以外は`null`です。クラッシュの繰り返しは、再起動をやめたと伝える理由付きの`failed`で終わります。 |
-| `waiting` | セッションが張り付いていて、2つのターンの合間にいて、Agent Projectが仕事を渡せる間は`true`です。`running`で`waiting: false`のセッションは作業中で、そのことを理由に終了されることはありません。 |
-| `backgroundTasks` | 作業中のセッションが待っているものです。セッションが始めて、まだ終わっていないサブエージェントやバックグラウンドのコマンドの説明を、Claude Codeの`task_started`と`task_notification`のイベントから読みます。待機中のセッションとCodexでは空です。この配列に項目がある作業中のセッションを、カンバンは「作業中（サブエージェント待ち）」と表示します。 |
-| `pushStalled` | Agent Projectがセッションへ何度も押し込んだのに処理されず、あきらめた項目を、1件ずつ`{"kind", "id", "attempts", "lastError", "onHold"}`の形で並べます。`kind`は`request`、`answer`、`task`のいずれかで、`id`は依頼や質問のID（`Q-3`など）、またはテキストにしたタスク番号です。`attempts`は押し込んだ回数、`lastError`は直前に失敗したターンのメッセージで、なければ`null`です。`onHold`は、ターンがエラーなく終わったのに項目が変わらなかったとき（`lastError`が`null`）に真で、失敗ではなく「保留中」として表示されます。なければ空です。項目がカンバンから消えると一覧からも消えます。[pushモード](../concepts/agents.md#push-mode)を参照。 |
-| `restartCount` | 人が最後に起動または停止してからの再起動の回数です。 |
-| `lastExitAt` | 人が止めたのではなく、子プロセスが最後に終了した時刻です。一度もなければ`null`です。 |
-| `nextRestartAt` | 待っている再起動が始まる時刻です。`restarting`以外は`null`です。 |
-| `autoStart` | 保存済みの自動起動の選択`{"tool", "projectId", "model"}`、または`null`です。 |
-
-既定の値は[張り付くセッションの起動](../concepts/agents.md#張り付くセッションの起動)にあります。`failed`や`restarting`のときに人が起動すると、受け付けて最初からやり直し、停止するとそのツールは`stopped`に戻ります。
+`AGPJ_SESSION_GRACE_MS`は、30秒の猶予を指定したミリ秒に置き換えます。テストで使います。5分の窓は固定です。
 
 ### リモート接続
 

@@ -56,9 +56,8 @@ Each AI task in the Summary may include `assignedAgent` with the agent's `id` an
 | `POST …/tasks/archive-done` | `{ids: number[]}`; empty, duplicate, or invalid IDs are 422. Returns `{tasks, archivedCount}`. |
 | `GET /api/projects/{projectId}/archive` | One page of the archived tasks. See [Archive pages](#archive-pages). |
 | `GET /api/projects/{projectId}/summary` | The list data for the board: project, `version`, tasks, epics, and problems, without any body text. See [Summary and Detail](#summary-and-detail). |
-| `GET /api/projects/{projectId}/sessions` | The agent sessions attached to the project and their counts, plus the sessions the board launched. See [Attached sessions](#attached-sessions). Never cached. |
+| `GET /api/projects/{projectId}/sessions` | The agent sessions attached to the project and their counts. See [Attached sessions](#attached-sessions). Never cached. |
 | `POST /api/projects/{projectId}/sessions/touch` | Counts the external session named in the headers for five minutes. Sent by every `agpj` command and hook; 204 always. Local listener only. See [Attached sessions](#attached-sessions). |
-| `GET …/sessions/models`, `GET …/sessions/log`, `POST …/sessions/launch`, `POST …/sessions/stop` | Launch and stop headless Claude Code and Codex sessions. Local listener only. See [Launching sessions](#launching-sessions). |
 | `GET /api/projects/{projectId}/tasks/{id}/detail` | One task's body, acceptance conditions, and history as an NDJSON stream. Archived tasks are read the same way. |
 | `GET /api/projects/{projectId}/epics/{epicId}/detail` | One epic's document as an NDJSON stream. |
 | `GET /api/projects/{projectId}/docs/tree`<br>`GET /api/projects/{projectId}/docs/file`<br>`GET /api/projects/{projectId}/docs/assets`<br>`POST /api/projects/{projectId}/docs/open` | The project's documents in `docs/`, read-only: the folder tree, one Markdown or MDX file, an image, and opening the folder or a file in the computer's own app. See [Project docs](#project-docs). |
@@ -148,7 +147,7 @@ The server compares the parsed data before and after every reload, so a save tha
 
 ### Attached sessions
 
-`GET /api/projects/{projectId}/sessions` lists the agent sessions that wait on a project, for the settings screen and the footer. An external session is attached while a `wait --until task` command of it holds an `/api/events` stream open, and for five minutes after any `agpj` command or hook of it reached the server; a session the board launched is added by the launcher. The same route is served through the ngrok entrance behind the passcode session, like the other reads. It carries no paths, process IDs, or environment values. The response also has `launched`; see [Launching sessions](#launching-sessions).
+`GET /api/projects/{projectId}/sessions` lists the agent sessions that wait on a project, for tools that show attached sessions. A session is attached while a `wait --until task` command of it holds an `/api/events` stream open, and for five minutes after any `agpj` command or hook of it reached the server. The same route is served through the ngrok entrance behind the passcode session, like the other reads. It carries no paths, process IDs, or environment values.
 
 ```json
 {
@@ -171,12 +170,12 @@ The server compares the parsed data before and after every reload, so a save tha
 }
 ```
 
-- `tool` is `claude-code`, `codex`, or `unknown`. `origin` is `board` for a session the board launched and `external` for any other.
+- `tool` is `claude-code`, `codex`, or `unknown`. `origin` is `external`: the board starts no sessions.
 - `state` is `connected` while a stream is open. Otherwise it is `grace`: for 30 seconds after the last stream closed (so the gap between one wait and the next does not make the count flicker), and for five minutes after the last `agpj` command or hook of the session reached the server, whichever ends last. A session in grace still counts in `total` and the other counts; `connected` counts only open streams, so a session that uses the board without waiting is never `connected`. After both periods the session is gone. `lastSeenAt` is the current time while connected, else the time of the last closed stream or the last command. A session that reconnects or runs another command in time is the same session and keeps its first `connectedAt`.
 - Sessions are ordered by `connectedAt`. A malformed project ID is 422 `invalid_value`; a project with no sessions (or one that does not exist) has an empty list.
 - The server keeps the registry in memory only. After a restart it is empty and fills again as the waits reconnect and the commands run. The list is read on request; the UI polls it, and no event announces a change.
 
-How a session names itself: a command that waits for tasks sends four headers with its `GET /api/events` request, and every other command or hook sends the same four with `POST /api/projects/{projectId}/sessions/touch` (the project in the headers must be the one in the path). A request without a valid set is simply not counted, and a touch whose origin is `board` is ignored, so a session the board launched is never counted twice.
+How a session names itself: a command that waits for tasks sends four headers with its `GET /api/events` request, and every other command or hook sends the same four with `POST /api/projects/{projectId}/sessions/touch` (the project in the headers must be the one in the path). A request without a valid set is simply not counted.
 
 | Header | Value |
 | --- | --- |
@@ -185,60 +184,7 @@ How a session names itself: a command that waits for tasks sends four headers wi
 | `X-Agpj-Session-Tool` | `claude-code`, `codex`, or `unknown`. |
 | `X-Agpj-Session-Origin` | `board` or `external`. |
 
-The limit on launching is held by the launcher: it refuses a launch while it has a live child or a waiting restart, and also when `SessionRegistry::check_board_launch()` finds a board-origin wait of a session it does not know. Board-launched sessions are limited to one in total, over both tools and all projects. The refusal names the tool that holds the slot. External sessions are never limited or counted against the limit. `AGPJ_SESSION_GRACE_MS` replaces the 30-second grace period with a number of milliseconds; tests use it. The five-minute access window is fixed.
-
-### Launching sessions
-
-These routes start and stop the headless sessions the board launches (see [Launching resident agents](../concepts/agents.md#launching-resident-agents)). **A launched session runs unattended with automatic approval**; see [Sessions the board launches](../concepts/security.md#sessions-the-board-launches). The routes exist only on the local listener, like the [remote connection](#remote-connection) routes: the ngrok entrance does not serve them (404), a read must come from the local page, and the two writes pass the browser write guard. A malformed project ID is 422 `invalid_value`.
-
-| API | Contract |
-| --- | --- |
-| `GET /api/projects/{projectId}/sessions/models?tool=` | `tool` is `claude-code` or `codex` (another value is 422 `invalid_value`). Returns `{"models": [{"id", "label"}], "reason": null}`. When the list cannot be read it is `{"models": [], "reason": "<why>"}`, and a launch without a model uses the tool's default. The command is not installed: 409 `agent_cli_missing`. |
-| `GET /api/projects/{projectId}/sessions/log?tool=` | `tool` is `claude-code` or `codex` (another value is 422 `invalid_value`). Returns the end of that tool's launch log (`resident/<tool>.log`, see [Shared files](./files.md)) as `{"tool", "exists", "text", "truncated", "size"}`: `text` is the last 64 KiB at most, decoded as UTF-8 with invalid bytes replaced, and when the file is larger than that it starts at a line boundary (the partial first line is dropped) and `truncated` is `true`. `size` is the size of the whole file in bytes. Only the end of the file is read. A tool that has not been launched has no file: `exists` is `false`, `text` is empty, and the status is 200. The log can hold whatever the agent printed, so it is served to the local page only. |
-| `POST /api/projects/{projectId}/sessions/launch` | `{"tool": "claude-code" \| "codex", "model"?: string}`. A missing, empty, or `"default"` model leaves the choice to the tool. Connects to the default agent and starts the session in a bound folder of the project and returns `{"launched": {"tool", "projectId", "model", "startedAt"}}`. A model that is not offered, or that is not a model name: 422 `invalid_value`. An unknown project: 404 `project_not_found`; a project with no existing bound folder: 409 `project_has_no_folder`; the CLI missing or logged out: 409 `agent_cli_missing` or `agent_cli_logged_out`; a session of that tool already launched or attached by the board: 409 `session_launch_refused` with the reason; a different session is connected to the default agent: 409 `agent_busy`; the process could not be started: 500 `session_launch_failed`. |
-| `PUT /api/projects/{projectId}/sessions/autostart` | `{"enabled": boolean, "tool"?: "claude-code" \| "codex", "model"?: string}`. Saves whether a session starts with the server, and which: this tool, in this project, with this model (a missing, empty, or `"default"` model leaves the choice to the tool). There is one choice in total; saving replaces it. `tool` is required when `enabled` is `true` (else 422 `invalid_value`, as for an unknown tool or a model that is a flag). It does not launch anything and does not stop a running session. Returns `{"autoStart": {"tool", "projectId", "model"}}`, or `{"autoStart": null}` when `enabled` is `false`. An unknown project: 404 `project_not_found`; no existing bound folder: 409 `project_has_no_folder`. The stored file is in [Shared files](./files.md#session-auto-start). |
-| `POST /api/projects/{projectId}/sessions/stop` | `{}`. Stops the launched session, which is one in total, so the request names no tool (a `tool` in the body is accepted and ignored). Revokes the board’s resident connection and puts its running tasks back to waiting. Returns `{"stopped": true}` when it stopped a child or released a saved connection. It also clears a waiting restart or a shown failure. The session no longer counts, so a new launch is possible at once. |
-
-`GET /api/projects/{projectId}/sessions` also carries `launched`, the sessions of that project that the launcher holds a process for, as `[{"tool", "projectId", "model", "startedAt"}]`. It has no process ID. A launched session appears in `sessions` (with `origin: "board"`, and an `id` of `resident:` plus its launch ID) once its driver has reported its first event. It does not wait on the board, so the server adds it to the registry's list and counts: `state` is `connected` while the session is idle between turns and `grace` while it works. External sessions are listed and counted by their waits as before.
-
-#### Session health
-
-`GET /api/projects/{projectId}/sessions` also carries `health`, one object for the single session slot of the board. It belongs to the board, not the project, so `projectId` says which project the session is for. It has no paths or process IDs.
-
-```json
-"health": {
-  "tool": "claude-code",
-  "state": "restarting",
-  "projectId": "0123456789abcdef0123456789abcdef",
-  "model": "sonnet",
-  "reason": "The claude-code session exited (signal: 9 (SIGKILL)).",
-  "waiting": false,
-  "backgroundTasks": [],
-  "pushStalled": [],
-  "restartCount": 2,
-  "lastExitAt": "2026-11-19T03:00:00Z",
-  "nextRestartAt": "2026-11-19T03:00:04Z",
-  "autoStart": { "tool": "claude-code", "projectId": "0123456789abcdef0123456789abcdef", "model": "sonnet" }
-}
-```
-
-When nothing is launched, it is `{"tool": null, "state": "stopped", "projectId": null, "model": null, "reason": null, "waiting": false, "backgroundTasks": [], "pushStalled": [], "restartCount": 0, "lastExitAt": null, "nextRestartAt": null, "autoStart": null}` (with `autoStart` set when a choice is saved).
-
-| Field | Meaning |
-| --- | --- |
-| `tool` | The tool of the session the board keeps; `null` while `stopped`. |
-| `state` | `running`: the board keeps a session running, and its child exists. `restarting`: the child ended and a restart is waiting for `nextRestartAt`. `failed`: the board gave up, or could not start the session, and `reason` says why. `stopped`: nothing is kept running. |
-| `projectId`, `model` | What the board relaunches. `null` while `stopped`. |
-| `reason` | Why the session is `restarting` or `failed`; `null` otherwise. A crash loop ends in `failed` with a reason that says the board stopped restarting. |
-| `waiting` | `true` while the session is attached and idle between two turns, so the board can hand it work. A `running` session with `waiting: false` is working, and is never ended for that. |
-| `backgroundTasks` | What a working session waits on: the descriptions of the subagents and background commands it started that have not ended, read from the `task_started` and `task_notification` events of Claude Code. Empty while the session is idle and for Codex. The board shows a working session with entries here as "Working (waiting for subagents)". |
-| `pushStalled` | Items the board pushed to the session several times without the session handling them, and gave up on, each as `{"kind", "id", "attempts", "lastError", "onHold"}`: `kind` is `request`, `answer`, or `task`; `id` is the request or question ID such as `Q-3`, or the task number as text; `attempts` is how many times it was pushed; `lastError` is the message of the last failed turn, or `null`; `onHold` is true when the turns ended without an error and left the item as it was (`lastError` is `null`), so it is shown as on hold rather than as a failure. Empty when there are none; an item leaves the list when it leaves the board. See [Push mode](../concepts/agents.md#push-mode). |
-| `restartCount` | The restarts since the last launch or stop by a person. |
-| `lastExitAt` | When the child last ended without a stop by a person; `null` if it never did. |
-| `nextRestartAt` | When the waiting restart starts; `null` unless `restarting`. |
-| `autoStart` | The saved auto-start choice, `{"tool", "projectId", "model"}`, or `null`. |
-
-The defaults behind this are in [Launching resident agents](../concepts/agents.md#launching-resident-agents). A person's launch from `failed` or `restarting` is accepted and starts over; a stop returns the tool to `stopped`.
+`AGPJ_SESSION_GRACE_MS` replaces the 30-second grace period with a number of milliseconds; tests use it. The five-minute access window is fixed.
 
 ### Remote connection
 

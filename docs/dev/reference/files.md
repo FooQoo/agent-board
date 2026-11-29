@@ -56,7 +56,6 @@ The data area is `.agent-project/` in the home directory on every OS, or a non-e
   bindings.json
   serve.json
   serve.log
-  resident/<tool>.log
   lifecycle.lock
   autostart.lock
   autostart.paused
@@ -65,8 +64,6 @@ The data area is `.agent-project/` in the home directory on every OS, or a non-e
   .internal/push-ledger.json
   .internal/preferences.json
   .internal/remote-devices.json
-  .internal/resident-autostart.json
-  .internal/resident-connection.json
 ```
 
 - JSON is UTF-8, camelCase, two-space indented, with one trailing newline. Unknown fields are rejected.
@@ -80,8 +77,7 @@ The data area is `.agent-project/` in the home directory on every OS, or a non-e
   ```
 
   `mode` is `auto` for a server a command started and `manual` for `serve` and `serve -d`; a file without it is read as `manual`. `idleTimeoutSeconds` is present only for an automatic server.
-- `serve.log` is the output of a server started in the background, by `serve -d` or by a command (owner-only, replaced at every start). An automatic server writes there why it took another port and when it stopped. Every server also writes one line, with the time in UTC, to its standard error each time a resident agent starts, is asked to stop, or exits. A background server (`serve -d`) sends its standard error to `serve.log`; a foreground server prints it to its terminal (see [Launching resident agents](../concepts/agents.md#launching-resident-agents)).
-- `resident/<tool>.log` (`claude-code.log` or `codex.log`) is the output of the session the board launched for that tool: its standard output and error (owner-only). Each launch starts a new file and keeps the four before it as `<tool>.1.log` (the previous launch) to `<tool>.4.log`. It can hold what the agent printed, so treat it like any other output of an agent running with your account. See [Launching resident agents](../concepts/agents.md#launching-resident-agents).
+- `serve.log` is the output of a server started in the background, by `serve -d` or by a command (owner-only, replaced at every start). An automatic server writes there why it took another port and when it stopped.
 - `autostart.lock` orders commands that start the server at the same time. `autostart.paused` is left by `agpj stop` so that the hook does not start the server again; a command that waits, `serve`, or `serve -d` removes it. See [Server and web UI](../concepts/server-and-ui.md#starting-and-stopping-serve).
 
 `docs/` holds the project's own Markdown documents, which the Docs dialog reads (see [Project docs](#project-docs)).
@@ -254,7 +250,6 @@ choices:
   - { id: delete, label: Delete them }
   - { id: keep, label: Keep them }
 recommended: keep
-askedBy: resident-3f9a1c0e5b7d2a46
 brainstorm: { type: epic, id: INTERACTION-MODES }
 reply:
   choice: keep
@@ -297,7 +292,6 @@ Fields of a question:
 | `tasks` | Optional. The task numbers the question was asked for. It is kept in step with those tasks' `questions` by `message link` and `message unlink`. |
 | `choices` | Optional. 2 to 10 items with an ID unique in the question (1 to 64 characters of `[A-Za-z0-9_-]`) and a label of 1 to 200 characters. Without choices, the question is answered with text. |
 | `recommended` | Optional. One choice ID. |
-| `askedBy` | Optional. The launch ID (`AGPJ_RESIDENT_ID`) of the board-launched session that asked the question; `message ask` writes it when the variable is set. The board uses it to push the answer back to that session. A question an external session asks has none. |
 | `brainstorm` | Optional. `{type, id}` (`type` is `epic` or `task`; `id` is the epic ID or the task number): the target of the brainstorm the question belongs to. `message ask --brainstorm` writes it. It is not a task link: the target task does not wait on the question, and `tasks` is not set by it. A question that was not asked for a brainstorm has none. See [Brainstorm mode](../concepts/agents.md#brainstorm-mode). |
 | `reply` | `null` until answered. `choice` is never set when the question has no choices, and with choices at least one of `choice` and `text` is set; `text` is 1 to 2,000 characters and required when there are no choices; `images` is optional (omitted when empty): up to 20 plain file names of the pictures the person attached, stored in the question's `attachments/` next to the pictures of the question itself; `via` is `ui`, `chat`, or `cli`; `at` is when it was recorded. `acceptedAt` is optional: absent or `null` until an agent takes the answer in, then when it did. |
 
@@ -484,29 +478,6 @@ The saved language and color theme live in `<data-root>/.internal/preferences.js
 The progress table reads the file too: `agpj progress --json` and the hook add `locale` to the table when the saved language is not English, so an agent keeps replying in the user's language (see [Hook, progress, and wait output](./agent-output.md#progress-table)). Like the README language, this is a read of the file alone; the server need not run, and a missing or invalid file simply leaves the field out.
 
 A save changes only the fields it sends; the others keep their saved values. The last save wins, and there is no conflict check. The preferences hold no secret, and the file never holds a token, a passcode, or a session.
-
-## Session auto-start
-
-The session the board launches when the server starts is saved in `<data-root>/.internal/resident-autostart.json`. The board launches one session in total, so there is at most one choice. The file belongs to the application: it is written only by `PUT /api/projects/{projectId}/sessions/autostart` on the local listener, never by hand. It is not in `shared/`. It is replaced atomically with owner-only permissions (`0600` where the OS has them).
-
-The resident connection’s project ID and credential are saved in the local `.internal/resident-connection.json` with the same owner-only permissions. The shared project registry stores the digest of the credential. A person’s Stop removes the local file.
-
-```json
-{
-  "formatVersion": 2,
-  "autoStart": { "tool": "claude-code", "projectId": "0123456789abcdef0123456789abcdef", "model": "sonnet" }
-}
-```
-
-| Field | Rule |
-| --- | --- |
-| `formatVersion` | Always `2`. Any other value (including the earlier per-tool format `1`), an unknown field, or a malformed file reads as nothing to start. |
-| `autoStart` | The choice, or `null` for none. |
-| `autoStart.tool` | `claude-code` or `codex`. |
-| `autoStart.projectId` | The project whose bound folder the session starts in. |
-| `autoStart.model` | A model name, or `null` for the tool's own default. |
-
-The file holds no secret. A project that no longer exists, or has no bound folder, is not removed from the file: the start shows as `failed` with the reason, and the choice stays until it is turned off.
 
 ## Task JSON and snapshots
 

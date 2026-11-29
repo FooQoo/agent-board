@@ -56,7 +56,6 @@ Agent Projectが保存するすべてのファイルを、項目と例ととも�
   bindings.json
   serve.json
   serve.log
-  resident/<tool>.log
   lifecycle.lock
   autostart.lock
   autostart.paused
@@ -65,8 +64,6 @@ Agent Projectが保存するすべてのファイルを、項目と例ととも�
   .internal/push-ledger.json
   .internal/preferences.json
   .internal/remote-devices.json
-  .internal/resident-autostart.json
-  .internal/resident-connection.json
 ```
 
 - JSONはUTF-8・camelCase・2スペースのインデントで、末尾に改行を一つ付けます。未知の項目は拒否します。
@@ -80,8 +77,7 @@ Agent Projectが保存するすべてのファイルを、項目と例ととも�
   ```
 
   `mode`は、コマンドが起動したサーバーなら`auto`、`serve`と`serve -d`なら`manual`です。この項目がないファイルは`manual`として読みます。`idleTimeoutSeconds`は自動のサーバーだけが持ちます。
-- `serve.log`は、`serve -d`かコマンドが裏で起動したサーバーの出力です（所有者のみ読み取り可、起動のたびに作り直し）。自動のサーバーは、別のポートを使った理由と止まったことをここに書きます。どのサーバーも、常駐エージェントが起動したとき、停止を求められたとき、終了したときに、UTCの時刻つきで1行ずつ標準エラー出力に書きます。バックグラウンドのサーバー（`serve -d`）は標準エラー出力を`serve.log`に送り、フォアグラウンドのサーバーは端末に表示します（[張り付くセッションの起動](../concepts/agents.md#張り付くセッションの起動)を参照）。
-- `resident/<ツール>.log`（`claude-code.log`または`codex.log`）は、そのツールのためにAgent Projectが起動したセッションの標準出力と標準エラーです（所有者のみ読み取り可）。起動のたびに新しいファイルになり、直前の4回分は`<ツール>.1.log`（直前の起動）から`<ツール>.4.log`として残ります。エージェントが出力した内容を含みうるので、あなたのアカウントで動くエージェントのほかの出力と同じように扱ってください。[張り付くセッションの起動](../concepts/agents.md#張り付くセッションの起動)を参照してください。
+- `serve.log`は、`serve -d`かコマンドが裏で起動したサーバーの出力です（所有者のみ読み取り可、起動のたびに作り直し）。自動のサーバーは、別のポートを使った理由と止まったことをここに書きます。
 - `autostart.lock`は、同時にサーバーを起動しようとしたコマンドの順番を決めます。`autostart.paused`は`agpj stop`が残すファイルで、Hookがまたサーバーを起動しないようにします。待つコマンド、`serve`、`serve -d`がこれを消します。[サーバーと画面](../concepts/server-and-ui.md#serveの起動と停止)を参照してください。
 
 `docs/`には、プロジェクトのMarkdown文書を置きます。ドキュメントのダイアログがこれを読みます（[プロジェクトのドキュメント](#プロジェクトのドキュメント)を参照）。
@@ -254,7 +250,6 @@ choices:
   - { id: delete, label: 削除する }
   - { id: keep, label: 残す }
 recommended: keep
-askedBy: resident-3f9a1c0e5b7d2a46
 brainstorm: { type: epic, id: INTERACTION-MODES }
 reply:
   choice: keep
@@ -297,7 +292,6 @@ createdAt: 2026-11-14T03:00:00Z
 | `tasks` | 省略できます。質問の対象としたタスク番号です。`message link`と`message unlink`で、そのタスクの`questions`と揃えて保ちます。 |
 | `choices` | 省略できます。2〜10個。選択肢のIDは質問内で一意（1〜64文字の`[A-Za-z0-9_-]`）、ラベルは1〜200文字です。選択肢がなければ、テキストで答えます。 |
 | `recommended` | 省略できます。選択肢のIDを1つ指定します。 |
-| `askedBy` | 省略できます。質問を出した、Agent Projectが起動したセッションの起動ID（`AGPJ_RESIDENT_ID`）です。変数が設定されているとき、`message ask`が書きます。Agent Projectはこれを使って、回答をそのセッションへ押し込みます。外部のセッションが出した質問にはありません。 |
 | `brainstorm` | 省略可。`{type, id}`（`type`は`epic`か`task`、`id`はエピックIDかタスク番号）。質問が属する壁打ちの対象です。`message ask --brainstorm`が書きます。タスクとの紐付けではないので、対象のタスクはこの質問を待たず、`tasks`も設定されません。壁打ちのために聞いた質問でなければありません。[壁打ちモード](../concepts/agents.md#brainstorm-mode)を参照。 |
 | `reply` | 回答があるまでは`null`。`choice`は質問に選択肢がないときは入らず、選択肢があるときは`choice`と`text`の少なくとも一方が入ります。`text`は1〜2,000文字で、選択肢がなければ必須です。`images`は任意（空なら省略）で、回答に添えた画像の平易なファイル名を最大20件並べます。画像は質問の`attachments/`に、質問自身の画像と並んで保存されます。`via`は`ui`・`chat`・`cli`、`at`は記録した時刻です。`acceptedAt`は任意で、AIが回答を受け取るまでは省略または`null`、受け取るとその時刻です。 |
 
@@ -483,29 +477,6 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 進行表もこのファイルを読みます。`agpj progress --json`とHookは、保存した言語が英語以外のとき、表に`locale`を加え、エージェントがユーザーの言語で返答し続ける手がかりにします（[Hook・進捗・waitの出力](./agent-output.md#進行表)を参照）。READMEの言語と同じく、ファイルだけを読むのでサーバーが動いていなくても読め、ファイルがないか不正なときはフィールドを省くだけです。
 
 保存では、送った項目だけを変えます。ほかの項目は保存済みの値を保ちます。後から保存した内容が優先され、競合の確認はありません。このファイルには秘密の値を含みません。トークン、合言葉、sessionは入りません。
-
-## セッションの自動起動
-
-サーバーの起動時にAgent Projectが起動するセッションは、`<データ領域>/.internal/resident-autostart.json`に保存します。Agent Projectが起動するセッションは全体で1つなので、選択は最大1つです。このファイルはアプリのもので、ローカルの入口の`PUT /api/projects/{projectId}/sessions/autostart`だけが書き込み、手で書くことはありません。`shared/`には置きません。置き換えは原子的で、所有者だけの権限（OSにあれば`0600`）です。
-
-常駐セッションの接続先プロジェクトIDと秘密値は、ローカルの `.internal/resident-connection.json` に同じく所有者だけの権限で保存します。共有の台帳には秘密値のダイジェストが入ります。人が常駐セッションを停止すると、ローカルのファイルを削除します。
-
-```json
-{
-  "formatVersion": 2,
-  "autoStart": { "tool": "claude-code", "projectId": "0123456789abcdef0123456789abcdef", "model": "sonnet" }
-}
-```
-
-| 項目 | 規則 |
-| --- | --- |
-| `formatVersion` | 常に`2`です。ほかの値（ツールごとだった以前の形式`1`を含む）、未知の項目、壊れたファイルは、起動するものがないものとして読みます。 |
-| `autoStart` | 選択です。ないときは`null`です。 |
-| `autoStart.tool` | `claude-code`か`codex`です。 |
-| `autoStart.projectId` | セッションを、その結び付いたフォルダで起動するプロジェクトです。 |
-| `autoStart.model` | モデル名、またはツールの既定のモデルを使う`null`です。 |
-
-このファイルに秘密の値は含みません。プロジェクトがなくなった、または結び付いたフォルダがないときも、ファイルからは消しません。起動は理由付きの`failed`として表示され、選択は切るまで残ります。
 
 ## タスクのJSONとスナップショット
 
