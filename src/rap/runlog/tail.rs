@@ -1,11 +1,13 @@
 //! Tailing a provider's append-only output file by byte offset.
 
+use std::collections::VecDeque;
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::PathBuf;
 
 use super::event::{LogEvent, LogKind, LogStatus};
 use super::normalizer::{LogProvider, Normalizer};
+use super::notes::{RunNote, read_notes};
 
 /// The longest line read, in bytes. A longer line is skipped with a note.
 pub const LINE_LIMIT: usize = 1024 * 1024;
@@ -27,6 +29,13 @@ pub struct LogTail {
     skipping: bool,
     chunk: usize,
     normalizer: Normalizer,
+    /// Bytes fed so far, and where the line being read began.
+    fed: u64,
+    line_start: u64,
+    /// The notes sent to the session, read from the file beside the output.
+    notes_path: Option<PathBuf>,
+    notes_seen: usize,
+    pending: VecDeque<RunNote>,
 }
 
 impl LogTail {
@@ -43,7 +52,19 @@ impl LogTail {
             skipping: false,
             chunk: CHUNK,
             normalizer: Normalizer::starting_at(provider, next_seq),
+            fed: 0,
+            line_start: 0,
+            notes_path: None,
+            notes_seen: 0,
+            pending: VecDeque::new(),
         }
+    }
+
+    /// Also reads the notes recorded in `path` and puts each one among the events where it was
+    /// sent: after the output lines that were complete when it was delivered.
+    pub fn with_notes(mut self, path: PathBuf) -> Self {
+        self.notes_path = Some(path);
+        self
     }
 
     /// Reads in pieces of `chunk` bytes (at least 1); a test uses it to show the split does not
@@ -67,6 +88,9 @@ impl LogTail {
 
     /// Like [`poll`](Self::poll), handing each event over as it is made.
     pub fn poll_each(&mut self, mut each: impl FnMut(LogEvent)) -> io::Result<()> {
+        // The notes are read before the output, so a note is never newer than the lines read.
+        self.load_notes();
+        self.flush_notes(self.line_start, &mut each);
         let mut file = match File::open(&self.path) {
             Ok(file) => file,
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
@@ -77,6 +101,7 @@ impl LogTail {
         loop {
             let read = file.read(&mut buffer)?;
             if read == 0 {
+                self.flush_notes(self.line_start, &mut each);
                 return Ok(());
             }
             self.offset += read as u64;
@@ -89,20 +114,58 @@ impl LogTail {
     /// Treats the unfinished last line as complete. Call it once the writer is gone, so a last
     /// line with no newline is not lost.
     pub fn finish(&mut self, mut each: impl FnMut(LogEvent)) {
+        self.load_notes();
         if !self.skipping && !self.partial.is_empty() {
             let line = std::mem::take(&mut self.partial);
+            self.flush_notes(self.line_start, &mut each);
             self.line(&line, &mut each);
         }
         self.partial.clear();
         self.skipping = false;
+        self.flush_notes(u64::MAX, &mut each);
+    }
+
+    fn load_notes(&mut self) {
+        let Some(path) = &self.notes_path else {
+            return;
+        };
+        let (notes, seen) = read_notes(path, self.notes_seen);
+        self.notes_seen = seen;
+        self.pending.extend(notes);
+    }
+
+    /// Hands over the notes sent at or before byte `limit` of the output.
+    fn flush_notes(&mut self, limit: u64, each: &mut impl FnMut(LogEvent)) {
+        while self
+            .pending
+            .front()
+            .is_some_and(|note| note.offset <= limit)
+        {
+            let Some(note) = self.pending.pop_front() else {
+                return;
+            };
+            let mut event = LogEvent::new(LogKind::UserNote, note.ts.as_deref());
+            event.text = Some(note.text);
+            each(self.normalizer.number(event));
+        }
     }
 
     fn feed(&mut self, piece: &[u8], each: &mut impl FnMut(LogEvent)) {
+        let start = self.line_start;
+        self.feed_line(piece, start, each);
+        self.fed += piece.len() as u64;
+        if piece.ends_with(b"\n") {
+            self.line_start = self.fed;
+        }
+    }
+
+    fn feed_line(&mut self, piece: &[u8], start: u64, each: &mut impl FnMut(LogEvent)) {
         let complete = piece.ends_with(b"\n");
         let body = piece.strip_suffix(b"\n").unwrap_or(piece);
         if self.skipping {
             if complete {
                 self.skipping = false;
+                self.flush_notes(start, each);
                 self.note_skipped(each);
             }
             return;
@@ -110,6 +173,7 @@ impl LogTail {
         if self.partial.len() + body.len() > LINE_LIMIT {
             self.partial.clear();
             if complete {
+                self.flush_notes(start, each);
                 self.note_skipped(each);
             } else {
                 self.skipping = true;
@@ -119,6 +183,7 @@ impl LogTail {
         self.partial.extend_from_slice(body);
         if complete {
             let line = std::mem::take(&mut self.partial);
+            self.flush_notes(start, each);
             self.line(&line, each);
         }
     }
@@ -201,5 +266,57 @@ mod tests {
             .poll()
             .unwrap();
         assert_eq!(events, small);
+    }
+
+    #[test]
+    fn notes_are_placed_where_they_were_sent_whatever_the_read_size() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("attempt-1.jsonl");
+        let notes = dir.path().join("attempt-1.notes.jsonl");
+        std::fs::write(&path, SESSION).unwrap();
+        // One note after the first three lines, one at the very end, one beyond the file.
+        let after_three: usize = SESSION.lines().take(3).map(|l| l.len() + 1).sum();
+        let offsets = [
+            after_three as u64,
+            SESSION.len() as u64,
+            SESSION.len() as u64 + 500,
+        ];
+        let text: String = offsets
+            .iter()
+            .enumerate()
+            .map(|(i, offset)| format!("{{\"offset\":{offset},\"text\":\"note {i}\"}}\n"))
+            .collect();
+        std::fs::write(&notes, text).unwrap();
+        let read = |chunk: usize| {
+            let mut tail = LogTail::new(path.clone(), LogProvider::Claude)
+                .with_notes(notes.clone())
+                .with_chunk(chunk);
+            let mut events = tail.poll().unwrap();
+            assert_eq!(tail.poll().unwrap().len(), 0, "nothing repeats");
+            tail.finish(|event| events.push(event));
+            events
+        };
+        let whole = read(4096);
+        assert_eq!(whole, read(1));
+        let at: Vec<(usize, String)> = whole
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.kind == LogKind::UserNote)
+            .map(|(i, e)| (i, e.text.clone().unwrap()))
+            .collect();
+        assert_eq!(at.len(), 3);
+        assert_eq!(at[0].1, "note 0");
+        let first_three: usize = SESSION
+            .lines()
+            .take(3)
+            .map(|l| Normalizer::new().push_line(l).len())
+            .sum();
+        assert_eq!(at[0].0, first_three);
+        // The other two come after every output line.
+        let output_events = whole.len() - 3;
+        assert_eq!(at[1].0, output_events + 1);
+        assert_eq!(at[2].0, output_events + 2);
+        let seqs: Vec<u64> = whole.iter().map(|e| e.seq).collect();
+        assert_eq!(seqs, (0..whole.len() as u64).collect::<Vec<_>>());
     }
 }

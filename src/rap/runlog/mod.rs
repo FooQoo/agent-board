@@ -5,10 +5,12 @@ mod claude;
 mod codex;
 mod event;
 mod normalizer;
+mod notes;
 mod tail;
 
 pub use claude::normalize_claude;
 pub use codex::normalize_codex;
 pub use event::{INPUT_LIMIT, LogEvent, LogKind, LogStatus, OUTPUT_LIMIT, ToolCall, ToolOutput};
 pub use normalizer::{LogProvider, Normalizer};
+pub use notes::{RunNote, notes_path, record_note};
 pub use tail::{LINE_LIMIT, LogTail};

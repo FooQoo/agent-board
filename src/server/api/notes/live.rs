@@ -6,7 +6,9 @@
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::qa::DeliveryWay;
-use crate::rap::SessionPhase;
+use crate::rap::runlog::record_note;
+use crate::rap::scheduler::output_path;
+use crate::rap::{SessionPhase, WorkId};
 use crate::server::AppState;
 
 use super::brief::pending_notes;
@@ -50,5 +52,24 @@ pub(super) fn deliver(
         let _ =
             files.mark_note_delivered(project, &note.id, DeliveryWay::Live, crate::clock::now());
     }
+    record_in_log(state, work_id, &texts);
     Ok(())
+}
+
+/// Writes the delivered notes beside the run's output so the run log shows them, once each: the
+/// notes are written here, at the one place a note is delivered. A failure only leaves the log
+/// without the note; the delivery stands.
+fn record_in_log(state: &AppState, work_id: i64, texts: &[String]) {
+    let Ok(Some(run)) = state.rap.store.run_log_state(WorkId(work_id)) else {
+        return;
+    };
+    let Some(attempt) = run.attempts.last() else {
+        return;
+    };
+    let dir = crate::mode::data_dir_of(&state.shared).join("rap-logs");
+    let output = output_path(&dir, attempt.attempt_id);
+    let ts = crate::clock::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    for text in texts {
+        let _ = record_note(&dir, attempt.attempt_id, &output, &ts, text);
+    }
 }

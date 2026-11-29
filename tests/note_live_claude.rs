@@ -217,6 +217,21 @@ fn a_note_for_a_running_card_is_typed_into_its_live_session_and_the_session_ends
     board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
     assert_eq!(board.run_state()["exitCode"], 0);
 
+    // The delivered note is in the run log exactly once, however often the log is read.
+    for _ in 0..2 {
+        let log = board
+            .server
+            .get(&board.url(&format!("tasks/{}/run/log", board.card)));
+        assert_eq!(log.status, 200);
+        let notes: Vec<&str> = log
+            .body
+            .lines()
+            .filter(|line| line.starts_with("data:") && line.contains("\"user_note\""))
+            .collect();
+        assert_eq!(notes.len(), 1, "{}", log.body);
+        assert!(notes[0].contains("Use the new API."), "{}", notes[0]);
+    }
+
     // Once the run is over nothing is live, so a note waits (the card resumes its session).
     let (status, body) = board.send("After the end.");
     assert_eq!(status, 201, "{body}");
