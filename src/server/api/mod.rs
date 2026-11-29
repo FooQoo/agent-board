@@ -18,6 +18,7 @@ mod multipart;
 mod notes;
 mod notification_settings;
 mod onboarding;
+mod orchestrators;
 mod pages;
 mod preferences;
 mod projects;
@@ -50,6 +51,7 @@ use axum::response::Response;
 use axum::routing::{delete, get, patch, post, put};
 
 use super::{AppState, events, response::error_response};
+use crate::file_store::ApprovedVia;
 use archive::*;
 use archive_page::archive;
 use detail::{epic_detail, task_detail};
@@ -78,7 +80,7 @@ pub(crate) fn router(state: Arc<AppState>) -> Router {
         port: state.port,
         token: state.token.clone(),
     };
-    routes(get(index))
+    routes(get(index), ApprovedVia::Local)
         .merge(local::routes())
         .layer(middleware::from_fn_with_state(
             guard_context.clone(),
@@ -92,10 +94,13 @@ pub(crate) fn router(state: Arc<AppState>) -> Router {
 /// the session, the Origin and the CSRF token, so the local guards and the page token are not
 /// used here. Whatever acts on the PC itself (see `local`) is not part of this router.
 pub(crate) fn remote_router(state: Arc<AppState>) -> Router {
-    routes(get(remote_index)).finish(state)
+    routes(get(remote_index), ApprovedVia::Phone).finish(state)
 }
 
-fn routes(index_page: axum::routing::MethodRouter<Arc<AppState>>) -> Router<Arc<AppState>> {
+fn routes(
+    index_page: axum::routing::MethodRouter<Arc<AppState>>,
+    via: ApprovedVia,
+) -> Router<Arc<AppState>> {
     Router::new()
         .route("/", index_page)
         .route("/assets/{name}", get(asset))
@@ -113,6 +118,7 @@ fn routes(index_page: axum::routing::MethodRouter<Arc<AppState>>) -> Router<Arc<
         .route("/api/projects/{project_id}/archive", get(archive))
         .route("/api/projects/{project_id}/summary", get(summary))
         .merge(agents::routes())
+        .merge(orchestrators::routes(via))
         .merge(rap::routes())
         .route(
             "/api/projects/{project_id}/tasks/{id}/detail",

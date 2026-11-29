@@ -88,6 +88,9 @@ pub(super) struct ConnectionRecord {
     /// Orchestrator only: when the user approved the connection.
     #[serde(with = "crate::clock::serde_opt_utc")]
     pub(super) approved_at: Option<DateTime<Utc>>,
+    /// Orchestrator only: where the person approved it, `phone` or `local`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) approved_via: Option<String>,
     #[serde(with = "crate::clock::serde_utc")]
     pub(super) issued_at: DateTime<Utc>,
     #[serde(with = "crate::clock::serde_utc")]

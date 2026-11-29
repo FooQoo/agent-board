@@ -1,0 +1,104 @@
+//! Listing, ending, and sweeping orchestrator connections.
+
+use super::orchestrator_approve::{
+    ORCHESTRATOR_IDLE_HOURS, OrchestratorView, data_dir, is_orchestrator,
+};
+use super::*;
+use crate::rap::scheduler::process;
+
+impl FileStore {
+    /// The active orchestrator connections of the project, oldest first.
+    pub fn orchestrator_connections(
+        &self,
+        project: &ProjectId,
+    ) -> Result<Vec<OrchestratorView>, CliError> {
+        let shared = self.shared_dir();
+        let dir = reader::project_dir_checked(shared, project)?;
+        let connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
+        Ok(connections
+            .connections
+            .iter()
+            .filter(|c| is_orchestrator(c))
+            .map(OrchestratorView::from)
+            .collect())
+    }
+
+    /// End an orchestrator connection: its secret stops working and its file is deleted.
+    /// `None` when no such connection is active.
+    pub fn revoke_orchestrator(
+        &self,
+        project: &ProjectId,
+        connection_id: &str,
+        now: DateTime<Utc>,
+    ) -> Result<Option<OrchestratorView>, CliError> {
+        let shared = self.shared_dir();
+        let (dir, _lock) = lock_project(shared, project)?;
+        let mut connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
+        let Some(record) = connections
+            .connections
+            .iter_mut()
+            .find(|c| c.id == connection_id && is_orchestrator(c))
+        else {
+            return Ok(None);
+        };
+        record.revoked_at = Some(stamp(now));
+        let view = OrchestratorView::from(&*record);
+        let secret_of = secret_owner(record);
+        save(shared, &connections_path(&dir), &connections)?;
+        forget_secrets(shared, secret_of.into_iter());
+        Ok(Some(view))
+    }
+
+    /// Revoke the orchestrator connections whose chat is gone (another process has its id, or
+    /// none) or that show no activity for [`ORCHESTRATOR_IDLE_HOURS`]. Returns their IDs.
+    pub fn sweep_orchestrators(
+        &self,
+        project: &ProjectId,
+        now: DateTime<Utc>,
+    ) -> Result<Vec<String>, CliError> {
+        let shared = self.shared_dir();
+        let (dir, _lock) = lock_project(shared, project)?;
+        let mut connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
+        let at = stamp(now);
+        // A process table that cannot be read at all proves nothing.
+        let table_works = process::inspect(1).is_some();
+        let mut ended = Vec::new();
+        let mut secrets = Vec::new();
+        for record in connections
+            .connections
+            .iter_mut()
+            .filter(|c| is_orchestrator(c))
+        {
+            let idle = at - record.last_activity_at >= Duration::hours(ORCHESTRATOR_IDLE_HOURS);
+            let gone = match (record.process_pid, record.process_fingerprint.as_deref()) {
+                (Some(pid), Some(fingerprint)) => match process::inspect(pid) {
+                    Some(found) => found.zombie || found.fingerprint != fingerprint,
+                    None => table_works,
+                },
+                _ => true,
+            };
+            if idle || gone {
+                record.revoked_at = Some(at);
+                ended.push(record.id.clone());
+                secrets.extend(secret_owner(record));
+            }
+        }
+        if !ended.is_empty() {
+            save(shared, &connections_path(&dir), &connections)?;
+            forget_secrets(shared, secrets.into_iter());
+        }
+        Ok(ended)
+    }
+}
+
+fn secret_owner(record: &ConnectionRecord) -> Option<(u32, String)> {
+    Some((record.process_pid?, record.process_fingerprint.clone()?))
+}
+
+/// Delete the secret files of the chats `owners` name (process id and fingerprint).
+fn forget_secrets(shared: &std::path::Path, owners: impl Iterator<Item = (u32, String)>) {
+    let data = data_dir(shared);
+    for (pid, fingerprint) in owners {
+        crate::agent::orchestrator_identity::remove_secret_of(&data, pid, &fingerprint);
+    }
+}

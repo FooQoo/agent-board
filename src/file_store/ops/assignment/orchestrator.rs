@@ -22,13 +22,35 @@ pub(super) fn install_orchestrator_connection_locked(
     now: DateTime<Utc>,
     store_secret: impl FnOnce(&str) -> Result<(), CliError>,
 ) -> Result<(ConnectionRecord, String), CliError> {
-    let id = format!("C-{}", hex(&random_bytes::<6>()?));
     let secret = format!("{SECRET_PREFIX}{}", hex(&random_bytes::<24>()?));
-    for old in connections.connections.iter_mut().filter(|c| {
-        c.role == ConnectionRole::Orchestrator
-            && is_active(c)
-            && c.session_key.as_deref() == Some(new.session_key)
-    }) {
+    let record = push_orchestrator_locked(
+        connections,
+        new,
+        digest_of(&secret),
+        None,
+        now,
+        &|c: &ConnectionRecord| c.session_key.as_deref() == Some(new.session_key),
+    )?;
+    store_secret(&secret)?;
+    Ok((record, secret))
+}
+
+/// Add an orchestrator connection whose secret digest is already known, and revoke the earlier
+/// active orchestrator connections for which `same` holds.
+pub(super) fn push_orchestrator_locked(
+    connections: &mut ConnectionsFile,
+    new: &NewOrchestrator<'_>,
+    secret_digest: String,
+    approved_via: Option<&str>,
+    now: DateTime<Utc>,
+    same: &dyn Fn(&ConnectionRecord) -> bool,
+) -> Result<ConnectionRecord, CliError> {
+    let id = format!("C-{}", hex(&random_bytes::<6>()?));
+    for old in connections
+        .connections
+        .iter_mut()
+        .filter(|c| c.role == ConnectionRole::Orchestrator && is_active(c) && same(c))
+    {
         old.revoked_at = Some(now);
         old.replaced_by = Some(id.clone());
     }
@@ -36,7 +58,7 @@ pub(super) fn install_orchestrator_connection_locked(
         id,
         role: ConnectionRole::Orchestrator,
         agent_id: None,
-        secret_digest: digest_of(&secret),
+        secret_digest,
         tool: new.tool.to_string(),
         session_label: new.session_label.to_string(),
         session_key: Some(new.session_key.to_string()),
@@ -44,14 +66,14 @@ pub(super) fn install_orchestrator_connection_locked(
         process_pid: Some(new.process_pid),
         process_fingerprint: Some(new.process_fingerprint.to_string()),
         approved_at: Some(now),
+        approved_via: approved_via.map(str::to_string),
         issued_at: now,
         last_activity_at: now,
         revoked_at: None,
         replaced_by: None,
     };
     connections.connections.push(record.clone());
-    store_secret(&secret)?;
-    Ok((record, secret))
+    Ok(record)
 }
 
 impl FileStore {

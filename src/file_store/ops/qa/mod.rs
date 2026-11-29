@@ -50,7 +50,7 @@ fn message_bytes(message: &Message) -> Result<Vec<u8>, CliError> {
 }
 
 /// The change that writes `message`, from the bytes it has now (`None` when it is new).
-fn message_change(
+pub(in crate::file_store::ops) fn message_change(
     project_dir: &Path,
     message: &Message,
     is_new: bool,
