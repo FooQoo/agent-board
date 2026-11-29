@@ -25,4 +25,6 @@ Only Todo tasks that are ready are delivered to you: AI-owned, not running, not 
 
 After the send (or, for an execute request, once the tasks exist), the board cannot stop you from rewriting a started task's contents. Keep to the plan that was sent: if the work needs a different scope, ask (`agpj skills questions`) instead of changing the tasks silently.
 
+When the board started this session for a request (your first instruction is headed `Plan the request Q-<n>`), the request asks for the plan only: do steps 1 to 4, then stop. Step 5 is never yours there; a person sends the plan from the board. `agpj skills requests` describes that session.
+
 A task the user already put on the board needs no send to work on. Splitting an oversized task plan (section 3) is asked with a question on that task.
