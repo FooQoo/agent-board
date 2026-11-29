@@ -3,9 +3,30 @@
 
 mod common;
 
-use agent_project::file_store::{ConnectionOrigin, FileStore};
-use chrono::Utc;
-use common::{agpj, demo_project, json_error, json_ok};
+use common::{agpj_with_connection, demo_project, fixture_project_arg, try_connect_default_agent};
+use serde_json::Value;
+
+/// Run `agpj` as the project's board-connected agent session, once the project has an AI task.
+fn agpj(home: &std::path::Path, args: &[&str]) -> (i32, String, String) {
+    match fixture_project_arg(args).and_then(|project| try_connect_default_agent(home, project)) {
+        Some(secret) => agpj_with_connection(home, &secret, args),
+        None => common::agpj(home, args),
+    }
+}
+
+fn json_ok(home: &std::path::Path, args: &[&str]) -> Value {
+    let (code, out, err) = agpj(home, args);
+    assert_eq!(code, 0, "{args:?} failed: {err}");
+    serde_json::from_str(&out).unwrap_or_else(|_| panic!("not JSON: {out}"))
+}
+
+fn json_error(home: &std::path::Path, args: &[&str]) -> (i32, String) {
+    let (code, _out, err) = agpj(home, &[&["--json"], args].concat());
+    assert_ne!(code, 0, "{args:?} unexpectedly succeeded");
+    let value: Value =
+        serde_json::from_str(&err).unwrap_or_else(|_| panic!("stderr is not JSON: {err}"));
+    (code, value["error"]["code"].as_str().unwrap().to_string())
+}
 
 /// Run a command that must succeed; its text output is not parsed.
 fn run_ok(home: &std::path::Path, args: &[&str]) {
@@ -15,20 +36,7 @@ fn run_ok(home: &std::path::Path, args: &[&str]) {
 
 fn demo_project_connected(home: &std::path::Path) {
     demo_project(home);
-    let store = FileStore::open(&home.join("shared"));
-    let project = store.project_by_name("Demo").unwrap().id;
-    let code = store
-        .issue_connect_code(&project, "A-1", false, Utc::now())
-        .unwrap();
-    let (code, _, err) = agpj(home, &["--project", "Demo", "connect", &code.code]);
-    assert_eq!(code, 0, "{err}");
-    // The CLI exchange persists the secret only inside this temporary home.
-    assert!(store.list_agents(&project).unwrap().iter().any(|agent| {
-        agent
-            .connection
-            .as_ref()
-            .is_some_and(|c| c.origin == ConnectionOrigin::External)
-    }));
+    assert!(try_connect_default_agent(home, "Demo").is_some());
 }
 
 const UNMET: &str = "---\nacceptance:\n  - id: AC-1\n    text: The list is returned as JSON\n    done: true\n  - id: AC-2\n    text: Deletion asks for confirmation\n    done: false\n---\n\nBody.\n";

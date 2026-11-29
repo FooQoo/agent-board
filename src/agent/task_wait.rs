@@ -200,8 +200,7 @@ fn select<'a>(snapshot: &'a ProjectSnapshot, scope: Option<&AgentScope>) -> Opti
 /// connection: it is then shown the whole board, and the write guard still decides what it may
 /// change.
 pub(crate) fn session_scope(shared: &Path, project: &ProjectId) -> Option<AgentScope> {
-    let data_dir = data_dir_of(shared);
-    let secret = super::connection_store::load_secret(&data_dir, project)?;
+    let secret = super::connection_store::load_secret()?;
     FileStore::open(shared)
         .agent_scope(project, &secret, chrono::Utc::now())
         .ok()

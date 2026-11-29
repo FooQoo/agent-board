@@ -3,8 +3,8 @@
 
 pub mod acceptance;
 pub mod add;
+pub mod agent;
 pub mod attachment;
-pub mod connect;
 pub mod decision;
 pub mod edit;
 pub mod epic;

@@ -5,7 +5,7 @@ mod common;
 
 use std::path::Path;
 
-use agent_project::file_store::{ConnectionOrigin, FileStore};
+use agent_project::file_store::FileStore;
 use chrono::Utc;
 use common::{agpj, agpj_with_connection, connect_default_agent, demo_project, json_ok};
 use serde_json::Value;
@@ -29,17 +29,9 @@ fn other_agent_secret(home: &Path) -> String {
         .register_agent(&project, "Screen", "UI", None, now)
         .unwrap()
         .id;
-    let code = s.issue_connect_code(&project, &other, false, now).unwrap();
-    s.exchange_connect_code(
-        &project,
-        &code.code,
-        ConnectionOrigin::External,
-        "other-agent",
-        "other:1",
-        now,
-    )
-    .unwrap()
-    .secret
+    s.open_board_connection(&project, &other, "other-agent", "other:1", now)
+        .unwrap()
+        .secret
 }
 
 fn send(home: &Path, extra: &[&str]) -> Value {

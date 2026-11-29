@@ -1,9 +1,9 @@
 //! Agents and their connections.
 //!
 //! An agent is a registered role (`agents.json`); a connection is the parent session that runs
-//! it right now (`.internal/connections.json`). A person registers agents and issues one-time
-//! connection codes in the web UI; a session exchanges a code for a secret with `agpj connect`.
-//! Every write that depends on a connection checks the secret under the project lock before it
+//! it right now (`.internal/connections.json`). A person registers agents in the web UI; the
+//! board opens a connection for each session it starts and gives the session its secret in its
+//! environment. Every write that depends on a connection checks the secret under the project lock before it
 //! changes anything. The secret's digest is stored; the secret itself never is.
 
 mod assign;
@@ -31,7 +31,6 @@ use super::{HistoryKind, Transition, lock_project, save_task, stamp, transition_
 use crate::domain::{Assignee, Column, ProjectId, RunState};
 use crate::error::AgpjError;
 
-use board_connect::NewConnection;
 pub(in crate::file_store::ops) use connect::fresh_connection_locked;
 pub use epic_assign::{AgentRef, EpicAssignReport, EpicAssignRow, EpicAssignState};
 pub use guard::{SessionWrites, enter_session_writes};
@@ -40,7 +39,7 @@ pub(in crate::file_store::ops) use guard::{
     ensure_session_may_write, exempt,
 };
 pub use model::*;
-use model::{ConnectCode, ConnectionRecord, ConnectionsFile};
+use model::{ConnectionRecord, ConnectionsFile};
 pub(in crate::file_store::ops) use registry::{ensure_agent_live_locked, resolve_agent_id_locked};
 pub(crate) use registry::{registered_agents, registered_default_agent_id};
 pub(crate) use store::digest_of;

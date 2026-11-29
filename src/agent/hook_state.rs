@@ -73,11 +73,7 @@ pub(crate) fn save(data_dir: &Path, key: &str, state: &SessionState) {
     }
 }
 
-pub(crate) fn remove(data_dir: &Path, key: &str) {
-    let _ = std::fs::remove_file(path_of(data_dir, key));
-}
-
-/// Remove the files of sessions that never ended.
+/// Remove the files of sessions that have not been seen for a long time.
 pub(crate) fn prune(data_dir: &Path, now: SystemTime) {
     let Ok(entries) = std::fs::read_dir(data_dir.join("hook-sessions")) else {
         return;
@@ -112,7 +108,7 @@ mod tests {
     }
 
     #[test]
-    fn state_round_trips_and_is_removed() {
+    fn state_round_trips() {
         let dir = tempfile::tempdir().unwrap();
         let state = SessionState {
             version: Some("v1".into()),
@@ -121,8 +117,6 @@ mod tests {
         };
         save(dir.path(), "claude:0123", &state);
         assert_eq!(load(dir.path(), "claude:0123"), state);
-        remove(dir.path(), "claude:0123");
-        assert_eq!(load(dir.path(), "claude:0123"), SessionState::default());
     }
 
     #[test]

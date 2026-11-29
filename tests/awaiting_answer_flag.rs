@@ -2,7 +2,7 @@
 //! refers to, for any assignee, lane, and run state, and never changes the stored run state.
 
 use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use agent_project::file_store::{ConnectionOrigin, FileStore};
+use agent_project::file_store::FileStore;
 use chrono::{TimeZone, Utc};
 use std::cell::OnceCell;
 
@@ -67,19 +67,8 @@ impl Fx {
         self.mv(id, Column::Doing);
         let secret = self.connection.get_or_init(|| {
             let agent = self.store.list_agents(&self.project).unwrap().remove(0);
-            let code = self
-                .store
-                .issue_connect_code(&self.project, &agent.id, false, now())
-                .unwrap();
             self.store
-                .exchange_connect_code(
-                    &self.project,
-                    &code.code,
-                    ConnectionOrigin::External,
-                    "codex",
-                    "Answer test",
-                    now(),
-                )
+                .open_board_connection(&self.project, &agent.id, "codex", "Answer test", now())
                 .unwrap()
                 .secret
         });

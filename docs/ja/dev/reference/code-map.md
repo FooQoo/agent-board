@@ -115,8 +115,8 @@
 
 ### エージェントと接続
 
-- `src/file_store/ops/assignment/`: 登録と接続（`model.rs`: 記録とビュー、`store.rs`: 読み書きと`verify_locked`、`registry.rs`: 登録・改名・削除、`connect.rs`: コード・交換・セッションの終了・稼働中の見回り、`assign.rs`: タスクをエージェントに渡す）。`src/file_store/ops/run_state.rs`は実行状態を設定し、プロジェクトにエージェントがあるときは接続を通します。
-- `src/agent/connection_store.rs`はセッションの秘密値を保管し、`src/agent/session_end.rs`は`SessionEnd`フックを扱い、`src/server/stale_runs.rs`は活動のない接続を見回り、`src/server/api/agents.rs`はルート、`src/cli/commands/connect.rs`は`connect`と`agent ls`です。 `src/server/series/`はエピックを順に実行します（`decide.rs`が判断し、`facts.rs`が事実を集め、`driver.rs`が1歩進め、`api.rs`がルートを提供します）。その状態は`src/rap/epic_series.rs`が保存します。
+- `src/file_store/ops/assignment/`: 登録と接続（`model.rs`: 記録とビュー、`store.rs`: 読み書きと`verify_locked`、`registry.rs`: 登録・改名・削除、`board_connect.rs`: ボードが開き・取り消す接続、`connect.rs`: 接続の読み取りと稼働中の見回り、`assign.rs`: タスクをエージェントに渡す）。`src/file_store/ops/run_state.rs`は実行状態を設定し、プロジェクトにエージェントがあるときは接続を通します。
+- `src/agent/connection_store.rs`はセッションの秘密値を環境変数から読み、`src/server/stale_runs.rs`は活動のない接続を見回り、`src/server/api/agents.rs`はルート、`src/cli/commands/agent.rs`は`agent ls`です。 `src/server/series/`はエピックを順に実行します（`decide.rs`が判断し、`facts.rs`が事実を集め、`driver.rs`が1歩進め、`api.rs`がルートを提供します）。その状態は`src/rap/epic_series.rs`が保存します。
 
 ### 初回の案内
 

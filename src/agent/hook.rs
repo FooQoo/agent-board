@@ -142,15 +142,6 @@ fn hook_output(
             input.session_id.as_deref(),
         );
     }
-    if event == "SessionEnd" && agent == "claude" {
-        super::session_end::run(
-            shared,
-            project,
-            input.cwd.as_ref(),
-            input.session_id.as_deref(),
-        );
-        return None;
-    }
     let allowed = match agent {
         "claude" => matches!(event, "PostToolUse" | "PostToolUseFailure" | "SessionStart"),
         "codex" => matches!(event, "PostToolUse" | "SessionStart"),

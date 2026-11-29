@@ -21,11 +21,7 @@ pub fn run(ctx: &mut Context, args: &StateArgs) -> Result<Outcome, AgpjError> {
     let project_id = ctx.project_id()?;
     // A connected session binds the run to its connection, even when there is only one agent.
     // The unconnected path checks the project's compatibility rules under the save lock.
-    let secret = ctx
-        .files
-        .shared_dir()
-        .parent()
-        .and_then(|data_dir| crate::agent::connection_store::load_secret(data_dir, project_id));
+    let secret = crate::agent::connection_store::load_secret();
     let result = if let Some(secret) = secret {
         if actor == Actor::Human {
             return Err(AgpjError::HumanOnly {

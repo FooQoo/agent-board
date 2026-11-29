@@ -1,6 +1,5 @@
 //! Agent routes: the registry and the assignment of a card to an agent. Only a person uses them
-//! (the write guard has already checked the page token), and the connection code is shown on the
-//! local entrance only, so a phone cannot hand out a way into a session on the PC.
+//! (the write guard has already checked the page token).
 
 use std::sync::Arc;
 
@@ -19,7 +18,7 @@ use crate::server::request::StrictJson;
 use crate::server::response::{agpj_error_response, json_response};
 use crate::server::store::{parse_project_id, refresh_index, with_request_files};
 
-/// The agent routes every entrance serves (the connection code is a local route).
+/// The agent routes every entrance serves.
 pub(super) fn routes() -> Router<Arc<AppState>> {
     Router::new()
         .route(
@@ -33,10 +32,6 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
         .route(
             "/api/projects/{project_id}/agents/{agent_id}",
             patch(update_agent).delete(archive_agent),
-        )
-        .route(
-            "/api/projects/{project_id}/agents/{agent_id}/connect-code",
-            post(issue_connect_code),
         )
         .route(
             "/api/projects/{project_id}/tasks/{id}/agent",
@@ -178,35 +173,6 @@ pub(super) async fn archive_agent(
             refresh_index(&state);
             json_response(StatusCode::OK, &json!({"agent": agent}))
         }
-        Err(error) => agpj_error_response(&error),
-    }
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct ConnectCodeInput {
-    /// Replace the agent's active connection when the code is exchanged.
-    #[serde(default)]
-    switch: bool,
-}
-
-/// `POST .../agents/{agent_id}/connect-code` (local and remote entrances): a one-time code that a
-/// session exchanges with `agpj connect`. Both entrances need the board page's own credential (the
-/// page token locally, the passcode session and CSRF token remotely), which a connected session
-/// does not hold, so a session cannot issue a code for itself.
-pub(super) async fn issue_connect_code(
-    headers: HeaderMap,
-    State(state): State<Arc<AppState>>,
-    Path((raw_project, agent_id)): Path<(String, String)>,
-    StrictJson(input): StrictJson<ConnectCodeInput>,
-) -> Response {
-    let project = project_of!(raw_project);
-    let issued = with_request_files(&state, &headers, move |files| {
-        files.issue_connect_code(&project, &agent_id, input.switch, SystemClock.now())
-    })
-    .await;
-    match issued {
-        Ok(code) => json_response(StatusCode::OK, &json!({"connectCode": code})),
         Err(error) => agpj_error_response(&error),
     }
 }

@@ -11,8 +11,6 @@ impl Command {
             Command::Acceptance(_) => "acceptance",
             Command::Mv(_) => "mv",
             Command::State(_) => "state",
-            Command::Connect(_) => "connect",
-            Command::Disconnect => "disconnect",
             Command::Agent(_) => "agent",
             Command::History(_) => "history",
             Command::Decision(_) => "decision",

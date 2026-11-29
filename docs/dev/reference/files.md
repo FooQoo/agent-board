@@ -236,7 +236,7 @@ Recording a result changes neither `taskStatus` nor `agentStatus`. Under one pro
 
 `<project>/agents.json` is `{formatVersion: 1, nextAgentId, agents: [{id, name, role, tool?, createdAt, archivedAt, isDefault}]}`. `tool` names the AI tool that runs the agent's tasks, `codex` or `claude-code`; it is written only when it is set, and a file without it loads as "no tool" at the same `formatVersion`. `isDefault` is written only as `true`, on the one default agent that every AI task starts with. The ID (`A-1`, `A-2`, ...) never changes and is never reused, so a rename or a role edit keeps every card's `agentId`. A live name is unique, at most 50 characters; the role is one line of at most 100. Deleting an agent sets `archivedAt`.
 
-`<project>/.internal/connections.json` is `{formatVersion: 1, codes, connections}`. A code holds only the digest of the eight-character code, its agent, whether it is a switch, and when it expires (ten minutes). A connection holds `id` (`C-<hex>`), `agentId`, `secretDigest`, `origin` (`external` or `board`), `tool`, `sessionLabel`, `issuedAt`, `lastActivityAt`, `revokedAt`, and `replacedBy`. The secret itself is never written to a shared file. The session keeps it in `<data folder>/connections/<project ID>/<session key>.secret` (mode 0600), or receives it in `AGPJ_CONNECTION_SECRET`.
+`<project>/.internal/connections.json` is `{formatVersion: 1, connections}`. A connection holds `id` (`C-<hex>`), `agentId`, `secretDigest`, `tool`, `sessionLabel`, `issuedAt`, `lastActivityAt`, `revokedAt`, and `replacedBy`. The secret itself is never written to a shared file. The board gives it to the session it starts in `AGPJ_CONNECTION_SECRET`.
 
 ## Messages
 

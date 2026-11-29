@@ -13,7 +13,7 @@ Use the browser to review and edit work, and `agpj` for agent updates and projec
 | Add a task | `add` |
 | Read a task or the board | `show`, `ls`, `snapshot` |
 | Move a task or report what an agent is doing | `mv`, `state` |
-| Join this session to an agent, leave it, or list the agents | `connect`, `disconnect`, `agent ls` |
+| List the agents and which are connected | `agent ls` |
 | Record a decision that matters later | `history add` |
 | Switch between sparring, sleep, and brainstorm mode | `mode` |
 | Record a decision a subagent made in sleep mode | `decision add` |
@@ -32,20 +32,17 @@ Use the browser to review and edit work, and `agpj` for agent updates and projec
 | Give an epic's open cards to another agent (people only) | `epic assign` |
 | Delete things (people only) | `rm`, `project rm`, `epic rm`, `init` |
 
-## Connect a session to an agent {#connect-a-session-to-an-agent}
+## How a session connects to an agent {#how-a-session-connects}
 
-On the local board, open **Settings** and choose **Connect an agent** to issue a one-time code for the default agent. The code is valid for ten minutes. The session exchanges the code by running:
+The board connects the sessions it starts. When it runs a task, it opens a connection for the task's agent and gives the session its secret in `AGPJ_CONNECTION_SECRET`; the board keeps only the secret's digest. A session the board did not start has no connection and cannot write to cards in Doing or later. `agpj agent ls` shows each agent, its tool, and whether it is connected:
 
 ```bash
-agpj --project "My project" connect K7M2QX9P
 agpj --project "My project" agent ls
 ```
 
-`connect` is refused while `AGPJ_CONNECTION_SECRET` is set. Otherwise it keeps the connection's secret in a file only you can read, tied to this session; the board keeps only its digest. Every new AI task belongs to the default agent, regardless of its epic; a person's task has no agent. Todo plans remain co-editable, subject to the existing draft and archive rules. Starting an AI task and changing it from Doing onward require a connection for its assigned agent, including when the default agent is the only agent. A missing connection returns `not_connected`, a replaced connection `connection_replaced`, and a different agent `not_assignee`. A session cannot use `--actor human` to bypass these checks. A person can reassign a task; a former assignee's later writes are refused. A second session cannot take an agent over (`agent_busy`); the person issues a new code with `switch` and gives it to you.
+Every new AI task belongs to the default agent, regardless of its epic; a person's task has no agent. Todo plans remain co-editable, subject to the existing draft and archive rules. Starting an AI task and changing it from Doing onward require a connection for its assigned agent, including when the default agent is the only agent. A missing or ended connection returns `not_connected`, and a different agent `not_assignee`. A session cannot use `--actor human` to bypass these checks. A person can reassign a task; a former assignee's later writes are refused.
 
-A session holds one agent: `connect` is refused while the session already holds an active connection. To leave the agent on purpose, run `agpj --project "My project" disconnect`. Its running tasks go back to waiting, the connection is revoked, the stored secret is deleted, and the agent is free again (a plain code connects it, and with nothing in Doing it can be deleted).
-
-When the session ends, the Claude Code `SessionEnd` hook puts its running tasks back to waiting (paused). A session that is killed sends no notice, so a running task whose connection shows no activity for 30 minutes is put back to waiting by the board. The board also puts a running AI task in Doing back to waiting when its history has not been updated for 60 minutes (counted from the later of its start time and its last history entry); the history records the reason once. A task waiting for an answer, handed to another agent, or Done is left alone. The 30-minute reminder to the agent comes first.
+When the board's run ends or is stopped, the board revokes the connection and puts the running tasks back to waiting (paused). A session that is killed sends no notice, so a running task whose connection shows no activity for 30 minutes is put back to waiting by the board. The board also puts a running AI task in Doing back to waiting when its history has not been updated for 60 minutes (counted from the later of its start time and its last history entry); the history records the reason once. A task waiting for an answer, handed to another agent, or Done is left alone. The 30-minute reminder to the agent comes first.
 
 ## Add and inspect tasks
 

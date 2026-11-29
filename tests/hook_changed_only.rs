@@ -97,13 +97,3 @@ fn a_call_without_a_session_id_always_gets_the_table() {
     assert!(has_table(&fx.event("PostToolUse", None)));
     assert_eq!(fx.state_files(), 0);
 }
-
-#[test]
-fn session_end_removes_the_state() {
-    let fx = fx();
-    fx.add_task("first");
-    fx.event("SessionStart", Some("s1"));
-    assert_eq!(fx.state_files(), 1);
-    assert_eq!(fx.event("SessionEnd", Some("s1")), None);
-    assert_eq!(fx.state_files(), 0);
-}
