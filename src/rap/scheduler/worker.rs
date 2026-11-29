@@ -191,7 +191,7 @@ impl ProviderAdapter for CliProviderAdapter {
 }
 
 /// Runs the background RAP scheduler loop inside `agpj serve`, reconciling in-flight
-/// attempts and dispatching manual or auto-run work items as separate CLI sessions.
+/// attempts and dispatching the work items a person started as separate CLI sessions.
 pub fn spawn_rap_worker(
     runtime: Arc<RapRuntime>,
     mut shutdown: watch::Receiver<bool>,
@@ -209,7 +209,6 @@ pub fn spawn_rap_worker(
                 while let Some(work_id) = rt.take_manual_run() {
                     let _ = runner.dispatch_work_now(work_id, now, &providers);
                 }
-                while let Ok(Some(_)) = runner.dispatch_next(now, &providers) {}
             })
             .await;
 

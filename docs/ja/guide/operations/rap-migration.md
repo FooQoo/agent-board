@@ -28,7 +28,7 @@ RAP ではスマホからのリモート接続を Tailscale に統一します�
    - 質問と回答
    - 公開済み成果・添付ファイル（`rap.db.objects` へハッシュ保存）および ID・SHA-256 対応表（`legacy_id_map`）
    - 既存の Markdown（`EPIC.md`, `TASK.md`, `docs/release/*.md`, プロジェクト `docs/`）は削除せず保全
-4. 移行直後の RAP は必ず `auto_run = false`、`max_sessions = 1` で開始します。内容を確認してから自動実行を有効にしてください。
+4. 移行直後の RAP は `max_sessions = 1` で開始します。人が「今すぐ実行」を押すまで何も実行されないので、先に取り込んだボードを確認してください。
 
 ## ロールバック手順
 

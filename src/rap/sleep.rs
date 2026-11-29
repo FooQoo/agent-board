@@ -267,7 +267,6 @@ mod tests {
         // Slot limit = 1 to verify no deadlock while awaiting delegated judgment.
         scheduler
             .set_settings(SchedulerSettings {
-                auto_run: true,
                 max_sessions: NonZeroU32::new(1).unwrap(),
             })
             .unwrap();

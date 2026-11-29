@@ -164,9 +164,9 @@ export function wakeRapSleep(fetcher: typeof fetch = fetch): Promise<RapWakeupRe
 }
 
 export function updateRapSettings(
-  settings: { auto_run: boolean; max_sessions: number },
+  settings: { max_sessions: number },
   fetcher: typeof fetch = fetch,
-): Promise<{ auto_run: boolean; max_sessions: number }> {
+): Promise<{ max_sessions: number }> {
   return requestJson(
     '/api/rap/settings',
     {

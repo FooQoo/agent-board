@@ -83,7 +83,7 @@ export interface RapSummaryItem {
 
 export interface RapSummary {
   sleeping: boolean;
-  settings: { auto_run: boolean; max_sessions: number };
+  settings: { max_sessions: number };
   items: RapSummaryItem[];
 }
 

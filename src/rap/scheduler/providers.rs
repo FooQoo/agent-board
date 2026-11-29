@@ -165,7 +165,6 @@ mod tests {
         let scheduler = SchedulerStore::new(store.clone());
         scheduler
             .set_settings(SchedulerSettings {
-                auto_run: true,
                 max_sessions: NonZeroU32::new(1).unwrap(),
             })
             .unwrap();

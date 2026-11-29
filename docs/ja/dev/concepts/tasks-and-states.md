@@ -115,4 +115,4 @@ RAPの基盤は、仕事の状態を共通のSQLiteデータベースに保存�
 
 ## RAPスケジューラとWorkspace排他
 
-RAPスケジューラの初期設定は `auto_run = false`、`max_sessions = 1` です。参照文書の整合性検査に通った最上位の承認済み仕事（単独TaskまたはEpic。配下Taskは親Epicの実行に含まれます）だけを原子的にclaimします。独立したWorkspaceは `max_sessions` の上限まで並行実行でき、同一または包含関係にあるディレクトリ・同一Git worktreeは排他となります。停止不明（`unknown`）では実行枠とWorkspace所有権を保持し、安全な質問休止（`AwaitingInput`）ではWorkspace所有権を保持したまま実行枠を空けます。
+RAPスケジューラの初期設定は `max_sessions = 1` です。人が「今すぐ実行」で開始した仕事だけを実行し、自動では何も開始しません。参照文書の整合性検査に通った最上位の承認済み仕事（単独TaskまたはEpic。配下Taskは親Epicの実行に含まれます）だけを原子的にclaimします。独立したWorkspaceは `max_sessions` の上限まで並行実行でき、同一または包含関係にあるディレクトリ・同一Git worktreeは排他となります。停止不明（`unknown`）では実行枠とWorkspace所有権を保持し、安全な質問休止（`AwaitingInput`）ではWorkspace所有権を保持したまま実行枠を空けます。
