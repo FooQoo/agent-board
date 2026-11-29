@@ -30,6 +30,7 @@ export function useLaneMove({
   onDone,
   notify,
   refusal,
+  onMoved,
 }: {
   /** Saves the move. `from` is the status the screen showed, so a card that moved on is refused. */
   write: (id: number, to: ColumnName, from: ColumnName) => Promise<unknown>;
@@ -40,12 +41,17 @@ export function useLaneMove({
   onDone: () => void;
   notify: (message: string) => void;
   refusal: (cause: unknown) => string;
+  /** The server accepted the move, for a screen that follows it up (the start question). */
+  onMoved?: (id: number, to: ColumnName) => void;
 }) {
   const mutation = useWrite<unknown, Move>({
     mutationKey: KEY,
     mutationFn: ({ id, from, to }) => write(id, to, from),
     onMutate: ({ id, to }) => apply(id, to),
-    onSuccess: (_result, { id }) => settle(id),
+    onSuccess: (_result, { id, to }) => {
+      settle(id);
+      onMoved?.(id, to);
+    },
     onError: (cause, { id }) => {
       revert(id);
       notify(refusal(cause));

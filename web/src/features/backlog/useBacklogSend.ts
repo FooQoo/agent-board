@@ -40,6 +40,8 @@ export function useBacklogSend(
   projectId: ProjectId | null,
   tasks: readonly TaskSummary[],
   onSent: () => void,
+  /** One card sent on its own (not an epic's cards, not several), for the start question. */
+  onSentOne?: (id: number, to: BacklogTarget) => void,
 ): BacklogSend {
   const { t } = useTranslation();
   // A pending confirmation belongs to the project that asked for it: after a project change it is
@@ -70,7 +72,8 @@ export function useBacklogSend(
         : epicId
           ? sendEpicTasks(projectId, epicId, ids, ack)
           : sendTasks(projectId, ids, ack, to),
-    onSuccess: ({ sent, failed }, { ids, to }) => {
+    onSuccess: ({ sent, failed }, { ids, to, epicId }) => {
+      if (!epicId && ids.length === 1 && sent.length === 1) onSentOne?.(sent[0] as number, to);
       const lane = t(`column.${to}`);
       const k = to === 'todo' ? 'backlog' : 'backlog.move';
       if (sent.length === 0) setNotice(t(`${k}.failed`, { lane }));
