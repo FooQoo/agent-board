@@ -12,11 +12,31 @@ impl FileStore {
         agent_id: Option<&str>,
         now: DateTime<Utc>,
     ) -> Result<crate::file_store::model::TaskView, AgpjError> {
+        self.assign_task_agent_inner(project, id, agent_id, now, false)
+    }
+
+    /// [`Self::assign_task_agent`] for a bulk change: under the same lock, a task that is Done
+    /// by now is refused with `task_status_changed`, so a card that finished while the batch
+    /// ran is left alone.
+    pub(super) fn assign_task_agent_inner(
+        &self,
+        project: &ProjectId,
+        id: i64,
+        agent_id: Option<&str>,
+        now: DateTime<Utc>,
+        refuse_done: bool,
+    ) -> Result<crate::file_store::model::TaskView, AgpjError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
         if task.archived_at.is_some() {
             return Err(AgpjError::TaskArchived { id });
+        }
+        if refuse_done && task.task_status == Column::Done {
+            return Err(AgpjError::TaskStatusChanged {
+                id,
+                current: Column::Done,
+            });
         }
         if task.assignee != Assignee::Ai {
             return Err(AgpjError::NotAssignee { id });

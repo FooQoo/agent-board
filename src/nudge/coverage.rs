@@ -56,6 +56,10 @@ pub const COMMANDS: &[(&str, Cover)] = &[
         "epic plan",
         NoRule("plans cards for a version; nothing to forget"),
     ),
+    (
+        "epic assign",
+        NoRule("a person hands an epic over; an agent cannot run it"),
+    ),
     ("history add", Rules(&["history"])),
     ("decision add", Rules(&["history"])),
     (

@@ -23,6 +23,7 @@ pub fn run(ctx: &mut Context, args: &EpicArgs) -> Result<Outcome, AgpjError> {
         EpicCommand::Edit(args) => edit(ctx, args),
         EpicCommand::Send(args) => send(ctx, args),
         EpicCommand::Plan(args) => super::epic_plan::run(ctx, args),
+        EpicCommand::Assign(args) => super::epic_assign::run(ctx, args),
         EpicCommand::Rm(args) => {
             ctx.interactive |= confirm::is_interactive(ctx.json);
             rm_with_io(
@@ -36,8 +37,7 @@ pub fn run(ctx: &mut Context, args: &EpicArgs) -> Result<Outcome, AgpjError> {
 }
 
 fn add(ctx: &mut Context, args: &EpicAddArgs) -> Result<Outcome, AgpjError> {
-    // Epics keep no history, so the actor is only checked for presence; the
-    // command line requires it.
+    // Epics keep no history; the command line requires the actor.
     let epic = ctx.files.create_epic(
         ctx.project_id()?,
         NewEpic {

@@ -29,6 +29,7 @@ title: CLIリファレンス
 | リモートアクセスの設定（ngrokかTailscale、ドメイン、トークン）を保存する | `setup remote` |
 | サーバーとHookを動かす | `serve`、`stop`、`hook` |
 | Agent Projectプラグインを導入・更新する | `setup`、`update` |
+| エピックの未完了のカードを別のエージェントに渡す（人だけ） | `epic assign` |
 | 削除する（人だけ） | `rm`、`project rm`、`epic rm`、`init` |
 
 ## セッションをエージェントに接続する {#connect-a-session-to-an-agent}
@@ -296,6 +297,22 @@ agpj --project "My project" epic plan LAUNCH --unplanned
 ```
 
 カードは1枚ずつ保存するため、途中で失敗すると先のカードは変更済みのままで、コマンドを再実行すれば残りが済みます。結果は、変更したカード（`changed`）、すでにそのバージョンだったカード（`unchanged`）、飛ばしたカード（`skipped`）の数と番号を返します。アーカイブされたカード、Doneのカード（出荷済み）、人が下書き中のカードは常に飛ばします。`--only-unplanned`を付けると、すでにバージョンが割り当てられたカードも飛ばします。`--unplanned`と`--only-unplanned`は同時に指定できません。
+
+### エピックのカードを別のエージェントに渡す {#epic-assign}
+
+エピックの未完了のカードを、まとめて1つのエージェントに渡すのは人の操作で、`epic assign`を使います。ボードで1枚のカードの担当を交代する操作のエピック全体版で、同じ処理を使います。カードは今の列にとどまり、履歴には交代前後のエージェントを書いた1件が残り、実行中だったカードは待機中に戻ります。
+
+```sh
+agpj --project "My project" epic assign LAUNCH --agent Reviewer --dry-run
+agpj --project "My project" epic assign LAUNCH --agent Reviewer
+agpj --project "My project" epic assign LAUNCH --agent A-2 --json
+```
+
+`--agent`にはエージェントのID（`agpj agent ls`で確認できます）か、削除されていないエージェントの正確な名前を指定します。`--dry-run`は一覧を表示するだけで、何も保存しません。付けない場合は、一覧を表示し、ターミナルで確認を求めてから、カードを1枚ずつ保存します。Doneやアーカイブのカードとエージェントではなくあなたのカードはスキップします。
+
+結果には、エピックの全カードについて、列、交代前後のエージェント、そして`reassigned`（交代した）、`already`（すでにそのエージェント）、`skipped`（`code`と`reason`付きで見送った）のどれかを返します。実行中に状態が変わったカード、たとえば順番が来る直前に完了したカードは、`task_status_changed`でスキップします。1枚が失敗しても、ほかのカードは止まらず、取り消されません。もう一度実行すれば残りが済みます。`--json`は同じ一覧を`tasks`として、`epic`、`agent`、`dryRun`とともに返します。
+
+このコマンドは人だけが使えます。ターミナルが必要なので、エージェントや、パイプで渡した答えは`confirmation_required`で断られ、いずれかのエージェントに接続したセッションでも何も変わりません。エピックを別のエージェントに移すよう頼まれたエージェントは、自分で実行するようあなたに伝えます。
 
 `ls`と`progress`は1つのバージョンに絞り込めます。
 
