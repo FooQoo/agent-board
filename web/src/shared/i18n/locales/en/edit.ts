@@ -105,6 +105,7 @@ export const editEn = {
     seriesStop: 'Stop the series',
     seriesRunning: 'Running card #{{id}}; the next card starts when it ends well.',
     seriesNext: 'Next: card #{{id}}',
+    seriesWaitingSlot: 'Waiting for a free session slot; another session is still running.',
     seriesWorking: 'Running in wave order.',
     seriesFailed: 'The series could not be updated.',
     seriesStopped: {

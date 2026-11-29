@@ -10,6 +10,7 @@ export function seriesNote(series: EpicSeries, t: TFunction): string | null {
   if (series.state === 'running') {
     const active = series.activeTaskIds[0];
     if (active !== undefined) return t('epic.seriesRunning', { id: active });
+    if (series.waitingForSlot) return t('epic.seriesWaitingSlot');
     if (series.nextTaskId !== null) return t('epic.seriesNext', { id: series.nextTaskId });
     return t('epic.seriesWorking');
   }

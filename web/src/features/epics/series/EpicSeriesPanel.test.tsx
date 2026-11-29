@@ -16,6 +16,17 @@ const stopped = {
 };
 
 describe('EpicSeriesPanel', () => {
+  it('says the series waits for a free session slot', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({ ...NO_SERIES, state: 'running', nextTaskId: 4, waitingForSlot: true }),
+      ),
+    );
+    render(<EpicSeriesPanel projectId="p1" epicId="ORDER" />);
+    expect(await screen.findByText(/Waiting for a free session slot/)).toBeTruthy();
+  });
+
   it('starts the series with one press and no confirmation, then stops it', async () => {
     const calls: string[] = [];
     vi.stubGlobal(

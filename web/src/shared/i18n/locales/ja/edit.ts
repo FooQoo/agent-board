@@ -106,6 +106,7 @@ export const editJa = {
     seriesStop: 'シリーズを止める',
     seriesRunning: 'カード #{{id}} を実行中です。無事に終わると次のカードが始まります。',
     seriesNext: '次: カード #{{id}}',
+    seriesWaitingSlot: '空いているセッション枠を待っています。ほかのセッションが実行中です。',
     seriesWorking: 'wave の順に実行中です。',
     seriesFailed: 'シリーズを更新できませんでした。',
     seriesStopped: {

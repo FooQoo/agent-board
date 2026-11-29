@@ -44,9 +44,20 @@ pub struct Observed {
     /// runs now.
     pub rpc_replies: Arc<Mutex<std::collections::HashMap<i64, serde_json::Value>>>,
     pub current_turn: Arc<Mutex<Option<String>>>,
+    /// The board ended the child because it outlived its last turn: that end is a finished run.
+    pub idle_ended: Arc<AtomicBool>,
 }
 
 impl Observed {
+    /// The exit code to record: a run the board ended after its last turn finished cleanly.
+    pub fn recorded_exit(&self, code: Option<i32>) -> Option<i32> {
+        if self.idle_ended.load(Ordering::SeqCst) {
+            Some(0)
+        } else {
+            code
+        }
+    }
+
     pub fn set_native_id(&self, id: Option<String>) {
         *lock(&self.native_id) = id;
     }

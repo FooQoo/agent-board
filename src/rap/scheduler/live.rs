@@ -6,7 +6,11 @@
 //! by results.
 //!
 //! The process ends when its stdin closes and no background task runs, so a closer thread
-//! closes stdin once a turn has ended and nothing was written for a quiet period.
+//! closes stdin once a turn has ended and nothing was written for a quiet period. A process
+//! that is still there `IDLE_END_GRACE` after its last turn ended (a background task or a
+//! stuck tool keeps it) has nothing left to do, so the closer stops it and the run counts as
+//! finished: otherwise it would hold its session slot for as long as it lives. A session that
+//! waits for an answer is mid-turn (its question is a running tool call), so it is never cut.
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -15,6 +19,7 @@ use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use super::idle::{Process, close_when_idle};
 use super::output::Observed;
 use super::providers::{ProviderCommand, build_provider_command};
 use super::runner::LaunchRequest;
@@ -26,10 +31,6 @@ pub(super) fn now_millis() -> i64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
-
-/// How long after the end of a turn, and after the last write, stdin stays open for a
-/// message that starts another turn.
-pub(super) const QUIET: Duration = Duration::from_secs(2);
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum LiveError {
@@ -59,7 +60,7 @@ pub(super) trait Dialect: Send + Sync {
 }
 
 /// Claude Code's stream-json input.
-struct ClaudeDialect;
+pub(super) struct ClaudeDialect;
 
 impl Dialect for ClaudeDialect {
     fn send_user(&self, input: &LiveInput, text: &str) -> Result<(), LiveError> {
@@ -243,29 +244,21 @@ pub(super) fn attach(
             let input = LiveInput::new(child.stdin.take()?, Arc::new(ClaudeDialect));
             input.write_line(&user_message(prompt)).ok()?;
             hub.register(work_id, input.clone());
+            let process = Process::of(child.id());
             Some(std::thread::spawn(move || {
-                close_when_idle(&input, &observed, &done);
+                close_when_idle(&input, &observed, &done, &process);
             }))
         }
         Kind::Codex => codex_live::attach(child, request, prompt, hub, observed, done),
     }
 }
 
-/// Close stdin once a turn has ended and the input was quiet, or stop when the child exits.
-pub(super) fn close_when_idle(input: &LiveInput, observed: &Observed, done: &AtomicBool) {
-    while !done.load(Ordering::SeqCst) {
-        if observed.quiet_since_turn_end(input, QUIET) {
-            input.close();
-            return;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-}
-
-/// Whether the child's exit was a clean end of its work: it exited with success, and a live
+/// Whether the child's exit was a clean end of its work: it exited with success (or the board
+/// ended it after its last turn), and a live
 /// Codex session also finished a turn (an app-server that never ran one did not do the work).
 pub(super) fn exited_clean(success: bool, kind: Option<Kind>, observed: &Observed) -> bool {
-    success && (kind != Some(Kind::Codex) || observed.turns_ended() > 0)
+    (success || observed.idle_ended.load(Ordering::SeqCst))
+        && (kind != Some(Kind::Codex) || observed.turns_ended() > 0)
 }
 
 impl Observed {

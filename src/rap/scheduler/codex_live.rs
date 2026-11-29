@@ -15,7 +15,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use super::live::{Dialect, LiveError, LiveHub, LiveInput, close_when_idle, now_millis};
+use super::idle::close_when_idle;
+use super::live::{Dialect, LiveError, LiveHub, LiveInput, now_millis};
 use super::output::Observed;
 use super::providers::ProviderCommand;
 use super::runner::LaunchRequest;
@@ -244,6 +245,7 @@ pub(super) fn attach(
         next_id: AtomicI64::new(1),
     });
     let input = LiveInput::new(child.stdin.take()?, dialect.clone());
+    let process = super::idle::Process::of(child.id());
     hub.register(request.claim.work_id.0, input.clone());
     let request = request.clone();
     let prompt = prompt.to_owned();
@@ -252,7 +254,7 @@ pub(super) fn attach(
             input.close();
             return;
         }
-        close_when_idle(&input, &observed, &done);
+        close_when_idle(&input, &observed, &done, &process);
     }))
 }
 

@@ -133,6 +133,18 @@ pub(super) fn decide(
     stop_nothing_left()
 }
 
+/// Whether the series has a card ready to start but every session slot is taken, so it waits
+/// for one to free up instead of starting it. Only the slots are judged here; a taken workspace
+/// or a card's own run shows as the card it is running.
+pub(super) fn waits_for_slot(
+    running: bool,
+    next: Option<i64>,
+    in_flight: usize,
+    max_sessions: usize,
+) -> bool {
+    running && next.is_some() && in_flight >= max_sessions
+}
+
 fn stop_nothing_left() -> Decision {
     Decision {
         stop: Some(SeriesStop {
