@@ -69,6 +69,10 @@ test('a sleep schedule saved on the PC updates both headers and can be turned of
     await phonePage.keyboard.press('Escape');
     await expect(chip(phonePage)).toHaveCount(0);
     await expect(chip(page)).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByRole('img', { name: /^Sleep mode is off/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   } finally {
     await phone.close();
   }

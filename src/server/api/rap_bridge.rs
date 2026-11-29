@@ -157,7 +157,7 @@ pub(super) async fn board_task_run_state(
     }
 }
 
-fn manual_run_blocker(
+pub(super) fn manual_run_blocker(
     state: &AppState,
     workspace: &Path,
     provider: Provider,

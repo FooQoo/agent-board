@@ -39,6 +39,7 @@ export function useBacklogMove(
     revert,
     onDone,
     refusal,
+    onMoved,
   }: {
     /** Shows the card in the target lane before the server has answered. */
     apply: (id: number, to: BacklogTarget) => void;
@@ -50,6 +51,8 @@ export function useBacklogMove(
     onDone: () => void;
     /** The sentence for a notice when the server refused the move. */
     refusal: (cause: unknown) => string;
+    /** The server accepted the move, for a screen that follows it up (the start question). */
+    onMoved?: (id: number, to: BacklogTarget) => void;
   },
 ): BacklogMove {
   const [pending, setPending] = useState<{
@@ -67,7 +70,10 @@ export function useBacklogMove(
     mutationKey: ['backlog-move'],
     mutationFn: ({ id, ack, to }) => sendTask(projectId as ProjectId, id, ack, to),
     onMutate: ({ id, to }) => apply(id, to),
-    onSuccess: (_result, { id }) => settle(id),
+    onSuccess: (_result, { id, to }) => {
+      settle(id);
+      onMoved?.(id, to);
+    },
     onError: (cause, { id }) => {
       revert(id);
       setNotice(refusal(cause));
