@@ -31,9 +31,9 @@ mod version_plan;
 
 pub(crate) use assignment::{AgentRecord, registered_agents, registered_default_agent_id};
 pub use assignment::{
-    AgentRef, AgentScope, AgentView, Connected, ConnectionView, EpicAssignReport, EpicAssignRow,
-    EpicAssignState, IDLE_RUN_MINUTES, STALE_RUN_SECONDS, SessionWrites, Verified,
-    enter_session_writes,
+    AgentRef, AgentScope, AgentView, Connected, ConnectionRole, ConnectionView, EpicAssignReport,
+    EpicAssignRow, EpicAssignState, IDLE_RUN_MINUTES, NewOrchestrator, OrchestratorConnected,
+    STALE_RUN_SECONDS, SessionWrites, Verified, enter_session_writes,
 };
 pub(in crate::file_store) use qa::migrate_legacy_locked;
 use qa::task_waits;

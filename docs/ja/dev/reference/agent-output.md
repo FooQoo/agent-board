@@ -183,3 +183,24 @@
 ## 初回案内のサンプルカード
 
 進行表とHookの出力は、`onboardingSample`の識別があるカードを、レーンや状態に関係なく除外します。[エージェント連携](../concepts/agents.md#初回案内のサンプルカード)を参照してください。
+
+## 実行ログのイベント
+
+実行の会話は、`src/rap/runlog/`にあるプロバイダーに依存しないJSONモデル`LogEvent`から表示します。`normalize_claude`は、Claude Codeのstream-jsonファイル`rap-logs/attempt-N.jsonl`の1行をイベントに変換します。`Normalizer`がイベントに番号を振るため、`seq`は読んだ行だけで決まり、ファイルをどう区切って読んでも変わりません。壊れた行、途中までの行、未対応の行はイベントになりません。
+
+```json
+{ "seq": 3, "ts": "2026-11-29T17:54:52.000Z", "kind": "tool_call",
+  "tool": { "id": "toolu_01", "name": "Bash", "input": "ls -la", "inputTruncated": false } }
+```
+
+`kind`に対応するフィールドだけが入ります。
+
+| `kind` | フィールド | 元の行 |
+| --- | --- | --- |
+| `assistant_text` | `text` | assistantの`text`ブロック。 |
+| `tool_call` | `tool`: `id`、`name`、`input`、`inputTruncated` | assistantの`tool_use`ブロック。`input`はコマンドまたはファイルパスで、なければ入力のJSONです。2 KBで切ります。 |
+| `tool_result` | `result`: `toolId`、`output`、`truncated`、`totalBytes`、`isError` | userの`tool_result`ブロック。`output`は8 KBで切り、`totalBytes`は元の大きさです。 |
+| `status` | `status`: `started`、`ended`、`error`、`turn_started`、`turn_ended`、`detail` | `init`は`started`です。最後の`result`は`ended`、失敗なら`error`で、`terminal_reason`を`detail`に入れます。 |
+| `user_note` | `text` | 平文のuserメッセージ。 |
+
+Hookやタスクの通知、トークン数、レート制限イベント、ストリームの途中差分、thinkingブロックは捨てます。元の行にタイムスタンプがあれば`ts`が入ります。
