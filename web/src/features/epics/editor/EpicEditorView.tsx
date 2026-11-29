@@ -12,6 +12,7 @@ import { StateChip } from '../../../shared/ui/editor/StateChip';
 import { CollapsibleSection } from '../../../shared/ui/editor/CollapsibleSection';
 import { EpicProgressList, type ProgressTaskRenderer } from './EpicProgressList';
 import { EpicColorPicker } from './EpicColorPicker';
+import { EpicSeriesPanel } from '../series/EpicSeriesPanel';
 import { ListOrderedIcon, TagIcon } from 'lucide-react';
 import type { RenderPlanField } from '../../../shared/ui/editor/planField';
 import type { useEpicEditor } from './useEpicEditor';
@@ -28,11 +29,14 @@ export function EpicEditorView({
   state,
   renderTask,
   renderPlan,
+  projectId = '',
 }: {
   epic: Epic;
   state: EpicEditorState;
   renderTask: ProgressTaskRenderer;
   renderPlan?: RenderPlanField;
+  /** Names the project so the progress table can run the epic in order; without it there is no control. */
+  projectId?: string;
 }) {
   const { t, i18n } = useTranslation();
   // The planned versions fold, like the progress and the images, so they leave the column its height.
@@ -167,6 +171,7 @@ export function EpicEditorView({
               <ListOrderedIcon aria-hidden="true" focusable="false" className="collapsible__icon" />
             }
           >
+            {projectId !== '' && <EpicSeriesPanel projectId={projectId} epicId={epic.id} />}
             <EpicProgressList
               waves={waveRows}
               unlisted={unlisted}
