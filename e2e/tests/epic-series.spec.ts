@@ -44,7 +44,7 @@ test('one press starts the series and a card without a tool stops it with the re
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("the control and its reason fit the narrow dialog, reached from the card's Epic tab", async ({ page }) => {
+  test("the control and its reason fit the phone drawer's Epic tab", async ({ page }) => {
     await page.goto(`/?project=${projectId(mainProject)}`);
     await page.getByRole('tab', { name: /^Todo/ }).click();
     await page
@@ -53,7 +53,6 @@ test.describe('on a phone', () => {
       .getByRole('button', { name: 'First step' })
       .click();
     await page.getByRole('tab', { name: 'Epic', exact: true }).click();
-    await page.getByRole('button', { name: 'Open full screen (epic)' }).click();
     const control = page.locator('.epic-series');
     await expect(control).toBeVisible();
     await control.getByRole('button', { name: 'Run in order' }).click();

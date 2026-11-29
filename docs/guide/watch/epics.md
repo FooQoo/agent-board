@@ -92,7 +92,7 @@ When an epic's cards are ready, press **Run in order** at the top of the progres
 - A line next to the button says which card is running or next. Cards that are done, in Backlog, drafts, a person's, or already being worked on are skipped.
 - The series stops, and the line says why, when a card waits for your answer, a card is paused or you stopped it, a run failed, a card has no agent with a tool, or no runnable card remains.
 - Press the button again to continue from where it stopped. While the series runs the same button reads **Stop the series**: it stops the running card and the whole series.
-- The state is kept with the board, so closing the page or restarting the server does not lose it and never starts a card twice. On a phone the control sits in the same place in the epic dialog.
+- The state is kept with the board, so closing the page or restarting the server does not lose it and never starts a card twice. On a phone the same control sits at the top of the Epic tab of a card's details.
 
 
 ## Plan an epic at once {#plan-an-epic}
