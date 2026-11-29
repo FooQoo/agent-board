@@ -30,7 +30,7 @@ Everything below serves one of these two goals. When a protection only restrains
 - By default `agpj serve` listens only on `127.0.0.1`, and every request must carry `Host: 127.0.0.1:<port>` or `localhost:<port>`. Users on the same machine are not authenticated.
 - A server that a command started listens the same way. It may take a port the OS chooses when 7420 is taken, and it stops by itself after it has gone unused. Starting it opens nothing beyond `127.0.0.1`.
 - Only when the ngrok connection is started does the server add a separate loopback entry, which ngrok forwards to. The local port is never forwarded. The entry serves the board's page and API behind the checks described in [The ngrok entrance](#the-ngrok-entrance). The board page it serves holds no token.
-- Through the entry, a session can do what the board page can do: read, answer, edit, move, archive, and delete tasks and epics, and read the project docs. It cannot reach what acts on the PC itself: the connection settings, `POST /api/notify`, and opening a docs path with the operating system.
+- Through the entry, a session can do what the board page can do: read, answer, edit, move, archive, and delete tasks and epics, and read the project docs. It cannot reach what acts on the PC itself: the connection settings, `POST /api/notify`, and opening a docs path with the operating system. Issuing a connection code or a switch code is not among them: a session can do it, and the section [Connection codes and the remote entrance](#connection-codes-and-the-remote-entrance) says why that is safe.
 - The connection settings API (`/api/monitor-connections`, including the list of registered devices and their removal) is on the local listener only. A phone can never start, stop, or reconfigure the connection, or register or remove a device other than by entering the passcode.
 
 ## The ngrok entrance
@@ -149,6 +149,17 @@ What this protects: the token and the files stay out of reach of a document's co
 - A ProjectId in a path, or in the page's `?project=`, selects what the request reads or the stream carries. It is not an access right. There is no per-project permission: a session that has passed the passcode can read the Summary and Detail of every project on the PC, and the project in the address only decides which one the page shows.
 - `ls --all-projects` is read-only and returns every project's tasks and history; with everything running as the same OS user, it does not narrow what it reads. Writes, the hook, and `wait` still target exactly one explicit project.
 - The hook gives only the progress table of the project bound to its `cwd` and never selects all projects implicitly. Templates and the generic skill never embed a project name or absolute path.
+
+## Connection codes and the remote entrance
+
+A person issues a connection code, or a switch code, from the agent settings (`POST /api/projects/{projectId}/agents/{agentId}/connect-code`). The route is served by the local entrance and by the remote entrance, so it can be used from the phone after the passcode.
+
+Neither entrance lets a connected AI session issue a code for itself:
+
+- **Local entrance.** The route passes the write guard like every local write: the page's Origin, `Sec-Fetch-Site: same-origin`, and the page token, which only the board page carries. A command run by the agent on the PC, such as `curl` with its connection secret, has none of them and gets 403.
+- **Remote entrance.** The route needs the application session, the public Origin, and the session's CSRF token. The session comes from the passcode, which is shown only on the PC and typed by a person on the phone. A connected session holds its connection secret, which is not a credential of the entrance, so a request that carries only the secret gets 401.
+
+What a code gives is small. It is valid for ten minutes and works once. Exchanging it with `agpj connect` is the only way to get a secret, and a switch code replaces an existing connection rather than adding one. The person who holds the passcode can already read, edit, and delete the whole board from the phone, so issuing a code adds nothing that person could not do.
 
 ## Agent access setup
 

@@ -24,6 +24,7 @@ The entrance serves the board's page and its API under the same paths as the loc
 
 - Without a session every route except the page shell and the static files above, the session route and the unlock route is 401 `session_required`, the event stream included. No cookie is set except by a right passcode or by a registered device's cookie.
 - Routes that act on the PC itself are not part of the entrance, even with a session: the connection settings (`/api/monitor-connections` and the routes under it), `POST /api/notify`, and `POST /api/projects/{projectId}/docs/open` are 404 here.
+- `POST /api/projects/{projectId}/agents/{agentId}/connect-code` is served here, like the other agent routes, so a person can issue a connection code or a switch code from the phone. It needs a session, the Origin, and the CSRF token, like every write. A connected AI session holds only its connection secret, never the passcode or the session cookie, so it cannot call this route; see [what the connection secret can do](../concepts/security.md#connection-codes-and-the-remote-entrance).
 - The local listener does not have `/api/remote/`; its Host, Origin, and token checks are unchanged.
 - The event stream ends with the session, when the run closes, and after five minutes (the page reconnects).
 
