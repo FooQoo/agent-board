@@ -6,7 +6,8 @@ import { ComposerThumbs } from '@/shared/ui/editor/ComposerThumbs';
 import { keepFocusOnPress } from '@/shared/ui/keepFocus';
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 
-/** The footer of the Ask AI composer: the error line, the attached thumbnails, and the toolbar. */
+/** The footer of the Ask AI composer: the error line, the card and its preview line, the attached
+ * thumbnails, and the toolbar. */
 export function AskAiToolbar({
   images,
   error,
@@ -16,7 +17,9 @@ export function AskAiToolbar({
   onFiles,
   onRemove,
   onSend,
-  attach,
+  pick,
+  preview,
+  sendLabel,
 }: {
   images: readonly EditorAttachment[];
   error: string;
@@ -26,8 +29,12 @@ export function AskAiToolbar({
   onFiles: (files: File[]) => void;
   onRemove: (id: string) => void;
   onSend: () => void;
-  /** The "Attach task" button, drawn right of the image button. */
-  attach?: ReactNode;
+  /** The "Card" button, drawn right of the image button. */
+  pick?: ReactNode;
+  /** The chosen card and the one line that says what a send will do, drawn above the toolbar. */
+  preview?: ReactNode;
+  /** The send button's label when it is not "Send request". */
+  sendLabel?: string;
 }) {
   const { t } = useTranslation();
   const picker = useRef<HTMLInputElement>(null);
@@ -38,6 +45,7 @@ export function AskAiToolbar({
           {error}
         </p>
       )}
+      {preview}
       {images.length > 0 && (
         <ComposerThumbs
           attachments={images}
@@ -75,11 +83,11 @@ export function AskAiToolbar({
               </Button>
             </>
           )}
-          {attach}
+          {pick}
         </div>
         <Button type="button" disabled={saving || !canSend} onClick={onSend} {...keepFocusOnPress}>
           <SendIcon aria-hidden="true" />
-          {t('askAi.submit')}
+          {sendLabel ?? t('askAi.submit')}
         </Button>
       </div>
     </>

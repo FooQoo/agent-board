@@ -2,6 +2,7 @@ import type { Epic, ProjectId, Task, TaskSummary, DialogAction } from '../../sha
 import type { ChangeSubscription } from '../../shared/ui/editor/useFollowLatest';
 import type { ActionDialogData } from '../../features/tasks/model/actionData';
 import { AskAiDialog } from '../../features/messages/ask/AskAiDialog';
+import { loadQuestionText } from '../../features/messages/ask/loadQuestion';
 import { EditDialog } from '../../features/tasks/editor/EditDialog';
 import { TaskPreviewDialog } from './TaskPreviewDialog';
 import { EpicDialog, type EpicApi } from '../../features/epics/editor/EpicDialog';
@@ -99,7 +100,16 @@ export function ActionDialog({
           onClose={onClose}
           onSavingChange={onSavingChange}
           onSubmit={(input) =>
-            onSubmit({ requestText: input.text, attachments: input.attachments })
+            onSubmit({
+              requestText: input.text,
+              attachments: input.attachments,
+              targetTaskId: input.targetTaskId,
+            })
+          }
+          loadQuestion={
+            projectId === undefined
+              ? undefined
+              : (id) => loadQuestionText(projectId as ProjectId, id)
           }
         />
       );

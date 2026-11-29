@@ -3,6 +3,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { modalDocsParameters } from '../../../../.storybook/support/modal-docs';
 import { AskAi, AskAiSheet } from './AskAi';
 import { AskAiDialog } from './AskAiDialog';
+import type { PickerTask } from './pickerTasks';
 
 const PROJECT = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
 const DRAFT =
@@ -18,12 +19,54 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 // After `meta`: the coverage check reads the first `title:` of this file as the story title.
-const TASKS = [
-  { id: 552, title: 'Jump from a result to its task', taskStatus: 'doing' as const },
-  { id: 651, title: 'Hide the project name on cards', taskStatus: 'doing' as const },
-  { id: 648, title: 'Shorten the notification wording', taskStatus: 'todo' as const },
-  { id: 559, title: 'Keep the phone draft', taskStatus: 'done' as const },
+const AOI = { id: 'A-1', name: 'Aoi' };
+const REN = { id: 'A-2', name: 'Ren' };
+const MIO = { id: 'A-4', name: 'Mio' };
+const TASKS: PickerTask[] = [
+  {
+    id: 552,
+    title: 'Jump from a result to its task',
+    taskStatus: 'doing',
+    agentStatus: 'running',
+    assignedAgent: AOI,
+  },
+  {
+    id: 651,
+    title: 'Hide the project name on cards',
+    taskStatus: 'doing',
+    agentStatus: 'paused',
+    assignedAgent: REN,
+  },
+  {
+    id: 640,
+    title: 'Shorten the notification wording',
+    taskStatus: 'doing',
+    agentStatus: 'paused',
+    awaitingAnswer: true,
+    openQuestionIds: ['Q-9'],
+    assignedAgent: MIO,
+  },
+  {
+    id: 633,
+    title: 'Fix the order of search results',
+    taskStatus: 'doing',
+    agentStatus: 'idle',
+    assignedAgent: AOI,
+  },
+  { id: 648, title: 'Keep the phone draft', taskStatus: 'todo', assignedAgent: REN },
+  { id: 644, title: 'Review the wording of a failed login', taskStatus: 'todo' },
+  { id: 660, title: 'Add more export formats', taskStatus: 'backlog', assignedAgent: MIO },
+  {
+    id: 559,
+    title: 'Align the spacing of the settings screen',
+    taskStatus: 'done',
+    assignedAgent: AOI,
+  },
 ];
+const LONG_TITLE =
+  'Review and fix how a card with a very long title wraps and becomes hard to read in the cross-project search result list and in its detail view';
+const QUESTION = 'Should the notification say "Updated" or "New"?';
+const loadQuestion = async () => QUESTION;
 
 const page = () => within(document.body);
 const PHONE = {
@@ -318,79 +361,209 @@ export const ConnectedSheet: StoryObj<typeof AskAiSheet> = {
 };
 
 const field = () => page().getByRole('textbox', { name: 'What would you like done?' });
-const attachButton = (name: string | RegExp = /^Attach task/) =>
-  page().findByRole('button', { name });
-const row = (id: number) => page().findByRole('checkbox', { name: new RegExp(`#${id}`) });
-const confirm = async (count: number) => {
-  await userEvent.click(await page().findByRole('button', { name: `Attach (${count})` }));
-  await waitFor(() => expect(page().queryByRole('checkbox')).toBeNull());
+const cardButton = () => page().findByRole('button', { name: /^(Card|カード|#\d+)$/ });
+const row = (id: number) => page().findByRole('button', { name: new RegExp(`#${id}(?!\\d)`) });
+// The dialog fades in, so wait until the text is shown, not only present.
+const shown = async (text: RegExp | string) =>
+  waitFor(() => expect(page().getByText(text)).toBeVisible());
+const open = async () => {
+  await expect(await page().findByRole('dialog', { name: /Ask AI|AI に依頼/ })).toBeInTheDocument();
+  await userEvent.click(await cardButton());
+  await page().findByRole('searchbox');
+};
+/** Opens the picker and picks one card; the picker closes. */
+const choose = async (id: number) => {
+  await open();
+  await userEvent.click(await row(id));
+  await waitFor(() => expect(page().queryByRole('searchbox')).toBeNull());
+};
+const WITH_CARDS = { initialText: DRAFT, tasks: TASKS, loadQuestion };
+
+/** The picker: a Doing card shows only its agent status, the others only their lane; Done is disabled. */
+export const TargetPickerOpen: Story = {
+  args: WITH_CARDS,
+  play: async () => {
+    await open();
+    await expect(await row(552)).toHaveTextContent('Running');
+    await expect(await row(552)).not.toHaveTextContent('Doing');
+    await expect(await row(651)).toHaveTextContent('Paused');
+    await expect(await row(640)).toHaveTextContent('Awaiting answer');
+    await expect(await row(633)).toHaveTextContent('Idle');
+    await expect(await row(648)).toHaveTextContent('Todo');
+    await expect(await row(660)).toHaveTextContent('Backlog');
+    await expect(await row(559)).toBeDisabled();
+  },
 };
 
-/** The picker in Japanese. */
-export const AttachTasksJapanese: Story = {
-  args: { initialText: DRAFT, tasks: TASKS },
-  globals: { locale: 'ja' },
+/** No card: the line says a planning session starts. */
+export const TargetNone: Story = {
+  args: WITH_CARDS,
+  play: async () => shown('Starts a planning session'),
+};
+
+/** A Backlog card: saved on the card. */
+export const TargetBacklogCard: Story = {
+  args: WITH_CARDS,
   play: async () => {
-    // The language switch re-renders the composer; open the picker only once it has settled.
+    await choose(660);
+    await shown(/Saved on the card/);
+    await expect(await page().findByRole('button', { name: '#660' })).toBeVisible();
+  },
+};
+
+/** A Todo card: the same line as the Backlog; the lane shown is Todo. */
+export const TargetTodoCard: Story = {
+  args: WITH_CARDS,
+  play: async () => {
+    await choose(648);
+    await shown(/Saved on the card/);
+  },
+};
+
+/** A Running card: delivered after the next tool call. */
+export const TargetDoingRunning: Story = {
+  args: WITH_CARDS,
+  play: async () => {
+    await choose(552);
+    await shown(/Delivered to the running session/);
+  },
+};
+
+/** A Paused card resumes the saved session. */
+export const TargetDoingPaused: Story = {
+  args: WITH_CARDS,
+  play: async () => {
+    await choose(651);
+    await shown('Resumes the saved session with this note');
+  },
+};
+
+/** An Idle card resumes the saved session too. */
+export const TargetDoingIdle: Story = {
+  args: WITH_CARDS,
+  play: async () => {
+    await choose(633);
+    await shown('Resumes the saved session with this note');
+  },
+};
+
+/** An Awaiting-answer card: the open question is shown small and read-only, and the button reads "Send answer". */
+export const TargetDoingAwaitingAnswer: Story = {
+  args: WITH_CARDS,
+  play: async () => {
+    await choose(640);
+    await shown(QUESTION);
+    await shown('Recorded as the answer to the open question');
+    await expect(await page().findByRole('button', { name: 'Send answer' })).toBeVisible();
+  },
+};
+
+/** The same in Japanese and dark. */
+export const TargetAwaitingJapaneseDark: Story = {
+  args: WITH_CARDS,
+  globals: { locale: 'ja', mode: 'dark' },
+  play: async () => {
     await expect(await page().findByRole('dialog', { name: 'AI に依頼' })).toBeInTheDocument();
     await waitFor(() =>
       expect(page().getByRole('textbox', { name: '何をしてほしいですか？' })).toBeVisible(),
     );
-    await userEvent.click(await page().findByRole('button', { name: 'タスクを添付' }));
-    await expect(await page().findByRole('button', { name: '添付 (0)' })).toBeVisible();
+    await choose(640);
+    await shown('開いている質問への回答として記録します');
+    await expect(await page().findByRole('button', { name: '回答する' })).toBeVisible();
   },
 };
 
-/** The sheet flow: pick, confirm, reopen pre-checked, clear. See `DialogAttachTasks` for the rules. */
-async function attachFlow(): Promise<void> {
-  await userEvent.click(await attachButton());
-  await userEvent.click(await row(552));
-  await userEvent.click(await row(651));
-  await confirm(2);
-  await waitFor(() => expect(field()).toHaveValue(`${DRAFT}\n#552 #651`));
-  await userEvent.click(await attachButton('Attach task (2)'));
-  await expect(await row(552)).toBeChecked();
-  await expect(await row(651)).toBeChecked();
-  await expect(await row(648)).not.toBeChecked();
-  await userEvent.click(await row(552));
-  await userEvent.click(await row(651));
-  await confirm(0);
-  await waitFor(() => expect(field()).toHaveValue(DRAFT));
-}
+/** A Done card is listed but cannot be picked; the reason is written on the row. */
+export const TargetDoneDisabled: Story = {
+  args: WITH_CARDS,
+  play: async ({ args }) => {
+    await open();
+    const done = await row(559);
+    await expect(done).toBeDisabled();
+    await expect(done).toHaveTextContent('A done card cannot take a note');
+    await userEvent.click(done);
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+    await expect(page().getByRole('searchbox')).toBeVisible();
+  },
+};
 
-/**
- * "Attach task" opens a popover above the button. The picker writes `#552 #651` as the last line, is
- * pre-checked from that line when it opens again, replaces it (never doubles it), and removes it when
- * nothing is checked; Escape closes only the picker; a `#552` in the middle of the text is not read.
- * One story for the whole flow: it is the request text that carries the state between the steps.
- */
-export const DialogAttachTasks: Story = {
-  args: { initialText: DRAFT, tasks: TASKS },
+/** A very long title wraps inside its row. */
+export const TargetLongTitle: Story = {
+  args: { ...WITH_CARDS, tasks: [...TASKS, { id: 702, title: LONG_TITLE, taskStatus: 'todo' }] },
   play: async () => {
-    await attachFlow();
-    // Search narrows the list; Escape closes the picker and returns the focus to the button.
-    const button = await attachButton();
-    await userEvent.click(button);
-    await userEvent.type(await page().findByRole('searchbox', { name: /Search tasks/ }), '648');
-    await expect(page().queryByRole('checkbox', { name: /#552/ })).toBeNull();
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(button).toHaveFocus());
-    await expect(page().getByRole('dialog', { name: 'Ask AI' })).toBeVisible();
-    // An existing last line is replaced; a reference in the middle is left alone.
-    await userEvent.clear(field());
-    await userEvent.type(field(), 'See #552 first.{Enter}Then fix it.{Enter}#559');
-    await userEvent.click(await attachButton('Attach task (1)'));
-    await expect(await row(559)).toBeChecked();
-    await expect(await row(552)).not.toBeChecked();
-    await userEvent.click(await row(648));
-    await confirm(2);
-    await waitFor(() => expect(field()).toHaveValue('See #552 first.\nThen fix it.\n#559 #648'));
+    await open();
+    await expect(await row(702)).toHaveTextContent('very long title');
   },
 };
 
-/** On a phone the same picker is a second bottom sheet over the composer. */
-export const SheetAttachTasks: Story = {
+/** A search with no match says so. */
+export const TargetEmptySearch: Story = {
+  args: WITH_CARDS,
+  play: async () => {
+    await open();
+    await userEvent.type(await page().findByRole('searchbox'), 'zzz');
+    await shown('No matching cards.');
+  },
+};
+
+/** The cross on the chosen card removes it. */
+export const TargetRemove: Story = {
+  args: WITH_CARDS,
+  play: async () => {
+    await choose(552);
+    await userEvent.click(await page().findByRole('button', { name: 'Remove the target' }));
+    await shown('Starts a planning session');
+    await expect(await cardButton()).toHaveTextContent('Card');
+  },
+};
+
+/** Sending hands the card number over with the text. */
+export const TargetSendsCard: Story = {
+  args: WITH_CARDS,
+  play: async ({ args }) => {
+    await choose(552);
+    await userEvent.click(await sendButton());
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ targetTaskId: 552 })),
+    );
+  },
+};
+
+/** A failed send keeps the text and the card. */
+export const TargetSendFailed: Story = {
+  args: { ...WITH_CARDS, onSubmit: failing },
+  play: async () => {
+    await choose(648);
+    await userEvent.click(await sendButton());
+    await shown('The request could not be saved.');
+    await expect(await cardButton()).toHaveTextContent('#648');
+    await expect(field()).toHaveValue(DRAFT);
+  },
+};
+
+/** On a phone the picker is a second bottom sheet over the composer. */
+export const SheetTargetPicker: Story = {
   ...PHONE,
-  args: { kind: 'sheet', initialText: DRAFT, tasks: TASKS },
-  play: attachFlow,
+  args: { kind: 'sheet', ...WITH_CARDS },
+  play: async () => {
+    await open();
+    await expect(await row(640)).toHaveTextContent('Awaiting answer');
+    await userEvent.click(await row(552));
+    await waitFor(() => expect(page().queryByRole('searchbox')).toBeNull());
+    await shown(/Delivered to the running session/);
+  },
+};
+
+/** The sheet with an Awaiting-answer card, in Japanese. */
+export const SheetTargetAwaitingJapanese: Story = {
+  ...PHONE,
+  args: { kind: 'sheet', ...WITH_CARDS },
+  globals: { width: 'phone-375', locale: 'ja' },
+  play: async () => {
+    await waitFor(() =>
+      expect(page().getByRole('textbox', { name: '何をしてほしいですか？' })).toBeVisible(),
+    );
+    await choose(640);
+    await shown('開いている質問への回答として記録します');
+  },
 };

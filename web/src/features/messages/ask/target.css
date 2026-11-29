@@ -1,0 +1,175 @@
+/* The card target of the Ask AI composer: the picker, the chosen card, and the one-line preview. */
+
+/* The chosen card: its number, title, avatar and status on one row, with the remove button. */
+.ask-target__chosen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--r-border);
+  border-radius: 8px;
+  background: var(--r-surface);
+}
+
+.ask-target__chosen-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.ask-target__preview {
+  margin: 0;
+  font-size: 13px;
+  color: var(--r-muted);
+}
+
+/* The open question, small and read-only, so the answer is written with it in view. */
+.ask-target__question {
+  max-height: 6.5em;
+  margin: 0;
+  padding: 6px 8px;
+  border-left: 3px solid var(--r-border);
+  overflow-y: auto;
+  font-size: 12px;
+  color: var(--r-muted);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ask-target__question strong {
+  display: block;
+  font-weight: 600;
+}
+
+/* A card row of the picker: number, title, then avatar and status. */
+.ask-target__row {
+  display: flex;
+  width: 100%;
+  /* biome-ignore lint/plugin: a list row keeps the 44px touch target */
+  min-height: 44px;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--r-border);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ask-target__row:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.ask-target__row[aria-pressed="true"] {
+  background: var(--r-accent-soft, transparent);
+}
+
+.ask-target-sheet .ask-target__row {
+  padding-inline: 0;
+}
+
+.ask-target__id {
+  flex: none;
+  padding-top: 1px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--r-accent);
+}
+
+.ask-target__text {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ask-target__title {
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.ask-target__title--grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ask-target__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--r-muted);
+}
+
+.ask-target__meta--nowrap {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.ask-target__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.ask-target__search {
+  position: relative;
+  margin: 0 12px;
+}
+
+.ask-target-sheet .ask-target__search {
+  margin: 0 0 8px;
+}
+
+.ask-target__search svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  translate: 0 -50%;
+  color: var(--r-muted);
+  pointer-events: none;
+}
+
+/* 16px so iOS does not zoom in when the field gets the focus. */
+.ask-target__search input {
+  padding-left: 36px;
+  font-size: 16px;
+}
+
+.ask-target__empty {
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--r-muted);
+}
+
+[data-slot="popover-content"].ask-target--popover {
+  z-index: 60;
+  display: flex;
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(380px, calc(var(--stable-vh, 100svh) - 160px));
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0 0;
+  overflow: hidden;
+  background: var(--r-surface);
+}
+
+.ask-target__heading {
+  margin: 0;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+}

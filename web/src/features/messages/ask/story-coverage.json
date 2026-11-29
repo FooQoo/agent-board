@@ -114,34 +114,99 @@
               "interaction": true
             },
             {
-              "id": "messages-askai--attach-tasks-japanese",
-              "states": ["modal", "japanese", "attach task popover"],
-              "interaction": true
-            },
-            {
-              "id": "messages-askai--dialog-attach-tasks",
+              "id": "messages-askai--target-picker-open",
               "states": [
                 "modal",
-                "attach task popover",
-                "last line written",
-                "reopen pre-checked",
-                "replaces line",
-                "deselect all removes line",
-                "escape closes picker only",
-                "focus back to button",
-                "mid-text reference ignored"
+                "card picker popover",
+                "doing shows agent status only",
+                "lane for backlog todo done",
+                "done disabled"
               ],
               "interaction": true
             },
             {
-              "id": "messages-askai--sheet-attach-tasks",
+              "id": "messages-askai--target-none",
+              "states": ["modal", "no card", "planning session line"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--target-backlog-card",
+              "states": ["modal", "backlog card", "saved on the card line"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--target-todo-card",
+              "states": ["modal", "todo card", "saved on the card line"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--target-doing-running",
+              "states": ["modal", "running card", "delivered after next tool call line"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--target-doing-paused",
+              "states": ["modal", "paused card", "resume line"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--target-doing-idle",
+              "states": ["modal", "idle card", "resume line"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--target-doing-awaiting-answer",
               "states": [
-                "bottom sheet",
-                "attach task sheet",
-                "last line written",
-                "reopen pre-checked",
-                "deselect all removes line"
+                "modal",
+                "awaiting answer card",
+                "question shown read only",
+                "send answer button"
               ],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--target-awaiting-japanese-dark",
+              "states": ["modal", "japanese", "dark theme", "awaiting answer card"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--target-done-disabled",
+              "states": ["modal", "done card disabled", "reason on the row"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--target-long-title",
+              "states": ["modal", "long title wraps"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--target-empty-search",
+              "states": ["modal", "empty search result"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--target-remove",
+              "states": ["modal", "cross removes the card"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--target-sends-card",
+              "states": ["modal", "card number sent with the text"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--target-send-failed",
+              "states": ["modal", "error line", "text and card kept"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--sheet-target-picker",
+              "states": ["bottom sheet", "card picker sheet", "running card line"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--sheet-target-awaiting-japanese",
+              "states": ["bottom sheet", "japanese", "awaiting answer card"],
               "interaction": true
             }
           ]
