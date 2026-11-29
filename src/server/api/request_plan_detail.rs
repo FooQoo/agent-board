@@ -18,23 +18,23 @@ use crate::server::store::{parse_project_id, with_files};
 /// What a planning run created: the epics and tasks that appeared on the board while it ran.
 #[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-struct CreatedByPlan {
-    epics: Vec<CreatedEpic>,
-    tasks: Vec<CreatedTask>,
+pub(super) struct CreatedByPlan {
+    pub(super) epics: Vec<CreatedEpic>,
+    pub(super) tasks: Vec<CreatedTask>,
 }
 
 #[derive(Debug, serde::Serialize)]
-struct CreatedEpic {
+pub(super) struct CreatedEpic {
     id: String,
     name: String,
 }
 
 #[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-struct CreatedTask {
-    id: i64,
+pub(super) struct CreatedTask {
+    pub(super) id: i64,
     title: String,
-    task_status: String,
+    pub(super) task_status: String,
 }
 
 /// What the board held when the run was linked: the number the next task gets and the epics.
@@ -66,7 +66,7 @@ impl Baseline {
 /// The epics and tasks created since the run was linked, from the board's files. A run that is
 /// still going counts what exists so far; one that has ended counts what appeared before it
 /// ended, so a card made by a person later is not credited to it.
-fn created_during(
+pub(super) fn created_during(
     files: &FileStore,
     project: &ProjectId,
     run: &RequestPlanRun,
@@ -129,6 +129,7 @@ pub(super) async fn message_detail(
     .await;
     match result {
         Ok((MessageView::Request(request), created, run)) => {
+            let (follow_up, implementation) = chain(&state, &project, &run);
             crate::server::response::json_response(
                 StatusCode::OK,
                 &serde_json::json!({
@@ -140,6 +141,9 @@ pub(super) async fn message_detail(
                         "endedAt": run.ended_at,
                         "exitCode": run.exit_code,
                         "created": created,
+                        "implement": run.implement,
+                        "followUp": follow_up,
+                        "implementation": implementation,
                     },
                 }),
             )
@@ -149,4 +153,26 @@ pub(super) async fn message_detail(
         }
         Err(error) => agpj_error_response(&error),
     }
+}
+
+/// The rest of the chain of a request that asked to go on to implementation: the reason the
+/// board gave once it decided (`null` while it has not, or when it started the card), and the
+/// run of the card it started, with that card's number.
+fn chain(
+    state: &AppState,
+    project: &ProjectId,
+    run: &RequestPlanRun,
+) -> (Option<String>, Option<serde_json::Value>) {
+    let follow_up = (!run.follow_up.is_empty()).then(|| run.follow_up.clone());
+    let implementation = run.follow_up_task.and_then(|task| {
+        let state = state
+            .rap
+            .store
+            .board_run_state(project.as_str(), task)
+            .ok()?;
+        let mut json = serde_json::to_value(state).ok()?;
+        json["taskId"] = task.into();
+        Some(json)
+    });
+    (follow_up, implementation)
 }

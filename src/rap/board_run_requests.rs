@@ -31,6 +31,12 @@ pub struct RequestPlanRun {
     /// What the board held when the run was linked, as the caller stored it.
     #[serde(skip)]
     pub baseline: String,
+    /// The request asked to go on to implementation.
+    pub implement: bool,
+    /// What followed the planning run when it asked to go on; empty until the board decided.
+    pub follow_up: String,
+    /// The card the board started after the plan, once it did.
+    pub follow_up_task: Option<i64>,
 }
 
 impl RapStore {
@@ -114,7 +120,8 @@ impl RapStore {
         self.read(|conn| {
             Ok(conn
                 .query_row(
-                    "SELECT work_id, linked_at, ended_at, exit_code, baseline FROM board_runs
+                    "SELECT work_id, linked_at, ended_at, exit_code, baseline, implement,
+                            follow_up, follow_up_task FROM board_runs
                      WHERE project_id = ?1 AND request_id = ?2",
                     params![project_id, request_id],
                     |row| {
@@ -124,6 +131,9 @@ impl RapStore {
                             ended_at: row.get(2)?,
                             exit_code: row.get(3)?,
                             baseline: row.get(4)?,
+                            implement: row.get::<_, i64>(5)? != 0,
+                            follow_up: row.get(6)?,
+                            follow_up_task: row.get(7)?,
                         })
                     },
                 )

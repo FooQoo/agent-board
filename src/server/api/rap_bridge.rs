@@ -52,9 +52,20 @@ pub(super) async fn run_board_task(
         Ok(id) => id,
         Err(response) => return *response,
     };
+    start_task_run(&state, &project_id, task_id).await
+}
+
+/// The start of "Run now" for a card: the checks, and the queued run. The response is the
+/// answer of the endpoint: `202` when queued, otherwise `409` with the reason.
+pub(crate) async fn start_task_run(
+    state: &AppState,
+    project_id: &ProjectId,
+    task_id: i64,
+) -> Response {
+    let project_id = project_id.clone();
     let shared = state.shared.clone();
     let pid_for_read = project_id.clone();
-    let task = match with_files(&state, move |store| store.task(&pid_for_read, task_id)).await {
+    let task = match with_files(state, move |store| store.task(&pid_for_read, task_id)).await {
         Ok(task) => task,
         Err(error) => return agpj_error_response(&error),
     };
@@ -63,7 +74,7 @@ pub(super) async fn run_board_task(
         Err(error) => return agpj_error_response(&error),
     };
     let pid_for_tool = project_id.clone();
-    let provider = match with_files(&state, move |store| {
+    let provider = match with_files(state, move |store| {
         task_provider(&store, &pid_for_tool, task_id)
     })
     .await
@@ -83,21 +94,21 @@ pub(super) async fn run_board_task(
     // The check and the enqueue hold one lock, so two requests for the same task cannot both
     // pass the check before either has queued its work.
     let _guard = RUN_NOW_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(reason) = duplicate_run_blocker(&state, &project_id, task_id) {
+    if let Some(reason) = duplicate_run_blocker(state, &project_id, task_id) {
         return (
             StatusCode::CONFLICT,
             Json(serde_json::json!({ "error": reason })),
         )
             .into_response();
     }
-    if let Some(reason) = stopped_run_blocker(&state, &project_id, task_id) {
+    if let Some(reason) = stopped_run_blocker(state, &project_id, task_id) {
         return (
             StatusCode::CONFLICT,
             Json(serde_json::json!({ "error": reason })),
         )
             .into_response();
     }
-    if let Some(reason) = manual_run_blocker(&state, &workspace, provider, now_secs()) {
+    if let Some(reason) = manual_run_blocker(state, &workspace, provider, now_secs()) {
         return (
             StatusCode::CONFLICT,
             Json(serde_json::json!({ "error": reason })),
@@ -105,7 +116,7 @@ pub(super) async fn run_board_task(
             .into_response();
     }
     match enqueue_board_task(
-        &state,
+        state,
         &project_id,
         &workspace,
         &task.title,
@@ -157,30 +168,6 @@ fn stopped_run_blocker(state: &AppState, project_id: &ProjectId, task_id: i64) -
     (stopped && saved).then(|| {
         "This task was stopped; send it a note to continue from where it stopped.".to_owned()
     })
-}
-
-/// The state of the latest run started from the board for a task: `none`, `queued`,
-/// `running`, or `ended` with its exit code and any permission denials.
-pub(super) async fn board_task_run_state(
-    State(state): State<Arc<AppState>>,
-    AxumPath((raw_project, raw_id)): AxumPath<(String, String)>,
-) -> Response {
-    let project_id = match parse_project_id(&raw_project) {
-        Ok(id) => id,
-        Err(error) => return agpj_error_response(&error),
-    };
-    let task_id = match parse_task_id(&raw_id) {
-        Ok(id) => id,
-        Err(response) => return *response,
-    };
-    match state
-        .rap
-        .store
-        .board_run_state(project_id.as_str(), task_id)
-    {
-        Ok(run) => Json(run).into_response(),
-        Err(error) => rap_error(error),
-    }
 }
 
 pub(super) fn manual_run_blocker(

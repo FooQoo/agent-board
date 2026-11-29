@@ -1,6 +1,7 @@
 //! Durable work and execution state for Remote Agent Project.
 
 mod board_resume;
+mod board_run_implement;
 mod board_run_requests;
 mod board_run_stop;
 mod board_runs;
@@ -19,6 +20,7 @@ pub mod security;
 mod sleep;
 
 pub use board_resume::SavedSession;
+pub use board_run_implement::PendingImplementation;
 pub use board_run_requests::{BoardRunLink, RequestPlanRun};
 pub use board_runs::{BoardRunState, RunSession};
 pub use change_requests::*;
@@ -51,6 +53,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migration.sql"),
     include_str!("board_runs.sql"),
     include_str!("board_run_stop.sql"),
+    include_str!("board_run_implement.sql"),
 ];
 const APPLICATION_ID: i64 = 0x0052_4150;
 
