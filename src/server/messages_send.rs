@@ -7,6 +7,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 
 use super::AppState;
+use super::api::request_plan;
 use super::messages::{AnswersInput, record_answers};
 use super::response::{agpj_error_response, json_response};
 use super::store::{parse_project_id, refresh_index, with_request_files};
@@ -14,7 +15,8 @@ use crate::error::AgpjError;
 use crate::file_store::{AnswerItem, RequestImage, SendRequestInput};
 
 /// `POST …/messages/requests`: a person sends a request. The multipart body has a `text` part,
-/// an optional `targetTaskId` part (the card the request is a note for), and any number of
+/// an optional `targetTaskId` part (the card the request is a note for), an optional `plan`
+/// part (`true` starts the planning session of a request without a card), and any number of
 /// image parts (`images`), each stored as `attachments/<file name>`.
 pub(crate) async fn send_request(
     headers: HeaderMap,
@@ -31,6 +33,7 @@ pub(crate) async fn send_request(
     };
     let mut text = None;
     let mut target = None;
+    let mut plan = false;
     let mut images = Vec::new();
     loop {
         let field = match multipart.next_field().await {
@@ -57,6 +60,11 @@ pub(crate) async fn send_request(
                     _ => return invalid_body("targetTaskId is sent once, as a card number."),
                 }
             }
+            ("plan", None) => match std::str::from_utf8(&bytes).map(str::trim) {
+                Ok("true") => plan = true,
+                Ok("false") => {}
+                _ => return invalid_body("plan is true or false."),
+            },
             ("images", Some(file_name)) => images.push(RequestImage {
                 name: file_name,
                 bytes: bytes.to_vec(),
@@ -67,6 +75,14 @@ pub(crate) async fn send_request(
     let Some(text) = text else {
         return invalid_body("text is required.");
     };
+    if plan && target.is_some() {
+        return invalid_body("A request for a card starts no plan.");
+    }
+    // A request that starts a plan is refused before it is saved when no session can plan it.
+    if plan && let Err(response) = request_plan::plan_provider(&state, &project).await {
+        return response;
+    }
+    let project_for_plan = project.clone();
     let result = with_request_files(&state, &headers, move |store| {
         store.send_request(
             &project,
@@ -80,6 +96,18 @@ pub(crate) async fn send_request(
     })
     .await;
     match result {
+        Ok(request) if plan => {
+            refresh_index(&state);
+            let started =
+                request_plan::start_request_plan(&state, &project_for_plan, &request.id).await;
+            if started.status() != StatusCode::ACCEPTED {
+                return started;
+            }
+            json_response(
+                StatusCode::CREATED,
+                &serde_json::json!({ "request": request, "planStarted": true }),
+            )
+        }
         Ok(request) => {
             refresh_index(&state);
             json_response(

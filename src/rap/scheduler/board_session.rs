@@ -12,7 +12,7 @@ use super::Claim;
 use super::runner::AdapterError;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
-use crate::rap::RapStore;
+use crate::rap::{BoardRunLink, RapStore};
 
 /// Opens and revokes the connections of board-started sessions, one per attempt.
 pub struct BoardSessions {
@@ -34,23 +34,43 @@ impl BoardSessions {
     /// item that was not started from a board task, or whose card has no agent, gets none.
     pub fn open(&self, claim: &Claim) -> Result<Option<String>, AdapterError> {
         let failed = |e: &dyn std::fmt::Display| AdapterError::Failed(e.to_string());
-        let Some((project, task_id)) = self
+        let Some(link) = self
             .store
-            .board_run_of(claim.work_id)
+            .board_run_link_of(claim.work_id)
             .map_err(|e| failed(&e))?
         else {
             return Ok(None);
         };
-        let project = project.parse::<ProjectId>().map_err(|e| failed(&e))?;
-        let task = self.files.task(&project, task_id).map_err(|e| failed(&e))?;
-        let Some(agent_id) = task.agent_id else {
-            return Ok(None);
+        let (project, agent_id, tool) = match link {
+            BoardRunLink::Task {
+                project_id,
+                task_id,
+            } => {
+                let project = project_id.parse::<ProjectId>().map_err(|e| failed(&e))?;
+                let task = self.files.task(&project, task_id).map_err(|e| failed(&e))?;
+                let Some(agent_id) = task.agent_id else {
+                    return Ok(None);
+                };
+                let tool = self
+                    .files
+                    .task_agent_tool(&project, task_id)
+                    .map_err(|e| failed(&e))?
+                    .unwrap_or_default();
+                (project, agent_id, tool)
+            }
+            // The planning run of a request has no card: it works as the default agent.
+            BoardRunLink::Request { project_id, .. } => {
+                let project = project_id.parse::<ProjectId>().map_err(|e| failed(&e))?;
+                let Some((agent_id, tool)) = self
+                    .files
+                    .default_agent_tool(&project)
+                    .map_err(|e| failed(&e))?
+                else {
+                    return Ok(None);
+                };
+                (project, agent_id, tool)
+            }
         };
-        let tool = self
-            .files
-            .task_agent_tool(&project, task_id)
-            .map_err(|e| failed(&e))?
-            .unwrap_or_default();
         let connected = self
             .files
             .open_board_connection(&project, &agent_id, &tool, "board run", crate::clock::now())
