@@ -3,7 +3,8 @@ use std::path::Path;
 use rusqlite::{OptionalExtension, params};
 
 use super::transitions::{
-    StoppedOutcome, plan_exit, release_unstarted, set_attempt, set_rate_limit, set_retry, set_wait,
+    StoppedOutcome, complete_plan_session, plan_exit, release_unstarted, set_attempt,
+    set_rate_limit, set_retry, set_wait,
 };
 use super::workspace::WorkspaceIdentity;
 use super::{Claim, RapError, SchedulerStore};
@@ -162,7 +163,10 @@ impl SchedulerStore {
                 StoppedOutcome::AwaitingInput => set_wait(tx, claim.work_id, "awaiting_input", None)?,
                 StoppedOutcome::Retry { now } => set_retry(tx, claim.work_id, now)?,
                 StoppedOutcome::RateLimited { until } => set_rate_limit(tx, claim, until)?,
-                StoppedOutcome::PlanReady | StoppedOutcome::Verify | StoppedOutcome::Canceled => {
+                StoppedOutcome::PlanReady
+                | StoppedOutcome::Planned
+                | StoppedOutcome::Verify
+                | StoppedOutcome::Canceled => {
                     tx.execute(
                         "DELETE FROM scheduler_workspaces WHERE work_id = ?1",
                         [claim.work_id.0],
@@ -173,6 +177,9 @@ impl SchedulerStore {
                         [claim.work_id.0],
                     )?;
                 }
+            }
+            if outcome == StoppedOutcome::Planned {
+                complete_plan_session(tx, claim)?;
             }
             if outcome == StoppedOutcome::Canceled {
                 tx.execute(

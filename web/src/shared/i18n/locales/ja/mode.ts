@@ -26,6 +26,7 @@ export const modeJa = {
     saveError: '変更を保存できませんでした。',
     indicatorTitle:
       'スリープ中: エージェントはあなたの代わりに判断し、質問はスリープが解けるまで保留します。',
+    sleepOffTitle: 'スリープはオフです。スリープ中はこの表示が点灯します。',
     held_one: '保留中の質問 {{count}} 件',
     held_other: '保留中の質問 {{count}} 件',
     heldTitle_one: '保留中の質問が {{count}} 件あります。スリープが解けると届きます。',

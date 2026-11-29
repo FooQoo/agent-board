@@ -1,0 +1,152 @@
+//! What a request's planning run created, shown in the request's detail.
+
+use std::sync::Arc;
+
+use axum::extract::{Path as AxumPath, State};
+use axum::http::StatusCode;
+use axum::response::Response;
+
+use super::rap::rap_error;
+use crate::domain::ProjectId;
+use crate::file_store::FileStore;
+use crate::file_store::qa::MessageView;
+use crate::rap::RequestPlanRun;
+use crate::server::AppState;
+use crate::server::response::agpj_error_response;
+use crate::server::store::{parse_project_id, with_files};
+
+/// What a planning run created: the epics and tasks that appeared on the board while it ran.
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CreatedByPlan {
+    epics: Vec<CreatedEpic>,
+    tasks: Vec<CreatedTask>,
+}
+
+#[derive(Debug, serde::Serialize)]
+struct CreatedEpic {
+    id: String,
+    name: String,
+}
+
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CreatedTask {
+    id: i64,
+    title: String,
+    task_status: String,
+}
+
+/// What the board held when the run was linked: the number the next task gets and the epics.
+/// What exists beyond it afterwards is what the run created.
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Baseline {
+    next_task_id: i64,
+    epics: Vec<String>,
+}
+
+impl Baseline {
+    pub(super) fn of(
+        files: &FileStore,
+        project: &ProjectId,
+    ) -> Result<Self, crate::error::AgpjError> {
+        let board = files.board(project)?;
+        Ok(Self {
+            next_task_id: board.next_task_id,
+            epics: board.epics.iter().map(|e| e.id.to_string()).collect(),
+        })
+    }
+
+    pub(super) fn encode(&self) -> String {
+        serde_json::to_string(self).unwrap_or_default()
+    }
+}
+
+/// The epics and tasks created since the run was linked, from the board's files. A run that is
+/// still going counts what exists so far; one that has ended counts what appeared before it
+/// ended, so a card made by a person later is not credited to it.
+fn created_during(
+    files: &FileStore,
+    project: &ProjectId,
+    run: &RequestPlanRun,
+) -> Result<CreatedByPlan, crate::error::AgpjError> {
+    let baseline: Baseline = serde_json::from_str(&run.baseline).unwrap_or(Baseline {
+        next_task_id: i64::MAX,
+        epics: Vec::new(),
+    });
+    let to = run.ended_at.map_or(i64::MAX, |end| end.saturating_add(5));
+    let before_end = |at: chrono::DateTime<chrono::Utc>| at.timestamp() <= to;
+    let board = files.board(project)?;
+    Ok(CreatedByPlan {
+        epics: board
+            .epics
+            .iter()
+            .filter(|epic| !baseline.epics.contains(&epic.id.to_string()))
+            .filter(|epic| before_end(epic.created_at))
+            .map(|epic| CreatedEpic {
+                id: epic.id.to_string(),
+                name: epic.name.clone(),
+            })
+            .collect(),
+        tasks: board
+            .tasks
+            .iter()
+            .filter(|task| task.id >= baseline.next_task_id && before_end(task.created_at))
+            .map(|task| CreatedTask {
+                id: task.id,
+                title: task.title.clone(),
+                task_status: format!("{:?}", task.task_status).to_lowercase(),
+            })
+            .collect(),
+    })
+}
+
+/// `GET …/messages/{id}`: the message as `message_response` returns it, and for a request that
+/// started a plan, the run and what it created under `plan`.
+pub(super) async fn message_detail(
+    State(state): State<Arc<AppState>>,
+    AxumPath((raw_project, id)): AxumPath<(String, String)>,
+) -> Response {
+    let project = match parse_project_id(&raw_project) {
+        Ok(project) => project,
+        Err(error) => return agpj_error_response(&error),
+    };
+    let run = match state.rap.store.request_plan_run(project.as_str(), &id) {
+        Ok(run) => run,
+        Err(error) => return rap_error(error),
+    };
+    let Some(run) = run else {
+        return crate::server::messages::message_response(state.shared.clone(), raw_project, id)
+            .await;
+    };
+    let (pid, rid) = (project.clone(), id.clone());
+    let result = with_files(&state, move |store| {
+        let message = store.message(&pid, &rid)?;
+        let created = created_during(&store, &pid, &run)?;
+        Ok((message, created, run))
+    })
+    .await;
+    match result {
+        Ok((MessageView::Request(request), created, run)) => {
+            crate::server::response::json_response(
+                StatusCode::OK,
+                &serde_json::json!({
+                    "request": request,
+                    "plan": {
+                        "workId": run.work_id,
+                        "state": if run.ended_at.is_some() { "ended" } else { "running" },
+                        "startedAt": run.started_at,
+                        "endedAt": run.ended_at,
+                        "exitCode": run.exit_code,
+                        "created": created,
+                    },
+                }),
+            )
+        }
+        Ok((MessageView::Question(_), _, _)) => {
+            crate::server::messages::message_response(state.shared.clone(), raw_project, id).await
+        }
+        Err(error) => agpj_error_response(&error),
+    }
+}

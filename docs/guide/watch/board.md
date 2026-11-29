@@ -86,6 +86,8 @@ The header keeps the product name, the project switcher, the **Version filter** 
 
 Drag a task to another column to move it. The move is made at once, with no confirmation: the card is in its new column before the server answers, and the history records a reason generated from the move.
 
+Moving a card never starts anything by itself. When you move one card to Todo or Doing yourself, with a drag, a swipe, a plan's **Send to Todo** button, or the send bar for a single picked card, and its agent could run it right now, a question appears: **Start the assigned agent now?** with **Yes** and **No**. **Yes** starts the agent exactly as **Run now** does, with the same refusals, and a refusal shows as a short notice. **No**, or closing the question, leaves the card where you moved it and starts nothing. The question does not appear when the card is not an AI card or is a draft, when its agent has no tool, when work for the card is already waiting or running, or when you send several cards or an epic's cards at once.
+
 If an agent or another browser moved the task after the board last showed it, the move is not made. The card goes back to the column it was in (the one it is in now), and a short notice names that column. If the move fails for any other reason, the card also goes back and a notice says it stays where it was. Drag it again to move it from there.
 
 These short notices appear as a card at the top of the screen: at the top right on a wide screen, and at the top center on a phone, below the header. Each has an icon for what happened and a close button (**Dismiss message**), and it goes away by itself after a few seconds.
@@ -217,7 +219,7 @@ The dialog has a language switch and one row for the color theme. On a narrow wi
 
 In settings, turn on **Sleep on a schedule** and set **From** and **Until**. Changes save automatically. The window repeats daily in the local time of the computer running Agent Project. Set a window such as 23:00 to 08:00 to sleep overnight. You can change the schedule from a PC or a phone.
 
-During sleep, the PC and phone headers show **Sleep** with a moon icon. The indicator updates when the window starts and ends, even while the board is open. It also shows the number of held questions if there are any. Those questions arrive together when sleep ends. See [Sleep mode](../delegate/agents#sleep-mode). The schedule is saved per project on this computer.
+The PC and phone headers always show **Sleep** with a moon icon: dimmed and not clickable while the project is awake, and in normal color during sleep. The indicator updates when the window starts and ends, even while the board is open. It also shows the number of held questions if there are any. Those questions arrive together when sleep ends. See [Sleep mode](../delegate/agents#sleep-mode). The schedule is saved per project on this computer.
 
 A manual change made with `agpj mode` holds until the current window ends or, outside a window, until the next one starts. With the schedule off, it holds until you change it. In settings, choose **Follow the schedule** when the schedule is on, or **End sleep** when it is off and the project is asleep. You can also clear the manual change with `agpj mode auto`.
 

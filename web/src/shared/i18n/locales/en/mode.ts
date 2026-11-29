@@ -26,6 +26,7 @@ export const modeEn = {
     saveError: 'Could not save your changes.',
     indicatorTitle:
       'Sleep mode: the agent decides in your place and holds questions until sleep ends.',
+    sleepOffTitle: 'Sleep mode is off. This mark lights up while the project sleeps.',
     held_one: '{{count}} question held',
     held_other: '{{count}} questions held',
     heldTitle_one: '{{count}} question is held. It reaches you when sleep ends.',

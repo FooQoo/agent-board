@@ -75,7 +75,8 @@ impl RapStore {
             use rusqlite::OptionalExtension;
             Ok(conn
                 .query_row(
-                    "SELECT project_id, task_id FROM board_runs WHERE work_id = ?1",
+                    "SELECT project_id, task_id FROM board_runs
+                     WHERE work_id = ?1 AND task_id IS NOT NULL",
                     [work_id.0],
                     |row| Ok((row.get(0)?, row.get(1)?)),
                 )

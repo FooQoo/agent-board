@@ -6,10 +6,17 @@ use crate::rap::{AttemptState, SessionPhase, WorkId};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StoppedOutcome {
     PlanReady,
+    /// The planning run of a request ended: it registered its plan on the board itself, so
+    /// there is no plan revision to approve and the work item is complete.
+    Planned,
     Verify,
     AwaitingInput,
-    Retry { now: i64 },
-    RateLimited { until: i64 },
+    Retry {
+        now: i64,
+    },
+    RateLimited {
+        until: i64,
+    },
     Canceled,
 }
 
@@ -86,6 +93,9 @@ pub(super) fn plan_exit(
             };
             Some((transition, AttemptState::Finished))
         }
+        StoppedOutcome::Planned if claim.phase == SessionPhase::Planning => {
+            Some((None, AttemptState::Finished))
+        }
         StoppedOutcome::Verify if claim.phase == SessionPhase::Execution => {
             Some((Some(("executing", "verifying")), AttemptState::Finished))
         }
@@ -96,6 +106,16 @@ pub(super) fn plan_exit(
         StoppedOutcome::Canceled => Some((None, AttemptState::Failed)),
         _ => None,
     }
+}
+
+/// The planning run of a request is over: its work item is completed, with nothing to approve.
+pub(super) fn complete_plan_session(tx: &Transaction<'_>, claim: &Claim) -> Result<(), RapError> {
+    tx.execute(
+        "UPDATE work_items SET lane = 'done', phase = 'completed', version = version + 1
+         WHERE id = ?1 AND phase IN ('requested', 'planning')",
+        [claim.work_id.0],
+    )?;
+    Ok(())
 }
 
 pub(super) fn set_wait(

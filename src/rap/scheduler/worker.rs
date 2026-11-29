@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::output::{Observed, error_path, follow, output_path, session_id_in};
+use super::plan_command::build_request_plan_command;
 use super::process::{STOP_GRACE, fingerprint_of, is_alive_as, stop_group};
 use super::providers::build_provider_command;
 use super::runner::{AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter};
@@ -38,6 +39,8 @@ pub struct CliProviderAdapter {
     store: Option<RapStore>,
     /// Opens and revokes the connection of a session started from a board task, when set.
     sessions: Option<BoardSessions>,
+    /// The board's data area, which the planning run of a request needs to write, when set.
+    data_dir: Option<PathBuf>,
 }
 
 impl CliProviderAdapter {
@@ -49,6 +52,7 @@ impl CliProviderAdapter {
             stop_grace: STOP_GRACE,
             store: None,
             sessions: None,
+            data_dir: None,
         }
     }
 
@@ -58,6 +62,7 @@ impl CliProviderAdapter {
         Self {
             sessions: Some(BoardSessions::new(shared, store.clone())),
             store: Some(store),
+            data_dir: Some(shared.to_path_buf()),
             ..Self::with_log_dir(log_dir)
         }
     }
@@ -67,6 +72,19 @@ impl CliProviderAdapter {
     pub fn with_stop_grace(mut self, grace: Duration) -> Self {
         self.stop_grace = grace;
         self
+    }
+
+    /// The first instruction of the work item's planning run when it is the planning run of a
+    /// request, which registers its plan on the board and has no plan to approve.
+    fn request_plan_brief(&self, claim: &Claim) -> Option<String> {
+        if claim.phase != SessionPhase::Planning {
+            return None;
+        }
+        self.store
+            .as_ref()?
+            .request_plan_brief(claim.work_id)
+            .ok()
+            .flatten()
     }
 
     fn close_connection(&self, claim: &Claim) {
@@ -135,7 +153,16 @@ impl ProviderAdapter for CliProviderAdapter {
         let out = File::create(&out_path).map_err(|e| AdapterError::Failed(e.to_string()))?;
         let err = File::create(error_path(&self.log_dir, attempt))
             .map_err(|e| AdapterError::Failed(e.to_string()))?;
-        let cmd = build_provider_command(request, &prompt);
+        let cmd = match (self.request_plan_brief(&request.claim), &self.data_dir) {
+            (Some(brief), Some(data_dir)) => build_request_plan_command(
+                request.claim.provider,
+                request.claim.native_id.as_deref(),
+                &request.claim.workspace,
+                data_dir,
+                &brief,
+            ),
+            _ => build_provider_command(request, &prompt),
+        };
         let mut command = Command::new(&cmd.program);
         command
             .args(&cmd.args)
@@ -235,6 +262,8 @@ impl ProviderAdapter for CliProviderAdapter {
                     (StoppedOutcome::RateLimited { until }, None)
                 } else if !status.success() {
                     (StoppedOutcome::Retry { now: now_secs() }, None)
+                } else if self.request_plan_brief(claim).is_some() {
+                    (StoppedOutcome::Planned, None)
                 } else if claim.phase == SessionPhase::Planning {
                     (StoppedOutcome::PlanReady, Some(output.into_bytes()))
                 } else {
