@@ -10,6 +10,7 @@ mod assign;
 mod connect;
 mod epic_assign;
 mod guard;
+mod idle;
 mod model;
 mod registry;
 mod store;

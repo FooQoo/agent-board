@@ -45,7 +45,7 @@ agpj --project "My project" agent ls
 
 A session holds one agent: `connect` is refused while the session already holds an active connection. To leave the agent on purpose, run `agpj --project "My project" disconnect`. Its running tasks go back to waiting, the connection is revoked, the stored secret is deleted, and the agent is free again (a plain code connects it, and with nothing in Doing it can be deleted).
 
-When the session ends, the Claude Code `SessionEnd` hook puts its running tasks back to waiting (paused). A session that is killed sends no notice, so a running task whose connection shows no activity for 30 minutes is put back to waiting by the board.
+When the session ends, the Claude Code `SessionEnd` hook puts its running tasks back to waiting (paused). A session that is killed sends no notice, so a running task whose connection shows no activity for 30 minutes is put back to waiting by the board. The board also puts a running AI task in Doing back to waiting when its history has not been updated for 60 minutes (counted from the later of its start time and its last history entry); the history records the reason once. A task waiting for an answer, handed to another agent, or Done is left alone. The 30-minute reminder to the agent comes first.
 
 ## Add and inspect tasks
 

@@ -46,8 +46,8 @@ pub use ops::{
 };
 pub use ops::{
     AgentRef, AgentScope, AgentView, Connected, ConnectionOrigin, ConnectionView, EpicAssignReport,
-    EpicAssignRow, EpicAssignState, IssuedCode, STALE_RUN_SECONDS, SessionWrites, Verified,
-    enter_session_writes,
+    EpicAssignRow, EpicAssignState, IDLE_RUN_MINUTES, IssuedCode, STALE_RUN_SECONDS, SessionWrites,
+    Verified, enter_session_writes,
 };
 pub use ops::{EpicVersionPlan, EpicVersionScope, SkipReason};
 use reader::ProjectSnapshot;

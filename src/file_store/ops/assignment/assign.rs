@@ -137,7 +137,6 @@ impl FileStore {
                 continue;
             };
             if task.agent_status != RunState::Running
-                || task.run_connection_id.is_none()
                 || task.archived_at.is_some()
                 || !select(&task)
             {

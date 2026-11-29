@@ -1522,3 +1522,182 @@ fn a_task_resolves_to_the_tool_of_its_agent() {
     let second = add("second");
     assert_eq!(fx.store.task_agent_tool(&fx.project, second).unwrap(), None);
 }
+
+// A running AI task whose history went quiet for 60 minutes returns to waiting (idle run).
+
+const IDLE: i64 = agent_project::file_store::IDLE_RUN_MINUTES;
+
+impl Fx {
+    fn running_task(&self) -> (i64, String) {
+        self.store
+            .register_agent(&self.project, "Screen", "", None, t0())
+            .unwrap();
+        let secret = self.connect("A-1", false, t0()).unwrap();
+        let id = self.doing_task();
+        self.run(id, &secret, t0()).unwrap();
+        (id, secret)
+    }
+
+    fn idle_reasons(&self, id: i64) -> usize {
+        self.store
+            .task(&self.project, id)
+            .unwrap()
+            .history
+            .iter()
+            .filter(|e| e.reason.contains("No history was recorded for 60 minutes"))
+            .count()
+    }
+}
+
+#[test]
+fn a_running_task_with_no_history_for_the_limit_returns_to_waiting_once() {
+    let fx = fx();
+    let (id, _secret) = fx.running_task();
+    let almost = t0() + Duration::minutes(IDLE) - Duration::seconds(1);
+    assert!(
+        fx.store
+            .release_idle_runs(&fx.project, almost)
+            .unwrap()
+            .is_empty()
+    );
+    let due = t0() + Duration::minutes(IDLE);
+    assert_eq!(
+        fx.store.release_idle_runs(&fx.project, due).unwrap(),
+        vec![id]
+    );
+    let task = fx.store.task(&fx.project, id).unwrap();
+    assert_eq!(task.agent_status, RunState::Paused);
+    assert_eq!(task.task_status, Column::Doing);
+    assert_eq!(fx.idle_reasons(id), 1);
+    // A second sweep, even much later, records nothing more.
+    let later = due + Duration::minutes(500);
+    assert!(
+        fx.store
+            .release_idle_runs(&fx.project, later)
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(fx.idle_reasons(id), 1);
+}
+
+#[test]
+fn a_history_entry_restarts_the_idle_clock() {
+    let fx = fx();
+    let (id, _secret) = fx.running_task();
+    let note = t0() + Duration::minutes(50);
+    fx.store
+        .add_history(&fx.project, id, Some("progress"), note)
+        .unwrap();
+    let check = t0() + Duration::minutes(IDLE + 5);
+    assert!(
+        fx.store
+            .release_idle_runs(&fx.project, check)
+            .unwrap()
+            .is_empty()
+    );
+    let due = note + Duration::minutes(IDLE);
+    assert_eq!(
+        fx.store.release_idle_runs(&fx.project, due).unwrap(),
+        vec![id]
+    );
+}
+
+#[test]
+fn a_restart_still_judges_the_elapsed_time() {
+    let root = tempfile::tempdir().unwrap();
+    let shared = root.path().join("shared");
+    let store = FileStore::open(&shared);
+    let project = store.create_project("Alpha", t0()).unwrap().id;
+    let fx = Fx {
+        _root: root,
+        store,
+        project,
+    };
+    let (id, _secret) = fx.running_task();
+    // The board stops and starts again: a new store over the same folder, no memory carried over.
+    let reopened = FileStore::open(&shared);
+    let due = t0() + Duration::minutes(IDLE + 1);
+    assert_eq!(
+        reopened.release_idle_runs(&fx.project, due).unwrap(),
+        vec![id]
+    );
+    assert_eq!(
+        reopened.task(&fx.project, id).unwrap().agent_status,
+        RunState::Paused
+    );
+}
+
+#[test]
+fn a_task_that_is_waiting_or_was_handed_over_is_left_alone() {
+    let fx = fx();
+    let (asked, secret) = fx.running_task();
+    // Waiting for an answer: the question paused it.
+    qa::ask(
+        &fx.store,
+        &fx.project,
+        &[asked],
+        "Which way?",
+        &[("a", "A"), ("b", "B")],
+    );
+    // Given to another agent just before the limit: the hand-over pauses it.
+    fx.store
+        .register_agent(&fx.project, "CLI", "", None, t0())
+        .unwrap();
+    let moved = fx.doing_task();
+    fx.run(moved, &secret, t0()).unwrap();
+    let handed = t0() + Duration::minutes(IDLE - 1);
+    fx.store
+        .assign_task_agent(&fx.project, moved, Some("A-2"), handed)
+        .unwrap();
+    let check = t0() + Duration::minutes(IDLE * 3);
+    let released = fx.store.release_idle_runs(&fx.project, check).unwrap();
+    assert!(released.is_empty(), "{released:?}");
+    assert_eq!(fx.idle_reasons(asked), 0);
+    assert_eq!(fx.idle_reasons(moved), 0);
+}
+
+#[test]
+fn a_history_entry_saved_before_the_check_wins_and_a_late_note_changes_nothing() {
+    let fx = fx();
+    let (id, secret) = fx.running_task();
+    // The note lands just before the sweep: the sweep reads it under the lock and keeps running.
+    let due = t0() + Duration::minutes(IDLE);
+    fx.store
+        .add_history(&fx.project, id, Some("late progress"), due)
+        .unwrap();
+    assert!(
+        fx.store
+            .release_idle_runs(&fx.project, due)
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(
+        fx.store.task(&fx.project, id).unwrap().agent_status,
+        RunState::Running
+    );
+    // After the release, a late note from the old run adds a line but does not release again,
+    // and a resume starts a fresh clock from its own start time.
+    let gone = due + Duration::minutes(IDLE);
+    assert_eq!(
+        fx.store.release_idle_runs(&fx.project, gone).unwrap(),
+        vec![id]
+    );
+    fx.store
+        .add_history(&fx.project, id, Some("old run note"), gone)
+        .unwrap();
+    assert!(
+        fx.store
+            .release_idle_runs(&fx.project, gone + Duration::minutes(IDLE * 2))
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(fx.idle_reasons(id), 1);
+    let again = gone + Duration::minutes(10);
+    fx.run(id, &secret, again).unwrap();
+    assert!(
+        fx.store
+            .release_idle_runs(&fx.project, again + Duration::minutes(IDLE - 1))
+            .unwrap()
+            .is_empty()
+    );
+}

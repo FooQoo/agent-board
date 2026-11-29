@@ -5,7 +5,8 @@ use std::sync::Arc;
 use super::AppState;
 
 /// Every minute, put the running tasks whose connection went quiet back to waiting: a session
-/// that was killed or crashed sends no end notice (see `STALE_RUN_SECONDS`).
+/// that was killed or crashed sends no end notice (see `STALE_RUN_SECONDS`), and the ones whose history went quiet
+/// (see `IDLE_RUN_MINUTES`). Both rules judge file data, so a restart changes nothing.
 pub(super) fn release_stale_runs(state: &Arc<AppState>) {
     let shared = state.shared.clone();
     tokio::spawn(async move {
@@ -29,6 +30,9 @@ pub(super) fn release_stale_runs(state: &Arc<AppState>) {
                     };
                     if let Err(error) = store.release_stale_runs(&id, now) {
                         eprintln!("Stale runs of project {name} were not released: {error}");
+                    }
+                    if let Err(error) = store.release_idle_runs(&id, now) {
+                        eprintln!("Idle runs of project {name} were not released: {error}");
                     }
                 }
             })

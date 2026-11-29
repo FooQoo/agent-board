@@ -207,7 +207,8 @@ fn board_home() -> tempfile::TempDir {
             second.id,
             RunState::Running,
             context("Inspect"),
-            t(6),
+            // Recent, so the idle-run sweep at startup leaves it running.
+            Utc::now(),
         )
         .unwrap();
     qa::ask_choices(&store, &main, third.id, "Waiting for review", two_choices());
