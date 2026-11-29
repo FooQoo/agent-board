@@ -54,6 +54,7 @@ impl FileStore {
             process_pid: None,
             process_fingerprint: None,
             approved_at: None,
+            approved_via: None,
             issued_at: now,
             last_activity_at: now,
             revoked_at: None,

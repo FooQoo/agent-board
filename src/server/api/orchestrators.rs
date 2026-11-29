@@ -1,0 +1,135 @@
+//! Orchestrator routes: a person approves or denies a chat's request on the phone or the PC,
+//! lists the approved chats, and ends one. They sit behind the same guards as every other
+//! write, and read no connection secret: an orchestrator cannot approve itself.
+
+use std::sync::Arc;
+
+use axum::extract::{Path, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::Response;
+use axum::routing::{get, post};
+use axum::{Extension, Router};
+use serde_json::json;
+
+use crate::clock::{Clock, SystemClock};
+use crate::file_store::ApprovedVia;
+use crate::server::AppState;
+use crate::server::response::{json_response, rap_error_response};
+use crate::server::store::{parse_project_id, refresh_index, with_request_files};
+
+/// The orchestrator routes every entrance serves; `via` is the entrance the router belongs to.
+pub(super) fn routes(via: ApprovedVia) -> Router<Arc<AppState>> {
+    Router::new()
+        .route(
+            "/api/projects/{project_id}/orchestrators",
+            get(list_orchestrators),
+        )
+        .route(
+            "/api/projects/{project_id}/orchestrators/{connection_id}",
+            axum::routing::delete(revoke_orchestrator),
+        )
+        .route(
+            "/api/projects/{project_id}/orchestrators/requests/{question_id}/approve",
+            post(approve_request),
+        )
+        .route(
+            "/api/projects/{project_id}/orchestrators/requests/{question_id}/deny",
+            post(deny_request),
+        )
+        .layer(Extension(via))
+}
+
+macro_rules! project_of {
+    ($raw:expr) => {
+        match parse_project_id(&$raw) {
+            Ok(id) => id,
+            Err(error) => return rap_error_response(&error),
+        }
+    };
+}
+
+/// `GET .../orchestrators`
+async fn list_orchestrators(
+    headers: HeaderMap,
+    State(state): State<Arc<AppState>>,
+    Path(raw_project): Path<String>,
+) -> Response {
+    let project = project_of!(raw_project);
+    match with_request_files(&state, &headers, move |files| {
+        files.orchestrator_connections(&project)
+    })
+    .await
+    {
+        Ok(found) => json_response(StatusCode::OK, &json!({"orchestrators": found})),
+        Err(error) => rap_error_response(&error),
+    }
+}
+
+/// `POST .../orchestrators/requests/{question_id}/approve`
+async fn approve_request(
+    headers: HeaderMap,
+    State(state): State<Arc<AppState>>,
+    Extension(via): Extension<ApprovedVia>,
+    Path((raw_project, question_id)): Path<(String, String)>,
+) -> Response {
+    let project = project_of!(raw_project);
+    let saved = with_request_files(&state, &headers, move |files| {
+        files.approve_orchestrator(&project, &question_id, via, SystemClock.now())
+    })
+    .await;
+    match saved {
+        Ok(connection) => {
+            refresh_index(&state);
+            json_response(StatusCode::OK, &json!({"orchestrator": connection}))
+        }
+        Err(error) => rap_error_response(&error),
+    }
+}
+
+/// `POST .../orchestrators/requests/{question_id}/deny`
+async fn deny_request(
+    headers: HeaderMap,
+    State(state): State<Arc<AppState>>,
+    Path((raw_project, question_id)): Path<(String, String)>,
+) -> Response {
+    let project = project_of!(raw_project);
+    let saved = with_request_files(&state, &headers, move |files| {
+        files.deny_orchestrator(&project, &question_id, SystemClock.now())
+    })
+    .await;
+    match saved {
+        Ok(()) => {
+            refresh_index(&state);
+            json_response(StatusCode::OK, &json!({"denied": true}))
+        }
+        Err(error) => rap_error_response(&error),
+    }
+}
+
+/// `DELETE .../orchestrators/{connection_id}`
+async fn revoke_orchestrator(
+    headers: HeaderMap,
+    State(state): State<Arc<AppState>>,
+    Path((raw_project, connection_id)): Path<(String, String)>,
+) -> Response {
+    let project = project_of!(raw_project);
+    let saved = with_request_files(&state, &headers, move |files| {
+        files.revoke_orchestrator(&project, &connection_id, SystemClock.now())
+    })
+    .await;
+    match saved {
+        Ok(Some(connection)) => {
+            refresh_index(&state);
+            json_response(StatusCode::OK, &json!({"revoked": connection}))
+        }
+        Ok(None) => json_response(
+            StatusCode::NOT_FOUND,
+            &json!({"error": {
+                "code": "connection_not_found",
+                "message": "No active orchestrator connection has this ID.",
+                "reason": "Refresh the list; it may have ended already.",
+            }}),
+        ),
+        Err(error) => rap_error_response(&error),
+    }
+}

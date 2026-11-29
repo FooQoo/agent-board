@@ -11,10 +11,20 @@ use crate::rap::scheduler::process::{self, Inspected};
 const SECRETS_DIR: &str = "orchestrator-secrets";
 
 fn secret_path(data_dir: &Path, identity: &Identity) -> PathBuf {
-    let hash = digest_hex(&identity.fingerprint);
+    secret_path_of(data_dir, identity.pid, &identity.fingerprint)
+}
+
+fn secret_path_of(data_dir: &Path, pid: u32, fingerprint: &str) -> PathBuf {
+    let hash = digest_hex(fingerprint);
     data_dir
         .join(SECRETS_DIR)
-        .join(format!("{}-{}", identity.pid, &hash[..16]))
+        .join(format!("{pid}-{}", &hash[..16]))
+}
+
+/// Forget the secret of the chat with this process id and fingerprint, as the board does when
+/// it ends the chat's connection.
+pub(crate) fn remove_secret_of(data_dir: &Path, pid: u32, fingerprint: &str) {
+    let _ = std::fs::remove_file(secret_path_of(data_dir, pid, fingerprint));
 }
 
 fn write_error(path: &Path, error: impl std::fmt::Display) -> CliError {
