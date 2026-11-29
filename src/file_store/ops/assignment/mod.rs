@@ -8,6 +8,7 @@
 
 mod assign;
 mod connect;
+mod epic_assign;
 mod guard;
 mod model;
 mod registry;
@@ -27,6 +28,7 @@ use crate::domain::{Assignee, Column, ProjectId, RunState};
 use crate::error::AgpjError;
 
 pub(in crate::file_store::ops) use connect::fresh_connection_locked;
+pub use epic_assign::{AgentRef, EpicAssignReport, EpicAssignRow, EpicAssignState};
 pub use guard::{SessionWrites, enter_session_writes};
 pub(in crate::file_store::ops) use guard::{
     check_session_write, check_session_write_without_touch, default_agent_id_locked,

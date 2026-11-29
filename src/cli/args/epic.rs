@@ -34,6 +34,23 @@ pub enum EpicCommand {
     Send(EpicSendArgs),
     /// Plan the cards of an epic for a version, the release version, or none
     Plan(EpicPlanArgs),
+    /// Give the open cards of an epic to another agent (humans only; asks for confirmation)
+    Assign(EpicAssignArgs),
+}
+
+#[derive(Args, Debug)]
+#[command(
+    after_help = "Gives every card of the epic that is not Done and not archived to one agent, in the hand-over way of the board: the lane stays, each card gets one history entry, and a running card goes back to waiting. Each card is saved on its own, so a card that changed meanwhile is reported as skipped and the others still move. The result lists every card with its old and new agent, and whether it was reassigned, already on that agent, or skipped with a reason. A person runs this from a terminal and confirms the list; an agent cannot, and should ask the user. --dry-run only shows the list and needs no confirmation.\n\nExamples:\n  agpj --project demo epic assign FILE-SHARE --agent A-2\n  agpj --project demo epic assign FILE-SHARE --agent Reviewer --dry-run\n  agpj --project demo epic assign FILE-SHARE --agent A-2 --dry-run --json"
+)]
+pub struct EpicAssignArgs {
+    /// The epic's EPIC-ID
+    pub id: String,
+    /// The agent to give the cards to: its ID (see agpj agent ls) or its exact name
+    #[arg(long, value_name = "AGENT")]
+    pub agent: String,
+    /// Show what would change and save nothing
+    #[arg(long)]
+    pub dry_run: bool,
 }
 
 #[derive(Args, Debug)]

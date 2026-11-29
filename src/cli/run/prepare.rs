@@ -41,7 +41,8 @@ fn access(command: &Command) -> Access {
             | EpicCommand::Edit(_)
             | EpicCommand::Rm(_)
             | EpicCommand::Send(_)
-            | EpicCommand::Plan(_) => Access::ChangeProject,
+            | EpicCommand::Plan(_)
+            | EpicCommand::Assign(_) => Access::ChangeProject,
         },
         Command::Project(args) => match args.command {
             ProjectCommand::Ls => Access::ReadCatalog,

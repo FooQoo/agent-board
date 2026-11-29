@@ -8,6 +8,7 @@ pub mod connect;
 pub mod decision;
 pub mod edit;
 pub mod epic;
+pub mod epic_assign;
 pub mod epic_plan;
 pub mod init;
 pub mod ls;
