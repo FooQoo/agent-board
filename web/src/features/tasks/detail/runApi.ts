@@ -1,0 +1,56 @@
+import { authHeaders } from '../../../shared/api/http';
+
+export interface BoardRun {
+  state: 'none' | 'queued' | 'running' | 'ended';
+  workId: number | null;
+  endedAt: number | null;
+  exitCode: number | null;
+  deniedTools: string[];
+}
+
+export const NO_RUN: BoardRun = {
+  state: 'none',
+  workId: null,
+  endedAt: null,
+  exitCode: null,
+  deniedTools: [],
+};
+
+const runPath = (projectId: string, taskId: number) =>
+  `/api/projects/${encodeURIComponent(projectId)}/tasks/${taskId}/run`;
+
+/** The latest run started from the board for the task, or `null` when the answer is unreadable. */
+export async function fetchBoardRun(projectId: string, taskId: number): Promise<BoardRun | null> {
+  const response = await fetch(runPath(projectId, taskId), {
+    cache: 'no-store',
+    headers: { Accept: 'application/json', ...authHeaders() },
+  });
+  const body = (await response.json().catch(() => null)) as Partial<BoardRun> | null;
+  if (!response.ok || !body || typeof body.state !== 'string') return null;
+  return { ...NO_RUN, ...body, deniedTools: body.deniedTools ?? [] } as BoardRun;
+}
+
+/**
+ * Starts the task's agent now: the one start of the "Run now" button, also used by the question
+ * that follows a move. Resolves to `null` when the start was accepted, else the server's reason
+ * (or an empty string when it gave none).
+ */
+export async function startBoardRun(projectId: string, taskId: number): Promise<string | null> {
+  try {
+    const response = await fetch(runPath(projectId, taskId), {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        ...authHeaders(),
+      },
+      body: '{}',
+    });
+    if (response.ok) return null;
+    const body = (await response.json().catch(() => null)) as { error?: string } | null;
+    return body?.error ?? '';
+  } catch {
+    return '';
+  }
+}
