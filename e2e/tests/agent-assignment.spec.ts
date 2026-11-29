@@ -112,6 +112,7 @@ test('an existing card can use a default agent set up in Settings', async ({ pag
   // Reading the project gives a card without an agent the default agent, so nothing needs setting up.
   await expect(settings.getByRole('button', { name: 'Set up default agent' })).toBeHidden();
   await expect(settings.getByText('Agent', { exact: true })).toBeVisible();
+  await expect(settings.getByRole('button', { name: 'Connect', exact: true })).toBeHidden();
   connectFixtureAgent(home, project);
   cli(project, 'mv', String(task.id), 'doing', '--actor', 'ai');
   cli(project, 'state', String(task.id), 'running', '--actor', 'ai');

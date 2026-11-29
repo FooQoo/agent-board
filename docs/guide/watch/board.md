@@ -215,7 +215,7 @@ The **Color theme** row shows a swatch of the current theme and its name. Its **
 Below the theme, rows open other features. Each has an icon, a title, one line of description, and a button:
 
 - **Tutorial** with **Try it** closes the dialog and shows the [first-run guide](#the-first-run-guide) again, on the screen you are using.
-- **Agents** with **Manage** opens the dialog that registers agents and manages their connections; see [Agents](../delegate/agents).
+- **Agents** with **Manage** opens the dialog that registers agents and sets the tool of each; see [Agents](../delegate/agents).
 - **Remote connection** with **Connection settings** opens the setup for checking the board from a phone with ngrok or Tailscale; see the [remote access guide](./remote-access).
 - **Notifications** with **Notification settings** opens the dialog that chooses what the board may tell your phone about; see [Notifications](#phone-notifications).
 

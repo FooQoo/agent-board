@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 import { modalDocsParameters } from '../../../.storybook/support/modal-docs';
 import { AgentConnectionSettings } from './AgentConnectionSettings';
 
@@ -32,7 +32,7 @@ const agents = [
   },
 ];
 
-/** Answers the two requests the dialog makes, and puts the real `fetch` back after the Story. */
+/** Answers the request the dialog makes, and puts the real `fetch` back after the Story. */
 function serveAgents() {
   const original = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
@@ -40,11 +40,6 @@ function serveAgents() {
     const { pathname } = new URL(request.url);
     if (request.method === 'GET' && pathname === '/api/projects/project-a/agents') {
       return Response.json({ agents });
-    }
-    const issued = /^\/api\/projects\/project-a\/agents\/([^/]+)\/connect-code$/.exec(pathname);
-    if (request.method === 'POST' && issued) {
-      const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
-      return Response.json({ connectCode: { agentId: issued[1], code: 'XB72FQJG', expiresAt } });
     }
     return original(input, init);
   };
@@ -54,8 +49,8 @@ function serveAgents() {
 }
 
 /**
- * The phone sheet, opened over the remote entrance: the same "Issue connection code" and switch
- * buttons as the PC dialog, and no note that sends the person to the PC.
+ * The phone sheet, opened over the remote entrance: the agents with their state, and Edit as
+ * the only action of a row.
  */
 export const Phone: StoryObj<typeof meta> = {
   args: { kind: 'sheet' },
@@ -65,22 +60,9 @@ export const Phone: StoryObj<typeof meta> = {
     const body = within(canvasElement.ownerDocument.body);
     const dialog = await body.findByRole('dialog');
     const sheet = within(dialog);
-    const connect = await sheet.findByRole('button', { name: /^(Connect|接続)$/ });
-    const switchCode = await sheet.findByRole('button', {
-      name: /^(Switch connection|接続を切り替え)$/,
-    });
-    expect(sheet.queryByText(/running the board|動かしている/)).toBeNull();
-
-    await userEvent.click(connect);
-    await userEvent.click(
-      await sheet.findByRole('button', { name: /Issue connection code|接続コードを発行/ }),
-    );
-    expect(await sheet.findByText(/XB72FQJG/)).toBeInTheDocument();
-
-    await userEvent.click(switchCode);
-    expect(
-      await sheet.findByRole('button', { name: /Issue replacement code|切り替えコードを発行/ }),
-    ).toBeInTheDocument();
+    expect(await sheet.findByText('Builder')).toBeInTheDocument();
+    expect(await sheet.findAllByRole('button', { name: /^(Edit|編集)$/ })).toHaveLength(2);
+    expect(sheet.queryByRole('button', { name: /^(Connect|接続)$/ })).toBeNull();
   },
 };
 

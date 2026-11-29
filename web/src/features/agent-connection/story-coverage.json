@@ -10,13 +10,7 @@
           "stories": [
             {
               "id": "features-agent-connection-agent-connection-settings--phone",
-              "states": [
-                "phone sheet",
-                "connect and switch buttons on the phone",
-                "no PC-only note",
-                "issue a connection code",
-                "issue a replacement code"
-              ],
+              "states": ["phone sheet", "edit button on each agent row"],
               "interaction": true
             },
             {
