@@ -7,9 +7,10 @@ use axum::extract::{Multipart, Path, Query, State};
 use axum::http::HeaderMap;
 use axum::response::Response;
 
+use super::notes::send_request_routed;
 use crate::server::AppState;
 use crate::server::messages::{AnswersInput, answer_questions, list_response, withdraw_message};
-use crate::server::messages_send::{answer_questions_multipart, send_request};
+use crate::server::messages_send::answer_questions_multipart;
 use crate::server::request::ApiJson;
 use crate::server::response::{agpj_error_response, file_response};
 use crate::server::store::{parse_project_id, with_files};
@@ -57,7 +58,7 @@ pub(super) async fn message_send_request(
     Path(project): Path<String>,
     multipart: Result<Multipart, axum::extract::multipart::MultipartRejection>,
 ) -> Response {
-    send_request(headers, state, project, multipart).await
+    send_request_routed(headers, state, project, multipart).await
 }
 
 /// `GET …/messages/{id}/attachments/{name}`: an image sent with a message. The name is the

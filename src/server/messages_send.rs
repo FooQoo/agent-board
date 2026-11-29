@@ -14,42 +14,59 @@ use super::store::{parse_project_id, refresh_index, with_request_files};
 use crate::error::AgpjError;
 use crate::file_store::{AnswerItem, RequestImage, SendRequestInput};
 
-/// `POST …/messages/requests`: a person sends a request. The multipart body has a `text` part,
-/// an optional `targetTaskId` part (the card the request is a note for), an optional `plan`
-/// part (`true` starts the planning session of a request without a card), and any number of
-/// image parts (`images`), each stored as `attachments/<file name>`.
-pub(crate) async fn send_request(
-    headers: HeaderMap,
-    state: Arc<AppState>,
-    raw_project: String,
+/// A request as the form carries it.
+pub(crate) struct RequestForm {
+    pub text: String,
+    /// The card the request is a note for.
+    pub target: Option<i64>,
+    pub images: Vec<RequestImage>,
+    /// Start the planning session of a request that has no card.
+    pub plan: bool,
+    /// What to do when the card waits for an answer: `answer` (the default) or `withdraw`.
+    pub if_awaiting: IfAwaiting,
+}
+
+/// What a request sent to a card that waits for an answer means.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum IfAwaiting {
+    /// It is the free-text answer to the card's open question.
+    #[default]
+    Answer,
+    /// It is a different request: the open question is withdrawn.
+    Withdraw,
+}
+
+/// Read the multipart body of `POST …/messages/requests`: a `text` part, an optional
+/// `targetTaskId` part (the card the request is a note for), an optional `plan` part (`true`
+/// starts the planning session of a request without a card), an optional `ifAwaiting` part
+/// (`answer` or `withdraw`), and any number of image parts (`images`), each stored as
+/// `attachments/<file name>`.
+pub(crate) async fn read_request_form(
     multipart: Result<Multipart, axum::extract::multipart::MultipartRejection>,
-) -> Response {
-    let project = match parse_project_id(&raw_project) {
-        Ok(project) => project,
-        Err(error) => return agpj_error_response(&error),
-    };
+) -> Result<RequestForm, Response> {
     let Ok(mut multipart) = multipart else {
-        return invalid_body("The body must be multipart/form-data.");
+        return Err(invalid_body("The body must be multipart/form-data."));
     };
     let mut text = None;
     let mut target = None;
+    let mut if_awaiting = None;
     let mut plan = false;
     let mut images = Vec::new();
     loop {
         let field = match multipart.next_field().await {
             Ok(Some(field)) => field,
             Ok(None) => break,
-            Err(_) => return invalid_body("The multipart body could not be read."),
+            Err(_) => return Err(invalid_body("The multipart body could not be read.")),
         };
         let name = field.name().unwrap_or_default().to_owned();
         let file_name = field.file_name().map(str::to_owned);
         let Ok(bytes) = field.bytes().await else {
-            return invalid_body("A multipart part could not be read.");
+            return Err(invalid_body("A multipart part could not be read."));
         };
         match (name.as_str(), file_name) {
             ("text", None) => match String::from_utf8(bytes.to_vec()) {
                 Ok(value) if text.is_none() => text = Some(value),
-                _ => return invalid_body("text is sent once, as UTF-8."),
+                _ => return Err(invalid_body("text is sent once, as UTF-8.")),
             },
             ("targetTaskId", None) => {
                 match std::str::from_utf8(&bytes)
@@ -57,39 +74,75 @@ pub(crate) async fn send_request(
                     .and_then(|v| v.trim().parse::<i64>().ok())
                 {
                     Some(id) if target.is_none() => target = Some(id),
-                    _ => return invalid_body("targetTaskId is sent once, as a card number."),
+                    _ => return Err(invalid_body("targetTaskId is sent once, as a card number.")),
                 }
             }
+            ("ifAwaiting", None) => match (std::str::from_utf8(&bytes), if_awaiting) {
+                (Ok("answer"), None) => if_awaiting = Some(IfAwaiting::Answer),
+                (Ok("withdraw"), None) => if_awaiting = Some(IfAwaiting::Withdraw),
+                _ => {
+                    return Err(invalid_body(
+                        "ifAwaiting is sent once, as answer or withdraw.",
+                    ));
+                }
+            },
             ("plan", None) => match std::str::from_utf8(&bytes).map(str::trim) {
                 Ok("true") => plan = true,
                 Ok("false") => {}
-                _ => return invalid_body("plan is true or false."),
+                _ => return Err(invalid_body("plan is true or false.")),
             },
             ("images", Some(file_name)) => images.push(RequestImage {
                 name: file_name,
                 bytes: bytes.to_vec(),
             }),
-            _ => return invalid_body("Parts are text, targetTaskId, and images."),
+            _ => {
+                return Err(invalid_body(
+                    "Parts are text, targetTaskId, plan, ifAwaiting, and images.",
+                ));
+            }
         }
     }
     let Some(text) = text else {
-        return invalid_body("text is required.");
+        return Err(invalid_body("text is required."));
     };
     if plan && target.is_some() {
-        return invalid_body("A request for a card starts no plan.");
+        return Err(invalid_body("A request for a card starts no plan."));
     }
+    Ok(RequestForm {
+        text,
+        target,
+        images,
+        plan,
+        if_awaiting: if_awaiting.unwrap_or_default(),
+    })
+}
+
+/// Store the form as a request (a note when it has a target card), and answer `201`.
+pub(crate) async fn store_request(
+    headers: HeaderMap,
+    state: Arc<AppState>,
+    raw_project: String,
+    form: RequestForm,
+) -> Response {
+    let project = match parse_project_id(&raw_project) {
+        Ok(project) => project,
+        Err(error) => return agpj_error_response(&error),
+    };
     // A request that starts a plan is refused before it is saved when no session can plan it.
-    if plan && let Err(response) = request_plan::plan_provider(&state, &project).await {
+    if form.plan
+        && let Err(response) = request_plan::plan_provider(&state, &project).await
+    {
         return response;
     }
+    let plan = form.plan;
     let project_for_plan = project.clone();
     let result = with_request_files(&state, &headers, move |store| {
         store.send_request(
             &project,
             SendRequestInput {
-                text,
-                images,
-                target,
+                text: form.text,
+                images: form.images,
+                target: form.target,
             },
             crate::clock::now(),
         )
@@ -119,7 +172,7 @@ pub(crate) async fn send_request(
     }
 }
 
-fn invalid_body(reason: &str) -> Response {
+pub(crate) fn invalid_body(reason: &str) -> Response {
     agpj_error_response(&AgpjError::InvalidValue {
         field: "body".into(),
         reason: reason.into(),

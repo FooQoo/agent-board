@@ -22,11 +22,34 @@ impl FileStore {
         actor: Actor,
         now: DateTime<Utc>,
     ) -> Result<Changed<MessageView>, AgpjError> {
+        self.withdraw_inner(project, id, actor, false, now)
+    }
+
+    /// Withdraw an open question on the person's behalf: the person sent a different request
+    /// to the card that waits for it, so the question is no longer asked. A question that has
+    /// its answer cannot be withdrawn.
+    pub fn withdraw_question_for_note(
+        &self,
+        project: &ProjectId,
+        id: &str,
+        now: DateTime<Utc>,
+    ) -> Result<Changed<MessageView>, AgpjError> {
+        self.withdraw_inner(project, id, Actor::Human, true, now)
+    }
+
+    fn withdraw_inner(
+        &self,
+        project: &ProjectId,
+        id: &str,
+        actor: Actor,
+        person_withdraws_question: bool,
+        now: DateTime<Utc>,
+    ) -> Result<Changed<MessageView>, AgpjError> {
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut message = read_message(shared, &project_dir, id)?;
         match (&message, actor) {
-            (Message::Question(_), Actor::Human) => {
+            (Message::Question(_), Actor::Human) if !person_withdraws_question => {
                 return Err(AgpjError::AiOnly {
                     action: "withdrawing a question".into(),
                 });
