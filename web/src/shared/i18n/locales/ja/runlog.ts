@@ -31,6 +31,13 @@ export const runlogJa = {
     stopping: '停止中…',
     stopFailed: '実行を停止できませんでした。',
     stopNote: 'セッションは残り、カードをもう一度実行できます。',
+    noteLabel: '実行へのメモ',
+    notePlaceholder: '実行中のセッションへメモを書く',
+    noteHint: 'Enter で改行します。Ctrl または Cmd と Enter で送信します。',
+    noteSend: '送信',
+    noteFailed: 'メモを送れませんでした。入力は残してあります。',
+    noteNotLive: '実行中ではないため、メモは送れません。',
+    noteConnecting: 'ログにつながるとメモを送れます。',
     log: '会話ログ',
   },
 } as const;

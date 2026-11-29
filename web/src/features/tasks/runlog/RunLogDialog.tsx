@@ -4,6 +4,7 @@ import { OctagonXIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../../shared/ui/button';
 import { Surface } from '../../../shared/ui/surface/Surface';
+import { RunNoteInput } from './RunNoteInput';
 import { RunLogView } from './RunLogView';
 import type { RunLogState } from './runLogModel';
 import type { RunLogStatus } from './useRunLog';
@@ -38,6 +39,7 @@ export function RunLogDialog({
   footer,
   onClose,
   onStop,
+  onSendNote,
 }: {
   kind?: 'dialog' | 'sheet';
   /** The card's title, shown beside the name of the screen. */
@@ -52,6 +54,8 @@ export function RunLogDialog({
   onClose: () => void;
   /** Stops the run; resolves to `null` when it stopped, else the reason it did not. The button shows while the run is live. */
   onStop?: () => Promise<string | null>;
+  /** Sends a note to the live session; resolves to `null` when sent, else the reason it was not. */
+  onSendNote?: (text: string) => Promise<string | null>;
 }) {
   const { t } = useTranslation();
   const state = stateText(log, status, t);
@@ -76,7 +80,17 @@ export function RunLogDialog({
       closeLabel={t('runLog.close')}
       onClose={onClose}
       className="runlog-surface"
-      footer={footer}
+      footer={
+        footer ??
+        (onSendNote && (
+          <RunNoteInput
+            disabledReason={
+              !log.loaded ? t('runLog.noteConnecting') : log.live ? null : t('runLog.noteNotLive')
+            }
+            onSend={onSendNote}
+          />
+        ))
+      }
     >
       <div className="runlog__bar">
         <span className="runlog__state" data-live={state.live} role="status">

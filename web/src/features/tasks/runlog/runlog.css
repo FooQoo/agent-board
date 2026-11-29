@@ -225,3 +225,40 @@
   color: var(--r-danger);
   font-size: 12px;
 }
+
+.runlog-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.runlog-note__line {
+  margin: 0;
+  color: var(--r-muted);
+  font-size: 12px;
+}
+
+.runlog-note__line[data-error] {
+  color: var(--r-danger);
+}
+
+.runlog-note__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* The field grows with its lines up to a limit and then scrolls. At least 16px, so iOS does not zoom
+   in when it gets the focus. */
+.runlog-note .runlog-note__field {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2.5rem;
+  max-height: 9rem;
+  font-size: 16px;
+  resize: none;
+}
+
+.runlog-note__send {
+  flex: none;
+}

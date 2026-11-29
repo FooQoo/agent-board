@@ -31,6 +31,13 @@ export const runlogEn = {
     stopping: 'Stopping…',
     stopFailed: 'The run could not be stopped.',
     stopNote: 'The session is kept, and the card can run again.',
+    noteLabel: 'Note to the run',
+    notePlaceholder: 'Write a note to the running session',
+    noteHint: 'Enter adds a line. Ctrl or Cmd with Enter sends.',
+    noteSend: 'Send',
+    noteFailed: 'The note could not be sent. Your text is kept.',
+    noteNotLive: 'The run is not live, so it cannot take a note.',
+    noteConnecting: 'Notes can be sent once the log is connected.',
     log: 'Conversation log',
   },
 } as const;

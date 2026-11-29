@@ -53,7 +53,47 @@ export const StopHiddenWhenEnded: Story = {
   },
 };
 
+export const WithNoteField: Story = {
+  args: { onSendNote: fn(async () => null) },
+  play: async ({ args }) => {
+    const page = within(document.body);
+    const field = await page.findByRole('textbox', { name: 'Note to the run' });
+    await userEvent.type(field, 'Use the new API.{Shift>}{Enter}{/Shift}Thanks.');
+    await userEvent.click(page.getByRole('button', { name: 'Send' }));
+    await expect(args.onSendNote).toHaveBeenCalledWith('Use the new API.\nThanks.');
+  },
+};
+export const NoteRefused: Story = {
+  args: { onSendNote: fn(async () => 'The card is Done; it cannot take a note.') },
+  play: async () => {
+    const page = within(document.body);
+    await userEvent.type(await page.findByRole('textbox', { name: 'Note to the run' }), 'Hello');
+    await userEvent.click(page.getByRole('button', { name: 'Send' }));
+    await expect(await page.findByRole('alert')).toHaveTextContent(/cannot take a note/);
+    await expect(page.getByRole('textbox', { name: 'Note to the run' })).toHaveValue('Hello');
+  },
+};
+export const NoteFieldOffWhenEnded: Story = {
+  args: { log: ENDED_LOG, status: 'ended', onSendNote: fn(async () => null) },
+  play: async () => {
+    const page = within(document.body);
+    await expect(await page.findByRole('textbox', { name: 'Note to the run' })).toBeDisabled();
+    await expect(
+      await page.findByText('The run is not live, so it cannot take a note.'),
+    ).toBeInTheDocument();
+  },
+};
+
 export const PhoneLive: Story = PHONE;
+export const PhoneWithNoteField: Story = {
+  ...PHONE,
+  args: { ...PHONE.args, onStop: fn(async () => null), onSendNote: fn(async () => null) },
+};
+export const PhoneNoteFieldJapaneseDark: Story = {
+  ...PHONE,
+  args: { ...PHONE.args, onSendNote: fn(async () => null) },
+  globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
+};
 export const PhoneStoppable: Story = {
   ...PHONE,
   args: { ...PHONE.args, onStop: fn(async () => null) },

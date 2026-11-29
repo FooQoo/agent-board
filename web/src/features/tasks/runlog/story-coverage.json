@@ -114,6 +114,31 @@
               "interaction": false
             },
             {
+              "id": "task-runlog-runlogdialog--with-note-field",
+              "states": ["modal", "live", "note field", "multi-line note", "note sent"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--note-refused",
+              "states": ["modal", "note refused", "reason shown", "text kept"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--note-field-off-when-ended",
+              "states": ["modal", "ended", "note field off", "reason shown"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-with-note-field",
+              "states": ["sheet", "live", "note field", "phone"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-note-field-japanese-dark",
+              "states": ["sheet", "note field", "Japanese", "dark theme", "phone"],
+              "interaction": false
+            },
+            {
               "id": "task-runlog-runlogdialog--phone-live",
               "states": ["sheet", "live", "phone"],
               "interaction": false
@@ -132,6 +157,31 @@
               "id": "task-runlog-runlogdialog--phone-japanese-dark",
               "states": ["sheet", "Japanese", "dark theme", "phone"],
               "interaction": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/tasks/runlog/RunNoteInput.tsx",
+      "exports": [
+        {
+          "name": "RunNoteInput",
+          "stories": [
+            {
+              "id": "task-runlog-runlogdialog--with-note-field",
+              "states": ["empty field", "multi-line note", "send enabled with text"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--note-refused",
+              "states": ["send refused", "reason shown", "text kept"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--note-field-off-when-ended",
+              "states": ["disabled with a reason"],
+              "interaction": true
             }
           ]
         }

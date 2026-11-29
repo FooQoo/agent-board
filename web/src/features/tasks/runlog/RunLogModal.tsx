@@ -1,5 +1,6 @@
 import type { ProjectId } from '../../../shared/api/contracts';
 import { RunLogDialog } from './RunLogDialog';
+import { sendNote } from './sendNote';
 import { useRunLog } from './useRunLog';
 
 /** A card's run log that follows the run it belongs to. */
@@ -32,6 +33,7 @@ export function RunLogModal({
       error={error}
       onClose={onClose}
       onStop={onStop}
+      onSendNote={(text) => sendNote(projectId, taskId, text)}
     />
   );
 }
