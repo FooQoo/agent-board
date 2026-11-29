@@ -8,7 +8,6 @@
 
 mod acceptance_check;
 mod agent;
-mod agent_stopped;
 mod assignment;
 
 mod attachment;

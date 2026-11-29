@@ -948,7 +948,7 @@ fn cli_runs_and_resumes_the_default_agents_card_on_its_connection() {
         .verify_connection(&fx.project, &secret, Utc::now())
         .unwrap();
     let run = |args: &[&str]| {
-        let output = session_cmd(fx._root.path(), "resident", args)
+        let output = session_cmd(fx._root.path(), "session-1", args)
             .env("AGPJ_CONNECTION_SECRET", &secret)
             .output()
             .unwrap();
@@ -1375,58 +1375,6 @@ fn a_card_of_an_archived_agent_cannot_enter_doing_until_it_is_reassigned() {
     fx.store
         .move_work_task_for_user(&fx.project, id, Column::Doing, ctx(Actor::Human), t0())
         .unwrap();
-}
-
-#[test]
-fn session_end_tries_every_stored_secret_and_releases_the_live_connection() {
-    use sha2::{Digest, Sha256};
-    let fx = fx();
-    fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
-        .unwrap();
-    // The first connection is replaced by a switch; the live one runs a card.
-    let replaced = fx.connect("A-1", false, t0()).unwrap();
-    let live = fx.connect("A-1", true, t0()).unwrap();
-    let id = fx.doing_task();
-    fx.run(id, &live, t0()).unwrap();
-    let data_dir = fx._root.path();
-    // The Claude-key secret (tried first) is the replaced one; the resident key holds the live one.
-    keep_secret(data_dir, &fx.project, "session-1", &replaced);
-    let digest = Sha256::digest(b"res-1");
-    let hex: String = digest.iter().take(8).map(|b| format!("{b:02x}")).collect();
-    let dir = data_dir.join("connections").join(fx.project.as_str());
-    std::fs::write(dir.join(format!("resident_{hex}.secret")), &live).unwrap();
-
-    let unbound = tempfile::tempdir().unwrap();
-    let input = serde_json::json!({
-        "hook_event_name": "SessionEnd",
-        "session_id": "session-1",
-        "cwd": unbound.path(),
-    })
-    .to_string();
-    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_agpj"))
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_HOME", data_dir)
-        .env("AGPJ_RESIDENT_ID", "res-1")
-        .env_remove("AGPJ_CONNECTION_SECRET")
-        .current_dir(unbound.path())
-        .args(["--project", "Alpha", "hook", "--agent", "claude"])
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .unwrap();
-    use std::io::Write;
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(input.as_bytes())
-        .unwrap();
-    child.wait().unwrap();
-    let task = fx.store.task(&fx.project, id).unwrap();
-    assert_eq!(task.agent_status, RunState::Paused);
-    assert_eq!(task.run_connection_id, None);
 }
 
 #[test]

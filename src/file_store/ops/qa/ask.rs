@@ -37,8 +37,6 @@ pub struct AskQuestion {
 #[derive(Debug, Clone)]
 pub struct AskInput {
     pub actor: Actor,
-    /// The board-launched session that asks (`AGPJ_RESIDENT_ID`), recorded on each question.
-    pub asked_by: Option<String>,
     /// The brainstorm target the questions are about (`message ask --brainstorm`). It is not a
     /// task link.
     pub brainstorm: Option<crate::mode::Target>,
@@ -87,7 +85,6 @@ fn normalize(input: &AskInput) -> Result<Vec<Question>, AgpjError> {
             withdrawn_at: None,
             held_at: None,
             created_at: chrono::DateTime::<Utc>::UNIX_EPOCH,
-            asked_by: input.asked_by.clone(),
             brainstorm: input.brainstorm.clone(),
         };
         if let Some(d) = question_defect(&question) {

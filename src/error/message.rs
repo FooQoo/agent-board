@@ -169,14 +169,6 @@ impl AgpjError {
                 "secure storage on this computer is not available.".to_string()
             }
             AgpjError::BrowserOpenFailed { .. } => "cannot open the browser.".to_string(),
-            AgpjError::AgentCliMissing { tool } => {
-                format!("the {tool} command is not installed.")
-            }
-            AgpjError::AgentCliLoggedOut { tool } => format!("{tool} is not logged in."),
-            AgpjError::SessionLaunchRefused { .. } => "the session was not launched.".to_string(),
-            AgpjError::SessionLaunchFailed { .. } => {
-                "the session could not be started.".to_string()
-            }
             AgpjError::ProjectHasNoFolder { .. } => "the project has no bound folder.".to_string(),
         }
     }

@@ -117,10 +117,6 @@ mod tests {
             "ppid:0011223344556677",
             Origin::External
         )));
-        assert!(!reports(&identity(
-            "resident:0011223344556677",
-            Origin::Board
-        )));
     }
 
     #[test]

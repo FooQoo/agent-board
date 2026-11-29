@@ -86,7 +86,6 @@ impl Fixture {
                 AskInput {
                     held: false,
                     actor: Actor::Ai,
-                    asked_by: None,
                     brainstorm: None,
                     questions: vec![AskQuestion {
                         body: body.into(),
@@ -155,7 +154,6 @@ fn every_message_is_one_file_and_one_sequence_numbers_them() {
             AskInput {
                 held: false,
                 actor: Actor::Ai,
-                asked_by: None,
                 brainstorm: None,
                 questions: vec![
                     AskQuestion {
@@ -792,7 +790,6 @@ fn a_refused_ask_writes_nothing_and_reserves_no_number() {
             AskInput {
                 held: false,
                 actor,
-                asked_by: None,
                 brainstorm: None,
                 questions,
                 tasks,
@@ -868,7 +865,6 @@ fn a_question_copied_into_history_keeps_which_question_an_image_came_from() {
             AskInput {
                 held: false,
                 actor: Actor::Ai,
-                asked_by: None,
                 brainstorm: None,
                 questions: vec![
                     ask("First ![](attachments/layout.png)", vec![image()]),
@@ -928,7 +924,6 @@ fn a_released_held_question_keeps_which_question_an_image_came_from() {
             AskInput {
                 held: true,
                 actor: Actor::Ai,
-                asked_by: None,
                 brainstorm: None,
                 questions: vec![AskQuestion {
                     body: "Held ![](attachments/layout.png) ![](attachments/gone.png)".into(),

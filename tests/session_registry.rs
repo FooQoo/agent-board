@@ -257,7 +257,6 @@ fn wait_until_task_names_its_session_and_leaves_the_count_when_it_ends() {
         .env("AGPJ_HOME", home.path())
         .env("CLAUDECODE", "1")
         .env("CLAUDE_CODE_SESSION_ID", "session-under-test")
-        .env_remove("AGPJ_RESIDENT_ID")
         .args([
             "--project",
             "Agent Board",
@@ -315,7 +314,6 @@ fn agpj_in_session(home: &std::path::Path, session: Option<&str>, args: &[&str])
         .env("AGPJ_WATCH", "poll")
         .env("AGPJ_HOME", home)
         .env("TZ", "UTC")
-        .env_remove("AGPJ_RESIDENT_ID")
         .env_remove("CLAUDECODE")
         .env_remove("CLAUDE_CODE_SESSION_ID")
         .env_remove("CODEX_THREAD_ID")

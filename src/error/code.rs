@@ -86,10 +86,6 @@ impl AgpjError {
             AgpjError::InvalidDomain => "invalid_domain",
             AgpjError::KeychainUnavailable { .. } => "keychain_unavailable",
             AgpjError::BrowserOpenFailed { .. } => "browser_open_failed",
-            AgpjError::AgentCliMissing { .. } => "agent_cli_missing",
-            AgpjError::AgentCliLoggedOut { .. } => "agent_cli_logged_out",
-            AgpjError::SessionLaunchRefused { .. } => "session_launch_refused",
-            AgpjError::SessionLaunchFailed { .. } => "session_launch_failed",
             AgpjError::ProjectHasNoFolder { .. } => "project_has_no_folder",
         }
     }

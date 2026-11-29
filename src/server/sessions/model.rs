@@ -111,18 +111,6 @@ pub struct SessionList {
     pub counts: Counts,
 }
 
-impl SessionList {
-    /// The list with one more session, for a session the board counts without a wait stream
-    /// (the one it launched itself). Oldest first, and the counts include it.
-    pub fn with_session(mut self, extra: SessionView) -> SessionList {
-        self.sessions.push(extra);
-        self.sessions
-            .sort_by(|a, b| (a.connected_at, &a.id).cmp(&(b.connected_at, &b.id)));
-        self.counts = Counts::of(&self.sessions);
-        self
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Counts {
@@ -164,12 +152,6 @@ pub struct ToolCounts {
 pub struct OriginCounts {
     pub board: usize,
     pub external: usize,
-}
-
-/// A board launch is refused because a board-launched session, of `tool`, already counts.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LaunchRefused {
-    pub tool: Tool,
 }
 
 /// What a stream request says about its session.
