@@ -35,6 +35,10 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
             patch(update_agent).delete(archive_agent),
         )
         .route(
+            "/api/projects/{project_id}/agents/{agent_id}/connect-code",
+            post(issue_connect_code),
+        )
+        .route(
             "/api/projects/{project_id}/tasks/{id}/agent",
             put(assign_task_agent),
         )
@@ -186,8 +190,10 @@ pub(super) struct ConnectCodeInput {
     switch: bool,
 }
 
-/// `POST .../agents/{agent_id}/connect-code` (local entrance only): a one-time code that a
-/// session exchanges with `agpj connect`.
+/// `POST .../agents/{agent_id}/connect-code` (local and remote entrances): a one-time code that a
+/// session exchanges with `agpj connect`. Both entrances need the board page's own credential (the
+/// page token locally, the passcode session and CSRF token remotely), which a connected session
+/// does not hold, so a session cannot issue a code for itself.
 pub(super) async fn issue_connect_code(
     headers: HeaderMap,
     State(state): State<Arc<AppState>>,
