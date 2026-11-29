@@ -23,11 +23,13 @@ pub struct FiledApproval {
     pub existing: bool,
 }
 
-/// Whether `open` asks for the same session as `approval`.
+/// Whether `open` asks for the same chat as `approval`: the same process (its id and start
+/// fingerprint) and the same tool. The session key comes from the chat's environment, so it
+/// never decides which request is whose.
 fn same_session(open: &Approval, approval: &Approval) -> bool {
-    open.session_key == approval.session_key
-        || (open.process_pid == approval.process_pid
-            && open.process_fingerprint == approval.process_fingerprint)
+    open.process_pid == approval.process_pid
+        && open.process_fingerprint == approval.process_fingerprint
+        && open.tool == approval.tool
 }
 
 impl FileStore {

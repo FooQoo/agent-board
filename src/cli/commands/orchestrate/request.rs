@@ -39,12 +39,8 @@ fn file(ctx: &Context) -> Result<(Question, bool), CliError> {
     let data = data_dir(ctx.files.shared_dir());
     let (who, ancestors) = identity::detect()?;
     let now = ctx.clock.now();
-    if started_by_board(ctx, &project, &data, &ancestors)? {
-        // The refusal is kept as a withdrawn request, and never shown.
-        let secret = identity::new_secret()?;
-        let approval = identity::approval_of(&who, &secret, Some(REFUSED_BOARD_SESSION));
-        ctx.files
-            .file_orchestrator_request(&project, approval, now)?;
+    if started_by_board(&data, &ancestors)? {
+        // Nothing is stored: a refusal that is filed would grow the board with every retry.
         return Err(CliError::OrchestratorRefused {
             reason: REFUSED_BOARD_SESSION.into(),
         });

@@ -125,3 +125,37 @@ fn the_secret_is_kept_privately_and_found_again() {
     remove_secret(dir.path(), &identity);
     assert!(load_secret(dir.path(), &identity).is_none());
 }
+
+#[test]
+fn a_long_or_disguised_folder_is_cut_and_stripped_before_it_is_asked() {
+    let chain = [process(11, "claude", "claude")];
+    let long = format!("/{}/tail-folder", "d".repeat(4000));
+    let found = identify(&chain, &long, None).unwrap();
+    let approval = approval_of(&found, "rapo_x", None);
+    assert!(approval.working_folder.starts_with('\u{2026}'));
+    assert!(approval.working_folder.ends_with("/tail-folder"));
+    assert_eq!(approval.working_folder.chars().count(), 200);
+    let found = identify(&chain, "/a\u{202E}b\u{200B}c\nd", None).unwrap();
+    assert_eq!(approval_of(&found, "rapo_x", None).working_folder, "/abcd");
+}
+
+#[test]
+fn an_empty_secret_file_is_replaced_and_no_temporary_file_stays() {
+    let dir = tempfile::tempdir().unwrap();
+    let chain = [process(std::process::id(), "claude", "claude")];
+    let identity = identify(&chain, "/", None).unwrap();
+    let folder = dir.path().join("orchestrator-secrets");
+    std::fs::create_dir_all(&folder).unwrap();
+    let hash = digest_hex(&identity.fingerprint);
+    let path = folder.join(format!("{}-{}", identity.pid, &hash[..16]));
+    std::fs::write(&path, "").unwrap();
+    assert!(load_secret(dir.path(), &identity).is_none());
+    let secret = load_or_create_secret(dir.path(), &identity).unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), secret);
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
+}
+
+#[test]
+fn no_ancestor_that_is_a_chat_is_no_session() {
+    assert!(identify(&[], "/", None).is_none());
+}

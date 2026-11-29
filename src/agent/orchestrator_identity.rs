@@ -4,20 +4,15 @@
 //! secret the chat keeps to prove itself later lives in a file named after that process; only
 //! the secret's digest ever reaches the board.
 
-use std::io::Write;
-use std::path::{Path, PathBuf};
-
 use sha2::{Digest, Sha256};
 
 use super::session_key::claude_key;
-use crate::error::{CliError, FileAction};
-use crate::file_store::qa::{Approval, ApprovalKind};
+use crate::error::CliError;
+use crate::file_store::qa::{Approval, ApprovalKind, clip};
 use crate::rap::scheduler::process::{self, Ancestor};
 
-/// Where the secrets of orchestrator chats are kept, under the data area.
-const SECRETS_DIR: &str = "orchestrator-secrets";
 /// What an orchestrator's secret starts with.
-const SECRET_PREFIX: &str = "rapo_";
+pub(super) const SECRET_PREFIX: &str = "rapo_";
 /// Programs that run a script: for them the script is what names the session.
 const INTERPRETERS: [&str; 6] = ["node", "bun", "deno", "sh", "bash", "zsh"];
 /// An environment variable that names the Claude Code session, when the tool sets one.
@@ -75,7 +70,7 @@ fn tool_of(process: &Ancestor) -> Option<&'static str> {
         .filter(|_| first.starts_with('/'))
 }
 
-fn digest_hex(text: &str) -> String {
+pub(super) fn digest_hex(text: &str) -> String {
     Sha256::digest(text.as_bytes())
         .iter()
         .map(|byte| format!("{byte:02x}"))
@@ -166,9 +161,10 @@ pub(crate) fn approval_of(identity: &Identity, secret: &str, refused: Option<&st
     Approval {
         kind: ApprovalKind::Orchestrator,
         tool: identity.tool.to_string(),
-        working_folder: identity.working_folder.clone(),
-        session_label: identity.session_label.clone(),
-        session_key: identity.session_key.clone(),
+        // The chat controls these: bounded, and a long folder keeps its end.
+        working_folder: clip(&identity.working_folder, true),
+        session_label: clip(&identity.session_label, false),
+        session_key: clip(&identity.session_key, false),
         process_pid: identity.pid,
         process_fingerprint: identity.fingerprint.clone(),
         phrase: phrase_of(&digest),
@@ -179,7 +175,7 @@ pub(crate) fn approval_of(identity: &Identity, secret: &str, refused: Option<&st
 }
 
 /// A new random secret.
-pub(crate) fn new_secret() -> Result<String, CliError> {
+pub(super) fn new_secret() -> Result<String, CliError> {
     let mut bytes = [0u8; 24];
     getrandom::fill(&mut bytes).map_err(|error| CliError::DatabaseError {
         reason: format!("No random bytes: {error}."),
@@ -188,97 +184,7 @@ pub(crate) fn new_secret() -> Result<String, CliError> {
     Ok(format!("{SECRET_PREFIX}{hex}"))
 }
 
-fn secret_path(data_dir: &Path, identity: &Identity) -> PathBuf {
-    let hash = digest_hex(&identity.fingerprint);
-    data_dir
-        .join(SECRETS_DIR)
-        .join(format!("{}-{}", identity.pid, &hash[..16]))
-}
-
-fn write_error(path: &Path, error: impl std::fmt::Display) -> CliError {
-    CliError::FileError {
-        action: FileAction::Write,
-        file: format!(
-            "{SECRETS_DIR}/{}",
-            path.file_name()
-                .map_or_else(String::new, |n| n.to_string_lossy().into_owned())
-        ),
-        reason: error.to_string(),
-    }
-}
-
-/// The secret this chat kept earlier, if it kept one.
-pub(crate) fn load_secret(data_dir: &Path, identity: &Identity) -> Option<String> {
-    std::fs::read_to_string(secret_path(data_dir, identity))
-        .ok()
-        .map(|text| text.trim().to_string())
-        .filter(|text| text.starts_with(SECRET_PREFIX))
-}
-
-/// The secret of this chat: the one kept earlier, or a new one saved for next time with mode
-/// 0600 in a folder only the user can open.
-pub(crate) fn load_or_create_secret(
-    data_dir: &Path,
-    identity: &Identity,
-) -> Result<String, CliError> {
-    if let Some(secret) = load_secret(data_dir, identity) {
-        return Ok(secret);
-    }
-    let path = secret_path(data_dir, identity);
-    let dir = data_dir.join(SECRETS_DIR);
-    create_private_dir(&dir).map_err(|error| write_error(&path, error))?;
-    remove_dead(&dir);
-    let secret = new_secret()?;
-    match create_private_file(&path, &secret) {
-        Ok(()) => Ok(secret),
-        // Another command of the same chat saved one first: use that one.
-        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-            load_secret(data_dir, identity).ok_or_else(|| write_error(&path, error))
-        }
-        Err(error) => Err(write_error(&path, error)),
-    }
-}
-
-/// Forget the secret of this chat.
-pub(crate) fn remove_secret(data_dir: &Path, identity: &Identity) {
-    let _ = std::fs::remove_file(secret_path(data_dir, identity));
-}
-
-fn create_private_dir(dir: &Path) -> std::io::Result<()> {
-    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
-    std::fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(dir)?;
-    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
-}
-
-fn create_private_file(path: &Path, secret: &str) -> std::io::Result<()> {
-    use std::os::unix::fs::OpenOptionsExt;
-    let mut file = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(path)?;
-    file.write_all(secret.as_bytes())
-}
-
-/// Remove the secrets of chats whose process is gone.
-fn remove_dead(dir: &Path) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let gone = name
-            .split_once('-')
-            .and_then(|(pid, _)| pid.parse::<u32>().ok())
-            .is_some_and(|pid| process::inspect(pid).is_none());
-        if gone {
-            let _ = std::fs::remove_file(entry.path());
-        }
-    }
-}
-
+mod secret;
+pub(crate) use secret::{load_or_create_secret, load_secret, remove_secret};
 #[cfg(test)]
 mod tests;

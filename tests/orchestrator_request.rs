@@ -185,3 +185,49 @@ fn no_answer_path_of_the_store_approves() {
         .withdraw_message(&project, "Q-1", Actor::Ai, t0())
         .unwrap();
 }
+
+#[test]
+fn the_session_key_of_the_environment_never_joins_two_chats() {
+    let (_dir, store, project) = board();
+    let first = store
+        .file_orchestrator_request(&project, chat(10), t0())
+        .unwrap();
+    // Another process claims the same session key: it gets a request of its own.
+    let mut other = chat(11);
+    other.session_key = chat(10).session_key;
+    let second = store
+        .file_orchestrator_request(&project, other, t0())
+        .unwrap();
+    assert!(!second.existing);
+    assert_ne!(first.question.id, second.question.id);
+    // The same process under another tool is another chat too.
+    let mut codex = chat(10);
+    codex.tool = "codex".into();
+    assert!(
+        !store
+            .file_orchestrator_request(&project, codex, t0())
+            .unwrap()
+            .existing
+    );
+    // The same process and tool is the same chat, whatever key it states.
+    let mut again = chat(10);
+    again.session_key = "claude:other".into();
+    let found = store
+        .file_orchestrator_request(&project, again, t0())
+        .unwrap();
+    assert!(found.existing && found.question.id == first.question.id);
+}
+
+#[test]
+fn a_request_with_an_unsafe_or_overlong_value_is_not_stored() {
+    let (_dir, store, project) = board();
+    for folder in ["x".repeat(4000), "/ok\u{202E}evil".to_string()] {
+        let mut asked = chat(10);
+        asked.working_folder = folder;
+        assert!(
+            store
+                .file_orchestrator_request(&project, asked, t0())
+                .is_err()
+        );
+    }
+}

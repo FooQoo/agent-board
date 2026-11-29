@@ -57,15 +57,22 @@ fn notify(ctx: &Context, env: &mut Env) {
     (env.after_commit)(ctx, &dir);
 }
 
-/// Whether the command runs in a session the board started: its secret is an active agent
-/// connection, or one of its ancestors is the process of work the board has not released.
-fn started_by_board(
-    ctx: &Context,
-    project: &ProjectId,
-    data: &Path,
-    ancestors: &[Ancestor],
-) -> Result<bool, CliError> {
-    if crate::agent::session_scope::session_scope(ctx.files.shared_dir(), project).is_some() {
+/// Whether the command runs in a session the board started: it carries a connection secret,
+/// or one of its ancestors is the process of work the board has not released.
+///
+/// Check A fails closed: any non-empty `RAP_CONNECTION_SECRET` refuses, whether or not it is
+/// valid, revoked, expired, or foreign. It is never verified, so a broken secret cannot be a
+/// way through.
+///
+/// Check B looks at every process between the command and the first process of the system, not
+/// only the chat, against the work the board has not released. Known residual: a chat that
+/// the board started and that detached itself (`setsid`, a double fork, or any reparenting
+/// that drops the board's process from the chain) and that also dropped the secret from its
+/// environment cannot be told from a chat the user opened. Ancestry cannot close that; the
+/// refusal of a working folder is no answer either, since the user's own chat runs in the
+/// same folder.
+fn started_by_board(data: &Path, ancestors: &[Ancestor]) -> Result<bool, CliError> {
+    if crate::agent::connection_store::load_secret().is_some() {
         return Ok(true);
     }
     let database = data.join("rap.db");
@@ -83,10 +90,13 @@ fn started_by_board(
         })
 }
 
-/// Whether `approval` was asked by this chat.
+/// Whether `approval` was asked by this chat: the same process, told apart by its fingerprint,
+/// and the same tool. The session ID of the environment is the chat's own word and decides
+/// nothing.
 fn asked_by(approval: &Approval, who: &Identity) -> bool {
-    approval.session_key == who.session_key
-        || (approval.process_pid == who.pid && approval.process_fingerprint == who.fingerprint)
+    approval.process_pid == who.pid
+        && approval.process_fingerprint == who.fingerprint
+        && approval.tool == who.tool
 }
 
 /// The request of this chat that waits for an answer, if there is one.

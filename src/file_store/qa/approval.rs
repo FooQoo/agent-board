@@ -4,6 +4,7 @@
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 
+use super::approval_text::{code_span, is_safe_line};
 use super::model::{MessageState, Question};
 use crate::file_store::model::Choice;
 use crate::file_store::validate::Defect;
@@ -75,9 +76,13 @@ pub fn approval_choices() -> Vec<Choice> {
 
 /// The text of the question, written by the board.
 pub fn body_of(approval: &Approval) -> String {
+    // The chat controls these values, so each is shown inside a code span.
     format!(
         "Approve this chat as an orchestrator?\n\nTool: {}\nFolder: {}\nSession: {}\nCode: {}",
-        approval.tool, approval.working_folder, approval.session_label, approval.phrase
+        code_span(&approval.tool, false),
+        code_span(&approval.working_folder, true),
+        code_span(&approval.session_label, false),
+        code_span(&approval.phrase, false)
     )
 }
 
@@ -128,20 +133,20 @@ pub fn approval_defect(question: &Question) -> Option<Defect> {
             "The digest is 64 hexadecimal digits.",
         ));
     }
-    let blank = |text: &str| text.trim().is_empty() || text.chars().any(char::is_control);
-    if blank(&approval.tool)
-        || blank(&approval.working_folder)
-        || blank(&approval.session_label)
-        || blank(&approval.session_key)
-        || blank(&approval.phrase)
-        || approval.process_fingerprint.is_empty()
+    let bad = |text: &str| !is_safe_line(text);
+    if bad(&approval.tool)
+        || bad(&approval.working_folder)
+        || bad(&approval.session_label)
+        || bad(&approval.session_key)
+        || bad(&approval.phrase)
+        || bad(&approval.process_fingerprint)
     {
         return Some(defect(
             "approval",
-            "The tool, folder, session, key, and phrase are one line of text.",
+            "The tool, folder, session, key, and phrase are one line of at most 200 plain characters.",
         ));
     }
-    if approval.chain.is_empty() || approval.chain.iter().any(|entry| blank(entry)) {
+    if approval.chain.is_empty() || approval.chain.iter().any(|entry| bad(entry)) {
         return Some(defect("approval.chain", "The chain lists the processes."));
     }
     None
@@ -209,6 +214,37 @@ mod tests {
         assert!(check(|q| q.choices.reverse()).is_some());
         assert!(check(|q| q.approval.as_mut().unwrap().secret_digest = "short".into()).is_some());
         assert!(check(|q| q.approval.as_mut().unwrap().chain.clear()).is_some());
+    }
+
+    #[test]
+    fn what_the_chat_controls_is_bounded_and_plain() {
+        let check = |change: fn(&mut Approval)| {
+            let mut question = sample();
+            change(question.approval.as_mut().unwrap());
+            check_message(&Message::Question(question), "Q-1").is_some()
+        };
+        assert!(!check(|_| {}));
+        assert!(check(|a| a.working_folder = "x".repeat(4000)));
+        assert!(check(|a| a.working_folder = "/safe\u{202E}gpj.exe".into()));
+        assert!(check(|a| a.session_label = "a\u{200B}b".into()));
+        assert!(check(|a| a.tool = "a\nb".into()));
+        assert!(check(|a| a.phrase = "a\u{2067}b".into()));
+        assert!(check(|a| a.chain = vec!["1:\u{FEFF}".into()]));
+    }
+
+    #[test]
+    fn the_body_shows_the_values_as_code_without_links_or_tags() {
+        let mut approval = sample().approval.unwrap();
+        approval.working_folder = "/a`[click](https://evil.example)<img src=x>&\u{202E}".into();
+        let body = body_of(&approval);
+        assert!(body.contains(
+            "Folder: `/a[click](https://evil.example)\u{FF1C}img src=x\u{FF1E}\u{FF06}`"
+        ));
+        assert!(!body.contains('<') && !body.contains('\u{202E}'));
+        approval.working_folder = format!("/{}", "d".repeat(4000));
+        let long = body_of(&approval);
+        assert!(long.chars().count() < 600, "{}", long.chars().count());
+        assert!(long.contains("Folder: `\u{2026}ddd"), "{long}");
     }
 
     #[test]

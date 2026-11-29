@@ -82,6 +82,9 @@ impl CliError {
             }
             CliError::AgentNotFound { .. } => "List the agents with rap agent ls.".into(),
             CliError::AgentNameTaken { .. } => "Choose another name.".into(),
+            CliError::HumanOnly { action } if action.contains("approval request") => {
+                "Only the user can approve or deny it, on the board. Wait for the answer.".into()
+            }
             CliError::HumanOnly { .. } => {
                 "Ask the user to do this in the web UI or run it with --actor human.".into()
             }
@@ -229,5 +232,31 @@ fn port_in_use_reason(port: u16, holder: PortHolder) -> String {
             format!("Port {port} is used by another program. Choose another port with --port.")
         }
         PortHolder::Unknown => "Choose another port with --port.".to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::error::CliError;
+
+    #[test]
+    fn an_approval_request_is_never_answered_with_actor_human() {
+        let approval = CliError::HumanOnly {
+            action: "answering the approval request Q-1".into(),
+        };
+        assert!(!approval.reason().contains("--actor human"));
+        assert!(approval.reason().contains("on the board"));
+        let other = CliError::HumanOnly {
+            action: "start".into(),
+        };
+        assert!(other.reason().contains("--actor human"));
+    }
+
+    #[test]
+    fn a_refusal_without_a_chat_says_to_open_one() {
+        let e = CliError::OrchestratorRefused {
+            reason: "no_session".into(),
+        };
+        assert!(e.reason().contains("Claude Code or Codex"));
     }
 }

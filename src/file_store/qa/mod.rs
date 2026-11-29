@@ -3,6 +3,7 @@
 //! derivation of "waiting" from the questions a task refers to.
 
 mod approval;
+mod approval_text;
 mod check;
 mod codec;
 mod derive;
@@ -12,6 +13,7 @@ mod store;
 mod view;
 
 pub use self::approval::*;
+pub use self::approval_text::{MAX_SHOWN, clip, is_safe_line};
 pub use self::check::*;
 pub use self::codec::{parse_message, render_message};
 pub use self::derive::*;

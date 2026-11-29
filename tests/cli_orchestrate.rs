@@ -263,7 +263,7 @@ fn a_project_holds_three_open_requests() {
 }
 
 #[test]
-fn a_session_the_board_started_is_refused_and_the_refusal_is_never_shown() {
+fn a_session_the_board_started_is_refused_and_nothing_is_stored() {
     let home = demo();
     let secret = connect_default_agent(home.path(), "Demo");
     let child = spawn_chat(
@@ -281,13 +281,8 @@ fn a_session_the_board_started_is_refused_and_the_refusal_is_never_shown() {
             .unwrap()
             .contains("board_session")
     );
-    let asked = requests(home.path());
-    assert_eq!(asked.len(), 1);
-    assert_eq!(asked[0].state(), MessageState::Withdrawn);
-    assert_eq!(
-        asked[0].approval.as_ref().unwrap().refused.as_deref(),
-        Some("board_session")
-    );
+    // Nothing is stored, so a refusal repeated any number of times grows nothing.
+    assert!(requests(home.path()).is_empty());
     // Nothing is open for the user, and no secret was kept.
     let open = common::json_ok(
         home.path(),
@@ -302,6 +297,27 @@ fn a_session_the_board_started_is_refused_and_the_refusal_is_never_shown() {
         ],
     );
     assert!(!open.to_string().contains("Q-1"), "{open}");
+    assert!(!home.path().join("orchestrator-secrets").exists());
+    // The next real request still gets the first number.
+    let results = chat(home.path(), &["orchestrate request --no-wait --json"]);
+    assert_eq!(first_json(&results[0].1)["id"], "Q-1");
+}
+
+#[test]
+fn a_connection_secret_in_the_environment_refuses_whatever_it_is() {
+    // Check A does not verify the secret: invalid, revoked, or foreign, it refuses all the same.
+    let home = demo();
+    for value in ["rap_not_a_real_secret", " x "] {
+        let child = spawn_chat(
+            home.path(),
+            &["orchestrate request --no-wait --json"],
+            &[("RAP_CONNECTION_SECRET", value)],
+        );
+        let results = finish(child);
+        assert_eq!(results[0].0, 1, "{value}: {}", results[0].1);
+        assert!(results[0].1.contains("board_session"), "{}", results[0].1);
+    }
+    assert!(requests(home.path()).is_empty());
     assert!(!home.path().join("orchestrator-secrets").exists());
 }
 
@@ -341,9 +357,48 @@ fn a_chat_that_is_the_process_of_board_work_is_refused() {
     let results = finish(child);
     assert_eq!(results[0].0, 1, "{}", results[0].1);
     assert!(results[0].1.contains("board_session"), "{}", results[0].1);
-    let asked = requests(home.path());
-    assert_eq!(asked[0].state(), MessageState::Withdrawn);
+    assert!(requests(home.path()).is_empty());
     assert!(!home.path().join("orchestrator-secrets").exists());
+}
+
+#[test]
+fn any_ancestor_of_board_work_refuses_not_only_the_chat() {
+    let home = demo();
+    let go = home.path().join("go");
+    let child = spawn_chat(
+        home.path(),
+        &["orchestrate request --no-wait --json"],
+        &[("GO", go.to_str().unwrap())],
+    );
+    // The chat's parent (this test) is the process the board recorded.
+    let me = std::process::id();
+    record_dispatch(home.path(), me, &fingerprint_of(me), "running");
+    std::fs::write(&go, "").unwrap();
+    let results = finish(child);
+    assert_eq!(results[0].0, 1, "{}", results[0].1);
+    assert!(results[0].1.contains("board_session"), "{}", results[0].1);
+    assert!(requests(home.path()).is_empty());
+}
+
+#[test]
+fn work_recorded_with_an_unknown_fingerprint_matches_its_live_process_by_id() {
+    let home = demo();
+    let go = home.path().join("go");
+    let child = spawn_chat(
+        home.path(),
+        &["orchestrate request --no-wait --json"],
+        &[("GO", go.to_str().unwrap())],
+    );
+    record_dispatch(
+        home.path(),
+        child.id(),
+        &format!("{}:unknown", child.id()),
+        "running",
+    );
+    std::fs::write(&go, "").unwrap();
+    let results = finish(child);
+    assert_eq!(results[0].0, 1, "{}", results[0].1);
+    assert!(results[0].1.contains("board_session"), "{}", results[0].1);
 }
 
 #[test]
