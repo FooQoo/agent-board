@@ -103,6 +103,32 @@ export const SelectionAndSend: Story = {
   },
 };
 
+/** The cards of an epic are one merged cell in the selection with no check of their own: the cell picks the whole epic, and the bar counts its cards. */
+export const EpicGroupedSelection: Story = {
+  args: {
+    tasks: [
+      ...[41, 42, 43].map((id) =>
+        makeTask({ id, title: `Epic card ${id}`, taskStatus: 'backlog', epic: makeEpic() }),
+      ),
+      makeTask({ id: 44, title: 'Card without an epic', taskStatus: 'backlog' }),
+    ],
+    onSend: fn(() => true),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Select cards to send to Todo' }));
+    await expect(canvas.queryByRole('checkbox', { name: 'Select #41' })).toBeNull();
+    await userEvent.click(
+      canvas.getByRole('checkbox', {
+        name: 'Select all cards of e1a2b3c4d5e6f708192a3b4c5d6e7f80',
+      }),
+    );
+    await expect(canvas.getByText(/3 cards will move \(epic /)).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Send to Todo (3)' }));
+    await expect(args.onSend).toHaveBeenCalledWith([41, 42, 43], 'todo');
+  },
+};
+
 /** The Done lane's archive button starts a selection with every done card picked; the bar archives the picked ones. */
 export const ArchiveSelection: Story = {
   args: {

@@ -98,8 +98,87 @@
       "exports": [
         {
           "name": "BacklogSendLayer",
-          "stories": [],
-          "exclusion": "BacklogSendLayer only places the result notice and SendConfirm; both have their own Stories, and the send is tested in backlogSend.test.tsx."
+          "stories": [
+            {
+              "id": "backlog-epicgroups--moved-toast",
+              "states": ["success notice", "one epic named"],
+              "interaction": true
+            },
+            {
+              "id": "backlog-epicgroups--moved-toast-many-epics",
+              "states": ["success notice", "many epics counted"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/backlog/EpicGroups.tsx",
+      "exports": [
+        {
+          "name": "EpicGroups",
+          "stories": [
+            {
+              "id": "backlog-epicgroups--nothing-picked",
+              "states": [
+                "merged epic cell",
+                "no epic cell",
+                "epic cards without a check",
+                "card without an epic keeps its check"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "backlog-epicgroups--epic-picked",
+              "states": ["whole epic picked", "no sibling mark"],
+              "interaction": true
+            },
+            {
+              "id": "backlog-epicgroups--loose-card-and-epic",
+              "states": ["card without an epic", "epic and loose card together"],
+              "interaction": true
+            },
+            {
+              "id": "backlog-epicgroups--press-epic-cell",
+              "states": [
+                "pick the whole epic",
+                "clear the whole epic",
+                "card press picks the epic"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "backlog-epicgroups--cell-press-target",
+              "states": ["44px press target"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/backlog/SelectionSummary.tsx",
+      "exports": [
+        {
+          "name": "SelectionSummary",
+          "stories": [
+            {
+              "id": "backlog-epicgroups--nothing-picked",
+              "states": ["nothing picked hint"],
+              "interaction": true
+            },
+            {
+              "id": "backlog-epicgroups--epic-picked",
+              "states": ["total with the epic named"],
+              "interaction": true
+            },
+            {
+              "id": "backlog-epicgroups--loose-card-and-epic",
+              "states": ["singular count", "loose cards counted"],
+              "interaction": true
+            }
+          ]
         }
       ]
     }

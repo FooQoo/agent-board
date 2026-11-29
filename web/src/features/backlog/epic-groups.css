@@ -1,0 +1,119 @@
+/* The selection of the Backlog as a table: the first column is one merged cell per epic. */
+
+.epic-summary {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--r-accent);
+  /* Stays at the top of the lane while the table scrolls: the tint sits over the surface so that cards do not show through. */
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: var(--r-surface);
+  background-image: linear-gradient(var(--r-accent-soft), var(--r-accent-soft));
+}
+
+.epic-summary[data-empty] {
+  color: var(--r-muted);
+  background-image: none;
+}
+
+.epic-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.epic-group {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  column-gap: 4px;
+  row-gap: 7px;
+  padding: 4px;
+  border: 1px solid var(--r-border);
+  border-radius: 10px;
+}
+
+.epic-group[data-state="all"] {
+  border-color: var(--r-accent);
+}
+
+.epic-group__cell {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  /* biome-ignore lint/plugin: the merged cell keeps the 44px touch target of a phone */
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--r-border);
+  border-left: 5px solid var(--epic-edge, var(--r-border));
+  border-radius: 8px;
+  font: inherit;
+  color: var(--r-text);
+  background: var(--r-surface);
+  cursor: pointer;
+}
+
+.epic-group__cell[data-state="all"] {
+  border-top-color: var(--r-accent);
+  border-right-color: var(--r-accent);
+  border-bottom-color: var(--r-accent);
+  background: var(--r-accent-soft);
+}
+
+.epic-group__cell[data-state="some"] {
+  border-top-color: var(--r-accent);
+  border-right-color: var(--r-accent);
+  border-bottom-color: var(--r-accent);
+}
+
+.epic-group__cell:focus-visible {
+  outline: 2px solid var(--r-accent);
+  outline-offset: 2px;
+}
+
+.epic-group__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--r-border);
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--r-accent-fg, #fff);
+  background: var(--r-surface);
+}
+
+.epic-group__cell[data-state="all"] .epic-group__mark,
+.epic-group__cell[data-state="some"] .epic-group__mark {
+  border-color: var(--r-accent);
+  background: var(--r-accent);
+}
+
+.epic-group__row {
+  grid-column: 2;
+  min-width: 0;
+}
+
+/* On the phone the cards of a picked epic have no circle: the card itself shows it is picked. */
+.monitor-pick-row__card[data-picked] {
+  border-radius: 10px;
+  outline: 2px solid var(--r-accent);
+  outline-offset: -1px;
+}
+
+/* In a narrow lane the card gives up part of the room its own check needs. */
+.epic-group__row .card__item--selecting > .card {
+  width: calc(100% - 26px);
+  margin-left: 26px;
+}
+
+.epic-group__row .card__pick.card__pick {
+  left: 0;
+}

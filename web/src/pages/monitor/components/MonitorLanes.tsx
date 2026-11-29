@@ -1,8 +1,8 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { ArchiveXIcon, ListChecksIcon } from 'lucide-react';
-import { Checkbox } from '@/shared/ui/checkbox';
 import { BacklogSheet } from '../../../features/backlog/BacklogSheet';
 import { useLaneSelection } from '../../../features/backlog/useSelection';
+import { movingIds } from '../../../features/backlog/epicSelection';
 import { useTranslation } from 'react-i18next';
 import type { MonitorTask as MonitorTaskModel, MonitorViewProps } from '../contracts';
 import { useLaneCarousel } from '../hooks/useLaneCarousel';
@@ -16,6 +16,7 @@ import { LANES, type RevealSide } from '../model/lanes';
 import type { MonitorSection } from './MonitorSectionHeader';
 import { BulkArchiveTile } from './BulkArchiveTile';
 import { SelectModeTile } from './SelectModeTile';
+import { MonitorPickList } from './MonitorPickList';
 import { MonitorTask } from './MonitorTask';
 import { PullIndicator } from '@/shared/ui/pull/PullIndicator';
 import { SwipeableCard } from './SwipeableCard';
@@ -107,6 +108,11 @@ export function MonitorLanes({
     { preselect: true },
   );
   const canSelect = onSend !== undefined && lanes.backlog.length > 0;
+  // A send brings the rest of each picked card's epic along: the sheet counts every card that moves.
+  const moving = movingIds(
+    lanes.backlog.map((item) => item.task),
+    selection.picked,
+  );
   const send = (ids: number[]) => {
     if (onSend?.(ids)) selection.leave();
   };
@@ -212,27 +218,7 @@ export function MonitorLanes({
                   {laneEmpty ? (
                     <p className="monitor-empty">{t(`monitor.empty.${name}`)}</p>
                   ) : picker?.selecting ? (
-                    items.map((item) => (
-                      <div key={keyOf(item)} className="monitor-pick-row">
-                        <Checkbox
-                          className="monitor-pick-row__check"
-                          checked={picker.picked.includes(item.task.id)}
-                          aria-label={t('backlog.selectCard', { id: item.task.id })}
-                          onCheckedChange={() => picker.toggle(item.task.id)}
-                        />
-                        {/* A tap on the card picks it; the details are not opened while picking. */}
-                        <div
-                          className="monitor-pick-row__card"
-                          onClickCapture={(event) => {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            picker.toggle(item.task.id);
-                          }}
-                        >
-                          <MonitorTask item={item} section={name} />
-                        </div>
-                      </div>
-                    ))
+                    <MonitorPickList items={items} lane={name} picker={picker} moving={moving} />
                   ) : (
                     items.map((item) => (
                       <SwipeableCard
@@ -312,7 +298,7 @@ export function MonitorLanes({
       {canSelect && (
         <BacklogSheet
           open={selection.selecting}
-          count={selection.picked.length}
+          count={moving.length}
           busy={sendBusy}
           onCancel={selection.leave}
           onSend={() => send(selection.picked)}

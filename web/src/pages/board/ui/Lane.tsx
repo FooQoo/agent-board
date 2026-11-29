@@ -11,6 +11,9 @@ import type { ProjectId } from '../../../shared/api/contracts';
 import { BacklogBar } from '../../../features/backlog/BacklogBar';
 import type { LaneSelection } from '../../../features/backlog/useSelection';
 import type { SelectionAction } from '../../../features/backlog/selectionAction';
+import { EpicGroups } from '../../../features/backlog/EpicGroups';
+import { movingIds, pickedEpics } from '../../../features/backlog/epicSelection';
+import { SelectionSummary } from '../../../features/backlog/SelectionSummary';
 
 export interface LaneProps {
   column: ColumnName;
@@ -67,6 +70,41 @@ export function Lane({
     />
   );
   const picking = picker?.selection.selecting === true;
+  // The Backlog's send brings the rest of each picked card's epic along, so its selection is a table
+  // grouped by epic and counts the cards that will move.
+  const grouped = picking && picker.action === 'send';
+  const moving = grouped ? movingIds(tasks, picker.selection.picked) : [];
+  const renderCard = (task: TaskModel, index: number, toggleEpic?: () => void) => (
+    <TaskCard
+      key={task.id}
+      task={task}
+      index={index}
+      selected={task.id === selectedId}
+      onSelect={toggleEpic ? toggleEpic : picking ? picker.selection.toggle : onSelect}
+      selection={
+        picking
+          ? {
+              checked: picker.selection.picked.includes(task.id),
+              onToggle: () => picker.selection.toggle(task.id),
+              noCheck: toggleEpic !== undefined,
+              drag:
+                picker.draggingId !== null &&
+                picker.selection.picked.includes(picker.draggingId) &&
+                picker.selection.picked.includes(task.id)
+                  ? {
+                      count: picker.selection.picked.length,
+                      lead: task.id === picker.draggingId,
+                    }
+                  : undefined,
+            }
+          : undefined
+      }
+      renderEpic={renderEpic}
+      renderVersion={renderVersion}
+      projectId={projectId}
+      onAnswer={onAnswer}
+    />
+  );
   return (
     <section
       ref={ref}
@@ -92,42 +130,31 @@ export function Lane({
           {tasks.length === 0 && column === 'backlog' && (
             <p className="lane__empty">{t('backlog.empty')}</p>
           )}
-          {tasks.map((task, index) => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              index={index}
-              selected={task.id === selectedId}
-              onSelect={picking ? picker.selection.toggle : onSelect}
-              selection={
-                picking
-                  ? {
-                      checked: picker.selection.picked.includes(task.id),
-                      onToggle: () => picker.selection.toggle(task.id),
-                      drag:
-                        picker.draggingId !== null &&
-                        picker.selection.picked.includes(picker.draggingId) &&
-                        picker.selection.picked.includes(task.id)
-                          ? {
-                              count: picker.selection.picked.length,
-                              lead: task.id === picker.draggingId,
-                            }
-                          : undefined,
-                    }
-                  : undefined
-              }
-              renderEpic={renderEpic}
-              renderVersion={renderVersion}
-              projectId={projectId}
-              onAnswer={onAnswer}
+          {grouped && (
+            <SelectionSummary
+              count={moving.length}
+              epics={pickedEpics(tasks, picker.selection.picked)}
             />
-          ))}
+          )}
+          {grouped ? (
+            <EpicGroups
+              items={tasks}
+              read={(task) => task}
+              picked={picker.selection.picked}
+              onPick={picker.selection.set}
+              row={(task, { inEpic, toggleEpic }) =>
+                renderCard(task, tasks.indexOf(task), inEpic ? toggleEpic : undefined)
+              }
+            />
+          ) : (
+            tasks.map((task, index) => renderCard(task, index))
+          )}
         </div>
       </div>
       {picking && (
         <BacklogBar
           action={picker.action}
-          count={picker.selection.picked.length}
+          count={grouped ? moving.length : picker.selection.picked.length}
           busy={picker.busy}
           onCancel={picker.selection.leave}
           onSend={() => picker.onSubmit(picker.selection.picked)}

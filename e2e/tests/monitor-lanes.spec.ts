@@ -416,7 +416,8 @@ test('a swipe to the right past the Backlog lane starts the selection mode with 
   await swipeOver(page, swipeCard(page, 'Edge plan one'), 1);
   await expect(drawer).toBeVisible();
   // The mode is on and nothing is picked: the send button waits, as it does after Select cards.
-  await expect(page.getByRole('checkbox')).toHaveCount(3);
+  // Three cards and the one cell of the cards without an epic.
+  await expect(page.getByRole('checkbox')).toHaveCount(4);
   for (const checkbox of await page.getByRole('checkbox').all()) await expect(checkbox).not.toBeChecked();
   await expect(drawer.getByRole('status')).toHaveText('0 selected');
   await expect(drawer.getByRole('button', { name: 'Send to Todo (0)' })).toBeDisabled();
