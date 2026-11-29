@@ -7,7 +7,7 @@ import { type CardState, cardStateOf, type PickerTask } from './pickerTasks';
 import './target.css';
 
 /** The dictionary key of the one line that says what a send will do. */
-export function previewKey(state: CardState | null): string {
+export function previewKey(state: CardState | null, second = false): string {
   switch (state) {
     case null:
       return 'askAi.previewPlan';
@@ -15,9 +15,9 @@ export function previewKey(state: CardState | null): string {
     case 'todo':
       return 'askAi.previewQueued';
     case 'running':
-      return 'askAi.previewRunning';
+      return second ? 'askAi.previewStop' : 'askAi.previewRunning';
     case 'awaitingAnswer':
-      return 'askAi.previewAnswer';
+      return second ? 'askAi.previewWithdraw' : 'askAi.previewAnswer';
     case 'done':
       return 'askAi.targetDone';
     default:
@@ -33,7 +33,7 @@ export function previewKey(state: CardState | null): string {
 export function TargetPreview({
   task,
   question,
-  line,
+  second = false,
   disabled,
   onClear,
   children,
@@ -41,8 +41,8 @@ export function TargetPreview({
   task: PickerTask | null;
   /** The text of the open question an Awaiting-answer card waits on; `null` while it is not known. */
   question: string | null;
-  /** The preview line, when the state of the choices changes it; the state's own line otherwise. */
-  line?: string;
+  /** The second choice of the state is picked; the preview line follows it. */
+  second?: boolean;
   disabled?: boolean;
   onClear: () => void;
   /** The choices this state offers, drawn between the question and the preview line. */
@@ -50,7 +50,7 @@ export function TargetPreview({
 }) {
   const { t } = useTranslation();
   const state = task ? cardStateOf(task) : null;
-  const text = line ?? t(previewKey(state));
+  const text = t(previewKey(state, second));
   if (!task) return <p className="ask-target__preview">{text}</p>;
   return (
     <div className="ask-target__chosen">

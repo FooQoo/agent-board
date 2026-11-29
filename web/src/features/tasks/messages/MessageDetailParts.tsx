@@ -4,7 +4,7 @@ import { WriteError } from '@/shared/api/writeErrors';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner/Spinner';
-import { type BrainstormRef, brainstormLabel } from './model/messages';
+import { type BrainstormRef, brainstormLabel, type NoteDelivery } from './model/messages';
 
 /** How a failed write is told: a conflict (409) is the question changing under the person. */
 export function failureKey(error: unknown): 'conflict' | 'gone' | 'failed' {
@@ -70,4 +70,11 @@ export function BrainstormBadge({ target }: { target: BrainstormRef }) {
       </Badge>
     </p>
   );
+}
+
+/** How far a note for a card has come; nothing while it is only stored. */
+export function DeliveryNote({ delivery }: { delivery: NoteDelivery | null | undefined }) {
+  const { t } = useTranslation();
+  if (delivery !== 'delivered' && delivery !== 'acknowledged') return null;
+  return <p className="message-detail__blocks">{t(`messages.detail.delivery.${delivery}`)}</p>;
 }

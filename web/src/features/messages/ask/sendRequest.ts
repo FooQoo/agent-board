@@ -15,11 +15,16 @@ export function buildRequestForm(
   text: string,
   attachments: readonly EditorAttachment[],
   targetTaskId?: number,
+  options: { ifAwaiting?: 'withdraw'; stop?: boolean } = {},
 ): FormData {
   const form = new FormData();
   const taken = new Set<string>();
   form.append('text', text);
-  if (targetTaskId !== undefined) form.append('targetTaskId', String(targetTaskId));
+  // A request with no card starts its planning session, as the server's plan start does.
+  if (targetTaskId === undefined) form.append('plan', 'true');
+  else form.append('targetTaskId', String(targetTaskId));
+  if (options.ifAwaiting) form.append('ifAwaiting', options.ifAwaiting);
+  if (options.stop) form.append('stop', 'true');
   for (const attachment of attachments) {
     if (attachment.source !== 'local' || !attachment.file) continue;
     const name = storedImageName(attachment, taken);
@@ -32,7 +37,13 @@ export function buildRequestForm(
 /** Sends a request to the agents: `POST /api/projects/{id}/messages/requests`. */
 export async function sendMessageRequest(
   projectId: ProjectId,
-  input: { text: string; attachments: readonly EditorAttachment[]; targetTaskId?: number },
+  input: {
+    text: string;
+    attachments: readonly EditorAttachment[];
+    targetTaskId?: number;
+    ifAwaiting?: 'withdraw';
+    stop?: boolean;
+  },
 ): Promise<void> {
   const response = await fetch(`${projectPath(projectId)}/messages/requests`, {
     method: 'POST',
@@ -40,19 +51,26 @@ export async function sendMessageRequest(
       ...authHeaders(),
       'X-Agpj-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
     },
-    body: buildRequestForm(input.text, input.attachments, input.targetTaskId),
+    body: buildRequestForm(input.text, input.attachments, input.targetTaskId, {
+      ifAwaiting: input.ifAwaiting,
+      stop: input.stop,
+    }),
   });
   if (response.ok) return;
-  let error: ApiError['error'] | undefined;
+  // The planning start answers 409 with the reason as a plain string; the other refusals send an object.
+  let error: ApiError['error'] | string | undefined;
   try {
-    error = ((await response.json()) as { error?: ApiError['error'] }).error;
+    error = ((await response.json()) as { error?: ApiError['error'] | string }).error;
   } catch {
     error = undefined;
   }
+  if (typeof error === 'string' && error !== '')
+    throw writeFailure(error, response.status, null, null);
+  const detail = typeof error === 'object' ? error : undefined;
   throw writeFailure(
-    error?.reason ?? `Request failed (${response.status})`,
+    detail?.reason ?? `Request failed (${response.status})`,
     response.status,
-    error?.code ?? null,
-    error?.message ?? null,
+    detail?.code ?? null,
+    detail?.message ?? null,
   );
 }

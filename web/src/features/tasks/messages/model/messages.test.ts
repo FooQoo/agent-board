@@ -21,6 +21,26 @@ describe('parseMessageDetail brainstorm', () => {
   });
 });
 
+describe('parseMessageDetail delivery', () => {
+  const request = (extra: Record<string, unknown>) => ({
+    request: { id: 'Q-2', body: 'Use the short wording', status: 'open', ...extra },
+  });
+
+  it('reads how far a note for a card has come', () => {
+    for (const state of ['pending', 'delivered', 'acknowledged']) {
+      expect(parseMessageDetail(request({ delivery: { state, way: 'live' } })).delivery).toBe(
+        state,
+      );
+    }
+  });
+
+  it('is null for a request with no card or a state it cannot read', () => {
+    expect(parseMessageDetail(request({ delivery: null })).delivery).toBeNull();
+    expect(parseMessageDetail(request({})).delivery).toBeNull();
+    expect(parseMessageDetail(request({ delivery: { state: 'lost' } })).delivery).toBeNull();
+  });
+});
+
 describe('brainstormLabel', () => {
   it('names a task by number and an epic by ID', () => {
     expect(brainstormLabel({ type: 'task', id: '680' })).toBe('#680');

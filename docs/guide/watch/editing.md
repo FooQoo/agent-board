@@ -62,11 +62,20 @@ The card you choose appears above the toolbar, with one line that says what a se
 
 | Card | What the line says | What happens |
 | --- | --- | --- |
-| None | Starts a planning session | The request is sent as before, to be turned into a plan. |
+| None | Starts a planning session | The request is saved and its planning session starts at once. The agent asks its questions and puts an epic and its tasks in the Backlog. |
 | Backlog or Todo | Saved on the card; added to the first instruction when it starts | The request is saved as a note on the card. Every note you send is added to the card's first instruction when it starts. |
 | Doing, Running | Delivered to the running session after its next tool call | The note reaches the session that is working on the card. |
 | Doing, Paused or Idle | Resumes the saved session with this note | The agent's saved session starts again with your note. |
 | Doing, Awaiting answer | Recorded as the answer to the open question | The text is recorded as your answer to the card's open question. The question is shown small and read-only above the line, so you can write with it in view, and the send button reads **Send answer**. |
+
+Two states offer a choice, drawn as two cells of the same size just above the line:
+
+- **Running.** **Send note** delivers your text to the running session. **Stop the run** stops the run and then delivers the text; the session is kept, so the card is paused and you can resume it. The line then reads "Stops the run; the session is kept so you can resume it", and the send button reads **Stop and send**. The history of the card records that the run was stopped.
+- **Awaiting answer.** **Answer the question** records the text as the answer. **Send a different request** withdraws the open question instead and keeps your text as a note on the card; the line then reads "Withdraws the open question and keeps this as a note on the card", and the send button reads **Send request**.
+
+A request with no card needs the project's default agent to have a tool. When it has none, or no session can start now, the form stays open with the reason above the toolbar, and your text and picture are kept. Nothing is saved until the planning session can start.
+
+Open a request you sent for a card in **Your requests** to see how far it has come: a line under it says whether the note was delivered to the card's session and whether the session acknowledged it.
 
 Everything in the picker works from the keyboard. Tab reaches the button, the search field, and each row; Enter picks a row. Escape closes only the picker and returns the focus to the button, with the form and its text unchanged.
 

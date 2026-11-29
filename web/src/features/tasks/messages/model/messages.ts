@@ -71,6 +71,15 @@ export function canSendAnswer(
 
 export type MessageStatus = 'open' | 'answered' | 'accepted' | 'withdrawn';
 
+/** How far a note for a card has come: stored (`pending`), handed to a session, or seen by it. */
+export type NoteDelivery = 'pending' | 'delivered' | 'acknowledged';
+
+function deliveryOf(value: unknown): NoteDelivery | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { state } = value as Record<string, unknown>;
+  return state === 'pending' || state === 'delivered' || state === 'acknowledged' ? state : null;
+}
+
 /** The epic or task a brainstorm question is about. */
 export interface BrainstormRef {
   type: 'epic' | 'task';
@@ -113,6 +122,8 @@ export interface MessageDetail {
   reply?: MessageReply | null;
   /** The epic or task a brainstorm question is about; null for an ordinary question. */
   brainstorm?: BrainstormRef | null;
+  /** A request for a card: how far the note has come; null for a request with no card. */
+  delivery?: NoteDelivery | null;
 }
 
 function replyOf(value: unknown): MessageReply | null {
@@ -155,6 +166,7 @@ export function parseMessageDetail(value: unknown): MessageDetail {
       : [],
     reply: replyOf(body.reply),
     brainstorm: brainstormOf(body.brainstorm),
+    delivery: deliveryOf(body.delivery),
   };
 }
 

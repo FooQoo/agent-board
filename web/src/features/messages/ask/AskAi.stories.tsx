@@ -567,3 +567,66 @@ export const SheetTargetAwaitingJapanese: Story = {
     await shown('開いている質問への回答として記録します');
   },
 };
+
+/** A Running card offers a note or a stop: the same size cells; the stop changes the line and the button. */
+export const TargetRunningStopChosen: Story = {
+  args: WITH_CARDS,
+  play: async ({ args }) => {
+    await choose(552);
+    await expect(await page().findByRole('radio', { name: 'Send note' })).toBeChecked();
+    await userEvent.click(await page().findByRole('radio', { name: 'Stop the run' }));
+    await shown('Stops the run; the session is kept so you can resume it');
+    const stop = await page().findByRole('button', { name: 'Stop and send' });
+    await userEvent.click(stop);
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ targetTaskId: 552, stop: true }),
+      ),
+    );
+  },
+};
+
+/** An Awaiting-answer card can also be sent a different request: the question is withdrawn. */
+export const TargetAwaitingWithdraw: Story = {
+  args: WITH_CARDS,
+  play: async ({ args }) => {
+    await choose(640);
+    await shown(QUESTION);
+    await userEvent.click(await page().findByRole('radio', { name: 'Send a different request' }));
+    await shown('Withdraws the open question and keeps this as a note on the card');
+    await userEvent.click(await sendButton());
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ targetTaskId: 640, ifAwaiting: 'withdraw' }),
+      ),
+    );
+  },
+};
+
+const noTool = fn(async () => {
+  throw new Error(
+    'The project’s default agent has no tool set; choose a tool for it in settings, then send the request again.',
+  );
+});
+
+/** A request with no card cannot start its planning session: the reason shows and the input is kept. */
+export const TargetPlanRefused: Story = {
+  args: { ...WITH_CARDS, onSubmit: noTool },
+  play: async () => {
+    await userEvent.click(await sendButton());
+    await shown(/default agent has no tool set/);
+    await expect(field()).toHaveValue(DRAFT);
+  },
+};
+
+/** The stop choice on a phone. */
+export const SheetTargetStopChosen: Story = {
+  ...PHONE,
+  args: { kind: 'sheet', ...WITH_CARDS },
+  play: async () => {
+    await choose(552);
+    await userEvent.click(await page().findByRole('radio', { name: 'Stop the run' }));
+    await shown('Stops the run; the session is kept so you can resume it');
+    await expect(await page().findByRole('button', { name: 'Stop and send' })).toBeVisible();
+  },
+};
