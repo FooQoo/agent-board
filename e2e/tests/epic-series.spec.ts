@@ -6,18 +6,22 @@ import { expect, test, type Page } from '../helpers/fixtures';
 import { agpjOk, mainProject, projectId, resetBoard } from '../helpers/agpj';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';
 
+// The series is stored beside the board, which a board reset does not clear, so each test uses an epic of its own.
+const epicOf = () => (test.info().title.includes('phone') ? 'PHONESERIES' : 'SERIES');
+
 test.beforeEach(() => {
   resetBoard(mainProject);
-  agpjOk(mainProject, ['epic', 'add', 'SERIES', '--name', 'Series epic', '--color', '#7C3AED', '--actor', 'human']);
-  agpjOk(mainProject, ['add', 'First step', '--assignee', 'ai', '--actor', 'human', '--epic', 'SERIES']);
-  agpjOk(mainProject, ['add', 'Second step', '--assignee', 'ai', '--actor', 'human', '--epic', 'SERIES']);
+  const epic = epicOf();
+  agpjOk(mainProject, ['epic', 'add', epic, '--name', 'Series epic', '--color', '#7C3AED', '--actor', 'human']);
+  agpjOk(mainProject, ['add', 'First step', '--assignee', 'ai', '--actor', 'human', '--epic', epic]);
+  agpjOk(mainProject, ['add', 'Second step', '--assignee', 'ai', '--actor', 'human', '--epic', epic]);
 });
 
 async function openEpic(page: Page) {
   await page.goto(`/?project=${projectId(mainProject)}`);
   await waitForSync(page);
   await readBoardAfterReset(page);
-  await page.locator('[data-epic-label="SERIES"]').first().click();
+  await page.locator(`[data-epic-label="${epicOf()}"]`).first().click();
   const dialog = page.getByRole('dialog').filter({ has: page.getByRole('textbox', { name: 'Title' }) });
   await expect(dialog).toBeVisible();
   return dialog;
