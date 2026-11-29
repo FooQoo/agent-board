@@ -1,0 +1,98 @@
+import type { LogEvent, RunLogState } from './runLogModel';
+
+const LONG_OUTPUT = Array.from(
+  { length: 24 },
+  (_, i) => `src/features/tasks/file${i + 1}.tsx: 1 match`,
+).join('\n');
+
+/** A short run: text, a tool call with a long output, a note, a failed call, and the end of a turn. */
+export const SAMPLE_EVENTS: LogEvent[] = [
+  { seq: 0, ts: '2026-11-30T09:00:00Z', kind: 'status', status: 'started' },
+  {
+    seq: 1,
+    ts: '2026-11-30T09:00:02Z',
+    kind: 'assistant_text',
+    text: 'I will look for where the run button is drawn, then change its label.',
+  },
+  {
+    seq: 2,
+    ts: '2026-11-30T09:00:03Z',
+    kind: 'tool_call',
+    tool: { id: 't1', name: 'Grep', input: 'RunTaskButton', inputTruncated: false },
+  },
+  {
+    seq: 3,
+    ts: '2026-11-30T09:00:04Z',
+    kind: 'tool_result',
+    result: {
+      toolId: 't1',
+      output: LONG_OUTPUT,
+      truncated: true,
+      totalBytes: 20480,
+      isError: false,
+    },
+  },
+  {
+    seq: 4,
+    ts: '2026-11-30T09:00:10Z',
+    kind: 'user_note',
+    text: 'Please keep the button the same width for every label.',
+  },
+  {
+    seq: 5,
+    ts: '2026-11-30T09:00:12Z',
+    kind: 'tool_call',
+    tool: { id: 't2', name: 'Bash', input: 'pnpm --dir web test', inputTruncated: false },
+  },
+  {
+    seq: 6,
+    ts: '2026-11-30T09:00:40Z',
+    kind: 'tool_result',
+    result: {
+      toolId: 't2',
+      output: '1 test failed',
+      truncated: false,
+      totalBytes: 13,
+      isError: true,
+    },
+  },
+  {
+    seq: 7,
+    ts: '2026-11-30T09:00:50Z',
+    kind: 'assistant_text',
+    text: 'The test failed because the label is longer than the old button. I fixed the width and ran it again.',
+  },
+  { seq: 8, ts: '2026-11-30T09:01:00Z', kind: 'status', status: 'turn_ended' },
+];
+
+const base: RunLogState = {
+  workId: 12,
+  events: SAMPLE_EVENTS,
+  nextSeq: SAMPLE_EVENTS.length,
+  live: true,
+  omittedBefore: 0,
+  end: null,
+  loaded: true,
+};
+
+export const LIVE_LOG: RunLogState = base;
+export const ENDED_LOG: RunLogState = {
+  ...base,
+  live: false,
+  end: { exitCode: 0, endedAt: 1_795_000_000 },
+};
+export const FAILED_LOG: RunLogState = {
+  ...base,
+  live: false,
+  end: { exitCode: 1, endedAt: 1_795_000_000 },
+};
+export const LOADING_LOG: RunLogState = { ...base, events: [], nextSeq: 0, loaded: false };
+
+/** Enough events to scroll, for the follow-the-tail stories. */
+export function manyEvents(count: number, from = 0): LogEvent[] {
+  return Array.from({ length: count }, (_, i) => ({
+    seq: from + i,
+    kind: 'assistant_text' as const,
+    text: `Step ${from + i + 1}: reading another file and checking how it is used before editing.`,
+  }));
+}

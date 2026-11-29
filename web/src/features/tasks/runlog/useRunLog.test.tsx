@@ -1,0 +1,87 @@
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useRunLog } from './useRunLog';
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+function sse(frames: string, close = true): Response {
+  const encoder = new TextEncoder();
+  return new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode(frames));
+        if (close) controller.close();
+      },
+    }),
+    { headers: { 'Content-Type': 'text/event-stream' } },
+  );
+}
+
+const say = (seq: number) => JSON.stringify({ seq, kind: 'assistant_text', text: `m${seq}` });
+
+describe('useRunLog', () => {
+  it('reads the snapshot, the events and the end', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        sse(
+          `event: snapshot\ndata: {"workId":4,"events":[${say(0)}],"nextSeq":1,"live":true}\n\n` +
+            `id: 1\nevent: event\ndata: ${say(1)}\n\n` +
+            'event: end\ndata: {"exitCode":0,"endedAt":5}\n\n',
+        ),
+      ),
+    );
+    const { result } = renderHook(() => useRunLog('p1', 7));
+    await waitFor(() => expect(result.current.status).toBe('ended'));
+    expect(result.current.log.events.map((e) => e.seq)).toEqual([0, 1]);
+    expect(result.current.log.live).toBe(false);
+    expect(result.current.log.end).toEqual({ exitCode: 0, endedAt: 5 });
+  });
+
+  it('opens again after the last event when the stream drops, and shows each event once', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const fetcher = vi
+      .fn()
+      .mockImplementationOnce(async () =>
+        sse(
+          `event: snapshot\ndata: {"workId":4,"events":[${say(0)},${say(1)}],"nextSeq":2,"live":true}\n\n`,
+        ),
+      )
+      .mockImplementationOnce(async () =>
+        sse(
+          `event: snapshot\ndata: {"workId":4,"events":[${say(2)}],"nextSeq":3,"live":true}\n\n` +
+            'event: end\ndata: {"exitCode":0,"endedAt":5}\n\n',
+        ),
+      );
+    vi.stubGlobal('fetch', fetcher);
+    const { result } = renderHook(() => useRunLog('p1', 7));
+    await waitFor(() => expect(result.current.status).toBe('reconnecting'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1100);
+    });
+    await waitFor(() => expect(result.current.status).toBe('ended'));
+    expect(fetcher.mock.calls[1]?.[0]).toBe('/api/projects/p1/tasks/7/run/log?after=1');
+    expect(result.current.log.events.map((e) => e.seq)).toEqual([0, 1, 2]);
+  });
+
+  it('stops with the reason when the server refuses', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ error: 'This card has no run.' }, { status: 404 })),
+    );
+    const { result } = renderHook(() => useRunLog('p1', 7));
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(result.current.error).toBe('This card has no run.');
+  });
+
+  it('reads nothing while disabled', () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+    renderHook(() => useRunLog('p1', 7, { enabled: false }));
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+});

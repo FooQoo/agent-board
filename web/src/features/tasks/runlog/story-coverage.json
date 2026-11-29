@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "owner": "U9",
+  "files": [
+    {
+      "file": "features/tasks/runlog/RunLogView.tsx",
+      "exports": [
+        {
+          "name": "RunLogView",
+          "stories": [
+            {
+              "id": "task-runlog-runlogview--conversation",
+              "states": ["conversation", "tool call and result", "note", "failed tool", "turn end"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--tool-output-expanded",
+              "states": ["long output collapsed", "long output expanded", "collapse again"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogview--connecting",
+              "states": ["connecting"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--waiting-for-output",
+              "states": ["no output yet"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--unavailable",
+              "states": ["log unavailable", "reason shown"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--earlier-events-left-out",
+              "states": ["earlier events left out"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--reconnecting",
+              "states": ["reconnecting"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--new-events-button",
+              "states": ["follows the tail", "scrolled up", "new events button", "jump to latest"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/tasks/runlog/RunLogRow.tsx",
+      "exports": [
+        {
+          "name": "RunLogRow",
+          "stories": [
+            {
+              "id": "task-runlog-runlogview--conversation",
+              "states": ["text row", "note row", "status row", "tool row"],
+              "interaction": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/tasks/runlog/RunLogDialog.tsx",
+      "exports": [
+        {
+          "name": "RunLogDialog",
+          "stories": [
+            {
+              "id": "task-runlog-runlogdialog--live",
+              "states": ["modal", "live", "desktop"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--ended",
+              "states": ["modal", "ended with exit code 0"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--failed",
+              "states": ["modal", "ended with a failure code"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--loading",
+              "states": ["modal", "connecting"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-live",
+              "states": ["sheet", "live", "phone"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-ended",
+              "states": ["sheet", "ended", "phone"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--japanese-dark",
+              "states": ["modal", "Japanese", "dark theme"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-japanese-dark",
+              "states": ["sheet", "Japanese", "dark theme", "phone"],
+              "interaction": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/tasks/runlog/RunLogModal.tsx",
+      "exports": [
+        {
+          "name": "RunLogModal",
+          "stories": [],
+          "exclusion": "Only connects the dialog to the log stream through its hook; the dialog is covered by the RunLogDialog Stories and the hook by unit tests."
+        }
+      ]
+    }
+  ]
+}

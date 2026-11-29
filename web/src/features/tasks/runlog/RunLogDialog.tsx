@@ -1,0 +1,77 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Surface } from '../../../shared/ui/surface/Surface';
+import { RunLogView } from './RunLogView';
+import type { RunLogState } from './runLogModel';
+import type { RunLogStatus } from './useRunLog';
+
+/** One line that says whether the run is still going, and how it ended. */
+function stateText(
+  log: RunLogState,
+  status: RunLogStatus,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): { text: string; live: boolean } {
+  if (status === 'error') return { text: t('runLog.unavailable'), live: false };
+  if (!log.loaded) return { text: t('runLog.connecting'), live: false };
+  if (log.live) return { text: t('runLog.live'), live: true };
+  if (log.end && log.end.exitCode !== null) {
+    return { text: t('runLog.endedCode', { code: log.end.exitCode }), live: false };
+  }
+  if (log.end) return { text: t('runLog.endedSignal'), live: false };
+  return { text: t('runLog.ended'), live: false };
+}
+
+/**
+ * A card's run log as a modal on the board and a bottom sheet on a phone: a bar with the run's
+ * state and any actions, the conversation, and an optional footer.
+ */
+export function RunLogDialog({
+  kind = 'dialog',
+  title,
+  log,
+  status,
+  error = null,
+  actions,
+  footer,
+  onClose,
+}: {
+  kind?: 'dialog' | 'sheet';
+  /** The card's title, shown beside the name of the screen. */
+  title: string;
+  log: RunLogState;
+  status: RunLogStatus;
+  error?: string | null;
+  /** Buttons at the right of the state line. */
+  actions?: ReactNode;
+  /** What sits under the conversation, such as the note field. */
+  footer?: ReactNode;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const state = stateText(log, status, t);
+  return (
+    <Surface
+      kind={kind}
+      title={t('runLog.title')}
+      identity={title}
+      closeLabel={t('runLog.close')}
+      onClose={onClose}
+      className="runlog-surface"
+      footer={footer}
+    >
+      <div className="runlog__bar">
+        <span className="runlog__state" data-live={state.live} role="status">
+          {state.text}
+        </span>
+        {actions}
+      </div>
+      <RunLogView
+        events={log.events}
+        omittedBefore={log.omittedBefore}
+        status={status}
+        loaded={log.loaded}
+        error={error}
+      />
+    </Surface>
+  );
+}
