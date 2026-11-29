@@ -194,7 +194,7 @@
     {
       "id": 14,
       "title": "Prepare the Windows build",
-      "description": "Build Agent Project for Windows x64.",
+      "description": "Build Remote Agent Project for Windows x64.",
       "position": 1,
       "assignee": "human",
       "taskStatus": "todo",
@@ -214,7 +214,7 @@
       ],
       "pendingChoices": [],
       "epic": null,
-      "body": "Build Agent Project for Windows x64.",
+      "body": "Build Remote Agent Project for Windows x64.",
       "acceptance": [],
       "acceptanceError": false,
       "taskStatusChangedAt": "2026-10-02T03:00:00Z"

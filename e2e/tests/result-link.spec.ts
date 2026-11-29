@@ -51,7 +51,7 @@ const linkTo = (project: string, task: number, version: number) => `/?project=${
 test('a link to a result with an image opens it directly, even from another project', async ({ page }) => {
   // The phone was showing another project.
   await page.goto(`/?project=${beta}`);
-  await expect(page).toHaveTitle('Beta - Agent Project');
+  await expect(page).toHaveTitle('Beta - Remote Agent Project');
   // WebKit aborts a navigation that starts while the previous document still has module scripts loading, and
   // reports it as "WebKit encountered an internal error". The title is set before the lazily imported chunks
   // have all arrived, so wait for the load and for the network to go quiet. Networkidle is acceptable here:
@@ -60,7 +60,7 @@ test('a link to a result with an image opens it directly, even from another proj
   await page.waitForLoadState('networkidle');
 
   await page.goto(linkTo(alpha, 1, 2));
-  await expect(page).toHaveTitle('Alpha - Agent Project');
+  await expect(page).toHaveTitle('Alpha - Remote Agent Project');
   const drawer = page.getByRole('dialog');
   await expect(drawer).toBeVisible();
   await expect(drawer.getByRole('tab', { name: 'Results' })).toHaveAttribute('aria-selected', 'true');
@@ -99,7 +99,7 @@ test('closing the drawer takes the link out of the address, and a damaged link o
   expect(new URL(page.url()).searchParams.get('project')).toBe(alpha);
 
   await page.goto(`/?project=${alpha}&task=abc&result=2`);
-  await expect(page).toHaveTitle('Alpha - Agent Project');
+  await expect(page).toHaveTitle('Alpha - Remote Agent Project');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 

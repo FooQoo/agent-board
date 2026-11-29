@@ -33,7 +33,7 @@ test('starts in English in a Japanese browser, switches and persists without tra
   // Nothing was saved, so the page is English whatever the browser's language is.
   expect((await getPreferences()).locale).toBe('en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('banner')).toContainText('Agent Project');
+  await expect(page.getByRole('banner')).toContainText('Remote Agent Project');
   await expect(lane(page, 'Todo')).toBeVisible();
   await expect(lane(page, 'Doing')).toBeVisible();
 

@@ -264,7 +264,7 @@ fn notices_keep_plain_and_composite_licenses_headers_and_sources() {
     let out = render(&notices_fixture(dir.path()));
     assert!(out.status.success(), "{}", text(&out));
     let notices = String::from_utf8(out.stdout).unwrap();
-    assert!(notices.starts_with("Agent Project - Third-Party Notices\n"));
+    assert!(notices.starts_with("Remote Agent Project - Third-Party Notices\n"));
     assert!(notices.contains("COMPONENT INDEX"));
     assert!(notices.contains("Copyright (c) 2020 Plain Author"));
     assert!(notices.contains("Applicable license: Apache-2.0 AND ISC"));
@@ -309,7 +309,7 @@ fn notices_generation_fails_when_a_license_text_is_missing() {
 #[test]
 fn committed_notices_are_complete() {
     let notices = read("THIRD_PARTY_NOTICES.txt");
-    assert!(notices.starts_with("Agent Project - Third-Party Notices\n"));
+    assert!(notices.starts_with("Remote Agent Project - Third-Party Notices\n"));
     for section in [
         "COMPONENT INDEX",
         "COMPONENT NOTICES",

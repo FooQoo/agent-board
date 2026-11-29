@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the Homebrew Formula for one published Agent Project release.
+"""Render the Homebrew Formula for one published Remote Agent Project release.
 
 Usage:
   render-formula.py --tag v1.0.0 --sums SHA256SUMS [--assets DIR] [--out FILE]
@@ -54,7 +54,7 @@ class Rap < Formula
 
   def caveats
     <<~EOS
-      To check the board from your phone, Agent Project can connect through ngrok
+      To check the board from your phone, Remote Agent Project can connect through ngrok
       or through Tailscale. Tailscale is optional and is not installed with this
       formula. Install either the Tailscale Mac app (App Store or tailscale.com)
       or the command-line tool:

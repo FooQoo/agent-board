@@ -13,10 +13,10 @@ function lane(page: import('@playwright/test').Page, name: 'Todo' | 'Doing' | 'D
 }
 
 test('the header and the page title show the board name', async ({ page }) => {
-  await expect(page).toHaveTitle('agent-board - Agent Project');
+  await expect(page).toHaveTitle('agent-board - Remote Agent Project');
   const header = page.getByRole('banner');
-  await expect(header.getByRole('heading', { level: 1 })).toHaveText('Agent Project');
-  await expect(header).toContainText('Agent Project');
+  await expect(header.getByRole('heading', { level: 1 })).toHaveText('Remote Agent Project');
+  await expect(header).toContainText('Remote Agent Project');
 });
 
 test('three lanes show their names and task counts', async ({ page }) => {
