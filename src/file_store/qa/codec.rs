@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_yaml_ng::Value;
 
 use super::model::{AnswerVia, Message, Question, Reply, Request};
+use super::note::{Delivery, DeliveryWay};
 use crate::domain::Actor;
 use crate::file_store::frontmatter::{Split, read_yaml, split};
 use crate::file_store::model::Choice;
@@ -79,6 +80,22 @@ struct RequestFront {
     withdrawn_at: Option<DateTime<Utc>>,
     #[serde(with = "crate::clock::serde_utc")]
     created_at: DateTime<Utc>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    target: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    delivery_way: Option<DeliveryWay>,
+    #[serde(
+        default,
+        with = "crate::clock::serde_opt_utc",
+        skip_serializing_if = "Option::is_none"
+    )]
+    delivered_at: Option<DateTime<Utc>>,
+    #[serde(
+        default,
+        with = "crate::clock::serde_opt_utc",
+        skip_serializing_if = "Option::is_none"
+    )]
+    acknowledged_at: Option<DateTime<Utc>>,
 }
 
 fn invalid(error: impl std::fmt::Display) -> Defect {
@@ -141,6 +158,12 @@ pub fn parse_message(id: &str, text: &str) -> Result<Message, Defect> {
                 accepted_at: f.accepted_at,
                 withdrawn_at: f.withdrawn_at,
                 created_at: f.created_at,
+                target: f.target,
+                delivery: Delivery {
+                    way: f.delivery_way,
+                    delivered_at: f.delivered_at,
+                    acknowledged_at: f.acknowledged_at,
+                },
             }))
         }
         _ => Err(defect(
@@ -183,6 +206,10 @@ pub fn render_message(message: &Message) -> Result<String, Defect> {
                 accepted_at: r.accepted_at,
                 withdrawn_at: r.withdrawn_at,
                 created_at: r.created_at,
+                target: r.target,
+                delivery_way: r.delivery.way,
+                delivered_at: r.delivery.delivered_at,
+                acknowledged_at: r.delivery.acknowledged_at,
             }),
             &r.body,
         ),
@@ -252,9 +279,45 @@ mod tests {
             accepted_at: Some(at),
             withdrawn_at: None,
             created_at: at,
+            target: None,
+            delivery: Delivery::default(),
         };
         let written = render_message(&Message::Request(r.clone())).unwrap();
+        assert!(!written.contains("target"));
         assert_eq!(parse_message("Q-2", &written).unwrap(), Message::Request(r));
+    }
+
+    #[test]
+    fn a_note_round_trips_and_its_fields_are_checked() {
+        use crate::file_store::qa::check_message;
+        let text = "---\nfrom: human\nto: ai\nacceptedAt: null\nwithdrawnAt: null\ncreatedAt: 2026-11-17T09:00:00Z\ntarget: 12\ndeliveryWay: hook\ndeliveredAt: 2026-11-17T09:05:00Z\n---\nUse the new API.\n";
+        let Message::Request(r) = parse_message("Q-3", text).unwrap() else {
+            panic!("a request");
+        };
+        assert_eq!(r.target, Some(12));
+        assert_eq!(r.delivery.way, Some(DeliveryWay::Hook));
+        assert_eq!(
+            r.delivery.delivered_at,
+            Some(parse_utc("2026-11-17T09:05:00Z").unwrap())
+        );
+        assert!(check_message(&Message::Request(r.clone()), "Q-3").is_none());
+        let written = render_message(&Message::Request(r.clone())).unwrap();
+        assert!(!written.contains("acknowledgedAt"));
+        assert_eq!(
+            parse_message("Q-3", &written).unwrap(),
+            Message::Request(r.clone())
+        );
+
+        // A delivery without a target, or an acknowledgement without a delivery, is a defect.
+        let mut orphan = r.clone();
+        orphan.target = None;
+        assert!(check_message(&Message::Request(orphan), "Q-3").is_some());
+        let mut early = r;
+        early.delivery.delivered_at = None;
+        assert!(check_message(&Message::Request(early.clone()), "Q-3").is_some());
+        early.delivery.way = None;
+        early.delivery.acknowledged_at = Some(parse_utc("2026-11-17T09:06:00Z").unwrap());
+        assert!(check_message(&Message::Request(early), "Q-3").is_some());
     }
 
     #[test]

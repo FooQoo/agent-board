@@ -6,6 +6,7 @@ mod check;
 mod codec;
 mod derive;
 mod model;
+mod note;
 mod store;
 mod view;
 
@@ -13,5 +14,6 @@ pub use self::check::*;
 pub use self::codec::{parse_message, render_message};
 pub use self::derive::*;
 pub use self::model::*;
+pub use self::note::*;
 pub use self::store::*;
 pub use self::view::*;

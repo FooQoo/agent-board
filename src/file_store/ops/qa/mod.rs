@@ -10,6 +10,7 @@ mod accept_guard;
 mod answer;
 mod answer_images;
 mod ask;
+mod deliver;
 mod history_images;
 mod link;
 mod migrate;

@@ -12,7 +12,7 @@ use crate::domain::{
 use crate::error::AgpjError;
 use crate::file_store::FileStore;
 use crate::file_store::qa::{
-    self, MAX_REQUEST_CHARS, Message, Request, RequestView, check_message, render_message,
+    self, Delivery, MAX_REQUEST_CHARS, Message, Request, RequestView, check_message, render_message,
 };
 use crate::file_store::{io, layout, reader};
 
@@ -28,6 +28,8 @@ pub struct SendRequestInput {
     /// The Markdown text of the request.
     pub text: String,
     pub images: Vec<RequestImage>,
+    /// The card the request is a note for. It must exist and must not be Done.
+    pub target: Option<i64>,
 }
 
 fn invalid(field: &str, reason: &str) -> AgpjError {
@@ -154,9 +156,22 @@ impl FileStore {
             return Err(invalid("text", "A request is 1 to 20000 characters."));
         }
         let files = checked_images(&input.images)?;
+        if matches!(input.target, Some(id) if id < 1) {
+            return Err(invalid("targetTaskId", "A card number is positive."));
+        }
 
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
+        if let Some(id) = input.target {
+            // Under the lock, so the card cannot move to Done between this check and the save.
+            let card = reader::read_task_metadata_strict(shared, project, id)?;
+            if card.task_status == crate::domain::Column::Done || card.archived_at.is_some() {
+                return Err(invalid(
+                    "targetTaskId",
+                    "A card that is Done or archived takes no note.",
+                ));
+            }
+        }
         let mut project_file = reader::read_project_file(shared, project)?;
         let number = project_file.next_question_id;
         project_file.next_question_id = number
@@ -172,6 +187,8 @@ impl FileStore {
             accepted_at: None,
             withdrawn_at: None,
             created_at: stamp(now),
+            target: input.target,
+            delivery: Delivery::default(),
         };
         let message = Message::Request(request.clone());
         if let Some(d) = check_message(&message, &id) {

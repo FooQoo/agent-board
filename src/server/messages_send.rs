@@ -59,7 +59,11 @@ pub(crate) async fn send_request(
     let result = with_request_files(&state, &headers, move |store| {
         store.send_request(
             &project,
-            SendRequestInput { text, images },
+            SendRequestInput {
+                text,
+                images,
+                target: None,
+            },
             crate::clock::now(),
         )
     })

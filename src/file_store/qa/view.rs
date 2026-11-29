@@ -160,6 +160,10 @@ pub struct RequestView {
     pub to: &'static str,
     pub body: String,
     pub status: RequestStatus,
+    /// The card the request is a note for, or null.
+    pub target_task_id: Option<i64>,
+    /// The note's state, way and times; null when there is no target card.
+    pub delivery: Option<super::note::DeliveryView>,
     #[serde(with = "crate::clock::serde_opt_utc")]
     pub accepted_at: Option<DateTime<Utc>>,
     #[serde(with = "crate::clock::serde_opt_utc")]
@@ -183,6 +187,8 @@ impl RequestView {
             } else {
                 RequestStatus::Open
             },
+            target_task_id: request.target,
+            delivery: super::note::DeliveryView::of(request),
             accepted_at: request.accepted_at,
             withdrawn_at: request.withdrawn_at,
             created_at: request.created_at,
