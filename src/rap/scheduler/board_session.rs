@@ -1,0 +1,79 @@
+//! The connection a session started from a board task works under.
+//!
+//! The board opens it just before it launches the session and revokes it when the session
+//! ends, so the session can update its own card with `agpj` without a connection code. The
+//! secret exists only in the value handed to the launcher; the board keeps its digest.
+
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::Mutex;
+
+use super::Claim;
+use super::runner::AdapterError;
+use crate::domain::ProjectId;
+use crate::file_store::FileStore;
+use crate::rap::RapStore;
+
+/// Opens and revokes the connections of board-started sessions, one per attempt.
+pub struct BoardSessions {
+    files: FileStore,
+    store: RapStore,
+    open: Mutex<HashMap<i64, (ProjectId, String)>>,
+}
+
+impl BoardSessions {
+    pub fn new(shared: &Path, store: RapStore) -> Self {
+        Self {
+            files: FileStore::open(shared),
+            store,
+            open: Mutex::new(HashMap::new()),
+        }
+    }
+
+    /// Open the connection for the agent of the board task this claim was started from. A work
+    /// item that was not started from a board task, or whose card has no agent, gets none.
+    pub fn open(&self, claim: &Claim) -> Result<Option<String>, AdapterError> {
+        let failed = |e: &dyn std::fmt::Display| AdapterError::Failed(e.to_string());
+        let Some((project, task_id)) = self
+            .store
+            .board_run_of(claim.work_id)
+            .map_err(|e| failed(&e))?
+        else {
+            return Ok(None);
+        };
+        let project = project.parse::<ProjectId>().map_err(|e| failed(&e))?;
+        let task = self.files.task(&project, task_id).map_err(|e| failed(&e))?;
+        let Some(agent_id) = task.agent_id else {
+            return Ok(None);
+        };
+        let tool = self
+            .files
+            .task_agent_tool(&project, task_id)
+            .map_err(|e| failed(&e))?
+            .unwrap_or_default();
+        let connected = self
+            .files
+            .open_board_connection(&project, &agent_id, &tool, "board run", crate::clock::now())
+            .map_err(|e| failed(&e))?;
+        self.open
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(claim.attempt_id.0, (project, connected.connection.id));
+        Ok(Some(connected.secret))
+    }
+
+    /// Revoke the connection opened for this attempt, if any: its secret works no more and a
+    /// card still running on it goes back to waiting.
+    pub fn close(&self, claim: &Claim) {
+        let opened = self
+            .open
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&claim.attempt_id.0);
+        if let Some((project, connection)) = opened {
+            let _ = self
+                .files
+                .revoke_board_connection(&project, &connection, crate::clock::now());
+        }
+    }
+}
