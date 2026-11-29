@@ -21,6 +21,19 @@ describe('parseMessageDetail brainstorm', () => {
   });
 });
 
+describe('parseMessageDetail urgent', () => {
+  it('reads the reason of an urgent question', () => {
+    expect(parseMessageDetail(question({ urgent: 'Deletes the data.' })).urgent).toBe(
+      'Deletes the data.',
+    );
+  });
+
+  it('is null for an ordinary question', () => {
+    expect(parseMessageDetail(question({ urgent: null })).urgent).toBeNull();
+    expect(parseMessageDetail(question({})).urgent).toBeNull();
+  });
+});
+
 describe('parseMessageDetail delivery', () => {
   const request = (extra: Record<string, unknown>) => ({
     request: { id: 'Q-2', body: 'Use the short wording', status: 'open', ...extra },

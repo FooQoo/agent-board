@@ -69,6 +69,11 @@
               "interaction": true
             },
             {
+              "id": "task-messages-messagecenter--urgent-question",
+              "states": ["urgent mark", "reason shown"],
+              "interaction": true
+            },
+            {
               "id": "task-messages-messagecenter--answered-waiting-pickup",
               "states": ["answered, waiting for an AI", "not counted", "answer read only"],
               "interaction": true

@@ -91,6 +91,7 @@ impl Fx {
                 &self.project,
                 AskInput {
                     held: false,
+                    urgent: None,
                     actor: Actor::Ai,
                     brainstorm: None,
                     questions: vec![AskQuestion {

@@ -6,6 +6,7 @@ use super::super::{
     HistoryKind, Transition, ensure_ai_task_not_done, lock_project, save_project, stamp,
     transition_event,
 };
+use super::ask_text::{asked_text, urgent_reason};
 use super::history_images::qualify_attachment_refs;
 use super::send::{RequestImage, checked_images, stage_images};
 use super::{message_change, options_line};
@@ -43,6 +44,9 @@ pub struct AskInput {
     /// Sleep mode: store the questions as held. A held question is not shown to the person,
     /// no task waits on it, and a running task is not paused; it is released when sleep ends.
     pub held: bool,
+    /// `message ask --urgent --reason`: the reason the question must reach the person even in
+    /// sleep mode. The question is stored with it and shown with a mark.
+    pub urgent: Option<String>,
     pub questions: Vec<AskQuestion>,
     /// Tasks that wait on every question.
     pub tasks: Vec<i64>,
@@ -86,6 +90,7 @@ fn normalize(input: &AskInput) -> Result<Vec<Question>, AgpjError> {
             held_at: None,
             created_at: chrono::DateTime::<Utc>::UNIX_EPOCH,
             brainstorm: input.brainstorm.clone(),
+            urgent: urgent_reason(input.urgent.as_deref())?,
         };
         if let Some(d) = question_defect(&question) {
             return Err(invalid(format!("questions[{index}].{}", d.field), d.reason));
@@ -214,14 +219,7 @@ impl FileStore {
                         .iter()
                         .any(|(stored, _)| stored == name)
                 });
-                let english = format!(
-                    "Asked a question ({}):\n\n{body}\n\nOptions: {options}",
-                    question.id
-                );
-                let japanese = format!(
-                    "質問しました（{}）:\n\n{body}\n\n選択肢: {options}",
-                    question.id
-                );
+                let (english, japanese) = asked_text(question, &body, &options);
                 task.history.push(HistoryRecord {
                     at,
                     reason: language.text(&english, &japanese).to_owned(),

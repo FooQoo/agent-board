@@ -11,6 +11,7 @@ mod ack;
 mod answer;
 mod answer_images;
 mod ask;
+mod ask_text;
 mod deliver;
 mod history_images;
 mod link;

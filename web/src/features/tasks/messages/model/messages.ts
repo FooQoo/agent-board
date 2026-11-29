@@ -123,6 +123,8 @@ export interface MessageDetail {
   reply?: MessageReply | null;
   /** The epic or task a brainstorm question is about; null for an ordinary question. */
   brainstorm?: BrainstormRef | null;
+  /** Why an agent forced the question through sleep mode; absent or null for an ordinary one. */
+  urgent?: string | null;
   /** A request for a card: how far the note has come; null for a request with no card. */
   delivery?: NoteDelivery | null;
   /** A request that asked to go on to implementation: the chain from its plan to the card's run. */
@@ -169,6 +171,7 @@ export function parseMessageDetail(value: unknown): MessageDetail {
       : [],
     reply: replyOf(body.reply),
     brainstorm: brainstormOf(body.brainstorm),
+    urgent: typeof body.urgent === 'string' && body.urgent !== '' ? body.urgent : null,
     delivery: deliveryOf(body.delivery),
     plan: parseRequestPlan((wire as { plan?: unknown }).plan),
   };

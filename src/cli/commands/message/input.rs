@@ -81,6 +81,7 @@ pub(super) fn ask_input(value: &str, actor: Actor, tasks: &[i64]) -> Result<AskI
         })?;
     Ok(AskInput {
         held: false,
+        urgent: None,
         actor,
         brainstorm: None,
         tasks: tasks.to_vec(),
@@ -102,6 +103,25 @@ pub(super) fn ask_input(value: &str, actor: Actor, tasks: &[i64]) -> Result<AskI
             })
             .collect::<Result<Vec<_>, AgpjError>>()?,
     })
+}
+
+/// `--urgent` and `--reason` go together: the reason is what the person reads.
+pub(super) fn urgent_reason(
+    urgent: bool,
+    reason: Option<&str>,
+) -> Result<Option<String>, AgpjError> {
+    match (urgent, reason) {
+        (false, None) => Ok(None),
+        (true, Some(reason)) => Ok(Some(reason.to_owned())),
+        (true, None) => Err(AgpjError::InvalidValue {
+            field: "reason".into(),
+            reason: "--urgent needs --reason \"<why the question cannot wait>\".".into(),
+        }),
+        (false, Some(_)) => Err(AgpjError::InvalidValue {
+            field: "urgent".into(),
+            reason: "--reason is only for an urgent question; add --urgent.".into(),
+        }),
+    }
 }
 
 /// `--timeout`: seconds from 1 to 86400, or `none` for no limit. The default is 600.

@@ -183,6 +183,26 @@ export const QuestionOpen: Story = {
   },
 };
 
+/** An urgent question, asked during sleep mode, shows a mark and the reason above the question. */
+export const UrgentQuestion: Story = {
+  args: {
+    initial: { tab: 'fromAi', openId: 'Q-12' },
+    read: async (projectId, id) => ({
+      ...(await sampleMessagesApi('ja').read(projectId, id)),
+      urgent: '本番データを削除する前なので、確認が必要です。',
+    }),
+  },
+  play: async () => {
+    const dialog = await page().findByRole('dialog', { name: 'メッセージ' });
+    await within(dialog).findByText(
+      '本番データを削除する前なので、確認が必要です。',
+      {},
+      MARKDOWN_LOADED,
+    );
+    await expect(within(dialog).getByText('緊急')).toBeInTheDocument();
+  },
+};
+
 /**
  * An answered question no agent took in yet stays in "AI の質問" without counting as unanswered,
  * and opens read only with the answer.

@@ -88,11 +88,16 @@ pub(super) fn ask(ctx: &mut Context, env: &mut Env, args: &MessageAskArgs) -> i3
     let prepared = (|| {
         let project = ctx.project_id()?.clone();
         // In sleep mode nothing reaches the board, the notifications, or the chat.
-        let (brainstorm, held) =
-            super::brainstorm::target_for_ask(ctx.files.shared_dir(), &project, args.brainstorm)?;
+        let (brainstorm, held) = super::brainstorm::target_for_ask(
+            ctx.files.shared_dir(),
+            &project,
+            args.brainstorm,
+            args.urgent,
+        )?;
         let mut input = input::ask_input(&args.questions_json, args.actor.actor(), &args.tasks)?;
         input.brainstorm = brainstorm;
         input.held = held;
+        input.urgent = input::urgent_reason(args.urgent, args.reason.as_deref())?;
         let timeout = input::timeout(args.timeout.as_deref())?;
         // A held question is never waited for, so no server is needed.
         if !args.no_wait && !held {

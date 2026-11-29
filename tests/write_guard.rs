@@ -658,6 +658,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
                 actor: Actor::Ai,
                 brainstorm: None,
                 held: false,
+                urgent: None,
                 questions: vec![AskQuestion {
                     body: "Which approach?".into(),
                     choices: Vec::new(),
