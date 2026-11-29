@@ -1,5 +1,6 @@
 //! Durable work and execution state for Remote Agent Project.
 
+mod board_resume;
 mod board_runs;
 mod change_requests;
 mod collaboration;
@@ -15,6 +16,7 @@ pub mod scheduler;
 pub mod security;
 mod sleep;
 
+pub use board_resume::SavedSession;
 pub use board_runs::{BoardRunState, RunSession};
 pub use change_requests::*;
 pub use collaboration::*;

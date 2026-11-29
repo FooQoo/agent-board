@@ -15,6 +15,7 @@ mod messages;
 mod monitor_connections;
 mod multipart;
 mod note_brief;
+mod note_resume;
 mod notification_settings;
 mod onboarding;
 mod pages;

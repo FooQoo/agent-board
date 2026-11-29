@@ -33,6 +33,21 @@ pub(super) fn run_brief(
     brief
 }
 
+/// The first message of a resumed session: the notes the user sent while the card was
+/// stopped, oldest first. The session already knows the task, so nothing else is repeated.
+pub(super) fn resume_brief(task_id: i64, notes: &[String]) -> String {
+    let mut brief = format!(
+        "The user sent {} while you were stopped. Follow {} and then continue the work of board \
+         task #{task_id}.\n\n",
+        if notes.len() == 1 { "a note" } else { "notes" },
+        if notes.len() == 1 { "it" } else { "them" },
+    );
+    for (index, note) in notes.iter().enumerate() {
+        brief.push_str(&format!("### Note {}\n\n{}\n\n", index + 1, note.trim()));
+    }
+    brief
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

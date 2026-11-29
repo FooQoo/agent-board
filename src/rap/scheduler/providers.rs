@@ -34,11 +34,19 @@ pub fn build_provider_command(request: &LaunchRequest, prompt: &str) -> Provider
     match request.claim.provider {
         Provider::Codex => {
             if let Some(native_id) = &request.claim.native_id {
+                // `codex exec resume` rejects `-s` and `-C`; the sandbox is set with `-c`, and
+                // the working directory is the child's own.
+                let sandbox = match request.claim.phase {
+                    SessionPhase::Planning => "read-only",
+                    SessionPhase::Execution => "workspace-write",
+                };
                 ProviderCommand {
                     program: "codex".into(),
                     args: vec![
                         "exec".into(),
                         "resume".into(),
+                        "-c".into(),
+                        format!("sandbox_mode=\"{sandbox}\""),
                         native_id.clone(),
                         "--json".into(),
                         prompt.into(),

@@ -1,0 +1,267 @@
+//! A note for a card that is not running resumes the card's saved provider session and hands
+//! the note over (`way=resume`). The provider is a stand-in `claude` script on `PATH` that
+//! records its arguments. Each test runs in its own process, so the `PATH` change is private.
+
+mod common;
+
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use agent_project::file_store::FileStore;
+use chrono::Utc;
+use common::{Running, multipart};
+use serde_json::Value;
+
+/// The stand-in provider: it records its arguments as `args-<n>.txt`, prints the init event of
+/// a session, and the second start waits for `go`.
+fn write_fake_claude(bin: &Path, out: &Path) {
+    let script = format!(
+        r#"#!/bin/sh
+OUT="{out}"
+n=$(ls "$OUT" | grep -c '^args-')
+n=$((n+1))
+printf '%s\n' "$@" > "$OUT/args-$n.txt"
+echo '{{"type":"system","subtype":"init","session_id":"stand-in-session"}}'
+if [ "$n" = 2 ]; then
+  i=0
+  while [ ! -f "$OUT/go" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done
+fi
+"#,
+        out = out.display(),
+    );
+    let path = bin.join("claude");
+    std::fs::write(&path, script).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+struct Board {
+    home: tempfile::TempDir,
+    out: PathBuf,
+    server: Running,
+    project: ProjectId,
+    card: i64,
+    store: FileStore,
+}
+
+impl Board {
+    fn start(with_tool: bool) -> Board {
+        let home = tempfile::tempdir().unwrap();
+        let store = FileStore::open(&home.path().join("shared"));
+        let project = store.create_project("Alpha", Utc::now()).unwrap().id;
+        let workspace = home.path().join("workspace");
+        std::fs::create_dir(&workspace).unwrap();
+        store
+            .bind_folder(&project, &std::fs::canonicalize(&workspace).unwrap())
+            .unwrap();
+        let tool = with_tool.then_some("claude-code");
+        let agent = store
+            .register_agent(&project, "Coder", "", tool, Utc::now())
+            .unwrap();
+        let card = store
+            .create_task(
+                &project,
+                NewTask {
+                    title: "Work".into(),
+                    description: "do it".into(),
+                    assignee: Assignee::Ai,
+                    actor: Actor::Human,
+                    draft: None,
+                },
+                Utc::now(),
+            )
+            .unwrap()
+            .id;
+        store
+            .assign_task_agent(&project, card, Some(&agent.id), Utc::now())
+            .unwrap();
+        store
+            .move_work_task_for_user(
+                &project,
+                card,
+                Column::Doing,
+                ChangeContext {
+                    actor: Actor::Human,
+                    reason: String::new(),
+                },
+                Utc::now(),
+            )
+            .unwrap();
+        let out = home.path().join("out");
+        let bin = home.path().join("bin");
+        std::fs::create_dir(&out).unwrap();
+        std::fs::create_dir(&bin).unwrap();
+        write_fake_claude(&bin, &out);
+        let path = format!(
+            "{}:{}",
+            bin.display(),
+            std::env::var("PATH").unwrap_or_default()
+        );
+        unsafe { std::env::set_var("PATH", path) };
+        let server = Running::start(home.path());
+        Board {
+            home,
+            out,
+            server,
+            project,
+            card,
+            store,
+        }
+    }
+
+    fn url(&self, tail: &str) -> String {
+        format!("/api/projects/{}/{tail}", self.project)
+    }
+
+    fn run_now(&self) -> u16 {
+        self.server
+            .write(
+                "POST",
+                &self.url(&format!("tasks/{}/run", self.card)),
+                Some("{}"),
+            )
+            .status
+    }
+
+    fn send(&self, text: &str) -> (u16, Value) {
+        let reply = self.server.write_multipart(
+            "POST",
+            &self.url("messages/requests"),
+            multipart(
+                "b0und",
+                &[("text", text), ("targetTaskId", &self.card.to_string())],
+                &[],
+            ),
+            "b0und",
+        );
+        let body = serde_json::from_str(&reply.body).unwrap_or(Value::Null);
+        (reply.status, body)
+    }
+
+    fn run_state(&self) -> Value {
+        let reply = self
+            .server
+            .get(&self.url(&format!("tasks/{}/run", self.card)));
+        serde_json::from_str(&reply.body).unwrap()
+    }
+
+    fn notes(&self) -> Vec<Value> {
+        let reply = self
+            .server
+            .get(&self.url(&format!("tasks/{}/notes", self.card)));
+        let body: Value = serde_json::from_str(&reply.body).unwrap();
+        body["notes"].as_array().unwrap().clone()
+    }
+
+    fn wait_for(&self, what: &str, done: impl Fn(&Board) -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(60);
+        while !done(self) {
+            assert!(Instant::now() < deadline, "timed out waiting for {what}");
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    fn args(&self, n: u32) -> String {
+        std::fs::read_to_string(self.out.join(format!("args-{n}.txt"))).unwrap_or_default()
+    }
+}
+
+impl Drop for Board {
+    fn drop(&mut self) {
+        let _ = std::fs::write(self.out.join("go"), "");
+        let _ = &self.home;
+        let _ = &self.store;
+    }
+}
+
+#[test]
+fn a_note_for_a_stopped_card_resumes_its_saved_session_and_is_delivered_by_resume() {
+    let board = Board::start(true);
+    // A card that never ran has no session to resume: the note waits (the hook delivers it).
+    let (status, body) = board.send("Before any run.");
+    assert_eq!(status, 201, "{body}");
+    assert!(body.get("resumedWorkId").is_none(), "{body}");
+    assert_eq!(body["request"]["delivery"]["state"], "pending");
+
+    assert_eq!(board.run_now(), 202);
+    board.wait_for("the first run to end", |b| {
+        b.run_state()["state"] == "ended"
+    });
+    // The run's first instruction carried the earlier note.
+    assert!(
+        board.args(1).contains("Before any run."),
+        "{}",
+        board.args(1)
+    );
+    assert_eq!(board.notes()[0]["delivery"]["way"], "brief");
+
+    let (status, body) = board.send("Use the new API.");
+    assert_eq!(status, 201, "{body}");
+    assert!(body["resumedWorkId"].as_i64().is_some(), "{body}");
+    assert_eq!(body["request"]["delivery"]["state"], "delivered");
+    assert_eq!(body["request"]["delivery"]["way"], "resume");
+
+    board.wait_for("the resumed run to start", |b| {
+        !b.args(2).is_empty() && b.run_state()["state"] == "running"
+    });
+    let args = board.args(2);
+    let lines: Vec<&str> = args.lines().collect();
+    let at = lines
+        .iter()
+        .position(|l| *l == "--resume")
+        .expect("--resume");
+    assert_eq!(lines[at + 1], "stand-in-session");
+    assert!(args.contains("Use the new API."), "{args}");
+    assert!(
+        !args.contains("do it"),
+        "the resumed session is not given the task text again: {args}"
+    );
+
+    // A second run of the card would start: the note is refused with the reason.
+    let (status, body) = board.send("Too soon.");
+    assert_eq!(status, 409, "{body}");
+    assert!(body["error"].as_str().unwrap().contains("already running"));
+    assert_eq!(board.notes().len(), 2, "a refused note is not stored");
+    std::fs::write(board.out.join("go"), "").unwrap();
+    board.wait_for("the resumed run to end", |b| {
+        b.run_state()["state"] == "ended"
+    });
+}
+
+#[test]
+fn a_note_is_refused_when_the_assignee_has_no_tool_or_another_one() {
+    let board = Board::start(true);
+    assert_eq!(board.run_now(), 202);
+    board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
+    let reassign = |name: &str, tool: Option<&str>| {
+        let agent = board
+            .store
+            .register_agent(&board.project, name, "", tool, Utc::now())
+            .unwrap();
+        board
+            .store
+            .assign_task_agent(&board.project, board.card, Some(&agent.id), Utc::now())
+            .unwrap();
+    };
+    reassign("Plain", None);
+    let (status, body) = board.send("Anyone there?");
+    assert_eq!(status, 409, "{body}");
+    assert!(
+        body["error"]
+            .as_str()
+            .unwrap()
+            .contains("no agent with a tool")
+    );
+    reassign("Other tool", Some("codex"));
+    let (status, body) = board.send("Anyone there?");
+    assert_eq!(status, 409, "{body}");
+    assert!(
+        body["error"]
+            .as_str()
+            .unwrap()
+            .contains("belongs to claude_code")
+    );
+    assert!(board.notes().is_empty(), "a refused note is not stored");
+    assert!(board.args(2).is_empty(), "no second run started");
+}
