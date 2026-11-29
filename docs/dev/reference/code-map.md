@@ -116,7 +116,7 @@ The main files and directories outside `src/` are:
 ### Agents and connections
 
 - `src/file_store/ops/assignment/`: the registry and connections (`model.rs`: records and views, `store.rs`: reading, saving, and `verify_locked`, `registry.rs`: register, rename, delete, `board_connect.rs`: the connections the board opens and revokes, `connect.rs`: reading connections, stale runs, `assign.rs`: giving a task to an agent). `src/file_store/ops/run_state.rs` sets a run state, through a connection when the project has agents.
-- `src/agent/connection_store.rs` reads a session's secret from the environment; `src/server/stale_runs.rs` sweeps quiet connections; `src/server/api/agents.rs` holds the routes; `src/cli/commands/agent.rs` is `agent ls`.
+- `src/agent/connection_store.rs` reads a session's secret from the environment; `src/server/stale_runs.rs` sweeps quiet connections; `src/server/api/agents.rs` holds the routes; `src/cli/commands/agent.rs` is `agent ls`. `src/server/series/` runs an epic in order (`decide.rs` judges, `facts.rs` gathers, `driver.rs` steps, `api.rs` serves the routes), and `src/rap/epic_series.rs` stores its state.
 
 ### First-run guide
 

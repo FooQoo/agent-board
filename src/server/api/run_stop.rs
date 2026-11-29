@@ -25,7 +25,7 @@ use crate::server::response::{agpj_error_response, json_response};
 use crate::server::store::{parse_project_id, refresh_index, with_files, with_request_files};
 
 /// What a stop did: whether a run was stopped, the card, and the run as it stands.
-pub(super) struct StopResult {
+pub(crate) struct StopResult {
     pub stopped: bool,
     pub task: TaskView,
     pub run: BoardRunState,
@@ -66,7 +66,7 @@ pub(super) async fn stop_board_run(
 }
 
 /// Stop the active run of a card. A card with no active run is left as it is.
-pub(super) async fn stop_card_run(
+pub(crate) async fn stop_card_run(
     state: &Arc<AppState>,
     headers: &HeaderMap,
     project: &ProjectId,
