@@ -80,7 +80,7 @@ let claudeSettings: string;
 let fakeBin: string;
 
 test.beforeEach(() => {
-	root = mkdtempSync(path.join(os.tmpdir(), 'agent-project-e2e-home-setup-'));
+	root = mkdtempSync(path.join(os.tmpdir(), 'remote-agent-project-e2e-home-setup-'));
 	home = path.join(root, 'home');
 	dataRoot = path.join(home, '.rap');
 	codexConfig = path.join(home, '.codex', 'config.toml');

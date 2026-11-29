@@ -1,6 +1,6 @@
 # ブラウザのデモ
 
-ブラウザのデモは、`rap serve`を置かずに静的サイトの上でカンバンを動かすものです。このドキュメントサイトと一緒に[`/remote-agent-project/demo/`（`agent-project`はリポジトリ名）](https://fooqoo.github.io/remote-agent-project/demo/)で公開しています。画面は製品と同じもので、サーバーだけがページ内で動くサンプルデータのサーバーに置き換わっています。
+ブラウザのデモは、`rap serve`を置かずに静的サイトの上でカンバンを動かすものです。このドキュメントサイトと一緒に[`/remote-agent-project/demo/`（`remote-agent-project`はリポジトリ名）](https://fooqoo.github.io/remote-agent-project/demo/)で公開しています。画面は製品と同じもので、サーバーだけがページ内で動くサンプルデータのサーバーに置き換わっています。
 
 訪れた人には、まず[初回の案内](../../guide/quickstart.md#before-you-start-the-first-run-guide)が表示され、そのあと通常のカンバンを操作できます。このページでは、その仕組み、ビルドの方法、公開前に確かめる方法を説明します。
 

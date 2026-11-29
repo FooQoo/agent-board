@@ -228,9 +228,9 @@ mod tests {
             "https://github.com/FooQoo/remote-agent-project.git"
         );
         assert_eq!(source.reference.as_deref(), Some("v1.2.3"));
-        let local = Source::for_version("1.2.3", Some("/src/agent-project".into()));
+        let local = Source::for_version("1.2.3", Some("/src/remote-agent-project".into()));
         assert_eq!(local.reference, None);
-        assert_eq!(local.describe(), "/src/agent-project");
+        assert_eq!(local.describe(), "/src/remote-agent-project");
     }
 
     #[test]

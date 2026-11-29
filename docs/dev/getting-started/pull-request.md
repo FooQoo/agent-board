@@ -89,7 +89,7 @@ The app suite runs its spec files on several Playwright workers at once:
 - Each worker has its own temporary data area and its own `rap serve` on port 0. The suite uses no fixed port, so two checkouts can run it at the same time.
 - The number of workers defaults to half the CPUs. Set `RAP_E2E_WORKERS`, or pass `--workers`, to change it. The tests in one file run in order on one worker, because they share that worker's board.
 - `RAP_E2E_BINARY` selects a different `rap` binary. With `RAP_E2E_PREBUILT=1` (used by CI) the global setup builds nothing and requires `RAP_E2E_BINARY` and `RAP_E2E_PHONE_BACKEND` to name existing files. The worker fixture sets `RAP_E2E_HOME` and `RAP_E2E_MAIN_URL` itself; do not set them.
-- Results and traces go to `agent-project-e2e-results-<checkout>` in the system's temporary directory, one folder for each checkout.
+- Results and traces go to `remote-agent-project-e2e-results-<checkout>` in the system's temporary directory, one folder for each checkout.
 
 When you write an app spec:
 

@@ -68,7 +68,7 @@ export function mainPort(): number {
  * see the board as before the guide existed; the guide's own tests pass `unseen`.
  */
 export function makeHome(label: string, guide: 'skipped' | 'unseen' = 'skipped'): string {
-  const home = mkdtempSync(path.join(os.tmpdir(), `agent-project-e2e-${label}-`));
+  const home = mkdtempSync(path.join(os.tmpdir(), `remote-agent-project-e2e-${label}-`));
   if (guide === 'skipped') skipGuide(home);
   return home;
 }

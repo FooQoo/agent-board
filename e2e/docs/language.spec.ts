@@ -3,7 +3,7 @@ import { siteBase, siteBaseRegex } from '../site-base';
 
 // The top page picks its language in the browser: a Japanese browser opens the Japanese top
 // page, a choice made in the nav's language menu wins afterwards, and deep links never move.
-const storageKey = 'agent-project-docs-lang';
+const storageKey = 'remote-agent-project-docs-lang';
 const enTop = new RegExp(`${siteBaseRegex}$`);
 const jaTop = new RegExp(`${siteBaseRegex}ja\\/$`);
 

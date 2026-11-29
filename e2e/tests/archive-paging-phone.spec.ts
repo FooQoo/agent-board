@@ -16,7 +16,7 @@ let entrance: PhoneEntrance;
 
 test.beforeAll(async () => {
   test.setTimeout(120_000);
-  home = mkdtempSync(path.join(os.tmpdir(), 'agent-project-archive-pages-'));
+  home = mkdtempSync(path.join(os.tmpdir(), 'remote-agent-project-archive-pages-'));
   skipGuide(home);
   rapCatalogOk(['project', 'create', 'Pages'], home);
   const added = rap('Pages', ['add', 'Template task', `--desc=${taskBody('Template.')}`, '--assignee', 'ai', '--actor', 'human'], home);
