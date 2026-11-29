@@ -22,6 +22,7 @@ mod projects;
 mod rap;
 mod rap_actions;
 mod rap_bridge;
+pub(in crate::server) mod request_plan;
 mod run_brief;
 mod send;
 mod sessions;
@@ -254,7 +255,11 @@ fn routes(index_page: axum::routing::MethodRouter<Arc<AppState>>) -> Router<Arc<
         )
         .route(
             "/api/projects/{project_id}/messages/{message_id}",
-            get(message_detail),
+            get(request_plan::message_detail),
+        )
+        .route(
+            "/api/projects/{project_id}/messages/{message_id}/plan",
+            post(request_plan::plan_request),
         )
         .route(
             "/api/projects/{project_id}/messages/{message_id}/attachments/{name}",
