@@ -21,8 +21,8 @@ const REAL_WINDOW_FILES = [
 if (process.env.VITEST) process.env.TZ = 'UTC';
 
 export default defineConfig(({ mode }) => {
-  const backendOrigin = `http://127.0.0.1:${process.env.AGPJ_BACKEND_PORT ?? '7421'}`;
-  const webOrigin = `http://127.0.0.1:${process.env.AGPJ_WEB_PORT ?? '7420'}`;
+  const backendOrigin = `http://127.0.0.1:${process.env.RAP_BACKEND_PORT ?? '7421'}`;
+  const webOrigin = `http://127.0.0.1:${process.env.RAP_WEB_PORT ?? '7420'}`;
   // The demo build runs in the browser alone and is served from a folder of the documentation site.
   const demo = mode === 'demo';
 
@@ -42,7 +42,7 @@ export default defineConfig(({ mode }) => {
         // The sample data the mock plugin provides in the page; a unit test replaces it with a stub.
         ...(process.env.VITEST
           ? {
-              'virtual:agpj-mock-seed': fileURLToPath(
+              'virtual:rap-mock-seed': fileURLToPath(
                 new URL('./test/support/mockSeed.ts', import.meta.url),
               ),
             }

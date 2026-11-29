@@ -45,9 +45,9 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
         format!(
             "#!/bin/sh\n\
              printf 'START %s\\n' \"$*\" >> \"{out}/args.txt\"\n\
-             echo \"secret=${{AGPJ_CONNECTION_SECRET:+set}} cwd=$(pwd)\" >> \"{out}/env.txt\"\n\
+             echo \"secret=${{RAP_CONNECTION_SECRET:+set}} cwd=$(pwd)\" >> \"{out}/env.txt\"\n\
              echo '{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"plan-session\"}}'\n\
-             export AGPJ_HOME=\"{home}\" AGPJ_AUTOSTART=0 AGPJ_WATCH=poll\n\
+             export RAP_HOME=\"{home}\" RAP_AUTOSTART=0 RAP_WATCH=poll\n\
              A=\"{rap} --project Demo\"\n\
              $A message ask --actor ai --no-wait --questions-json '{{\"questions\":[{{\"body\":\"Which scope?\"}}]}}' >> \"{out}/ask.txt\" 2>&1\n\
              $A epic add PLAN-E --name 'Planned epic' --actor ai >> \"{out}/cmd.txt\" 2>&1\n\

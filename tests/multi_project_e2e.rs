@@ -23,9 +23,9 @@ use tempfile::tempdir;
 fn bin() -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
     command
-        .env_remove("AGPJ_CONNECTION_SECRET")
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0");
+        .env_remove("RAP_CONNECTION_SECRET")
+        .env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0");
     command
 }
 
@@ -40,13 +40,13 @@ fn fixture(name: &str) -> PathBuf {
 fn run(home: &Path, project: Option<&str>, args: &[&str]) -> Output {
     let mut command = bin();
     command
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .env("TZ", "UTC");
     if let Some(project) = project {
         command.args(["--project", project]);
         if let Some(secret) = common::try_connect_default_agent(home, project) {
-            command.env("AGPJ_CONNECTION_SECRET", secret);
+            command.env("RAP_CONNECTION_SECRET", secret);
         }
     }
     command
@@ -234,8 +234,8 @@ impl Drop for Serve {
 
 fn serve(home: &Path) -> Serve {
     let mut child = bin()
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .args(["serve", "--port", "0"])
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -328,7 +328,7 @@ impl Serve {
 
     fn token(&self) -> String {
         let page = self.get("/").body;
-        let marker = "name=\"agpj-token\" content=\"";
+        let marker = "name=\"rap-token\" content=\"";
         let start = page.find(marker).expect("token meta tag") + marker.len();
         page[start..start + 64].to_string()
     }
@@ -338,7 +338,7 @@ impl Serve {
         let headers = vec![
             ("Origin".to_string(), format!("http://{}", self.addr)),
             ("Sec-Fetch-Site".to_string(), "same-origin".to_string()),
-            ("X-Agpj-Token".to_string(), self.token()),
+            ("X-Rap-Token".to_string(), self.token()),
         ];
         self.request(method, path, body, &headers)
     }
@@ -418,8 +418,8 @@ impl EventStream {
 
 fn hook(home: &Path, project: &str, agent: &str) -> String {
     let mut child = bin()
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .args(["--project", project, "hook", "--agent", agent])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -461,8 +461,8 @@ fn on_terminal(home: &Path, project: &str, answer: &str, args: &[&str]) -> (i32,
 
     let mut command = bin();
     command
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .env("TZ", "UTC")
         .args(["--project", project])
         .args(args);
@@ -568,9 +568,9 @@ fn every_command_that_works_on_a_project_refuses_to_guess_one() {
         // Not the environment, not a project the server shows, not the current directory.
         let mut command = bin();
         command
-            .env("AGPJ_WATCH", "poll")
-            .env("AGPJ_HOME", home.path())
-            .env("AGPJ_PROJECT", "Alpha")
+            .env("RAP_WATCH", "poll")
+            .env("RAP_HOME", home.path())
+            .env("RAP_PROJECT", "Alpha")
             .current_dir(home.path())
             .arg("--json")
             .args(&args)
@@ -580,8 +580,8 @@ fn every_command_that_works_on_a_project_refuses_to_guess_one() {
             // A hook never fails the agent's turn: it reports the error in its output and hands over no board.
             ok(&output);
             let text = String::from_utf8_lossy(&output.stdout).into_owned();
-            assert!(text.contains("AGPJ_ERROR"), "{text}");
-            assert!(!text.contains("AGPJ_SNAPSHOT"), "{text}");
+            assert!(text.contains("RAP_ERROR"), "{text}");
+            assert!(!text.contains("RAP_SNAPSHOT"), "{text}");
             continue;
         }
         assert_error(&output, "invalid_argument", 2);
@@ -776,7 +776,7 @@ fn the_hook_follows_one_project_from_a_web_answer_to_the_resumed_agent() {
     // The hook hands over only Alpha's active progress metadata, for both agents.
     for agent in ["claude", "codex"] {
         let context = hook(home.path(), "Alpha", agent);
-        assert!(context.starts_with("AGPJ_PROGRESS\n"), "{agent}");
+        assert!(context.starts_with("RAP_PROGRESS\n"), "{agent}");
         assert!(
             context.contains("Alpha: draft the release notes"),
             "{agent}"
@@ -850,7 +850,7 @@ fn the_hook_follows_one_project_from_a_web_answer_to_the_resumed_agent() {
         ],
     ));
     let context = hook(home.path(), "Alpha", "claude");
-    assert!(context.starts_with("AGPJ_PROGRESS\n"));
+    assert!(context.starts_with("RAP_PROGRESS\n"));
     let progress: Value = serde_json::from_str(context.split_once('\n').unwrap().1).unwrap();
     let resumed = progress["unassigned"]
         .as_array()

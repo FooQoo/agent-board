@@ -8,9 +8,9 @@ use serde_json::Value;
 
 fn rap(home: &Path) -> Command {
     let mut cmd = Command::cargo_bin("rap").unwrap();
-    cmd.env("AGPJ_AUTOSTART", "0").env("AGPJ_OPEN_BROWSER", "0");
-    cmd.env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+    cmd.env("RAP_AUTOSTART", "0").env("RAP_OPEN_BROWSER", "0");
+    cmd.env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .env("TZ", "UTC")
         .current_dir(home);
     cmd
@@ -44,7 +44,7 @@ fn the_first_project_creates_the_shared_folder() {
             &std::fs::read_to_string(shared.join("workspace.json")).unwrap()
         )
         .unwrap(),
-        serde_json::json!({"format": "agpj-files", "formatVersion": 1})
+        serde_json::json!({"format": "rap-files", "formatVersion": 1})
     );
     let project = shared.join("projects").join(&id);
     assert!(project.join("project.json").is_file());

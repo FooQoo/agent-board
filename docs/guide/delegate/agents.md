@@ -34,7 +34,7 @@ Without a terminal, or with `--json`, `setup` asks nothing. Name the agent with 
 - **The rap command in Codex.** It writes `~/.codex/rules/rap.rules`, which lets Codex run `rap` without asking each time: `prefix_rule(pattern=["rap"], decision="allow")`. A file you already have is kept as it is. It is not written for `danger-full-access`.
 - **Codex hook trust.** Codex runs a plugin's hook only after you trust it. With your consent, setup trusts the Agent Project hooks through Codex itself. Other hooks are not touched.
 
-`CLAUDE_CONFIG_DIR` and `CODEX_HOME` move the Claude Code and Codex paths. Before it changes a settings file, setup copies it next to the original as `<name>.agpj-backup…`. It keeps your other settings and comments. If a settings file cannot be read, nothing is written and the file is named.
+`CLAUDE_CONFIG_DIR` and `CODEX_HOME` move the Claude Code and Codex paths. Before it changes a settings file, setup copies it next to the original as `<name>.rap-backup…`. It keeps your other settings and comments. If a settings file cannot be read, nothing is written and the file is named.
 
 Exit codes: `0` for success, nothing to change, or a cancel; `1` when an agent failed or no agent could be set up; `2` for a bad command line, or when the needed options are missing without a terminal. An agent whose command is missing is skipped with the reason, and the other agent is still set up.
 
@@ -50,7 +50,7 @@ After `brew upgrade fooqoo/tap/rap`, the plugin updates itself. When a new agent
 - **The automatic update could not finish.** The agent then tells you that it did not complete (for example, no network to GitHub). The update is not tried again for six hours; run `rap update` to try now.
 - **The plugin is broken or was changed by hand.** `rap update` always reinstalls it.
 
-To turn the automatic update off, set `AGPJ_NO_PLUGIN_AUTO_UPDATE=1` in the environment of the agent.
+To turn the automatic update off, set `RAP_NO_PLUGIN_AUTO_UPDATE=1` in the environment of the agent.
 
 ```sh
 rap update
@@ -62,9 +62,9 @@ rap update --yes
 
 ### What the hook does
 
-- **Folder resolution.** The hook command is fixed, `rap hook --agent claude`, with no project name or session ID. It reads `cwd` from its input and uses the nearest registered ancestor folder; an explicit `--project NAME` overrides the binding. A folder with no binding at all is not an error: the hook prints nothing and exits normally, so the Hook does not disturb work in other folders. A broken binding, a bound project that was deleted, or an unreadable `cwd` returns `AGPJ_ERROR`; the hook never guesses another project.
+- **Folder resolution.** The hook command is fixed, `rap hook --agent claude`, with no project name or session ID. It reads `cwd` from its input and uses the nearest registered ancestor folder; an explicit `--project NAME` overrides the binding. A folder with no binding at all is not an error: the hook prints nothing and exits normally, so the Hook does not disturb work in other folders. A broken binding, a bound project that was deleted, or an unreadable `cwd` returns `RAP_ERROR`; the hook never guesses another project.
 - **When it adds context.** At the start of a session the hook adds the whole progress table and the working rules. While the agent works, it adds the table again only when the board changed since the last one it gave that session, or when a new reminder appeared; otherwise it adds nothing. A session you start with **Run now** gets the table at its start like any other, and its first message adds the task and the short rules: write only to your own cards, record progress with `rap history add` about every 30 minutes, and ask with `rap message ask`.
-- **Progress table.** The hook supplies the same concise table as `rap progress`. Done, archived, and Awaiting answer tasks are left out unless you add `--include-awaiting-answer` or `--include-done COUNT` to the hook command (see [Epics and progress](../watch/epics)). If the table exceeds 256 KiB or cannot be read, the agent gets `AGPJ_ERROR` and must not make board-dependent changes.
+- **Progress table.** The hook supplies the same concise table as `rap progress`. Done, archived, and Awaiting answer tasks are left out unless you add `--include-awaiting-answer` or `--include-done COUNT` to the hook command (see [Epics and progress](../watch/epics)). If the table exceeds 256 KiB or cannot be read, the agent gets `RAP_ERROR` and must not make board-dependent changes.
 - **Turn-end checklist.** When an agent ends a turn, the hook checks a short list of rules and, if any gives an item, returns a checklist once before the agent stops. Items under `Found` (`NG:`) are confirmed by the hook; items under `Check` (`[ ]`) are triggered by the turn and the agent decides whether they apply. The rules cover a question that was put only in the chat instead of on the board, and a result that was not recorded (the turn opened a pull request, pushed, or wrote an image while a task was running, or a finished task has no final result). It reminds at most once per turn, and does nothing in a folder with no project. It does not ask an agent to start a task it paused with a recorded reason, and it asks to start the same task at most once per session. Codex needs this hook trusted: run `rap update` after upgrading.
 
 ### What agents may edit
@@ -196,7 +196,7 @@ A draft a person is writing (`draft: "human"`) is read-only for agents: `edit`, 
 
 A Backlog card is read-only for agents' moves: `mv` and `state` fail with `task_in_backlog`, while `edit` and `history add` work. An agent creates a Backlog card with `add --actor ai --backlog` only for a request for the plan; without `--backlog` its `add` creates an ordinary Todo task, also when it is for the user. A card reaches Todo only by a send (`mv <id> todo`, `epic send`), which a person makes, or an agent makes when you told it to. It never sends on its own judgment and cannot confirm a send with open questions (`human_only`).
 
-On `AGPJ_ERROR`, a missing project, a technical connection failure, or an unreadable board, report the problem and stop board-dependent changes until a valid progress table is available. A timeout or an interrupted wait does not answer or expire a question. For causes and fixes, see [Troubleshooting](../operations/troubleshooting).
+On `RAP_ERROR`, a missing project, a technical connection failure, or an unreadable board, report the problem and stop board-dependent changes until a valid progress table is available. A timeout or an interrupted wait does not answer or expire a question. For causes and fixes, see [Troubleshooting](../operations/troubleshooting).
 
 ## Next
 

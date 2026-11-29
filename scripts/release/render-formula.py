@@ -27,7 +27,7 @@ REPO_URL = "https://github.com/FooQoo/agent-project"
 TARGETS = {"arm": "aarch64-apple-darwin", "intel": "x86_64-apple-darwin"}
 TAG = re.compile(r"^v(\d+\.\d+\.\d+)$")
 SUM_LINE = re.compile(r"^([0-9a-f]{64}) [ *](\S+)$")
-ARCHIVE = re.compile(r"^agpj-(\d+\.\d+\.\d+)-([a-z0-9_]+-apple-darwin)\.tar\.gz$")
+ARCHIVE = re.compile(r"^rap-(\d+\.\d+\.\d+)-([a-z0-9_]+-apple-darwin)\.tar\.gz$")
 DESC = "Local, history-backed work board for users and AI agents"
 
 TEMPLATE = """\
@@ -80,7 +80,7 @@ class Rap < Formula
     assert_operator (pkgshare/"THIRD_PARTY_NOTICES.txt").size, :>, 0
 
     # Only temporary data: the board lives under testpath.
-    ENV["AGPJ_HOME"] = (testpath/"agpj-home").to_s
+    ENV["RAP_HOME"] = (testpath/"rap-home").to_s
     (testpath/"work").mkpath
     cd testpath/"work" do
       system bin/"rap", "project", "create", "Formula Test"
@@ -113,7 +113,7 @@ def parse_sums(text, version):
         if name in found:
             raise RenderError(f"SHA256SUMS lists {name} twice")
         found[name] = sha
-    wanted = {f"agpj-{version}-{target}.tar.gz" for target in TARGETS.values()}
+    wanted = {f"rap-{version}-{target}.tar.gz" for target in TARGETS.values()}
     missing = sorted(wanted - set(found))
     if missing:
         raise RenderError(f"SHA256SUMS lacks {', '.join(missing)}")
@@ -145,7 +145,7 @@ def render(tag, sums_text, assets=None, repo_url=REPO_URL):
         check_assets(assets, found)
     values = {"tag": tag, "desc": DESC, "repo": repo_url}
     for key, target in TARGETS.items():
-        name = f"agpj-{version}-{target}.tar.gz"
+        name = f"rap-{version}-{target}.tar.gz"
         values[f"{key}_url"] = f"{repo_url}/releases/download/{tag}/{name}"
         values[f"{key}_sha"] = found[name]
     return TEMPLATE.format(**values)
@@ -194,18 +194,18 @@ def self_test():
     expect("no latest URL", "latest" not in got)
     expect("caveats mention Tailscale", "def caveats" in got and "brew install tailscale" in got and "MagicDNS" in got)
     expect("order of lines does not matter", got == render("v1.0.0", intel + "\n" + arm + "\n"))
-    refused("missing intel", "v1.0.0", arm + "\n", "lacks agpj-1.0.0-x86_64-apple-darwin")
-    refused("missing arm", "v1.0.0", intel + "\n", "lacks agpj-1.0.0-aarch64-apple-darwin")
+    refused("missing intel", "v1.0.0", arm + "\n", "lacks rap-1.0.0-x86_64-apple-darwin")
+    refused("missing arm", "v1.0.0", intel + "\n", "lacks rap-1.0.0-aarch64-apple-darwin")
     refused("empty sums", "v1.0.0", "", "lacks")
     refused("other version", "v1.0.1", sums, "is version 1.0.0, but the tag is v1.0.1")
     refused("mixed versions", "v1.0.0", arm + "\n" + intel.replace("1.0.0", "1.0.1") + "\n", "but the tag is v1.0.0")
     refused("bad tag", "1.0.0", sums, "not of the form")
     refused("prerelease tag", "v1.0.0-rc1", sums, "not of the form")
     refused("short hash", "v1.0.0", arm.replace(arm[:1], "", 1) + "\n" + intel + "\n", "not '<64 lowercase hex>")
-    refused("uppercase hash", "v1.0.0", arm.upper().replace("AGPJ", "rap").replace(".TAR.GZ", ".tar.gz").replace("APPLE-DARWIN", "apple-darwin") + "\n" + intel + "\n", "not '<64 lowercase hex>")
+    refused("uppercase hash", "v1.0.0", arm.upper().replace("RAP", "rap").replace(".TAR.GZ", ".tar.gz").replace("APPLE-DARWIN", "apple-darwin") + "\n" + intel + "\n", "not '<64 lowercase hex>")
     refused("duplicate", "v1.0.0", arm + "\n" + arm + "\n" + intel + "\n", "twice")
-    refused("unknown file", "v1.0.0", sums + f"{sha}  agpj-1.0.0-x86_64-unknown-linux-gnu.tar.gz\n", "unexpected file")
-    refused("extra target", "v1.0.0", sums + f"{sha}  agpj-1.0.0-riscv64-apple-darwin.tar.gz\n", "unsupported targets")
+    refused("unknown file", "v1.0.0", sums + f"{sha}  rap-1.0.0-x86_64-unknown-linux-gnu.tar.gz\n", "unexpected file")
+    refused("extra target", "v1.0.0", sums + f"{sha}  rap-1.0.0-riscv64-apple-darwin.tar.gz\n", "unsupported targets")
     refused("bad url base", "v1.0.0", sums, "release URL base must be", repo_url="https://example.com/FooQoo/agent-project")
     refused("latest url base", "v1.0.0", sums, "release URL base must be", repo_url=REPO_URL + "/releases/latest")
 

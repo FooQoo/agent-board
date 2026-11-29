@@ -2,11 +2,11 @@
 
 `rap serve`のHTTP APIです。書き込みの保護を含むリクエストの処理は、[サーバーと画面](../concepts/server-and-ui.md)で説明しています。
 
-タスクの書き込みでは、自動生成する履歴の言語を`X-Agpj-Language: en`または`ja`で指定できます。カンバンは現在の画面言語を送ります。未指定・重複・未対応の値では、本文の言語に従います。そのリクエストで自動生成する文章だけが対象で、明示した理由と保存済みの履歴は変わりません。[履歴](../concepts/history-and-decisions.md#履歴)を参照してください。
+タスクの書き込みでは、自動生成する履歴の言語を`X-Rap-Language: en`または`ja`で指定できます。カンバンは現在の画面言語を送ります。未指定・重複・未対応の値では、本文の言語に従います。そのリクエストで自動生成する文章だけが対象で、明示した理由と保存済みの履歴は変わりません。[履歴](../concepts/history-and-decisions.md#履歴)を参照してください。
 
 ## ngrokの入口から使う
 
-ngrokの入口は、カンバンのページと以下のルートを同じパスで配信します。ローカルのHost・Origin・トークンの検査の代わりに、合言葉のsessionの背後に置きます。そこのページはトークンを持ちません。変更にはsessionのCSRFトークンを`X-Agpj-Csrf`で送り、sessionは`/api/remote/session`と`/api/remote/unlock`で開きます。この2つの経路と、入口が配信しないもの（接続設定、`POST /api/notify`、`docs/open`）は、[入口のルート](./remote-routes.md#入口から使うagent-projectのアプリ)を参照してください。
+ngrokの入口は、カンバンのページと以下のルートを同じパスで配信します。ローカルのHost・Origin・トークンの検査の代わりに、合言葉のsessionの背後に置きます。そこのページはトークンを持ちません。変更にはsessionのCSRFトークンを`X-Rap-Csrf`で送り、sessionは`/api/remote/session`と`/api/remote/unlock`で開きます。この2つの経路と、入口が配信しないもの（接続設定、`POST /api/notify`、`docs/open`）は、[入口のルート](./remote-routes.md#入口から使うagent-projectのアプリ)を参照してください。
 
 Summary の AI タスクには、担当の `id` と `name` を持つ `assignedAgent` が含まれることがあります。担当名が変わるとカンバンの表示と対象の Summary のバージョンが変わります。接続状態と役割はエージェント一覧から取得します。
 
@@ -14,7 +14,7 @@ Summary の AI タスクには、担当の `id` と `name` を持つ `assignedAg
 
 | API | 入出力と動作 |
 | --- | --- |
-| `GET /` | 書き込み用トークンを`meta[name=agpj-token]`に埋め込んだHTML。 |
+| `GET /` | 書き込み用トークンを`meta[name=rap-token]`に埋め込んだHTML。 |
 | `GET /api/projects` | `projects`（id・name・createdAt）と`catalogVersion`。タスクは含まない。0件でも200。 |
 | `POST /api/projects/{projectId}/tasks` | title・body・acceptance・`resultPlans`・assigneeと任意の`draft: "human"`から未着手・Idleのタスクを作る（`"ai"`は422 `invalid_value`）。サーバーがfrontmatterを組み立てて検証する。201。 |
 | `POST /api/projects/{projectId}/tasks/multipart` | 画像付きの通常タスク、または依頼本文・任意のエピック・画像をまとめた簡易依頼タスクを作る。下記を参照。 |
@@ -173,7 +173,7 @@ versionはすべて不透明な文字列で、解析済みデータの内容ハ�
 | `revision` | `PUT`に使う設定のrevision。 |
 | `settings` | `enabled`、`provider`（`ngrok`か`tailscale`）、`domain`（保存したngrokのドメイン。なければ`null`）。 |
 | `activeProvider` | `starting`、`ready`、`reconnecting`のいずれかの接続のプロバイダー。それ以外は`null`。保存済みの設定にすぎない`settings.provider`とは異なることがある。別のプロバイダーを保存しても稼働中の接続には触れず、開始して初めて置き換わる。保存したプロバイダーを実際に稼働させたいクライアントは、`activeProvider`がそれと違うときに開始する。 |
-| `domainEnv` | 環境変数`AGPJ_NGROK_DOMAIN`のドメイン。なければ`null`。設定されているとき、開始は`settings.domain`の代わりにこれを使う。 |
+| `domainEnv` | 環境変数`RAP_NGROK_DOMAIN`のドメイン。なければ`null`。設定されているとき、開始は`settings.domain`の代わりにこれを使う。 |
 | `tokenConfigured` | 開始したときにトークンが見つかるか。 |
 | `tokenSource` | `env`（`NGROK_AUTHTOKEN`）、`keychain`（安全な保管場所）、`session`（今回の起動だけ入力）、`null`のいずれか。値は返さない。 |
 | `keychainAvailable` | このPCに、トークンを保存できる安全な保管場所（OSの資格情報ストア）があるか。 |
@@ -193,7 +193,7 @@ versionはすべて不透明な文字列で、解析済みデータの内容ハ�
 {"locale": "ja", "theme": {"mode": "dark", "accent": "teal"}}
 ```
 
-保存に成功すると保存した内容を返し、開いているイベントストリームすべてに`preferences`イベントを送ります。対象は`/api/events`です。イベントのデータは`GET`と同じJSONです。PCの`PUT`は、ほかのPCの書き込みと同じ書き込みの保護（Host・Origin・`Sec-Fetch-Site: same-origin`・`X-Agpj-Token`）を通ります。ngrokの入口を通す`PUT`は、回答と同じくsessionとCSRFトークンが必要です。
+保存に成功すると保存した内容を返し、開いているイベントストリームすべてに`preferences`イベントを送ります。対象は`/api/events`です。イベントのデータは`GET`と同じJSONです。PCの`PUT`は、ほかのPCの書き込みと同じ書き込みの保護（Host・Origin・`Sec-Fetch-Site: same-origin`・`X-Rap-Token`）を通ります。ngrokの入口を通す`PUT`は、回答と同じくsessionとCSRFトークンが必要です。
 
 JSONとして読めない本文は、ほかの書き込みと同じく400です。`locale`と`theme`のどちらもない本文、それ以外の項目を含む本文、許可されない値は422 `invalid_preferences`です。revisionの確認はなく、後から保存した内容が優先されます。
 

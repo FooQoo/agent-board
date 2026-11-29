@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pack a release binary into agpj-<version>-<target>.tar.gz.
+# Pack a release binary into rap-<version>-<target>.tar.gz.
 #
 # Usage: package.sh <target> <binary> <out-dir>
 #
@@ -29,7 +29,7 @@ if [ "$actual" != "$arch" ]; then
   exit 1
 fi
 
-name="agpj-$version-$target.tar.gz"
+name="rap-$version-$target.tar.gz"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 install -m 755 "$binary" "$stage/rap"

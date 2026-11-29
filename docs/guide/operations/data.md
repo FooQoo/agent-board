@@ -15,7 +15,7 @@ The default data folder is `.agent-project/` directly in your home directory:
 | macOS | `~/.agent-project/` |
 | Windows | `%USERPROFILE%\.agent-project\` |
 
-Set `AGPJ_HOME` to use another data folder. An empty value counts as unset. The CLI, server, hooks, and `rap setup` must use the same folder to share a board.
+Set `RAP_HOME` to use another data folder. An empty value counts as unset. The CLI, server, hooks, and `rap setup` must use the same folder to share a board.
 
 ```text
 .agent-project/
@@ -119,7 +119,7 @@ Claude Code: planned
     - add "<home>/.agent-project" to permissions.additionalDirectories
 ```
 
-Setup keeps every existing setting and changes only the arrays above. Before it changes an existing settings file, it writes a backup next to that file, named `<file>.agpj-backup…`. The backup holds your original settings, so keep it out of shared folders. Running setup again changes nothing, and each file is reported as `unchanged`. If a settings file cannot be read or has the wrong shape, setup writes nothing at all and names the file.
+Setup keeps every existing setting and changes only the arrays above. Before it changes an existing settings file, it writes a backup next to that file, named `<file>.rap-backup…`. The backup holds your original settings, so keep it out of shared folders. Running setup again changes nothing, and each file is reported as `unchanged`. If a settings file cannot be read or has the wrong shape, setup writes nothing at all and names the file.
 
 Setup changes Codex's `config.toml` only when `sandbox_mode` is `"workspace-write"` and no permission profile (`default_permissions`, `permissions`, `profile`, or `profiles`) is set. Otherwise it leaves the file as it is and shows the manual step; the plugin is still installed. Setup never changes `sandbox_mode` itself. With `sandbox_mode = "danger-full-access"`, Codex already reaches every folder, so setup writes neither the permission nor the rule file.
 

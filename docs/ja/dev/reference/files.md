@@ -35,7 +35,7 @@ Agent Projectが保存するすべてのファイルを、項目と例ととも�
 
 ## ディスク上のファイル
 
-データ領域は、どのOSでもホームディレクトリの`.agent-project/`、または空でない`AGPJ_HOME`です。ホームディレクトリを解決できなければ、作業フォルダで代用せずにコマンドが失敗します。
+データ領域は、どのOSでもホームディレクトリの`.agent-project/`、または空でない`RAP_HOME`です。ホームディレクトリを解決できなければ、作業フォルダで代用せずにコマンドが失敗します。
 
 ```text
 <data-root>/
@@ -68,7 +68,7 @@ Agent Projectが保存するすべてのファイルを、項目と例ととも�
 ```
 
 - JSONはUTF-8・camelCase・2スペースのインデントで、末尾に改行を一つ付けます。未知の項目は拒否します。
-- `workspace.json`は`{"format":"agpj-files","formatVersion":1}`です。`project.json`は`formatVersion: 1`です。`task.json`は`formatVersion: 3`です（[エージェントと接続](#agents-and-connections)を参照）。バックログを使う`epic.json`は`formatVersion: 2`、ほかのエピックのファイルは`formatVersion: 1`のままで、どちらも読めます。それ以外のバージョンは`format_unsupported`を報告し、変更せずに残します。以前のバージョンの`rap`はバージョン2のファイルを読めません。古いAI下書きは一度だけ自動で変換します（[保存と復旧](../concepts/saving-and-recovery.md#形式のバージョンとdraftの値)を参照）。
+- `workspace.json`は`{"format":"rap-files","formatVersion":1}`です。`project.json`は`formatVersion: 1`です。`task.json`は`formatVersion: 3`です（[エージェントと接続](#agents-and-connections)を参照）。バックログを使う`epic.json`は`formatVersion: 2`、ほかのエピックのファイルは`formatVersion: 1`のままで、どちらも読めます。それ以外のバージョンは`format_unsupported`を報告し、変更せずに残します。以前のバージョンの`rap`はバージョン2のファイルを読めません。古いAI下書きは一度だけ自動で変換します（[保存と復旧](../concepts/saving-and-recovery.md#形式のバージョンとdraftの値)を参照）。
 - `.`で始まる名前は正本ではありません。`README.md`はフォルダと編集の規則の案内で、製品が作成時に書きます。
 - 画像は所有者の`assets/`に置きます。本文からは`assets/<attachment-id>.<ext>`（または旧形式の`attachment:<id>`）で画像を参照します。画像はPNG・JPEG・WebP・GIFで、1件10 MiBまで、所有者ごとに20件・合計50 MiBまでです。
 - `<データフォルダ>/hook-sessions/<セッションキー>.json`は`{version, reminders, nextTaskSent}`で、エージェントのHookが1つのセッションに渡した内容（最後のボードの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）です。長く使われないファイルは掃除されます。そのマシンだけで使うファイルです。
@@ -236,7 +236,7 @@ history:
 
 `<project>/agents.json`は`{formatVersion: 1, nextAgentId, agents: [{id, name, role, tool?, createdAt, archivedAt, isDefault}]}`です。`tool`はエージェントのタスクを実行するAIツール（`codex`または`claude-code`）で、設定したときだけ書かれます。`tool`のないファイルは、同じ`formatVersion`のまま「ツールなし」として読み込まれます。`isDefault`は`true`のときだけ書かれ、すべてのAIタスクが最初に付く既定のエージェントに付きます。ID（`A-1`、`A-2`…）は変わらず再利用もしないので、改名や役割の編集をしても、カードの`agentId`はそのまま残ります。有効な名前は重複できず、50文字までです。役割は100文字までの1行です。エージェントを削除すると`archivedAt`が入ります。
 
-`<project>/.internal/connections.json`は`{formatVersion: 1, connections}`です。接続は`id`（`C-<hex>`）、`agentId`、`secretDigest`、`tool`、`sessionLabel`、`issuedAt`、`lastActivityAt`、`revokedAt`、`replacedBy`を持ちます。秘密値そのものは共有ファイルに書きません。ボードは、起動するセッションに`AGPJ_CONNECTION_SECRET`で渡します。
+`<project>/.internal/connections.json`は`{formatVersion: 1, connections}`です。接続は`id`（`C-<hex>`）、`agentId`、`secretDigest`、`tool`、`sessionLabel`、`issuedAt`、`lastActivityAt`、`revokedAt`、`replacedBy`を持ちます。秘密値そのものは共有ファイルに書きません。ボードは、起動するセッションに`RAP_CONNECTION_SECRET`で渡します。
 
 ## メッセージ
 
@@ -339,7 +339,7 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 | `revision` | 保存のたびに増える。トークンだけを変えるコマンドラインからの保存でも増える。設定APIが、別の画面での変更を検出するために使い、動いているサーバーが、コマンドラインでの変更に気づくために使う。 |
 | `enabled` | 次の`serve`で接続を再び始めるか。停止すると`false`で保存する。 |
 | `provider` | 省略できる。`ngrok`（省略時の既定）か`tailscale`で、スマホがカンバンに届く方法。ほかの値はファイルを読めないものにする。 |
-| `domain` | 省略できる。エンドポイントを要求するngrokのドメインで、小文字のホスト名だけ。開始のたびに公開アドレスが同じになる。保存していないときは書かない。ホスト名でない値は、読み込み時に無視する。環境変数`AGPJ_NGROK_DOMAIN`があるときはそちらを使い、ファイルには書かない。 |
+| `domain` | 省略できる。エンドポイントを要求するngrokのドメインで、小文字のホスト名だけ。開始のたびに公開アドレスが同じになる。保存していないときは書かない。ホスト名でない値は、読み込み時に無視する。環境変数`RAP_NGROK_DOMAIN`があるときはそちらを使い、ファイルには書かない。 |
 
 ファイルには、ngrokのトークン、スマホの合言葉、session、CSRFトークンを入れません。利用者が保存を選んだトークンは、代わりにこのPCの安全な保管場所（OSの資格情報ストア。service `agent-project`、account `ngrok-authtoken`）に置きます。`monitor/config.json`はありません。
 
@@ -514,7 +514,7 @@ CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。
 | `$CODEX_HOME/rules/rap.rules` | 存在しないときに、`prefix_rule(pattern=["rap"], decision="allow")`を書いて作ります。フルアクセスでは書きません。 |
 | `$CLAUDE_CONFIG_DIR/settings.json`（通常は`~/.claude/settings.json`） | `permissions.additionalDirectories`にデータフォルダを加えます。 |
 
-- 変更するファイルは、先に同じ場所へ`<file>.agpj-backup…`として、元のファイルのアクセス権のままバックアップします。新しく作るファイルは所有者だけが読み書きできます。
+- 変更するファイルは、先に同じ場所へ`<file>.rap-backup…`として、元のファイルのアクセス権のままバックアップします。新しく作るファイルは所有者だけが読み書きできます。
 - Codexのhookの信頼は、`codex app-server`を通して、Codex自身が設定の`hooks.state`に保存します。
 - 導入したプラグインは、各エージェントがプラグインを置く場所にあり、rapはそこに書き込みません。
 - `rap update`は、これらのファイルを変更しません。

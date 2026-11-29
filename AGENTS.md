@@ -29,7 +29,7 @@ Read the page for the area you are about to change. Start with [docs/dev/index.m
 Always:
 
 - Run the verification commands in [Verification](docs/dev/getting-started/pull-request.md#verification) before you finish.
-- Point `AGPJ_HOME` at a temporary directory in tests and never use port 7420.
+- Point `RAP_HOME` at a temporary directory in tests and never use port 7420.
 - Never commit machine-specific absolute paths.
 - Talk with the user in the language the user writes in, in chat replies and in questions to the user.
 - Write everything you put in the repository in English, apart from translations: code, comments, commit messages, pull request titles and bodies, documentation, and release notes. Translations, such as the Japanese pages under `docs/ja/`, `README.ja.md`, and localized UI resources, use their target language (see [Conventions](docs/dev/getting-started/pull-request.md#conventions)).

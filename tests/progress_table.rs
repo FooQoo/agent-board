@@ -14,17 +14,17 @@ use tempfile::{TempDir, tempdir};
 
 fn rap(home: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
     let mut command = Command::cargo_bin("rap").unwrap();
-    command.env_remove("AGPJ_CONNECTION_SECRET");
+    command.env_remove("RAP_CONNECTION_SECRET");
     if let Some(secret) = common::fixture_project_arg(args)
         .and_then(|project| common::try_connect_default_agent(home, project))
     {
-        command.env("AGPJ_CONNECTION_SECRET", secret);
+        command.env("RAP_CONNECTION_SECRET", secret);
     }
     command
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0")
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+        .env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0")
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .env("TZ", "UTC")
         .current_dir(home)
         .args(args)

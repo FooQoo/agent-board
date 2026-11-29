@@ -23,7 +23,7 @@ flowchart LR
 - デモと[サンプルデータモード](../getting-started/setup.md#開発)（`pnpm --dir web dev --mode mock`）は、ページの中のService Workerを通します。
 - 単体テストは`setupServer()`、Storybookはブラウザ用のワーカーを通します。[モックハンドラ](../getting-started/setup.md#モックハンドラ)を参照してください。
 
-Agent Projectは、サーバーが起動するたび、つまりページを読み込むたびに`web/test/fixtures/board.json`から作り直します。ページは、このフィクスチャを`virtual:agpj-mock-seed`モジュールとして読み込みます。`web/mock-browser.ts`が、どちらのモードでもこのファイルからモジュールを作ります。デモは`demo: true`を渡すので、プロジェクトは`demo`という名前の1つだけで、カンバンの未回答の質問はカード#12の1件から始まります。サンプルデータモードは、開発とテストのためにプロジェクト3つと未回答の質問3件を保ちます。
+Agent Projectは、サーバーが起動するたび、つまりページを読み込むたびに`web/test/fixtures/board.json`から作り直します。ページは、このフィクスチャを`virtual:rap-mock-seed`モジュールとして読み込みます。`web/mock-browser.ts`が、どちらのモードでもこのファイルからモジュールを作ります。デモは`demo: true`を渡すので、プロジェクトは`demo`という名前の1つだけで、カンバンの未回答の質問はカード#12の1件から始まります。サンプルデータモードは、開発とテストのためにプロジェクト3つと未回答の質問3件を保ちます。
 
 読み取りに加えて、訪れた人ができる書き込みにも応答します。
 
@@ -79,7 +79,7 @@ Agent Projectは、サーバーが起動するたび、つまりページを読�
 
 ## ビルドする
 
-コマンドとベースパスの指定は、[開発環境のセットアップのデモビルド](../getting-started/setup.md#demo-build)にあります。要点は、`pnpm --dir web build:demo`がベース`/agent-project/demo/`向けに`web/dist-demo/`を書き出し、`AGPJ_DEMO_BASE`でベースを変えられることです。
+コマンドとベースパスの指定は、[開発環境のセットアップのデモビルド](../getting-started/setup.md#demo-build)にあります。要点は、`pnpm --dir web build:demo`がベース`/agent-project/demo/`向けに`web/dist-demo/`を書き出し、`RAP_DEMO_BASE`でベースを変えられることです。
 
 `.github/workflows/docs.yml`は、ドキュメントサイトをビルドし、デモをビルドし、`web/dist-demo/`を`docs/.vitepress/dist/demo/`にコピーします。VitePressはビルドのたびに出力フォルダーを空にするので、コピーはサイトのビルドのあとです。サイトのワークフローのそのほかの部分は[ドキュメントと画像](../docs-and-images.md#ドキュメントサイト)を参照してください。
 
@@ -97,7 +97,7 @@ cp -R web/dist-demo docs/.vitepress/dist/demo
 pnpm --dir e2e test:demo
 ```
 
-このスイート（`e2e/playwright.demo.config.ts`と`e2e/demo/`）は、`docs/.vitepress/dist/`を`vitepress preview`でポート8446（または`AGPJ_DEMO_E2E_PORT`）から配信し、Chromiumで`/agent-project/demo/`を開きます。ドキュメントサイトのスイートと同じく、カンバンがページの中にあるので、Rustのビルドも`AGPJ_HOME`も要りません。PlaywrightはService Workerを既定で許可し、デモはワーカーがページを制御するまでカンバンを描画しないので、テストに追加の待機は要りません。Playwrightの設定に`serviceWorkers`を入れないでください。確かめる内容は次のとおりです。
+このスイート（`e2e/playwright.demo.config.ts`と`e2e/demo/`）は、`docs/.vitepress/dist/`を`vitepress preview`でポート8446（または`RAP_DEMO_E2E_PORT`）から配信し、Chromiumで`/agent-project/demo/`を開きます。ドキュメントサイトのスイートと同じく、カンバンがページの中にあるので、Rustのビルドも`RAP_HOME`も要りません。PlaywrightはService Workerを既定で許可し、デモはワーカーがページを制御するまでカンバンを描画しないので、テストに追加の待機は要りません。Playwrightの設定に`serviceWorkers`を入れないでください。確かめる内容は次のとおりです。
 
 - ページを開くと案内が始まり、「AI に依頼」でのサンプルの依頼の送信と質問への回答を含めて、PC幅でもスマホ幅でも最後まで進む
 - 案内のあと、カードを別のレーンにドラッグで移動できる

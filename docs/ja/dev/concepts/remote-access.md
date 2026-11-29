@@ -13,7 +13,7 @@ flowchart LR
     LL["ローカルのリスナー（127.0.0.1）"] --> Shared
 ```
 
-- ngrokのRust SDKを`rap`にリンクしています。外部の`ngrok`プログラムやサイドカーはありません。`src/server/monitor_connection/`の監督役が、Traffic Policyを指定しないHTTPエンドポイントを一つ開き、入口へ転送します。ドメインを指定しない場合、公開アドレスはngrokが選び、開始のたびに変わります（SDKはアカウントの固定の開発用ドメインを自動では割り当てません。持っていないドメインを無料アカウントが要求すると拒否されます）。ngrokアカウントが持つドメイン（無料の固定の開発用ドメインなど）を設定すると、そのドメインでエンドポイントを要求するため、開始のたびに、またサーバーを再起動したあとも同じアドレスになります。ドメインはPCの接続ダイアログの設定（省略できる推奨の欄）で、設定ファイルの`domain`に保存し、`PUT /api/monitor-connections/settings/ngrok`で送ります。代わりに環境変数`AGPJ_NGROK_DOMAIN`も使えます。環境変数は保存したドメインより優先します（トークンは、入力したものが環境変数より優先されるので、順序が異なります）。どちらもホスト名だけ（スキーム、パス、ポート、ワイルドカードは不可）で、APIは違反を`invalid_domain`で拒否し、環境変数の値が違反なら無視します。ngrokがドメインを拒否すると、開始は`endpoint_failed`で失敗し、理由がサーバーのログに出ます。無料のngrokプランはTraffic Policyの操作を拒否するため、Traffic Policyは送りません。
+- ngrokのRust SDKを`rap`にリンクしています。外部の`ngrok`プログラムやサイドカーはありません。`src/server/monitor_connection/`の監督役が、Traffic Policyを指定しないHTTPエンドポイントを一つ開き、入口へ転送します。ドメインを指定しない場合、公開アドレスはngrokが選び、開始のたびに変わります（SDKはアカウントの固定の開発用ドメインを自動では割り当てません。持っていないドメインを無料アカウントが要求すると拒否されます）。ngrokアカウントが持つドメイン（無料の固定の開発用ドメインなど）を設定すると、そのドメインでエンドポイントを要求するため、開始のたびに、またサーバーを再起動したあとも同じアドレスになります。ドメインはPCの接続ダイアログの設定（省略できる推奨の欄）で、設定ファイルの`domain`に保存し、`PUT /api/monitor-connections/settings/ngrok`で送ります。代わりに環境変数`RAP_NGROK_DOMAIN`も使えます。環境変数は保存したドメインより優先します（トークンは、入力したものが環境変数より優先されるので、順序が異なります）。どちらもホスト名だけ（スキーム、パス、ポート、ワイルドカードは不可）で、APIは違反を`invalid_domain`で拒否し、環境変数の値が違反なら無視します。ngrokがドメインを拒否すると、開始は`endpoint_failed`で失敗し、理由がサーバーのログに出ます。無料のngrokプランはTraffic Policyの操作を拒否するため、Traffic Policyは送りません。
 - 入口は、接続が起動と停止を行う専用のループバックのリスナーです。ローカルのリスナーと同じ`serve`プロセスで動き、ライフサイクルのガード、FileStoreの索引とreader、監視、`changed`のbroadcastを共有します。`serve.json`にはローカルのポートだけを残すので、CLI・Hook・質問の待機は影響を受けません。
 - [プロジェクトのドキュメント](../reference/web-api.md#プロジェクトのドキュメント)のルートは、カンバンのそのほかのAPIと同じく、sessionの背後で入口から配信します。配信しないのは、PC上でプログラムを起動する`docs/open`だけです。
 - ローカルのリスナーと入口は別の面です。ローカルのリスナーは自身のHost・Origin・トークンの確認を保ちます。入口は、自身の検査（Host・session・Origin・CSRF）を先に行うので、ローカル用のガードを外したサーバーのルーターを配信し、そのページはトークンを持ちません。接続設定のAPI、`POST /api/notify`、`docs/open`はローカルのリスナーにだけあります。
@@ -52,7 +52,7 @@ flowchart LR
 
 - **開始。** コネクターは`tailscale`コマンド（`PATH`にあるもの、なければ`/Applications/Tailscale.app/Contents/MacOS/Tailscale`）を探し、`tailscale status --json`を実行します。公開アドレスは`https://`に`Self.DNSName`（末尾のドットを除く）を続けたものです。ツールが見つからない（`tailscale_not_installed`）、バックエンドの状態が`Running`でない（`tailscale_not_logged_in`）、tailnetでHTTPS証明書が有効でなく`CertDomains`が空（`tailscale_https_disabled`）のときは、失敗コードを出して始めず、Tailscaleの設定も変えません。そのうえで`tailscale serve --bg --https=443 http://127.0.0.1:<port>`を実行します。portは入口のループバックのportで、ここでの失敗は`tailscale_serve_failed`です。その前に`tailscale serve status --json`を読み、すでにポート443でHTTPSを配信しているものがあれば、`tailscale_serve_busy`として開始を断り、何も変えません。ほかのプログラムの入口を置き換えることはありません。ツールの呼び出しにはどれも5秒の制限があり、Serveの設定の変更は直列に行い、変更した接続の印を付けます。そのため、開始の途中で止められた接続が、新しい接続の設定を変えることはありません。
 - **停止。** 接続を落とすと、専用のスレッドで`tailscale serve --https=443 off`を実行します。実行するのは、その接続がまだ入口を持っているときだけです。停止はこれを最長2秒待ちます。serveの設定はそれまでTailscaleが保持するため、サーバーが異常終了すると残ることがあります。次の開始で置き換わり、手動では`tailscale serve --https=443 off`で消せます。
-- **トークンなし。** Tailscaleでの開始にngrokのトークンは要らず、キーチェーンも読みません。保存した`tailscale`設定は、次の`serve`でトークンなしに再開します。`domain`と`AGPJ_NGROK_DOMAIN`はngrokにだけ効きます。
+- **トークンなし。** Tailscaleでの開始にngrokのトークンは要らず、キーチェーンも読みません。保存した`tailscale`設定は、次の`serve`でトークンなしに再開します。`domain`と`RAP_NGROK_DOMAIN`はngrokにだけ効きます。
 - **Host。** Serveは受け取ったHostをそのまま渡します。443ではportなし、ほかのportではportありです。入口は、このマシンの`ts.net`の名前だけを受け付けます。
 - **信用しないもの。** Serveは`X-Forwarded-*`と`Tailscale-User-Login`を付けます。入口のportにはこのPCの他のプログラムも届くため、これらのヘッダーは何も証明せず、本人確認には読みません。入る方法は合言葉と登録済みの端末だけです。
 - **アドレスごと。** 登録済みの端末と通知の購読は公開アドレスに属します。ngrokとTailscaleの切り替えや、別のTailscale名への切り替えで、スマホは新しい端末になります。合言葉をもう一度入れ、通知をもう一度有効にします。
@@ -89,7 +89,7 @@ Edgeがアプリのために行うことはありません。エンドポイン�
    - *unlock。* 本文はJSONの`{"code":"1234"}`で、公開Originとの完全一致と`Sec-Fetch-Site: same-origin`が必要です。まだsessionがないため、CSRFトークンは要りません。コードは定時間で比較します。正しければ、Cookie`rap_remote_session`（`Secure; HttpOnly; SameSite=Lax; Path=/`、最長12時間。この起動と公開アドレスに結び付く）を発行し、回数を0に戻し、CSRFトークンを返します。あわせて、2つ目のCookie`rap_remote_device`で[端末を登録](#登録済みの端末)します。間違っていれば403 `unlock_failed`で、どれだけ近かったか、残り何回かは示しません。
    - *制限。* 連続5回目の間違いまでは403です。それ以降は、正しい合言葉を含むすべての試行が429 `unlock_locked`になり、何も発行しません。新しく起動し直したときだけ、新しい合言葉と数え直した回数になります。ヘッダーや本文の不備（Originがない、JSONでない本文）で拒否された要求は推測ではないため、数えません。
    - *session。* `GET /api/remote/session`は、有効なsessionとそのCSRFトークンを知らせます。sessionがなくても、有効な`rap_remote_device`のCookieがあれば、ここで合言葉なしに新しいsessionを開きます。どちらもなければ401 `session_required`を返します。そのほかの`/api/`の経路は有効なsessionが必要で、なければ401 `session_required`です。イベントストリームは、sessionの終了、起動の終了、5分の経過で終わります（ページは再接続します）。
-3. **書き込みのガード。** あらゆる変更（回答、編集、移動、表示設定の保存など）には、公開Originとの完全一致、`Sec-Fetch-Site: same-origin`、`X-Agpj-Csrf`のCSRFトークンも必要です。
+3. **書き込みのガード。** あらゆる変更（回答、編集、移動、表示設定の保存など）には、公開Originとの完全一致、`Sec-Fetch-Site: same-origin`、`X-Rap-Csrf`のCSRFトークンも必要です。
 
 4桁の合言葉は、意図的に小さな秘密です。10,000通りしかなく、5回までの制限と、起動ごとに変わる合言葉で守ります。アカウントでのサインインより弱い守りです。防げないことは[セキュリティモデル](./security.md#防げないこと)にまとめています。
 
@@ -125,8 +125,8 @@ Edgeがアプリのために行うことはありません。エンドポイン�
 
 - `/`のページは、サーバー自身のページ（`web/index.html`）を、空のトークンで描画したものです。同じバンドルがウィンドウの幅でPCのカンバンとスマホの画面を出し分けるので、入口に別のアプリは要りません。
 - トークンのないページは、読み込み時に`GET /api/remote/session`を呼びます（`web/src/app/remote/`の`RemoteGate`）。sessionがなければ合言葉の画面（`ConnectionStateView`）を表示し、カンバンはマウントしないので、何も読み取りません。合言葉は`POST /api/remote/unlock`へ送り、Cookieはサーバーが設定し、CSRFトークンはメモリにだけ保ちます（`web/src/shared/api/http.ts`の`setCsrfToken`）。
-- 書き込みはすべて`authHeaders()`を送ります。ページにトークンがあればサーバーのトークン、なければ`X-Agpj-Csrf`です。カンバンへの要求が一つでも401を受けると、CSRFトークンを消して合言葉の画面に戻ります。
-- 入口は、サーバーのルーターをもう一つ組み立て（`api::remote_router`）、ローカルのHostガードと書き込みガードとローカル専用の経路を外して、入口の検査の背後で配信します。クライアントが送った`X-Agpj-Token`はそこに届く前に取り除くので、この面でサーバーのトークンには役割がありません。
+- 書き込みはすべて`authHeaders()`を送ります。ページにトークンがあればサーバーのトークン、なければ`X-Rap-Csrf`です。カンバンへの要求が一つでも401を受けると、CSRFトークンを消して合言葉の画面に戻ります。
+- 入口は、サーバーのルーターをもう一つ組み立て（`api::remote_router`）、ローカルのHostガードと書き込みガードとローカル専用の経路を外して、入口の検査の背後で配信します。クライアントが送った`X-Rap-Token`はそこに届く前に取り除くので、この面でサーバーのトークンには役割がありません。
 
 ## 旧モニターのアドレス
 

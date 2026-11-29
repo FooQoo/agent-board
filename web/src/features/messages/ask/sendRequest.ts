@@ -53,7 +53,7 @@ export async function sendMessageRequest(
     method: 'POST',
     headers: {
       ...authHeaders(),
-      'X-Agpj-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
+      'X-Rap-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
     },
     body: buildRequestForm(input.text, input.attachments, input.targetTaskId, {
       ifAwaiting: input.ifAwaiting,

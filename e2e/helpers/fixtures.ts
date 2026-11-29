@@ -40,14 +40,14 @@ export const test = base.extend<TestOptions, WorkerFixtures>({
   mainServe: [
     async ({}, use, workerInfo) => {
       const home = makeHome(`main-${workerInfo.workerIndex}`);
-      process.env.AGPJ_E2E_HOME = home;
+      process.env.RAP_E2E_HOME = home;
       resetBoard(mainProject, home);
       const serve = await startServe(home);
-      process.env.AGPJ_E2E_MAIN_URL = serve.url;
+      process.env.RAP_E2E_MAIN_URL = serve.url;
       await use({ ...serve, home });
       await stopServe(serve);
-      delete process.env.AGPJ_E2E_MAIN_URL;
-      delete process.env.AGPJ_E2E_HOME;
+      delete process.env.RAP_E2E_MAIN_URL;
+      delete process.env.RAP_E2E_HOME;
       removeHome(home);
     },
     { scope: 'worker', auto: true, timeout: serveStartTimeout + 30_000 },

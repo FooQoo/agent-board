@@ -13,9 +13,9 @@ Agent Projectの開発に必要な環境を用意し、ビルド・動作確認�
 
 普段使っているカンバンへの影響を避けるため、次の二点を守ってください。
 
-- **一時的なデータ領域を使う。** 既定のデータ領域（macOSは`~/.agent-project/`、Windowsは`%USERPROFILE%\.agent-project\`）は普段使っているAgent Projectの保存先です。試すときやテストでは、`AGPJ_HOME`に一時ディレクトリを設定してください。この設定は現在のシェル内で有効です。
+- **一時的なデータ領域を使う。** 既定のデータ領域（macOSは`~/.agent-project/`、Windowsは`%USERPROFILE%\.agent-project\`）は普段使っているAgent Projectの保存先です。試すときやテストでは、`RAP_HOME`に一時ディレクトリを設定してください。この設定は現在のシェル内で有効です。
 - **ポート7420を空けておく。** 通常の利用の既定のポートです。ほかのポートか、テストではポート0を使ってください。
-- **コマンドがサーバーを起動することを知っておく。** 答えを待つ質問、`open`、Hookは、サーバーが動いていなければ、そのデータ領域のサーバーを裏で起動します。こうして起動したサーバーは、カンバンをブラウザーでも開きます。試している間にサーバーを起動させたくなければ`AGPJ_AUTOSTART=0`を、ブラウザーだけ開かせたくなければ`AGPJ_OPEN_BROWSER=0`を設定してください。`rap stop`で止められます。
+- **コマンドがサーバーを起動することを知っておく。** 答えを待つ質問、`open`、Hookは、サーバーが動いていなければ、そのデータ領域のサーバーを裏で起動します。こうして起動したサーバーは、カンバンをブラウザーでも開きます。試している間にサーバーを起動させたくなければ`RAP_AUTOSTART=0`を、ブラウザーだけ開かせたくなければ`RAP_OPEN_BROWSER=0`を設定してください。`rap stop`で止められます。
 
 ## ビルド
 
@@ -46,7 +46,7 @@ just serve        # 保存されたカンバンとViteのHMR、Rustの監視(ポ
 - `just dev`はサンプルデータを配信し、Webのファイルが変わるとHMRでブラウザを更新します。
 - `just docs`はドキュメントサイトを`http://127.0.0.1:8662/agent-project/`で配信します。必要なら`just docs 8663`のように別のポートを指定できます。
 - `just storybook`は部品とページのStoryを`http://127.0.0.1:8610/`で配信します。
-- `just serve`は実際のAPIに接続します。Rustのファイルが変わるとRustのサーバーを起動し直し、画面はViteのHMRで配信します。`http://127.0.0.1:7420/`を開きます。RustのAPIはポート7421を使います。カンバンは通常の場所、または設定されていれば`AGPJ_HOME`から読みます。Rustが起動し直すと、書き込み用トークンを更新するためにページが再読み込みされます。
+- `just serve`は実際のAPIに接続します。Rustのファイルが変わるとRustのサーバーを起動し直し、画面はViteのHMRで配信します。`http://127.0.0.1:7420/`を開きます。RustのAPIはポート7421を使います。カンバンは通常の場所、または設定されていれば`RAP_HOME`から読みます。Rustが起動し直すと、書き込み用トークンを更新するためにページが再読み込みされます。
 - ほかのポートは引数で渡します。例: `just dev 5174`、`just serve 7500 7501`（Webのポート、RustのAPIのポートの順）。
 
 サンプルデータでWeb画面だけを開発するには:
@@ -60,7 +60,7 @@ pnpm --dir web dev --mode mock --port <port>
 手でCLIを試すときは、一時的なデータ領域を使います。
 
 ```sh
-export AGPJ_HOME="$(mktemp -d)"
+export RAP_HOME="$(mktemp -d)"
 cargo run -- project create dev
 cargo run -- --project dev add "Try it" --assignee ai --actor ai
 cargo run -- serve --port <port>
@@ -79,7 +79,7 @@ pnpm --dir web preview:demo   # http://127.0.0.1:4174/agent-project/demo/
 
 製品のビルドとの違いは次のとおりです。
 
-- ページは`/<リポジトリ名>/demo/`から配信します。`GITHUB_REPOSITORY`から決まり、未設定なら`/agent-project/demo/`です。別のフォルダで配信するときは、ビルド時に`AGPJ_DEMO_BASE`を指定します（例: `AGPJ_DEMO_BASE=/demo/`）。
+- ページは`/<リポジトリ名>/demo/`から配信します。`GITHUB_REPOSITORY`から決まり、未設定なら`/agent-project/demo/`です。別のフォルダで配信するときは、ビルド時に`RAP_DEMO_BASE`を指定します（例: `RAP_DEMO_BASE=/demo/`）。
 - サンプルデータのサーバーは、ページの中のService Worker（MSW）の後ろで動き、`/api/`へのリクエスト、ライブ更新、添付画像に応答します。ワーカーのスクリプトは`index.html`の隣に書き出します。Service Workerに対応しないブラウザでは、カンバンの代わりにお知らせを表示します。
 - トークンは固定で、ビルドIDは空です。そのため新しいビルドを理由に再読み込みすることはありません。ページを再読み込みするとサンプルデータが元に戻り、初回の案内がもう一度表示されます。
 - パソコンが必要な機能は表示しません。対象は、プロジェクトのDocs（ファイルやフォルダを開くボタンを含む）、リモートアクセスの接続、貼り付けやドロップした画像の保存です。
@@ -133,7 +133,7 @@ Storyで使う架空の画像は`web/.storybook/static/`にあります。Storyb
 
 - **バージョン。** バージョンは`Cargo.toml`と`Cargo.lock`が持ち、タグは`v`にそのバージョンを付けたものです。`scripts/release/check-version.py --tag vX.Y.Z`が、食い違いを失敗にします。`main`のバージョンは開発中のバージョンで、公開済みのGitHub Releaseだけがリリース済みのバージョンです。
 - **ビルド。** CPUごとに専用のmacOSランナー（Apple Siliconは`macos-15`、Intelは`macos-15-intel`）で、Web画面、`cargo build --release --locked`の順にビルドします。`MACOSX_DEPLOYMENT_TARGET=15.0`で、両CPUとも最低のmacOSは15です。stripをする場合は、署名の前に行います。
-- **アーカイブ。** `package.sh`が`agpj-<version>-<target>.tar.gz`を作ります。中身は`rap`、`LICENSE`、`THIRD_PARTY_NOTICES.txt`だけで、Web画面、Skill、Hookのテンプレートはバイナリの中にあります。`verify-artifact.sh`が、名前、2つのライセンスファイル、CPU、deployment target、システムライブラリだけにリンクしていること、実行できる環境では`--version`と埋め込んだWeb画面を確認します。
+- **アーカイブ。** `package.sh`が`rap-<version>-<target>.tar.gz`を作ります。中身は`rap`、`LICENSE`、`THIRD_PARTY_NOTICES.txt`だけで、Web画面、Skill、Hookのテンプレートはバイナリの中にあります。`verify-artifact.sh`が、名前、2つのライセンスファイル、CPU、deployment target、システムライブラリだけにリンクしていること、実行できる環境では`--version`と埋め込んだWeb画面を確認します。
 - **通知。** `generate-notices.py`が`THIRD_PARTY_NOTICES.txt`を作り、`--check`で古いと失敗します。MITの本文は`LICENSE`にあり、リリースの前に、著作権表示へ実際の権利者と年を入れる必要があります。
 - **Actions。** `release.yml`のすべての`uses:`は、40文字のコミットSHAに固定し、行末のコメントにバージョンを書きます（`actions/checkout@<sha> # v7.0.1`）。更新するときは、タグをコミットに解決し（注釈付きタグは実体のコミット）、SHAとコメントを一緒に変えます。
 - **候補とリリース。** プルリクエストと手動の実行は、署名なしの候補（`candidate.json`が`signed: false`）だけを作ります。候補がリリースのファイルになることはありません。
@@ -152,7 +152,7 @@ Storyで使う架空の画像は`web/.storybook/static/`にあります。Storyb
 
 ### Homebrewへの公開
 
-Releaseを公開すると、`.github/workflows/homebrew-tap.yml`がFormulaを自動で公開します。`scripts/release/render-formula.py --tag vX.Y.Z --sums SHA256SUMS --assets <dir> --out Formula/rap.rb`は、公開したファイルからFormulaを作り、CPUの欠け、バージョンの違い、ハッシュの不一致を拒否します。Formulaは、`on_macos`でCPUごとにアーカイブを選び、macOS 15を要求し（`depends_on macos: :sequoia`）、MITを宣言し、`rap`を`bin`へ、2つのライセンスファイルを`pkgshare`へインストールします。`test do`では、`--version`を確認し、一時的な`AGPJ_HOME`を使います。
+Releaseを公開すると、`.github/workflows/homebrew-tap.yml`がFormulaを自動で公開します。`scripts/release/render-formula.py --tag vX.Y.Z --sums SHA256SUMS --assets <dir> --out Formula/rap.rb`は、公開したファイルからFormulaを作り、CPUの欠け、バージョンの違い、ハッシュの不一致を拒否します。Formulaは、`on_macos`でCPUごとにアーカイブを選び、macOS 15を要求し（`depends_on macos: :sequoia`）、MITを宣言し、`rap`を`bin`へ、2つのライセンスファイルを`pkgshare`へインストールします。`test do`では、`--version`を確認し、一時的な`RAP_HOME`を使います。
 
 ワークフローはReleaseの公開時に動き、下書きとプレリリースは対象外です。次の順に進めます。
 
@@ -193,11 +193,11 @@ macOSでは、リモートアクセスのトークンをキーチェーンに保
 
 ```sh
 security find-identity -v -p codesigning   # 署名に使えるIDの一覧
-export AGPJ_CODESIGN_IDENTITY="<IDの名前またはSHA-1>"
+export RAP_CODESIGN_IDENTITY="<IDの名前またはSHA-1>"
 scripts/dev/install-local.sh
 ```
 
-`just install`はweb UIをビルドしてからこのスクリプトを実行するので、`AGPJ_CODESIGN_IDENTITY`を設定していれば同じように署名します。`AGPJ_CODESIGN_IDENTITY`を設定していないとき、またはmacOS以外では、署名せずにインストールし、その旨を表示します。
+`just install`はweb UIをビルドしてからこのスクリプトを実行するので、`RAP_CODESIGN_IDENTITY`を設定していれば同じように署名します。`RAP_CODESIGN_IDENTITY`を設定していないとき、またはmacOS以外では、署名せずにインストールし、その旨を表示します。
 
 - 署名後の最初の実行では、確認が1回出ます。**常に許可**を選んでください。
 - `codesign`が署名用の鍵を使う許可を1回求めることがあります。ログインパスワードを入力し、**常に許可**を選んでください。ターミナルのアプリから実行してください。GUIのない環境から実行すると、`codesign`が`errSecInternalComponent`で失敗することがあります。
@@ -209,7 +209,7 @@ macOSでは、テストが極端に遅くなることもあります。macOSは�
 ```sh
 root="$(mktemp -d)"
 cargo install --path . --locked --root "$root"
-export AGPJ_HOME="$(mktemp -d)"
+export RAP_HOME="$(mktemp -d)"
 "$root/bin/rap" --help
 "$root/bin/rap" project create demo
 "$root/bin/rap" --project demo ls

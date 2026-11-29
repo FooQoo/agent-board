@@ -54,7 +54,7 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
              echo '{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"s1\"}}'\n\
              case \"$*\" in\n\
              *'permission-mode plan'*)\n\
-               export AGPJ_HOME=\"{home}\" AGPJ_AUTOSTART=0 AGPJ_WATCH=poll\n\
+               export RAP_HOME=\"{home}\" RAP_AUTOSTART=0 RAP_WATCH=poll\n\
                A=\"{rap} --project Demo\"\n\
                printf 'PLAN %s\\n' \"$*\" >> \"{out}/plan.txt\"\n\
                if [ \"$(cat {out}/mode)\" = one ]; then\n\

@@ -136,17 +136,17 @@ use remote_agent_project::file_store::FileStore;
 use remote_agent_project::file_store::watch::WatchMode;
 use remote_agent_project::server::{ServeConfig, run_until_in};
 
-// AGPJ_HOME is process-global. It is only needed while a server starts (the
+// RAP_HOME is process-global. It is only needed while a server starts (the
 // server captures its paths then), so the lock is released once it is ready.
 static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 fn with_home<T>(home: &Path, f: impl FnOnce() -> T) -> T {
     let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     // SAFETY: access to the environment is serialized by ENV_LOCK.
-    unsafe { std::env::set_var("AGPJ_HOME", home) };
+    unsafe { std::env::set_var("RAP_HOME", home) };
     let result = f();
     // SAFETY: as above.
-    unsafe { std::env::remove_var("AGPJ_HOME") };
+    unsafe { std::env::remove_var("RAP_HOME") };
     result
 }
 
@@ -242,7 +242,7 @@ impl Running {
     /// wait until it is ready, or return the error it stopped with.
     fn start(home: &Path, port: u16) -> Result<Running, CliError> {
         // The data area is passed in, so servers start in parallel without
-        // touching AGPJ_HOME, and the poll watch starts without FSEvents.
+        // touching RAP_HOME, and the poll watch starts without FSEvents.
         let data_dir = home.to_path_buf();
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
@@ -291,14 +291,14 @@ impl Running {
         vec![
             ("Origin".into(), format!("http://127.0.0.1:{}", self.port())),
             ("Sec-Fetch-Site".into(), "same-origin".into()),
-            ("X-Agpj-Token".into(), token.into()),
+            ("X-Rap-Token".into(), token.into()),
         ]
     }
 
     /// Fetch the session token the way a browser would, from `GET /`.
     fn token(&self) -> String {
         let page = self.get("/");
-        let marker = "name=\"agpj-token\" content=\"";
+        let marker = "name=\"rap-token\" content=\"";
         let start = page.body.find(marker).expect("token meta tag") + marker.len();
         page.body[start..start + 64].to_string()
     }
@@ -487,13 +487,13 @@ fn index_is_html_with_a_fresh_64_hex_token() {
         Some("text/html; charset=utf-8")
     );
     assert_eq!(page.cache_control.as_deref(), Some("no-store"));
-    assert!(!page.body.contains("{{AGPJ_TOKEN}}"));
+    assert!(!page.body.contains("{{RAP_TOKEN}}"));
     let token = server.token();
     assert_eq!(token.len(), 64);
     assert!(token.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f')));
     assert!(
         page.body
-            .contains(&format!("<meta name=\"agpj-token\" content=\"{token}\" />"))
+            .contains(&format!("<meta name=\"rap-token\" content=\"{token}\" />"))
     );
     let script = remote_agent_project::server::web_assets::APP_ASSETS
         .iter()
@@ -504,7 +504,7 @@ fn index_is_html_with_a_fresh_64_hex_token() {
             .contains(&format!("src=\"/assets/{}\"", script.name))
     );
     assert!(page.body.contains(&format!(
-        "<meta name=\"agpj-build\" content=\"{}\" />",
+        "<meta name=\"rap-build\" content=\"{}\" />",
         remote_agent_project::server::web_assets::APP_BUILD_ID
     )));
 }
@@ -1167,7 +1167,7 @@ fn localhost_origin_and_host_also_delete() {
             ("Host", host.as_str()),
             ("Origin", origin.as_str()),
             ("Sec-Fetch-Site", "same-origin"),
-            ("X-Agpj-Token", token.as_str()),
+            ("X-Rap-Token", token.as_str()),
         ],
     );
     assert_eq!(reply.status, 204);
@@ -1228,7 +1228,7 @@ fn a_delete_missing_any_one_condition_is_403_and_the_task_remains() {
             headers.push(("Sec-Fetch-Site", v));
         }
         if let Some(v) = token {
-            headers.push(("X-Agpj-Token", v));
+            headers.push(("X-Rap-Token", v));
         }
         let reply = server.send("DELETE", &server.api("/tasks/1"), &headers);
         assert_eq!(reply.status, 403, "{name}");
@@ -1666,12 +1666,12 @@ use std::process::{Child, Stdio};
 /// Start `rap serve` with `args`, serving the data area in `home`.
 fn spawn_serve(home: &Path, args: &[&str]) -> ServeProcess {
     let child = Command::new(env!("CARGO_BIN_EXE_rap"))
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0")
+        .env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0")
         .arg("serve")
         .args(args)
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .env("TZ", "UTC")
         .stdout(Stdio::null())
         .stderr(Stdio::piped())

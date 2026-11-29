@@ -25,7 +25,7 @@ Headings below H2 stay inside their section.
 | Second run | Nothing changes | AC-2 |
 
 ```sh
-AGPJ_HOME=$(mktemp -d) rap init --name a-very-long-board-name-that-does-not-wrap --description "long line"
+RAP_HOME=$(mktemp -d) rap init --name a-very-long-board-name-that-does-not-wrap --description "long line"
 ```
 
 > Quoted note from a review.

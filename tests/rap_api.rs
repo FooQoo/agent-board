@@ -43,7 +43,7 @@ fn rap_http_routes_handle_work_authorization_interrupts_summary_and_sleep() {
         .body_mut()
         .read_to_string()
         .unwrap();
-    let marker = r#"name="agpj-token" content=""#;
+    let marker = r#"name="rap-token" content=""#;
     let start = html.find(marker).expect("page token meta") + marker.len();
     let end = html[start..].find('"').unwrap() + start;
     let token = &html[start..end];
@@ -52,7 +52,7 @@ fn rap_http_routes_handle_work_authorization_interrupts_summary_and_sleep() {
         let text = ureq::post(&format!("{base}{path}"))
             .header("Origin", &base)
             .header("Sec-Fetch-Site", "same-origin")
-            .header("X-Agpj-Token", token)
+            .header("X-Rap-Token", token)
             .header("Content-Type", "application/json")
             .send(body.to_string())
             .unwrap()

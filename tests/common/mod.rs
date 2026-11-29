@@ -1,7 +1,7 @@
 //! Shared harness for the epic, request, and shared-file HTTP and CLI tests.
 //!
 //! Servers listen on port 0 in a temporary data area. The CLI is the real
-//! `rap` binary run against the same `AGPJ_HOME`.
+//! `rap` binary run against the same `RAP_HOME`.
 
 #![allow(dead_code)]
 
@@ -51,17 +51,17 @@ pub fn rap_with_connection(home: &Path, secret: &str, args: &[&str]) -> (i32, St
 fn rap_inner(home: &Path, args: &[&str], connection_secret: Option<&str>) -> (i32, String, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
     command
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0")
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+        .env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0")
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .env("TZ", "UTC")
-        .env_remove("AGPJ_CONNECTION_SECRET")
+        .env_remove("RAP_CONNECTION_SECRET")
         .current_dir(home)
         .args(folder_args(home, args))
         .stdin(std::process::Stdio::null());
     if let Some(secret) = connection_secret {
-        command.env("AGPJ_CONNECTION_SECRET", secret);
+        command.env("RAP_CONNECTION_SECRET", secret);
     }
     let output = command.output().unwrap();
     (
@@ -209,7 +209,7 @@ pub struct Running {
 impl Running {
     pub fn start(home: &Path) -> Running {
         // The data area is passed in, so servers start in parallel without
-        // touching AGPJ_HOME, and the poll watch starts without FSEvents.
+        // touching RAP_HOME, and the poll watch starts without FSEvents.
         let data_dir = home.to_path_buf();
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
@@ -243,7 +243,7 @@ impl Running {
     /// The write token the board page carries.
     pub fn token(&self) -> String {
         let page = self.get("/").body;
-        let marker = "name=\"agpj-token\" content=\"";
+        let marker = "name=\"rap-token\" content=\"";
         let start = page.find(marker).expect("token meta tag") + marker.len();
         page[start..start + 64].to_string()
     }
@@ -253,7 +253,7 @@ impl Running {
         vec![
             ("Origin".into(), format!("http://127.0.0.1:{}", self.port())),
             ("Sec-Fetch-Site".into(), "same-origin".into()),
-            ("X-Agpj-Token".into(), token.into()),
+            ("X-Rap-Token".into(), token.into()),
         ]
     }
 

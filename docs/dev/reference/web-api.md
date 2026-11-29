@@ -2,11 +2,11 @@
 
 The HTTP API of `rap serve`. How a request is handled, including the write guard, is described in [Server and web UI](../concepts/server-and-ui.md).
 
-Task writes accept optional `X-Agpj-Language: en` or `ja` for generated history. The board sends its current UI language. Missing, repeated, or unsupported values fall back to the task body’s language. This affects only generated text for that request; explicit reasons and stored history stay unchanged. See [History](../concepts/history-and-decisions.md#history).
+Task writes accept optional `X-Rap-Language: en` or `ja` for generated history. The board sends its current UI language. Missing, repeated, or unsupported values fall back to the task body’s language. This affects only generated text for that request; explicit reasons and stored history stay unchanged. See [History](../concepts/history-and-decisions.md#history).
 
 ## Through the ngrok entrance
 
-The ngrok entrance serves the board page and the routes below under the same paths, behind a passcode session instead of the local Host, Origin, and token checks. The page there holds no token. A change sends the session's CSRF token in `X-Agpj-Csrf`, and the session is opened with `/api/remote/session` and `/api/remote/unlock`. See [Entrance routes](./remote-routes.md#the-board-app-through-the-entrance) for those two routes and for what the entrance does not serve (the connection settings, `POST /api/notify`, and `docs/open`).
+The ngrok entrance serves the board page and the routes below under the same paths, behind a passcode session instead of the local Host, Origin, and token checks. The page there holds no token. A change sends the session's CSRF token in `X-Rap-Csrf`, and the session is opened with `/api/remote/session` and `/api/remote/unlock`. See [Entrance routes](./remote-routes.md#the-board-app-through-the-entrance) for those two routes and for what the entrance does not serve (the connection settings, `POST /api/notify`, and `docs/open`).
 
 Each AI task in the Summary may include `assignedAgent` with the agent's `id` and `name`. A rename changes the displayed name and the affected Summary version. The agent list supplies connection state and role descriptions.
 
@@ -14,7 +14,7 @@ Each AI task in the Summary may include `assignedAgent` with the agent's `id` an
 
 | API | Contract |
 | --- | --- |
-| `GET /` | HTML with the write token in `meta[name=agpj-token]`. |
+| `GET /` | HTML with the write token in `meta[name=rap-token]`. |
 | `GET /api/projects` | `projects` (id, name, createdAt) and `catalogVersion`, without tasks. 200 even when empty. |
 | `POST /api/projects/{projectId}/tasks` | Creates a Todo/Idle task from title, body, acceptance, `resultPlans`, assignee, and optionally `draft: "human"` (`"ai"` is 422 `invalid_value`). The server composes and validates the frontmatter. 201. |
 | `POST /api/projects/{projectId}/tasks/multipart` | Creates a regular task with images, or an AI task from a short request with its optional epic and images, in one multipart submission. See below. |
@@ -173,7 +173,7 @@ The state object has these fields:
 | `revision` | The settings revision, for `PUT`. |
 | `settings` | `enabled`, `provider` (`ngrok` or `tailscale`), and `domain` (the saved ngrok domain, or `null`). |
 | `activeProvider` | The provider of the connection that is `starting`, `ready`, or `reconnecting`; otherwise `null`. It can differ from `settings.provider`, which is only what is saved: saving another provider does not touch a live connection, and a start is what replaces it. A client that wants the saved provider to be the live one starts when `activeProvider` differs from it. |
-| `domainEnv` | The domain from `AGPJ_NGROK_DOMAIN`, or `null`. When it is set, a start uses it instead of `settings.domain`. |
+| `domainEnv` | The domain from `RAP_NGROK_DOMAIN`, or `null`. When it is set, a start uses it instead of `settings.domain`. |
 | `tokenConfigured` | Whether a start would find a token. |
 | `tokenSource` | `env` (`NGROK_AUTHTOKEN`), `keychain` (the secure storage), `session` (typed for this run), or `null`. Never the value. |
 | `keychainAvailable` | Whether this PC has a secure storage (the OS credential store) that can hold a token. |
@@ -193,7 +193,7 @@ A start reports its progress through this state; poll `GET` until `status` leave
 {"locale": "ja", "theme": {"mode": "dark", "accent": "teal"}}
 ```
 
-A save that succeeds returns the saved preferences and sends a `preferences` event to every open events stream of `/api/events`. The event's data is the same JSON as `GET`. The PC `PUT` passes the same write guard as the other PC writes (Host, Origin, `Sec-Fetch-Site: same-origin`, and `X-Agpj-Token`). Through the ngrok entrance the `PUT` needs the session and the CSRF token, like an answer.
+A save that succeeds returns the saved preferences and sends a `preferences` event to every open events stream of `/api/events`. The event's data is the same JSON as `GET`. The PC `PUT` passes the same write guard as the other PC writes (Host, Origin, `Sec-Fetch-Site: same-origin`, and `X-Rap-Token`). Through the ngrok entrance the `PUT` needs the session and the CSRF token, like an answer.
 
 A malformed JSON body is 400, as for other writes. A body with neither field, a field other than `locale` and `theme`, or a value that is not allowed is 422 `invalid_preferences`. There is no revision check: the last save wins.
 

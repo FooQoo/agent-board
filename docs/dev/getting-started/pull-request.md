@@ -61,7 +61,7 @@ The [CI workflow](https://github.com/FooQoo/agent-project/blob/main/.github/work
 
 - The Rust job runs `cargo fmt`, `cargo clippy`, and `cargo nextest run` on Linux (`ubuntu-latest`).
 - The web job runs the type checks, the linter, the unit tests, and the Storybook tests and build. It runs in the official Playwright container image, which already holds Chromium and its system libraries, so the job installs no browser.
-- The E2E build job builds the web UI and the CLI once, plus the `monitor_phone_serve` test binary the phone specs use, and uploads them as an artifact. The E2E job then runs the Playwright app suite (`pnpm --dir e2e test`) on Linux, split into five shards that run side by side in the Playwright container image. Each shard downloads the artifact and sets `AGPJ_E2E_PREBUILT=1`, so the global setup skips the build and uses the binaries named by `AGPJ_E2E_BINARY` and `AGPJ_E2E_PHONE_BACKEND`; the image has no Rust toolchain. The jobs run on every pull request, on pushes to `main`, and on manual runs.
+- The E2E build job builds the web UI and the CLI once, plus the `monitor_phone_serve` test binary the phone specs use, and uploads them as an artifact. The E2E job then runs the Playwright app suite (`pnpm --dir e2e test`) on Linux, split into five shards that run side by side in the Playwright container image. Each shard downloads the artifact and sets `RAP_E2E_PREBUILT=1`, so the global setup skips the build and uses the binaries named by `RAP_E2E_BINARY` and `RAP_E2E_PHONE_BACKEND`; the image has no Rust toolchain. The jobs run on every pull request, on pushes to `main`, and on manual runs.
 - The image tag (`mcr.microsoft.com/playwright:v<version>-noble`, pinned by digest) must match the Playwright version in `web/package.json` and `e2e/package.json`. When you update Playwright, update the tag in both container jobs of `ci.yml` in the same change.
 - The coverage job measures the Rust tests with `cargo llvm-cov nextest` and the web unit tests with `pnpm --dir web test:coverage`, then sends both reports to [Codecov](https://codecov.io/gh/FooQoo/agent-project). It reports the numbers and does not fail the run for a low coverage.
 
@@ -76,9 +76,9 @@ The Rust tests run with [cargo-nextest](https://nexte.st/) (`cargo install cargo
 Rules for tests:
 
 - Do not depend on the machine's time zone, so no `TZ` prefix is needed. The web tests run in UTC (set in `web/vite.config.ts` and `web/vitest.storybook.config.ts`, which also set the browser time zone for Stories). A Rust test of local time formats through a function that takes the zone, not through the machine's zone.
-- Never use the default data area: each test sets `AGPJ_HOME` to a temporary directory.
-- A test that runs the `rap` binary sets `AGPJ_AUTOSTART=0`, so that a wait or the hook does not start a server by itself, and `AGPJ_OPEN_BROWSER=0`, so that nothing opens a browser. The Playwright config sets both for the whole suite. A test of autostart itself leaves `AGPJ_AUTOSTART` unset and sets `AGPJ_AUTOSTART_PORT=0`, and stops every server it started. A test that runs `setup remote` or `show remote` sets `AGPJ_KEYCHAIN=none`, so that the OS keychain is never read or written. A test of opening the board points `AGPJ_BROWSER_OPENER` at a script that records the address, as `tests/open_board.rs` does; no test opens a real browser.
-- A test that starts `rap serve` sets `AGPJ_WATCH=poll`, and an embedded server is started with `server::run_until_in` and `WatchMode::Poll`. Only `tests/file_watch.rs` uses the platform's file events.
+- Never use the default data area: each test sets `RAP_HOME` to a temporary directory.
+- A test that runs the `rap` binary sets `RAP_AUTOSTART=0`, so that a wait or the hook does not start a server by itself, and `RAP_OPEN_BROWSER=0`, so that nothing opens a browser. The Playwright config sets both for the whole suite. A test of autostart itself leaves `RAP_AUTOSTART` unset and sets `RAP_AUTOSTART_PORT=0`, and stops every server it started. A test that runs `setup remote` or `show remote` sets `RAP_KEYCHAIN=none`, so that the OS keychain is never read or written. A test of opening the board points `RAP_BROWSER_OPENER` at a script that records the address, as `tests/open_board.rs` does; no test opens a real browser.
+- A test that starts `rap serve` sets `RAP_WATCH=poll`, and an embedded server is started with `server::run_until_in` and `WatchMode::Poll`. Only `tests/file_watch.rs` uses the platform's file events.
 - `rap serve` listens only on `127.0.0.1`. Do not use port 7420; use an available port or port 0, and connect to `http://127.0.0.1:<port>/` rather than `localhost`.
 - Test what the product does now. When you remove a feature, delete its tests along with it, and do not add a test that checks the removed route, field, or screen is gone.
 
@@ -87,8 +87,8 @@ The Playwright suites live in `e2e/`. Install them once with `pnpm --dir e2e ins
 The app suite runs its spec files on several Playwright workers at once:
 
 - Each worker has its own temporary data area and its own `rap serve` on port 0. The suite uses no fixed port, so two checkouts can run it at the same time.
-- The number of workers defaults to half the CPUs. Set `AGPJ_E2E_WORKERS`, or pass `--workers`, to change it. The tests in one file run in order on one worker, because they share that worker's board.
-- `AGPJ_E2E_BINARY` selects a different `rap` binary. With `AGPJ_E2E_PREBUILT=1` (used by CI) the global setup builds nothing and requires `AGPJ_E2E_BINARY` and `AGPJ_E2E_PHONE_BACKEND` to name existing files. The worker fixture sets `AGPJ_E2E_HOME` and `AGPJ_E2E_MAIN_URL` itself; do not set them.
+- The number of workers defaults to half the CPUs. Set `RAP_E2E_WORKERS`, or pass `--workers`, to change it. The tests in one file run in order on one worker, because they share that worker's board.
+- `RAP_E2E_BINARY` selects a different `rap` binary. With `RAP_E2E_PREBUILT=1` (used by CI) the global setup builds nothing and requires `RAP_E2E_BINARY` and `RAP_E2E_PHONE_BACKEND` to name existing files. The worker fixture sets `RAP_E2E_HOME` and `RAP_E2E_MAIN_URL` itself; do not set them.
 - Results and traces go to `agent-project-e2e-results-<checkout>` in the system's temporary directory, one folder for each checkout.
 
 When you write an app spec:

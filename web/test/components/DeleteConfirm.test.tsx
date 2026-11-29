@@ -26,7 +26,7 @@ async function openConfirm() {
 
 beforeEach(() => {
   selectLocale('en');
-  document.head.innerHTML = '<meta name="agpj-token" content="test-token">';
+  document.head.innerHTML = '<meta name="rap-token" content="test-token">';
 });
 
 describe('inline archive confirmation', () => {

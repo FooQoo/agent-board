@@ -91,7 +91,7 @@ impl Fx {
 
 fn notes_of(output: &Option<String>) -> String {
     let text = output.as_deref().unwrap_or_default();
-    text.split("AGPJ_NOTES\\n")
+    text.split("RAP_NOTES\\n")
         .nth(1)
         .unwrap_or_default()
         .to_owned()
@@ -100,7 +100,7 @@ fn notes_of(output: &Option<String>) -> String {
 #[test]
 fn the_hook_hands_over_each_note_of_a_running_card_once() {
     let (fx, secret) = fx(true);
-    unsafe { std::env::set_var("AGPJ_CONNECTION_SECRET", &secret) };
+    unsafe { std::env::set_var("RAP_CONNECTION_SECRET", &secret) };
     assert!(fx.event("SessionStart").is_some());
     let first = fx.note("Use the new API.");
     let second = fx.note("Keep it small.");
@@ -131,7 +131,7 @@ fn the_hook_hands_over_each_note_of_a_running_card_once() {
 #[test]
 fn a_note_delivered_another_way_or_for_a_card_that_is_not_running_is_not_shown() {
     let (fx, secret) = fx(true);
-    unsafe { std::env::set_var("AGPJ_CONNECTION_SECRET", &secret) };
+    unsafe { std::env::set_var("RAP_CONNECTION_SECRET", &secret) };
     let early = fx.note("Already in the first instruction.");
     fx.store
         .mark_note_delivered(&fx.project, &early, DeliveryWay::Brief, Utc::now())
@@ -167,7 +167,7 @@ fn a_note_delivered_another_way_or_for_a_card_that_is_not_running_is_not_shown()
 #[test]
 fn a_session_with_no_connection_is_handed_no_note() {
     let (fx, _secret) = fx(true);
-    unsafe { std::env::remove_var("AGPJ_CONNECTION_SECRET") };
+    unsafe { std::env::remove_var("RAP_CONNECTION_SECRET") };
     let note = fx.note("Nobody knows who reads this.");
     assert!(notes_of(&fx.event("PostToolUse")).is_empty());
     assert_eq!(fx.delivery(&note), (NoteState::Pending, None));

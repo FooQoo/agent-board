@@ -1,7 +1,7 @@
 //! `rap setup remote`: save the ngrok connection settings.
 //!
-//! Runs the real `rap` binary with `AGPJ_HOME` in a temporary directory and
-//! `AGPJ_KEYCHAIN=none`, so the real keychain is never touched. No server is
+//! Runs the real `rap` binary with `RAP_HOME` in a temporary directory and
+//! `RAP_KEYCHAIN=none`, so the real keychain is never touched. No server is
 //! started and port 7420 is never used.
 
 use std::path::Path;
@@ -14,10 +14,10 @@ const FILE: &str = ".internal/monitor-connection.json";
 
 fn rap(home: &Path) -> Command {
     let mut cmd = Command::cargo_bin("rap").unwrap();
-    cmd.env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0")
-        .env("AGPJ_KEYCHAIN", "none")
-        .env("AGPJ_HOME", home)
+    cmd.env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0")
+        .env("RAP_KEYCHAIN", "none")
+        .env("RAP_HOME", home)
         .env("TZ", "UTC")
         .env_remove("NGROK_AUTHTOKEN")
         .current_dir(home);

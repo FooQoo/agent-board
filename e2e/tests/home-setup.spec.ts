@@ -106,13 +106,13 @@ test.afterEach(() => {
 
 /**
  * Run the binary with a cleared environment: HOME, TZ, a PATH with only the fake agents, and no automatic
- * server, plus `env`. Nothing from the developer's shell (AGPJ_HOME, CODEX_HOME, CLAUDE_CONFIG_DIR) reaches
+ * server, plus `env`. Nothing from the developer's shell (RAP_HOME, CODEX_HOME, CLAUDE_CONFIG_DIR) reaches
  * the run unless the test passes it.
  */
 function cli(args: string[], options: { cwd?: string; env?: Record<string, string> } = {}): CliResult {
 	const result = spawnSync(rapBinary(), args, {
 		cwd: options.cwd ?? home,
-		env: { HOME: home, TZ: 'UTC', PATH: fakeBin, AGPJ_AUTOSTART: '0', AGPJ_OPEN_BROWSER: '0', ...options.env },
+		env: { HOME: home, TZ: 'UTC', PATH: fakeBin, RAP_AUTOSTART: '0', RAP_OPEN_BROWSER: '0', ...options.env },
 		encoding: 'utf8',
 		input: '',
 	});
@@ -150,7 +150,7 @@ function hashes(dir: string): Record<string, string> {
 /** The backup files setup wrote next to `file`. */
 function backupsOf(file: string): string[] {
 	const name = path.basename(file);
-	return readdirSync(path.dirname(file)).filter((entry) => entry.startsWith(`${name}.agpj-backup`));
+	return readdirSync(path.dirname(file)).filter((entry) => entry.startsWith(`${name}.rap-backup`));
 }
 
 /** Parse a TOML file with Python's tomllib, so the checks read keys instead of matching text. */
@@ -168,15 +168,15 @@ function createProject(name: string): void {
 	cliOk(['project', 'create', name], { cwd: folder });
 }
 
-test('the default root is <HOME>/.agent-project, AGPJ_HOME overrides it, and an empty AGPJ_HOME is ignored', () => {
+test('the default root is <HOME>/.agent-project, RAP_HOME overrides it, and an empty RAP_HOME is ignored', () => {
 	const custom = path.join(root, 'custom-data');
 
 	expect(setup(['--dry-run']).dataDir).toBe(dataRoot);
-	expect(setup(['--dry-run'], { AGPJ_HOME: custom }).dataDir).toBe(custom);
-	expect(setup(['--dry-run'], { AGPJ_HOME: '' }).dataDir).toBe(dataRoot);
+	expect(setup(['--dry-run'], { RAP_HOME: custom }).dataDir).toBe(custom);
+	expect(setup(['--dry-run'], { RAP_HOME: '' }).dataDir).toBe(dataRoot);
 
 	// An override is also where the real run creates the data root and its shared folder.
-	const applied = setup([], { AGPJ_HOME: custom });
+	const applied = setup([], { RAP_HOME: custom });
 	expect(applied.sharedDir).toBe(path.join(custom, 'shared'));
 	expect(existsSync(path.join(custom, 'shared'))).toBe(true);
 	expect(existsSync(dataRoot)).toBe(false);

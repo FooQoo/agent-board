@@ -1,6 +1,6 @@
 //! `rap serve -d` and `rap stop`.
 //!
-//! These tests run the real binary with `AGPJ_HOME` in a temporary
+//! These tests run the real binary with `RAP_HOME` in a temporary
 //! directory. Every server listens on a port the OS picks (never 7420), and
 //! the tests run one at a time.
 //! A guard stops any background server a test leaves behind.
@@ -19,9 +19,9 @@ fn serial() -> MutexGuard<'static, ()> {
 
 fn rap(home: &Path) -> Command {
     let mut cmd = Command::cargo_bin("rap").unwrap();
-    cmd.env("AGPJ_AUTOSTART", "0").env("AGPJ_OPEN_BROWSER", "0");
-    cmd.env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+    cmd.env("RAP_AUTOSTART", "0").env("RAP_OPEN_BROWSER", "0");
+    cmd.env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .env("TZ", "UTC");
     cmd
 }

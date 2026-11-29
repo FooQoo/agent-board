@@ -35,7 +35,7 @@ Lengths are counted in Unicode scalar values. The `assignee` (who owns the task)
 
 ## Files on disk
 
-The data area is `.agent-project/` in the home directory on every OS, or a non-empty `AGPJ_HOME`. If the home directory cannot be resolved, the command fails instead of using the working folder.
+The data area is `.agent-project/` in the home directory on every OS, or a non-empty `RAP_HOME`. If the home directory cannot be resolved, the command fails instead of using the working folder.
 
 ```text
 <data-root>/
@@ -68,7 +68,7 @@ The data area is `.agent-project/` in the home directory on every OS, or a non-e
 ```
 
 - JSON is UTF-8, camelCase, two-space indented, with one trailing newline. Unknown fields are rejected.
-- `workspace.json` is `{"format":"agpj-files","formatVersion":1}`. `project.json` has `formatVersion: 1`. A `task.json` has `formatVersion: 3` (see [Agents and connections](#agents-and-connections)); an `epic.json` that uses the Backlog has `formatVersion: 2` and the files of other epics stay at `formatVersion: 1`, and both are read. Any other version is rejected with `format_unsupported`, reported, and left untouched. An earlier version of `rap` cannot read a version-2 file. Old AI drafts are converted once, automatically (see [Saving and recovery](../concepts/saving-and-recovery.md#format-versions-and-the-draft-mark)).
+- `workspace.json` is `{"format":"rap-files","formatVersion":1}`. `project.json` has `formatVersion: 1`. A `task.json` has `formatVersion: 3` (see [Agents and connections](#agents-and-connections)); an `epic.json` that uses the Backlog has `formatVersion: 2` and the files of other epics stay at `formatVersion: 1`, and both are read. Any other version is rejected with `format_unsupported`, reported, and left untouched. An earlier version of `rap` cannot read a version-2 file. Old AI drafts are converted once, automatically (see [Saving and recovery](../concepts/saving-and-recovery.md#format-versions-and-the-draft-mark)).
 - Names starting with `.` are not source files. `README.md` describes the folder and its editing rules; the product writes it at creation.
 - Images live in the owner's `assets/`. Bodies reference images as `assets/<attachment-id>.<ext>` (or the older `attachment:<id>`). Images are PNG, JPEG, WebP, or GIF; at most 10 MiB each, 20 per owner, and 50 MiB in total.
 - `<data folder>/hook-sessions/<session key>.json` is `{version, reminders, nextTaskSent}`: what the agent hook delivered to one session (the last board `version`, the keys of the reminders shown, and the tasks the Stop hook asked to start). a file that is not used for a long time is pruned, and it is machine-local.
@@ -236,7 +236,7 @@ Recording a result changes neither `taskStatus` nor `agentStatus`. Under one pro
 
 `<project>/agents.json` is `{formatVersion: 1, nextAgentId, agents: [{id, name, role, tool?, createdAt, archivedAt, isDefault}]}`. `tool` names the AI tool that runs the agent's tasks, `codex` or `claude-code`; it is written only when it is set, and a file without it loads as "no tool" at the same `formatVersion`. `isDefault` is written only as `true`, on the one default agent that every AI task starts with. The ID (`A-1`, `A-2`, ...) never changes and is never reused, so a rename or a role edit keeps every card's `agentId`. A live name is unique, at most 50 characters; the role is one line of at most 100. Deleting an agent sets `archivedAt`.
 
-`<project>/.internal/connections.json` is `{formatVersion: 1, connections}`. A connection holds `id` (`C-<hex>`), `agentId`, `secretDigest`, `tool`, `sessionLabel`, `issuedAt`, `lastActivityAt`, `revokedAt`, and `replacedBy`. The secret itself is never written to a shared file. The board gives it to the session it starts in `AGPJ_CONNECTION_SECRET`.
+`<project>/.internal/connections.json` is `{formatVersion: 1, connections}`. A connection holds `id` (`C-<hex>`), `agentId`, `secretDigest`, `tool`, `sessionLabel`, `issuedAt`, `lastActivityAt`, `revokedAt`, and `replacedBy`. The secret itself is never written to a shared file. The board gives it to the session it starts in `RAP_CONNECTION_SECRET`.
 
 ## Messages
 
@@ -339,7 +339,7 @@ The ngrok remote connection keeps its non-secret settings in `<data-root>/.inter
 | `revision` | Increases with each save, including a save from the command line that only changes the token. The settings API uses it to detect a change made on another screen, and a running server uses it to notice a change made by the command line. |
 | `enabled` | Whether the connection starts again with the next `serve`. A stop saves `false`. |
 | `provider` | Optional. `ngrok` (the default when left out) or `tailscale`: how the phone reaches the board. Any other value makes the file unreadable. |
-| `domain` | Optional. The ngrok domain the endpoint is requested on, a bare lower-case host name, so the public address is the same at every start. Left out when none is saved. A saved value that is not a bare host name is ignored when read. `AGPJ_NGROK_DOMAIN`, when set, is used instead of it and is never written to the file. |
+| `domain` | Optional. The ngrok domain the endpoint is requested on, a bare lower-case host name, so the public address is the same at every start. Left out when none is saved. A saved value that is not a bare host name is ignored when read. `RAP_NGROK_DOMAIN`, when set, is used instead of it and is never written to the file. |
 
 The file never holds the ngrok token, the phone passcode, a session, or a CSRF token. A token the user chooses to save lives in the PC's secure storage (the OS credential store) instead (service `agent-project`, account `ngrok-authtoken`). There is no `monitor/config.json`.
 
@@ -515,7 +515,7 @@ The CLI, web API, and hook share one camelCase task representation: the `task.js
 | `$CODEX_HOME/rules/rap.rules` | Created with `prefix_rule(pattern=["rap"], decision="allow")` when it does not exist. Not written under full access. |
 | `$CLAUDE_CONFIG_DIR/settings.json` (normally `~/.claude/settings.json`) | The data folder is added to `permissions.additionalDirectories`. |
 
-- Each changed file is first backed up next to itself as `<file>.agpj-backup…`, with the original file's access rights. A new file is created owner-only.
+- Each changed file is first backed up next to itself as `<file>.rap-backup…`, with the original file's access rights. A new file is created owner-only.
 - Codex's hook trust is stored by Codex itself, under `hooks.state` in its configuration, through `codex app-server`.
 - The installed plugin lives where each agent keeps its plugins; rap does not write there.
 - `rap update` changes none of these files.

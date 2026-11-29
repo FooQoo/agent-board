@@ -261,10 +261,10 @@ struct Server {
 impl Server {
     fn start(home: &Path) -> Server {
         let mut child = Command::new(env!("CARGO_BIN_EXE_rap"))
-            .env("AGPJ_AUTOSTART", "0")
-            .env("AGPJ_OPEN_BROWSER", "0")
-            .env("AGPJ_WATCH", "poll")
-            .env("AGPJ_HOME", home)
+            .env("RAP_AUTOSTART", "0")
+            .env("RAP_OPEN_BROWSER", "0")
+            .env("RAP_WATCH", "poll")
+            .env("RAP_HOME", home)
             .env("TZ", "UTC")
             .args(["serve", "--port", "0"])
             .stdout(Stdio::piped())
@@ -297,7 +297,7 @@ impl Server {
             .call()
             .unwrap();
         let page = response.body_mut().read_to_string().unwrap();
-        let marker = "name=\"agpj-token\" content=\"";
+        let marker = "name=\"rap-token\" content=\"";
         let start = page.find(marker).unwrap() + marker.len();
         page[start..start + 64].to_string()
     }
@@ -321,7 +321,7 @@ impl Server {
             .header("Sec-Fetch-Site", "same-origin")
             .header("Content-Type", "application/json");
         if let Some(token) = token {
-            request = request.header("X-Agpj-Token", token);
+            request = request.header("X-Rap-Token", token);
         }
         let mut response = request.send(body.to_string()).unwrap();
         let status = response.status().as_u16();

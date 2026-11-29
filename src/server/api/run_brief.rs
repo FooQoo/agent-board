@@ -159,7 +159,7 @@ mod tests {
         assert!(brief.contains("about every 30 minutes"));
         assert!(brief.contains("`rap --project \"Demo\" message ask`"));
         assert!(brief.contains("only to your own cards"));
-        assert!(!brief.contains("AGPJ_PROGRESS"));
+        assert!(!brief.contains("RAP_PROGRESS"));
         assert!(!brief.contains("Notes from the user"));
     }
 

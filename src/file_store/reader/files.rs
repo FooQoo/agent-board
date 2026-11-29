@@ -108,7 +108,7 @@ pub(crate) fn problem_of(error: CliError) -> Problem {
 }
 
 pub(super) fn file_time(path: &Path) -> Option<DateTime<Utc>> {
-    // A pinned clock (AGPJ_FIXED_NOW) also pins the dates read from file times, which the board shows on cards.
+    // A pinned clock (RAP_FIXED_NOW) also pins the dates read from file times, which the board shows on cards.
     if let Some(fixed) = crate::clock::fixed_now() {
         return Some(fixed);
     }

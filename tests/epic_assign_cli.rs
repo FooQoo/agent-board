@@ -131,12 +131,12 @@ impl Fx {
     fn command(&self, args: &[&str]) -> std::process::Command {
         let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_rap"));
         command
-            .env("AGPJ_AUTOSTART", "0")
-            .env("AGPJ_OPEN_BROWSER", "0")
-            .env("AGPJ_WATCH", "poll")
-            .env("AGPJ_HOME", self.root.path())
+            .env("RAP_AUTOSTART", "0")
+            .env("RAP_OPEN_BROWSER", "0")
+            .env("RAP_WATCH", "poll")
+            .env("RAP_HOME", self.root.path())
             .env("TZ", "UTC")
-            .env_remove("AGPJ_CONNECTION_SECRET")
+            .env_remove("RAP_CONNECTION_SECRET")
             .current_dir(self.root.path())
             .args(["--project", "Alpha"])
             .args(args);
@@ -148,7 +148,7 @@ impl Fx {
         let mut command = self.command(args);
         command.stdin(std::process::Stdio::null());
         if let Some(secret) = secret {
-            command.env("AGPJ_CONNECTION_SECRET", secret);
+            command.env("RAP_CONNECTION_SECRET", secret);
         }
         let output = command.output().unwrap();
         let out = String::from_utf8_lossy(&output.stdout);
@@ -298,7 +298,7 @@ fn a_connected_agent_is_refused_and_nothing_changes() {
     // Even a "yes" piped to standard input is not a person at a terminal.
     let mut command = fx.command(&["epic", "assign", "BATCH", "--agent", "Other"]);
     command
-        .env("AGPJ_CONNECTION_SECRET", &secret)
+        .env("RAP_CONNECTION_SECRET", &secret)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());

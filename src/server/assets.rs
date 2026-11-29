@@ -32,7 +32,7 @@ pub const HOME_ICON_512_PNG: &[u8] = include_bytes!(concat!(
 ));
 
 /// What the web build leaves in `index.html` for the server to fill in.
-pub const TOKEN_PLACEHOLDER: &str = "{{AGPJ_TOKEN}}";
+pub const TOKEN_PLACEHOLDER: &str = "{{RAP_TOKEN}}";
 
 /// Number of random bytes behind a session token (64 hex characters).
 const TOKEN_BYTES: usize = 32;
@@ -71,10 +71,10 @@ mod tests {
 
     #[test]
     fn render_index_replaces_the_placeholder() {
-        let html = r#"<meta name="agpj-token" content="{{AGPJ_TOKEN}}" />"#;
+        let html = r#"<meta name="rap-token" content="{{RAP_TOKEN}}" />"#;
         assert_eq!(
             render_index(html, "abc123"),
-            r#"<meta name="agpj-token" content="abc123" />"#
+            r#"<meta name="rap-token" content="abc123" />"#
         );
     }
 
@@ -85,10 +85,10 @@ mod tests {
 
     #[test]
     fn render_index_fills_in_the_build_id() {
-        let html = r#"<meta name="agpj-build" content="{{AGPJ_BUILD_ID}}" />"#;
+        let html = r#"<meta name="rap-build" content="{{RAP_BUILD_ID}}" />"#;
         assert_eq!(
             render_index(html, "abc"),
-            format!(r#"<meta name="agpj-build" content="{APP_BUILD_ID}" />"#)
+            format!(r#"<meta name="rap-build" content="{APP_BUILD_ID}" />"#)
         );
     }
 

@@ -24,15 +24,15 @@ use tempfile::tempdir;
 fn bin() -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
     command
-        .env("AGPJ_AUTOSTART", "0")
-        .env("AGPJ_OPEN_BROWSER", "0");
+        .env("RAP_AUTOSTART", "0")
+        .env("RAP_OPEN_BROWSER", "0");
     command
 }
 
 fn run(home: &Path, args: &[&str]) -> Output {
     bin()
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .env("TZ", "UTC")
         .args(folder_args(home, args))
         .stdin(Stdio::null())
@@ -49,9 +49,9 @@ fn rap(home: &Path, project: &str, args: &[&str]) -> Output {
 fn rap_as_default_agent(home: &Path, project: &str, args: &[&str]) -> Output {
     let secret = common::connect_default_agent(home, project);
     bin()
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
-        .env("AGPJ_CONNECTION_SECRET", secret)
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
+        .env("RAP_CONNECTION_SECRET", secret)
         .env("TZ", "UTC")
         .args(["--project", project])
         .args(args)
@@ -262,8 +262,8 @@ impl Drop for Serve {
 
 fn serve(home: &Path) -> Serve {
     let mut child = bin()
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .args(["serve", "--port", "0"])
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -319,7 +319,7 @@ impl Serve {
 
     fn token(&self) -> String {
         let page = self.request("GET", "/", None, &[]).1;
-        let marker = "name=\"agpj-token\" content=\"";
+        let marker = "name=\"rap-token\" content=\"";
         let start = page.find(marker).expect("token meta tag") + marker.len();
         page[start..start + 64].to_string()
     }
@@ -329,7 +329,7 @@ impl Serve {
         let headers = vec![
             ("Origin".to_string(), format!("http://{}", self.addr)),
             ("Sec-Fetch-Site".to_string(), "same-origin".to_string()),
-            ("X-Agpj-Token".to_string(), self.token()),
+            ("X-Rap-Token".to_string(), self.token()),
         ];
         self.request("POST", path, Some(body), &headers)
     }
@@ -395,8 +395,8 @@ fn on_terminal(home: &Path, project: &str, answer: &str, args: &[&str]) -> i32 {
 
     let mut command = bin();
     command
-        .env("AGPJ_WATCH", "poll")
-        .env("AGPJ_HOME", home)
+        .env("RAP_WATCH", "poll")
+        .env("RAP_HOME", home)
         .env("TZ", "UTC")
         .args(["--project", project])
         .args(args);
