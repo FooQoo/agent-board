@@ -12,6 +12,7 @@ import type { ColumnName, ProjectId } from '../shared/api/contracts';
 import { useLaneMove } from '../features/tasks/useLaneMove';
 import { useBacklogMove } from '../features/backlog/useBacklogMove';
 import { useBacklogSend } from '../features/backlog/useBacklogSend';
+import { useStartAsk } from '../features/tasks/start/useStartAsk';
 import { isProjectId } from './model/projectSession';
 
 export function useAppActions(model: AppControllerModel) {
@@ -38,7 +39,12 @@ export function useAppActions(model: AppControllerModel) {
   const reloadBoard = () => {
     if (sendProjectId) refreshProject(sendProjectId);
   };
-  const backlogSend = useBacklogSend(sendProjectId, tasks, reloadBoard);
+  // Only a person's move to Todo or Doing asks whether to start the agent; moves by agents never reach here.
+  const startAsk = useStartAsk(sendProjectId, tasks, reloadBoard);
+  const askToStart = (id: number, to: string) => {
+    if (to === 'todo' || to === 'doing') startAsk.offer(id);
+  };
+  const backlogSend = useBacklogSend(sendProjectId, tasks, reloadBoard, askToStart);
 
   // One Backlog card moved by a plain drag or the details' button, apart from the batch send above.
   const backlogMove = useBacklogMove(sendProjectId, tasks, {
@@ -47,6 +53,7 @@ export function useAppActions(model: AppControllerModel) {
     revert: model.unmoveCard,
     onDone: reloadBoard,
     refusal: (cause) => moveFailureNotice(cause, t),
+    onMoved: askToStart,
   });
 
   const moveLane = useLaneMove({
@@ -57,6 +64,7 @@ export function useAppActions(model: AppControllerModel) {
     onDone: reloadBoard,
     notify: setMoveNotice,
     refusal: (cause) => moveFailureNotice(cause, t),
+    onMoved: askToStart,
   });
 
   // The Done cards the person picked, archived in one save.
@@ -222,16 +230,24 @@ export function useAppActions(model: AppControllerModel) {
 
   return {
     workspace,
-    moveNotice: backlogSend.notice ?? backlogMove.notice ?? archiveSelected.notice ?? moveNotice,
-    dismissMoveNotice: backlogSend.notice
-      ? backlogSend.dismissNotice
-      : backlogMove.notice
-        ? backlogMove.dismissNotice
-        : archiveSelected.notice
-          ? archiveSelected.dismissNotice
-          : dismissMoveNotice,
+    moveNotice:
+      startAsk.notice ??
+      backlogSend.notice ??
+      backlogMove.notice ??
+      archiveSelected.notice ??
+      moveNotice,
+    dismissMoveNotice: startAsk.notice
+      ? startAsk.dismissNotice
+      : backlogSend.notice
+        ? backlogSend.dismissNotice
+        : backlogMove.notice
+          ? backlogMove.dismissNotice
+          : archiveSelected.notice
+            ? archiveSelected.dismissNotice
+            : dismissMoveNotice,
     backlogSend,
     backlogMove,
+    startAsk,
     submitDialog,
     closeOperation,
     savingChanged,

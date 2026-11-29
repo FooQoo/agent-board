@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "owner": "U11",
+  "files": [
+    {
+      "file": "features/tasks/start/StartConfirm.tsx",
+      "exports": [
+        {
+          "name": "StartConfirm",
+          "stories": [
+            {
+              "id": "tasks-startconfirm--dialog",
+              "states": ["PC dialog", "equal-width Yes and No buttons", "yes", "no"],
+              "interaction": true
+            },
+            {
+              "id": "tasks-startconfirm--sheet",
+              "states": ["phone sheet", "yes and no enabled"],
+              "interaction": true
+            },
+            {
+              "id": "tasks-startconfirm--starting",
+              "states": ["start in flight", "both buttons disabled"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
