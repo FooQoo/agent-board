@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode, type Ref } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import '../styles/settings-entry.css';
@@ -10,17 +10,24 @@ import '../styles/settings-entry.css';
  */
 export function SettingsEntryRow({
   icon: Icon,
+  swatch,
   title,
   body,
   action,
+  actionRef,
   disabled = false,
   onOpen,
 }: {
-  icon: LucideIcon;
+  /** The icon in the tile. A row gives either this or `swatch`. */
+  icon?: LucideIcon;
+  /** A small preview, such as the current color theme, drawn in place of the icon tile. */
+  swatch?: ReactNode;
   title: string;
   body: string;
   /** The button's label. A row with no label is a note with no button. */
   action?: string;
+  /** The button's ref, for the dialog it opens to return the focus to it. */
+  actionRef?: Ref<HTMLButtonElement>;
   disabled?: boolean;
   onOpen?: () => void;
 }) {
@@ -29,8 +36,11 @@ export function SettingsEntryRow({
   return (
     <section className="settings-entry" aria-labelledby={titleId}>
       <div className="settings-entry__grid">
-        <span className="settings-entry__icon" aria-hidden="true">
-          <Icon strokeWidth={1.5} />
+        <span
+          className={swatch ? 'settings-entry__swatch' : 'settings-entry__icon'}
+          aria-hidden="true"
+        >
+          {swatch ?? (Icon ? <Icon strokeWidth={1.5} /> : null)}
         </span>
         <div className="settings-entry__copy">
           <h3 id={titleId} className="settings-entry__title">
@@ -45,6 +55,7 @@ export function SettingsEntryRow({
             type="button"
             variant="outline"
             size="m"
+            ref={actionRef}
             className="settings-entry__action"
             aria-describedby={bodyId}
             disabled={disabled}

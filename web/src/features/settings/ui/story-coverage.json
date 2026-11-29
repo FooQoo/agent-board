@@ -12,19 +12,70 @@
               "id": "settings-settingsdialog--language-and-themes",
               "states": [
                 "English/Japanese",
+                "theme row with the current theme name",
+                "theme dialog layered over the settings",
                 "24 theme choices",
-                "keyboard selection",
-                "memory storage",
-                "light/dark accent swatches"
+                "memory storage"
               ],
               "interaction": true
             },
             {
               "id": "settings-settingsdialog--storage-failure",
-              "states": ["storage failure", "visible alert"],
+              "states": ["storage failure", "visible alert in the theme dialog"],
               "interaction": true
             }
           ]
+        }
+      ]
+    },
+    {
+      "file": "features/settings/ui/ThemeDialog.tsx",
+      "exports": [
+        {
+          "name": "ThemeDialog",
+          "stories": [
+            {
+              "id": "settings-themedialog--dialog",
+              "states": [
+                "24 theme choices",
+                "checked choice has the focus",
+                "choice applies at once",
+                "no OK or Cancel",
+                "close button"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "settings-themedialog--layered",
+              "states": ["no second scrim over another dialog"],
+              "interaction": true
+            },
+            {
+              "id": "settings-themedialog--phone-sheet",
+              "states": ["bottom sheet on the phone", "24 theme choices"],
+              "interaction": true
+            },
+            {
+              "id": "settings-themedialog--dark-japanese",
+              "states": ["Japanese", "dark theme with the pink accent"],
+              "interaction": true
+            },
+            {
+              "id": "settings-themedialog--storage-failure",
+              "states": ["save failure", "visible alert"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/settings/ui/ThemeEntryRow.tsx",
+      "exports": [
+        {
+          "name": "ThemeEntryRow",
+          "stories": [],
+          "exclusion": "The row is drawn and exercised through the SettingsDialog stories and the SettingsEntryRow swatch story."
         }
       ]
     }

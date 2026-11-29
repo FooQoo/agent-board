@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { BookOpenIcon, SmartphoneIcon } from 'lucide-react';
 import { expect, fn, userEvent, within } from 'storybook/test';
@@ -65,6 +66,34 @@ export const DarkJapanese: Story = {
     action: '試してみる',
   },
   globals: { locale: 'ja', mode: 'dark', accent: 'sky' },
+};
+
+/** A swatch in place of the icon, as the color theme row draws the current theme. */
+export const ThemeSwatch: Story = {
+  args: {
+    icon: undefined,
+    swatch: (
+      <span
+        className="theme-tile theme-tile--static"
+        style={{ '--tile-bg': '#f6f7f9', '--tile-accent': '#2563eb' } as CSSProperties}
+      >
+        <span className="theme-tile__dot" />
+      </span>
+    ),
+    title: 'Color theme',
+    body: 'Light Blue',
+    action: 'Change',
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('heading', { name: 'Color theme' })).toBeInTheDocument();
+    const button = canvas.getByRole('button', { name: 'Change' });
+    await expect(button).toHaveAccessibleDescription('Light Blue');
+    await expect(canvasElement.querySelector('.settings-entry__swatch')).not.toBeNull();
+    await expect(canvasElement.querySelector('.settings-entry__icon')).toBeNull();
+    await userEvent.click(button);
+    await expect(args.onOpen).toHaveBeenCalledTimes(1);
+  },
 };
 
 /** Two rows in the list: each row draws its top rule and the list draws the last one. */

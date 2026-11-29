@@ -392,28 +392,11 @@
   gap: 10px;
 }
 
-.settings__section--theme {
-  gap: 14px;
-}
-
 .settings__heading {
   margin: 0;
   color: var(--r-muted);
   font-size: 12px;
   font-weight: 600;
-  line-height: 17px;
-}
-
-.settings__heading-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.settings__current {
-  color: var(--r-text2);
-  font-size: 12px;
   line-height: 17px;
 }
 
@@ -478,6 +461,19 @@
   background: var(--tile-accent);
 }
 
+/* The row's swatch: the current theme drawn as one tile, not a control. */
+.theme-tile--static {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  cursor: default;
+}
+
+.theme-tile--static .theme-tile__dot {
+  width: 18px;
+  height: 18px;
+}
+
 .theme-tile__check {
   display: none;
   width: 16px;
@@ -495,6 +491,60 @@
 
 .theme-tile[aria-checked="true"] .theme-tile__check {
   display: block;
+}
+
+/* The color theme dialog: the choices of the settings, in a dialog of their own. */
+.modal.surface-modal.theme-dialog {
+  width: 460px;
+}
+
+.modal.surface-modal.theme-dialog .surface__body {
+  min-height: 0;
+}
+
+/* Six to a row, two rows for each mode, so no row is left with a few tiles on their own. */
+.theme-dialog .theme-row {
+  align-items: flex-start;
+}
+
+.theme-dialog .theme-row__mode {
+  padding-top: 6px;
+}
+
+.theme-dialog .theme-row__tiles {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  gap: 10px;
+}
+
+/* In the phone sheet the mode name sits over its tiles, so six touch-sized tiles fit the width. */
+.mobile-drawer.theme-dialog .theme-row {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mobile-drawer.theme-dialog .theme-dialog__current {
+  margin-top: 10px;
+}
+
+.mobile-drawer.theme-dialog .theme-row__mode {
+  padding-top: 0;
+}
+
+.mobile-drawer.theme-dialog .theme-row__tiles {
+  gap: 10px 12px;
+}
+
+.theme-dialog__current {
+  margin: 0 0 14px;
+  color: var(--r-text2);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+/* A dialog over another dialog adds no second scrim. */
+[data-slot="dialog-overlay"].dialog-overlay--layered {
+  background: transparent;
 }
 
 /* The project menu floats like the dialogs, with a lighter shadow. */

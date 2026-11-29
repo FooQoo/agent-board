@@ -21,6 +21,8 @@ export function Surface({
   dismissible = true,
   bodyRef,
   returnFocusTo,
+  overlayClassName,
+  initialFocusSelector = '.surface__body',
   children,
 }: {
   kind: 'dialog' | 'sheet';
@@ -40,6 +42,10 @@ export function Surface({
   bodyRef?: Ref<HTMLDivElement>;
   /** Return focus to this element when the surface closes. */
   returnFocusTo?: () => HTMLElement | null;
+  /** A class for the scrim of a dialog that opens over another dialog. */
+  overlayClassName?: string;
+  /** What takes the focus on open: the first match inside the surface (the body by default). */
+  initialFocusSelector?: string;
   children: ReactNode;
 }) {
   // Where the focus was when the dialog opened (the button that opened it).
@@ -54,7 +60,7 @@ export function Surface({
         label={badge}
         closeLabel={closeLabel}
         className={`surface-sheet ${className}`.trim()}
-        initialFocusSelector=".surface__body"
+        initialFocusSelector={initialFocusSelector}
         fitKeyboard
         dismissible={dismissible}
         returnFocusTo={returnFocusTo}
@@ -71,12 +77,18 @@ export function Surface({
       <DialogContent
         className={`modal surface-modal ${className}`.trim()}
         showCloseButton={false}
+        overlayClassName={overlayClassName}
         aria-describedby={undefined}
         onOpenAutoFocus={(event) => {
-          // The dialog itself takes the focus, so no button shows a ring on open.
+          // The dialog itself takes the focus, so no button shows a ring on open; a surface that
+          // names a target (the checked radio, say) focuses that instead.
           event.preventDefault();
-          if (event.currentTarget instanceof HTMLElement)
-            event.currentTarget.focus({ preventScroll: true });
+          if (!(event.currentTarget instanceof HTMLElement)) return;
+          const target =
+            initialFocusSelector === '.surface__body'
+              ? null
+              : event.currentTarget.querySelector<HTMLElement>(initialFocusSelector);
+          (target ?? event.currentTarget).focus({ preventScroll: true });
         }}
         onCloseAutoFocus={(event) => {
           // The dialog has no trigger of its own: focus goes back to the button that opened it.

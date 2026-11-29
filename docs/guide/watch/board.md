@@ -192,21 +192,26 @@ A decision is the exception. When an agent asks for a decision, or a decision is
 
 ## Settings
 
-Open **Settings** to choose the language (English or Japanese) and one of 24 themes (12 colors, each in light and dark).
+Open **Settings** to choose the language (English or Japanese) and the color theme (24 themes: 12 colors, each in light and dark).
 
 The choice is saved on this PC, so every browser on this PC shows the same language and theme. Changes apply at once to the other open pages, including other browser windows and remote access, without a reload. The first start uses English and light blue; the board does not follow the browser or OS settings. Task text is not translated. CLI help, errors, and JSON values stay in English.
 
 The width of the detail panel is not part of these settings. Each browser keeps its own width.
 
-Below the themes, four rows open other features. Each has an icon, a title, one line of description, and a button:
+The **Color theme** row shows a swatch of the current theme and its name. Its **Change** button opens the **Color theme** dialog, which holds the 24 themes: one row of 12 light colors and one row of 12 dark colors. A choice applies and saves at once, so the dialog has no OK or Cancel button, and a failed save is shown in the dialog. On the PC the dialog opens over Settings: **Escape** or the close button closes only the theme dialog and puts the focus back on **Change**. On a phone, Settings is a sheet, so **Change** closes it and opens the **Color theme** sheet; closing that sheet does not bring Settings back.
+
+Below the theme, rows open other features. Each has an icon, a title, one line of description, and a button:
 
 - **Tutorial** with **Try it** closes the dialog and shows the [first-run guide](#the-first-run-guide) again, on the screen you are using.
+- **Agents** with **Manage** opens the dialog that registers agents and manages their connections; see [Agents](../delegate/agents).
 - **Remote connection** with **Connection settings** opens the setup for checking the board from a phone with ngrok or Tailscale; see the [remote access guide](./remote-access).
 - **Notifications** with **Notification settings** opens the dialog that chooses what the board may tell your phone about; see [Notifications](#phone-notifications).
 
-![Settings dialog with the language switch, the light and dark color theme choices, and the Tutorial, Remote connection, and Notifications rows](../../images/guide/settings.png){.screenshot}
+On the PC, the **Agents**, **Remote connection**, and **Notifications** dialogs replace Settings while they are open, and closing one of them brings Settings back. Close Settings itself to return to the board.
 
-The dialog has a language switch and a grid of themes: one row of 12 light colors and one row of 12 dark colors. On a narrow window the button of each row moves under its description.
+![Settings dialog with the language switch, the Color theme row, and the Tutorial, Remote connection, and Notifications rows](../../images/guide/settings.png){.screenshot}
+
+The dialog has a language switch and one row for the color theme. On a narrow window the button of each row moves under its description.
 
 ### Sleep schedule {#mode}
 

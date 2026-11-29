@@ -66,7 +66,13 @@ test('the header, the band, the detail panel and the dialogs have finger-sized c
   await menu.getByRole('menuitem', { name: 'Settings' }).click();
   const settings = page.getByRole('dialog', { name: 'Settings' });
   await expectFingerSized(settings.locator('.modal__close'), 'modal close');
-  for (const tile of await settings.getByRole('radio').all()) {
+  for (const radio of await settings.getByRole('radio').all()) {
+    await expectFingerSized(radio, 'language option');
+  }
+  await settings.getByRole('button', { name: 'Change', exact: true }).click();
+  const theme = page.getByRole('dialog', { name: 'Color theme' });
+  await expectFingerSized(theme.locator('.modal__close'), 'theme dialog close');
+  for (const tile of await theme.getByRole('radio').all()) {
     await expectFingerSized(tile, 'theme tile');
   }
 });

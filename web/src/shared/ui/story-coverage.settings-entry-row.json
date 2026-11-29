@@ -22,6 +22,15 @@
           "interaction": false
         },
         {
+          "id": "shared-ui-settingsentryrow--theme-swatch",
+          "states": [
+            "swatch in place of the icon",
+            "current value as the description",
+            "open action"
+          ],
+          "interaction": true
+        },
+        {
           "id": "shared-ui-settingsentryrow--rows-in-dialog",
           "states": [
             "two rows in the dialog's list",
