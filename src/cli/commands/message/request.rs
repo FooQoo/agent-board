@@ -33,7 +33,11 @@ pub(super) fn send(ctx: &Context, args: &MessageSendArgs) -> Result<Printed, Agp
         .collect::<Result<Vec<_>, _>>()?;
     let request = ctx.files.send_request(
         ctx.project_id()?,
-        SendRequestInput { text, images },
+        SendRequestInput {
+            text,
+            images,
+            target: args.task,
+        },
         ctx.clock.now(),
     )?;
     Ok(Printed {

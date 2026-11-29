@@ -69,6 +69,10 @@ fn messages_and_reasons_follow_the_design_table() {
             "Ask the user to do this in the web UI or run it with --actor human.",
         ),
         (
+            "task #5 is done or archived and takes no note.",
+            "Send the note to a card that is not Done, or send it without a card.",
+        ),
+        (
             "task #5 is done and read-only for agents.",
             "A person must move the task out of Done before you can change it.",
         ),

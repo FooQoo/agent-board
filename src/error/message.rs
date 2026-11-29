@@ -85,6 +85,9 @@ impl AgpjError {
             }
             AgpjError::HumanOnly { action } => format!("{action} is for a person only."),
             AgpjError::AiOnly { action } => format!("{action} is for an agent only."),
+            AgpjError::NoteTargetClosed { id } => {
+                format!("task #{id} is done or archived and takes no note.")
+            }
             AgpjError::TaskIsDone { id } => {
                 format!("task #{id} is done and read-only for agents.")
             }

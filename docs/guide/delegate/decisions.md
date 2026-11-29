@@ -208,6 +208,7 @@ agpj --project "My project" message withdraw Q-13 --actor human
 ```
 
 - `message send` records a request of 1 to 20,000 characters, from `--text` or `--text-file`. Repeat `--image` to attach pictures.
+- `message send --task 12` sends the request as a note to card 12. The card keeps every note sent to it, each with a delivery state (`pending`, then `delivered`, then `acknowledged`), the way it was delivered, and the times. A card that is Done or archived takes no note: the command fails with `note_target_closed`, and an unknown card with `task_not_found`.
 - `message accept` marks an open request as accepted and records when. It also takes in the answer of an answered question: `message accept Q-12 --actor ai` prints `Accepted the answer of Q-12.` Only an agent accepts, and only once. A question with no answer yet fails with `question_open`, and one already taken in with `answer_accepted`.
 - An agent that sees an answer through the hook, the progress table, or `wait --until task` takes it in with `message accept`. `message ask` and `message wait` take in the answers they return, and an answer recorded from the chat is accepted as it is written.
 - Only a person withdraws a request, and only while it is open. An accepted request cannot be withdrawn.

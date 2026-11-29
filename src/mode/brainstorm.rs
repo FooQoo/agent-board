@@ -41,6 +41,7 @@ pub fn start_brainstorm(
         SendRequestInput {
             text: request_text(&target),
             images: Vec::new(),
+            target: None,
         },
         now,
     )?;

@@ -160,6 +160,10 @@ pub enum AgpjError {
     AiOnly {
         action: String,
     },
+    /// A request names a card as its target, and that card is Done or archived.
+    NoteTargetClosed {
+        id: i64,
+    },
     /// An agent tried to change a completed task.
     TaskIsDone {
         id: i64,

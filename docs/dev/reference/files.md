@@ -303,6 +303,12 @@ Fields of a request:
 | Field | Rule |
 | --- | --- |
 | `acceptedAt` | `null` until an agent accepts it, then when it was accepted. |
+| `target` | Optional; left out unless set. The number of the card the request is a note for. A request with a target is a note in that card's inbox. It is not a task link: `tasks` of the common message shape stays empty for a request, so no band or notification treats the card as waiting. A card that is Done or archived cannot be a target when the request is sent. |
+| `deliveryWay` | Optional; only with `target` and `deliveredAt`. How the note reached the agent: `live` (typed into the running session), `resume` (handed over when a stopped session was resumed), `hook` (handed over by the agent's hook), or `brief` (added to the first instruction when the card started). Left out when the way was not recorded. |
+| `deliveredAt` | Optional; only with `target`. When the note was delivered. Written once; a later delivery changes nothing. |
+| `acknowledgedAt` | Optional; only with `deliveredAt`, and not before it. When the agent acknowledged the note. |
+
+A note has a delivery state, derived and never stored: `pending` without `deliveredAt`, `delivered` with it, and `acknowledged` with `acknowledgedAt`. A request without a target has no delivery state (`delivery` is `null` in the API). Every note sent to a card is kept; withdrawing one leaves it out of the card's inbox.
 
 The state is not stored. A message is withdrawn when `withdrawnAt` is set, closed when its question has a `reply` or its request is accepted, held when a question has `heldAt` (and no reply), and open otherwise. The CLI and API report a question's status as `held`, `open`, `answered`, or `withdrawn`, and a request's as `open`, `accepted`, or `withdrawn`; the filter words shared by both are `open`, `closed`, and `withdrawn`.
 
