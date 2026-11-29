@@ -32,6 +32,23 @@ impl Normalizer {
         }
     }
 
+    /// A normalizer whose first event gets number `next_seq`, for the next attempt of a run.
+    pub fn starting_at(provider: LogProvider, next_seq: u64) -> Self {
+        Self { provider, next_seq }
+    }
+
+    /// The number the next event will get.
+    pub fn next_seq(&self) -> u64 {
+        self.next_seq
+    }
+
+    /// Numbers an event made outside a line, such as a note that a line was skipped.
+    pub fn number(&mut self, mut event: LogEvent) -> LogEvent {
+        event.seq = self.next_seq;
+        self.next_seq += 1;
+        event
+    }
+
     /// The events of one complete line, numbered. A line that is not understood adds none.
     pub fn push_line(&mut self, line: &str) -> Vec<LogEvent> {
         let mut events = match self.provider {
