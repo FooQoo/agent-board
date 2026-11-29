@@ -9,11 +9,12 @@ use crate::agent::session_identity::SessionIdentity;
 use crate::agent::wait_engine::{Evaluation, WaitReader, WaitResult, wait_until};
 use crate::domain::{Assignee, Column, ProjectId, validate_project_name};
 use crate::error::AgpjError;
+use crate::file_store::AgentScope;
 use crate::file_store::FileStore;
 use crate::file_store::layout;
 use crate::file_store::model::TaskView;
 use crate::file_store::reader::ProjectSnapshot;
-use crate::progress::{ProgressAnswer, ProgressRequest, open_requests, unaccepted_answers};
+use crate::progress::{ProgressAnswer, ProgressRequest, open_requests, scoped_answers};
 
 struct Reader<'a> {
     shared: &'a Path,
@@ -156,7 +157,9 @@ fn ready(
     snapshot: &ProjectSnapshot,
     project_id: &ProjectId,
 ) -> Result<Option<String>, AgpjError> {
-    let answers = unaccepted_answers(snapshot, shared);
+    // A connected session is handed only what belongs to its agent.
+    let scope = session_scope(shared, project_id);
+    let answers = scoped_answers(snapshot, shared, scope.as_ref());
     if !answers.is_empty() {
         return serde_json::to_string(&AnswersOutput {
             kind: "answers",
@@ -182,13 +185,26 @@ fn ready(
             reason: error.to_string(),
         });
     }
-    select(snapshot)
+    select(snapshot, scope.as_ref())
         .map(|task| render_task(shared, snapshot, project_id, task))
         .transpose()
 }
 
-fn select(snapshot: &ProjectSnapshot) -> Option<&TaskView> {
-    ready_tasks(snapshot).into_iter().next()
+fn select<'a>(snapshot: &'a ProjectSnapshot, scope: Option<&AgentScope>) -> Option<&'a TaskView> {
+    ready_tasks(snapshot)
+        .into_iter()
+        .find(|task| scope.is_none_or(|scope| scope.owns(task.agent_id.as_deref())))
+}
+
+/// The agent the calling session is connected as. `None` when this process holds no active
+/// connection: it is then shown the whole board, and the write guard still decides what it may
+/// change.
+pub(crate) fn session_scope(shared: &Path, project: &ProjectId) -> Option<AgentScope> {
+    let data_dir = data_dir_of(shared);
+    let secret = super::connection_store::load_secret(&data_dir, project)?;
+    FileStore::open(shared)
+        .agent_scope(project, &secret, chrono::Utc::now())
+        .ok()
 }
 
 /// The tasks an agent may pick up, in table order: AI tasks in Todo or Doing that are Idle,

@@ -188,3 +188,21 @@ pub struct Verified {
     pub connection_id: String,
     pub agent_id: String,
 }
+
+/// The agent a connected session works as, and the project's default agent. An older task file
+/// that names no agent belongs to the default one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentScope {
+    pub agent: String,
+    pub default_agent: Option<String>,
+}
+
+impl AgentScope {
+    /// Whether a task with this stored agent belongs to the session's agent.
+    pub fn owns(&self, stored: Option<&str>) -> bool {
+        match stored {
+            Some(id) => id == self.agent,
+            None => self.default_agent.as_deref() == Some(self.agent.as_str()),
+        }
+    }
+}

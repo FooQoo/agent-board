@@ -126,6 +126,7 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 - プロジェクトにエージェントがあると、`state`は`FileStore::set_agent_status_connected`を通ります。ロックの下で、何かを読み書きする前に秘密値を確かめ、別のエージェントのカードは`not_assignee`です。`state ... running`は`runConnectionId`を保存します。既定のエージェントより前から担当を持たないカードは、稼働中にした最初の接続のものになります（世代が増えます）。
 - 稼働中のタスクは、セッションが終わったとき（Claude Codeの`SessionEnd`フック。`src/agent/session_end.rs`）、接続が置き換えられたとき、接続の活動が`STALE_RUN_SECONDS`（30分）ないときに、稼働待（paused）へ戻ります。サーバーは1分ごとに見回り（`src/server/stale_runs.rs`）、接続を使うコマンドは、活動を30秒に一度までの間隔で記録します。
 - 担当カードを作業する間は、同じセッションを使います。担当が交代した場合は、新しい担当がタスク、履歴、成果を読み取れます。操作手順は[カードの担当を変更する](../../guide/watch/board.md#assign-a-card-to-an-agent)を参照してください。
+- 有効な接続を持つセッションには、自分のエージェントの仕事だけが渡されます。フックと `agpj progress` の `nextTasks`、`wait --until task` が返すタスク、およびその三つの `answers` から、ほかのエージェントのカードは除かれます(`src/file_store/ops/assignment/model.rs` の `AgentScope`。`src/agent/task_wait.rs` の `session_scope` が決めます。エージェントが書かれていないカードは既定のエージェントのものです)。回答は、質問したエージェントではなく、その質問を参照するカードを今持っているエージェントのものです。そのため担当を交代すると、前の担当が未回答のまま残した質問の回答が新しい担当に届きます。有効な接続を持たないプロセスと Web UI には、ボード全体が見えます。
 
 ### 既定のエージェントと書き込み保護 {#write-guard}
 

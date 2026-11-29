@@ -42,23 +42,57 @@ impl FileStore {
         if task.agent_id.as_deref() == agent_id {
             return reader::read_task_locked(shared, project, id);
         }
+        let agents: AgentsFile = load(shared, &agents_path(&dir))?;
+        let name_of = |stored: Option<&str>| -> String {
+            let resolved = stored.map(str::to_string).or_else(|| {
+                agents
+                    .agents
+                    .iter()
+                    .find(|a| a.is_default && a.archived_at.is_none())
+                    .map(|a| a.id.clone())
+            });
+            resolved
+                .and_then(|id| agents.agents.iter().find(|a| a.id == id))
+                .map_or_else(|| "(none)".to_string(), |a| a.name.clone())
+        };
+        let from_name = name_of(task.agent_id.as_deref());
+        let to_name = name_of(agent_id);
+        let language = self.history_language(project, &task)?;
+        let running = task.agent_status == RunState::Running;
+        // One entry says who changed to whom; the lane stays where it is. A run that was in
+        // progress goes back to waiting in the same entry.
+        let english = if running {
+            format!("Changed the agent from {from_name} to {to_name}; the run is waiting.")
+        } else {
+            format!("Changed the agent from {from_name} to {to_name}.")
+        };
+        let japanese = if running {
+            format!("担当を{from_name}から{to_name}に変更しました。実行は待機中に戻りました。")
+        } else {
+            format!("担当を{from_name}から{to_name}に変更しました。")
+        };
+        let reason = language.text(&english, &japanese).to_owned();
+        let event = transition_event(Transition {
+            language,
+            kind: HistoryKind::Agent,
+            reason: Some(&reason),
+            from_task: Some(task.task_status),
+            to_task: task.task_status,
+            from_agent: Some(task.agent_status),
+            to_agent: if running {
+                RunState::Paused
+            } else {
+                task.agent_status
+            },
+            at,
+        })?;
         task.agent_id = agent_id.map(str::to_string);
         task.assignment_generation += 1;
-        if task.agent_status == RunState::Running {
-            let event = transition_event(Transition {
-                language: self.history_language(project, &task)?,
-                kind: HistoryKind::Agent,
-                reason: Some("The task was given to another agent; it is waiting."),
-                from_task: Some(task.task_status),
-                to_task: task.task_status,
-                from_agent: Some(RunState::Running),
-                to_agent: RunState::Paused,
-                at,
-            })?;
+        if running {
             task.agent_status = RunState::Paused;
             task.agent_status_changed_at = at;
-            task.history.push(event);
         }
+        task.history.push(event);
         task.run_connection_id = None;
         task.updated_at = at;
         save_task(shared, &dir, &task)?;

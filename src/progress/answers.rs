@@ -57,3 +57,27 @@ pub fn unaccepted_answers(
         })
         .collect()
 }
+
+/// [`unaccepted_answers`] for one session: an answer is the session's when a task that refers to
+/// the question belongs to its agent now, whoever asked. An answer that refers to no task is
+/// every session's. `None` keeps all of them.
+pub fn scoped_answers(
+    snapshot: &ProjectSnapshot,
+    shared: &std::path::Path,
+    scope: Option<&crate::file_store::AgentScope>,
+) -> Vec<ProgressAnswer> {
+    let mut answers = unaccepted_answers(snapshot, shared);
+    if let Some(scope) = scope {
+        answers.retain(|answer| {
+            answer.tasks.is_empty()
+                || answer.tasks.iter().any(|id| {
+                    snapshot
+                        .tasks
+                        .iter()
+                        .find(|task| task.id == *id)
+                        .is_some_and(|task| scope.owns(task.agent_id.as_deref()))
+                })
+        });
+    }
+    answers
+}
