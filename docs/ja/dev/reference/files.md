@@ -56,6 +56,7 @@ Agent Projectが保存するすべてのファイルを、項目と例ととも�
   bindings.json
   serve.json
   serve.log
+  rap-logs/attempt-<attempt-id>.{jsonl,err}
   lifecycle.lock
   autostart.lock
   autostart.paused
@@ -72,6 +73,7 @@ Agent Projectが保存するすべてのファイルを、項目と例ととも�
 - 画像は所有者の`assets/`に置きます。本文からは`assets/<attachment-id>.<ext>`（または旧形式の`attachment:<id>`）で画像を参照します。画像はPNG・JPEG・WebP・GIFで、1件10 MiBまで、所有者ごとに20件・合計50 MiBまでです。
 - `<データフォルダ>/hook-sessions/<セッションキー>.json`は`{version, reminders, nextTaskSent}`で、エージェントのHookが1つのセッションに渡した内容（最後のボードの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）です。SessionEndが消します。そのマシンだけで使うファイルです。
 - `bindings.json`と`serve.json`はそのマシンだけで使うファイルです。`serve.json`は、CLIに通知先を、`wait`に接続先を教えます。トークンは含みません。`agpj stop`もこのファイルからサーバーを見つけます。
+- `<データフォルダ>/rap-logs/attempt-<attempt-id>.jsonl`と`.err`は、**今すぐ実行**でボードが起動したプロバイダーのプロセスの標準出力と標準エラー出力です。子プロセスはパイプではなくこのファイルに書くので、サーバーより長く生き残れます（パイプはサーバーの終了で壊れ、Codexは次の書き込みで答えを失います）。サーバーは子プロセスの実行中に`.jsonl`を追いかけて、セッションID、レート制限の通知、拒否されたツールを読み取り、再起動後にも読み直します。ファイルはプロバイダーの出力そのままで、接続の秘密値は含みません（秘密値は子プロセスの環境にだけ渡ります）。このマシンだけのファイルで、自動では削除しません。
 
   ```json
   {"pid":41235,"port":7420,"started_at":"2026-11-14T03:00:00Z","mode":"auto","idleTimeoutSeconds":1800}

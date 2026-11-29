@@ -179,6 +179,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
         let _rap_worker = crate::rap::scheduler::spawn_rap_worker(
             state.rap.clone(),
             state.shared.clone(),
+            data_dir.join("rap-logs"),
             rap_rx,
         );
         let pid = std::process::id();

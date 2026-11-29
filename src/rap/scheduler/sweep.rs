@@ -12,11 +12,13 @@ use crate::rap::RapRuntime;
 pub fn spawn_rap_worker(
     runtime: Arc<RapRuntime>,
     shared: std::path::PathBuf,
+    log_dir: std::path::PathBuf,
     mut shutdown: watch::Receiver<bool>,
 ) -> tokio::task::JoinHandle<()> {
     let adapter = Arc::new(CliProviderAdapter::with_board(
         runtime.store.clone(),
         &shared,
+        &log_dir,
     ));
     tokio::spawn(async move {
         let providers = [Provider::Codex, Provider::ClaudeCode];
