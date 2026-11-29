@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useEffect } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../shared/i18n';
 import type { Epic } from '../../../shared/api/contracts';
 import type { PlanFieldArgs } from '../../../shared/ui/editor/planField';
@@ -8,6 +8,17 @@ import { EpicDialog } from './EpicDialog';
 import type { EpicApi } from './epicApi';
 
 afterEach(cleanup);
+
+// The progress table reads the epic's series; none was started.
+beforeEach(() =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      Response.json({ state: 'idle', stop: null, nextTaskId: null, activeTaskIds: [] }),
+    ),
+  ),
+);
+afterEach(() => vi.unstubAllGlobals());
 
 const epic = {
   id: 'E1',

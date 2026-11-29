@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "owner": "U3",
+  "files": [
+    {
+      "file": "features/epics/series/EpicSeriesControl.tsx",
+      "exports": [
+        {
+          "name": "EpicSeriesControl",
+          "stories": [
+            {
+              "id": "epic-series-epicseriescontrol--idle",
+              "states": ["enabled", "start button", "no status line"],
+              "interaction": true
+            },
+            {
+              "id": "epic-series-epicseriescontrol--running",
+              "states": ["running", "stop button", "running card line"],
+              "interaction": true
+            },
+            {
+              "id": "epic-series-epicseriescontrol--next-card",
+              "states": ["running", "next card line"],
+              "interaction": false
+            },
+            {
+              "id": "epic-series-epicseriescontrol--stopped-for-question",
+              "states": ["stopped", "question reason", "continue button"],
+              "interaction": false
+            },
+            {
+              "id": "epic-series-epicseriescontrol--stopped-for-failure",
+              "states": ["stopped", "failure reason", "error tone"],
+              "interaction": false
+            },
+            {
+              "id": "epic-series-epicseriescontrol--stopped-for-missing-tool",
+              "states": ["stopped", "no tool reason"],
+              "interaction": false
+            },
+            {
+              "id": "epic-series-epicseriescontrol--nothing-left",
+              "states": ["stopped", "nothing left", "start button"],
+              "interaction": false
+            },
+            {
+              "id": "epic-series-epicseriescontrol--stopped-by-person",
+              "states": ["stopped", "person stop"],
+              "interaction": false
+            },
+            {
+              "id": "epic-series-epicseriescontrol--start-failed",
+              "states": ["error", "server reason"],
+              "interaction": false
+            },
+            {
+              "id": "epic-series-epicseriescontrol--busy",
+              "states": ["disabled", "busy"],
+              "interaction": false
+            },
+            {
+              "id": "epic-series-epicseriescontrol--japanese",
+              "states": ["japanese locale", "continue button"],
+              "interaction": false
+            },
+            {
+              "id": "epic-series-epicseriescontrol--narrow",
+              "states": ["narrow width", "wrapping"],
+              "interaction": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
