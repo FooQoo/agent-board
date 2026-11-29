@@ -132,52 +132,20 @@ impl FileStore {
         if agent.archived_at.is_some() {
             return Err(AgpjError::AgentNotFound { agent: agent.id });
         }
-        let id = format!("C-{}", hex(&random_bytes::<6>()?));
-        let secret = format!("{SECRET_PREFIX}{}", hex(&random_bytes::<24>()?));
-        let active: Vec<usize> = connections
-            .connections
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| c.agent_id == agent.id && is_active(c))
-            .map(|(i, _)| i)
-            .collect();
-        if !active.is_empty() && !issued.switch {
-            return Err(AgpjError::AgentBusy { agent: agent.id });
-        }
-        let replaced: Vec<String> = active
-            .iter()
-            .map(|&i| connections.connections[i].id.clone())
-            .collect();
-        for &i in &active {
-            let old = &mut connections.connections[i];
-            old.revoked_at = Some(now);
-            old.replaced_by = Some(id.clone());
-        }
-        let record = ConnectionRecord {
-            id,
-            agent_id: agent.id.clone(),
-            secret_digest: digest_of(&secret),
-            origin,
-            tool: tool.to_string(),
-            session_label: session_label.to_string(),
-            issued_at: now,
-            last_activity_at: now,
-            revoked_at: None,
-            replaced_by: None,
-        };
-        connections.connections.push(record.clone());
-        store_secret(&secret)?;
-        // The tasks go back to waiting first: if the save below fails, the old connection is
-        // still the live one and nothing runs on a connection that was meant to be replaced.
-        for old in &replaced {
-            self.pause_runs_locked(
-                project,
-                &dir,
-                |task| task.run_connection_id.as_deref() == Some(old.as_str()),
-                "The agent was switched to another session; the task is waiting.",
-                now,
-            )?;
-        }
+        let (record, secret) = self.install_connection_locked(
+            project,
+            &dir,
+            &mut connections,
+            NewConnection {
+                agent: &agent,
+                origin,
+                tool,
+                session_label,
+                replace: issued.switch,
+            },
+            now,
+            store_secret,
+        )?;
         save(shared, &connections_path(&dir), &connections)?;
         Ok(Connected {
             agent: view_of(&agent, &connections),
