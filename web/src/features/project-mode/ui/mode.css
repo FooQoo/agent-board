@@ -19,6 +19,15 @@
   white-space: nowrap;
 }
 
+.mode-indicator--off {
+  border-color: var(--r-border);
+  background: transparent;
+  color: var(--r-text2);
+  cursor: default;
+  opacity: 0.6;
+  pointer-events: auto;
+}
+
 .mode-indicator > svg {
   width: 14px;
   height: 14px;

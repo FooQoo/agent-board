@@ -12,6 +12,15 @@
   line-height: 1;
 }
 
+/* A block, so that text-box can trim the line to the cap height and center the letter. */
+.agent-avatar__glyph {
+  display: block;
+}
+
+.agent-avatar__glyph--cap {
+  text-box: trim-both cap alphabetic;
+}
+
 .agent-identity {
   display: flex;
   align-items: center;
