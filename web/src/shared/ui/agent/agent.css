@@ -1,7 +1,7 @@
 .agent-avatar {
   display: inline-grid;
-  width: 1.4rem;
-  height: 1.4rem;
+  width: 1.2rem;
+  height: 1.2rem;
   flex: 0 0 auto;
   place-items: center;
   border-radius: 50%;
