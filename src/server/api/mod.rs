@@ -61,7 +61,6 @@ use notes::list_task_notes;
 use onboarding::*;
 use pages::*;
 use projects::*;
-use send::{send_epic, send_task};
 use summaries::{dismiss_summary, list_summaries};
 use summary::summary;
 use task_acceptance::*;
@@ -192,14 +191,7 @@ fn routes(index_page: axum::routing::MethodRouter<Arc<AppState>>) -> Router<Arc<
             put(set_draft),
         )
         .merge(task_edit::external_edit_route())
-        .route(
-            "/api/projects/{project_id}/tasks/{id}/send",
-            post(send_task),
-        )
-        .route(
-            "/api/projects/{project_id}/epics/{epic_id}/send",
-            post(send_epic),
-        )
+        .merge(send::routes())
         .route(
             "/api/projects/{project_id}/versions",
             get(get_versions).post(add_version),

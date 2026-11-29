@@ -40,7 +40,7 @@ use crate::domain::{Draft, ProjectId, ProjectMeta};
 use crate::error::AgpjError;
 use model::TaskView;
 pub use ops::{
-    Accepted, AnswerItem, AskInput, AskQuestion, EpicSent, EpicVersionSet, ImageChanges,
+    Accepted, AnswerItem, AskInput, AskQuestion, EpicSent, EpicVersionSet, GroupSent, ImageChanges,
     MAX_RESULTS, ProjectVersions, RecordedResult, ReleaseDoc, RequestImage, ResultInput,
     SendRequestInput, VersionChoice,
 };
