@@ -1,11 +1,55 @@
-import type { ColumnName } from '../../../shared/api/contracts';
+import type { AssignedAgent, ColumnName, RunState } from '../../../shared/api/contracts';
 
-/** What the picker needs of a task. A `TaskSummary` fits. */
+/** What the card picker needs of a task. A `TaskSummary` fits. */
 export interface PickerTask {
   id: number;
   title: string;
   taskStatus: ColumnName;
   taskStatusChangedAt?: string;
+  /** The agent the card is assigned to; a card with no agent shows no avatar. */
+  assignedAgent?: AssignedAgent;
+  /** Read only for a Doing card. */
+  agentStatus?: RunState;
+  /** The card waits on an open question; it shows over the run state. */
+  awaitingAnswer?: boolean;
+  /** The open questions the card waits on (`Q-<n>`). */
+  openQuestionIds?: readonly string[];
+}
+
+/**
+ * The state a card shows in the picker: its lane for Backlog, Todo and Done, and for a Doing card
+ * only the agent status (never the lane).
+ */
+export type CardState =
+  | 'backlog'
+  | 'todo'
+  | 'done'
+  | 'running'
+  | 'paused'
+  | 'awaitingAnswer'
+  | 'idle';
+
+export function cardStateOf(task: PickerTask): CardState {
+  if (task.taskStatus !== 'doing') return task.taskStatus;
+  if (task.awaitingAnswer) return 'awaitingAnswer';
+  return task.agentStatus ?? 'idle';
+}
+
+/** A Done card is listed but cannot take a request. */
+export const isPickable = (task: PickerTask): boolean => task.taskStatus !== 'done';
+
+/** The dictionary key of a state: the lane name or the run state. */
+export function stateKey(state: CardState): string {
+  return state === 'backlog' || state === 'todo' || state === 'done'
+    ? `column.${state}`
+    : `runState.${state}`;
+}
+
+/** The open question a request would answer: the one with the lowest number, as the server picks it. */
+export function firstOpenQuestionId(task: PickerTask): string | null {
+  const number = (id: string) => Number(id.replace(/\D/g, ''));
+  const ids = [...(task.openQuestionIds ?? [])].sort((a, b) => number(a) - number(b));
+  return ids[0] ?? null;
 }
 
 const LANE_ORDER: Record<ColumnName, number> = {

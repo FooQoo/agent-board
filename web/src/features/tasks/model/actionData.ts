@@ -18,4 +18,6 @@ export interface ActionDialogData {
   removedAttachmentIds?: string[];
   /** Ask AI: the Markdown text of the request; its images are in `attachments`. */
   requestText?: string;
+  /** Ask AI: the card the request is for; absent for a request with no card. */
+  targetTaskId?: number;
 }

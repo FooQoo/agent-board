@@ -62,11 +62,11 @@ export function sampleRequest(locale: GuideLocale): string {
 }
 
 /**
- * The cards "Attach task" offers in the guide's Ask AI box, as the real board offers its tasks.
- * They are numbered 1 to 3 so the attachment line reads like a real one; the guide sends nothing,
- * so these numbers never reach a task.
+ * The cards the "Card" picker offers in the guide's Ask AI box, as the real board offers its tasks.
+ * They are numbered 1 to 3 like real tasks; the guide sends nothing, so these numbers never reach
+ * a task.
  */
-export function sampleAttachTasks(locale: GuideLocale): PickerTask[] {
+export function sampleTargetCards(locale: GuideLocale): PickerTask[] {
   return TEXT[locale].titles.map((title, index) => ({
     id: index + 1,
     title,

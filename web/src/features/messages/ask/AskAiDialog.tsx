@@ -8,8 +8,10 @@ import { attachmentNoticeText } from '../../../shared/ui/editor/AttachmentPanel'
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 import { useAttachmentState } from '../../../shared/ui/editor/useAttachmentState';
 import { AskAiToolbar } from './AskAiToolbar';
-import { AttachTasks } from './AttachTasks';
+import { PickTarget } from './PickTarget';
 import type { PickerTask } from './pickerTasks';
+import { TargetPreview } from './TargetPreview';
+import { useTarget } from './useTarget';
 import './ask-ai.css';
 import { REQUEST_LIMIT } from './sendRequest';
 
@@ -17,6 +19,8 @@ import { REQUEST_LIMIT } from './sendRequest';
 export interface AskAiInput {
   text: string;
   attachments: EditorAttachment[];
+  /** The card the request is for; absent for a request with no card. */
+  targetTaskId?: number;
 }
 
 /** The demo build keeps nothing it could save pictures to. */
@@ -24,9 +28,10 @@ const PICTURES_ALLOWED = import.meta.env.MODE !== 'demo';
 
 /**
  * The "Ask AI" composer, laid out like a chat input: only the title on top, a plain text field that
- * fills the height, and a toolbar at the bottom with "Image" and "Send request" and the attached
- * thumbnails just above it. It has no epic selector, because a request is
- * linked to neither tasks nor epics. It is a modal on the board and a bottom sheet on a phone.
+ * fills the height, and a toolbar at the bottom with "Image", "Card" and "Send request" and the
+ * attached thumbnails just above it. The person picks one card or none; one line above the toolbar
+ * says what a send will do. It has no epic selector, because a request is linked to no epic. It is
+ * a modal on the board and a bottom sheet on a phone.
  */
 export function AskAiDialog({
   kind = 'dialog',
@@ -36,6 +41,7 @@ export function AskAiDialog({
   initialText = '',
   closeGuard,
   tasks = [],
+  loadQuestion,
 }: {
   /** A modal on the board, a bottom sheet on a phone. */
   kind?: 'dialog' | 'sheet';
@@ -51,8 +57,10 @@ export function AskAiDialog({
    * entered, and calls `after` only once the dialog has closed; it does nothing while a send runs.
    */
   closeGuard?: MutableRefObject<((after: () => void) => void) | null>;
-  /** The project's tasks, for "Attach task"; the button is left out when there are none. */
+  /** The project's tasks, for the "Card" picker; the button is left out when there are none. */
   tasks?: readonly PickerTask[];
+  /** Reads the text of an open question, shown with a card that waits on an answer. */
+  loadQuestion?: (questionId: string) => Promise<string>;
 }) {
   const { t } = useTranslation();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -60,6 +68,7 @@ export function AskAiDialog({
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const card = useTarget(tasks, loadQuestion);
   const images = useAttachmentState({ resolveStoredUrl: () => '' });
   const addImages = (files: File[]) => {
     if (!PICTURES_ALLOWED) return;
@@ -87,6 +96,7 @@ export function AskAiDialog({
   const validate = (): string | null => {
     if (text.trim() === '') return t('askAi.required');
     if ([...text.trim()].length > REQUEST_LIMIT) return t('askAi.tooLong', { max: REQUEST_LIMIT });
+    if (!card.sendable) return t('askAi.targetDone');
     return null;
   };
   const submit = async () => {
@@ -100,7 +110,11 @@ export function AskAiDialog({
     setSaving(true);
     onSavingChange?.(true);
     try {
-      await onSubmit({ text: text.trim(), attachments: images.attachments });
+      await onSubmit({
+        text: text.trim(),
+        attachments: images.attachments,
+        ...(card.target ? { targetTaskId: card.target.id } : {}),
+      });
       onClose();
     } catch (cause) {
       // Keep the server's reason visible so a refused request can be fixed; a network failure gets
@@ -145,19 +159,28 @@ export function AskAiDialog({
             images={images.attachments}
             error={error || notice}
             saving={saving}
-            canSend={dirty}
+            canSend={dirty && card.sendable}
+            sendLabel={card.state === 'awaitingAnswer' ? t('askAi.submitAnswer') : undefined}
+            preview={
+              <TargetPreview
+                task={card.target}
+                question={card.question}
+                disabled={saving}
+                onClear={card.clear}
+              />
+            }
             canAddImages={PICTURES_ALLOWED}
             onFiles={addImages}
             onRemove={images.remove}
             onSend={() => void submit()}
-            attach={
+            pick={
               tasks.length > 0 ? (
-                <AttachTasks
+                <PickTarget
                   kind={kind}
                   tasks={tasks}
-                  text={text}
+                  picked={card.target?.id ?? null}
                   disabled={saving}
-                  onChange={setText}
+                  onPick={card.pick}
                 />
               ) : undefined
             }

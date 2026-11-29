@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { matchesPickerQuery, orderPickerTasks, type PickerTask } from './pickerTasks';
+import {
+  cardStateOf,
+  firstOpenQuestionId,
+  isPickable,
+  matchesPickerQuery,
+  orderPickerTasks,
+  type PickerTask,
+  stateKey,
+} from './pickerTasks';
 
 const task = (id: number, taskStatus: PickerTask['taskStatus'], at = ''): PickerTask => ({
   id,
@@ -46,5 +54,50 @@ describe('matchesPickerQuery', () => {
   it('matches the title without regard to case', () => {
     expect(matchesPickerQuery(task(9, 'todo'), 'login')).toBe(true);
     expect(matchesPickerQuery(task(9, 'todo'), 'logout')).toBe(false);
+  });
+});
+
+describe('cardStateOf', () => {
+  const doing = (extra: Partial<PickerTask>): PickerTask => ({
+    ...task(1, 'doing'),
+    ...extra,
+  });
+
+  it('shows the lane for Backlog, Todo and Done', () => {
+    expect(cardStateOf(task(1, 'backlog'))).toBe('backlog');
+    expect(cardStateOf(task(1, 'todo'))).toBe('todo');
+    expect(cardStateOf(task(1, 'done'))).toBe('done');
+  });
+
+  it('shows only the agent status for a Doing card', () => {
+    expect(cardStateOf(doing({ agentStatus: 'running' }))).toBe('running');
+    expect(cardStateOf(doing({ agentStatus: 'paused' }))).toBe('paused');
+    expect(cardStateOf(doing({ agentStatus: 'idle' }))).toBe('idle');
+    expect(cardStateOf(doing({}))).toBe('idle');
+  });
+
+  it('puts an open question over the run state', () => {
+    expect(cardStateOf(doing({ agentStatus: 'paused', awaitingAnswer: true }))).toBe(
+      'awaitingAnswer',
+    );
+  });
+
+  it('names the dictionary key of each state', () => {
+    expect(stateKey('todo')).toBe('column.todo');
+    expect(stateKey('awaitingAnswer')).toBe('runState.awaitingAnswer');
+  });
+
+  it('lists a Done card but does not let it be picked', () => {
+    expect(isPickable(task(1, 'done'))).toBe(false);
+    expect(isPickable(task(1, 'doing'))).toBe(true);
+  });
+});
+
+describe('firstOpenQuestionId', () => {
+  it('picks the lowest question number, as the server does', () => {
+    expect(firstOpenQuestionId({ ...task(1, 'doing'), openQuestionIds: ['Q-12', 'Q-9'] })).toBe(
+      'Q-9',
+    );
+    expect(firstOpenQuestionId(task(1, 'doing'))).toBeNull();
   });
 });
