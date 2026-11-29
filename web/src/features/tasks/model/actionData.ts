@@ -20,4 +20,6 @@ export interface ActionDialogData {
   requestText?: string;
   /** Ask AI: the card the request is for; absent for a request with no card. */
   targetTaskId?: number;
+  ifAwaiting?: 'withdraw';
+  stop?: boolean;
 }

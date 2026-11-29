@@ -208,6 +208,38 @@
               "id": "messages-askai--sheet-target-awaiting-japanese",
               "states": ["bottom sheet", "japanese", "awaiting answer card"],
               "interaction": true
+            },
+            {
+              "id": "messages-askai--target-running-stop-chosen",
+              "states": [
+                "modal",
+                "running card",
+                "stop choice",
+                "stop and send button",
+                "stop part sent"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--target-awaiting-withdraw",
+              "states": [
+                "modal",
+                "awaiting answer card",
+                "withdraw choice",
+                "question kept in view",
+                "withdraw part sent"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--target-plan-refused",
+              "states": ["modal", "no card", "plan refused", "error line", "text kept"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--sheet-target-stop-chosen",
+              "states": ["bottom sheet", "running card", "stop choice"],
+              "interaction": true
             }
           ]
         }

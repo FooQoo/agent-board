@@ -104,6 +104,8 @@ export function ActionDialog({
               requestText: input.text,
               attachments: input.attachments,
               targetTaskId: input.targetTaskId,
+              ifAwaiting: input.ifAwaiting,
+              stop: input.stop,
             })
           }
           loadQuestion={

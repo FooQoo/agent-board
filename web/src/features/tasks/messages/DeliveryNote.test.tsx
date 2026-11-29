@@ -1,0 +1,20 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import '@/shared/i18n';
+import { DeliveryNote } from './MessageDetailParts';
+
+describe('DeliveryNote', () => {
+  it('says a note was delivered, or acknowledged', () => {
+    const { rerender } = render(<DeliveryNote delivery="delivered" />);
+    expect(screen.getByText('Delivered to the card’s session.')).toBeTruthy();
+    rerender(<DeliveryNote delivery="acknowledged" />);
+    expect(screen.getByText('The card’s session acknowledged it.')).toBeTruthy();
+  });
+
+  it('says nothing for a stored note or a request with no card', () => {
+    const { container, rerender } = render(<DeliveryNote delivery="pending" />);
+    expect(container.textContent).toBe('');
+    rerender(<DeliveryNote delivery={null} />);
+    expect(container.textContent).toBe('');
+  });
+});

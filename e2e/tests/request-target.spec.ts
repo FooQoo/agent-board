@@ -161,3 +161,73 @@ test.describe('on a phone', () => {
     await checkKeyboard(page, await open(page));
   });
 });
+
+test.describe('the stop choice and the planning start', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await waitForSync(page);
+  });
+
+  const fulfillRequest = async (page: Page, status: number, body: unknown) => {
+    const seen: string[] = [];
+    await page.route('**/api/projects/*/messages/requests', async (route) => {
+      seen.push(route.request().postData() ?? '');
+      await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    });
+    return seen;
+  };
+
+  test('a Running card offers a note or a stop, and the stop is sent with the request', async ({ page }) => {
+    const seen = await fulfillRequest(page, 201, { request: { id: 'Q-1' } });
+    const composer = await openAskAi(page);
+    await fillRequest(composer, TEXT);
+    await cardButton(composer).click();
+    await row(page, 11).click();
+    const note = composer.getByRole('radio', { name: 'Send note' });
+    const stop = composer.getByRole('radio', { name: 'Stop the run' });
+    await expect(note).toBeChecked();
+    // The two choices are the same size.
+    const [a, b] = [await note.locator('xpath=..').boundingBox(), await stop.locator('xpath=..').boundingBox()];
+    expect(Math.round(a?.width ?? 0)).toBe(Math.round(b?.width ?? 1));
+    expect(Math.round(a?.height ?? 0)).toBe(Math.round(b?.height ?? 1));
+    expect(a?.height).toBeGreaterThanOrEqual(44);
+    await stop.click();
+    await expect(composer.getByText('Stops the run; the session is kept so you can resume it')).toBeVisible();
+    await composer.getByRole('button', { name: 'Stop and send' }).click();
+    await expect(composer).toBeHidden();
+    expect(seen[0]).toMatch(/name="targetTaskId"\r\n\r\n11\r\n/);
+    expect(seen[0]).toMatch(/name="stop"\r\n\r\ntrue\r\n/);
+  });
+
+  test('a card that waits on an answer shows its question and can withdraw it', async ({ page }) => {
+    const seen = await fulfillRequest(page, 201, { request: { id: 'Q-1' } });
+    const composer = await openAskAi(page);
+    await fillRequest(composer, TEXT);
+    await cardButton(composer).click();
+    await expect(row(page, 12)).toContainText('Awaiting answer');
+    await row(page, 12).click();
+    await expect(composer.getByText("AI's question")).toBeVisible();
+    await expect(composer.getByRole('button', { name: 'Send answer' })).toBeVisible();
+    await composer.getByRole('radio', { name: 'Send a different request' }).click();
+    await composer.getByRole('button', { name: 'Send request' }).click();
+    await expect(composer).toBeHidden();
+    expect(seen[0]).toMatch(/name="ifAwaiting"\r\n\r\nwithdraw\r\n/);
+  });
+});
+
+test.describe('a request with no card', () => {
+  test.use({ dropPlanPart: false });
+
+  test('starts the planning session, and shows the reason when it cannot start', async ({ page }) => {
+    await page.goto('/');
+    await waitForSync(page);
+    const composer = await openAskAi(page);
+    await fillRequest(composer, TEXT);
+    const sent = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/messages/requests'));
+    await composer.getByRole('button', { name: 'Send request' }).click();
+    expect((await sent).postData() ?? '').toMatch(/name="plan"\r\n\r\ntrue\r\n/);
+    // The fixture's agent has no tool, so the server refuses and the form keeps the text.
+    await expect(composer.getByRole('alert')).toContainText('no tool');
+    await expect(requestField(composer)).toHaveValue(TEXT);
+  });
+});

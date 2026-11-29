@@ -41,6 +41,10 @@ export const messagesJa = {
       answerNote: 'AI があなたの回答を受け取ると、この質問は一覧から消えます。',
       yourAnswer: 'あなたの回答',
       requestNote: 'AI が受け取ると、この依頼は一覧から消えます。',
+      delivery: {
+        delivered: 'カードのセッションに届けました。',
+        acknowledged: 'カードのセッションが受け取りました。',
+      },
       withdraw: '取り下げる',
       withdrawing: '取り下げています…',
       later: 'あとでやる',
