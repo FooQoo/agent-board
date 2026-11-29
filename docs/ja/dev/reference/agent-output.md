@@ -176,7 +176,7 @@
 | `message accept` | 依頼なら`{request}`、回答済みの質問なら`{question}`。質問のテキスト出力は`Accepted the answer of Q-12.`です。 |
 | `message withdraw` | 取り下げたものに応じて`{question}`または`{request}`。 |
 
-質問は`id`・`type`・`from`・`to`・`body`・`tasks`・`choices`・`recommendedChoiceId`・`reply`（`choiceId`・`choiceLabel`・`text`・`images`・`imagePaths`・`via`・`at`・`acceptedAt`、なければ`null`）・`status`・`referencedBy`・`createdAt`・`withdrawnAt`を持ちます。`images`は人が回答に添えた画像のファイル名、`imagePaths`はその絶対パスで、エージェントはこれを開けます。`imagePaths`はCLIの出力と進捗の表にだけあり、サーバーのルートには出ません。`message show`・`message ask`・`message wait`のテキスト出力は、画像ごとに`Image: <path>`の行を1つ出します。`reply`の`acceptedAt`は常にあり、AIが回答を受け取るまでは`null`、受け取るとタイムスタンプです。`message show`は、受け取り済みの回答に`Accepted at …`の行を出します。依頼は`id`・`type`・`from`・`to`・`body`・`status`・`acceptedAt`・`withdrawnAt`・`createdAt`を持ちます。状態の意味は[メッセージ](./files.md#メッセージ)を参照してください。
+質問は`id`・`type`・`from`・`to`・`body`・`tasks`・`choices`・`recommendedChoiceId`・`reply`（`choiceId`・`choiceLabel`・`text`・`images`・`imagePaths`・`via`・`at`・`acceptedAt`、なければ`null`）・`status`・`referencedBy`・`createdAt`・`withdrawnAt`・`urgent`（`message ask --urgent`で渡された理由、なければ`null`）を持ちます。`images`は人が回答に添えた画像のファイル名、`imagePaths`はその絶対パスで、エージェントはこれを開けます。`imagePaths`はCLIの出力と進捗の表にだけあり、サーバーのルートには出ません。`message show`・`message ask`・`message wait`のテキスト出力は、画像ごとに`Image: <path>`の行を1つ出します。`reply`の`acceptedAt`は常にあり、AIが回答を受け取るまでは`null`、受け取るとタイムスタンプです。`message show`は、受け取り済みの回答に`Accepted at …`の行を出します。依頼は`id`・`type`・`from`・`to`・`body`・`status`・`acceptedAt`・`withdrawnAt`・`createdAt`を持ちます。状態の意味は[メッセージ](./files.md#メッセージ)を参照してください。
 
 `message ask`と`message wait`は、質問が回答または取り下げで終わって待機が終わったとき、返した回答を受け取ります。タイムアウトでは何も受け取りません。エージェントがチャットから人の代わりに記録した回答（`message answer --via chat`）は、受け付け済みで書かれます。したがって`message accept`が必要なのは、Hookと進行表で見た回答だけです。
 

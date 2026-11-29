@@ -157,6 +157,8 @@ agpj --project "My project" message ask --actor ai --brainstorm --questions-json
 
 In sleep mode `message ask` is not refused: it stores the questions as held and prints `Held 2 questions: Q-5, Q-6.` (`{"type": "held", "questions": [{"id": "Q-5"}, {"id": "Q-6"}]}` with `--json`) at once, even without `--no-wait`. A held question does not reach the board, the notifications, or the chat, and its tasks keep working. `agpj message withdraw <id> --actor ai` withdraws one, and `agpj message wait` on a held question returns at once. When sleep ends, by `agpj mode sparring` or the end of the daily window, `agpj mode` prints `Released 2 held questions: Q-5, Q-6.` and they behave like ordinary open questions. The agent has a subagent decide what it can, continues with the conclusion, and records it on the task:
 
+When a question must reach you even in sleep mode, the agent adds `--urgent --reason "<why it cannot wait>"`. The two options need each other, and the reason is 1 to 500 characters. An urgent question is not held: it opens at once as an ordinary question, reaches the board and the notifications, and its tasks wait for your answer. The board shows an **Urgent** mark and the reason above the question, and the task history records "Asked an urgent question" with the reason. Outside sleep mode `--urgent` changes nothing except the stored mark and reason. Agents use it only before an irreversible action, before an action with external effects, or when work is truly blocked.
+
 ```sh
 agpj --project "My project" decision add 1 \
   --question "Delete or keep the old rows?" --choice "Keep and migrate" \

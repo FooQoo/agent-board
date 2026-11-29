@@ -29,6 +29,7 @@ pub fn ask(
             project,
             AskInput {
                 held: false,
+                urgent: None,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![AskQuestion {
@@ -82,6 +83,7 @@ pub fn ask_choices(
             project,
             AskInput {
                 held: false,
+                urgent: None,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![AskQuestion {

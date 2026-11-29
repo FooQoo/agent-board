@@ -37,6 +37,7 @@ export const messagesJa = {
     },
     detail: {
       back: '一覧へ戻る',
+      urgent: '緊急',
       blocks: '返事があるまで {{tasks}} は止まります',
       answerNote: 'AI があなたの回答を受け取ると、この質問は一覧から消えます。',
       yourAnswer: 'あなたの回答',

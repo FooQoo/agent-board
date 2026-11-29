@@ -287,6 +287,7 @@ Add a dark theme to the settings screen.
 | `createdAt` | When the message was created. |
 | `withdrawnAt` | `null` or when it was withdrawn. A message with a reply or an acceptance is not withdrawn. |
 | `heldAt` | Questions only; left out unless set. When the question was asked during sleep mode and held back. It is removed when sleep ends and the question is released. |
+| `urgent` | Questions only; left out unless set. The reason given with `message ask --urgent --reason`, as one line of 1 to 500 characters. An urgent question asked in sleep mode has no `heldAt`: it is open at once. |
 
 Fields of a question:
 

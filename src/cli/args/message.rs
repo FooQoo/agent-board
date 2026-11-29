@@ -82,6 +82,12 @@ pub struct MessageAskArgs {
     /// Mark the questions as brainstorm questions about the current brainstorm target (refused when the project is not in brainstorm mode)
     #[arg(long)]
     pub brainstorm: bool,
+    /// In sleep mode, do not hold the questions: ask the user now. Use it only before an irreversible action, before an action with external effects, or when work is truly blocked. Needs --reason
+    #[arg(long)]
+    pub urgent: bool,
+    /// Why the question cannot wait (shown to the user with the question); needs --urgent
+    #[arg(long, value_name = "TEXT")]
+    pub reason: Option<String>,
 }
 
 #[derive(Args, Debug)]

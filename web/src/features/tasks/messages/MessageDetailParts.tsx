@@ -4,7 +4,12 @@ import { WriteError } from '@/shared/api/writeErrors';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner/Spinner';
-import { type BrainstormRef, brainstormLabel, type NoteDelivery } from './model/messages';
+import {
+  type BrainstormRef,
+  brainstormLabel,
+  type MessageDetail,
+  type NoteDelivery,
+} from './model/messages';
 import type { RequestPlan } from './model/requestPlan';
 
 /** How a failed write is told: a conflict (409) is the question changing under the person. */
@@ -70,6 +75,26 @@ export function BrainstormBadge({ target }: { target: BrainstormRef }) {
         {t('mode.brainstormBadge', { target: brainstormLabel(target) })}
       </Badge>
     </p>
+  );
+}
+
+/** The reason an agent gave for asking during sleep mode, so the person sees why it came through. */
+export function UrgentNote({ reason }: { reason: string }) {
+  const { t } = useTranslation();
+  return (
+    <p className="message-detail__brainstorm">
+      <Badge variant="destructive">{t('messages.detail.urgent')}</Badge> {reason}
+    </p>
+  );
+}
+
+/** The marks above an opened question: its brainstorm target and the reason it is urgent. */
+export function QuestionMarks({ detail }: { detail: MessageDetail }) {
+  return (
+    <>
+      {detail.brainstorm && <BrainstormBadge target={detail.brainstorm} />}
+      {detail.urgent && <UrgentNote reason={detail.urgent} />}
+    </>
   );
 }
 

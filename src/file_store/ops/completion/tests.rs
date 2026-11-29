@@ -191,6 +191,7 @@ fn pending_is_left_alone_then_answered_task_is_reconsidered() {
             &f.project,
             crate::file_store::AskInput {
                 held: false,
+                urgent: None,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![crate::file_store::AskQuestion {

@@ -337,6 +337,7 @@ mod tests {
                     actor: Actor::Ai,
                     brainstorm: None,
                     held: false,
+                    urgent: None,
                     questions: vec![AskQuestion {
                         body: "Ship now?".into(),
                         choices: vec![],

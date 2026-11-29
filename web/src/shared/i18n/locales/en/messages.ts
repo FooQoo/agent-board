@@ -37,6 +37,7 @@ export const messagesEn = {
     },
     detail: {
       back: 'Back to list',
+      urgent: 'Urgent',
       blocks: '{{tasks}} stay blocked until you reply',
       answerNote: 'It leaves the list once an AI takes your answer in.',
       yourAnswer: 'Your answer',

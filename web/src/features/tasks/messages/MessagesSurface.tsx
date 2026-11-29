@@ -14,9 +14,9 @@ import type { DecisionAnswerView } from '../answer/decisionAnswerView';
 import {
   BackButton,
   BlocksNote,
-  BrainstormBadge,
   DetailState,
   failureKey,
+  QuestionMarks,
   RequestProgress,
 } from './MessageDetailParts';
 import { MessageList } from './MessageRows';
@@ -226,7 +226,7 @@ export function MessagesSurface({
     body = (
       <div className="message-detail">
         {back}
-        {detail.brainstorm && <BrainstormBadge target={detail.brainstorm} />}
+        <QuestionMarks detail={detail} />
         <p className="message-detail__blocks">{t('messages.detail.answerNote')}</p>
         <DecisionQuestion
           question={detail.body}
@@ -249,7 +249,7 @@ export function MessagesSurface({
       <div className="decision-panel message-detail message-detail--panel">
         <div className="decision-panel__question message-detail__question">
           {back}
-          {detail.brainstorm && <BrainstormBadge target={detail.brainstorm} />}
+          <QuestionMarks detail={detail} />
           {blocks}
           <DecisionQuestion
             question={detail.body}

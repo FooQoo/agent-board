@@ -38,6 +38,7 @@ Select a question or a request to open it in place of the list. An answered ques
 Select a question in the list, or select **Answer the question** on its card to open the list at that task's first open question. The question opens in a wide modal with two columns:
 
 - On the left, the question, drawn like a task body. When tasks wait on it, a note above it says so, such as **#21 #22 stay blocked until you reply**.
+  A question the agent asked as urgent while the project was in sleep mode shows an **Urgent** mark and the agent's reason above the question.
 - On the right, your answer: choose one of the offered options, write a note, or do both.
 
 **Later** and **Send answer** stay at the bottom, so they are in reach however long the question is. **Send answer** sends your answer at once and returns to the list. **Later** closes the list and keeps nothing. You can also close it with the close button, Escape, or a click outside. Closing never asks for confirmation.

@@ -85,6 +85,7 @@ impl Fixture {
                 &self.project,
                 AskInput {
                     held: false,
+                    urgent: None,
                     actor: Actor::Ai,
                     brainstorm: None,
                     questions: vec![AskQuestion {
@@ -154,6 +155,7 @@ fn every_message_is_one_file_and_one_sequence_numbers_them() {
             &f.project,
             AskInput {
                 held: false,
+                urgent: None,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![
@@ -792,6 +794,7 @@ fn a_refused_ask_writes_nothing_and_reserves_no_number() {
             &f.project,
             AskInput {
                 held: false,
+                urgent: None,
                 actor,
                 brainstorm: None,
                 questions,
@@ -867,6 +870,7 @@ fn a_question_copied_into_history_keeps_which_question_an_image_came_from() {
             &f.project,
             AskInput {
                 held: false,
+                urgent: None,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![
@@ -926,6 +930,7 @@ fn a_released_held_question_keeps_which_question_an_image_came_from() {
             &f.project,
             AskInput {
                 held: true,
+                urgent: None,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![AskQuestion {

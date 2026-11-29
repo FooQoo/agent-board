@@ -55,6 +55,8 @@ struct QuestionFront {
     _asked_by: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     brainstorm: Option<crate::mode::Target>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    urgent: Option<String>,
     #[serde(default)]
     reply: Option<ReplyFront>,
     #[serde(default, with = "crate::clock::serde_opt_utc")]
@@ -145,6 +147,7 @@ pub fn parse_message(id: &str, text: &str) -> Result<Message, Defect> {
                 held_at: f.held_at,
                 created_at: f.created_at,
                 brainstorm: f.brainstorm,
+                urgent: f.urgent,
             }))
         }
         Some("human") => {
@@ -185,6 +188,7 @@ pub fn render_message(message: &Message) -> Result<String, Defect> {
                 recommended: q.recommended.clone(),
                 _asked_by: None,
                 brainstorm: q.brainstorm.clone(),
+                urgent: q.urgent.clone(),
                 reply: q.reply.as_ref().map(|r| ReplyFront {
                     choice: r.choice.clone(),
                     text: r.text.clone(),
@@ -245,6 +249,35 @@ mod tests {
     }
 
     #[test]
+    fn an_urgent_question_keeps_its_reason() {
+        let text = "---\nfrom: ai\nto: human\nurgent: Deletes data for good.\nreply: null\nwithdrawnAt: null\ncreatedAt: 2026-11-17T09:00:00Z\n---\nDelete?\n";
+        let Message::Question(q) = parse_message("Q-1", text).unwrap() else {
+            panic!("a question");
+        };
+        assert_eq!(q.urgent.as_deref(), Some("Deletes data for good."));
+        let written = render_message(&Message::Question(q.clone())).unwrap();
+        assert!(
+            written.contains("urgent: Deletes data for good."),
+            "{written}"
+        );
+        assert_eq!(
+            parse_message("Q-1", &written).unwrap(),
+            Message::Question(q)
+        );
+        // An ordinary question writes no `urgent` field.
+        let plain = text.replace("urgent: Deletes data for good.\n", "");
+        let Message::Question(q) = parse_message("Q-1", &plain).unwrap() else {
+            panic!("a question");
+        };
+        assert!(q.urgent.is_none());
+        assert!(
+            !render_message(&Message::Question(q))
+                .unwrap()
+                .contains("urgent")
+        );
+    }
+
+    #[test]
     fn a_reply_and_a_request_round_trip() {
         let at = parse_utc("2026-11-17T10:00:00Z").unwrap();
         let q = Question {
@@ -265,6 +298,7 @@ mod tests {
             held_at: None,
             created_at: at,
             brainstorm: None,
+            urgent: None,
         };
         let written = render_message(&Message::Question(q.clone())).unwrap();
         assert!(written.contains("via: cli") && !written.contains("choice:"));
