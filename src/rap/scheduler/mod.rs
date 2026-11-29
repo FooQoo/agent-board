@@ -2,6 +2,7 @@
 
 mod board_session;
 mod claim;
+mod codex_live;
 mod lifecycle;
 mod live;
 mod output;

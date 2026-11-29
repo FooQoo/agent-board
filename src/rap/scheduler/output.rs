@@ -40,6 +40,10 @@ pub struct Observed {
     pub turn_active: Arc<AtomicBool>,
     pub turns_ended: Arc<AtomicUsize>,
     pub last_turn_event_ms: Arc<AtomicI64>,
+    /// What a live Codex app-server said: the replies to our requests by id, and the turn that
+    /// runs now.
+    pub rpc_replies: Arc<Mutex<std::collections::HashMap<i64, serde_json::Value>>>,
+    pub current_turn: Arc<Mutex<Option<String>>>,
 }
 
 impl Observed {
@@ -69,11 +73,19 @@ impl Observed {
         self.turns_ended.load(Ordering::SeqCst) > 0 && !self.turn_active.load(Ordering::SeqCst)
     }
 
+    pub fn turns_ended(&self) -> usize {
+        self.turns_ended.load(Ordering::SeqCst)
+    }
+
     pub fn last_turn_event_ms(&self) -> i64 {
         self.last_turn_event_ms.load(Ordering::SeqCst)
     }
 
-    pub(super) fn track_turns(&self, line: &str) {
+    pub(super) fn track_turns(&self, provider: Provider, line: &str) {
+        if provider == Provider::Codex {
+            super::codex_live::track(self, line);
+            return;
+        }
         // Most lines are neither; only parse the two that can be.
         if !line.contains("\"init\"") && !line.contains("\"result\"") {
             return;
@@ -96,7 +108,7 @@ impl Observed {
     }
 
     fn take_line(&self, provider: Provider, line: String) {
-        self.track_turns(&line);
+        self.track_turns(provider, &line);
         let found = parse_permission_denials(provider, &line);
         if !found.is_empty() {
             *lock(&self.denied_tools) = found;
