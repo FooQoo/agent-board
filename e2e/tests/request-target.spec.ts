@@ -230,4 +230,45 @@ test.describe('a request with no card', () => {
     await expect(composer.getByRole('alert')).toContainText('no tool');
     await expect(requestField(composer)).toHaveValue(TEXT);
   });
+
+  test('going on to implementation is off by default, the same size as its neighbour, and sent when chosen', async ({ page }) => {
+    const seen: string[] = [];
+    await page.route('**/api/projects/*/messages/requests', async (route) => {
+      seen.push(route.request().postData() ?? '');
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ request: { id: 'Q-1' } }) });
+    });
+    for (const implement of [false, true]) {
+      // A sent request opens the Messages panel, so each round starts from the board again.
+      await page.goto('/');
+      await waitForSync(page);
+      const composer = await openAskAi(page);
+      await fillRequest(composer, TEXT);
+      const planOnly = composer.getByRole('radio', { name: 'Plan only' });
+      const through = composer.getByRole('radio', { name: 'Go on to implementation' });
+      await expect(planOnly).toBeChecked();
+      // Equal up to the rounding of a half pixel. The composer may still be settling as it opens, so measure until the two agree.
+      await expect
+        .poll(async () => {
+          const [a, b] = [await planOnly.locator('xpath=..').boundingBox(), await through.locator('xpath=..').boundingBox()];
+          return Math.max(Math.abs((a?.width ?? 0) - (b?.width ?? 99)), Math.abs((a?.height ?? 0) - (b?.height ?? 99)));
+        })
+        .toBeLessThanOrEqual(1);
+      if (implement) {
+        await through.click();
+        await expect(composer.getByText(/a small request goes on to implementation/)).toBeVisible();
+      }
+      // A card takes the place of the choice: a note is not planned.
+      await cardButton(composer).click();
+      await row(page, 15).click();
+      await expect(composer.getByRole('radio', { name: 'Go on to implementation' })).toBeHidden();
+      await composer.getByRole('button', { name: 'Remove the target' }).click();
+      await expect(composer.getByRole('radio', { name: 'Plan only' })).toBeVisible();
+      await composer.getByRole('button', { name: 'Send request' }).click();
+      await expect(composer).toBeHidden();
+    }
+    expect(seen[0]).toMatch(/name="plan"\r\n\r\ntrue\r\n/);
+    expect(seen[0]).not.toContain('name="implement"');
+    expect(seen[1]).toMatch(/name="plan"\r\n\r\ntrue\r\n/);
+    expect(seen[1]).toMatch(/name="implement"\r\n\r\ntrue\r\n/);
+  });
 });

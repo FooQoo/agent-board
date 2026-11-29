@@ -10,7 +10,7 @@ import './target.css';
 export function previewKey(state: CardState | null, second = false): string {
   switch (state) {
     case null:
-      return 'askAi.previewPlan';
+      return second ? 'askAi.previewImplement' : 'askAi.previewPlan';
     case 'backlog':
     case 'todo':
       return 'askAi.previewQueued';
@@ -41,17 +41,23 @@ export function TargetPreview({
   task: PickerTask | null;
   /** The text of the open question an Awaiting-answer card waits on; `null` while it is not known. */
   question: string | null;
-  /** The second choice of the state is picked; the preview line follows it. */
+  /** The second choice is picked (stop, withdraw, or go on to implementation); the preview line follows it. */
   second?: boolean;
   disabled?: boolean;
   onClear: () => void;
-  /** The choices this state offers, drawn between the question and the preview line. */
+  /** The choices on offer, drawn between the question and the preview line. */
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const state = task ? cardStateOf(task) : null;
   const text = t(previewKey(state, second));
-  if (!task) return <p className="ask-target__preview">{text}</p>;
+  if (!task)
+    return (
+      <div className="ask-target__plain">
+        {children}
+        <p className="ask-target__preview">{text}</p>
+      </div>
+    );
   return (
     <div className="ask-target__chosen">
       <div className="ask-target__chosen-row">

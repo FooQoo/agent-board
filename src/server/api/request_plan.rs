@@ -66,7 +66,7 @@ pub(super) async fn plan_request(
         Ok(project) => project,
         Err(error) => return agpj_error_response(&error),
     };
-    start_request_plan(&state, &project, &id).await
+    start_request_plan(&state, &project, &id, false).await
 }
 
 /// Starts the planning run of the open request `id`. Refused with 409 when the request has a
@@ -76,6 +76,7 @@ pub(crate) async fn start_request_plan(
     state: &AppState,
     project: &ProjectId,
     id: &str,
+    implement: bool,
 ) -> Response {
     let (pid, rid) = (project.clone(), id.to_owned());
     let request = match with_files(state, move |store| store.message(&pid, &rid)).await {
@@ -108,7 +109,7 @@ pub(crate) async fn start_request_plan(
         return conflict(&reason);
     }
     match begin(
-        state, &files, project, &name, &request, &workspace, provider,
+        state, project, &name, &request, &workspace, provider, implement,
     ) {
         Ok(work_id) => {
             refresh_index(state);
@@ -131,13 +132,14 @@ pub(crate) async fn start_request_plan(
 /// request that is still open.
 fn begin(
     state: &AppState,
-    files: &FileStore,
     project: &ProjectId,
     name: &str,
     request: &RequestView,
     workspace: &std::path::Path,
     provider: Provider,
+    implement: bool,
 ) -> Result<i64, Box<Response>> {
+    let files = &FileStore::open(&state.shared);
     let title = format!("Plan request {}", request.id);
     let item = state
         .rap
@@ -158,7 +160,7 @@ fn begin(
         .scheduler
         .configure_work(item.id, provider, true)
         .map_err(|e| Box::new(rap_error(e)))?;
-    let brief = plan_brief(name, &request.id, &request.body);
+    let brief = plan_brief(name, &request.id, &request.body, implement);
     let baseline = Baseline::of(files, project).map_err(|e| Box::new(agpj_error_response(&e)))?;
     state
         .rap
@@ -171,6 +173,13 @@ fn begin(
             &baseline.encode(),
         )
         .map_err(|e| Box::new(rap_error(e)))?;
+    if implement {
+        state
+            .rap
+            .store
+            .mark_request_implement(item.id)
+            .map_err(|e| Box::new(rap_error(e)))?;
+    }
     files
         .accept_message(project, &request.id, Actor::Ai, crate::clock::now())
         .map_err(|error| Box::new(agpj_error_response(&error)))?;

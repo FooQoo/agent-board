@@ -46,19 +46,71 @@ describe('withOpenQuestions', () => {
 });
 
 describe('sendTasks', () => {
-  it('sends the cards one after another and reports the ones that failed', async () => {
+  it('sends the cards to Todo in one request and reports what moved', async () => {
+    postTask.mockResolvedValueOnce({ sent: [1, 2, 3, 4], epics: [{ epicId: 'HOTL', count: 3 }] });
+    const outcome = await sendTasks(PROJECT, [1, 3], false);
+    expect(outcome).toEqual({
+      sent: [1, 2, 3, 4],
+      failed: [],
+      moved: { total: 4, epics: [{ epicId: 'HOTL', count: 3 }] },
+    });
+    expect(postTask).toHaveBeenCalledTimes(1);
+    expect(postTask.mock.calls[0]?.[0]).toBe(`/api/projects/${PROJECT}/tasks/send`);
+    expect(postTask.mock.calls[0]?.[1]).toEqual({ taskIds: [1, 3], ack: false });
+  });
+
+  it('counts a request that moved nothing as sent, and a refused one as failed', async () => {
+    postTask.mockResolvedValueOnce({ sent: [], epics: [] });
+    expect(await sendTasks(PROJECT, [1], false)).toEqual({ sent: [1], failed: [], moved: null });
+    postTask.mockRejectedValueOnce(new Error('no'));
+    expect(await sendTasks(PROJECT, [1, 2], false)).toEqual({ sent: [], failed: [1, 2] });
+  });
+
+  it('moves to Doing or Done one card after another and reports the ones that failed', async () => {
     postTask
       .mockResolvedValueOnce({})
       .mockRejectedValueOnce(new Error('no'))
       .mockResolvedValueOnce({});
-    const outcome = await sendTasks(PROJECT, [1, 2, 3], false);
+    const outcome = await sendTasks(PROJECT, [1, 2, 3], false, 'doing');
     expect(outcome).toEqual({ sent: [1, 3], failed: [2] });
     expect(postTask.mock.calls.map((call) => call[0])).toEqual([
-      `/api/projects/${PROJECT}/tasks/1/send`,
-      `/api/projects/${PROJECT}/tasks/2/send`,
-      `/api/projects/${PROJECT}/tasks/3/send`,
+      `/api/projects/${PROJECT}/tasks/1/move`,
+      `/api/projects/${PROJECT}/tasks/2/move`,
+      `/api/projects/${PROJECT}/tasks/3/move`,
     ]);
-    expect(postTask.mock.calls[0]?.[1]).toEqual({ ack: false });
+  });
+});
+
+describe('useBacklogSend with epics', () => {
+  const epic = { id: 'HOTL', name: 'HOTL', color: '#0a7' };
+  const inEpic = (id: number, open: string[] = []) => ({ ...card(id, 'backlog', open), epic });
+
+  it('says in a notice which epic moved to Todo, and how many cards', async () => {
+    postTask.mockResolvedValue({
+      sent: [1, 2, 3, 4],
+      epics: [{ epicId: 'HOTL', count: 4 }],
+    });
+    const tasks = [1, 2, 3, 4].map((id) => inEpic(id));
+    const { result } = renderHook(() => useBacklogSend(PROJECT, tasks, vi.fn()));
+    act(() => {
+      result.current.request([2]);
+    });
+    await waitFor(() => expect(result.current.movedNotice).not.toBeNull());
+    expect(result.current.movedNotice).toBe('Epic HOTL: 4 cards moved to Todo');
+    expect(postTask.mock.calls[0]?.[1]).toEqual({ taskIds: [2], ack: false });
+    act(() => result.current.dismissMovedNotice());
+    expect(result.current.movedNotice).toBeNull();
+  });
+
+  it('warns about an open question of a card that goes along with the picked one', () => {
+    const tasks = [inEpic(1), inEpic(2, ['Q-1']), card(3, 'backlog', ['Q-2'])];
+    const { result } = renderHook(() => useBacklogSend(PROJECT, tasks, vi.fn()));
+    let started = true;
+    act(() => {
+      started = result.current.request([1]);
+    });
+    expect(started).toBe(false);
+    expect(result.current.confirming?.warned.map((task) => task.id)).toEqual([2]);
   });
 });
 
@@ -66,7 +118,7 @@ describe('useBacklogSend', () => {
   const tasks = [card(1, 'backlog'), card(2, 'backlog', ['Q-1']), card(3, 'todo')];
 
   it('sends at once without a warning and shows no notice', async () => {
-    postTask.mockResolvedValue({});
+    postTask.mockResolvedValue({ sent: [1], epics: [] });
     const onSent = vi.fn();
     const { result } = renderHook(() => useBacklogSend(PROJECT, tasks, onSent));
     let started = false;
@@ -80,7 +132,7 @@ describe('useBacklogSend', () => {
   });
 
   it('asks for a confirmation when a card has an open question, and sends with the acknowledgement', async () => {
-    postTask.mockResolvedValue({});
+    postTask.mockResolvedValue({ sent: [1, 2], epics: [] });
     const { result } = renderHook(() => useBacklogSend(PROJECT, tasks, vi.fn()));
     let started = true;
     act(() => {
@@ -95,7 +147,7 @@ describe('useBacklogSend', () => {
       result.current.request([1, 2]);
     });
     act(() => result.current.confirm());
-    await waitFor(() => expect(postTask).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(postTask).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(result.current.busy).toBe(false));
     expect(result.current.notice).toBeNull();
     expect(postTask.mock.calls.every((call) => (call[1] as { ack: boolean }).ack)).toBe(true);

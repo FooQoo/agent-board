@@ -79,6 +79,8 @@ test("the picked cards are grabbed together and dropped on the Todo lane", async
 	await backlog.getByRole("button", { name: "Select cards to send to Todo" }).click();
 	await backlog.getByRole("checkbox", { name: `Select #${a}` }).click();
 	await backlog.getByRole("checkbox", { name: `Select #${c}` }).click();
+	// The selection table is taller than the cards were: bring the grabbed card back into view.
+	await backlog.getByRole("button", { name: /Backlog plan 1/ }).scrollIntoViewIfNeeded();
 	const source = await settledBox(backlog.getByRole("button", { name: /Backlog plan 1/ }));
 	const target = await settledBox(page.getByRole("region", { name: "Todo" }));
 	await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
@@ -112,6 +114,7 @@ async function settledBox(locator: Locator) {
 
 /** Drags the Backlog card named `name` onto the lane named `lane`, the way a person does with the mouse. */
 async function dragBacklogCardTo(page: Page, name: RegExp, lane: string) {
+	await page.getByRole("region", { name: "Backlog" }).getByRole("button", { name }).scrollIntoViewIfNeeded();
 	const source = await settledBox(page.getByRole("region", { name: "Backlog" }).getByRole("button", { name }));
 	const target = await settledBox(page.getByRole("region", { name: lane }));
 	await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);

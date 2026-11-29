@@ -190,6 +190,15 @@ A move on the board never starts work. After a person's move of one card to Todo
 
   Codex runs `codex app-server` for an execution session (the thread's sandbox is `workspace-write`), and `codex exec --json -s read-only` for planning. `codex exec` never stops to ask for approval, so it has no approval flag to set; a command the sandbox forbids fails instead.
 
+### Going on to implementation {#request-implementation}
+
+A request without a target card can ask the board to carry it through to implementation, which is the `implement` part of the request send (see [web-api](../reference/web-api.md)). It is stored on the planning run's `board_runs` row (`implement`, set by `RapStore::mark_request_implement` in `src/rap/board_run_implement.rs`) and needs `plan`.
+
+- **The brief.** With `implement`, `plan_brief` (`src/server/api/run_brief.rs`) tells the session to decide the size of the work. For one small card it creates only that card, with `agpj add ... --assignee ai --actor ai` and no `--backlog`, so it is in Todo, and creates no epic. For a plan that needs more than one card it registers the epic and Backlog cards as before and says in its last message that the plan has several cards and why. It still writes no file of the repository.
+- **The follow-up.** A sweep every two seconds (`sweep_implementations` in `src/server/api/request_implement.rs`, started with the server) reads the ended planning runs that asked for implementation and have no follow-up yet (`RapStore::pending_implementations`). Its state is in `rap.db`, so a restart loses nothing and decides nothing twice. Each run gets one decision, recorded with `RapStore::record_follow_up`.
+- **The decision.** The cards and epics that appeared during the run are read as in the request's detail. A run that did not exit with code 0 starts nothing. Any epic, or more than one card, is recorded as `The plan has several cards; sent to Backlog.` Exactly one card that is in Todo, assigned to the AI, and whose agent has a tool is started with `start_board_run` (`src/server/api/board_run_start.rs`), the same function the Run now endpoint uses, so the same checks and the same run result. Any other case records its reason and starts nothing. A start that is refused because the ended planning session still holds the session or the workspace is tried again for a minute.
+- **The detail.** `GET …/messages/{id}` shows the chain in `plan`: the planning run, `created` (the card number), `followUp` (the reason, when no card was started), and `implementation` (the card's run state).
+
 ### Notes sent to a card {#notes-to-a-card}
 
 A request sent to a card (`POST …/messages/requests` with `targetTaskId`) is routed by the card's state in `src/server/api/notes/route.rs`. The note inbox itself is described in [files](../reference/files.md); this is how a note reaches the agent.

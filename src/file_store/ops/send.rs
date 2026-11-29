@@ -65,6 +65,14 @@ pub(super) fn check_sender(actor: Actor, ack: bool, open: Vec<String>) -> Result
     Ok(())
 }
 
+/// The note on a card that went to Todo with the other cards of its epic.
+pub(super) fn series_note(language: HistoryLanguage) -> &'static str {
+    language.text(
+        "It moved to Todo as part of the epic's series.",
+        "エピックの連なりの一部として Todo へ移りました。",
+    )
+}
+
 fn send_event(
     task: &TaskFile,
     actor: Actor,
@@ -100,7 +108,7 @@ fn send_event(
 }
 
 /// Put a Backlog card at the end of Todo and record who sent it.
-fn move_to_todo(
+pub(super) fn move_to_todo(
     task: &mut TaskFile,
     position: i64,
     actor: Actor,

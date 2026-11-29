@@ -3,18 +3,36 @@
 
 use std::sync::Arc;
 
+use axum::Router;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
+use axum::routing::post;
 use serde::Deserialize;
 
 use super::epics::parse_epic_id;
 use super::parse_task_id;
 use crate::domain::Actor;
+use crate::error::AgpjError;
+use crate::file_store::GroupSent;
 use crate::server::AppState;
 use crate::server::request::StrictJson;
 use crate::server::response::{agpj_error_response, json_response};
 use crate::server::store::{parse_project_id, refresh_index, with_request_files};
+
+/// The routes that send Backlog cards to Todo.
+pub(super) fn routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route("/api/projects/{project_id}/tasks/send", post(send_tasks))
+        .route(
+            "/api/projects/{project_id}/tasks/{id}/send",
+            post(send_task),
+        )
+        .route(
+            "/api/projects/{project_id}/epics/{epic_id}/send",
+            post(send_epic),
+        )
+}
 
 /// `ack` confirms the warning about an open question.
 #[derive(Deserialize)]
@@ -50,13 +68,62 @@ pub(super) async fn send_task(
         Err(response) => return *response,
     };
     let result = with_request_files(&state, &headers, move |store| {
-        store.send_task(
-            &project_id,
-            id,
-            Actor::Human,
-            input.ack,
-            crate::clock::now(),
-        )
+        let sent =
+            store.send_tasks_with_epics(&project_id, &[id], input.ack, crate::clock::now())?;
+        let task = store.task(&project_id, id)?;
+        Ok((task, sent))
+    })
+    .await;
+    match result {
+        Ok((task, sent)) => {
+            if sent.changed {
+                refresh_index(&state);
+            }
+            let mut body = group_json(&sent.value, sent.changed);
+            body["task"] = serde_json::json!(task);
+            json_response(StatusCode::OK, &body)
+        }
+        Err(error) => agpj_error_response(&error),
+    }
+}
+
+/// The cards that went to Todo, with how many each epic had: the shape of both send answers.
+fn group_json(sent: &GroupSent, changed: bool) -> serde_json::Value {
+    serde_json::json!({
+        "sent": sent.sent,
+        "epics": sent.epics.iter().map(|e| serde_json::json!({"epicId": e.epic_id, "count": e.count})).collect::<Vec<_>>(),
+        "changed": changed,
+    })
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct SendTasksInput {
+    task_ids: Vec<i64>,
+    #[serde(default)]
+    ack: bool,
+}
+
+/// Send several Backlog cards to Todo in one save, each with the other Backlog cards of its epic.
+/// The answer lists every card that moved, the ones asked for and the ones that came along.
+pub(super) async fn send_tasks(
+    headers: HeaderMap,
+    State(state): State<Arc<AppState>>,
+    Path(raw_project): Path<String>,
+    StrictJson(input): StrictJson<SendTasksInput>,
+) -> Response {
+    let project_id = match parse_project_id(&raw_project) {
+        Ok(id) => id,
+        Err(error) => return agpj_error_response(&error),
+    };
+    if input.task_ids.is_empty() {
+        return agpj_error_response(&AgpjError::InvalidValue {
+            field: "taskIds".into(),
+            reason: "Give at least one card.".into(),
+        });
+    }
+    let result = with_request_files(&state, &headers, move |store| {
+        store.send_tasks_with_epics(&project_id, &input.task_ids, input.ack, crate::clock::now())
     })
     .await;
     match result {
@@ -64,10 +131,7 @@ pub(super) async fn send_task(
             if result.changed {
                 refresh_index(&state);
             }
-            json_response(
-                StatusCode::OK,
-                &serde_json::json!({"task": result.value, "changed": result.changed}),
-            )
+            json_response(StatusCode::OK, &group_json(&result.value, result.changed))
         }
         Err(error) => agpj_error_response(&error),
     }

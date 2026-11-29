@@ -14,6 +14,11 @@ export function BacklogSendLayer({
   return (
     <>
       <TransientNotice message={send.notice} onDismiss={send.dismissNotice} />
+      <TransientNotice
+        tone="success"
+        message={send.movedNotice}
+        onDismiss={send.dismissMovedNotice}
+      />
       {send.confirming && (
         <SendConfirm
           kind={kind}
