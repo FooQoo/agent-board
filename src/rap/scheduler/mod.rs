@@ -1,5 +1,6 @@
 //! Transactional scheduler for authorized work in local workspaces.
 
+mod board_session;
 mod claim;
 mod lifecycle;
 pub mod providers;
@@ -8,6 +9,7 @@ mod transitions;
 pub mod worker;
 mod workspace;
 
+pub use board_session::BoardSessions;
 pub use lifecycle::{InFlight, ProcessIdentity};
 pub use providers::{ProviderCommand, build_provider_command, extract_session_id};
 pub use runner::{

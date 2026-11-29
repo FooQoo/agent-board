@@ -11,7 +11,8 @@ use super::runner::{
     AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter, RapRunner,
     parse_permission_denials, parse_rate_limit_until,
 };
-use super::{Claim, ProcessIdentity, Provider, StoppedOutcome};
+use super::{BoardSessions, Claim, ProcessIdentity, Provider, StoppedOutcome};
+use crate::agent::connection_store::SECRET_ENV;
 use crate::rap::{RapRuntime, RapStore, SessionPhase};
 
 struct LiveAttempt {
@@ -28,6 +29,8 @@ pub struct CliProviderAdapter {
     live: Mutex<HashMap<i64, LiveAttempt>>,
     /// Where the end of a run started from a board task is recorded, when set.
     store: Option<RapStore>,
+    /// Opens and revokes the connection of a session started from a board task, when set.
+    sessions: Option<BoardSessions>,
 }
 
 impl Default for CliProviderAdapter {
@@ -41,14 +44,23 @@ impl CliProviderAdapter {
         Self {
             live: Mutex::new(HashMap::new()),
             store: None,
+            sessions: None,
         }
     }
 
-    /// An adapter that records how each run ended in `store`.
-    pub fn with_store(store: RapStore) -> Self {
+    /// An adapter that records how each run ended in `store` and gives each session started
+    /// from a board task the connection of its agent in the files under `shared`.
+    pub fn with_board(store: RapStore, shared: &std::path::Path) -> Self {
         Self {
             live: Mutex::new(HashMap::new()),
+            sessions: Some(BoardSessions::new(shared, store.clone())),
             store: Some(store),
+        }
+    }
+
+    fn close_connection(&self, claim: &Claim) {
+        if let Some(sessions) = &self.sessions {
+            sessions.close(claim);
         }
     }
 }
@@ -73,14 +85,22 @@ impl ProviderAdapter for CliProviderAdapter {
                 .unwrap_or_else(|| "Execute the approved task.".to_owned()),
         };
         let cmd = build_provider_command(request, &prompt);
-        let mut child = Command::new(&cmd.program)
+        let mut command = Command::new(&cmd.program);
+        command
             .args(&cmd.args)
             .current_dir(&request.claim.workspace)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|e| AdapterError::Failed(e.to_string()))?;
+            .stderr(Stdio::null());
+        // The secret travels in the environment only: not in the arguments, a file, or a log.
+        match &request.connection_secret {
+            Some(secret) => command.env(SECRET_ENV, secret),
+            None => command.env_remove(SECRET_ENV),
+        };
+        let mut child = command.spawn().map_err(|e| {
+            self.close_connection(&request.claim);
+            AdapterError::Failed(e.to_string())
+        })?;
 
         let pid = child.id();
         eprintln!(
@@ -144,6 +164,13 @@ impl ProviderAdapter for CliProviderAdapter {
         })
     }
 
+    fn open_connection(&self, claim: &Claim) -> Result<Option<String>, AdapterError> {
+        match &self.sessions {
+            Some(sessions) => sessions.open(claim),
+            None => Ok(None),
+        }
+    }
+
     fn probe_session(&self, claim: &Claim, _process: Option<&ProcessIdentity>) -> ProbeState {
         let mut live = self.live.lock().unwrap_or_else(|e| e.into_inner());
         let Some(entry) = live.get_mut(&claim.attempt_id.0) else {
@@ -178,6 +205,7 @@ impl ProviderAdapter for CliProviderAdapter {
                     .unwrap_or_else(|e| e.into_inner())
                     .clone();
                 live.remove(&claim.attempt_id.0);
+                self.close_connection(claim);
                 if let Some(store) = &self.store {
                     let _ = store.record_board_run_end(
                         claim.work_id,
@@ -226,9 +254,13 @@ impl ProviderAdapter for CliProviderAdapter {
 /// attempts and dispatching the work items a person started as separate CLI sessions.
 pub fn spawn_rap_worker(
     runtime: Arc<RapRuntime>,
+    shared: std::path::PathBuf,
     mut shutdown: watch::Receiver<bool>,
 ) -> tokio::task::JoinHandle<()> {
-    let adapter = Arc::new(CliProviderAdapter::with_store(runtime.store.clone()));
+    let adapter = Arc::new(CliProviderAdapter::with_board(
+        runtime.store.clone(),
+        &shared,
+    ));
     tokio::spawn(async move {
         let providers = [Provider::Codex, Provider::ClaudeCode];
         loop {

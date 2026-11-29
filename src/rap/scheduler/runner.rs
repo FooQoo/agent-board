@@ -8,6 +8,9 @@ pub struct LaunchRequest {
     pub claim: Claim,
     pub contract_document: Option<Vec<u8>>,
     pub is_direct_execution: bool,
+    /// The secret of the connection the board opened for this session, when the work item was
+    /// started from a board task. It goes to the session's environment and nowhere else.
+    pub connection_secret: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,6 +42,12 @@ pub enum ProbeState {
 pub trait ProviderAdapter {
     fn start_session(&self, request: &LaunchRequest) -> Result<LaunchHandle, AdapterError>;
     fn probe_session(&self, claim: &Claim, process: Option<&ProcessIdentity>) -> ProbeState;
+
+    /// Open the connection a session started from a board task works under, and return its
+    /// secret. An adapter that opens none returns `None`.
+    fn open_connection(&self, _claim: &Claim) -> Result<Option<String>, AdapterError> {
+        Ok(None)
+    }
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -125,12 +134,18 @@ impl<'a> RapRunner<'a> {
             return Ok(None);
         }
 
-        let request = LaunchRequest {
-            claim: claim.clone(),
-            contract_document,
-            is_direct_execution,
-        };
-        match self.adapter.start_session(&request) {
+        let started = self
+            .adapter
+            .open_connection(&claim)
+            .and_then(|connection_secret| {
+                self.adapter.start_session(&LaunchRequest {
+                    claim: claim.clone(),
+                    contract_document,
+                    is_direct_execution,
+                    connection_secret,
+                })
+            });
+        match started {
             Ok(handle) => {
                 self.scheduler.record_process(
                     &claim,
