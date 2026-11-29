@@ -44,6 +44,8 @@ pub struct Observed {
     /// runs now.
     pub rpc_replies: Arc<Mutex<std::collections::HashMap<i64, serde_json::Value>>>,
     pub current_turn: Arc<Mutex<Option<String>>>,
+    /// The board ended the child because it outlived its last turn: that end is a finished run.
+    pub idle_ended: Arc<AtomicBool>,
 }
 
 impl Observed {

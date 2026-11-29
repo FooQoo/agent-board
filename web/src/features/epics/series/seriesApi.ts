@@ -13,6 +13,8 @@ export interface EpicSeries {
   stop: SeriesStop | null;
   nextTaskId: number | null;
   activeTaskIds: number[];
+  /** The next card is ready but every session slot is taken. */
+  waitingForSlot: boolean;
   startedTaskIds: number[];
   updatedAt: number | null;
 }
@@ -22,6 +24,7 @@ export const NO_SERIES: EpicSeries = {
   stop: null,
   nextTaskId: null,
   activeTaskIds: [],
+  waitingForSlot: false,
   startedTaskIds: [],
   updatedAt: null,
 };
