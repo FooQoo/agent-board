@@ -11,6 +11,7 @@ import { preloadable } from '../shared/lib/lazy/preloadable';
 import { createPhoneGuideLink } from '../features/onboarding/model/phoneGuideLink';
 import { guideLayer } from './onboarding/lazyGuide';
 import { NotificationDialogHost } from './notificationSlot';
+import { OrchestratorRequestSlot } from './orchestratorSlot';
 import { isProjectId } from './model/projectSession';
 import { StartConfirm } from '../features/tasks/start/StartConfirm';
 import { SendConfirm } from '../features/backlog/SendConfirm';
@@ -90,6 +91,7 @@ function AppScreen({ initial }: AppProps) {
       </Suspense>
       {/* Above the width switch too: a dialog left open becomes a sheet when the window narrows. */}
       <NotificationDialogHost />
+      <OrchestratorRequestSlot projectId={known && isProjectId(activeId) ? activeId : null} />
       <TransientNotice message={actions.moveNotice} onDismiss={actions.dismissMoveNotice} />
       <TransientNotice
         tone="success"

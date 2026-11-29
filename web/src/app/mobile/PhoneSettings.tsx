@@ -8,6 +8,7 @@ import { requestTutorial } from '../onboarding/tutorialRequest';
 import { ModeSettingsSection } from '../modeSlot';
 import { NotificationSettingsRow } from '../notificationSlot';
 import { AgentConnectionEntryRow } from '../../features/agent-connection/AgentConnectionEntryRow';
+import { OrchestratorListSlot } from '../orchestratorSlot';
 import { AgentConnectionSettings } from '../../features/agent-connection/AgentConnectionSettings';
 import { onDismissSettingsSheets } from '../../shared/lib/sheets/dismissSheets';
 
@@ -72,6 +73,7 @@ export function PhoneSettings({
           onOpenChange={setAgentsOpen}
           restoreFocusRef={restoreFocusRef}
           kind="sheet"
+          extra={<OrchestratorListSlot projectId={projectId} />}
         />
       )}
     </>
