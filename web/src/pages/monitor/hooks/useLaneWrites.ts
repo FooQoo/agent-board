@@ -27,7 +27,7 @@ export function useLaneWrites({
   closePending: () => void;
   onWritten?: () => void;
   /** The server accepted a move, for the question that follows a move to Todo or Doing. */
-  onMoved?: (id: number, to: ColumnName) => void;
+  onMoved?: (id: number, to: ColumnName, from: ColumnName) => void;
 }) {
   const { t } = useTranslation();
   const [notice, setNotice] = useState<string | null>(null);

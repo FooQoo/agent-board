@@ -30,6 +30,17 @@ export interface StartAsk {
 }
 
 /**
+ * Whether a person's move asks to start the agent: only a move that makes the card ready to run,
+ * into Todo from Backlog or into Doing from Backlog, Todo, or Done. Moving a card back to Todo
+ * (from Doing or Done) never asks.
+ */
+export function shouldOfferStart(from: string, to: string): boolean {
+  if (to === 'todo') return from === 'backlog';
+  if (to === 'doing') return from === 'backlog' || from === 'todo' || from === 'done';
+  return false;
+}
+
+/**
  * The question that follows a person's move to Todo or Doing. A move never starts anything by
  * itself, so this only asks; Yes is the same start as the "Run now" button (same request, same
  * refusals), and No or closing leaves the card as moved.

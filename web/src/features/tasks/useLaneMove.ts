@@ -42,15 +42,15 @@ export function useLaneMove({
   notify: (message: string) => void;
   refusal: (cause: unknown) => string;
   /** The server accepted the move, for a screen that follows it up (the start question). */
-  onMoved?: (id: number, to: ColumnName) => void;
+  onMoved?: (id: number, to: ColumnName, from: ColumnName) => void;
 }) {
   const mutation = useWrite<unknown, Move>({
     mutationKey: KEY,
     mutationFn: ({ id, from, to }) => write(id, to, from),
     onMutate: ({ id, to }) => apply(id, to),
-    onSuccess: (_result, { id, to }) => {
+    onSuccess: (_result, { id, to, from }) => {
       settle(id);
-      onMoved?.(id, to);
+      onMoved?.(id, to, from);
     },
     onError: (cause, { id }) => {
       revert(id);
