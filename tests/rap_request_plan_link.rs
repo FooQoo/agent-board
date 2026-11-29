@@ -28,7 +28,7 @@ fn a_request_starts_one_planning_run_and_the_run_knows_its_request() {
 
     assert_eq!(store.request_plan_run("demo", "Q-1").unwrap(), None);
     store
-        .link_request_run(first, "demo", "Q-1", "Plan it.")
+        .link_request_run(first, "demo", "Q-1", "Plan it.", "{\"nextTaskId\":4}")
         .unwrap();
     assert_eq!(
         store.board_run_link_of(first).unwrap(),
@@ -47,13 +47,16 @@ fn a_request_starts_one_planning_run_and_the_run_knows_its_request() {
     let run = store.request_plan_run("demo", "Q-1").unwrap().unwrap();
     assert_eq!(run.work_id, first.0);
     assert_eq!(run.ended_at, None);
+    assert_eq!(run.baseline, "{\"nextTaskId\":4}");
 
     // The same request cannot start a second run; another request can.
     assert!(matches!(
-        store.link_request_run(second, "demo", "Q-1", ""),
+        store.link_request_run(second, "demo", "Q-1", "", ""),
         Err(RapError::Conflict(_))
     ));
-    store.link_request_run(second, "demo", "Q-2", "").unwrap();
+    store
+        .link_request_run(second, "demo", "Q-2", "", "")
+        .unwrap();
 
     store
         .record_board_run_end(first, 1_000_000, Some(0), &[])
