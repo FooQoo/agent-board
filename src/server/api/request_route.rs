@@ -10,7 +10,7 @@ use axum::extract::Multipart;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 
-use super::note_resume;
+use super::{note_live, note_resume};
 use crate::file_store::qa::AnswerVia;
 use crate::file_store::{AnswerItem, SendRequestInput};
 use crate::server::AppState;
@@ -90,8 +90,9 @@ async fn answer(
 }
 
 /// Keep the request as a note of its card, withdrawing `withdrawn` (the question the card
-/// waited on) when the person sent a different request. A note for a card that is not running
-/// is delivered at once by resuming its saved session, when the card has one.
+/// waited on) when the person sent a different request. A note for a card with a live run is
+/// typed into that run; one for a card that is stopped is delivered at once by resuming its
+/// saved session, when the card has one.
 async fn note(
     headers: HeaderMap,
     state: Arc<AppState>,
@@ -104,10 +105,16 @@ async fn note(
     let result = with_request_files(&state, &headers, move |store| {
         // An unknown card is `task_not_found`, not a refusal to resume.
         store.task(&project, task_id)?;
-        // Refused before anything is written, so the person can fix the cause and send again.
-        let plan = match note_resume::plan(&shared, &store, &project, task_id) {
-            Ok(plan) => plan,
-            Err(reason) => return Ok(Err(reason)),
+        // A card whose run takes live messages gets the note typed into it; any other card that
+        // is stopped resumes its saved session. A resume that cannot happen is refused before
+        // anything is written, so the person can fix the cause and send again.
+        let live = note_live::live_work(&shared, &project, task_id);
+        let plan = match live {
+            Some(_) => None,
+            None => match note_resume::plan(&shared, &store, &project, task_id) {
+                Ok(plan) => plan,
+                Err(reason) => return Ok(Err(reason)),
+            },
         };
         // The request is stored first: a card that is Done refuses it, and then the question
         // is left as it was.
@@ -123,22 +130,31 @@ async fn note(
         if let Some(id) = &withdrawn {
             store.withdraw_question_for_note(&project, id, crate::clock::now())?;
         }
-        let resumed =
-            plan.map(|plan| note_resume::deliver(&shared, &store, &project, task_id, plan));
+        let delivery = match (live, plan) {
+            (Some(work), _) => Some(
+                note_live::deliver(&shared, &store, &project, task_id, work)
+                    .map(|()| ("liveWorkId", work)),
+            ),
+            (None, Some(plan)) => Some(
+                note_resume::deliver(&shared, &store, &project, task_id, plan)
+                    .map(|work| ("resumedWorkId", work.0)),
+            ),
+            (None, None) => None,
+        };
         let request = store.request(&project, &request.id).unwrap_or(request);
-        Ok(Ok((request, withdrawn, resumed)))
+        Ok(Ok((request, withdrawn, delivery)))
     })
     .await;
     match result {
-        Ok(Ok((request, withdrawn, resumed))) => {
+        Ok(Ok((request, withdrawn, delivery))) => {
             refresh_index(&state);
             let mut body = serde_json::json!({ "request": request });
             if let Some(id) = withdrawn {
                 body["withdrawnQuestionId"] = id.into();
             }
-            match resumed {
-                Some(Ok(work)) => body["resumedWorkId"] = work.0.into(),
-                Some(Err(reason)) => body["resumeRefused"] = reason.into(),
+            match delivery {
+                Some(Ok((key, work))) => body[key] = work.into(),
+                Some(Err(reason)) => body["deliveryRefused"] = reason.into(),
                 None => {}
             }
             json_response(StatusCode::CREATED, &body)

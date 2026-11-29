@@ -7,11 +7,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use super::live::{self, LiveHub, build_live_command};
 use super::output::{Observed, error_path, follow, output_path, session_id_in};
 use super::process::{STOP_GRACE, fingerprint_of, is_alive_as, stop_group};
 use super::providers::build_provider_command;
 use super::runner::{AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter};
-use super::{BoardSessions, Claim, ProcessIdentity, StoppedOutcome};
+use super::{BoardSessions, Claim, ProcessIdentity, Provider, StoppedOutcome};
 use crate::agent::connection_store::SECRET_ENV;
 use crate::rap::{RapStore, SessionPhase};
 
@@ -24,6 +25,8 @@ struct LiveAttempt {
     /// The thread that follows the child's log file; joined when the child has exited so that
     /// every line, including the one that carries the session id, has been seen.
     reader: Option<std::thread::JoinHandle<()>>,
+    /// The thread that closes the stdin of a live session once its turns are over.
+    closer: Option<std::thread::JoinHandle<()>>,
 }
 
 /// Real subprocess adapter that spawns `codex` or `claude` per RAP attempt. The child writes
@@ -38,6 +41,9 @@ pub struct CliProviderAdapter {
     store: Option<RapStore>,
     /// Opens and revokes the connection of a session started from a board task, when set.
     sessions: Option<BoardSessions>,
+    /// Where the live Claude Code sessions are registered, when set. Without it every child
+    /// runs one-shot, with its stdin closed.
+    hub: Option<LiveHub>,
 }
 
 impl CliProviderAdapter {
@@ -49,6 +55,7 @@ impl CliProviderAdapter {
             stop_grace: STOP_GRACE,
             store: None,
             sessions: None,
+            hub: None,
         }
     }
 
@@ -60,6 +67,14 @@ impl CliProviderAdapter {
             store: Some(store),
             ..Self::with_log_dir(log_dir)
         }
+    }
+
+    /// Run Claude Code execution sessions live, registered in `hub`: they take further
+    /// messages on stdin while they run.
+    #[must_use]
+    pub fn with_live(mut self, hub: LiveHub) -> Self {
+        self.hub = Some(hub);
+        self
     }
 
     /// How long an orphan gets to leave after an interrupt before it is killed.
@@ -135,12 +150,24 @@ impl ProviderAdapter for CliProviderAdapter {
         let out = File::create(&out_path).map_err(|e| AdapterError::Failed(e.to_string()))?;
         let err = File::create(error_path(&self.log_dir, attempt))
             .map_err(|e| AdapterError::Failed(e.to_string()))?;
-        let cmd = build_provider_command(request, &prompt);
+        let live_hub = self.hub.as_ref().filter(|_| {
+            request.claim.provider == Provider::ClaudeCode
+                && request.claim.phase == SessionPhase::Execution
+        });
+        let cmd = if live_hub.is_some() {
+            build_live_command(request)
+        } else {
+            build_provider_command(request, &prompt)
+        };
         let mut command = Command::new(&cmd.program);
         command
             .args(&cmd.args)
             .current_dir(&request.claim.workspace)
-            .stdin(Stdio::null())
+            .stdin(if live_hub.is_some() {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            })
             .stdout(Stdio::from(out))
             .stderr(Stdio::from(err))
             // The child leads its own process group, so stopping it later reaches the tools it
@@ -151,7 +178,7 @@ impl ProviderAdapter for CliProviderAdapter {
             Some(secret) => command.env(SECRET_ENV, secret),
             None => command.env_remove(SECRET_ENV),
         };
-        let child = command.spawn().map_err(|e| {
+        let mut child = command.spawn().map_err(|e| {
             self.close_connection(&request.claim);
             AdapterError::Failed(e.to_string())
         })?;
@@ -179,6 +206,16 @@ impl ProviderAdapter for CliProviderAdapter {
             done.clone(),
         ));
 
+        let closer = live_hub.and_then(|hub| {
+            live::attach(
+                &mut child,
+                &prompt,
+                hub,
+                request.claim.work_id.0,
+                observed.clone(),
+                done.clone(),
+            )
+        });
         self.live.lock().unwrap_or_else(|e| e.into_inner()).insert(
             attempt,
             LiveAttempt {
@@ -187,6 +224,7 @@ impl ProviderAdapter for CliProviderAdapter {
                 observed,
                 done,
                 reader,
+                closer,
             },
         );
         Ok(LaunchHandle {
@@ -217,6 +255,12 @@ impl ProviderAdapter for CliProviderAdapter {
                 entry.done.store(true, Ordering::SeqCst);
                 if let Some(reader) = entry.reader.take() {
                     let _ = reader.join();
+                }
+                if let Some(closer) = entry.closer.take() {
+                    let _ = closer.join();
+                }
+                if let Some(hub) = &self.hub {
+                    hub.remove(claim.work_id.0);
                 }
                 let native_id = entry.observed.native_id();
                 let rate_limit = entry.observed.rate_limit();

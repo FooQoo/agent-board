@@ -23,6 +23,8 @@ OUT="{out}"
 n=$(ls "$OUT" | grep -c '^args-')
 n=$((n+1))
 printf '%s\n' "$@" > "$OUT/args-$n.txt"
+IFS= read -r first
+printf '%s' "$first" > "$OUT/stdin-$n.txt"
 echo '{{"type":"system","subtype":"init","session_id":"stand-in-session"}}'
 if [ "$n" = 2 ]; then
   i=0
@@ -162,6 +164,11 @@ impl Board {
         }
     }
 
+    /// The first message the n-th start was given on its stdin.
+    fn stdin(&self, n: u32) -> String {
+        std::fs::read_to_string(self.out.join(format!("stdin-{n}.txt"))).unwrap_or_default()
+    }
+
     fn args(&self, n: u32) -> String {
         std::fs::read_to_string(self.out.join(format!("args-{n}.txt"))).unwrap_or_default()
     }
@@ -190,9 +197,9 @@ fn a_note_for_a_stopped_card_resumes_its_saved_session_and_is_delivered_by_resum
     });
     // The run's first instruction carried the earlier note.
     assert!(
-        board.args(1).contains("Before any run."),
+        board.stdin(1).contains("Before any run."),
         "{}",
-        board.args(1)
+        board.stdin(1)
     );
     assert_eq!(board.notes()[0]["delivery"]["way"], "brief");
 
@@ -212,17 +219,18 @@ fn a_note_for_a_stopped_card_resumes_its_saved_session_and_is_delivered_by_resum
         .position(|l| *l == "--resume")
         .expect("--resume");
     assert_eq!(lines[at + 1], "stand-in-session");
-    assert!(args.contains("Use the new API."), "{args}");
+    let first = board.stdin(2);
+    assert!(first.contains("Use the new API."), "{first}");
     assert!(
-        !args.contains("do it"),
-        "the resumed session is not given the task text again: {args}"
+        !first.contains("do it"),
+        "the resumed session is not given the task text again: {first}"
     );
 
-    // A second run of the card would start: the note is refused with the reason.
-    let (status, body) = board.send("Too soon.");
-    assert_eq!(status, 409, "{body}");
-    assert!(body["error"].as_str().unwrap().contains("already running"));
-    assert_eq!(board.notes().len(), 2, "a refused note is not stored");
+    // The resumed run is live: a note sent now is typed into it, not started as a second run.
+    let (status, body) = board.send("While you work.");
+    assert_eq!(status, 201, "{body}");
+    assert!(body["liveWorkId"].as_i64().is_some(), "{body}");
+    assert_eq!(body["request"]["delivery"]["way"], "live");
     std::fs::write(board.out.join("go"), "").unwrap();
     board.wait_for("the resumed run to end", |b| {
         b.run_state()["state"] == "ended"

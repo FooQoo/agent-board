@@ -48,6 +48,26 @@ pub(super) fn resume_brief(task_id: i64, notes: &[String]) -> String {
     brief
 }
 
+/// The message typed into a running session: the notes the user sent to its card, oldest first.
+pub(super) fn live_brief(task_id: i64, notes: &[String]) -> String {
+    let mut message = format!(
+        "The user just sent {} for board task #{task_id}. Follow {} as you continue. {} listed \
+         under `requests` in your progress table; acknowledge each with \
+         `agpj message ack <id> --actor ai` once you have read it.\n\n",
+        if notes.len() == 1 { "a note" } else { "notes" },
+        if notes.len() == 1 { "it" } else { "them" },
+        if notes.len() == 1 {
+            "It is"
+        } else {
+            "They are"
+        },
+    );
+    for (index, note) in notes.iter().enumerate() {
+        message.push_str(&format!("### Note {}\n\n{}\n\n", index + 1, note.trim()));
+    }
+    message
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

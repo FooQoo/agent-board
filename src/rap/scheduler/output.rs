@@ -5,7 +5,7 @@
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -35,6 +35,11 @@ pub struct Observed {
     pub rate_limit_until: Arc<Mutex<Option<i64>>>,
     pub lines: Arc<Mutex<Vec<String>>>,
     pub denied_tools: Arc<Mutex<Vec<String>>>,
+    /// The turns of a live Claude Code session: whether one runs, how many have ended, and
+    /// when the last turn event (`init` or `result`) was seen.
+    pub turn_active: Arc<AtomicBool>,
+    pub turns_ended: Arc<AtomicUsize>,
+    pub last_turn_event_ms: Arc<AtomicI64>,
 }
 
 impl Observed {
@@ -59,7 +64,39 @@ impl Observed {
         lock(&self.denied_tools).clone()
     }
 
+    /// A turn has ended and none runs now.
+    pub fn turn_finished(&self) -> bool {
+        self.turns_ended.load(Ordering::SeqCst) > 0 && !self.turn_active.load(Ordering::SeqCst)
+    }
+
+    pub fn last_turn_event_ms(&self) -> i64 {
+        self.last_turn_event_ms.load(Ordering::SeqCst)
+    }
+
+    pub(super) fn track_turns(&self, line: &str) {
+        // Most lines are neither; only parse the two that can be.
+        if !line.contains("\"init\"") && !line.contains("\"result\"") {
+            return;
+        }
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else {
+            return;
+        };
+        let kind = value.get("type").and_then(serde_json::Value::as_str);
+        let started = kind == Some("system")
+            && value.get("subtype").and_then(serde_json::Value::as_str) == Some("init");
+        let ended = kind == Some("result");
+        if started || ended {
+            self.turn_active.store(started, Ordering::SeqCst);
+            if ended {
+                self.turns_ended.fetch_add(1, Ordering::SeqCst);
+            }
+            self.last_turn_event_ms
+                .store(super::live::now_millis(), Ordering::SeqCst);
+        }
+    }
+
     fn take_line(&self, provider: Provider, line: String) {
+        self.track_turns(&line);
         let found = parse_permission_denials(provider, &line);
         if !found.is_empty() {
             *lock(&self.denied_tools) = found;
