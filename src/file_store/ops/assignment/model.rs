@@ -14,6 +14,9 @@ pub const CONNECT_CODE_MINUTES: i64 = 10;
 /// A running task whose connection shows no activity for this long counts as waiting. A session
 /// that is killed or crashes sends no end notice, so this is how its task returns to waiting.
 pub const STALE_RUN_SECONDS: i64 = 30 * 60;
+/// A running AI task in Doing whose history has not been updated for this long is put back to
+/// waiting, whatever its connection shows. The nudge (`STALE_RUNNING_MINUTES`) comes first.
+pub const IDLE_RUN_MINUTES: i64 = 60;
 /// A connection's `lastActivityAt` is rewritten at most this often.
 pub(super) const TOUCH_INTERVAL_SECONDS: i64 = 30;
 pub(super) const CODE_ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
