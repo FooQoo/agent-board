@@ -1,9 +1,37 @@
 import { PlayIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import type { TaskSummary } from '../../../shared/api/contracts';
+import { loadAgents } from '../../../shared/api/agents';
 import { authHeaders } from '../../../shared/api/http';
+
+/**
+ * Whether the task's agent has a tool, which is what runs the task. `null` while the agents
+ * load, and `false` when they fail to load, so the button stays hidden in both cases.
+ */
+function useAgentHasTool(projectId: string | null, agentId: string | undefined) {
+  const [hasTool, setHasTool] = useState<{ key: string; value: boolean } | null>(null);
+  const key = `${projectId}:${agentId}`;
+  useEffect(() => {
+    if (!projectId || !agentId) return;
+    let active = true;
+    void loadAgents(projectId).then(
+      (agents) => {
+        if (active) {
+          setHasTool({ key, value: agents.some((a) => a.id === agentId && a.tool !== null) });
+        }
+      },
+      () => {
+        if (active) setHasTool({ key, value: false });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [key, projectId, agentId]);
+  return hasTool?.key === key ? hasTool.value : null;
+}
 
 export function RunTaskButton({
   projectId,
@@ -20,8 +48,10 @@ export function RunTaskButton({
   const ja = i18n.language.startsWith('ja');
   const [state, setState] = useState<'idle' | 'sending' | 'queued' | 'error'>('idle');
   const [reason, setReason] = useState<string | null>(null);
+  const hasTool = useAgentHasTool(projectId, task.assignedAgent?.id);
   if (
     !projectId ||
+    hasTool !== true ||
     task.draft !== null ||
     task.assignee !== 'ai' ||
     (task.taskStatus !== 'todo' && task.taskStatus !== 'doing')
