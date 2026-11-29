@@ -117,7 +117,8 @@ export function useAppController(initial: AppInitial | undefined): AppController
   }, [archive.data, archive.status, session.archiveSelectedId, dispatch]);
 
   useLayoutEffect(() => {
-    document.title = activeName !== null ? `${activeName} - Remote Agent Project` : 'Remote Agent Project';
+    document.title =
+      activeName !== null ? `${activeName} - Remote Agent Project` : 'Remote Agent Project';
   }, [activeName]);
 
   const activeRef = useRef(activeId);
