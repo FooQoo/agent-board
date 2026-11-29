@@ -10,20 +10,32 @@ use super::parse_task_id;
 use super::rap::{now_secs, rap_error};
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
+use crate::file_store::bindings::resolve_project;
 use crate::rap::scheduler::Provider;
 use crate::rap::{NewWork, WorkId, WorkKind};
 use crate::server::AppState;
-use crate::server::resident::resolve_project;
 use crate::server::response::agpj_error_response;
 use crate::server::sessions::Tool;
 use crate::server::store::{parse_project_id, with_files};
 
-/// Resolves the RAP provider from the saved auto-start tool; `None` when none is saved.
-pub(super) fn preferred_provider(state: &AppState) -> Option<Provider> {
-    state.resident.autostart().get().map(|a| match a.tool {
-        Tool::ClaudeCode => Provider::ClaudeCode,
-        _ => Provider::Codex,
-    })
+/// Maps an agent's tool name to the RAP provider that runs it; `None` for no tool or an
+/// unknown one.
+pub(super) fn provider_for_tool(tool: Option<&str>) -> Option<Provider> {
+    match Tool::parse(tool?) {
+        Tool::ClaudeCode => Some(Provider::ClaudeCode),
+        Tool::Codex => Some(Provider::Codex),
+        Tool::Unknown => None,
+    }
+}
+
+/// The provider of the tool set on the agent a task is assigned to.
+pub(super) fn task_provider(
+    files: &FileStore,
+    project: &ProjectId,
+    task_id: i64,
+) -> Result<Option<Provider>, crate::error::AgpjError> {
+    let tool = files.task_agent_tool(project, task_id)?;
+    Ok(provider_for_tool(tool.as_deref()))
 }
 
 /// Bridges an existing board task into `rap.db`, authorizes direct execution, and
@@ -50,14 +62,23 @@ pub(super) async fn run_board_task(
         Ok(pair) => pair,
         Err(error) => return agpj_error_response(&error),
     };
-    let Some(provider) = preferred_provider(&state) else {
-        return (
-            StatusCode::CONFLICT,
-            Json(serde_json::json!({
-                "error": "No agent is set up to run tasks; choose one in the resident session settings."
-            })),
-        )
-            .into_response();
+    let pid_for_tool = project_id.clone();
+    let provider = match with_files(&state, move |store| {
+        task_provider(&store, &pid_for_tool, task_id)
+    })
+    .await
+    {
+        Ok(Some(provider)) => provider,
+        Ok(None) => {
+            return (
+                    StatusCode::CONFLICT,
+                    Json(serde_json::json!({
+                        "error": "This task has no agent with a tool set; choose a tool for its agent in settings."
+                    })),
+                )
+                    .into_response();
+        }
+        Err(error) => return agpj_error_response(&error),
     };
     if let Some(reason) = manual_run_blocker(&state, &workspace, provider, now_secs()) {
         return (
@@ -185,4 +206,20 @@ pub(super) fn enqueue_board_task(
         .rap
         .notify("direct_authorized", Some(item.id), Some(item.version));
     Ok(item.id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_tool_name_maps_to_its_provider() {
+        assert_eq!(
+            provider_for_tool(Some("claude-code")),
+            Some(Provider::ClaudeCode)
+        );
+        assert_eq!(provider_for_tool(Some("codex")), Some(Provider::Codex));
+        assert_eq!(provider_for_tool(Some("other")), None);
+        assert_eq!(provider_for_tool(None), None);
+    }
 }

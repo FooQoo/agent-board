@@ -11,33 +11,7 @@ use super::spawn::Spawn;
 use super::supervisor::{PlanState, retryable, span};
 use crate::domain::ProjectId;
 use crate::error::AgpjError;
-use crate::file_store::FileStore;
 use crate::server::sessions::Tool;
-
-/// The name of the project and the first of its bound folders that still exists.
-pub fn resolve_project(
-    files: &FileStore,
-    project: &ProjectId,
-) -> Result<(String, PathBuf), AgpjError> {
-    let catalog = files.catalog()?;
-    let meta = catalog
-        .projects
-        .iter()
-        .find(|meta| meta.id == *project)
-        .ok_or_else(|| AgpjError::ProjectNotFound {
-            project: project.to_string(),
-        })?;
-    let folder = files
-        .bindings()?
-        .into_iter()
-        .filter(|binding| binding.project_id == *project)
-        .map(|binding| binding.folder)
-        .find(|folder| folder.is_dir())
-        .ok_or_else(|| AgpjError::ProjectHasNoFolder {
-            project: meta.name.clone(),
-        })?;
-    Ok((meta.name.clone(), folder))
-}
 
 impl Launcher {
     /// Start the supervisor thread, and launch the sessions whose auto-start is saved. `resolve`
