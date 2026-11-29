@@ -42,7 +42,13 @@ pub(super) fn plan_brief(project: &str, request_id: &str, text: &str) -> String 
          move one to Doing; a person decides that on the board.\n\
          4. This session plans only. Do not create, edit, or delete any file of the repository \
          (write the files named above outside it, for example under a temporary directory).\n\
-         5. Finish by stating which epic and which tasks you created, then stop.\n"
+         5. This session runs in plan mode, and plan mode does not stop the `agpj` commands above: \
+         they write only to the board's data area, outside the repository, and they are exactly \
+         what this request expects, so run them. The epic and tasks you register are the plan; do \
+         not write a plan file, and do not wait for plan mode to end.\n\
+         6. The progress hook may say you edited files or suggest picking up a task. Ignore it: \
+         this session is not a card.\n\
+         7. Finish by stating which epic and which tasks you created, then stop.\n"
     )
 }
 
@@ -81,6 +87,7 @@ mod tests {
         assert!(brief.contains("--project \"demo\""));
         assert!(brief.contains("Never send a task to Todo"));
         assert!(brief.contains("Do not create, edit, or delete any file of the repository"));
+        assert!(brief.contains("plan mode does not stop the `agpj` commands"));
         assert!(brief.contains("which epic and which tasks you created"));
     }
 }
