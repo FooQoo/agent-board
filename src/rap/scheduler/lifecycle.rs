@@ -111,13 +111,16 @@ impl SchedulerStore {
             }
             set_attempt(tx, claim, AttemptState::Running)?;
             if let Some(native_id) = native_id {
-                tx.execute(
-                    "UPDATE sessions SET native_id = ?1 WHERE id = ?2",
-                    params![native_id, claim.session_id.0],
-                )?;
+                set_native_id(tx, claim, native_id)?;
             }
             Ok(())
         })
+    }
+
+    /// Saves the id the provider reported for the session. The latest id wins: a resume
+    /// that yields a new id replaces the old one, so the next resume uses the new one.
+    pub fn record_native_id(&self, claim: &Claim, native_id: &str) -> Result<(), RapError> {
+        self.store.write(|tx| set_native_id(tx, claim, native_id))
     }
 
     pub fn mark_unknown(&self, claim: &Claim) -> Result<(), RapError> {
@@ -271,4 +274,16 @@ impl SchedulerStore {
             .collect()
         })
     }
+}
+
+fn set_native_id(
+    tx: &rusqlite::Transaction<'_>,
+    claim: &Claim,
+    native_id: &str,
+) -> Result<(), RapError> {
+    tx.execute(
+        "UPDATE sessions SET native_id = ?1 WHERE id = ?2",
+        params![native_id, claim.session_id.0],
+    )?;
+    Ok(())
 }
