@@ -188,6 +188,11 @@ fn the_api_sends_a_card_and_the_cards_of_an_epic_with_the_warning_for_open_quest
             ],
         );
     }
+    // A fourth card has no epic: it is sent alone.
+    run(
+        home.path(),
+        &["add", "D", "--assignee", "ai", "--actor", "ai", "--backlog"],
+    );
     let (code, _, err) = agpj(
         home.path(),
         &[
@@ -211,11 +216,16 @@ fn the_api_sends_a_card_and_the_cards_of_an_epic_with_the_warning_for_open_quest
     let base = format!("/api/projects/{pid}");
 
     // The first card has no question: sent. A bad body is refused.
-    let reply = server.write("POST", &format!("{base}/tasks/1/send"), Some("{}"));
+    let reply = server.write("POST", &format!("{base}/tasks/4/send"), Some("{}"));
     assert_eq!(reply.status, 200, "{}", reply.body);
     assert_eq!(reply.json()["task"]["taskStatus"], "todo");
     assert_eq!(reply.json()["changed"], true);
-    let again = server.write("POST", &format!("{base}/tasks/1/send"), Some("{}"));
+    // Card 1 belongs to the epic, so its send brings the card with the open question and is
+    // warned about it until `ack`.
+    let with_epic = server.write("POST", &format!("{base}/tasks/1/send"), Some("{}"));
+    assert_eq!(with_epic.status, 409, "{}", with_epic.body);
+    assert_eq!(with_epic.code(), "send_with_open_questions");
+    let again = server.write("POST", &format!("{base}/tasks/4/send"), Some("{}"));
     assert_eq!(again.json()["changed"], false, "a retry changes nothing");
     let bad = server.write("POST", &format!("{base}/tasks/2/send"), Some(r#"{"x":1}"#));
     assert_eq!(bad.status, 400, "{}", bad.body);
@@ -237,6 +247,6 @@ fn the_api_sends_a_card_and_the_cards_of_an_epic_with_the_warning_for_open_quest
         Some(r#"{"ack":true}"#),
     );
     assert_eq!(all.status, 200, "{}", all.body);
-    assert_eq!(all.json()["sent"], json!([2]));
+    assert_eq!(all.json()["sent"], json!([1, 2]));
     server.stop();
 }
