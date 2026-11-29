@@ -29,7 +29,7 @@ describe('RAP web API client', () => {
       if (url.endsWith('/summary')) {
         return jsonResponse({
           sleeping: false,
-          settings: { auto_run: false, max_sessions: 1 },
+          settings: { max_sessions: 1 },
           items: [],
         });
       }
@@ -52,7 +52,7 @@ describe('RAP web API client', () => {
     }) as unknown as typeof fetch;
 
     const summary = await loadRapSummary('demo', fetcher);
-    expect(summary.settings.auto_run).toBe(false);
+    expect(summary.settings.max_sessions).toBe(1);
     await createRapWork('demo', { workspace: '/repo', kind: 'task', title: 'Ship' }, fetcher);
     await approveRapPlan(1, 2, 'human', fetcher);
     await authorizeRapDirect(1, 'Do it', 'human', fetcher);

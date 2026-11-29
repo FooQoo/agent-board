@@ -1,9 +1,8 @@
 CREATE TABLE IF NOT EXISTS scheduler_settings (
     id INTEGER PRIMARY KEY CHECK (id = 1),
-    auto_run INTEGER NOT NULL CHECK (auto_run IN (0, 1)),
     max_sessions INTEGER NOT NULL CHECK (max_sessions > 0)
 ) STRICT;
-INSERT OR IGNORE INTO scheduler_settings VALUES (1, 0, 1);
+INSERT OR IGNORE INTO scheduler_settings (id, max_sessions) VALUES (1, 1);
 
 CREATE TABLE IF NOT EXISTS scheduler_work (
     work_id INTEGER PRIMARY KEY REFERENCES work_items(id) ON DELETE CASCADE,

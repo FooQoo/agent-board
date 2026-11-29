@@ -17,7 +17,6 @@ pub struct MigrationReport {
     pub history_entries: usize,
     pub results: usize,
     pub attachments: usize,
-    pub auto_run: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -31,8 +30,7 @@ pub struct LegacyMapping {
 
 impl RapStore {
     /// Migrates projects, epics, tasks, history, Q&A, results, and attachments from a legacy
-    /// `FileStore` into RAP SQLite. Refuses while any legacy session is active, and forces
-    /// `auto_run = false` so the migrated board never starts executing automatically.
+    /// `FileStore` into RAP SQLite. Refuses while any legacy session is active.
     pub fn migrate_from_file_store(
         &self,
         shared_dir: &Path,
@@ -49,14 +47,6 @@ impl RapStore {
             .map_err(|_| RapError::InvalidInput("could not read legacy projects"))?;
 
         let mut report = MigrationReport::default();
-        self.write(|tx| {
-            tx.execute(
-                "UPDATE scheduler_settings SET auto_run = 0 WHERE id = 1",
-                [],
-            )?;
-            Ok(())
-        })?;
-
         for project in projects {
             let snapshot = legacy
                 .snapshot(&project.id)
@@ -296,7 +286,6 @@ mod tests {
     use crate::file_store::qa::AnswerVia;
     use crate::file_store::validate::EpicId;
     use crate::file_store::{AnswerItem, AskInput, AskQuestion};
-    use crate::rap::scheduler::SchedulerStore;
 
     #[test]
     fn migrates_legacy_store_with_hashes_requires_stopped_sessions_and_restores_backup() {
@@ -384,20 +373,13 @@ mod tests {
             Err(RapError::Conflict(_))
         ));
 
-        // Migrates cleanly with auto_run = false (project seeds BUG + ENHANCEMENT + EPIC-1).
+        // Migrates cleanly (project seeds BUG + ENHANCEMENT + EPIC-1).
         let report = store.migrate_from_file_store(&shared, &ws, 0, 100).unwrap();
         assert_eq!(report.epics, 3);
         assert_eq!(report.tasks, 1);
         assert_eq!(report.questions, 1);
         assert_eq!(report.answers, 1);
         assert!(report.history_entries >= 1);
-        assert!(!report.auto_run);
-        assert!(
-            !SchedulerStore::new(store.clone())
-                .settings()
-                .unwrap()
-                .auto_run
-        );
 
         let mappings = store.legacy_mappings(project.id.as_str()).unwrap();
         assert_eq!(mappings.len(), 5); // 3 epics + 1 task + 1 question

@@ -39,7 +39,7 @@ pub(super) fn task_provider(
 }
 
 /// Bridges an existing board task into `rap.db`, authorizes direct execution, and
-/// queues it for immediate single-item dispatch even when `auto_run` is OFF.
+/// queues it for immediate single-item dispatch.
 pub(super) async fn run_board_task(
     State(state): State<Arc<AppState>>,
     AxumPath((raw_project, raw_id)): AxumPath<(String, String)>,

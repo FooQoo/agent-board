@@ -51,6 +51,7 @@ struct Reservation {
 impl SchedulerStore {
     /// Reserves one free slot and the workspace in the same write transaction
     /// that creates the attempt. The caller may only launch after this commits.
+    #[cfg(test)]
     pub fn claim_next(
         &self,
         now: i64,
@@ -60,8 +61,8 @@ impl SchedulerStore {
     }
 
     /// Reserves one specific authorized work item immediately (for manual direct-run),
-    /// bypassing `auto_run = false` while still enforcing slot limits, workspace exclusion,
-    /// and document integrity.
+    /// started by a person, while enforcing slot limits, workspace exclusion, and document
+    /// integrity.
     pub fn claim_work_now(
         &self,
         work_id: WorkId,
@@ -78,17 +79,7 @@ impl SchedulerStore {
         available_providers: &[Provider],
     ) -> Result<Option<Claim>, RapError> {
         self.store.write(|tx| {
-            let ok = if target.is_none() {
-                has_capacity(tx)?
-            } else {
-                tx.query_row(
-                    "SELECT max_sessions > (
-                        SELECT COUNT(*) FROM scheduler_dispatches WHERE state != 'released'
-                     ) FROM scheduler_settings WHERE id = 1",
-                    [],
-                    |row| row.get(0),
-                )?
-            };
+            let ok = has_capacity(tx)?;
             if !ok {
                 return Ok(None);
             }
@@ -141,7 +132,7 @@ impl SchedulerStore {
 
 fn has_capacity(tx: &Transaction<'_>) -> Result<bool, RapError> {
     Ok(tx.query_row(
-        "SELECT auto_run AND max_sessions > (
+        "SELECT max_sessions > (
             SELECT COUNT(*) FROM scheduler_dispatches WHERE state != 'released'
          ) FROM scheduler_settings WHERE id = 1",
         [],

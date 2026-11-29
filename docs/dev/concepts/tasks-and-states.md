@@ -121,7 +121,8 @@ The existing Agent Project board continues to read its own file store.
 
 ## RAP scheduler and workspace leases
 
-The RAP scheduler defaults to `auto_run = false` and `max_sessions = 1`. It
+The RAP scheduler defaults to `max_sessions = 1`. It never starts work by
+itself: it dispatches only work that a person started with Run now. It
 claims only top-level authorized work (standalone tasks or epics; child tasks
 belong to their parent epic) whose referenced documents pass integrity checks.
 Independent workspaces can run concurrently up to `max_sessions`, while

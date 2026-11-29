@@ -71,6 +71,7 @@ impl<'a> RapRunner<'a> {
 
     /// Claims one ready work item, verifies its contract document if executing,
     /// and launches a fresh planning or execution session through the adapter.
+    #[cfg(test)]
     pub fn dispatch_next(
         &self,
         now: i64,
@@ -79,10 +80,10 @@ impl<'a> RapRunner<'a> {
         let Some(claim) = self.scheduler.claim_next(now, available_providers)? else {
             return Ok(None);
         };
-        self.launch_claimed(claim, now, true)
+        self.launch_claimed(claim, now)
     }
 
-    /// Manually dispatches one specific authorized work item even when `auto_run` is OFF.
+    /// Manually dispatches one specific authorized work item that a person started.
     pub fn dispatch_work_now(
         &self,
         work_id: crate::rap::WorkId,
@@ -95,15 +96,10 @@ impl<'a> RapRunner<'a> {
         else {
             return Ok(None);
         };
-        self.launch_claimed(claim, now, false)
+        self.launch_claimed(claim, now)
     }
 
-    fn launch_claimed(
-        &self,
-        claim: Claim,
-        now: i64,
-        require_auto_run: bool,
-    ) -> Result<Option<Claim>, RapError> {
+    fn launch_claimed(&self, claim: Claim, now: i64) -> Result<Option<Claim>, RapError> {
         let (contract_document, is_direct_execution) = match claim.phase {
             SessionPhase::Planning => (None, false),
             SessionPhase::Execution => {
@@ -125,12 +121,7 @@ impl<'a> RapRunner<'a> {
             }
         };
 
-        let launched = if require_auto_run {
-            self.scheduler.begin_launch(&claim)?
-        } else {
-            self.scheduler.begin_manual_launch(&claim)?
-        };
-        if !launched {
+        if !self.scheduler.begin_launch(&claim)? {
             return Ok(None);
         }
 
@@ -297,7 +288,6 @@ mod tests {
         let scheduler = SchedulerStore::new(store.clone());
         scheduler
             .set_settings(SchedulerSettings {
-                auto_run: true,
                 max_sessions: NonZeroU32::new(1).unwrap(),
             })
             .unwrap();

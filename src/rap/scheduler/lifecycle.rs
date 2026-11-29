@@ -30,19 +30,10 @@ impl SchedulerStore {
     /// Callers must hold the runtime's singleton lease, start at most one
     /// child, and never retry a failed launch before reconciling.
     pub fn begin_launch(&self, claim: &Claim) -> Result<bool, RapError> {
-        self.begin_launch_inner(claim, true)
-    }
-
-    pub fn begin_manual_launch(&self, claim: &Claim) -> Result<bool, RapError> {
-        self.begin_launch_inner(claim, false)
-    }
-
-    fn begin_launch_inner(&self, claim: &Claim, require_auto_run: bool) -> Result<bool, RapError> {
         self.store.write(|tx| {
             let reservation = tx
                 .query_row(
-                    "SELECT r.path, r.fingerprint, (NOT ?5 OR cfg.auto_run) AND
-                         ((s.phase = 'planning' AND sw.planning_authorized = 1
+                    "SELECT r.path, r.fingerprint, ((s.phase = 'planning' AND sw.planning_authorized = 1
                            AND w.phase IN ('planning', 'revising')) OR
                           (s.phase = 'execution' AND w.phase = 'executing'
                            AND a.contract_id = w.current_contract_id
@@ -56,15 +47,13 @@ impl SchedulerStore {
                      JOIN work_items w ON w.id = d.work_id
                      JOIN scheduler_workspaces r ON r.work_id = w.id
                      JOIN scheduler_work sw ON sw.work_id = w.id
-                     JOIN scheduler_settings cfg ON cfg.id = 1
                      WHERE d.attempt_id = ?1 AND d.work_id = ?2 AND d.state = 'reserved'
                        AND s.id = ?3 AND a.epoch = ?4",
                     params![
                         claim.attempt_id.0,
                         claim.work_id.0,
                         claim.session_id.0,
-                        claim.epoch,
-                        require_auto_run
+                        claim.epoch
                     ],
                     |row| {
                         Ok((

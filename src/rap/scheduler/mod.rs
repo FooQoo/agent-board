@@ -53,7 +53,6 @@ impl Provider {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchedulerSettings {
-    pub auto_run: bool,
     pub max_sessions: NonZeroU32,
 }
 
@@ -84,13 +83,12 @@ impl SchedulerStore {
     pub fn settings(&self) -> Result<SchedulerSettings, RapError> {
         self.store.read(|connection| {
             let settings = connection.query_row(
-                "SELECT auto_run, max_sessions FROM scheduler_settings WHERE id = 1",
+                "SELECT max_sessions FROM scheduler_settings WHERE id = 1",
                 [],
-                |row| Ok((row.get(0)?, row.get::<_, u32>(1)?)),
+                |row| row.get::<_, u32>(0),
             )?;
             Ok(SchedulerSettings {
-                auto_run: settings.0,
-                max_sessions: NonZeroU32::new(settings.1)
+                max_sessions: NonZeroU32::new(settings)
                     .ok_or(RapError::InvalidInput("execution limit must be positive"))?,
             })
         })
@@ -99,8 +97,8 @@ impl SchedulerStore {
     pub fn set_settings(&self, settings: SchedulerSettings) -> Result<(), RapError> {
         self.store.write(|tx| {
             tx.execute(
-                "UPDATE scheduler_settings SET auto_run = ?1, max_sessions = ?2 WHERE id = 1",
-                params![settings.auto_run, settings.max_sessions.get()],
+                "UPDATE scheduler_settings SET max_sessions = ?1 WHERE id = 1",
+                params![settings.max_sessions.get()],
             )?;
             Ok(())
         })
@@ -247,6 +245,35 @@ mod tests {
     }
 
     #[test]
+    fn opens_a_database_that_still_has_the_removed_auto_run_column() {
+        let root = tempfile::tempdir().unwrap();
+        let db = root.path().join("rap.db");
+        drop(RapStore::open(&db).unwrap());
+        {
+            let connection = rusqlite::Connection::open(&db).unwrap();
+            connection
+                .execute_batch(
+                    "DROP TABLE scheduler_settings;
+                     CREATE TABLE scheduler_settings (
+                         id INTEGER PRIMARY KEY CHECK (id = 1),
+                         auto_run INTEGER NOT NULL CHECK (auto_run IN (0, 1)),
+                         max_sessions INTEGER NOT NULL CHECK (max_sessions > 0)
+                     ) STRICT;
+                     INSERT INTO scheduler_settings VALUES (1, 1, 2);",
+                )
+                .unwrap();
+        }
+        let scheduler = SchedulerStore::new(RapStore::open(&db).unwrap());
+        assert_eq!(scheduler.settings().unwrap().max_sessions.get(), 2);
+        scheduler
+            .set_settings(SchedulerSettings {
+                max_sessions: NonZeroU32::new(3).unwrap(),
+            })
+            .unwrap();
+        assert_eq!(scheduler.settings().unwrap().max_sessions.get(), 3);
+    }
+
+    #[test]
     fn fake_adapter_runs_standalone_tasks_in_order_and_scopes_children_to_epic() {
         let root = tempfile::tempdir().unwrap();
         let ws = root.path().join("repo");
@@ -254,9 +281,8 @@ mod tests {
         let store = RapStore::open(&root.path().join("rap.db")).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
 
-        // Default settings: auto_run = false, max_sessions = 1.
+        // Default settings: max_sessions = 1.
         let defaults = scheduler.settings().unwrap();
-        assert!(!defaults.auto_run);
         assert_eq!(defaults.max_sessions.get(), 1);
 
         let t1 = create_item(&store, &ws, WorkKind::Task, None, "First", 1);
@@ -279,10 +305,9 @@ mod tests {
             .configure_work(epic, Provider::Codex, false)
             .unwrap();
 
-        // Unauthorized work is never claimed even when auto_run is on.
+        // Unauthorized work is never claimed.
         scheduler
             .set_settings(SchedulerSettings {
-                auto_run: true,
                 max_sessions: NonZeroU32::new(1).unwrap(),
             })
             .unwrap();
@@ -337,7 +362,6 @@ mod tests {
         let scheduler = SchedulerStore::new(store.clone());
         scheduler
             .set_settings(SchedulerSettings {
-                auto_run: true,
                 max_sessions: NonZeroU32::new(2).unwrap(),
             })
             .unwrap();

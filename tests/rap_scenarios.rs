@@ -67,13 +67,11 @@ fn verify_provider_end_to_end(provider: Provider) {
     let store = RapStore::open(&db).unwrap();
     let scheduler = SchedulerStore::new(store.clone());
 
-    // E01/S01: Default auto_run=false, max_sessions=1.
+    // E01/S01: Default max_sessions=1.
     let defaults = scheduler.settings().unwrap();
-    assert!(!defaults.auto_run);
     assert_eq!(defaults.max_sessions.get(), 1);
     scheduler
         .set_settings(SchedulerSettings {
-            auto_run: true,
             max_sessions: NonZeroU32::new(2).unwrap(),
         })
         .unwrap();
@@ -107,7 +105,10 @@ fn verify_provider_end_to_end(provider: Provider) {
     // E04/E05: Plan session -> stop confirmation -> plan revision -> stale approval rejected -> current approved.
     let adapter = MatrixAdapter::new(9001, "sess-plan");
     let runner = RapRunner::new(&store, &scheduler, &adapter);
-    let plan_claim = runner.dispatch_next(10, &[provider]).unwrap().unwrap();
+    let plan_claim = runner
+        .dispatch_work_now(epic, 10, &[provider])
+        .unwrap()
+        .unwrap();
     assert_eq!(plan_claim.phase, SessionPhase::Planning);
     adapter.probes.borrow_mut().insert(
         plan_claim.attempt_id.0,
@@ -138,7 +139,10 @@ fn verify_provider_end_to_end(provider: Provider) {
         },
         native_id: Some("sess-exec".into()),
     });
-    let exec_claim = runner.dispatch_next(20, &[provider]).unwrap().unwrap();
+    let exec_claim = runner
+        .dispatch_work_now(epic, 20, &[provider])
+        .unwrap()
+        .unwrap();
     assert_ne!(exec_claim.session_id, plan_claim.session_id);
     assert_eq!(exec_claim.phase, SessionPhase::Execution);
 
@@ -216,7 +220,10 @@ fn verify_provider_end_to_end(provider: Provider) {
         .authorize_direct_execution(ws2_task, b"Direct work", "human", 30)
         .unwrap();
     store.enter_sleep(31).unwrap();
-    let c2 = runner.dispatch_next(32, &[provider]).unwrap().unwrap();
+    let c2 = runner
+        .dispatch_work_now(ws2_task, 32, &[provider])
+        .unwrap()
+        .unwrap();
     let risky_q = store
         .ask_question(ws2_task, c2.session_id, "Force push main?", 33)
         .unwrap();
