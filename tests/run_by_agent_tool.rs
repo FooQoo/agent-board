@@ -1,0 +1,219 @@
+//! "Run now" and the automatic queueing on Backlog -> Todo pick the AI tool from the agent the
+//! task is assigned to, and do nothing (409, or no queue) when that agent has no tool.
+
+use std::sync::mpsc;
+
+use agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
+use agent_project::file_store::FileStore;
+use agent_project::file_store::watch::WatchMode;
+use agent_project::server::{self, ServeConfig};
+use chrono::{TimeZone, Utc};
+use serde_json::{Value, json};
+use tokio::sync::oneshot;
+
+fn now() -> chrono::DateTime<Utc> {
+    Utc.with_ymd_and_hms(2026, 11, 29, 9, 0, 0).unwrap()
+}
+
+fn new_task(title: &str) -> NewTask {
+    NewTask {
+        title: title.into(),
+        description: "do it".into(),
+        assignee: Assignee::Ai,
+        actor: Actor::Human,
+        draft: None,
+    }
+}
+
+struct Board {
+    _home: tempfile::TempDir,
+    base: String,
+    token: String,
+    project: ProjectId,
+    store: FileStore,
+    stop: Option<oneshot::Sender<()>>,
+    handle: Option<std::thread::JoinHandle<()>>,
+}
+
+impl Board {
+    fn start() -> Board {
+        let home = tempfile::tempdir().unwrap();
+        let store = FileStore::open(&home.path().join("shared"));
+        let project = store.create_project("Alpha", now()).unwrap().id;
+        let workspace = home.path().join("workspace");
+        std::fs::create_dir(&workspace).unwrap();
+        let workspace = std::fs::canonicalize(&workspace).unwrap();
+        store.bind_folder(&project, &workspace).unwrap();
+        let (ready_tx, ready_rx) = mpsc::channel();
+        let (stop_tx, stop_rx) = oneshot::channel::<()>();
+        let dir = home.path().to_path_buf();
+        let handle = std::thread::spawn(move || {
+            server::run_until_in(
+                &dir,
+                WatchMode::Poll,
+                ServeConfig { port: 0 },
+                async move {
+                    let _ = stop_rx.await;
+                },
+                move |addr| {
+                    let _ = ready_tx.send(format!("http://127.0.0.1:{}", addr.port()));
+                },
+            )
+            .unwrap();
+        });
+        let base = ready_rx.recv().unwrap();
+        let html = ureq::get(&format!("{base}/"))
+            .call()
+            .unwrap()
+            .body_mut()
+            .read_to_string()
+            .unwrap();
+        let marker = r#"name="agpj-token" content=""#;
+        let start = html.find(marker).expect("page token meta") + marker.len();
+        let end = html[start..].find('"').unwrap() + start;
+        let token = html[start..end].to_owned();
+        Board {
+            _home: home,
+            base,
+            token,
+            project,
+            store,
+            stop: Some(stop_tx),
+            handle: Some(handle),
+        }
+    }
+
+    /// POST and return the status with the JSON body.
+    fn post(&self, path: &str, body: Value) -> (u16, Value) {
+        let mut response = ureq::post(&format!("{}{path}", self.base))
+            .config()
+            .http_status_as_error(false)
+            .build()
+            .header("Origin", &self.base)
+            .header("Sec-Fetch-Site", "same-origin")
+            .header("X-Agpj-Token", &self.token)
+            .header("Content-Type", "application/json")
+            .send(body.to_string())
+            .unwrap();
+        let status = response.status().as_u16();
+        let text = response.body_mut().read_to_string().unwrap();
+        (status, serde_json::from_str(&text).unwrap_or(Value::Null))
+    }
+
+    fn queued(&self) -> usize {
+        let text = ureq::get(&format!(
+            "{}/api/rap/projects/{}/summary",
+            self.base, self.project
+        ))
+        .call()
+        .unwrap()
+        .body_mut()
+        .read_to_string()
+        .unwrap();
+        let summary: Value = serde_json::from_str(&text).unwrap();
+        summary["items"].as_array().unwrap().len()
+    }
+
+    fn run(&self, id: i64) -> (u16, Value) {
+        self.post(
+            &format!("/api/projects/{}/tasks/{id}/run", self.project),
+            json!({}),
+        )
+    }
+
+    fn send(&self, id: i64) -> (u16, Value) {
+        self.post(
+            &format!("/api/projects/{}/tasks/{id}/send", self.project),
+            json!({}),
+        )
+    }
+}
+
+impl Drop for Board {
+    fn drop(&mut self) {
+        if let Some(stop) = self.stop.take() {
+            let _ = stop.send(());
+        }
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+    }
+}
+
+#[test]
+fn run_now_uses_the_tool_of_the_tasks_agent_and_refuses_without_one() {
+    let board = Board::start();
+    let store = &board.store;
+    let project = &board.project;
+    let plain = store
+        .register_agent(project, "Plain", "", None, now())
+        .unwrap();
+    let coder = store
+        .register_agent(project, "Coder", "", Some("claude-code"), now())
+        .unwrap();
+    let default_task = store
+        .create_task(project, new_task("default"), now())
+        .unwrap()
+        .id;
+    let plain_task = store
+        .create_task(project, new_task("plain"), now())
+        .unwrap()
+        .id;
+    store
+        .assign_task_agent(project, plain_task, Some(&plain.id), now())
+        .unwrap();
+    let coder_task = store
+        .create_task(project, new_task("coder"), now())
+        .unwrap()
+        .id;
+    store
+        .assign_task_agent(project, coder_task, Some(&coder.id), now())
+        .unwrap();
+
+    // The default agent has no tool, and neither has "Plain": nothing runs.
+    for id in [default_task, plain_task] {
+        let (status, body) = board.run(id);
+        assert_eq!(status, 409, "{body}");
+        assert!(
+            body["error"]
+                .as_str()
+                .unwrap()
+                .contains("no agent with a tool"),
+            "{body}"
+        );
+    }
+    assert_eq!(board.queued(), 0);
+
+    let (status, body) = board.run(coder_task);
+    assert_eq!(status, 202, "{body}");
+    assert_eq!(body["queued"], true);
+    assert_eq!(board.queued(), 1);
+}
+
+#[test]
+fn sending_to_todo_queues_only_a_task_whose_agent_has_a_tool() {
+    let board = Board::start();
+    let store = &board.store;
+    let project = &board.project;
+    let coder = store
+        .register_agent(project, "Coder", "", Some("codex"), now())
+        .unwrap();
+    let without = store
+        .create_task_in_backlog(project, new_task("no tool"), now())
+        .unwrap()
+        .id;
+    let (status, _) = board.send(without);
+    assert_eq!(status, 200);
+    assert_eq!(board.queued(), 0);
+
+    let with = store
+        .create_task_in_backlog(project, new_task("tool"), now())
+        .unwrap()
+        .id;
+    store
+        .assign_task_agent(project, with, Some(&coder.id), now())
+        .unwrap();
+    let (status, _) = board.send(with);
+    assert_eq!(status, 200);
+    assert_eq!(board.queued(), 1);
+}

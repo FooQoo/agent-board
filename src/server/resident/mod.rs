@@ -47,7 +47,6 @@ use process::{Exit, terminate};
 use spawn::Spawn;
 use supervisor::Plan;
 pub use supervisor::Timing;
-pub use watch::resolve_project;
 
 /// How long a stopped child has to exit after SIGTERM before it gets SIGKILL.
 const STOP_GRACE: Duration = Duration::from_secs(5);

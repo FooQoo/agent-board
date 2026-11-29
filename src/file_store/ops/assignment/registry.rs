@@ -65,6 +65,25 @@ impl FileStore {
         default_agent_id_locked(shared, &dir, language, now)
     }
 
+    /// The tool (`codex` or `claude-code`) of the agent a task is assigned to. `None` when the
+    /// task has no agent, the agent is not registered, or the agent has no tool. A legacy AI task
+    /// without an agent counts as assigned to the project's default agent.
+    pub fn task_agent_tool(
+        &self,
+        project: &ProjectId,
+        task_id: i64,
+    ) -> Result<Option<String>, AgpjError> {
+        let task = self.task(project, task_id)?;
+        let Some(agent_id) = task.agent_id else {
+            return Ok(None);
+        };
+        let dir = layout::project_dir(self.shared_dir(), project);
+        Ok(registered_agents(self.shared_dir(), &dir)
+            .into_iter()
+            .find(|agent| agent.id == agent_id)
+            .and_then(|agent| agent.tool))
+    }
+
     /// Whether this project has a live agent in addition to its default agent.
     pub fn has_agents(&self, project: &ProjectId) -> Result<bool, AgpjError> {
         Ok(self

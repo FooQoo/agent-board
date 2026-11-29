@@ -79,7 +79,7 @@ Agents write history in the same language as the task body. Generated notes from
 
 ## Choose the tool of an agent {#choose-the-tool}
 
-Each agent can record which AI tool runs its tasks, **Codex** or **Claude Code**. The choice is optional and is only stored and shown for now: no task is started by it.
+Each agent can record which AI tool runs its tasks, **Codex** or **Claude Code**. The choice is optional. It is the tool that runs a task given to that agent: **Run now** in the task details uses it, and so does the automatic start when you send a task from the Backlog to Todo. A task whose agent has no tool is not started by either, and **Run now** is hidden for it, so choose a tool for the agent first.
 
 1. Open **Settings** and choose **Manage** in the **Agents** row. The **Agents** dialog lists the project's agents with their roles and tools.
 2. To set or change the tool of an agent, choose **Edit** on its row, pick **Codex** or **Claude Code** under **Tool**, and choose **Save**. An agent that has no tool shows **No tool** until you choose one.

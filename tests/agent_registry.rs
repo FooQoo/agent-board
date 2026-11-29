@@ -1522,3 +1522,55 @@ fn disconnect_by_an_environment_secret_keeps_the_stored_secret_of_this_session()
     let again = run("s-own", None, &["--project", "Own", "disconnect"]);
     assert!(again.status.success(), "{again:?}");
 }
+
+#[test]
+fn a_task_resolves_to_the_tool_of_its_agent() {
+    let fx = fx();
+    let add = |title: &str| {
+        fx.store
+            .create_task(
+                &fx.project,
+                NewTask {
+                    title: title.into(),
+                    description: String::new(),
+                    assignee: Assignee::Ai,
+                    actor: Actor::Human,
+                    draft: None,
+                },
+                t0(),
+            )
+            .unwrap()
+            .id
+    };
+    let first = add("first");
+    // The default agent was created with the first AI task and has no tool.
+    assert_eq!(fx.store.task_agent_tool(&fx.project, first).unwrap(), None);
+    let coder = fx
+        .store
+        .register_agent(&fx.project, "Coder", "", Some("claude-code"), t0())
+        .unwrap();
+    fx.store
+        .assign_task_agent(&fx.project, first, Some(&coder.id), t0())
+        .unwrap();
+    assert_eq!(
+        fx.store
+            .task_agent_tool(&fx.project, first)
+            .unwrap()
+            .as_deref(),
+        Some("claude-code")
+    );
+    // Changing the agent's tool changes the answer for every card it holds.
+    fx.store
+        .update_agent(&fx.project, &coder.id, None, None, Some("codex"))
+        .unwrap();
+    assert_eq!(
+        fx.store
+            .task_agent_tool(&fx.project, first)
+            .unwrap()
+            .as_deref(),
+        Some("codex")
+    );
+    // A card handed back to the default agent has no tool again.
+    let second = add("second");
+    assert_eq!(fx.store.task_agent_tool(&fx.project, second).unwrap(), None);
+}

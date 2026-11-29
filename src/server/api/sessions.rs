@@ -11,9 +11,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::domain::ProjectId;
 use crate::error::AgpjError;
+use crate::file_store::bindings::resolve_project;
 use crate::server::AppState;
 use crate::server::request::ApiJson;
-use crate::server::resident::{AutoStart, Health, Launched, resolve_project};
+use crate::server::resident::{AutoStart, Health, Launched};
 use crate::server::response::{agpj_error_response, json_response};
 use crate::server::sessions::{Attributes, SessionList, Tool};
 use crate::server::store::{parse_project_id, refresh_index, with_files};
