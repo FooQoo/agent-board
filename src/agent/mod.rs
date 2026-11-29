@@ -1,6 +1,8 @@
 pub(crate) mod connection_store;
 pub mod hook;
 mod hook_output;
+mod hook_progress;
+pub(crate) mod hook_state;
 pub mod message_wait;
 pub(crate) mod session_end;
 pub(crate) mod session_identity;
