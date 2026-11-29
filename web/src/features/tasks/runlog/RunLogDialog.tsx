@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { OctagonXIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../../shared/ui/button';
 import { Surface } from '../../../shared/ui/surface/Surface';
 import { RunLogView } from './RunLogView';
 import type { RunLogState } from './runLogModel';
@@ -34,6 +37,7 @@ export function RunLogDialog({
   actions,
   footer,
   onClose,
+  onStop,
 }: {
   kind?: 'dialog' | 'sheet';
   /** The card's title, shown beside the name of the screen. */
@@ -46,9 +50,24 @@ export function RunLogDialog({
   /** What sits under the conversation, such as the note field. */
   footer?: ReactNode;
   onClose: () => void;
+  /** Stops the run; resolves to `null` when it stopped, else the reason it did not. The button shows while the run is live. */
+  onStop?: () => Promise<string | null>;
 }) {
   const { t } = useTranslation();
   const state = stateText(log, status, t);
+  const [stopping, setStopping] = useState(false);
+  const [stopError, setStopError] = useState<string | null>(null);
+  const stop = async () => {
+    if (!onStop || stopping) return;
+    setStopping(true);
+    setStopError(null);
+    try {
+      const failure = await onStop();
+      if (failure !== null) setStopError(failure || t('runLog.stopFailed'));
+    } finally {
+      setStopping(false);
+    }
+  };
   return (
     <Surface
       kind={kind}
@@ -64,7 +83,26 @@ export function RunLogDialog({
           {state.text}
         </span>
         {actions}
+        {onStop && log.live && (
+          <Button
+            type="button"
+            size="s"
+            variant="destructive"
+            className="w-[8.5rem]"
+            disabled={stopping}
+            title={t('runLog.stopNote')}
+            onClick={() => void stop()}
+          >
+            <OctagonXIcon aria-hidden="true" />
+            {stopping ? t('runLog.stopping') : t('runLog.stop')}
+          </Button>
+        )}
       </div>
+      {stopError && (
+        <p className="runlog__error" role="alert">
+          {stopError}
+        </p>
+      )}
       <RunLogView
         events={log.events}
         omittedBefore={log.omittedBefore}

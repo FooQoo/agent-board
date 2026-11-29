@@ -108,7 +108,7 @@ export function RunLogView({
           }}
         >
           <ArrowDownIcon aria-hidden="true" />
-          {t('runLog.newEvents', { count: unseen })}
+          {unseen === 1 ? t('runLog.newEventsOne') : t('runLog.newEventsMany', { count: unseen })}
         </button>
       )}
     </div>

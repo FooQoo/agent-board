@@ -10,6 +10,7 @@ export function RunLogModal({
   title,
   workId,
   onClose,
+  onStop,
 }: {
   kind?: 'dialog' | 'sheet';
   projectId: ProjectId;
@@ -18,6 +19,8 @@ export function RunLogModal({
   /** An earlier run of the card; the latest run when absent. */
   workId?: number;
   onClose: () => void;
+  /** Stops the run; resolves to `null` when it stopped, else the reason it did not. */
+  onStop?: () => Promise<string | null>;
 }) {
   const { log, status, error } = useRunLog(projectId, taskId, { workId });
   return (
@@ -28,6 +31,7 @@ export function RunLogModal({
       status={status}
       error={error}
       onClose={onClose}
+      onStop={onStop}
     />
   );
 }

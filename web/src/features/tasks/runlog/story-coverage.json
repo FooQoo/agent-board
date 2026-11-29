@@ -94,6 +94,26 @@
               "interaction": false
             },
             {
+              "id": "task-runlog-runlogdialog--stoppable",
+              "states": ["modal", "live", "stop button", "stop requested"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--stop-refused",
+              "states": ["modal", "stop refused", "reason shown", "stop button enabled again"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--stop-hidden-when-ended",
+              "states": ["modal", "ended", "no stop button"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-stoppable",
+              "states": ["sheet", "live", "stop button", "phone"],
+              "interaction": false
+            },
+            {
               "id": "task-runlog-runlogdialog--phone-live",
               "states": ["sheet", "live", "phone"],
               "interaction": false
