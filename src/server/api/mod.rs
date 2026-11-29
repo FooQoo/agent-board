@@ -14,9 +14,7 @@ mod local;
 mod messages;
 mod monitor_connections;
 mod multipart;
-mod note_brief;
-mod note_live;
-mod note_resume;
+mod notes;
 mod notification_settings;
 mod onboarding;
 mod pages;
@@ -25,7 +23,8 @@ mod projects;
 mod rap;
 mod rap_actions;
 mod rap_bridge;
-mod request_route;
+pub(in crate::server) mod request_plan;
+mod request_plan_detail;
 mod run_brief;
 mod send;
 mod sessions;
@@ -35,7 +34,6 @@ mod task_acceptance;
 mod task_attachments;
 mod task_edit;
 mod task_multipart;
-mod task_notes;
 mod tasks;
 mod version_plan;
 mod versions;
@@ -59,6 +57,7 @@ use epics::*;
 use finish::Finish;
 use guards::{host_guard, write_guard};
 use messages::*;
+use notes::list_task_notes;
 use onboarding::*;
 use pages::*;
 use projects::*;
@@ -69,7 +68,6 @@ use task_acceptance::*;
 use task_attachments::*;
 use task_edit::*;
 use task_multipart::*;
-use task_notes::list_task_notes;
 use tasks::*;
 use version_plan::{set_epic_version, set_task_version};
 use versions::{add_version, generate_release_doc, get_versions, set_release_version};
@@ -258,7 +256,11 @@ fn routes(index_page: axum::routing::MethodRouter<Arc<AppState>>) -> Router<Arc<
         )
         .route(
             "/api/projects/{project_id}/messages/{message_id}",
-            get(message_detail),
+            get(request_plan_detail::message_detail),
+        )
+        .route(
+            "/api/projects/{project_id}/messages/{message_id}/plan",
+            post(request_plan::plan_request),
         )
         .route(
             "/api/projects/{project_id}/messages/{message_id}/attachments/{name}",

@@ -9,6 +9,7 @@
 mod assign;
 mod board_connect;
 mod connect;
+mod default_tool;
 mod epic_assign;
 mod guard;
 mod idle;

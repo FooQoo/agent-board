@@ -7,6 +7,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 
 use super::AppState;
+use super::api::request_plan;
 use super::messages::{AnswersInput, record_answers};
 use super::response::{agpj_error_response, json_response};
 use super::store::{parse_project_id, refresh_index, with_request_files};
@@ -19,6 +20,8 @@ pub(crate) struct RequestForm {
     /// The card the request is a note for.
     pub target: Option<i64>,
     pub images: Vec<RequestImage>,
+    /// Start the planning session of a request that has no card.
+    pub plan: bool,
     /// What to do when the card waits for an answer: `answer` (the default) or `withdraw`.
     pub if_awaiting: IfAwaiting,
 }
@@ -34,7 +37,8 @@ pub(crate) enum IfAwaiting {
 }
 
 /// Read the multipart body of `POST …/messages/requests`: a `text` part, an optional
-/// `targetTaskId` part (the card the request is a note for), an optional `ifAwaiting` part
+/// `targetTaskId` part (the card the request is a note for), an optional `plan` part (`true`
+/// starts the planning session of a request without a card), an optional `ifAwaiting` part
 /// (`answer` or `withdraw`), and any number of image parts (`images`), each stored as
 /// `attachments/<file name>`.
 pub(crate) async fn read_request_form(
@@ -46,6 +50,7 @@ pub(crate) async fn read_request_form(
     let mut text = None;
     let mut target = None;
     let mut if_awaiting = None;
+    let mut plan = false;
     let mut images = Vec::new();
     loop {
         let field = match multipart.next_field().await {
@@ -81,13 +86,18 @@ pub(crate) async fn read_request_form(
                     ));
                 }
             },
+            ("plan", None) => match std::str::from_utf8(&bytes).map(str::trim) {
+                Ok("true") => plan = true,
+                Ok("false") => {}
+                _ => return Err(invalid_body("plan is true or false.")),
+            },
             ("images", Some(file_name)) => images.push(RequestImage {
                 name: file_name,
                 bytes: bytes.to_vec(),
             }),
             _ => {
                 return Err(invalid_body(
-                    "Parts are text, targetTaskId, ifAwaiting, and images.",
+                    "Parts are text, targetTaskId, plan, ifAwaiting, and images.",
                 ));
             }
         }
@@ -95,10 +105,14 @@ pub(crate) async fn read_request_form(
     let Some(text) = text else {
         return Err(invalid_body("text is required."));
     };
+    if plan && target.is_some() {
+        return Err(invalid_body("A request for a card starts no plan."));
+    }
     Ok(RequestForm {
         text,
         target,
         images,
+        plan,
         if_awaiting: if_awaiting.unwrap_or_default(),
     })
 }
@@ -114,6 +128,14 @@ pub(crate) async fn store_request(
         Ok(project) => project,
         Err(error) => return agpj_error_response(&error),
     };
+    // A request that starts a plan is refused before it is saved when no session can plan it.
+    if form.plan
+        && let Err(response) = request_plan::plan_provider(&state, &project).await
+    {
+        return response;
+    }
+    let plan = form.plan;
+    let project_for_plan = project.clone();
     let result = with_request_files(&state, &headers, move |store| {
         store.send_request(
             &project,
@@ -127,6 +149,18 @@ pub(crate) async fn store_request(
     })
     .await;
     match result {
+        Ok(request) if plan => {
+            refresh_index(&state);
+            let started =
+                request_plan::start_request_plan(&state, &project_for_plan, &request.id).await;
+            if started.status() != StatusCode::ACCEPTED {
+                return started;
+            }
+            json_response(
+                StatusCode::CREATED,
+                &serde_json::json!({ "request": request, "planStarted": true }),
+            )
+        }
         Ok(request) => {
             refresh_index(&state);
             json_response(

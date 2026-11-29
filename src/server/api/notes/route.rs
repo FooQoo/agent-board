@@ -10,7 +10,8 @@ use axum::extract::Multipart;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 
-use super::{note_live, note_resume};
+use super::live as note_live;
+use super::resume as note_resume;
 use crate::file_store::qa::AnswerVia;
 use crate::file_store::{AnswerItem, SendRequestInput};
 use crate::server::AppState;
@@ -26,7 +27,7 @@ use crate::server::store::{parse_project_id, refresh_index, with_files, with_req
 ///   and the form said `ifAwaiting=withdraw`;
 /// - `200 {"answered": {…the question…}}` when the card waited and the request became the
 ///   answer (no request file is written).
-pub(super) async fn send_request_routed(
+pub(in crate::server::api) async fn send_request_routed(
     headers: HeaderMap,
     state: Arc<AppState>,
     raw_project: String,
