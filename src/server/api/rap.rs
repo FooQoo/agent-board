@@ -44,6 +44,10 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
             "/api/projects/{project_id}/tasks/{id}/run",
             post(run_board_task).get(board_task_run_state),
         )
+        .route(
+            "/api/projects/{project_id}/tasks/{id}/run/stop",
+            post(super::run_stop::stop_board_run),
+        )
         .route("/api/rap/work/{work_id}/results", get(list_results))
         .route(
             "/api/rap/questions/{question_id}/answer",

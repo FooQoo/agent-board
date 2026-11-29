@@ -15,6 +15,7 @@ use super::resume as note_resume;
 use crate::file_store::qa::AnswerVia;
 use crate::file_store::{AnswerItem, SendRequestInput};
 use crate::server::AppState;
+use crate::server::api::run_stop::stop_card_run;
 use crate::server::messages_send::{IfAwaiting, RequestForm, read_request_form, store_request};
 use crate::server::response::{agpj_error_response, json_response};
 use crate::server::store::{parse_project_id, refresh_index, with_files, with_request_files};
@@ -40,6 +41,9 @@ pub(in crate::server::api) async fn send_request_routed(
     let (Some(task_id), Ok(project)) = (form.target, parse_project_id(&raw_project)) else {
         return store_request(headers, state, raw_project, form).await;
     };
+    if form.stop {
+        return stop_then_note(headers, state, project, task_id, form).await;
+    }
     let waiting = {
         let project = project.clone();
         with_files(&state, move |store| {
@@ -53,6 +57,50 @@ pub(in crate::server::api) async fn send_request_routed(
             IfAwaiting::Withdraw => note(headers, state, project, Some(question.id), form).await,
         },
         Ok(None) => note(headers, state, project, None, form).await,
+        Err(error) => agpj_error_response(&error),
+    }
+}
+
+/// Stop the card's run, and keep the text, if any, as a note that is not delivered now: the
+/// stopped session takes it, with any other pending note, when a later note resumes it. A card
+/// with no active run is not changed by the stop.
+async fn stop_then_note(
+    headers: HeaderMap,
+    state: Arc<AppState>,
+    project: crate::domain::ProjectId,
+    task_id: i64,
+    form: RequestForm,
+) -> Response {
+    let stopped = match stop_card_run(&state, &headers, &project, task_id).await {
+        Ok(result) => result,
+        Err(response) => return *response,
+    };
+    let mut body = serde_json::json!({
+        "stopped": stopped.stopped,
+        "task": stopped.task,
+        "run": stopped.run,
+    });
+    if form.text.trim().is_empty() && form.images.is_empty() {
+        return json_response(StatusCode::OK, &body);
+    }
+    let stored = with_request_files(&state, &headers, move |store| {
+        store.send_request(
+            &project,
+            SendRequestInput {
+                text: form.text,
+                images: form.images,
+                target: form.target,
+            },
+            crate::clock::now(),
+        )
+    })
+    .await;
+    match stored {
+        Ok(request) => {
+            refresh_index(&state);
+            body["request"] = serde_json::json!(request);
+            json_response(StatusCode::CREATED, &body)
+        }
         Err(error) => agpj_error_response(&error),
     }
 }

@@ -10,6 +10,7 @@ pub mod plan_command;
 pub mod process;
 pub mod providers;
 pub mod runner;
+mod stop;
 mod sweep;
 mod transitions;
 pub mod worker;
@@ -24,6 +25,7 @@ pub use runner::{
     AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter, RapRunner,
     ReconcileReport, parse_permission_denials, parse_rate_limit_until,
 };
+pub use stop::stop_run;
 pub use sweep::spawn_rap_worker;
 pub use transitions::StoppedOutcome;
 pub use worker::CliProviderAdapter;

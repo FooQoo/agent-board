@@ -28,8 +28,13 @@ impl CliProviderAdapter {
         let log = output_path(&self.log_dir, claim.attempt_id.0);
         let native_id = session_id_in(&log, claim.provider).or_else(|| claim.native_id.clone());
         self.record_end(claim, None, &[]);
+        let outcome = if self.stop_requested(claim) {
+            StoppedOutcome::Canceled
+        } else {
+            StoppedOutcome::Retry { now: now_secs() }
+        };
         ProbeState::Stopped {
-            outcome: StoppedOutcome::Retry { now: now_secs() },
+            outcome,
             plan_bytes: None,
             native_id,
         }
