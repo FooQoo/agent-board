@@ -230,12 +230,7 @@ pub fn build_scoped(
     // The reminders are written in the project's language.
     table.locale = crate::server::preferences::saved_locale(shared);
     table.reminders = crate::nudge::state_reminders(&table, fetched_at);
-    if let Some(scope) = scope {
-        narrow::scope_reminders(&mut table, snapshot, scope);
-    }
-    if let Some(filter) = filter {
-        narrow::narrow(&mut table, snapshot, filter);
-    }
+    narrow::apply(&mut table, snapshot, scope, filter);
     table
 }
 

@@ -49,3 +49,18 @@ pub(super) fn scope_reminders(
             })
     });
 }
+
+/// Apply the session scope to the reminders, then the version filter to the task lists.
+pub(super) fn apply(
+    table: &mut Progress,
+    snapshot: &ProjectSnapshot,
+    scope: Option<&crate::file_store::AgentScope>,
+    filter: Option<&VersionFilter>,
+) {
+    if let Some(scope) = scope {
+        scope_reminders(table, snapshot, scope);
+    }
+    if let Some(filter) = filter {
+        narrow(table, snapshot, filter);
+    }
+}
