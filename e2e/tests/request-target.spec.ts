@@ -90,6 +90,8 @@ async function checkKeyboard(page: Page, composer: Locator) {
   // Escape closes the picker only; the composer stays and the button has the focus again.
   await page.keyboard.press('Enter');
   await expect(picker(page)).toBeVisible();
+  // Escape goes to the top layer only once the picker has taken the focus (a sheet slides in first).
+  await expect.poll(() => picker(page).evaluate((element) => element.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(picker(page)).toBeHidden();
   await expect(composer).toBeVisible();
