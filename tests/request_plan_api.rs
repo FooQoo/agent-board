@@ -44,7 +44,7 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
         &script,
         format!(
             "#!/bin/sh\n\
-             printf '%s\\n' \"$*\" >> \"{out}/args.txt\"\n\
+             printf 'START %s\\n' \"$*\" >> \"{out}/args.txt\"\n\
              echo \"secret=${{AGPJ_CONNECTION_SECRET:+set}} cwd=$(pwd)\" >> \"{out}/env.txt\"\n\
              echo '{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"plan-session\"}}'\n\
              export AGPJ_HOME=\"{home}\" AGPJ_AUTOSTART=0 AGPJ_WATCH=poll\n\
@@ -127,7 +127,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     // 3. The session ran in plan mode with the board commands, the prompt after `--`, a
     //    connection of its own, and asked its question.
     let args = fs::read_to_string(out.join("args.txt")).unwrap();
-    assert_eq!(args.lines().count(), 1, "one start: {args}");
+    assert_eq!(args.matches("START ").count(), 1, "one start: {args}");
     assert!(args.contains("--permission-mode plan"), "{args}");
     assert!(args.contains("--allowedTools Bash(agpj:*)"), "{args}");
     assert!(args.contains("-- # Plan the request"), "{args}");
@@ -161,7 +161,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     assert_eq!(
         fs::read_to_string(out.join("args.txt"))
             .unwrap()
-            .lines()
+            .matches("START ")
             .count(),
         1
     );

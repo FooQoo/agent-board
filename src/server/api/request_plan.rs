@@ -13,13 +13,14 @@ use axum::response::{IntoResponse, Response};
 
 use super::rap::{now_secs, rap_error};
 use super::rap_bridge::{manual_run_blocker, provider_for_tool};
+use super::request_plan_detail::Baseline;
 use super::run_brief::plan_brief;
 use crate::domain::{Actor, ProjectId};
 use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
 use crate::file_store::qa::{MessageView, RequestStatus, RequestView};
 use crate::rap::scheduler::Provider;
-use crate::rap::{NewWork, RequestPlanRun, WorkKind};
+use crate::rap::{NewWork, WorkKind};
 use crate::server::AppState;
 use crate::server::response::agpj_error_response;
 use crate::server::store::{parse_project_id, refresh_index, with_files};
@@ -93,8 +94,8 @@ pub(crate) async fn start_request_plan(
         Err(response) => return response,
     };
     let files = FileStore::open(&state.shared);
-    let workspace = match resolve_project(&files, project) {
-        Ok((_, workspace)) => workspace,
+    let (name, workspace) = match resolve_project(&files, project) {
+        Ok(pair) => pair,
         Err(error) => return agpj_error_response(&error),
     };
     let _guard = PLAN_START_LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -106,7 +107,9 @@ pub(crate) async fn start_request_plan(
     if let Some(reason) = manual_run_blocker(state, &workspace, provider, now_secs()) {
         return conflict(&reason);
     }
-    match begin(state, &files, project, &request, &workspace, provider) {
+    match begin(
+        state, &files, project, &name, &request, &workspace, provider,
+    ) {
         Ok(work_id) => {
             refresh_index(state);
             (
@@ -130,6 +133,7 @@ fn begin(
     state: &AppState,
     files: &FileStore,
     project: &ProjectId,
+    name: &str,
     request: &RequestView,
     workspace: &std::path::Path,
     provider: Provider,
@@ -154,11 +158,18 @@ fn begin(
         .scheduler
         .configure_work(item.id, provider, true)
         .map_err(|e| Box::new(rap_error(e)))?;
-    let brief = plan_brief(project.as_str(), &request.id, &request.body);
+    let brief = plan_brief(name, &request.id, &request.body);
+    let baseline = Baseline::of(files, project).map_err(|e| Box::new(agpj_error_response(&e)))?;
     state
         .rap
         .store
-        .link_request_run(item.id, project.as_str(), &request.id, &brief)
+        .link_request_run(
+            item.id,
+            project.as_str(),
+            &request.id,
+            &brief,
+            &baseline.encode(),
+        )
         .map_err(|e| Box::new(rap_error(e)))?;
     files
         .accept_message(project, &request.id, Actor::Ai, crate::clock::now())
@@ -168,109 +179,4 @@ fn begin(
         .rap
         .notify("planning_started", Some(item.id), Some(item.version));
     Ok(item.id.0)
-}
-
-/// What a planning run created: the epics and tasks that appeared on the board while it ran.
-#[derive(Debug, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-struct CreatedByPlan {
-    epics: Vec<CreatedEpic>,
-    tasks: Vec<CreatedTask>,
-}
-
-#[derive(Debug, serde::Serialize)]
-struct CreatedEpic {
-    id: String,
-    name: String,
-}
-
-#[derive(Debug, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-struct CreatedTask {
-    id: i64,
-    title: String,
-    task_status: String,
-}
-
-/// The epics and tasks created during the run, from the board's files. A run that is still
-/// going counts what exists so far.
-fn created_during(
-    files: &FileStore,
-    project: &ProjectId,
-    run: &RequestPlanRun,
-) -> Result<CreatedByPlan, crate::error::AgpjError> {
-    let from = run.started_at;
-    let to = run.ended_at.map_or(i64::MAX, |end| end.saturating_add(5));
-    let within = |at: chrono::DateTime<chrono::Utc>| (from..=to).contains(&at.timestamp());
-    let board = files.board(project)?;
-    Ok(CreatedByPlan {
-        epics: board
-            .epics
-            .iter()
-            .filter(|epic| within(epic.created_at))
-            .map(|epic| CreatedEpic {
-                id: epic.id.to_string(),
-                name: epic.name.clone(),
-            })
-            .collect(),
-        tasks: board
-            .tasks
-            .iter()
-            .filter(|task| within(task.created_at))
-            .map(|task| CreatedTask {
-                id: task.id,
-                title: task.title.clone(),
-                task_status: format!("{:?}", task.task_status).to_lowercase(),
-            })
-            .collect(),
-    })
-}
-
-/// `GET …/messages/{id}`: the message as `message_response` returns it, and for a request that
-/// started a plan, the run and what it created under `plan`.
-pub(super) async fn message_detail(
-    State(state): State<Arc<AppState>>,
-    AxumPath((raw_project, id)): AxumPath<(String, String)>,
-) -> Response {
-    let project = match parse_project_id(&raw_project) {
-        Ok(project) => project,
-        Err(error) => return agpj_error_response(&error),
-    };
-    let run = match state.rap.store.request_plan_run(project.as_str(), &id) {
-        Ok(run) => run,
-        Err(error) => return rap_error(error),
-    };
-    let Some(run) = run else {
-        return crate::server::messages::message_response(state.shared.clone(), raw_project, id)
-            .await;
-    };
-    let (pid, rid) = (project.clone(), id.clone());
-    let result = with_files(&state, move |store| {
-        let message = store.message(&pid, &rid)?;
-        let created = created_during(&store, &pid, &run)?;
-        Ok((message, created, run))
-    })
-    .await;
-    match result {
-        Ok((MessageView::Request(request), created, run)) => {
-            crate::server::response::json_response(
-                StatusCode::OK,
-                &serde_json::json!({
-                    "request": request,
-                    "plan": {
-                        "workId": run.work_id,
-                        "state": if run.ended_at.is_some() { "ended" } else { "running" },
-                        "startedAt": run.started_at,
-                        "endedAt": run.ended_at,
-                        "exitCode": run.exit_code,
-                        "created": created,
-                    },
-                }),
-            )
-        }
-        Ok((MessageView::Question(_), _, _)) => {
-            crate::server::messages::message_response(state.shared.clone(), raw_project, id).await
-        }
-        Err(error) => agpj_error_response(&error),
-    }
 }
