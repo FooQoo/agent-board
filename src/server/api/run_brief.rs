@@ -33,6 +33,21 @@ pub(super) fn run_brief(
     brief
 }
 
+/// The first message of a resumed session: the notes the user sent while the card was
+/// stopped, oldest first. The session already knows the task, so nothing else is repeated.
+pub(super) fn resume_brief(task_id: i64, notes: &[String]) -> String {
+    let mut brief = format!(
+        "The user sent {} while you were stopped. Follow {} and then continue the work of board \
+         task #{task_id}.\n\n",
+        if notes.len() == 1 { "a note" } else { "notes" },
+        if notes.len() == 1 { "it" } else { "them" },
+    );
+    for (index, note) in notes.iter().enumerate() {
+        brief.push_str(&format!("### Note {}\n\n{}\n\n", index + 1, note.trim()));
+    }
+    brief
+}
+
 /// The first message of the planning session a request without a target card starts: the
 /// request, and the exact commands that register the plan in the Backlog. The session
 /// plans; it never implements, so it must not change any file of the repository.

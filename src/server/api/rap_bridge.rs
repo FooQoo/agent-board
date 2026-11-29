@@ -117,10 +117,14 @@ pub(super) async fn run_board_task(
 }
 
 /// Serializes the duplicate check and the enqueue of "Run now" requests.
-static RUN_NOW_LOCK: Mutex<()> = Mutex::new(());
+pub(super) static RUN_NOW_LOCK: Mutex<()> = Mutex::new(());
 
 /// Why a run cannot start because work for the same task is already queued or running.
-fn duplicate_run_blocker(state: &AppState, project_id: &ProjectId, task_id: i64) -> Option<String> {
+pub(super) fn duplicate_run_blocker(
+    state: &AppState,
+    project_id: &ProjectId,
+    task_id: i64,
+) -> Option<String> {
     match state
         .rap
         .store

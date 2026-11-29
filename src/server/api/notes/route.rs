@@ -1,7 +1,8 @@
 //! Where a request sent to a card goes. A card that waits for an answer takes the request as
 //! the answer to its open question with the lowest number, or, when the person says it is a
 //! different request, withdraws that question and keeps the request as a note. Any other card
-//! keeps it as a note in its inbox, and a request with no card is stored as it is.
+//! keeps it as a note in its inbox, and a card that is stopped resumes its saved session to
+//! take it (`note_resume`). A request with no card is stored as it is.
 
 use std::sync::Arc;
 
@@ -9,6 +10,7 @@ use axum::extract::Multipart;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 
+use super::resume as note_resume;
 use crate::file_store::qa::AnswerVia;
 use crate::file_store::{AnswerItem, SendRequestInput};
 use crate::server::AppState;
@@ -47,9 +49,9 @@ pub(in crate::server::api) async fn send_request_routed(
     match waiting {
         Ok(Some(question)) => match form.if_awaiting {
             IfAwaiting::Answer => answer(headers, state, project, question.id, form).await,
-            IfAwaiting::Withdraw => withdraw(headers, state, project, question.id, form).await,
+            IfAwaiting::Withdraw => note(headers, state, project, Some(question.id), form).await,
         },
-        Ok(None) => store_request(headers, state, raw_project, form).await,
+        Ok(None) => note(headers, state, project, None, form).await,
         Err(error) => agpj_error_response(&error),
     }
 }
@@ -87,14 +89,26 @@ async fn answer(
     }
 }
 
-async fn withdraw(
+/// Keep the request as a note of its card, withdrawing `withdrawn` (the question the card
+/// waited on) when the person sent a different request. A note for a card that is not running
+/// is delivered at once by resuming its saved session, when the card has one.
+async fn note(
     headers: HeaderMap,
     state: Arc<AppState>,
     project: crate::domain::ProjectId,
-    question_id: String,
+    withdrawn: Option<String>,
     form: RequestForm,
 ) -> Response {
+    let task_id = form.target.expect("a note has a card");
+    let shared = state.clone();
     let result = with_request_files(&state, &headers, move |store| {
+        // An unknown card is `task_not_found`, not a refusal to resume.
+        store.task(&project, task_id)?;
+        // Refused before anything is written, so the person can fix the cause and send again.
+        let plan = match note_resume::plan(&shared, &store, &project, task_id) {
+            Ok(plan) => plan,
+            Err(reason) => return Ok(Err(reason)),
+        };
         // The request is stored first: a card that is Done refuses it, and then the question
         // is left as it was.
         let request = store.send_request(
@@ -106,18 +120,33 @@ async fn withdraw(
             },
             crate::clock::now(),
         )?;
-        store.withdraw_question_for_note(&project, &question_id, crate::clock::now())?;
-        Ok((request, question_id))
+        if let Some(id) = &withdrawn {
+            store.withdraw_question_for_note(&project, id, crate::clock::now())?;
+        }
+        let resumed =
+            plan.map(|plan| note_resume::deliver(&shared, &store, &project, task_id, plan));
+        let request = store.request(&project, &request.id).unwrap_or(request);
+        Ok(Ok((request, withdrawn, resumed)))
     })
     .await;
     match result {
-        Ok((request, question_id)) => {
+        Ok(Ok((request, withdrawn, resumed))) => {
             refresh_index(&state);
-            json_response(
-                StatusCode::CREATED,
-                &serde_json::json!({ "request": request, "withdrawnQuestionId": question_id }),
-            )
+            let mut body = serde_json::json!({ "request": request });
+            if let Some(id) = withdrawn {
+                body["withdrawnQuestionId"] = id.into();
+            }
+            match resumed {
+                Some(Ok(work)) => body["resumedWorkId"] = work.0.into(),
+                Some(Err(reason)) => body["resumeRefused"] = reason.into(),
+                None => {}
+            }
+            json_response(StatusCode::CREATED, &body)
         }
+        Ok(Err(reason)) => json_response(
+            StatusCode::CONFLICT,
+            &serde_json::json!({ "error": reason }),
+        ),
         Err(error) => agpj_error_response(&error),
     }
 }

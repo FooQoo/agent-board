@@ -3,6 +3,7 @@
 
 mod brief;
 mod list;
+mod resume;
 mod route;
 
 pub(super) use brief::{mark_delivered, pending_notes};
