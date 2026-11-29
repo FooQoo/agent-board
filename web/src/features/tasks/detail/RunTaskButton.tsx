@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import type { TaskSummary } from '../../../shared/api/contracts';
 import { loadAgents } from '../../../shared/api/agents';
-import { authHeaders } from '../../../shared/api/http';
+import { type BoardRun, NO_RUN, fetchBoardRun, startBoardRun } from './runApi';
+
+export type { BoardRun } from './runApi';
 
 /**
  * Whether the task's agent has a tool, which is what runs the task. `null` while the agents
@@ -33,21 +35,6 @@ function useAgentHasTool(projectId: string | null, agentId: string | undefined) 
   return hasTool?.key === key ? hasTool.value : null;
 }
 
-export interface BoardRun {
-  state: 'none' | 'queued' | 'running' | 'ended';
-  workId: number | null;
-  endedAt: number | null;
-  exitCode: number | null;
-  deniedTools: string[];
-}
-
-const NO_RUN: BoardRun = {
-  state: 'none',
-  workId: null,
-  endedAt: null,
-  exitCode: null,
-  deniedTools: [],
-};
 const POLL_MS = 3000;
 
 /** The latest run started from the board for the task, refreshed while it is queued or running. */
@@ -56,13 +43,8 @@ function useBoardRun(projectId: string | null, taskId: number, enabled: boolean)
   const refresh = useCallback(async () => {
     if (!projectId) return;
     try {
-      const response = await fetch(
-        `/api/projects/${encodeURIComponent(projectId)}/tasks/${taskId}/run`,
-        { cache: 'no-store', headers: { Accept: 'application/json', ...authHeaders() } },
-      );
-      const body = (await response.json().catch(() => null)) as Partial<BoardRun> | null;
-      if (!response.ok || !body || typeof body.state !== 'string') return;
-      setRun({ ...NO_RUN, ...body, deniedTools: body.deniedTools ?? [] } as BoardRun);
+      const next = await fetchBoardRun(projectId, taskId);
+      if (next) setRun(next);
     } catch {
       // Keep the last known state; the next poll retries.
     }
@@ -132,29 +114,12 @@ export function RunTaskButton({
   const runNow = async () => {
     setState('sending');
     setReason(null);
-    try {
-      const response = await fetch(
-        `/api/projects/${encodeURIComponent(projectId)}/tasks/${task.id}/run`,
-        {
-          method: 'POST',
-          cache: 'no-store',
-          headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            ...authHeaders(),
-          },
-          body: '{}',
-        },
-      );
-      if (response.ok) {
-        await refresh();
-        setState('idle');
-      } else {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        setReason(body?.error ?? null);
-        setState('error');
-      }
-    } catch {
+    const failure = await startBoardRun(projectId, task.id);
+    if (failure === null) {
+      await refresh();
+      setState('idle');
+    } else {
+      setReason(failure || null);
       setState('error');
     }
   };

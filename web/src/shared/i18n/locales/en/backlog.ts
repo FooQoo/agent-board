@@ -1,4 +1,12 @@
 export const backlogEn = {
+  startAsk: {
+    title: 'Start the assigned agent now?',
+    body: '#{{id}} {{title}} was moved. Moving a card never starts it by itself. Start {{agent}} on it now?',
+    yes: 'Yes',
+    no: 'No',
+    starting: 'Starting…',
+    failed: 'Could not start the agent.',
+  },
   backlog: {
     select: 'Select cards to send to Todo',
     exitSelect: 'Stop selecting',
