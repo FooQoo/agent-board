@@ -4,7 +4,9 @@
 //! A card whose earlier run left a session of the same provider resumes it, and its first
 //! message asks the agent to continue toward the acceptance conditions, with the card as it
 //! is now and its unread notes. Otherwise the run starts a new session with the full brief,
-//! and when a session was expected the card's history says why it was not resumed.
+//! and when a session was expected the card's history says why it was not resumed. When the
+//! saved session belongs to another provider, the brief also carries what the earlier runs
+//! did (see `run_log/handoff.rs`), since no provider can take over another's session.
 
 use std::path::Path;
 
@@ -50,7 +52,7 @@ impl FreshCause {
                 "The earlier run saved no session, so this run starts a new session.".to_owned()
             }
             FreshCause::ProviderChanged { saved, now } => format!(
-                "The saved session belongs to {saved}, but the agent now uses {now}, so this run starts a new session."
+                "The saved session belongs to {saved}, but the agent now uses {now}, so this run starts a new session in the same worktree, with what the earlier runs did in its first message."
             ),
             FreshCause::ResumeFailed => {
                 "The saved session could not be resumed, so this run starts a new session."
@@ -66,7 +68,7 @@ impl FreshCause {
                     .to_owned()
             }
             FreshCause::ProviderChanged { saved, now } => format!(
-                "保存されたセッションは {saved} のものですが、担当のエージェントはいま {now} を使うため、新しいセッションで始めます。"
+                "保存されたセッションは {saved} のものですが、担当のエージェントはいま {now} を使うため、同じ worktree で新しいセッションを始め、前回までの作業を最初の指示に含めます。"
             ),
             FreshCause::ResumeFailed => {
                 "保存されたセッションを再開できなかったため、新しいセッションで始めます。"
@@ -134,6 +136,25 @@ pub(crate) struct CardRun<'a> {
     pub brief: Option<BriefFn<'a>>,
 }
 
+/// What the card's earlier runs did, for a new session of another provider: their
+/// conversation, the worktree, and the card's recent history. `None` when nothing could be
+/// read; the new session then starts from the card alone.
+fn earlier_work(state: &AppState, files: &FileStore, run: &CardRun<'_>) -> Option<String> {
+    let history = files
+        .task(run.project, run.task_id)
+        .map(|task| task.history)
+        .unwrap_or_default();
+    let log_dir = crate::mode::data_dir_of(&state.shared).join("rap-logs");
+    super::run_log::handoff::handoff(&super::run_log::handoff::HandoffSource {
+        store: &state.rap.store,
+        log_dir: &log_dir,
+        project: run.project.as_str(),
+        task_id: run.task_id,
+        workspace: run.workspace,
+        history: &history,
+    })
+}
+
 /// Register the card's run in `rap.db` as an authorized direct execution, with the session
 /// `choice` picked, and queue it. Every note still waiting goes into the first message and is
 /// recorded delivered. A new session that was not expected to be new is explained in the
@@ -189,17 +210,24 @@ pub(crate) fn enqueue_card_run(
                 ),
                 DeliveryWay::Resume,
             ),
-            SessionChoice::Fresh(_) => (
-                super::run_brief::run_brief(
-                    run.task_id,
-                    run.title,
-                    run.description,
-                    &texts,
-                    run.project_name,
-                    publish,
-                ),
-                DeliveryWay::Brief,
-            ),
+            SessionChoice::Fresh(cause) => {
+                let handoff = match cause {
+                    Some(FreshCause::ProviderChanged { .. }) => earlier_work(state, &files, run),
+                    _ => None,
+                };
+                (
+                    super::run_brief::run_brief(
+                        run.task_id,
+                        run.title,
+                        run.description,
+                        &texts,
+                        handoff.as_deref(),
+                        run.project_name,
+                        publish,
+                    ),
+                    DeliveryWay::Brief,
+                )
+            }
         },
     };
     let contract = state.rap.store.authorize_direct_execution(

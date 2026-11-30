@@ -14,6 +14,7 @@ pub use acp::{
 };
 pub use claude::normalize_claude;
 pub use codex::normalize_codex;
+pub(crate) use event::cut;
 pub use event::{
     INPUT_LIMIT, LogEvent, LogKind, LogStatus, OUTPUT_LIMIT, RunBoundary, ToolCall, ToolOutput,
 };

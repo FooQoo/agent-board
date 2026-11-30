@@ -110,5 +110,18 @@ fn tee(direction: &'static str, line: &str) {
     }
 }
 
+/// `text` with the secrets a recording hides replaced by `<REDACTED>`: the connection secret of
+/// this process and the access tokens and bearer credentials the patterns find. Paths, names,
+/// timestamps, and ids stay, since the reader is an agent that needs them.
+pub fn hide_secrets(text: &str) -> String {
+    let mut text = text.to_owned();
+    if let Ok(secret) = std::env::var(crate::agent::connection_store::SECRET_ENV)
+        && secret.len() >= 8
+    {
+        text = text.replace(secret.as_str(), "<REDACTED>");
+    }
+    patterns::rewrite(&text, patterns::token)
+}
+
 #[cfg(test)]
 mod tests;
