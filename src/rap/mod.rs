@@ -1,5 +1,6 @@
 //! Durable work and execution state for Remote Agent Project.
 
+pub mod acp_agent;
 mod board_process;
 mod board_resume;
 mod board_run_implement;

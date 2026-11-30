@@ -165,7 +165,12 @@ pub(super) fn decide(
 ) -> Verdict {
     let allowed = match kind {
         Kind::Read | Kind::Search | Kind::Think => true,
-        Kind::Edit => phase == SessionPhase::Execution,
+        // An edit that asks for a new writable root (`grantRoot`, Codex's request to write
+        // outside its sandbox) is an escalation, never part of an ordinary edit.
+        Kind::Edit => {
+            phase == SessionPhase::Execution
+                && raw_input.is_none_or(|input| input.get("grantRoot").is_none_or(Value::is_null))
+        }
         Kind::Execute => {
             let command = raw_input
                 .and_then(command_of)
@@ -265,6 +270,24 @@ mod tests {
                 Some("WebFetch")
             ),
             Verdict::Deny("WebFetch".into())
+        );
+    }
+
+    #[test]
+    fn an_edit_that_asks_for_a_new_writable_root_is_denied() {
+        let edit = |input| {
+            decide(
+                SessionPhase::Execution,
+                Kind::Edit,
+                Some(&input),
+                Some("Edit"),
+                None,
+            )
+        };
+        assert_eq!(edit(json!({"grantRoot": null})), Verdict::Allow);
+        assert_eq!(
+            edit(json!({"grantRoot": "/etc"})),
+            Verdict::Deny("Edit".into())
         );
     }
 
