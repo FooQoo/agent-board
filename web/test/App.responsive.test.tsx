@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { selectLocale } from '../src/shared/i18n';
 import { NARROW_VIEWPORT_QUERY } from '../src/shared/lib/viewport/useNarrowViewport';
-import { FakeEventSource, jsonResponse, stubBackend, type FakeBackend } from './fakes';
+import { FakeEventSource, deferred, jsonResponse, stubBackend, type FakeBackend } from './fakes';
 import {
   PROJECTS,
   PROJECT_A,
@@ -129,6 +129,32 @@ describe('the board at a narrow and a wide window', () => {
     await screen.findByRole('region', { name: 'Todo' });
     expect(screen.getByRole('button', { name: 'agent-board' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Has a condition/ })).toBeTruthy();
+  });
+});
+
+describe('the phone screen before the board is ready', () => {
+  it('shows only the spinner while loading, with no bar and no settings button', async () => {
+    stubViewport(true);
+    const gate = deferred();
+    backend.gate = (url) => (url === '/api/projects' ? gate.promise : undefined);
+    renderApp(`?project=${PROJECT_A.id}`);
+    expect(await screen.findByRole('status', { name: 'Loading…' })).toBeTruthy();
+    expect(phone()?.classList.contains('monitor-shell--loading')).toBe(true);
+    expect(screen.queryByRole('banner')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
+
+    await act(async () => gate.resolve());
+    await screen.findByRole('button', { name: /Has a condition/ });
+    expect(phone()?.classList.contains('monitor-shell--loading')).toBe(false);
+  });
+
+  it('keeps the bar without a settings button when loading fails', async () => {
+    stubViewport(true);
+    backend.projects = 500;
+    renderApp(`?project=${PROJECT_A.id}`);
+    expect(await screen.findByText('Could not load the board.')).toBeTruthy();
+    expect(screen.getByRole('banner')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
   });
 });
 
