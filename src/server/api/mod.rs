@@ -52,10 +52,9 @@ mod worktrees;
 use std::sync::Arc;
 
 use axum::Router;
-use axum::http::StatusCode;
-use axum::middleware;
 use axum::response::Response;
 use axum::routing::{delete, get, patch, post, put};
+use axum::{http::StatusCode, middleware};
 
 use super::{AppState, events, response::error_response};
 use crate::file_store::ApprovedVia;
