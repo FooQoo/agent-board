@@ -14,7 +14,6 @@ import { DraftBanner } from './DraftBanner';
 import { useFinalizeDraft } from './useFinalizeDraft';
 import { BacklogBanner } from './BacklogBanner';
 import { PreviewAction } from './PreviewAction';
-import { WorktreeStatus } from '../worktree/WorktreeStatus';
 import { TaskAgentRun } from './TaskAgentRun';
 import './detail.css';
 
@@ -285,7 +284,6 @@ function DetailBody({
       attachmentUrl={attachmentUrl}
     >
       {!archived && toolbarExtra}
-      {!archived && <WorktreeStatus projectId={projectId} task={task} />}
       {task.taskStatus === 'backlog' && !archived && (
         <BacklogBanner busy={sendBusy} onSend={onSend ? () => onSend(task.id) : undefined} />
       )}
