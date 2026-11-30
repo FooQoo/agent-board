@@ -346,6 +346,76 @@
           "exclusion": "SummaryList is the Summary tab's page inside MessageList; the PC trash button, the phone swipe tile, the empty page and a refused dismissal are the MessageCenter Summary Stories."
         }
       ]
+    },
+    {
+      "file": "features/tasks/messages/PlanBadge.tsx",
+      "exports": [
+        {
+          "name": "PlanBadge",
+          "stories": [
+            {
+              "id": "task-messages-planoutcome--list-shows-planning",
+              "states": ["planning", "planned", "not planned", "japanese"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-planoutcome--list-en-dark",
+              "states": ["english", "dark", "planning", "not planned"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-planoutcome--phone-list",
+              "states": ["phone", "planning"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/tasks/messages/PlanOutcome.tsx",
+      "exports": [
+        {
+          "name": "PlanOutcome",
+          "stories": [
+            {
+              "id": "task-messages-planoutcome--planning",
+              "states": ["planning", "no withdraw", "japanese"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-planoutcome--phone-planning-en-dark",
+              "states": ["phone", "english", "dark", "planning"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-planoutcome--done-one-card",
+              "states": ["done", "one card", "card link"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-planoutcome--done-epic-with-cards",
+              "states": ["done", "epic", "several cards", "english"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-planoutcome--phone-done-epic-ja-dark",
+              "states": ["phone", "dark", "japanese", "epic"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-planoutcome--failed-send-again",
+              "states": ["failed", "reason", "send again", "english"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-planoutcome--phone-failed-ja-dark",
+              "states": ["phone", "dark", "japanese", "failed"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
     }
   ]
 }

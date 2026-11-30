@@ -17,6 +17,7 @@ import {
   BlocksNote,
   DetailState,
   failureKey,
+  failureLine,
   QuestionMarks,
 } from './MessageDetailParts';
 import { MessageList } from './MessageRows';
@@ -162,6 +163,7 @@ export function MessagesSurface({
       () => writes.decide(opened.id, decision),
       (error) => (failureKey(error) === 'failed' ? 'decide' : failureKey(error)),
     );
+  const resend = () => detail && settle(() => writes.resend(detail.body), failureKey);
   const withdraw = () =>
     opened &&
     settle(
@@ -182,12 +184,8 @@ export function MessagesSurface({
   const resolveImage = opened
     ? (src: string) => resolveMessageImage(projectId, opened.id, src)
     : undefined;
-  const failureName =
-    failure === 'withdraw' ? 'withdrawFailed' : failure === 'decide' ? 'failed' : failure;
-  const failureText = failureName === null ? null : t(`messages.detail.${failureName}`);
-
-  // On the PC a message opened from the list offers the way back at the top of its body; a phone
-  // sheet puts it in the footer instead (below), so the body starts with the message itself.
+  const failureText = failureLine(t, failure);
+  // The way back is at the top of the body on the PC, and in a phone sheet's footer.
   const phoneBack = kind === 'sheet' && fromList && opened !== null;
   const back = fromList && kind === 'dialog' ? <BackButton onBack={() => show(null)} /> : null;
   const blocks = opened && opened.tasks.length > 0 && <BlocksNote tasks={opened.tasks} />;
@@ -280,12 +278,14 @@ export function MessagesSurface({
       <RequestMessage
         detail={detail}
         back={back}
+        projectId={projectId}
         resolveAttachment={resolveAttachment}
         resolveImage={resolveImage}
         failureText={failureText}
-        withdrawable={opened.turn === 'ai'}
+        withdrawable={opened.turn === 'ai' && !opened.plan}
         busy={busy}
         onWithdraw={() => void withdraw()}
+        onResend={writes.canResend ? () => void resend() : undefined}
       />
     );
   }

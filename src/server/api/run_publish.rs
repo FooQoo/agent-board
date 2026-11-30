@@ -1,0 +1,124 @@
+//! Whether a card's session is told to publish its work, and the rule block that says how.
+
+use std::path::Path;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+/// True when the session should push its branch, open a pull request, and wait for CI. It is
+/// on by default. It is off when `<data dir>/agent-policy.json` has `"publish": false`, when
+/// the workspace has no `origin` remote on github.com, or when `gh` is not on `PATH`.
+pub(super) fn publish_enabled(data_dir: &Path, workspace: &Path) -> bool {
+    policy_allows(data_dir) && gh_on_path() && origin_is_github(workspace)
+}
+
+/// The policy file is optional and read tolerantly: a missing, unreadable, or malformed file,
+/// or one without a boolean `publish`, leaves publishing on.
+fn policy_allows(data_dir: &Path) -> bool {
+    std::fs::read(data_dir.join("agent-policy.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+        .and_then(|value| value.get("publish").and_then(serde_json::Value::as_bool))
+        .unwrap_or(true)
+}
+
+fn gh_on_path() -> bool {
+    std::env::var_os("PATH").is_some_and(|path| {
+        std::env::split_paths(&path)
+            .any(|dir| dir.join("gh").is_file() || dir.join("gh.exe").is_file())
+    })
+}
+
+fn origin_is_github(workspace: &Path) -> bool {
+    let Ok(mut child) = Command::new("git")
+        .args(["remote", "get-url", "origin"])
+        .current_dir(workspace)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+    else {
+        return false;
+    };
+    let deadline = Instant::now() + Duration::from_secs(3);
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(20)),
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return false;
+            }
+        }
+    }
+    let Ok(output) = child.wait_with_output() else {
+        return false;
+    };
+    output.status.success() && is_github_url(String::from_utf8_lossy(&output.stdout).trim())
+}
+
+fn is_github_url(url: &str) -> bool {
+    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let rest = rest.rsplit_once('@').map_or(rest, |(_, host)| host);
+    rest.to_ascii_lowercase().starts_with("github.com")
+}
+
+/// The rule block for a session that publishes its work, added after the working rules.
+pub(super) fn publish_rules(task_id: i64, project: &str) -> String {
+    format!(
+        "\n## Publish your work\n\n\
+         Your work is not done at a local commit. Publish it and see CI pass.\n\n\
+         1. Commit your work on the card's branch (the board made a worktree branch \
+         `rap/t{task_id}-<slug>`). Read the repository's AGENTS.md or CONTRIBUTING first and \
+         follow its rules for branch names and for pull request titles and bodies. You may \
+         push the branch under a better name.\n\
+         2. Push the branch. Never push to `main` or `master`, and never force-push.\n\
+         3. Open a pull request with `gh pr create` (not a draft, unless the repository's rules \
+         say otherwise). Record its URL with `rap --project \"{project}\" history add {task_id} \
+         --reason \"<PR URL>\"`.\n\
+         4. Wait for CI with `gh pr checks <number> --watch` (or poll `gh run list` and \
+         `gh run view`). Keep going until every required check passes. When one fails, read the \
+         log with `gh run view <run> --log-failed`, fix the cause, commit, and push. If a job \
+         failed for a plainly unrelated or flaky reason, rerun it once with \
+         `gh run rerun --failed`. Record each change of CI status in the card history.\n\
+         5. Never merge the pull request, and never bypass or skip a failing check.\n\
+         6. If a push or a `gh` command is refused or denied, or you cannot fix a failure after \
+         reasonable attempts, record the reason with `rap --project \"{project}\" history add \
+         {task_id} --reason \"<why>\"` and stop. Do not loop.\n"
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_policy_file_can_turn_publishing_off_and_is_read_tolerantly() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(policy_allows(dir.path()));
+        let file = dir.path().join("agent-policy.json");
+        std::fs::write(&file, r#"{"publish": false}"#).unwrap();
+        assert!(!policy_allows(dir.path()));
+        std::fs::write(&file, r#"{"publish": true}"#).unwrap();
+        assert!(policy_allows(dir.path()));
+        for odd in ["not json", "{}", r#"{"publish": "no"}"#] {
+            std::fs::write(&file, odd).unwrap();
+            assert!(policy_allows(dir.path()), "{odd}");
+        }
+    }
+
+    #[test]
+    fn only_github_remotes_count() {
+        for url in [
+            "https://github.com/a/b.git",
+            "git@github.com:a/b.git",
+            "ssh://git@github.com/a/b",
+            "https://user@github.com/a/b",
+        ] {
+            assert!(is_github_url(url), "{url}");
+        }
+        for url in ["https://gitlab.com/a/b", "git@example.com:a/b", ""] {
+            assert!(!is_github_url(url), "{url}");
+        }
+    }
+}

@@ -73,7 +73,7 @@ Two states offer a choice, drawn as two cells of the same size just above the li
 - **Running.** **Send note** delivers your text to the running session. **Stop the run** stops the run and then delivers the text; the session is kept, so the card is paused and you can resume it. The line then reads "Stops the run; the session is kept so you can resume it", and the send button reads **Stop and send**. The history of the card records that the run was stopped.
 - **Awaiting answer.** **Answer the question** records the text as the answer. **Send a different request** withdraws the open question instead and keeps your text as a note on the card; the line then reads "Withdraws the open question and keeps this as a note on the card", and the send button reads **Send request**.
 
-With no card, two cells of the same size sit just above the line, and **Plan only** is chosen by default:
+With no card, two cells of the same size sit just above the line, and **Plan only** is chosen by default. The line keeps the room of two lines for either choice, so switching between them moves nothing below it:
 
 - **Plan only.** The planning session registers the epic and its tasks in the Backlog and ends, as described in the table. You decide what goes to Todo.
 - **Go on to implementation.** The line then reads "Plans it; a small request goes on to implementation, a larger one stops in the Backlog". If one small card does the whole request, the planning session creates only that card, in Todo and assigned to the AI, and the board starts it the way **Run now** does. If the request needs more than one card, the session stops at the Backlog as in **Plan only**, and the request says why.

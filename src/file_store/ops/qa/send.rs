@@ -184,6 +184,7 @@ impl FileStore {
             created_at: stamp(now),
             target: input.target,
             delivery: Delivery::default(),
+            plan: None,
         };
         let message = Message::Request(request.clone());
         if let Some(d) = check_message(&message, &id) {

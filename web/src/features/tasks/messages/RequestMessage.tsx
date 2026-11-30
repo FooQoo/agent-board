@@ -3,33 +3,43 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import { DecisionQuestion } from '../answer/DecisionQuestion';
 import { RequestProgress } from './MessageDetailParts';
+import { PlanOutcome } from './PlanOutcome';
 import type { MessageDetail } from './model/messages';
 
 /** An opened request: its text, how far it has come, and a way to withdraw it before it is picked up. */
 export function RequestMessage({
   detail,
   back,
+  projectId,
   resolveAttachment,
   resolveImage,
   failureText,
   withdrawable,
   busy,
   onWithdraw,
+  onResend,
 }: {
   detail: MessageDetail;
   back: ReactNode;
+  projectId: string;
   resolveAttachment?: (id: string) => string | null;
   resolveImage?: (src: string) => string | null;
   failureText: string | null;
   withdrawable: boolean;
   busy: boolean;
   onWithdraw: () => void;
+  /** Sends the request again; absent when the screen cannot. */
+  onResend?: () => void;
 }) {
   const { t } = useTranslation();
   return (
     <div className="message-detail">
       {back}
-      <p className="message-detail__blocks">{t('messages.detail.requestNote')}</p>
+      {detail.planning ? (
+        <PlanOutcome plan={detail.planning} projectId={projectId} busy={busy} onResend={onResend} />
+      ) : (
+        <p className="message-detail__blocks">{t('messages.detail.requestNote')}</p>
+      )}
       <RequestProgress delivery={detail.delivery} plan={detail.plan} />
       <DecisionQuestion
         question={detail.body}

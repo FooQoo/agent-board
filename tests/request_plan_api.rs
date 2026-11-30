@@ -124,6 +124,35 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
         "{created}"
     );
 
+    //    The request stays in the Messages list with the outcome: the epic and its cards.
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let listed = loop {
+        let summary = server.get(&format!("/api/projects/{pid}/summary")).json();
+        let found = summary["messages"]
+            .as_array()
+            .and_then(|all| all.iter().find(|m| m["id"] == id.as_str()).cloned());
+        if let Some(message) = found.filter(|m| m["plan"]["state"] != "planning") {
+            break message;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "the outcome was not recorded: {summary}"
+        );
+        std::thread::sleep(Duration::from_millis(100));
+    };
+    assert_eq!(listed["plan"]["state"], "done", "{listed}");
+    assert_eq!(listed["plan"]["epicId"], "PLAN-E", "{listed}");
+    assert_eq!(
+        listed["plan"]["cards"].as_array().unwrap().len(),
+        2,
+        "{listed}"
+    );
+    assert_eq!(listed["turn"], "human", "{listed}");
+    let detail = server
+        .get(&format!("/api/projects/{pid}/messages/{id}"))
+        .json();
+    assert_eq!(detail["request"]["plan"]["state"], "done", "{detail}");
+
     // 3. The session ran in plan mode with the board commands, the prompt after `--`, a
     //    connection of its own, and asked its question.
     let args = fs::read_to_string(out.join("args.txt")).unwrap();

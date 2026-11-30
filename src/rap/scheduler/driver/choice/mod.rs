@@ -1,0 +1,187 @@
+//! Choosing between the ACP driver and the provider's own for one launch.
+//!
+//! The setting of a provider comes from `RAP_DRIVER_CLAUDE` / `RAP_DRIVER_CODEX`:
+//!
+//! - unset or empty: the provider's default, `CLAUDE_DEFAULT` / `CODEX_DEFAULT` below;
+//! - `auto`: ACP when the adapter is found and passes the startup probe, else the provider's
+//!   own driver for that launch, with the reason in the run log;
+//! - `acp`: ACP, with no fallback;
+//! - anything else (`native`, `default`): the provider's own driver.
+//!
+//! Resuming. An ACP session resumes over `session/resume` (or `session/load`) with the id the
+//! adapter reported, and both adapters keep their sessions in the provider's own store, so
+//! the id is the provider's own session id. A session saved by the provider's own driver
+//! resumes on that driver, though: `auto` looks for the attempt log that holds the id and
+//! stays on the driver that wrote it. A forced `acp` takes the saved id to the adapter as it
+//! is.
+
+use std::path::{Path, PathBuf};
+
+use super::acp;
+use super::{LaunchMode, LiveDriver, SessionPhase, acp_driver, default_driver};
+use crate::rap::scheduler::Provider;
+
+/// What a provider gets when its variable is not set. Both providers use the interface built
+/// into their own CLI (Claude's stream-json, Codex's app-server): the owner chose that over an
+/// ACP adapter in between. ACP stays available by setting the variable (`auto` or `acp`),
+/// for providers whose CLI speaks ACP itself or for trying an official adapter. Claude's
+/// adapter was checked against the board's client (initialize, a prompt, steering, cancel,
+/// resume, permissions); Codex's was not.
+pub(super) const CLAUDE_DEFAULT: Setting = Setting::Native;
+pub(super) const CODEX_DEFAULT: Setting = Setting::Native;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Setting {
+    Auto,
+    Acp,
+    Native,
+}
+
+impl Setting {
+    pub(super) fn parse(value: Option<&str>, default: Self) -> Self {
+        match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
+            None | Some("") => default,
+            Some("auto") => Self::Auto,
+            Some("acp") => Self::Acp,
+            Some(_) => Self::Native,
+        }
+    }
+
+    pub(super) fn of(provider: Provider) -> Self {
+        let (variable, default) = match provider {
+            Provider::ClaudeCode => ("RAP_DRIVER_CLAUDE", CLAUDE_DEFAULT),
+            Provider::Codex => ("RAP_DRIVER_CODEX", CODEX_DEFAULT),
+        };
+        Self::parse(std::env::var(variable).ok().as_deref(), default)
+    }
+}
+
+/// The outcome of a choice.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Decision {
+    Acp,
+    Native,
+    /// The provider's own driver, because ACP was the choice and could not be used.
+    Fallback(String),
+}
+
+/// Decide for a launch that could run over ACP. `adapter` is the located adapter, `probe`
+/// checks it, and `saved_by_native` says the session being resumed was saved by the provider's
+/// own driver.
+pub(super) fn decide(
+    setting: Setting,
+    adapter: Option<&Path>,
+    saved_by_native: bool,
+    probe: impl FnOnce(&Path) -> Result<(), String>,
+) -> Decision {
+    match setting {
+        Setting::Native => Decision::Native,
+        Setting::Acp => Decision::Acp,
+        Setting::Auto if saved_by_native => {
+            Decision::Fallback("the saved session was started by the provider's own driver".into())
+        }
+        Setting::Auto => match adapter {
+            None => Decision::Fallback("the ACP adapter was not found".into()),
+            Some(path) => match probe(path) {
+                Ok(()) => Decision::Acp,
+                Err(reason) => Decision::Fallback(reason),
+            },
+        },
+    }
+}
+
+/// The driver of a launch and, when ACP was the choice and was not used, why.
+pub(in crate::rap::scheduler) struct Selected {
+    pub(in crate::rap::scheduler) driver: &'static dyn LiveDriver,
+    pub(in crate::rap::scheduler) fallback: Option<String>,
+}
+
+/// The one place that chooses. ACP drives live execution sessions only; every other launch
+/// keeps the provider's own driver. `log_dir` and `native_id` find the log of a session that
+/// is being resumed.
+pub(in crate::rap::scheduler) fn select(
+    provider: Provider,
+    phase: SessionPhase,
+    mode: &LaunchMode<'_>,
+    resumed: Option<(&Path, &str)>,
+) -> Selected {
+    let native = |fallback| Selected {
+        driver: default_driver(provider),
+        fallback,
+    };
+    if !mode.is_live() || phase != SessionPhase::Execution {
+        return native(None);
+    }
+    let saved_by_native = resumed.is_some_and(|(log_dir, id)| saved_by_native_driver(log_dir, id));
+    let decision = decide(
+        Setting::of(provider),
+        locate(provider).as_deref(),
+        saved_by_native,
+        acp::probe,
+    );
+    match decision {
+        Decision::Acp => Selected {
+            driver: acp_driver(provider),
+            fallback: None,
+        },
+        Decision::Native => native(None),
+        Decision::Fallback(reason) => {
+            eprintln!("rap: driver fallback provider={provider:?} because {reason}");
+            native(Some(reason))
+        }
+    }
+}
+
+/// The adapter of `provider`: the path in its variable, else its name on `PATH`, else the
+/// `adapters` folder of the data area. `None` when none exists; a path named by the variable
+/// is returned as given, so a wrong one fails the probe with its own name.
+pub(in crate::rap::scheduler) fn locate(provider: Provider) -> Option<PathBuf> {
+    let (variable, name) = match provider {
+        Provider::Codex => ("RAP_ACP_CODEX_PATH", "codex-acp"),
+        Provider::ClaudeCode => ("RAP_ACP_CLAUDE_PATH", "claude-agent-acp"),
+    };
+    if let Some(path) = std::env::var_os(variable).filter(|p| !p.is_empty()) {
+        return Some(PathBuf::from(path));
+    }
+    let on_path = std::env::var_os("PATH").and_then(|paths| {
+        std::env::split_paths(&paths)
+            .map(|dir| dir.join(name))
+            .find(|candidate| candidate.is_file())
+    });
+    on_path.or_else(|| {
+        let shared = crate::paths::data_dir().ok()?.join("adapters").join(name);
+        shared.is_file().then_some(shared)
+    })
+}
+
+/// Whether the newest attempt log that mentions `id` was written by the provider's own driver
+/// (it has no ACP marker on its first line). A log that cannot be found says nothing.
+fn saved_by_native_driver(log_dir: &Path, id: &str) -> bool {
+    use std::io::{BufRead, BufReader};
+    let Ok(entries) = std::fs::read_dir(log_dir) else {
+        return false;
+    };
+    let mut logs: Vec<_> = entries
+        .filter_map(Result::ok)
+        .filter(|e| e.path().extension().is_some_and(|x| x == "jsonl"))
+        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+        .collect();
+    logs.sort_by_key(|log| std::cmp::Reverse(log.0));
+    for (_, path) in logs.into_iter().take(200) {
+        let Ok(file) = std::fs::File::open(&path) else {
+            continue;
+        };
+        let lines: Vec<String> = BufReader::new(file)
+            .lines()
+            .map_while(Result::ok)
+            .take(40)
+            .collect();
+        if lines.iter().any(|line| line.contains(id)) {
+            return !lines.first().is_some_and(|first| acp::is_marker(first));
+        }
+    }
+    false
+}
+
+#[cfg(test)]
+mod tests;

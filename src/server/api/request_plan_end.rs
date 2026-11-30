@@ -1,0 +1,185 @@
+//! The end of a request's planning run: once the planning session has ended, the board records
+//! the outcome on the request (the cards the plan made, or why it made none), so the request
+//! keeps showing what became of it in the Messages list.
+
+use std::collections::HashSet;
+use std::sync::Arc;
+use std::time::Duration;
+
+use super::request_plan_detail::{CreatedByPlan, created_during};
+use crate::clock;
+use crate::domain::ProjectId;
+use crate::file_store::qa::{MessageView, Plan, PlanFailure, PlanState, RequestStatus};
+use crate::rap::EndedPlanRun;
+use crate::server::AppState;
+use crate::server::store::{refresh_index, with_files};
+
+/// How far back the sweep looks for planning runs that ended: a request whose end was not
+/// recorded for longer than this (the server was off) keeps showing it as planning.
+const LOOK_BACK_SECONDS: i64 = 7 * 24 * 3600;
+
+/// The plan as it turned out, from the run's end and what the board holds now.
+fn outcome(
+    run: &EndedPlanRun,
+    created: &CreatedByPlan,
+    ended: chrono::DateTime<chrono::Utc>,
+) -> Plan {
+    let cards: Vec<i64> = created.tasks.iter().map(|task| task.id).collect();
+    let epic_id = created.epics.first().map(|epic| epic.id.clone());
+    let made = !cards.is_empty() || epic_id.is_some();
+    let (state, failure) = if run.stopped || run.ended_at.is_none() {
+        (PlanState::Failed, Some(PlanFailure::Stopped))
+    } else if run.exit_code != Some(0) {
+        (PlanState::Failed, Some(PlanFailure::Error))
+    } else if !made {
+        (PlanState::Failed, Some(PlanFailure::Empty))
+    } else {
+        (PlanState::Done, None)
+    };
+    Plan {
+        state,
+        ended_at: Some(ended),
+        cards,
+        epic_id,
+        failure,
+    }
+}
+
+/// Records the end of one run on its request. Returns whether the run is dealt with; `false`
+/// means it is looked at again at the next sweep.
+async fn record(state: &Arc<AppState>, run: &EndedPlanRun) -> bool {
+    let Ok(project) = run.project_id.parse::<ProjectId>() else {
+        return true;
+    };
+    let Ok(Some(plan_run)) = state
+        .rap
+        .store
+        .request_plan_run(&run.project_id, &run.request_id)
+    else {
+        return false;
+    };
+    let ended = run
+        .ended_at
+        .and_then(|at| chrono::DateTime::from_timestamp(at, 0))
+        .unwrap_or_else(clock::now);
+    let (id, run) = (run.request_id.clone(), run.clone());
+    let result = with_files(state, move |files| {
+        let MessageView::Request(request) = files.message(&project, &id)? else {
+            return Ok(false);
+        };
+        if request.status != RequestStatus::Accepted
+            || request
+                .plan
+                .as_ref()
+                .is_none_or(|plan| plan.state != PlanState::Planning)
+        {
+            return Ok(false);
+        }
+        let created = created_during(&files, &project, &plan_run)?;
+        files.end_request_plan(&project, &id, outcome(&run, &created, ended))?;
+        Ok(true)
+    })
+    .await;
+    match result {
+        Ok(wrote) => {
+            if wrote {
+                refresh_index(state);
+            }
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+/// Every two seconds, record the outcome of the planning runs that ended. The record is in the
+/// request's file, so a restart of the server neither loses it nor makes it twice.
+pub(in crate::server) fn sweep_plan_ends(state: &Arc<AppState>) {
+    let state = state.clone();
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(Duration::from_secs(2));
+        let mut dealt: HashSet<i64> = HashSet::new();
+        loop {
+            tick.tick().await;
+            let since = clock::now().timestamp() - LOOK_BACK_SECONDS;
+            let Ok(runs) = state.rap.store.ended_plan_runs(since) else {
+                continue;
+            };
+            for run in &runs {
+                if dealt.contains(&run.work_id) {
+                    continue;
+                }
+                if record(&state, run).await {
+                    dealt.insert(run.work_id);
+                }
+            }
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::server::api::request_plan_detail::{CreatedEpic, CreatedTask};
+
+    fn run(ended_at: Option<i64>, exit_code: Option<i64>, stopped: bool) -> EndedPlanRun {
+        EndedPlanRun {
+            work_id: 1,
+            project_id: "p".into(),
+            request_id: "Q-1".into(),
+            ended_at,
+            exit_code,
+            stopped,
+        }
+    }
+
+    fn created(cards: &[i64], epic: Option<&str>) -> CreatedByPlan {
+        CreatedByPlan {
+            epics: epic
+                .map(|id| CreatedEpic {
+                    id: id.into(),
+                    name: id.into(),
+                })
+                .into_iter()
+                .collect(),
+            tasks: cards
+                .iter()
+                .map(|id| CreatedTask {
+                    id: *id,
+                    title: String::new(),
+                    task_status: "todo".into(),
+                })
+                .collect(),
+        }
+    }
+
+    fn of(run: &EndedPlanRun, created: &CreatedByPlan) -> Plan {
+        outcome(run, created, clock::now())
+    }
+
+    #[test]
+    fn a_session_that_ended_well_and_made_cards_is_done() {
+        let plan = of(&run(Some(5), Some(0), false), &created(&[3, 4], Some("E")));
+        assert_eq!(plan.state, PlanState::Done);
+        assert_eq!(plan.cards, vec![3, 4]);
+        assert_eq!(plan.epic_id.as_deref(), Some("E"));
+        assert_eq!(plan.failure, None);
+    }
+
+    #[test]
+    fn a_failed_stopped_or_empty_session_is_told_apart() {
+        let failed = of(&run(Some(5), Some(1), false), &created(&[], None));
+        assert_eq!(
+            (failed.state, failed.failure),
+            (PlanState::Failed, Some(PlanFailure::Error))
+        );
+        let killed = of(&run(Some(5), None, false), &created(&[], None));
+        assert_eq!(killed.failure, Some(PlanFailure::Error));
+        let stopped = of(&run(Some(5), Some(0), true), &created(&[7], None));
+        assert_eq!(stopped.failure, Some(PlanFailure::Stopped));
+        assert_eq!(stopped.cards, vec![7], "what it made is kept");
+        let closed = of(&run(None, None, false), &created(&[], None));
+        assert_eq!(closed.failure, Some(PlanFailure::Stopped));
+        let empty = of(&run(Some(5), Some(0), false), &created(&[], None));
+        assert_eq!(empty.failure, Some(PlanFailure::Empty));
+    }
+}
