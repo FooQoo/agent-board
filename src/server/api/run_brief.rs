@@ -225,7 +225,7 @@ mod tests {
                 assert_eq!(brief.contains("## Publish your work"), on);
                 assert_eq!(brief.contains("gh pr create"), on);
                 assert_eq!(brief.contains("gh pr checks <number> --watch"), on);
-                assert_eq!(brief.contains("Never merge the pull request"), on);
+                assert_eq!(brief.contains("gh pr merge <number> --merge"), on);
                 assert!(brief.contains("only to your own cards"));
             }
         }

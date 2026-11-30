@@ -1,9 +1,12 @@
-/* The phone sheet: the composer clears the home indicator when the keyboard is closed. With the keyboard
-   up the sheet ends on it and the safe area is behind the keyboard. */
+/* The phone sheet: without the bottom bar the composer clears the home indicator when the keyboard is
+   closed. The bar already clears it, and the sheet pads its bottom by the bar's height, so with the bar
+   the composer sits right above it. With the keyboard up the sheet ends on it and the safe area is
+   behind the keyboard. */
 .runlog-surface.surface-sheet .surface__footer {
   padding-bottom: calc(10px + var(--safe-bottom, 0px));
 }
 
+:root[data-phone-nav] .runlog-surface.surface-sheet .surface__footer,
 :root:is([data-text-focus], [data-visual-keyboard], [data-keyboard])
   .runlog-surface.surface-sheet
   .surface__footer {

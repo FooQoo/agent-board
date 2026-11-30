@@ -262,3 +262,36 @@ for (const device of ['desktop', 'phone'] as const) {
     });
   });
 }
+
+test.describe('phone layout', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('with the keyboard closed the composer sits right above the bottom bar, with or without a home indicator', async ({
+    page,
+  }) => {
+    setMode('plain');
+    const card = addCard('Composer gap');
+    cli('mv', String(card), 'todo', '--actor', 'human');
+    const dialog = await openLog(page, 'Composer gap');
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    const nav = page.locator('.phone-nav');
+    const footer = dialog.locator('.surface__footer');
+    const sheet = page.locator('.mobile-drawer[data-slot="drawer-popup"]');
+    await expect(nav).toBeVisible();
+    const sheetHeights: number[] = [];
+    for (const safeBottom of ['0px', '34px']) {
+      await page.evaluate((value) => document.documentElement.style.setProperty('--safe-bottom', value), safeBottom);
+      await expect
+        .poll(async () => {
+          const [f, n] = await Promise.all([footer.boundingBox(), nav.boundingBox()]);
+          return f && n ? Math.round(n.y - (f.y + f.height)) : null;
+        }, { message: `gap between the composer and the bar with --safe-bottom ${safeBottom}` })
+        .toBe(0);
+      await expect(footer).toHaveCSS('padding-bottom', '10px');
+      sheetHeights.push((await sheet.boundingBox())?.height ?? 0);
+    }
+    // The sheet keeps the card detail's height; the bar grows with the home indicator, and the
+    // conversation takes what is left.
+    expect(sheetHeights[1] - sheetHeights[0]).toBe(24);
+  });
+});
