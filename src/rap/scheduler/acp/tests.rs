@@ -3,7 +3,6 @@ use std::sync::atomic::Ordering;
 
 use super::*;
 use crate::rap::scheduler::acp::transport::LOG_MARKER;
-use crate::rap::scheduler::driver::DriverChoice;
 use crate::rap::scheduler::output::session_id_in;
 use crate::rap::scheduler::{AttemptId, Claim, SessionId, WorkId};
 
@@ -98,32 +97,64 @@ fn the_launch_is_the_adapter_with_the_mode_of_its_phase() {
 }
 
 #[test]
-fn only_live_execution_runs_choose_the_acp_driver() {
-    use crate::rap::scheduler::driver::pick;
-    let program = |choice, phase, mode: &LaunchMode<'_>| {
-        let driver = pick(choice, Provider::Codex, phase, mode);
-        driver
+fn a_forced_adapter_serves_live_execution_only() {
+    use crate::rap::scheduler::driver::select;
+    // SAFETY: the variable is read only by this process's selection, in this test.
+    unsafe { std::env::set_var("RAP_DRIVER_CODEX", "acp") };
+    let program = |phase, mode: &LaunchMode<'_>| {
+        select(Provider::Codex, phase, mode, None)
+            .driver
             .command(&request(Provider::Codex, phase), mode)
             .program
     };
     let live = LaunchMode::Live;
     let one_shot = LaunchMode::OneShot { prompt: "go" };
-    assert_eq!(
-        program(DriverChoice::Default, SessionPhase::Execution, &live),
-        "codex"
-    );
-    assert_eq!(
-        program(DriverChoice::Acp, SessionPhase::Execution, &one_shot),
-        "codex"
-    );
-    assert_eq!(
-        program(DriverChoice::Acp, SessionPhase::Planning, &live),
-        "codex"
-    );
-    assert_ne!(
-        program(DriverChoice::Acp, SessionPhase::Execution, &live),
-        "codex"
-    );
+    assert_eq!(program(SessionPhase::Execution, &one_shot), "codex");
+    assert_eq!(program(SessionPhase::Planning, &live), "codex");
+    assert_ne!(program(SessionPhase::Execution, &live), "codex");
+}
+
+#[test]
+fn a_codex_run_in_a_linked_worktree_may_write_its_git_folders() {
+    use std::process::Command;
+    let dir = tempfile::tempdir().unwrap();
+    let repo = dir.path().join("repo");
+    let work = dir.path().join("work");
+    let git = |args: &[&str], cwd: &std::path::Path| {
+        let ok = Command::new("git")
+            .args(["-c", "user.name=t", "-c", "user.email=t@t"])
+            .args(args)
+            .current_dir(cwd)
+            .status()
+            .unwrap()
+            .success();
+        assert!(ok, "git {args:?}");
+    };
+    std::fs::create_dir(&repo).unwrap();
+    git(&["init", "-q"], &repo);
+    git(&["commit", "-q", "--allow-empty", "-m", "first"], &repo);
+    git(&["worktree", "add", "-q", work.to_str().unwrap()], &repo);
+
+    let mut exec = request(Provider::Codex, SessionPhase::Execution);
+    exec.claim.workspace = work.clone();
+    let env = CODEX.env(&exec);
+    let (name, value) = env.iter().find(|(n, _)| n == "CODEX_CONFIG").unwrap();
+    assert_eq!(name, "CODEX_CONFIG");
+    let config: serde_json::Value = serde_json::from_str(value).unwrap();
+    let roots = config["sandbox_workspace_write"]["writable_roots"]
+        .as_array()
+        .unwrap();
+    let texts: Vec<&str> = roots.iter().filter_map(|r| r.as_str()).collect();
+    assert!(texts.iter().any(|r| r.ends_with("objects")), "{texts:?}");
+    assert!(texts.iter().any(|r| r.contains("worktrees")), "{texts:?}");
+
+    // A normal checkout keeps its git folder inside the workspace: nothing to add.
+    exec.claim.workspace = repo;
+    assert!(CODEX.env(&exec).iter().all(|(n, _)| n != "CODEX_CONFIG"));
+    // Planning runs read-only and takes no config.
+    let mut plan = request(Provider::Codex, SessionPhase::Planning);
+    plan.claim.workspace = work;
+    assert!(CODEX.env(&plan).iter().all(|(n, _)| n != "CODEX_CONFIG"));
 }
 
 #[test]
