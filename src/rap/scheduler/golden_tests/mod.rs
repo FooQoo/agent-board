@@ -64,6 +64,12 @@ pub(super) fn request_plan(
     built(&request, &LaunchMode::RequestPlan { brief, data_dir })
 }
 
+/// The policy JSON of a Claude Code execution launch in `/ws` on the fixed test machine. The
+/// content is pinned in `claude_policy`'s own tests; here it is the one `--settings` argument.
+pub(super) fn claude_settings() -> String {
+    super::claude_policy::launch_for(Path::new("/ws")).args()[1].clone()
+}
+
 pub(super) const CLAUDE_TOOLS: &str = "Bash(rap:*),Bash(cargo:*),Bash(pnpm:*),Bash(just:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*)";
 pub(super) const CLAUDE_PLAN_TOOLS: &str = "Bash(rap:*),Read,Grep,Glob,Bash(ls:*),Bash(git status:*),Bash(git log:*),Bash(git diff:*),Bash(git show:*)";
 

@@ -1,13 +1,16 @@
 //! Answering `session/request_permission`. Nobody can answer a prompt of a session the board
-//! started, so the board decides from the same allowed-tools table the Claude Code launch
-//! passes with `--allowedTools`: a shell command is allowed when it starts with one of the
-//! table's commands, file edits are allowed in an execution session (`acceptEdits`), reads
-//! and searches always, and everything else is denied and reported as a denied tool.
+//! started, so the board decides from the same policy the Claude Code launch uses (see
+//! `scheduler::claude_policy`): a shell command is denied when one of the deny rules matches,
+//! and otherwise allowed when it starts with one of the allow-list's commands. File edits are
+//! allowed in an execution session (`acceptEdits`), reads and searches always, and everything
+//! else is denied and reported as a denied tool.
 
 use serde_json::Value;
 
 use crate::rap::SessionPhase;
-use crate::rap::scheduler::providers::CLAUDE_EXECUTION_ALLOWED_TOOLS;
+use crate::rap::scheduler::claude_policy::{
+    UserPolicy, allowed_tools, bash_rule_matches, current_user_policy, deny_rules,
+};
 
 /// What the policy says about one permission request.
 #[derive(Debug, PartialEq, Eq)]
@@ -41,13 +44,17 @@ impl Kind {
     }
 }
 
-/// The command prefixes of the table: `Bash(cargo:*)` allows `cargo`, `Bash(git status:*)`
+/// The command prefixes of the allow-list: `Bash(cargo:*)` allows `cargo`, `Bash(git status:*)`
 /// allows `git status`.
-fn allowed_prefixes() -> impl Iterator<Item = &'static str> {
-    CLAUDE_EXECUTION_ALLOWED_TOOLS.iter().filter_map(|tool| {
-        tool.strip_prefix("Bash(")
-            .and_then(|rest| rest.strip_suffix(":*)"))
-    })
+fn allowed_prefixes(user: &UserPolicy) -> Vec<String> {
+    allowed_tools(user)
+        .into_iter()
+        .filter_map(|tool| {
+            tool.strip_prefix("Bash(")
+                .and_then(|rest| rest.strip_suffix(":*)"))
+                .map(str::to_owned)
+        })
+        .collect()
 }
 
 /// The shell command of a tool call's raw input: a string, or an argument vector such as
@@ -69,16 +76,24 @@ fn command_of(raw_input: &Value) -> Option<String> {
     }
 }
 
-/// Whether a command is one command of the table. A command that chains, pipes, redirects or
-/// substitutes another is never allowed: the table names single commands.
+/// Whether a command is one command of the allow-list that no deny rule matches. A command
+/// that chains, pipes, redirects or substitutes another is never allowed: the list names
+/// single commands.
 fn command_allowed(command: &str) -> bool {
     if command.contains([';', '|', '&', '>', '<', '`', '\n']) || command.contains("$(") {
         return false;
     }
-    allowed_prefixes().any(|prefix| {
+    let user = current_user_policy();
+    if deny_rules(&user)
+        .iter()
+        .any(|rule| bash_rule_matches(rule, command))
+    {
+        return false;
+    }
+    allowed_prefixes(&user).iter().any(|prefix| {
         command == prefix
             || command
-                .strip_prefix(prefix)
+                .strip_prefix(prefix.as_str())
                 .is_some_and(|rest| rest.starts_with(' '))
     })
 }
@@ -145,7 +160,25 @@ mod tests {
         assert_eq!(run(json!("git commit -m x")), Verdict::Allow);
         assert_eq!(run(json!("rap message ask")), Verdict::Allow);
         assert_eq!(run(json!(["bash", "-lc", "pnpm install"])), Verdict::Allow);
-        assert_eq!(run(json!("git push")), Verdict::Deny("Bash".into()));
+        assert_eq!(run(json!("git push origin rap/x")), Verdict::Allow);
+        assert_eq!(run(json!("gh pr merge 5 --merge")), Verdict::Allow);
+        assert_eq!(
+            run(json!("git push --force origin rap/x")),
+            Verdict::Deny("Bash".into())
+        );
+        assert_eq!(
+            run(json!("git push origin HEAD:main")),
+            Verdict::Deny("Bash".into())
+        );
+        assert_eq!(
+            run(json!("gh pr merge 5 --admin")),
+            Verdict::Deny("Bash".into())
+        );
+        assert_eq!(
+            run(json!("gh release create v1")),
+            Verdict::Deny("Bash".into())
+        );
+        assert_eq!(run(json!("sudo ls")), Verdict::Deny("Bash".into()));
         assert_eq!(run(json!("git reset --hard")), Verdict::Deny("Bash".into()));
         assert_eq!(run(json!("cargoo build")), Verdict::Deny("Bash".into()));
         assert_eq!(run(json!("rm -rf /")), Verdict::Deny("Bash".into()));
