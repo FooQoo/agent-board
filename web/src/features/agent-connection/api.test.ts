@@ -8,6 +8,7 @@ const agent = {
   name: 'Screens',
   roles: { planning: false, execution: true },
   tool: 'codex',
+  maxSessions: 3,
   isPlanningDefault: false,
   isExecutionDefault: false,
   archivedAt: null,

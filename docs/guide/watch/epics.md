@@ -88,7 +88,7 @@ The epic editor shows the outline on the left, the name and the "Epic details (M
 
 When an epic's cards are ready, press **Run in order** at the top of the progress list in the epic dialog. The board starts the first Todo card that has an AI assignee whose agent has a tool, in wave order, exactly as **Run now** would. There is no confirmation: the press is your go-ahead.
 
-- When a card's run ends well (the tool exits normally and the card has no open question), the board starts the next card by itself. Cards of the same wave start together as far as the session limit and the project's folder allow, and the next wave begins when the waves before it have finished.
+- When a card's run ends well (the tool exits normally and the card has no open question), the board starts the next card by itself. Cards of the same wave start together as far as each agent’s session limit and the project's folder allow, and the next wave begins when the waves before it have finished.
 - When the next card is ready but every session slot is taken, the line reads **Waiting for a free session slot**; the card starts by itself when a slot frees up. A session whose card is done (its work finished and nothing is left to answer) is ended by the board about a minute after its last turn, so it does not hold the slot.
 - A line next to the button says which card is running or next. Cards that are done, in Backlog, drafts, a person's, or already being worked on are skipped.
 - The series stops, and the line says why, when a card waits for your answer, a card is paused or you stopped it, a run failed, a card has no agent with a tool, or no runnable card remains.

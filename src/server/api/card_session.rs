@@ -132,6 +132,7 @@ pub(crate) struct CardRun<'a> {
     pub description: &'a str,
     pub rank: i64,
     pub provider: Provider,
+    pub agent_id: &'a str,
     /// The first message, when it is not the card's own brief (an epic's parent session).
     pub brief: Option<BriefFn<'a>>,
 }
@@ -175,7 +176,7 @@ pub(crate) fn enqueue_card_run(
     state
         .rap
         .scheduler
-        .configure_work(item.id, run.provider, false)?;
+        .configure_agent_work(item.id, run.provider, false, Some(run.agent_id))?;
     let files = FileStore::open(&state.shared);
     let pending = pending_notes(&files, run.project, run.task_id);
     let texts: Vec<String> = pending.iter().map(|n| n.body.clone()).collect();

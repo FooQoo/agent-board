@@ -175,7 +175,9 @@ export function RunTaskButton({
     ? startError !== null
       ? startError || t('epic.runFailed')
       : runNote(epicRun, t)
-    : runOutcomeNote(run, ja);
+    : run.agentLimit
+      ? t('agentConnection.sessionLimitReached', { ...run.agentLimit })
+      : runOutcomeNote(run, ja);
   const startEpic = async () => {
     if (!epicId) return;
     setStarting(true);

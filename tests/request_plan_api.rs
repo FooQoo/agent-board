@@ -109,7 +109,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     // 2. With a tool: the request is accepted for the plan session, which ends on its own.
     let agent = store.list_agents(&project).unwrap().remove(0);
     store
-        .update_agent(&project, &agent.id, None, None, Some("claude-code"))
+        .update_agent(&project, &agent.id, None, None, Some("claude-code"), None)
         .unwrap();
     let started = send_plan(&server, &pid, "Add an export feature.");
     assert_eq!(started.status, 201, "{}", started.body);

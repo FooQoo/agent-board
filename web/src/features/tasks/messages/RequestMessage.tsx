@@ -40,6 +40,11 @@ export function RequestMessage({
       ) : (
         <p className="message-detail__blocks">{t('messages.detail.requestNote')}</p>
       )}
+      {detail.planningAgentLimit && (
+        <p className="message-detail__blocks" role="status">
+          {t('agentConnection.sessionLimitReached', detail.planningAgentLimit)}
+        </p>
+      )}
       <RequestProgress delivery={detail.delivery} plan={detail.plan} />
       <DecisionQuestion
         question={detail.body}

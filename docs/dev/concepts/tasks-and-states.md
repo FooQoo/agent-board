@@ -122,12 +122,13 @@ The existing Remote Agent Project board continues to read its own file store.
 
 ## RAP scheduler and workspace leases
 
-The RAP scheduler defaults to `max_sessions = 1`. It never starts work by
-itself: it dispatches only work that a person started with Run now. It
-claims only top-level authorized work (standalone tasks or epics; child tasks
-belong to their parent epic) whose referenced documents pass integrity checks.
-Independent workspaces can run concurrently up to `max_sessions`, while
-overlapping directories or subdirectories of the same Git worktree are mutually
-exclusive. An attempt in an unknown stop state retains its slot and workspace
-lease; a safe question pause (`AwaitingInput`) frees the session slot while
-retaining workspace ownership until the work resumes or finishes.
+The scheduler atomically claims authorized top-level work whose referenced documents pass
+integrity checks. A board run keeps the project and agent ID selected when it was queued.
+The claim transaction counts unreleased dispatches for that pair and reads the agent’s
+current `maxSessions` from its registry. Planning and execution share those slots. An unknown
+stop retains a slot, and an execution paused safely for a question frees its slot while
+retaining its workspace lease.
+
+The workspace check also applies to overlapping directories and Git worktrees.
+See [agent settings](../../guide/delegate/agents#choose-the-tool) for how to set the limit
+and where queued runs show its reason.

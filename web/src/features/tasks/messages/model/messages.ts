@@ -137,6 +137,7 @@ export interface MessageDetail {
   plan?: RequestPlan | null;
   /** A request with no card: how its planning stands and what it made; null for any other message. */
   planning?: MessagePlan | null;
+  planningAgentLimit?: { name: string; limit: number };
 }
 
 function replyOf(value: unknown): MessageReply | null {
@@ -156,11 +157,16 @@ function replyOf(value: unknown): MessageReply | null {
 
 /** Parses a message as the route returns it: `{question}` or `{request}`. */
 export function parseMessageDetail(value: unknown): MessageDetail {
-  const wire = value as { question?: Record<string, unknown>; request?: Record<string, unknown> };
+  const wire = value as {
+    question?: Record<string, unknown>;
+    request?: Record<string, unknown>;
+    plan?: { agentLimit?: { name?: unknown; limit?: unknown } };
+  };
   const body = wire?.question ?? wire?.request;
   if (!body || typeof body.id !== 'string' || typeof body.body !== 'string')
     throw new TypeError('The message response is not valid.');
   const status = body.status;
+  const limit = wire.plan?.agentLimit;
   return {
     id: body.id,
     type: wire.question ? 'question' : 'request',
@@ -182,7 +188,11 @@ export function parseMessageDetail(value: unknown): MessageDetail {
     urgent: typeof body.urgent === 'string' && body.urgent !== '' ? body.urgent : null,
     approval: approvalOf(body.approval),
     delivery: deliveryOf(body.delivery),
-    plan: parseRequestPlan((wire as { plan?: unknown }).plan),
+    plan: parseRequestPlan(wire.plan),
+    ...(typeof limit?.name === 'string' &&
+      typeof limit.limit === 'number' && {
+        planningAgentLimit: { name: limit.name, limit: limit.limit },
+      }),
     planning: planningOf(body.plan),
   };
 }

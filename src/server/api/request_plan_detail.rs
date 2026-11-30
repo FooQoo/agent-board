@@ -129,6 +129,16 @@ pub(super) async fn message_detail(
     .await;
     match result {
         Ok((MessageView::Request(request), created, run)) => {
+            let agent_limit = if run.ended_at.is_none() {
+                state
+                    .rap
+                    .scheduler
+                    .queued_agent_limit(crate::rap::WorkId(run.work_id))
+                    .ok()
+                    .flatten()
+            } else {
+                None
+            };
             let (follow_up, implementation) = chain(&state, &project, &run);
             crate::server::response::json_response(
                 StatusCode::OK,
@@ -141,6 +151,7 @@ pub(super) async fn message_detail(
                         "endedAt": run.ended_at,
                         "exitCode": run.exit_code,
                         "created": created,
+                        "agentLimit": agent_limit,
                         "implement": run.implement,
                         "followUp": follow_up,
                         "implementation": implementation,

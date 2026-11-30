@@ -13,6 +13,7 @@ const agent = (id: string, name: string, patch: Partial<Agent> = {}): Agent => (
   name,
   roles: { planning: false, execution: false },
   tool: 'codex',
+  maxSessions: 3,
   isPlanningDefault: false,
   isExecutionDefault: false,
   archivedAt: null,
@@ -23,6 +24,7 @@ const agent = (id: string, name: string, patch: Partial<Agent> = {}): Agent => (
 const agents = [
   agent('A-1', 'Planner', {
     roles: { planning: true, execution: true },
+    maxSessions: 3,
     isPlanningDefault: true,
     isExecutionDefault: true,
   }),

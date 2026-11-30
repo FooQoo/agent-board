@@ -296,10 +296,8 @@ mod tests {
     use std::cell::RefCell;
     use std::collections::HashMap;
     use std::fs;
-    use std::num::NonZeroU32;
 
     use super::*;
-    use crate::rap::scheduler::SchedulerSettings;
     use crate::rap::{NewWork, WorkId, WorkKind, WorkPhase};
 
     #[test]
@@ -359,11 +357,6 @@ mod tests {
         fs::create_dir(&ws).unwrap();
         let store = RapStore::open(&root.path().join("rap.db")).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
-        scheduler
-            .set_settings(SchedulerSettings {
-                max_sessions: NonZeroU32::new(1).unwrap(),
-            })
-            .unwrap();
         let work = store
             .create_work(NewWork {
                 project_id: "demo",

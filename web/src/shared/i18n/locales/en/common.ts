@@ -49,6 +49,8 @@ export const commonEn = {
     revokeFailed: 'Could not revoke this chat. Try again.',
   },
   agentConnection: {
+    maxSessions: 'Concurrent sessions',
+    sessionLimitReached: 'Agent {{name}} has reached its limit of {{limit}}.',
     entryTitle: 'Agents',
     entryBody: 'Register agents and choose the tool and role of each.',
     entryAction: 'Manage',

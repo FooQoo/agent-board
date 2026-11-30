@@ -11,7 +11,7 @@ use super::parse_task_id;
 use super::rap::rap_error;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
-use crate::rap::SessionPhase;
+use crate::rap::WorkId;
 use crate::rap::scheduler::{ExternalId, Hold, Provider};
 use crate::server::AppState;
 use crate::server::response::rap_error_response;
@@ -170,8 +170,17 @@ pub(super) async fn board_task_run_state(
                     .board_saved_session(project_id.as_str(), task_id),
                 Ok(Some(_))
             );
-            let mut body = serde_json::to_value(run).unwrap_or_default();
+            let mut body = serde_json::to_value(&run).unwrap_or_default();
             body["savedSession"] = saved.into();
+            if run.state == "queued"
+                && let Some(work) = run.work_id
+            {
+                match state.rap.scheduler.queued_agent_limit(WorkId(work)) {
+                    Ok(Some(limit)) => body["agentLimit"] = serde_json::json!(limit),
+                    Ok(None) => {}
+                    Err(error) => return rap_error(error),
+                }
+            }
             // The card of the epic's order that keeps this card from running yet, if any.
             let files = FileStore::open(&state.shared);
             body["orderBlockedBy"] =
@@ -200,42 +209,15 @@ impl RunBlock {
     }
 }
 
-/// Why an execution run cannot start now, as one reason.
-pub(super) fn manual_run_blocker(
-    state: &AppState,
-    workspace: &Path,
-    provider: Provider,
-    now: i64,
-) -> Option<String> {
-    run_blocker(state, workspace, provider, SessionPhase::Execution, now).map(RunBlock::into_reason)
-}
-
-/// Why a read-only planning run cannot start now, as one reason.
-pub(super) fn plan_run_blocker(
-    state: &AppState,
-    workspace: &Path,
-    provider: Provider,
-    now: i64,
-) -> Option<String> {
-    run_blocker(state, workspace, provider, SessionPhase::Planning, now).map(RunBlock::into_reason)
-}
-
-/// The slot, workspace, and provider checks of a manual run. Planning sessions and sessions
-/// that wait for an answer hold less than other sessions (see the scheduler's `capacity`).
+/// The agent, workspace, and provider checks of a manual run.
 pub(crate) fn run_blocker(
     state: &AppState,
     workspace: &Path,
     provider: Provider,
-    phase: SessionPhase,
+    agent: (&ProjectId, &str),
     now: i64,
 ) -> Option<RunBlock> {
     let canonical = std::fs::canonicalize(workspace).ok()?;
-    match state.rap.scheduler.run_hold(phase, &canonical) {
-        Ok(Some(Hold::Capacity(reason))) => return Some(RunBlock::Busy(reason)),
-        Ok(Some(Hold::Reserved(reason))) => return Some(RunBlock::Refused(reason)),
-        Ok(None) => {}
-        Err(_) => return None,
-    }
     let provider_str = provider.as_str();
     let retry_at: Option<i64> = state
         .rap
@@ -256,6 +238,12 @@ pub(crate) fn run_blocker(
         return Some(RunBlock::Refused(format!(
             "Provider {provider_str} is rate-limited until unix {until}."
         )));
+    }
+    match state.rap.scheduler.run_hold(agent.0, agent.1, &canonical) {
+        Ok(Some(Hold::Capacity(reason))) => return Some(RunBlock::Busy(reason)),
+        Ok(Some(Hold::Reserved(reason))) => return Some(RunBlock::Refused(reason)),
+        Ok(None) => {}
+        Err(_) => return None,
     }
     None
 }

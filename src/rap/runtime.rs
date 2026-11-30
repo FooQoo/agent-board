@@ -31,9 +31,9 @@ pub struct RapRuntime {
 }
 
 impl RapRuntime {
-    pub fn open(database: &Path) -> Result<Arc<Self>, RapError> {
+    pub fn open(database: &Path, shared: &Path) -> Result<Arc<Self>, RapError> {
         let store = RapStore::open(database)?;
-        let scheduler = SchedulerStore::new(store.clone());
+        let scheduler = SchedulerStore::with_board(store.clone(), shared);
         let data_dir = database
             .parent()
             .filter(|dir| !dir.as_os_str().is_empty())

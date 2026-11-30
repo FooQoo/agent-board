@@ -91,7 +91,7 @@ fn a_small_request_goes_on_to_implementation_and_a_big_one_stops_in_the_backlog(
     let pid = project.to_string();
     let agent = store.list_agents(&project).unwrap().remove(0);
     store
-        .update_agent(&project, &agent.id, None, None, Some("claude-code"))
+        .update_agent(&project, &agent.id, None, None, Some("claude-code"), None)
         .unwrap();
     write_stand_in(&bin, &out, &home);
     let path = std::env::var("PATH").unwrap_or_default();

@@ -1,6 +1,12 @@
 import { authHeaders } from '../../../shared/api/http';
 
+export interface AgentLimit {
+  name: string;
+  limit: number;
+}
+
 export interface BoardRun {
+  agentLimit?: AgentLimit;
   state: 'none' | 'queued' | 'running' | 'ended';
   workId: number | null;
   endedAt: number | null;

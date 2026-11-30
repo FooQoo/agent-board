@@ -1,6 +1,7 @@
 //! Agent routes: the registry and the assignment of a card to an agent. Only a person uses them
 //! (the write guard has already checked the page token).
 
+use std::num::NonZeroU32;
 use std::sync::Arc;
 
 use axum::Router;
@@ -127,6 +128,8 @@ pub(super) async fn prepare_default_agent(
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct UpdateAgentInput {
+    #[serde(default, deserialize_with = "present_session_limit")]
+    max_sessions: Option<NonZeroU32>,
     #[serde(default)]
     name: Option<String>,
     #[serde(default)]
@@ -135,7 +138,13 @@ pub(super) struct UpdateAgentInput {
     tool: Option<String>,
 }
 
-/// `PATCH .../agents/{agent_id}`: rename an agent or change its roles or tool.
+fn present_session_limit<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<NonZeroU32>, D::Error> {
+    NonZeroU32::deserialize(deserializer).map(Some)
+}
+
+/// `PATCH .../agents/{agent_id}`: change an agent’s settings.
 pub(super) async fn update_agent(
     headers: HeaderMap,
     State(state): State<Arc<AppState>>,
@@ -150,6 +159,7 @@ pub(super) async fn update_agent(
             input.name.as_deref(),
             input.roles,
             input.tool.as_deref(),
+            input.max_sessions,
         )
     })
     .await;

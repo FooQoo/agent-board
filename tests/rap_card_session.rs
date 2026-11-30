@@ -2,11 +2,10 @@
 //! fingerprint, and dispatch state, optionally for one phase.
 
 use std::fs;
-use std::num::NonZeroU32;
 
 use remote_agent_project::rap::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
-    ProviderAdapter, RapRunner, SchedulerSettings, SchedulerStore,
+    ProviderAdapter, RapRunner, SchedulerStore,
 };
 use remote_agent_project::rap::{NewWork, RapError, RapStore, SessionPhase, WorkId, WorkKind};
 
@@ -52,11 +51,6 @@ fn a_card_resolves_to_the_one_session_of_its_active_run() {
     let root = tempfile::tempdir().unwrap();
     let store = RapStore::open(&root.path().join("rap.db")).unwrap();
     let scheduler = SchedulerStore::new(store.clone());
-    scheduler
-        .set_settings(SchedulerSettings {
-            max_sessions: NonZeroU32::new(3).unwrap(),
-        })
-        .unwrap();
     let first = card_work(root.path(), &store, "first", 7);
     scheduler
         .configure_work(first, Provider::Codex, true)

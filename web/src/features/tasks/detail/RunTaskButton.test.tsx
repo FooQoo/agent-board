@@ -23,6 +23,7 @@ const agent = (id: string, tool: 'codex' | 'claude-code' | null) => ({
   name: id,
   roles: { planning: false, execution: true },
   tool,
+  maxSessions: 3,
   isPlanningDefault: false,
   isExecutionDefault: false,
   archivedAt: null,

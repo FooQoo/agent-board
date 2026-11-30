@@ -8,7 +8,7 @@ use crate::rap::{RapError, RapStore};
 
 /// The setup command's default time limit.
 pub const DEFAULT_SETUP_SECONDS: i64 = 600;
-const LIMIT_EXTRA: i64 = 2;
+const DEFAULT_WORKTREE_LIMIT: i64 = 5;
 
 /// What a project asks of each new worktree.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -35,8 +35,7 @@ impl Default for ProjectWorktreeSettings {
 }
 
 impl RapStore {
-    /// The configured worktree limit, if any, and the limit in force: the configured one, else
-    /// the execution limit plus two.
+    /// The configured worktree limit, if any, and the limit in force.
     pub fn worktree_limit(&self) -> Result<(Option<i64>, i64), RapError> {
         self.read(|conn| {
             let configured: Option<i64> = conn.query_row(
@@ -44,12 +43,7 @@ impl RapStore {
                 [],
                 |row| row.get(0),
             )?;
-            let sessions: i64 = conn.query_row(
-                "SELECT max_sessions FROM scheduler_settings WHERE id = 1",
-                [],
-                |row| row.get(0),
-            )?;
-            Ok((configured, configured.unwrap_or(sessions + LIMIT_EXTRA)))
+            Ok((configured, configured.unwrap_or(DEFAULT_WORKTREE_LIMIT)))
         })
     }
 

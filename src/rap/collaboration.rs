@@ -279,12 +279,9 @@ pub(crate) fn read_question(row: &Row<'_>) -> rusqlite::Result<RapQuestion> {
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::num::NonZeroU32;
 
     use super::*;
-    use crate::rap::scheduler::{
-        ProcessIdentity, Provider, SchedulerSettings, SchedulerStore, StoppedOutcome,
-    };
+    use crate::rap::scheduler::{ProcessIdentity, Provider, SchedulerStore, StoppedOutcome};
     use crate::rap::{ChangeRequestState, NewWork, WorkKind};
 
     #[test]
@@ -297,11 +294,6 @@ mod tests {
         let db = root.path().join("rap.db");
         let store = RapStore::open(&db).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
-        scheduler
-            .set_settings(SchedulerSettings {
-                max_sessions: NonZeroU32::new(2).unwrap(),
-            })
-            .unwrap();
 
         let w1 = store
             .create_work(NewWork {
@@ -390,11 +382,6 @@ mod tests {
         fs::create_dir(&ws).unwrap();
         let store = RapStore::open(&root.path().join("rap.db")).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
-        scheduler
-            .set_settings(SchedulerSettings {
-                max_sessions: NonZeroU32::new(1).unwrap(),
-            })
-            .unwrap();
 
         let work = store
             .create_work(NewWork {

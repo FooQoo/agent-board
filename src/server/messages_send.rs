@@ -155,9 +155,9 @@ pub(crate) async fn store_request(
         Ok(project) => project,
         Err(error) => return rap_error_response(&error),
     };
-    // A request that starts a plan is refused before it is saved when no session can plan it.
+    // Check the planning agent and its tool before saving the request.
     if form.plan
-        && let Err(response) = request_plan::plan_provider(&state, &project).await
+        && let Err(response) = request_plan::plan_agent(&state, &project).await
     {
         return response;
     }

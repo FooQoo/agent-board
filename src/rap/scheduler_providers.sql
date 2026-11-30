@@ -4,6 +4,7 @@
 CREATE TABLE scheduler_work_open (
     work_id INTEGER PRIMARY KEY REFERENCES work_items(id) ON DELETE CASCADE,
     provider TEXT NOT NULL CHECK (trim(provider) <> ''),
+    agent_id TEXT,
     planning_authorized INTEGER NOT NULL DEFAULT 0 CHECK (planning_authorized IN (0, 1)),
     waiting_reason TEXT,
     retry_at INTEGER,

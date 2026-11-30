@@ -136,6 +136,7 @@ fn a_rename_and_a_role_edit_keep_the_agent_id_on_cards() {
             Some("Screens"),
             Some(AgentRoles::BOTH),
             None,
+            None,
         )
         .unwrap();
     assert_eq!(
@@ -187,14 +188,14 @@ fn an_agent_has_an_optional_tool_that_is_checked_and_can_change_alone() {
             Err(CliError::InvalidValue { field, .. }) if field == "tool"
         ));
         assert!(matches!(
-            fx.store.update_agent(&fx.project, &none.id, None, None, Some(bad)),
+            fx.store.update_agent(&fx.project, &none.id, None, None, Some(bad), None),
             Err(CliError::InvalidValue { field, .. }) if field == "tool"
         ));
     }
     // Only the tool changes; the name and role stay, and a later edit keeps the tool.
     let changed = fx
         .store
-        .update_agent(&fx.project, &none.id, None, None, Some("claude-code"))
+        .update_agent(&fx.project, &none.id, None, None, Some("claude-code"), None)
         .unwrap();
     assert_eq!(
         (
@@ -206,7 +207,7 @@ fn an_agent_has_an_optional_tool_that_is_checked_and_can_change_alone() {
     );
     let renamed = fx
         .store
-        .update_agent(&fx.project, &none.id, Some("Screens"), None, None)
+        .update_agent(&fx.project, &none.id, Some("Screens"), None, None, None)
         .unwrap();
     assert_eq!(renamed.tool.as_deref(), Some("claude-code"));
     let listed = fx.store.list_agents(&fx.project).unwrap();
@@ -233,7 +234,7 @@ fn an_agents_file_written_before_the_tool_field_still_loads() {
     assert_eq!(agents[0].name, "Screen");
     assert_eq!(agents[0].tool, None);
     fx.store
-        .update_agent(&fx.project, "A-1", None, None, Some("codex"))
+        .update_agent(&fx.project, "A-1", None, None, Some("codex"), None)
         .unwrap();
     assert!(
         std::fs::read_to_string(&path)
@@ -601,7 +602,7 @@ fn an_agent_edit_with_an_unreadable_connection_registry_is_not_saved() {
     std::fs::write(&path, "{").unwrap();
     assert!(
         fx.store
-            .update_agent(&fx.project, "A-1", Some("Renamed"), None, None)
+            .update_agent(&fx.project, "A-1", Some("Renamed"), None, None, None)
             .is_err()
     );
     std::fs::remove_file(&path).unwrap();
@@ -739,7 +740,7 @@ fn a_task_resolves_to_the_tool_of_its_agent() {
     );
     // Changing the agent's tool changes the answer for every card it holds.
     fx.store
-        .update_agent(&fx.project, &coder.id, None, None, Some("codex"))
+        .update_agent(&fx.project, &coder.id, None, None, Some("codex"), None)
         .unwrap();
     assert_eq!(
         fx.store
@@ -1113,7 +1114,7 @@ fn an_agent_with_a_role_becomes_its_default_only_when_the_role_has_none() {
     // Gaining a role whose default exists changes nothing.
     let gained = fx
         .store
-        .update_agent(&fx.project, &none.id, None, Some(EXECUTION), None)
+        .update_agent(&fx.project, &none.id, None, Some(EXECUTION), None, None)
         .unwrap();
     assert!(!gained.is_execution_default);
     assert_eq!(
@@ -1148,13 +1149,13 @@ fn a_default_keeps_its_role_and_cannot_be_deleted_until_another_takes_over() {
     };
     invalid(
         fx.store
-            .update_agent(&fx.project, &first.id, None, Some(EXECUTION), None)
+            .update_agent(&fx.project, &first.id, None, Some(EXECUTION), None, None)
             .map(|_| ()),
         "roles",
     );
     invalid(
         fx.store
-            .update_agent(&fx.project, &first.id, None, Some(PLANNING), None)
+            .update_agent(&fx.project, &first.id, None, Some(PLANNING), None, None)
             .map(|_| ()),
         "roles",
     );
@@ -1183,7 +1184,14 @@ fn a_default_keeps_its_role_and_cannot_be_deleted_until_another_takes_over() {
     );
     // Hand both roles to the other agent; the first can then drop them and be deleted.
     fx.store
-        .update_agent(&fx.project, &other.id, None, Some(AgentRoles::BOTH), None)
+        .update_agent(
+            &fx.project,
+            &other.id,
+            None,
+            Some(AgentRoles::BOTH),
+            None,
+            None,
+        )
         .unwrap();
     let agents = fx
         .store
@@ -1195,7 +1203,14 @@ fn a_default_keeps_its_role_and_cannot_be_deleted_until_another_takes_over() {
             .any(|a| a.id == other.id && a.is_planning_default && a.is_execution_default)
     );
     fx.store
-        .update_agent(&fx.project, &first.id, None, Some(AgentRoles::NONE), None)
+        .update_agent(
+            &fx.project,
+            &first.id,
+            None,
+            Some(AgentRoles::NONE),
+            None,
+            None,
+        )
         .unwrap();
     fx.store
         .archive_agent(&fx.project, &first.id, t0())

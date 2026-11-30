@@ -111,7 +111,16 @@ export function RunLogDialog({
   let bottom: ReactNode = composer;
   if (log.loaded && run !== null) {
     if (run.state === 'queued') {
-      bottom = <RunStartBar mode="queued" onStart={onStart} onStop={onStop} />;
+      bottom = (
+        <RunStartBar
+          mode="queued"
+          waitingReason={
+            run.agentLimit && t('agentConnection.sessionLimitReached', { ...run.agentLimit })
+          }
+          onStart={onStart}
+          onStop={onStop}
+        />
+      );
     } else if (!log.live && !active) {
       bottom = (
         <RunStartBar

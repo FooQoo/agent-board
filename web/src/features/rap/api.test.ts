@@ -29,7 +29,6 @@ describe('RAP web API client', () => {
       if (url.endsWith('/summary')) {
         return jsonResponse({
           sleeping: false,
-          settings: { max_sessions: 1 },
           items: [],
         });
       }
@@ -51,8 +50,7 @@ describe('RAP web API client', () => {
       return jsonResponse({ id: 1, work_id: 1, state: 'pending' }, 201);
     }) as unknown as typeof fetch;
 
-    const summary = await loadRapSummary('demo', fetcher);
-    expect(summary.settings.max_sessions).toBe(1);
+    await expect(loadRapSummary('demo', fetcher)).resolves.toMatchObject({ sleeping: false });
     await createRapWork('demo', { workspace: '/repo', kind: 'task', title: 'Ship' }, fetcher);
     await approveRapPlan(1, 2, 'human', fetcher);
     await authorizeRapDirect(1, 'Do it', 'human', fetcher);

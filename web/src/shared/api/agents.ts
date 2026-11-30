@@ -33,6 +33,7 @@ export interface Agent {
   id: string;
   name: string;
   roles: AgentRoles;
+  maxSessions: number;
   /** The tool that runs this agent's tasks; `null` while none is chosen. */
   tool: AgentTool | null;
   /** The agent plans a request when none is chosen. */
