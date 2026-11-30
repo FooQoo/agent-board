@@ -136,7 +136,11 @@ impl FileStore {
         let reason =
             super::reason_or_default(reason, language.text(&fallback, &japanese).to_owned())?;
         let at = stamp(now);
-        task.history.push(HistoryRecord { at, reason });
+        task.history.push(HistoryRecord {
+            at,
+            reason,
+            by: crate::file_store::writer::by(),
+        });
         task.updated_at = at;
         save_task(shared, &project_dir, &task)?;
         view(shared, project, id)

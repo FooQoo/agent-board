@@ -74,6 +74,7 @@ impl FileStore {
                 );
                 referrer.task.history.push(HistoryRecord {
                     at,
+                    by: crate::file_store::writer::by(),
                     reason: language.text(&english, &japanese).to_owned(),
                 });
             }

@@ -58,6 +58,7 @@ use archive_page::archive;
 use detail::{epic_detail, task_detail};
 use docs::*;
 use finish::Finish;
+pub(crate) use guards::by_orchestrator;
 use guards::{GuardContext, host_guard, write_guard};
 use messages::*;
 use notes::list_task_notes;

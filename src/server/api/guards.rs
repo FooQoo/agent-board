@@ -19,6 +19,16 @@ pub(super) struct GuardContext {
     pub(super) shared: std::path::PathBuf,
 }
 
+tokio::task_local! {
+    /// Set while an approved orchestrator's request is handled, so what it writes is marked.
+    static BY_ORCHESTRATOR: bool;
+}
+
+/// Whether the request being handled is an approved orchestrator's.
+pub(crate) fn by_orchestrator() -> bool {
+    BY_ORCHESTRATOR.try_with(|by| *by).unwrap_or(false)
+}
+
 /// The connection an orchestrator's request was accepted as. Handlers may read it from the request
 /// extensions to say who made a change.
 #[derive(Debug, Clone)]
@@ -87,7 +97,7 @@ pub(super) async fn write_guard(
         match orchestrator_caller(&context, &method, &path, secret).await {
             Ok(caller) => {
                 request.extensions_mut().insert(caller);
-                next.run(request).await
+                BY_ORCHESTRATOR.scope(true, next.run(request)).await
             }
             Err(response) => response,
         }

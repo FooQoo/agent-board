@@ -74,6 +74,10 @@ pub struct HistoryRecord {
     #[serde(with = "crate::clock::serde_utc")]
     pub at: DateTime<Utc>,
     pub reason: String,
+    /// Who wrote the entry when it was not its agent or a person: `orchestrator`. Entries
+    /// without it read and write as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
 }
 
 /// An answer to a decision request of an earlier version, kept in `task.json` as a record.

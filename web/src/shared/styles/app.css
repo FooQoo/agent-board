@@ -853,6 +853,18 @@ ol {
   color: var(--r-text2);
 }
 
+/* The small label of an entry an orchestrator wrote. */
+.history__by {
+  display: inline-block;
+  margin-inline-start: 0.5rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--r-text2);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--r-text2);
+}
+
 /* A reason is drawn as the task body is, so its first line has the body's size. */
 .history__reason {
   min-width: 0;

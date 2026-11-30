@@ -99,6 +99,7 @@ fn check_session_write_inner(
     let authorize = |verified: &Verified| {
         // An approved orchestrator writes any card, and may hand one to another agent.
         if verified.role == ConnectionRole::Orchestrator {
+            crate::file_store::writer::mark_current_thread();
             return Ok(());
         }
         let Some(agent) = verified.agent_id.as_deref() else {

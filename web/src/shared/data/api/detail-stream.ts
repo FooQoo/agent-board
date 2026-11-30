@@ -99,11 +99,14 @@ export function parseDetailLine(line: string): DetailEvent {
       };
     }
     case 'history-item': {
-      const o = exact(value, 'history-item', ['type', 'at', 'reason']);
+      const o = exact(value, 'history-item', ['type', 'at', 'reason'], ['by']);
       return {
         type,
         at: str(o.at, 'history-item.at'),
         reason: str(o.reason, 'history-item.reason'),
+        ...(o.by === undefined
+          ? {}
+          : { by: oneOf(o.by, 'history-item.by', ['orchestrator']) as 'orchestrator' }),
       };
     }
     case 'section-end': {

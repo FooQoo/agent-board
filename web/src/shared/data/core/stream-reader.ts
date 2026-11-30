@@ -138,7 +138,11 @@ export async function readDetail(
           options.onPartial?.('document', copyDocument(document));
           break;
         case 'history-item':
-          history.items.push({ at: event.at, reason: event.reason });
+          history.items.push({
+            at: event.at,
+            reason: event.reason,
+            ...(event.by ? { by: event.by } : {}),
+          });
           options.onPartial?.('history', { items: [...history.items] });
           break;
         case 'complete':

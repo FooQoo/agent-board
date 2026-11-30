@@ -22,8 +22,8 @@ pub enum Cover {
 }
 
 use Cover::{NoRule, Rules};
-
 const READ_ONLY: Cover = NoRule("read-only");
+const OWN_CHAT: Cover = NoRule("the user's own chat; the board checks it and the user decides");
 
 /// Commands as the path of subcommands (`message ask`). A command with
 /// subcommands is covered through them.
@@ -103,38 +103,14 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("mv", Rules(&["history", "start-task", "lane-review"])),
     ("open", NoRule("opens the board in a browser")),
     ("progress", READ_ONLY),
-    (
-        "orchestrate end",
-        NoRule("ends the user's own chat's connection; nothing to forget"),
-    ),
-    (
-        "orchestrate request",
-        NoRule("the user approves it on the board; the agent waits for the answer"),
-    ),
-    (
-        "orchestrate assign",
-        NoRule("the board runs its own checks on the action; nothing to record"),
-    ),
-    (
-        "orchestrate rm",
-        NoRule("the board runs its own checks on the action; nothing to record"),
-    ),
-    (
-        "orchestrate run",
-        NoRule("the board runs its own checks on the action; nothing to record"),
-    ),
-    (
-        "orchestrate send",
-        NoRule("the board runs its own checks on the action; nothing to record"),
-    ),
-    (
-        "orchestrate series",
-        NoRule("the board runs its own checks on the action; nothing to record"),
-    ),
-    (
-        "orchestrate stop",
-        NoRule("the board runs its own checks on the action; nothing to record"),
-    ),
+    ("orchestrate end", OWN_CHAT),
+    ("orchestrate request", OWN_CHAT),
+    ("orchestrate assign", OWN_CHAT),
+    ("orchestrate rm", OWN_CHAT),
+    ("orchestrate run", OWN_CHAT),
+    ("orchestrate send", OWN_CHAT),
+    ("orchestrate series", OWN_CHAT),
+    ("orchestrate stop", OWN_CHAT),
     ("orchestrate status", READ_ONLY),
     ("project bind", NoRule("project administration by a person")),
     (

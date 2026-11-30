@@ -195,6 +195,7 @@ fn task_pair(
         history.push(crate::file_store::model::HistoryRecord {
             at: crate::clock::now(),
             reason: "The task file was updated directly; review is required.".into(),
+            by: None,
         });
     }
     let markdown = if let Some(replacement) = replacement {

@@ -194,7 +194,7 @@ fn invalid_field(value: &Value) -> Option<String> {
     let Value::Mapping(map) = value else {
         return None;
     };
-    for key in ["at", "reason"] {
+    for key in ["at", "reason", "by"] {
         if map
             .get(key)
             .is_some_and(|value| !matches!(value, Value::String(_)))

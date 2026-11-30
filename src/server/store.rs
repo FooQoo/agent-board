@@ -18,11 +18,16 @@ pub(crate) async fn with_files<T: Send + 'static>(
     work: impl FnOnce(FileStore) -> Result<T, CliError> + Send + 'static,
 ) -> Result<T, CliError> {
     let shared = state.shared.clone();
-    tokio::task::spawn_blocking(move || work(FileStore::open(&shared)))
-        .await
-        .map_err(|e| CliError::DatabaseError {
-            reason: format!("The file task failed: {e}"),
-        })?
+    // The blocking thread is not the request's task: an orchestrator's request is carried over.
+    let orchestrator = super::api::by_orchestrator();
+    tokio::task::spawn_blocking(move || {
+        let _mark = crate::file_store::writer::enter(orchestrator);
+        work(FileStore::open(&shared))
+    })
+    .await
+    .map_err(|e| CliError::DatabaseError {
+        reason: format!("The file task failed: {e}"),
+    })?
 }
 
 /// Carry a browser's selected language explicitly into one blocking file operation.
