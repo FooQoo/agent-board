@@ -18,7 +18,10 @@ pub struct ProjectWorktreeSettings {
     pub setup_command: String,
     pub setup_timeout_seconds: i64,
     /// Ignored folders copied from the project's folder, relative paths such as `node_modules`.
-    pub seed_paths: Vec<String>,
+    /// `None` (the default) picks the well-known dependency folders by itself; an empty list
+    /// that a person set copies nothing.
+    #[serde(default)]
+    pub seed_paths: Option<Vec<String>>,
 }
 
 impl Default for ProjectWorktreeSettings {
@@ -26,7 +29,7 @@ impl Default for ProjectWorktreeSettings {
         Self {
             setup_command: String::new(),
             setup_timeout_seconds: DEFAULT_SETUP_SECONDS,
-            seed_paths: Vec::new(),
+            seed_paths: None,
         }
     }
 }
@@ -87,18 +90,20 @@ impl RapStore {
         self.read(|conn| {
             let row = conn
                 .query_row(
-                    "SELECT setup_command, setup_timeout_seconds, seed_paths
+                    "SELECT setup_command, setup_timeout_seconds, seed_paths, seed_explicit
                      FROM board_worktree_projects WHERE project_id = ?1",
                     [project_id],
                     |row| {
                         Ok(ProjectWorktreeSettings {
                             setup_command: row.get(0)?,
                             setup_timeout_seconds: row.get(1)?,
-                            seed_paths: row
-                                .get::<_, String>(2)?
-                                .lines()
-                                .map(str::to_owned)
-                                .collect(),
+                            seed_paths: row.get::<_, bool>(3)?.then(|| {
+                                row.get::<_, String>(2)
+                                    .unwrap_or_default()
+                                    .lines()
+                                    .map(str::to_owned)
+                                    .collect()
+                            }),
                         })
                     },
                 )
@@ -121,7 +126,12 @@ impl RapStore {
         if settings.setup_command.len() > 4000 {
             return Err(RapError::InvalidInput("the setup command is too long"));
         }
-        if !settings.seed_paths.iter().all(|p| is_seed_path(p)) {
+        if !settings
+            .seed_paths
+            .iter()
+            .flatten()
+            .all(|p| is_seed_path(p))
+        {
             return Err(RapError::InvalidInput(
                 "a seed folder must be a relative path inside the project",
             ));
@@ -129,17 +139,19 @@ impl RapStore {
         self.write(|tx| {
             tx.execute(
                 "INSERT INTO board_worktree_projects
-                        (project_id, setup_command, setup_timeout_seconds, seed_paths)
-                 VALUES (?1, ?2, ?3, ?4)
+                        (project_id, setup_command, setup_timeout_seconds, seed_paths, seed_explicit)
+                 VALUES (?1, ?2, ?3, ?4, ?5)
                  ON CONFLICT (project_id) DO UPDATE SET
                     setup_command = excluded.setup_command,
                     setup_timeout_seconds = excluded.setup_timeout_seconds,
-                    seed_paths = excluded.seed_paths",
+                    seed_paths = excluded.seed_paths,
+                    seed_explicit = excluded.seed_explicit",
                 params![
                     project_id,
                     settings.setup_command,
                     settings.setup_timeout_seconds,
-                    settings.seed_paths.join("\n"),
+                    settings.seed_paths.as_deref().unwrap_or_default().join("\n"),
+                    settings.seed_paths.is_some(),
                 ],
             )?;
             Ok(())

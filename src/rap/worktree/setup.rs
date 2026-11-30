@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 /// The most of a setup command's output that is kept: its end, where the failure is.
 const OUTPUT_KEEP: usize = 16 * 1024;
-const SEED_TIMEOUT: Duration = Duration::from_secs(300);
+pub(super) const SEED_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// How a setup command ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -137,7 +137,7 @@ pub fn seed(repo: &Path, worktree: &Path, paths: &[String]) -> Vec<String> {
     notes
 }
 
-fn run_shell_args(script: &str, args: &[&Path], timeout: Duration) -> SetupOutcome {
+pub(super) fn run_shell_args(script: &str, args: &[&Path], timeout: Duration) -> SetupOutcome {
     let quoted: Vec<String> = args
         .iter()
         .map(|a| format!("'{}'", a.to_string_lossy().replace('\'', "'\\''")))
