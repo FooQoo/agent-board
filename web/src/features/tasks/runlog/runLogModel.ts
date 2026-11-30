@@ -17,6 +17,8 @@ export interface LogEvent {
   };
   status?: LogStatus;
   detail?: string;
+  /** On a `user_note`: the id the note has in the card's note list; absent in older logs. */
+  noteId?: string;
 }
 
 export interface RunLogEnd {
