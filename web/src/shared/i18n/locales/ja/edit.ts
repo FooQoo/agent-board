@@ -107,6 +107,7 @@ export const editJa = {
     runContinue: '実行を続ける',
     runStop: '実行を止める',
     runAgent: '担当エージェント',
+    runLog: '実行ログ',
     runNoAgent: '未設定',
     runRunning: 'カード #{{id}} を進めています。',
     runWorking: '実行中です。',

@@ -72,6 +72,21 @@
               "id": "task-card-taskcard--from-summary",
               "states": ["card from the Summary", "no body", "two of four conditions"],
               "interaction": true
+            },
+            {
+              "id": "task-card-taskcard--waiting-for-its-turn",
+              "states": ["todo", "waiting for its turn badge", "greyed out", "after card number"],
+              "interaction": true
+            },
+            {
+              "id": "task-card-taskcard--waiting-for-its-turn-japanese",
+              "states": ["japanese locale", "waiting badge"],
+              "interaction": true
+            },
+            {
+              "id": "task-card-taskcard--waiting-for-its-turn-phone",
+              "states": ["phone width", "badge wraps"],
+              "interaction": false
             }
           ]
         },
@@ -96,6 +111,11 @@
             {
               "id": "task-card-taskprogressrow--default",
               "states": ["covered visual states"],
+              "interaction": false
+            },
+            {
+              "id": "task-card-taskprogressrow--waiting",
+              "states": ["waiting for its turn badge", "greyed out row"],
               "interaction": false
             }
           ]

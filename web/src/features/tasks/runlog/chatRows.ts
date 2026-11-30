@@ -59,6 +59,8 @@ export function estimateRow(row: ChatRow | undefined): number {
       return 36;
     case 'tools':
       return 34;
+    case 'subagent':
+      return 44;
     default:
       return 48;
   }

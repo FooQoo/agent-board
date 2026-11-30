@@ -106,6 +106,7 @@ export const editEn = {
     runContinue: 'Continue the run',
     runStop: 'Stop the run',
     runAgent: 'Agent',
+    runLog: 'Run log',
     runNoAgent: 'Not set',
     runRunning: 'Working on card #{{id}}.',
     runWorking: 'Running.',

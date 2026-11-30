@@ -116,6 +116,11 @@
               "id": "task-detail-detailpanel--agent-in-header-phone",
               "states": ["assigned agent in the header", "phone 320", "Japanese", "dark"],
               "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--card-waiting-for-its-turn",
+              "states": ["waiting for its turn badge", "with statuses"],
+              "interaction": true
             }
           ]
         }

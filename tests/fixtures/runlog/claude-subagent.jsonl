@@ -1,0 +1,9 @@
+{"type":"system","subtype":"init","session_id":"parent-1"}
+{"type":"assistant","timestamp":"2026-12-01T01:00:00.000Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_agent1","name":"Agent","input":{"description":"Card #12: add the column","prompt":"You do board card #12 alone.","subagent_type":"general-purpose"}}]}}
+{"type":"system","subtype":"task_started","task_id":"a1","tool_use_id":"toolu_agent1","description":"Card #12: add the column"}
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"You do board card #12 alone."}]},"parent_tool_use_id":"toolu_agent1","agent_id":"a1"}
+{"type":"assistant","timestamp":"2026-12-01T01:00:05.000Z","parent_tool_use_id":"toolu_agent1","message":{"role":"assistant","content":[{"type":"text","text":"Reading the card."},{"type":"tool_use","id":"toolu_sub1","name":"Bash","input":{"command":"rap --project Demo show 12"}}]}}
+{"type":"user","parent_tool_use_id":"toolu_agent1","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_sub1","content":"card text"}]}}
+{"type":"user","timestamp":"2026-12-01T01:01:00.000Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_agent1","content":[{"type":"text","text":"DONE abc1234 Added the column."}]}]}}
+{"type":"assistant","timestamp":"2026-12-01T01:01:02.000Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_agent2","name":"Agent","input":{"description":"Card #13: write the docs","prompt":"You do board card #13 alone."}}]}}
+{"type":"result","subtype":"success","is_error":false}

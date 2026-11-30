@@ -1,12 +1,41 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { AssistantMessage, NoteBubble, StatusLine } from './ChatMessage';
 import { RunSeparator } from './RunSeparator';
+import { SubagentSection } from './SubagentSection';
 import { ToolGroup } from './ToolGroup';
+import { buildConversation } from './conversationModel';
 import type { ChatRow } from './noteDelivery';
+import type { LogEvent } from './runLogModel';
 
 /** The key a row is known by: unique among the rows, and the same while the row grows. */
 export function rowKey(row: ChatRow): string {
   return row.type === 'bubble' ? row.key : `${row.type[0]}${row.key}`;
+}
+
+/** The folded work of a subagent: its events as the same rows the conversation is made of. */
+function NestedRows({
+  events,
+  opened,
+  onToggle,
+}: {
+  events: readonly LogEvent[];
+  opened: ReadonlySet<string>;
+  onToggle: (key: string) => void;
+}) {
+  const rows = useMemo(
+    () => buildConversation(events).filter((item) => item.type !== 'note') as ChatRow[],
+    [events],
+  );
+  return rows.map((nested) => (
+    <RunLogRow
+      key={rowKey(nested)}
+      row={nested}
+      opened={opened}
+      streaming={false}
+      running={false}
+      onToggle={onToggle}
+    />
+  ));
 }
 
 /**
@@ -42,6 +71,15 @@ export const RunLogRow = memo(function RunLogRow({
       return <StatusLine event={row.event} />;
     case 'run':
       return <RunSeparator event={row.event} running={row.running === true} />;
+    case 'subagent':
+      return (
+        <SubagentSection
+          row={row}
+          opened={opened}
+          onToggle={onToggle}
+          body={() => <NestedRows events={row.nested} opened={opened} onToggle={onToggle} />}
+        />
+      );
     case 'tools':
       return (
         <ToolGroup

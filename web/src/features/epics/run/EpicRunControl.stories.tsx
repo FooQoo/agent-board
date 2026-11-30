@@ -81,6 +81,15 @@ export const Running: Story = {
   },
 };
 
+/** Once the epic has run, its one log opens from the control; each card is a section of it. */
+export const WithLog: Story = {
+  args: { run: { ...NO_RUN, agentId: 'A-2', anchorTaskId: 14 }, onOpenLog: fn() },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Run log' }));
+    await expect(args.onOpenLog).toHaveBeenCalledTimes(1);
+  },
+};
+
 /** A card waits for an answer: the run stopped, and the button continues the same session. */
 export const StoppedForQuestion: Story = {
   args: { run: stopped('question', 12) },

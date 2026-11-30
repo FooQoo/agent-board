@@ -142,6 +142,26 @@
               "id": "task-runlog-runlogview--phone-load-earlier-runs-japanese-dark",
               "states": ["phone", "Japanese", "dark theme", "load earlier runs button"],
               "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--epic-run-sections",
+              "states": [
+                "section for each card",
+                "folded subagent work",
+                "opened on request",
+                "running and failed cards"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogview--epic-run-sections-japanese",
+              "states": ["japanese locale", "card sections"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogview--epic-run-sections-phone",
+              "states": ["phone width", "card sections"],
+              "interaction": true
             }
           ]
         }
@@ -333,6 +353,16 @@
               "id": "task-runlog-runlogdialog--phone-queued-run",
               "states": ["sheet", "queued", "stop button", "phone"],
               "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--run-blocked-by-order",
+              "states": ["run disabled", "order reason", "run out of order", "confirmation"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--run-blocked-by-order-japanese",
+              "states": ["japanese locale", "phone sheet", "order reason"],
+              "interaction": true
             }
           ]
         }

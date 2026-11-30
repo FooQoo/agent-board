@@ -99,6 +99,8 @@ fn started(item: &Value) -> Vec<LogEvent> {
         name,
         input: kept.to_owned(),
         input_truncated: truncated,
+        subagent: false,
+        card_id: None,
     });
     vec![event]
 }

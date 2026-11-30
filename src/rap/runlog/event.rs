@@ -39,6 +39,13 @@ pub struct ToolCall {
     pub name: String,
     pub input: String,
     pub input_truncated: bool,
+    /// The call starts a subagent: its work is in the events that name this call in
+    /// `parent_tool_id`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub subagent: bool,
+    /// The card a subagent was started for, read from its description (`Card #12: ...`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub card_id: Option<i64>,
 }
 
 /// The output of a tool call, cut at [`OUTPUT_LIMIT`].
@@ -97,6 +104,9 @@ pub struct LogEvent {
     /// What a `run_boundary` event stands for; absent on every other kind.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub boundary: Option<RunBoundary>,
+    /// The subagent call this event belongs to, when a subagent did the work.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_tool_id: Option<String>,
 }
 
 impl LogEvent {
@@ -112,6 +122,7 @@ impl LogEvent {
             detail: None,
             note_id: None,
             boundary: None,
+            parent_tool_id: None,
         }
     }
 }

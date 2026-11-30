@@ -29,6 +29,11 @@
               "interaction": true
             },
             {
+              "id": "epic-run-epicruncontrol--with-log",
+              "states": ["log button", "after a run"],
+              "interaction": true
+            },
+            {
               "id": "epic-run-epicruncontrol--stopped-for-question",
               "states": ["stopped", "question reason", "continue button"],
               "interaction": false

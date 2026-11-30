@@ -1,4 +1,4 @@
-import { PlayIcon, SquareIcon } from 'lucide-react';
+import { PlayIcon, ScrollTextIcon, SquareIcon } from 'lucide-react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { Agent } from '../../../shared/api/agents';
@@ -46,6 +46,7 @@ export function EpicRunControl({
   onStart,
   onStop,
   onAgent,
+  onOpenLog,
 }: {
   run: EpicRun;
   agents: readonly Agent[];
@@ -54,6 +55,8 @@ export function EpicRunControl({
   onStart: () => void;
   onStop: () => void;
   onAgent: (agentId: string | null) => void;
+  /** Opens the one log of the run, with a section for each card; absent until the epic has run. */
+  onOpenLog?: () => void;
 }) {
   const { t } = useTranslation();
   const running = run.state === 'running';
@@ -91,6 +94,12 @@ export function EpicRunControl({
         <Icon aria-hidden="true" />
         {label}
       </Button>
+      {onOpenLog && (
+        <Button type="button" size="s" variant="outline" onClick={onOpenLog}>
+          <ScrollTextIcon aria-hidden="true" />
+          {t('epic.runLog')}
+        </Button>
+      )}
       {note && (
         <span role="status" className="epic-run__note" data-stop-kind={run.stop?.kind ?? undefined}>
           {note}

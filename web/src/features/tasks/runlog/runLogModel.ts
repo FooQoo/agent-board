@@ -29,7 +29,16 @@ export interface LogEvent {
   ts?: string;
   kind: LogKind;
   text?: string;
-  tool?: { id: string; name: string; input: string; inputTruncated: boolean };
+  tool?: {
+    id: string;
+    name: string;
+    input: string;
+    inputTruncated: boolean;
+    /** The call starts a subagent; its work is in the events that name this call. */
+    subagent?: boolean;
+    /** The card a subagent was started for (its description begins `Card #<id>`). */
+    cardId?: number;
+  };
   result?: {
     toolId: string;
     output: string;
@@ -43,6 +52,8 @@ export interface LogEvent {
   noteId?: string;
   /** On a `run_boundary` status: the run that begins here. */
   boundary?: RunBoundary;
+  /** The subagent call this event belongs to, when a subagent did the work. */
+  parentToolId?: string;
 }
 
 export interface RunLogEnd {

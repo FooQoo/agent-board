@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { EPIC_EVENTS } from './epicRunSamples';
 import { RunLogView } from './RunLogView';
 import { realisticEvents } from './runLogFixtures';
 import { HISTORY_EVENTS, NEWEST_TWO_EVENTS } from './runLogHistory';
@@ -254,4 +255,48 @@ export const PhoneLoadEarlierRunsJapaneseDark: Story = {
   parameters: PHONE_VIEW.parameters,
   args: { events: NEWEST_TWO_EVENTS, earlierRuns: 1, onLoadEarlier: fn(async () => {}) },
   globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
+};
+
+/** An epic's run: one section for each card with the subagent's work folded under it, opened on request. */
+export const EpicRunSections: Story = {
+  args: { events: EPIC_EVENTS },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    const first = await view.findByRole('button', { name: /Card #12/ });
+    await expect(first).toHaveAttribute('aria-expanded', 'false');
+    await expect(view.queryByText('Reading the card and the table code.')).toBeNull();
+    await userEvent.click(first);
+    await expect(await view.findByText('Reading the card and the table code.')).toBeVisible();
+    await expect(view.getByRole('button', { name: /Card #13/ })).toHaveTextContent('Failed');
+    await expect(view.getByRole('button', { name: /Card #14/ })).toHaveTextContent('Working');
+  },
+};
+
+/** The same sections in Japanese. */
+export const EpicRunSectionsJapanese: Story = {
+  args: { events: EPIC_EVENTS },
+  globals: { locale: 'ja' },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    await expect(await view.findByRole('button', { name: /カード #12/ })).toHaveTextContent('完了');
+    await expect(view.getByRole('button', { name: /カード #13/ })).toHaveTextContent('失敗');
+  },
+};
+
+/** On a phone the title and the result wrap inside the section instead of widening the log. */
+export const EpicRunSectionsPhone: Story = {
+  args: { events: EPIC_EVENTS },
+  globals: { width: 'phone-375' },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 300 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByRole('button', { name: /Card #12/ }),
+    ).toBeVisible();
+  },
 };

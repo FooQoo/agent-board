@@ -12,7 +12,7 @@ import { StateChip } from '../../../shared/ui/editor/StateChip';
 import { CollapsibleSection } from '../../../shared/ui/editor/CollapsibleSection';
 import { EpicProgressList, type ProgressTaskRenderer } from './EpicProgressList';
 import { EpicColorPicker } from './EpicColorPicker';
-import { EpicRunPanel } from '../run/EpicRunPanel';
+import { EpicRunPanel, type RunLogRenderer } from '../run/EpicRunPanel';
 import { ListOrderedIcon, TagIcon } from 'lucide-react';
 import type { RenderPlanField } from '../../../shared/ui/editor/planField';
 import type { useEpicEditor } from './useEpicEditor';
@@ -29,12 +29,15 @@ export function EpicEditorView({
   state,
   renderTask,
   renderPlan,
+  renderRunLog,
   projectId = '',
 }: {
   epic: Epic;
   state: EpicEditorState;
   renderTask: ProgressTaskRenderer;
   renderPlan?: RenderPlanField;
+  /** Draws the log of the epic's run; without it the run control has no log button. */
+  renderRunLog?: RunLogRenderer;
   /** Names the project so the progress table can run the epic in order; without it there is no control. */
   projectId?: string;
 }) {
@@ -171,7 +174,9 @@ export function EpicEditorView({
               <ListOrderedIcon aria-hidden="true" focusable="false" className="collapsible__icon" />
             }
           >
-            {projectId !== '' && <EpicRunPanel projectId={projectId} epicId={epic.id} />}
+            {projectId !== '' && (
+              <EpicRunPanel projectId={projectId} epicId={epic.id} renderLog={renderRunLog} />
+            )}
             <EpicProgressList
               waves={waveRows}
               unlisted={unlisted}
