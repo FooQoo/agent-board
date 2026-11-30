@@ -278,6 +278,158 @@ fn the_installed_git_is_new_enough() {
     assert!(git::version().unwrap() >= git::MIN_GIT);
 }
 
+fn set_setup(f: &Fixture, project: &str, command: &str, seconds: i64, seed: &[&str]) {
+    f.manager
+        .store
+        .set_worktree_project_settings(
+            project,
+            &ProjectWorktreeSettings {
+                setup_command: command.to_owned(),
+                setup_timeout_seconds: seconds,
+                seed_paths: seed.iter().map(|s| (*s).to_owned()).collect(),
+            },
+        )
+        .unwrap();
+}
+
+#[test]
+fn the_setup_command_runs_once_in_a_new_worktree_and_its_output_is_kept() {
+    let f = fixture();
+    set_setup(
+        &f,
+        "p1",
+        "echo run >> setup-runs.txt; echo hello from setup",
+        60,
+        &[],
+    );
+    let row = f
+        .manager
+        .ensure_worktree("p1", 20, "Setup", &f.repo)
+        .unwrap();
+    assert_eq!(row.state, State::Ready);
+    assert_eq!(row.setup_exit, Some(0));
+    assert!(
+        row.setup_log.contains("hello from setup"),
+        "{}",
+        row.setup_log
+    );
+    f.manager
+        .ensure_worktree("p1", 20, "Setup", &f.repo)
+        .unwrap();
+    let runs = std::fs::read_to_string(row.path.join("setup-runs.txt")).unwrap();
+    assert_eq!(runs.lines().count(), 1);
+}
+
+#[test]
+fn a_failing_setup_fails_the_worktree_and_runs_again_on_the_next_start() {
+    let f = fixture();
+    set_setup(&f, "p1", "echo boom; exit 3", 60, &[]);
+    let err = f
+        .manager
+        .ensure_worktree("p1", 21, "Bad", &f.repo)
+        .unwrap_err();
+    assert!(
+        matches!(err, WorktreeError::Setup(ref m) if m.contains("exit 3") && m.contains("boom")),
+        "{err}"
+    );
+    let row = f.manager.store.worktree_of("p1", 21).unwrap().unwrap();
+    assert_eq!(row.state, State::Failed);
+    assert_eq!(row.setup_exit, Some(3));
+    set_setup(&f, "p1", "echo fixed", 60, &[]);
+    let row = f.manager.ensure_worktree("p1", 21, "Bad", &f.repo).unwrap();
+    assert_eq!(row.state, State::Ready);
+    assert!(row.setup_log.contains("fixed"));
+}
+
+#[test]
+fn a_setup_that_takes_too_long_is_stopped_with_its_children() {
+    let f = fixture();
+    set_setup(&f, "p1", "sleep 60 & wait", 1, &[]);
+    let started = std::time::Instant::now();
+    let err = f
+        .manager
+        .ensure_worktree("p1", 22, "Slow", &f.repo)
+        .unwrap_err();
+    assert!(started.elapsed() < std::time::Duration::from_secs(20));
+    assert!(
+        matches!(err, WorktreeError::Setup(ref m) if m.contains("stopped")),
+        "{err}"
+    );
+}
+
+#[test]
+fn ignored_folders_are_seeded_from_the_project_folder() {
+    let f = fixture();
+    std::fs::write(f.repo.join(".gitignore"), "node_modules/\n").unwrap();
+    sh(&f.repo, &["add", ".gitignore"]);
+    sh(&f.repo, &["commit", "-q", "-m", "ignore"]);
+    std::fs::create_dir_all(f.repo.join("node_modules/pkg")).unwrap();
+    std::fs::write(f.repo.join("node_modules/pkg/index.js"), "1").unwrap();
+    set_setup(&f, "p1", "", 60, &["node_modules", "missing-dir"]);
+    let row = f
+        .manager
+        .ensure_worktree("p1", 23, "Seed", &f.repo)
+        .unwrap();
+    assert!(row.path.join("node_modules/pkg/index.js").is_file());
+    assert!(
+        row.setup_log.contains("seeded node_modules"),
+        "{}",
+        row.setup_log
+    );
+    assert!(!row.path.join("missing-dir").exists());
+    // Editing the copy never changes the original.
+    std::fs::write(row.path.join("node_modules/pkg/index.js"), "2").unwrap();
+    assert_eq!(
+        std::fs::read_to_string(f.repo.join("node_modules/pkg/index.js")).unwrap(),
+        "1"
+    );
+}
+
+#[test]
+fn unsafe_seed_paths_and_bad_settings_are_refused() {
+    let f = fixture();
+    for bad in ["../outside", "/etc", ""] {
+        let result = f.manager.store.set_worktree_project_settings(
+            "p1",
+            &ProjectWorktreeSettings {
+                setup_command: String::new(),
+                setup_timeout_seconds: 60,
+                seed_paths: vec![bad.to_owned()],
+            },
+        );
+        assert!(result.is_err(), "{bad:?}");
+    }
+    assert!(f.manager.store.set_worktree_limit(Some(0)).is_err());
+}
+
+#[test]
+fn the_worktree_limit_defaults_to_the_session_limit_plus_two_and_makes_a_card_wait() {
+    let f = fixture();
+    assert_eq!(f.manager.store.worktree_limit().unwrap(), (None, 3));
+    f.manager.store.set_worktree_limit(Some(1)).unwrap();
+    assert_eq!(f.manager.store.worktree_limit().unwrap(), (Some(1), 1));
+    let first = f.manager.ensure_worktree("p1", 30, "One", &f.repo).unwrap();
+    let err = f
+        .manager
+        .ensure_worktree("p1", 31, "Two", &f.repo)
+        .unwrap_err();
+    assert!(
+        matches!(err, WorktreeError::Limit(ref m) if m.contains("1 of 1")),
+        "{err}"
+    );
+    assert!(f.manager.store.worktree_of("p1", 31).unwrap().is_none());
+    // A worktree that is retained and clean is given up for the waiting card.
+    f.manager
+        .store
+        .set_worktree_state("p1", 30, State::Retained, None)
+        .unwrap();
+    let second = f.manager.ensure_worktree("p1", 31, "Two", &f.repo).unwrap();
+    assert_eq!(second.state, State::Ready);
+    assert!(!first.path.exists());
+    // The card that already has its worktree is never made to wait.
+    f.manager.ensure_worktree("p1", 31, "Two", &f.repo).unwrap();
+}
+
 #[test]
 fn a_linked_worktree_needs_its_git_folders_as_writable_roots() {
     use super::sandbox::{git_writable_roots, writable_roots_override};

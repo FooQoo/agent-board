@@ -63,6 +63,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("epic_series.sql"),
     include_str!("scheduler_waiting.sql"),
     include_str!("worktree.sql"),
+    include_str!("worktree_settings.sql"),
 ];
 const APPLICATION_ID: i64 = 0x0052_4150;
 

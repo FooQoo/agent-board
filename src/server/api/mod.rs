@@ -43,6 +43,7 @@ mod task_multipart;
 mod tasks;
 mod version_plan;
 mod versions;
+mod worktree_settings;
 
 use std::sync::Arc;
 

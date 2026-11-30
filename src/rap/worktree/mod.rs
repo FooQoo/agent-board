@@ -6,6 +6,8 @@
 mod exec;
 pub mod git;
 pub mod sandbox;
+mod settings;
+pub mod setup;
 mod store;
 #[cfg(test)]
 mod tests;
@@ -19,6 +21,7 @@ use serde::Serialize;
 pub use exec::GitError;
 pub use git::ListedWorktree;
 use git::{Git, shared_reason};
+pub use settings::ProjectWorktreeSettings;
 
 use super::{RapError, RapStore};
 
@@ -35,6 +38,13 @@ pub enum WorktreeError {
     /// The worktree holds work that removing it would lose.
     #[error("the worktree was kept: {0}")]
     Refused(String),
+    /// No worktree can be made now; waiting for one to be removed helps.
+    #[error("{0}")]
+    Limit(String),
+    /// The project's setup command did not succeed; the worktree is kept and setup runs again
+    /// the next time the card starts.
+    #[error("{0}")]
+    Setup(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -115,6 +125,10 @@ pub struct Worktree {
     pub reason: String,
     pub created_at: i64,
     pub retained_until: Option<i64>,
+    /// The exit code of the project's setup command; `None` when it did not run or was killed.
+    pub setup_exit: Option<i32>,
+    /// The end of the setup command's output, and of the seeding notes before it.
+    pub setup_log: String,
 }
 
 /// Creates, finds, and removes the worktrees under `<data area>/worktrees`.
@@ -184,24 +198,90 @@ impl WorktreeManager {
                     return Ok(self.store.worktree_of(project_id, task_id)?.unwrap_or(row));
                 }
                 Plan::Create(row) => {
+                    self.make_room(project_id, task_id)?;
                     self.store.put_worktree(&row)?;
                     row
                 }
             },
         };
-        match self.create(&row) {
-            Ok(()) => {
-                self.store
-                    .set_worktree_state(project_id, task_id, State::Ready, None)?;
+        if let Err(e) = self.create(&row).map_err(WorktreeError::from) {
+            let _ = self
+                .store
+                .set_worktree_state(project_id, task_id, State::Failed, None);
+            return Err(e);
+        }
+        if let Err(e) = self.prepare(&row) {
+            let _ = self
+                .store
+                .set_worktree_state(project_id, task_id, State::Failed, None);
+            return Err(e);
+        }
+        self.store
+            .set_worktree_state(project_id, task_id, State::Ready, None)?;
+        Ok(self.store.worktree_of(project_id, task_id)?.unwrap_or(row))
+    }
+
+    /// Fails with [`WorktreeError::Limit`] when no more worktrees may be made. Retained
+    /// worktrees that are safe to remove give way first, oldest first.
+    fn make_room(&self, project_id: &str, task_id: i64) -> Result<(), WorktreeError> {
+        let (_, limit) = self.store.worktree_limit()?;
+        loop {
+            let existing = self.store.worktrees_in_use_except(project_id, task_id)?;
+            if existing < limit {
+                return Ok(());
             }
-            Err(e) => {
-                let _ = self
-                    .store
-                    .set_worktree_state(project_id, task_id, State::Failed, None);
-                return Err(e.into());
+            let reclaimed = self
+                .store
+                .worktrees()?
+                .into_iter()
+                .filter(|w| w.mode == Mode::Worktree && w.state == State::Retained)
+                .any(|w| self.remove(&w.project_id, w.task_id).is_ok());
+            if !reclaimed {
+                return Err(WorktreeError::Limit(format!(
+                    "Waiting for a worktree: {existing} of {limit} worktrees exist, and none can be \
+                     removed without losing work. Finish or remove one, or raise the limit."
+                )));
             }
         }
-        Ok(self.store.worktree_of(project_id, task_id)?.unwrap_or(row))
+    }
+
+    /// Seeds ignored folders and runs the project's setup command in a new worktree. Its output
+    /// stays on the row; a command that fails or times out fails the worktree.
+    fn prepare(&self, row: &Worktree) -> Result<(), WorktreeError> {
+        let settings = self.store.worktree_project_settings(&row.project_id)?;
+        let mut log = setup::seed(&row.repo_root, &row.path, &settings.seed_paths).join("\n");
+        let mut result = Ok(());
+        let mut exit = None;
+        if !settings.setup_command.trim().is_empty() {
+            let timeout = std::time::Duration::from_secs(settings.setup_timeout_seconds as u64);
+            let outcome = setup::run_setup(&row.path, &settings.setup_command, timeout);
+            exit = outcome.exit;
+            if !log.is_empty() {
+                log.push('\n');
+            }
+            log.push_str(&outcome.output);
+            if !outcome.succeeded() {
+                let tail: String = outcome
+                    .output
+                    .trim()
+                    .chars()
+                    .rev()
+                    .take(400)
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                    .collect();
+                result = Err(WorktreeError::Setup(format!(
+                    "The setup command failed in the card's worktree ({}): {tail}",
+                    outcome
+                        .exit
+                        .map_or_else(|| "stopped".to_owned(), |c| format!("exit {c}"))
+                )));
+            }
+        }
+        self.store
+            .record_worktree_setup(&row.project_id, row.task_id, exit, &log)?;
+        result
     }
 
     fn plan(
@@ -224,6 +304,8 @@ impl WorktreeManager {
             reason: String::new(),
             created_at: 0,
             retained_until: None,
+            setup_exit: None,
+            setup_log: String::new(),
         };
         if let Some(reason) = shared_reason(repo_root) {
             row.reason = reason;

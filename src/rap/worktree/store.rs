@@ -8,7 +8,8 @@ use super::{Mode, State, Worktree};
 use crate::rap::{RapError, RapStore};
 
 const SELECT: &str = "SELECT project_id, task_id, path, branch, base_ref, base_sha, repo_root,
-                             mode, state, reason, created_at, retained_until
+                             mode, state, reason, created_at, retained_until,
+                             setup_exit, setup_log
                       FROM board_worktrees";
 
 fn read(row: &Row<'_>) -> rusqlite::Result<Worktree> {
@@ -27,6 +28,8 @@ fn read(row: &Row<'_>) -> rusqlite::Result<Worktree> {
         reason: row.get(9)?,
         created_at: row.get(10)?,
         retained_until: row.get(11)?,
+        setup_exit: row.get(12)?,
+        setup_log: row.get(13)?,
     })
 }
 

@@ -233,3 +233,43 @@ fn a_folder_that_is_not_a_git_repository_keeps_one_run_at_a_time() {
     board.wait_for("the queued run to start", |b| b.cwd(2).is_some());
     board.release(2);
 }
+
+#[test]
+fn a_setup_command_runs_before_the_card_and_a_full_limit_makes_the_next_card_wait() {
+    let board = Board::start(true, 2);
+    let settings = format!("/api/projects/{}/worktree-settings", board.project);
+    let body = r#"{"setupCommand":"echo installed > installed.txt; echo setup says hi","setupTimeoutSeconds":60,"seedPaths":[]}"#;
+    assert_eq!(board.server.write("PUT", &settings, Some(body)).status, 200);
+    let limit = board.server.write(
+        "PUT",
+        "/api/rap/worktree-settings",
+        Some(r#"{"maxWorktrees":1}"#),
+    );
+    assert_eq!(limit.status, 200, "{}", limit.body);
+    assert_eq!(limit.json()["effectiveMaxWorktrees"], 1);
+    assert_eq!(board.run(0).status, 202);
+    board.wait_for("the run to start", |b| b.cwd(1).is_some());
+    let cwd = board.cwd(1).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(cwd.join("installed.txt"))
+            .unwrap()
+            .trim(),
+        "installed"
+    );
+    // The limit is reached: the second card is told why it waits, and gets no worktree.
+    let second = board.run(1);
+    assert_eq!(second.status, 409, "{}", second.body);
+    assert!(
+        second.body.contains("Waiting for a worktree"),
+        "{}",
+        second.body
+    );
+    board.release(1);
+    board.wait_for("the run to end", |b| b.run_state(0) == "ended");
+    // The output of the setup is the first thing in the card's run log.
+    let log = board.server.get(&format!(
+        "/api/projects/{}/tasks/{}/run/log",
+        board.project, board.cards[0]
+    ));
+    assert!(log.body.contains("setup says hi"), "{}", log.body);
+}
