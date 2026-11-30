@@ -1,4 +1,5 @@
-import { authHeaders } from '../../../shared/api/http';
+import type { TFunction } from 'i18next';
+import { authHeaders } from './http';
 
 /** Why an epic's run is not going on, or cannot start; `kind` is one of the codes the server sends. */
 export interface RunStop {
@@ -34,6 +35,32 @@ export const NO_RUN: EpicRun = {
   mode: null,
   modeReason: null,
 };
+
+/** The one line that says where the run stands, or why it is not going on. */
+export function runNote(run: EpicRun, t: TFunction): string | null {
+  if (run.state === 'running') {
+    return run.currentTaskId === null
+      ? t('epic.runWorking')
+      : t('epic.runRunning', { id: run.currentTaskId });
+  }
+  const stop = run.stop;
+  if (stop === null) {
+    return run.mode === 'sequential'
+      ? t('epic.runSequential', { reason: run.modeReason ?? '' })
+      : null;
+  }
+  return t(`epic.runStopped.${stop.kind}`, {
+    id: stop.taskId ?? '',
+    defaultValue: stop.message,
+  });
+}
+
+/** Whether the run cannot start: nothing is left, or the epic has no agent that can run it. */
+export function cannotStart(run: EpicRun): boolean {
+  return (
+    run.state !== 'running' && (run.stop?.kind === 'nothing_left' || run.stop?.kind === 'no_agent')
+  );
+}
 
 const epicPath = (projectId: string, epicId: string) =>
   `/api/projects/${encodeURIComponent(projectId)}/epics/${encodeURIComponent(epicId)}`;

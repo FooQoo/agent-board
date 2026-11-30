@@ -25,6 +25,7 @@ use serde::Deserialize;
 use tokio_stream::wrappers::ReceiverStream;
 
 mod card;
+pub(crate) mod handoff;
 mod read;
 
 use super::parse_task_id;

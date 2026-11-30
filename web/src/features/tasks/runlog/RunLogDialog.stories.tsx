@@ -142,7 +142,7 @@ export const NeverRan: Story = {
     await expect(await page.findByRole('button', { name: 'Run' })).toBeEnabled();
   },
 };
-/** A card behind an unfinished card: Run is disabled with the reason; running it out of order asks first. */
+/** A card behind an unfinished card: Run says why and, after a confirmation, runs it out of order. */
 export const RunBlockedByOrder: Story = {
   args: {
     log: NEVER_RAN_LOG,
@@ -154,8 +154,8 @@ export const RunBlockedByOrder: Story = {
   play: async ({ args }) => {
     const page = within(document.body);
     await expect(await page.findByText('Card #41 is not done yet.')).toBeInTheDocument();
-    await expect(page.getByRole('button', { name: 'Run' })).toBeDisabled();
-    await userEvent.click(page.getByRole('button', { name: 'Run out of order' }));
+    await userEvent.click(page.getByRole('button', { name: 'Run' }));
+    await expect(args.onStartOutOfOrder).not.toHaveBeenCalled();
     await userEvent.click(await page.findByRole('button', { name: 'Run it now' }));
     await expect(args.onStartOutOfOrder).toHaveBeenCalledTimes(1);
     await expect(args.onStart).not.toHaveBeenCalled();
@@ -169,7 +169,7 @@ export const RunBlockedByOrderJapanese: Story = {
   play: async () => {
     const page = within(document.body);
     await expect(await page.findByText('前のカード #41 が未完了です。')).toBeInTheDocument();
-    await expect(page.getByRole('button', { name: '順番を無視して実行' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: '実行' })).toBeEnabled();
   },
 };
 /** A refused start keeps the button and shows the reason. */

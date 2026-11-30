@@ -39,6 +39,7 @@ pub use live::{LiveError, LiveHub};
 pub use output::output_path;
 pub use plan_command::build_request_plan_command;
 pub use providers::{ProviderCommand, build_provider_command, extract_session_id};
+pub use record::hide_secrets;
 pub use runner::{
     AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter, RapRunner,
     ReconcileReport, parse_permission_denials, parse_rate_limit_until,

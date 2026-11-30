@@ -2,13 +2,21 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../shared/ui/button';
 import { Input } from '../../shared/ui/input';
-import { AGENT_TOOLS, type Agent, type AgentTool } from '../../shared/api/agents';
+import {
+  AGENT_ROLE_CHOICES,
+  AGENT_TOOLS,
+  roleChoiceOf,
+  rolesOf,
+  type Agent,
+  type AgentRoleChoice,
+  type AgentTool,
+} from '../../shared/api/agents';
 import {
   EXTERNAL_TOOL_PREFIX,
   isExternalTool,
   type ExternalProvider,
 } from '../../shared/api/providers';
-import type { AgentInput } from './api';
+import { refusalReason, type AgentInput } from './api';
 
 export function AgentRegistrationForm({
   agent,
@@ -25,20 +33,23 @@ export function AgentRegistrationForm({
   const { t } = useTranslation();
   const nameId = useId();
   const toolId = useId();
+  const roleId = useId();
   const [name, setName] = useState(agent?.name ?? '');
+  const [role, setRole] = useState<AgentRoleChoice>(agent ? roleChoiceOf(agent.roles) : 'none');
   const [tool, setTool] = useState<AgentTool | null>(agent?.tool ?? null);
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  /** `null` while nothing failed; otherwise the server's reason, or `''` when it gave none. */
+  const [failure, setFailure] = useState<string | null>(null);
 
   const save = async () => {
     if (saving || !name.trim()) return;
     setSaving(true);
-    setFailed(false);
+    setFailure(null);
     try {
-      await onSave({ name: name.trim(), tool });
+      await onSave({ name: name.trim(), roles: rolesOf(role), tool });
       onClose();
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailure(refusalReason(error) ?? '');
     } finally {
       setSaving(false);
     }
@@ -88,7 +99,20 @@ export function AgentRegistrationForm({
           </option>
         ) : null}
       </select>
-      {failed && <p role="alert">{t('agentConnection.saveFailed')}</p>}
+      <label htmlFor={roleId}>{t('agentConnection.role.label')}</label>
+      <select
+        id={roleId}
+        className="agent-settings__tool"
+        value={role}
+        onChange={(event) => setRole(event.target.value as AgentRoleChoice)}
+      >
+        {AGENT_ROLE_CHOICES.map((value) => (
+          <option key={value} value={value}>
+            {t(`agentConnection.role.${value}`)}
+          </option>
+        ))}
+      </select>
+      {failure !== null && <p role="alert">{failure || t('agentConnection.saveFailed')}</p>}
       <div className="agent-settings__actions">
         <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
           {t('agentConnection.cancel')}

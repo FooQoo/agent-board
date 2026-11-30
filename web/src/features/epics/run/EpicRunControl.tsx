@@ -1,36 +1,9 @@
 import { PlayIcon, ScrollTextIcon, SquareIcon } from 'lucide-react';
-import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { Agent } from '../../../shared/api/agents';
 import { Button } from '@/shared/ui/button';
-import type { EpicRun } from './runApi';
+import { type EpicRun, cannotStart, runNote } from '../../../shared/api/epicRun';
 import './run.css';
-
-/** The one line that says where the run stands, or why it is not going on. */
-export function runNote(run: EpicRun, t: TFunction): string | null {
-  if (run.state === 'running') {
-    return run.currentTaskId === null
-      ? t('epic.runWorking')
-      : t('epic.runRunning', { id: run.currentTaskId });
-  }
-  const stop = run.stop;
-  if (stop === null) {
-    return run.mode === 'sequential'
-      ? t('epic.runSequential', { reason: run.modeReason ?? '' })
-      : null;
-  }
-  return t(`epic.runStopped.${stop.kind}`, {
-    id: stop.taskId ?? '',
-    defaultValue: stop.message,
-  });
-}
-
-/** Whether the run cannot start: nothing is left, or the epic has no agent that can run it. */
-export function cannotStart(run: EpicRun): boolean {
-  return (
-    run.state !== 'running' && (run.stop?.kind === 'nothing_left' || run.stop?.kind === 'no_agent')
-  );
-}
 
 /**
  * The control of an epic's run: one "Run now" button that starts the epic's parent session (the

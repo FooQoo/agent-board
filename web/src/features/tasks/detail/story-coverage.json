@@ -118,6 +118,21 @@
               "interaction": true
             },
             {
+              "id": "task-detail-detailpanel--epic-first-card-run-now",
+              "states": ["first card of an epic that never ran", "Run now"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--epic-first-card-run-now-phone",
+              "states": ["Run now", "phone 320", "Japanese", "dark"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--epic-running-shows-log",
+              "states": ["epic running", "Execution log"],
+              "interaction": true
+            },
+            {
               "id": "task-detail-detailpanel--card-waiting-for-its-turn",
               "states": ["waiting for its turn badge", "with statuses"],
               "interaction": true

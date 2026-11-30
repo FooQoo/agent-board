@@ -35,6 +35,96 @@ function stubAgents(agents: ReturnType<typeof agent>[]) {
   return fetcher;
 }
 
+const epicRun = (run: Record<string, unknown>) => ({
+  state: 'idle',
+  stop: null,
+  currentTaskId: null,
+  remainingTaskIds: [7, 8],
+  agentId: 'A-2',
+  anchorTaskId: null,
+  mode: 'subagents',
+  modeReason: null,
+  ...run,
+});
+
+function stubEpic(run: Record<string, unknown>, started?: Record<string, unknown>) {
+  const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+    const path = String(url);
+    if (path.endsWith('/epics/E-1/run')) {
+      if (init?.method === 'POST') {
+        return started === undefined
+          ? Response.json({ error: 'This epic has no agent; choose one for it.' }, { status: 409 })
+          : Response.json(epicRun(started), { status: 202 });
+      }
+      return Response.json(epicRun(run));
+    }
+    if (/\/tasks\/\d+\/run$/.test(path)) {
+      return Response.json({
+        state: 'none',
+        workId: null,
+        endedAt: null,
+        exitCode: null,
+        deniedTools: [],
+      });
+    }
+    return Response.json({ agents: [agent('A-2', 'claude-code')] });
+  });
+  vi.stubGlobal('fetch', fetcher);
+  return fetcher;
+}
+
+const epicTask = {
+  ...task,
+  epic: { id: 'E-1', name: 'Epic one', color: '#336699' },
+} as unknown as TaskSummary;
+
+describe('RunTaskButton on a card of an epic', () => {
+  it('is Run now on the first card of an epic that never ran, and starts the whole epic', async () => {
+    const fetcher = stubEpic({}, { state: 'running', anchorTaskId: 8, currentTaskId: 7 });
+    render(<RunTaskButton projectId="p1" task={epicTask} />);
+    const button = (await screen.findByRole('button', { name: 'Run now' })) as HTMLButtonElement;
+    expect(button.className).toContain('w-[8.5rem]');
+    fireEvent.click(button);
+    // The log of the epic's run opens: the log of its parent session's card (#8).
+    expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
+    expect(fetcher.mock.calls.some((c) => String(c[0]).includes('/tasks/8/run'))).toBe(true);
+    expect(screen.getByRole('button', { name: 'Execution log', hidden: true })).toBeTruthy();
+    const posts = fetcher.mock.calls.filter(
+      (c) => ((c as unknown[])[1] as RequestInit | undefined)?.method === 'POST',
+    );
+    expect(posts.map((c) => String(c[0]))).toEqual(['/api/projects/p1/epics/E-1/run']);
+  });
+
+  it('says why the epic cannot start and keeps Run now disabled', async () => {
+    stubEpic({
+      agentId: null,
+      stop: { kind: 'no_agent', taskId: null, message: 'This epic has no agent.' },
+    });
+    render(<RunTaskButton projectId="p1" task={epicTask} />);
+    const button = (await screen.findByRole('button', { name: 'Run now' })) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(screen.getByRole('status').textContent).not.toBe('');
+  });
+
+  it('stays the log button while the epic runs, after it stopped, and on the other cards', async () => {
+    for (const [run, card] of [
+      [{ state: 'running', anchorTaskId: 8, currentTaskId: 7 }, epicTask],
+      [{ state: 'stopped', anchorTaskId: 8 }, epicTask],
+      [{}, { ...epicTask, id: 8 }],
+    ] as [Record<string, unknown>, TaskSummary][]) {
+      const fetcher = stubEpic(run);
+      const { unmount } = render(<RunTaskButton projectId="p1" task={card} />);
+      await waitFor(() =>
+        expect(fetcher.mock.calls.some((c) => String(c[0]).endsWith('/epics/E-1/run'))).toBe(true),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(screen.getByRole('button', { name: 'Execution log' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Run now' })).toBeNull();
+      unmount();
+    }
+  });
+});
+
 describe('RunTaskButton', () => {
   it('shows the Execution log button when the task agent has a tool', async () => {
     stubAgents([agent('A-1', null), agent('A-2', 'claude-code')]);
@@ -42,13 +132,13 @@ describe('RunTaskButton', () => {
     expect(await screen.findByRole('button', { name: 'Execution log' })).toBeTruthy();
   });
 
-  it('disables the log button of a card that waits for its turn and says why', async () => {
+  it('keeps the log of a card that waits for its turn open to it and says why', async () => {
     stubAgents([agent('A-2', 'claude-code')]);
     render(<RunTaskButton projectId="p1" task={{ ...task, waitingFor: 6 } as TaskSummary} />);
     const button = (await screen.findByRole('button', {
       name: 'Execution log',
     })) as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
+    expect(button.disabled).toBe(false);
     expect(button.title).toBe('Waiting for its turn: after #6');
   });
 

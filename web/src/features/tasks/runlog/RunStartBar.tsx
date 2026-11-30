@@ -25,8 +25,8 @@ export function RunStartBar({
   /** Starts the run; resolves to `null` when it was accepted, else the reason it was not. */
   onStart?: () => Promise<string | null>;
   /**
-   * The card before this one in its epic that is not done. The card does not start; the person
-   * may start it out of order, after a confirmation.
+   * The card before this one in its epic that is not done. The same button starts the card out of
+   * order, after a confirmation.
    */
   blockedBy?: number | null;
   /** Starts the run although `blockedBy` is not done; resolves like `onStart`. */
@@ -85,8 +85,8 @@ export function RunStartBar({
           type="button"
           size="m"
           className="h-10 min-w-0 flex-1"
-          disabled={queued || busy || !onStart || blocked}
-          onClick={() => void start()}
+          disabled={queued || busy || confirming || (blocked ? !onStartOutOfOrder : !onStart)}
+          onClick={() => (blocked ? setConfirming(true) : void start())}
         >
           <PlayIcon aria-hidden="true" />
           {label}
@@ -107,18 +107,6 @@ export function RunStartBar({
           </Button>
         )}
       </div>
-      {blocked && onStartOutOfOrder && !confirming && (
-        <Button
-          type="button"
-          size="m"
-          variant="outline"
-          className="h-10 min-w-0"
-          disabled={busy}
-          onClick={() => setConfirming(true)}
-        >
-          {t('order.skip')}
-        </Button>
-      )}
       {blocked && confirming && (
         <ConfirmPanel
           message={t('order.skipConfirm', { id: blockedBy })}

@@ -53,7 +53,6 @@ export const detailEn = {
     waiting: 'Waiting for its turn',
     after: 'after #{{id}}',
     blocked: 'Card #{{id}} is not done yet.',
-    skip: 'Run out of order',
     skipConfirm:
       'Run this card before card #{{id}} is done? The choice is recorded in its history.',
     skipYes: 'Run it now',

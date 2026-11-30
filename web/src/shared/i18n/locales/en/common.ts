@@ -50,7 +50,7 @@ export const commonEn = {
   },
   agentConnection: {
     entryTitle: 'Agents',
-    entryBody: 'Register agents and choose the tool each one uses.',
+    entryBody: 'Register agents and choose the tool and role of each.',
     entryAction: 'Manage',
     title: 'Agents',
     loading: 'Loading agents…',
@@ -71,6 +71,21 @@ export const commonEn = {
       codex: 'Codex',
       'claude-code': 'Claude Code',
       unregistered: '{{id}} (not registered)',
+    },
+    role: {
+      label: 'Role',
+      none: 'None',
+      planning: 'Planning',
+      execution: 'Execution',
+      both: 'Planning and execution',
+    },
+    defaults: {
+      title: 'Defaults',
+      planning: 'Planning default',
+      execution: 'Execution default',
+      unset: 'Not set',
+      noCandidate: 'No agent has this role',
+      saveFailed: 'Could not change the default. Try again.',
     },
     providers: {
       title: 'External providers',

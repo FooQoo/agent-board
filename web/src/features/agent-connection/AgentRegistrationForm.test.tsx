@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Agent } from '../../shared/api/agents';
+import { WriteError } from '../../shared/api/writeErrors';
 import { AgentRegistrationForm } from './AgentRegistrationForm';
 
 afterEach(cleanup);
@@ -25,7 +26,10 @@ const agent = (tool: Agent['tool']): Agent => ({
   connection: null,
 });
 
-const options = () => screen.getAllByRole('option').map((option) => option.textContent);
+const options = (label = 'Tool') =>
+  Array.from((screen.getByLabelText(label) as HTMLSelectElement).options).map(
+    (option) => option.textContent,
+  );
 
 it('offers the built-in tools and each registered provider, and saves the one chosen', async () => {
   const onSave = vi.fn().mockResolvedValue(undefined);
@@ -39,8 +43,40 @@ it('offers the built-in tools and each registered provider, and saves the one ch
   await waitFor(() => expect(onSave).toHaveBeenCalled());
   expect(onSave).toHaveBeenCalledWith({
     name: 'Builder',
+    roles: { planning: false, execution: false },
     tool: 'external:example-agent',
   });
+});
+
+it('offers the four roles and saves the pair of roles the choice stands for', async () => {
+  const onSave = vi.fn().mockResolvedValue(undefined);
+  render(<AgentRegistrationForm agent={agent('codex')} onSave={onSave} onClose={() => {}} />);
+  expect(options('Role')).toEqual(['None', 'Planning', 'Execution', 'Planning and execution']);
+  expect((screen.getByLabelText('Role') as HTMLSelectElement).value).toBe('execution');
+  fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'both' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(onSave).toHaveBeenCalled());
+  expect(onSave).toHaveBeenCalledWith({
+    name: 'Builder',
+    roles: { planning: true, execution: true },
+    tool: 'codex',
+  });
+});
+
+it('shows the reason the server gives for refusing a role change', async () => {
+  const onSave = vi
+    .fn()
+    .mockRejectedValue(
+      new WriteError('The execution default cannot lose the execution role.', 422, 'invalid_value'),
+    );
+  const onClose = vi.fn();
+  render(<AgentRegistrationForm agent={agent('codex')} onSave={onSave} onClose={onClose} />);
+  fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'none' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'The execution default cannot lose the execution role.',
+  );
+  expect(onClose).not.toHaveBeenCalled();
 });
 
 it('lists only the built-in tools when no provider is registered', () => {

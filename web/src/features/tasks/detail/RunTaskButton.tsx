@@ -1,9 +1,16 @@
-import { LoaderIcon, ScrollTextIcon } from 'lucide-react';
+import { LoaderIcon, PlayIcon, ScrollTextIcon } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import type { TaskSummary } from '../../../shared/api/contracts';
 import { loadAgents } from '../../../shared/api/agents';
+import {
+  type EpicRun,
+  cannotStart,
+  fetchRun,
+  runNote,
+  startRun,
+} from '../../../shared/api/epicRun';
 import { useOpenRunLog } from './RunLogHost';
 import { RunTaskLog } from './RunTaskLog';
 import { type BoardRun, NO_RUN, fetchBoardRun } from './runApi';
@@ -63,6 +70,37 @@ function useBoardRun(projectId: string | null, taskId: number, enabled: boolean)
   return { run, refresh };
 }
 
+/** The run of the card's epic, read once; `null` for a card outside an epic or until it loads. */
+function useCardEpicRun(projectId: string | null, epicId: string | null, enabled: boolean) {
+  const [epicRun, setEpicRun] = useState<{ key: string; run: EpicRun } | null>(null);
+  const key = `${projectId}:${epicId}`;
+  useEffect(() => {
+    if (!enabled || !projectId || !epicId) return;
+    let active = true;
+    void fetchRun(projectId, epicId).then((result) => {
+      if (active && 'run' in result) setEpicRun({ key, run: result.run });
+    });
+    return () => {
+      active = false;
+    };
+  }, [enabled, key, projectId, epicId]);
+  const set = useCallback((run: EpicRun) => setEpicRun({ key, run }), [key]);
+  return [epicRun?.key === key ? epicRun.run : null, set] as const;
+}
+
+/**
+ * Whether the card is the first card of an epic that has never run: the epic's run is idle and has
+ * no parent session yet, and the card is the first one that is not done.
+ */
+export function isFirstOfIdleEpic(run: EpicRun | null, taskId: number): boolean {
+  return (
+    run !== null &&
+    run.state === 'idle' &&
+    run.anchorTaskId === null &&
+    run.remainingTaskIds[0] === taskId
+  );
+}
+
 /**
  * A one-line account of how the latest run ended, or `null` while there is none. The button is
  * only shown for a task that is not done, so a run that ended did not finish the task.
@@ -99,11 +137,15 @@ export function RunTaskButton({
 }) {
   const { t, i18n } = useTranslation();
   const ja = i18n.language.startsWith('ja');
-  const [logOpen, setLogOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState<{ taskId: number; title: string } | null>(null);
   // A screen that hosts the log (RunLogHost) lets it outlive the card detail that holds this button.
   const openLog = useOpenRunLog();
   const hasTool = useAgentHasTool(projectId, task.assignedAgent?.id);
   const { run, refresh } = useBoardRun(projectId, task.id, hasTool === true);
+  const epicId = task.epic?.id ?? null;
+  const [epicRun, setEpicRun] = useCardEpicRun(projectId, epicId, hasTool === true);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   if (
     !projectId ||
     hasTool !== true ||
@@ -114,53 +156,100 @@ export function RunTaskButton({
     return null;
   }
 
-  // A card that waits for its turn cannot open its log; the button says why.
+  // A card that waits for its turn still opens its log, where it can run out of order.
   const waiting = task.waitingFor !== undefined;
   const active = run.state === 'queued' || run.state === 'running';
-  const note = runOutcomeNote(run, ja);
   const state = run.state === 'queued' || run.state === 'running' ? run.state : null;
+  const className = compact
+    ? 'h-6 w-[6.5rem] gap-1 px-2 text-[11px] [&_svg]:size-3'
+    : 'detail-btn w-[8.5rem]';
+  const openLogOf = (taskId: number, title: string) => {
+    if (openLog) openLog({ projectId, taskId, title });
+    else setLogOpen({ taskId, title });
+  };
+
+  // The first card of an epic that never ran starts the whole epic, as the progress table does.
+  const runEpic = epicId !== null && epicRun !== null && isFirstOfIdleEpic(epicRun, task.id);
+  const blocked = runEpic && cannotStart(epicRun);
+  const note = runEpic
+    ? startError !== null
+      ? startError || t('epic.runFailed')
+      : runNote(epicRun, t)
+    : runOutcomeNote(run, ja);
+  const startEpic = async () => {
+    if (!epicId) return;
+    setStarting(true);
+    setStartError(null);
+    const result = await startRun(projectId, epicId);
+    setStarting(false);
+    if ('error' in result) {
+      setStartError(result.error);
+      return;
+    }
+    setEpicRun(result.run);
+    // The log of the epic's run is the log of its parent session's card.
+    if (result.run.anchorTaskId !== null) {
+      openLogOf(result.run.anchorTaskId, task.epic?.name ?? epicId);
+    }
+  };
 
   return (
     <>
-      <Button
-        type="button"
-        size="s"
-        variant="outline"
-        // The one label in every state, so the button never jumps; the log below starts the run.
-        className={
-          compact ? 'h-6 w-[6.5rem] gap-1 px-2 text-[11px] [&_svg]:size-3' : 'detail-btn w-[8.5rem]'
-        }
-        data-run-state={state ?? undefined}
-        title={
-          waiting
-            ? `${t('order.waiting')}: ${t('order.after', { id: task.waitingFor })}`
-            : (note ?? undefined)
-        }
-        disabled={disabled || waiting}
-        onPointerDown={(event) => event.stopPropagation()}
-        onClick={() => {
-          if (openLog) openLog({ projectId, taskId: task.id, title: task.title });
-          else setLogOpen(true);
-        }}
-      >
-        {active ? (
-          <LoaderIcon
-            aria-hidden="true"
-            className={run.state === 'running' ? 'animate-spin motion-reduce:animate-none' : ''}
-          />
-        ) : (
-          <ScrollTextIcon aria-hidden="true" />
-        )}
-        {ja ? '実行ログ' : 'Execution log'}
-      </Button>
+      {runEpic ? (
+        <Button
+          type="button"
+          size="s"
+          // The same width as the log button, so the label change does not move it.
+          className={className}
+          data-epic-run="idle"
+          title={note ?? undefined}
+          disabled={disabled || starting || blocked}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={() => void startEpic()}
+        >
+          {starting ? (
+            <LoaderIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+          ) : (
+            <PlayIcon aria-hidden="true" />
+          )}
+          {t('epic.runStart')}
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          size="s"
+          variant="outline"
+          // The one label in every state, so the button never jumps; the log below starts the run.
+          className={className}
+          data-run-state={state ?? undefined}
+          title={
+            waiting
+              ? `${t('order.waiting')}: ${t('order.after', { id: task.waitingFor })}`
+              : (note ?? undefined)
+          }
+          disabled={disabled}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={() => openLogOf(task.id, task.title)}
+        >
+          {active ? (
+            <LoaderIcon
+              aria-hidden="true"
+              className={run.state === 'running' ? 'animate-spin motion-reduce:animate-none' : ''}
+            />
+          ) : (
+            <ScrollTextIcon aria-hidden="true" />
+          )}
+          {ja ? '実行ログ' : 'Execution log'}
+        </Button>
+      )}
       {logOpen ? (
         <RunTaskLog
           kind={compact ? 'sheet' : 'dialog'}
           projectId={projectId}
-          taskId={task.id}
-          title={task.title}
+          taskId={logOpen.taskId}
+          title={logOpen.title}
           onClose={() => {
-            setLogOpen(false);
+            setLogOpen(null);
             void refresh();
           }}
         />

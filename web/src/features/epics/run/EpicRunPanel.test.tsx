@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EpicRunPanel } from './EpicRunPanel';
-import { NO_RUN } from './runApi';
+import { NO_RUN } from '../../../shared/api/epicRun';
 
 afterEach(() => {
   cleanup();
