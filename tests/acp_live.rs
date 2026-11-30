@@ -328,7 +328,12 @@ fn stopping_a_run_cancels_the_turn_and_a_later_note_resumes_the_session(provider
 }
 
 fn permission_requests_are_answered_from_the_allowed_tools_table(provider: Provider) {
-    let board = Board::start(provider, "perm", true, "cargo test\ngit push --force\ngit status");
+    let board = Board::start(
+        provider,
+        "perm",
+        true,
+        "cargo test\ngit push --force\ngit status",
+    );
     assert_eq!(board.post("run").0, 202);
     board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
     let answers = board.read("answers-1.log");
