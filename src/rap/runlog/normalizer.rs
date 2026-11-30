@@ -20,6 +20,8 @@ pub enum LogProvider {
 pub struct Normalizer {
     provider: LogProvider,
     next_seq: u64,
+    /// A line has been fed, so the marker of an ACP log can only be the very first one.
+    started: bool,
     /// The agent text of an ACP message so far: its chunks are joined into one event.
     pending_text: String,
 }
@@ -34,6 +36,7 @@ impl Normalizer {
         Self {
             provider,
             next_seq: 0,
+            started: false,
             pending_text: String::new(),
         }
     }
@@ -43,6 +46,7 @@ impl Normalizer {
         Self {
             provider,
             next_seq,
+            started: false,
             pending_text: String::new(),
         }
     }
@@ -62,7 +66,8 @@ impl Normalizer {
     /// The events of one complete line, numbered. A line that is not understood adds none.
     pub fn push_line(&mut self, line: &str) -> Vec<LogEvent> {
         // A log that starts with the ACP marker is ACP, whichever provider it was started for.
-        if self.next_seq == 0 && self.pending_text.is_empty() && is_acp_marker(line) {
+        let first = !std::mem::replace(&mut self.started, true);
+        if first && is_acp_marker(line) {
             self.provider = LogProvider::Acp;
             return Vec::new();
         }
