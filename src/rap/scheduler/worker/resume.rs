@@ -8,7 +8,8 @@ impl CliProviderAdapter {
     /// The session id to keep for an attempt that just ended. An attempt that resumed a saved
     /// session and failed before the provider reported any session could not open the saved
     /// one: its id is forgotten, so the retry of this attempt and the card's next run open a
-    /// new session, and the card's history says so. A run a person stopped keeps its id.
+    /// new session, and the card's history says so. A run a person stopped, or one that hit a
+    /// rate limit, keeps its id.
     pub(super) fn id_after_end(
         &self,
         claim: &Claim,
@@ -16,7 +17,11 @@ impl CliProviderAdapter {
         observed: &Observed,
         native_id: Option<String>,
     ) -> Option<String> {
-        let failed = claim.native_id.is_some() && !clean && !observed.native_id_reported();
+        // A rate limit is a wait, not a session that cannot be opened.
+        let failed = claim.native_id.is_some()
+            && !clean
+            && !observed.native_id_reported()
+            && observed.rate_limit().is_none();
         if !failed || self.stop_requested(claim) {
             return native_id;
         }
