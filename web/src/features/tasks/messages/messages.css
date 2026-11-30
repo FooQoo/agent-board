@@ -448,3 +448,26 @@
 .message-detail__brainstorm {
   margin: 0 0 8px;
 }
+
+.approval-choices {
+  display: grid;
+  gap: 12px;
+}
+
+.approval-choices__hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+/* Two choices of the same size: they differ in what they say, not in weight. */
+.approval-choices__buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.approval-choices__buttons > button {
+  min-height: 48px;
+  font-size: 16px;
+}

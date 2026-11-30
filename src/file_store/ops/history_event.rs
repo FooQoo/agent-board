@@ -89,7 +89,11 @@ pub(super) fn transition_event(t: Transition<'_>) -> Result<HistoryRecord, CliEr
     };
     let reason = reason_or_default(t.reason, t.language.text(&fallback, &japanese).to_owned())?;
 
-    Ok(HistoryRecord { at: t.at, reason })
+    Ok(HistoryRecord {
+        at: t.at,
+        reason,
+        by: crate::file_store::writer::by(),
+    })
 }
 
 pub(super) fn reason_or_default(

@@ -6,6 +6,7 @@ use axum::http::{Method, header};
 use axum::middleware::Next;
 use axum::response::Response;
 
+use super::orchestrator_scope;
 use crate::server::guard::{self, header_text};
 use crate::server::response::{forbidden, page_out_of_date};
 
@@ -14,6 +15,26 @@ use crate::server::response::{forbidden, page_out_of_date};
 pub(super) struct GuardContext {
     pub(super) port: u16,
     pub(super) token: String,
+    /// The shared folder, where an orchestrator's secret is checked.
+    pub(super) shared: std::path::PathBuf,
+}
+
+tokio::task_local! {
+    /// Set while an approved orchestrator's request is handled, so what it writes is marked.
+    static BY_ORCHESTRATOR: bool;
+}
+
+/// Whether the request being handled is an approved orchestrator's.
+pub(crate) fn by_orchestrator() -> bool {
+    BY_ORCHESTRATOR.try_with(|by| *by).unwrap_or(false)
+}
+
+/// The connection an orchestrator's request was accepted as. Handlers may read it from the request
+/// extensions to say who made a change.
+#[derive(Debug, Clone)]
+pub(crate) struct OrchestratorCaller {
+    #[allow(dead_code)]
+    pub(crate) connection_id: String,
 }
 
 /// Every response tells the browser not to send a `Referer`.
@@ -53,7 +74,7 @@ pub(super) async fn host_guard(
 /// changes nothing and is open.
 pub(super) async fn write_guard(
     State(context): State<GuardContext>,
-    request: Request,
+    mut request: Request,
     next: Next,
 ) -> Response {
     let reads = matches!(
@@ -65,6 +86,21 @@ pub(super) async fn write_guard(
     let command_call = request.uri().path() == "/api/notify";
     if reads || command_call || allowed {
         next.run(request).await
+    } else if request.headers().contains_key(orchestrator_scope::HEADER) {
+        // Only when the page-token check failed: an approved orchestrator, on a route of its own
+        // table. The Host check has already run.
+        let method = request.method().clone();
+        let path = request.uri().path().to_string();
+        let secret = header_text(request.headers(), orchestrator_scope::HEADER)
+            .unwrap_or_default()
+            .to_string();
+        match orchestrator_caller(&context, &method, &path, secret).await {
+            Ok(caller) => {
+                request.extensions_mut().insert(caller);
+                BY_ORCHESTRATOR.scope(true, next.run(request)).await
+            }
+            Err(response) => response,
+        }
     } else if request.headers().contains_key("x-rap-token")
         && matches!(
             guard::write_refusal(request.headers(), context.port, &context.token),
@@ -75,4 +111,32 @@ pub(super) async fn write_guard(
     } else {
         forbidden("Changes can only be made from the board page.")
     }
+}
+
+/// Whether the request is an approved orchestrator's: its route is in the table, and its secret
+/// belongs to an active orchestrator connection of the project in the URL. Activity is recorded,
+/// so a chat that works is not swept as idle.
+async fn orchestrator_caller(
+    context: &GuardContext,
+    method: &Method,
+    path: &str,
+    secret: String,
+) -> Result<OrchestratorCaller, Response> {
+    let Some(project) = orchestrator_scope::project_of(method, path) else {
+        return Err(forbidden(orchestrator_scope::REFUSAL));
+    };
+    let shared = context.shared.clone();
+    let found = tokio::task::spawn_blocking(move || {
+        let project: crate::domain::ProjectId = project.parse().ok()?;
+        crate::file_store::FileStore::open(&shared)
+            .verify_orchestrator(&project, &secret, chrono::Utc::now())
+            .ok()
+            .flatten()
+    })
+    .await
+    .ok()
+    .flatten();
+    found
+        .map(|connection_id| OrchestratorCaller { connection_id })
+        .ok_or_else(|| forbidden("This orchestrator connection is not active."))
 }

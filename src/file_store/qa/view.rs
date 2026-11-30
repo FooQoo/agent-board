@@ -67,6 +67,19 @@ pub struct ReplyView {
     pub accepted_at: Option<DateTime<Utc>>,
 }
 
+/// What a person sees of an approval request, besides the text the board wrote.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ApprovalView {
+    pub tool: String,
+    pub working_folder: String,
+    pub session_label: String,
+    pub phrase: String,
+    /// When the request is withdrawn if nobody decided.
+    #[serde(with = "crate::clock::serde_utc")]
+    pub expires_at: DateTime<Utc>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QuestionView {
@@ -83,6 +96,10 @@ pub struct QuestionView {
     pub brainstorm: Option<crate::mode::Target>,
     /// The reason the question was asked with `--urgent`, or null for an ordinary question.
     pub urgent: Option<String>,
+    /// Set for the request of a chat to become an orchestrator: what the person decides on. The
+    /// connection secret and the process details stay out of it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub approval: Option<ApprovalView>,
     pub reply: Option<ReplyView>,
     pub status: QuestionStatus,
     /// The unarchived tasks whose `questions` name this question, in ID order.
@@ -122,6 +139,14 @@ impl QuestionView {
             recommended_choice_id: question.recommended.clone(),
             brainstorm: question.brainstorm.clone(),
             urgent: question.urgent.clone(),
+            approval: question.approval.as_ref().map(|a| ApprovalView {
+                tool: a.tool.clone(),
+                working_folder: a.working_folder.clone(),
+                session_label: a.session_label.clone(),
+                phrase: a.phrase.clone(),
+                expires_at: question.created_at
+                    + chrono::Duration::seconds(super::APPROVAL_LIFETIME_SECONDS),
+            }),
             status: if question.withdrawn_at.is_some() {
                 QuestionStatus::Withdrawn
             } else if question.reply.is_some() {
@@ -150,6 +175,17 @@ impl QuestionView {
 
     pub fn number(&self) -> i64 {
         question_number(&self.id).unwrap_or(i64::MAX)
+    }
+
+    /// Whether the screens leave this question out: an approval request the board turned away,
+    /// withdrew, or let expire is never shown, so a session the board started never reaches a
+    /// person.
+    pub fn hidden(&self, now: DateTime<Utc>) -> bool {
+        self.approval.as_ref().is_some_and(|a| match self.status {
+            QuestionStatus::Open => a.expires_at <= now,
+            QuestionStatus::Withdrawn => true,
+            _ => false,
+        })
     }
 }
 

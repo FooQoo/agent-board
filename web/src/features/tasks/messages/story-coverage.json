@@ -74,6 +74,26 @@
               "interaction": true
             },
             {
+              "id": "task-messages-messagecenter--approval-message",
+              "states": ["approval message", "equal choices", "approve calls the person route"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-messagecenter--approval-deny-en-dark",
+              "states": ["english", "dark", "deny"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-messagecenter--phone-approval",
+              "states": ["phone sheet", "equal choices"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-messagecenter--phone-approval-fails-en-dark",
+              "states": ["phone", "english", "dark", "failed tap"],
+              "interaction": true
+            },
+            {
               "id": "task-messages-messagecenter--answered-waiting-pickup",
               "states": ["answered, waiting for an AI", "not counted", "answer read only"],
               "interaction": true

@@ -24,6 +24,20 @@ export const Single: Story = {
   args: { events: [{ at: '2026-10-01T08:00:00.000Z', reason: 'Created task in Todo.' }] },
 };
 
+/** An entry an orchestrator wrote carries a small orchestrator label beside its time. */
+export const ByOrchestrator: Story = {
+  args: {
+    events: [
+      { at: '2026-10-01T08:00:00.000Z', reason: 'Created task in Todo.' },
+      { at: '2026-10-01T09:30:00.000Z', reason: 'Moved to Doing.', by: 'orchestrator' },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const labels = within(canvasElement).getAllByText('orchestrator');
+    expect(labels).toHaveLength(1);
+  },
+};
+
 /** A task with no history yet shows an empty list, not a placeholder row. */
 export const Empty: Story = { args: { events: [] } };
 

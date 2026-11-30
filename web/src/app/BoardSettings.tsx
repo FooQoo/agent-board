@@ -3,6 +3,7 @@ import { parseAsString, useQueryState } from 'nuqs';
 import { ConnectionEntryRow } from '../features/monitor-connections/ui/ConnectionEntryRow';
 import { ConnectionSettings } from '../features/monitor-connections/ui/ConnectionSettings';
 import { AgentConnectionEntryRow } from '../features/agent-connection/AgentConnectionEntryRow';
+import { OrchestratorListSlot } from './orchestratorSlot';
 import { AgentConnectionSettings } from '../features/agent-connection/AgentConnectionSettings';
 import { SettingsDialog } from '../features/settings/ui/SettingsDialog';
 import { csrfHeaders, readToken } from '../shared/api/http';
@@ -103,6 +104,7 @@ export function BoardSettings({ open, onOpenChange, restoreFocusRef }: SettingsS
           }}
           projectId={projectId}
           restoreFocusRef={restoreFocusRef}
+          extra={<OrchestratorListSlot projectId={projectId} />}
         />
       ) : null}
     </>

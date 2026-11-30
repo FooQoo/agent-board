@@ -18,6 +18,7 @@ mod multipart;
 mod notes;
 mod notification_settings;
 mod onboarding;
+pub(crate) mod orchestrator_scope;
 mod orchestrators;
 mod pages;
 mod preferences;
@@ -57,6 +58,7 @@ use archive_page::archive;
 use detail::{epic_detail, task_detail};
 use docs::*;
 use finish::Finish;
+pub(crate) use guards::by_orchestrator;
 use guards::{GuardContext, host_guard, write_guard};
 use messages::*;
 use notes::list_task_notes;
@@ -79,6 +81,7 @@ pub(crate) fn router(state: Arc<AppState>) -> Router {
     let guard_context = GuardContext {
         port: state.port,
         token: state.token.clone(),
+        shared: state.shared.clone(),
     };
     routes(get(index), ApprovedVia::Local)
         .merge(local::routes())

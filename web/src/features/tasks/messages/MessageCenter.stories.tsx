@@ -21,6 +21,7 @@ interface HarnessProps {
   initial?: MessagesPanelTarget;
   answer: MessagesApi['answer'];
   withdraw: MessagesApi['withdraw'];
+  decide?: MessagesApi['decide'];
   /** Replaces the sample's read, to give a message another body. */
   read?: MessagesApi['read'];
   onAsk?: () => void;
@@ -42,6 +43,7 @@ function Harness({
   initial,
   answer,
   withdraw,
+  decide,
   read,
   onAsk,
   withAnswered,
@@ -68,6 +70,7 @@ function Harness({
       sampleMessagesApi(i18n.language, {
         answer,
         withdraw,
+        ...(decide ? { decide } : {}),
         ...(read ? { read } : {}),
         ...(summaries
           ? {
@@ -78,7 +81,7 @@ function Harness({
             }
           : {}),
       }),
-    [i18n.language, answer, withdraw, read, summaries],
+    [i18n.language, answer, withdraw, decide, read, summaries],
   );
   const { open } = panel;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the list opens once, as a Story starts.
@@ -1083,5 +1086,117 @@ export const SummaryCardSwipeLeftOnly: Story = {
     await expect(
       await within(sheet).findByRole('button', { name: 'このサマリーを削除' }),
     ).toBeVisible();
+  },
+};
+
+/** A chat asks to manage the board: the question names it, and two equal choices decide it. */
+const approvalRead =
+  (language: string): HarnessProps['read'] =>
+  async (projectId, id) => ({
+    ...(await sampleMessagesApi(language).read(projectId, id)),
+    body:
+      language === 'ja'
+        ? 'このチャットをオーケストレーターとして許可しますか?\n\nツール: `claude-code`\nフォルダ: `/work/shop-app`\nセッション: `claude-code 4242 ab12`\nコード: `amber-birch-cedar`'
+        : 'Approve this chat as an orchestrator?\n\nTool: `claude-code`\nFolder: `/work/shop-app`\nSession: `claude-code 4242 ab12`\nCode: `amber-birch-cedar`',
+    choices: [
+      { id: 'approve', label: 'Approve' },
+      { id: 'deny', label: 'Deny' },
+    ],
+    recommendedChoiceId: null,
+    urgent:
+      language === 'ja'
+        ? 'チャットがオーケストレーターの許可を求めています。'
+        : 'A chat asks to become an orchestrator. It needs your approval.',
+    approval: {
+      tool: 'claude-code',
+      workingFolder: '/work/shop-app',
+      sessionLabel: 'claude-code 4242 ab12',
+      phrase: 'amber-birch-cedar',
+      expiresAt: '2026-11-30T09:10:00Z',
+    },
+  });
+
+/** The approval request is an ordinary message: Approve and Deny are equal, and a tap decides. */
+export const ApprovalMessage: Story = {
+  args: {
+    initial: { tab: 'fromAi', openId: 'Q-12' },
+    read: approvalRead('ja'),
+    decide: fn(async () => undefined),
+  },
+  play: async ({ args }) => {
+    const dialog = await page().findByRole('dialog', { name: 'メッセージ' });
+    await within(dialog).findByText('amber-birch-cedar', {}, MARKDOWN_LOADED);
+    await expect(within(dialog).getByText('/work/shop-app')).toBeInTheDocument();
+    await expect(within(dialog).queryByRole('button', { name: '回答を送る' })).toBeNull();
+    await expect(within(dialog).queryByRole('textbox')).toBeNull();
+    const approve = within(dialog).getByRole('button', { name: '許可する' });
+    const deny = within(dialog).getByRole('button', { name: '拒否する' });
+    await expect(approve.getBoundingClientRect().width).toBeCloseTo(
+      deny.getBoundingClientRect().width,
+      0,
+    );
+    await expect(approve.getBoundingClientRect().height).toBeCloseTo(
+      deny.getBoundingClientRect().height,
+      0,
+    );
+    await userEvent.click(approve);
+    await waitFor(() =>
+      expect(args.decide).toHaveBeenCalledWith(SAMPLE_PROJECT, 'Q-12', 'approve'),
+    );
+  },
+};
+
+/** Denying calls the same route with the other choice. */
+export const ApprovalDenyEnDark: Story = {
+  args: {
+    initial: { tab: 'fromAi', openId: 'Q-12' },
+    read: approvalRead('en'),
+    decide: fn(async () => undefined),
+  },
+  globals: { locale: 'en', mode: 'dark' },
+  play: async ({ args }) => {
+    const dialog = await page().findByRole('dialog', { name: 'Messages' });
+    await within(dialog).findByText('amber-birch-cedar', {}, MARKDOWN_LOADED);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Deny' }));
+    await waitFor(() => expect(args.decide).toHaveBeenCalledWith(SAMPLE_PROJECT, 'Q-12', 'deny'));
+  },
+};
+
+/** The phone sheet: two large, equal choices under the question. */
+export const PhoneApproval: Story = {
+  args: {
+    variant: 'phone',
+    initial: { tab: 'fromAi', openId: 'Q-12' },
+    read: approvalRead('ja'),
+    decide: fn(async () => undefined),
+  },
+  parameters: phone,
+  globals: { locale: 'ja', width: 'phone-375' },
+  play: async () => {
+    const sheet = await page().findByRole('dialog', { name: 'メッセージ' });
+    await within(sheet).findByText('amber-birch-cedar', {}, MARKDOWN_LOADED);
+    await expect(within(sheet).getByRole('button', { name: '許可する' })).toBeInTheDocument();
+    await expect(within(sheet).getByRole('button', { name: '拒否する' })).toBeInTheDocument();
+  },
+};
+
+/** The phone sheet in English and dark; a failed tap says so and keeps the choices. */
+export const PhoneApprovalFailsEnDark: Story = {
+  args: {
+    variant: 'phone',
+    initial: { tab: 'fromAi', openId: 'Q-12' },
+    read: approvalRead('en'),
+    decide: fn(async () => {
+      throw new Error('offline');
+    }),
+  },
+  parameters: phone,
+  globals: { locale: 'en', mode: 'dark', width: 'phone-375' },
+  play: async () => {
+    const sheet = await page().findByRole('dialog', { name: 'Messages' });
+    await within(sheet).findByText('amber-birch-cedar', {}, MARKDOWN_LOADED);
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Approve' }));
+    await within(sheet).findByText('Could not send your answer. Try again.');
+    await expect(within(sheet).getByRole('button', { name: 'Deny' })).toBeEnabled();
   },
 };

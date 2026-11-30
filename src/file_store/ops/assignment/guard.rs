@@ -95,10 +95,12 @@ fn check_session_write_inner(
         None => task.agent_id.as_deref(),
     };
     let owner = resolve_agent_id_locked(shared, dir, old_agent)?;
-    let secret = crate::agent::connection_store::load_secret().ok_or(CliError::NotConnected)?;
+    let secret =
+        crate::agent::connection_store::load_write_secret().ok_or(CliError::NotConnected)?;
     let authorize = |verified: &Verified| {
         // An approved orchestrator writes any card, and may hand one to another agent.
         if verified.role == ConnectionRole::Orchestrator {
+            crate::file_store::writer::mark_current_thread();
             return Ok(());
         }
         let Some(agent) = verified.agent_id.as_deref() else {

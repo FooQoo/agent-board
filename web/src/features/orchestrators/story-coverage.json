@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "owner": "U5",
+  "files": [
+    {
+      "file": "features/orchestrators/OrchestratorList.tsx",
+      "exports": [
+        {
+          "name": "OrchestratorList",
+          "stories": [
+            {
+              "id": "features-orchestrators-orchestrator-requests--connections",
+              "states": ["orchestrator badge", "revoke button"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

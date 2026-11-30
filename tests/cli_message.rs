@@ -188,6 +188,60 @@ fn an_answer_is_one_question_at_a_time_and_the_first_one_stands() {
 }
 
 #[test]
+fn an_answer_can_carry_images_the_waiting_agent_receives() {
+    let home = tempfile::tempdir().unwrap();
+    demo_project(home.path());
+    ask(home.path());
+    let image = home.path().join("sketch.png");
+    std::fs::write(&image, PNG).unwrap();
+    let image = image.to_str().unwrap();
+    let answered = msg_json(
+        home.path(),
+        &[
+            "answer",
+            "Q-2",
+            "--actor",
+            "human",
+            "--via",
+            "chat",
+            "--text",
+            "Like this.",
+            "--image",
+            image,
+        ],
+    );
+    assert_eq!(
+        answered["questions"][0]["reply"]["images"],
+        json!(["sketch.png"])
+    );
+    let (code, out, _) = msg(home.path(), &["wait", "Q-2", "--json"]);
+    assert_eq!(code, 0);
+    let last: Value = serde_json::from_str(out.lines().last().unwrap()).unwrap();
+    assert_eq!(last["answers"][0]["images"], json!(["sketch.png"]));
+    let path = last["answers"][0]["imagePaths"][0].as_str().unwrap();
+    assert!(path.ends_with("sketch.png") && std::path::Path::new(path).is_file());
+    // A file that is not an image is refused before anything is saved.
+    let text = home.path().join("notes.txt");
+    std::fs::write(&text, b"hello").unwrap();
+    let (code, _, _) = msg(
+        home.path(),
+        &[
+            "answer",
+            "Q-1",
+            "--actor",
+            "human",
+            "--via",
+            "cli",
+            "--choice",
+            "keep",
+            "--image",
+            text.to_str().unwrap(),
+        ],
+    );
+    assert_ne!(code, 0);
+}
+
+#[test]
 fn a_question_with_choices_can_be_answered_with_only_a_note() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());

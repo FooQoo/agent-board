@@ -223,6 +223,7 @@ impl FileStore {
                 let (english, japanese) = asked_text(question, &body, &options);
                 task.history.push(HistoryRecord {
                     at,
+                    by: crate::file_store::writer::by(),
                     reason: language.text(&english, &japanese).to_owned(),
                 });
             }

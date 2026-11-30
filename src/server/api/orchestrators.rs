@@ -25,6 +25,10 @@ pub(super) fn routes(via: ApprovedVia) -> Router<Arc<AppState>> {
             get(list_orchestrators),
         )
         .route(
+            "/api/projects/{project_id}/orchestrators/requests",
+            get(list_requests),
+        )
+        .route(
             "/api/projects/{project_id}/orchestrators/{connection_id}",
             axum::routing::delete(revoke_orchestrator),
         )
@@ -61,6 +65,46 @@ async fn list_orchestrators(
     .await
     {
         Ok(found) => json_response(StatusCode::OK, &json!({"orchestrators": found})),
+        Err(error) => rap_error_response(&error),
+    }
+}
+
+/// `GET .../orchestrators/requests`: the requests that wait for a person. A request the board
+/// turned away, withdrew, or let expire is never shown, so a session the board started never
+/// reaches the screen.
+async fn list_requests(
+    headers: HeaderMap,
+    State(state): State<Arc<AppState>>,
+    Path(raw_project): Path<String>,
+) -> Response {
+    let project = project_of!(raw_project);
+    let now = SystemClock.now();
+    let found = with_request_files(&state, &headers, move |files| {
+        files.approval_requests(&project)
+    })
+    .await;
+    match found {
+        Ok(questions) => {
+            let shown: Vec<_> = questions
+                .iter()
+                .filter(|q| q.approval_pending(now))
+                .filter_map(|q| {
+                    let a = q.approval.as_ref().filter(|a| a.refused.is_none())?;
+                    Some(json!({
+                        "id": q.id,
+                        "tool": a.tool,
+                        "workingFolder": a.working_folder,
+                        "sessionLabel": a.session_label,
+                        "phrase": a.phrase,
+                        "createdAt": crate::clock::format_utc(q.created_at),
+                        "expiresAt": crate::clock::format_utc(
+                            q.created_at + chrono::Duration::seconds(crate::file_store::qa::APPROVAL_LIFETIME_SECONDS)
+                        ),
+                    }))
+                })
+                .collect();
+            json_response(StatusCode::OK, &json!({"requests": shown}))
+        }
         Err(error) => rap_error_response(&error),
     }
 }

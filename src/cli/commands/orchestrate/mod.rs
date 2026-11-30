@@ -3,6 +3,7 @@
 //! `message wait` does. Nothing is typed anywhere: the chat is found from the processes above
 //! the command (see `agent::orchestrator_identity`).
 
+mod act;
 mod request;
 mod session;
 
@@ -33,6 +34,7 @@ pub fn execute(cli: &Cli, env: &mut Env, args: &OrchestrateArgs) -> i32 {
         OrchestrateCommand::Request(request) => return request::run(&ctx, env, request),
         OrchestrateCommand::Status => session::status(&ctx),
         OrchestrateCommand::End => session::end(&ctx),
+        action => return act::run(&ctx, env, action),
     };
     match printed {
         Ok((value, human, changed)) => {

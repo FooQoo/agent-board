@@ -125,6 +125,26 @@ impl Dispatcher {
         futures_util::future::join_all(sends).await;
     }
 
+    /// Tell every device that has not been told yet about one request to become an orchestrator.
+    /// The settings never hold it. While the entrance is down nothing is recorded, so the request
+    /// is sent once the address is back, if it still waits.
+    pub(super) async fn deliver_approval(&self, ctx: &Context, project: &str, question: &str) {
+        let key = super::approval::key_of(project, question);
+        let Some(origin) = &ctx.origin else {
+            return;
+        };
+        let Some(payload) = super::approval::payload_of(project, question, ctx.lang, origin) else {
+            return;
+        };
+        let keys = [key.clone()];
+        let sends = ctx
+            .subscriptions
+            .iter()
+            .filter(|s| !self.ledger.has(&s.device_id, &key))
+            .map(|sub| self.send(ctx, sub, &key, &keys, &payload, 0));
+        futures_util::future::join_all(sends).await;
+    }
+
     /// Try the failed sends whose time has come.
     pub(super) async fn retry_due(&self, ctx: &Context) {
         if ctx.origin.is_none() {

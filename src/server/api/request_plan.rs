@@ -12,7 +12,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
 use super::rap::{now_secs, rap_error};
-use super::rap_bridge::{manual_run_blocker, provider_for_tool};
+use super::rap_bridge::{plan_run_blocker, provider_for_tool};
 use super::request_plan_detail::Baseline;
 use super::run_brief::plan_brief;
 use crate::domain::{Actor, ProjectId};
@@ -105,7 +105,7 @@ pub(crate) async fn start_request_plan(
         Ok(None) => {}
         Err(error) => return rap_error(error),
     }
-    if let Some(reason) = manual_run_blocker(state, &workspace, provider, now_secs()) {
+    if let Some(reason) = plan_run_blocker(state, &workspace, provider, now_secs()) {
         return conflict(&reason);
     }
     match begin(

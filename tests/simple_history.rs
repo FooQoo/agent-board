@@ -117,6 +117,7 @@ fn history_reason_limit_and_unknown_fields_are_strict() {
     let event = HistoryRecord {
         at: "2026-10-15T00:00:00Z".parse().unwrap(),
         reason: "x".repeat(10_000),
+        by: None,
     };
     assert!(compose_task("", "Body", None, std::slice::from_ref(&event)).is_ok());
     let too_long = HistoryRecord {

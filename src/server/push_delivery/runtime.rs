@@ -75,6 +75,7 @@ pub(crate) fn start(state: &Arc<AppState>, data_dir: &Path, transport: Arc<dyn P
     let weak = Arc::downgrade(state);
     tokio::spawn(retry_loop(weak.clone(), dispatcher.clone()));
     super::summary::start(weak.clone(), dispatcher.clone());
+    super::approval::start(weak.clone(), dispatcher.clone());
     tokio::spawn(follow(weak, changes, known, dispatcher));
 }
 

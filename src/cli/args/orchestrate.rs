@@ -16,6 +16,18 @@ pub enum OrchestrateCommand {
     Status,
     /// Withdraw this chat's request and end its orchestrator connection
     End,
+    /// Run a card now, as the Run button does
+    Run(OrchestrateTaskArgs),
+    /// Stop the run of a card
+    Stop(OrchestrateTaskArgs),
+    /// Delete a card
+    Rm(OrchestrateTaskArgs),
+    /// Give a card to an agent, or take it away with --none
+    Assign(OrchestrateAssignArgs),
+    /// Start or stop the series of an epic
+    Series(OrchestrateSeriesArgs),
+    /// Send Backlog cards to Todo: one card, or the cards of an epic
+    Send(OrchestrateSendArgs),
 }
 
 impl OrchestrateCommand {
@@ -24,6 +36,12 @@ impl OrchestrateCommand {
             OrchestrateCommand::Request(_) => "request",
             OrchestrateCommand::Status => "status",
             OrchestrateCommand::End => "end",
+            OrchestrateCommand::Run(_) => "run",
+            OrchestrateCommand::Stop(_) => "stop",
+            OrchestrateCommand::Rm(_) => "rm",
+            OrchestrateCommand::Assign(_) => "assign",
+            OrchestrateCommand::Series(_) => "series",
+            OrchestrateCommand::Send(_) => "send",
         }
     }
 }
@@ -42,4 +60,56 @@ pub struct OrchestrateRequestArgs {
     /// File the request and return at once, without waiting
     #[arg(long)]
     pub no_wait: bool,
+}
+
+const APPROVED_ONLY: &str = "Works only in a chat the user approved with orchestrate request. The server decides each action with the same checks as the board screen; settings, notifications, remote access, sleep, agent registration, and answers are never available to an orchestrator.";
+
+#[derive(Args, Debug)]
+#[command(after_help = APPROVED_ONLY)]
+pub struct OrchestrateTaskArgs {
+    /// The card's task ID
+    pub task: i64,
+}
+
+#[derive(Args, Debug)]
+#[command(after_help = APPROVED_ONLY)]
+pub struct OrchestrateAssignArgs {
+    /// The card's task ID
+    pub task: i64,
+    /// The agent's ID (see rap agent ls)
+    #[arg(required_unless_present = "none", conflicts_with = "none")]
+    pub agent: Option<String>,
+    /// Take the agent away instead of giving one (not for a card in Doing)
+    #[arg(long)]
+    pub none: bool,
+}
+
+#[derive(Clone, Copy, Debug, clap::ValueEnum)]
+pub enum SeriesAction {
+    Start,
+    Stop,
+}
+
+#[derive(Args, Debug)]
+#[command(after_help = APPROVED_ONLY)]
+pub struct OrchestrateSeriesArgs {
+    /// Start the series (or continue a stopped one), or stop it with the cards it runs
+    #[arg(value_enum)]
+    pub action: SeriesAction,
+    /// The epic's EPIC-ID
+    pub epic: String,
+}
+
+#[derive(Args, Debug)]
+#[command(after_help = APPROVED_ONLY)]
+pub struct OrchestrateSendArgs {
+    /// The Backlog card to send; or use --epic
+    #[arg(required_unless_present = "epic", conflicts_with = "epic")]
+    pub task: Option<i64>,
+    /// Send the Backlog cards of this epic (its EPIC-ID) instead
+    #[arg(long, value_name = "EPIC")]
+    pub epic: Option<String>,
+    /// Confirm the warning about an open question
+    #[arg(long)]
+    pub ack: bool,
 }

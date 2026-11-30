@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../shared/ui/button';
 import { Surface } from '../../shared/ui/surface/Surface';
@@ -13,11 +13,14 @@ export function AgentConnectionSettings({
   projectId,
   restoreFocusRef,
   kind = 'dialog',
+  extra,
 }: {
   onOpenChange: (open: boolean) => void;
   projectId: string;
   restoreFocusRef?: { current: HTMLElement | null };
   kind?: 'dialog' | 'sheet';
+  /** More of the same settings, such as the approved orchestrators, shown below the agents. */
+  extra?: ReactNode;
 }) {
   const { t } = useTranslation();
   const [agents, setAgents] = useState<Agent[] | null>(null);
@@ -127,6 +130,7 @@ export function AgentConnectionSettings({
               </li>
             ))}
           </ul>
+          {extra}
         </>
       )}
     </Surface>

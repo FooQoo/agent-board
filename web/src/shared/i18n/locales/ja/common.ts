@@ -36,6 +36,18 @@ export const commonJa = {
       gray: 'グレー',
     },
   },
+  orchestrator: {
+    badge: 'orchestrator',
+    approve: '許可する',
+    deny: '拒否する',
+    listTitle: 'Orchestrator',
+    listEmpty: 'このボードの管理を許可しているチャットはありません。',
+    listFailed: 'Orchestrator の一覧を読み込めませんでした。',
+    approvedVia: { phone: 'スマホで許可', local: 'このパソコンで許可' },
+    lastActivity: '最終利用 {{time}}',
+    revoke: '失効させる',
+    revokeFailed: '失効できませんでした。もう一度お試しください。',
+  },
   agentConnection: {
     entryTitle: 'エージェント',
     entryBody: 'エージェントの登録と、使うツールの選択ができます。',

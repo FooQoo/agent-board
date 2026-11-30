@@ -153,6 +153,7 @@ impl FileStore {
         task.history.push(HistoryRecord {
             at: stamp(now),
             reason,
+            by: crate::file_store::writer::by(),
         });
         Ok(previous)
     }

@@ -1,4 +1,5 @@
 import { Suspense, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { preloadable } from '../../../shared/lib/lazy/preloadable';
 import type { AttachmentResolver, RelativeImageResolver } from '../../../shared/markdown/model';
 import { formatShort } from '../model/format';
@@ -47,6 +48,7 @@ export function HistoryTimeline({
   /** Turns an `attachments/<Q-n>/<name>` image copied from a question into its URL. */
   resolveImage?: RelativeImageResolver;
 }) {
+  const { t } = useTranslation();
   const items = historyItems(events);
   return (
     <ol className="history">
@@ -55,6 +57,9 @@ export function HistoryTimeline({
           <span className="dot dot--history" data-tone="idle" aria-hidden="true" />
           <div className="history__text">
             <span className="history__at">{formatShort(item.at)}</span>
+            {item.by === 'orchestrator' ? (
+              <span className="history__by">{t('orchestrator.badge')}</span>
+            ) : null}
             <div className="history__reason">
               <HistoryReason
                 reason={item.reason}

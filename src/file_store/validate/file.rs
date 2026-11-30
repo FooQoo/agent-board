@@ -163,6 +163,16 @@ pub fn check_history(events: &[HistoryRecord]) -> Vec<Defect> {
         .iter()
         .enumerate()
         .filter_map(|(index, event)| {
+            if event
+                .by
+                .as_deref()
+                .is_some_and(|by| by != crate::file_store::writer::ORCHESTRATOR)
+            {
+                return Some(defect(
+                    format!("history[{index}].by"),
+                    "by is orchestrator when it is set.".to_string(),
+                ));
+            }
             crate::domain::validate_work_reason(&event.reason)
                 .err()
                 .map(|error| defect(format!("history[{index}].reason"), error.reason()))

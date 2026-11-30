@@ -271,7 +271,11 @@ impl FileStore {
         };
         let reason = language.text(&english, &japanese).to_owned();
         task.results.push(result.clone());
-        task.history.push(HistoryRecord { at, reason });
+        task.history.push(HistoryRecord {
+            at,
+            reason,
+            by: crate::file_store::writer::by(),
+        });
         task.updated_at = at;
         if let Err(error) = save_task(shared, &project_dir, &task) {
             for path in written {

@@ -74,6 +74,8 @@ export interface DetailAcceptance {
 export interface DetailHistoryItem {
   at: string;
   reason: string;
+  /** Set to `orchestrator` when an approved orchestrator wrote the entry. */
+  by?: 'orchestrator';
 }
 
 /** The `document` section: the body blocks and, for a task, the acceptance conditions. */

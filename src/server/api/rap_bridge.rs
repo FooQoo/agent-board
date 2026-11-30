@@ -6,14 +6,14 @@ use axum::extract::{Path as AxumPath, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
-use super::board_run_start::{StartError, start_board_run};
+use super::board_run_start::{StartError, start_card_run};
 use super::parse_task_id;
 use super::rap::{now_secs, rap_error};
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
-use crate::rap::scheduler::Provider;
-use crate::rap::{NewWork, WorkId, WorkKind};
+use crate::rap::scheduler::{Hold, Provider};
+use crate::rap::{NewWork, SessionPhase, WorkId, WorkKind};
 use crate::server::AppState;
 use crate::server::response::rap_error_response;
 use crate::server::store::parse_project_id;
@@ -53,7 +53,8 @@ pub(super) async fn run_board_task(
         Err(response) => return *response,
     };
     let started =
-        tokio::task::spawn_blocking(move || start_board_run(&state, &project_id, task_id)).await;
+        tokio::task::spawn_blocking(move || start_card_run(&state, &project_id, task_id, true))
+            .await;
     match started {
         Ok(Ok(work_id)) => (
             StatusCode::ACCEPTED,
@@ -120,42 +121,56 @@ pub(super) async fn board_task_run_state(
     }
 }
 
+/// Why a run cannot start now: a running session holds the slot or workspace (`Busy`, so the
+/// run can wait its turn), or something else stops it and waiting would not help (`Refused`).
+pub(super) enum RunBlock {
+    Busy(String),
+    Refused(String),
+}
+
+impl RunBlock {
+    pub(super) fn into_reason(self) -> String {
+        match self {
+            RunBlock::Busy(reason) | RunBlock::Refused(reason) => reason,
+        }
+    }
+}
+
+/// Why an execution run cannot start now, as one reason.
 pub(super) fn manual_run_blocker(
     state: &AppState,
     workspace: &Path,
     provider: Provider,
     now: i64,
 ) -> Option<String> {
-    let in_flight = state.rap.scheduler.in_flight().ok()?;
-    let settings = state.rap.scheduler.settings().ok()?;
-    if in_flight.len() >= settings.max_sessions.get() as usize {
-        return Some("Another RAP session is already running.".to_owned());
-    }
+    run_blocker(state, workspace, provider, SessionPhase::Execution, now).map(RunBlock::into_reason)
+}
+
+/// Why a read-only planning run cannot start now, as one reason.
+pub(super) fn plan_run_blocker(
+    state: &AppState,
+    workspace: &Path,
+    provider: Provider,
+    now: i64,
+) -> Option<String> {
+    run_blocker(state, workspace, provider, SessionPhase::Planning, now).map(RunBlock::into_reason)
+}
+
+/// The slot, workspace, and provider checks of a manual run. Planning sessions and sessions
+/// that wait for an answer hold less than other sessions (see the scheduler's `capacity`).
+pub(super) fn run_blocker(
+    state: &AppState,
+    workspace: &Path,
+    provider: Provider,
+    phase: SessionPhase,
+    now: i64,
+) -> Option<RunBlock> {
     let canonical = std::fs::canonicalize(workspace).ok()?;
-    if in_flight.iter().any(|f| f.claim.workspace == canonical) {
-        return Some("This workspace is already in use by another RAP work item.".to_owned());
-    }
-    // A paused or retry-waiting attempt holds no session slot but keeps its workspace
-    // reservation, and the scheduler silently skips every other work item on that workspace.
-    let reserved_by: Option<i64> = state
-        .rap
-        .store
-        .read(|conn| {
-            use rusqlite::OptionalExtension;
-            Ok(conn
-                .query_row(
-                    "SELECT work_id FROM scheduler_workspaces WHERE path = ?1",
-                    [canonical.to_string_lossy().as_ref()],
-                    |row| row.get(0),
-                )
-                .optional()?)
-        })
-        .ok()
-        .flatten();
-    if let Some(work_id) = reserved_by {
-        return Some(format!(
-            "This workspace is reserved by paused RAP work item {work_id}; finish or cancel it first."
-        ));
+    match state.rap.scheduler.run_hold(phase, &canonical) {
+        Ok(Some(Hold::Capacity(reason))) => return Some(RunBlock::Busy(reason)),
+        Ok(Some(Hold::Reserved(reason))) => return Some(RunBlock::Refused(reason)),
+        Ok(None) => {}
+        Err(_) => return None,
     }
     let provider_str = match provider {
         Provider::Codex => "codex",
@@ -177,9 +192,9 @@ pub(super) fn manual_run_blocker(
         .ok()
         .flatten();
     if let Some(until) = retry_at.filter(|until| *until > now) {
-        return Some(format!(
+        return Some(RunBlock::Refused(format!(
             "Provider {provider_str} is rate-limited until unix {until}."
-        ));
+        )));
     }
     None
 }

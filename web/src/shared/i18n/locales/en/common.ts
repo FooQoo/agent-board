@@ -36,6 +36,18 @@ export const commonEn = {
       gray: 'Gray',
     },
   },
+  orchestrator: {
+    badge: 'orchestrator',
+    approve: 'Approve',
+    deny: 'Deny',
+    listTitle: 'Orchestrators',
+    listEmpty: 'No chat is approved to manage this board.',
+    listFailed: 'Could not load the orchestrators.',
+    approvedVia: { phone: 'Approved on the phone', local: 'Approved on this computer' },
+    lastActivity: 'Last used {{time}}',
+    revoke: 'Revoke',
+    revokeFailed: 'Could not revoke this chat. Try again.',
+  },
   agentConnection: {
     entryTitle: 'Agents',
     entryBody: 'Register agents and choose the tool each one uses.',
