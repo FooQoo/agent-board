@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../shared/ui/button';
 import { Surface } from '../../shared/ui/surface/Surface';
 import { AgentIdentity } from '../../shared/ui/agent/AgentIdentity';
+import { AgentDefaults } from './AgentDefaults';
 import { AgentRegistrationForm } from './AgentRegistrationForm';
 import { ExternalProviders } from './ExternalProviders';
 import { loadAgents, type Agent } from '../../shared/api/agents';
@@ -76,6 +77,9 @@ export function AgentConnectionSettings({
         ? (current ?? []).map((item) => (item.id === id ? saved : item))
         : [...(current ?? []), saved],
     );
+    // An agent that gains a role becomes its default when the role has none, so read the marks
+    // again; the saved agent is already shown if this read fails.
+    void loadAgents(projectId).then(setAgents, () => {});
   };
 
   const prepare = async () => {
@@ -118,6 +122,7 @@ export function AgentConnectionSettings({
               {prepareFailed && <p role="alert">{t('agentConnection.saveFailed')}</p>}
             </div>
           )}
+          <AgentDefaults projectId={projectId} agents={agents} onSaved={setAgents} />
           {edit === 'new' ? (
             <AgentRegistrationForm
               providers={providers}

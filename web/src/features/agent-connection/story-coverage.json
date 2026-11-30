@@ -27,6 +27,24 @@
                 "note on the terms of a provider"
               ],
               "interaction": true
+            },
+            {
+              "id": "features-agent-connection-agent-connection-settings--roles-and-defaults",
+              "states": [
+                "role label beside the tool",
+                "defaults chosen among the agents with the role",
+                "server reason for a refused default"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "features-agent-connection-agent-connection-settings--roles-on-phone",
+              "states": [
+                "defaults stacked on a phone",
+                "role picker with four choices",
+                "server reason for a refused role change"
+              ],
+              "interaction": true
             }
           ]
         }

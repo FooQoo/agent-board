@@ -15,7 +15,7 @@ const agents = [
   {
     id: 'A-1',
     name: 'Reviewer',
-    roles: { planning: false, execution: true },
+    roles: { planning: true, execution: true },
     tool: 'claude-code',
     isPlanningDefault: true,
     isExecutionDefault: true,
@@ -64,6 +64,32 @@ function serveList(list: readonly object[]) {
     }
     if (request.method === 'GET' && pathname === '/api/projects/project-a/orchestrators') {
       return Response.json({ orchestrators: [] });
+    }
+    if (request.method === 'PUT' && pathname === '/api/projects/project-a/agents/defaults') {
+      // The server's own refusal, so the dialog shows its reason.
+      return Response.json(
+        {
+          error: {
+            code: 'invalid_value',
+            message: 'execution is invalid.',
+            reason: 'Only an agent with the execution role can be the execution default.',
+          },
+        },
+        { status: 422 },
+      );
+    }
+    if (request.method === 'PATCH' && pathname === '/api/projects/project-a/agents/A-1') {
+      return Response.json(
+        {
+          error: {
+            code: 'invalid_value',
+            message: 'roles is invalid.',
+            reason:
+              'The planning default cannot lose the planning role; make another agent the planning default first.',
+          },
+        },
+        { status: 422 },
+      );
     }
     return original(input, init);
   };
@@ -134,5 +160,60 @@ export const ExternalProvider: StoryObj<typeof meta> = {
     await userEvent.click(edit);
     const options = await dialog.findAllByRole('option');
     expect(options.map((option) => option.textContent)).toContain('Example Agent');
+  },
+};
+
+/**
+ * The role of each agent beside its tool, and the default of each role chosen among the agents
+ * that have it. A refused change shows the server's reason.
+ */
+export const RolesAndDefaults: StoryObj<typeof meta> = {
+  args: { kind: 'dialog' },
+  beforeEach: serveAgents,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = within(await body.findByRole('dialog'));
+    expect(
+      await dialog.findByText(/Claude Code · (Planning and execution|計画と実行)/),
+    ).toBeVisible();
+    const planning = dialog.getByLabelText(/^(Planning default|計画の既定)$/);
+    expect(Array.from((planning as HTMLSelectElement).options, (o) => o.text)).toEqual([
+      'Reviewer',
+    ]);
+    const execution = dialog.getByLabelText(/^(Execution default|実行の既定)$/);
+    await userEvent.selectOptions(execution, 'A-2');
+    expect(await dialog.findByRole('alert')).toHaveTextContent(
+      'Only an agent with the execution role can be the execution default.',
+    );
+  },
+};
+
+/** On a phone the two defaults stack, and the role picker sits under the tool picker. */
+export const RolesOnPhone: StoryObj<typeof meta> = {
+  args: { kind: 'sheet' },
+  parameters: { viewport: { defaultViewport: 'mobile' } },
+  beforeEach: serveAgents,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const sheet = within(await body.findByRole('dialog'));
+    const planning = await sheet.findByLabelText(/^(Planning default|計画の既定)$/);
+    const execution = sheet.getByLabelText(/^(Execution default|実行の既定)$/);
+    expect(execution.getBoundingClientRect().top).toBeGreaterThan(
+      planning.getBoundingClientRect().bottom,
+    );
+    const edits = await sheet.findAllByRole('button', { name: /^(Edit|編集)$/ });
+    const edit = edits[0];
+    if (!edit) throw new Error('the first agent has no Edit button');
+    await userEvent.click(edit);
+    const role = sheet.getByLabelText(/^(Role|役割)$/);
+    expect(Array.from((role as HTMLSelectElement).options, (o) => o.value)).toEqual([
+      'none',
+      'planning',
+      'execution',
+      'both',
+    ]);
+    await userEvent.selectOptions(role, 'execution');
+    await userEvent.click(sheet.getByRole('button', { name: /^(Save|保存)$/ }));
+    expect(await sheet.findByRole('alert')).toHaveTextContent(/planning default cannot lose/);
   },
 };
