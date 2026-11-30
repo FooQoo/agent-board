@@ -21,7 +21,7 @@ mod orphan;
 mod resume;
 mod signals;
 
-use command::Launch;
+use command::{Launch, note_fallback};
 
 struct LiveAttempt {
     child: Child,
@@ -132,7 +132,7 @@ impl ProviderAdapter for CliProviderAdapter {
         let attempt = request.claim.attempt_id.0;
         std::fs::create_dir_all(&self.log_dir).map_err(|e| AdapterError::Failed(e.to_string()))?;
         let out_path = output_path(&self.log_dir, attempt);
-        let out = File::create(&out_path).map_err(|e| AdapterError::Failed(e.to_string()))?;
+        let mut out = File::create(&out_path).map_err(|e| AdapterError::Failed(e.to_string()))?;
         let err = File::create(error_path(&self.log_dir, attempt))
             .map_err(|e| AdapterError::Failed(e.to_string()))?;
         let Launch {
@@ -140,7 +140,9 @@ impl ProviderAdapter for CliProviderAdapter {
             live,
             env,
             driver,
+            fallback,
         } = self.launch(request, &prompt);
+        note_fallback(&mut out, fallback.as_deref());
         let mut command = Command::new(&cmd.program);
         command
             .args(&cmd.args)

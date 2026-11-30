@@ -30,6 +30,7 @@ use tokio::sync::oneshot;
 
 use super::answers::answer;
 use super::channel::Command;
+use super::limit::usage_limit_until;
 use crate::rap::SessionPhase;
 use crate::rap::scheduler::live::{LiveError, LiveInput, now_millis};
 use crate::rap::scheduler::output::Observed;
@@ -37,9 +38,6 @@ use crate::rap::scheduler::worker::now_secs;
 
 /// How long a steering request waits for its reply.
 const STEER_WAIT: Duration = Duration::from_secs(20);
-
-/// Where a rate limit with no reset time of its own is retried.
-const LIMIT_RETRY_SECS: i64 = 300;
 
 /// What the client needs to know about the session it opens.
 pub(super) struct Session {
@@ -55,11 +53,6 @@ pub(super) struct Session {
 
 fn text_prompt(text: &str) -> Vec<ContentBlock> {
     vec![ContentBlock::Text(TextContent::new(text))]
-}
-
-fn is_usage_limit(message: &str) -> bool {
-    let lower = message.to_ascii_lowercase();
-    lower.contains("usage limit") || lower.contains("rate limit") || lower.contains("limit reached")
 }
 
 /// The name of the outcome in a steering reply: `{"outcome": "injected"}` or
@@ -210,12 +203,11 @@ async fn drive(
                         observed.turns_ended.fetch_add(1, Ordering::SeqCst);
                     }
                     Err(error) => {
-                        if is_usage_limit(&error.message) {
+                        if let Some(until) = usage_limit_until(&error, now_secs()) {
                             *observed
                                 .rate_limit_until
                                 .lock()
-                                .unwrap_or_else(|e| e.into_inner()) =
-                                Some(now_secs() + LIMIT_RETRY_SECS);
+                                .unwrap_or_else(|e| e.into_inner()) = Some(until);
                         }
                         // The turn failed: end the session, which the board counts as a
                         // failed run, not a finished one.

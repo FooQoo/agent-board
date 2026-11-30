@@ -77,16 +77,29 @@ def ask_permission(command):
             "method": "session/request_permission",
             "params": {
                 "sessionId": "acp-sess-1",
+                # The shape claude-agent-acp 0.113 sends: the tool's name is a top-level
+                # field of the tool call (there is no `_meta.claudeCode`), and the options
+                # carry their own ids and kinds.
                 "toolCall": {
                     "toolCallId": "tc-" + rid,
+                    "name": "Bash",
+                    "status": "pending",
                     "title": command,
                     "kind": "execute",
-                    "rawInput": {"command": command},
-                    "_meta": {"claudeCode": {"toolName": "Bash"}},
+                    "rawInput": {"command": command, "description": "Run it"},
+                    "content": [
+                        {"type": "content", "content": {"type": "text", "text": "Run it"}}
+                    ],
+                    "locations": [],
                 },
                 "options": [
-                    {"optionId": "allow", "name": "Allow", "kind": "allow_once"},
-                    {"optionId": "reject", "name": "Reject", "kind": "reject_once"},
+                    {"optionId": "allow-once", "name": "Yes", "kind": "allow_once"},
+                    {
+                        "optionId": "allow-with-updates",
+                        "name": "Yes, and allow access to commands",
+                        "kind": "allow_always",
+                    },
+                    {"optionId": "reject", "name": "No", "kind": "reject_once"},
                 ],
             },
         }
@@ -106,7 +119,15 @@ def run_prompt(rid, text):
             {
                 "jsonrpc": "2.0",
                 "id": rid,
-                "error": {"code": -32603, "message": "You've hit your usage limit."},
+                # claude-agent-acp passes the CLI's own text on and marks the error.
+                "error": {
+                    "code": -32603,
+                    "message": "You've hit your limit",
+                    "data": {
+                        "errorKind": "rate_limit",
+                        "rateLimit": {"status": "rejected", "resetsAt": 4102444800},
+                    },
+                },
             }
         )
         return
