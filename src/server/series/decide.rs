@@ -81,10 +81,11 @@ pub(super) fn decide(
             let person_stopped = matches!(card.run, Run::Ended { stopped: true, .. });
             // The board runs a card's session as Running and puts it back to Paused when the
             // process ends, so a card whose board run is over is judged by how the run ended, not
-            // by that pause.
+            // by that pause. The pause shows a moment before the run's own record says it ended, so
+            // a run still recorded as active counts as the board's too.
             let own_run_over = matches!(
                 card.run,
-                Run::Ended { stopped: false, .. } | Run::Retrying { .. }
+                Run::Ended { stopped: false, .. } | Run::Retrying { .. } | Run::Active
             );
             if card.lane == Column::Doing
                 && ((card.agent_status == RunState::Paused && !own_run_over) || person_stopped)
