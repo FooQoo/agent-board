@@ -137,6 +137,7 @@ const STATUS_KEYS = {
   started: 'runLog.statusStarted',
   ended: 'runLog.statusEnded',
   error: 'runLog.statusError',
+  warning: 'runLog.statusWarning',
   turn_started: 'runLog.statusTurnStarted',
   turn_ended: 'runLog.statusTurnEnded',
 } as const;

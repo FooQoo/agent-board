@@ -34,6 +34,7 @@ Commands:
   version List the project's versions, or show, set, or clear the release version
   hook    Add the current progress table to an agent hook
   skills  Print the instructions of the rap Skill
+  provider Register external ACP providers (ls, add, rm, test)
   workspace Show the project's shared folder and where its files are
   serve   Show the board in your browser (-d runs it in the background)
   open    Open the project's board in your browser

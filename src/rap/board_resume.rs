@@ -109,7 +109,7 @@ impl RapStore {
         provider: &str,
         native_id: &str,
     ) -> Result<(), RapError> {
-        if !matches!(provider, "codex" | "claude_code") || native_id.trim().is_empty() {
+        if super::scheduler::Provider::parse(provider).is_err() || native_id.trim().is_empty() {
             return Err(RapError::InvalidInput("a resumable session needs an id"));
         }
         self.write(|tx| {

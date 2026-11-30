@@ -15,7 +15,11 @@ type Allow = (&'static str, &'static str, &'static str);
 const HYPHEN_VALUES: &[Allow] = &[];
 
 /// Arguments that may use `trailing_var_arg` or `last(true)`.
-const TRAILING: &[Allow] = &[];
+const TRAILING: &[Allow] = &[(
+    "provider add",
+    "command",
+    "everything after `--` is the provider's own command line, which may start with a dash; no option of `provider add` follows it",
+)];
 
 /// Arguments that may take more than one value (`num_args` max above 1). Each one is
 /// reviewed: its values must be bare words that never start with `-`.
@@ -39,6 +43,11 @@ const MULTI_VALUE: &[Allow] = &[
         "message unlink",
         "ids",
         "positional question IDs; hyphen values are off, so a later flag ends the list",
+    ),
+    (
+        "provider add",
+        "command",
+        "the words after `--` are one command line, taken whole and never read as options",
     ),
 ];
 

@@ -26,7 +26,8 @@ pub struct AgentRecord {
     pub id: String,
     pub name: String,
     pub role: String,
-    /// The AI tool that runs this agent's tasks: `codex` or `claude-code`. Unset means none.
+    /// The AI tool that runs this agent's tasks: `codex`, `claude-code`, or `external:<id>` of a
+    /// provider in `providers.json`. Unset means none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool: Option<String>,
     #[serde(with = "crate::clock::serde_utc")]

@@ -19,6 +19,11 @@
               "interaction": true
             },
             {
+              "id": "task-runlog-runlogview--warning-line",
+              "states": ["warning line from the board"],
+              "interaction": true
+            },
+            {
               "id": "task-runlog-runlogview--connecting",
               "states": ["connecting"],
               "interaction": false

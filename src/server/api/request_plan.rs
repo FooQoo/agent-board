@@ -43,8 +43,9 @@ pub(crate) async fn plan_provider(
     project: &ProjectId,
 ) -> Result<Provider, Response> {
     let project = project.clone();
+    let shared = state.shared.clone();
     match with_files(state, move |store| store.default_agent_tool(&project)).await {
-        Ok(Some((_, tool))) => provider_for_tool(Some(&tool)).ok_or_else(no_tool),
+        Ok(Some((_, tool))) => provider_for_tool(&shared, Some(&tool)).ok_or_else(no_tool),
         Ok(None) => Err(no_tool()),
         Err(error) => Err(rap_error_response(&error)),
     }

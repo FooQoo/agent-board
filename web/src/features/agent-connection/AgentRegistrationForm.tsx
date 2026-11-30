@@ -3,14 +3,22 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../shared/ui/button';
 import { Input } from '../../shared/ui/input';
 import { AGENT_TOOLS, type Agent, type AgentTool } from '../../shared/api/agents';
+import {
+  EXTERNAL_TOOL_PREFIX,
+  isExternalTool,
+  type ExternalProvider,
+} from '../../shared/api/providers';
 import type { AgentInput } from './api';
 
 export function AgentRegistrationForm({
   agent,
+  providers = [],
   onSave,
   onClose,
 }: {
   agent?: Agent;
+  /** The external providers the user registered; each is a tool to choose. */
+  providers?: ExternalProvider[];
   onSave(value: AgentInput): Promise<void>;
   onClose(): void;
 }) {
@@ -74,6 +82,20 @@ export function AgentRegistrationForm({
             {t(`agentConnection.tool.${value}`)}
           </option>
         ))}
+        {providers.map((provider) => (
+          <option key={provider.tool} value={provider.tool}>
+            {provider.label}
+          </option>
+        ))}
+        {agent?.tool &&
+        isExternalTool(agent.tool) &&
+        !providers.some((p) => p.tool === agent.tool) ? (
+          <option value={agent.tool}>
+            {t('agentConnection.tool.unregistered', {
+              id: agent.tool.slice(EXTERNAL_TOOL_PREFIX.length),
+            })}
+          </option>
+        ) : null}
       </select>
       {failed && <p role="alert">{t('agentConnection.saveFailed')}</p>}
       <div className="agent-settings__actions">

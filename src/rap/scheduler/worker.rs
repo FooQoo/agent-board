@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use super::driver::{Attach, LiveDriver};
 use super::live::LiveHub;
@@ -22,6 +22,7 @@ mod resume;
 mod signals;
 
 use command::{Launch, note_fallback};
+pub(super) use signals::now_secs;
 
 struct LiveAttempt {
     child: Child,
@@ -110,14 +111,12 @@ impl CliProviderAdapter {
     }
 }
 
-pub(super) fn now_secs() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
-}
-
 impl ProviderAdapter for CliProviderAdapter {
     fn start_session(&self, request: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
+        if let Some(reason) = super::acp::external_refusal(request) {
+            self.close_connection(&request.claim);
+            return Err(AdapterError::Failed(reason));
+        }
         let prompt = match request.claim.phase {
             SessionPhase::Planning => {
                 "Create a concise implementation plan for this task. Do not modify files."
@@ -141,7 +140,9 @@ impl ProviderAdapter for CliProviderAdapter {
             env,
             driver,
             fallback,
+            prompt: first_message,
         } = self.launch(request, &prompt);
+        let prompt = first_message.unwrap_or(prompt);
         note_fallback(&mut out, fallback.as_deref());
         let mut command = Command::new(&cmd.program);
         command
@@ -200,6 +201,7 @@ impl ProviderAdapter for CliProviderAdapter {
                 observed: observed.clone(),
                 done: done.clone(),
                 log: &out_path,
+                board: self.board_turn(&request.claim),
             })
         });
         self.live.lock().unwrap_or_else(|e| e.into_inner()).insert(
@@ -252,7 +254,8 @@ impl ProviderAdapter for CliProviderAdapter {
                 }
                 let native_id = entry.observed.native_id();
                 let rate_limit = entry.observed.rate_limit();
-                let output = entry.observed.output();
+                let output = entry.observed.plan_text();
+                let auth_required = entry.observed.auth_required.load(Ordering::SeqCst);
                 let denied = entry.observed.denied();
                 let exit_code = entry.observed.recorded_exit(status.code());
                 let clean =
@@ -273,6 +276,8 @@ impl ProviderAdapter for CliProviderAdapter {
                     (StoppedOutcome::Canceled, None)
                 } else if let Some(until) = rate_limit {
                     (StoppedOutcome::RateLimited { until }, None)
+                } else if !clean && auth_required {
+                    (StoppedOutcome::AuthRequired, None)
                 } else if !clean {
                     (StoppedOutcome::Retry { now: now_secs() }, None)
                 } else if self.request_plan_brief(claim).is_some() {

@@ -8,6 +8,7 @@
 //! a close through it without knowing the provider.
 
 use super::acp;
+use crate::agent::turn_context::BoardTurn;
 mod choice;
 mod claude;
 mod codex;
@@ -44,10 +45,11 @@ impl LaunchMode<'_> {
     }
 }
 
-/// Whether a launch that is not a request plan runs live: only execution sessions, and only
-/// when the server keeps a hub.
-pub(super) fn runs_live(hub_set: bool, phase: SessionPhase) -> bool {
-    hub_set && phase == SessionPhase::Execution
+/// Whether a launch that is not a request plan runs live: only execution sessions (and every
+/// session of an external provider), and only when the server keeps a hub.
+pub(super) fn runs_live(hub_set: bool, phase: SessionPhase, provider: Provider) -> bool {
+    // An external provider is driven over ACP in every phase.
+    hub_set && (phase == SessionPhase::Execution || provider.external().is_some())
 }
 
 /// What a driver needs to open the live session of a child that was just started.
@@ -62,6 +64,9 @@ pub(super) struct Attach<'a> {
     pub(super) done: Arc<AtomicBool>,
     /// The attempt's output file, which the driver writes when it owns the child's stdout.
     pub(super) log: &'a Path,
+    /// The board the session works on, when the client adds its progress table and the usage of
+    /// `rap` to each message itself (a provider with no hook).
+    pub(super) board: Option<BoardTurn>,
 }
 
 /// One way of driving a provider's CLI.
@@ -124,6 +129,7 @@ pub(super) fn acp_driver(provider: Provider) -> &'static dyn LiveDriver {
     match provider {
         Provider::ClaudeCode => &acp::CLAUDE,
         Provider::Codex => &acp::CODEX,
+        Provider::External(id) => acp::external_driver(id),
     }
 }
 
@@ -131,6 +137,8 @@ pub(super) fn default_driver(provider: Provider) -> &'static dyn LiveDriver {
     match provider {
         Provider::ClaudeCode => &claude::ClaudeDriver,
         Provider::Codex => &codex::CodexDriver,
+        // An external provider has no driver of its own: ACP is the only way it runs.
+        Provider::External(id) => acp::external_driver(id),
     }
 }
 

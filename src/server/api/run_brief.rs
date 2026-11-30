@@ -32,12 +32,9 @@ fn rules(task_id: i64, project: &str, publish: bool) -> String {
     let mut rules = format!(
         "---\n\n\
          You are working on board task #{task_id}. The project's progress table is added to this \
-         session by the Remote Agent Project hook; read it before you start.\n\n\
-         - Write only to your own cards.\n\
-         - Record confirmed progress with `rap --project \"{project}\" history add {task_id} --reason \"<what you confirmed>\"` \
-         about every 30 minutes.\n\
-         - Ask the user with `rap --project \"{project}\" message ask` and wait for the answer; do not guess.\n"
+         session by the Remote Agent Project hook; read it before you start.\n\n"
     );
+    rules.push_str(&crate::agent::turn_context::working_rules(task_id, project));
     if publish {
         rules.push_str(&super::run_publish::publish_rules(task_id, project));
     }
