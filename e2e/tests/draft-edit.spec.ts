@@ -19,13 +19,13 @@ function show(id: number): ShownTask {
   return JSON.parse(rapOk(mainProject, ['show', String(id), '--json']).stdout).task;
 }
 
-/** The names of the toolbar buttons beside the tabs, left to right, without the Run now button. */
+/** The names of the toolbar buttons beside the tabs, left to right, without the agent picker and the Run now button. */
 function toolbarLabels(page: Page): Promise<string[]> {
   return details(page)
     .getByRole('toolbar', { name: 'Task actions' })
     .getByRole('button')
     .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label') ?? button.textContent ?? ''))
-    .then((labels) => labels.filter((label) => label.trim() !== 'Run now'));
+    .then((labels) => labels.filter((label) => label.trim() !== 'Run now' && !label.startsWith('Change agent')));
 }
 
 /** The body the card starts with: the required headings and one line of text. */
