@@ -11,7 +11,7 @@ use crate::rap::scheduler::Provider;
 /// the workspace has no `origin` remote on github.com, or when `gh` is not on `PATH`. A Codex
 /// session can publish only when the policy file also has `"codexPublish": true`, because only
 /// then does the board open its network (see `rap::scheduler::codex_network`).
-pub(super) fn publish_enabled(data_dir: &Path, workspace: &Path, provider: Provider) -> bool {
+pub(crate) fn publish_enabled(data_dir: &Path, workspace: &Path, provider: Provider) -> bool {
     policy_allows(data_dir)
         && (provider != Provider::Codex || codex_publish_allowed(data_dir))
         && gh_on_path()
@@ -89,7 +89,7 @@ const MAX_FIX_ROUNDS: u32 = 5;
 /// How long a session waits for checks and the merge before it records why and stops.
 const MAX_WAIT_HOURS: u32 = 3;
 
-pub(super) fn publish_rules(task_id: i64, project: &str) -> String {
+pub(crate) fn publish_rules(task_id: i64, project: &str) -> String {
     format!(
         "\n## Publish your work\n\n\
          Your work is not done at a local commit. Publish it and see it merged.\n\n\

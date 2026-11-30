@@ -537,7 +537,7 @@ ol {
 
 .card--waiting:hover,
 .card--waiting:focus-visible,
-.card--waiting[aria-current='true'] {
+.card--waiting[aria-current="true"] {
   opacity: 0.85;
 }
 

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { EpicSeriesPanel } from '../../../features/epics/series/EpicSeriesPanel';
+import { EpicRunPanel } from '../../../features/epics/run/EpicRunPanel';
 import { useEpicDetail } from '../../../shared/data/react';
 import { httpStatusOf } from '../../../shared/api/httpStatus';
 import type { MonitorReadResolvers } from '../contracts';
@@ -36,7 +36,7 @@ export function MonitorEpicContent({
   }
   return (
     <>
-      <EpicSeriesPanel projectId={projectId} epicId={epicId} />
+      <EpicRunPanel projectId={projectId} epicId={epicId} />
       <MonitorSection snapshot={detail.document} onRetry={() => void detail.refresh()}>
         {(document, arriving) => (
           <MonitorDocument

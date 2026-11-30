@@ -19,7 +19,7 @@ use crate::server::store::parse_project_id;
 
 /// Maps an agent's tool name to the RAP provider that runs it; `None` for no tool or an
 /// unknown one.
-pub(super) fn provider_for_tool(shared: &Path, tool: Option<&str>) -> Option<Provider> {
+pub(crate) fn provider_for_tool(shared: &Path, tool: Option<&str>) -> Option<Provider> {
     match tool? {
         "claude-code" => Some(Provider::ClaudeCode),
         "codex" => Some(Provider::Codex),
@@ -36,7 +36,7 @@ pub(super) fn provider_for_tool(shared: &Path, tool: Option<&str>) -> Option<Pro
 }
 
 /// The provider of the tool set on the agent a task is assigned to.
-pub(super) fn task_provider(
+pub(crate) fn task_provider(
     files: &FileStore,
     project: &ProjectId,
     task_id: i64,
@@ -121,10 +121,10 @@ fn note_out_of_order(state: &AppState, project_id: &ProjectId, task_id: i64) {
 }
 
 /// Serializes the duplicate check and the enqueue of "Run now" requests.
-pub(super) static RUN_NOW_LOCK: Mutex<()> = Mutex::new(());
+pub(crate) static RUN_NOW_LOCK: Mutex<()> = Mutex::new(());
 
 /// Why a run cannot start because work for the same task is already queued or running.
-pub(super) fn duplicate_run_blocker(
+pub(crate) fn duplicate_run_blocker(
     state: &AppState,
     project_id: &ProjectId,
     task_id: i64,
@@ -187,13 +187,13 @@ pub(super) async fn board_task_run_state(
 
 /// Why a run cannot start now: a running session holds the slot or workspace (`Busy`, so the
 /// run can wait its turn), or something else stops it and waiting would not help (`Refused`).
-pub(super) enum RunBlock {
+pub(crate) enum RunBlock {
     Busy(String),
     Refused(String),
 }
 
 impl RunBlock {
-    pub(super) fn into_reason(self) -> String {
+    pub(crate) fn into_reason(self) -> String {
         match self {
             RunBlock::Busy(reason) | RunBlock::Refused(reason) => reason,
         }
@@ -222,7 +222,7 @@ pub(super) fn plan_run_blocker(
 
 /// The slot, workspace, and provider checks of a manual run. Planning sessions and sessions
 /// that wait for an answer hold less than other sessions (see the scheduler's `capacity`).
-pub(super) fn run_blocker(
+pub(crate) fn run_blocker(
     state: &AppState,
     workspace: &Path,
     provider: Provider,

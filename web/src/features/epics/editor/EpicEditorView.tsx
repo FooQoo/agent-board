@@ -12,7 +12,7 @@ import { StateChip } from '../../../shared/ui/editor/StateChip';
 import { CollapsibleSection } from '../../../shared/ui/editor/CollapsibleSection';
 import { EpicProgressList, type ProgressTaskRenderer } from './EpicProgressList';
 import { EpicColorPicker } from './EpicColorPicker';
-import { EpicSeriesPanel } from '../series/EpicSeriesPanel';
+import { EpicRunPanel } from '../run/EpicRunPanel';
 import { ListOrderedIcon, TagIcon } from 'lucide-react';
 import type { RenderPlanField } from '../../../shared/ui/editor/planField';
 import type { useEpicEditor } from './useEpicEditor';
@@ -171,7 +171,7 @@ export function EpicEditorView({
               <ListOrderedIcon aria-hidden="true" focusable="false" className="collapsible__icon" />
             }
           >
-            {projectId !== '' && <EpicSeriesPanel projectId={projectId} epicId={epic.id} />}
+            {projectId !== '' && <EpicRunPanel projectId={projectId} epicId={epic.id} />}
             <EpicProgressList
               waves={waveRows}
               unlisted={unlisted}

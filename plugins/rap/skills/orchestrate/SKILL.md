@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Ask the user to approve this chat as an orchestrator of the Remote Agent Project board, wait for the approval, and then manage the board from the chat. Use when the user wants this chat to run, stop, delete, reassign, send or series cards of the board, for example "orchestrate", "manage the board from here", "ボードを操作して". In Claude Code this is /orchestrate; in Codex it is $orchestrate.
+description: Ask the user to approve this chat as an orchestrator of the Remote Agent Project board, wait for the approval, and then manage the board from the chat. Use when the user wants this chat to run, stop, delete, reassign, send cards of the board, for example "orchestrate", "manage the board from here", "ボードを操作して". In Claude Code this is /orchestrate; in Codex it is $orchestrate.
 compatibility: Requires the rap CLI on PATH and a Claude Code or Codex chat the user opened themselves. A chat the board started cannot become an orchestrator.
 allowed-tools: Bash(rap *)
 ---
@@ -47,7 +47,6 @@ rap --project "<name>" orchestrate run <TASK>
 rap --project "<name>" orchestrate stop <TASK>
 rap --project "<name>" orchestrate rm <TASK>
 rap --project "<name>" orchestrate assign <TASK> <AGENT>
-rap --project "<name>" orchestrate series start <EPIC>
 rap --project "<name>" orchestrate send <TASK>
 ```
 

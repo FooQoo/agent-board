@@ -28,10 +28,10 @@ pub mod monitor_auth {
     pub mod session;
 }
 pub(crate) mod epic_order;
+mod epic_run;
 pub mod monitor_connection;
 mod request;
 mod response;
-mod series;
 mod stale_runs;
 mod store;
 mod summary_response;

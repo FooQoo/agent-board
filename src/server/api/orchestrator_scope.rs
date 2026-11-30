@@ -25,9 +25,6 @@ pub(crate) const ALLOWED: &[(&str, &str)] = &[
     ("DELETE", "/api/projects/{}/tasks/{}"),
     // Hand a card to an agent.
     ("PUT", "/api/projects/{}/tasks/{}/agent"),
-    // Start and stop an epic's series.
-    ("POST", "/api/projects/{}/epics/{}/series/start"),
-    ("POST", "/api/projects/{}/epics/{}/series/stop"),
     // Send Backlog cards to Todo.
     ("POST", "/api/projects/{}/tasks/send"),
     ("POST", "/api/projects/{}/tasks/{}/send"),

@@ -13,7 +13,7 @@ mod collaboration;
 mod completion;
 mod contracts;
 mod documents;
-mod epic_series;
+mod epic_runs;
 pub mod migration;
 mod model;
 mod notifications;
@@ -37,7 +37,7 @@ pub use collaboration::*;
 pub use completion::*;
 pub use contracts::*;
 pub use documents::DocumentHash;
-pub use epic_series::{EpicSeries, SeriesStop};
+pub use epic_runs::EpicRunRow;
 pub use migration::{LegacyMapping, MigrationReport, copy_and_digest_tree, digest_tree};
 pub use model::*;
 pub use notifications::*;
@@ -72,6 +72,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("worktree_seed_auto.sql"),
     // Always append: a database records how many of these it has run.
     include_str!("scheduler_providers.sql"),
+    include_str!("epic_runs.sql"),
 ];
 const APPLICATION_ID: i64 = 0x0052_4150;
 

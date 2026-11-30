@@ -1,4 +1,4 @@
-//! The actions of an approved orchestrator: run, stop, delete, assign, series, and send. Each is
+//! The actions of an approved orchestrator: run, stop, delete, assign, and send. Each is
 //! one call to the board's own route, so the same checks decide it as for a click on the screen.
 //! The chat is found from the processes above the command; its secret is the private file the
 //! board approved. The route accepts it only on its own table (`orchestrator_scope`).
@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use super::started_by_board;
 use crate::agent::orchestrator_identity as identity;
-use crate::cli::args::{OrchestrateCommand, SeriesAction};
+use crate::cli::args::OrchestrateCommand;
 use crate::cli::commands::message::{data_dir, ensure_serving};
 use crate::cli::run::{fail, write_text};
 use crate::cli::{Context, Env, output};
@@ -37,17 +37,6 @@ fn route(project: &str, command: &OrchestrateCommand) -> (&'static str, String, 
             format!("{base}/tasks/{}/agent", a.task),
             json!({"agentId": a.agent}),
         ),
-        OrchestrateCommand::Series(a) => {
-            let action = match a.action {
-                SeriesAction::Start => "start",
-                SeriesAction::Stop => "stop",
-            };
-            (
-                "POST",
-                format!("{base}/epics/{}/series/{action}", a.epic),
-                json!({}),
-            )
-        }
         OrchestrateCommand::Send(a) => match (&a.epic, a.task) {
             (Some(epic), _) => (
                 "POST",
