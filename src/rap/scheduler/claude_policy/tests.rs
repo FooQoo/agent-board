@@ -88,6 +88,10 @@ fn a_sandboxed_session_writes_its_worktree_the_data_dir_git_temp_and_caches() {
     assert_eq!(sandbox["enabled"], true);
     assert_eq!(sandbox["autoAllowBashIfSandboxed"], true);
     assert_eq!(sandbox["allowUnsandboxedCommands"], false);
+    assert_eq!(
+        strings(&value["permissions"]["allow"]),
+        ["Bash(python3:*)", "Bash(perl:*)"]
+    );
     assert_eq!(sandbox["failIfUnavailable"], true);
     assert_eq!(sandbox["enableWeakerNetworkIsolation"], true);
     let writes = strings(&sandbox["filesystem"]["allowWrite"]);
@@ -145,29 +149,6 @@ fn the_deny_list_holds_the_dangerous_commands() {
     assert!(!deny.contains(&"Bash(git push:*)"));
     assert!(!deny.contains(&"Bash(gh pr merge:*)"));
     assert!(!deny.contains(&"Bash(gh:*)"));
-}
-
-#[test]
-fn script_runners_are_explicitly_allowed_only_in_the_sandbox_by_default() {
-    let default = UserPolicy::default();
-    let value = sandboxed(&default);
-    let runners = ["Bash(python3:*)", "Bash(perl:*)"];
-    assert_eq!(strings(&value["permissions"]["allow"]), runners);
-    assert_eq!(value["sandbox"]["allowUnsandboxedCommands"], false);
-    assert!(
-        allowed_tools(&default)
-            .iter()
-            .all(|rule| !runners.contains(&rule.as_str()))
-    );
-
-    let disabled = user::parse(r#"{"allowScriptRunners":false}"#);
-    assert!(disabled.notes.is_empty());
-    let override_value = sandboxed(&disabled.policy);
-    assert!(strings(&override_value["permissions"]["allow"]).is_empty());
-    assert_eq!(
-        value["permissions"]["deny"],
-        override_value["permissions"]["deny"]
-    );
 }
 
 #[test]
@@ -248,7 +229,7 @@ fn the_policy_file_is_merged_over_the_defaults() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(
         dir.path().join(FILE_NAME),
-        r#"{"deny":["Bash(make deploy:*)"],"allow":["mcp__playwright"],"allowWrite":["~/.cache/ms-playwright","/opt/x"],"allowedDomains":["example.com"],"publish":false,"future":1}"#,
+        r#"{"deny":["Bash(make deploy:*)"],"allow":["mcp__playwright"],"allowWrite":["~/.cache/ms-playwright","/opt/x"],"allowedDomains":["example.com"],"allowScriptRunners":false,"publish":false,"future":1}"#,
     )
     .unwrap();
     let loaded = user::load(dir.path());
@@ -257,10 +238,7 @@ fn the_policy_file_is_merged_over_the_defaults() {
     let value = sandboxed(&loaded.policy);
     assert!(strings(&value["permissions"]["deny"]).contains(&"Bash(make deploy:*)"));
     assert!(strings(&value["permissions"]["deny"]).contains(&"Bash(sudo:*)"));
-    assert_eq!(
-        strings(&value["permissions"]["allow"]),
-        ["Bash(python3:*)", "Bash(perl:*)", "mcp__playwright"]
-    );
+    assert_eq!(strings(&value["permissions"]["allow"]), ["mcp__playwright"]);
     let writes = strings(&value["sandbox"]["filesystem"]["allowWrite"]);
     assert!(writes.contains(&"/home/u/.cache/ms-playwright") && writes.contains(&"/opt/x"));
     assert!(writes.contains(&"/ws"));
@@ -301,6 +279,8 @@ fn the_allow_list_is_the_fallback_and_says_why() {
     assert_eq!(reason, "bwrap is missing");
     assert!(allowed_tools.contains(&"Bash(cargo:*)".to_owned()));
     assert!(allowed_tools.contains(&"Bash(git push:*)".to_owned()));
+    assert!(!allowed_tools.contains(&"Bash(python3:*)".to_owned()));
+    assert!(!allowed_tools.contains(&"Bash(perl:*)".to_owned()));
     assert!(strings(&settings(&launch)["permissions"]["deny"]).contains(&"Bash(sudo:*)"));
     assert!(settings(&launch).get("sandbox").is_none());
     assert_eq!(launch.args()[0], "--allowedTools");
