@@ -170,6 +170,7 @@ impl DetailSnapshot {
             events.push(DetailEvent::HistoryItem {
                 at: format_utc(record.at),
                 reason: record.reason.clone(),
+                by: record.by.clone(),
             });
         }
     }

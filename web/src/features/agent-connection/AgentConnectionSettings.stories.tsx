@@ -41,6 +41,9 @@ function serveAgents() {
     if (request.method === 'GET' && pathname === '/api/projects/project-a/agents') {
       return Response.json({ agents });
     }
+    if (request.method === 'GET' && pathname === '/api/projects/project-a/orchestrators') {
+      return Response.json({ orchestrators: [] });
+    }
     return original(input, init);
   };
   return () => {

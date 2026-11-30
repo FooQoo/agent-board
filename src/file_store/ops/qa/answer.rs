@@ -269,6 +269,7 @@ impl FileStore {
                 let japanese = history_text(&shown, reply, true);
                 referrer.task.history.push(HistoryRecord {
                     at,
+                    by: crate::file_store::writer::by(),
                     reason: language.text(&english, &japanese).to_owned(),
                 });
             }

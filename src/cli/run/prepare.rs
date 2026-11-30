@@ -57,7 +57,13 @@ fn access(command: &Command) -> Access {
             _ => Access::ChangeProject,
         },
         Command::Orchestrate(args) => match args.command {
-            OrchestrateCommand::Status => Access::ReadProject,
+            OrchestrateCommand::Status
+            | OrchestrateCommand::Run(_)
+            | OrchestrateCommand::Stop(_)
+            | OrchestrateCommand::Rm(_)
+            | OrchestrateCommand::Assign(_)
+            | OrchestrateCommand::Series(_)
+            | OrchestrateCommand::Send(_) => Access::ReadProject,
             OrchestrateCommand::Request(_) | OrchestrateCommand::End => Access::ChangeProject,
         },
         Command::Result(args) => match args.command {

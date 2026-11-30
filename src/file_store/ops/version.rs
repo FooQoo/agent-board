@@ -274,7 +274,11 @@ impl FileStore {
             target.as_deref().unwrap_or("なし")
         );
         let reason = reason_or_default(None, language.text(&english, &japanese).to_owned())?;
-        task.history.push(HistoryRecord { at, reason });
+        task.history.push(HistoryRecord {
+            at,
+            reason,
+            by: crate::file_store::writer::by(),
+        });
         task.planned_version = target;
         task.updated_at = at;
         Ok(true)

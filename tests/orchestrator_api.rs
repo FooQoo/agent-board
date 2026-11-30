@@ -433,3 +433,33 @@ fn an_orchestrator_credential_cannot_use_these_routes_and_no_chat_path_answers()
     let by_agent = server.request("POST", &approve, None, &bearer, None);
     assert_eq!(by_agent.status, 403);
 }
+
+#[test]
+fn the_screen_lists_only_requests_that_wait_for_a_person() {
+    let home = demo();
+    let (store, project) = store_of(home.path());
+    // A request the board turned away is stored withdrawn and never shown.
+    let mut refused = made_up(40, "40:a", 7);
+    refused.refused = Some("board_session".into());
+    store
+        .file_orchestrator_request(&project, refused, Utc::now())
+        .unwrap();
+    let id = real_request(home.path());
+    let server = Running::start(home.path());
+    let url = path(&project, "/requests");
+    let shown = server.get(&url).json();
+    let shown = shown["requests"].as_array().unwrap();
+    assert_eq!(shown.len(), 1, "{shown:?}");
+    assert_eq!(shown[0]["id"], id);
+    assert!(shown[0]["phrase"].is_string() && shown[0]["workingFolder"].is_string());
+    assert!(shown[0]["sessionLabel"].is_string() && shown[0]["expiresAt"].is_string());
+    assert!(!shown[0].to_string().contains("ecret"));
+    let deny = path(&project, &format!("/requests/{id}/deny"));
+    assert_eq!(server.write("POST", &deny, None).status, 200);
+    assert!(
+        server.get(&url).json()["requests"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+}

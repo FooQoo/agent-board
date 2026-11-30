@@ -17,6 +17,11 @@
           "interaction": false
         },
         {
+          "id": "task-history-historytimeline--by-orchestrator",
+          "states": ["orchestrator label on an entry"],
+          "interaction": true
+        },
+        {
           "id": "task-history-historytimeline--empty",
           "states": ["no events"],
           "interaction": false

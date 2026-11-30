@@ -182,6 +182,7 @@ pub(in crate::file_store) fn migrate_legacy_locked(
             task.updated_at = at;
             task.history.push(HistoryRecord {
                 at,
+                by: crate::file_store::writer::by(),
                 reason: language
                     .text(
                         "A start approval that was waiting for an answer moved the task to the Backlog; a person sends it to Todo.",

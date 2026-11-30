@@ -113,6 +113,9 @@ pub enum DetailEvent {
     HistoryItem {
         at: String,
         reason: String,
+        /// `orchestrator` when an approved orchestrator wrote the entry.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<String>,
     },
     /// `count` is the number of item events between `section-start` and here.
     SectionEnd {

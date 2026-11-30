@@ -78,6 +78,7 @@ impl FileStore {
         let language = self.history_language(project, &task)?;
         task.history.push(HistoryRecord {
             at,
+            by: crate::file_store::writer::by(),
             reason: language
                 .text(
                     &format!("Acknowledged the note {id}: {title}"),

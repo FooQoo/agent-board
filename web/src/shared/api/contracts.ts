@@ -14,6 +14,8 @@ export interface Choice {
 export interface HistoryEvent {
   at: string;
   reason: string;
+  /** Set to `orchestrator` when an approved orchestrator wrote the entry. */
+  by?: 'orchestrator';
 }
 
 export interface Attachment {

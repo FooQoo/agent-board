@@ -183,7 +183,7 @@ export type DetailEvent =
   | { type: 'attachments'; items: DetailAttachment[] }
   | { type: 'block'; kind: BlockKind; text: string; images?: DetailImage[] }
   | { type: 'acceptance'; id: string; text: string; done: boolean }
-  | { type: 'history-item'; at: string; reason: string }
+  | { type: 'history-item'; at: string; reason: string; by?: 'orchestrator' }
   | { type: 'section-end'; section: DetailSection; count: number }
   | { type: 'complete'; versions: DetailVersions };
 

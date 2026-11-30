@@ -226,6 +226,7 @@ mod tests {
         HistoryRecord {
             at: "2026-11-01T00:00:00Z".parse().unwrap(),
             reason: reason.into(),
+            by: None,
         }
     }
 
