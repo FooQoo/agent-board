@@ -42,7 +42,43 @@ impl Kind {
             _ => Self::Other,
         }
     }
+
+    /// The kind of a request, whichever way its agent describes it: the `kind` of the tool
+    /// call when it names one, else the agent's own tool name (see `TOOL_KINDS`). A request
+    /// that says neither is `Other`, which is denied.
+    pub(super) fn of(kind: Option<&str>, tool_name: Option<&str>) -> Self {
+        match Self::parse(kind) {
+            Self::Other => tool_name
+                .and_then(|name| {
+                    TOOL_KINDS
+                        .iter()
+                        .find(|(known, _)| known.eq_ignore_ascii_case(name))
+                })
+                .map_or(Self::Other, |(_, kind)| *kind),
+            known => known,
+        }
+    }
 }
+
+/// The tools an agent names itself, by kind: Claude Code's, and Codex's (`shell`,
+/// `exec_command`, `apply_patch`). Only the tools whose kind is certain are listed; an
+/// unlisted tool such as `WebFetch` stays `Other` and is denied.
+const TOOL_KINDS: &[(&str, Kind)] = &[
+    ("Bash", Kind::Execute),
+    ("shell", Kind::Execute),
+    ("local_shell", Kind::Execute),
+    ("exec_command", Kind::Execute),
+    ("command", Kind::Execute),
+    ("Edit", Kind::Edit),
+    ("MultiEdit", Kind::Edit),
+    ("Write", Kind::Edit),
+    ("NotebookEdit", Kind::Edit),
+    ("apply_patch", Kind::Edit),
+    ("Read", Kind::Read),
+    ("Glob", Kind::Search),
+    ("Grep", Kind::Search),
+    ("LS", Kind::Search),
+];
 
 /// The command prefixes of the allow-list: `Bash(cargo:*)` allows `cargo`, `Bash(git status:*)`
 /// allows `git status`.
@@ -58,9 +94,13 @@ fn allowed_prefixes(user: &UserPolicy) -> Vec<String> {
 }
 
 /// The shell command of a tool call's raw input: a string, or an argument vector such as
-/// `["bash", "-lc", "cargo test"]`, whose script is the last element after `-c` or `-lc`.
+/// `["bash", "-lc", "cargo test"]`, whose script is the last element after `-c` or `-lc`. The
+/// field is `command` (Claude, Codex's shell) or `cmd` (Codex's `exec_command`).
 fn command_of(raw_input: &Value) -> Option<String> {
-    let command = raw_input.get("command").unwrap_or(raw_input);
+    let command = raw_input
+        .get("command")
+        .or_else(|| raw_input.get("cmd"))
+        .unwrap_or(raw_input);
     match command {
         Value::String(text) => Some(text.trim().to_owned()),
         Value::Array(parts) => {
@@ -98,13 +138,17 @@ fn command_allowed(command: &str) -> bool {
     })
 }
 
-/// The name a denied tool is recorded under.
+/// The name a denied tool is recorded under. A shell command is `Bash` whichever agent ran
+/// it, so the same denied command is the same entry for every provider; any other tool keeps
+/// the agent's own name.
 fn denied_name(kind: Kind, tool_name: Option<&str>, title: Option<&str>) -> String {
+    if kind == Kind::Execute {
+        return "Bash".to_owned();
+    }
     if let Some(name) = tool_name {
         return name.to_owned();
     }
     match kind {
-        Kind::Execute => "Bash".to_owned(),
         Kind::Edit => "Edit".to_owned(),
         _ => title.unwrap_or("tool").to_owned(),
     }
