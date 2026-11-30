@@ -88,6 +88,7 @@ impl LiveInput {
     pub(super) fn write_line(&self, line: &str) -> Result<(), LiveError> {
         let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
         let stdin = writer.as_mut().ok_or(LiveError::Closed)?;
+        super::record::tee_in(line);
         let wrote = stdin
             .write_all(line.as_bytes())
             .and_then(|()| stdin.write_all(b"\n"))

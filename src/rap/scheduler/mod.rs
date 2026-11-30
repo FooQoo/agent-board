@@ -16,6 +16,9 @@ pub mod plan_command;
 pub mod process;
 pub mod providers;
 mod queued;
+mod record;
+#[cfg(test)]
+mod record_harness;
 pub mod runner;
 mod stop;
 mod sweep;
