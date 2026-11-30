@@ -2,6 +2,7 @@ use std::path::Path;
 
 use rusqlite::{OptionalExtension, Transaction, params};
 
+use super::capacity::{PLANNING_ONLY, PLANNING_SESSIONS, busy_counts};
 use super::workspace::WorkspaceIdentity;
 use super::{
     AttemptId, Claim, Provider, RapError, SchedulerStore, SessionId, SessionPhase, WorkId,
@@ -45,6 +46,8 @@ struct Candidate {
 
 struct Reservation {
     work_id: WorkId,
+    /// The work item only plans, which reads and never writes, so it blocks nobody.
+    planning_only: bool,
     identity: WorkspaceIdentity,
 }
 
@@ -79,8 +82,13 @@ impl SchedulerStore {
         available_providers: &[Provider],
     ) -> Result<Option<Claim>, RapError> {
         self.store.write(|tx| {
-            let ok = has_capacity(tx)?;
-            if !ok {
+            let max: i64 = tx.query_row(
+                "SELECT max_sessions FROM scheduler_settings WHERE id = 1",
+                [],
+                |row| row.get(0),
+            )?;
+            let (execution_busy, planning_busy) = busy_counts(tx)?;
+            if execution_busy >= max && planning_busy >= PLANNING_SESSIONS {
                 return Ok(None);
             }
 
@@ -101,6 +109,12 @@ impl SchedulerStore {
                 if target.is_some_and(|id| candidate.work_id != id) {
                     continue;
                 }
+                let planning = candidate.phase != WorkPhase::Ready;
+                if (planning && planning_busy >= PLANNING_SESSIONS)
+                    || (!planning && execution_busy >= max)
+                {
+                    continue;
+                }
                 let provider = Provider::parse(&candidate.provider)?;
                 if !available_providers.contains(&provider) {
                     continue;
@@ -110,7 +124,9 @@ impl SchedulerStore {
                     continue;
                 };
                 if reservations.iter().any(|lease| {
-                    lease.work_id != candidate.work_id && lease.identity.overlaps(&identity)
+                    lease.work_id != candidate.work_id
+                        && !lease.planning_only
+                        && lease.identity.overlaps(&identity)
                 }) {
                     continue;
                 }
@@ -130,28 +146,21 @@ impl SchedulerStore {
     }
 }
 
-fn has_capacity(tx: &Transaction<'_>) -> Result<bool, RapError> {
-    Ok(tx.query_row(
-        "SELECT max_sessions > (
-            SELECT COUNT(*) FROM scheduler_dispatches WHERE state != 'released'
-         ) FROM scheduler_settings WHERE id = 1",
-        [],
-        |row| row.get(0),
-    )?)
-}
-
 fn reservations(tx: &Transaction<'_>) -> Result<Vec<Reservation>, RapError> {
-    let mut statement =
-        tx.prepare("SELECT work_id, path, fingerprint FROM scheduler_workspaces")?;
+    let mut statement = tx.prepare(&format!(
+        "SELECT r.work_id, r.path, r.fingerprint, {} FROM scheduler_workspaces r",
+        PLANNING_ONLY.replace("{w}", "r.work_id")
+    ))?;
     let rows = statement.query_map([], |row| {
         Ok((
             WorkId(row.get(0)?),
             row.get::<_, String>(1)?,
             row.get::<_, String>(2)?,
+            row.get::<_, bool>(3)?,
         ))
     })?;
     rows.map(|row| {
-        let (work_id, path, expected) = row?;
+        let (work_id, path, expected, planning_only) = row?;
         // If a reserved directory moved or was replaced, a child may still
         // write through its old cwd. Hold all new claims until reconciled.
         let identity = WorkspaceIdentity::resolve(Path::new(&path))
@@ -159,7 +168,11 @@ fn reservations(tx: &Transaction<'_>) -> Result<Vec<Reservation>, RapError> {
         if identity.fingerprint() != expected {
             return Err(RapError::Conflict("workspace reservation identity changed"));
         }
-        Ok(Reservation { work_id, identity })
+        Ok(Reservation {
+            work_id,
+            planning_only,
+            identity,
+        })
     })
     .collect()
 }

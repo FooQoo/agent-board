@@ -4,12 +4,12 @@ use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
-use crate::rap::{RapError, WorkId};
+use crate::rap::{RapError, SessionPhase, WorkId};
 use crate::server::AppState;
 
 use super::rap::now_secs;
 use super::rap_bridge::{
-    RUN_NOW_LOCK, duplicate_run_blocker, enqueue_board_task, manual_run_blocker, task_provider,
+    RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, enqueue_board_task, run_blocker, task_provider,
 };
 
 /// Why a card's run was not started.
@@ -48,6 +48,18 @@ pub(crate) fn start_board_run(
     project: &ProjectId,
     task_id: i64,
 ) -> Result<WorkId, StartError> {
+    start_card_run(state, project, task_id, false)
+}
+
+/// [`start_board_run`], or with `queue_when_busy` a run that waits for a free slot or
+/// workspace instead of being refused: it is accepted and shows as queued, and the scheduler
+/// sweep starts it when the running session ends. Any other reason still refuses the run.
+pub(crate) fn start_card_run(
+    state: &AppState,
+    project: &ProjectId,
+    task_id: i64,
+    queue_when_busy: bool,
+) -> Result<WorkId, StartError> {
     let files = FileStore::open(&state.shared);
     let task = files.task(project, task_id).map_err(StartError::Cli)?;
     let (_, workspace) = resolve_project(&files, project).map_err(StartError::Cli)?;
@@ -66,8 +78,16 @@ pub(crate) fn start_board_run(
     if let Some(reason) = stopped_run_blocker(state, project, task_id) {
         return Err(refused(Refusal::Stopped, reason));
     }
-    if let Some(reason) = manual_run_blocker(state, &workspace, provider, now_secs()) {
-        return Err(refused(Refusal::Busy, reason));
+    match run_blocker(
+        state,
+        &workspace,
+        provider,
+        SessionPhase::Execution,
+        now_secs(),
+    ) {
+        Some(RunBlock::Busy(_)) if queue_when_busy => {}
+        Some(block) => return Err(refused(Refusal::Busy, block.into_reason())),
+        None => {}
     }
     enqueue_board_task(
         state,

@@ -60,6 +60,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("board_run_stop.sql"),
     include_str!("board_run_implement.sql"),
     include_str!("epic_series.sql"),
+    include_str!("scheduler_waiting.sql"),
 ];
 const APPLICATION_ID: i64 = 0x0052_4150;
 
