@@ -155,3 +155,28 @@ fn the_remote_skill_hands_out_the_address_without_starting_anything() {
         assert!(skill.contains(needed), "the remote Skill omits {needed}");
     }
 }
+
+#[test]
+fn the_orchestrate_skill_asks_for_approval_and_never_approves_or_changes_settings() {
+    let skill = std::fs::read_to_string(repo("plugins/rap/skills/orchestrate/SKILL.md")).unwrap();
+    assert!(skill.starts_with("---\nname: orchestrate\n"));
+    assert!(skill.contains("/orchestrate") && skill.contains("$orchestrate"));
+    for needed in [
+        "orchestrate request --no-wait --json",
+        "orchestrate request --json",
+        "`approved` (exit 0)",
+        "`denied` (exit 7)",
+        "`withdrawn` (exit 6)",
+        "`expired` or `timeout` (exit 5)",
+        "Ask the user before you delete a card",
+        "Never try to approve a request",
+        "settings, notifications, remote access, sleep mode",
+        "orchestrator_refused",
+        "not_connected",
+    ] {
+        assert!(
+            skill.contains(needed),
+            "the orchestrate Skill omits {needed}"
+        );
+    }
+}
