@@ -101,8 +101,12 @@ pub(super) fn publish_rules(task_id: i64, project: &str) -> String {
          3. Open a pull request with `gh pr create` (not a draft, unless the repository's rules \
          say otherwise). Record its URL with `rap --project \"{project}\" history add {task_id} \
          --reason \"<PR URL>\"`.\n\
-         4. Wait for CI with `gh pr checks <number> --watch` (or poll `gh run list` and \
-         `gh run view`). Keep going until every required check passes. When one fails, read the \
+         4. Wait for CI in the foreground of this turn: run `gh pr checks <number> --watch` \
+         as an ordinary command (never in the background, and never end your turn while \
+         you are waiting: your session closes when the turn ends and a background watcher \
+         dies with it). If the command times out, run it again; or poll `gh pr checks \
+         <number>` with `sleep 60` between runs. Keep going until every required check \
+         passes. When one fails, read the \
          log with `gh run view <run> --log-failed`, fix the cause, commit, and push. If a job \
          failed for a plainly unrelated or flaky reason, rerun it once with \
          `gh run rerun --failed`. Record each change of CI status in the card history.\n\

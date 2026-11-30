@@ -39,6 +39,9 @@ pub struct Observed {
     pub turn_active: Arc<AtomicBool>,
     pub turns_ended: Arc<AtomicUsize>,
     pub last_turn_event_ms: Arc<AtomicI64>,
+    /// How many background tasks (a CI watcher, a dev server) the live session runs now, from
+    /// its `background_tasks_changed` events.
+    pub background_tasks: Arc<AtomicUsize>,
     /// What a live Codex app-server said: the replies to our requests by id, and the turn that
     /// runs now.
     pub rpc_replies: Arc<Mutex<std::collections::HashMap<i64, serde_json::Value>>>,
@@ -114,6 +117,10 @@ impl Observed {
     /// A turn has ended and none runs now.
     pub fn turn_finished(&self) -> bool {
         self.turns_ended.load(Ordering::SeqCst) > 0 && !self.turn_active.load(Ordering::SeqCst)
+    }
+
+    pub fn background_tasks(&self) -> usize {
+        self.background_tasks.load(Ordering::SeqCst)
     }
 
     pub fn turns_ended(&self) -> usize {

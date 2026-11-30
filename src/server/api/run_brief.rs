@@ -221,7 +221,11 @@ mod tests {
             for brief in [fresh, resumed] {
                 assert_eq!(brief.contains("## Publish your work"), on);
                 assert_eq!(brief.contains("gh pr create"), on);
-                assert_eq!(brief.contains("gh pr checks <number> --watch"), on);
+                assert_eq!(
+                    brief.contains("gh pr checks <number> --watch")
+                        && brief.contains("never end your turn while you are waiting"),
+                    on
+                );
                 assert_eq!(brief.contains("gh pr merge <number> --merge"), on);
                 assert!(brief.contains("only to your own cards"));
             }
