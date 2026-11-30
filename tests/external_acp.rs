@@ -264,7 +264,7 @@ fn a_session_runs_steers_ends_and_resumes_like_any_other_provider() {
 fn a_permission_outside_the_table_is_denied_and_recorded() {
     let board = Board::start(Setup {
         mode: "perm",
-        commands: "cargo test\ngit push\ngit status",
+        commands: "cargo test\ngit push --force\ngit status",
         ..Setup::default()
     });
     assert_eq!(board.run(), 202);
@@ -273,7 +273,7 @@ fn a_permission_outside_the_table_is_denied_and_recorded() {
     let lines: Vec<&str> = answers.lines().collect();
     assert_eq!(lines.len(), 3, "{answers}");
     assert!(lines[0].starts_with("cargo test =>") && lines[0].contains("allow-once"));
-    assert!(lines[1].starts_with("git push =>") && lines[1].contains("\"reject\""));
+    assert!(lines[1].starts_with("git push --force =>") && lines[1].contains("\"reject\""));
     assert!(lines[2].starts_with("git status =>") && lines[2].contains("allow-once"));
     let run = board.run_state();
     assert!(run.to_string().contains("Bash"), "denied tool: {run}");
