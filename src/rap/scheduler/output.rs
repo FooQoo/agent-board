@@ -130,6 +130,7 @@ impl Observed {
     }
 
     fn take_line(&self, driver: &'static dyn LiveDriver, line: String) {
+        super::record::tee_out(&line);
         driver.track_turns(self, &line);
         let found = driver.permission_denials(&line);
         if !found.is_empty() {

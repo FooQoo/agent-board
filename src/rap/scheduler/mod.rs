@@ -4,6 +4,7 @@ mod acp;
 mod board_session;
 mod capacity;
 mod claim;
+pub mod claude_policy;
 mod codex_live;
 pub(super) mod driver;
 #[cfg(test)]
@@ -16,6 +17,9 @@ pub mod plan_command;
 pub mod process;
 pub mod providers;
 mod queued;
+mod record;
+#[cfg(test)]
+mod record_harness;
 pub mod runner;
 mod stop;
 mod sweep;

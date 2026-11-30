@@ -1,5 +1,6 @@
 use serde_json::Value;
 
+use super::claude_policy;
 use super::{LaunchRequest, Provider};
 use crate::rap::SessionPhase;
 use crate::rap::worktree::sandbox::{git_writable_roots, writable_roots_override};
@@ -9,24 +10,6 @@ pub struct ProviderCommand {
     pub program: String,
     pub args: Vec<String>,
 }
-
-/// The commands a Claude Code execution session may run without approval. A non-interactive
-/// session cannot ask anyone, so anything outside this list and the `acceptEdits` file edits
-/// is denied. It lets the session report progress with `rap`, run the project's
-/// verification tools, and commit locally; it does not allow pushing, resetting, or any
-/// other shell command.
-pub const CLAUDE_EXECUTION_ALLOWED_TOOLS: &[&str] = &[
-    "Bash(rap:*)",
-    "Bash(cargo:*)",
-    "Bash(pnpm:*)",
-    "Bash(just:*)",
-    "Bash(git status:*)",
-    "Bash(git diff:*)",
-    "Bash(git log:*)",
-    "Bash(git show:*)",
-    "Bash(git add:*)",
-    "Bash(git commit:*)",
-];
 
 /// The `-c` flag that lets a Codex execution session in a card's git worktree commit: the git
 /// folders of the main repository that a linked worktree writes to. Nothing for a normal
@@ -98,10 +81,10 @@ pub fn build_provider_command(request: &LaunchRequest, prompt: &str) -> Provider
                 args.push(native_id.clone());
             }
             if request.claim.phase == SessionPhase::Execution {
-                // Placed before the next flag: `--allowedTools` is variadic, so the flag that
-                // follows it is what keeps the prompt from being read as one more tool.
-                args.push("--allowedTools".into());
-                args.push(CLAUDE_EXECUTION_ALLOWED_TOOLS.join(","));
+                // Placed before `--permission-mode`: `--allowedTools` (the fallback) is
+                // variadic, so the flag that follows it keeps the prompt from being read as one
+                // more tool.
+                args.extend(claude_policy::launch_for(&request.claim.workspace).args());
             }
             args.extend([
                 "--permission-mode".into(),
@@ -348,14 +331,15 @@ mod tests {
         {
             let commands = adapter.commands.borrow();
             let args = &commands[1].args;
-            let flag = args.iter().position(|a| a == "--allowedTools").unwrap();
-            assert_eq!(args[flag + 1], CLAUDE_EXECUTION_ALLOWED_TOOLS.join(","));
-            assert!(args[flag + 1].contains("Bash(rap:*)"));
-            // A flag follows the variadic list, so the prompt is not read as a tool name.
+            // The sandbox replaces the allow-list: its policy comes as one `--settings` JSON.
+            assert!(!args.contains(&"--allowedTools".into()));
+            let flag = args.iter().position(|a| a == "--settings").unwrap();
+            let policy: Value = serde_json::from_str(&args[flag + 1]).unwrap();
+            assert_eq!(policy["sandbox"]["enabled"], true);
             assert!(args[flag + 2].starts_with("--"));
             assert!(!args.iter().any(|a| a.contains("dangerously")));
             // The planning session runs in plan mode and gets no allowlist.
-            assert!(!commands[0].args.contains(&"--allowedTools".into()));
+            assert!(!commands[0].args.contains(&"--settings".into()));
         }
 
         // 3. Question pause -> reopen DB (restart recovery) -> answer -> resume with `--resume`.

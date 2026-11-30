@@ -64,10 +64,15 @@ fn is_github_url(url: &str) -> bool {
 }
 
 /// The rule block for a session that publishes its work, added after the working rules.
+/// How many failed fix rounds a session tries before it records why and stops.
+const MAX_FIX_ROUNDS: u32 = 5;
+/// How long a session waits for checks and the merge before it records why and stops.
+const MAX_WAIT_HOURS: u32 = 3;
+
 pub(super) fn publish_rules(task_id: i64, project: &str) -> String {
     format!(
         "\n## Publish your work\n\n\
-         Your work is not done at a local commit. Publish it and see CI pass.\n\n\
+         Your work is not done at a local commit. Publish it and see it merged.\n\n\
          1. Commit your work on the card's branch (the board made a worktree branch \
          `rap/t{task_id}-<slug>`). Read the repository's AGENTS.md or CONTRIBUTING first and \
          follow its rules for branch names and for pull request titles and bodies. You may \
@@ -81,10 +86,20 @@ pub(super) fn publish_rules(task_id: i64, project: &str) -> String {
          log with `gh run view <run> --log-failed`, fix the cause, commit, and push. If a job \
          failed for a plainly unrelated or flaky reason, rerun it once with \
          `gh run rerun --failed`. Record each change of CI status in the card history.\n\
-         5. Never merge the pull request, and never bypass or skip a failing check.\n\
-         6. If a push or a `gh` command is refused or denied, or you cannot fix a failure after \
-         reasonable attempts, record the reason with `rap --project \"{project}\" history add \
-         {task_id} --reason \"<why>\"` and stop. Do not loop.\n"
+         5. When every required check passes, merge with a merge commit: \
+         `gh pr merge <number> --merge`. If the pull request cannot be merged yet, use \
+         `gh pr merge <number> --auto --merge` so GitHub merges it when the checks pass. Never \
+         use `--admin`, and never bypass or skip a failing check.\n\
+         6. If the pull request becomes conflicting because other work was merged, merge \
+         `origin/main` into your branch, resolve the conflicts, run the repository's own \
+         checks, push, and wait for CI again. A pull request that targets another feature \
+         branch follows the stacked-pull-request rules in AGENTS.md. Keep watching until the \
+         pull request is MERGED, then record the merged pull request URL in the card history \
+         and finish.\n\
+         7. If a push, a `gh` command or the merge is refused or denied, or you cannot fix a \
+         failure after {MAX_FIX_ROUNDS} rounds, or you have waited more than {MAX_WAIT_HOURS} \
+         hours, record the reason with `rap --project \"{project}\" history add {task_id} \
+         --reason \"<why>\"` and stop. Do not loop.\n"
     )
 }
 
