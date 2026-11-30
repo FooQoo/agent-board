@@ -429,6 +429,66 @@ export const AgentInHeader: Story = {
   },
 };
 
+/** The epic of a card, with its run as the server tells it. */
+function answerEpicRun(run: Record<string, unknown>) {
+  answerRunRequests();
+  answerJsonRoutes({
+    '/api/projects/:projectId/epics/:epicId/run': {
+      state: 'idle',
+      stop: null,
+      currentTaskId: null,
+      remainingTaskIds: [9, 10],
+      agentId: 'A-2',
+      anchorTaskId: null,
+      mode: 'subagents',
+      modeReason: null,
+      ...run,
+    },
+  });
+}
+
+const EPIC_CARD = sampleCard({
+  id: 9,
+  assignee: 'ai',
+  assignedAgent: { id: 'A-2', name: 'Parser agent' },
+  epic: { id: 'PARSER', name: 'Parser', color: '#6d5bd0' },
+});
+
+/** The first card of an epic that never ran: the button is Run now, as wide as the log button. */
+export const EpicFirstCardRunNow: Story = {
+  args: { task: EPIC_CARD },
+  beforeEach: () => answerEpicRun({}),
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    const run = await view.findByRole('button', { name: 'Run now' });
+    await runStateRead();
+    expect(run).toBeEnabled();
+    expect(view.queryByRole('button', { name: 'Execution log' })).toBeNull();
+  },
+};
+
+export const EpicFirstCardRunNowPhone: Story = {
+  ...EpicFirstCardRunNow,
+  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    expect(await view.findByRole('button', { name: /今すぐ実行/ })).toBeEnabled();
+    await runStateRead();
+  },
+};
+
+/** While the epic runs, its first card shows the log button again. */
+export const EpicRunningShowsLog: Story = {
+  args: { task: EPIC_CARD },
+  beforeEach: () => answerEpicRun({ state: 'running', currentTaskId: 9, anchorTaskId: 10 }),
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    expect(await view.findByRole('button', { name: 'Execution log' })).toBeEnabled();
+    await runStateRead();
+    expect(view.queryByRole('button', { name: 'Run now' })).toBeNull();
+  },
+};
+
 export const AgentInHeaderPhone: Story = {
   ...AgentInHeader,
   globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },

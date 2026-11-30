@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Agent } from '../../../shared/api/agents';
 import { EpicRunControl } from './EpicRunControl';
-import { NO_RUN } from './runApi';
+import { NO_RUN } from '../../../shared/api/epicRun';
 
 const agent = (id: string, name: string): Agent => ({
   id,
