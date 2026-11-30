@@ -1,40 +1,44 @@
-//! Choosing between the ACP driver and the provider's own for one launch.
+//! Choosing the driver of one launch.
 //!
 //! The setting of a provider comes from `RAP_DRIVER_CLAUDE` / `RAP_DRIVER_CODEX`:
 //!
-//! - unset or empty: the provider's default, `CLAUDE_DEFAULT` / `CODEX_DEFAULT` below;
-//! - `auto`: ACP when the adapter is found and passes the startup probe, else the provider's
-//!   own driver for that launch, with the reason in the run log;
-//! - `acp`: ACP, with no fallback;
-//! - anything else (`native`, `default`): the provider's own driver.
+//! - unset or empty: the provider's default, `CLAUDE_DEFAULT` / `CODEX_DEFAULT` below
+//!   (`legacy` for both);
+//! - `legacy` (also `native`, `default`): the provider's own hand-written driver, on the
+//!   interface built into its CLI;
+//! - `acp-external` (also `acp`, kept as an alias): an external ACP adapter (`codex-acp`,
+//!   `claude-agent-acp`), with no fallback;
+//! - `auto`: the external adapter when it is found and passes the startup probe, else the
+//!   legacy driver for that launch, with the reason in the run log;
+//! - `rap`: our own ACP agent (`rap acp <provider>`, the same binary started as a child), see
+//!   `acp::own`. It is an opt-in; `legacy` goes back, and a binary that cannot be found falls
+//!   back to `legacy` for that launch, with the reason in the run log.
 //!
 //! Resuming. An ACP session resumes over `session/resume` (or `session/load`) with the id the
-//! adapter reported, and both adapters keep their sessions in the provider's own store, so
-//! the id is the provider's own session id. A session saved by the provider's own driver
+//! adapter reported, and both external adapters keep their sessions in the provider's own
+//! store, so the id is the provider's own session id. A session saved by the legacy driver
 //! resumes on that driver, though: `auto` looks for the attempt log that holds the id and
-//! stays on the driver that wrote it. A forced `acp` takes the saved id to the adapter as it
-//! is.
+//! stays on the driver that wrote it. A forced `acp-external` takes the saved id to the
+//! adapter as it is.
 
 use std::path::{Path, PathBuf};
 
 use super::acp;
-use super::{LaunchMode, LiveDriver, SessionPhase, acp_driver, default_driver};
+use super::{LaunchMode, LiveDriver, SessionPhase, acp_driver, default_driver, rap_driver};
 use crate::rap::scheduler::Provider;
 
 /// What a provider gets when its variable is not set. Both providers use the interface built
 /// into their own CLI (Claude's stream-json, Codex's app-server): the owner chose that over an
-/// ACP adapter in between. ACP stays available by setting the variable (`auto` or `acp`),
-/// for providers whose CLI speaks ACP itself or for trying an official adapter. Claude's
-/// adapter was checked against the board's client (initialize, a prompt, steering, cancel,
-/// resume, permissions); Codex's was not.
-pub(super) const CLAUDE_DEFAULT: Setting = Setting::Native;
-pub(super) const CODEX_DEFAULT: Setting = Setting::Native;
+/// ACP adapter in between until our own adapters have shown parity with it.
+pub(super) const CLAUDE_DEFAULT: Setting = Setting::Legacy;
+pub(super) const CODEX_DEFAULT: Setting = Setting::Legacy;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Setting {
     Auto,
-    Acp,
-    Native,
+    AcpExternal,
+    Rap,
+    Legacy,
 }
 
 impl Setting {
@@ -42,8 +46,9 @@ impl Setting {
         match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
             None | Some("") => default,
             Some("auto") => Self::Auto,
-            Some("acp") => Self::Acp,
-            Some(_) => Self::Native,
+            Some("acp" | "acp-external") => Self::AcpExternal,
+            Some("rap") => Self::Rap,
+            Some(_) => Self::Legacy,
         }
     }
 
@@ -52,7 +57,7 @@ impl Setting {
             Provider::ClaudeCode => ("RAP_DRIVER_CLAUDE", CLAUDE_DEFAULT),
             Provider::Codex => ("RAP_DRIVER_CODEX", CODEX_DEFAULT),
             // An external provider has no other driver.
-            Provider::External(_) => return Self::Acp,
+            Provider::External(_) => return Self::AcpExternal,
         };
         Self::parse(std::env::var(variable).ok().as_deref(), default)
     }
@@ -77,8 +82,8 @@ pub(super) fn decide(
     probe: impl FnOnce(&Path) -> Result<(), String>,
 ) -> Decision {
     match setting {
-        Setting::Native => Decision::Native,
-        Setting::Acp => Decision::Acp,
+        Setting::Legacy | Setting::Rap => Decision::Native,
+        Setting::AcpExternal => Decision::Acp,
         Setting::Auto if saved_by_native => {
             Decision::Fallback("the saved session was started by the provider's own driver".into())
         }
@@ -119,6 +124,19 @@ pub(in crate::rap::scheduler) fn select(
     }
     if !mode.is_live() || phase != SessionPhase::Execution {
         return native(None);
+    }
+    if Setting::of(provider) == Setting::Rap {
+        return match acp::own_program() {
+            Some(_) => Selected {
+                driver: rap_driver(provider),
+                fallback: None,
+            },
+            None => {
+                let reason = "the board's own binary was not found, so it cannot start rap acp";
+                eprintln!("rap: driver fallback provider={provider:?} because {reason}");
+                native(Some(reason.to_owned()))
+            }
+        };
     }
     let saved_by_native = resumed.is_some_and(|(log_dir, id)| saved_by_native_driver(log_dir, id));
     let decision = decide(
@@ -193,5 +211,7 @@ fn saved_by_native_driver(log_dir: &Path, id: &str) -> bool {
     false
 }
 
+#[cfg(test)]
+mod rap_tests;
 #[cfg(test)]
 mod tests;

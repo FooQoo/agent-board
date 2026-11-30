@@ -45,6 +45,20 @@ fn a_tool_call_and_its_result_are_events() {
         "_meta": {"claudeCode": {"toolName": "Bash"}},
     }));
     assert_eq!(normalize_acp(&named)[0].tool.as_ref().unwrap().name, "Bash");
+    // Every provider's meta key gives the same neutral event for the same tool.
+    for key in TOOL_NAME_META_KEYS {
+        let call = update(json!({
+            "sessionUpdate": "tool_call", "toolCallId": "t3", "title": "Run", "kind": "execute",
+            "rawInput": {"command": "cargo test"}, "_meta": {*key: {"toolName": "Bash"}},
+        }));
+        let event = &normalize_acp(&call)[0];
+        let tool = event.tool.as_ref().unwrap();
+        assert_eq!(
+            (tool.name.as_str(), tool.input.as_str()),
+            ("Bash", "cargo test"),
+            "{key}"
+        );
+    }
 }
 
 #[test]

@@ -9,7 +9,9 @@ mod normalizer;
 mod notes;
 mod tail;
 
-pub use acp::{ACP_LOG_MARKER, is_acp_marker, normalize_acp};
+pub use acp::{
+    ACP_LOG_MARKER, TOOL_NAME_META_KEYS, is_acp_marker, normalize_acp, tool_name_in_meta,
+};
 pub use claude::normalize_claude;
 pub use codex::normalize_codex;
 pub use event::{

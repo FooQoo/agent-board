@@ -5,6 +5,10 @@
 
 use serde_json::Value;
 
+mod meta;
+
+pub use meta::{TOOL_NAME_META_KEYS, tool_name_in_meta};
+
 use super::event::{
     INPUT_LIMIT, LogEvent, LogKind, LogStatus, OUTPUT_LIMIT, ToolCall, ToolOutput, cut,
 };
@@ -101,13 +105,14 @@ fn update(update: Option<&Value>) -> Vec<LogEvent> {
     }
 }
 
-/// The name of a tool: the adapter's own (`_meta.claudeCode.toolName`), else by kind.
+/// The name of a tool: the agent's own (see `meta`), else by kind.
 fn tool_name(update: &Value) -> String {
     if let Some(name) = update
-        .pointer("/_meta/claudeCode/toolName")
-        .and_then(Value::as_str)
+        .get("_meta")
+        .and_then(Value::as_object)
+        .and_then(tool_name_in_meta)
     {
-        return name.to_owned();
+        return name;
     }
     match update.get("kind").and_then(Value::as_str) {
         Some("execute") => "command".to_owned(),

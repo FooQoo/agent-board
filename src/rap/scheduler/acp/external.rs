@@ -23,6 +23,7 @@ pub(in crate::rap::scheduler) fn driver(id: ExternalId) -> &'static AcpDriver {
     drivers.entry(id.slug()).or_insert_with(|| {
         Box::leak(Box::new(AcpDriver {
             provider: Provider::External(id),
+            own: false,
         }))
     })
 }

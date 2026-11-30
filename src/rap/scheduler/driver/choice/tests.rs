@@ -8,18 +8,24 @@ fn never(_: &Path) -> Result<(), String> {
 fn the_setting_is_read_from_the_value_or_the_providers_default() {
     let of = Setting::parse;
     assert_eq!(of(None, Setting::Auto), Setting::Auto);
-    assert_eq!(of(Some(""), Setting::Native), Setting::Native);
-    assert_eq!(of(Some(" ACP "), Setting::Native), Setting::Acp);
-    assert_eq!(of(Some("auto"), Setting::Native), Setting::Auto);
+    assert_eq!(of(Some(""), Setting::Legacy), Setting::Legacy);
+    assert_eq!(of(Some(" ACP "), Setting::Legacy), Setting::AcpExternal);
+    assert_eq!(of(Some("auto"), Setting::Legacy), Setting::Auto);
+    assert_eq!(
+        of(Some("acp-external"), Setting::Legacy),
+        Setting::AcpExternal
+    );
+    assert_eq!(of(Some(" RAP "), Setting::Legacy), Setting::Rap);
+    assert_eq!(of(Some("legacy"), Setting::Auto), Setting::Legacy);
     for old in ["native", "default", "codex", "claude"] {
-        assert_eq!(of(Some(old), Setting::Auto), Setting::Native, "{old}");
+        assert_eq!(of(Some(old), Setting::Auto), Setting::Legacy, "{old}");
     }
 }
 
 #[test]
 fn both_providers_default_to_the_driver_built_on_their_own_cli() {
-    assert_eq!(CLAUDE_DEFAULT, Setting::Native);
-    assert_eq!(CODEX_DEFAULT, Setting::Native);
+    assert_eq!(CLAUDE_DEFAULT, Setting::Legacy);
+    assert_eq!(CODEX_DEFAULT, Setting::Legacy);
 }
 
 #[test]
@@ -46,9 +52,12 @@ fn auto_uses_the_adapter_only_when_found_and_probed() {
 
 #[test]
 fn an_explicit_setting_never_falls_back_or_probes() {
-    assert_eq!(decide(Setting::Acp, None, true, never), Decision::Acp);
     assert_eq!(
-        decide(Setting::Native, None, false, never),
+        decide(Setting::AcpExternal, None, true, never),
+        Decision::Acp
+    );
+    assert_eq!(
+        decide(Setting::Legacy, None, false, never),
         Decision::Native
     );
 }
