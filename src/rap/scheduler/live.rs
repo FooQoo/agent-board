@@ -14,17 +14,14 @@
 
 use std::collections::HashMap;
 use std::io::Write;
-use std::process::{Child, ChildStdin};
-use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
+use std::process::ChildStdin;
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use super::idle::{Process, close_when_idle};
 use super::output::Observed;
 use super::providers::{ProviderCommand, build_provider_command};
 use super::runner::LaunchRequest;
-use super::{Provider, codex_live};
-use crate::rap::SessionPhase;
 
 pub(super) fn now_millis() -> i64 {
     std::time::SystemTime::now()
@@ -209,50 +206,6 @@ pub(super) enum Kind {
     Codex,
 }
 
-/// Whether a launch runs live: only execution sessions, and only when the server keeps a hub.
-pub(super) fn kind_of(hub_set: bool, provider: Provider, phase: SessionPhase) -> Option<Kind> {
-    match (hub_set && phase == SessionPhase::Execution, provider) {
-        (true, Provider::ClaudeCode) => Some(Kind::Claude),
-        (true, Provider::Codex) => Some(Kind::Codex),
-        (false, _) => None,
-    }
-}
-
-/// The command of a live run of `kind`.
-pub(super) fn command_of(kind: Kind, request: &LaunchRequest) -> ProviderCommand {
-    match kind {
-        Kind::Claude => build_live_command(request),
-        Kind::Codex => codex_live::command(),
-    }
-}
-
-/// Take the child's stdin, start the session with `prompt`, register it, and start the thread
-/// that closes stdin when the turns are over. Returns that thread, joined when the child has
-/// exited.
-pub(super) fn attach(
-    kind: Kind,
-    child: &mut Child,
-    request: &LaunchRequest,
-    prompt: &str,
-    hub: &LiveHub,
-    observed: Observed,
-    done: Arc<AtomicBool>,
-) -> Option<std::thread::JoinHandle<()>> {
-    let work_id = request.claim.work_id.0;
-    match kind {
-        Kind::Claude => {
-            let input = LiveInput::new(child.stdin.take()?, Arc::new(ClaudeDialect));
-            input.write_line(&user_message(prompt)).ok()?;
-            hub.register(work_id, input.clone());
-            let process = Process::of(child.id());
-            Some(std::thread::spawn(move || {
-                close_when_idle(&input, &observed, &done, &process);
-            }))
-        }
-        Kind::Codex => codex_live::attach(child, request, prompt, hub, observed, done),
-    }
-}
-
 /// Whether the child's exit was a clean end of its work: it exited with success (or the board
 /// ended it after its last turn), and a live
 /// Codex session also finished a turn (an app-server that never ran one did not do the work).
@@ -276,6 +229,7 @@ impl Observed {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::rap::scheduler::Provider;
 
     #[test]
     fn a_user_message_and_an_interrupt_are_single_json_lines() {

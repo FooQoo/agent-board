@@ -4,6 +4,7 @@ mod board_session;
 mod capacity;
 mod claim;
 mod codex_live;
+mod driver;
 #[cfg(test)]
 mod golden_tests;
 mod idle;

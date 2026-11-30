@@ -3,12 +3,11 @@
 //! environment of a launch is the same for every provider: only the connection secret, which
 //! the worker sets or removes (see `worker.rs`).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use super::live::{Kind, command_of};
+use super::driver::{LaunchMode, select_driver};
 use super::{
     AttemptId, Claim, LaunchRequest, Provider, ProviderCommand, SessionId, SessionPhase, WorkId,
-    build_provider_command, build_request_plan_command,
 };
 
 fn request(provider: Provider, phase: SessionPhase, native_id: Option<&str>) -> LaunchRequest {
@@ -36,13 +35,38 @@ fn argv(command: &ProviderCommand) -> Vec<&str> {
         .collect()
 }
 
+/// The command the selected driver builds, which is what the worker starts.
+fn built(request: &LaunchRequest, mode: &LaunchMode<'_>) -> ProviderCommand {
+    select_driver(request.claim.provider, request.claim.phase, mode).command(request, mode)
+}
+
+fn one_shot(request: &LaunchRequest, prompt: &str) -> ProviderCommand {
+    built(request, &LaunchMode::OneShot { prompt })
+}
+
+fn live(request: &LaunchRequest) -> ProviderCommand {
+    built(request, &LaunchMode::Live)
+}
+
+fn request_plan(
+    provider: Provider,
+    native_id: Option<&str>,
+    workspace: &Path,
+    data_dir: &Path,
+    brief: &str,
+) -> ProviderCommand {
+    let mut request = request(provider, SessionPhase::Planning, native_id);
+    request.claim.workspace = workspace.to_path_buf();
+    built(&request, &LaunchMode::RequestPlan { brief, data_dir })
+}
+
 const CLAUDE_TOOLS: &str = "Bash(rap:*),Bash(cargo:*),Bash(pnpm:*),Bash(just:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*)";
 const CLAUDE_PLAN_TOOLS: &str = "Bash(rap:*),Read,Grep,Glob,Bash(ls:*),Bash(git status:*),Bash(git log:*),Bash(git diff:*),Bash(git show:*)";
 
 #[test]
 fn claude_one_shot_launches() {
     use Provider::ClaudeCode as P;
-    let exec = build_provider_command(&request(P, SessionPhase::Execution, None), "go");
+    let exec = one_shot(&request(P, SessionPhase::Execution, None), "go");
     assert_eq!(
         argv(&exec),
         [
@@ -58,7 +82,7 @@ fn claude_one_shot_launches() {
             "go"
         ]
     );
-    let plan = build_provider_command(&request(P, SessionPhase::Planning, None), "go");
+    let plan = one_shot(&request(P, SessionPhase::Planning, None), "go");
     assert_eq!(
         argv(&plan),
         [
@@ -72,7 +96,7 @@ fn claude_one_shot_launches() {
             "go"
         ]
     );
-    let resume = build_provider_command(&request(P, SessionPhase::Execution, Some("sid")), "go");
+    let resume = one_shot(&request(P, SessionPhase::Execution, Some("sid")), "go");
     assert_eq!(
         argv(&resume),
         [
@@ -90,8 +114,7 @@ fn claude_one_shot_launches() {
             "go"
         ]
     );
-    let plan_resume =
-        build_provider_command(&request(P, SessionPhase::Planning, Some("sid")), "go");
+    let plan_resume = one_shot(&request(P, SessionPhase::Planning, Some("sid")), "go");
     assert_eq!(
         argv(&plan_resume),
         [
@@ -111,10 +134,11 @@ fn claude_one_shot_launches() {
 
 #[test]
 fn claude_live_launches() {
-    let exec = command_of(
-        Kind::Claude,
-        &request(Provider::ClaudeCode, SessionPhase::Execution, None),
-    );
+    let exec = live(&request(
+        Provider::ClaudeCode,
+        SessionPhase::Execution,
+        None,
+    ));
     assert_eq!(
         argv(&exec),
         [
@@ -131,10 +155,11 @@ fn claude_live_launches() {
             "--verbose"
         ]
     );
-    let resume = command_of(
-        Kind::Claude,
-        &request(Provider::ClaudeCode, SessionPhase::Execution, Some("sid")),
-    );
+    let resume = live(&request(
+        Provider::ClaudeCode,
+        SessionPhase::Execution,
+        Some("sid"),
+    ));
     assert_eq!(
         argv(&resume),
         [
@@ -159,7 +184,7 @@ fn claude_live_launches() {
 fn claude_request_plan_launches() {
     let ws = PathBuf::from("/ws");
     let data = PathBuf::from("/data");
-    let fresh = build_request_plan_command(Provider::ClaudeCode, None, &ws, &data, "brief");
+    let fresh = request_plan(Provider::ClaudeCode, None, &ws, &data, "brief");
     assert_eq!(
         argv(&fresh),
         [
@@ -176,8 +201,7 @@ fn claude_request_plan_launches() {
             "brief"
         ]
     );
-    let resumed =
-        build_request_plan_command(Provider::ClaudeCode, Some("sid"), &ws, &data, "brief");
+    let resumed = request_plan(Provider::ClaudeCode, Some("sid"), &ws, &data, "brief");
     assert_eq!(
         argv(&resumed),
         [
@@ -201,7 +225,7 @@ fn claude_request_plan_launches() {
 #[test]
 fn codex_one_shot_launches() {
     use Provider::Codex as P;
-    let exec = build_provider_command(&request(P, SessionPhase::Execution, None), "go");
+    let exec = one_shot(&request(P, SessionPhase::Execution, None), "go");
     assert_eq!(
         argv(&exec),
         [
@@ -215,7 +239,7 @@ fn codex_one_shot_launches() {
             "go"
         ]
     );
-    let plan = build_provider_command(&request(P, SessionPhase::Planning, None), "go");
+    let plan = one_shot(&request(P, SessionPhase::Planning, None), "go");
     assert_eq!(
         argv(&plan),
         [
@@ -229,7 +253,7 @@ fn codex_one_shot_launches() {
             "go"
         ]
     );
-    let resume = build_provider_command(&request(P, SessionPhase::Execution, Some("tid")), "go");
+    let resume = one_shot(&request(P, SessionPhase::Execution, Some("tid")), "go");
     assert_eq!(
         argv(&resume),
         [
@@ -243,8 +267,7 @@ fn codex_one_shot_launches() {
             "go"
         ]
     );
-    let plan_resume =
-        build_provider_command(&request(P, SessionPhase::Planning, Some("tid")), "go");
+    let plan_resume = one_shot(&request(P, SessionPhase::Planning, Some("tid")), "go");
     assert_eq!(
         argv(&plan_resume),
         [
@@ -263,10 +286,11 @@ fn codex_one_shot_launches() {
 #[test]
 fn codex_live_launch_is_the_app_server_for_fresh_and_resumed_runs() {
     for native_id in [None, Some("tid")] {
-        let command = command_of(
-            Kind::Codex,
-            &request(Provider::Codex, SessionPhase::Execution, native_id),
-        );
+        let command = live(&request(
+            Provider::Codex,
+            SessionPhase::Execution,
+            native_id,
+        ));
         assert_eq!(
             argv(&command),
             ["codex", "app-server", "--listen", "stdio://"]
@@ -278,7 +302,7 @@ fn codex_live_launch_is_the_app_server_for_fresh_and_resumed_runs() {
 fn codex_request_plan_launches() {
     let ws = PathBuf::from("/ws");
     let data = PathBuf::from("/data");
-    let fresh = build_request_plan_command(Provider::Codex, None, &ws, &data, "brief");
+    let fresh = request_plan(Provider::Codex, None, &ws, &data, "brief");
     assert_eq!(
         argv(&fresh),
         [
@@ -294,7 +318,7 @@ fn codex_request_plan_launches() {
             "brief"
         ]
     );
-    let resumed = build_request_plan_command(Provider::Codex, Some("tid"), &ws, &data, "brief");
+    let resumed = request_plan(Provider::Codex, Some("tid"), &ws, &data, "brief");
     assert_eq!(
         argv(&resumed),
         ["codex", "exec", "resume", "tid", "--json", "brief"]
