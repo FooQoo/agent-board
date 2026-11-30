@@ -122,7 +122,15 @@ export function RunLogView({
       if (followingRef.current) el.scrollTop = el.scrollHeight;
     });
     watch.observe(el);
-    return () => watch.disconnect();
+    // The keyboard of a phone shrinks the visual viewport before it resizes the sheet.
+    const pin = () => {
+      if (followingRef.current) el.scrollTop = el.scrollHeight;
+    };
+    window.visualViewport?.addEventListener('resize', pin);
+    return () => {
+      watch.disconnect();
+      window.visualViewport?.removeEventListener('resize', pin);
+    };
   }, []);
 
   const onScroll = () => {

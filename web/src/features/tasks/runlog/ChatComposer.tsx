@@ -10,6 +10,7 @@ import { keepFocusOnPress } from '@/shared/ui/keepFocus';
 import { Textarea } from '@/shared/ui/textarea';
 import { COUNTER_FROM, isCoarsePointer, readDraft, writeDraft } from './composerDraft';
 import { NOTE_LIMIT } from './sendNote';
+import './composer.css';
 
 /** What a note does now: typed into the live session, left for the agent's next step, or resumes it. */
 export type ComposerMode = 'live' | 'queue' | 'resume';
@@ -61,6 +62,12 @@ export function ChatComposer({
   const trimmed = text.trim();
   const length = [...text].length;
   const stop = !off && working && mode === 'live' && trimmed === '' && onStop !== undefined;
+
+  // On a computer the field is ready to type in; a touch screen would raise its keyboard over the log.
+  useEffect(() => {
+    if (isCoarsePointer() || off) return;
+    field.current?.focus({ preventScroll: true });
+  }, [off]);
 
   useEffect(() => {
     writeDraft(projectId, taskId, text);
@@ -120,8 +127,10 @@ export function ChatComposer({
         : null;
   return (
     <div
-      className="flex flex-col gap-1.5"
+      className="runlog-composer flex flex-col gap-1.5"
       data-composer-mode={off ? 'off' : mode}
+      role="group"
+      aria-label={t('runLog.noteLabel')}
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes('Files')) event.preventDefault();
       }}
@@ -150,6 +159,7 @@ export function ChatComposer({
       {images.attachments.length > 0 && (
         <ComposerThumbs
           attachments={images.attachments}
+          className="runlog-composer__thumbs"
           label={t('editor.attachmentsLabel')}
           removeLabel={(name) => t('askAi.removeImage', { name })}
           onRemove={images.remove}
@@ -186,7 +196,8 @@ export function ChatComposer({
         </Button>
         <Textarea
           ref={field}
-          className="min-h-10 max-h-[9.5rem] flex-1 resize-none text-base md:text-sm"
+          // At least 16px on a touch screen, so iOS does not zoom in when the field gets the focus.
+          className="min-h-10 max-h-[9.5rem] flex-1 resize-none text-sm pointer-coarse:text-base"
           aria-label={t('runLog.noteLabel')}
           placeholder={
             mode === 'resume' ? t('runLog.resumePlaceholder') : t('runLog.notePlaceholder')

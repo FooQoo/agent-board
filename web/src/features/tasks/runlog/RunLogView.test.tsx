@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RunLogView } from './RunLogView';
 import type { LogEvent } from './runLogModel';
 import { manyEvents } from './runLogSamples';
@@ -136,5 +136,35 @@ describe('RunLogView', () => {
     rerender(<RunLogView events={[...tool, say(2)]} status="open" loaded />);
     expect(screen.getByLabelText('Output').textContent?.split('\n')).toHaveLength(20);
     expect(screen.getByText('message 2')).toBeTruthy();
+  });
+
+  it('stays at the bottom when the view is resized while following, and not once scrolled up', () => {
+    const callbacks: ((entries: unknown[]) => void)[] = [];
+    const resized = () => {
+      for (const callback of callbacks) callback([]);
+    };
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: (entries: unknown[]) => void) {
+          callbacks.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    render(<RunLogView events={manyEvents(3)} status="open" loaded />);
+    const scroller = screen.getByRole('log');
+    metrics(scroller, { scrollHeight: 1000, clientHeight: 200 });
+    // The composer grew or the keyboard opened: the view got shorter, the bottom moved.
+    scroller.scrollTop = 600;
+    resized();
+    expect(scroller.scrollTop).toBe(1000);
+    scroller.scrollTop = 100;
+    fireEvent.scroll(scroller);
+    resized();
+    expect(scroller.scrollTop).toBe(100);
+    vi.unstubAllGlobals();
   });
 });

@@ -158,6 +158,23 @@ export const AttachImages: Story = {
 };
 
 export const PhoneLive: Story = PHONE;
+
+/** The keyboard is up (the root marker): the pictures to send fold to one small line. */
+export const PhoneKeyboardOpen: Story = {
+  ...PHONE,
+  beforeEach: () => {
+    sessionStorage.clear();
+    document.documentElement.setAttribute('data-visual-keyboard', '');
+    return () => document.documentElement.removeAttribute('data-visual-keyboard');
+  },
+  play: async () => {
+    const page = within(document.body);
+    const png = new File(['x'], 'shot.png', { type: 'image/png' });
+    await userEvent.upload(await page.findByTestId('composer-picker'), png);
+    const thumb = (await page.findByRole('list', { name: /attach/i })).querySelector('li');
+    await expect((thumb as HTMLElement).offsetHeight).toBe(32);
+  },
+};
 export const PhoneStoppable: Story = {
   ...PHONE,
   args: { ...PHONE.args, log: WORKING_LOG, onStop: fn(async () => null) },

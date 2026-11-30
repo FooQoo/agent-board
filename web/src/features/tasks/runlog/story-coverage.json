@@ -233,6 +233,11 @@
                 "sent with images"
               ],
               "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-keyboard-open",
+              "states": ["sheet", "keyboard open", "pictures folded to one line", "phone"],
+              "interaction": true
             }
           ]
         }
@@ -418,6 +423,11 @@
                 "text required",
                 "sent with images"
               ],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-keyboard-open",
+              "states": ["sheet", "keyboard open", "pictures folded to one line", "phone"],
               "interaction": true
             }
           ]
