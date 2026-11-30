@@ -149,6 +149,12 @@ mod tests {
                 .to_vec();
             let store = RapStore::open(&root.path().join("rap.db")).unwrap();
             let scheduler = SchedulerStore::new(store.clone());
+            // These tests are about one execution slot, whatever the product default is.
+            scheduler
+                .set_settings(super::super::SchedulerSettings {
+                    max_sessions: std::num::NonZeroU32::new(1).unwrap(),
+                })
+                .unwrap();
             Self {
                 _root: root,
                 store,
