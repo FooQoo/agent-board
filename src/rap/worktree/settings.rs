@@ -69,12 +69,13 @@ impl RapStore {
         })
     }
 
-    /// How many worktrees exist on disk (or are being made), except the one of one card.
+    /// How many worktrees count against the limit, except the one of one card: those on disk or
+    /// being made. A removal that is under way or done counts for none (see `removal`).
     pub fn worktrees_in_use_except(&self, project_id: &str, task_id: i64) -> Result<i64, RapError> {
         self.read(|conn| {
             Ok(conn.query_row(
                 "SELECT COUNT(*) FROM board_worktrees
-                 WHERE mode = 'worktree' AND state NOT IN ('removed')
+                 WHERE mode = 'worktree' AND state NOT IN ('removing', 'removed')
                    AND NOT (project_id = ?1 AND task_id = ?2)",
                 params![project_id, task_id],
                 |row| row.get(0),

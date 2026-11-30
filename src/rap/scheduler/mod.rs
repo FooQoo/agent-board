@@ -21,6 +21,7 @@ mod queued;
 mod record;
 #[cfg(test)]
 mod record_harness;
+mod reservations;
 pub mod runner;
 mod stop;
 mod sweep;

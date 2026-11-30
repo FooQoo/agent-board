@@ -7,6 +7,7 @@ mod autoseed;
 mod exec;
 pub mod git;
 mod lifecycle;
+mod removal;
 pub mod sandbox;
 mod settings;
 pub mod setup;
@@ -141,6 +142,9 @@ pub struct WorktreeManager {
     root: PathBuf,
     // Serializes `ensure_worktree`, so two callers do not both create one card's worktree.
     gate: Arc<Mutex<()>>,
+    // Held through every removal, so the sweep never finishes one that is still under way.
+    // Taken after `gate` when both are held.
+    removal: Arc<Mutex<()>>,
     // Clones a dependency folder into a new worktree; replaced in tests.
     copier: autoseed::CowCopier,
 }
@@ -154,6 +158,7 @@ impl WorktreeManager {
             store,
             root: root.canonicalize()?,
             gate: Arc::default(),
+            removal: Arc::default(),
             copier: autoseed::cow_copy,
         })
     }
@@ -249,11 +254,9 @@ impl WorktreeManager {
                 .filter(|w| w.mode == Mode::Worktree && w.state == State::Retained)
                 .any(|w| self.remove(&w.project_id, w.task_id).is_ok());
             if !reclaimed {
-                return Err(WorktreeError::Limit(format!(
-                    "Waiting for a worktree: {existing} of {limit} worktrees exist, and none can be \
-                     removed without losing work (clean retained worktrees were already removed). \
-                     Finish or remove one, or raise the limit."
-                )));
+                return Err(WorktreeError::Limit(
+                    self.limit_reason(project_id, task_id, limit)?,
+                ));
             }
         }
     }
@@ -374,8 +377,10 @@ impl WorktreeManager {
 
     /// Removes a card's worktree and its branch. It refuses, and changes nothing, when the
     /// worktree has uncommitted changes or the branch has commits that are neither on the base
-    /// nor on a remote. It never forces.
+    /// nor on a remote. It forces only to finish a removal that stopped half way, and only
+    /// over files that were deleted (see `removal`).
     pub fn remove(&self, project_id: &str, task_id: i64) -> Result<(), WorktreeError> {
+        let _removal = self.removal.lock().unwrap_or_else(|e| e.into_inner());
         let Some(row) = self.store.worktree_of(project_id, task_id)? else {
             return Err(RapError::NotFound("worktree").into());
         };
@@ -383,6 +388,10 @@ impl WorktreeManager {
             self.store
                 .set_worktree_state(project_id, task_id, State::Removed, None)?;
             return Ok(());
+        }
+        // A removal that stopped half way was checked when it began; finish it.
+        if row.state == State::Removing {
+            return self.finish_removal(&row);
         }
         let git = Git::new(&row.repo_root);
         if row.path.is_dir() {
@@ -404,17 +413,7 @@ impl WorktreeManager {
         }
         self.store
             .set_worktree_state(project_id, task_id, State::Removing, None)?;
-        if row.path.is_dir() {
-            let _ = git.unlock(&row.path);
-            git.remove_worktree(&row.path)?;
-        }
-        git.prune()?;
-        if branch_exists {
-            git.delete_branch(&row.branch)?;
-        }
-        self.store
-            .set_worktree_state(project_id, task_id, State::Removed, None)?;
-        Ok(())
+        self.finish_removal(&row)
     }
 
     /// What `git worktree list` reports for a repository.

@@ -59,6 +59,8 @@ pub struct ReconcileReport {
     pub still_running: usize,
     pub confirmed_stopped: usize,
     pub marked_unknown: usize,
+    /// Workspace reservations of planning runs that no dispatch holds any more.
+    pub released_planning: usize,
 }
 
 /// Coordinates atomic claims, provider launches, and crash/event-loss recovery.
@@ -223,6 +225,7 @@ impl<'a> RapRunner<'a> {
                 }
             }
         }
+        report.released_planning = self.scheduler.release_idle_planning()?;
         Ok(report)
     }
 }

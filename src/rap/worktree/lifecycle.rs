@@ -64,6 +64,8 @@ pub struct Reconcile {
     pub retried: Vec<(String, i64)>,
     /// Worktrees whose folder is gone; they are made again when their card runs.
     pub missing: Vec<(String, i64)>,
+    /// Worktrees whose removal had stopped half way and was finished.
+    pub removals_finished: Vec<(String, i64)>,
     /// Worktrees marked in use that no run holds any more.
     pub released: usize,
     /// Folders under the worktrees root that no row names; never deleted.
@@ -119,6 +121,7 @@ impl WorktreeManager {
             return Err(WorktreeError::Refused("a run is using it".to_owned()));
         }
         let inspection = self.inspect_row(&row)?;
+        let _removal = self.removal.lock().unwrap_or_else(|e| e.into_inner());
         let git = Git::new(&row.repo_root);
         self.store
             .set_worktree_state(project_id, task_id, State::Removing, None)?;
@@ -164,12 +167,9 @@ impl WorktreeManager {
                     report.retried.push(key);
                 }
                 State::Removing => {
-                    let state = if row.path.is_dir() {
-                        State::Ready
-                    } else {
-                        State::Removed
-                    };
-                    self.store.set_worktree_state(&key.0, key.1, state, None)?;
+                    if let Ok(Some(_)) = self.resume_removal(&key.0, key.1) {
+                        report.removals_finished.push(key);
+                    }
                 }
                 State::Ready | State::Retained | State::InUse if !row.path.is_dir() => {
                     self.store.set_worktree_note(
@@ -216,6 +216,16 @@ impl WorktreeManager {
             let Some(row) = self.store.worktree_of(&listed.project_id, listed.task_id)? else {
                 continue;
             };
+            if row.mode == Mode::Worktree && row.state == State::Removing {
+                match self.resume_removal(&row.project_id, row.task_id) {
+                    Ok(Some(_)) => report.removed.push(row),
+                    Ok(None) => {}
+                    Err(e) => report
+                        .kept
+                        .push((row.project_id, row.task_id, e.to_string())),
+                }
+                continue;
+            }
             if row.mode != Mode::Worktree || !matches!(row.state, State::Ready | State::Retained) {
                 continue;
             }

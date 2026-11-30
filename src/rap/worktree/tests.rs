@@ -734,3 +734,118 @@ fn the_real_copier_never_leaves_a_partial_copy() {
     ));
     assert!(!to.exists());
 }
+
+/// A worktree whose removal began and stopped half way, with some of its files already gone.
+fn half_removed(f: &Fixture, task: i64) -> Worktree {
+    let row = f
+        .manager
+        .ensure_worktree("p1", task, "Half", &f.repo)
+        .unwrap();
+    std::fs::remove_file(row.path.join("a.txt")).unwrap();
+    f.manager
+        .store
+        .set_worktree_state("p1", task, State::Removing, None)
+        .unwrap();
+    row
+}
+
+fn state_of(f: &Fixture, task: i64) -> State {
+    f.manager
+        .store
+        .worktree_of("p1", task)
+        .unwrap()
+        .unwrap()
+        .state
+}
+
+#[test]
+fn a_removal_that_stopped_half_way_is_finished_at_start() {
+    let f = fixture();
+    let row = half_removed(&f, 61);
+    // A plain removal is what got stuck: git sees the missing file as a change.
+    let git = Git::new(&f.repo);
+    git.unlock(&row.path).unwrap();
+    assert!(git.remove_worktree(&row.path).is_err());
+    let report = f.manager.reconcile().unwrap();
+    assert_eq!(report.removals_finished, vec![("p1".to_owned(), 61)]);
+    assert_eq!(state_of(&f, 61), State::Removed);
+    assert!(!row.path.exists());
+    assert!(!git.branch_exists(&row.branch));
+}
+
+#[test]
+fn the_sweep_finishes_a_stuck_removal_and_a_folder_without_its_git_link() {
+    let f = fixture();
+    let row = half_removed(&f, 62);
+    std::fs::remove_file(row.path.join(".git")).unwrap();
+    let report = f.manager.sweep(10, |_, _| CardFate::Done).unwrap();
+    assert_eq!(report.removed.len(), 1);
+    assert_eq!(state_of(&f, 62), State::Removed);
+    assert!(!row.path.exists());
+    let listed = Git::new(&f.repo).list().unwrap();
+    assert!(listed.iter().all(|w| !same_path(&w.path, &row.path)));
+}
+
+#[test]
+fn a_half_removed_worktree_with_a_change_is_kept_with_the_reason() {
+    let f = fixture();
+    let row = half_removed(&f, 63);
+    std::fs::write(row.path.join("new.txt"), "work\n").unwrap();
+    let report = f.manager.sweep(10, |_, _| CardFate::Done).unwrap();
+    assert!(report.removed.is_empty());
+    assert_eq!(report.kept.len(), 1);
+    let kept = f.manager.store.worktree_of("p1", 63).unwrap().unwrap();
+    assert_eq!(kept.state, State::Retained);
+    assert!(
+        kept.reason.contains("uncommitted changes"),
+        "{}",
+        kept.reason
+    );
+    assert_eq!(
+        std::fs::read_to_string(row.path.join("new.txt")).unwrap(),
+        "work\n"
+    );
+}
+
+#[test]
+fn a_removal_under_way_takes_no_place_and_a_full_limit_says_which_cards_hold_it() {
+    let f = fixture();
+    f.manager.store.set_worktree_limit(Some(2)).unwrap();
+    half_removed(&f, 64);
+    // The stuck removal counts for nothing: two more cards get their worktrees.
+    f.manager
+        .ensure_worktree("p1", 65, "Busy", &f.repo)
+        .unwrap();
+    f.manager
+        .store
+        .set_worktree_state("p1", 65, State::InUse, None)
+        .unwrap();
+    let kept = f
+        .manager
+        .ensure_worktree("p1", 66, "Kept", &f.repo)
+        .unwrap();
+    std::fs::write(kept.path.join("dirty.txt"), "x").unwrap();
+    // The sweep finishes 64, keeps 66 with its reason, and leaves 65 to its run.
+    let fate = |_: &str, task: i64| {
+        if task == 66 {
+            CardFate::Done
+        } else {
+            CardFate::Active
+        }
+    };
+    f.manager.sweep(10, fate).unwrap();
+    let err = f
+        .manager
+        .ensure_worktree("p1", 67, "Next", &f.repo)
+        .unwrap_err();
+    let WorktreeError::Limit(reason) = err else {
+        panic!("{err}");
+    };
+    assert!(reason.contains("2 of 2"), "{reason}");
+    assert!(reason.contains("card #65 (a run is using it)"), "{reason}");
+    assert!(
+        reason.contains("card #66 (kept: it has uncommitted changes)"),
+        "{reason}"
+    );
+    assert!(!reason.contains("#64"), "{reason}");
+}
