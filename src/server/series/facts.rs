@@ -50,7 +50,7 @@ pub(super) fn gather(
     let mut cards = HashMap::new();
     for task in members {
         let human = task.assignee == Assignee::Human;
-        let runnable_lane = task.task_status == Column::Todo && !human;
+        let runnable_lane = matches!(task.task_status, Column::Todo | Column::Doing) && !human;
         let has_tool = !runnable_lane
             || files
                 .task_agent_tool(project, task.id)?
