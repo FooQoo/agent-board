@@ -130,6 +130,8 @@ pub(crate) struct CardRun<'a> {
     pub description: &'a str,
     pub rank: i64,
     pub provider: Provider,
+    /// The card's epic. A card of an epic ends at its commit: only the epic's run publishes.
+    pub epic_id: Option<&'a str>,
     /// The first message, when it is not the card's own brief (an epic's parent session).
     pub brief: Option<BriefFn<'a>>,
 }
@@ -177,30 +179,33 @@ pub(crate) fn enqueue_card_run(
                 DeliveryWay::Brief
             },
         ),
-        (None, choice) => match choice {
-            SessionChoice::Resume(_) => (
-                super::run_brief::continue_brief(
-                    run.task_id,
-                    run.title,
-                    run.description,
-                    &texts,
-                    run.project_name,
-                    publish,
+        (None, choice) => {
+            let finish = super::run_brief::Finish::for_card(run.epic_id, publish);
+            match choice {
+                SessionChoice::Resume(_) => (
+                    super::run_brief::continue_brief(
+                        run.task_id,
+                        run.title,
+                        run.description,
+                        &texts,
+                        run.project_name,
+                        finish,
+                    ),
+                    DeliveryWay::Resume,
                 ),
-                DeliveryWay::Resume,
-            ),
-            SessionChoice::Fresh(_) => (
-                super::run_brief::run_brief(
-                    run.task_id,
-                    run.title,
-                    run.description,
-                    &texts,
-                    run.project_name,
-                    publish,
+                SessionChoice::Fresh(_) => (
+                    super::run_brief::run_brief(
+                        run.task_id,
+                        run.title,
+                        run.description,
+                        &texts,
+                        run.project_name,
+                        finish,
+                    ),
+                    DeliveryWay::Brief,
                 ),
-                DeliveryWay::Brief,
-            ),
-        },
+            }
+        }
     };
     let contract = state.rap.store.authorize_direct_execution(
         item.id,

@@ -138,6 +138,7 @@ pub(crate) fn start_card_run(
             description: &task.description,
             rank: task.position,
             provider,
+            epic_id: task.epic_id.as_deref(),
             brief: None,
         },
         &choice,

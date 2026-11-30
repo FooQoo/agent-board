@@ -187,6 +187,7 @@ pub(crate) fn start(
             description: "",
             rank,
             provider,
+            epic_id: Some(epic.as_str()),
             brief: Some(&build),
         },
         &choice,
