@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useState } from 'react';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { RunLogView } from './RunLogView';
 import { realisticEvents } from './runLogFixtures';
+import { HISTORY_EVENTS, NEWEST_TWO_EVENTS } from './runLogHistory';
 import { CHAT_EVENTS, CHAT_LOCALS, CHAT_NOTES, SAMPLE_EVENTS, manyEvents } from './runLogSamples';
 
 const meta = {
@@ -201,5 +202,56 @@ export const DeliveryStagesJapaneseDark: Story = {
 export const PhoneDeliveryStagesJapaneseDark: Story = {
   parameters: PHONE_VIEW.parameters,
   args: CHAT,
+  globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
+};
+
+/** Three runs of one card as one conversation: a separator opens each, and the later two resumed. */
+export const MultiRunHistory: Story = {
+  args: { events: HISTORY_EVENTS, end: { exitCode: 0, endedAt: 1 } },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    await expect(await view.findByText(/Run 3 · resumed/)).toBeInTheDocument();
+    await expect(view.getByText(/Run 2 · resumed/)).toBeInTheDocument();
+    await expect(view.getByText(/failed \(exit code 1\)/)).toBeInTheDocument();
+  },
+};
+
+/** The newest run is going: its separator says running, where the earlier ones say how they ended. */
+export const CurrentRunRunning: Story = {
+  args: {
+    events: HISTORY_EVENTS.map((event) =>
+      event.boundary?.run === 3
+        ? { ...event, boundary: { ...event.boundary, exitCode: undefined } }
+        : event,
+    ),
+    live: true,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText(/Run 3 · resumed.*running/),
+    ).toBeInTheDocument();
+  },
+};
+
+/** Older runs were not read: the control above the conversation asks for them. */
+export const LoadEarlierRuns: Story = {
+  args: { events: NEWEST_TWO_EVENTS, earlierRuns: 1, onLoadEarlier: fn(async () => {}) },
+  play: async ({ args, canvasElement }) => {
+    const view = within(canvasElement);
+    await userEvent.click(await view.findByRole('button', { name: 'Load earlier runs' }));
+    await expect(args.onLoadEarlier).toHaveBeenCalledTimes(1);
+  },
+};
+
+export const NeverRan: Story = { args: { events: [], neverRan: true, status: 'ended' } };
+
+export const PhoneMultiRunHistory: Story = { ...PHONE_VIEW, args: { events: HISTORY_EVENTS } };
+export const MultiRunHistoryJapaneseDark: Story = {
+  args: { events: HISTORY_EVENTS },
+  globals: { locale: 'ja', mode: 'dark' },
+};
+export const PhoneLoadEarlierRunsJapaneseDark: Story = {
+  parameters: PHONE_VIEW.parameters,
+  args: { events: NEWEST_TWO_EVENTS, earlierRuns: 1, onLoadEarlier: fn(async () => {}) },
   globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
 };

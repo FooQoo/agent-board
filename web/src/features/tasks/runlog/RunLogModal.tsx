@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ProjectId } from '../../../shared/api/contracts';
 import { RunLogDialog } from './RunLogDialog';
 import { useNoteSender } from './useNoteSender';
-import { useIdleSend } from './useIdleSend';
+import { useRunSummary } from './useRunSummary';
 import { useRunLog } from './useRunLog';
 import { useTaskNotes } from './useTaskNotes';
 
@@ -15,6 +15,7 @@ export function RunLogModal({
   workId,
   onClose,
   onStop,
+  onStart,
 }: {
   kind?: 'dialog' | 'sheet';
   projectId: ProjectId;
@@ -25,16 +26,28 @@ export function RunLogModal({
   onClose: () => void;
   /** Stops the run; resolves to `null` when it stopped, else the reason it did not. */
   onStop?: () => Promise<string | null>;
+  /** Starts the card's run; resolves to `null` when it was accepted, else the reason it was not. */
+  onStart?: () => Promise<string | null>;
 }) {
   // A note that resumes the card's saved session starts a new run; the log follows it.
   const [followKey, setFollowKey] = useState(0);
-  const { log, status, error } = useRunLog(projectId, taskId, { workId, followKey });
+  const { log, status, error, loadEarlier, earlierError } = useRunLog(projectId, taskId, {
+    workId,
+    followKey,
+  });
   const delivered = log.events.reduce((n, event) => (event.kind === 'user_note' ? n + 1 : n), 0);
   const { notes, refresh } = useTaskNotes(projectId, taskId, {
     live: log.live,
     refreshKey: `${delivered}:${log.live}`,
   });
-  const idleSend = useIdleSend(projectId, taskId, `${log.live}:${followKey}`);
+  const { run, refresh: refreshRun } = useRunSummary(projectId, taskId, `${log.live}:${followKey}`);
+  // A queued run becomes a running one without the log changing, so it is looked at again.
+  const queued = run?.state === 'queued';
+  useEffect(() => {
+    if (!queued) return;
+    const timer = setInterval(refreshRun, 3000);
+    return () => clearInterval(timer);
+  }, [queued, refreshRun]);
   const sender = useNoteSender(projectId, taskId, {
     refresh,
     onSent: (outcome) => {
@@ -46,7 +59,14 @@ export function RunLogModal({
       kind={kind}
       projectId={projectId}
       taskId={taskId}
-      idleSend={idleSend}
+      run={run}
+      onStart={onStart}
+      onStarted={() => {
+        setFollowKey((n) => n + 1);
+        refreshRun();
+      }}
+      onLoadEarlier={loadEarlier}
+      earlierError={earlierError}
       title={title}
       log={log}
       status={status}

@@ -233,6 +233,11 @@ impl Stream {
     }
 }
 
+/// The query that reads one run, numbered from 0, the way a single run is addressed.
+fn one(work: i64) -> String {
+    format!("?workId={work}")
+}
+
 fn expected(text: &str, provider: LogProvider) -> Vec<LogEvent> {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("x.jsonl");
@@ -278,7 +283,7 @@ fn a_live_run_sends_a_snapshot_then_each_new_event_then_end() {
     let half = &rows[6][..rows[6].len() / 2];
     std::fs::write(&files[0], format!("{first}{half}")).unwrap();
 
-    let mut stream = board.open("", None);
+    let mut stream = board.open(&one(work), None);
     let snapshot = stream.expect("snapshot");
     assert_eq!(snapshot.id, None);
     assert_eq!(snapshot.data["workId"], work);
@@ -315,7 +320,7 @@ fn a_finished_run_sends_the_snapshot_and_ends_at_once() {
     std::fs::write(&files[0], CLAUDE.trim_end()).unwrap();
     board.finish(work);
     let all = expected(CLAUDE, LogProvider::Claude);
-    let mut stream = board.open("", None);
+    let mut stream = board.open(&one(work), None);
     let snapshot = stream.expect("snapshot");
     assert_eq!(snapshot.data["live"], false);
     assert_eq!(snapshot.data["nextSeq"], all.len());
@@ -333,7 +338,7 @@ fn after_and_last_event_id_return_only_newer_events() {
     let total = expected(CLAUDE, LogProvider::Claude).len() as u64;
     assert!(total > 3);
 
-    let mut stream = board.open("?after=2", None);
+    let mut stream = board.open(&format!("{}&after=2", one(work)), None);
     let snapshot = stream.expect("snapshot");
     assert_eq!(
         seqs(&snapshot.data["events"]),
@@ -341,14 +346,14 @@ fn after_and_last_event_id_return_only_newer_events() {
     );
     assert_eq!(snapshot.data["nextSeq"], total);
 
-    let mut stream = board.open("", Some("2"));
+    let mut stream = board.open(&one(work), Some("2"));
     let snapshot = stream.expect("snapshot");
     assert_eq!(
         seqs(&snapshot.data["events"]),
         (3..total).collect::<Vec<_>>()
     );
 
-    let mut stream = board.open(&format!("?after={}", total - 1), None);
+    let mut stream = board.open(&format!("{}&after={}", one(work), total - 1), None);
     let snapshot = stream.expect("snapshot");
     assert!(snapshot.data["events"].as_array().unwrap().is_empty());
     stream.expect("end");
@@ -358,7 +363,7 @@ fn after_and_last_event_id_return_only_newer_events() {
 fn a_live_run_without_a_file_yet_waits_for_it() {
     let board = Board::start();
     let (work, files) = board.run(&["codex"], true);
-    let mut stream = board.open("", None);
+    let mut stream = board.open(&one(work), None);
     let snapshot = stream.expect("snapshot");
     assert!(snapshot.data["events"].as_array().unwrap().is_empty());
     assert_eq!(snapshot.data["nextSeq"], 0);
@@ -384,7 +389,7 @@ fn the_attempts_of_a_run_form_one_numbered_sequence() {
     board.finish(work);
     let total =
         expected(CLAUDE, LogProvider::Claude).len() + expected(CODEX, LogProvider::Codex).len();
-    let mut stream = board.open("", None);
+    let mut stream = board.open(&one(work), None);
     let snapshot = stream.expect("snapshot");
     assert_eq!(
         seqs(&snapshot.data["events"]),
@@ -402,7 +407,7 @@ fn a_snapshot_keeps_the_newest_events_and_counts_the_rest() {
     board.finish(work);
     let total = per * copies;
     assert!(total > 2000);
-    let mut stream = board.open("", None);
+    let mut stream = board.open(&one(work), None);
     let snapshot = stream.expect("snapshot");
     let got = seqs(&snapshot.data["events"]);
     assert_eq!(got.len(), 2000);
@@ -413,8 +418,6 @@ fn a_snapshot_keeps_the_newest_events_and_counts_the_rest() {
 #[test]
 fn unknown_cards_runs_and_bad_cursors_are_refused() {
     let board = Board::start();
-    // A card with no run.
-    assert_eq!(board.status(&board.url("")), 404);
     let (work, _files) = board.run(&["claude_code"], true);
     assert_eq!(board.status(&board.url_of(9999, "")), 404);
     assert_eq!(board.status(&board.url("?workId=424242")), 404);
@@ -438,4 +441,318 @@ fn unknown_cards_runs_and_bad_cursors_are_refused() {
         .call()
         .unwrap();
     assert_eq!(foreign.status().as_u16(), 403);
+}
+
+// --- The whole history of a card: every run in one sequence -------------------------------
+
+const SHIFT: u32 = 24;
+
+impl Board {
+    /// Stamps a finished run with its start and end, and an outcome.
+    fn stamp(&self, work: i64, started: i64, ended: i64, exit: i64) {
+        self.db()
+            .execute(
+                "UPDATE board_runs SET linked_at = ?2, ended_at = ?3, exit_code = ?4
+                 WHERE work_id = ?1",
+                rusqlite::params![work, started, ended, exit],
+            )
+            .unwrap();
+    }
+
+    /// Gives the run's session the id a later run resumes.
+    fn save_session(&self, work: i64, native: &str) {
+        self.db()
+            .execute(
+                "UPDATE sessions SET native_id = ?2 WHERE work_id = ?1",
+                rusqlite::params![work, native],
+            )
+            .unwrap();
+    }
+
+    /// A finished run whose single attempt printed `text`; `None` leaves the file out.
+    fn done(&self, text: Option<&str>, started: i64, exit: i64) -> i64 {
+        let (work, files) = self.run(&["claude_code"], false);
+        if let Some(text) = text {
+            std::fs::write(&files[0], text).unwrap();
+        }
+        self.finish(work);
+        self.stamp(work, started, started + 60, exit);
+        work
+    }
+
+    fn snapshot(&self, query: &str) -> Value {
+        self.open(query, None).expect("snapshot").data
+    }
+
+    fn earlier(&self, before: u64) -> Value {
+        let text = ureq::get(&self.url(&format!("?before={before}")))
+            .call()
+            .unwrap()
+            .body_mut()
+            .read_to_string()
+            .unwrap();
+        serde_json::from_str(&text).unwrap()
+    }
+}
+
+fn base(work: i64) -> u64 {
+    (work as u64) << SHIFT
+}
+
+fn boundaries(events: &Value) -> Vec<&Value> {
+    events
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|event| event["status"] == "run_boundary")
+        .collect()
+}
+
+#[test]
+fn the_runs_of_a_card_are_one_sequence_with_a_boundary_before_each() {
+    let board = Board::start();
+    let first = board.done(Some(CLAUDE), 1_800_000_000, 0);
+    board.save_session(first, "native-1");
+    let second = board.done(Some(CLAUDE), 1_800_001_000, 1);
+    let per = expected(CLAUDE, LogProvider::Claude).len() as u64;
+
+    let snapshot = board.snapshot("");
+    let events = &snapshot["events"];
+    let got = seqs(events);
+    let want: Vec<u64> = [first, second]
+        .iter()
+        .flat_map(|w| (0..=per).map(move |i| base(*w) + i))
+        .collect();
+    assert_eq!(got, want, "unique, increasing, and the same on every read");
+    assert_eq!(snapshot["workId"], second);
+    assert_eq!(snapshot["nextSeq"], base(second) + per + 1);
+    assert!(snapshot.get("omittedBefore").is_none());
+    assert!(snapshot.get("earlierRuns").is_none());
+
+    let marks = boundaries(events);
+    assert_eq!(marks.len(), 2);
+    let one = &marks[0]["boundary"];
+    assert_eq!(one["run"], 1);
+    assert_eq!(one["workId"], first);
+    assert_eq!(one["resumed"], false);
+    assert_eq!(one["exitCode"], 0);
+    assert_eq!(one["startedAt"], "2027-01-15T08:00:00Z");
+    assert_eq!(one["endedAt"], "2027-01-15T08:01:00Z");
+    assert_eq!(marks[0]["seq"], base(first));
+    let two = &marks[1]["boundary"];
+    assert_eq!(two["run"], 2);
+    assert_eq!(two["resumed"], true);
+    assert_eq!(two["exitCode"], 1);
+    assert_eq!(two["stopped"], false);
+
+    // The events of a run are what a single read of that run says, moved to its range.
+    let single = board.snapshot(&one_run(second));
+    let moved: Vec<u64> = seqs(&single["events"])
+        .iter()
+        .map(|s| base(second) + 1 + s)
+        .collect();
+    assert_eq!(&got[got.len() - per as usize..], moved.as_slice());
+}
+
+fn one_run(work: i64) -> String {
+    format!("?workId={work}")
+}
+
+#[test]
+fn a_cursor_resumes_across_the_boundary_of_two_runs() {
+    let board = Board::start();
+    let first = board.done(Some(CLAUDE), 1_800_000_000, 0);
+    let second = board.done(Some(CLAUDE), 1_800_001_000, 0);
+    let per = expected(CLAUDE, LogProvider::Claude).len() as u64;
+    let last_of_first = base(first) + per;
+
+    // After the last event of the first run, the next thing is the second run's boundary.
+    let snapshot = board.snapshot(&format!("?after={last_of_first}"));
+    let got = seqs(&snapshot["events"]);
+    assert_eq!(got.first(), Some(&base(second)));
+    assert_eq!(got.len() as u64, per + 1);
+    assert_eq!(snapshot["events"][0]["status"], "run_boundary");
+
+    // A cursor inside the first run carries on through the boundary into the second.
+    let mid = base(first) + 3;
+    let mut stream = board.open("", Some(&mid.to_string()));
+    let snapshot = stream.expect("snapshot").data;
+    let got = seqs(&snapshot["events"]);
+    assert_eq!(got.first(), Some(&(mid + 1)));
+    assert!(got.contains(&base(second)));
+    assert_eq!(got.len() as u64, (per - 3) + per + 1);
+    stream.expect("end");
+}
+
+#[test]
+fn only_the_newest_two_runs_are_read_first_and_before_pages_back() {
+    let board = Board::start();
+    let first = board.done(Some(CLAUDE), 1_800_000_000, 0);
+    let second = board.done(Some(CLAUDE), 1_800_001_000, 0);
+    let third = board.done(Some(CLAUDE), 1_800_002_000, 0);
+    let per = expected(CLAUDE, LogProvider::Claude).len() as u64;
+
+    let snapshot = board.snapshot("");
+    let got = seqs(&snapshot["events"]);
+    assert_eq!(got.len() as u64, 2 * (per + 1));
+    assert_eq!(got.first(), Some(&base(second)));
+    assert_eq!(snapshot["earlierRuns"], 1);
+    assert!(snapshot.get("omittedBefore").is_none());
+
+    let page = board.earlier(base(second));
+    let before = seqs(&page["events"]);
+    assert_eq!(before.first(), Some(&base(first)));
+    assert_eq!(before.last(), Some(&(base(first) + per)));
+    assert!(page.get("earlierRuns").is_none());
+
+    // A number inside a run pages from that run: its own start, then the run before it.
+    let page = board.earlier(base(third) + 2);
+    let part = seqs(&page["events"]);
+    assert_eq!(part.last(), Some(&(base(third) + 1)));
+    assert_eq!(part.first(), Some(&base(second)));
+    assert_eq!(page["earlierRuns"], 1);
+}
+
+#[test]
+fn the_snapshot_cap_cuts_the_oldest_runs_first_and_before_returns_the_cut() {
+    let board = Board::start();
+    let first = board.done(Some(CLAUDE), 1_800_000_000, 0);
+    let per = expected(CLAUDE, LogProvider::Claude).len();
+    let copies = 2100 / per + 1;
+    let big = board.done(Some(&CLAUDE.repeat(copies)), 1_800_001_000, 0);
+    let total = per * copies;
+
+    let snapshot = board.snapshot("");
+    let got = seqs(&snapshot["events"]);
+    assert_eq!(got.len(), 2000);
+    assert!(
+        got.iter().all(|seq| *seq >> SHIFT == big as u64),
+        "the old run is cut first"
+    );
+    assert_eq!(*got.last().unwrap(), base(big) + total as u64);
+    assert_eq!(snapshot["omittedBefore"], total + 1 - 2000);
+    assert_eq!(snapshot["earlierRuns"], 1);
+
+    // Paging back returns the events that were cut, then the run before.
+    let page = board.earlier(got[0]);
+    let back = seqs(&page["events"]);
+    assert_eq!(back.len(), total + 1 - 2000 + per + 1);
+    assert_eq!(back.first(), Some(&base(first)));
+    assert_eq!(back.last(), Some(&(got[0] - 1)));
+    assert!(page.get("omittedBefore").is_none());
+}
+
+#[test]
+fn a_run_id_reads_exactly_one_run_numbered_from_zero() {
+    let board = Board::start();
+    let first = board.done(Some(CLAUDE), 1_800_000_000, 0);
+    let _second = board.done(Some(CLAUDE), 1_800_001_000, 0);
+    let per = expected(CLAUDE, LogProvider::Claude).len() as u64;
+    let snapshot = board.snapshot(&one_run(first));
+    assert_eq!(snapshot["workId"], first);
+    assert_eq!(seqs(&snapshot["events"]), (0..per).collect::<Vec<_>>());
+    assert!(boundaries(&snapshot["events"]).is_empty());
+}
+
+#[test]
+fn a_run_whose_log_file_is_missing_still_shows_its_boundary() {
+    let board = Board::start();
+    let lost = board.done(None, 1_800_000_000, 0);
+    let kept = board.done(Some(CLAUDE), 1_800_001_000, 0);
+    let per = expected(CLAUDE, LogProvider::Claude).len();
+    let snapshot = board.snapshot("");
+    let got = seqs(&snapshot["events"]);
+    assert_eq!(got.len(), 1 + per + 1);
+    assert_eq!(got[0], base(lost));
+    assert_eq!(got[1], base(kept));
+}
+
+#[test]
+fn a_card_that_never_ran_has_an_empty_log() {
+    let board = Board::start();
+    let mut stream = board.open("", None);
+    let snapshot = stream.expect("snapshot").data;
+    assert!(snapshot["events"].as_array().unwrap().is_empty());
+    assert_eq!(snapshot["live"], false);
+    stream.expect("end");
+}
+
+#[test]
+fn notes_and_acp_logs_keep_working_in_every_run() {
+    let board = Board::start();
+    let acp = [
+        remote_agent_project::rap::runlog::ACP_LOG_MARKER,
+        r#"{"jsonrpc":"2.0","id":1,"method":"session/prompt","params":{}}"#,
+        r#"{"jsonrpc":"2.0","method":"session/update","params":{"update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"done"}}}}"#,
+        r#"{"jsonrpc":"2.0","id":1,"result":{"stopReason":"end_turn"}}"#,
+    ]
+    .join("\n")
+        + "\n";
+    let first = board.done(Some(&acp), 1_800_000_000, 0);
+    let second = board.done(Some(CLAUDE), 1_800_001_000, 0);
+    // A note sent to the second run is read from the file beside its output.
+    let attempt: i64 = board
+        .db()
+        .query_row(
+            "SELECT a.id FROM attempts a JOIN sessions s ON s.id = a.session_id
+             WHERE s.work_id = ?1",
+            [second],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let dir = board.home.path().join("rap-logs");
+    let output = dir.join(format!("attempt-{attempt}.jsonl"));
+    remote_agent_project::rap::runlog::record_note(
+        &dir,
+        attempt,
+        &output,
+        "2027-01-15T08:20:00Z",
+        "a note",
+        Some("n-1"),
+    )
+    .unwrap();
+
+    let snapshot = board.snapshot("");
+    let events = snapshot["events"].as_array().unwrap();
+    let in_first: Vec<&Value> = events
+        .iter()
+        .filter(|e| e["seq"].as_u64().unwrap() >> SHIFT == first as u64)
+        .collect();
+    let kinds: Vec<_> = in_first
+        .iter()
+        .map(|e| e["kind"].as_str().unwrap())
+        .collect();
+    assert!(kinds.contains(&"assistant_text"), "{kinds:?}");
+    let notes: Vec<&Value> = events.iter().filter(|e| e["kind"] == "user_note").collect();
+    assert_eq!(notes.len(), 1);
+    assert_eq!(notes[0]["noteId"], "n-1");
+    assert_eq!(notes[0]["seq"].as_u64().unwrap() >> SHIFT, second as u64);
+}
+
+#[test]
+fn a_live_newest_run_streams_after_the_history() {
+    let board = Board::start();
+    let first = board.done(Some(CLAUDE), 1_800_000_000, 0);
+    let (live, files) = board.run(&["codex"], true);
+    let per = expected(CLAUDE, LogProvider::Claude).len() as u64;
+    let mut stream = board.open("", None);
+    let snapshot = stream.expect("snapshot").data;
+    assert_eq!(snapshot["live"], true);
+    assert_eq!(snapshot["workId"], live);
+    let got = seqs(&snapshot["events"]);
+    assert_eq!(got.len() as u64, per + 1 + 1);
+    assert_eq!(got[0], base(first));
+    assert_eq!(snapshot["nextSeq"], base(live) + 1);
+    let boundary = &boundaries(&snapshot["events"])[1]["boundary"];
+    assert!(boundary.get("endedAt").is_none());
+
+    std::fs::write(&files[0], CODEX).unwrap();
+    let all = expected(CODEX, LogProvider::Codex);
+    for event in &all {
+        let frame = stream.expect("event");
+        let id = (base(live) + 1 + event.seq).to_string();
+        assert_eq!(frame.id.as_deref(), Some(id.as_str()));
+    }
+    board.finish(live);
+    stream.expect("end");
 }

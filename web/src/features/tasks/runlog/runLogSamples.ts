@@ -73,6 +73,7 @@ const base: RunLogState = {
   nextSeq: SAMPLE_EVENTS.length,
   live: true,
   omittedBefore: 0,
+  earlierRuns: 0,
   end: null,
   loaded: true,
 };

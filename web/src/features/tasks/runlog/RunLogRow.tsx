@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { AssistantMessage, NoteBubble, StatusLine } from './ChatMessage';
+import { RunSeparator } from './RunSeparator';
 import { ToolGroup } from './ToolGroup';
 import type { ChatRow } from './noteDelivery';
 
@@ -39,6 +40,8 @@ export const RunLogRow = memo(function RunLogRow({
       return <NoteBubble bubble={row} onRetry={onRetry} onDiscard={onDiscard} />;
     case 'status':
       return <StatusLine event={row.event} />;
+    case 'run':
+      return <RunSeparator event={row.event} running={row.running === true} />;
     case 'tools':
       return (
         <ToolGroup

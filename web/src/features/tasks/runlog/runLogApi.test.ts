@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RunLogError, SseParser, type SseFrame, readRunLog } from './runLogApi';
+import { RunLogError, SseParser, type SseFrame, readEarlierRuns, readRunLog } from './runLogApi';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -72,5 +72,26 @@ describe('readRunLog', () => {
     const error = await readRunLog({ projectId: 'p1', taskId: 7 }, () => {}).catch((e) => e);
     expect(error.status).toBe(0);
     expect(error.final).toBe(false);
+  });
+
+  it('reads the events before a number as JSON', async () => {
+    const fetcher = vi.fn(async (_url: string) =>
+      Response.json({ events: [{ seq: 3, kind: 'assistant_text', text: 'x' }], earlierRuns: 1 }),
+    );
+    vi.stubGlobal('fetch', fetcher);
+    const page = await readEarlierRuns({ projectId: 'p1', taskId: 7, before: 40 });
+    expect(String(fetcher.mock.calls[0]?.[0])).toContain('/tasks/7/run/log?before=40');
+    expect(page.events.map((e) => e.seq)).toEqual([3]);
+    expect(page.earlierRuns).toBe(1);
+  });
+
+  it('rejects when the earlier runs cannot be read', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ error: 'Not today.' }, { status: 500 })),
+    );
+    const error = await readEarlierRuns({ projectId: 'p1', taskId: 7, before: 40 }).catch((e) => e);
+    expect(error).toBeInstanceOf(RunLogError);
+    expect(error.message).toBe('Not today.');
   });
 });

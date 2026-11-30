@@ -1,0 +1,127 @@
+//! What the run log routes share: reading the attempts of one run as one numbered sequence,
+//! keeping only the newest events, and sending server-sent events.
+
+use std::collections::VecDeque;
+use std::convert::Infallible;
+use std::path::PathBuf;
+
+use axum::response::sse::Event;
+use tokio::sync::mpsc::Sender;
+
+use crate::rap::RapStore;
+use crate::rap::run_log_source::LogAttempt;
+use crate::rap::runlog::{LogEvent, LogKind, LogProvider, LogStatus, LogTail, notes_path};
+use crate::rap::scheduler::output_path;
+
+/// The newest events a snapshot carries; older ones are counted in `omittedBefore`.
+pub(super) const SNAPSHOT_LIMIT: usize = 2000;
+
+pub(super) type Out = Sender<Result<Event, Infallible>>;
+
+/// Reads the attempts of one run in order and numbers their events as one sequence.
+pub(super) struct Follower {
+    pub(super) dir: PathBuf,
+    pub(super) index: usize,
+    pub(super) next_seq: u64,
+    pub(super) tail: Option<LogTail>,
+}
+
+impl Follower {
+    pub(super) fn new(dir: PathBuf, next_seq: u64) -> Self {
+        Self {
+            dir,
+            index: 0,
+            next_seq,
+            tail: None,
+        }
+    }
+
+    fn provider(attempt: &LogAttempt) -> LogProvider {
+        if attempt.provider == "codex" {
+            LogProvider::Codex
+        } else {
+            LogProvider::Claude
+        }
+    }
+
+    /// Hands over every event the files gained. With `last`, the run is over, so an unfinished
+    /// last line counts as a line.
+    pub(super) fn advance(
+        &mut self,
+        attempts: &[LogAttempt],
+        last: bool,
+        each: &mut impl FnMut(LogEvent),
+    ) {
+        while let Some(attempt) = attempts.get(self.index) {
+            let tail = self.tail.get_or_insert_with(|| {
+                LogTail::starting_at(
+                    output_path(&self.dir, attempt.attempt_id),
+                    Self::provider(attempt),
+                    self.next_seq,
+                )
+                .with_notes(notes_path(&self.dir, attempt.attempt_id))
+            });
+            let _ = tail.poll_each(&mut *each);
+            let more = self.index + 1 < attempts.len();
+            if more || last {
+                tail.finish(&mut *each);
+            }
+            self.next_seq = tail.next_seq();
+            if !more {
+                return;
+            }
+            self.index += 1;
+            self.tail = None;
+        }
+    }
+}
+
+/// The newest `keep` events pushed into it, and how many older ones fell out.
+pub(super) struct Ring {
+    keep: usize,
+    pub(super) events: VecDeque<LogEvent>,
+    pub(super) omitted: usize,
+}
+
+impl Ring {
+    pub(super) fn new(keep: usize) -> Self {
+        Self {
+            keep,
+            events: VecDeque::new(),
+            omitted: 0,
+        }
+    }
+
+    pub(super) fn push(&mut self, event: LogEvent) {
+        if self.events.len() == self.keep {
+            self.events.pop_front();
+            self.omitted += 1;
+        }
+        self.events.push_back(event);
+    }
+}
+
+pub(super) fn send(tx: &Out, name: &str, id: Option<u64>, data: &serde_json::Value) -> bool {
+    let mut event = Event::default().event(name).data(data.to_string());
+    if let Some(id) = id {
+        event = event.id(id.to_string());
+    }
+    tx.blocking_send(Ok(event)).is_ok()
+}
+
+/// The first event of a card's log when its worktree was seeded or set up: a status row whose
+/// detail is the end of the output, an error when the setup command did not succeed.
+pub(super) fn setup_event(store: &RapStore, project: &str, task: i64) -> Option<LogEvent> {
+    let row = store.worktree_of(project, task).ok().flatten()?;
+    if row.setup_log.trim().is_empty() {
+        return None;
+    }
+    let mut event = LogEvent::new(LogKind::Status, None);
+    event.status = Some(if row.setup_exit.is_some_and(|code| code != 0) {
+        LogStatus::Error
+    } else {
+        LogStatus::Started
+    });
+    event.detail = Some(format!("Worktree setup\n{}", row.setup_log.trim()));
+    Some(event)
+}

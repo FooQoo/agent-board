@@ -1,6 +1,28 @@
 /** The provider-neutral events of a run's log, as `GET …/run/log` sends them. */
 export type LogKind = 'assistant_text' | 'tool_call' | 'tool_result' | 'status' | 'user_note';
-export type LogStatus = 'started' | 'ended' | 'error' | 'warning' | 'turn_started' | 'turn_ended';
+export type LogStatus =
+  | 'started'
+  | 'ended'
+  | 'error'
+  | 'warning'
+  | 'turn_started'
+  | 'turn_ended'
+  | 'run_boundary';
+
+/** Where one run of the card begins in its whole log, and how that run went. */
+export interface RunBoundary {
+  workId: number;
+  /** The position among the card's runs, from 1. */
+  run: number;
+  startedAt?: string;
+  /** Absent while the run is going and when it never reported an end. */
+  endedAt?: string;
+  exitCode?: number;
+  /** The run continued a provider session an earlier run saved. */
+  resumed: boolean;
+  /** The user stopped the run. */
+  stopped: boolean;
+}
 
 export interface LogEvent {
   seq: number;
@@ -19,6 +41,8 @@ export interface LogEvent {
   detail?: string;
   /** On a `user_note`: the id the note has in the card's note list; absent in older logs. */
   noteId?: string;
+  /** On a `run_boundary` status: the run that begins here. */
+  boundary?: RunBoundary;
 }
 
 export interface RunLogEnd {
@@ -32,8 +56,10 @@ export interface RunLogState {
   /** The number the next event will get; a reconnect asks for events after `nextSeq - 1`. */
   nextSeq: number;
   live: boolean;
-  /** How many older events the snapshot left out. */
+  /** How many events of the oldest run read were left out to keep the snapshot short. */
   omittedBefore: number;
+  /** How many older runs were not read at all; `before` loads them. */
+  earlierRuns: number;
   end: RunLogEnd | null;
   /** The first snapshot has arrived. */
   loaded: boolean;
@@ -45,16 +71,26 @@ export const EMPTY_LOG: RunLogState = {
   nextSeq: 0,
   live: true,
   omittedBefore: 0,
+  earlierRuns: 0,
   end: null,
   loaded: false,
 };
 
 export interface Snapshot {
-  workId: number;
+  /** The newest run; absent for a card that never ran. */
+  workId?: number;
   events: LogEvent[];
   nextSeq: number;
   live: boolean;
   omittedBefore?: number;
+  earlierRuns?: number;
+}
+
+/** What `before=<seq>` answers: the events of the runs before that number. */
+export interface EarlierPage {
+  events: LogEvent[];
+  omittedBefore?: number;
+  earlierRuns?: number;
 }
 
 /**
@@ -69,13 +105,15 @@ export function applySnapshot(
   const events = resumed ? addNewer(state.events, snapshot.events) : snapshot.events;
   return {
     ...state,
-    workId: snapshot.workId,
+    workId: snapshot.workId ?? null,
     events,
     // A first snapshot may be of another run than the one held, whose numbers start again.
     nextSeq: resumed ? Math.max(state.nextSeq, snapshot.nextSeq) : snapshot.nextSeq,
     live: snapshot.live,
-    end: resumed ? state.end : null,
+    // A run that is live has not ended, whatever the log held before this snapshot.
+    end: snapshot.live || !resumed ? null : state.end,
     omittedBefore: resumed ? state.omittedBefore : (snapshot.omittedBefore ?? 0),
+    earlierRuns: resumed ? state.earlierRuns : (snapshot.earlierRuns ?? 0),
     loaded: true,
   };
 }
@@ -111,4 +149,19 @@ export function applyEvents(state: RunLogState, events: readonly LogEvent[]): Ru
 
 export function applyEnd(state: RunLogState, end: RunLogEnd): RunLogState {
   return { ...state, live: false, end };
+}
+
+/**
+ * Puts the events of earlier runs in front of the ones held. Events at or after the first one held
+ * are dropped, so a page that overlaps what is shown changes nothing.
+ */
+export function applyEarlier(state: RunLogState, page: EarlierPage): RunLogState {
+  const first = state.events[0]?.seq ?? Number.POSITIVE_INFINITY;
+  const older = page.events.filter((event) => event.seq < first);
+  return {
+    ...state,
+    events: older.length === 0 ? state.events : [...older, ...state.events],
+    omittedBefore: page.omittedBefore ?? 0,
+    earlierRuns: page.earlierRuns ?? 0,
+  };
 }

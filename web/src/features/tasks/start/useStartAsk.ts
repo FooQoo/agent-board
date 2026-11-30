@@ -23,7 +23,7 @@ export interface StartAsk {
    * tool, or work already queued or running.
    */
   offer: (taskId: number) => void;
-  /** Starts the agent exactly as the "Run now" button does. */
+  /** Starts the agent exactly as the Run button of the run log does. */
   yes: () => void;
   /** Closes the question; the move already happened and nothing starts. */
   no: () => void;
@@ -42,7 +42,7 @@ export function shouldOfferStart(from: string, to: string): boolean {
 
 /**
  * The question that follows a person's move to Todo or Doing. A move never starts anything by
- * itself, so this only asks; Yes is the same start as the "Run now" button (same request, same
+ * itself, so this only asks; Yes is the same start as the Run button of the run log (same request, same
  * refusals), and No or closing leaves the card as moved.
  */
 export function useStartAsk(

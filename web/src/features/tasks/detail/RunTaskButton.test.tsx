@@ -35,10 +35,10 @@ function stubAgents(agents: ReturnType<typeof agent>[]) {
 }
 
 describe('RunTaskButton', () => {
-  it('shows Run now when the task agent has a tool', async () => {
+  it('shows the Execution log button when the task agent has a tool', async () => {
     stubAgents([agent('A-1', null), agent('A-2', 'claude-code')]);
     render(<RunTaskButton projectId="p1" task={task} />);
-    expect(await screen.findByRole('button', { name: 'Run now' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Execution log' })).toBeTruthy();
   });
 
   it('stays hidden when the task agent has no tool', async () => {
@@ -80,31 +80,27 @@ describe('RunTaskButton', () => {
     return fetcher;
   }
 
-  it('stays enabled while the task has queued or running work', async () => {
-    stubRun({ state: 'queued', workId: 3 });
-    const { unmount } = render(<RunTaskButton projectId="p1" task={task} />);
-    const queued = (await screen.findByRole('button', { name: 'Queued' })) as HTMLButtonElement;
-    expect(queued.disabled).toBe(false);
-    unmount();
-    stubRun({ state: 'running', workId: 3 });
-    render(<RunTaskButton projectId="p1" task={task} />);
-    const running = (await screen.findByRole('button', { name: 'Running…' })) as HTMLButtonElement;
-    expect(running.disabled).toBe(false);
-  });
-
-  it('keeps one width for every label', async () => {
+  it('says Execution log in every state and stays enabled', async () => {
     const widths = new Set<string>();
-    for (const run of [{}, { state: 'queued' }, { state: 'running' }] as Partial<BoardRun>[]) {
+    for (const run of [
+      {},
+      { state: 'queued' },
+      { state: 'running' },
+      { state: 'ended', exitCode: 1 },
+    ] as Partial<BoardRun>[]) {
       stubRun({ workId: 3, ...run });
       const { unmount } = render(<RunTaskButton projectId="p1" task={task} />);
-      const button = await screen.findByRole('button', { name: /Run now|Queued|Running…/ });
+      const button = (await screen.findByRole('button', {
+        name: 'Execution log',
+      })) as HTMLButtonElement;
+      expect(button.disabled).toBe(false);
       widths.add(button.className.split(' ').find((c) => c.startsWith('w-')) ?? '');
       unmount();
     }
     expect([...widths]).toEqual(['w-[8.5rem]']);
   });
 
-  it('opens the run log from a running run, stops it from there, and offers Run now again', async () => {
+  it('opens the run log from a running run and stops it from there', async () => {
     let state: BoardRun['state'] = 'running';
     const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
       const path = String(url);
@@ -139,10 +135,9 @@ describe('RunTaskButton', () => {
     });
     vi.stubGlobal('fetch', fetcher);
     render(<RunTaskButton projectId="p1" task={{ ...task, title: 'Fix it' } as TaskSummary} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Running…' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Execution log' }));
     expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Stop the run' }));
-    expect(await screen.findByRole('button', { name: 'Run now' })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Run log' })).toBeNull());
   });
 
@@ -162,7 +157,7 @@ describe('RunTaskButton', () => {
       );
     }
     render(<Host />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Running…' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Execution log' }));
     expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
     expect(screen.queryByRole('complementary', { name: 'Card detail' })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
@@ -171,30 +166,28 @@ describe('RunTaskButton', () => {
     expect(screen.queryByRole('complementary', { name: 'Card detail' })).toBeNull();
   });
 
-  it('starts a run from Run now and does not open the log', async () => {
+  it('opens the log of a card that never ran, without starting anything', async () => {
     const fetcher = stubRun({});
     render(<RunTaskButton projectId="p1" task={task} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Run now' }));
-    await waitFor(() =>
-      expect(
-        fetcher.mock.calls.some(
-          (c) => ((c as unknown[])[1] as RequestInit | undefined)?.method === 'POST',
-        ),
-      ).toBe(true),
-    );
-    expect(screen.queryByRole('heading', { name: 'Run log' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Execution log' }));
+    expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
+    expect(
+      fetcher.mock.calls.some(
+        (c) => ((c as unknown[])[1] as RequestInit | undefined)?.method === 'POST',
+      ),
+    ).toBe(false);
   });
 
-  it('shows why a finished run stopped and allows running again', async () => {
+  it('shows why a finished run stopped and keeps the log reachable', async () => {
     stubRun({ state: 'ended', workId: 3, exitCode: 0, deniedTools: ['Bash'] });
     render(<RunTaskButton projectId="p1" task={task} />);
     expect(await screen.findByRole('status')).toHaveProperty(
       'textContent',
       'Stopped waiting for approval (Bash was denied)',
     );
-    expect((screen.getByRole('button', { name: 'Run now' }) as HTMLButtonElement).disabled).toBe(
-      false,
-    );
+    expect(
+      (screen.getByRole('button', { name: 'Execution log' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
   });
 
   it('describes how a run ended', () => {

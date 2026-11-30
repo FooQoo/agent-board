@@ -12,7 +12,9 @@ mod tail;
 pub use acp::{ACP_LOG_MARKER, is_acp_marker, normalize_acp};
 pub use claude::normalize_claude;
 pub use codex::normalize_codex;
-pub use event::{INPUT_LIMIT, LogEvent, LogKind, LogStatus, OUTPUT_LIMIT, ToolCall, ToolOutput};
+pub use event::{
+    INPUT_LIMIT, LogEvent, LogKind, LogStatus, OUTPUT_LIMIT, RunBoundary, ToolCall, ToolOutput,
+};
 pub use normalizer::{LogProvider, Normalizer};
 pub use notes::{RunNote, notes_path, record_note};
 pub use tail::{LINE_LIMIT, LogTail};

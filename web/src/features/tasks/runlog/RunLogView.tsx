@@ -1,13 +1,14 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { ArrowDownIcon } from 'lucide-react';
+import { ArrowDownIcon, ChevronsUpIcon, LoaderIcon } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/button';
 import { observeRectWithFallback } from '../model/useLoadMoreAtEnd';
 import { ActivityIndicator } from './ChatMessage';
 import { RunLogRow, rowKey } from './RunLogRow';
 import { estimateRow, useChat } from './chatRows';
 import type { ChatRow, LocalNote } from './noteDelivery';
-import type { LogEvent } from './runLogModel';
+import type { LogEvent, RunLogEnd } from './runLogModel';
 import type { TaskNote } from './taskNotes';
 import { useAnnouncements } from './useAnnouncements';
 import type { RunLogStatus } from './useRunLog';
@@ -23,6 +24,24 @@ const EDGE_PADDING = 8;
 const OVERSCAN = 8;
 
 /**
+ * The rows with the newest run's separator told how that run stands: going, or ended with what the
+ * end frame says. Only that one row is replaced; every other row keeps its identity.
+ */
+function withCurrentRun(rows: ChatRow[], live: boolean, end: RunLogEnd | null): ChatRow[] {
+  let at = rows.length - 1;
+  while (at >= 0 && rows[at]?.type !== 'run') at -= 1;
+  const row = rows[at];
+  if (row?.type !== 'run' || !row.event.boundary) return rows;
+  const boundary = row.event.boundary;
+  let next: ChatRow = row;
+  if (live) next = { ...row, running: true };
+  else if (end && end.exitCode !== null && boundary.exitCode === undefined) {
+    next = { ...row, event: { ...row.event, boundary: { ...boundary, exitCode: end.exitCode } } };
+  }
+  return next === row ? rows : rows.map((each, index) => (index === at ? next : each));
+}
+
+/**
  * The conversation of a run. While the reader is at the bottom it follows the newest event; once
  * the reader scrolls up it stays where it is and a button shows how many new messages came (tool
  * calls do not count), which jumps back down. Only the rows near the view are drawn, so a log of thousands of events costs
@@ -31,6 +50,11 @@ const OVERSCAN = 8;
 export function RunLogView({
   events,
   omittedBefore = 0,
+  earlierRuns = 0,
+  onLoadEarlier,
+  earlierError = null,
+  end = null,
+  neverRan = false,
   status,
   loaded,
   error = null,
@@ -42,6 +66,15 @@ export function RunLogView({
 }: {
   events: readonly LogEvent[];
   omittedBefore?: number;
+  /** How many older runs are not loaded. */
+  earlierRuns?: number;
+  /** Loads the runs before the first event shown; the control shows only with it. */
+  onLoadEarlier?: (() => Promise<void>) | null;
+  earlierError?: string | null;
+  /** How the newest run ended, once it has. */
+  end?: RunLogEnd | null;
+  /** The card has no run, so there is nothing to show yet. */
+  neverRan?: boolean;
   status: RunLogStatus;
   /** The first snapshot has arrived. */
   loaded: boolean;
@@ -59,7 +92,12 @@ export function RunLogView({
   const scroller = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(true);
   const followingRef = useRef(true);
-  const { rows, working } = useChat(events, live, notes, locals);
+  const chat = useChat(events, live, notes, locals);
+  const { working } = chat;
+  const rows = useMemo(() => withCurrentRun(chat.rows, live, end), [chat.rows, live, end]);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
+  // The row at the top before earlier runs came in: it is put back at the top once they have.
+  const anchor = useRef<string | null>(null);
   // What counts as news: the agent's messages and the notes, not the tool calls between them.
   const messages = useMemo(
     () => rows.reduce((n, row) => (row.type === 'message' || row.type === 'bubble' ? n + 1 : n), 0),
@@ -91,6 +129,18 @@ export function RunLogView({
     observeElementRect: observeRectWithFallback,
   });
 
+  const loadEarlier = async () => {
+    if (!onLoadEarlier) return;
+    const first = rows[0];
+    anchor.current = first ? rowKey(first) : null;
+    setLoadingEarlier(true);
+    try {
+      await onLoadEarlier();
+    } finally {
+      setLoadingEarlier(false);
+    }
+  };
+
   const toBottom = useCallback(() => {
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -111,6 +161,17 @@ export function RunLogView({
     const el = scroller.current;
     if (el && el.scrollHeight - el.clientHeight - el.scrollTop > 1) el.scrollTop = el.scrollHeight;
     setSeen(messages);
+  });
+
+  // Earlier runs came in above: keep the row the reader was at in view, not the new top.
+  useLayoutEffect(() => {
+    const key = anchor.current;
+    if (key === null) return;
+    const index = rows.findIndex((row) => rowKey(row) === key);
+    if (index > 0) {
+      anchor.current = null;
+      virtualizer.scrollToIndex(index, { align: 'start' });
+    }
   });
 
   // The composer growing or the keyboard opening shrinks this view: while following, stay at the
@@ -144,13 +205,42 @@ export function RunLogView({
   let notice: string | null = null;
   if (error) notice = error;
   else if (!loaded) notice = t('runLog.connecting');
+  else if (neverRan) notice = t('runLog.noRun');
   else if (events.length === 0)
     notice = status === 'ended' ? t('runLog.empty') : t('runLog.waiting');
 
   return (
     <div className="runlog">
-      {omittedBefore > 0 && (
-        <p className="runlog__omitted">{t('runLog.omitted', { count: omittedBefore })}</p>
+      {(omittedBefore > 0 || earlierRuns > 0) && (
+        <div className="runlog__earlier">
+          {omittedBefore > 0 && (
+            <p className="runlog__omitted">{t('runLog.omitted', { count: omittedBefore })}</p>
+          )}
+          {onLoadEarlier && (
+            <Button
+              type="button"
+              size="s"
+              variant="outline"
+              disabled={loadingEarlier}
+              onClick={() => void loadEarlier()}
+            >
+              {loadingEarlier ? (
+                <LoaderIcon
+                  aria-hidden="true"
+                  className="animate-spin motion-reduce:animate-none"
+                />
+              ) : (
+                <ChevronsUpIcon aria-hidden="true" />
+              )}
+              {loadingEarlier ? t('runLog.loadingEarlier') : t('runLog.loadEarlier')}
+            </Button>
+          )}
+          {earlierError && (
+            <p className="runlog__omitted" role="alert">
+              {t('runLog.earlierFailed', { reason: earlierError })}
+            </p>
+          )}
+        </div>
       )}
       <div
         className="runlog__scroll"

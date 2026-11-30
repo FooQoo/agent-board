@@ -1,4 +1,4 @@
-import { PlayIcon } from 'lucide-react';
+import { LoaderIcon, ScrollTextIcon } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
@@ -6,7 +6,7 @@ import type { TaskSummary } from '../../../shared/api/contracts';
 import { loadAgents } from '../../../shared/api/agents';
 import { useOpenRunLog } from './RunLogHost';
 import { RunTaskLog } from './RunTaskLog';
-import { type BoardRun, NO_RUN, fetchBoardRun, startBoardRun } from './runApi';
+import { type BoardRun, NO_RUN, fetchBoardRun } from './runApi';
 
 export type { BoardRun } from './runApi';
 
@@ -99,8 +99,6 @@ export function RunTaskButton({
 }) {
   const { i18n } = useTranslation();
   const ja = i18n.language.startsWith('ja');
-  const [state, setState] = useState<'idle' | 'sending' | 'error'>('idle');
-  const [reason, setReason] = useState<string | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   // A screen that hosts the log (RunLogHost) lets it outlive the card detail that holds this button.
   const openLog = useOpenRunLog();
@@ -116,70 +114,40 @@ export function RunTaskButton({
     return null;
   }
 
-  const runNow = async () => {
-    setState('sending');
-    setReason(null);
-    const failure = await startBoardRun(projectId, task.id);
-    if (failure === null) {
-      await refresh();
-      setState('idle');
-    } else {
-      setReason(failure || null);
-      setState('error');
-    }
-  };
-
   const active = run.state === 'queued' || run.state === 'running';
   const note = runOutcomeNote(run, ja);
-  const label =
-    state === 'sending'
-      ? ja
-        ? '起動中…'
-        : 'Starting…'
-      : state === 'error'
-        ? ja
-          ? '起動不可'
-          : 'Blocked'
-        : run.state === 'queued'
-          ? ja
-            ? '実行待ち'
-            : 'Queued'
-          : run.state === 'running'
-            ? ja
-              ? '実行中…'
-              : 'Running…'
-            : ja
-              ? '今すぐ実行'
-              : 'Run now';
+  const state = run.state === 'queued' || run.state === 'running' ? run.state : null;
 
   return (
     <>
       <Button
         type="button"
         size="s"
-        // One width for every label, so the button does not jump as the run moves on.
+        variant="outline"
+        // The one label in every state, so the button never jumps; the log below starts the run.
         className={
           compact ? 'h-6 w-[6.5rem] gap-1 px-2 text-[11px] [&_svg]:size-3' : 'detail-btn w-[8.5rem]'
         }
-        title={reason ?? note ?? undefined}
-        disabled={disabled || state === 'sending'}
+        data-run-state={state ?? undefined}
+        title={note ?? undefined}
+        disabled={disabled}
         onPointerDown={(event) => event.stopPropagation()}
-        // A run that is queued or running is followed in its log; any other state starts one.
         onClick={() => {
-          if (!active) void runNow();
-          else if (openLog) openLog({ projectId, taskId: task.id, title: task.title });
+          if (openLog) openLog({ projectId, taskId: task.id, title: task.title });
           else setLogOpen(true);
         }}
       >
-        <PlayIcon aria-hidden="true" />
-        {label}
+        {active ? (
+          <LoaderIcon
+            aria-hidden="true"
+            className={run.state === 'running' ? 'animate-spin motion-reduce:animate-none' : ''}
+          />
+        ) : (
+          <ScrollTextIcon aria-hidden="true" />
+        )}
+        {ja ? '実行ログ' : 'Execution log'}
       </Button>
-      {state === 'error' && reason && !compact ? (
-        <span role="alert" className="text-xs text-[var(--muted-foreground,inherit)]">
-          {reason}
-        </span>
-      ) : null}
-      {logOpen && active ? (
+      {logOpen ? (
         <RunTaskLog
           kind={compact ? 'sheet' : 'dialog'}
           projectId={projectId}

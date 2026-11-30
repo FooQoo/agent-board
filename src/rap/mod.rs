@@ -6,6 +6,7 @@ mod board_run_implement;
 mod board_run_requests;
 mod board_run_stop;
 mod board_runs;
+pub mod card_runs;
 mod change_requests;
 mod collaboration;
 mod completion;

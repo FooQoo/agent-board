@@ -15,7 +15,9 @@ export type ChatItem =
   | { type: 'message'; key: number; text: string; ts?: string; lastSeq: number }
   | { type: 'tools'; key: number; entries: ToolEntry[]; hasError: boolean }
   | { type: 'note'; key: number; event: LogEvent; noteId: string | null }
-  | { type: 'status'; key: number; event: LogEvent };
+  | { type: 'status'; key: number; event: LogEvent }
+  /** Where a run of the card begins: the separator between two runs of the one conversation. */
+  | { type: 'run'; key: number; event: LogEvent; running?: boolean };
 
 type Calls = Map<string, { item: number; entry: number }>;
 
@@ -70,7 +72,9 @@ function addEvents(items: ChatItem[], calls: Calls, events: readonly LogEvent[])
         items.push({ type: 'note', key: event.seq, event, noteId: event.noteId ?? null });
         break;
       case 'status':
-        if (event.status !== 'turn_started' && event.status !== 'turn_ended') {
+        if (event.status === 'run_boundary') {
+          items.push({ type: 'run', key: event.seq, event });
+        } else if (event.status !== 'turn_started' && event.status !== 'turn_ended') {
           items.push({ type: 'status', key: event.seq, event });
         }
         break;

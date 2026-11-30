@@ -135,16 +135,19 @@ test.afterAll(async () => {
 
 const boardUrl = () => new URL(`/?project=${projectId(PROJECT, home)}`, serve.url).href;
 
-/** Starts the card with Run now and opens its log from the running button. */
+/** Opens the card's execution log and starts the run from the Run button under it. */
 async function openLog(page: Page, title: string, greeting = true) {
   await page.goto(boardUrl());
   // On a phone the lanes are tabs.
   if ((page.viewportSize()?.width ?? 1280) < 600) await page.getByRole('tab', { name: /^Todo/ }).click();
   await page.getByRole('button', { name: new RegExp(title) }).first().click();
-  await page.getByRole('button', { name: 'Run now' }).click();
-  await page.getByRole('button', { name: 'Running…' }).click();
+  await page.getByRole('button', { name: 'Execution log' }).click();
   const dialog = page.getByRole('dialog', { name: /Run log/ });
   await expect(dialog).toBeVisible();
+  // The card never ran: the log is empty, and Run starts a new session.
+  await expect(dialog.getByText('No run yet')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(field(dialog)).toBeVisible();
   // A long log follows its end, so the greeting is far above the rows that are drawn.
   if (greeting) await expect(dialog.getByText('Ready for instructions.')).toBeVisible();
   return dialog;
@@ -180,13 +183,15 @@ for (const device of ['desktop', 'phone'] as const) {
       await expect(bubble.getByText(/Delivered live|Seen by the agent/)).toBeVisible();
       await expect(dialog.getByText('Got your note.')).toBeVisible();
       await expect(box).toHaveValue('');
-      // The run ends after its turn; its session was saved, so a note now resumes it.
-      await expect(dialog.getByRole('button', { name: 'Send and resume' })).toBeVisible();
-      await box.fill('One more thing.');
-      await dialog.getByRole('button', { name: 'Send and resume' }).click();
-      const resumed = dialog.locator('[data-note-key]').filter({ hasText: 'One more thing.' });
-      await expect(resumed.getByText('Delivered on resume')).toBeVisible();
+      // The run ends after its turn; its session was saved, so the bottom is a Resume button.
+      const resume = dialog.getByRole('button', { name: 'Resume', exact: true });
+      await expect(resume).toBeVisible();
+      await expect(field(dialog)).toHaveCount(0);
+      await resume.click();
+      // The run goes on in the same log: a separator opens run 2, and the message field is back.
       await expect(dialog.getByText('Resumed the session.')).toBeVisible();
+      await expect(dialog.getByText(/Run 2 · resumed/)).toBeVisible();
+      await expect(dialog.getByText(/Run 1 ·/)).toBeVisible();
     });
 
     test('a note for a card whose run has ended without a session waits as queued', async ({ page }) => {
@@ -195,8 +200,8 @@ for (const device of ['desktop', 'phone'] as const) {
       cli('mv', String(card), 'todo', '--actor', 'human');
       const dialog = await openLog(page, `Queued note ${device}`);
       writeFileSync(path.join(state, 'go'), '');
-      await expect(dialog.getByText(/not live and has no saved session/)).toBeVisible();
-      await expect(field(dialog)).toBeDisabled();
+      await expect(dialog.getByText(/starts a new one/)).toBeVisible();
+      await expect(field(dialog)).toHaveCount(0);
       await page.evaluate(
         async ({ id }) => {
           const token = document.querySelector<HTMLMetaElement>('meta[name="rap-token"]')?.content ?? '';
