@@ -181,14 +181,25 @@ pub(super) fn run(ctx: &Context, env: &mut Env, command: &OrchestrateCommand) ->
     let text = if json {
         reply.trim().to_string()
     } else {
-        let error = &value["error"];
-        match (error["message"].as_str(), error["reason"].as_str()) {
-            (Some(message), Some(reason)) => format!("Error: {message} {reason}"),
-            _ => format!("Error: the board answered {status}."),
-        }
+        refusal(status, &value)
     };
     write_text(env.stderr, &text);
     1
+}
+
+/// The line that says why the board refused an action. A refusal to start a run carries its
+/// reason as a plain `error` string; other errors carry a message and a reason.
+fn refusal(status: u16, value: &Value) -> String {
+    let error = &value["error"];
+    match (
+        error["message"].as_str(),
+        error["reason"].as_str(),
+        error.as_str(),
+    ) {
+        (Some(message), Some(reason), _) => format!("Error: {message} {reason}"),
+        (_, _, Some(reason)) if !reason.trim().is_empty() => format!("Error: {}", reason.trim()),
+        _ => format!("Error: the board answered {status}."),
+    }
 }
 
 #[cfg(test)]
@@ -200,6 +211,20 @@ mod tests {
         assert_eq!(
             unchunk("5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n"),
             "hello world"
+        );
+    }
+    #[test]
+    fn a_refused_run_says_why() {
+        let reason = "Waiting for a worktree: 1 of 1 worktrees exist.";
+        assert_eq!(
+            refusal(409, &serde_json::json!({ "error": reason })),
+            format!("Error: {reason}")
+        );
+        let coded = serde_json::json!({ "error": { "message": "No task.", "reason": "Gone." } });
+        assert_eq!(refusal(404, &coded), "Error: No task. Gone.");
+        assert_eq!(
+            refusal(500, &serde_json::Value::Null),
+            "Error: the board answered 500."
         );
     }
 }
