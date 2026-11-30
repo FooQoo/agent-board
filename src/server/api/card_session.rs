@@ -20,10 +20,7 @@ use super::rap::now_secs;
 
 /// The name a provider has in `rap.db`.
 pub(super) fn provider_name(provider: Provider) -> &'static str {
-    match provider {
-        Provider::Codex => "codex",
-        Provider::ClaudeCode => "claude_code",
-    }
+    provider.as_str()
 }
 
 /// Which session a card's next run uses.

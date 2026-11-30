@@ -81,6 +81,12 @@ pub fn build_provider_command(request: &LaunchRequest, prompt: &str) -> Provider
                 }
             }
         }
+        // Never built for a launch: an external provider runs over ACP, with the command of
+        // its registry entry.
+        Provider::External(id) => ProviderCommand {
+            program: id.slug().to_owned(),
+            args: Vec::new(),
+        },
         Provider::ClaudeCode => {
             let mode = match request.claim.phase {
                 SessionPhase::Planning => "plan",
@@ -137,6 +143,8 @@ pub fn extract_session_id(provider: Provider, line: &str) -> Option<String> {
             }
             None
         }
+        // The ACP client reads the session id of an external provider.
+        Provider::External(_) => None,
     }
 }
 

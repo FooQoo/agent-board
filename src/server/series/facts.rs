@@ -54,7 +54,10 @@ pub(super) fn gather(
         let has_tool = !runnable_lane
             || files
                 .task_agent_tool(project, task.id)?
-                .is_some_and(|tool| matches!(tool.as_str(), "claude-code" | "codex"));
+                .is_some_and(|tool| {
+                    matches!(tool.as_str(), "claude-code" | "codex")
+                        || tool.starts_with(crate::providers::TOOL_PREFIX)
+                });
         let run = rap
             .board_run_state(project.as_str(), task.id)
             .map_err(|e| CliError::DatabaseError {

@@ -23,6 +23,8 @@ pub enum Cover {
 
 use Cover::{NoRule, Rules};
 const READ_ONLY: Cover = NoRule("read-only");
+const SETS_UP: Cover = NoRule("a person sets up providers; nothing to forget");
+const PLANS_EPICS: Cover = NoRule("a person plans epics; nothing to forget");
 const OWN_CHAT: Cover = NoRule("the user's own chat; the board checks it and the user decides");
 
 /// Commands as the path of subcommands (`message ask`). A command with
@@ -34,24 +36,15 @@ pub const COMMANDS: &[(&str, Cover)] = &[
     ("attachment get", READ_ONLY),
     ("attachment ls", READ_ONLY),
     ("edit", Rules(&["conditions-after-merge"])),
-    (
-        "epic add",
-        NoRule("a person plans epics; nothing to forget"),
-    ),
-    (
-        "epic edit",
-        NoRule("a person plans epics; nothing to forget"),
-    ),
+    ("epic add", PLANS_EPICS),
+    ("epic edit", PLANS_EPICS),
     ("epic ls", READ_ONLY),
     (
         "epic rm",
         NoRule("a person removes epics; nothing to forget"),
     ),
     ("epic show", READ_ONLY),
-    (
-        "epic send",
-        NoRule("a person plans epics; nothing to forget"),
-    ),
+    ("epic send", PLANS_EPICS),
     (
         "epic plan",
         NoRule("plans cards for a version; nothing to forget"),
@@ -67,6 +60,10 @@ pub const COMMANDS: &[(&str, Cover)] = &[
         NoRule("a setting the user also switches; nothing to record"),
     ),
     ("hook", NoRule("the hook itself; it runs the rules")),
+    ("provider ls", READ_ONLY),
+    ("provider add", SETS_UP),
+    ("provider rm", SETS_UP),
+    ("provider test", SETS_UP),
     ("init", NoRule("one-time board setup")),
     ("ls", READ_ONLY),
     ("message accept", Rules(&["answer", "request"])),

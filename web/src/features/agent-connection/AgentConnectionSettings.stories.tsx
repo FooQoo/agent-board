@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import { modalDocsParameters } from '../../../.storybook/support/modal-docs';
 import { AgentConnectionSettings } from './AgentConnectionSettings';
 
@@ -32,14 +32,20 @@ const agents = [
   },
 ];
 
+/** A provider the user registered in `providers.json`; the board names none itself. */
+const providers = [{ id: 'example-agent', label: 'Example Agent', tool: 'external:example-agent' }];
+
 /** Answers the request the dialog makes, and puts the real `fetch` back after the Story. */
-function serveAgents() {
+function serveList(list: readonly object[]) {
   const original = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
     const request = new Request(input, init);
     const { pathname } = new URL(request.url);
     if (request.method === 'GET' && pathname === '/api/projects/project-a/agents') {
-      return Response.json({ agents });
+      return Response.json({ agents: list });
+    }
+    if (request.method === 'GET' && pathname === '/api/providers') {
+      return Response.json({ providers });
     }
     if (request.method === 'GET' && pathname === '/api/projects/project-a/orchestrators') {
       return Response.json({ orchestrators: [] });
@@ -49,6 +55,10 @@ function serveAgents() {
   return () => {
     globalThis.fetch = original;
   };
+}
+
+function serveAgents() {
+  return serveList(agents);
 }
 
 /**
@@ -73,4 +83,36 @@ export const Phone: StoryObj<typeof meta> = {
 export const Desktop: StoryObj<typeof meta> = {
   args: { kind: 'dialog' },
   beforeEach: serveAgents,
+};
+
+/**
+ * An agent that runs with a registered external provider shows the provider's label, and the
+ * tool picker of its form lists the provider next to Codex and Claude Code.
+ */
+export const ExternalProvider: StoryObj<typeof meta> = {
+  args: { kind: 'dialog' },
+  beforeEach: () =>
+    serveList([
+      ...agents,
+      {
+        id: 'A-3',
+        name: 'Explorer',
+        role: 'Tries the new CLI',
+        tool: 'external:example-agent',
+        isDefault: false,
+        archivedAt: null,
+        connection: null,
+      },
+    ]),
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = within(await body.findByRole('dialog'));
+    expect(await dialog.findByText(/Example Agent/)).toBeInTheDocument();
+    const edits = await dialog.findAllByRole('button', { name: /^(Edit|編集)$/ });
+    const edit = edits[2];
+    if (!edit) throw new Error('the third agent has no Edit button');
+    await userEvent.click(edit);
+    const options = await dialog.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toContain('Example Agent');
+  },
 };

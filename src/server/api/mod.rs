@@ -25,6 +25,7 @@ mod orchestrators;
 mod pages;
 mod preferences;
 mod projects;
+mod providers;
 mod rap;
 mod rap_actions;
 mod rap_bridge;
@@ -124,7 +125,7 @@ fn routes(
         .route("/api/projects", get(projects))
         .route("/api/projects/{project_id}/archive", get(archive))
         .route("/api/projects/{project_id}/summary", get(summary))
-        .merge(agents::routes())
+        .merge(agents::routes().merge(providers::routes()))
         .merge(orchestrators::routes(via))
         .merge(rap::routes())
         .route(

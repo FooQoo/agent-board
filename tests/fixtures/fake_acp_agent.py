@@ -12,7 +12,12 @@ FAKE_ACP_MODE picks the script:
   perm   the first prompt asks permission for each command in FAKE_ACP_COMMANDS (separated by
          newlines), logs the answers, then ends
   limit  the first prompt fails with a usage-limit error
+  auth   session/new, session/resume and session/load fail with -32000 (authentication required)
 FAKE_ACP_STEERING=0 leaves out the steering extension.
+FAKE_ACP_INFO is a JSON object sent as `agentInfo` of the initialize reply (none when unset).
+FAKE_ACP_INIT=error answers initialize with an error; =silent never answers it.
+FAKE_ACP_RESUME=0 leaves out `session/resume`; FAKE_ACP_LOAD=1 advertises `session/load`.
+FAKE_ACP_AUTH_METHODS is a JSON list sent as `authMethods`.
 """
 import json
 import os
@@ -22,6 +27,9 @@ import threading
 OUT = os.environ["FAKE_ACP_OUT"]
 MODE = os.environ.get("FAKE_ACP_MODE", "steer")
 STEERING = os.environ.get("FAKE_ACP_STEERING", "1") != "0"
+INIT = os.environ.get("FAKE_ACP_INIT", "")
+CAN_RESUME = os.environ.get("FAKE_ACP_RESUME", "1") != "0"
+CAN_LOAD = os.environ.get("FAKE_ACP_LOAD", "0") == "1"
 
 n = 1
 while os.path.exists(os.path.join(OUT, "rpc-%d.log" % n)):
@@ -170,20 +178,41 @@ for raw in sys.stdin:
             entry[1] = msg.get("result", {}).get("outcome")
             entry[0].set()
     elif method == "initialize":
+        if INIT == "silent":
+            continue
+        if INIT == "error":
+            send(
+                {
+                    "jsonrpc": "2.0",
+                    "id": rid,
+                    "error": {"code": -32603, "message": "initialize failed"},
+                }
+            )
+            continue
         result = {
             "protocolVersion": 1,
             "agentCapabilities": {
-                "loadSession": False,
-                "sessionCapabilities": {"resume": {}},
+                "loadSession": CAN_LOAD,
+                "sessionCapabilities": {"resume": {}} if CAN_RESUME else {},
             },
-            "authMethods": [],
+            "authMethods": json.loads(os.environ.get("FAKE_ACP_AUTH_METHODS", "[]")),
         }
+        if os.environ.get("FAKE_ACP_INFO"):
+            result["agentInfo"] = json.loads(os.environ["FAKE_ACP_INFO"])
         if STEERING:
             result["_meta"] = {"steering": {"supported": True}}
         reply(rid, result)
+    elif method in ("session/new", "session/resume", "session/load") and MODE == "auth":
+        send(
+            {
+                "jsonrpc": "2.0",
+                "id": rid,
+                "error": {"code": -32000, "message": "Authentication required"},
+            }
+        )
     elif method == "session/new":
         reply(rid, {"sessionId": "acp-sess-1"})
-    elif method == "session/resume":
+    elif method in ("session/resume", "session/load"):
         reply(rid, {})
     elif method == "session/set_mode":
         reply(rid, {})

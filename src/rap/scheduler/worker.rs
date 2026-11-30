@@ -118,6 +118,10 @@ pub(super) fn now_secs() -> i64 {
 
 impl ProviderAdapter for CliProviderAdapter {
     fn start_session(&self, request: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
+        if let Some(reason) = super::acp::external_refusal(request) {
+            self.close_connection(&request.claim);
+            return Err(AdapterError::Failed(reason));
+        }
         let prompt = match request.claim.phase {
             SessionPhase::Planning => {
                 "Create a concise implementation plan for this task. Do not modify files."
@@ -141,7 +145,9 @@ impl ProviderAdapter for CliProviderAdapter {
             env,
             driver,
             fallback,
+            prompt: first_message,
         } = self.launch(request, &prompt);
+        let prompt = first_message.unwrap_or(prompt);
         note_fallback(&mut out, fallback.as_deref());
         let mut command = Command::new(&cmd.program);
         command

@@ -15,6 +15,8 @@ mod epic_series;
 pub mod migration;
 mod model;
 mod notifications;
+#[cfg(test)]
+mod old_database_tests;
 mod results;
 pub mod run_log_source;
 pub mod runlog;
@@ -66,6 +68,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("worktree.sql"),
     include_str!("worktree_settings.sql"),
     include_str!("worktree_seed_auto.sql"),
+    // Always append: a database records how many of these it has run.
+    include_str!("scheduler_providers.sql"),
 ];
 const APPLICATION_ID: i64 = 0x0052_4150;
 

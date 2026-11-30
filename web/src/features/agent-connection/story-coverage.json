@@ -17,6 +17,11 @@
               "id": "features-agent-connection-agent-connection-settings--desktop",
               "states": ["PC dialog", "agent list"],
               "interaction": false
+            },
+            {
+              "id": "features-agent-connection-agent-connection-settings--external-provider",
+              "states": ["agent on an external provider", "tool picker with registered providers"],
+              "interaction": true
             }
           ]
         }

@@ -272,6 +272,7 @@ fn verify_provider_end_to_end(provider: Provider) {
         Provider::ClaudeCode => {
             r#"{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":1800000000}}"#
         }
+        Provider::External(_) => unreachable!("the scenarios run the two built-in providers"),
     };
     assert!(parse_rate_limit_until(provider, limit_line, 1800000000).is_some());
     assert!(verify_remote_session(100, false, 100).is_err());

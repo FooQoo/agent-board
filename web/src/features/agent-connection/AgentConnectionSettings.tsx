@@ -5,6 +5,11 @@ import { Surface } from '../../shared/ui/surface/Surface';
 import { AgentIdentity } from '../../shared/ui/agent/AgentIdentity';
 import { AgentRegistrationForm } from './AgentRegistrationForm';
 import { loadAgents, type Agent } from '../../shared/api/agents';
+import {
+  forgetProviderLabels,
+  loadProviders,
+  type ExternalProvider,
+} from '../../shared/api/providers';
 import { prepareDefaultAgent, saveAgent, type AgentInput } from './api';
 import './agent-connection.css';
 
@@ -24,6 +29,7 @@ export function AgentConnectionSettings({
 }) {
   const { t } = useTranslation();
   const [agents, setAgents] = useState<Agent[] | null>(null);
+  const [providers, setProviders] = useState<ExternalProvider[]>([]);
   const [failed, setFailed] = useState(false);
   const [edit, setEdit] = useState<Agent | 'new' | null>(null);
   const [preparing, setPreparing] = useState(false);
@@ -34,6 +40,14 @@ export function AgentConnectionSettings({
     let request = 0;
     const refresh = () => {
       const current = ++request;
+      // The registry is a file the user edits; a failed read leaves the built-in tools.
+      forgetProviderLabels();
+      void loadProviders().then(
+        (loaded) => {
+          if (active && current === request) setProviders(loaded);
+        },
+        () => {},
+      );
       void loadAgents(projectId).then(
         (loaded) => {
           if (!active || current !== request) return;
@@ -104,7 +118,11 @@ export function AgentConnectionSettings({
             </div>
           )}
           {edit === 'new' ? (
-            <AgentRegistrationForm onSave={save} onClose={() => setEdit(null)} />
+            <AgentRegistrationForm
+              providers={providers}
+              onSave={save}
+              onClose={() => setEdit(null)}
+            />
           ) : (
             <Button type="button" variant="outline" onClick={() => setEdit('new')}>
               {t('agentConnection.add')}
@@ -117,6 +135,7 @@ export function AgentConnectionSettings({
                 {edit && edit !== 'new' && edit.id === agent.id ? (
                   <AgentRegistrationForm
                     agent={agent}
+                    providers={providers}
                     onSave={save}
                     onClose={() => setEdit(null)}
                   />
