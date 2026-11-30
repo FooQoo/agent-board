@@ -10,9 +10,9 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use super::driver::{LaunchMode, LiveDriver, select_driver};
+use super::Provider;
+use super::driver::{LiveDriver, driver_for_log};
 use super::worker::now_secs;
-use super::{Provider, SessionPhase};
 
 /// How many output lines are kept for the plan text of a planning session.
 const KEPT_LINES: usize = 200;
@@ -91,13 +91,13 @@ impl Observed {
         self.last_turn_event_ms.load(Ordering::SeqCst)
     }
 
+    #[cfg(test)]
     pub(super) fn track_turns(&self, provider: Provider, line: &str) {
         driver_of(provider).track_turns(self, line);
     }
 
-    fn take_line(&self, provider: Provider, line: String) {
-        self.track_turns(provider, &line);
-        let driver = driver_of(provider);
+    fn take_line(&self, driver: &'static dyn LiveDriver, line: String) {
+        driver.track_turns(self, &line);
         let found = driver.permission_denials(&line);
         if !found.is_empty() {
             *lock(&self.denied_tools) = found;
@@ -115,10 +115,10 @@ impl Observed {
     }
 }
 
-/// The driver whose output lines are read for `provider`. Reading does not depend on the
-/// launch, so the phase and mode only name the default launch.
+/// The provider's own driver, which reads a log the provider wrote.
+#[cfg(test)]
 fn driver_of(provider: Provider) -> &'static dyn LiveDriver {
-    select_driver(provider, SessionPhase::Execution, &LaunchMode::Live)
+    driver_for_log(provider, None)
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -128,9 +128,20 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 /// Follows the log file of a running child line by line. Once `done` is set, which the
 /// caller does after the child has exited, the thread reads to the end of the file and
 /// stops, so a joined thread has seen every line.
+#[cfg(test)]
 pub fn follow(
     path: PathBuf,
     provider: Provider,
+    observed: Observed,
+    done: Arc<AtomicBool>,
+) -> JoinHandle<()> {
+    follow_with(path, driver_of(provider), observed, done)
+}
+
+/// `follow`, reading the lines as `driver` does.
+pub(super) fn follow_with(
+    path: PathBuf,
+    driver: &'static dyn LiveDriver,
     observed: Observed,
     done: Arc<AtomicBool>,
 ) -> JoinHandle<()> {
@@ -146,13 +157,13 @@ pub fn follow(
             if read > 0 {
                 if pending.ends_with('\n') {
                     let line = std::mem::take(&mut pending);
-                    observed.take_line(provider, line.trim_end().to_owned());
+                    observed.take_line(driver, line.trim_end().to_owned());
                 }
                 continue;
             }
             if finished {
                 if !pending.is_empty() {
-                    observed.take_line(provider, std::mem::take(&mut pending));
+                    observed.take_line(driver, std::mem::take(&mut pending));
                 }
                 return;
             }
@@ -165,12 +176,12 @@ pub fn follow(
 /// none. Used after a restart, when no thread followed the child.
 pub fn session_id_in(path: &Path, provider: Provider) -> Option<String> {
     let file = File::open(path).ok()?;
-    let driver = driver_of(provider);
-    BufReader::new(file)
+    let mut lines = BufReader::new(file)
         .lines()
         .map_while(Result::ok)
-        .filter_map(|line| driver.session_id(&line))
-        .last()
+        .peekable();
+    let driver = driver_for_log(provider, lines.peek().map(String::as_str));
+    lines.filter_map(|line| driver.session_id(&line)).last()
 }
 
 #[cfg(test)]

@@ -11,6 +11,7 @@ use crate::rap::scheduler::providers::ProviderCommand;
 pub(super) struct Launch {
     pub(super) command: ProviderCommand,
     pub(super) live: bool,
+    pub(super) env: Vec<(String, String)>,
     pub(super) driver: &'static dyn LiveDriver,
 }
 
@@ -28,6 +29,7 @@ impl CliProviderAdapter {
         Launch {
             command: driver.command(request, &mode),
             live: mode.is_live(),
+            env: driver.env(request),
             driver,
         }
     }

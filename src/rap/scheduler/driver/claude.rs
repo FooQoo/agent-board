@@ -1,17 +1,15 @@
 //! Claude Code over stream-json: `claude -p` with JSON user messages on stdin.
 
-use std::process::Child;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 use std::thread::JoinHandle;
 
 use serde_json::Value;
 
-use super::{LaunchMode, LiveDriver};
+use super::{Attach, LaunchMode, LiveDriver};
 use crate::rap::scheduler::idle::{Process, close_when_idle};
 use crate::rap::scheduler::live::{
-    ClaudeDialect, Kind, LiveHub, LiveInput, build_live_command, exited_clean, now_millis,
-    user_message,
+    ClaudeDialect, Kind, LiveInput, build_live_command, exited_clean, now_millis, user_message,
 };
 use crate::rap::scheduler::output::Observed;
 use crate::rap::scheduler::providers::{
@@ -39,15 +37,16 @@ impl LiveDriver for ClaudeDriver {
         }
     }
 
-    fn attach(
-        &self,
-        child: &mut Child,
-        request: &LaunchRequest,
-        prompt: &str,
-        hub: &LiveHub,
-        observed: Observed,
-        done: Arc<AtomicBool>,
-    ) -> Option<JoinHandle<()>> {
+    fn attach(&self, attach: Attach<'_>) -> Option<JoinHandle<()>> {
+        let Attach {
+            child,
+            request,
+            prompt,
+            hub,
+            observed,
+            done,
+            ..
+        } = attach;
         let input = LiveInput::new(child.stdin.take()?, Arc::new(ClaudeDialect));
         input.write_line(&user_message(prompt)).ok()?;
         hub.register(request.claim.work_id.0, input.clone());

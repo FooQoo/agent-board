@@ -7,9 +7,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use super::driver::LiveDriver;
+use super::driver::{Attach, LiveDriver};
 use super::live::LiveHub;
-use super::output::{Observed, error_path, follow, output_path, session_id_in};
+use super::output::{Observed, error_path, follow_with, output_path, session_id_in};
 use super::process::{STOP_GRACE, fingerprint_of, is_alive_as, stop_group};
 use super::runner::{AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter};
 use super::{BoardSessions, Claim, ProcessIdentity, StoppedOutcome};
@@ -137,6 +137,7 @@ impl ProviderAdapter for CliProviderAdapter {
         let Launch {
             command: cmd,
             live,
+            env,
             driver,
         } = self.launch(request, &prompt);
         let mut command = Command::new(&cmd.program);
@@ -144,11 +145,16 @@ impl ProviderAdapter for CliProviderAdapter {
             .args(&cmd.args)
             .current_dir(&request.claim.workspace)
             .stdin(if live { Stdio::piped() } else { Stdio::null() })
-            .stdout(Stdio::from(out))
+            .stdout(if driver.owns_stdout() {
+                Stdio::piped()
+            } else {
+                Stdio::from(out)
+            })
             .stderr(Stdio::from(err))
             // The child leads its own process group, so stopping it later reaches the tools it
             // started too, and a signal sent to the server does not reach it.
             .process_group(0);
+        command.envs(env);
         // The secret travels in the environment only: not in the arguments, a file, or a log.
         match &request.connection_secret {
             Some(secret) => command.env(SECRET_ENV, secret),
@@ -175,22 +181,23 @@ impl ProviderAdapter for CliProviderAdapter {
         let observed = Observed::default();
         observed.set_native_id(request.claim.native_id.clone());
         let done = Arc::new(AtomicBool::new(false));
-        let reader = Some(follow(
-            out_path,
-            request.claim.provider,
+        let reader = Some(follow_with(
+            out_path.clone(),
+            driver,
             observed.clone(),
             done.clone(),
         ));
 
         let closer = self.hub.as_ref().filter(|_| live).and_then(|hub| {
-            driver.attach(
-                &mut child,
+            driver.attach(Attach {
+                child: &mut child,
                 request,
-                &prompt,
+                prompt: &prompt,
                 hub,
-                observed.clone(),
-                done.clone(),
-            )
+                observed: observed.clone(),
+                done: done.clone(),
+                log: &out_path,
+            })
         });
         self.live.lock().unwrap_or_else(|e| e.into_inner()).insert(
             attempt,

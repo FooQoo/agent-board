@@ -122,6 +122,9 @@ impl LogTail {
         }
         self.partial.clear();
         self.skipping = false;
+        for event in self.normalizer.finish() {
+            each(event);
+        }
         self.flush_notes(u64::MAX, &mut each);
     }
 

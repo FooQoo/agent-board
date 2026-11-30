@@ -1,12 +1,9 @@
 //! Codex: `codex exec --json` one-shot, and `codex app-server` speaking JSON-RPC when live.
 
-use std::process::Child;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
 use std::thread::JoinHandle;
 
-use super::{LaunchMode, LiveDriver};
-use crate::rap::scheduler::live::{Kind, LiveHub, exited_clean};
+use super::{Attach, LaunchMode, LiveDriver};
+use crate::rap::scheduler::live::{Kind, exited_clean};
 use crate::rap::scheduler::output::Observed;
 use crate::rap::scheduler::providers::{
     ProviderCommand, build_provider_command, extract_session_id,
@@ -33,16 +30,15 @@ impl LiveDriver for CodexDriver {
         }
     }
 
-    fn attach(
-        &self,
-        child: &mut Child,
-        request: &LaunchRequest,
-        prompt: &str,
-        hub: &LiveHub,
-        observed: Observed,
-        done: Arc<AtomicBool>,
-    ) -> Option<JoinHandle<()>> {
-        codex_live::attach(child, request, prompt, hub, observed, done)
+    fn attach(&self, attach: Attach<'_>) -> Option<JoinHandle<()>> {
+        codex_live::attach(
+            attach.child,
+            attach.request,
+            attach.prompt,
+            attach.hub,
+            attach.observed,
+            attach.done,
+        )
     }
 
     fn track_turns(&self, observed: &Observed, line: &str) {
