@@ -24,6 +24,8 @@ export const queryKeys = {
     ['task-results', projectId, taskId] as const,
   /** The notes of a task's inbox with their delivery state. */
   taskNotes: (projectId: ProjectId, taskId: number) => ['task-notes', projectId, taskId] as const,
+  /** The latest board run of a task, with whether a note can resume its session. */
+  taskRun: (projectId: ProjectId, taskId: number) => ['task-run', projectId, taskId] as const,
   /** The periodic summaries of a project's messages. */
   messageSummaries: (projectId: ProjectId) => ['message-summaries', projectId] as const,
   /** One message of a project. */

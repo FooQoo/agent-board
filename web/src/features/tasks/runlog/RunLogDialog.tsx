@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react';
-import { useState } from 'react';
-import { OctagonXIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../../shared/ui/button';
 import { Surface } from '../../../shared/ui/surface/Surface';
-import { RunNoteInput } from './RunNoteInput';
+import { ChatComposer, type ComposerMode } from './ChatComposer';
 import { RunLogView } from './RunLogView';
+import { isAgentWorking } from './conversationModel';
 import type { LocalNote } from './noteDelivery';
 import type { RunLogState } from './runLogModel';
 import type { TaskNote } from './taskNotes';
@@ -29,16 +27,19 @@ function stateText(
 
 /**
  * A card's run log as a modal on the board and a bottom sheet on a phone: a bar with the run's
- * state and any actions, the conversation, and an optional footer.
+ * state and any actions, the conversation, and the message field under it.
  */
 export function RunLogDialog({
   kind = 'dialog',
+  projectId,
+  taskId,
   title,
   log,
   status,
   error = null,
   notes,
   locals,
+  idleSend = null,
   onRetryNote,
   onDiscardNote,
   actions,
@@ -48,6 +49,9 @@ export function RunLogDialog({
   onSendNote,
 }: {
   kind?: 'dialog' | 'sheet';
+  /** Where the card's draft is kept. */
+  projectId: string;
+  taskId: number;
   /** The card's title, shown beside the name of the screen. */
   title: string;
   log: RunLogState;
@@ -57,33 +61,29 @@ export function RunLogDialog({
   notes?: readonly TaskNote[];
   /** The notes this browser is sending or could not send. */
   locals?: readonly LocalNote[];
+  /**
+   * What a note does while the run is not live: `resume` starts the card's saved session with it,
+   * `queue` leaves it for the agent's next step. Without either the field is off.
+   */
+  idleSend?: 'resume' | 'queue' | null;
   onRetryNote?: (localId: string) => void;
   onDiscardNote?: (localId: string) => void;
   /** Buttons at the right of the state line. */
   actions?: ReactNode;
-  /** What sits under the conversation, such as the note field. */
+  /** What sits under the conversation instead of the message field. */
   footer?: ReactNode;
   onClose: () => void;
-  /** Stops the run; resolves to `null` when it stopped, else the reason it did not. The button shows while the run is live. */
+  /** Stops the run; resolves to `null` when it stopped, else the reason it did not. Shown as the field's button while the agent works. */
   onStop?: () => Promise<string | null>;
-  /** Sends a note to the live session; resolves to `null` when sent, else the reason it was not. */
-  onSendNote?: (text: string) => Promise<string | null>;
+  /** Sends a note; its progress and failure show on its bubble in the conversation. */
+  onSendNote?: (text: string) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const state = stateText(log, status, t);
-  const [stopping, setStopping] = useState(false);
-  const [stopError, setStopError] = useState<string | null>(null);
-  const stop = async () => {
-    if (!onStop || stopping) return;
-    setStopping(true);
-    setStopError(null);
-    try {
-      const failure = await onStop();
-      if (failure !== null) setStopError(failure || t('runLog.stopFailed'));
-    } finally {
-      setStopping(false);
-    }
-  };
+  const mode: ComposerMode = log.live ? 'live' : (idleSend ?? 'live');
+  let reason: string | null = null;
+  if (!log.loaded) reason = t('runLog.noteConnecting');
+  else if (!log.live && idleSend === null) reason = t('runLog.noteNotLive');
   return (
     <Surface
       kind={kind}
@@ -95,11 +95,14 @@ export function RunLogDialog({
       footer={
         footer ??
         (onSendNote && (
-          <RunNoteInput
-            disabledReason={
-              !log.loaded ? t('runLog.noteConnecting') : log.live ? null : t('runLog.noteNotLive')
-            }
+          <ChatComposer
+            projectId={projectId}
+            taskId={taskId}
+            mode={mode}
+            disabledReason={reason}
+            working={isAgentWorking(log.events, log.live)}
             onSend={onSendNote}
+            onStop={onStop}
           />
         ))
       }
@@ -109,26 +112,7 @@ export function RunLogDialog({
           {state.text}
         </span>
         {actions}
-        {onStop && log.live && (
-          <Button
-            type="button"
-            size="s"
-            variant="destructive"
-            className="w-[8.5rem]"
-            disabled={stopping}
-            title={t('runLog.stopNote')}
-            onClick={() => void stop()}
-          >
-            <OctagonXIcon aria-hidden="true" />
-            {stopping ? t('runLog.stopping') : t('runLog.stop')}
-          </Button>
-        )}
       </div>
-      {stopError && (
-        <p className="runlog__error" role="alert">
-          {stopError}
-        </p>
-      )}
       <RunLogView
         events={log.events}
         omittedBefore={log.omittedBefore}

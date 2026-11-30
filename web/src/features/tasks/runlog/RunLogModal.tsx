@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ProjectId } from '../../../shared/api/contracts';
 import { RunLogDialog } from './RunLogDialog';
 import { useNoteSender } from './useNoteSender';
+import { useIdleSend } from './useIdleSend';
 import { useRunLog } from './useRunLog';
 import { useTaskNotes } from './useTaskNotes';
 
@@ -33,6 +34,7 @@ export function RunLogModal({
     live: log.live,
     refreshKey: `${delivered}:${log.live}`,
   });
+  const idleSend = useIdleSend(projectId, taskId, `${log.live}:${followKey}`);
   const sender = useNoteSender(projectId, taskId, {
     refresh,
     onSent: (outcome) => {
@@ -42,6 +44,9 @@ export function RunLogModal({
   return (
     <RunLogDialog
       kind={kind}
+      projectId={projectId}
+      taskId={taskId}
+      idleSend={idleSend}
       title={title}
       log={log}
       status={status}
@@ -52,10 +57,7 @@ export function RunLogModal({
       onDiscardNote={sender.dismiss}
       onClose={onClose}
       onStop={onStop}
-      onSendNote={async (text) => {
-        void sender.send(text);
-        return null;
-      }}
+      onSendNote={sender.send}
     />
   );
 }

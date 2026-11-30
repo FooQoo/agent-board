@@ -38,10 +38,15 @@ export const runlogJa = {
     stopNote: 'セッションは残り、カードをもう一度実行できます。',
     noteLabel: '実行へのメモ',
     notePlaceholder: '実行中のセッションへメモを書く',
-    noteHint: 'Enter で改行します。Ctrl または Cmd と Enter で送信します。',
+    noteHint: 'Enter で送信、Shift+Enter で改行します。',
+    sendAndResume: '送って再開',
+    resumeBanner: '実行は終了しています。送信すると、保存済みのセッションを再開します。',
+    queueBanner:
+      'このセッションはライブのメッセージを受け取りません。エージェントは次のステップでメモを読みます。',
+    resumePlaceholder: '再開するメッセージを書く',
     noteSend: '送信',
     noteFailed: 'メモを送れませんでした。入力は残してあります。',
-    noteNotLive: '実行中ではないため、メモは送れません。',
+    noteNotLive: '実行中ではなく、保存済みのセッションもないため、メモは送れません。',
     noteConnecting: 'ログにつながるとメモを送れます。',
     log: '会話ログ',
     noteStage: {

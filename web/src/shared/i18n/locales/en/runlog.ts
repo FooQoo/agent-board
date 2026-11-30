@@ -38,10 +38,15 @@ export const runlogEn = {
     stopNote: 'The session is kept, and the card can run again.',
     noteLabel: 'Note to the run',
     notePlaceholder: 'Write a note to the running session',
-    noteHint: 'Enter adds a line. Ctrl or Cmd with Enter sends.',
+    noteHint: 'Enter sends. Shift+Enter adds a line.',
+    sendAndResume: 'Send and resume',
+    resumeBanner: 'The run has ended. Sending resumes its saved session.',
+    queueBanner:
+      'The session is not taking live messages. The agent reads your note at its next step.',
+    resumePlaceholder: 'Write a message to resume the run',
     noteSend: 'Send',
     noteFailed: 'The note could not be sent. Your text is kept.',
-    noteNotLive: 'The run is not live, so it cannot take a note.',
+    noteNotLive: 'The run is not live and has no saved session, so it cannot take a note.',
     noteConnecting: 'Notes can be sent once the log is connected.',
     log: 'Conversation log',
     noteStage: {

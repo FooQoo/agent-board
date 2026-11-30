@@ -115,7 +115,7 @@
           "stories": [
             {
               "id": "task-runlog-runlogdialog--live",
-              "states": ["modal", "live", "desktop"],
+              "states": ["modal", "live", "desktop", "message field"],
               "interaction": false
             },
             {
@@ -135,7 +135,12 @@
             },
             {
               "id": "task-runlog-runlogdialog--stoppable",
-              "states": ["modal", "live", "stop button", "stop requested"],
+              "states": ["modal", "agent working", "empty field", "stop button", "stop requested"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--stop-becomes-send",
+              "states": ["modal", "stop button", "text typed", "send button in the same place"],
               "interaction": true
             },
             {
@@ -149,38 +154,48 @@
               "interaction": true
             },
             {
-              "id": "task-runlog-runlogdialog--phone-stoppable",
-              "states": ["sheet", "live", "stop button", "phone"],
-              "interaction": false
-            },
-            {
-              "id": "task-runlog-runlogdialog--with-note-field",
-              "states": ["modal", "live", "note field", "multi-line note", "note sent"],
+              "id": "task-runlog-runlogdialog--send-with-enter",
+              "states": ["modal", "Enter sends", "Shift+Enter adds a line", "field cleared"],
               "interaction": true
             },
             {
-              "id": "task-runlog-runlogdialog--note-refused",
-              "states": ["modal", "note refused", "reason shown", "text kept"],
+              "id": "task-runlog-runlogdialog--send-with-button",
+              "states": ["modal", "send button"],
               "interaction": true
             },
             {
               "id": "task-runlog-runlogdialog--note-field-off-when-ended",
-              "states": ["modal", "ended", "note field off", "reason shown"],
+              "states": ["modal", "ended", "field off", "reason shown"],
               "interaction": true
             },
             {
-              "id": "task-runlog-runlogdialog--phone-with-note-field",
-              "states": ["sheet", "live", "note field", "phone"],
-              "interaction": false
+              "id": "task-runlog-runlogdialog--send-and-resume",
+              "states": ["modal", "ended", "saved session", "send and resume"],
+              "interaction": true
             },
             {
-              "id": "task-runlog-runlogdialog--phone-note-field-japanese-dark",
-              "states": ["sheet", "note field", "Japanese", "dark theme", "phone"],
+              "id": "task-runlog-runlogdialog--queued-for-the-next-step",
+              "states": ["modal", "run not live", "note waits for the next step"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--chat-with-delivery",
+              "states": ["modal", "notes in every stage", "stop button"],
               "interaction": false
             },
             {
               "id": "task-runlog-runlogdialog--phone-live",
               "states": ["sheet", "live", "phone"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-stoppable",
+              "states": ["sheet", "stop button", "phone"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-send-and-resume-japanese-dark",
+              "states": ["sheet", "send and resume", "Japanese", "dark theme", "phone"],
               "interaction": false
             },
             {
@@ -206,31 +221,6 @@
             {
               "id": "task-runlog-runlogdialog--phone-height-of-the-detail-sheet",
               "states": ["sheet", "height of the card detail sheet"],
-              "interaction": true
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "file": "features/tasks/runlog/RunNoteInput.tsx",
-      "exports": [
-        {
-          "name": "RunNoteInput",
-          "stories": [
-            {
-              "id": "task-runlog-runlogdialog--with-note-field",
-              "states": ["empty field", "multi-line note", "send enabled with text"],
-              "interaction": true
-            },
-            {
-              "id": "task-runlog-runlogdialog--note-refused",
-              "states": ["send refused", "reason shown", "text kept"],
-              "interaction": true
-            },
-            {
-              "id": "task-runlog-runlogdialog--note-field-off-when-ended",
-              "states": ["disabled with a reason"],
               "interaction": true
             }
           ]
@@ -366,6 +356,46 @@
             {
               "id": "task-runlog-runlogview--phone-delivery-stages-japanese-dark",
               "states": ["closed group", "failed call marked", "opened group", "output expanded"],
+              "interaction": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/tasks/runlog/ChatComposer.tsx",
+      "exports": [
+        {
+          "name": "ChatComposer",
+          "stories": [
+            {
+              "id": "task-runlog-runlogdialog--send-with-enter",
+              "states": ["field", "Enter sends", "Shift+Enter adds a line"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--stop-becomes-send",
+              "states": ["stop button", "send button"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--send-and-resume",
+              "states": ["send and resume", "banner"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--queued-for-the-next-step",
+              "states": ["queue banner"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--note-field-off-when-ended",
+              "states": ["field off", "reason"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-send-and-resume-japanese-dark",
+              "states": ["phone", "Japanese", "dark theme"],
               "interaction": false
             }
           ]

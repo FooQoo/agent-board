@@ -78,6 +78,12 @@ const base: RunLogState = {
 };
 
 export const LIVE_LOG: RunLogState = base;
+/** A live run whose agent is in the middle of a turn: the field offers Stop. */
+export const WORKING_LOG: RunLogState = {
+  ...base,
+  events: SAMPLE_EVENTS.slice(0, -1),
+  nextSeq: SAMPLE_EVENTS.length - 1,
+};
 export const ENDED_LOG: RunLogState = {
   ...base,
   live: false,
