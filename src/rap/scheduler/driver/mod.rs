@@ -1,6 +1,6 @@
 //! What differs per provider when the board runs a session: the command line, the channel a
 //! live session takes messages on, and how the output is read. One `LiveDriver` per way of
-//! driving a provider; `select_driver` is the only place that picks one.
+//! driving a provider; `select` is the only place that picks one.
 //!
 //! A driver is stateless. The state of a running session lives in the `Observed` the output
 //! follower fills and in the `LiveInput` its channel (a `Dialect`) writes to: the driver
@@ -8,8 +8,11 @@
 //! a close through it without knowing the provider.
 
 use super::acp;
+mod choice;
 mod claude;
 mod codex;
+
+pub(super) use choice::{locate, select};
 
 use std::path::Path;
 use std::process::Child;
@@ -102,55 +105,6 @@ pub(super) trait LiveDriver: Send + Sync {
     fn exited_clean(&self, live: bool, success: bool, observed: &Observed) -> bool;
 }
 
-/// Which driver a provider gets, set by `RAP_DRIVER_<PROVIDER>` (`CLAUDE`, `CODEX`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum DriverChoice {
-    Default,
-    Acp,
-}
-
-impl DriverChoice {
-    /// The choice for `provider` from its environment variable; anything but `acp` is the
-    /// default.
-    pub(super) fn of(provider: Provider) -> Self {
-        let name = match provider {
-            Provider::ClaudeCode => "RAP_DRIVER_CLAUDE",
-            Provider::Codex => "RAP_DRIVER_CODEX",
-        };
-        Self::parse(std::env::var(name).ok().as_deref())
-    }
-
-    pub(super) fn parse(value: Option<&str>) -> Self {
-        match value.map(str::trim) {
-            Some(v) if v.eq_ignore_ascii_case("acp") => Self::Acp,
-            _ => Self::Default,
-        }
-    }
-}
-
-/// The driver for a launch of `provider` in `phase` and `mode`. The one place that chooses.
-pub(super) fn select_driver(
-    provider: Provider,
-    phase: SessionPhase,
-    mode: &LaunchMode<'_>,
-) -> &'static dyn LiveDriver {
-    pick(DriverChoice::of(provider), provider, phase, mode)
-}
-
-/// The driver for an explicit `choice`. ACP drives live execution sessions only; every other
-/// launch keeps the provider's own driver.
-pub(super) fn pick(
-    choice: DriverChoice,
-    provider: Provider,
-    phase: SessionPhase,
-    mode: &LaunchMode<'_>,
-) -> &'static dyn LiveDriver {
-    if choice == DriverChoice::Acp && mode.is_live() && phase == SessionPhase::Execution {
-        return acp_driver(provider);
-    }
-    default_driver(provider)
-}
-
 /// The driver that reads the log of an attempt, by the format its first line names: the ACP
 /// driver for a log the ACP client wrote, else the provider's own. Choosing the driver by the
 /// log, not by the setting, keeps a session saved by one driver readable after the setting
@@ -166,14 +120,14 @@ pub(super) fn driver_for_log(
     }
 }
 
-fn acp_driver(provider: Provider) -> &'static dyn LiveDriver {
+pub(super) fn acp_driver(provider: Provider) -> &'static dyn LiveDriver {
     match provider {
         Provider::ClaudeCode => &acp::CLAUDE,
         Provider::Codex => &acp::CODEX,
     }
 }
 
-fn default_driver(provider: Provider) -> &'static dyn LiveDriver {
+pub(super) fn default_driver(provider: Provider) -> &'static dyn LiveDriver {
     match provider {
         Provider::ClaudeCode => &claude::ClaudeDriver,
         Provider::Codex => &codex::CodexDriver,

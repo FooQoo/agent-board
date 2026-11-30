@@ -334,9 +334,9 @@ fn permission_requests_are_answered_from_the_allowed_tools_table(provider: Provi
     let answers = board.read("answers-1.log");
     let lines: Vec<&str> = answers.lines().collect();
     assert_eq!(lines.len(), 3, "{answers}");
-    assert!(lines[0].starts_with("cargo test =>") && lines[0].contains("\"allow\""));
+    assert!(lines[0].starts_with("cargo test =>") && lines[0].contains("allow-once"));
     assert!(lines[1].starts_with("git push =>") && lines[1].contains("\"reject\""));
-    assert!(lines[2].starts_with("git status =>") && lines[2].contains("\"allow\""));
+    assert!(lines[2].starts_with("git status =>") && lines[2].contains("allow-once"));
     let run = board.run_state();
     assert_eq!(run["exitCode"], 0, "{run}");
     assert!(
