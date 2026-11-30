@@ -27,9 +27,12 @@ mod answers;
 mod channel;
 mod client;
 mod external;
+mod failure;
 mod limit;
+mod open;
 mod policy;
 mod probe;
+mod steer;
 mod transport;
 
 use std::sync::Arc;
@@ -146,13 +149,18 @@ impl LiveDriver for AcpDriver {
             transport::lines(input.clone(), child.stdout.take()?, log).ok()?;
         hub.register(request.claim.work_id.0, input.clone());
         let process = Process::of(child.id());
+        let (resume, queue_notes) = external::attach_settings(self.provider, log);
         let session = client::Session {
             workspace: request.claim.workspace.clone(),
             native_id: request.claim.native_id.clone(),
             phase: request.claim.phase,
             mode: self.mode(request.claim.phase),
             prompt: prompt.to_owned(),
+            log: log.to_path_buf(),
+            resume,
+            queue_notes,
         };
+        let log = log.to_path_buf();
         Some(std::thread::spawn(move || {
             let closer = {
                 let (input, observed, done) = (input.clone(), observed.clone(), done.clone());
@@ -162,7 +170,7 @@ impl LiveDriver for AcpDriver {
                 .enable_all()
                 .build()
             {
-                let _ = runtime.block_on(client::run(
+                let ended = runtime.block_on(client::run(
                     transport,
                     session,
                     client::Wiring {
@@ -170,9 +178,12 @@ impl LiveDriver for AcpDriver {
                         ended,
                         written,
                     },
-                    observed,
+                    observed.clone(),
                     input.clone(),
                 ));
+                if let Err(error) = ended {
+                    failure::record(&error, &observed, &log);
+                }
             }
             // The connection is over: the child gets no more input.
             input.close();

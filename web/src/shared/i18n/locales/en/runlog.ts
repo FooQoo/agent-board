@@ -30,6 +30,7 @@ export const runlogEn = {
     statusStarted: 'Session started',
     statusEnded: 'Session ended',
     statusError: 'Error',
+    statusWarning: 'Warning',
     statusTurnStarted: 'Turn started',
     statusTurnEnded: 'Turn ended',
     stop: 'Stop the run',

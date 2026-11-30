@@ -21,23 +21,24 @@ use agent_client_protocol::v1::schema::{
     PromptRequest, PromptResponse, RequestPermissionRequest, ResumeSessionRequest,
     SessionNotification, SetSessionModeRequest, TextContent,
 };
-use agent_client_protocol::{Agent, Client, ErrorCode, UntypedMessage};
+use agent_client_protocol::{Agent, Client};
 use futures_util::future::{BoxFuture, Fuse};
 use futures_util::{FutureExt, select};
-use serde_json::{Value, json};
+use serde_json::Value;
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::sync::oneshot;
 
 use super::answers::answer;
 use super::channel::Command;
+use super::failure;
 use super::limit::usage_limit_until;
+use super::open::{Way, way};
+use super::steer::steer;
+use crate::providers::ResumeMode;
 use crate::rap::SessionPhase;
 use crate::rap::scheduler::live::{LiveError, LiveInput, now_millis};
 use crate::rap::scheduler::output::Observed;
 use crate::rap::scheduler::worker::now_secs;
-
-/// How long a steering request waits for its reply.
-const STEER_WAIT: Duration = Duration::from_secs(20);
 
 /// What the client needs to know about the session it opens.
 pub(super) struct Session {
@@ -49,19 +50,17 @@ pub(super) struct Session {
     pub(super) mode: Option<&'static str>,
     /// The first message.
     pub(super) prompt: String,
+    /// The attempt's log, which the client adds its own notices to.
+    pub(super) log: PathBuf,
+    /// How the saved session is reopened; the provider's own advertising when not set.
+    pub(super) resume: ResumeMode,
+    /// A note for a turn that runs now waits for the next turn when the provider cannot take
+    /// it into the running one; otherwise the note is refused and stays for the hook.
+    pub(super) queue_notes: bool,
 }
 
 fn text_prompt(text: &str) -> Vec<ContentBlock> {
     vec![ContentBlock::Text(TextContent::new(text))]
-}
-
-/// The name of the outcome in a steering reply: `{"outcome": "injected"}` or
-/// `{"outcome": {"type": "injected"}}`.
-fn outcome_of(reply: &Value) -> Option<&str> {
-    let outcome = reply.get("outcome")?;
-    outcome
-        .as_str()
-        .or_else(|| outcome.get("type").and_then(Value::as_str))
 }
 
 /// The channels the client listens on besides the connection.
@@ -88,11 +87,15 @@ pub(super) async fn run(
         written,
     } = wiring;
     let denied = observed.clone();
+    let said = observed.clone();
     Client
         .v1()
         .name("rap")
         .on_receive_notification(
-            async move |_update: SessionNotification, _cx| Ok(()),
+            async move |update: SessionNotification, _cx| {
+                keep_text(&said, &update);
+                Ok(())
+            },
             agent_client_protocol::on_receive_notification!(),
         )
         .on_receive_request(
@@ -137,14 +140,20 @@ async fn drive(
         .and_then(Value::as_bool)
         .unwrap_or(false);
     let caps = &init.agent_capabilities;
-    let id = match &session.native_id {
-        Some(id) if caps.session_capabilities.resume.is_some() => {
+    let how = way(
+        session.native_id.is_some(),
+        session.resume,
+        caps.session_capabilities.resume.is_some(),
+        caps.load_session,
+    );
+    let id = match (how, &session.native_id) {
+        (Way::Resume, Some(id)) => {
             cx.send_request(ResumeSessionRequest::new(id.clone(), &session.workspace))
                 .block_task()
                 .await?;
             id.clone()
         }
-        Some(id) if caps.load_session => {
+        (Way::Load, Some(id)) => {
             cx.send_request(LoadSessionRequest::new(id.clone(), &session.workspace))
                 .block_task()
                 .await?;
@@ -208,6 +217,8 @@ async fn drive(
                                 .rate_limit_until
                                 .lock()
                                 .unwrap_or_else(|e| e.into_inner()) = Some(until);
+                        } else {
+                            failure::record(&error, observed, &session.log);
                         }
                         // The turn failed: end the session, which the board counts as a
                         // failed run, not a finished one.
@@ -235,6 +246,9 @@ async fn drive(
                     Ok(())
                 } else if steering {
                     steer(cx, &id, &text, &mut queue).await
+                } else if session.queue_notes {
+                    queue.push_back(text);
+                    Ok(())
                 } else {
                     Err(LiveError::NotReady)
                 };
@@ -256,32 +270,30 @@ fn idle_turn() -> Fuse<BoxFuture<'static, agent_client_protocol::Result<PromptRe
     futures_util::future::pending().boxed().fuse()
 }
 
-/// Steer `text` into the running turn. A turn that cannot take it leaves it queued for the
-/// next one.
-async fn steer(
-    cx: &ConnectionTo<Agent>,
-    session: &str,
-    text: &str,
-    queue: &mut VecDeque<String>,
-) -> Result<(), LiveError> {
-    let params = json!({
-        "sessionId": session,
-        "prompt": [{"type": "text", "text": text}],
-        "_meta": {"steering": {"idleBehavior": "promptRequired"}},
-    });
-    let request =
-        UntypedMessage::new("_session/steering", params).map_err(|_| LiveError::Closed)?;
-    let reply = tokio::time::timeout(STEER_WAIT, cx.send_request(request).block_task()).await;
-    match reply {
-        Ok(Ok(reply)) => match outcome_of(&reply) {
-            Some("promptRequired") => {
-                queue.push_back(text.to_owned());
-                Ok(())
-            }
-            Some("failed") => Err(LiveError::Closed),
-            _ => Ok(()),
-        },
-        Ok(Err(error)) if error.code == ErrorCode::METHOD_NOT_FOUND => Err(LiveError::NotReady),
-        _ => Err(LiveError::Closed),
+/// Keep the text of the agent's message chunks: the plan of a planning session.
+fn keep_text(observed: &Observed, update: &SessionNotification) {
+    /// More than a plan can need; the rest is dropped.
+    const LIMIT: usize = 256 * 1024;
+    let Ok(value) = serde_json::to_value(update) else {
+        return;
+    };
+    if value
+        .pointer("/update/sessionUpdate")
+        .and_then(Value::as_str)
+        != Some("agent_message_chunk")
+    {
+        return;
+    }
+    if let Some(text) = value
+        .pointer("/update/content/text")
+        .and_then(Value::as_str)
+    {
+        let mut said = observed
+            .agent_text
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if said.len() < LIMIT {
+            said.push_str(text);
+        }
     }
 }

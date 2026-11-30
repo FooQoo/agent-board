@@ -11,7 +11,7 @@ use crate::rap::{RapRuntime, WorkId};
 impl SchedulerStore {
     /// The work items whose failed start is waiting for a retry that is now due. A work item
     /// that is exhausted, rate limited, finished, or stopped by a person is not listed.
-    fn due_retries(&self, now: i64) -> Result<Vec<WorkId>, crate::rap::RapError> {
+    pub(super) fn due_retries(&self, now: i64) -> Result<Vec<WorkId>, crate::rap::RapError> {
         self.store.read(|connection| {
             let mut statement = connection.prepare(
                 "SELECT w.id FROM work_items w JOIN scheduler_work sw ON sw.work_id = w.id

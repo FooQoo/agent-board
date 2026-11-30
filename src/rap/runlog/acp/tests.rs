@@ -112,3 +112,15 @@ fn a_log_that_starts_with_the_marker_is_read_as_acp_whatever_the_provider() {
         );
     }
 }
+
+#[test]
+fn a_notice_the_board_wrote_is_a_status_line() {
+    let warning = r#"{"rap":"notice","level":"warning","text":"careful"}"#;
+    let events = normalize_acp(warning);
+    assert_eq!(events[0].kind, LogKind::Status);
+    assert_eq!(events[0].status, Some(LogStatus::Warning));
+    assert_eq!(events[0].detail.as_deref(), Some("careful"));
+    let error = normalize_acp(r#"{"rap":"notice","level":"error","text":"sign in"}"#);
+    assert_eq!(error[0].status, Some(LogStatus::Error));
+    assert!(normalize_acp(r#"{"rap":"notice","level":"error"}"#).is_empty());
+}

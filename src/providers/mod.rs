@@ -21,6 +21,7 @@ mod derive;
 mod initialize;
 mod parse;
 mod store;
+mod warnings;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -29,6 +30,7 @@ pub use self::derive::{identity, unique_id};
 pub use self::initialize::{INITIALIZE_WAIT, Initialized, initialize};
 pub use self::parse::{Loaded, load_from, parse_entries};
 pub use self::store::{ids_in, remove, upsert, write_atomic};
+pub use self::warnings::{AUTO_APPROVE_PATTERNS, auto_approve_args, auto_approve_message};
 
 /// The file name inside the data area.
 pub const FILE_NAME: &str = "providers.json";

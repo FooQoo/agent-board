@@ -1,0 +1,402 @@
+//! A card whose agent runs with an external provider: a CLI that speaks ACP over stdio and is
+//! registered in `providers.json`. The provider here is `tests/fixtures/fake_acp_agent.py`,
+//! started through `python3`; the board names no provider of its own. Each test runs in its own
+//! process, so the environment changes are private.
+
+mod common;
+
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+use chrono::Utc;
+use common::{Running, multipart};
+use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use remote_agent_project::file_store::FileStore;
+use serde_json::{Value, json};
+
+/// What a test chooses: the fake provider's script and the entry of the registry.
+struct Setup {
+    mode: &'static str,
+    steering: bool,
+    commands: &'static str,
+    /// Extra keys of the `providers.json` entry, besides the command.
+    entry: Value,
+    /// More variables of the fake provider.
+    fake: Vec<(&'static str, &'static str)>,
+}
+
+impl Default for Setup {
+    fn default() -> Self {
+        Self {
+            mode: "steer",
+            steering: true,
+            commands: "",
+            entry: json!({}),
+            fake: Vec::new(),
+        }
+    }
+}
+
+struct Board {
+    home: tempfile::TempDir,
+    out: PathBuf,
+    server: Running,
+    project: ProjectId,
+    card: i64,
+}
+
+fn human() -> ChangeContext {
+    ChangeContext {
+        actor: Actor::Human,
+        reason: String::new(),
+    }
+}
+
+impl Board {
+    fn start(setup: Setup) -> Board {
+        let home = tempfile::tempdir().unwrap();
+        let out = home.path().join("out");
+        std::fs::create_dir(&out).unwrap();
+        let script =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake_acp_agent.py");
+        let mut entry = json!({
+            "id": "example-agent",
+            "label": "Example Agent",
+            "command": "python3",
+            "args": [script, "acp"],
+        });
+        for (key, value) in setup.entry.as_object().unwrap() {
+            entry[key] = value.clone();
+        }
+        std::fs::write(
+            home.path().join("providers.json"),
+            serde_json::to_string(&json!([entry])).unwrap(),
+        )
+        .unwrap();
+        // SAFETY: each test is its own process, and nothing else reads these yet.
+        unsafe {
+            std::env::set_var("RAP_HOME", home.path());
+            std::env::set_var("FAKE_ACP_OUT", &out);
+            std::env::set_var("FAKE_ACP_MODE", setup.mode);
+            std::env::set_var("FAKE_ACP_STEERING", if setup.steering { "1" } else { "0" });
+            std::env::set_var("FAKE_ACP_COMMANDS", setup.commands);
+            for (name, value) in &setup.fake {
+                std::env::set_var(name, value);
+            }
+        }
+        let store = FileStore::open(&home.path().join("shared"));
+        let project = store.create_project("Alpha", Utc::now()).unwrap().id;
+        let workspace = home.path().join("workspace");
+        std::fs::create_dir(&workspace).unwrap();
+        store
+            .bind_folder(&project, &std::fs::canonicalize(&workspace).unwrap())
+            .unwrap();
+        let agent = store
+            .register_agent(
+                &project,
+                "Coder",
+                "",
+                Some("external:example-agent"),
+                Utc::now(),
+            )
+            .unwrap();
+        let card = store
+            .create_task(
+                &project,
+                NewTask {
+                    title: "Work".into(),
+                    description: "do it".into(),
+                    assignee: Assignee::Ai,
+                    actor: Actor::Human,
+                    draft: None,
+                },
+                Utc::now(),
+            )
+            .unwrap()
+            .id;
+        store
+            .assign_task_agent(&project, card, Some(&agent.id), Utc::now())
+            .unwrap();
+        store
+            .move_work_task_for_user(&project, card, Column::Doing, human(), Utc::now())
+            .unwrap();
+        let server = Running::start(home.path());
+        Board {
+            home,
+            out,
+            server,
+            project,
+            card,
+        }
+    }
+
+    fn url(&self, tail: &str) -> String {
+        format!("/api/projects/{}/{tail}", self.project)
+    }
+
+    fn run(&self) -> u16 {
+        self.server
+            .write(
+                "POST",
+                &self.url(&format!("tasks/{}/run", self.card)),
+                Some("{}"),
+            )
+            .status
+    }
+
+    fn send(&self, text: &str) -> (u16, Value) {
+        let reply = self.server.write_multipart(
+            "POST",
+            &self.url("messages/requests"),
+            multipart(
+                "b0und",
+                &[("text", text), ("targetTaskId", &self.card.to_string())],
+                &[],
+            ),
+            "b0und",
+        );
+        (
+            reply.status,
+            serde_json::from_str(&reply.body).unwrap_or(Value::Null),
+        )
+    }
+
+    fn run_state(&self) -> Value {
+        let reply = self
+            .server
+            .get(&self.url(&format!("tasks/{}/run", self.card)));
+        serde_json::from_str(&reply.body).unwrap()
+    }
+
+    fn wait_for(&self, what: &str, done: impl Fn(&Board) -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(60);
+        while !done(self) {
+            assert!(
+                Instant::now() < deadline,
+                "timed out waiting for {what}: run {}, rpc {}, log {}",
+                self.run_state(),
+                self.read("rpc-1.log"),
+                self.board_log(1)
+            );
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    fn rpc(&self, n: u32) -> Vec<Value> {
+        self.read(&format!("rpc-{n}.log"))
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect()
+    }
+
+    fn read(&self, name: &str) -> String {
+        std::fs::read_to_string(self.out.join(name)).unwrap_or_default()
+    }
+
+    fn board_log(&self, attempt: u32) -> String {
+        let path = self
+            .home
+            .path()
+            .join(format!("rap-logs/attempt-{attempt}.jsonl"));
+        std::fs::read_to_string(path).unwrap_or_default()
+    }
+}
+
+fn methods(lines: &[Value]) -> Vec<String> {
+    lines
+        .iter()
+        .filter_map(|l| l["method"].as_str().map(str::to_owned))
+        .collect()
+}
+
+#[test]
+fn a_session_runs_steers_ends_and_resumes_like_any_other_provider() {
+    let board = Board::start(Setup::default());
+    assert_eq!(board.run(), 202);
+    board.wait_for("the first turn", |b| b.out.join("started-1").exists());
+    // The child is the registered command with its registered arguments and nothing more.
+    assert_eq!(board.read("args-1.txt"), "acp");
+    let rpc = board.rpc(1);
+    assert_eq!(
+        methods(&rpc),
+        ["initialize", "session/new", "session/prompt"]
+    );
+    let prompt = rpc[2]["params"]["prompt"][0]["text"].as_str().unwrap();
+    assert!(prompt.contains("do it"), "{prompt}");
+    board.wait_for("the session id to be saved", |b| {
+        b.run_state()["session"]["nativeId"] == "acp-sess-1"
+    });
+
+    let (status, body) = board.send("Use the new API.");
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(body["request"]["delivery"]["way"], "live", "{body}");
+    assert_eq!(board.rpc(1).last().unwrap()["method"], "_session/steering");
+
+    board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
+    assert_eq!(board.run_state()["exitCode"], 0);
+    let log = board.board_log(1);
+    assert!(log.starts_with(r#"{"rap":"acp-log","version":1}"#), "{log}");
+
+    // A note after the end resumes the saved session with session/resume.
+    let (status, body) = board.send("After the end.");
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(body["request"]["delivery"]["way"], "resume", "{body}");
+    board.wait_for("the resumed turn", |b| b.out.join("started-2").exists());
+    let rpc = board.rpc(2);
+    assert_eq!(
+        methods(&rpc),
+        ["initialize", "session/resume", "session/prompt"]
+    );
+    assert_eq!(rpc[1]["params"]["sessionId"], "acp-sess-1");
+}
+
+#[test]
+fn a_permission_outside_the_table_is_denied_and_recorded() {
+    let board = Board::start(Setup {
+        mode: "perm",
+        commands: "cargo test\ngit push\ngit status",
+        ..Setup::default()
+    });
+    assert_eq!(board.run(), 202);
+    board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
+    let answers = board.read("answers-1.log");
+    let lines: Vec<&str> = answers.lines().collect();
+    assert_eq!(lines.len(), 3, "{answers}");
+    assert!(lines[0].starts_with("cargo test =>") && lines[0].contains("allow-once"));
+    assert!(lines[1].starts_with("git push =>") && lines[1].contains("\"reject\""));
+    assert!(lines[2].starts_with("git status =>") && lines[2].contains("allow-once"));
+    let run = board.run_state();
+    assert!(run.to_string().contains("Bash"), "denied tool: {run}");
+    // The board adds no argument that approves anything on its own.
+    assert_eq!(board.read("args-1.txt"), "acp");
+}
+
+#[test]
+fn an_argument_that_approves_everything_is_kept_as_written_and_warned_about() {
+    let board = Board::start(Setup {
+        mode: "quick",
+        entry: json!({"args": [
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake_acp_agent.py"),
+            "acp",
+            "--yolo",
+        ]}),
+        ..Setup::default()
+    });
+    assert_eq!(board.run(), 202);
+    board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
+    assert_eq!(board.read("args-1.txt"), "acp\n--yolo");
+    let log = board.board_log(1);
+    let warning = log
+        .lines()
+        .find(|l| l.contains(r#""rap":"notice""#))
+        .unwrap_or_else(|| panic!("no warning in {log}"));
+    let warning: Value = serde_json::from_str(warning).unwrap();
+    assert_eq!(warning["level"], "warning");
+    assert!(warning["text"].as_str().unwrap().contains("--yolo"));
+    // The warning follows the marker and comes before the conversation.
+    assert!(log.lines().nth(1).unwrap().contains("notice"), "{log}");
+}
+
+#[test]
+fn authentication_required_fails_the_run_without_a_retry_and_says_to_sign_in() {
+    let board = Board::start(Setup {
+        mode: "auth",
+        ..Setup::default()
+    });
+    assert_eq!(board.run(), 202);
+    board.wait_for("the run to end", |b| {
+        b.run_state()["endedAt"].is_i64() && b.board_log(1).contains("sign in")
+    });
+    assert_ne!(board.run_state()["exitCode"], 0);
+    let log = board.board_log(1);
+    assert!(log.contains("never signs in for you"), "{log}");
+    // The first retry would be due in five seconds: none is made.
+    std::thread::sleep(Duration::from_secs(7));
+    assert!(!board.out.join("rpc-2.log").exists());
+}
+
+#[test]
+fn the_registry_decides_how_a_saved_session_is_reopened() {
+    // `load` is used although the provider advertises `session/resume`.
+    let board = Board::start(Setup {
+        mode: "quick",
+        entry: json!({"resume": "load"}),
+        ..Setup::default()
+    });
+    assert_eq!(board.run(), 202);
+    board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
+    board.send("Again.");
+    board.wait_for("the second run", |b| b.out.join("rpc-2.log").exists());
+    board.wait_for("the second prompt", |b| {
+        methods(&b.rpc(2)).contains(&"session/prompt".to_owned())
+    });
+    assert_eq!(methods(&board.rpc(2))[1], "session/load");
+}
+
+#[test]
+fn a_provider_that_advertises_only_load_is_loaded() {
+    let board = Board::start(Setup {
+        mode: "quick",
+        fake: vec![("FAKE_ACP_RESUME", "0"), ("FAKE_ACP_LOAD", "1")],
+        ..Setup::default()
+    });
+    assert_eq!(board.run(), 202);
+    board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
+    board.send("Again.");
+    board.wait_for("the second prompt", |b| {
+        methods(&b.rpc(2)).contains(&"session/prompt".to_owned())
+    });
+    assert_eq!(methods(&board.rpc(2))[1], "session/load");
+}
+
+#[test]
+fn a_provider_registered_with_resume_none_always_starts_a_new_session() {
+    let board = Board::start(Setup {
+        mode: "quick",
+        entry: json!({"resume": "none"}),
+        ..Setup::default()
+    });
+    assert_eq!(board.run(), 202);
+    board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
+    board.send("Again.");
+    board.wait_for("the second prompt", |b| {
+        methods(&b.rpc(2)).contains(&"session/prompt".to_owned())
+    });
+    assert_eq!(methods(&board.rpc(2))[1], "session/new");
+}
+
+#[test]
+fn without_steering_a_note_for_a_running_turn_waits_for_the_next_turn() {
+    let board = Board::start(Setup {
+        mode: "slow",
+        steering: false,
+        ..Setup::default()
+    });
+    assert_eq!(board.run(), 202);
+    board.wait_for("the first turn", |b| b.out.join("started-1").exists());
+    board.wait_for("the session id to be saved", |b| {
+        b.run_state()["session"]["nativeId"] == "acp-sess-1"
+    });
+    let (status, body) = board.send("Also check the docs.");
+    assert_eq!(status, 201, "{body}");
+    board.wait_for("the queued note to be prompted", |b| {
+        b.rpc(1)
+            .iter()
+            .filter(|l| l["method"] == "session/prompt")
+            .count()
+            == 2
+    });
+    let rpc = board.rpc(1);
+    assert!(!methods(&rpc).contains(&"_session/steering".to_owned()));
+    let second = rpc
+        .iter()
+        .filter(|l| l["method"] == "session/prompt")
+        .nth(1)
+        .unwrap();
+    assert!(
+        second["params"]["prompt"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Also check the docs.")
+    );
+}

@@ -76,3 +76,21 @@ pub(super) fn env(provider: Provider) -> Vec<(String, String)> {
         .map(|entry| entry.env.into_iter().collect())
         .unwrap_or_default()
 }
+
+/// What the client needs of an external provider's registry entry, and the warnings to put in
+/// the run log first: how to reopen a session, and whether a note for a running turn waits for
+/// the next one. A built-in provider keeps the defaults of its adapter.
+pub(super) fn attach_settings(
+    provider: Provider,
+    log: &std::path::Path,
+) -> (providers::ResumeMode, bool) {
+    let Some(entry) = registered(provider) else {
+        return (providers::ResumeMode::Advertised, false);
+    };
+    let flagged = providers::auto_approve_args(&entry);
+    if !flagged.is_empty() {
+        let message = providers::auto_approve_message(&entry.label, &flagged);
+        super::transport::notice(log, "warning", &message);
+    }
+    (entry.resume, true)
+}

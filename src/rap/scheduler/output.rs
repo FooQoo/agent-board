@@ -48,6 +48,12 @@ pub struct Observed {
     /// The provider reported a session id during this attempt. A resumed attempt starts with
     /// the saved id already set, so only this tells that the provider opened the session.
     pub id_reported: Arc<AtomicBool>,
+    /// The ACP client ended the session on an error of its own, such as a failed `session/new`.
+    pub client_failed: Arc<AtomicBool>,
+    /// The provider asked for authentication first (`-32000`): retrying cannot help.
+    pub auth_required: Arc<AtomicBool>,
+    /// What the agent said, joined: the plan of an ACP planning session.
+    pub agent_text: Arc<Mutex<String>>,
 }
 
 impl Observed {
@@ -55,6 +61,9 @@ impl Observed {
     pub fn recorded_exit(&self, code: Option<i32>) -> Option<i32> {
         if self.idle_ended.load(Ordering::SeqCst) {
             Some(0)
+        } else if self.client_failed.load(Ordering::SeqCst) {
+            // The adapter may leave cleanly once its input is closed; the run still failed.
+            Some(code.filter(|c| *c != 0).unwrap_or(1))
         } else {
             code
         }
@@ -86,6 +95,16 @@ impl Observed {
     /// The kept output lines, joined: the text of a planning session's plan.
     pub fn output(&self) -> String {
         lock(&self.lines).join("\n")
+    }
+
+    /// The plan of a planning session: what an ACP agent said, else the kept output lines.
+    pub fn plan_text(&self) -> String {
+        let said = lock(&self.agent_text).clone();
+        if said.trim().is_empty() {
+            self.output()
+        } else {
+            said
+        }
     }
 
     pub fn denied(&self) -> Vec<String> {

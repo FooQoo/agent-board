@@ -23,6 +23,8 @@ pub enum LogStatus {
     Started,
     Ended,
     Error,
+    /// Something the user should know that did not stop the run.
+    Warning,
     TurnStarted,
     TurnEnded,
 }

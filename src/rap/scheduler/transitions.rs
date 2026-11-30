@@ -17,6 +17,9 @@ pub enum StoppedOutcome {
     RateLimited {
         until: i64,
     },
+    /// The provider needs the user to sign in with its own CLI first. A retry cannot help, so
+    /// the work waits until a person runs it again.
+    AuthRequired,
     Canceled,
 }
 
@@ -100,9 +103,9 @@ pub(super) fn plan_exit(
             Some((Some(("executing", "verifying")), AttemptState::Finished))
         }
         StoppedOutcome::AwaitingInput => Some((Some(retry_phase), AttemptState::Suspended)),
-        StoppedOutcome::Retry { .. } | StoppedOutcome::RateLimited { .. } => {
-            Some((Some(retry_phase), AttemptState::RetryWait))
-        }
+        StoppedOutcome::Retry { .. }
+        | StoppedOutcome::RateLimited { .. }
+        | StoppedOutcome::AuthRequired => Some((Some(retry_phase), AttemptState::RetryWait)),
         StoppedOutcome::Canceled => Some((None, AttemptState::Failed)),
         _ => None,
     }

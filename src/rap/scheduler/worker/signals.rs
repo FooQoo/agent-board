@@ -28,3 +28,10 @@ impl CliProviderAdapter {
         })
     }
 }
+
+/// The time now, in seconds since the epoch.
+pub(in crate::rap::scheduler) fn now_secs() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
+}

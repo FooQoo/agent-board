@@ -12,6 +12,7 @@ FAKE_ACP_MODE picks the script:
   perm   the first prompt asks permission for each command in FAKE_ACP_COMMANDS (separated by
          newlines), logs the answers, then ends
   limit  the first prompt fails with a usage-limit error
+  slow   the first prompt ends by itself after FAKE_ACP_SLOW seconds (default 3)
   auth   session/new, session/resume and session/load fail with -32000 (authentication required)
 FAKE_ACP_STEERING=0 leaves out the steering extension.
 FAKE_ACP_INFO is a JSON object sent as `agentInfo` of the initialize reply (none when unset).
@@ -23,6 +24,7 @@ import json
 import os
 import sys
 import threading
+import time
 
 OUT = os.environ["FAKE_ACP_OUT"]
 MODE = os.environ.get("FAKE_ACP_MODE", "steer")
@@ -139,6 +141,8 @@ def run_prompt(rid, text):
             }
         )
         return
+    if MODE == "slow" and number == 1:
+        time.sleep(float(os.environ.get("FAKE_ACP_SLOW", "3")))
     if MODE == "perm" and number == 1:
         for command in os.environ.get("FAKE_ACP_COMMANDS", "").split("\n"):
             if command:

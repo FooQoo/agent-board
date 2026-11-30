@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use super::driver::{Attach, LiveDriver};
 use super::live::LiveHub;
@@ -22,6 +22,7 @@ mod resume;
 mod signals;
 
 use command::{Launch, note_fallback};
+pub(super) use signals::now_secs;
 
 struct LiveAttempt {
     child: Child,
@@ -108,12 +109,6 @@ impl CliProviderAdapter {
             let _ = store.record_board_run_end(claim.work_id, now_secs(), exit_code, denied);
         }
     }
-}
-
-pub(super) fn now_secs() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }
 
 impl ProviderAdapter for CliProviderAdapter {
@@ -258,7 +253,8 @@ impl ProviderAdapter for CliProviderAdapter {
                 }
                 let native_id = entry.observed.native_id();
                 let rate_limit = entry.observed.rate_limit();
-                let output = entry.observed.output();
+                let output = entry.observed.plan_text();
+                let auth_required = entry.observed.auth_required.load(Ordering::SeqCst);
                 let denied = entry.observed.denied();
                 let exit_code = entry.observed.recorded_exit(status.code());
                 let clean =
@@ -279,6 +275,8 @@ impl ProviderAdapter for CliProviderAdapter {
                     (StoppedOutcome::Canceled, None)
                 } else if let Some(until) = rate_limit {
                     (StoppedOutcome::RateLimited { until }, None)
+                } else if !clean && auth_required {
+                    (StoppedOutcome::AuthRequired, None)
                 } else if !clean {
                     (StoppedOutcome::Retry { now: now_secs() }, None)
                 } else if self.request_plan_brief(claim).is_some() {

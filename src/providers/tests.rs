@@ -124,3 +124,19 @@ fn an_entry_the_reader_would_skip_is_not_saved() {
     assert!(upsert(&path, &provider).is_err());
     assert!(!path.exists());
 }
+
+#[test]
+fn arguments_that_approve_everything_are_found_in_the_command_line() {
+    let loaded = parse(
+        r#"[{"id":"a","command":"x","args":["acp","--YOLO","--allow-all=true","--model","fast"],"cwdArg":["--auto-approve"]},
+            {"id":"b","command":"x","args":["acp","--dangerously-skip-permissionsx"]}]"#,
+    );
+    assert_eq!(
+        auto_approve_args(&loaded.providers[0]),
+        ["--YOLO", "--allow-all=true", "--auto-approve"]
+    );
+    assert!(auto_approve_args(&loaded.providers[1]).is_empty());
+    assert!(AUTO_APPROVE_PATTERNS.contains(&"--dangerously-skip-permissions"));
+    let message = auto_approve_message("Example", &["--yolo".to_owned()]);
+    assert!(message.contains("--yolo") && message.contains("Example"));
+}

@@ -20,6 +20,8 @@ pub mod runner;
 mod stop;
 mod sweep;
 mod transitions;
+#[cfg(test)]
+mod wait_tests;
 pub mod worker;
 mod workspace;
 
