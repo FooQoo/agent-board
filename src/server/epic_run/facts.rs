@@ -142,6 +142,10 @@ pub(crate) struct View {
     pub agent_id: Option<String>,
     /// The card whose run is the epic's parent session.
     pub anchor_task_id: Option<i64>,
+    /// `subagents` or `sequential`, once the epic has an agent whose tool is known.
+    pub mode: Option<&'static str>,
+    /// Why the epic runs card by card in one session instead of with subagents.
+    pub mode_reason: Option<String>,
 }
 
 /// The state of the run and the reason it is not going on, when there is one.

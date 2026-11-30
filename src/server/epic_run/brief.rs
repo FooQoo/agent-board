@@ -2,7 +2,19 @@
 //! the run. One agent, one worktree, one branch, and one pull request carry the whole epic; each
 //! card ends with one commit, and the pull request comes after the last commit.
 
+use crate::rap::scheduler::SUBAGENTS_MARKER;
 use crate::server::api::card_session::BriefInput;
+
+/// How the parent session gets the cards done.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Mode {
+    /// One subagent for each card; the parent keeps only each card's summary. `codex` marks a
+    /// Codex session, which needs `multi_agent_v2` turned on when it starts.
+    Subagents { codex: bool },
+    /// The simple version: the session does the cards itself, one after another, because the
+    /// agent's tool cannot start subagents (the reason is shown to the person).
+    Sequential { reason: String },
+}
 
 /// One card of the run, as the brief lists it.
 pub(crate) struct CardLine {
@@ -20,6 +32,7 @@ pub(crate) struct Plan<'a> {
     pub cards: &'a [CardLine],
     /// The card whose run this session is; the board moved it to Doing before the first message.
     pub anchor: i64,
+    pub mode: Mode,
 }
 
 pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
@@ -29,7 +42,11 @@ pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
         epic_name,
         ..
     } = plan;
-    let mut text = if input.resume {
+    let mut text = match plan.mode {
+        Mode::Subagents { codex: true } => format!("{SUBAGENTS_MARKER}\n"),
+        _ => String::new(),
+    };
+    text.push_str(&if input.resume {
         format!(
             "Continue the run of epic {epic_id} from where you left off. Check what is already \
              done before you repeat any of it: `git log` on this branch shows the commits, and the \
@@ -38,7 +55,7 @@ pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
         )
     } else {
         String::new()
-    };
+    });
     text.push_str(&format!(
         "# Epic {epic_id}: {epic_name}\n\n{}\n\n",
         plan.epic_body.trim()
@@ -59,7 +76,10 @@ pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
     for (index, card) in plan.cards.iter().enumerate() {
         text.push_str(&format!("{}. #{} {}\n", index + 1, card.id, card.title));
     }
-    text.push_str(&each_card(project, plan.anchor));
+    text.push_str(&match &plan.mode {
+        Mode::Subagents { .. } => with_subagents(project, epic_id, plan.anchor),
+        Mode::Sequential { reason } => each_card(project, plan.anchor, reason),
+    });
     if input.publish {
         text.push_str(&publish(project, epic_id, plan.anchor));
     } else {
@@ -72,9 +92,52 @@ pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
     text
 }
 
-fn each_card(project: &str, anchor: i64) -> String {
+/// The rules of a session that starts one subagent for each card. The subagent's prompt is given
+/// whole, so the parent has nothing to improvise and none of the work stays in its context.
+fn with_subagents(project: &str, epic_id: &str, anchor: i64) -> String {
     format!(
         "\n## For each card\n\n\
+         Do not do a card's work yourself. For each card, in order, start one subagent (the \
+         `Agent` tool in Claude Code, a spawned subagent in Codex) with the description \
+         `Card #<id>: <title>` and the prompt below, with `<id>` filled in, and wait for its \
+         reply before you start the next. Card #{anchor} is the card of this session: the board \
+         already put it in Doing and running, so add \"Skip step 1; the board did it.\" to its \
+         prompt.\n\n\
+         ```\n\
+         You do board card #<id> of epic {epic_id} alone, in this worktree (your current \
+         directory). Other cards are not yours.\n\
+         1. Put the card in Doing and running: `rap --project \"{project}\" mv <id> doing \
+         --actor ai` and `rap --project \"{project}\" state <id> running --actor ai`.\n\
+         2. Read the card with `rap --project \"{project}\" show <id>` and do its work. Follow \
+         the repository's own rules (AGENTS.md or CONTRIBUTING).\n\
+         3. Make one commit for the card, with a conventional commit message and without any \
+         `#<number>` reference. Never push, open a pull request, merge, or change branches; the \
+         parent session does that after every card.\n\
+         4. The card is done when its commit exists. Check the acceptance conditions the work \
+         meets with `rap --project \"{project}\" acceptance check <id> <AC-n>`, record the \
+         commit in the card's history with `rap --project \"{project}\" history add <id> \
+         --reason \"<commit and one line>\" --actor ai`, and move it to Done with `rap \
+         --project \"{project}\" mv <id> done --actor ai`.\n\
+         5. If you need a decision only the user can make, ask with `rap --project \"{project}\" \
+         message ask` and wait for the answer.\n\
+         6. Reply with at most five lines: `DONE <short commit id>` and what changed in one or two \
+         sentences, or `FAILED: <reason>` when you could not finish the card.\n\
+         ```\n\n\
+         Keep only each subagent's short reply, one line per card, in your own notes. Do not \
+         read back or repeat its work.\n\n\
+         ## When a card cannot be finished\n\n\
+         When a subagent replies `FAILED`, or a card needs a decision, stop there: do not start \
+         the later cards. Record the reason in that card's history with `rap --project \"{project}\" \
+         history add <id> --reason \"<why>\" --actor ai`, and end the turn with one line. The \
+         user resumes this same session from the board.\n"
+    )
+}
+
+fn each_card(project: &str, anchor: i64, reason: &str) -> String {
+    format!(
+        "\n## For each card\n\n\
+         This run does the cards itself, one after another in this one session, without \
+         subagents: {reason}\n\n\
          1. Put the card in Doing and running: `rap --project \"{project}\" mv <id> doing \
          --actor ai` and `rap --project \"{project}\" state <id> running --actor ai`. The board \
          already did it for card #{anchor}, the card of this session; skip it there.\n\
@@ -127,7 +190,7 @@ fn publish(project: &str, epic_id: &str, anchor: i64) -> String {
 mod tests {
     use super::*;
 
-    fn plan<'a>(cards: &'a [CardLine]) -> Plan<'a> {
+    fn plan<'a>(cards: &'a [CardLine], mode: Mode) -> Plan<'a> {
         Plan {
             project: "Demo",
             epic_id: "RUN",
@@ -135,6 +198,13 @@ mod tests {
             epic_body: "Goal: do it.\n",
             cards,
             anchor: 12,
+            mode,
+        }
+    }
+
+    fn sequential() -> Mode {
+        Mode::Sequential {
+            reason: "the tool cannot start subagents.".into(),
         }
     }
 
@@ -162,27 +232,70 @@ mod tests {
     #[test]
     fn the_brief_lists_the_cards_in_order_with_one_commit_each() {
         let cards = cards();
-        let text = brief(&plan(&cards), &input(false, true, &[]));
+        let text = brief(&plan(&cards, sequential()), &input(false, true, &[]));
         assert!(text.starts_with("# Epic RUN: Run it\n\nGoal: do it."));
         assert!(text.contains("1. #10 First\n2. #12 Last\n"));
-        assert!(text.contains(
-            "one commit \
-            for each card"
-        ));
+        assert!(text.contains("one commit for each card"));
         assert!(text.contains("The card is done when its commit exists. Do not wait for CI"));
         assert!(text.contains("skip it there"));
+        assert!(text.contains("without subagents: the tool cannot start subagents."));
+    }
+
+    #[test]
+    fn a_subagent_does_each_card_and_the_parent_keeps_only_its_summary() {
+        let cards = cards();
+        let text = brief(
+            &plan(&cards, Mode::Subagents { codex: false }),
+            &input(false, true, &[]),
+        );
+        assert!(text.contains("Do not do a card's work yourself."));
+        assert!(text.contains("`Card #<id>: <title>`"));
+        assert!(text.contains("Keep only each subagent's short reply, one line per card"));
+        assert!(text.contains("Do not read back or repeat its work."));
+        assert!(text.contains("Reply with at most five lines"));
+        assert!(text.contains("the later cards. Record the reason"));
+        assert!(!text.contains("without subagents"));
+        // Only the parent publishes: the subagent's prompt forbids it and holds no such command.
+        let prompt = text.split("```").nth(1).unwrap();
+        assert!(prompt.contains("Never push, open a pull request, merge, or change branches"));
+        assert!(!prompt.contains("gh pr") && !prompt.contains("push origin"));
+        assert!(!prompt.contains("--merge"));
+        let publishing = text.find("## When every card is committed").unwrap();
+        assert!(text.find("gh pr merge").unwrap() > publishing);
+    }
+
+    #[test]
+    fn only_a_codex_session_asks_the_scheduler_for_subagents() {
+        let cards = cards();
+        let codex = brief(
+            &plan(&cards, Mode::Subagents { codex: true }),
+            &input(false, false, &[]),
+        );
+        assert!(codex.starts_with(&format!("{SUBAGENTS_MARKER}\n# Epic RUN")));
+        let claude = brief(
+            &plan(&cards, Mode::Subagents { codex: false }),
+            &input(false, false, &[]),
+        );
+        assert!(!claude.contains(SUBAGENTS_MARKER));
+        let resumed = brief(
+            &plan(&cards, Mode::Subagents { codex: true }),
+            &input(true, false, &[]),
+        );
+        assert!(resumed.starts_with(SUBAGENTS_MARKER));
+        let simple = brief(&plan(&cards, sequential()), &input(false, false, &[]));
+        assert!(!simple.contains(SUBAGENTS_MARKER));
     }
 
     #[test]
     fn the_pull_request_comes_only_after_every_commit_and_only_when_publishing() {
         let cards = cards();
-        let publishing = brief(&plan(&cards), &input(false, true, &[]));
+        let publishing = brief(&plan(&cards, sequential()), &input(false, true, &[]));
         let commit = publishing.find("Do not push yet.").unwrap();
         let pr = publishing.find("Open one pull request").unwrap();
         assert!(commit < pr);
         assert!(publishing.contains("gh pr checks <number> --watch"));
         assert!(publishing.contains("history add 12 --reason \"<PR URL>\""));
-        let local = brief(&plan(&cards), &input(false, false, &[]));
+        let local = brief(&plan(&cards, sequential()), &input(false, false, &[]));
         assert!(!local.contains("gh pr create"));
         assert!(local.contains("Do not push or open a pull request"));
     }
@@ -191,7 +304,7 @@ mod tests {
     fn a_stop_names_what_to_do_and_a_resume_continues_the_same_run() {
         let cards = cards();
         let notes = vec!["Use the new API.".to_owned()];
-        let text = brief(&plan(&cards), &input(true, true, &notes));
+        let text = brief(&plan(&cards, sequential()), &input(true, true, &notes));
         assert!(text.starts_with("Continue the run of epic RUN"));
         assert!(text.contains("### Note 1\n\nUse the new API."));
         assert!(text.contains("stop there: do not go on to the later cards"));

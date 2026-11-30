@@ -18,6 +18,10 @@ export interface EpicRun {
   agentId: string | null;
   /** The card whose run is the epic's parent session. */
   anchorTaskId: number | null;
+  /** How the cards get done: one subagent for each card, or the simple version in one session. */
+  mode: 'subagents' | 'sequential' | null;
+  /** Why the epic runs card by card in one session instead of with subagents. */
+  modeReason: string | null;
 }
 
 export const NO_RUN: EpicRun = {
@@ -27,6 +31,8 @@ export const NO_RUN: EpicRun = {
   remainingTaskIds: [],
   agentId: null,
   anchorTaskId: null,
+  mode: null,
+  modeReason: null,
 };
 
 const epicPath = (projectId: string, epicId: string) =>

@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use chrono::Utc;
 use common::Running;
-use remote_agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
+use remote_agent_project::domain::{Actor, Assignee, Column, NewTask, ProjectId};
 use remote_agent_project::file_store::FileStore;
 use remote_agent_project::file_store::model::NewEpic;
 use remote_agent_project::file_store::validate::EpicId;
@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 /// Run number `n` (in the order the provider is started) holds while `hold-n` exists until
 /// `release-n` appears, then exits with the code in `exit-n` (0 when absent). It records its
 /// arguments, its first message, and the folder it ran in.
-fn write_fake_claude(bin: &Path, out: &Path) {
+fn write_fake_claude(bin: &Path, out: &Path, home: &Path) {
     let script = format!(
         r#"#!/bin/sh
 OUT="{out}"
@@ -35,11 +35,25 @@ if [ -f "$OUT/hold-$n" ]; then
   i=0
   while [ ! -f "$OUT/release-$n" ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done
 fi
+if [ -f "$OUT/act" ]; then
+  # Plays the parent and its subagents: one commit for each card, then the card is moved to Done
+  # with the real CLI, under the connection the board opened for the epic's agent.
+  export RAP_HOME="{home}" RAP_AUTOSTART=0 RAP_OPEN_BROWSER=0 RAP_WATCH=poll
+  for id in $(cat "$OUT/act"); do
+    echo "$id" >> card-work.txt
+    git add -A > /dev/null 2>&1
+    git commit -q -m "feat: card $id" > /dev/null 2>&1
+    "{rap}" --project Alpha mv $id doing --actor ai > "$OUT/mv-$id.txt" 2>&1
+    "{rap}" --project Alpha mv $id done --actor ai >> "$OUT/mv-$id.txt" 2>&1
+  done
+fi
 code=0
 [ -f "$OUT/exit-$n" ] && code=$(cat "$OUT/exit-$n")
 exit "$code"
 "#,
         out = out.display(),
+        home = home.display(),
+        rap = env!("CARGO_BIN_EXE_rap"),
     );
     let path = bin.join("claude");
     std::fs::write(&path, script).unwrap();
@@ -137,7 +151,7 @@ impl Board {
         let bin = home.path().join("bin");
         std::fs::create_dir(&out).unwrap();
         std::fs::create_dir(&bin).unwrap();
-        write_fake_claude(&bin, &out);
+        write_fake_claude(&bin, &out, home.path());
         let path = format!(
             "{}:{}",
             bin.display(),
@@ -248,6 +262,10 @@ fn one_press_starts_one_session_in_one_worktree_with_every_card_in_order() {
     let at = |text: &str| brief.find(text).unwrap();
     assert!(at("Card 1") < at("Card 2") && at("Card 2") < at("Card 3"));
     assert!(brief.contains("one commit for each card"));
+    assert!(
+        brief.contains("Do not do a card's work yourself."),
+        "{brief}"
+    );
 
     // The epic's agent took the cards over, and the session runs in the epic's one worktree.
     for id in &board.cards {
@@ -261,6 +279,8 @@ fn one_press_starts_one_session_in_one_worktree_with_every_card_in_order() {
 
     // The board runs the last card's session; pressing again starts nothing.
     assert_eq!(board.view()["anchorTaskId"], board.cards[2]);
+    assert_eq!(board.view()["mode"], "subagents");
+    assert_eq!(board.view()["modeReason"], Value::Null);
     let (status, _) = board.send("POST", "/run", json!({}));
     assert_eq!(status, 409);
     std::thread::sleep(Duration::from_secs(2));
@@ -309,4 +329,37 @@ fn the_agent_of_an_epic_must_be_a_live_agent_of_the_project() {
     let (status, body) = board.send("PUT", "/agent", json!({ "agentId": null }));
     assert_eq!(status, 200, "{body}");
     assert_eq!(body["agentId"], Value::Null);
+}
+
+#[test]
+fn every_card_gets_its_commit_on_the_one_branch_and_is_done_before_the_pull_request() {
+    let board = Board::start();
+    board.assign();
+    let ids: Vec<String> = board.cards.iter().map(i64::to_string).collect();
+    std::fs::write(board.out.join("act"), ids.join(" ")).unwrap();
+    board.send("POST", "/run", json!({}));
+    board.wait_for("every card to be done", |b| {
+        b.cards
+            .iter()
+            .all(|id| b.store.task(&b.project, *id).unwrap().task_status == Column::Done)
+    });
+
+    // One branch, in the epic's one worktree: one commit for each card, in the order of the epic.
+    let worktree = std::fs::read_to_string(board.out.join("cwd-1.txt")).unwrap();
+    let log = git(
+        Path::new(worktree.trim()),
+        &["log", "--format=%s", "main..HEAD"],
+    );
+    let subjects: Vec<&str> = log.lines().rev().collect();
+    let expected: Vec<String> = board
+        .cards
+        .iter()
+        .map(|id| format!("feat: card {id}"))
+        .collect();
+    assert_eq!(subjects, expected);
+    // The board itself pushes and merges nothing: the main branch is untouched.
+    assert_eq!(
+        git(&board.repo, &["rev-list", "--count", "main"]).trim(),
+        "1"
+    );
 }

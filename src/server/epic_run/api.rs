@@ -13,13 +13,15 @@ use axum::routing::{get, post, put};
 use serde::Deserialize;
 use serde_json::json;
 
+use super::brief::Mode;
 use super::facts::{Run, View, gather, judge};
-use super::start::{StartFail, epic_agent, start};
+use super::start::{StartFail, epic_agent, mode_for, start};
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::validate::EpicId;
 use crate::server::AppState;
+use crate::server::api::rap_bridge::provider_for_tool;
 use crate::server::api::run_stop::stop_card_run;
 use crate::server::request::StrictJson;
 use crate::server::response::{json_response, rap_error_response};
@@ -62,7 +64,10 @@ fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, Cl
         .map_err(rap_failure)?;
     let agent_id = row.as_ref().and_then(|row| row.agent_id.clone());
     let anchor = row.as_ref().and_then(|row| row.anchor_task_id);
-    let (agent, _) = epic_agent(&files, project, agent_id.as_deref())?;
+    let (agent, tool) = epic_agent(&files, project, agent_id.as_deref())?;
+    let mode = tool
+        .and_then(|tool| provider_for_tool(files.shared_dir(), Some(&tool)))
+        .map(mode_for);
     let run = match anchor {
         Some(task) => {
             let run = state
@@ -92,6 +97,14 @@ fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, Cl
         remaining_task_ids: remaining,
         agent_id,
         anchor_task_id: anchor,
+        mode: mode.as_ref().map(|mode| match mode {
+            Mode::Subagents { .. } => "subagents",
+            Mode::Sequential { .. } => "sequential",
+        }),
+        mode_reason: match mode {
+            Some(Mode::Sequential { reason }) => Some(reason),
+            _ => None,
+        },
     })
 }
 

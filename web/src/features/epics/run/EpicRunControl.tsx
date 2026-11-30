@@ -14,7 +14,11 @@ export function runNote(run: EpicRun, t: TFunction): string | null {
       : t('epic.runRunning', { id: run.currentTaskId });
   }
   const stop = run.stop;
-  if (stop === null) return null;
+  if (stop === null) {
+    return run.mode === 'sequential'
+      ? t('epic.runSequential', { reason: run.modeReason ?? '' })
+      : null;
+  }
   return t(`epic.runStopped.${stop.kind}`, {
     id: stop.taskId ?? '',
     defaultValue: stop.message,

@@ -2,7 +2,7 @@
 //! and one parent session starts in it with the brief of the run. The card whose run holds the
 //! session (the anchor) is the last card still to do, so its worktree outlives every other card.
 
-use super::brief::{CardLine, Plan, brief};
+use super::brief::{CardLine, Mode, Plan, brief};
 use super::facts::{Agent, Facts, gather};
 use crate::domain::ProjectId;
 use crate::error::CliError;
@@ -12,7 +12,7 @@ use crate::file_store::validate::EpicId;
 use crate::rap::scheduler::Provider;
 use crate::rap::{RapError, SessionPhase, WorkId};
 use crate::server::AppState;
-use crate::server::api::card_session::{CardRun, choose_session, enqueue_card_run};
+use crate::server::api::card_session::{CardRun, SessionChoice, choose_session, enqueue_card_run};
 use crate::server::api::card_workspace::card_workspace;
 use crate::server::api::rap_bridge::{
     RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, provider_for_tool, run_blocker,
@@ -60,6 +60,20 @@ pub(crate) fn epic_agent(
         Some(tool) => (Agent::Ready, Some(tool)),
         None => (Agent::Unusable, None),
     })
+}
+
+/// How a session of this provider gets the epic's cards done. Claude Code and Codex start one
+/// subagent for each card (Codex needs `multi_agent_v2`, which the board turns on when the
+/// session starts); any other tool does the cards itself, one after another, and says why.
+pub(crate) fn mode_for(provider: Provider) -> Mode {
+    match provider {
+        Provider::ClaudeCode => Mode::Subagents { codex: false },
+        Provider::Codex => Mode::Subagents { codex: true },
+        Provider::External(_) => Mode::Sequential {
+            reason: "the agent's tool cannot start subagents, which only Claude Code and Codex do."
+                .to_owned(),
+        },
+    }
 }
 
 /// The card whose run holds the parent session: the one the epic ran with before while it is
@@ -127,6 +141,16 @@ pub(crate) fn start(
         Some(RunBlock::Refused(reason)) => return Err(refused(reason)),
     }
     let choice = choose_session(state, project, anchor, provider)?;
+    if let (Mode::Sequential { reason }, SessionChoice::Fresh(_)) = (mode_for(provider), &choice) {
+        // The person sees why the epic runs card by card in one session.
+        let _ = files.add_localized_history(
+            project,
+            anchor,
+            &format!("The epic runs card by card in one session: {reason}"),
+            "このエピックは、1 つのセッションでカードを順に進めます。サブエージェントを使えないツールのためです。",
+            crate::clock::now(),
+        );
+    }
     let lines: Vec<CardLine> = remaining
         .iter()
         .map(|id| CardLine {
@@ -141,6 +165,7 @@ pub(crate) fn start(
         epic_body: &facts.body,
         cards: &lines,
         anchor,
+        mode: mode_for(provider),
     };
     let build = |input: &crate::server::api::card_session::BriefInput<'_>| brief(&plan, input);
     let title = format!("Epic {}: {}", epic.as_str(), facts.name);
@@ -166,4 +191,23 @@ pub(crate) fn start(
         },
         &choice,
     )?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::rap::scheduler::ExternalId;
+
+    #[test]
+    fn claude_code_and_codex_use_subagents_and_any_other_tool_falls_back_with_a_reason() {
+        assert_eq!(
+            mode_for(Provider::ClaudeCode),
+            Mode::Subagents { codex: false }
+        );
+        assert_eq!(mode_for(Provider::Codex), Mode::Subagents { codex: true });
+        let Mode::Sequential { reason } = mode_for(Provider::External(ExternalId::new("x"))) else {
+            panic!("an external tool starts no subagents");
+        };
+        assert!(reason.contains("cannot start subagents"), "{reason}");
+    }
 }

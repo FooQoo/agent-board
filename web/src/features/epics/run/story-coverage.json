@@ -44,6 +44,11 @@
               "interaction": false
             },
             {
+              "id": "epic-run-epicruncontrol--sequential",
+              "states": ["idle", "simple version", "reason"],
+              "interaction": false
+            },
+            {
               "id": "epic-run-epicruncontrol--nothing-left",
               "states": ["nothing left", "disabled"],
               "interaction": false

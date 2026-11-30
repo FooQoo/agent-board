@@ -110,6 +110,7 @@ export const editEn = {
     runRunning: 'Working on card #{{id}}.',
     runWorking: 'Running.',
     runFailed: 'The run could not be updated.',
+    runSequential: 'It does the cards one after another in one session: {{reason}}',
     runStopped: {
       question: 'Stopped: card #{{id}} waits for an answer.',
       failed: 'Stopped: the run failed at card #{{id}}.',

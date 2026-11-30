@@ -29,10 +29,16 @@ const REPLY_WAIT: Duration = Duration::from_secs(20);
 /// How long a note waits for the session to finish opening.
 const READY_WAIT: Duration = Duration::from_secs(30);
 
-pub(super) fn command() -> ProviderCommand {
+pub(super) fn command(request: &LaunchRequest) -> ProviderCommand {
+    // The global `-c` goes before the subcommand; it turns on subagents for an epic's session.
+    let mut args = Vec::new();
+    if request.wants_subagents() {
+        args.extend(["-c".into(), super::subagents::CODEX_SUBAGENTS.into()]);
+    }
+    args.extend(["app-server".into(), "--listen".into(), "stdio://".into()]);
     ProviderCommand {
         program: "codex".into(),
-        args: vec!["app-server".into(), "--listen".into(), "stdio://".into()],
+        args,
     }
 }
 
@@ -307,7 +313,24 @@ mod tests {
 
     #[test]
     fn the_command_is_the_app_server_on_stdio() {
-        let c = command();
+        use crate::rap::{AttemptId, SessionId, WorkId};
+        let request = LaunchRequest {
+            claim: super::super::Claim {
+                work_id: WorkId(1),
+                session_id: SessionId(1),
+                attempt_id: AttemptId(1),
+                epoch: 1,
+                phase: crate::rap::SessionPhase::Execution,
+                provider: super::super::Provider::Codex,
+                workspace: std::path::PathBuf::from("/tmp"),
+                contract_id: None,
+                native_id: None,
+            },
+            contract_document: None,
+            is_direct_execution: true,
+            connection_secret: None,
+        };
+        let c = command(&request);
         assert_eq!(c.program, "codex");
         assert_eq!(c.args, ["app-server", "--listen", "stdio://"]);
     }

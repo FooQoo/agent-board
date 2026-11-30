@@ -24,6 +24,7 @@ mod record_harness;
 mod reservations;
 pub mod runner;
 mod stop;
+mod subagents;
 mod sweep;
 mod transitions;
 #[cfg(test)]
@@ -43,6 +44,7 @@ pub use runner::{
     ReconcileReport, parse_permission_denials, parse_rate_limit_until,
 };
 pub use stop::stop_run;
+pub use subagents::SUBAGENTS_MARKER;
 pub use sweep::spawn_rap_worker;
 pub use transitions::StoppedOutcome;
 pub use worker::CliProviderAdapter;

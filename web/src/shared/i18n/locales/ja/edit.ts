@@ -111,6 +111,8 @@ export const editJa = {
     runRunning: 'カード #{{id}} を進めています。',
     runWorking: '実行中です。',
     runFailed: '実行を更新できませんでした。',
+    runSequential:
+      '1 つのセッションでカードを順に進めます。サブエージェントを使えないツールのためです({{reason}})',
     runStopped: {
       question: '停止: カード #{{id}} が回答を待っています。',
       failed: '停止: カード #{{id}} で実行が失敗しました。',
