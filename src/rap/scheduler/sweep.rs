@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use tokio::sync::watch;
 
+use super::queued::{dispatch_queued, refresh_waiting};
 use super::worker::{CliProviderAdapter, now_secs};
 use super::{Provider, RapRunner, SchedulerStore};
 use crate::rap::{RapRuntime, WorkId};
@@ -59,11 +60,13 @@ pub fn spawn_rap_worker(
         loop {
             let rt = runtime.clone();
             let ad = adapter.clone();
+            let shared = shared.clone();
             let _ = tokio::task::spawn_blocking(move || {
                 let runner = RapRunner::new(&rt.store, &rt.scheduler, ad.as_ref());
                 if let Err(error) = runner.reconcile() {
                     eprintln!("scheduler: reconcile failed: {error}");
                 }
+                refresh_waiting(&rt.scheduler, &shared);
                 let now = now_secs();
                 while let Some(work_id) = rt.take_manual_run() {
                     if let Err(error) = runner.dispatch_work_now(work_id, now, &providers) {
@@ -71,6 +74,7 @@ pub fn spawn_rap_worker(
                     }
                 }
                 dispatch_due_retries(&rt.scheduler, &runner, now, &providers);
+                dispatch_queued(&rt.scheduler, &runner, now, &providers);
             })
             .await;
 

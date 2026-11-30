@@ -1,6 +1,7 @@
 //! Transactional scheduler for authorized work in local workspaces.
 
 mod board_session;
+mod capacity;
 mod claim;
 mod codex_live;
 mod idle;
@@ -10,6 +11,7 @@ mod output;
 pub mod plan_command;
 pub mod process;
 pub mod providers;
+mod queued;
 pub mod runner;
 mod stop;
 mod sweep;
@@ -18,6 +20,7 @@ pub mod worker;
 mod workspace;
 
 pub use board_session::BoardSessions;
+pub use capacity::Hold;
 pub use lifecycle::{InFlight, ProcessIdentity};
 pub use live::{LiveError, LiveHub};
 pub use output::output_path;

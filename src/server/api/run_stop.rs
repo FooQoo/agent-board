@@ -93,6 +93,23 @@ pub(crate) async fn stop_card_run(
             .map_err(|e| Box::new(rap_error(e)))
     };
     let Some(session) = session else {
+        // A run that waits for a free slot holds no process: stopping it cancels the run.
+        let queued = run_of()?;
+        if queued.state == "queued"
+            && let Some(work) = queued.work_id
+        {
+            state
+                .rap
+                .store
+                .cancel_failed_board_run(work)
+                .map_err(|e| Box::new(rap_error(e)))?;
+            state.rap.notify("run_stopped", Some(WorkId(work)), None);
+            return Ok(StopResult {
+                stopped: true,
+                task,
+                run: run_of()?,
+            });
+        }
         return Ok(StopResult {
             stopped: false,
             task,
