@@ -20,6 +20,7 @@ mod bridge;
 mod claude;
 mod codex;
 mod server;
+mod stdio;
 mod translate;
 
 #[cfg(test)]
@@ -27,8 +28,6 @@ mod tests;
 
 use std::ffi::OsString;
 use std::path::PathBuf;
-
-use agent_client_protocol::Stdio;
 
 pub(crate) use self::server::{Adapter, serve};
 
@@ -57,7 +56,7 @@ pub fn run_from_args(args: &[OsString]) -> Option<i32> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build();
-    let result = runtime.map(|runtime| runtime.block_on(serve(adapter, Stdio::new())));
+    let result = runtime.map(|runtime| runtime.block_on(serve(adapter, stdio::stdio())));
     Some(match result {
         Ok(Ok(())) => 0,
         Ok(Err(error)) => {
