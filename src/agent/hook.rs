@@ -204,6 +204,16 @@ fn remember(
     news
 }
 
+/// The framed progress table of `project`, as the hook adds it to a session; the reason, when
+/// it cannot be made. For a provider that has no hook, whose client adds it to each message.
+pub fn progress_for(shared: &Path, project: &str) -> String {
+    match progress_context(shared, Some(project), None, Include::default()) {
+        Ok(Some(found)) => found.text,
+        Ok(None) => String::new(),
+        Err(failure) => error_context(&failure),
+    }
+}
+
 /// Adds a SessionStart `notice` to the hook's `output`. With no output (an
 /// unbound folder) the notice is the whole output.
 pub fn with_session_notice(output: Option<String>, notice: Option<String>) -> Option<String> {

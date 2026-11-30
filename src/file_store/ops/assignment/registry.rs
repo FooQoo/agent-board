@@ -145,8 +145,8 @@ impl FileStore {
     ) -> Result<AgentView, CliError> {
         let name = check_text("name", name, MAX_AGENT_NAME_CHARS)?;
         let role = check_text("role", role, MAX_AGENT_ROLE_CHARS)?;
-        let tool = tool.map(check_tool).transpose()?;
         let shared = self.shared_dir();
+        let tool = tool.map(|t| check_tool(shared, t)).transpose()?;
         let (dir, _lock) = lock_project(shared, project)?;
         let mut file: AgentsFile = load(shared, &agents_path(&dir))?;
         ensure_name_free(&file, &name, None)?;
@@ -180,8 +180,8 @@ impl FileStore {
         let role = role
             .map(|r| check_text("role", r, MAX_AGENT_ROLE_CHARS))
             .transpose()?;
-        let tool = tool.map(check_tool).transpose()?;
         let shared = self.shared_dir();
+        let tool = tool.map(|t| check_tool(shared, t)).transpose()?;
         let (dir, _lock) = lock_project(shared, project)?;
         let mut file: AgentsFile = load(shared, &agents_path(&dir))?;
         find_agent(&file, id)?;

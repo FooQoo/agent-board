@@ -101,6 +101,8 @@ fn tool_started(provider: Provider) -> &'static [&'static str] {
     match provider {
         Provider::ClaudeCode => &["\"tool_use\""],
         Provider::Codex => &["\"commandExecution\"", "\"fileChange\""],
+        // The harness records the two built-in CLIs only.
+        Provider::External(_) => &[],
     }
 }
 
@@ -246,6 +248,7 @@ fn provider_dir(provider: Provider) -> &'static str {
     match provider {
         Provider::ClaudeCode => "claude",
         Provider::Codex => "codex",
+        Provider::External(_) => "external",
     }
 }
 

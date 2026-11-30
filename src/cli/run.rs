@@ -170,6 +170,16 @@ pub fn execute(args: &[OsString], env: &mut Env) -> i32 {
             Err(error) => fail(env, &error, cli.json),
         };
     }
+    // `provider` works on the registry file of the data area, with no project and no store.
+    if let Command::Provider(args) = &cli.command {
+        return match commands::provider::run(cli.json, args) {
+            Ok((text, code)) => {
+                write_text(env.stdout, &text);
+                code
+            }
+            Err(error) => fail(env, &error, cli.json),
+        };
+    }
     if let Command::Stop(_) = &cli.command {
         return match commands::stop::run(cli.json) {
             Ok(text) => {

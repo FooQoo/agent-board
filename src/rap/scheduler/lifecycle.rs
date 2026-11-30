@@ -163,6 +163,10 @@ impl SchedulerStore {
                 StoppedOutcome::AwaitingInput => set_wait(tx, claim.work_id, "awaiting_input", None)?,
                 StoppedOutcome::Retry { now } => set_retry(tx, claim.work_id, now)?,
                 StoppedOutcome::RateLimited { until } => set_rate_limit(tx, claim, until)?,
+                // Waits like a work item whose retries ran out: only a person's run clears it.
+                StoppedOutcome::AuthRequired => {
+                    set_wait(tx, claim.work_id, "retry_exhausted", None)?;
+                }
                 StoppedOutcome::PlanReady
                 | StoppedOutcome::Planned
                 | StoppedOutcome::Verify

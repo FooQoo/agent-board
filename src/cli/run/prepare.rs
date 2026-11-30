@@ -94,6 +94,7 @@ fn access(command: &Command) -> Access {
         | Command::Setup(_)
         | Command::Update(_)
         | Command::Hook(_)
+        | Command::Provider(_)
         | Command::Skills(_) => Access::Catalog,
     }
 }
@@ -188,6 +189,7 @@ fn dispatch(ctx: &mut Context, command: &Command) -> Result<Outcome, CliError> {
         | Command::Orchestrate(_)
         | Command::Serve(_)
         | Command::Stop(_)
+        | Command::Provider(_)
         | Command::Setup(_)
         | Command::Update(_) => {
             unreachable!("serve, setup, and the agent commands are handled before store setup")

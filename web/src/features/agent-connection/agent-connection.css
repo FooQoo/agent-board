@@ -39,3 +39,37 @@
   color: inherit;
   font-size: 13px;
 }
+
+.agent-settings__providers {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+
+.agent-settings__providers h3 {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.agent-settings__provider-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-settings__warning {
+  margin: 0.25rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--destructive);
+  border-radius: 8px;
+  color: var(--destructive);
+  font-size: 0.8125rem;
+}
+
+.agent-settings__note {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}

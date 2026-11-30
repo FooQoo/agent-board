@@ -36,6 +36,26 @@ export const ToolOutputExpanded: Story = {
   },
 };
 
+/** A line the board wrote itself, such as a warning about a provider's settings. */
+export const WarningLine: Story = {
+  args: {
+    events: [
+      {
+        seq: 0,
+        kind: 'status',
+        status: 'warning',
+        detail: 'Example Agent is registered with --yolo.',
+      },
+      ...CHAT_EVENTS.slice(0, 4),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    await expect(view.getByText(/registered with --yolo/)).toBeVisible();
+    await expect(view.getByText('Warning')).toBeVisible();
+  },
+};
+
 export const Connecting: Story = { args: { events: [], loaded: false, status: 'connecting' } };
 
 export const WaitingForOutput: Story = { args: { events: [], status: 'open' } };

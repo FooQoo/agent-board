@@ -12,18 +12,26 @@ use super::rap::rap_error;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::rap::SessionPhase;
-use crate::rap::scheduler::{Hold, Provider};
+use crate::rap::scheduler::{ExternalId, Hold, Provider};
 use crate::server::AppState;
 use crate::server::response::rap_error_response;
 use crate::server::store::parse_project_id;
 
 /// Maps an agent's tool name to the RAP provider that runs it; `None` for no tool or an
 /// unknown one.
-pub(super) fn provider_for_tool(tool: Option<&str>) -> Option<Provider> {
+pub(super) fn provider_for_tool(shared: &Path, tool: Option<&str>) -> Option<Provider> {
     match tool? {
         "claude-code" => Some(Provider::ClaudeCode),
         "codex" => Some(Provider::Codex),
-        _ => None,
+        other => {
+            // An external provider counts only while it is registered.
+            let slug = other.strip_prefix(crate::providers::TOOL_PREFIX)?;
+            crate::providers::load_from(&crate::providers::path_near(shared))
+                .providers
+                .iter()
+                .find(|p| p.id == slug)
+                .map(|p| Provider::External(ExternalId::new(&p.id)))
+        }
     }
 }
 
@@ -34,7 +42,7 @@ pub(super) fn task_provider(
     task_id: i64,
 ) -> Result<Option<Provider>, crate::error::CliError> {
     let tool = files.task_agent_tool(project, task_id)?;
-    Ok(provider_for_tool(tool.as_deref()))
+    Ok(provider_for_tool(files.shared_dir(), tool.as_deref()))
 }
 
 /// Bridges an existing board task into `rap.db`, authorizes direct execution, and
@@ -184,10 +192,7 @@ pub(super) fn run_blocker(
         Ok(None) => {}
         Err(_) => return None,
     }
-    let provider_str = match provider {
-        Provider::Codex => "codex",
-        Provider::ClaudeCode => "claude_code",
-    };
+    let provider_str = provider.as_str();
     let retry_at: Option<i64> = state
         .rap
         .store
@@ -217,12 +222,28 @@ mod tests {
 
     #[test]
     fn a_tool_name_maps_to_its_provider() {
+        let home = tempfile::tempdir().unwrap();
+        let shared = home.path().join("shared");
+        std::fs::write(
+            home.path().join("providers.json"),
+            r#"[{"id":"example-agent","command":"x"}]"#,
+        )
+        .unwrap();
         assert_eq!(
-            provider_for_tool(Some("claude-code")),
+            provider_for_tool(&shared, Some("claude-code")),
             Some(Provider::ClaudeCode)
         );
-        assert_eq!(provider_for_tool(Some("codex")), Some(Provider::Codex));
-        assert_eq!(provider_for_tool(Some("other")), None);
-        assert_eq!(provider_for_tool(None), None);
+        assert_eq!(
+            provider_for_tool(&shared, Some("codex")),
+            Some(Provider::Codex)
+        );
+        let external = Provider::External(ExternalId::new("example-agent"));
+        assert_eq!(
+            provider_for_tool(&shared, Some("external:example-agent")),
+            Some(external)
+        );
+        assert_eq!(provider_for_tool(&shared, Some("external:missing")), None);
+        assert_eq!(provider_for_tool(&shared, Some("other")), None);
+        assert_eq!(provider_for_tool(&shared, None), None);
     }
 }

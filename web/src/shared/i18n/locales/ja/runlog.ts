@@ -30,6 +30,7 @@ export const runlogJa = {
     statusStarted: 'セッション開始',
     statusEnded: 'セッション終了',
     statusError: 'エラー',
+    statusWarning: '警告',
     statusTurnStarted: 'ターン開始',
     statusTurnEnded: 'ターン終了',
     stop: '実行を停止',

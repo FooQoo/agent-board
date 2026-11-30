@@ -5,13 +5,13 @@ use tokio::sync::watch;
 
 use super::queued::{dispatch_queued, refresh_waiting};
 use super::worker::{CliProviderAdapter, now_secs};
-use super::{Provider, RapRunner, SchedulerStore};
+use super::{ExternalId, Provider, RapRunner, SchedulerStore};
 use crate::rap::{RapRuntime, WorkId};
 
 impl SchedulerStore {
     /// The work items whose failed start is waiting for a retry that is now due. A work item
     /// that is exhausted, rate limited, finished, or stopped by a person is not listed.
-    fn due_retries(&self, now: i64) -> Result<Vec<WorkId>, crate::rap::RapError> {
+    pub(super) fn due_retries(&self, now: i64) -> Result<Vec<WorkId>, crate::rap::RapError> {
         self.store.read(|connection| {
             let mut statement = connection.prepare(
                 "SELECT w.id FROM work_items w JOIN scheduler_work sw ON sw.work_id = w.id
@@ -43,6 +43,20 @@ fn dispatch_due_retries(
     }
 }
 
+/// The providers a work item may be started with now: the two built in, and the external
+/// ones the registry holds at this moment (read again each round, so an edit of the file
+/// needs no restart).
+fn available_providers(shared: &std::path::Path) -> Vec<Provider> {
+    let mut providers = vec![Provider::Codex, Provider::ClaudeCode];
+    providers.extend(
+        crate::providers::load_from(&crate::providers::path_near(shared))
+            .providers
+            .iter()
+            .map(|p| Provider::External(ExternalId::new(&p.id))),
+    );
+    providers
+}
+
 /// Runs the background RAP scheduler loop inside `rap serve`, reconciling in-flight
 /// attempts and dispatching the work items a person started as separate CLI sessions.
 pub fn spawn_rap_worker(
@@ -56,12 +70,12 @@ pub fn spawn_rap_worker(
             .with_live(runtime.live.clone()),
     );
     tokio::spawn(async move {
-        let providers = [Provider::Codex, Provider::ClaudeCode];
         loop {
             let rt = runtime.clone();
             let ad = adapter.clone();
             let shared = shared.clone();
             let _ = tokio::task::spawn_blocking(move || {
+                let providers = available_providers(&shared);
                 let runner = RapRunner::new(&rt.store, &rt.scheduler, ad.as_ref());
                 if let Err(error) = runner.reconcile() {
                     eprintln!("scheduler: reconcile failed: {error}");

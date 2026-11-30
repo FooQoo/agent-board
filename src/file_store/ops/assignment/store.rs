@@ -87,15 +87,27 @@ pub(super) fn check_text(field: &str, text: &str, max: usize) -> Result<String, 
     Ok(trimmed.to_string())
 }
 
-/// The wire spellings of the tools an agent can run with (the same as `Tool::as_str`).
-pub(super) fn check_tool(tool: &str) -> Result<String, CliError> {
-    match tool {
-        "codex" | "claude-code" => Ok(tool.to_string()),
-        _ => Err(CliError::InvalidValue {
-            field: "tool".into(),
-            reason: "The tool must be codex or claude-code.".into(),
-        }),
+/// The wire spellings of the tools an agent can run with: the two built in, and
+/// `external:<id>` for a provider registered in `providers.json` next to the shared folder.
+pub(super) fn check_tool(shared: &std::path::Path, tool: &str) -> Result<String, CliError> {
+    if matches!(tool, "codex" | "claude-code") {
+        return Ok(tool.to_string());
     }
+    let registered = tool
+        .strip_prefix(crate::providers::TOOL_PREFIX)
+        .is_some_and(|id| {
+            crate::providers::load_from(&crate::providers::path_near(shared))
+                .providers
+                .iter()
+                .any(|p| p.id == id)
+        });
+    if registered {
+        return Ok(tool.to_string());
+    }
+    Err(CliError::InvalidValue {
+        field: "tool".into(),
+        reason: "The tool must be codex, claude-code, or a provider registered in providers.json (external:<id>).".into(),
+    })
 }
 
 pub(super) fn is_active(record: &ConnectionRecord) -> bool {

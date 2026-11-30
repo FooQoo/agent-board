@@ -15,6 +15,9 @@ pub(super) struct Launch {
     pub(super) driver: &'static dyn LiveDriver,
     /// Why the provider's own driver runs although the ACP driver was the choice.
     pub(super) fallback: Option<String>,
+    /// The first message, when it is not the one the caller made: an external provider is
+    /// given the brief of a request's planning run as its message.
+    pub(super) prompt: Option<String>,
 }
 
 impl CliProviderAdapter {
@@ -22,9 +25,11 @@ impl CliProviderAdapter {
     pub(super) fn launch(&self, request: &LaunchRequest, prompt: &str) -> Launch {
         let claim = &request.claim;
         let brief = self.request_plan_brief(claim);
+        let external = claim.provider.external().is_some();
         let mode = match (&brief, &self.data_dir) {
+            (Some(_), _) if external && self.hub.is_some() => LaunchMode::Live,
             (Some(brief), Some(data_dir)) => LaunchMode::RequestPlan { brief, data_dir },
-            _ if runs_live(self.hub.is_some(), claim.phase) => LaunchMode::Live,
+            _ if runs_live(self.hub.is_some(), claim.phase, claim.provider) => LaunchMode::Live,
             _ => LaunchMode::OneShot { prompt },
         };
         let resumed = claim
@@ -39,6 +44,7 @@ impl CliProviderAdapter {
             env: driver.env(request),
             driver,
             fallback: selected.fallback,
+            prompt: brief.filter(|_| external),
         }
     }
 }

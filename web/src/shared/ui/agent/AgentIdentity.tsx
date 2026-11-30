@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Agent } from '../../api/agents';
+import { useToolLabel } from './useToolLabel';
 import './agent.css';
 
 export function AgentAvatar({ id, name }: Pick<Agent, 'id' | 'name'>) {
@@ -27,13 +28,14 @@ export function AgentAvatar({ id, name }: Pick<Agent, 'id' | 'name'>) {
 
 export function AgentIdentity({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
+  const toolLabel = useToolLabel(agent.tool);
   return (
     <span className="agent-identity">
       <AgentAvatar {...agent} />
       <span className="agent-identity__text">
         <strong>{agent.name}</strong>
         <span>
-          {agent.tool ? `${t(`agentConnection.tool.${agent.tool}`)}${agent.role ? ' · ' : ''}` : ''}
+          {agent.tool ? `${toolLabel}${agent.role ? ' · ' : ''}` : ''}
           {agent.role}
         </span>
       </span>

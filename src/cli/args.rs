@@ -13,6 +13,7 @@ mod message;
 mod mode;
 mod orchestrate;
 mod project;
+mod provider;
 mod registry;
 mod release;
 mod result;
@@ -30,6 +31,7 @@ pub use self::message::*;
 pub use self::mode::*;
 pub use self::orchestrate::*;
 pub use self::project::*;
+pub use self::provider::*;
 pub use self::registry::*;
 pub use self::release::*;
 pub use self::result::*;
@@ -109,6 +111,8 @@ pub enum Command {
     Hook(HookArgs),
     /// Print the instructions of the rap Skill
     Skills(SkillsArgs),
+    /// Register external ACP providers: list, add, remove, or test
+    Provider(ProviderArgs),
     /// Show the board in your browser
     Serve(ServeArgs),
     /// Open the project's board in your browser, starting the server when needed
@@ -133,7 +137,7 @@ pub enum Command {
     Release(ReleaseArgs),
 }
 
-pub const SUBCOMMAND_NAMES: [&str; 28] = [
+pub const SUBCOMMAND_NAMES: [&str; 29] = [
     "project",
     "init",
     "add",
@@ -155,6 +159,7 @@ pub const SUBCOMMAND_NAMES: [&str; 28] = [
     "open",
     "stop",
     "hook",
+    "provider",
     "workspace",
     "progress",
     "version",

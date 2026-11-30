@@ -19,6 +19,7 @@ pub mod open;
 pub mod orchestrate;
 pub mod progress;
 pub mod project;
+pub mod provider;
 pub mod release;
 pub mod remote;
 pub mod result;

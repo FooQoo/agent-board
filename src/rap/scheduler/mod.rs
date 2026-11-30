@@ -24,6 +24,8 @@ pub mod runner;
 mod stop;
 mod sweep;
 mod transitions;
+#[cfg(test)]
+mod wait_tests;
 pub mod worker;
 mod workspace;
 
@@ -53,27 +55,84 @@ use super::{AttemptId, RapError, RapStore, SessionId, SessionPhase, WorkId};
 
 pub(crate) const MIGRATION: &str = include_str!("schema.sql");
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+/// The name of a registered external provider. The scheduler string `external:<id>` is kept
+/// for the life of the process (a registry holds a handful of ids, so the memory is bounded)
+/// so that `Provider` stays `Copy`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ExternalId(&'static str);
+
+impl ExternalId {
+    /// The id `slug` of a provider.
+    pub fn new(slug: &str) -> Self {
+        type Known = std::sync::Mutex<std::collections::HashMap<String, &'static str>>;
+        static KNOWN: std::sync::OnceLock<Known> = std::sync::OnceLock::new();
+        let mut known = KNOWN
+            .get_or_init(Default::default)
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let name = known.entry(slug.to_owned()).or_insert_with(|| {
+            Box::leak(format!("{}{slug}", crate::providers::TOOL_PREFIX).into_boxed_str())
+        });
+        Self(name)
+    }
+
+    /// The id in the registry.
+    pub fn slug(self) -> &'static str {
+        &self.0[crate::providers::TOOL_PREFIX.len()..]
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Provider {
     Codex,
     ClaudeCode,
+    /// A provider the user registered in `providers.json`.
+    External(ExternalId),
 }
 
 impl Provider {
-    fn as_str(self) -> &'static str {
+    pub(crate) fn as_str(self) -> &'static str {
         match self {
             Self::Codex => "codex",
             Self::ClaudeCode => "claude_code",
+            Self::External(id) => id.0,
         }
     }
 
-    fn parse(value: &str) -> Result<Self, RapError> {
+    /// The scheduler string back as a provider. An external id is not looked up in the
+    /// registry: a provider that was removed after it ran still reads as itself.
+    pub(crate) fn parse(value: &str) -> Result<Self, RapError> {
         match value {
             "codex" => Ok(Self::Codex),
             "claude_code" => Ok(Self::ClaudeCode),
-            _ => Err(RapError::InvalidInput("unrecognized scheduler provider")),
+            _ => match value.strip_prefix(crate::providers::TOOL_PREFIX) {
+                Some(slug) if crate::providers::is_slug(slug) => {
+                    Ok(Self::External(ExternalId::new(slug)))
+                }
+                _ => Err(RapError::InvalidInput("unrecognized scheduler provider")),
+            },
         }
+    }
+
+    /// The registered external provider, when this is one.
+    pub fn external(self) -> Option<ExternalId> {
+        match self {
+            Self::External(id) => Some(id),
+            _ => None,
+        }
+    }
+}
+
+impl Serialize for Provider {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for Provider {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        Self::parse(&text).map_err(serde::de::Error::custom)
     }
 }
 

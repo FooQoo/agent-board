@@ -283,6 +283,8 @@ pub fn parse_rate_limit_until(provider: Provider, line: &str, fallback_until: i6
             }
             None
         }
+        // The ACP client reports a usage limit itself.
+        Provider::External(_) => None,
     }
 }
 

@@ -2,7 +2,8 @@ import { getJson, projectPath } from './http';
 
 /** The AI tools an agent can run its tasks with, spelled as the server stores them. */
 export const AGENT_TOOLS = ['codex', 'claude-code'] as const;
-export type AgentTool = (typeof AGENT_TOOLS)[number];
+/** A built-in tool, or `external:<id>` of a provider registered in `providers.json`. */
+export type AgentTool = (typeof AGENT_TOOLS)[number] | `external:${string}`;
 
 export interface Agent {
   id: string;
