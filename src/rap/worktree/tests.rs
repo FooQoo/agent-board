@@ -286,7 +286,7 @@ fn set_setup(f: &Fixture, project: &str, command: &str, seconds: i64, seed: &[&s
             &ProjectWorktreeSettings {
                 setup_command: command.to_owned(),
                 setup_timeout_seconds: seconds,
-                seed_paths: seed.iter().map(|s| (*s).to_owned()).collect(),
+                seed_paths: Some(seed.iter().map(|s| (*s).to_owned()).collect()),
             },
         )
         .unwrap();
@@ -394,7 +394,7 @@ fn unsafe_seed_paths_and_bad_settings_are_refused() {
             &ProjectWorktreeSettings {
                 setup_command: String::new(),
                 setup_timeout_seconds: 60,
-                seed_paths: vec![bad.to_owned()],
+                seed_paths: Some(vec![bad.to_owned()]),
             },
         );
         assert!(result.is_err(), "{bad:?}");
@@ -605,4 +605,132 @@ fn a_linked_worktree_needs_its_git_folders_as_writable_roots() {
         flag.starts_with("sandbox_workspace_write.writable_roots=[\"/"),
         "{flag}"
     );
+}
+
+fn plain_copy(from: &Path, to: &Path) -> autoseed::CowResult {
+    let ok = Command::new("cp")
+        .arg("-R")
+        .arg(from)
+        .arg(to)
+        .status()
+        .unwrap()
+        .success();
+    assert!(ok);
+    autoseed::CowResult::Copied
+}
+
+fn no_cow(_: &Path, _: &Path) -> autoseed::CowResult {
+    autoseed::CowResult::Unsupported
+}
+
+fn broken_cow(_: &Path, _: &Path) -> autoseed::CowResult {
+    autoseed::CowResult::Failed("disk on fire".into())
+}
+
+fn auto_fixture(copier: autoseed::CowCopier) -> Fixture {
+    let mut f = fixture();
+    f.manager = f.manager.clone().with_copier(copier);
+    std::fs::write(f.repo.join(".gitignore"), "node_modules/\ntarget/\n").unwrap();
+    sh(&f.repo, &["add", ".gitignore"]);
+    sh(&f.repo, &["commit", "-q", "-m", "ignore"]);
+    for dir in ["node_modules/pkg", "target/debug", "dist"] {
+        std::fs::create_dir_all(f.repo.join(dir)).unwrap();
+        std::fs::write(f.repo.join(dir).join("f"), "1").unwrap();
+    }
+    f
+}
+
+#[test]
+fn auto_seed_copies_only_existing_ignored_folders() {
+    let f = auto_fixture(plain_copy);
+    let row = f
+        .manager
+        .ensure_worktree("p1", 30, "Auto", &f.repo)
+        .unwrap();
+    assert!(row.path.join("node_modules/pkg/f").is_file());
+    assert!(row.path.join("target/debug/f").is_file());
+    // `dist` exists but is not ignored, `web/node_modules` does not exist.
+    assert!(!row.path.join("dist").exists());
+    assert!(!row.path.join("web/node_modules").exists());
+    assert!(
+        row.setup_log.contains("seeded node_modules"),
+        "{}",
+        row.setup_log
+    );
+}
+
+#[test]
+fn an_explicit_empty_list_disables_the_auto_seed() {
+    let f = auto_fixture(plain_copy);
+    set_setup(&f, "p1", "", 60, &[]);
+    let row = f
+        .manager
+        .ensure_worktree("p1", 31, "None", &f.repo)
+        .unwrap();
+    assert!(!row.path.join("node_modules").exists());
+    let stored = f.manager.store.worktree_project_settings("p1").unwrap();
+    assert_eq!(stored.seed_paths, Some(vec![]));
+    assert_eq!(ProjectWorktreeSettings::default().seed_paths, None);
+}
+
+#[test]
+fn nothing_is_copied_when_copy_on_write_is_unavailable() {
+    let f = auto_fixture(no_cow);
+    let row = f
+        .manager
+        .ensure_worktree("p1", 32, "NoCow", &f.repo)
+        .unwrap();
+    assert!(!row.path.join("node_modules").exists());
+    assert!(
+        row.setup_log.contains("copy-on-write is not available"),
+        "{}",
+        row.setup_log
+    );
+    assert_eq!(row.state, State::Ready);
+}
+
+#[test]
+fn a_seed_failure_does_not_fail_the_run() {
+    let f = auto_fixture(broken_cow);
+    let row = f
+        .manager
+        .ensure_worktree("p1", 33, "Broken", &f.repo)
+        .unwrap();
+    assert_eq!(row.state, State::Ready);
+    assert!(
+        row.setup_log
+            .contains("could not seed node_modules: disk on fire")
+    );
+}
+
+#[test]
+fn a_folder_over_the_size_cap_and_a_symlink_are_skipped() {
+    let f = auto_fixture(plain_copy);
+    let outside = f.repo.parent().unwrap().join("elsewhere");
+    std::fs::create_dir_all(&outside).unwrap();
+    std::fs::remove_dir_all(f.repo.join("target")).unwrap();
+    std::os::unix::fs::symlink(&outside, f.repo.join("target")).unwrap();
+    let to = f.repo.parent().unwrap().join("wt");
+    std::fs::create_dir_all(&to).unwrap();
+    let notes = autoseed::auto_seed(&f.repo, &to, plain_copy, 0);
+    assert!(
+        notes
+            .iter()
+            .any(|n| n.starts_with("not seeding node_modules")),
+        "{notes:?}"
+    );
+    assert!(!to.join("target").exists());
+    assert!(!to.join("node_modules").exists());
+}
+
+#[test]
+fn the_real_copier_never_leaves_a_partial_copy() {
+    let tmp = tempfile::tempdir().unwrap();
+    let from = tmp.path().join("missing");
+    let to = tmp.path().join("out");
+    assert!(matches!(
+        autoseed::cow_copy(&from, &to),
+        autoseed::CowResult::Failed(_)
+    ));
+    assert!(!to.exists());
 }

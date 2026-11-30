@@ -3,6 +3,7 @@
 //! transaction. A folder that cannot have worktrees (not a git repository, no commits, a bare
 //! repository, an old git) gets a `shared` row that names the folder itself and says why.
 
+mod autoseed;
 mod exec;
 pub mod git;
 mod lifecycle;
@@ -140,6 +141,8 @@ pub struct WorktreeManager {
     root: PathBuf,
     // Serializes `ensure_worktree`, so two callers do not both create one card's worktree.
     gate: Arc<Mutex<()>>,
+    // Clones a dependency folder into a new worktree; replaced in tests.
+    copier: autoseed::CowCopier,
 }
 
 impl WorktreeManager {
@@ -151,7 +154,14 @@ impl WorktreeManager {
             store,
             root: root.canonicalize()?,
             gate: Arc::default(),
+            copier: autoseed::cow_copy,
         })
+    }
+
+    #[cfg(test)]
+    fn with_copier(mut self, copier: autoseed::CowCopier) -> Self {
+        self.copier = copier;
+        self
     }
 
     pub fn root(&self) -> &Path {
@@ -241,7 +251,8 @@ impl WorktreeManager {
             if !reclaimed {
                 return Err(WorktreeError::Limit(format!(
                     "Waiting for a worktree: {existing} of {limit} worktrees exist, and none can be \
-                     removed without losing work. Finish or remove one, or raise the limit."
+                     removed without losing work (clean retained worktrees were already removed). \
+                     Finish or remove one, or raise the limit."
                 )));
             }
         }
@@ -251,7 +262,17 @@ impl WorktreeManager {
     /// stays on the row; a command that fails or times out fails the worktree.
     fn prepare(&self, row: &Worktree) -> Result<(), WorktreeError> {
         let settings = self.store.worktree_project_settings(&row.project_id)?;
-        let mut log = setup::seed(&row.repo_root, &row.path, &settings.seed_paths).join("\n");
+        // Folders the project named override the automatic list; an empty list means none.
+        let notes = match &settings.seed_paths {
+            Some(paths) => setup::seed(&row.repo_root, &row.path, paths),
+            None => autoseed::auto_seed(
+                &row.repo_root,
+                &row.path,
+                self.copier,
+                autoseed::AUTO_SEED_MAX_BYTES,
+            ),
+        };
+        let mut log = notes.join("\n");
         let mut result = Ok(());
         let mut exit = None;
         if !settings.setup_command.trim().is_empty() {
