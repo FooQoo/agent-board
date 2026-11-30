@@ -5,6 +5,7 @@
 
 mod exec;
 pub mod git;
+mod lifecycle;
 pub mod sandbox;
 mod settings;
 pub mod setup;
@@ -21,6 +22,7 @@ use serde::Serialize;
 pub use exec::GitError;
 pub use git::ListedWorktree;
 use git::{Git, shared_reason};
+pub use lifecycle::{CardFate, Inspection, RETENTION_SECONDS, Reconcile, Sweep};
 pub use settings::ProjectWorktreeSettings;
 
 use super::{RapError, RapStore};

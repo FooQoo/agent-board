@@ -235,6 +235,48 @@ fn a_folder_that_is_not_a_git_repository_keeps_one_run_at_a_time() {
 }
 
 #[test]
+fn a_person_removes_a_worktree_after_seeing_what_it_would_lose() {
+    let board = Board::start(true, 2);
+    assert_eq!(board.run(0).status, 202);
+    board.wait_for("the run to start", |b| b.cwd(1).is_some());
+    let cwd = board.cwd(1).unwrap();
+    let card = board.cards[0];
+    let base = format!("/api/projects/{}/tasks/{card}/worktree", board.project);
+    // A worktree a run holds is not removed.
+    let busy = board
+        .server
+        .write("POST", &format!("{base}/remove"), Some("{}"));
+    assert_eq!(busy.status, 409, "{}", busy.body);
+    board.release(1);
+    board.wait_for("the run to end", |b| b.run_state(0) == "ended");
+    std::fs::write(cwd.join("scratch.txt"), "x").unwrap();
+    let shown = board.server.get(&base).json();
+    assert_eq!(shown["worktree"]["state"], "ready");
+    assert_eq!(shown["inspection"]["changes"][0], "?? scratch.txt");
+    let listed = board.server.get("/api/rap/worktrees").json();
+    assert_eq!(listed["worktrees"].as_array().unwrap().len(), 1);
+    // Without the person's agreement the uncommitted file keeps the worktree.
+    let refused = board
+        .server
+        .write("POST", &format!("{base}/remove"), Some("{}"));
+    assert_eq!(refused.status, 409, "{}", refused.body);
+    assert!(refused.body.contains("uncommitted"), "{}", refused.body);
+    assert!(cwd.join("scratch.txt").is_file());
+    let removed = board.server.write(
+        "POST",
+        &format!("{base}/remove"),
+        Some(r#"{"discardChanges":true}"#),
+    );
+    assert_eq!(removed.status, 200, "{}", removed.body);
+    assert!(!cwd.exists());
+    assert!(board.store.bindings().unwrap().iter().all(|b| !b.worktree));
+    assert_eq!(
+        board.server.get(&base).json()["worktree"]["state"],
+        "removed"
+    );
+}
+
+#[test]
 fn a_setup_command_runs_before_the_card_and_a_full_limit_makes_the_next_card_wait() {
     let board = Board::start(true, 2);
     let settings = format!("/api/projects/{}/worktree-settings", board.project);

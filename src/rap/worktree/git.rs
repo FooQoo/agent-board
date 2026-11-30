@@ -210,6 +210,33 @@ impl Git {
         Ok(out.trim().parse().unwrap_or(0))
     }
 
+    /// The subjects of the first commits of `branch` that are on neither `base_sha` nor a remote.
+    pub fn unpublished_subjects(
+        &self,
+        branch: &str,
+        base_sha: &str,
+    ) -> Result<Vec<String>, GitError> {
+        let out = self.run(&[
+            "log",
+            "--format=%h %s",
+            "-n",
+            "20",
+            &format!("refs/heads/{branch}"),
+            "--not",
+            base_sha,
+            "--remotes",
+        ])?;
+        Ok(out.lines().map(str::to_owned).collect())
+    }
+
+    /// Removes a worktree together with its uncommitted changes. Only a person's confirmed
+    /// discard calls this; the branch and its commits stay.
+    pub fn remove_worktree_discarding(&self, path: &Path) -> Result<(), GitError> {
+        let path = path.to_string_lossy();
+        self.run(&["worktree", "remove", "--force", &path])
+            .map(drop)
+    }
+
     pub fn list(&self) -> Result<Vec<ListedWorktree>, GitError> {
         let out = raw(
             Some(&self.repo),

@@ -430,6 +430,159 @@ fn the_worktree_limit_defaults_to_the_session_limit_plus_two_and_makes_a_card_wa
     f.manager.ensure_worktree("p1", 31, "Two", &f.repo).unwrap();
 }
 
+fn commit_in(row: &Worktree, name: &str) {
+    sh(&row.path, &["config", "user.name", "Test"]);
+    sh(&row.path, &["config", "user.email", "test@example.com"]);
+    std::fs::write(row.path.join(name), "x").unwrap();
+    sh(&row.path, &["add", "."]);
+    sh(&row.path, &["commit", "-q", "-m", name]);
+}
+
+#[test]
+fn inspection_lists_what_a_removal_would_lose_and_discard_keeps_unpublished_commits() {
+    let f = fixture();
+    let row = f
+        .manager
+        .ensure_worktree("p1", 40, "Lose", &f.repo)
+        .unwrap();
+    assert!(f.manager.inspect("p1", 40).unwrap().is_clean());
+    commit_in(&row, "saved.txt");
+    std::fs::write(row.path.join("scratch.txt"), "y").unwrap();
+    let seen = f.manager.inspect("p1", 40).unwrap();
+    assert_eq!(seen.changes, vec!["?? scratch.txt".to_owned()]);
+    assert_eq!(seen.unpublished_commits.len(), 1);
+    assert!(seen.unpublished_commits[0].ends_with("saved.txt"));
+    f.manager.discard("p1", 40).unwrap();
+    assert!(!row.path.exists());
+    // The commit is still on its branch.
+    assert!(Git::new(&f.repo).branch_exists(&row.branch));
+    let after = f.manager.store.worktree_of("p1", 40).unwrap().unwrap();
+    assert_eq!(after.state, State::Removed);
+}
+
+#[test]
+fn a_restart_repairs_retries_and_reports_without_deleting() {
+    let f = fixture();
+    let creating = f.manager.ensure_worktree("p1", 41, "A", &f.repo).unwrap();
+    let missing = f.manager.ensure_worktree("p1", 42, "B", &f.repo).unwrap();
+    let stale = f.manager.ensure_worktree("p1", 43, "C", &f.repo).unwrap();
+    // 41: the creation never finished.
+    let git = Git::new(&f.repo);
+    git.unlock(&creating.path).unwrap();
+    git.remove_worktree(&creating.path).unwrap();
+    f.manager
+        .store
+        .set_worktree_state("p1", 41, State::Creating, None)
+        .unwrap();
+    // 42: the folder was deleted by hand.
+    std::fs::remove_dir_all(&missing.path).unwrap();
+    // 43: marked in use, but no run holds it.
+    f.manager
+        .store
+        .set_worktree_state("p1", 43, State::InUse, None)
+        .unwrap();
+    let stray = f.manager.root().join("p1").join("t99");
+    std::fs::create_dir_all(&stray).unwrap();
+    let report = f.manager.reconcile().unwrap();
+    assert_eq!(report.retried, vec![("p1".to_owned(), 41)]);
+    assert_eq!(report.missing, vec![("p1".to_owned(), 42)]);
+    assert_eq!(report.released, 1);
+    assert_eq!(report.orphans, vec![stray.clone()]);
+    assert!(stray.is_dir());
+    let state = |task| {
+        f.manager
+            .store
+            .worktree_of("p1", task)
+            .unwrap()
+            .unwrap()
+            .state
+    };
+    assert_eq!(state(41), State::Ready);
+    assert!(creating.path.join("a.txt").is_file());
+    assert_eq!(state(42), State::Failed);
+    assert_eq!(state(43), State::Ready);
+    assert!(stale.path.is_dir());
+    // The missing one is made again when its card runs.
+    let again = f.manager.ensure_worktree("p1", 42, "B", &f.repo).unwrap();
+    assert!(again.path.join("a.txt").is_file());
+}
+
+#[test]
+fn a_finished_cards_clean_worktree_is_kept_for_a_week_and_then_removed() {
+    use super::lifecycle::{CardFate, RETENTION_SECONDS};
+    let f = fixture();
+    let row = f
+        .manager
+        .ensure_worktree("p1", 50, "Done", &f.repo)
+        .unwrap();
+    let done = |_: &str, _: i64| CardFate::Done;
+    let first = f.manager.sweep(1000, done).unwrap();
+    assert_eq!(first.retained, 1);
+    let kept = f.manager.store.worktree_of("p1", 50).unwrap().unwrap();
+    assert_eq!(kept.state, State::Retained);
+    assert_eq!(kept.retained_until, Some(1000 + RETENTION_SECONDS));
+    assert!(f.manager.sweep(2000, done).unwrap().removed.is_empty());
+    assert!(row.path.is_dir());
+    // A card that is active again takes it back.
+    f.manager.sweep(3000, |_, _| CardFate::Active).unwrap();
+    let back = f.manager.store.worktree_of("p1", 50).unwrap().unwrap();
+    assert_eq!((back.state, back.reason.as_str()), (State::Ready, ""));
+    f.manager.sweep(4000, done).unwrap();
+    let later = 4000 + RETENTION_SECONDS;
+    let swept = f.manager.sweep(later, done).unwrap();
+    assert_eq!(swept.removed.len(), 1);
+    assert!(!row.path.exists());
+}
+
+#[test]
+fn a_worktree_that_holds_unsaved_work_is_kept_with_its_reason_and_never_swept_away() {
+    use super::lifecycle::{CardFate, RETENTION_SECONDS};
+    let f = fixture();
+    let dirty = f
+        .manager
+        .ensure_worktree("p1", 51, "Dirty", &f.repo)
+        .unwrap();
+    std::fs::write(dirty.path.join("wip.txt"), "x").unwrap();
+    let ahead = f
+        .manager
+        .ensure_worktree("p1", 52, "Ahead", &f.repo)
+        .unwrap();
+    commit_in(&ahead, "work.txt");
+    let report = f.manager.sweep(10, |_, _| CardFate::Done).unwrap();
+    assert_eq!(report.kept.len(), 2);
+    for task in [51, 52] {
+        let row = f.manager.store.worktree_of("p1", task).unwrap().unwrap();
+        assert_eq!(row.state, State::Retained);
+        assert_eq!(row.retained_until, None);
+        assert!(row.reason.starts_with("Kept: "), "{}", row.reason);
+    }
+    f.manager
+        .sweep(10 + 10 * RETENTION_SECONDS, |_, _| CardFate::Done)
+        .unwrap();
+    assert!(dirty.path.join("wip.txt").is_file() && ahead.path.is_dir());
+}
+
+#[test]
+fn the_worktree_of_a_deleted_card_goes_only_when_it_holds_nothing() {
+    use super::lifecycle::CardFate;
+    let f = fixture();
+    let clean = f
+        .manager
+        .ensure_worktree("p1", 53, "Clean", &f.repo)
+        .unwrap();
+    let dirty = f
+        .manager
+        .ensure_worktree("p1", 54, "Dirty", &f.repo)
+        .unwrap();
+    std::fs::write(dirty.path.join("wip.txt"), "x").unwrap();
+    let report = f.manager.sweep(10, |_, _| CardFate::Gone).unwrap();
+    assert_eq!(report.removed.len(), 1);
+    assert!(!clean.path.exists());
+    assert!(dirty.path.join("wip.txt").is_file());
+    let row = f.manager.store.worktree_of("p1", 54).unwrap().unwrap();
+    assert_eq!(row.state, State::Retained);
+}
+
 #[test]
 fn a_linked_worktree_needs_its_git_folders_as_writable_roots() {
     use super::sandbox::{git_writable_roots, writable_roots_override};

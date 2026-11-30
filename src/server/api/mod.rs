@@ -44,6 +44,7 @@ mod tasks;
 mod version_plan;
 mod versions;
 mod worktree_settings;
+mod worktrees;
 
 use std::sync::Arc;
 

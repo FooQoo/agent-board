@@ -92,6 +92,26 @@ impl RapStore {
         })
     }
 
+    /// Moves a card's worktree to another state, with the note that says why (empty for none)
+    /// and, for a retained one, when it is removed.
+    pub fn set_worktree_note(
+        &self,
+        project_id: &str,
+        task_id: i64,
+        state: State,
+        note: &str,
+        retained_until: Option<i64>,
+    ) -> Result<(), RapError> {
+        self.write(|tx| {
+            tx.execute(
+                "UPDATE board_worktrees SET state = ?3, reason = ?4, retained_until = ?5
+                 WHERE project_id = ?1 AND task_id = ?2 AND mode = 'worktree'",
+                params![project_id, task_id, state.as_str(), note, retained_until],
+            )?;
+            Ok(())
+        })
+    }
+
     /// Moves a card's worktree to another state.
     pub fn set_worktree_state(
         &self,
