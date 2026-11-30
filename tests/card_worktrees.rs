@@ -23,8 +23,8 @@ fn write_fake_claude(bin: &Path, out: &Path) {
     let script = format!(
         r#"#!/bin/sh
 OUT="{out}"
-n=$(ls "$OUT" | grep -c '^cwd-')
-n=$((n+1))
+n=1
+while ! mkdir "$OUT/slot-$n" 2>/dev/null; do n=$((n+1)); done
 pwd -P > "$OUT/cwd-$n"
 printf '%s\n' "$@" > "$OUT/args-$n.txt"
 IFS= read -r first

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { TaskAgentPicker } from '../../../features/tasks/assignee/TaskAgentPicker';
 import { RunTaskButton } from '../../../features/tasks/detail/RunTaskButton';
+import { WorktreeStatus } from '../../../features/tasks/worktree/WorktreeStatus';
 import { Drawer } from '../../../shared/ui/drawer';
 import { MonitorDrawerPanels } from './MonitorDrawerPanels';
 import type { Problem } from '../../../shared/api/contracts';
@@ -66,6 +67,16 @@ export function MonitorDetailDrawer({
             agent={task.assignedAgent}
             phone
             readOnly={task.taskStatus === 'done'}
+          />
+        </div>
+      )}
+      {open && (
+        <div className="monitor-task-agent">
+          <WorktreeStatus
+            key={`${item.projectId}:${task.id}`}
+            projectId={item.projectId}
+            task={task}
+            compact
           />
         </div>
       )}
