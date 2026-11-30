@@ -8,8 +8,7 @@ import {
   SAMPLE_IMAGE_URL,
 } from '../../../../.storybook/support/fixtures';
 import { detailData } from '../../../../.storybook/support/detailData';
-import { http, HttpResponse } from 'msw';
-import { worker } from '../../../../.storybook/support/msw';
+import { answerJsonRoutes } from '../../../../.storybook/support/msw';
 import { DetailPanel } from './DetailPanel';
 
 // The card's attachment is listed but its picture URL is the product's, which Stories do not reach.
@@ -366,33 +365,32 @@ export const HistoryFailed: Story = {
 
 /** An agent with a tool, so the card can be run, and a card with no run yet. */
 function answerRunRequests() {
-  worker.use(
-    http.get('/api/projects/:projectId/agents', () =>
-      HttpResponse.json({
-        agents: [
-          {
-            id: 'A-2',
-            name: 'Parser agent',
-            role: '',
-            tool: 'claude-code',
-            isDefault: false,
-            archivedAt: null,
-            connection: null,
-          },
-        ],
-      }),
-    ),
-    http.get('/api/projects/:projectId/tasks/:taskId/run', () =>
-      HttpResponse.json({
-        state: 'none',
-        workId: null,
-        endedAt: null,
-        exitCode: null,
-        deniedTools: [],
-      }),
-    ),
-  );
+  answerJsonRoutes({
+    '/api/projects/:projectId/agents': {
+      agents: [
+        {
+          id: 'A-2',
+          name: 'Parser agent',
+          role: '',
+          tool: 'claude-code',
+          isDefault: false,
+          archivedAt: null,
+          connection: null,
+        },
+      ],
+    },
+    '/api/projects/:projectId/tasks/:taskId/run': {
+      state: 'none',
+      workId: null,
+      endedAt: null,
+      exitCode: null,
+      deniedTools: [],
+    },
+  });
 }
+
+/** Lets the button's own read of the run state finish, so no request is left for after the Story ends. */
+const runStateRead = () => new Promise((resolve) => setTimeout(resolve, 300));
 
 /** The assigned agent sits in the header, to the left of the run button and the other actions. */
 export const AgentInHeader: Story = {
@@ -407,6 +405,7 @@ export const AgentInHeader: Story = {
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
     const run = await view.findByRole('button', { name: 'Run now' });
+    await runStateRead();
     const agent = canvasElement.querySelector('.detail__toolbar .task-agent');
     expect(agent).not.toBeNull();
     expect(agent?.compareDocumentPosition(run) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -425,6 +424,7 @@ export const AgentInHeaderPhone: Story = {
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
     const run = await view.findByRole('button', { name: /今すぐ実行/ });
+    await runStateRead();
     const agent = canvasElement.querySelector('.detail__toolbar .task-agent');
     expect(agent?.compareDocumentPosition(run) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   },
