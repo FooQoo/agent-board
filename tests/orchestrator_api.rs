@@ -463,3 +463,60 @@ fn the_screen_lists_only_requests_that_wait_for_a_person() {
             .is_empty()
     );
 }
+
+#[test]
+fn a_waiting_request_is_an_ordinary_message_with_two_choices_and_no_secret() {
+    let home = demo();
+    let (store, project) = store_of(home.path());
+    // A request the board turned away is stored withdrawn and never listed.
+    let mut refused = made_up(50, "50:a", 8);
+    refused.refused = Some("board_session".into());
+    store
+        .file_orchestrator_request(&project, refused, Utc::now())
+        .unwrap();
+    let id = real_request(home.path());
+    // An old request that nobody decided is not listed either.
+    let old = store
+        .file_orchestrator_request(
+            &project,
+            made_up(51, "51:a", 9),
+            Utc::now() - Duration::hours(1),
+        )
+        .unwrap();
+    let server = Running::start(home.path());
+    let base = format!("/api/projects/{project}/messages");
+    let listed = server.get(&format!("{base}?status=all")).json();
+    let ids: Vec<&str> = listed["messages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, [id.as_str()], "{listed}");
+    let message = &listed["messages"][0];
+    assert_eq!(message["status"], "open");
+    assert!(message["urgent"].is_string());
+    assert_eq!(message["choices"][0]["id"], "approve");
+    assert_eq!(message["choices"][1]["id"], "deny");
+    assert!(message["approval"]["phrase"].is_string());
+    assert!(!message.to_string().contains("ecret"));
+    assert!(!message.to_string().contains("digest"));
+    let detail = server.get(&format!("{base}/{id}")).json();
+    assert_eq!(detail["question"]["approval"]["tool"], "claude-code");
+    assert!(
+        detail["question"]["body"]
+            .as_str()
+            .unwrap()
+            .contains("Code:")
+    );
+    let gone = server.get(&format!("{base}/{}", old.question.id));
+    assert_eq!(gone.status, 404, "{}", gone.body);
+    // The generic answer route still refuses, and the person's route decides.
+    let answer = json!({"answers": [{"questionId": id, "choiceId": "approve"}]}).to_string();
+    let refused = server.write("POST", &format!("{base}/answers"), Some(&answer));
+    assert!(refused.body.contains("human_only"), "{}", refused.body);
+    let deny = path(&project, &format!("/requests/{id}/deny"));
+    assert_eq!(server.write("POST", &deny, None).status, 200);
+    let after = server.get(&format!("{base}?status=open")).json();
+    assert!(after["messages"].as_array().unwrap().is_empty(), "{after}");
+}

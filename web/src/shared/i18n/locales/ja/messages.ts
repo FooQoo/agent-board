@@ -58,6 +58,11 @@ export const messagesJa = {
         },
         runFailed: '#{{id}}のカードの実行はエラーで終わりました。',
       },
+      approval: {
+        label: '許可の可否',
+        hint: '自分で開いたチャットのときだけ許可してください。チャットにも同じ合言葉が表示されます。',
+        failed: '回答を送れませんでした。もう一度お試しください。',
+      },
       withdraw: '取り下げる',
       withdrawing: '取り下げています…',
       later: 'あとでやる',

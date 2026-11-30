@@ -12,6 +12,7 @@ import {
   stopServe,
   type Serve,
 } from '../helpers/rap';
+import { openListButton, openMessageList } from '../helpers/answer';
 import { expect, test } from '../helpers/fixtures';
 
 // An iPhone-sized touch screen.
@@ -63,7 +64,7 @@ const waitFor = async (file: string) => {
   return readFileSync(file, 'utf8');
 };
 
-test('a chat is approved with one tap on the phone, listed, revoked, and then refused', async ({ page }) => {
+test('a chat is approved with one tap in its message on the phone, listed, revoked, and then refused', async ({ page }) => {
   const dir = join(home, 'chat');
   mkdirSync(dir, { recursive: true });
   const script = join(dir, 'claude');
@@ -75,14 +76,15 @@ test('a chat is approved with one tap on the phone, listed, revoked, and then re
   chat = spawn('sh', [script, rapBinary(), dir], { cwd: home, env, stdio: 'ignore' });
   const request = JSON.parse((await waitFor(join(dir, 'request.json'))).split('\n')[0]) as { id: string; phrase: string };
 
-  // The request appears as a decision with what the chat is and where it runs.
+  // The request is an ordinary message with what the chat is and where it runs.
   await page.goto(new URL(`/?project=${projectId(project, home)}`, serve!.url).href);
-  const card = page.getByRole('region', { name: 'A chat asks to manage this board' });
-  await expect(card).toBeVisible({ timeout: 20_000 });
-  await expect(card.getByText(request.phrase)).toBeVisible();
-  await expect(card.getByText(home)).toBeVisible();
-  const approve = card.getByRole('button', { name: 'Approve' });
-  const deny = card.getByRole('button', { name: 'Deny' });
+  await expect(openListButton(page)).toBeVisible({ timeout: 20_000 });
+  const sheet = await openMessageList(page);
+  await sheet.getByRole('button', { name: /Approve this chat as an orchestrator/ }).click();
+  await expect(sheet.getByText(request.phrase)).toBeVisible();
+  await expect(sheet.getByText(home)).toBeVisible();
+  const approve = sheet.getByRole('button', { name: 'Approve', exact: true });
+  const deny = sheet.getByRole('button', { name: 'Deny', exact: true });
   const [a, d] = [await approve.boundingBox(), await deny.boundingBox()];
   expect(Math.abs(a!.width - d!.width)).toBeLessThanOrEqual(2);
   expect(Math.abs(a!.height - d!.height)).toBeLessThanOrEqual(2);
@@ -94,7 +96,9 @@ test('a chat is approved with one tap on the phone, listed, revoked, and then re
   expect(readFileSync(join(dir, 'err.json'), 'utf8')).toContain('not_connected');
 
   await approve.tap();
-  await expect(card).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: /Approve this chat as an orchestrator/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
 
   // After it, the board decides by its own rule: only an archived card is deleted.
   writeFileSync(join(dir, 'exit.txt'), '');

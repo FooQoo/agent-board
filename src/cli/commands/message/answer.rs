@@ -7,8 +7,25 @@ use crate::cli::args::{AnswerViaArg, MessageAnswerArgs, read_reason};
 use crate::cli::run::write_text;
 use crate::cli::{Context, Env, errors, output};
 use crate::error::CliError;
-use crate::file_store::AnswerItem;
 use crate::file_store::qa::{AnswerVia, QuestionStatus};
+use crate::file_store::{AnswerItem, RequestImage};
+
+/// An image file named by `--image`, stored under its own file name.
+fn read_image(path: &std::path::Path) -> Result<RequestImage, CliError> {
+    let bytes = std::fs::read(path).map_err(|e| CliError::FileError {
+        action: crate::error::FileAction::Read,
+        file: path.display().to_string(),
+        reason: e.to_string(),
+    })?;
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .ok_or_else(|| CliError::InvalidValue {
+            field: "image".into(),
+            reason: "--image needs a file path.".into(),
+        })?;
+    Ok(RequestImage { name, bytes })
+}
 
 pub(super) fn run(ctx: &mut Context, env: &mut Env, args: &MessageAnswerArgs) -> i32 {
     let via = match args.via {
@@ -17,9 +34,14 @@ pub(super) fn run(ctx: &mut Context, env: &mut Env, args: &MessageAnswerArgs) ->
     };
     let prepared = (|| {
         let text = read_reason(args.text.as_deref(), args.text_file.as_deref())?;
-        Ok::<_, CliError>((text, ctx.project_id()?.clone()))
+        let images = args
+            .images
+            .iter()
+            .map(|path| read_image(path))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok::<_, CliError>((text, images, ctx.project_id()?.clone()))
     })();
-    let (text, project) = match prepared {
+    let (text, images, project) = match prepared {
         Ok(found) => found,
         Err(error) => return refused(ctx, env, &error, None),
     };
@@ -27,7 +49,7 @@ pub(super) fn run(ctx: &mut Context, env: &mut Env, args: &MessageAnswerArgs) ->
         question_id: args.id.clone(),
         choice_id: args.choice.clone(),
         text,
-        images: Vec::new(),
+        images,
     };
     match ctx
         .files

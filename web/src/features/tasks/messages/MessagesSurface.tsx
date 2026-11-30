@@ -3,29 +3,29 @@ import { useTranslation } from 'react-i18next';
 import type { ProjectId } from '@/shared/api/contracts';
 import { resolveMessageImage } from '@/shared/api/messageAttachment';
 import type { Message } from '@/shared/data/api/contracts';
-import { Button } from '@/shared/ui/button';
-import { keepFocusOnPress } from '@/shared/ui/keepFocus';
 import { attachmentNoticeText } from '@/shared/ui/editor/AttachmentPanel';
 import { useAttachmentState } from '@/shared/ui/editor/useAttachmentState';
 import { Surface } from '@/shared/ui/surface/Surface';
-import { DecisionAnswerFields } from '../answer/DecisionAnswerFields';
+import { AnsweredMessage } from './AnsweredMessage';
+import { RequestMessage } from './RequestMessage';
+import { AnswerColumn } from './AnswerColumn';
+import { MessageFooter } from './MessageFooter';
 import { DecisionQuestion } from '../answer/DecisionQuestion';
-import type { DecisionAnswerView } from '../answer/decisionAnswerView';
+import { answerView } from './model/answerView';
 import {
   BackButton,
   BlocksNote,
   DetailState,
   failureKey,
   QuestionMarks,
-  RequestProgress,
 } from './MessageDetailParts';
 import { MessageList } from './MessageRows';
 import {
   canSendAnswer,
+  type ApprovalDecision,
   type MessageDetail,
   type MessageTab,
   type MessagesApi,
-  MAX_ANSWER_TEXT,
 } from './model/messages';
 import type { MessagesPanelTarget } from './useMessagesPanel';
 import { useMessageDetail } from './useMessageDetail';
@@ -92,7 +92,8 @@ export function MessagesSurface({
   const images = useAttachmentState({ resolveStoredUrl: () => '' });
   const writes = useMessageWrites(api, projectId);
   const busy = writes.busy;
-  const [failure, setFailure] = useState<'conflict' | 'gone' | 'failed' | 'withdraw' | null>(null);
+  type Failure = 'conflict' | 'gone' | 'failed' | 'withdraw' | 'decide';
+  const [failure, setFailure] = useState<Failure | null>(null);
 
   const listed = useMemo(
     () => messages.find((message) => message.id === openId) ?? null,
@@ -124,62 +125,65 @@ export function MessagesSurface({
   const opened = listed?.type === 'question' || listed?.type === 'request' ? listed : null;
   const choices = detail?.choices ?? [];
   const answering = opened?.type === 'question' && opened.turn === 'human';
-  const sendable = answering && detail !== null && !busy && canSendAnswer(choices, choiceId, text);
-  // The demo build keeps nothing it could save pictures to.
-  const picturesAllowed = import.meta.env.MODE !== 'demo';
+  // A chat asking to manage the board is decided with one tap; no note or picture goes with it.
+  const approving = answering && detail?.approval != null;
+  const sendable =
+    answering && !approving && detail !== null && !busy && canSendAnswer(choices, choiceId, text);
+  const picturesAllowed = import.meta.env.MODE !== 'demo'; // the demo build has nowhere to save them
   const addImages = (files: File[]) => {
     const pictures = files.filter((file) => file.type.startsWith('image/'));
     if (pictures.length > 0) images.addFiles(pictures);
   };
 
-  const send = async () => {
-    if (!opened || !sendable) return;
+  // One write: it runs once, and a saved write closes the message and tells the host; a refusal
+  // is named for the person.
+  const settle = async (write: () => Promise<boolean>, failed: (error: unknown) => Failure) => {
     setFailure(null);
     try {
-      const answers = [
-        {
-          questionId: opened.id,
-          ...(choiceId !== null ? { choiceId } : {}),
-          ...(text.trim() !== '' ? { text } : {}),
-        },
-      ];
-      if (!(await writes.answer(answers, images.attachments))) return;
+      if (!(await write())) return;
       onChanged();
       show(null);
     } catch (error) {
-      setFailure(failureKey(error));
+      setFailure(failed(error));
     }
   };
-  const withdraw = async () => {
-    if (!opened) return;
-    setFailure(null);
-    try {
-      if (!(await writes.withdraw(opened.id))) return;
-      onChanged();
-      show(null);
-    } catch {
-      setFailure('withdraw');
-    }
+  const send = () => {
+    if (!opened || !sendable) return;
+    const answer = {
+      questionId: opened.id,
+      ...(choiceId !== null ? { choiceId } : {}),
+      ...(text.trim() !== '' ? { text } : {}),
+    };
+    return settle(() => writes.answer([answer], images.attachments), failureKey);
   };
+  const decide = (decision: ApprovalDecision) =>
+    opened &&
+    settle(
+      () => writes.decide(opened.id, decision),
+      (error) => (failureKey(error) === 'failed' ? 'decide' : failureKey(error)),
+    );
+  const withdraw = () =>
+    opened &&
+    settle(
+      () => writes.withdraw(opened.id),
+      () => 'withdraw',
+    );
 
-  const view: DecisionAnswerView = {
+  const view = answerView({
     choiceId,
     text,
-    phase: busy ? 'sending' : 'editing',
-    notice: null,
-    failure: null,
-    tooLong: [...text].length > MAX_ANSWER_TEXT,
+    busy,
     sendable: sendable === true,
-    disabled: busy,
-    hasInput: choiceId !== null || text.trim() !== '' || images.attachments.length > 0,
-  };
+    hasImages: images.attachments.length > 0,
+  });
   const resolveAttachment =
     resolveFor && opened ? (id: string) => resolveFor(opened, id) : undefined;
   // The images sent with the message are written `attachments/<name>` in its body.
   const resolveImage = opened
     ? (src: string) => resolveMessageImage(projectId, opened.id, src)
     : undefined;
-  const failureName = failure === 'withdraw' ? 'withdrawFailed' : failure;
+  const failureName =
+    failure === 'withdraw' ? 'withdrawFailed' : failure === 'decide' ? 'failed' : failure;
   const failureText = failureName === null ? null : t(`messages.detail.${failureName}`);
 
   // On the PC a message opened from the list offers the way back at the top of its body; a phone
@@ -217,32 +221,13 @@ export function MessagesSurface({
     );
   } else if (opened.type === 'question' && !answering) {
     // Answered: the question and the answer, read only, until an AI takes the answer in.
-    const reply = detail.reply;
-    const answer = [reply?.choiceLabel, reply?.text].filter(Boolean).join(' — ');
-    // The answer's images are stored with the question, so they are drawn like the images of its body.
-    const answerImages = (reply?.images ?? [])
-      .map((name) => `![${name}](attachments/${name})`)
-      .join('\n\n');
     body = (
-      <div className="message-detail">
-        {back}
-        <QuestionMarks detail={detail} />
-        <p className="message-detail__blocks">{t('messages.detail.answerNote')}</p>
-        <DecisionQuestion
-          question={detail.body}
-          resolveAttachment={resolveAttachment}
-          resolveImage={resolveImage}
-        />
-        {(answer !== '' || answerImages !== '') && (
-          <section className="message-detail__answer" aria-label={t('messages.detail.yourAnswer')}>
-            <h3>{t('messages.detail.yourAnswer')}</h3>
-            {answer !== '' && <p>{answer}</p>}
-            {answerImages !== '' && (
-              <DecisionQuestion question={answerImages} resolveImage={resolveImage} />
-            )}
-          </section>
-        )}
-      </div>
+      <AnsweredMessage
+        detail={detail}
+        back={back}
+        resolveAttachment={resolveAttachment}
+        resolveImage={resolveImage}
+      />
     );
   } else if (opened.type === 'question') {
     body = (
@@ -257,60 +242,51 @@ export function MessagesSurface({
             resolveImage={resolveImage}
           />
         </div>
-        <div className="decision-panel__answer">
-          <DecisionAnswerFields
-            choices={choices}
-            view={view}
-            onChoiceChange={setChoiceId}
-            onTextChange={setText}
-            onClear={() => {
+        <AnswerColumn
+          approval={
+            approving
+              ? {
+                  disabled: busy || !api.decide,
+                  failed: failure === 'decide',
+                  onDecide: (decision) => void decide(decision),
+                }
+              : null
+          }
+          error={failure === 'decide' ? null : failureText}
+          fields={{
+            choices,
+            view,
+            onChoiceChange: setChoiceId,
+            onTextChange: setText,
+            onClear: () => {
               setChoiceId(null);
               setText('');
               images.clear();
-            }}
-            images={
-              picturesAllowed
-                ? {
-                    attachments: images.attachments,
-                    notice: images.error ? attachmentNoticeText(images.error, t) : '',
-                    onFiles: addImages,
-                    onRemove: images.remove,
-                  }
-                : undefined
-            }
-          />
-          {failureText !== null && (
-            <p className="message-detail__error" role="alert">
-              {failureText}
-            </p>
-          )}
-        </div>
+            },
+            images: picturesAllowed
+              ? {
+                  attachments: images.attachments,
+                  notice: images.error ? attachmentNoticeText(images.error, t) : '',
+                  onFiles: addImages,
+                  onRemove: images.remove,
+                }
+              : undefined,
+          }}
+        />
       </div>
     );
   } else {
     body = (
-      <div className="message-detail">
-        {back}
-        <p className="message-detail__blocks">{t('messages.detail.requestNote')}</p>
-        <RequestProgress delivery={detail.delivery} plan={detail.plan} />
-        <DecisionQuestion
-          question={detail.body}
-          resolveAttachment={resolveAttachment}
-          resolveImage={resolveImage}
-        />
-        {failureText !== null && (
-          <p className="message-detail__error" role="alert">
-            {failureText}
-          </p>
-        )}
-        {opened.turn === 'ai' && (
-          <div className="message-bar">
-            <Button type="button" variant="outline" disabled={busy} onClick={() => void withdraw()}>
-              {busy ? t('messages.detail.withdrawing') : t('messages.detail.withdraw')}
-            </Button>
-          </div>
-        )}
-      </div>
+      <RequestMessage
+        detail={detail}
+        back={back}
+        resolveAttachment={resolveAttachment}
+        resolveImage={resolveImage}
+        failureText={failureText}
+        withdrawable={opened.turn === 'ai'}
+        busy={busy}
+        onWithdraw={() => void withdraw()}
+      />
     );
   }
 
@@ -326,27 +302,14 @@ export function MessagesSurface({
       }
       footer={
         (answering || phoneBack) && (
-          <div className="message-bar">
-            {phoneBack ? (
-              <Button type="button" variant="outline" disabled={busy} onClick={() => show(null)}>
-                {t('messages.detail.back')}
-              </Button>
-            ) : (
-              <Button type="button" variant="outline" onClick={onClose}>
-                {t('messages.detail.later')}
-              </Button>
-            )}
-            {answering && (
-              <Button
-                type="button"
-                disabled={!sendable}
-                onClick={() => void send()}
-                {...keepFocusOnPress}
-              >
-                {busy ? t('messages.detail.sending') : t('messages.detail.send')}
-              </Button>
-            )}
-          </div>
+          <MessageFooter
+            back={phoneBack ? () => show(null) : null}
+            sendable={answering && !approving}
+            canSend={sendable === true}
+            busy={busy}
+            onLater={onClose}
+            onSend={() => void send()}
+          />
         )
       }
     >

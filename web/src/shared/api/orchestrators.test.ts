@@ -1,23 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import {
-  answerOrchestratorRequest,
-  loadOrchestratorRequests,
-  loadOrchestrators,
-  revokeOrchestrator,
-} from './orchestrators';
+import { answerOrchestratorRequest, loadOrchestrators, revokeOrchestrator } from './orchestrators';
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('reads the waiting requests and the approved chats of a project', async () => {
-  const fetcher = vi
-    .fn()
-    .mockResolvedValueOnce(Response.json({ requests: [{ id: 'Q-1' }] }))
-    .mockResolvedValueOnce(Response.json({ orchestrators: [{ id: 'C-1' }] }));
+it('reads the approved chats of a project', async () => {
+  const fetcher = vi.fn().mockResolvedValueOnce(Response.json({ orchestrators: [{ id: 'C-1' }] }));
   vi.stubGlobal('fetch', fetcher);
-  await expect(loadOrchestratorRequests('p1')).resolves.toEqual([{ id: 'Q-1' }]);
   await expect(loadOrchestrators('p1')).resolves.toEqual([{ id: 'C-1' }]);
-  expect(fetcher.mock.calls[0]?.[0]).toBe('/api/projects/p1/orchestrators/requests');
-  expect(fetcher.mock.calls[1]?.[0]).toBe('/api/projects/p1/orchestrators');
+  expect(fetcher.mock.calls[0]?.[0]).toBe('/api/projects/p1/orchestrators');
 });
 
 it('approves or denies with a POST and revokes with a DELETE', async () => {

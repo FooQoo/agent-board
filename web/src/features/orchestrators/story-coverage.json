@@ -3,26 +3,6 @@
   "owner": "U5",
   "files": [
     {
-      "file": "features/orchestrators/OrchestratorRequests.tsx",
-      "exports": [
-        {
-          "name": "OrchestratorRequestHost",
-          "stories": [
-            {
-              "id": "features-orchestrators-orchestrator-requests--phone",
-              "states": ["phone decision card", "approve in one tap"],
-              "interaction": true
-            },
-            {
-              "id": "features-orchestrators-orchestrator-requests--desktop",
-              "states": ["PC decision card"],
-              "interaction": false
-            }
-          ]
-        }
-      ]
-    },
-    {
       "file": "features/orchestrators/OrchestratorList.tsx",
       "exports": [
         {

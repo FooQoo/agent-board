@@ -70,8 +70,10 @@ Right after `registered`, write the question, each choice with its `id` and labe
 - **A chat answer.** Record it with the user's own words, then continue:
 
 ```sh
-rap --project "<name>" message answer <Q-id> --actor human --via chat [--choice <id>] [--text "<their words>"]
+rap --project "<name>" message answer <Q-id> --actor human --via chat [--choice <id>] [--text "<their words>"] [--image <path> ...]
 ```
+
+Attach with `--image` (repeatable) the pictures the user gave you in the chat; the waiting command then returns their names and paths.
 
 The waiting command then ends with `answered` on its own; do not record the answer twice. If the board already has an answer, `message answer` fails with `question_answered` and prints it: the first answer stands. Continue with it and tell the user which answer stands; if they want the other one, ask a new question. Never answer a question yourself, and use `--actor human` only for the user's own words. When nobody is in the conversation, such as during a long unattended run, ask and wait on the board only.
 

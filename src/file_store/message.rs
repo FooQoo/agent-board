@@ -102,9 +102,11 @@ impl MessageSource for Request<'_> {
 /// are left out: nothing is waiting on them, and no screen lists them. An answer no agent
 /// accepted yet stays, as the agent's turn.
 pub fn messages(snapshot: &ProjectSnapshot) -> Vec<Message> {
+    let now = crate::clock::now();
     let mut all: Vec<Message> = snapshot
         .questions
         .iter()
+        .filter(|q| !q.hidden(now))
         .map(|q| Question(q).message())
         .chain(snapshot.requests.iter().map(|r| Request(r).message()))
         .filter(|e| e.turn.is_some())
