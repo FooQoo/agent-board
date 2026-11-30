@@ -148,6 +148,29 @@ fn the_deny_list_holds_the_dangerous_commands() {
 }
 
 #[test]
+fn script_runners_are_explicitly_allowed_only_in_the_sandbox_by_default() {
+    let default = UserPolicy::default();
+    let value = sandboxed(&default);
+    let runners = ["Bash(python3:*)", "Bash(perl:*)"];
+    assert_eq!(strings(&value["permissions"]["allow"]), runners);
+    assert_eq!(value["sandbox"]["allowUnsandboxedCommands"], false);
+    assert!(
+        allowed_tools(&default)
+            .iter()
+            .all(|rule| !runners.contains(&rule.as_str()))
+    );
+
+    let disabled = user::parse(r#"{"allowScriptRunners":false}"#);
+    assert!(disabled.notes.is_empty());
+    let override_value = sandboxed(&disabled.policy);
+    assert!(strings(&override_value["permissions"]["allow"]).is_empty());
+    assert_eq!(
+        value["permissions"]["deny"],
+        override_value["permissions"]["deny"]
+    );
+}
+
+#[test]
 fn the_deny_patterns_stop_the_unsafe_forms_and_let_the_safe_ones_through() {
     let deny = deny_rules(&UserPolicy::default());
     let denied = |command: &str| deny.iter().any(|rule| bash_rule_matches(rule, command));
@@ -234,7 +257,10 @@ fn the_policy_file_is_merged_over_the_defaults() {
     let value = sandboxed(&loaded.policy);
     assert!(strings(&value["permissions"]["deny"]).contains(&"Bash(make deploy:*)"));
     assert!(strings(&value["permissions"]["deny"]).contains(&"Bash(sudo:*)"));
-    assert_eq!(strings(&value["permissions"]["allow"]), ["mcp__playwright"]);
+    assert_eq!(
+        strings(&value["permissions"]["allow"]),
+        ["Bash(python3:*)", "Bash(perl:*)", "mcp__playwright"]
+    );
     let writes = strings(&value["sandbox"]["filesystem"]["allowWrite"]);
     assert!(writes.contains(&"/home/u/.cache/ms-playwright") && writes.contains(&"/opt/x"));
     assert!(writes.contains(&"/ws"));

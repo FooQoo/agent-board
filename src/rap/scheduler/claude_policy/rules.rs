@@ -18,6 +18,9 @@ pub const CLAUDE_EXECUTION_ALLOWED_TOOLS: &[&str] = &[
     "Bash(git commit:*)",
 ];
 
+/// Additional explicit approvals that require the OS sandbox.
+pub const SANDBOX_SCRIPT_RUNNERS: &[&str] = &["Bash(python3:*)", "Bash(perl:*)"];
+
 /// What the allow-list gains when the session may publish its work: fetch what the branch
 /// builds on, push the card's branch, and open, watch and merge its pull request.
 pub const PUBLISH_ALLOWED_TOOLS: &[&str] = &[

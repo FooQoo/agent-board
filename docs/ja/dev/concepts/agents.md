@@ -176,6 +176,8 @@ AIのタスクは必ず担当を持ち、担当がないのは人のタスクだ
 
 **今すぐ実行**は、タスクをRAPの作業としてキューに入れ（`src/server/api/rap_bridge.rs`）、スケジューラーがエージェントのツールを子プロセスとして起動します（`src/rap/scheduler/`）。ユーザーに見える動きは[エージェントと作業する](../../guide/delegate/agents.md)を参照してください。
 
+カードの実行でリンクされたworktreeを使う前に、新規・既存のどちらでも、RAPはその直下に`.rap-scratch/`を作り、リポジトリ共通の`info/exclude`に除外ルールを追加します。実行時の最初の指示では、一時的なスクリプトやメモをWriteツールでそのフォルダーに保存し、シェルコマンドは1回に1操作だけ実行するよう伝えます。公開が有効な場合、CIはフォアグラウンドで`gh pr checks <number> --watch`を実行して待ち、タイムアウトしたら同じコマンドをもう一度実行するよう指示します。
+
 ボード上の移動では作業は始まりません。人が1枚のカードを未着手か進行中へ移動し、それが受理されたあと、Web UI（`web/src/features/tasks/start/`）は、そのカードがAIのカードで下書きでなく、担当エージェントにツールがあり、`GET .../tasks/{id}/run`にキュー待ちも実行中の作業もないときに、エージェントを起動するかを尋ねます。**はい**は**今すぐ実行**と同じ`POST .../tasks/{id}/run`を送るので（`web/src/features/tasks/detail/runApi.ts`）、断られる理由も同じです。**いいえ**は何も送りません。エージェントによる移動、複数のカードやエピックのカードをまとめて送る操作では尋ねません。
 
 - **タスクごとに実行は1つ。** 手動の実行は、作業項目を`board_runs`（`src/rap/board_runs.rs`）でボードのタスクに結び付けます。`POST /api/projects/{id}/tasks/{taskId}/run`はプロセス全体で1つのロックを取り、そのタスクの最新の実行を確認し、同じロックのままキューに入れます。そのため、ほぼ同時の2つのリクエストでもタスクは1回だけキューに入ります。そのタスクにキュー待ち（`ready`のままの作業項目。再試行待ちを含みます）または実行中（有効なディスパッチ）の作業があるあいだは409を返します。Todoへ送っても作業はキューに入りません。
@@ -187,9 +189,7 @@ AIのタスクは必ず担当を持ち、担当がないのは人のタスクだ
 - **実行の終わり方。** ワーカーは、プロバイダーのプロセスが終了したことを`board_runs`の行に記録します。記録するのは時刻、終了コード（シグナルで終了したときは`null`）、そしてClaude Codeでは最後の`result`イベントの`permission_denials`にあるツールです。`GET /api/projects/{id}/tasks/{taskId}/run`は、これを`state`（`none`、`queued`、`running`、`ended`）、`workId`、`endedAt`、`exitCode`、`deniedTools`で返します。ボタンはこれを読んで1行の理由を表示します。エージェントはボードに代わって履歴を書けないため、タスクの履歴には何も書きません。
 - **リクエストの計画実行。** 対象カードのないリクエストは、計画の実行を1つ開始できます。このとき`board_runs`には、カード番号（`task_id`）の代わりにリクエストID（`request_id`）が入ります。1行にはどちらか一方だけが入り、一意インデックスによってリクエストが開始できる実行は1つだけです（`RapStore::link_request_run`、`src/rap/board_run_requests.rs`）。カードを引く関数（`board_run_state`、`board_run_session`）はこの行を返さず、`RapStore::request_plan_run`が開始と終了を返します。
 - **カードのないリクエストの計画。** `POST /api/projects/{id}/messages/{messageId}/plan`（またはリクエスト送信の`plan`パート）は、リクエストが未対応で、対象がなく、まだ計画を開始しておらず、さらにプロジェクトの計画の既定のエージェント（`FileStore::planning_agent`。`PlanningAgent::NoDefault`、`NoTool`、`Ready`のいずれかを返します）にツールがあるときだけ受け付け、そうでなければ409で拒否します。計画の既定がないときは、設定でエージェントに計画の役割を付けるよう理由に書きます。受け付けると、計画フェーズで計画が許可された作業項目を作り、最初の指示（`src/server/api/run_brief.rs`の`plan_brief`）とボードの基準（次のタスク番号とエピックID）を付けてリクエストに結び付け、リクエストを受け付け、実行をキューに入れます。ワーカーは、計画案の改訂用のコマンドではなく`build_request_plan_command`（`src/rap/scheduler/plan_command.rs`）でセッションを起動します。Claude Codeは`--permission-mode plan`で、`--allowedTools`を`rap`とリポジトリの読み取りコマンドに限り、プロンプトは`--`の後ろに置きます。Codexは`workspace-write`で、データ領域を`--add-dir`に指定します。ボードはカードのときと同じく、計画の既定のエージェントの接続を開きます。エピックとBacklogのタスクはセッション自身が登録します。プロセスが正常に終了すると、ワーカーは`StoppedOutcome::Planned`を報告し、作業項目は計画案の改訂なしでDoneになるため、承認の流れには入りません。失敗した実行はほかの実行と同じく再試行され、セッションを再開します。リクエストの詳細には`plan`が加わり、基準にないIDのエピックと、基準以降の番号のタスクを、実行の終了時点まで示します。
-- **権限。** この方法で始めたセッションは誰にも確認できないため、承認が必要なコマンドは拒否されます。Claude Codeの実行セッションは`--permission-mode acceptEdits`と、次の一覧を指定した`--allowedTools`で動きます（`src/rap/scheduler/providers.rs`の`CLAUDE_EXECUTION_ALLOWED_TOOLS`）。計画のセッションは`plan`モードで動き、一覧はありません。`--dangerously-skip-permissions`は使いません。理由は[ボードが始めるセッション](./security.md#sessions-the-board-starts)を参照してください。
-
-  - `Bash(rap:*)`、`Bash(cargo:*)`、`Bash(pnpm:*)`、`Bash(just:*)`、`Bash(git status:*)`、`Bash(git diff:*)`、`Bash(git log:*)`、`Bash(git show:*)`、`Bash(git add:*)`、`Bash(git commit:*)`
+- **権限。** この方法で始めたセッションは誰にも確認できないため、承認が必要なコマンドは拒否されます。Claude Codeの実行セッションは、`--permission-mode acceptEdits`と[ボードが始めるセッション](./security.md#sessions-the-board-starts)に記載した実行ポリシーで動きます。
 
   Codexは、実行セッションで`codex app-server`（スレッドのサンドボックスは`workspace-write`）、計画で`codex exec --json -s read-only`を使います。`codex exec`は承認を求めて止まらないため、設定する承認のフラグはありません。サンドボックスが禁じるコマンドは失敗します。
 
