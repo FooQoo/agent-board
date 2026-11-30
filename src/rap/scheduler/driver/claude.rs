@@ -57,13 +57,25 @@ impl LiveDriver for ClaudeDriver {
     }
 
     fn track_turns(&self, observed: &Observed, line: &str) {
-        // Most lines are neither; only parse the two that can be.
-        if !line.contains("\"init\"") && !line.contains("\"result\"") {
+        // Most lines are none of these; only parse the three that can be.
+        let tasks = line.contains("\"background_tasks_changed\"");
+        if !tasks && !line.contains("\"init\"") && !line.contains("\"result\"") {
             return;
         }
         let Ok(value) = serde_json::from_str::<Value>(line) else {
             return;
         };
+        if tasks
+            && value.get("type").and_then(Value::as_str) == Some("system")
+            && value.get("subtype").and_then(Value::as_str) == Some("background_tasks_changed")
+        {
+            let count = value
+                .get("tasks")
+                .and_then(Value::as_array)
+                .map_or(0, Vec::len);
+            observed.background_tasks.store(count, Ordering::SeqCst);
+            return;
+        }
         let kind = value.get("type").and_then(Value::as_str);
         let started =
             kind == Some("system") && value.get("subtype").and_then(Value::as_str) == Some("init");
