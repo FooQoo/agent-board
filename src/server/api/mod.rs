@@ -33,6 +33,7 @@ pub(in crate::server) mod request_plan;
 mod request_plan_detail;
 mod run_brief;
 pub(crate) mod run_log;
+mod run_publish;
 pub(crate) mod run_stop;
 mod send;
 mod summaries;

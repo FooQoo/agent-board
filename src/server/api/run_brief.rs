@@ -12,6 +12,7 @@ pub(super) fn run_brief(
     description: &str,
     notes: &[String],
     project: &str,
+    publish: bool,
 ) -> String {
     let mut brief = format!("# {title}\n\n{description}\n\n");
     if !notes.is_empty() {
@@ -21,13 +22,14 @@ pub(super) fn run_brief(
             brief.push_str(&format!("### Note {}\n\n{}\n\n", index + 1, note.trim()));
         }
     }
-    brief.push_str(&rules(task_id, project));
+    brief.push_str(&rules(task_id, project, publish));
     brief
 }
 
-/// The short working rules that end every first message of a card's session.
-fn rules(task_id: i64, project: &str) -> String {
-    format!(
+/// The short working rules that end every first message of a card's session, with the
+/// publish block when `publish` is on.
+fn rules(task_id: i64, project: &str, publish: bool) -> String {
+    let mut rules = format!(
         "---\n\n\
          You are working on board task #{task_id}. The project's progress table is added to this \
          session by the Remote Agent Project hook; read it before you start.\n\n\
@@ -35,7 +37,11 @@ fn rules(task_id: i64, project: &str) -> String {
          - Record confirmed progress with `rap --project \"{project}\" history add {task_id} --reason \"<what you confirmed>\"` \
          about every 30 minutes.\n\
          - Ask the user with `rap --project \"{project}\" message ask` and wait for the answer; do not guess.\n"
-    )
+    );
+    if publish {
+        rules.push_str(&super::run_publish::publish_rules(task_id, project));
+    }
+    rules
 }
 
 /// The first message of a run that resumes the card's saved session: continue from where the
@@ -47,6 +53,7 @@ pub(super) fn continue_brief(
     description: &str,
     notes: &[String],
     project: &str,
+    publish: bool,
 ) -> String {
     let mut brief = format!(
         "Continue the work of board task #{task_id} from where you left off, toward its \
@@ -61,7 +68,7 @@ pub(super) fn continue_brief(
             brief.push_str(&format!("### Note {}\n\n{}\n\n", index + 1, note.trim()));
         }
     }
-    brief.push_str(&rules(task_id, project));
+    brief.push_str(&rules(task_id, project, publish));
     brief
 }
 
@@ -169,7 +176,7 @@ mod tests {
 
     #[test]
     fn the_brief_keeps_the_task_and_adds_the_short_rules_without_the_table() {
-        let brief = run_brief(7, "Fix it", "Details here.", &[], "Demo");
+        let brief = run_brief(7, "Fix it", "Details here.", &[], "Demo", false);
         assert!(brief.starts_with("# Fix it\n\nDetails here.\n"));
         assert!(brief.contains("board task #7"));
         assert!(brief.contains("`rap --project \"Demo\" history add 7 --reason"));
@@ -186,7 +193,7 @@ mod tests {
             "Use the new API.".to_owned(),
             "  Keep it small.\n".to_owned(),
         ];
-        let brief = run_brief(7, "Fix it", "Details.", &notes, "Demo");
+        let brief = run_brief(7, "Fix it", "Details.", &notes, "Demo", false);
         let first = brief.find("### Note 1\n\nUse the new API.").unwrap();
         let second = brief.find("### Note 2\n\nKeep it small.").unwrap();
         let rules = brief.find("---").unwrap();
@@ -196,7 +203,7 @@ mod tests {
     #[test]
     fn the_continue_brief_asks_to_continue_with_the_card_now_and_its_notes() {
         let notes = vec!["Use the new API.".to_owned()];
-        let brief = continue_brief(7, "Fix it", "Details now.", &notes, "Demo");
+        let brief = continue_brief(7, "Fix it", "Details now.", &notes, "Demo", false);
         assert!(brief.starts_with("Continue the work of board task #7 from where you left off"));
         assert!(brief.contains("acceptance conditions"));
         let card = brief.find("# Fix it\n\nDetails now.").unwrap();
@@ -205,8 +212,23 @@ mod tests {
         assert!(card < note && note < rules);
         assert!(brief.contains("`rap --project \"Demo\" history add 7 --reason"));
 
-        let without = continue_brief(7, "Fix it", "Details now.", &[], "Demo");
+        let without = continue_brief(7, "Fix it", "Details now.", &[], "Demo", false);
         assert!(!without.contains("Notes from the user"));
+    }
+
+    #[test]
+    fn the_publish_block_is_in_both_briefs_only_when_enabled() {
+        for on in [true, false] {
+            let fresh = run_brief(7, "Fix it", "Details.", &[], "Demo", on);
+            let resumed = continue_brief(7, "Fix it", "Details.", &[], "Demo", on);
+            for brief in [fresh, resumed] {
+                assert_eq!(brief.contains("## Publish your work"), on);
+                assert_eq!(brief.contains("gh pr create"), on);
+                assert_eq!(brief.contains("gh pr checks <number> --watch"), on);
+                assert_eq!(brief.contains("Never merge the pull request"), on);
+                assert!(brief.contains("only to your own cards"));
+            }
+        }
     }
 
     #[test]
