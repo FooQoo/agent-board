@@ -18,6 +18,7 @@ mod multipart;
 mod notes;
 mod notification_settings;
 mod onboarding;
+pub(crate) mod orchestrator_scope;
 mod orchestrators;
 mod pages;
 mod preferences;
@@ -79,6 +80,7 @@ pub(crate) fn router(state: Arc<AppState>) -> Router {
     let guard_context = GuardContext {
         port: state.port,
         token: state.token.clone(),
+        shared: state.shared.clone(),
     };
     routes(get(index), ApprovedVia::Local)
         .merge(local::routes())

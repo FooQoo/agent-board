@@ -111,6 +111,30 @@ pub const COMMANDS: &[(&str, Cover)] = &[
         "orchestrate request",
         NoRule("the user approves it on the board; the agent waits for the answer"),
     ),
+    (
+        "orchestrate assign",
+        NoRule("the board runs its own checks on the action; nothing to record"),
+    ),
+    (
+        "orchestrate rm",
+        NoRule("the board runs its own checks on the action; nothing to record"),
+    ),
+    (
+        "orchestrate run",
+        NoRule("the board runs its own checks on the action; nothing to record"),
+    ),
+    (
+        "orchestrate send",
+        NoRule("the board runs its own checks on the action; nothing to record"),
+    ),
+    (
+        "orchestrate series",
+        NoRule("the board runs its own checks on the action; nothing to record"),
+    ),
+    (
+        "orchestrate stop",
+        NoRule("the board runs its own checks on the action; nothing to record"),
+    ),
     ("orchestrate status", READ_ONLY),
     ("project bind", NoRule("project administration by a person")),
     (

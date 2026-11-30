@@ -7,6 +7,34 @@ use super::*;
 use crate::rap::scheduler::process;
 
 impl FileStore {
+    /// The ID of the active orchestrator connection the secret belongs to, recording its activity
+    /// (at most every `TOUCH_INTERVAL_SECONDS`). `None` when no active connection has the secret.
+    pub fn verify_orchestrator(
+        &self,
+        project: &ProjectId,
+        secret: &str,
+        now: DateTime<Utc>,
+    ) -> Result<Option<String>, CliError> {
+        let shared = self.shared_dir();
+        let (dir, _lock) = lock_project(shared, project)?;
+        let mut connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
+        let digest = digest_of(secret);
+        let at = stamp(now);
+        let Some(record) = connections
+            .connections
+            .iter_mut()
+            .find(|c| is_orchestrator(c) && c.secret_digest == digest)
+        else {
+            return Ok(None);
+        };
+        let id = record.id.clone();
+        if at - record.last_activity_at >= Duration::seconds(TOUCH_INTERVAL_SECONDS) {
+            record.last_activity_at = at;
+            save(shared, &connections_path(&dir), &connections)?;
+        }
+        Ok(Some(id))
+    }
+
     /// The active orchestrator connections of the project, oldest first.
     pub fn orchestrator_connections(
         &self,
