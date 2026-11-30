@@ -2,35 +2,47 @@
 
 use super::*;
 
-/// The ID of an agent's active connection, read under a project lock the caller holds.
+/// The ID of the connection that stands for an agent (see [`agent_connection`]), read under a
+/// project lock the caller holds.
 pub(in crate::file_store::ops) fn active_connection_locked(
     shared: &std::path::Path,
     project_dir: &std::path::Path,
     agent_id: &str,
 ) -> Result<Option<String>, CliError> {
     let connections: ConnectionsFile = load(shared, &connections_path(project_dir))?;
-    Ok(connections
-        .connections
-        .iter()
-        .find(|c| is_agent_connection(c, agent_id))
-        .map(|c| c.id.clone()))
+    Ok(agent_connection(&connections, agent_id).map(|c| c.id.clone()))
 }
 
-/// [`active_connection_locked`] for a resume: a connection that has shown no activity for
-/// [`STALE_RUN_SECONDS`] does not count, because the next stale-run sweep would pause the run again.
+/// The connection a paused card of `agent_id` resumes on: the connection of the card's own
+/// board run, or else the agent's session connection. The run of another card never takes it,
+/// because that session works on its own card only. A connection that has shown no activity
+/// for [`STALE_RUN_SECONDS`] does not count, because the next stale-run sweep would pause the
+/// run again.
 pub(in crate::file_store::ops) fn fresh_connection_locked(
     shared: &std::path::Path,
     project_dir: &std::path::Path,
     agent_id: &str,
+    task_id: i64,
     now: DateTime<Utc>,
 ) -> Result<Option<String>, CliError> {
     let connections: ConnectionsFile = load(shared, &connections_path(project_dir))?;
     let limit = Duration::seconds(STALE_RUN_SECONDS);
-    Ok(connections
+    let fresh = |c: &&ConnectionRecord| {
+        is_agent_connection(c, agent_id) && now - c.last_activity_at <= limit
+    };
+    let own_run = connections
         .connections
         .iter()
-        .find(|c| is_agent_connection(c, agent_id) && now - c.last_activity_at <= limit)
-        .map(|c| c.id.clone()))
+        .filter(fresh)
+        .rfind(|c| c.run == Some(RunScope::Card { task_id }));
+    let session = || {
+        connections
+            .connections
+            .iter()
+            .filter(fresh)
+            .find(|c| c.run.is_none())
+    };
+    Ok(own_run.or_else(session).map(|c| c.id.clone()))
 }
 
 impl FileStore {

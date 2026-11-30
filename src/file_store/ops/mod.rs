@@ -34,7 +34,7 @@ pub use assignment::{
     AgentRef, AgentRoles, AgentScope, AgentView, ApprovedVia, Connected, ConnectionRole,
     ConnectionView, EpicAssignReport, EpicAssignRow, EpicAssignState, IDLE_RUN_MINUTES,
     NewOrchestrator, ORCHESTRATOR_IDLE_HOURS, OrchestratorConnected, OrchestratorView,
-    PlanningAgent, STALE_RUN_SECONDS, SessionWrites, Verified, enter_session_writes,
+    PlanningAgent, RunScope, STALE_RUN_SECONDS, SessionWrites, Verified, enter_session_writes,
 };
 pub(in crate::file_store) use qa::migrate_legacy_locked;
 use qa::task_waits;

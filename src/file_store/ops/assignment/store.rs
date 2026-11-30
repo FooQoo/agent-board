@@ -121,6 +121,18 @@ pub(super) fn is_agent_connection(record: &ConnectionRecord, agent_id: &str) -> 
         && is_active(record)
 }
 
+/// The connection that stands for the agent when one is shown or asked for: its newest active
+/// one. An agent can hold several at once, one per board run besides its session connection.
+pub(super) fn agent_connection<'a>(
+    connections: &'a ConnectionsFile,
+    agent_id: &str,
+) -> Option<&'a ConnectionRecord> {
+    connections
+        .connections
+        .iter()
+        .rfind(|c| is_agent_connection(c, agent_id))
+}
+
 pub(super) fn view_of(
     agent: &AgentRecord,
     defaults: &DefaultAgents,
@@ -135,11 +147,7 @@ pub(super) fn view_of(
         archived_at: agent.archived_at,
         is_planning_default: defaults.planning.as_deref() == Some(agent.id.as_str()),
         is_execution_default: defaults.execution.as_deref() == Some(agent.id.as_str()),
-        connection: connections
-            .connections
-            .iter()
-            .find(|c| is_agent_connection(c, &agent.id))
-            .map(ConnectionView::from),
+        connection: agent_connection(connections, &agent.id).map(ConnectionView::from),
     }
 }
 

@@ -263,14 +263,15 @@ fn files_under(dir: &Path, out: &mut Vec<PathBuf>) {
 #[test]
 fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_run() {
     let board = Board::start();
-    // A valid connection the agent already has does not block the board's run.
+    // A valid connection the agent already has does not block the board's run, and the run
+    // does not cut it off.
     let agent = board
         .store
         .task(&board.project, board.own)
         .unwrap()
         .agent_id
         .unwrap();
-    board
+    let existing = board
         .store
         .open_board_connection(
             &board.project,
@@ -279,7 +280,9 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
             "claude:1",
             Utc::now(),
         )
-        .unwrap();
+        .unwrap()
+        .connection
+        .id;
 
     board.run_now();
     board.wait_for("the session to start", |b| b.out.join("started").exists());
@@ -380,8 +383,10 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
     let other = board.store.task(&board.project, board.other).unwrap();
     assert_eq!(other.agent_status, RunState::Idle);
 
-    // The run ended: the connection is revoked and the card that was still running waits.
-    assert!(board.connection().is_none());
+    // The run ended: its connection is revoked and the card that was still running waits. The
+    // agent's earlier session connection is still the live one.
+    let only_existing = |b: &Board| b.connection().map(|c| c.id) == Some(existing.clone());
+    assert!(only_existing(&board));
     assert_eq!(own.agent_status, RunState::Paused);
 
     // The next start gets a fresh connection.
@@ -393,6 +398,7 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
     });
     let second = board.connection().expect("a fresh connection");
     assert_ne!(second.id, first.id);
+    assert_ne!(second.id, existing);
     std::fs::write(board.out.join("go"), "").unwrap();
-    board.wait_for("the second run to end", |b| b.connection().is_none());
+    board.wait_for("the second run to end", only_existing);
 }

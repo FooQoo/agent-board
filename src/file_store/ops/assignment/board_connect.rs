@@ -8,12 +8,27 @@ pub(super) struct NewConnection<'a> {
     pub(super) agent: &'a AgentRecord,
     pub(super) tool: &'a str,
     pub(super) session_label: &'a str,
+    /// The board run it belongs to; `None` for the agent's session connection.
+    pub(super) run: Option<RunScope>,
+}
+
+/// Whether an active connection of the agent is replaced by a new one opened for `run`. A
+/// session connection replaces the agent's earlier session connection; the run of a card
+/// replaces only the earlier run of the same card; a request's planning run replaces nothing.
+/// So the runs of different cards of one agent never cut each other off.
+fn replaced_by_new(old: &ConnectionRecord, run: Option<RunScope>) -> bool {
+    match run {
+        None => old.run.is_none(),
+        Some(RunScope::Card { task_id }) => old.run == Some(RunScope::Card { task_id }),
+        Some(RunScope::Request) => false,
+    }
 }
 
 impl FileStore {
     /// Add a new connection to `connections` under the project lock the caller holds, revoking
-    /// the agent's earlier active ones and putting their running tasks back to waiting. `store_secret` gets the new secret before anything is saved; the caller
-    /// saves `connections` afterwards.
+    /// the agent's earlier active connections it replaces (see [`replaced_by_new`]) and putting
+    /// their running tasks back to waiting. `store_secret` gets the new secret before anything
+    /// is saved; the caller saves `connections` afterwards.
     pub(super) fn install_connection_locked(
         &self,
         project: &ProjectId,
@@ -30,7 +45,7 @@ impl FileStore {
             .connections
             .iter()
             .enumerate()
-            .filter(|(_, c)| is_agent_connection(c, &agent.id))
+            .filter(|(_, c)| is_agent_connection(c, &agent.id) && replaced_by_new(c, new.run))
             .map(|(i, _)| i)
             .collect();
         let replaced: Vec<String> = active
@@ -59,9 +74,16 @@ impl FileStore {
             last_activity_at: now,
             revoked_at: None,
             replaced_by: None,
+            run: new.run,
         };
         connections.connections.push(record.clone());
         store_secret(&secret)?;
+        let reason = match new.run {
+            Some(RunScope::Card { .. }) => {
+                "The board started this task again in a new session; the task is waiting."
+            }
+            _ => "The agent was switched to another session; the task is waiting.",
+        };
         // The tasks go back to waiting first: if the save by the caller fails, the old
         // connection is still the live one and nothing runs on a connection that was meant to
         // be replaced.
@@ -70,23 +92,52 @@ impl FileStore {
                 project,
                 dir,
                 |task| task.run_connection_id.as_deref() == Some(old.as_str()),
-                "The agent was switched to another session; the task is waiting.",
+                reason,
                 now,
             )?;
         }
         Ok((record, secret))
     }
 
-    /// Open a connection for a session the board is about to launch for `agent_id`, without a
-    /// code. The agent's earlier active connection, if any, is replaced. The secret is returned
-    /// once; the board keeps only its digest, so it must travel to the session in its
-    /// environment and nowhere else.
+    /// Open a session connection for `agent_id`, without a code: the agent's one connection
+    /// outside the board's runs. It replaces the agent's earlier session connection, if any,
+    /// and leaves the connections of the board's runs alone. The secret is returned once; the
+    /// board keeps only its digest, so it must travel to the session in its environment and
+    /// nowhere else.
     pub fn open_board_connection(
         &self,
         project: &ProjectId,
         agent_id: &str,
         tool: &str,
         session_label: &str,
+        now: DateTime<Utc>,
+    ) -> Result<Connected, CliError> {
+        self.open_connection(project, agent_id, tool, session_label, None, now)
+    }
+
+    /// Open the connection of one board run for `agent_id`: the run of a card, or the planning
+    /// run of a request. Every run has its own connection, so runs of the same agent go on side
+    /// by side; only a new run of the same card replaces the earlier run's connection and puts
+    /// its running card back to waiting.
+    pub fn open_board_run_connection(
+        &self,
+        project: &ProjectId,
+        agent_id: &str,
+        tool: &str,
+        session_label: &str,
+        run: RunScope,
+        now: DateTime<Utc>,
+    ) -> Result<Connected, CliError> {
+        self.open_connection(project, agent_id, tool, session_label, Some(run), now)
+    }
+
+    fn open_connection(
+        &self,
+        project: &ProjectId,
+        agent_id: &str,
+        tool: &str,
+        session_label: &str,
+        run: Option<RunScope>,
         now: DateTime<Utc>,
     ) -> Result<Connected, CliError> {
         let shared = self.shared_dir();
@@ -106,6 +157,7 @@ impl FileStore {
                 agent: &agent,
                 tool,
                 session_label,
+                run,
             },
             now,
             |_| Ok(()),
