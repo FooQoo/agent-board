@@ -7,10 +7,21 @@
   overflow: hidden;
 }
 
+/* The log has the height of the card detail: the docked panel on a desktop window, the sheet on a phone. */
+.modal.surface-modal.runlog-surface {
+  height: var(--detail-panel-height);
+  max-height: none;
+}
+
 .surface-modal.runlog-surface .surface__body {
-  /* What is left of a short window after the header, the bar, the footer, and the padding. */
-  height: min(640px, calc(var(--stable-vh, 100svh) - 240px));
+  flex: 1 1 0;
   min-height: 160px;
+}
+
+/* Closed keyboard: the sheet is as tall as the card detail sheet. With the keyboard open the shared
+   fit-to-keyboard rule (drawer.css) wins, as it has the higher specificity. */
+.mobile-drawer.runlog-surface.mobile-drawer--fit-keyboard[data-slot="drawer-popup"] {
+  height: var(--detail-sheet-height);
 }
 
 .runlog-surface .surface__footer:empty {

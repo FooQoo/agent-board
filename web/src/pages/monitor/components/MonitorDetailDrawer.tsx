@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { TaskAgentPicker } from '../../../features/tasks/assignee/TaskAgentPicker';
-import { RunTaskButton } from '../../../features/tasks/detail/RunTaskButton';
+import { TaskAgentRun } from '../../../features/tasks/detail/TaskAgentRun';
 import { Drawer } from '../../../shared/ui/drawer';
 import { MonitorDrawerPanels } from './MonitorDrawerPanels';
 import type { Problem } from '../../../shared/api/contracts';
@@ -40,6 +39,7 @@ export function MonitorDetailDrawer({
   const task = item.task;
   return (
     <Drawer
+      className="monitor-detail-drawer"
       open={open}
       onOpenChange={onOpenChange}
       identity={t('monitor.drawerIdentity', { id: task.id })}
@@ -53,22 +53,10 @@ export function MonitorDetailDrawer({
           ) : (
             <span />
           )}
-          <RunTaskButton projectId={item.projectId} task={task} compact />
+          <TaskAgentRun projectId={item.projectId} task={task} compact />
         </div>
       }
     >
-      {open && task.assignedAgent && (
-        <div className="monitor-task-agent">
-          <TaskAgentPicker
-            key={`${item.projectId}:${task.id}`}
-            projectId={item.projectId}
-            taskId={task.id}
-            agent={task.assignedAgent}
-            phone
-            readOnly={task.taskStatus === 'done'}
-          />
-        </div>
-      )}
       <MonitorDrawerPanels
         item={item}
         tab={tab}

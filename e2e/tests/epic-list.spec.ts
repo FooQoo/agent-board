@@ -10,7 +10,7 @@ const row = (page: import('@playwright/test').Page, name: string) =>
 
 const actionGap = (page: import('@playwright/test').Page) =>
 	page.locator('.detail__top').evaluate((header) => {
-		const action = header.querySelector('.detail__toolbar button:last-child svg');
+		const action = header.querySelector('.detail__toolbar > button:last-child svg');
 		const close = header.querySelector('.detail__close svg');
 		if (!action || !close) throw new Error('The detail actions did not render.');
 		return close.getBoundingClientRect().left - action.getBoundingClientRect().right;

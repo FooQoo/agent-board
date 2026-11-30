@@ -1,0 +1,41 @@
+import type { TaskSummary } from '../../../shared/api/contracts';
+import { TaskAgentPicker } from '../assignee/TaskAgentPicker';
+import { RunTaskButton } from './RunTaskButton';
+
+/**
+ * The card's assigned agent and the run button, side by side in the detail header: the agent that
+ * runs the card sits to the left of the button that runs it. `compact` is the phone sheet's size.
+ */
+export function TaskAgentRun({
+  projectId,
+  task,
+  disabled,
+  compact = false,
+}: {
+  projectId: string | null;
+  task: TaskSummary;
+  disabled?: boolean;
+  compact?: boolean;
+}) {
+  return (
+    // The header of a sheet is a drag area: a press on the agent or the button is not a drag.
+    <div
+      className="task-agent-run"
+      data-compact={compact || undefined}
+      data-agent={task.assignedAgent ? '' : undefined}
+      onPointerDown={(event) => event.stopPropagation()}
+    >
+      {projectId && task.assignedAgent ? (
+        <TaskAgentPicker
+          key={`${projectId}:${task.id}`}
+          projectId={projectId}
+          taskId={task.id}
+          agent={task.assignedAgent}
+          phone={compact}
+          readOnly={task.taskStatus === 'done'}
+        />
+      ) : null}
+      <RunTaskButton projectId={projectId} task={task} disabled={disabled} compact={compact} />
+    </div>
+  );
+}

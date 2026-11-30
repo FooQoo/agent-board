@@ -110,3 +110,32 @@ export const PhoneJapaneseDark: Story = {
   ...PHONE,
   globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
 };
+
+/** The height of the card detail: a probe that takes it from the shared token measures the same. */
+function probeHeight(parent: HTMLElement, variable: string) {
+  const probe = document.createElement('div');
+  probe.style.cssText = `position:absolute;visibility:hidden;height:var(${variable})`;
+  parent.append(probe);
+  const height = probe.offsetHeight;
+  probe.remove();
+  return height;
+}
+
+export const HeightOfTheDetailPanel: Story = {
+  play: async () => {
+    const dialog = await within(document.body).findByRole('dialog');
+    const expected = probeHeight(document.body, '--detail-panel-height');
+    await expect(expected).toBeGreaterThan(0);
+    await expect(Math.abs(dialog.offsetHeight - expected)).toBeLessThan(1);
+  },
+};
+
+export const PhoneHeightOfTheDetailSheet: Story = {
+  ...PHONE,
+  play: async () => {
+    const sheet = await within(document.body).findByRole('dialog');
+    const expected = probeHeight(sheet, '--detail-sheet-height');
+    await expect(expected).toBeGreaterThan(0);
+    await expect(Math.abs(sheet.offsetHeight - expected)).toBeLessThan(1);
+  },
+};

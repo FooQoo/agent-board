@@ -1,0 +1,36 @@
+import type { ProjectId } from '../../../shared/api/contracts';
+import { RunLogModal } from '../runlog/RunLogModal';
+import { stopBoardRun } from './runApi';
+
+/**
+ * The run log of a card's board run, with the stop button wired to the run's stop route. The screen
+ * that opens it (the board, the phone list) hosts it, so it stays open when the card detail closes.
+ */
+export function RunTaskLog({
+  kind,
+  projectId,
+  taskId,
+  title,
+  onClose,
+}: {
+  kind: 'dialog' | 'sheet';
+  projectId: ProjectId | string;
+  taskId: number;
+  title: string;
+  onClose: () => void;
+}) {
+  return (
+    <RunLogModal
+      kind={kind}
+      projectId={projectId as ProjectId}
+      taskId={taskId}
+      title={title}
+      onClose={onClose}
+      onStop={async () => {
+        const failure = await stopBoardRun(projectId, taskId);
+        if (failure === null) onClose();
+        return failure;
+      }}
+    />
+  );
+}
