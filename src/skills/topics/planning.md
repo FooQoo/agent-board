@@ -13,6 +13,8 @@ Only Todo tasks that are ready are delivered to you: AI-owned, not running, not 
 1. **Read.** Read the progress table and the relevant epics and tasks, so the plan reuses what exists and creates no duplicates.
 2. **Place the plan.** Create the epic (or use an existing one) and write its `EPIC.md`: goal, scope, completion conditions, and the tasks in work order with their dependencies. `epic add` has no lane. For a plan only, create each task in the Backlog with `--backlog`, in that order, each with its owner (`ai` or `human`), plan, and acceptance conditions; keep each to one piece of work that can be reviewed on its own. For each AI task also write `resultPlans` in its `TASK.md` (`rap skills task-template`): for every result the requester could look at, its `content` and the `condition` under which it is delivered, and the final result with `final: true`. If no intermediate result is needed, write the final plan only. Do not ask the user for work steps or an order to register the results in. Document updates the work needs belong in a task's acceptance conditions.
 
+   Write acceptance conditions as behavior only: what a person sees or the system does. Never put verification in them (tests, screenshots at several widths, CI results, real-device checks): a card is complete when its own commit is made, and verification belongs to the task body as work. End every epic with one verification task, last in the work order, whose acceptance conditions state the outcomes of the epic to confirm as a whole.
+
    ```sh
    rap --project "<name>" add "Plan the work" --assignee ai --actor ai --backlog --epic <EPIC-ID>
    ```
