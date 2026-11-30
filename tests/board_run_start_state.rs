@@ -30,7 +30,13 @@ fn fx() -> Fx {
     let store = FileStore::open(&root.path().join("shared"));
     let project = store.create_project("Alpha", t0()).unwrap().id;
     store
-        .register_agent(&project, "Coder", "", Some("claude-code"), t0())
+        .register_agent(
+            &project,
+            "Coder",
+            remote_agent_project::file_store::AgentRoles::NONE,
+            Some("claude-code"),
+            t0(),
+        )
         .unwrap();
     Fx {
         _root: root,

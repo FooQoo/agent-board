@@ -64,7 +64,13 @@ impl Board {
         let mut cards = Vec::new();
         for name in ["First", "Second"] {
             let agent = store
-                .register_agent(&project, name, "", Some("claude-code"), now())
+                .register_agent(
+                    &project,
+                    name,
+                    remote_agent_project::file_store::AgentRoles::NONE,
+                    Some("claude-code"),
+                    now(),
+                )
                 .unwrap();
             let task = NewTask {
                 title: name.into(),

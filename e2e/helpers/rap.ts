@@ -375,8 +375,8 @@ export function seedProject(project: string, file: string, home: string = mainHo
   if (fixture.tasks.some((task) => task.assignee === 'ai') && !fixtureEnv(home, project).RAP_CONNECTION_SECRET) {
     // This older data fixture writes tasks directly. Let the CLI register its default agent
     // before the fixture replaces the generated card and sets the fixture's task counter.
-    const agents = JSON.parse(rapOk(project, ['agent', 'ls', '--json'], home).stdout).agents as { isDefault: boolean }[];
-    if (!agents.some((agent) => agent.isDefault)) rapOk(project, ['add', 'Fixture agent setup'], home);
+    const agents = JSON.parse(rapOk(project, ['agent', 'ls', '--json'], home).stdout).agents as { isExecutionDefault: boolean }[];
+    if (!agents.some((agent) => agent.isExecutionDefault)) rapOk(project, ['add', 'Fixture agent setup'], home);
     connectFixtureAgent(home, project);
   }
   rmSync(path.join(folder, 'tasks'), { recursive: true, force: true });

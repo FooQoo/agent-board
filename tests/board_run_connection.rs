@@ -88,7 +88,13 @@ impl Board {
         let mut ids = Vec::new();
         for name in ["Coder", "Other"] {
             let agent = store
-                .register_agent(&project, name, "", Some("claude-code"), now())
+                .register_agent(
+                    &project,
+                    name,
+                    remote_agent_project::file_store::AgentRoles::NONE,
+                    Some("claude-code"),
+                    now(),
+                )
                 .unwrap();
             let id = store
                 .create_task(&project, new_task(name), now())

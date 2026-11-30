@@ -146,10 +146,22 @@ fn run_now_uses_the_tool_of_the_tasks_agent_and_refuses_without_one() {
     let store = &board.store;
     let project = &board.project;
     let plain = store
-        .register_agent(project, "Plain", "", None, now())
+        .register_agent(
+            project,
+            "Plain",
+            remote_agent_project::file_store::AgentRoles::NONE,
+            None,
+            now(),
+        )
         .unwrap();
     let coder = store
-        .register_agent(project, "Coder", "", Some("claude-code"), now())
+        .register_agent(
+            project,
+            "Coder",
+            remote_agent_project::file_store::AgentRoles::NONE,
+            Some("claude-code"),
+            now(),
+        )
         .unwrap();
     let default_task = store
         .create_task(project, new_task("default"), now())
@@ -196,7 +208,13 @@ fn sending_to_todo_queues_no_work_even_when_the_agent_has_a_tool() {
     let store = &board.store;
     let project = &board.project;
     let coder = store
-        .register_agent(project, "Coder", "", Some("codex"), now())
+        .register_agent(
+            project,
+            "Coder",
+            remote_agent_project::file_store::AgentRoles::NONE,
+            Some("codex"),
+            now(),
+        )
         .unwrap();
     let without = store
         .create_task_in_backlog(project, new_task("no tool"), now())
@@ -236,7 +254,13 @@ impl Board {
     fn coder_task(&self, title: &str) -> i64 {
         let coder = self
             .store
-            .register_agent(&self.project, title, "", Some("claude-code"), now())
+            .register_agent(
+                &self.project,
+                title,
+                remote_agent_project::file_store::AgentRoles::NONE,
+                Some("claude-code"),
+                now(),
+            )
             .unwrap();
         let id = self
             .store

@@ -96,7 +96,9 @@ impl FileStore {
             id: target.id.clone(),
             name: target.name.clone(),
         };
-        let default_id = live().find(|a| a.is_default).map(|a| a.id.clone());
+        let default_id = live()
+            .find(|a| a.is_execution_default)
+            .map(|a| a.id.clone());
         let name_of = |id: &str| AgentRef {
             id: id.to_string(),
             name: agents

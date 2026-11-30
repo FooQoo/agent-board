@@ -180,7 +180,7 @@ export function standInAgents(dir) {
  */
 export async function setDefaultAgentTool(origin, home, projectName, projectId, tool = 'claude-code') {
   const { agents } = cli(home, ['--project', projectName, 'agent', 'ls']);
-  const agent = agents.find((candidate) => candidate.isDefault);
+  const agent = agents.find((candidate) => candidate.isExecutionDefault);
   if (!agent) throw new Error('The sample project has no default agent');
   const html = await (await fetch(`${origin}/`)).text();
   const token = html.match(/<meta name="rap-token" content="([^"]*)"/)?.[1];

@@ -59,7 +59,13 @@ impl Board {
             .unwrap();
         let tool = with_tool.then_some("claude-code");
         let agent = store
-            .register_agent(&project, "Coder", "", tool, Utc::now())
+            .register_agent(
+                &project,
+                "Coder",
+                remote_agent_project::file_store::AgentRoles::NONE,
+                tool,
+                Utc::now(),
+            )
             .unwrap();
         let card = store
             .create_task(
@@ -248,7 +254,13 @@ fn a_note_is_refused_without_a_tool_and_starts_a_new_session_for_another_tool() 
     let reassign = |name: &str, tool: Option<&str>| {
         let agent = board
             .store
-            .register_agent(&board.project, name, "", tool, Utc::now())
+            .register_agent(
+                &board.project,
+                name,
+                remote_agent_project::file_store::AgentRoles::NONE,
+                tool,
+                Utc::now(),
+            )
             .unwrap();
         board
             .store

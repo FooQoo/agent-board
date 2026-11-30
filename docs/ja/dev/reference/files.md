@@ -234,7 +234,7 @@ history:
 
 `task.json`は`formatVersion: 3`です。上の項目に加えて、`agentId`（`null`、またはカードを持つエージェントの`A-<n>`。人のカードでは常に`null`）、`assignmentGeneration`（1から始まり、取得や割り当てのたびに増える整数）、`runConnectionId`（タスクを稼働中にした接続。そうでなければ`null`）を持ちます。ほかのバージョンは`format_unsupported`で、変換はしません。
 
-`<project>/agents.json`は`{formatVersion: 1, nextAgentId, agents: [{id, name, role, tool?, createdAt, archivedAt, isDefault}]}`です。`tool`はエージェントのタスクを実行するAIツール（`codex`または`claude-code`）で、設定したときだけ書かれます。`tool`のないファイルは、同じ`formatVersion`のまま「ツールなし」として読み込まれます。`isDefault`は`true`のときだけ書かれ、すべてのAIタスクが最初に付く既定のエージェントに付きます。ID（`A-1`、`A-2`…）は変わらず再利用もしないので、改名や役割の編集をしても、カードの`agentId`はそのまま残ります。有効な名前は重複できず、50文字までです。役割は100文字までの1行です。エージェントを削除すると`archivedAt`が入ります。
+`<project>/agents.json`は`{formatVersion: 1, nextAgentId, agents: [{id, name, roles: {planning, execution}, tool?, createdAt, archivedAt}], defaultAgents: {planning?, execution?}}`です。`tool`はエージェントのタスクを実行するAIツール（`codex`または`claude-code`）で、設定したときだけ書かれます。`tool`のないファイルは、同じ`formatVersion`のまま「ツールなし」として読み込まれます。`roles.planning`と`roles.execution`は真偽値で、両方`false`のエージェントは役割なしです。`defaultAgents.planning`と`defaultAgents.execution`には、各役割の既定のエージェントのIDが入ります。既定にできるのは、その役割を持つ有効なエージェントだけで、役割なしのエージェントは既定になりません。以前の`role`や`isDefault`の項目が残ったファイルは、理由を付けて無効なファイル（`file_invalid`）として拒否します。ID（`A-1`、`A-2`…）は変わらず再利用もしないので、改名や役割の編集をしても、カードの`agentId`はそのまま残ります。有効な名前は重複できず、50文字までです。エージェントを削除すると`archivedAt`が入ります。
 
 `<project>/.internal/connections.json`は`{formatVersion: 1, connections}`です。接続は`id`（`C-<hex>`）、`role`、`agentId`、`secretDigest`、`tool`、`sessionLabel`、`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`、`issuedAt`、`lastActivityAt`、`revokedAt`、`replacedBy`を持ちます。秘密値そのものは共有ファイルに書きません。ボードは、起動するセッションに`RAP_CONNECTION_SECRET`で渡します。
 

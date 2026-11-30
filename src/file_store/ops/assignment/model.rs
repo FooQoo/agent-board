@@ -7,8 +7,6 @@ use serde::{Deserialize, Serialize};
 pub const REGISTRY_FORMAT_VERSION: u32 = 1;
 /// The longest agent name, in characters.
 pub const MAX_AGENT_NAME_CHARS: usize = 50;
-/// The longest one-line role, in characters.
-pub const MAX_AGENT_ROLE_CHARS: usize = 100;
 /// A running task whose connection shows no activity for this long counts as waiting. A session
 /// that is killed or crashes sends no end notice, so this is how its task returns to waiting.
 pub const STALE_RUN_SECONDS: i64 = 30 * 60;
@@ -19,13 +17,49 @@ pub const IDLE_RUN_MINUTES: i64 = 60;
 pub(super) const TOUCH_INTERVAL_SECONDS: i64 = 30;
 pub(super) const SECRET_PREFIX: &str = "rapc_";
 
+/// The roles an agent can take. Both false means the agent has no role: it is never a default and
+/// works only where it is chosen by name.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
+pub struct AgentRoles {
+    /// The agent can plan requests.
+    pub planning: bool,
+    /// The agent can run cards.
+    pub execution: bool,
+}
+
+impl AgentRoles {
+    /// No role.
+    pub const NONE: Self = Self {
+        planning: false,
+        execution: false,
+    };
+    /// Both roles.
+    pub const BOTH: Self = Self {
+        planning: true,
+        execution: true,
+    };
+}
+
+/// The default agent of each role. Each names a live agent that has that role.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct DefaultAgents {
+    /// The agent that plans a request when none is chosen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub planning: Option<String>,
+    /// The agent of a card that names none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub execution: Option<String>,
+}
+
 /// One registered agent. The ID never changes, so cards keep pointing at it through renames.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct AgentRecord {
     pub id: String,
     pub name: String,
-    pub role: String,
+    pub roles: AgentRoles,
     /// The AI tool that runs this agent's tasks: `codex`, `claude-code`, or `external:<id>` of a
     /// provider in `providers.json`. Unset means none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -34,9 +68,6 @@ pub struct AgentRecord {
     pub created_at: DateTime<Utc>,
     #[serde(with = "crate::clock::serde_opt_utc")]
     pub archived_at: Option<DateTime<Utc>>,
-    /// The agent every AI task starts with. Created with the first AI task; it cannot be deleted.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub is_default: bool,
 }
 
 /// `agents.json`: the project's registered agents.
@@ -47,6 +78,38 @@ pub struct AgentsFile {
     /// The number the next agent gets; numbers are never reused.
     pub next_agent_id: u32,
     pub agents: Vec<AgentRecord>,
+    /// The default agent of each role. The first agent, created with the first AI task, is both.
+    #[serde(default)]
+    pub default_agents: DefaultAgents,
+}
+
+impl AgentsFile {
+    /// The live agent with this ID.
+    fn live(&self, id: Option<&str>) -> Option<&AgentRecord> {
+        let id = id?;
+        self.agents
+            .iter()
+            .find(|agent| agent.id == id && agent.archived_at.is_none())
+    }
+
+    /// The live default agent of the execution role.
+    pub fn execution_default(&self) -> Option<&AgentRecord> {
+        self.live(self.default_agents.execution.as_deref())
+    }
+
+    /// The live default agent of the planning role.
+    pub fn planning_default(&self) -> Option<&AgentRecord> {
+        self.live(self.default_agents.planning.as_deref())
+    }
+
+    /// The agent that runs a card: the card's own agent, or the execution default when the card
+    /// names none. This is the one place that rule lives.
+    pub fn execution_agent_id(&self, stored: Option<&str>) -> Option<String> {
+        match stored {
+            Some(id) => Some(id.to_owned()),
+            None => self.execution_default().map(|agent| agent.id.clone()),
+        }
+    }
 }
 
 impl Default for AgentsFile {
@@ -55,6 +118,7 @@ impl Default for AgentsFile {
             format_version: REGISTRY_FORMAT_VERSION,
             next_agent_id: 1,
             agents: Vec::new(),
+            default_agents: DefaultAgents::default(),
         }
     }
 }
@@ -153,13 +217,16 @@ impl From<&ConnectionRecord> for ConnectionView {
 pub struct AgentView {
     pub id: String,
     pub name: String,
-    pub role: String,
+    pub roles: AgentRoles,
     pub tool: Option<String>,
     #[serde(with = "crate::clock::serde_utc")]
     pub created_at: DateTime<Utc>,
     #[serde(with = "crate::clock::serde_opt_utc")]
     pub archived_at: Option<DateTime<Utc>>,
-    pub is_default: bool,
+    /// The agent plans a request when none is chosen.
+    pub is_planning_default: bool,
+    /// The agent runs a card that names none.
+    pub is_execution_default: bool,
     pub connection: Option<ConnectionView>,
 }
 
@@ -190,8 +257,8 @@ pub struct OrchestratorConnected {
     pub secret: String,
 }
 
-/// The agent a connected session works as, and the project's default agent. An older task file
-/// that names no agent belongs to the default one.
+/// The agent a connected session works as, and the project's execution default. A task file that
+/// names no agent belongs to the execution default.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AgentScope {
     pub agent: String,

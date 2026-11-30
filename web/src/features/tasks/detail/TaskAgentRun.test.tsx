@@ -35,9 +35,10 @@ describe('TaskAgentRun', () => {
                 {
                   id: 'A-2',
                   name: 'Coder',
-                  role: '',
+                  roles: { planning: false, execution: true },
                   tool: 'claude-code',
-                  isDefault: false,
+                  isPlanningDefault: false,
+                  isExecutionDefault: false,
                   archivedAt: null,
                   connection: null,
                 },

@@ -112,7 +112,7 @@ impl FileStore {
         )?;
         save(shared, &connections_path(&dir), &connections)?;
         Ok(Connected {
-            agent: view_of(&agent, &connections),
+            agent: view_of(&agent, &agents.default_agents, &connections),
             connection: ConnectionView::from(&record),
             secret,
         })

@@ -16,9 +16,9 @@ use super::rap_bridge::{plan_run_blocker, provider_for_tool};
 use super::request_plan_detail::Baseline;
 use super::run_brief::plan_brief;
 use crate::domain::{Actor, ProjectId};
-use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
 use crate::file_store::qa::{MessageView, RequestStatus, RequestView};
+use crate::file_store::{FileStore, PlanningAgent};
 use crate::rap::scheduler::Provider;
 use crate::rap::{NewWork, WorkKind};
 use crate::server::AppState;
@@ -36,7 +36,7 @@ fn conflict(reason: &str) -> Response {
 /// Serializes the checks and the start of planning runs, like "Run now" does for cards.
 static PLAN_START_LOCK: Mutex<()> = Mutex::new(());
 
-/// The provider that plans for a project: the one of its default agent's tool. The error is
+/// The provider that plans for a project: the one of its planning default's tool. The error is
 /// the response that refuses the start, with the reason.
 pub(crate) async fn plan_provider(
     state: &AppState,
@@ -44,16 +44,21 @@ pub(crate) async fn plan_provider(
 ) -> Result<Provider, Response> {
     let project = project.clone();
     let shared = state.shared.clone();
-    match with_files(state, move |store| store.default_agent_tool(&project)).await {
-        Ok(Some((_, tool))) => provider_for_tool(&shared, Some(&tool)).ok_or_else(no_tool),
-        Ok(None) => Err(no_tool()),
+    match with_files(state, move |store| store.planning_agent(&project)).await {
+        Ok(PlanningAgent::Ready { tool, .. }) => {
+            provider_for_tool(&shared, Some(&tool)).ok_or_else(no_tool)
+        }
+        Ok(PlanningAgent::NoTool { .. }) => Err(no_tool()),
+        Ok(PlanningAgent::NoDefault) => Err(conflict(
+            "The project has no planning default; give an agent the planning role in settings, then send the request again.",
+        )),
         Err(error) => Err(rap_error_response(&error)),
     }
 }
 
 fn no_tool() -> Response {
     conflict(
-        "The project's default agent has no tool set; choose a tool for it in settings, then send the request again.",
+        "The project's planning default has no tool set; choose a tool for it in settings, then send the request again.",
     )
 }
 
@@ -71,8 +76,8 @@ pub(super) async fn plan_request(
 }
 
 /// Starts the planning run of the open request `id`. Refused with 409 when the request has a
-/// target card or is not open, when it already started a plan, when the default agent has no
-/// tool, or when no session can start now.
+/// target card or is not open, when it already started a plan, when there is no planning default
+/// or it has no tool, or when no session can start now.
 pub(crate) async fn start_request_plan(
     state: &AppState,
     project: &ProjectId,

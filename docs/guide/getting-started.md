@@ -62,7 +62,7 @@ rap serve
 
 Open [http://127.0.0.1:7420/](http://127.0.0.1:7420/) and select the project in the header. Press Ctrl+C in its terminal to stop it. You do not have to keep it running for agents: a question that waits and the agent hook start a server in the background when none runs, and that server stops by itself after 30 minutes without use. To keep a server running in the background instead, use `rap serve -d`. The server listens only on `127.0.0.1`; choose another port with `--port` if 7420 is taken.
 
-The first AI card creates the project's default agent. When you run a card, the board starts a session for the card's agent and connects it itself, so there is nothing to connect by hand. If the card is still in Backlog, send it to Todo first.
+The first AI card creates the project's first agent, with both the planning and execution roles and as the default of both; later AI cards go to the execution default. When you run a card, the board starts a session for the card's agent and connects it itself, so there is nothing to connect by hand. If the card is still in Backlog, send it to Todo first.
 
 ![Remote Agent Project in the browser with a project selected, showing tasks in Todo, Doing, and Done](../images/board.png){.screenshot}
 

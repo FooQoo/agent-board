@@ -7,9 +7,10 @@ import { NO_RUN } from './runApi';
 const agent = (id: string, name: string): Agent => ({
   id,
   name,
-  role: '',
+  roles: { planning: false, execution: true },
   tool: 'claude-code',
-  isDefault: false,
+  isPlanningDefault: false,
+  isExecutionDefault: false,
   archivedAt: null,
   connection: null,
 });

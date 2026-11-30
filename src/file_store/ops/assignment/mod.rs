@@ -1,6 +1,6 @@
 //! Agents and their connections.
 //!
-//! An agent is a registered role (`agents.json`); a connection is the parent session that runs
+//! An agent is a registered worker with planning and execution roles (`agents.json`); a connection is the parent session that runs
 //! it right now (`.internal/connections.json`). A person registers agents in the web UI; the
 //! board opens a connection for each session it starts and gives the session its secret in its
 //! environment. Every write that depends on a connection checks the secret under the project lock before it
@@ -10,6 +10,7 @@ mod assign;
 mod board_connect;
 mod connect;
 mod default_tool;
+mod defaults;
 mod epic_assign;
 mod guard;
 mod idle;
@@ -35,6 +36,8 @@ use crate::domain::{Assignee, Column, ProjectId, RunState};
 use crate::error::CliError;
 
 pub(in crate::file_store::ops) use connect::fresh_connection_locked;
+pub use default_tool::PlanningAgent;
+use defaults::{ensure_defaults_keep_roles, fill_defaults};
 pub use epic_assign::{AgentRef, EpicAssignReport, EpicAssignRow, EpicAssignState};
 pub use guard::{SessionWrites, enter_session_writes};
 pub(in crate::file_store::ops) use guard::{

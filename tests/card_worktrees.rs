@@ -78,7 +78,13 @@ impl Board {
         }
         store.bind_folder(&project, &repo).unwrap();
         let coder = store
-            .register_agent(&project, "Coder", "", Some("claude-code"), Utc::now())
+            .register_agent(
+                &project,
+                "Coder",
+                remote_agent_project::file_store::AgentRoles::NONE,
+                Some("claude-code"),
+                Utc::now(),
+            )
             .unwrap();
         let mut cards = Vec::new();
         for index in 0..2 {

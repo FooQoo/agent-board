@@ -99,11 +99,23 @@ impl Board {
         git(&repo, &["commit", "-q", "-m", "first"]);
         store.bind_folder(&project, &repo).unwrap();
         let coder = store
-            .register_agent(&project, "Coder", "", Some("claude-code"), Utc::now())
+            .register_agent(
+                &project,
+                "Coder",
+                remote_agent_project::file_store::AgentRoles::NONE,
+                Some("claude-code"),
+                Utc::now(),
+            )
             .unwrap();
         // The cards start with another agent: the epic's agent takes them over.
         let other = store
-            .register_agent(&project, "Other", "", Some("claude-code"), Utc::now())
+            .register_agent(
+                &project,
+                "Other",
+                remote_agent_project::file_store::AgentRoles::NONE,
+                Some("claude-code"),
+                Utc::now(),
+            )
             .unwrap();
         let epic = EpicId::normalize("RUN").unwrap();
         store

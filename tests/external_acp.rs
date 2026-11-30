@@ -103,7 +103,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Coder",
-                "",
+                remote_agent_project::file_store::AgentRoles::NONE,
                 Some("external:example-agent"),
                 Utc::now(),
             )

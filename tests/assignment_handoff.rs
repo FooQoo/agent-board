@@ -53,7 +53,13 @@ fn fx() -> Fx {
     fx.a = fx.store.list_agents(&fx.project).unwrap()[0].id.clone();
     fx.b = fx
         .store
-        .register_agent(&fx.project, "Other", "", None, t0())
+        .register_agent(
+            &fx.project,
+            "Other",
+            remote_agent_project::file_store::AgentRoles::NONE,
+            None,
+            t0(),
+        )
         .unwrap()
         .id;
     fx

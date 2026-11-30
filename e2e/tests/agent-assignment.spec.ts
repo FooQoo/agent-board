@@ -53,10 +53,8 @@ test('a person can register an agent and reassign a Doing card on PC and phone',
   const settings = page.getByRole('dialog', { name: 'Agents', exact: true });
   await settings.getByRole('button', { name: 'Add agent' }).click();
   await settings.getByLabel('Name').fill('Release reviewer');
-  await settings.getByLabel('Role').fill('Checks release notes');
   await settings.getByRole('button', { name: 'Save' }).click();
   await expect(settings.getByText('Release reviewer')).toBeVisible();
-  await expect(settings.getByText('Checks release notes')).toBeVisible();
   await settings.getByRole('button', { name: 'Close', exact: true }).click();
   // Closing the Agents dialog brings the Settings dialog back on the PC; close that too.
   await expect(page.getByRole('dialog', { name: 'Settings', exact: true })).toBeVisible();
@@ -68,7 +66,6 @@ test('a person can register an agent and reassign a Doing card on PC and phone',
   await desktopCard.click();
   await page.getByRole('button', { name: 'Change agent · Agent', exact: true }).click();
   const desktopOption = page.getByRole('menuitemradio', { name: /Release reviewer/ });
-  await expect(desktopOption).toContainText('Checks release notes');
   await desktopOption.click();
   await expect(page.getByRole('button', { name: 'Change agent · Release reviewer' })).toBeVisible();
   await expect(desktopCard.getByTitle('Release reviewer')).toBeVisible();
@@ -86,7 +83,7 @@ test('a person can register an agent and reassign a Doing card on PC and phone',
   await phoneCard.getByRole('button', { name: 'Review the release' }).click();
   await page.getByRole('button', { name: 'Change agent · Release reviewer' }).click();
   const picker = page.getByRole('dialog', { name: 'Change agent' });
-  await expect(picker.getByRole('button', { name: /Release reviewer/ })).toContainText('Checks release notes');
+  await expect(picker.getByRole('button', { name: /Release reviewer/ })).toBeVisible();
   await picker.getByRole('button', { name: /^Agent Connected$/ }).click();
   await expect(picker).toBeHidden();
   await expect(page.getByRole('button', { name: 'Change agent · Agent', exact: true })).toBeVisible();

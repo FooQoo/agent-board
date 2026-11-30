@@ -75,7 +75,13 @@ impl Board {
             .bind_folder(&project, &std::fs::canonicalize(&workspace).unwrap())
             .unwrap();
         let agent = store
-            .register_agent(&project, "Coder", "", Some("claude-code"), Utc::now())
+            .register_agent(
+                &project,
+                "Coder",
+                remote_agent_project::file_store::AgentRoles::NONE,
+                Some("claude-code"),
+                Utc::now(),
+            )
             .unwrap();
         let card = store
             .create_task(

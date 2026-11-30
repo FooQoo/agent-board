@@ -60,10 +60,9 @@ export const commonJa = {
     add: 'エージェントを追加',
     edit: '編集',
     name: '名前',
-    role: '役割',
     save: '保存',
     cancel: 'キャンセル',
-    saveFailed: '保存できませんでした。名前と役割を確認して、もう一度お試しください。',
+    saveFailed: '保存できませんでした。名前を確認して、もう一度お試しください。',
     connected: '接続中',
     disconnected: '未接続',
     tool: {

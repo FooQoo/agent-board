@@ -381,9 +381,10 @@ function answerRunRequests() {
         {
           id: 'A-2',
           name: 'Parser agent',
-          role: '',
+          roles: { planning: false, execution: true },
           tool: 'claude-code',
-          isDefault: false,
+          isPlanningDefault: false,
+          isExecutionDefault: false,
           archivedAt: null,
           connection: null,
         },

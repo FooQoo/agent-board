@@ -22,7 +22,15 @@ fn write_registry(home: &std::path::Path, text: &str) {
 fn an_agent_may_use_a_registered_external_provider_as_its_tool() {
     let home = tempfile::tempdir().unwrap();
     let (store, project) = board(home.path());
-    let register = |tool: &str| store.register_agent(&project, tool, "", Some(tool), Utc::now());
+    let register = |tool: &str| {
+        store.register_agent(
+            &project,
+            tool,
+            remote_agent_project::file_store::AgentRoles::NONE,
+            Some(tool),
+            Utc::now(),
+        )
+    };
     // Nothing is registered yet.
     assert!(register("external:example-agent").is_err());
     write_registry(
@@ -52,7 +60,13 @@ fn a_broken_registry_does_not_stop_the_built_in_tools() {
         let name = format!("Agent {}", text.len());
         assert!(
             store
-                .register_agent(&project, &name, "", Some("codex"), Utc::now())
+                .register_agent(
+                    &project,
+                    &name,
+                    remote_agent_project::file_store::AgentRoles::NONE,
+                    Some("codex"),
+                    Utc::now()
+                )
                 .is_ok(),
             "{text}"
         );
@@ -61,7 +75,13 @@ fn a_broken_registry_does_not_stop_the_built_in_tools() {
     write_registry(home.path(), r#"[{"id":"codex","command":"x"}]"#);
     assert!(
         store
-            .register_agent(&project, "Reserved", "", Some("external:codex"), Utc::now())
+            .register_agent(
+                &project,
+                "Reserved",
+                remote_agent_project::file_store::AgentRoles::NONE,
+                Some("external:codex"),
+                Utc::now()
+            )
             .is_err()
     );
 }
