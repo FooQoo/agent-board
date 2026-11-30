@@ -27,7 +27,7 @@ use tokio_stream::wrappers::ReceiverStream;
 use super::parse_task_id;
 use super::rap::rap_error;
 use crate::rap::run_log_source::{LogAttempt, RunLogState};
-use crate::rap::runlog::{LogEvent, LogProvider, LogTail};
+use crate::rap::runlog::{LogEvent, LogProvider, LogTail, notes_path};
 use crate::rap::scheduler::output_path;
 use crate::rap::{RapStore, WorkId};
 use crate::server::AppState;
@@ -142,6 +142,7 @@ impl Follower {
                     Self::provider(attempt),
                     self.next_seq,
                 )
+                .with_notes(notes_path(&self.dir, attempt.attempt_id))
             });
             let _ = tail.poll_each(&mut *each);
             let more = self.index + 1 < attempts.len();

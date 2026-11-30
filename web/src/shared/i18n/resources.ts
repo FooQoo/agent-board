@@ -10,6 +10,7 @@ import { editEn } from './locales/en/edit';
 import { messagesEn } from './locales/en/messages';
 import { monitorEn } from './locales/en/monitor';
 import { pushEn } from './locales/en/push';
+import { runlogEn } from './locales/en/runlog';
 import { questionsEn } from './locales/en/questions';
 import { notificationsEn } from './locales/en/notifications';
 import { modeEn } from './locales/en/mode';
@@ -26,6 +27,7 @@ import { editJa } from './locales/ja/edit';
 import { messagesJa } from './locales/ja/messages';
 import { monitorJa } from './locales/ja/monitor';
 import { pushJa } from './locales/ja/push';
+import { runlogJa } from './locales/ja/runlog';
 import { questionsJa } from './locales/ja/questions';
 import { notificationsJa } from './locales/ja/notifications';
 import { modeJa } from './locales/ja/mode';
@@ -43,6 +45,7 @@ export const resources = {
       ...messagesEn,
       ...monitorEn,
       ...pushEn,
+      ...runlogEn,
       ...questionsEn,
       ...notificationsEn,
       ...modeEn,
@@ -64,6 +67,7 @@ export const resources = {
       ...messagesJa,
       ...monitorJa,
       ...pushJa,
+      ...runlogJa,
       ...questionsJa,
       ...notificationsJa,
       ...modeJa,

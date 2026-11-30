@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TaskSummary } from '../../../shared/api/contracts';
 import { type BoardRun, RunTaskButton, runOutcomeNote } from './RunTaskButton';
@@ -78,16 +78,84 @@ describe('RunTaskButton', () => {
     return fetcher;
   }
 
-  it('is disabled while the task has queued or running work', async () => {
+  it('stays enabled while the task has queued or running work', async () => {
     stubRun({ state: 'queued', workId: 3 });
     const { unmount } = render(<RunTaskButton projectId="p1" task={task} />);
     const queued = (await screen.findByRole('button', { name: 'Queued' })) as HTMLButtonElement;
-    expect(queued.disabled).toBe(true);
+    expect(queued.disabled).toBe(false);
     unmount();
     stubRun({ state: 'running', workId: 3 });
     render(<RunTaskButton projectId="p1" task={task} />);
     const running = (await screen.findByRole('button', { name: 'Running…' })) as HTMLButtonElement;
-    expect(running.disabled).toBe(true);
+    expect(running.disabled).toBe(false);
+  });
+
+  it('keeps one width for every label', async () => {
+    const widths = new Set<string>();
+    for (const run of [{}, { state: 'queued' }, { state: 'running' }] as Partial<BoardRun>[]) {
+      stubRun({ workId: 3, ...run });
+      const { unmount } = render(<RunTaskButton projectId="p1" task={task} />);
+      const button = await screen.findByRole('button', { name: /Run now|Queued|Running…/ });
+      widths.add(button.className.split(' ').find((c) => c.startsWith('w-')) ?? '');
+      unmount();
+    }
+    expect([...widths]).toEqual(['w-[8.5rem]']);
+  });
+
+  it('opens the run log from a running run, stops it from there, and offers Run now again', async () => {
+    let state: BoardRun['state'] = 'running';
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      const path = String(url);
+      if (path.endsWith('/tasks/7/run/stop')) {
+        expect(init?.method).toBe('POST');
+        state = 'ended';
+        return Response.json({ stopped: true });
+      }
+      if (path.includes('/tasks/7/run/log')) {
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(
+                new TextEncoder().encode(
+                  'event: snapshot\ndata: {"workId":3,"events":[],"nextSeq":0,"live":true}\n\n',
+                ),
+              );
+            },
+          }),
+        );
+      }
+      if (path.endsWith('/tasks/7/run')) {
+        return Response.json({
+          state,
+          workId: 3,
+          endedAt: null,
+          exitCode: null,
+          deniedTools: [],
+        });
+      }
+      return Response.json({ agents: [agent('A-2', 'claude-code')] });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    render(<RunTaskButton projectId="p1" task={{ ...task, title: 'Fix it' } as TaskSummary} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Running…' }));
+    expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop the run' }));
+    expect(await screen.findByRole('button', { name: 'Run now' })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Run log' })).toBeNull());
+  });
+
+  it('starts a run from Run now and does not open the log', async () => {
+    const fetcher = stubRun({});
+    render(<RunTaskButton projectId="p1" task={task} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Run now' }));
+    await waitFor(() =>
+      expect(
+        fetcher.mock.calls.some(
+          (c) => ((c as unknown[])[1] as RequestInit | undefined)?.method === 'POST',
+        ),
+      ).toBe(true),
+    );
+    expect(screen.queryByRole('heading', { name: 'Run log' })).toBeNull();
   });
 
   it('shows why a finished run stopped and allows running again', async () => {

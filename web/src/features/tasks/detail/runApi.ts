@@ -54,3 +54,23 @@ export async function startBoardRun(projectId: string, taskId: number): Promise<
     return '';
   }
 }
+
+/**
+ * Stops the card's active run: `POST …/run/stop`. Resolves to `null` when the call was accepted
+ * (also when no run was left to stop), else the server's reason, or an empty string when it
+ * gave none.
+ */
+export async function stopBoardRun(projectId: string, taskId: number): Promise<string | null> {
+  try {
+    const response = await fetch(`${runPath(projectId, taskId)}/stop`, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { Accept: 'application/json', ...authHeaders() },
+    });
+    if (response.ok) return null;
+    const body = (await response.json().catch(() => null)) as { error?: string } | null;
+    return body?.error ?? '';
+  } catch {
+    return '';
+  }
+}

@@ -1,0 +1,264 @@
+/* The run log: a conversation that scrolls inside the body of a modal (desktop) or a sheet (phone). */
+
+.runlog-surface .surface__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.surface-modal.runlog-surface .surface__body {
+  /* What is left of a short window after the header, the bar, the footer, and the padding. */
+  height: min(640px, calc(var(--stable-vh, 100svh) - 240px));
+  min-height: 160px;
+}
+
+.runlog-surface .surface__footer:empty {
+  display: none;
+}
+
+.runlog__bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.runlog__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--r-muted);
+}
+
+.runlog__state[data-live="true"]::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--r-accent);
+}
+
+.runlog {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.runlog__scroll {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 8px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--r-border);
+  border-radius: 8px;
+  background: var(--r-bg);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.runlog__omitted,
+.runlog__notice {
+  margin: 0;
+  color: var(--r-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.runlog__new {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--r-accent);
+  color: var(--r-on-accent);
+  font-size: 12px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+}
+
+.runlog__new svg {
+  width: 14px;
+  height: 14px;
+}
+
+.runlog-row {
+  min-width: 0;
+}
+
+.runlog-row__text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.runlog-row__time {
+  color: var(--r-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.runlog-row--note {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--r-accent-soft);
+}
+
+.runlog-row__who {
+  display: block;
+  color: var(--r-muted);
+  font-size: 11px;
+}
+
+.runlog-row--status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+  color: var(--r-muted);
+  font-size: 12px;
+}
+
+.runlog-row--status[data-kind="error"] {
+  color: var(--r-danger);
+}
+
+.runlog-tool {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  color: var(--r-muted);
+  font-size: 13px;
+}
+
+.runlog-tool svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  align-self: center;
+}
+
+.runlog-tool__name {
+  flex: none;
+  color: var(--r-text);
+  font-weight: 600;
+}
+
+.runlog-tool__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runlog-output {
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--r-border);
+  border-radius: 6px;
+  background: var(--r-surface);
+}
+
+.runlog-output[data-error] {
+  border-color: var(--r-danger);
+}
+
+.runlog-output__error {
+  color: var(--r-danger);
+  font-size: 12px;
+}
+
+.runlog-output__text {
+  margin: 0;
+  overflow-x: auto;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.runlog-output__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--r-accent);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.runlog-output__toggle svg {
+  width: 14px;
+  height: 14px;
+}
+
+.runlog-output__cut {
+  margin: 4px 0 0;
+  color: var(--r-muted);
+  font-size: 11px;
+}
+
+.runlog__error {
+  margin: 0;
+  color: var(--r-danger);
+  font-size: 12px;
+}
+
+.runlog-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.runlog-note__line {
+  margin: 0;
+  color: var(--r-muted);
+  font-size: 12px;
+}
+
+.runlog-note__line[data-error] {
+  color: var(--r-danger);
+}
+
+.runlog-note__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* The field grows with its lines up to a limit and then scrolls. At least 16px, so iOS does not zoom
+   in when it gets the focus. */
+.runlog-note .runlog-note__field {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2.5rem;
+  max-height: 9rem;
+  font-size: 16px;
+  resize: none;
+}
+
+.runlog-note__send {
+  flex: none;
+}

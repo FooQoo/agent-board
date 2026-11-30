@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import type { TaskSummary } from '../../../shared/api/contracts';
 import { loadAgents } from '../../../shared/api/agents';
-import { type BoardRun, NO_RUN, fetchBoardRun, startBoardRun } from './runApi';
+import { RunLogModal } from '../runlog/RunLogModal';
+import { type BoardRun, NO_RUN, fetchBoardRun, startBoardRun, stopBoardRun } from './runApi';
 
 export type { BoardRun } from './runApi';
 
@@ -99,6 +100,7 @@ export function RunTaskButton({
   const ja = i18n.language.startsWith('ja');
   const [state, setState] = useState<'idle' | 'sending' | 'error'>('idle');
   const [reason, setReason] = useState<string | null>(null);
+  const [logOpen, setLogOpen] = useState(false);
   const hasTool = useAgentHasTool(projectId, task.assignedAgent?.id);
   const { run, refresh } = useBoardRun(projectId, task.id, hasTool === true);
   if (
@@ -132,7 +134,9 @@ export function RunTaskButton({
         ? '起動中…'
         : 'Starting…'
       : state === 'error'
-        ? (reason ?? (ja ? '起動不可' : 'Blocked'))
+        ? ja
+          ? '起動不可'
+          : 'Blocked'
         : run.state === 'queued'
           ? ja
             ? '実行待ち'
@@ -150,15 +154,41 @@ export function RunTaskButton({
       <Button
         type="button"
         size="s"
-        className={compact ? 'h-6 gap-1 px-2 text-[11px] [&_svg]:size-3' : 'detail-btn'}
+        // One width for every label, so the button does not jump as the run moves on.
+        className={
+          compact ? 'h-6 w-[6.5rem] gap-1 px-2 text-[11px] [&_svg]:size-3' : 'detail-btn w-[8.5rem]'
+        }
         title={reason ?? note ?? undefined}
-        disabled={disabled || state === 'sending' || active}
+        disabled={disabled || state === 'sending'}
         onPointerDown={(event) => event.stopPropagation()}
-        onClick={() => void runNow()}
+        // A run that is queued or running is followed in its log; any other state starts one.
+        onClick={() => (active ? setLogOpen(true) : void runNow())}
       >
         <PlayIcon aria-hidden="true" />
         {label}
       </Button>
+      {state === 'error' && reason && !compact ? (
+        <span role="alert" className="text-xs text-[var(--muted-foreground,inherit)]">
+          {reason}
+        </span>
+      ) : null}
+      {logOpen && active ? (
+        <RunLogModal
+          kind={compact ? 'sheet' : 'dialog'}
+          projectId={projectId}
+          taskId={task.id}
+          title={task.title}
+          onClose={() => setLogOpen(false)}
+          onStop={async () => {
+            const failure = await stopBoardRun(projectId, task.id);
+            if (failure === null) {
+              await refresh();
+              setLogOpen(false);
+            }
+            return failure;
+          }}
+        />
+      ) : null}
       {note && !compact ? (
         <span role="status" className="text-xs text-[var(--muted-foreground,inherit)]">
           {note}
