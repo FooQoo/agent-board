@@ -186,6 +186,7 @@ impl Drop for Board {
 fn a_note_for_a_stopped_card_resumes_its_saved_session_and_is_delivered_by_resume() {
     let board = Board::start(true);
     // A card that never ran has no session to resume: the note waits (the hook delivers it).
+    assert_eq!(board.run_state()["savedSession"], false);
     let (status, body) = board.send("Before any run.");
     assert_eq!(status, 201, "{body}");
     assert!(body.get("resumedWorkId").is_none(), "{body}");
@@ -202,6 +203,9 @@ fn a_note_for_a_stopped_card_resumes_its_saved_session_and_is_delivered_by_resum
         board.stdin(1)
     );
     assert_eq!(board.notes()[0]["delivery"]["way"], "brief");
+
+    // The ended run left a session a note can resume, and the run state says so.
+    assert_eq!(board.run_state()["savedSession"], true);
 
     let (status, body) = board.send("Use the new API.");
     assert_eq!(status, 201, "{body}");
@@ -280,4 +284,41 @@ fn a_note_is_refused_without_a_tool_and_starts_a_new_session_for_another_tool() 
         board.args(2).is_empty(),
         "the stand-in Claude Code did not start"
     );
+}
+
+/// A 1x1 PNG.
+const PNG: [u8; 70] = [
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
+    0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0xda, 0x63, 0x64, 0x60, 0xf8, 0x5f,
+    0x0f, 0x00, 0x02, 0x87, 0x01, 0x80, 0xeb, 0x47, 0xba, 0x92, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45,
+    0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+];
+
+#[test]
+fn the_notes_of_a_card_name_their_images_and_the_message_route_serves_them() {
+    let board = Board::start(true);
+    let reply = board.server.write_multipart(
+        "POST",
+        &board.url("messages/requests"),
+        multipart(
+            "b0und",
+            &[
+                ("text", "See the shot."),
+                ("targetTaskId", &board.card.to_string()),
+            ],
+            &[("images", "shot.png", &PNG)],
+        ),
+        "b0und",
+    );
+    assert_eq!(reply.status, 201, "{}", reply.body);
+    board.send("No picture here.");
+    let notes = board.notes();
+    assert_eq!(notes[0]["images"], serde_json::json!(["shot.png"]));
+    assert_eq!(notes[1]["images"], serde_json::json!([]));
+    let id = notes[0]["id"].as_str().unwrap();
+    let image = board
+        .server
+        .get(&board.url(&format!("messages/{id}/attachments/shot.png")));
+    assert_eq!(image.status, 200);
 }

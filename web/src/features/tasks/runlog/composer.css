@@ -1,0 +1,23 @@
+/* The phone sheet: the composer clears the home indicator when the keyboard is closed. With the keyboard
+   up the sheet ends on it and the safe area is behind the keyboard. */
+.runlog-surface.surface-sheet .surface__footer {
+  padding-bottom: calc(10px + var(--safe-bottom, 0px));
+}
+
+:root:is([data-text-focus], [data-visual-keyboard], [data-keyboard])
+  .runlog-surface.surface-sheet
+  .surface__footer {
+  padding-bottom: 10px;
+}
+
+/* While the keyboard is up the pictures to send fold to one small line, so the field and the newest
+   message keep the height. */
+:root:is([data-text-focus], [data-visual-keyboard], [data-keyboard])
+  .runlog-surface
+  .runlog-composer__thumbs {
+  --thumb-size: 32px;
+  --thumb-gap: 6px;
+  --thumb-remove-hit: 28px;
+  --thumb-remove-icon: 10px;
+  flex-wrap: nowrap;
+}

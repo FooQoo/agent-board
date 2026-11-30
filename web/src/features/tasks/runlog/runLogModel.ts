@@ -17,6 +17,8 @@ export interface LogEvent {
   };
   status?: LogStatus;
   detail?: string;
+  /** On a `user_note`: the id the note has in the card's note list; absent in older logs. */
+  noteId?: string;
 }
 
 export interface RunLogEnd {
@@ -69,8 +71,10 @@ export function applySnapshot(
     ...state,
     workId: snapshot.workId,
     events,
-    nextSeq: Math.max(state.nextSeq, snapshot.nextSeq),
+    // A first snapshot may be of another run than the one held, whose numbers start again.
+    nextSeq: resumed ? Math.max(state.nextSeq, snapshot.nextSeq) : snapshot.nextSeq,
     live: snapshot.live,
+    end: resumed ? state.end : null,
     omittedBefore: resumed ? state.omittedBefore : (snapshot.omittedBefore ?? 0),
     loaded: true,
   };
@@ -107,84 +111,4 @@ export function applyEvents(state: RunLogState, events: readonly LogEvent[]): Ru
 
 export function applyEnd(state: RunLogState, end: RunLogEnd): RunLogState {
   return { ...state, live: false, end };
-}
-
-/** How many lines of a tool's output show before it is collapsed. */
-export const COLLAPSED_LINES = 6;
-
-/** One line of the conversation: a tool call is shown together with its result. */
-export type LogRow =
-  | { type: 'text'; event: LogEvent }
-  | { type: 'note'; event: LogEvent }
-  | { type: 'status'; event: LogEvent }
-  | { type: 'tool'; event: LogEvent; result: LogEvent | null }
-  | { type: 'result'; event: LogEvent };
-
-/** The rows built so far, with what is needed to add the next events without a rebuild. */
-export interface RowsState {
-  rows: LogRow[];
-  /** The index in `rows` of each open tool call, by tool id. */
-  calls: Map<string, number>;
-  /** How many events the rows hold, and the first and the last of them. */
-  count: number;
-  first: LogEvent | null;
-  last: LogEvent | null;
-}
-
-export const NO_ROWS: RowsState = { rows: [], calls: new Map(), count: 0, first: null, last: null };
-
-/**
- * Adds `events` to the rows. Only a tool call that gets its result is given a new row object; every
- * other row keeps its identity, so a memoized row component does not draw again.
- */
-function addEvents(rows: LogRow[], calls: Map<string, number>, events: readonly LogEvent[]): void {
-  for (const event of events) {
-    switch (event.kind) {
-      case 'assistant_text':
-        rows.push({ type: 'text', event });
-        break;
-      case 'user_note':
-        rows.push({ type: 'note', event });
-        break;
-      case 'status':
-        rows.push({ type: 'status', event });
-        break;
-      case 'tool_call':
-        if (event.tool) calls.set(event.tool.id, rows.length);
-        rows.push({ type: 'tool', event, result: null });
-        break;
-      case 'tool_result': {
-        const index = event.result ? calls.get(event.result.toolId) : undefined;
-        const call = index === undefined ? undefined : rows[index];
-        if (index !== undefined && call?.type === 'tool' && call.result === null) {
-          rows[index] = { type: 'tool', event: call.event, result: event };
-        } else rows.push({ type: 'result', event });
-        break;
-      }
-    }
-  }
-}
-
-/**
- * The rows for `events`. When `events` only adds to the events `previous` was built from (the usual
- * case while a run streams), the new events are added to a copy of its rows; otherwise the rows are
- * built again.
- */
-export function extendRows(previous: RowsState, events: readonly LogEvent[]): RowsState {
-  const first = events[0] ?? null;
-  const last = events[events.length - 1] ?? null;
-  const extends_ =
-    previous.count > 0 &&
-    events.length >= previous.count &&
-    events[0] === previous.first &&
-    events[previous.count - 1] === previous.last;
-  const rows = extends_ ? previous.rows.slice() : [];
-  const calls = extends_ ? new Map(previous.calls) : new Map<string, number>();
-  addEvents(rows, calls, extends_ ? events.slice(previous.count) : events);
-  return { rows, calls, count: events.length, first, last };
-}
-
-/** Groups the events into rows, pairing each tool result with the call it answers. */
-export function buildRows(events: readonly LogEvent[]): LogRow[] {
-  return extendRows(NO_ROWS, events).rows;
 }

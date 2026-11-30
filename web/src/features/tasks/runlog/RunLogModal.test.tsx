@@ -7,7 +7,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function stub(live: boolean) {
+function stub(
+  live: boolean,
+  runBody: unknown = { state: live ? 'running' : 'ended', savedSession: false },
+) {
   const encoder = new TextEncoder();
   const fetcher = vi.fn(async (url: string, _init?: RequestInit) => {
     if (String(url).includes('/run/log')) {
@@ -23,6 +26,8 @@ function stub(live: boolean) {
         }),
       );
     }
+    if (String(url).endsWith('/run')) return Response.json(runBody);
+    if (String(url).endsWith('/notes')) return Response.json({ notes: [] });
     return Response.json({ request: {} }, { status: 201 });
   });
   vi.stubGlobal('fetch', fetcher);
@@ -52,11 +57,25 @@ describe('RunLogModal', () => {
   it('turns the field off once the run has ended', async () => {
     stub(false);
     render(<RunLogModal projectId="p1" taskId={7} title="Fix it" onClose={() => {}} />);
-    await waitFor(() =>
-      expect(screen.getByText('The run is not live, so it cannot take a note.')).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText(/not live and has no saved session/)).toBeTruthy());
     expect(
       (screen.getByRole('textbox', { name: 'Note to the run' }) as HTMLTextAreaElement).disabled,
     ).toBe(true);
+  });
+
+  it('offers to send and resume when the ended run has a saved session', async () => {
+    const fetcher = stub(false, { state: 'ended', savedSession: true });
+    render(<RunLogModal projectId="p1" taskId={7} title="Fix it" onClose={() => {}} />);
+    const field = (await screen.findByRole('textbox', {
+      name: 'Note to the run',
+    })) as HTMLTextAreaElement;
+    await waitFor(() => expect(field.disabled).toBe(false));
+    fireEvent.change(field, { target: { value: 'Carry on.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send and resume' }));
+    await waitFor(() =>
+      expect(fetcher.mock.calls.some((c) => String(c[0]).endsWith('/messages/requests'))).toBe(
+        true,
+      ),
+    );
   });
 });

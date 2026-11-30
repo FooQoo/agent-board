@@ -24,6 +24,9 @@ pub struct RunNote {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ts: Option<String>,
     pub text: String,
+    /// The id of the note in the card's note list; lines written before it existed have none.
+    #[serde(default, rename = "noteId", skip_serializing_if = "Option::is_none")]
+    pub note_id: Option<String>,
 }
 
 /// The file that holds the notes delivered to the session of one attempt.
@@ -39,12 +42,14 @@ pub fn record_note(
     output: &Path,
     ts: &str,
     text: &str,
+    note_id: Option<&str>,
 ) -> io::Result<()> {
     let offset = fs::metadata(output).map(|meta| meta.len()).unwrap_or(0);
     let note = RunNote {
         offset,
         ts: Some(ts.to_owned()),
         text: text.to_owned(),
+        note_id: note_id.map(str::to_owned),
     };
     let mut line = serde_json::to_string(&note).map_err(io::Error::other)?;
     line.push('\n');

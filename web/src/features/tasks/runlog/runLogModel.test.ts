@@ -1,27 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_LOG,
-  NO_ROWS,
   type LogEvent,
   applyEnd,
   applyEvent,
   applyEvents,
   applySnapshot,
-  buildRows,
-  extendRows,
 } from './runLogModel';
 
 const text = (seq: number): LogEvent => ({ seq, kind: 'assistant_text', text: `t${seq}` });
-const call = (seq: number, id: string): LogEvent => ({
-  seq,
-  kind: 'tool_call',
-  tool: { id, name: 'Bash', input: 'ls', inputTruncated: false },
-});
-const result = (seq: number, toolId: string): LogEvent => ({
-  seq,
-  kind: 'tool_result',
-  result: { toolId, output: 'ok', truncated: false, totalBytes: 2, isError: false },
-});
 
 describe('run log state', () => {
   it('takes the first snapshot as it is and then adds events once', () => {
@@ -58,39 +45,6 @@ describe('run log state', () => {
     const state = applyEnd(EMPTY_LOG, { exitCode: 1, endedAt: 9 });
     expect(state.live).toBe(false);
     expect(state.end).toEqual({ exitCode: 1, endedAt: 9 });
-  });
-});
-
-describe('buildRows', () => {
-  it('pairs a result with its call and keeps an orphan result as its own row', () => {
-    const rows = buildRows([text(0), call(1, 'a'), result(2, 'a'), result(3, 'zzz')]);
-    expect(rows.map((r) => r.type)).toEqual(['text', 'tool', 'result']);
-    const tool = rows[1];
-    expect(tool?.type === 'tool' && tool.result?.seq).toBe(2);
-  });
-
-  it('adds only the new events when the events grew, and keeps the other rows as they are', () => {
-    const first = [text(0), call(1, 'a'), text(2)];
-    const before = extendRows(NO_ROWS, first);
-    const grown = [...first, result(3, 'a'), text(4)];
-    const after = extendRows(before, grown);
-    expect(after.rows.map((r) => r.type)).toEqual(['text', 'tool', 'text', 'text']);
-    expect(after.rows[0]).toBe(before.rows[0]);
-    expect(after.rows[2]).toBe(before.rows[2]);
-    // The call got its result: a new row object, so the row draws again.
-    expect(after.rows[1]).not.toBe(before.rows[1]);
-    const tool = after.rows[1];
-    expect(tool?.type === 'tool' && tool.result?.seq).toBe(3);
-    // The earlier state is not changed.
-    const old = before.rows[1];
-    expect(old?.type === 'tool' && old.result).toBeNull();
-    expect(after.rows.map((r) => r.event.seq)).toEqual(buildRows(grown).map((r) => r.event.seq));
-  });
-
-  it('builds again when the events are not an extension of the ones held', () => {
-    const before = extendRows(NO_ROWS, [text(0), text(1)]);
-    const after = extendRows(before, [text(5), text(6), text(7)]);
-    expect(after.rows.map((r) => r.event.seq)).toEqual([5, 6, 7]);
   });
 });
 

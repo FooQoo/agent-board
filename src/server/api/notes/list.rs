@@ -12,7 +12,7 @@ use crate::server::response::{json_response, rap_error_response};
 use crate::server::store::{parse_project_id, with_files};
 
 /// `GET …/tasks/{id}/notes`: the card's notes, oldest first, with their delivery state, way
-/// and times. Read-only.
+/// and times, and the names of its images. Read-only.
 pub(in crate::server::api) async fn list_task_notes(
     State(state): State<Arc<AppState>>,
     Path((raw_project, raw_id)): Path<(String, String)>,
@@ -25,7 +25,22 @@ pub(in crate::server::api) async fn list_task_notes(
         Ok(id) => id,
         Err(response) => return *response,
     };
-    match with_files(&state, move |store| store.card_notes(&project_id, id)).await {
+    match with_files(&state, move |store| {
+        // Each note also names its images, which `GET …/messages/{id}/attachments/{name}` serves.
+        let notes: Vec<serde_json::Value> = store
+            .card_notes(&project_id, id)?
+            .into_iter()
+            .map(|note| {
+                let images = store.message_image_names(&project_id, &note.id);
+                let mut value = serde_json::json!(note);
+                value["images"] = images.into();
+                value
+            })
+            .collect();
+        Ok(notes)
+    })
+    .await
+    {
         Ok(notes) => json_response(
             StatusCode::OK,
             &serde_json::json!({"taskId": id, "notes": notes}),

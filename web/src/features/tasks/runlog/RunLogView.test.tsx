@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RunLogView } from './RunLogView';
 import type { LogEvent } from './runLogModel';
+import { manyEvents } from './runLogSamples';
 
 afterEach(cleanup);
 
@@ -37,6 +38,11 @@ describe('RunLogView', () => {
 
   it('collapses a long tool output and expands it on request', () => {
     render(<RunLogView events={tool} status="open" loaded />);
+    expect(screen.queryByLabelText('Output')).toBeNull();
+    const group = screen.getByRole('button', { name: /Bash/ });
+    expect(group.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(group);
+    expect(group.getAttribute('aria-expanded')).toBe('true');
     const output = screen.getByLabelText('Output');
     expect(output.textContent?.split('\n')).toHaveLength(6);
     expect(screen.getByText('The output was cut; 99999 bytes in total.')).toBeTruthy();
@@ -57,8 +63,11 @@ describe('RunLogView', () => {
       },
     ];
     render(<RunLogView events={events} status="open" loaded />);
-    expect(screen.queryByRole('button', { name: /Show/ })).toBeNull();
+    // The failure shows on the closed group's line.
     expect(screen.getByText('Failed')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Bash/ }));
+    expect(screen.queryByRole('button', { name: /Show/ })).toBeNull();
+    expect(screen.getAllByText('Failed')).toHaveLength(2);
   });
 
   it('says how many earlier events are left out', () => {
@@ -66,49 +75,96 @@ describe('RunLogView', () => {
     expect(screen.getByText('5 earlier events are not shown.')).toBeTruthy();
   });
 
-  it('follows the bottom, and after scrolling up offers a button to the new events', () => {
-    const view = render(<RunLogView events={[say(0), say(1)]} status="open" loaded />);
+  it('follows the bottom, and after scrolling up counts the new messages, not the tool calls', () => {
+    const view = render(<RunLogView events={manyEvents(2)} status="open" loaded />);
     const scroller = screen.getByRole('log');
     metrics(scroller, { scrollHeight: 1000, clientHeight: 200 });
-    // Following: a new event moves the view to the bottom and shows no button.
-    view.rerender(<RunLogView events={[say(0), say(1), say(2)]} status="open" loaded />);
+    // Following: a new step moves the view to the bottom and shows no button.
+    view.rerender(<RunLogView events={manyEvents(3)} status="open" loaded />);
     expect(scroller.scrollTop).toBe(1000);
-    expect(screen.queryByRole('button', { name: /new event/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /new message/ })).toBeNull();
 
-    // Scrolled up: the view stays, and the button counts what came.
+    // Scrolled up: the view stays, and the button counts the messages (each step has one, and a call).
     scroller.scrollTop = 100;
     fireEvent.scroll(scroller);
-    view.rerender(
-      <RunLogView events={[say(0), say(1), say(2), say(3), say(4)]} status="open" loaded />,
-    );
+    view.rerender(<RunLogView events={manyEvents(5)} status="open" loaded />);
     expect(scroller.scrollTop).toBe(100);
-    const jump = screen.getByRole('button', { name: '2 new events' });
+    const jump = screen.getByRole('button', { name: '2 new messages' });
     fireEvent.click(jump);
     expect(scroller.scrollTop).toBe(1000);
-    expect(screen.queryByRole('button', { name: /new event/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /new message/ })).toBeNull();
 
     // Back at the bottom it follows again.
-    view.rerender(
-      <RunLogView events={[say(0), say(1), say(2), say(3), say(4), say(5)]} status="open" loaded />,
-    );
+    view.rerender(<RunLogView events={manyEvents(6)} status="open" loaded />);
     expect(scroller.scrollTop).toBe(1000);
   });
 
-  it('uses the singular for one new event', () => {
-    const view = render(<RunLogView events={[say(0)]} status="open" loaded />);
+  it('does not count tool events as news', () => {
+    const view = render(<RunLogView events={manyEvents(1)} status="open" loaded />);
     const scroller = screen.getByRole('log');
     metrics(scroller, { scrollHeight: 1000, clientHeight: 200 });
     scroller.scrollTop = 0;
     fireEvent.scroll(scroller);
-    view.rerender(<RunLogView events={[say(0), say(1)]} status="open" loaded />);
-    expect(screen.getByRole('button', { name: '1 new event' })).toBeTruthy();
+    view.rerender(
+      <RunLogView
+        events={[...manyEvents(1), ...tool.map((e) => ({ ...e, seq: e.seq + 10 }))]}
+        status="open"
+        loaded
+      />,
+    );
+    expect(screen.queryByRole('button', { name: /new message/ })).toBeNull();
+    view.rerender(<RunLogView events={manyEvents(2)} status="open" loaded />);
+    expect(screen.getByRole('button', { name: '1 new message' })).toBeTruthy();
+  });
+
+  it('tells a screen reader about a finished message in a polite region, apart from the list', async () => {
+    const view = render(<RunLogView events={manyEvents(1)} status="open" loaded live />);
+    expect(screen.getByRole('log').getAttribute('aria-live')).toBe('off');
+    view.rerender(<RunLogView events={manyEvents(2)} status="open" loaded live />);
+    const region = screen
+      .getAllByRole('status')
+      .find((el) => el.getAttribute('aria-live') === 'polite');
+    await waitFor(() => expect(region?.textContent).toContain('Step 2'), { timeout: 2000 });
+    view.rerender(<RunLogView events={manyEvents(2)} status="ended" loaded live={false} />);
+    await waitFor(() => expect(region?.textContent).toContain('The run ended.'), { timeout: 2000 });
   });
 
   it('keeps an output open when more events arrive', () => {
     const { rerender } = render(<RunLogView events={tool} status="open" loaded />);
+    fireEvent.click(screen.getByRole('button', { name: /Bash/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Show all (20 lines)' }));
     rerender(<RunLogView events={[...tool, say(2)]} status="open" loaded />);
     expect(screen.getByLabelText('Output').textContent?.split('\n')).toHaveLength(20);
     expect(screen.getByText('message 2')).toBeTruthy();
+  });
+
+  it('stays at the bottom when the view is resized while following, and not once scrolled up', () => {
+    const callbacks: ((entries: unknown[]) => void)[] = [];
+    const resized = () => {
+      for (const callback of callbacks) callback([]);
+    };
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: (entries: unknown[]) => void) {
+          callbacks.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    render(<RunLogView events={manyEvents(3)} status="open" loaded />);
+    const scroller = screen.getByRole('log');
+    metrics(scroller, { scrollHeight: 1000, clientHeight: 200 });
+    // The composer grew or the keyboard opened: the view got shorter, the bottom moved.
+    scroller.scrollTop = 600;
+    resized();
+    expect(scroller.scrollTop).toBe(1000);
+    scroller.scrollTop = 100;
+    fireEvent.scroll(scroller);
+    resized();
+    expect(scroller.scrollTop).toBe(100);
+    vi.unstubAllGlobals();
   });
 });
