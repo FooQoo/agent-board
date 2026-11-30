@@ -14,6 +14,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
+mod deltas;
 mod patterns;
 mod redact;
 mod scrub;
@@ -35,6 +36,23 @@ fn dir() -> Option<&'static Path> {
 struct Sink {
     file: File,
     redactor: Redactor,
+}
+
+impl Sink {
+    fn write(&mut self, lines: Vec<(&'static str, String)>) {
+        for (direction, line) in lines {
+            let record = serde_json::json!({"dir": direction, "line": line});
+            let _ = writeln!(self.file, "{record}");
+        }
+    }
+}
+
+impl Drop for Sink {
+    /// Write the pieces of streamed text still held back, so ending a recording loses none.
+    fn drop(&mut self) {
+        let held = self.redactor.finish();
+        self.write(held);
+    }
 }
 
 static SINK: Mutex<Option<Sink>> = Mutex::new(None);
@@ -73,7 +91,7 @@ pub(super) fn tee_out(line: &str) {
     tee("out", line);
 }
 
-fn tee(direction: &str, line: &str) {
+fn tee(direction: &'static str, line: &str) {
     let Some(dir) = dir() else { return };
     let mut sink = lock();
     if sink.is_none() {
@@ -87,9 +105,8 @@ fn tee(direction: &str, line: &str) {
         });
     }
     if let Some(sink) = sink.as_mut() {
-        let line = sink.redactor.redact_line(line);
-        let record = serde_json::json!({"dir": direction, "line": line});
-        let _ = writeln!(sink.file, "{record}");
+        let ready = sink.redactor.push(direction, line);
+        sink.write(ready);
     }
 }
 
