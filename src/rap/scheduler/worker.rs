@@ -7,8 +7,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use super::live::{self, LiveHub};
-use super::output::{Observed, error_path, follow, output_path, session_id_in};
+use super::driver::{Attach, LiveDriver};
+use super::live::LiveHub;
+use super::output::{Observed, error_path, follow_with, output_path, session_id_in};
 use super::process::{STOP_GRACE, fingerprint_of, is_alive_as, stop_group};
 use super::runner::{AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter};
 use super::{BoardSessions, Claim, ProcessIdentity, StoppedOutcome};
@@ -18,6 +19,9 @@ use crate::rap::{RapStore, SessionPhase};
 mod command;
 mod orphan;
 mod resume;
+mod signals;
+
+use command::Launch;
 
 struct LiveAttempt {
     child: Child,
@@ -30,6 +34,9 @@ struct LiveAttempt {
     reader: Option<std::thread::JoinHandle<()>>,
     /// The thread that closes the stdin of a live session once its turns are over.
     closer: Option<std::thread::JoinHandle<()>>,
+    /// The driver the child was launched with, and whether it runs live.
+    driver: &'static dyn LiveDriver,
+    live: bool,
 }
 
 /// Real subprocess adapter that spawns `codex` or `claude` per RAP attempt. The child writes
@@ -89,28 +96,6 @@ impl CliProviderAdapter {
         self
     }
 
-    /// The first instruction of the work item's planning run when it is the planning run of a
-    /// request, which registers its plan on the board and has no plan to approve.
-    fn request_plan_brief(&self, claim: &Claim) -> Option<String> {
-        if claim.phase != SessionPhase::Planning {
-            return None;
-        }
-        self.store
-            .as_ref()?
-            .request_plan_brief(claim.work_id)
-            .ok()
-            .flatten()
-    }
-
-    /// Whether a person asked to stop this run: its end is then final, never a retry.
-    fn stop_requested(&self, claim: &Claim) -> bool {
-        self.store.as_ref().is_some_and(|store| {
-            store
-                .board_run_stop_requested(claim.work_id)
-                .unwrap_or(false)
-        })
-    }
-
     fn close_connection(&self, claim: &Claim) {
         if let Some(sessions) = &self.sessions {
             sessions.close(claim);
@@ -150,21 +135,27 @@ impl ProviderAdapter for CliProviderAdapter {
         let out = File::create(&out_path).map_err(|e| AdapterError::Failed(e.to_string()))?;
         let err = File::create(error_path(&self.log_dir, attempt))
             .map_err(|e| AdapterError::Failed(e.to_string()))?;
-        let (cmd, kind) = self.launch_command(request, &prompt);
+        let Launch {
+            command: cmd,
+            live,
+            env,
+            driver,
+        } = self.launch(request, &prompt);
         let mut command = Command::new(&cmd.program);
         command
             .args(&cmd.args)
             .current_dir(&request.claim.workspace)
-            .stdin(if kind.is_some() {
+            .stdin(if live { Stdio::piped() } else { Stdio::null() })
+            .stdout(if driver.owns_stdout() {
                 Stdio::piped()
             } else {
-                Stdio::null()
+                Stdio::from(out)
             })
-            .stdout(Stdio::from(out))
             .stderr(Stdio::from(err))
             // The child leads its own process group, so stopping it later reaches the tools it
             // started too, and a signal sent to the server does not reach it.
             .process_group(0);
+        command.envs(env);
         // The secret travels in the environment only: not in the arguments, a file, or a log.
         match &request.connection_secret {
             Some(secret) => command.env(SECRET_ENV, secret),
@@ -191,23 +182,23 @@ impl ProviderAdapter for CliProviderAdapter {
         let observed = Observed::default();
         observed.set_native_id(request.claim.native_id.clone());
         let done = Arc::new(AtomicBool::new(false));
-        let reader = Some(follow(
-            out_path,
-            request.claim.provider,
+        let reader = Some(follow_with(
+            out_path.clone(),
+            driver,
             observed.clone(),
             done.clone(),
         ));
 
-        let closer = kind.zip(self.hub.as_ref()).and_then(|(kind, hub)| {
-            live::attach(
-                kind,
-                &mut child,
+        let closer = self.hub.as_ref().filter(|_| live).and_then(|hub| {
+            driver.attach(Attach {
+                child: &mut child,
                 request,
-                &prompt,
+                prompt: &prompt,
                 hub,
-                observed.clone(),
-                done.clone(),
-            )
+                observed: observed.clone(),
+                done: done.clone(),
+                log: &out_path,
+            })
         });
         self.live.lock().unwrap_or_else(|e| e.into_inner()).insert(
             attempt,
@@ -218,6 +209,8 @@ impl ProviderAdapter for CliProviderAdapter {
                 done,
                 reader,
                 closer,
+                driver,
+                live,
             },
         );
         Ok(LaunchHandle {
@@ -260,11 +253,10 @@ impl ProviderAdapter for CliProviderAdapter {
                 let output = entry.observed.output();
                 let denied = entry.observed.denied();
                 let exit_code = entry.observed.recorded_exit(status.code());
-                let clean = live::exited_clean(
-                    status.success(),
-                    live::kind_of(self.hub.is_some(), claim.provider, claim.phase),
-                    &entry.observed,
-                );
+                let clean =
+                    entry
+                        .driver
+                        .exited_clean(entry.live, status.success(), &entry.observed);
                 let native_id = self.id_after_end(claim, clean, &entry.observed, native_id);
                 live.remove(&claim.attempt_id.0);
                 self.record_end(claim, exit_code, &denied);

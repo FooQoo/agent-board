@@ -11,8 +11,7 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use super::Provider;
-use super::providers::extract_session_id;
-use super::runner::{parse_permission_denials, parse_rate_limit_until};
+use super::driver::{LiveDriver, driver_for_log};
 use super::worker::now_secs;
 
 /// How many output lines are kept for the plan text of a planning session.
@@ -106,42 +105,21 @@ impl Observed {
         self.last_turn_event_ms.load(Ordering::SeqCst)
     }
 
+    #[cfg(test)]
     pub(super) fn track_turns(&self, provider: Provider, line: &str) {
-        if provider == Provider::Codex {
-            super::codex_live::track(self, line);
-            return;
-        }
-        // Most lines are neither; only parse the two that can be.
-        if !line.contains("\"init\"") && !line.contains("\"result\"") {
-            return;
-        }
-        let Ok(value) = serde_json::from_str::<serde_json::Value>(line) else {
-            return;
-        };
-        let kind = value.get("type").and_then(serde_json::Value::as_str);
-        let started = kind == Some("system")
-            && value.get("subtype").and_then(serde_json::Value::as_str) == Some("init");
-        let ended = kind == Some("result");
-        if started || ended {
-            self.turn_active.store(started, Ordering::SeqCst);
-            if ended {
-                self.turns_ended.fetch_add(1, Ordering::SeqCst);
-            }
-            self.last_turn_event_ms
-                .store(super::live::now_millis(), Ordering::SeqCst);
-        }
+        driver_of(provider).track_turns(self, line);
     }
 
-    fn take_line(&self, provider: Provider, line: String) {
-        self.track_turns(provider, &line);
-        let found = parse_permission_denials(provider, &line);
+    fn take_line(&self, driver: &'static dyn LiveDriver, line: String) {
+        driver.track_turns(self, &line);
+        let found = driver.permission_denials(&line);
         if !found.is_empty() {
             *lock(&self.denied_tools) = found;
         }
-        if let Some(found) = extract_session_id(provider, &line) {
+        if let Some(found) = driver.session_id(&line) {
             self.report_native_id(found);
         }
-        if let Some(until) = parse_rate_limit_until(provider, &line, now_secs() + 300) {
+        if let Some(until) = driver.rate_limit_until(&line, now_secs() + 300) {
             *lock(&self.rate_limit_until) = Some(until);
         }
         let mut kept = lock(&self.lines);
@@ -151,6 +129,12 @@ impl Observed {
     }
 }
 
+/// The provider's own driver, which reads a log the provider wrote.
+#[cfg(test)]
+fn driver_of(provider: Provider) -> &'static dyn LiveDriver {
+    driver_for_log(provider, None)
+}
+
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -158,9 +142,20 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 /// Follows the log file of a running child line by line. Once `done` is set, which the
 /// caller does after the child has exited, the thread reads to the end of the file and
 /// stops, so a joined thread has seen every line.
+#[cfg(test)]
 pub fn follow(
     path: PathBuf,
     provider: Provider,
+    observed: Observed,
+    done: Arc<AtomicBool>,
+) -> JoinHandle<()> {
+    follow_with(path, driver_of(provider), observed, done)
+}
+
+/// `follow`, reading the lines as `driver` does.
+pub(super) fn follow_with(
+    path: PathBuf,
+    driver: &'static dyn LiveDriver,
     observed: Observed,
     done: Arc<AtomicBool>,
 ) -> JoinHandle<()> {
@@ -176,13 +171,13 @@ pub fn follow(
             if read > 0 {
                 if pending.ends_with('\n') {
                     let line = std::mem::take(&mut pending);
-                    observed.take_line(provider, line.trim_end().to_owned());
+                    observed.take_line(driver, line.trim_end().to_owned());
                 }
                 continue;
             }
             if finished {
                 if !pending.is_empty() {
-                    observed.take_line(provider, std::mem::take(&mut pending));
+                    observed.take_line(driver, std::mem::take(&mut pending));
                 }
                 return;
             }
@@ -195,11 +190,12 @@ pub fn follow(
 /// none. Used after a restart, when no thread followed the child.
 pub fn session_id_in(path: &Path, provider: Provider) -> Option<String> {
     let file = File::open(path).ok()?;
-    BufReader::new(file)
+    let mut lines = BufReader::new(file)
         .lines()
         .map_while(Result::ok)
-        .filter_map(|line| extract_session_id(provider, &line))
-        .last()
+        .peekable();
+    let driver = driver_for_log(provider, lines.peek().map(String::as_str));
+    lines.filter_map(|line| driver.session_id(&line)).last()
 }
 
 #[cfg(test)]

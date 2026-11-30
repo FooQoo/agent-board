@@ -129,7 +129,7 @@ mod tests {
         assert_eq!(render(false, None), "No server is running.\n");
         assert_eq!(
             render(true, Some(7420)),
-            "{\"port\":7420,\"stopped\":true}\n"
+            "{\"stopped\":true,\"port\":7420}\n"
         );
         assert_eq!(render(true, None), "{\"stopped\":false}\n");
     }

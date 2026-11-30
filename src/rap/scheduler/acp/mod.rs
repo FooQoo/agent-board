@@ -1,0 +1,199 @@
+//! The Agent Client Protocol driver. Instead of a provider's own CLI, the board starts an ACP
+//! adapter (`codex-acp`, `claude-agent-acp`) and talks to it as an ACP client over the child's
+//! stdio, built on the `agent-client-protocol` crate. It is chosen per provider with
+//! `RAP_DRIVER_CODEX=acp` or `RAP_DRIVER_CLAUDE=acp` (a public-preview feature) and serves
+//! live execution sessions; every other launch keeps the provider's own driver.
+//!
+//! Finding the adapter. The program is the path in `RAP_ACP_CODEX_PATH` or
+//! `RAP_ACP_CLAUDE_PATH`, else `codex-acp` or `claude-agent-acp` on `PATH`. Both adapters are
+//! published as npm packages (`@agentclientprotocol/codex-acp`,
+//! `@agentclientprotocol/claude-agent-acp`); the board does not depend on Node, so it never
+//! falls back to `npx`: install the package, or build its standalone executable, and point
+//! the variable at it. `codex-acp` runs the `codex` it bundles unless `CODEX_PATH` names
+//! another; `claude-agent-acp` runs the `claude` named by `CLAUDE_CODE_EXECUTABLE`.
+//!
+//! Who owns what. The server owns the child's stdio, so a server restart ends the session
+//! (stdin closes and the adapter exits), and the usual recovery then resumes it from the saved
+//! native id, which is the ACP session id. The raw JSON-RPC of both directions is appended to
+//! the attempt's log (see `transport`); sessions saved by the provider drivers keep their own
+//! logs and are read with their own parsers, the log's first line says which is which.
+
+mod answers;
+mod channel;
+mod client;
+mod policy;
+mod transport;
+
+use std::sync::Arc;
+use std::thread::JoinHandle;
+
+use serde_json::Value;
+
+use self::channel::AcpDialect;
+use super::driver::{Attach, LaunchMode, LiveDriver};
+use super::idle::{Process, close_when_idle};
+use super::live::LiveInput;
+use super::output::Observed;
+use super::providers::{ProviderCommand, build_provider_command};
+use super::runner::LaunchRequest;
+use super::{Provider, SessionPhase, build_request_plan_command};
+
+pub(super) use transport::is_marker;
+
+pub(super) static CLAUDE: AcpDriver = AcpDriver {
+    provider: Provider::ClaudeCode,
+};
+pub(super) static CODEX: AcpDriver = AcpDriver {
+    provider: Provider::Codex,
+};
+
+pub(super) struct AcpDriver {
+    provider: Provider,
+}
+
+impl AcpDriver {
+    /// The adapter to start: the path in the provider's variable, else its default name.
+    fn program(&self) -> String {
+        let (variable, name) = match self.provider {
+            Provider::Codex => ("RAP_ACP_CODEX_PATH", "codex-acp"),
+            Provider::ClaudeCode => ("RAP_ACP_CLAUDE_PATH", "claude-agent-acp"),
+        };
+        std::env::var(variable)
+            .ok()
+            .filter(|path| !path.trim().is_empty())
+            .unwrap_or_else(|| name.to_owned())
+    }
+
+    /// The permission mode the session runs in. Claude's adapter takes it with
+    /// `session/set_mode`; Codex's takes it from `INITIAL_AGENT_MODE` (see `env`).
+    fn mode(&self, phase: SessionPhase) -> Option<&'static str> {
+        match (self.provider, phase) {
+            (Provider::ClaudeCode, SessionPhase::Execution) => Some("acceptEdits"),
+            (Provider::ClaudeCode, SessionPhase::Planning) => Some("plan"),
+            (Provider::Codex, _) => None,
+        }
+    }
+}
+
+impl LiveDriver for AcpDriver {
+    fn command(&self, request: &LaunchRequest, mode: &LaunchMode<'_>) -> ProviderCommand {
+        match mode {
+            LaunchMode::Live => ProviderCommand {
+                program: self.program(),
+                args: Vec::new(),
+            },
+            // The adapter drives live sessions only; the other launches are the provider's own.
+            LaunchMode::OneShot { prompt } => build_provider_command(request, prompt),
+            LaunchMode::RequestPlan { brief, data_dir } => build_request_plan_command(
+                self.provider,
+                request.claim.native_id.as_deref(),
+                &request.claim.workspace,
+                data_dir,
+                brief,
+            ),
+        }
+    }
+
+    fn env(&self, request: &LaunchRequest) -> Vec<(String, String)> {
+        match (self.provider, request.claim.phase) {
+            (Provider::Codex, SessionPhase::Execution) => {
+                vec![("INITIAL_AGENT_MODE".into(), "workspace-write".into())]
+            }
+            (Provider::Codex, SessionPhase::Planning) => {
+                vec![("INITIAL_AGENT_MODE".into(), "read-only".into())]
+            }
+            (Provider::ClaudeCode, _) => Vec::new(),
+        }
+    }
+
+    fn owns_stdout(&self) -> bool {
+        true
+    }
+
+    fn attach(&self, attach: Attach<'_>) -> Option<JoinHandle<()>> {
+        let Attach {
+            child,
+            request,
+            prompt,
+            hub,
+            observed,
+            done,
+            log,
+        } = attach;
+        let (commands, receiver) = tokio::sync::mpsc::unbounded_channel();
+        let input = LiveInput::new(child.stdin.take()?, Arc::new(AcpDialect { commands }));
+        let (transport, ended, written) =
+            transport::lines(input.clone(), child.stdout.take()?, log).ok()?;
+        hub.register(request.claim.work_id.0, input.clone());
+        let process = Process::of(child.id());
+        let session = client::Session {
+            workspace: request.claim.workspace.clone(),
+            native_id: request.claim.native_id.clone(),
+            phase: request.claim.phase,
+            mode: self.mode(request.claim.phase),
+            prompt: prompt.to_owned(),
+        };
+        Some(std::thread::spawn(move || {
+            let closer = {
+                let (input, observed, done) = (input.clone(), observed.clone(), done.clone());
+                std::thread::spawn(move || close_when_idle(&input, &observed, &done, &process))
+            };
+            if let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+            {
+                let _ = runtime.block_on(client::run(
+                    transport,
+                    session,
+                    client::Wiring {
+                        commands: receiver,
+                        ended,
+                        written,
+                    },
+                    observed,
+                    input.clone(),
+                ));
+            }
+            // The connection is over: the child gets no more input.
+            input.close();
+            let _ = closer.join();
+        }))
+    }
+
+    /// The session id is read from the log: the reply to `session/new`, or the first
+    /// `session/update` of a session that was resumed.
+    fn session_id(&self, line: &str) -> Option<String> {
+        let value: Value = serde_json::from_str(line).ok()?;
+        if value.get("method").is_none() {
+            return value["result"]["sessionId"].as_str().map(str::to_owned);
+        }
+        if value["method"] == "session/update" {
+            return value["params"]["sessionId"].as_str().map(str::to_owned);
+        }
+        None
+    }
+
+    /// The client records turns itself, as it sends the prompts and reads their replies.
+    fn track_turns(&self, _observed: &Observed, _line: &str) {}
+
+    /// The client records the tools it denied itself, as it answers the requests.
+    fn permission_denials(&self, _line: &str) -> Vec<String> {
+        Vec::new()
+    }
+
+    /// The client records a usage limit itself, from the reply of the turn that hit it.
+    fn rate_limit_until(&self, _line: &str, _fallback_until: i64) -> Option<i64> {
+        None
+    }
+
+    fn exited_clean(&self, live: bool, success: bool, observed: &Observed) -> bool {
+        (success
+            || observed
+                .idle_ended
+                .load(std::sync::atomic::Ordering::SeqCst))
+            && (!live || observed.turns_ended() > 0)
+    }
+}
+
+#[cfg(test)]
+mod tests;

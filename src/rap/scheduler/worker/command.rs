@@ -2,38 +2,35 @@
 //! usual one-shot run.
 
 use super::CliProviderAdapter;
-use crate::rap::scheduler::live::{self, Kind};
-use crate::rap::scheduler::providers::{ProviderCommand, build_provider_command};
-use crate::rap::scheduler::{LaunchRequest, build_request_plan_command};
+use crate::rap::scheduler::LaunchRequest;
+use crate::rap::scheduler::driver::{LaunchMode, LiveDriver, runs_live, select_driver};
+use crate::rap::scheduler::providers::ProviderCommand;
+
+/// How a child is started: its command, whether it keeps stdin open for messages, and the
+/// driver that reads its output and opens its live channel.
+pub(super) struct Launch {
+    pub(super) command: ProviderCommand,
+    pub(super) live: bool,
+    pub(super) env: Vec<(String, String)>,
+    pub(super) driver: &'static dyn LiveDriver,
+}
 
 impl CliProviderAdapter {
-    /// The command to start for `request`, and the protocol it speaks when it runs live. The
-    /// plan run of a request is never live.
-    pub(super) fn launch_command(
-        &self,
-        request: &LaunchRequest,
-        prompt: &str,
-    ) -> (ProviderCommand, Option<Kind>) {
-        if let (Some(brief), Some(data_dir)) =
-            (self.request_plan_brief(&request.claim), &self.data_dir)
-        {
-            let cmd = build_request_plan_command(
-                request.claim.provider,
-                request.claim.native_id.as_deref(),
-                &request.claim.workspace,
-                data_dir,
-                &brief,
-            );
-            return (cmd, None);
-        }
-        let kind = live::kind_of(
-            self.hub.is_some(),
-            request.claim.provider,
-            request.claim.phase,
-        );
-        match kind {
-            Some(kind) => (live::command_of(kind, request), Some(kind)),
-            None => (build_provider_command(request, prompt), None),
+    /// What to start for `request`. The plan run of a request is never live.
+    pub(super) fn launch(&self, request: &LaunchRequest, prompt: &str) -> Launch {
+        let claim = &request.claim;
+        let brief = self.request_plan_brief(claim);
+        let mode = match (&brief, &self.data_dir) {
+            (Some(brief), Some(data_dir)) => LaunchMode::RequestPlan { brief, data_dir },
+            _ if runs_live(self.hub.is_some(), claim.phase) => LaunchMode::Live,
+            _ => LaunchMode::OneShot { prompt },
+        };
+        let driver = select_driver(claim.provider, claim.phase, &mode);
+        Launch {
+            command: driver.command(request, &mode),
+            live: mode.is_live(),
+            env: driver.env(request),
+            driver,
         }
     }
 }

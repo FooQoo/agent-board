@@ -1,9 +1,13 @@
 //! Transactional scheduler for authorized work in local workspaces.
 
+mod acp;
 mod board_session;
 mod capacity;
 mod claim;
 mod codex_live;
+pub(super) mod driver;
+#[cfg(test)]
+mod golden_tests;
 mod idle;
 mod lifecycle;
 mod live;
