@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { OrchestratorList } from './OrchestratorList';
 
 const meta = {
@@ -33,8 +33,10 @@ function serve(state: { requests: unknown[]; connections: unknown[] }) {
       return Response.json({ orchestrators: state.connections });
     if (call.method === 'POST' && pathname.startsWith(`${base}/requests/`))
       return Response.json({ ok: true });
-    if (call.method === 'DELETE' && pathname.startsWith(`${base}/`))
+    if (call.method === 'DELETE' && pathname.startsWith(`${base}/`)) {
+      state.connections = [];
       return Response.json({ revoked: {} });
+    }
     return original(input, init);
   };
   return () => {
@@ -49,6 +51,6 @@ export const Connections: StoryObj<typeof meta> = {
     expect(await list.findByText('codex 5150 cd34')).toBeInTheDocument();
     expect(list.getByText('orchestrator')).toBeInTheDocument();
     await userEvent.click(list.getByRole('button', { name: /^(Revoke|失効させる)$/ }));
-    await expect(list.queryByText('codex 5150 cd34')).toBeNull();
+    await waitFor(() => expect(list.queryByText('codex 5150 cd34')).toBeNull());
   },
 };

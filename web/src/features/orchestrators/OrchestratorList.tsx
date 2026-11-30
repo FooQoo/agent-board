@@ -38,6 +38,8 @@ export function OrchestratorList({ projectId }: { projectId: string }) {
     try {
       await revokeOrchestrator(projectId, id);
       setItems((current) => (current ?? []).filter((item) => item.id !== id));
+      // A list read while the revoke was on its way may have brought the chat back.
+      await refresh();
     } catch {
       setRevokeFailed(true);
     }
