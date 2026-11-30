@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import type { ProjectId } from '../../../shared/api/contracts';
 import { RunLogDialog } from './RunLogDialog';
-import { sendNote } from './sendNote';
+import { useNoteSender } from './useNoteSender';
 import { useRunLog } from './useRunLog';
+import { useTaskNotes } from './useTaskNotes';
 
 /** A card's run log that follows the run it belongs to. */
 export function RunLogModal({
@@ -23,7 +25,20 @@ export function RunLogModal({
   /** Stops the run; resolves to `null` when it stopped, else the reason it did not. */
   onStop?: () => Promise<string | null>;
 }) {
-  const { log, status, error } = useRunLog(projectId, taskId, { workId });
+  // A note that resumes the card's saved session starts a new run; the log follows it.
+  const [followKey, setFollowKey] = useState(0);
+  const { log, status, error } = useRunLog(projectId, taskId, { workId, followKey });
+  const delivered = log.events.reduce((n, event) => (event.kind === 'user_note' ? n + 1 : n), 0);
+  const { notes, refresh } = useTaskNotes(projectId, taskId, {
+    live: log.live,
+    refreshKey: `${delivered}:${log.live}`,
+  });
+  const sender = useNoteSender(projectId, taskId, {
+    refresh,
+    onSent: (outcome) => {
+      if (outcome.resumedWorkId !== null) setFollowKey((n) => n + 1);
+    },
+  });
   return (
     <RunLogDialog
       kind={kind}
@@ -31,11 +46,15 @@ export function RunLogModal({
       log={log}
       status={status}
       error={error}
+      notes={notes}
+      locals={sender.locals}
+      onRetryNote={(id) => void sender.retry(id)}
+      onDiscardNote={sender.dismiss}
       onClose={onClose}
       onStop={onStop}
       onSendNote={async (text) => {
-        const outcome = await sendNote(projectId, taskId, text);
-        return outcome.ok ? null : outcome.error;
+        void sender.send(text);
+        return null;
       }}
     />
   );

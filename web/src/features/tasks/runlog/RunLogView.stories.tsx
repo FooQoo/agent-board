@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { RunLogView } from './RunLogView';
 import { realisticEvents } from './runLogFixtures';
-import { SAMPLE_EVENTS, manyEvents } from './runLogSamples';
+import { CHAT_EVENTS, CHAT_LOCALS, CHAT_NOTES, SAMPLE_EVENTS, manyEvents } from './runLogSamples';
 
 const meta = {
   title: 'Task/RunLog/RunLogView',
@@ -26,6 +26,7 @@ export const Conversation: Story = {};
 export const ToolOutputExpanded: Story = {
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
+    await userEvent.click(view.getAllByRole('button', { name: /Grep/ })[0] as HTMLElement);
     const output = view.getAllByRole('group', { name: 'Output' })[0] as HTMLElement;
     await expect(output.textContent?.split('\n')).toHaveLength(6);
     await userEvent.click(view.getByRole('button', { name: /Show all/ }));
@@ -48,11 +49,11 @@ export const EarlierEventsLeftOut: Story = { args: { omittedBefore: 1500 } };
 export const Reconnecting: Story = { args: { status: 'reconnecting' } };
 
 function Growing() {
-  const [count, setCount] = useState(30);
+  const [count, setCount] = useState(12);
   return (
     <>
       <button type="button" onClick={() => setCount((n) => n + 3)}>
-        Add three events
+        Add three steps
       </button>
       <RunLogView events={manyEvents(count)} status="open" loaded />
     </>
@@ -71,10 +72,10 @@ export const NewEventsButton: Story = {
     );
     log.scrollTop = 0;
     log.dispatchEvent(new Event('scroll'));
-    await userEvent.click(view.getByRole('button', { name: 'Add three events' }));
-    const jump = await view.findByRole('button', { name: '3 new events' });
+    await userEvent.click(view.getByRole('button', { name: 'Add three steps' }));
+    const jump = await view.findByRole('button', { name: /new/ });
     await userEvent.click(jump);
-    await waitFor(() => expect(view.queryByRole('button', { name: /new events/ })).toBeNull());
+    await waitFor(() => expect(view.queryByRole('button', { name: /new/ })).toBeNull());
     await expect(log.scrollHeight - log.scrollTop - log.clientHeight).toBeLessThanOrEqual(24);
   },
 };
@@ -109,3 +110,74 @@ function Streaming() {
 
 /** A long run arriving at 20 events a second, for the measurements. */
 export const StreamingLongRun: Story = { render: () => <Streaming /> };
+
+const CHAT = {
+  events: CHAT_EVENTS,
+  notes: CHAT_NOTES,
+  locals: CHAT_LOCALS,
+  live: true,
+};
+
+/** Notes in every stage: seen, delivered live, queued, sending and refused (with retry). */
+export const DeliveryStages: Story = {
+  args: CHAT,
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    await expect(await view.findByText('Seen by the agent')).toBeInTheDocument();
+    await expect(view.getByText('Delivered live')).toBeInTheDocument();
+    await expect(view.getByText('Queued')).toBeInTheDocument();
+    await expect(view.getByText('Sending')).toBeInTheDocument();
+    await expect(view.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  },
+};
+
+/** The agent is working: its last message is plain text, and the activity indicator shows. */
+export const AgentWorking: Story = {
+  args: { ...CHAT, locals: [] },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText('The agent is working'),
+    ).toBeInTheDocument();
+  },
+};
+
+/** The turn is over: the last message is Markdown and nothing says the agent works. */
+export const TurnEnded: Story = {
+  args: {
+    ...CHAT,
+    locals: [],
+    events: [...CHAT_EVENTS.slice(0, 7), { seq: 7, kind: 'status', status: 'turn_ended' }],
+  },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    await expect(await view.findByText('run button')).toBeInTheDocument();
+    await expect(view.queryByText('The agent is working')).toBeNull();
+  },
+};
+
+export const ToolGroupFailed: Story = {
+  args: { ...CHAT, locals: [], notes: [], live: false },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    const group = (await view.findAllByRole('button', { name: /tool calls/ }))[0] as HTMLElement;
+    await expect(group).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(group);
+    await expect(group).toHaveAttribute('aria-expanded', 'true');
+    await expect(view.getAllByText('Failed').length).toBeGreaterThan(1);
+  },
+};
+
+const PHONE_VIEW = {
+  parameters: { storyFrame: 'monitor' as const },
+  globals: { width: 'phone-375' },
+};
+export const PhoneDeliveryStages: Story = { ...PHONE_VIEW, args: CHAT };
+export const DeliveryStagesJapaneseDark: Story = {
+  args: CHAT,
+  globals: { locale: 'ja', mode: 'dark' },
+};
+export const PhoneDeliveryStagesJapaneseDark: Story = {
+  parameters: PHONE_VIEW.parameters,
+  args: CHAT,
+  globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
+};

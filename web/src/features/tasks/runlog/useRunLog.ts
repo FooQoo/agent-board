@@ -49,15 +49,16 @@ function parse<T>(frame: SseFrame): T | null {
 export function useRunLog(
   projectId: ProjectId,
   taskId: number,
-  options: { enabled?: boolean; workId?: number } = {},
+  options: { enabled?: boolean; workId?: number; followKey?: number } = {},
 ): { log: RunLogState; status: RunLogStatus; error: string | null } {
-  const { enabled = true, workId } = options;
+  const { enabled = true, workId, followKey = 0 } = options;
   const [log, dispatch] = useReducer(reduce, EMPTY_LOG);
   const [status, setStatus] = useState<RunLogStatus>('connecting');
   const [error, setError] = useState<string | null>(null);
   const nextSeq = useRef(0);
   nextSeq.current = log.nextSeq;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `followKey` only makes the log connect again (a note resumed the card's session as a new run).
   useEffect(() => {
     if (!enabled) return;
     const abort = new AbortController();
@@ -94,7 +95,9 @@ export function useRunLog(
               if (snapshot) {
                 dispatch({ type: 'snapshot', snapshot, resumed });
                 // Events the snapshot carries are held now, even if the first connection is lost.
-                nextSeq.current = Math.max(nextSeq.current, snapshot.nextSeq);
+                nextSeq.current = resumed
+                  ? Math.max(nextSeq.current, snapshot.nextSeq)
+                  : snapshot.nextSeq;
                 resumed = true;
                 setStatus('open');
                 setError(null);
@@ -140,7 +143,7 @@ export function useRunLog(
       abort.abort();
       if (timer) clearTimeout(timer);
     };
-  }, [enabled, projectId, taskId, workId]);
+  }, [enabled, projectId, taskId, workId, followKey]);
 
   return { log, status, error };
 }

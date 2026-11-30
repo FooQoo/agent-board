@@ -21,6 +21,8 @@ export const runlogJa = {
     showLess: '折りたたむ',
     outputCut: '出力は途中で切れています(全体 {{bytes}} バイト)。',
     inputCut: '入力は途中で切れています。',
+    toolCalls: 'ツール呼び出し {{count}} 件',
+    working: 'エージェントが作業中です',
     toolError: '失敗',
     statusStarted: 'セッション開始',
     statusEnded: 'セッション終了',

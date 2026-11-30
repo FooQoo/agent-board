@@ -37,6 +37,11 @@ describe('RunLogView', () => {
 
   it('collapses a long tool output and expands it on request', () => {
     render(<RunLogView events={tool} status="open" loaded />);
+    expect(screen.queryByLabelText('Output')).toBeNull();
+    const group = screen.getByRole('button', { name: /Bash/ });
+    expect(group.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(group);
+    expect(group.getAttribute('aria-expanded')).toBe('true');
     const output = screen.getByLabelText('Output');
     expect(output.textContent?.split('\n')).toHaveLength(6);
     expect(screen.getByText('The output was cut; 99999 bytes in total.')).toBeTruthy();
@@ -57,8 +62,11 @@ describe('RunLogView', () => {
       },
     ];
     render(<RunLogView events={events} status="open" loaded />);
-    expect(screen.queryByRole('button', { name: /Show/ })).toBeNull();
+    // The failure shows on the closed group's line.
     expect(screen.getByText('Failed')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Bash/ }));
+    expect(screen.queryByRole('button', { name: /Show/ })).toBeNull();
+    expect(screen.getAllByText('Failed')).toHaveLength(2);
   });
 
   it('says how many earlier events are left out', () => {
@@ -106,6 +114,7 @@ describe('RunLogView', () => {
 
   it('keeps an output open when more events arrive', () => {
     const { rerender } = render(<RunLogView events={tool} status="open" loaded />);
+    fireEvent.click(screen.getByRole('button', { name: /Bash/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Show all (20 lines)' }));
     rerender(<RunLogView events={[...tool, say(2)]} status="open" loaded />);
     expect(screen.getByLabelText('Output').textContent?.split('\n')).toHaveLength(20);

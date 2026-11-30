@@ -3,11 +3,16 @@ import { ArrowDownIcon } from 'lucide-react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { observeRectWithFallback } from '../model/useLoadMoreAtEnd';
-import { RunLogRow, outputSeq } from './RunLogRow';
-import { type LogEvent, type LogRow, NO_ROWS, type RowsState, extendRows } from './runLogModel';
+import { ActivityIndicator } from './ChatMessage';
+import { RunLogRow, rowKey } from './RunLogRow';
+import { estimateRow, useChat } from './chatRows';
+import type { ChatRow, LocalNote } from './noteDelivery';
+import type { LogEvent } from './runLogModel';
+import type { TaskNote } from './taskNotes';
 import type { RunLogStatus } from './useRunLog';
 import './runlog.css';
 
+const NO_KEYS: ReadonlySet<string> = new Set();
 /** How far from the bottom, in pixels, still counts as being at the bottom. */
 const BOTTOM_SLACK = 24;
 /** The space between two rows, and above the first and below the last. */
@@ -15,35 +20,6 @@ const ROW_GAP = 10;
 const EDGE_PADDING = 8;
 /** How many rows beyond the view are drawn on each side. */
 const OVERSCAN = 8;
-
-/** A row's height before it is measured. */
-function estimateRow(row: LogRow | undefined): number {
-  switch (row?.type) {
-    case 'text':
-      return 48;
-    case 'note':
-      return 66;
-    case 'status':
-      return 20;
-    case 'result':
-      return 110;
-    case 'tool':
-      return row.result ? 130 : 28;
-    default:
-      return 48;
-  }
-}
-
-/** The rows of `events`, built on from the previous rows when the events only grew. */
-function useRows(events: readonly LogEvent[]): LogRow[] {
-  const built = useRef<RowsState>(NO_ROWS);
-  const source = useRef<readonly LogEvent[] | null>(null);
-  if (source.current !== events) {
-    built.current = extendRows(built.current, events);
-    source.current = events;
-  }
-  return built.current.rows;
-}
 
 /**
  * The conversation of a run. While the reader is at the bottom it follows the newest event; once
@@ -57,6 +33,11 @@ export function RunLogView({
   status,
   loaded,
   error = null,
+  live = false,
+  notes,
+  locals,
+  onRetryNote,
+  onDiscardNote,
 }: {
   events: readonly LogEvent[];
   omittedBefore?: number;
@@ -64,6 +45,14 @@ export function RunLogView({
   /** The first snapshot has arrived. */
   loaded: boolean;
   error?: string | null;
+  /** The run is live, so the agent may be at work. */
+  live?: boolean;
+  /** The card's notes with their delivery, joined to the conversation. */
+  notes?: readonly TaskNote[];
+  /** The notes this browser is sending or could not send. */
+  locals?: readonly LocalNote[];
+  onRetryNote?: (localId: string) => void;
+  onDiscardNote?: (localId: string) => void;
 }) {
   const { t } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
@@ -71,14 +60,14 @@ export function RunLogView({
   const followingRef = useRef(true);
   // How many events the reader had in view when they scrolled up.
   const [seen, setSeen] = useState(events.length);
-  const rows = useRows(events);
-  // The outputs the reader opened, by the seq of the result; kept here because a row far from the
-  // view is not drawn, and must come back open.
-  const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set());
-  const toggle = useCallback((seq: number) => {
-    setOpen((held) => {
+  const { rows, working } = useChat(events, live, notes, locals);
+  // The groups and outputs the reader opened; kept here because a row far from the view is not
+  // drawn, and must come back as the reader left it.
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
+  const toggle = useCallback((key: string) => {
+    setOpened((held) => {
       const next = new Set(held);
-      if (!next.delete(seq)) next.add(seq);
+      if (!next.delete(key)) next.add(key);
       return next;
     });
   }, []);
@@ -87,7 +76,7 @@ export function RunLogView({
     count: rows.length,
     getScrollElement: () => scroller.current,
     estimateSize: (index) => estimateRow(rows[index]),
-    getItemKey: (index) => rows[index]?.event.seq ?? index,
+    getItemKey: (index) => (rows[index] ? rowKey(rows[index] as ChatRow) : index),
     overscan: OVERSCAN,
     gap: ROW_GAP,
     paddingStart: EDGE_PADDING,
@@ -147,8 +136,8 @@ export function RunLogView({
         {rows.length > 0 && (
           <div className="runlog__list" style={{ height: virtualizer.getTotalSize() }}>
             {virtualizer.getVirtualItems().map((item) => {
-              const row = rows[item.index] as LogRow;
-              const seq = outputSeq(row);
+              const row = rows[item.index] as ChatRow;
+              const last = item.index === rows.length - 1;
               return (
                 <div
                   key={item.key}
@@ -157,12 +146,21 @@ export function RunLogView({
                   className="runlog__item"
                   style={{ transform: `translateY(${item.start}px)` }}
                 >
-                  <RunLogRow row={row} open={seq !== null && open.has(seq)} onToggle={toggle} />
+                  <RunLogRow
+                    row={row}
+                    opened={row.type === 'tools' ? opened : NO_KEYS}
+                    streaming={last && working && row.type === 'message'}
+                    running={last && working && row.type === 'tools'}
+                    onToggle={toggle}
+                    onRetry={onRetryNote}
+                    onDiscard={onDiscardNote}
+                  />
                 </div>
               );
             })}
           </div>
         )}
+        {working && rows.length > 0 && <ActivityIndicator />}
         {notice && (
           <p className="runlog__notice" role={error ? 'alert' : 'status'}>
             {notice}

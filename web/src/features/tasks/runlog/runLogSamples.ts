@@ -1,4 +1,6 @@
+import type { LocalNote } from './noteDelivery';
 import type { LogEvent, RunLogState } from './runLogModel';
+import type { TaskNote } from './taskNotes';
 
 const LONG_OUTPUT = Array.from(
   { length: 24 },
@@ -88,11 +90,138 @@ export const FAILED_LOG: RunLogState = {
 };
 export const LOADING_LOG: RunLogState = { ...base, events: [], nextSeq: 0, loaded: false };
 
-/** Enough events to scroll, for the follow-the-tail stories. */
+/** Enough events to scroll, for the follow-the-tail stories: `count` steps of text, a call and its result. */
 export function manyEvents(count: number, from = 0): LogEvent[] {
-  return Array.from({ length: count }, (_, i) => ({
-    seq: from + i,
-    kind: 'assistant_text' as const,
-    text: `Step ${from + i + 1}: reading another file and checking how it is used before editing.`,
-  }));
+  return Array.from({ length: count }, (_, i) => {
+    const step = from + i;
+    const seq = step * 3;
+    return [
+      {
+        seq,
+        kind: 'assistant_text' as const,
+        text: `Step ${step + 1}: reading another file and checking how it is used before editing.`,
+      },
+      {
+        seq: seq + 1,
+        kind: 'tool_call' as const,
+        tool: { id: `m${step}`, name: 'Read', input: `src/file${step}.ts`, inputTruncated: false },
+      },
+      {
+        seq: seq + 2,
+        kind: 'tool_result' as const,
+        result: {
+          toolId: `m${step}`,
+          output: 'ok',
+          truncated: false,
+          totalBytes: 2,
+          isError: false,
+        },
+      },
+    ];
+  }).flat();
 }
+
+/** A conversation with notes in every stage of delivery, for the chat stories. */
+export const CHAT_EVENTS: LogEvent[] = [
+  { seq: 0, ts: '2026-11-30T09:00:00Z', kind: 'status', status: 'started' },
+  { seq: 1, ts: '2026-11-30T09:00:01Z', kind: 'status', status: 'turn_started' },
+  {
+    seq: 2,
+    ts: '2026-11-30T09:00:02Z',
+    kind: 'assistant_text',
+    text: 'I will start with the **run button**. The plan:\n\n- find where it is drawn\n- make its width fixed\n\nSee `RunTaskButton.tsx`.',
+  },
+  {
+    seq: 3,
+    ts: '2026-11-30T09:00:03Z',
+    kind: 'tool_call',
+    tool: { id: 'c1', name: 'Grep', input: 'RunTaskButton', inputTruncated: false },
+  },
+  {
+    seq: 4,
+    ts: '2026-11-30T09:00:04Z',
+    kind: 'tool_result',
+    result: {
+      toolId: 'c1',
+      output: 'RunTaskButton.tsx: 3 matches',
+      truncated: false,
+      totalBytes: 28,
+      isError: false,
+    },
+  },
+  {
+    seq: 5,
+    ts: '2026-11-30T09:00:05Z',
+    kind: 'tool_call',
+    tool: { id: 'c2', name: 'Bash', input: 'pnpm --dir web test', inputTruncated: false },
+  },
+  {
+    seq: 6,
+    ts: '2026-11-30T09:00:20Z',
+    kind: 'tool_result',
+    result: {
+      toolId: 'c2',
+      output: '1 test failed',
+      truncated: false,
+      totalBytes: 13,
+      isError: true,
+    },
+  },
+  {
+    seq: 7,
+    ts: '2026-11-30T09:00:25Z',
+    kind: 'user_note',
+    text: 'Please keep it small.',
+    noteId: 'Q-11',
+  },
+  {
+    seq: 8,
+    ts: '2026-11-30T09:00:40Z',
+    kind: 'user_note',
+    text: 'And add a test.',
+    noteId: 'Q-12',
+  },
+  {
+    seq: 9,
+    ts: '2026-11-30T09:00:50Z',
+    kind: 'assistant_text',
+    text: 'Understood. I am writing the test now',
+  },
+];
+
+export const CHAT_NOTES: TaskNote[] = [
+  {
+    id: 'Q-11',
+    body: 'Please keep it small.',
+    state: 'acknowledged',
+    way: 'live',
+    createdAt: '2026-11-30T09:00:25Z',
+    deliveredAt: '2026-11-30T09:00:25Z',
+  },
+  {
+    id: 'Q-12',
+    body: 'And add a test.',
+    state: 'delivered',
+    way: 'live',
+    createdAt: '2026-11-30T09:00:40Z',
+    deliveredAt: '2026-11-30T09:00:40Z',
+  },
+  {
+    id: 'Q-13',
+    body: 'When you are done, summarize the change.',
+    state: 'pending',
+    way: null,
+    createdAt: '2026-11-30T09:00:55Z',
+    deliveredAt: null,
+  },
+];
+
+export const CHAT_LOCALS: LocalNote[] = [
+  { localId: 'a', text: 'Sending this one now.', failure: null, noteId: null },
+  {
+    localId: 'b',
+    text: 'This one was refused.',
+    failure: 'The card is Done; it cannot take a note.',
+    noteId: null,
+  },
+];

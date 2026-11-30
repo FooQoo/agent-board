@@ -45,7 +45,12 @@
             },
             {
               "id": "task-runlog-runlogview--new-events-button",
-              "states": ["follows the tail", "scrolled up", "new events button", "jump to latest"],
+              "states": [
+                "follows the tail",
+                "scrolled up",
+                "new messages button",
+                "jump to latest"
+              ],
               "interaction": true
             },
             {
@@ -62,20 +67,40 @@
               "id": "task-runlog-runlogview--streaming-long-run",
               "states": ["events arriving while following the tail"],
               "interaction": false
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "file": "features/tasks/runlog/RunLogRow.tsx",
-      "exports": [
-        {
-          "name": "RunLogRow",
-          "stories": [
+            },
             {
-              "id": "task-runlog-runlogview--conversation",
-              "states": ["text row", "note row", "status row", "tool row"],
+              "id": "task-runlog-runlogview--delivery-stages",
+              "states": ["note seen", "delivered live", "queued", "sending", "refused with retry"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogview--agent-working",
+              "states": ["agent working", "activity indicator", "streaming message as plain text"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogview--turn-ended",
+              "states": ["turn ended", "assistant message as Markdown", "no activity indicator"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogview--tool-group-failed",
+              "states": ["tool group closed", "failed call marked", "tool group opened"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogview--phone-delivery-stages",
+              "states": ["phone", "note stages"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--delivery-stages-japanese-dark",
+              "states": ["Japanese", "dark theme", "note stages"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--phone-delivery-stages-japanese-dark",
+              "states": ["phone", "Japanese", "dark theme", "note stages"],
               "interaction": false
             }
           ]
@@ -219,6 +244,131 @@
           "name": "RunLogModal",
           "stories": [],
           "exclusion": "Only connects the dialog to the log stream through its hook; the dialog is covered by the RunLogDialog Stories and the hook by unit tests."
+        }
+      ]
+    },
+    {
+      "file": "features/tasks/runlog/RunLogRow.tsx",
+      "exports": [
+        {
+          "name": "RunLogRow",
+          "stories": [
+            {
+              "id": "task-runlog-runlogview--conversation",
+              "states": ["message row", "note row", "status row", "tool group row"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--delivery-stages",
+              "states": ["message row", "note row", "status row", "tool group row"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--phone-delivery-stages-japanese-dark",
+              "states": ["message row", "note row", "status row", "tool group row"],
+              "interaction": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/tasks/runlog/ChatMessage.tsx",
+      "exports": [
+        {
+          "name": "AssistantMessage",
+          "stories": [
+            {
+              "id": "task-runlog-runlogview--conversation",
+              "states": ["assistant message", "markdown", "streaming plain text"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--delivery-stages",
+              "states": ["assistant message", "markdown", "streaming plain text"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--phone-delivery-stages-japanese-dark",
+              "states": ["assistant message", "markdown", "streaming plain text"],
+              "interaction": false
+            }
+          ]
+        },
+        {
+          "name": "NoteBubble",
+          "stories": [
+            {
+              "id": "task-runlog-runlogview--conversation",
+              "states": ["note bubble", "delivery chip", "retry and discard"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--delivery-stages",
+              "states": ["note bubble", "delivery chip", "retry and discard"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--phone-delivery-stages-japanese-dark",
+              "states": ["note bubble", "delivery chip", "retry and discard"],
+              "interaction": false
+            }
+          ]
+        },
+        {
+          "name": "StatusLine",
+          "stories": [
+            {
+              "id": "task-runlog-runlogview--conversation",
+              "states": ["status line"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--delivery-stages",
+              "states": ["status line"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--phone-delivery-stages-japanese-dark",
+              "states": ["status line"],
+              "interaction": false
+            }
+          ]
+        },
+        {
+          "name": "ActivityIndicator",
+          "stories": [
+            {
+              "id": "task-runlog-runlogview--agent-working",
+              "states": ["working indicator"],
+              "interaction": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/tasks/runlog/ToolGroup.tsx",
+      "exports": [
+        {
+          "name": "ToolGroup",
+          "stories": [
+            {
+              "id": "task-runlog-runlogview--conversation",
+              "states": ["closed group", "failed call marked", "opened group", "output expanded"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--delivery-stages",
+              "states": ["closed group", "failed call marked", "opened group", "output expanded"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--phone-delivery-stages-japanese-dark",
+              "states": ["closed group", "failed call marked", "opened group", "output expanded"],
+              "interaction": false
+            }
+          ]
         }
       ]
     }

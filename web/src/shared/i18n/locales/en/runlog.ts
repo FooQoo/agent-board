@@ -22,6 +22,8 @@ export const runlogEn = {
     outputCut: 'The output was cut; {{bytes}} bytes in total.',
     inputCut: 'The input was cut.',
     toolError: 'Failed',
+    toolCalls: '{{count}} tool calls',
+    working: 'The agent is working',
     statusStarted: 'Session started',
     statusEnded: 'Session ended',
     statusError: 'Error',

@@ -6,7 +6,9 @@ import { Button } from '../../../shared/ui/button';
 import { Surface } from '../../../shared/ui/surface/Surface';
 import { RunNoteInput } from './RunNoteInput';
 import { RunLogView } from './RunLogView';
+import type { LocalNote } from './noteDelivery';
 import type { RunLogState } from './runLogModel';
+import type { TaskNote } from './taskNotes';
 import type { RunLogStatus } from './useRunLog';
 
 /** One line that says whether the run is still going, and how it ended. */
@@ -35,6 +37,10 @@ export function RunLogDialog({
   log,
   status,
   error = null,
+  notes,
+  locals,
+  onRetryNote,
+  onDiscardNote,
   actions,
   footer,
   onClose,
@@ -47,6 +53,12 @@ export function RunLogDialog({
   log: RunLogState;
   status: RunLogStatus;
   error?: string | null;
+  /** The card's notes with their delivery, joined to the conversation. */
+  notes?: readonly TaskNote[];
+  /** The notes this browser is sending or could not send. */
+  locals?: readonly LocalNote[];
+  onRetryNote?: (localId: string) => void;
+  onDiscardNote?: (localId: string) => void;
   /** Buttons at the right of the state line. */
   actions?: ReactNode;
   /** What sits under the conversation, such as the note field. */
@@ -123,6 +135,11 @@ export function RunLogDialog({
         status={status}
         loaded={log.loaded}
         error={error}
+        live={log.live}
+        notes={notes}
+        locals={locals}
+        onRetryNote={onRetryNote}
+        onDiscardNote={onDiscardNote}
       />
     </Surface>
   );
