@@ -114,7 +114,7 @@ export const Phone: StoryObj<typeof meta> = {
     const body = within(canvasElement.ownerDocument.body);
     const dialog = await body.findByRole('dialog');
     const sheet = within(dialog);
-    expect(await sheet.findByText('Builder')).toBeInTheDocument();
+    expect(await sheet.findByText('Builder', { selector: 'strong' })).toBeInTheDocument();
     expect(await sheet.findAllByRole('button', { name: /^(Edit|編集)$/ })).toHaveLength(2);
     expect(sheet.queryByRole('button', { name: /^(Connect|接続)$/ })).toBeNull();
   },

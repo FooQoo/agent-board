@@ -25,6 +25,8 @@ export function AgentDefaults({
   const [failure, setFailure] = useState<string | null>(null);
 
   const save = async (value: DefaultsInput) => {
+    // The pickers stay enabled while a change is saved, so keyboard focus stays on them.
+    if (saving) return;
     setSaving(true);
     setFailure(null);
     try {
@@ -45,7 +47,6 @@ export function AgentDefaults({
             key={role}
             role={role}
             agents={agents}
-            disabled={saving}
             onChange={(id) => void save({ [role]: id })}
           />
         ))}
@@ -62,12 +63,10 @@ export function AgentDefaults({
 function DefaultField({
   role,
   agents,
-  disabled,
   onChange,
 }: {
   role: Role;
   agents: readonly Agent[];
-  disabled: boolean;
   onChange(id: string): void;
 }) {
   const { t } = useTranslation();
@@ -83,7 +82,7 @@ function DefaultField({
         id={id}
         className="agent-settings__tool"
         value={current?.id ?? ''}
-        disabled={disabled || candidates.length === 0}
+        disabled={candidates.length === 0}
         onChange={(event) => {
           if (event.target.value) onChange(event.target.value);
         }}
