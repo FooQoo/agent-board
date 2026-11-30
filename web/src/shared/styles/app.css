@@ -689,7 +689,7 @@ ol {
   gap: 18px;
   min-width: 0;
   min-height: 0;
-  padding: 28px 20px;
+  padding: 28px var(--detail-pad-x);
   border-left: 1px solid var(--r-border);
   background: var(--r-surface);
   overflow-y: auto;
@@ -725,6 +725,8 @@ ol {
 
 .detail__close {
   flex: none;
+  /* The icon, not its target, ends as far from the right edge as the content starts from the left. */
+  margin-right: calc((var(--btn-s-icon) - 13px) / -2);
   display: inline-flex;
   align-items: center;
   justify-content: center;

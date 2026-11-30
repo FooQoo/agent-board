@@ -1,0 +1,52 @@
+import { type ReactNode, createContext, useContext, useState } from 'react';
+import { RunTaskLog } from './RunTaskLog';
+
+interface LogTarget {
+  projectId: string;
+  taskId: number;
+  title: string;
+}
+
+const RunLogContext = createContext<((target: LogTarget) => void) | null>(null);
+
+/** Opens the run log in the screen's host, when there is one; `null` where the button hosts it. */
+export function useOpenRunLog() {
+  return useContext(RunLogContext);
+}
+
+/**
+ * Hosts the run log of a card for the screen around the card detail. The log opens from a button
+ * inside the detail and the detail closes at the same time (`onOpen`), so the log cannot live in the
+ * detail: it would go with it. Closing the log leaves the detail closed.
+ */
+export function RunLogHost({
+  kind,
+  onOpen,
+  children,
+}: {
+  kind: 'dialog' | 'sheet';
+  /** Closes the card detail. */
+  onOpen: () => void;
+  children: ReactNode;
+}) {
+  const [target, setTarget] = useState<LogTarget | null>(null);
+  return (
+    <RunLogContext.Provider
+      value={(next) => {
+        setTarget(next);
+        onOpen();
+      }}
+    >
+      {children}
+      {target ? (
+        <RunTaskLog
+          kind={kind}
+          projectId={target.projectId}
+          taskId={target.taskId}
+          title={target.title}
+          onClose={() => setTarget(null)}
+        />
+      ) : null}
+    </RunLogContext.Provider>
+  );
+}

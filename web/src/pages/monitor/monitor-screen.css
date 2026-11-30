@@ -392,7 +392,12 @@
      in front, while the content ends above it. */
   box-sizing: border-box;
   padding-bottom: var(--phone-nav-height, 0px);
-  height: calc(min(calc(var(--stable-vh, 100svh) * 0.85), 720px) + var(--phone-nav-height, 0px));
+  /* The height of the card detail on a phone. The run log sheet takes the same variable (runlog.css). */
+  --detail-sheet-height: calc(
+    min(calc(var(--stable-vh, 100svh) * 0.85), 720px) +
+    var(--phone-nav-height, 0px)
+  );
+  height: var(--detail-sheet-height);
   max-height: calc(var(--stable-vh, 100svh) - var(--safe-top));
   /* The only writer of the sheet's position besides the enter and exit keyframes: the drag hook sets
      the pull, and the keyframes start or end at it. */
@@ -546,6 +551,20 @@
 .mobile-drawer__close-icon {
   width: 20px;
   height: 20px;
+}
+/* The card detail sheet's header has one padding on both sides. The close button's target is 44px wide
+   with a 20px icon centered in it, so it reaches out by the empty part of its target: the icon, and
+   the run button under it (the label row), end as far from the right edge as the title starts from the
+   left. */
+.monitor-detail-drawer {
+  --detail-header-pad-x: 16px;
+}
+.monitor-detail-drawer .mobile-drawer__header {
+  padding-right: var(--detail-header-pad-x);
+  padding-left: var(--detail-header-pad-x);
+}
+.monitor-detail-drawer .mobile-drawer__close {
+  margin-right: calc((44px - 20px) / -2);
 }
 .mobile-drawer__tabs {
   display: flex;

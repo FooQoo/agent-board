@@ -28,6 +28,7 @@ import { useResultLinkDrawer } from './hooks/useResultLinkDrawer';
 import { useLaneOverlay } from './hooks/useLaneOverlay';
 import { useReportOpen } from './hooks/useReportOpen';
 import { useSummaryLinkOpen } from './hooks/useSummaryLinkOpen';
+import { RunLogHost } from '../../features/tasks/detail/RunLogHost';
 import { StartConfirm } from '../../features/tasks/start/StartConfirm';
 import { useMonitorWrites } from './hooks/useMonitorWrites';
 import { unconnectedMonitorReadResolvers } from './contracts';
@@ -245,20 +246,22 @@ export function MonitorView(props: MonitorViewProps) {
         />
       )}
       <Suspense fallback={null}>
-        <detailDrawer.Component
-          item={detail.target}
-          open={detail.open}
-          tab={detail.tab}
-          onOpenChange={closeDrawer}
-          focusResultVersion={
-            resultLink != null && detail.target?.task.id === resultLink.taskId
-              ? resultLink.version
-              : null
-          }
-          onTabChange={detail.setTab}
-          resolvers={props.readResolvers ?? unconnectedMonitorReadResolvers}
-          problems={freshness.snapshotProblems}
-        />
+        <RunLogHost kind="sheet" onOpen={() => detail.close(false)}>
+          <detailDrawer.Component
+            item={detail.target}
+            open={detail.open}
+            tab={detail.tab}
+            onOpenChange={closeDrawer}
+            focusResultVersion={
+              resultLink != null && detail.target?.task.id === resultLink.taskId
+                ? resultLink.version
+                : null
+            }
+            onTabChange={detail.setTab}
+            resolvers={props.readResolvers ?? unconnectedMonitorReadResolvers}
+            problems={freshness.snapshotProblems}
+          />
+        </RunLogHost>
       </Suspense>
       <Freshness
         state={freshness.state}
