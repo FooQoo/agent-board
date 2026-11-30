@@ -275,7 +275,7 @@ mod tests {
             &notes,
             Some(handoff),
             "Demo",
-            false,
+            Finish::Local,
         );
         let card = brief.find("Details.").unwrap();
         let earlier = brief.find("## What the earlier runs did").unwrap();
@@ -326,7 +326,7 @@ mod tests {
         for publish in [true, false] {
             let finish = Finish::for_card(Some("RUN"), publish);
             assert_eq!(finish, Finish::Commit { epic: "RUN" });
-            let fresh = run_brief(7, "Fix it", "Details.", &[], "Demo", finish);
+            let fresh = run_brief(7, "Fix it", "Details.", &[], None, "Demo", finish);
             let resumed = continue_brief(7, "Fix it", "Details.", &[], "Demo", finish);
             for brief in [fresh, resumed] {
                 assert!(brief.contains("## Finish at the commit"));
