@@ -50,7 +50,7 @@ export const commonJa = {
   },
   agentConnection: {
     entryTitle: 'エージェント',
-    entryBody: 'エージェントの登録と、使うツールの選択ができます。',
+    entryBody: 'エージェントの登録と、ツールと役割の選択ができます。',
     entryAction: '管理',
     title: 'エージェント',
     loading: 'エージェントを読み込み中…',
@@ -71,6 +71,21 @@ export const commonJa = {
       codex: 'Codex',
       'claude-code': 'Claude Code',
       unregistered: '{{id}}（未登録）',
+    },
+    role: {
+      label: '役割',
+      none: 'なし',
+      planning: '計画',
+      execution: '実行',
+      both: '計画と実行',
+    },
+    defaults: {
+      title: '既定',
+      planning: '計画の既定',
+      execution: '実行の既定',
+      unset: '未設定',
+      noCandidate: 'この役割のエージェントがいません',
+      saveFailed: '既定を変更できませんでした。もう一度お試しください。',
     },
     providers: {
       title: '外部プロバイダー',

@@ -1,8 +1,9 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../shared/ui/button';
 import { Surface } from '../../shared/ui/surface/Surface';
 import { AgentIdentity } from '../../shared/ui/agent/AgentIdentity';
+import { AgentDefaults } from './AgentDefaults';
 import { AgentRegistrationForm } from './AgentRegistrationForm';
 import { ExternalProviders } from './ExternalProviders';
 import { loadAgents, type Agent } from '../../shared/api/agents';
@@ -35,6 +36,12 @@ export function AgentConnectionSettings({
   const [edit, setEdit] = useState<Agent | 'new' | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [prepareFailed, setPrepareFailed] = useState(false);
+  /** Counts the writes, so a list read after one write cannot replace a later write's list. */
+  const writes = useRef(0);
+  const showWritten = (list: Agent[]) => {
+    writes.current += 1;
+    setAgents(list);
+  };
 
   useEffect(() => {
     let active = true;
@@ -71,10 +78,19 @@ export function AgentConnectionSettings({
   const save = async (value: AgentInput) => {
     const id = edit && edit !== 'new' ? edit.id : undefined;
     const saved = await saveAgent(projectId, value, id);
+    const write = ++writes.current;
     setAgents((current) =>
       id
         ? (current ?? []).map((item) => (item.id === id ? saved : item))
         : [...(current ?? []), saved],
+    );
+    // An agent that gains a role becomes its default when the role has none, so read the marks
+    // again; the saved agent is already shown if this read fails.
+    void loadAgents(projectId).then(
+      (list) => {
+        if (writes.current === write) setAgents(list);
+      },
+      () => {},
     );
   };
 
@@ -118,6 +134,7 @@ export function AgentConnectionSettings({
               {prepareFailed && <p role="alert">{t('agentConnection.saveFailed')}</p>}
             </div>
           )}
+          <AgentDefaults projectId={projectId} agents={agents} onSaved={showWritten} />
           {edit === 'new' ? (
             <AgentRegistrationForm
               providers={providers}

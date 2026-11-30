@@ -28,7 +28,7 @@ export async function postTask<T>(path: string, value: unknown): Promise<T> {
 }
 
 export async function writeJson<T>(
-  method: 'POST' | 'PATCH',
+  method: 'POST' | 'PATCH' | 'PUT',
   path: string,
   value: unknown,
 ): Promise<T> {

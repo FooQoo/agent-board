@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Agent } from '../../api/agents';
+import { roleChoiceOf, type Agent } from '../../api/agents';
 import { useToolLabel } from './useToolLabel';
 import './agent.css';
 
@@ -29,12 +29,18 @@ export function AgentAvatar({ id, name }: Pick<Agent, 'id' | 'name'>) {
 export function AgentIdentity({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
   const toolLabel = useToolLabel(agent.tool);
+  const role = roleChoiceOf(agent.roles);
+  // The tool and the role, each left out while the agent has none.
+  const details = [
+    agent.tool ? toolLabel : '',
+    role === 'none' ? '' : t(`agentConnection.role.${role}`),
+  ].filter(Boolean);
   return (
     <span className="agent-identity">
       <AgentAvatar {...agent} />
       <span className="agent-identity__text">
         <strong>{agent.name}</strong>
-        <span>{agent.tool ? toolLabel : ''}</span>
+        <span>{details.join(' · ')}</span>
       </span>
       <span className="agent-identity__status">
         {t(agent.connection ? 'agentConnection.connected' : 'agentConnection.disconnected')}

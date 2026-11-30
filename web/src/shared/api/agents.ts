@@ -11,6 +11,24 @@ export interface AgentRoles {
   execution: boolean;
 }
 
+/** The four choices of the role picker; each stands for one pair of roles. */
+export const AGENT_ROLE_CHOICES = ['none', 'planning', 'execution', 'both'] as const;
+export type AgentRoleChoice = (typeof AGENT_ROLE_CHOICES)[number];
+
+export function roleChoiceOf(roles: AgentRoles): AgentRoleChoice {
+  if (roles.planning && roles.execution) return 'both';
+  if (roles.planning) return 'planning';
+  if (roles.execution) return 'execution';
+  return 'none';
+}
+
+export function rolesOf(choice: AgentRoleChoice): AgentRoles {
+  return {
+    planning: choice === 'planning' || choice === 'both',
+    execution: choice === 'execution' || choice === 'both',
+  };
+}
+
 export interface Agent {
   id: string;
   name: string;
