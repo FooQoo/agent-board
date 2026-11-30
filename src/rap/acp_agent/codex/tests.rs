@@ -42,7 +42,7 @@ struct Session {
 impl Session {
     fn new(mode: &str) -> Self {
         let mut codex = Codex::default();
-        let first = codex.start(&open(None, mode));
+        let first = codex.start(&open(None, mode)).write;
         Self {
             codex,
             events: Vec::new(),

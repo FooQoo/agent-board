@@ -17,6 +17,7 @@
 
 mod actor;
 mod bridge;
+mod claude;
 mod codex;
 mod server;
 mod translate;
@@ -40,8 +41,9 @@ pub fn run_from_args(args: &[OsString]) -> Option<i32> {
     let name = args.get(2).and_then(|word| word.to_str());
     let (adapter, program, variable): (&'static Adapter, &str, &str) = match name {
         Some("codex") => (&codex::ADAPTER, "codex", "RAP_CODEX_PATH"),
+        Some("claude") => (&claude::ADAPTER, "claude", "RAP_CLAUDE_PATH"),
         _ => {
-            eprintln!("usage: rap acp <codex>");
+            eprintln!("usage: rap acp <codex|claude>");
             return Some(2);
         }
     };

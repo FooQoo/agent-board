@@ -79,8 +79,9 @@ pub struct Step {
 }
 
 pub trait Translator: Send {
-    /// The first lines for the CLI, once it runs.
-    fn start(&mut self, open: &Open) -> Vec<String>;
+    /// What happens once the CLI runs: its first lines, and the session opening when the id
+    /// is known already.
+    fn start(&mut self, open: &Open) -> Step;
 
     fn on_line(&mut self, line: &Value) -> Step;
 

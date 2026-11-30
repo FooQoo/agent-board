@@ -258,14 +258,17 @@ impl Codex {
 }
 
 impl Translator for Codex {
-    fn start(&mut self, open: &Open) -> Vec<String> {
+    fn start(&mut self, open: &Open) -> Step {
         self.mode = open.mode.clone();
         self.open = Some(open.clone());
         let params = json!({
             "clientInfo": {"name": "rap-acp-codex", "title": "rap", "version": env!("CARGO_PKG_VERSION")},
             "capabilities": {},
         });
-        vec![self.request("initialize", params, Pending::Initialize)]
+        Step {
+            write: vec![self.request("initialize", params, Pending::Initialize)],
+            ..Step::default()
+        }
     }
 
     fn on_line(&mut self, line: &Value) -> Step {

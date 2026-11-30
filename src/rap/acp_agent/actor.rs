@@ -58,8 +58,12 @@ impl Actor {
             prompt: None,
             steers: HashMap::new(),
         };
-        if self.bridge.write(&first).is_err() {
+        if self.bridge.write(&first.write).is_err() {
             self.fail_open("the agent process closed its input");
+            return;
+        }
+        if !self.events(&mut state, first.events) {
+            self.bridge.kill();
             return;
         }
         loop {
@@ -114,7 +118,12 @@ impl Actor {
         };
         let step = self.translator.on_line(&value);
         self.write(step.write);
-        for event in step.events {
+        self.events(state, step.events)
+    }
+
+    /// Act on the events of a step. `false` ends the session.
+    fn events(&mut self, state: &mut State, events: Vec<Event>) -> bool {
+        for event in events {
             match event {
                 Event::Opened(id) => {
                     state.session = id.clone();
