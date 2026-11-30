@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { TaskAgentRun } from '../../../features/tasks/detail/TaskAgentRun';
-import { WorktreeStatus } from '../../../features/tasks/worktree/WorktreeStatus';
 import { Drawer } from '../../../shared/ui/drawer';
 import { MonitorDrawerPanels } from './MonitorDrawerPanels';
 import type { Problem } from '../../../shared/api/contracts';
@@ -58,16 +57,6 @@ export function MonitorDetailDrawer({
         </div>
       }
     >
-      {open && (
-        <div className="monitor-task-agent">
-          <WorktreeStatus
-            key={`${item.projectId}:${task.id}`}
-            projectId={item.projectId}
-            task={task}
-            compact
-          />
-        </div>
-      )}
       <MonitorDrawerPanels
         item={item}
         tab={tab}
