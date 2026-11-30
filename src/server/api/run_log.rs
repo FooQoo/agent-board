@@ -27,7 +27,7 @@ use tokio_stream::wrappers::ReceiverStream;
 use super::parse_task_id;
 use super::rap::rap_error;
 use crate::rap::run_log_source::{LogAttempt, RunLogState};
-use crate::rap::runlog::{LogEvent, LogProvider, LogTail, notes_path};
+use crate::rap::runlog::{LogEvent, LogKind, LogProvider, LogStatus, LogTail, notes_path};
 use crate::rap::scheduler::output_path;
 use crate::rap::{RapStore, WorkId};
 use crate::server::AppState;
@@ -171,6 +171,24 @@ fn state_of(store: &RapStore, work: WorkId) -> Option<RunLogState> {
     store.run_log_state(work).ok().flatten()
 }
 
+/// The first event of a card's log when its worktree was seeded or set up: a status row whose
+/// detail is the end of the output, an error when the setup command did not succeed.
+fn setup_event(store: &RapStore, work: WorkId) -> Option<LogEvent> {
+    let (project, task) = store.board_run_of(work).ok().flatten()?;
+    let row = store.worktree_of(&project, task).ok().flatten()?;
+    if row.setup_log.trim().is_empty() {
+        return None;
+    }
+    let mut event = LogEvent::new(LogKind::Status, None);
+    event.status = Some(if row.setup_exit.is_some_and(|code| code != 0) {
+        LogStatus::Error
+    } else {
+        LogStatus::Started
+    });
+    event.detail = Some(format!("Worktree setup\n{}", row.setup_log.trim()));
+    Some(event)
+}
+
 fn follow(store: &RapStore, work: WorkId, dir: &std::path::Path, after: Option<u64>, tx: &Out) {
     let wanted = |event: &LogEvent| after.is_none_or(|after| event.seq > after);
     let mut follower = Follower {
@@ -184,6 +202,13 @@ fn follow(store: &RapStore, work: WorkId, dir: &std::path::Path, after: Option<u
     };
     let mut newest: VecDeque<LogEvent> = VecDeque::new();
     let mut omitted = 0_usize;
+    // What the project's setup command printed in the card's new worktree comes first.
+    if let Some(event) = setup_event(store, work) {
+        follower.next_seq = 1;
+        if wanted(&event) {
+            newest.push_back(event);
+        }
+    }
     follower.advance(&state.attempts, !state.live, &mut |event| {
         if !wanted(&event) {
             return;

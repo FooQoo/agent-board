@@ -54,6 +54,29 @@
   text-align: start;
 }
 
-.monitor-task-agent {
-  margin: 0.2rem 0.75rem 0.25rem;
+.task-agent-run {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  --run-width: 8.5rem;
+}
+
+.task-agent-run[data-compact] {
+  --run-width: 6.5rem;
+}
+
+/* Never narrower than the button and the agent's picture: only the agent's name is cut. */
+.task-agent-run[data-agent] {
+  min-width: calc(var(--run-width) + 4px + 2.25rem);
+}
+
+/* The agent gives way to the run button: a long name is cut, the button keeps its width. */
+.task-agent-run .task-agent {
+  flex: 0 1 auto;
+  max-width: 8rem;
+  font-size: 12px;
+}
+
+.task-agent-run > :not(.task-agent) {
+  flex: none;
 }

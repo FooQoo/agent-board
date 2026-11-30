@@ -14,7 +14,8 @@ import { DraftBanner } from './DraftBanner';
 import { useFinalizeDraft } from './useFinalizeDraft';
 import { BacklogBanner } from './BacklogBanner';
 import { PreviewAction } from './PreviewAction';
-import { RunTaskButton } from './RunTaskButton';
+import { WorktreeStatus } from '../worktree/WorktreeStatus';
+import { TaskAgentRun } from './TaskAgentRun';
 import './detail.css';
 
 export interface DetailPanelProps {
@@ -243,6 +244,7 @@ function DetailBody({
       onToggleCondition={archived ? undefined : toggleCondition}
       onOpenEpic={onOpenEpic}
       renderEpicLabel={renderEpicLabel}
+      agentInHeader={!archived}
       toolbar={
         archived ? (
           <div className="detail__toolbar" role="toolbar" aria-label={t('detail.toolbar')}>
@@ -268,7 +270,7 @@ function DetailBody({
           </div>
         ) : (
           <div className="detail__toolbar" role="toolbar" aria-label={t('detail.toolbar')}>
-            <RunTaskButton projectId={projectId} task={task} disabled={operationSaving} />
+            <TaskAgentRun projectId={projectId} task={task} disabled={operationSaving} />
             <PreviewAction onPreview={() => onPreview?.(task)} />
             <DeleteButton
               ref={deleteButton}
@@ -283,6 +285,7 @@ function DetailBody({
       attachmentUrl={attachmentUrl}
     >
       {!archived && toolbarExtra}
+      {!archived && <WorktreeStatus projectId={projectId} task={task} />}
       {task.taskStatus === 'backlog' && !archived && (
         <BacklogBanner busy={sendBusy} onSend={onSend ? () => onSend(task.id) : undefined} />
       )}

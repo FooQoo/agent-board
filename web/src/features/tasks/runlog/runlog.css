@@ -7,10 +7,21 @@
   overflow: hidden;
 }
 
+/* The log has the height of the card detail: the docked panel on a desktop window, the sheet on a phone. */
+.modal.surface-modal.runlog-surface {
+  height: var(--detail-panel-height);
+  max-height: none;
+}
+
 .surface-modal.runlog-surface .surface__body {
-  /* What is left of a short window after the header, the bar, the footer, and the padding. */
-  height: min(640px, calc(var(--stable-vh, 100svh) - 240px));
+  flex: 1 1 0;
   min-height: 160px;
+}
+
+/* Closed keyboard: the sheet is as tall as the card detail sheet. With the keyboard open the shared
+   fit-to-keyboard rule (drawer.css) wins, as it has the higher specificity. */
+.mobile-drawer.runlog-surface.mobile-drawer--fit-keyboard[data-slot="drawer-popup"] {
+  height: var(--detail-sheet-height);
 }
 
 .runlog-surface .surface__footer:empty {
@@ -54,9 +65,8 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  gap: 10px;
   min-height: 0;
-  padding: 8px 10px;
+  padding: 0 10px;
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--r-border);
@@ -72,6 +82,33 @@
   color: var(--r-muted);
   font-size: 12px;
   text-align: center;
+}
+
+.runlog__omitted {
+  flex: none;
+  padding-bottom: 6px;
+}
+
+.runlog__notice {
+  padding: 8px 0;
+}
+
+/* The rows are placed by the virtualizer: the list has the height of them all, and each drawn row sits
+   at its offset. A row's height is measured, so it may grow (an opened output) and the rest follow. */
+.runlog__list {
+  position: relative;
+  flex: none;
+  width: 100%;
+}
+
+.runlog__item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  contain: layout style;
 }
 
 .runlog__new {

@@ -155,6 +155,44 @@ export async function freePort(preferred = 0) {
   return port;
 }
 
+/**
+ * Stand-in `claude` and `codex` commands in `dir/agent-bin`, for the board's server to find on PATH. Sending a
+ * request that names no card starts a planning session of the default agent's tool, and a machine that only
+ * records (a CI runner) has neither agent. The stand-in starts and ends cleanly without doing anything, so the
+ * script puts the plan on the board itself. Returns the folder to put first on the server's PATH.
+ */
+export function standInAgents(dir) {
+  const bin = path.join(dir, 'agent-bin');
+  mkdirSync(bin, { recursive: true });
+  const script = [
+    '#!/bin/sh',
+    `echo '{"type":"system","subtype":"init","session_id":"stand-in-session"}'`,
+    `echo '{"type":"result","subtype":"success"}'`,
+    '',
+  ].join('\n');
+  for (const name of ['claude', 'codex']) writeFileSync(path.join(bin, name), script, { mode: 0o755 });
+  return bin;
+}
+
+/**
+ * Sets the tool of the project's default agent (Settings does the same), so a request without a card can start a
+ * planning session. `origin` is the running board.
+ */
+export async function setDefaultAgentTool(origin, home, projectName, projectId, tool = 'claude-code') {
+  const { agents } = cli(home, ['--project', projectName, 'agent', 'ls']);
+  const agent = agents.find((candidate) => candidate.isDefault);
+  if (!agent) throw new Error('The sample project has no default agent');
+  const html = await (await fetch(`${origin}/`)).text();
+  const token = html.match(/<meta name="rap-token" content="([^"]*)"/)?.[1];
+  if (!token) throw new Error(`no write token in the page at ${origin}`);
+  const response = await fetch(`${origin}/api/projects/${projectId}/agents/${agent.id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Origin: origin, 'Sec-Fetch-Site': 'same-origin', 'X-Rap-Token': token },
+    body: JSON.stringify({ tool }),
+  });
+  if (!response.ok) throw new Error(`Setting the agent's tool failed: ${response.status} ${await response.text()}`);
+}
+
 /** Stops what `startServer` returned: the phone entrance, or any child process. */
 export async function stop(server) {
   if (typeof server?.stop === 'function') return server.stop();

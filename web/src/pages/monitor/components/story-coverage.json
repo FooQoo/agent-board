@@ -37,6 +37,20 @@
               "id": "pages-monitor-components-monitordetaildrawer--detail-failure",
               "states": ["read error", "retry", "frame kept"],
               "interaction": true
+            },
+            {
+              "id": "pages-monitor-components-monitordetaildrawer--header-padding-even",
+              "states": [
+                "header padding even on both sides",
+                "close button reachable",
+                "phone 390"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "pages-monitor-components-monitordetaildrawer--header-padding-even-narrow-japanese-dark",
+              "states": ["header padding even on both sides", "phone 320", "Japanese", "dark"],
+              "interaction": true
             }
           ]
         },

@@ -12,6 +12,7 @@ import { ArchiveList } from '../pages/archive/ui/ArchiveList';
 import { EpicList } from '../pages/epics/ui/EpicList';
 import { EpicDetailPanel, EpicDetailPlaceholder } from '../pages/epics/ui/EpicDetailPanel';
 import { DetailPanel } from '../features/tasks/detail/DetailPanel';
+import { RunLogHost } from '../features/tasks/detail/RunLogHost';
 import { ResizeHandle } from '../shared/ui/resize-handle/ResizeHandle';
 import { StatusBar } from '../shared/ui/status-bar/StatusBar';
 import { StalePageNotice } from '../shared/ui/stale-page-notice/StalePageNotice';
@@ -99,7 +100,8 @@ export function BoardWorkspace({
     />
   );
   return (
-    <>
+    // The run log is hosted here: opening it closes the card detail, which would take it down too.
+    <RunLogHost kind="dialog" onOpen={actions.onCloseDetails}>
       {stalePage ? <StalePageNotice /> : null}
       <Header
         menu
@@ -306,6 +308,6 @@ export function BoardWorkspace({
                           : 'notSynced'
         }
       />
-    </>
+    </RunLogHost>
   );
 }

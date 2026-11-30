@@ -1,6 +1,6 @@
 //! A person stops the run of a card: the child is interrupted and, when it stays, killed with
-//! its group; the card goes to Paused with one history entry; the session stays saved so a note
-//! resumes it; and Run now starts no second run while the card is stopped. The provider is a
+//! its group; the card goes to Paused with one history entry; and the session stays saved, so
+//! Run now or a note resumes it. The provider is a
 //! stand-in `claude` script on `PATH`. Each test runs in its own process, so the `PATH` change
 //! is private.
 
@@ -233,7 +233,7 @@ fn human(reason: &str) -> ChangeContext {
 }
 
 #[test]
-fn stopping_a_run_interrupts_it_pauses_the_card_once_and_a_note_resumes_it() {
+fn stopping_a_run_interrupts_it_pauses_the_card_once_and_run_now_resumes_it() {
     let board = Board::start(false);
     board.start_running_card();
     let before = board.task_files().matches("reason:").count();
@@ -263,18 +263,16 @@ fn stopping_a_run_interrupts_it_pauses_the_card_once_and_a_note_resumes_it() {
     assert_eq!(files.matches("reason:").count(), before + 1, "{files}");
     assert!(!files.contains("The board's session ended"), "{files}");
 
-    // The run is final: it is not retried, and Run now starts no second run.
+    // The run is final: it is not retried.
     std::thread::sleep(Duration::from_millis(2500));
     assert!(!board.out.join("args-2.txt").exists());
     assert_eq!(board.run_state()["state"], "ended");
-    assert_eq!(board.run_now(), 409);
-    assert!(!board.out.join("args-2.txt").exists());
 
-    // A note resumes the saved session from where it stopped.
-    let (status, body) = board.send(&[("text", "Go on with the tests.")]);
-    assert_eq!(status, 201, "{body}");
-    assert!(body["resumedWorkId"].as_i64().is_some(), "{body}");
+    // Run now resumes the saved session from where it stopped, without a note.
+    assert_eq!(board.run_now(), 202);
     board.wait_for("the resumed start", |b| b.out.join("args-2.txt").exists());
+    let first = std::fs::read_to_string(board.out.join("stdin-2.txt")).unwrap_or_default();
+    assert!(first.contains("Continue the work of board task"), "{first}");
     let args = std::fs::read_to_string(board.out.join("args-2.txt")).unwrap();
     let lines: Vec<&str> = args.lines().collect();
     let at = lines

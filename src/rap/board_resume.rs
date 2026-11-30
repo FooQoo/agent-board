@@ -47,6 +47,58 @@ impl RapStore {
         })
     }
 
+    /// Records that the attempt of `session` resumed a saved session and failed before the
+    /// provider reported it: the session could not be resumed. Its id is forgotten, so a
+    /// retry of the same work item starts a new session, and the card's next run does too.
+    pub fn record_resume_failure(
+        &self,
+        work: WorkId,
+        session: super::SessionId,
+        at: i64,
+    ) -> Result<(), RapError> {
+        self.write(|tx| {
+            tx.execute(
+                "UPDATE sessions SET native_id = NULL WHERE id = ?1",
+                [session.0],
+            )?;
+            tx.execute(
+                "UPDATE board_runs SET resume_failed_at = COALESCE(resume_failed_at, ?1)
+                 WHERE work_id = ?2",
+                params![at, work.0],
+            )?;
+            Ok(())
+        })
+    }
+
+    /// The latest work item of a board card whose resume of a saved session failed, if any.
+    /// A saved session older than it is the one that could not be resumed.
+    pub fn board_resume_failure(
+        &self,
+        project_id: &str,
+        task_id: i64,
+    ) -> Result<Option<i64>, RapError> {
+        self.read(|conn| {
+            Ok(conn.query_row(
+                "SELECT MAX(work_id) FROM board_runs
+                 WHERE project_id = ?1 AND task_id = ?2 AND resume_failed_at IS NOT NULL",
+                params![project_id, task_id],
+                |row| row.get(0),
+            )?)
+        })
+    }
+
+    /// Whether a board card has run from the board before, so that a run without a saved
+    /// session is a run whose earlier session was never saved.
+    pub fn board_card_has_run(&self, project_id: &str, task_id: i64) -> Result<bool, RapError> {
+        self.read(|conn| {
+            Ok(conn.query_row(
+                "SELECT EXISTS(SELECT 1 FROM board_runs WHERE project_id = ?1 AND task_id = ?2)",
+                params![project_id, task_id],
+                |row| row.get(0),
+            )?)
+        })
+    }
+
     /// Gives a work item that was just authorized (its `contract`) the session to resume, as
     /// if an earlier attempt of that session had stopped for a retry. The scheduler then
     /// reuses the session, and the next attempt is a resume of `native_id`.

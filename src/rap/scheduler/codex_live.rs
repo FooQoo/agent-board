@@ -20,6 +20,7 @@ use super::live::{Dialect, LiveError, LiveHub, LiveInput, now_millis};
 use super::output::Observed;
 use super::providers::ProviderCommand;
 use super::runner::LaunchRequest;
+use crate::rap::worktree::sandbox::git_writable_roots;
 
 /// How long to wait for the reply to one request.
 const REPLY_WAIT: Duration = Duration::from_secs(20);
@@ -201,16 +202,24 @@ fn open(dialect: &CodexDialect, input: &LiveInput, request: &LaunchRequest, prom
         return false;
     }
     let workspace = request.claim.workspace.to_string_lossy().into_owned();
+    // A card's git worktree commits into the main repository's git folders, which the sandbox
+    // must be told it may write.
+    let roots = git_writable_roots(&request.claim.workspace);
+    let config = if roots.is_empty() {
+        Value::Null
+    } else {
+        json!({"sandbox_workspace_write": {"writable_roots": roots}})
+    };
     let started = match &request.claim.native_id {
         Some(id) => dialect.request(
             input,
             "thread/resume",
-            json!({"threadId": id, "cwd": workspace, "sandbox": "workspace-write", "approvalPolicy": "never"}),
+            json!({"threadId": id, "cwd": workspace, "sandbox": "workspace-write", "approvalPolicy": "never", "config": config}),
         ),
         None => dialect.request(
             input,
             "thread/start",
-            json!({"cwd": workspace, "sandbox": "workspace-write", "approvalPolicy": "never"}),
+            json!({"cwd": workspace, "sandbox": "workspace-write", "approvalPolicy": "never", "config": config}),
         ),
     };
     let Some(thread) = started
@@ -219,7 +228,7 @@ fn open(dialect: &CodexDialect, input: &LiveInput, request: &LaunchRequest, prom
     else {
         return false;
     };
-    dialect.observed.set_native_id(Some(thread.clone()));
+    dialect.observed.report_native_id(thread.clone());
     *dialect.thread_id.lock().unwrap_or_else(|e| e.into_inner()) = Some(thread.clone());
     if dialect.start_turn(input, &thread, prompt).is_err() {
         return false;

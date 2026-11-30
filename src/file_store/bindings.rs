@@ -35,7 +35,7 @@ pub fn resolve_project(
     let folder = files
         .bindings()?
         .into_iter()
-        .filter(|binding| binding.project_id == *project)
+        .filter(|binding| binding.project_id == *project && !binding.worktree)
         .map(|binding| binding.folder)
         .find(|folder| folder.is_dir())
         .ok_or_else(|| CliError::ProjectHasNoFolder {
@@ -54,6 +54,9 @@ const BINDINGS_LOCK: &str = ".bindings.lock";
 pub struct Binding {
     pub project_id: ProjectId,
     pub folder: PathBuf,
+    /// A card's git worktree. It lets the hook and the `rap` command find the project from
+    /// inside it, and is never the project's own folder.
+    pub worktree: bool,
 }
 
 /// The project a folder resolves to and the bound folder that decided it.
@@ -75,6 +78,8 @@ struct BindingsFile {
 struct BindingEntry {
     project_id: String,
     folder: PathBuf,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    worktree: bool,
 }
 
 /// The folder as an absolute path with no symbolic links, which is how
@@ -102,7 +107,7 @@ impl FileStore {
             .join(BINDINGS_FILE)
     }
 
-    fn bindings_lock_path(&self) -> PathBuf {
+    pub(super) fn bindings_lock_path(&self) -> PathBuf {
         self.bindings_path().with_file_name(BINDINGS_LOCK)
     }
 
@@ -142,12 +147,13 @@ impl FileStore {
                 Ok(Binding {
                     project_id,
                     folder: entry.folder,
+                    worktree: entry.worktree,
                 })
             })
             .collect()
     }
 
-    fn write_bindings(&self, bindings: &[Binding]) -> Result<(), CliError> {
+    pub(super) fn write_bindings(&self, bindings: &[Binding]) -> Result<(), CliError> {
         let file = BindingsFile {
             format_version: FORMAT_VERSION,
             bindings: bindings
@@ -155,6 +161,7 @@ impl FileStore {
                 .map(|b| BindingEntry {
                     project_id: b.project_id.as_str().to_string(),
                     folder: b.folder.clone(),
+                    worktree: b.worktree,
                 })
                 .collect(),
         };
@@ -196,6 +203,7 @@ impl FileStore {
         let binding = Binding {
             project_id: id.clone(),
             folder: folder.to_path_buf(),
+            worktree: false,
         };
         bindings.push(binding.clone());
         self.write_bindings(&bindings)?;

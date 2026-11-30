@@ -219,12 +219,11 @@ fn a_note_for_a_stopped_card_resumes_its_saved_session_and_is_delivered_by_resum
         .position(|l| *l == "--resume")
         .expect("--resume");
     assert_eq!(lines[at + 1], "stand-in-session");
+    // The resumed session is asked to continue, with the card as it is now and the note.
     let first = board.stdin(2);
+    assert!(first.contains("Continue the work of board task"), "{first}");
+    assert!(first.contains("do it"), "{first}");
     assert!(first.contains("Use the new API."), "{first}");
-    assert!(
-        !first.contains("do it"),
-        "the resumed session is not given the task text again: {first}"
-    );
 
     // The resumed run is live: a note sent now is typed into it, not started as a second run.
     let (status, body) = board.send("While you work.");
@@ -238,7 +237,7 @@ fn a_note_for_a_stopped_card_resumes_its_saved_session_and_is_delivered_by_resum
 }
 
 #[test]
-fn a_note_is_refused_when_the_assignee_has_no_tool_or_another_one() {
+fn a_note_is_refused_without_a_tool_and_starts_a_new_session_for_another_tool() {
     let board = Board::start(true);
     assert_eq!(board.run_now(), 202);
     board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
@@ -261,15 +260,24 @@ fn a_note_is_refused_when_the_assignee_has_no_tool_or_another_one() {
             .unwrap()
             .contains("no agent with a tool")
     );
+    assert!(board.notes().is_empty(), "a refused note is not stored");
+    // The saved session belongs to Claude Code, so a Codex run starts a new session, and the
+    // card's history says why.
     reassign("Other tool", Some("codex"));
     let (status, body) = board.send("Anyone there?");
-    assert_eq!(status, 409, "{body}");
+    assert_eq!(status, 201, "{body}");
+    assert!(body["resumedWorkId"].as_i64().is_some(), "{body}");
+    let task = board.store.task(&board.project, board.card).unwrap();
     assert!(
-        body["error"]
-            .as_str()
-            .unwrap()
-            .contains("belongs to claude_code")
+        task.history
+            .iter()
+            .any(|h| h.reason.contains("belongs to claude_code")
+                && h.reason.contains("starts a new session")),
+        "{:?}",
+        task.history
     );
-    assert!(board.notes().is_empty(), "a refused note is not stored");
-    assert!(board.args(2).is_empty(), "no second run started");
+    assert!(
+        board.args(2).is_empty(),
+        "the stand-in Claude Code did not start"
+    );
 }

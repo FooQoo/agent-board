@@ -18,6 +18,7 @@ use crate::rap::{RapStore, SessionPhase};
 
 mod command;
 mod orphan;
+mod resume;
 mod signals;
 
 use command::Launch;
@@ -256,6 +257,7 @@ impl ProviderAdapter for CliProviderAdapter {
                     entry
                         .driver
                         .exited_clean(entry.live, status.success(), &entry.observed);
+                let native_id = self.id_after_end(claim, clean, &entry.observed, native_id);
                 live.remove(&claim.attempt_id.0);
                 self.record_end(claim, exit_code, &denied);
                 eprintln!(
