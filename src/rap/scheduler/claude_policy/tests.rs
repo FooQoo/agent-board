@@ -8,6 +8,12 @@ use crate::rap::worktree::sandbox::linked_git_dirs;
 
 thread_local! {
     static SUPPORT: RefCell<Result<(), String>> = const { RefCell::new(Ok(())) };
+    static USER: RefCell<Option<UserPolicy>> = const { RefCell::new(None) };
+}
+
+/// Give the launches of this test a user policy (or the defaults again with `None`).
+pub(crate) fn set_user_policy(policy: Option<UserPolicy>) {
+    USER.with(|cell| *cell.borrow_mut() = policy);
 }
 
 /// Make the sandbox unavailable (or available again) for the launches of this test.
@@ -34,7 +40,7 @@ pub(crate) fn launch_for(workspace: &Path) -> Launch {
 }
 
 pub(crate) fn current_user_policy() -> UserPolicy {
-    UserPolicy::default()
+    USER.with(|cell| cell.borrow().clone()).unwrap_or_default()
 }
 
 fn settings(launch: &Launch) -> Value {

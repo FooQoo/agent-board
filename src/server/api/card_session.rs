@@ -146,6 +146,7 @@ pub(crate) fn enqueue_card_run(
     let publish = super::run_publish::publish_enabled(
         &crate::mode::data_dir_of(&state.shared),
         run.workspace,
+        run.provider,
     );
     let (brief, way) = match choice {
         SessionChoice::Resume(_) => (

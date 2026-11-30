@@ -2,7 +2,7 @@
 //!
 //! ```json
 //! { "deny": [], "allow": [], "allowWrite": [], "allowedDomains": [],
-//!   "sandbox": "auto", "publish": true }
+//!   "sandbox": "auto", "publish": true, "codexPublish": false }
 //! ```
 //!
 //! Every field is optional. A file that cannot be read as these fields never fails a run: an
@@ -26,6 +26,9 @@ pub struct UserPolicy {
     pub sandbox: bool,
     /// Whether the session may push its branch and use `gh` for its pull request.
     pub publish: bool,
+    /// Whether a Codex execution session may publish too. Off by default: Codex has no domain
+    /// list and no per-session deny list, so publishing opens its network without them.
+    pub codex_publish: bool,
 }
 
 impl Default for UserPolicy {
@@ -37,6 +40,7 @@ impl Default for UserPolicy {
             allowed_domains: Vec::new(),
             sandbox: true,
             publish: true,
+            codex_publish: false,
         }
     }
 }
@@ -96,6 +100,7 @@ pub fn parse(text: &str) -> Loaded {
                 _ => None,
             },
             "publish" => value.as_bool().map(|flag| policy.publish = flag),
+            "codexPublish" => value.as_bool().map(|flag| policy.codex_publish = flag),
             _ => {
                 loaded
                     .notes

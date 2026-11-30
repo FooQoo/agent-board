@@ -6,6 +6,7 @@ mod capacity;
 mod claim;
 pub mod claude_policy;
 mod codex_live;
+mod codex_network;
 pub(super) mod driver;
 #[cfg(test)]
 mod golden_tests;
