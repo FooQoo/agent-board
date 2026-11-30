@@ -1,0 +1,85 @@
+//! The worktree limit and each project's worktree setup:
+//! `GET`/`PUT /api/rap/worktree-settings` and `GET`/`PUT /api/projects/{project}/worktree-settings`.
+
+use std::sync::Arc;
+
+use axum::extract::{Path, State};
+use axum::response::{IntoResponse, Response};
+use axum::{Json, Router};
+use serde::Deserialize;
+
+use super::rap::rap_error;
+use crate::rap::worktree::ProjectWorktreeSettings;
+use crate::server::AppState;
+use crate::server::response::rap_error_response;
+use crate::server::store::parse_project_id;
+
+pub(super) fn routes() -> Router<Arc<AppState>> {
+    use axum::routing::get;
+    Router::new()
+        .route("/api/rap/worktree-settings", get(limit).put(update_limit))
+        .route(
+            "/api/projects/{project_id}/worktree-settings",
+            get(project).put(update_project),
+        )
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LimitBody {
+    /// A positive number, or `null` for the default (the execution limit plus two).
+    max_worktrees: Option<i64>,
+}
+
+fn limit_json(state: &AppState) -> Result<serde_json::Value, crate::rap::RapError> {
+    let (configured, effective) = state.rap.store.worktree_limit()?;
+    Ok(serde_json::json!({ "maxWorktrees": configured, "effectiveMaxWorktrees": effective }))
+}
+
+async fn limit(State(state): State<Arc<AppState>>) -> Response {
+    match limit_json(&state) {
+        Ok(body) => Json(body).into_response(),
+        Err(e) => rap_error(e),
+    }
+}
+
+async fn update_limit(State(state): State<Arc<AppState>>, Json(body): Json<LimitBody>) -> Response {
+    if let Err(e) = state.rap.store.set_worktree_limit(body.max_worktrees) {
+        return rap_error(e);
+    }
+    state.rap.notify("settings_updated", None, None);
+    match limit_json(&state) {
+        Ok(body) => Json(body).into_response(),
+        Err(e) => rap_error(e),
+    }
+}
+
+async fn project(State(state): State<Arc<AppState>>, Path(raw_project): Path<String>) -> Response {
+    let project = match parse_project_id(&raw_project) {
+        Ok(id) => id,
+        Err(error) => return rap_error_response(&error),
+    };
+    match state.rap.store.worktree_project_settings(project.as_str()) {
+        Ok(settings) => Json(settings).into_response(),
+        Err(e) => rap_error(e),
+    }
+}
+
+async fn update_project(
+    State(state): State<Arc<AppState>>,
+    Path(raw_project): Path<String>,
+    Json(body): Json<ProjectWorktreeSettings>,
+) -> Response {
+    let project = match parse_project_id(&raw_project) {
+        Ok(id) => id,
+        Err(error) => return rap_error_response(&error),
+    };
+    match state
+        .rap
+        .store
+        .set_worktree_project_settings(project.as_str(), &body)
+    {
+        Ok(()) => Json(body).into_response(),
+        Err(e) => rap_error(e),
+    }
+}

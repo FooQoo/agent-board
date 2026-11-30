@@ -27,6 +27,8 @@ use crate::server::AppState;
 pub(super) fn routes() -> Router<Arc<AppState>> {
     Router::new()
         .merge(crate::server::series::routes())
+        .merge(super::worktree_settings::routes())
+        .merge(super::worktrees::routes())
         .route("/api/rap/events", get(rap_events))
         .route("/api/rap/settings", put(update_settings))
         .route("/api/rap/projects/{project_id}/summary", get(rap_summary))

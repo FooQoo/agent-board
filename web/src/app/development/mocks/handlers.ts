@@ -53,6 +53,19 @@ export function mockHandlers(
     `${String(params.projectId)}/${String(params.epicId)}`;
 
   return [
+    // A card's detail asks where its run works and whether a run is queued; no sample card ran.
+    http.get('/api/projects/:projectId/tasks/:taskId/worktree', () =>
+      HttpResponse.json({ worktree: null, inspection: null }),
+    ),
+    http.get('/api/projects/:projectId/tasks/:taskId/run', () =>
+      HttpResponse.json({
+        state: 'none',
+        workId: null,
+        endedAt: null,
+        exitCode: null,
+        deniedTools: [],
+      }),
+    ),
     http.get('/api/projects/:projectId/epics/:epicId/series', ({ params }) =>
       HttpResponse.json(series.get(seriesKey(params)) ?? none),
     ),

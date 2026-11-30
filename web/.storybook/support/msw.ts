@@ -22,6 +22,19 @@ export const worker = setupWorker(
   http.get('/api/projects/:projectId/epics/:epicId/series', () =>
     HttpResponse.json({ state: 'idle', stop: null, nextTaskId: null, activeTaskIds: [] }),
   ),
+  // A card's detail asks where its run works and whether a run is queued; no card has run.
+  http.get('/api/projects/:projectId/tasks/:taskId/worktree', () =>
+    HttpResponse.json({ worktree: null, inspection: null }),
+  ),
+  http.get('/api/projects/:projectId/tasks/:taskId/run', () =>
+    HttpResponse.json({
+      state: 'none',
+      workId: null,
+      endedAt: null,
+      exitCode: null,
+      deniedTools: [],
+    }),
+  ),
 );
 
 const PRODUCT_PREFIXES = ['/api/', '/__mock/'];
