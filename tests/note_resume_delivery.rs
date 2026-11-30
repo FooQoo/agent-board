@@ -186,6 +186,7 @@ impl Drop for Board {
 fn a_note_for_a_stopped_card_resumes_its_saved_session_and_is_delivered_by_resume() {
     let board = Board::start(true);
     // A card that never ran has no session to resume: the note waits (the hook delivers it).
+    assert_eq!(board.run_state()["savedSession"], false);
     let (status, body) = board.send("Before any run.");
     assert_eq!(status, 201, "{body}");
     assert!(body.get("resumedWorkId").is_none(), "{body}");
@@ -202,6 +203,9 @@ fn a_note_for_a_stopped_card_resumes_its_saved_session_and_is_delivered_by_resum
         board.stdin(1)
     );
     assert_eq!(board.notes()[0]["delivery"]["way"], "brief");
+
+    // The ended run left a session a note can resume, and the run state says so.
+    assert_eq!(board.run_state()["savedSession"], true);
 
     let (status, body) = board.send("Use the new API.");
     assert_eq!(status, 201, "{body}");

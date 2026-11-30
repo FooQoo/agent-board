@@ -115,7 +115,20 @@ pub(super) async fn board_task_run_state(
         .store
         .board_run_state(project_id.as_str(), task_id)
     {
-        Ok(run) => Json(run).into_response(),
+        Ok(run) => {
+            // Whether a note could resume the card's session: the chat composer says "send and
+            // resume" for a card that has one.
+            let saved = matches!(
+                state
+                    .rap
+                    .store
+                    .board_saved_session(project_id.as_str(), task_id),
+                Ok(Some(_))
+            );
+            let mut body = serde_json::to_value(run).unwrap_or_default();
+            body["savedSession"] = saved.into();
+            Json(body).into_response()
+        }
         Err(error) => rap_error(error),
     }
 }
