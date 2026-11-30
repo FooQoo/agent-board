@@ -13,7 +13,7 @@ use crate::file_store::FileStore;
 use crate::file_store::validate::EpicId;
 use crate::rap::{EpicSeries, SeriesStop};
 use crate::server::AppState;
-use crate::server::api::board_run_start::{Refusal, StartError, start_board_run};
+use crate::server::api::board_run_start::{Order, Refusal, StartError, start_card_run};
 
 /// Serializes every change of a series: the control, the stop, and the driver's steps.
 pub(super) static SERIES_LOCK: Mutex<()> = Mutex::new(());
@@ -97,7 +97,7 @@ pub(super) fn step(
             .store
             .save_epic_series(series)
             .map_err(rap_failure)?;
-        match start_board_run(state, project, id) {
+        match start_card_run(state, project, id, false, Order::Ignore) {
             Ok(_) => state.rap.notify("epic_series", None, None),
             Err(StartError::Refused {
                 kind: Refusal::Busy,

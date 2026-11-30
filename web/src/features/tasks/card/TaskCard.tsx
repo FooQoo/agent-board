@@ -7,6 +7,7 @@ import type { EpicRef, TaskSummary as TaskModel } from '../../../shared/api/cont
 import { GripVerticalIcon } from 'lucide-react';
 import { AssigneeLabel } from '../assignee/AssigneeLabel';
 import { StatusLabel } from '../status/StatusLabel';
+import { WaitingBadge } from '../status/WaitingBadge';
 import { useSortable } from '@dnd-kit/react/sortable';
 import { DecisionAnswerButton } from '../answer/DecisionAnswerButton';
 import type { ProjectId } from '../../../shared/api/contracts';
@@ -86,6 +87,7 @@ export function TaskCardContent({
       ) : (
         <span className={titleClassName}>{task.title}</span>
       )}
+      {task.waitingFor !== undefined && <WaitingBadge after={task.waitingFor} />}
       {children}
       {showPendingReason && <PendingReason task={task} className={reasonClassName} />}
     </>
@@ -129,6 +131,7 @@ export function TaskCardView({
   const className = [
     'card',
     pending ? 'card--pending' : '',
+    task.waitingFor !== undefined ? 'card--waiting' : '',
     selected ? 'card--selected' : '',
     isDragging ? 'card--dragging' : '',
     selection?.checked ? 'card--picked' : '',

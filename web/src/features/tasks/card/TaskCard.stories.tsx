@@ -69,6 +69,38 @@ export const AwaitingAnswerInTodoOwnedByHuman: Story = {
   play: async ({ canvasElement }) =>
     expect(within(canvasElement).getByText('Awaiting answer')).toBeInTheDocument(),
 };
+/** A Todo card of an epic whose earlier card is not done: the badge names that card and the card is greyed out. */
+export const WaitingForItsTurn: Story = {
+  args: { task: makeTask({ id: 52, taskStatus: 'todo', agentStatus: 'idle', waitingFor: 51 }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('Waiting for its turn')).toBeInTheDocument();
+    await expect(canvas.getByText('after #51')).toBeInTheDocument();
+    await expect(canvasElement.querySelector('.card--waiting')).not.toBeNull();
+  },
+};
+/** The same badge in Japanese. */
+export const WaitingForItsTurnJapanese: Story = {
+  ...WaitingForItsTurn,
+  globals: { locale: 'ja' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('順番待ち')).toBeInTheDocument();
+    await expect(canvas.getByText('前のカード #51')).toBeInTheDocument();
+  },
+};
+/** On a phone the badge wraps inside the card instead of widening it. */
+export const WaitingForItsTurnPhone: Story = {
+  ...WaitingForItsTurn,
+  globals: { width: 'phone-375' },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 240 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
 export const Selected: Story = {
   args: { selected: true },
   play: async ({ canvasElement }) =>

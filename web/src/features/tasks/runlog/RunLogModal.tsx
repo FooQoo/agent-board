@@ -16,6 +16,7 @@ export function RunLogModal({
   onClose,
   onStop,
   onStart,
+  onStartOutOfOrder,
 }: {
   kind?: 'dialog' | 'sheet';
   projectId: ProjectId;
@@ -28,6 +29,8 @@ export function RunLogModal({
   onStop?: () => Promise<string | null>;
   /** Starts the card's run; resolves to `null` when it was accepted, else the reason it was not. */
   onStart?: () => Promise<string | null>;
+  /** Starts the run although a card before it in its epic is not done (a person's choice). */
+  onStartOutOfOrder?: () => Promise<string | null>;
 }) {
   // A note that resumes the card's saved session starts a new run; the log follows it.
   const [followKey, setFollowKey] = useState(0);
@@ -61,6 +64,7 @@ export function RunLogModal({
       taskId={taskId}
       run={run}
       onStart={onStart}
+      onStartOutOfOrder={onStartOutOfOrder}
       onStarted={() => {
         setFollowKey((n) => n + 1);
         refreshRun();

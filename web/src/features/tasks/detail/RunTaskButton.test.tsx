@@ -41,6 +41,16 @@ describe('RunTaskButton', () => {
     expect(await screen.findByRole('button', { name: 'Execution log' })).toBeTruthy();
   });
 
+  it('disables the log button of a card that waits for its turn and says why', async () => {
+    stubAgents([agent('A-2', 'claude-code')]);
+    render(<RunTaskButton projectId="p1" task={{ ...task, waitingFor: 6 } as TaskSummary} />);
+    const button = (await screen.findByRole('button', {
+      name: 'Execution log',
+    })) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.title).toBe('Waiting for its turn: after #6');
+  });
+
   it('stays hidden when the task agent has no tool', async () => {
     const fetcher = stubAgents([agent('A-1', 'codex'), agent('A-2', null)]);
     render(<RunTaskButton projectId="p1" task={task} />);

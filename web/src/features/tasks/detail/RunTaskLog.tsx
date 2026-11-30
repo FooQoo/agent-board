@@ -27,6 +27,7 @@ export function RunTaskLog({
       title={title}
       onClose={onClose}
       onStart={() => startBoardRun(projectId, taskId)}
+      onStartOutOfOrder={() => startBoardRun(projectId, taskId, { ignoreOrder: true })}
       onStop={async () => {
         const failure = await stopBoardRun(projectId, taskId);
         if (failure === null) onClose();

@@ -97,7 +97,7 @@ export function RunTaskButton({
   disabled?: boolean;
   compact?: boolean;
 }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const ja = i18n.language.startsWith('ja');
   const [logOpen, setLogOpen] = useState(false);
   // A screen that hosts the log (RunLogHost) lets it outlive the card detail that holds this button.
@@ -114,6 +114,8 @@ export function RunTaskButton({
     return null;
   }
 
+  // A card that waits for its turn cannot open its log; the button says why.
+  const waiting = task.waitingFor !== undefined;
   const active = run.state === 'queued' || run.state === 'running';
   const note = runOutcomeNote(run, ja);
   const state = run.state === 'queued' || run.state === 'running' ? run.state : null;
@@ -129,8 +131,12 @@ export function RunTaskButton({
           compact ? 'h-6 w-[6.5rem] gap-1 px-2 text-[11px] [&_svg]:size-3' : 'detail-btn w-[8.5rem]'
         }
         data-run-state={state ?? undefined}
-        title={note ?? undefined}
-        disabled={disabled}
+        title={
+          waiting
+            ? `${t('order.waiting')}: ${t('order.after', { id: task.waitingFor })}`
+            : (note ?? undefined)
+        }
+        disabled={disabled || waiting}
         onPointerDown={(event) => event.stopPropagation()}
         onClick={() => {
           if (openLog) openLog({ projectId, taskId: task.id, title: task.title });

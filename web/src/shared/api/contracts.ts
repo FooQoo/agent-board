@@ -167,6 +167,11 @@ export interface TaskSummary {
   acceptanceError?: boolean;
   /** The version the card is planned for; `null` or absent when unplanned. */
   plannedVersion?: string | null;
+  /**
+   * The unfinished card of the epic's order that keeps this Todo card from running yet; absent
+   * when nothing does. Derived from the Summary, never stored.
+   */
+  waitingFor?: number;
 }
 
 export interface Task {
@@ -204,6 +209,8 @@ export interface Task {
   /** TASK.md frontmatter history, read from the canonical Markdown file. */
   history: HistoryEvent[];
   attachments: Attachment[];
+  /** See `TaskSummary.waitingFor`. */
+  waitingFor?: number;
 }
 
 /** Response body of `GET /api/projects`. */

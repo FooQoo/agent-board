@@ -27,6 +27,7 @@ pub mod monitor_auth {
     pub mod passcode;
     pub mod session;
 }
+pub(crate) mod epic_order;
 pub mod monitor_connection;
 mod request;
 mod response;

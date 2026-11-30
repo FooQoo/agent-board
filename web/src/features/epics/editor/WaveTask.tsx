@@ -40,6 +40,7 @@ export function WaveTask({
         'epic-progress__row',
         'card',
         task.awaitingAnswer && task.taskStatus !== 'done' ? 'card--pending' : '',
+        task.waitingFor !== undefined ? 'card--waiting' : '',
         isDragging ? 'is-dragging' : '',
       ]
         .filter(Boolean)

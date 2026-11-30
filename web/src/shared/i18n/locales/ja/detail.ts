@@ -47,6 +47,16 @@ export const detailJa = {
     enlarge: '成果 {{version}} の画像を拡大',
     enlargeNth: '成果 {{version}} の画像 {{index}}/{{count}} を拡大',
   },
+  order: {
+    waiting: '順番待ち',
+    after: '前のカード #{{id}}',
+    blocked: '前のカード #{{id}} が未完了です。',
+    skip: '順番を無視して実行',
+    skipConfirm:
+      'カード #{{id}} が完了する前に、このカードを実行しますか?この操作は履歴に残ります。',
+    skipYes: '実行する',
+    skipNo: 'キャンセル',
+  },
   draft: {
     label: '下書き',
     description: 'AIは読み取り専用です。確定すると、AIが扱えます。',

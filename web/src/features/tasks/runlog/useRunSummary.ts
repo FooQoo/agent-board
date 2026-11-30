@@ -8,6 +8,8 @@ import { useReadQuery } from '../../../shared/data/react';
 export interface RunSummary {
   state: string;
   savedSession: boolean;
+  /** The card before this one in its epic that is not done, which keeps it from running yet. */
+  orderBlockedBy?: number | null;
 }
 
 async function fetchRunSummary(projectId: ProjectId, taskId: number): Promise<RunSummary> {
@@ -17,7 +19,11 @@ async function fetchRunSummary(projectId: ProjectId, taskId: number): Promise<Ru
   });
   const body = (await response.json().catch(() => null)) as Partial<RunSummary> | null;
   if (!response.ok || !body) throw new Error('The run could not be read.');
-  return { state: body.state ?? 'none', savedSession: body.savedSession === true };
+  return {
+    state: body.state ?? 'none',
+    savedSession: body.savedSession === true,
+    orderBlockedBy: typeof body.orderBlockedBy === 'number' ? body.orderBlockedBy : null,
+  };
 }
 
 /**
@@ -35,7 +41,8 @@ export function useRunSummary(
     queryFn: () => fetchRunSummary(projectId, taskId),
     changedBy: (event) =>
       event.projectId === projectId &&
-      event.changes.some((change) => change.resource === 'task' && change.id === taskId),
+      // Any card's change can finish the card that comes first in the epic's order.
+      event.changes.some((change) => change.resource === 'task'),
   });
   const { refetch } = query;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `refreshKey` only makes the read run again.

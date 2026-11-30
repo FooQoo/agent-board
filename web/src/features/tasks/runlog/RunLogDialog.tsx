@@ -43,6 +43,7 @@ export function RunLogDialog({
   locals,
   run = null,
   onStart,
+  onStartOutOfOrder,
   onStarted,
   onLoadEarlier,
   earlierError = null,
@@ -71,6 +72,8 @@ export function RunLogDialog({
   run?: RunSummary | null;
   /** Starts the run (a new session, or the saved one); resolves to `null` when accepted, else the reason. */
   onStart?: () => Promise<string | null>;
+  /** Starts the run although a card before it in its epic is not done; offered after a confirmation. */
+  onStartOutOfOrder?: () => Promise<string | null>;
   /** A start was accepted: the log reads on from the new run. */
   onStarted?: () => void;
   /** Reads the runs before the first event shown; absent when there are none. */
@@ -114,6 +117,8 @@ export function RunLogDialog({
         <RunStartBar
           mode={run.savedSession ? 'resume' : 'run'}
           onStart={onStart}
+          onStartOutOfOrder={onStartOutOfOrder}
+          blockedBy={run.orderBlockedBy}
           onStarted={onStarted}
         />
       );

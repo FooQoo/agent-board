@@ -505,6 +505,42 @@ ol {
   -webkit-touch-callout: none;
 }
 
+/* A Todo card that waits for an earlier card of its epic: the badge, and the card greyed out. */
+.card__waiting {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  align-self: flex-start;
+  padding: 1px 6px;
+  border: 1px dashed var(--r-border);
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+  color: var(--r-text2);
+}
+
+.card__waiting svg {
+  width: 11px;
+  height: 11px;
+  flex: none;
+}
+
+.card__waiting-after {
+  font-variant-numeric: tabular-nums;
+}
+
+.card--waiting {
+  opacity: 0.6;
+}
+
+.card--waiting:hover,
+.card--waiting:focus-visible,
+.card--waiting[aria-current='true'] {
+  opacity: 0.85;
+}
+
 .card--pending {
   border-color: var(--r-pend-bd);
   background: var(--r-pend-bg);
