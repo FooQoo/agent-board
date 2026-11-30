@@ -157,3 +157,29 @@ export const HeavyContent: Story = {
     await expect((await dialog.findAllByRole('img')).length).toBeGreaterThanOrEqual(1);
   },
 };
+
+/** The header pads both sides alike: the text starts as far from the left edge as the close icon ends from the right. */
+async function expectEvenHeaderPadding() {
+  const sheet = await within(document.body).findByRole('dialog');
+  const identity = sheet.querySelector('.mobile-drawer__identity');
+  const icon = sheet.querySelector('.mobile-drawer__close-icon');
+  const close = sheet.querySelector('.mobile-drawer__close');
+  if (!identity || !icon || !close) throw new Error('The header is missing its parts.');
+  const box = sheet.getBoundingClientRect();
+  const left = identity.getBoundingClientRect().left - box.left;
+  const right = box.right - icon.getBoundingClientRect().right;
+  await expect(Math.abs(left - right)).toBeLessThan(1.5);
+  // The close button stays a full touch target inside the sheet.
+  await expect(close.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+  await expect(close.getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
+}
+
+export const HeaderPaddingEven: Story = {
+  globals: { width: 'phone-390' },
+  play: expectEvenHeaderPadding,
+};
+
+export const HeaderPaddingEvenNarrowJapaneseDark: Story = {
+  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
+  play: expectEvenHeaderPadding,
+};

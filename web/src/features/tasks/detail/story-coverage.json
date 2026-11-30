@@ -106,6 +106,16 @@
               "id": "task-detail-detailpanel--history-failed",
               "states": ["history failed"],
               "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--agent-in-header",
+              "states": ["assigned agent in the header", "left of the run button"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--agent-in-header-phone",
+              "states": ["assigned agent in the header", "phone 320", "Japanese", "dark"],
+              "interaction": true
             }
           ]
         }

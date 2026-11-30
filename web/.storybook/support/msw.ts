@@ -80,6 +80,15 @@ export function useMockServer(
   worker.use(...mockHandlers(server, options));
 }
 
+/** Answers the given GET routes with JSON (path pattern to body) until the end of the Story. */
+export function answerJsonRoutes(routes: Record<string, unknown>): void {
+  worker.use(
+    ...Object.entries(routes).map(([path, body]) =>
+      http.get(path, () => HttpResponse.json(body as never)),
+    ),
+  );
+}
+
 /** Removes the handlers a Story added. */
 export function resetHandlers(): void {
   worker.resetHandlers();

@@ -54,6 +54,8 @@ export interface TaskDetailViewProps {
   /** Lets the person check and uncheck the conditions; without it they are read-only. */
   onToggleCondition?: (conditionId: string, done: boolean) => Promise<unknown>;
   toolbar?: ReactNode;
+  /** The assigned agent is shown in the header (beside the run button), not under the title. */
+  agentInHeader?: boolean;
   /**
    * Lays the tabs' pages side by side and slides them with a finger or a pen, as the phone's task
    * drawer does (the PC board on a tablet). A mouse still selects text.
@@ -94,6 +96,7 @@ export function TaskDetailView({
   readOnlyDraft = true,
   onToggleCondition,
   toolbar,
+  agentInHeader = false,
   swipeTabs = false,
   focusResultVersion = null,
   children,
@@ -219,13 +222,15 @@ export function TaskDetailView({
           />
         )}
         {task.assignedAgent ? (
-          <TaskAgentPicker
-            key={`${projectId}:${task.id}`}
-            projectId={projectId}
-            taskId={task.id}
-            agent={task.assignedAgent}
-            readOnly={task.taskStatus === 'done'}
-          />
+          agentInHeader ? null : (
+            <TaskAgentPicker
+              key={`${projectId}:${task.id}`}
+              projectId={projectId}
+              taskId={task.id}
+              agent={task.assignedAgent}
+              readOnly={task.taskStatus === 'done'}
+            />
+          )
         ) : (
           <>
             <AssigneeLabel assignee={task.assignee} />

@@ -84,4 +84,44 @@ describe('useRunLog', () => {
     renderHook(() => useRunLog('p1', 7, { enabled: false }));
     expect(fetcher).not.toHaveBeenCalled();
   });
+
+  it('adds the events of one frame in a single render', async () => {
+    const encoder = new TextEncoder();
+    let controller: ReadableStreamDefaultController<Uint8Array> | undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            new ReadableStream({
+              start(c) {
+                controller = c;
+                c.enqueue(
+                  encoder.encode(
+                    'event: snapshot\ndata: {"workId":4,"events":[],"nextSeq":0,"live":true}\n\n',
+                  ),
+                );
+              },
+            }),
+            { headers: { 'Content-Type': 'text/event-stream' } },
+          ),
+      ),
+    );
+    let renders = 0;
+    const { result } = renderHook(() => {
+      renders++;
+      return useRunLog('p1', 7);
+    });
+    await waitFor(() => expect(result.current.status).toBe('open'));
+    const before = renders;
+    await act(async () => {
+      for (let i = 0; i < 10; i++) {
+        controller?.enqueue(encoder.encode(`id: ${i}\nevent: event\ndata: ${say(i)}\n\n`));
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+    await waitFor(() => expect(result.current.log.events).toHaveLength(10));
+    expect(result.current.log.nextSeq).toBe(10);
+    expect(renders - before).toBeLessThanOrEqual(3);
+  });
 });
