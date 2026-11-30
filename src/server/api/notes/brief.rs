@@ -3,7 +3,7 @@
 
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
-use crate::file_store::qa::{DeliveryWay, NoteState, RequestStatus, RequestView};
+use crate::file_store::qa::{NoteState, RequestStatus, RequestView};
 
 /// The notes of the card that wait for delivery, oldest first.
 pub(in crate::server::api) fn pending_notes(
@@ -24,24 +24,12 @@ pub(in crate::server::api) fn pending_notes(
         .collect()
 }
 
-/// Record that these notes were delivered inside the first instruction. A note that cannot be
-/// recorded stays pending and is shown again by the hook, which is safe.
-pub(in crate::server::api) fn mark_delivered(
-    files: &FileStore,
-    project: &ProjectId,
-    notes: &[RequestView],
-) {
-    for note in notes {
-        let _ =
-            files.mark_note_delivered(project, &note.id, DeliveryWay::Brief, crate::clock::now());
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::domain::{Actor, Assignee, NewTask};
     use crate::file_store::SendRequestInput;
+    use crate::file_store::qa::DeliveryWay;
     use chrono::Utc;
 
     #[test]
@@ -83,7 +71,11 @@ mod tests {
             "all of them, in order"
         );
 
-        mark_delivered(&files, &project, &pending);
+        for note in &pending {
+            files
+                .mark_note_delivered(&project, &note.id, DeliveryWay::Brief, Utc::now())
+                .unwrap();
+        }
         assert!(pending_notes(&files, &project, 1).is_empty());
         for note in files.card_notes(&project, 1).unwrap() {
             let d = note.delivery.unwrap();

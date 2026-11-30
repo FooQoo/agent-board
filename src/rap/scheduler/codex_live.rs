@@ -228,7 +228,7 @@ fn open(dialect: &CodexDialect, input: &LiveInput, request: &LaunchRequest, prom
     else {
         return false;
     };
-    dialect.observed.set_native_id(Some(thread.clone()));
+    dialect.observed.report_native_id(thread.clone());
     *dialect.thread_id.lock().unwrap_or_else(|e| e.into_inner()) = Some(thread.clone());
     if dialect.start_turn(input, &thread, prompt).is_err() {
         return false;

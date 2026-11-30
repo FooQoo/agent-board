@@ -4,6 +4,7 @@ mod agents;
 mod archive;
 mod archive_page;
 pub(crate) mod board_run_start;
+mod card_session;
 pub(crate) mod card_workspace;
 mod detail;
 mod docs;

@@ -7,6 +7,6 @@ mod live;
 mod resume;
 mod route;
 
-pub(super) use brief::{mark_delivered, pending_notes};
+pub(super) use brief::pending_notes;
 pub(super) use list::list_task_notes;
 pub(super) use route::send_request_routed;

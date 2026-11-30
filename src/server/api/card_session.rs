@@ -1,0 +1,207 @@
+//! The one rule for which provider session a card's run uses, whatever starts it: "Run now",
+//! a queued run, the epic series, a request's implementation, or a note to a stopped card.
+//!
+//! A card whose earlier run left a session of the same provider resumes it, and its first
+//! message asks the agent to continue toward the acceptance conditions, with the card as it
+//! is now and its unread notes. Otherwise the run starts a new session with the full brief,
+//! and when a session was expected the card's history says why it was not resumed.
+
+use std::path::Path;
+
+use crate::domain::ProjectId;
+use crate::file_store::FileStore;
+use crate::file_store::qa::DeliveryWay;
+use crate::rap::scheduler::Provider;
+use crate::rap::{NewWork, RapError, SavedSession, WorkId, WorkKind};
+use crate::server::AppState;
+
+use super::notes::pending_notes;
+use super::rap::now_secs;
+
+/// The name a provider has in `rap.db`.
+pub(super) fn provider_name(provider: Provider) -> &'static str {
+    match provider {
+        Provider::Codex => "codex",
+        Provider::ClaudeCode => "claude_code",
+    }
+}
+
+/// Which session a card's next run uses.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum SessionChoice {
+    /// Resume the session the card's earlier run left.
+    Resume(SavedSession),
+    /// Start a new session; `Some` says why the earlier session is not resumed.
+    Fresh(Option<FreshCause>),
+}
+
+/// Why a card that ran before starts a new session.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum FreshCause {
+    /// The earlier runs never reported a session id.
+    NotSaved,
+    /// The saved session belongs to another provider than the card's agent uses now.
+    ProviderChanged { saved: String, now: String },
+    /// The last resume of the saved session failed.
+    ResumeFailed,
+}
+
+impl FreshCause {
+    pub(crate) fn english(&self) -> String {
+        match self {
+            FreshCause::NotSaved => {
+                "The earlier run saved no session, so this run starts a new session.".to_owned()
+            }
+            FreshCause::ProviderChanged { saved, now } => format!(
+                "The saved session belongs to {saved}, but the agent now uses {now}, so this run starts a new session."
+            ),
+            FreshCause::ResumeFailed => {
+                "The saved session could not be resumed, so this run starts a new session."
+                    .to_owned()
+            }
+        }
+    }
+
+    pub(crate) fn japanese(&self) -> String {
+        match self {
+            FreshCause::NotSaved => {
+                "前の実行はセッションを保存していなかったため、新しいセッションで始めます。"
+                    .to_owned()
+            }
+            FreshCause::ProviderChanged { saved, now } => format!(
+                "保存されたセッションは {saved} のものですが、担当のエージェントはいま {now} を使うため、新しいセッションで始めます。"
+            ),
+            FreshCause::ResumeFailed => {
+                "保存されたセッションを再開できなかったため、新しいセッションで始めます。"
+                    .to_owned()
+            }
+        }
+    }
+}
+
+/// The session the next run of the card uses with `provider`.
+pub(crate) fn choose_session(
+    state: &AppState,
+    project: &ProjectId,
+    task_id: i64,
+    provider: Provider,
+) -> Result<SessionChoice, RapError> {
+    let store = &state.rap.store;
+    let Some(saved) = store.board_saved_session(project.as_str(), task_id)? else {
+        let cause = store
+            .board_card_has_run(project.as_str(), task_id)?
+            .then_some(FreshCause::NotSaved);
+        return Ok(SessionChoice::Fresh(cause));
+    };
+    if saved.provider != provider_name(provider) {
+        return Ok(SessionChoice::Fresh(Some(FreshCause::ProviderChanged {
+            saved: saved.provider,
+            now: provider_name(provider).to_owned(),
+        })));
+    }
+    // A resume that failed forgets its own session's id, so a saved session older than the
+    // failed run is the one that could not be resumed. One that run reported later is new.
+    if store
+        .board_resume_failure(project.as_str(), task_id)?
+        .is_some_and(|failed| saved.work_id < failed)
+    {
+        return Ok(SessionChoice::Fresh(Some(FreshCause::ResumeFailed)));
+    }
+    Ok(SessionChoice::Resume(saved))
+}
+
+/// What a card's run needs from the card.
+pub(crate) struct CardRun<'a> {
+    pub project: &'a ProjectId,
+    pub project_name: &'a str,
+    pub workspace: &'a Path,
+    pub task_id: i64,
+    pub title: &'a str,
+    pub description: &'a str,
+    pub rank: i64,
+    pub provider: Provider,
+}
+
+/// Register the card's run in `rap.db` as an authorized direct execution, with the session
+/// `choice` picked, and queue it. Every note still waiting goes into the first message and is
+/// recorded delivered. A new session that was not expected to be new is explained in the
+/// card's history.
+pub(crate) fn enqueue_card_run(
+    state: &AppState,
+    run: &CardRun<'_>,
+    choice: &SessionChoice,
+) -> Result<WorkId, RapError> {
+    let item = state.rap.store.create_work(NewWork {
+        project_id: run.project.as_str(),
+        workspace: run.workspace,
+        kind: WorkKind::Task,
+        parent_epic_id: None,
+        title: run.title,
+        rank: run.rank,
+    })?;
+    state
+        .rap
+        .scheduler
+        .configure_work(item.id, run.provider, false)?;
+    let files = FileStore::open(&state.shared);
+    let pending = pending_notes(&files, run.project, run.task_id);
+    let texts: Vec<String> = pending.iter().map(|n| n.body.clone()).collect();
+    let (brief, way) = match choice {
+        SessionChoice::Resume(_) => (
+            super::run_brief::continue_brief(
+                run.task_id,
+                run.title,
+                run.description,
+                &texts,
+                run.project_name,
+            ),
+            DeliveryWay::Resume,
+        ),
+        SessionChoice::Fresh(_) => (
+            super::run_brief::run_brief(
+                run.task_id,
+                run.title,
+                run.description,
+                &texts,
+                run.project_name,
+            ),
+            DeliveryWay::Brief,
+        ),
+    };
+    let contract = state.rap.store.authorize_direct_execution(
+        item.id,
+        brief.as_bytes(),
+        "human",
+        now_secs(),
+    )?;
+    if let SessionChoice::Resume(saved) = choice {
+        state.rap.store.seed_resume_session(
+            item.id,
+            contract.id,
+            &saved.provider,
+            &saved.native_id,
+        )?;
+    }
+    state
+        .rap
+        .store
+        .link_board_run(item.id, run.project.as_str(), run.task_id)?;
+    for note in &pending {
+        let _ = files.mark_note_delivered(run.project, &note.id, way, crate::clock::now());
+    }
+    if let SessionChoice::Fresh(Some(cause)) = choice {
+        // The run starts either way; a card that cannot take a note keeps its history as is.
+        let _ = files.add_localized_history(
+            run.project,
+            run.task_id,
+            &cause.english(),
+            &cause.japanese(),
+            crate::clock::now(),
+        );
+    }
+    state.rap.enqueue_manual_run(item.id);
+    state
+        .rap
+        .notify("direct_authorized", Some(item.id), Some(item.version));
+    Ok(item.id)
+}

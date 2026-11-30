@@ -104,6 +104,21 @@ impl FileStore {
         self.add_history(project, id, Some(&reason), now)
     }
 
+    /// Append a note the board writes, in the language of the task's history.
+    pub fn add_localized_history(
+        &self,
+        project: &ProjectId,
+        id: i64,
+        english: &str,
+        japanese: &str,
+        now: DateTime<Utc>,
+    ) -> Result<TaskView, CliError> {
+        let task = reader::read_task_strict(self.shared_dir(), project, id)?;
+        let language = self.history_language(project, &task)?;
+        let reason = language.text(english, japanese).to_owned();
+        self.add_history(project, id, Some(&reason), now)
+    }
+
     /// Append an AI work note using the same immutable/draft/archive guards as editing.
     pub fn add_history(
         &self,
