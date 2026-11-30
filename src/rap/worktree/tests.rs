@@ -1,3 +1,4 @@
+// file-size: allow (a test module: each case builds a real temporary git repository)
 use std::path::Path;
 use std::process::Command;
 
@@ -275,4 +276,28 @@ fn the_porcelain_list_is_parsed() {
 #[test]
 fn the_installed_git_is_new_enough() {
     assert!(git::version().unwrap() >= git::MIN_GIT);
+}
+
+#[test]
+fn a_linked_worktree_needs_its_git_folders_as_writable_roots() {
+    use super::sandbox::{git_writable_roots, writable_roots_override};
+    let f = fixture();
+    let row = f
+        .manager
+        .ensure_worktree("p1", 12, "Roots", &f.repo)
+        .unwrap();
+    let roots = git_writable_roots(&row.path);
+    let common = f.repo.join(".git").canonicalize().unwrap();
+    assert_eq!(roots.len(), 4);
+    assert_eq!(roots[0], common.join("worktrees").join("t12"));
+    assert_eq!(roots[1], common.join("objects"));
+    assert_eq!(roots[2], common.join("refs"));
+    assert_eq!(roots[3], common.join("logs"));
+    // The main checkout keeps its `.git` inside the workspace, so it needs nothing.
+    assert!(git_writable_roots(&f.repo).is_empty());
+    let flag = writable_roots_override(&roots);
+    assert!(
+        flag.starts_with("sandbox_workspace_write.writable_roots=[\"/"),
+        "{flag}"
+    );
 }

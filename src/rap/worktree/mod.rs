@@ -5,6 +5,7 @@
 
 mod exec;
 pub mod git;
+pub mod sandbox;
 mod store;
 #[cfg(test)]
 mod tests;
