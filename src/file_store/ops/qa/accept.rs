@@ -250,6 +250,7 @@ impl FileStore {
                 shared,
                 project_dir,
                 &agent,
+                task.id,
                 at,
             )?
             else {

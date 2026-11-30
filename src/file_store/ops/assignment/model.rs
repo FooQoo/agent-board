@@ -163,6 +163,22 @@ pub(super) struct ConnectionRecord {
     #[serde(with = "crate::clock::serde_opt_utc")]
     pub(super) revoked_at: Option<DateTime<Utc>>,
     pub(super) replaced_by: Option<String>,
+    /// Agent only: the board run the connection was opened for. Absent for a session
+    /// connection, which is the agent's one connection outside the board's runs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) run: Option<RunScope>,
+}
+
+/// The board run an agent connection belongs to. Each run of a card has its own connection, so
+/// cards of one agent can run side by side; only a new run of the same card replaces it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase", tag = "kind")]
+pub enum RunScope {
+    /// The run of a card.
+    #[serde(rename_all = "camelCase")]
+    Card { task_id: i64 },
+    /// The planning run of a request without a card.
+    Request,
 }
 
 /// `.internal/connections.json`.

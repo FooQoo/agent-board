@@ -11,7 +11,7 @@ use std::sync::Mutex;
 use super::Claim;
 use super::runner::AdapterError;
 use crate::domain::ProjectId;
-use crate::file_store::FileStore;
+use crate::file_store::{FileStore, RunScope};
 use crate::rap::{BoardRunLink, RapStore};
 
 /// Opens and revokes the connections of board-started sessions, one per attempt.
@@ -72,9 +72,22 @@ impl BoardSessions {
                 (project, agent_id, tool, None)
             }
         };
+        // Each run has its own connection: a run of another card of the same agent keeps its
+        // own, and only a new run of this card replaces the earlier one.
+        let run = match card {
+            Some(task_id) => RunScope::Card { task_id },
+            None => RunScope::Request,
+        };
         let connected = self
             .files
-            .open_board_connection(&project, &agent_id, &tool, "board run", crate::clock::now())
+            .open_board_run_connection(
+                &project,
+                &agent_id,
+                &tool,
+                "board run",
+                run,
+                crate::clock::now(),
+            )
             .map_err(|e| failed(&e))?;
         // The card of a task run is in Doing and running from the moment its process starts. A
         // card that cannot take that change keeps its state, and the run goes on anyway.

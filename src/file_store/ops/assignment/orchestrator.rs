@@ -71,6 +71,7 @@ pub(super) fn push_orchestrator_locked(
         last_activity_at: now,
         revoked_at: None,
         replaced_by: None,
+        run: None,
     };
     connections.connections.push(record.clone());
     Ok(record)
