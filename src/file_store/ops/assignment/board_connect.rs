@@ -118,6 +118,79 @@ impl FileStore {
         })
     }
 
+    /// The board has just launched the session of an AI card on `connection_id`, the connection
+    /// it opened for the card's agent: a Todo card moves to Doing, and a card in Doing that is not
+    /// running yet runs on that connection, with one history line in the card's language. A card
+    /// that cannot take the change (a draft, archived, Backlog, Done, a person's card, another
+    /// agent's card, one that waits for answers, or a connection that is gone) is left as it is.
+    /// Returns whether the card changed.
+    pub fn mark_board_run_started(
+        &self,
+        project: &ProjectId,
+        task_id: i64,
+        connection_id: &str,
+        now: DateTime<Utc>,
+    ) -> Result<bool, CliError> {
+        let shared = self.shared_dir();
+        let (dir, _lock) = lock_project(shared, project)?;
+        let at = stamp(now);
+        let mut task = reader::read_task_strict(shared, project, task_id)?;
+        let lane = task.task_status;
+        if task.assignee != Assignee::Ai
+            || task.archived_at.is_some()
+            || task.draft.is_some()
+            || !matches!(lane, Column::Todo | Column::Doing)
+            || task.agent_status == RunState::Running
+        {
+            return Ok(false);
+        }
+        let connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
+        let on_connection = connections.connections.iter().any(|c| {
+            c.id == connection_id
+                && task
+                    .agent_id
+                    .as_deref()
+                    .is_some_and(|agent| is_agent_connection(c, agent))
+        });
+        if !on_connection || super::super::qa::task_waits(shared, project, task_id)? {
+            return Ok(false);
+        }
+        let (english, japanese) = if lane == Column::Todo {
+            (
+                "The board started the agent, so the task moved to Doing and is running.",
+                "ボードがエージェントを起動したため、進行中・稼働中にしました。",
+            )
+        } else {
+            (
+                "The board started the agent, so the task is running.",
+                "ボードがエージェントを起動したため、稼働中にしました。",
+            )
+        };
+        let language = self.history_language(project, &task)?;
+        let event = transition_event(Transition {
+            language,
+            kind: HistoryKind::Agent,
+            reason: Some(language.text(english, japanese)),
+            from_task: Some(lane),
+            to_task: Column::Doing,
+            from_agent: Some(task.agent_status),
+            to_agent: RunState::Running,
+            at,
+        })?;
+        if lane == Column::Todo {
+            task.position = super::super::lane_end(shared, project, Column::Doing)?;
+            task.task_status = Column::Doing;
+            task.task_status_changed_at = at;
+        }
+        task.agent_status = RunState::Running;
+        task.agent_status_changed_at = at;
+        task.run_connection_id = Some(connection_id.to_owned());
+        task.updated_at = at;
+        task.history.push(event);
+        save_task(shared, &dir, &task)?;
+        Ok(true)
+    }
+
     /// The run a board-opened connection belonged to has ended or was stopped: its running
     /// tasks go back to waiting and the connection is revoked, so its secret works no more.
     /// A connection that is already gone is not an error.

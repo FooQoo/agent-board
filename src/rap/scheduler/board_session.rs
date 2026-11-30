@@ -30,8 +30,9 @@ impl BoardSessions {
         }
     }
 
-    /// Open the connection for the agent of the board task this claim was started from. A work
-    /// item that was not started from a board task, or whose card has no agent, gets none.
+    /// Open the connection for the agent of the board task this claim was started from, and put
+    /// its card in Doing and running on it. A work item that was not started from a board task,
+    /// or whose card has no agent, gets none; the planning run of a request changes no card.
     pub fn open(&self, claim: &Claim) -> Result<Option<String>, AdapterError> {
         let failed = |e: &dyn std::fmt::Display| AdapterError::Failed(e.to_string());
         let Some(link) = self
@@ -41,7 +42,7 @@ impl BoardSessions {
         else {
             return Ok(None);
         };
-        let (project, agent_id, tool) = match link {
+        let (project, agent_id, tool, card) = match link {
             BoardRunLink::Task {
                 project_id,
                 task_id,
@@ -56,7 +57,7 @@ impl BoardSessions {
                     .task_agent_tool(&project, task_id)
                     .map_err(|e| failed(&e))?
                     .unwrap_or_default();
-                (project, agent_id, tool)
+                (project, agent_id, tool, Some(task_id))
             }
             // The planning run of a request has no card: it works as the default agent.
             BoardRunLink::Request { project_id, .. } => {
@@ -68,13 +69,23 @@ impl BoardSessions {
                 else {
                     return Ok(None);
                 };
-                (project, agent_id, tool)
+                (project, agent_id, tool, None)
             }
         };
         let connected = self
             .files
             .open_board_connection(&project, &agent_id, &tool, "board run", crate::clock::now())
             .map_err(|e| failed(&e))?;
+        // The card of a task run is in Doing and running from the moment its process starts. A
+        // card that cannot take that change keeps its state, and the run goes on anyway.
+        if let Some(task_id) = card {
+            let _ = self.files.mark_board_run_started(
+                &project,
+                task_id,
+                &connected.connection.id,
+                crate::clock::now(),
+            );
+        }
         self.open
             .lock()
             .unwrap_or_else(|e| e.into_inner())

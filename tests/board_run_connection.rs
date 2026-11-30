@@ -49,6 +49,7 @@ i=0
 while [ ! -f "$OUT/go" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done
 export RAP_HOME="{home}" RAP_AUTOSTART=0 RAP_OPEN_BROWSER=0 RAP_WATCH=poll
 RAP="{rap}"
+"$RAP" --project Alpha mv {own} doing --actor ai > "$OUT/own_move.txt" 2>&1; echo $? >> "$OUT/own_move.txt"
 "$RAP" --project Alpha state {own} running --actor ai > "$OUT/own_state.txt" 2>&1; echo $? >> "$OUT/own_state.txt"
 "$RAP" --project Alpha history add {own} --reason "{NOTE}" > "$OUT/own_note.txt" 2>&1; echo $? >> "$OUT/own_note.txt"
 "$RAP" --project Alpha state {other} running --actor ai > "$OUT/other_state.txt" 2>&1; echo $? >> "$OUT/other_state.txt"
@@ -96,11 +97,16 @@ impl Board {
             store
                 .assign_task_agent(&project, id, Some(&agent.id), now())
                 .unwrap();
+            // The own card waits in Todo: the board moves it when the session starts.
             store
                 .move_work_task_for_user(
                     &project,
                     id,
-                    Column::Doing,
+                    if name == "Coder" {
+                        Column::Todo
+                    } else {
+                        Column::Doing
+                    },
                     ChangeContext {
                         actor: Actor::Human,
                         reason: String::new(),
@@ -290,6 +296,25 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
     assert!(body.contains("already running"), "{body}");
     let first = board.connection().expect("the board's connection");
     assert_eq!(first.session_label, "board run");
+    // The board put the Todo card in Doing and running on its connection when the process
+    // started, with one history line.
+    let started = board.store.task(&board.project, board.own).unwrap();
+    assert_eq!(started.task_status, Column::Doing);
+    assert_eq!(started.agent_status, RunState::Running);
+    assert_eq!(
+        started.run_connection_id.as_deref(),
+        Some(first.id.as_str())
+    );
+    let started_lines = started
+        .history
+        .iter()
+        .filter(|e| {
+            let line = format!("{e:?}");
+            line.contains("The board started the agent")
+                || line.contains("ボードがエージェントを起動した")
+        })
+        .count();
+    assert_eq!(started_lines, 1, "{:?}", started.history);
     std::fs::write(board.out.join("go"), "").unwrap();
     board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
 
@@ -309,7 +334,13 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
             "a secret was written to {file:?}"
         );
     }
-    // Own card: the state change and the work note went through.
+    // Own card: the move and the state change the board already made succeed as no change, and
+    // the work note went through.
+    assert!(
+        board.read("own_move.txt").ends_with("0\n"),
+        "{}",
+        board.read("own_move.txt")
+    );
     assert!(
         board.read("own_state.txt").ends_with("0\n"),
         "{}",
@@ -325,6 +356,14 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
         own.history.iter().any(|e| format!("{e:?}").contains(NOTE)),
         "the work note is in the history"
     );
+    // Only the note and the pause at the end were added after the start.
+    assert_eq!(
+        own.history.len(),
+        started.history.len() + 2,
+        "{:?}",
+        own.history
+    );
+    assert_eq!(own.task_status, Column::Doing);
     // Another agent's card is refused and untouched.
     let other_out = board.read("other_state.txt");
     assert!(!other_out.ends_with("0\n"), "{other_out}");
