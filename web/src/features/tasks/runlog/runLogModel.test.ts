@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_LOG,
+  NO_ROWS,
   type LogEvent,
   applyEnd,
   applyEvent,
+  applyEvents,
   applySnapshot,
   buildRows,
+  extendRows,
 } from './runLogModel';
 
 const text = (seq: number): LogEvent => ({ seq, kind: 'assistant_text', text: `t${seq}` });
@@ -64,5 +67,43 @@ describe('buildRows', () => {
     expect(rows.map((r) => r.type)).toEqual(['text', 'tool', 'result']);
     const tool = rows[1];
     expect(tool?.type === 'tool' && tool.result?.seq).toBe(2);
+  });
+
+  it('adds only the new events when the events grew, and keeps the other rows as they are', () => {
+    const first = [text(0), call(1, 'a'), text(2)];
+    const before = extendRows(NO_ROWS, first);
+    const grown = [...first, result(3, 'a'), text(4)];
+    const after = extendRows(before, grown);
+    expect(after.rows.map((r) => r.type)).toEqual(['text', 'tool', 'text', 'text']);
+    expect(after.rows[0]).toBe(before.rows[0]);
+    expect(after.rows[2]).toBe(before.rows[2]);
+    // The call got its result: a new row object, so the row draws again.
+    expect(after.rows[1]).not.toBe(before.rows[1]);
+    const tool = after.rows[1];
+    expect(tool?.type === 'tool' && tool.result?.seq).toBe(3);
+    // The earlier state is not changed.
+    const old = before.rows[1];
+    expect(old?.type === 'tool' && old.result).toBeNull();
+    expect(after.rows.map((r) => r.event.seq)).toEqual(buildRows(grown).map((r) => r.event.seq));
+  });
+
+  it('builds again when the events are not an extension of the ones held', () => {
+    const before = extendRows(NO_ROWS, [text(0), text(1)]);
+    const after = extendRows(before, [text(5), text(6), text(7)]);
+    expect(after.rows.map((r) => r.event.seq)).toEqual([5, 6, 7]);
+  });
+});
+
+describe('applyEvents', () => {
+  it('adds a batch in order and skips events already held', () => {
+    const state = applySnapshot(
+      EMPTY_LOG,
+      { workId: 1, events: [text(0), text(1)], nextSeq: 2, live: true },
+      false,
+    );
+    const next = applyEvents(state, [text(3), text(2), text(1), text(3)]);
+    expect(next.events.map((e) => e.seq)).toEqual([0, 1, 2, 3]);
+    expect(next.nextSeq).toBe(4);
+    expect(applyEvents(next, [text(2)])).toBe(next);
   });
 });

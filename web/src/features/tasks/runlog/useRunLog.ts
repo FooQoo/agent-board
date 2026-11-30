@@ -8,7 +8,7 @@ import {
   type RunLogState,
   type Snapshot,
   applyEnd,
-  applyEvent,
+  applyEvents,
   applySnapshot,
 } from './runLogModel';
 
@@ -16,15 +16,15 @@ export type RunLogStatus = 'connecting' | 'open' | 'reconnecting' | 'ended' | 'e
 
 type Action =
   | { type: 'snapshot'; snapshot: Snapshot; resumed: boolean }
-  | { type: 'event'; event: LogEvent }
+  | { type: 'events'; events: LogEvent[] }
   | { type: 'end'; end: RunLogEnd };
 
 function reduce(state: RunLogState, action: Action): RunLogState {
   switch (action.type) {
     case 'snapshot':
       return applySnapshot(state, action.snapshot, action.resumed);
-    case 'event':
-      return applyEvent(state, action.event);
+    case 'events':
+      return applyEvents(state, action.events);
     case 'end':
       return applyEnd(state, action.end);
   }
@@ -64,6 +64,17 @@ export function useRunLog(
     let delay = RETRY_MIN_MS;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let resumed = false;
+    // Events that arrive between two frames are held and added in one step, so a burst draws once.
+    let pending: LogEvent[] = [];
+    let raf: number | undefined;
+    const flush = () => {
+      if (raf !== undefined) cancelAnimationFrame(raf);
+      raf = undefined;
+      if (pending.length === 0) return;
+      const events = pending;
+      pending = [];
+      dispatch({ type: 'events', events });
+    };
     const connect = async () => {
       let ended = false;
       try {
@@ -78,6 +89,7 @@ export function useRunLog(
           (frame) => {
             delay = RETRY_MIN_MS;
             if (frame.event === 'snapshot') {
+              flush();
               const snapshot = parse<Snapshot>(frame);
               if (snapshot) {
                 dispatch({ type: 'snapshot', snapshot, resumed });
@@ -90,10 +102,12 @@ export function useRunLog(
             } else if (frame.event === 'event') {
               const event = parse<LogEvent>(frame);
               if (event) {
-                dispatch({ type: 'event', event });
+                pending.push(event);
+                raf ??= requestAnimationFrame(flush);
                 nextSeq.current = Math.max(nextSeq.current, event.seq + 1);
               }
             } else if (frame.event === 'end') {
+              flush();
               const end = parse<RunLogEnd>(frame) ?? { exitCode: null, endedAt: null };
               dispatch({ type: 'end', end });
               ended = true;
@@ -108,6 +122,7 @@ export function useRunLog(
           return;
         }
       }
+      flush();
       if (abort.signal.aborted) return;
       if (ended) {
         setStatus('ended');
@@ -121,6 +136,7 @@ export function useRunLog(
     setStatus('connecting');
     void connect();
     return () => {
+      if (raf !== undefined) cancelAnimationFrame(raf);
       abort.abort();
       if (timer) clearTimeout(timer);
     };

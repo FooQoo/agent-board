@@ -103,4 +103,12 @@ describe('RunLogView', () => {
     view.rerender(<RunLogView events={[say(0), say(1)]} status="open" loaded />);
     expect(screen.getByRole('button', { name: '1 new event' })).toBeTruthy();
   });
+
+  it('keeps an output open when more events arrive', () => {
+    const { rerender } = render(<RunLogView events={tool} status="open" loaded />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show all (20 lines)' }));
+    rerender(<RunLogView events={[...tool, say(2)]} status="open" loaded />);
+    expect(screen.getByLabelText('Output').textContent?.split('\n')).toHaveLength(20);
+    expect(screen.getByText('message 2')).toBeTruthy();
+  });
 });

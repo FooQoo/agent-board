@@ -78,7 +78,12 @@ export function applySnapshot(
 
 function addNewer(held: LogEvent[], more: LogEvent[]): LogEvent[] {
   const last = held.length > 0 ? (held[held.length - 1]?.seq ?? -1) : -1;
-  const fresh = more.filter((event) => event.seq > last);
+  let top = last;
+  const fresh = more.filter((event) => {
+    if (event.seq <= top) return false;
+    top = event.seq;
+    return true;
+  });
   return fresh.length === 0 ? held : [...held, ...fresh];
 }
 
@@ -87,6 +92,17 @@ export function applyEvent(state: RunLogState, event: LogEvent): RunLogState {
   const events = addNewer(state.events, [event]);
   if (events === state.events) return state;
   return { ...state, events, nextSeq: Math.max(state.nextSeq, event.seq + 1) };
+}
+
+/** Adds several events at once; those already held change nothing. */
+export function applyEvents(state: RunLogState, events: readonly LogEvent[]): RunLogState {
+  const held = addNewer(
+    state.events,
+    [...events].sort((a, b) => a.seq - b.seq),
+  );
+  if (held === state.events) return state;
+  const last = held[held.length - 1]?.seq ?? -1;
+  return { ...state, events: held, nextSeq: Math.max(state.nextSeq, last + 1) };
 }
 
 export function applyEnd(state: RunLogState, end: RunLogEnd): RunLogState {
@@ -104,10 +120,24 @@ export type LogRow =
   | { type: 'tool'; event: LogEvent; result: LogEvent | null }
   | { type: 'result'; event: LogEvent };
 
-/** Groups the events into rows, pairing each tool result with the call it answers. */
-export function buildRows(events: readonly LogEvent[]): LogRow[] {
-  const rows: LogRow[] = [];
-  const calls = new Map<string, Extract<LogRow, { type: 'tool' }>>();
+/** The rows built so far, with what is needed to add the next events without a rebuild. */
+export interface RowsState {
+  rows: LogRow[];
+  /** The index in `rows` of each open tool call, by tool id. */
+  calls: Map<string, number>;
+  /** How many events the rows hold, and the first and the last of them. */
+  count: number;
+  first: LogEvent | null;
+  last: LogEvent | null;
+}
+
+export const NO_ROWS: RowsState = { rows: [], calls: new Map(), count: 0, first: null, last: null };
+
+/**
+ * Adds `events` to the rows. Only a tool call that gets its result is given a new row object; every
+ * other row keeps its identity, so a memoized row component does not draw again.
+ */
+function addEvents(rows: LogRow[], calls: Map<string, number>, events: readonly LogEvent[]): void {
   for (const event of events) {
     switch (event.kind) {
       case 'assistant_text':
@@ -119,19 +149,42 @@ export function buildRows(events: readonly LogEvent[]): LogRow[] {
       case 'status':
         rows.push({ type: 'status', event });
         break;
-      case 'tool_call': {
-        const row = { type: 'tool' as const, event, result: null };
-        rows.push(row);
-        if (event.tool) calls.set(event.tool.id, row);
+      case 'tool_call':
+        if (event.tool) calls.set(event.tool.id, rows.length);
+        rows.push({ type: 'tool', event, result: null });
         break;
-      }
       case 'tool_result': {
-        const call = event.result ? calls.get(event.result.toolId) : undefined;
-        if (call && call.result === null) call.result = event;
-        else rows.push({ type: 'result', event });
+        const index = event.result ? calls.get(event.result.toolId) : undefined;
+        const call = index === undefined ? undefined : rows[index];
+        if (index !== undefined && call?.type === 'tool' && call.result === null) {
+          rows[index] = { type: 'tool', event: call.event, result: event };
+        } else rows.push({ type: 'result', event });
         break;
       }
     }
   }
-  return rows;
+}
+
+/**
+ * The rows for `events`. When `events` only adds to the events `previous` was built from (the usual
+ * case while a run streams), the new events are added to a copy of its rows; otherwise the rows are
+ * built again.
+ */
+export function extendRows(previous: RowsState, events: readonly LogEvent[]): RowsState {
+  const first = events[0] ?? null;
+  const last = events[events.length - 1] ?? null;
+  const extends_ =
+    previous.count > 0 &&
+    events.length >= previous.count &&
+    events[0] === previous.first &&
+    events[previous.count - 1] === previous.last;
+  const rows = extends_ ? previous.rows.slice() : [];
+  const calls = extends_ ? new Map(previous.calls) : new Map<string, number>();
+  addEvents(rows, calls, extends_ ? events.slice(previous.count) : events);
+  return { rows, calls, count: events.length, first, last };
+}
+
+/** Groups the events into rows, pairing each tool result with the call it answers. */
+export function buildRows(events: readonly LogEvent[]): LogRow[] {
+  return extendRows(NO_ROWS, events).rows;
 }

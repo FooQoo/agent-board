@@ -1,5 +1,5 @@
 import { ChevronDownIcon, ChevronRightIcon, TerminalIcon } from 'lucide-react';
-import { useState } from 'react';
+import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { COLLAPSED_LINES, type LogEvent, type LogRow } from './runLogModel';
 
@@ -20,15 +20,34 @@ function Time({ event }: { event: LogEvent }) {
   ) : null;
 }
 
-/** A tool's output: the first lines, and a button that shows the rest. */
-function ToolOutput({ event }: { event: LogEvent }) {
+/** The first `max` lines of `text`, and how many lines it has in all, without splitting all of it. */
+function previewOf(text: string, max: number): { preview: string; lines: number } {
+  let lines = 1;
+  let cut = -1;
+  for (let i = text.indexOf('\n'); i !== -1; i = text.indexOf('\n', i + 1)) {
+    lines++;
+    if (lines === max + 1) cut = i;
+  }
+  return { preview: cut === -1 ? text : text.slice(0, cut), lines };
+}
+
+/** A tool's output: the first lines, and a button that shows the rest (drawn only when asked for). */
+function ToolOutput({
+  event,
+  open,
+  onToggle,
+}: {
+  event: LogEvent;
+  open: boolean;
+  onToggle: (seq: number) => void;
+}) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
   const result = event.result;
+  const output = result?.output ?? '';
+  const { preview, lines } = useMemo(() => previewOf(output, COLLAPSED_LINES), [output]);
   if (!result) return null;
-  const lines = result.output.split('\n');
-  const long = lines.length > COLLAPSED_LINES;
-  const shown = open || !long ? result.output : lines.slice(0, COLLAPSED_LINES).join('\n');
+  const long = lines > COLLAPSED_LINES;
+  const shown = open || !long ? output : preview;
   return (
     <div className="runlog-output" data-error={result.isError || undefined}>
       {result.isError && <span className="runlog-output__error">{t('runLog.toolError')}</span>}
@@ -40,10 +59,10 @@ function ToolOutput({ event }: { event: LogEvent }) {
           type="button"
           className="runlog-output__toggle"
           aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          onClick={() => onToggle(event.seq)}
         >
           {open ? <ChevronDownIcon aria-hidden="true" /> : <ChevronRightIcon aria-hidden="true" />}
-          {open ? t('runLog.showLess') : t('runLog.showAll', { lines: lines.length })}
+          {open ? t('runLog.showLess') : t('runLog.showAll', { lines })}
         </button>
       )}
       {result.truncated && (
@@ -61,8 +80,25 @@ const STATUS_KEYS = {
   turn_ended: 'runLog.statusTurnEnded',
 } as const;
 
-/** One row of the conversation. */
-export function RunLogRow({ row }: { row: LogRow }) {
+/** The seq of the event whose output a row shows, which keys its expanded state. */
+export function outputSeq(row: LogRow): number | null {
+  if (row.type === 'tool') return row.result?.seq ?? null;
+  return row.type === 'result' ? row.event.seq : null;
+}
+
+/**
+ * One row of the conversation. Memoized: a row draws again only when its own row, or whether its
+ * output is expanded, changes.
+ */
+export const RunLogRow = memo(function RunLogRow({
+  row,
+  open,
+  onToggle,
+}: {
+  row: LogRow;
+  open: boolean;
+  onToggle: (seq: number) => void;
+}) {
   const { t } = useTranslation();
   const { event } = row;
   switch (row.type) {
@@ -107,14 +143,14 @@ export function RunLogRow({ row }: { row: LogRow }) {
           {event.tool?.inputTruncated && (
             <p className="runlog-output__cut">{t('runLog.inputCut')}</p>
           )}
-          {row.result && <ToolOutput event={row.result} />}
+          {row.result && <ToolOutput event={row.result} open={open} onToggle={onToggle} />}
         </div>
       );
     case 'result':
       return (
         <div className="runlog-row runlog-row--tool" data-seq={event.seq}>
-          <ToolOutput event={event} />
+          <ToolOutput event={event} open={open} onToggle={onToggle} />
         </div>
       );
   }
-}
+});

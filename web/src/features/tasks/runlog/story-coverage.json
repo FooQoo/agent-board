@@ -47,6 +47,21 @@
               "id": "task-runlog-runlogview--new-events-button",
               "states": ["follows the tail", "scrolled up", "new events button", "jump to latest"],
               "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogview--long-run",
+              "states": ["long run", "many tool calls and results", "large outputs"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--worst-case",
+              "states": ["2000 events", "only the rows near the view drawn", "follows the tail"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogview--streaming-long-run",
+              "states": ["events arriving while following the tail"],
+              "interaction": false
             }
           ]
         }
