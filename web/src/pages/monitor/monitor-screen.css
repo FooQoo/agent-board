@@ -18,9 +18,17 @@
   height: auto;
   /* 52px: the 44px finger target of the project selector plus 4px of air above and below it. */
   min-height: 52px;
+  /* Tight gaps: a 320px phone fits the logo, the project, the version and the sleep chip on one line. */
+  gap: 6px;
   padding: 0;
   background: transparent;
   box-shadow: none;
+}
+/* When the bar is short of room, the project's name gives way first, with an ellipsis; the version
+   and the chip keep their size. */
+.monitor-shell > .header .header__switcher {
+  flex: 0 1 auto;
+  min-width: 56px;
 }
 .monitor-shell > .header .header__logo {
   width: 24px;

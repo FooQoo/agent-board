@@ -56,6 +56,66 @@
   color: var(--r-danger);
 }
 
+/* The preview and the thumbnails keep the footer's column and its gaps. */
+.ask-ai__unfolded {
+  display: contents;
+}
+
+/*
+ * The phone sheet while the keyboard is up (the root markers of shared/viewport/keyboardInset.ts and
+ * stableHeight.ts): the card, its choices and the thumbnails give their height to the text field, and
+ * one line stands in for them. The markers outlast a press on a button until it is released, so the
+ * footer does not move under the finger.
+ */
+.ask-ai__folded {
+  display: none;
+}
+
+:root:is([data-text-focus], [data-visual-keyboard], [data-keyboard])
+  .ask-ai--sheet
+  .ask-ai__unfolded {
+  display: none;
+}
+
+/* The card's title gives way first; the choice and the image count stay whole. */
+:root:is([data-text-focus], [data-visual-keyboard], [data-keyboard])
+  .ask-ai--sheet
+  .ask-ai__folded {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+  margin: 0;
+  color: var(--r-text2);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.ask-ai__folded-card {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ask-ai__folded-choice,
+.ask-ai__folded-images {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.ask-ai__folded-choice {
+  color: var(--r-accent);
+  font-weight: 600;
+}
+
+.ask-ai__folded-images svg {
+  width: 14px;
+  height: 14px;
+}
+
 .ask-ai__tools {
   display: flex;
   min-width: 0;

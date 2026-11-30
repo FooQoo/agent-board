@@ -7,7 +7,7 @@ import { keepFocusOnPress } from '@/shared/ui/keepFocus';
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 
 /** The footer of the Ask AI composer: the error line, the card and its preview line, the attached
- * thumbnails, and the toolbar. */
+ * thumbnails (or, on a phone with the keyboard up, one line in their place), and the toolbar. */
 export function AskAiToolbar({
   images,
   error,
@@ -20,6 +20,7 @@ export function AskAiToolbar({
   pick,
   preview,
   sendLabel,
+  folded,
 }: {
   images: readonly EditorAttachment[];
   error: string;
@@ -35,6 +36,11 @@ export function AskAiToolbar({
   preview?: ReactNode;
   /** The send button's label when it is not "Send request". */
   sendLabel?: string;
+  /**
+   * The one line that stands in for the preview and the thumbnails while the phone's keyboard is up
+   * (ask-ai.css shows one or the other). Both stay mounted, so nothing chosen or attached is lost.
+   */
+  folded?: ReactNode;
 }) {
   const { t } = useTranslation();
   const picker = useRef<HTMLInputElement>(null);
@@ -45,16 +51,19 @@ export function AskAiToolbar({
           {error}
         </p>
       )}
-      {preview}
-      {images.length > 0 && (
-        <ComposerThumbs
-          attachments={images}
-          label={t('editor.attachmentsLabel')}
-          removeLabel={(name) => t('askAi.removeImage', { name })}
-          disabled={saving}
-          onRemove={onRemove}
-        />
-      )}
+      {folded}
+      <div className="ask-ai__unfolded">
+        {preview}
+        {images.length > 0 && (
+          <ComposerThumbs
+            attachments={images}
+            label={t('editor.attachmentsLabel')}
+            removeLabel={(name) => t('askAi.removeImage', { name })}
+            disabled={saving}
+            onRemove={onRemove}
+          />
+        )}
+      </div>
       <div className="ask-ai__toolbar">
         <div className="ask-ai__tools">
           {canAddImages && (

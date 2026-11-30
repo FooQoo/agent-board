@@ -63,14 +63,14 @@ export function ModeIndicatorView({
         title={title}
       >
         <MoonIcon aria-hidden="true" />
-        <span>{t('mode.sleep')}</span>
+        <span className="mode-indicator__word">{t('mode.sleep')}</span>
       </span>
     );
   }
   return (
     <span className="mode-indicator" role="status" title={t('mode.indicatorTitle')}>
       <MoonIcon aria-hidden="true" />
-      <span>{t('mode.sleep')}</span>
+      <span className="mode-indicator__word">{t('mode.sleep')}</span>
       {mode.modeSource === 'schedule' && mode.until ? (
         <span className="mode-indicator__detail">
           {t('mode.until', { time: formatUntil(mode.until, i18n.language) })}
@@ -82,6 +82,12 @@ export function ModeIndicatorView({
           title={t('mode.heldTitle', { count: mode.heldCount })}
         >
           {t('mode.held', { count: mode.heldCount })}
+        </span>
+      ) : null}
+      {mode.heldCount > 0 ? (
+        // The phone's top bar shows the count alone; the sentence above stays for screen readers.
+        <span className="mode-indicator__count" aria-hidden="true">
+          {mode.heldCount}
         </span>
       ) : null}
       <span className="visually-hidden">{t('mode.indicatorTitle')}</span>

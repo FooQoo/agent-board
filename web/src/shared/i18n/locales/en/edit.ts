@@ -4,6 +4,8 @@ export const editEn = {
     title: 'Ask AI',
     prompt: 'What would you like done?',
     image: 'Image',
+    imageCount_one: '{{count}} image',
+    imageCount_other: '{{count}} images',
     target: 'Card',
     targetTitle: 'Target card',
     targetSearch: 'Search cards (number or title)',

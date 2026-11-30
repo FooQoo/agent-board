@@ -85,7 +85,7 @@ async function attachImages(): Promise<void> {
   const input = document.querySelector<HTMLInputElement>('input[type="file"]');
   if (!input) throw new Error('the image input is missing');
   await userEvent.upload(input, files);
-  await page().findByRole('button', { name: 'Remove login.png' });
+  await page().findByRole('button', { name: /^(Remove login\.png|login\.pngを削除)$/ });
 }
 
 const sendButton = () => page().findByRole('button', { name: /Send request|依頼する/ });
@@ -653,6 +653,104 @@ export const SheetImplementChosen: Story = {
   play: async () => {
     await userEvent.click(await page().findByRole('radio', { name: 'Go on to implementation' }));
     await expect(await page().findByRole('button', { name: 'Send request' })).toBeVisible();
+  },
+};
+
+const foldedLine = () => document.querySelector<HTMLElement>('.ask-ai__folded');
+const visible = (element: Element | null) =>
+  element !== null && getComputedStyle(element).display !== 'none';
+
+/**
+ * Raises the touch screen's keyboard marker on the root for the rest of the story, as
+ * `watchKeyboardInset` does while a text field has the focus. The story's cleanup lowers it.
+ */
+function keyboardUp(): () => void {
+  document.documentElement.setAttribute('data-text-focus', '');
+  return () => document.documentElement.removeAttribute('data-text-focus');
+}
+
+/**
+ * While the keyboard is up on a phone, the card, its choices and the thumbnails fold into one line,
+ * and the field takes their height; the toolbar stays. When the keyboard goes they come back as they
+ * were, with the same choice and the same images.
+ */
+export const SheetTypingFolds: Story = {
+  ...PHONE,
+  args: { kind: 'sheet', ...WITH_CARDS },
+  play: async () => {
+    await choose(552);
+    await attachImages();
+    await expect(visible(foldedLine())).toBe(false);
+    const before = field().getBoundingClientRect().height;
+    const down = keyboardUp();
+    try {
+      await waitFor(() => expect(visible(foldedLine())).toBe(true));
+      await expect(foldedLine()).toHaveTextContent('#552');
+      await expect(foldedLine()).toHaveTextContent('Send note');
+      await expect(foldedLine()).toHaveTextContent('2 images');
+      await expect(page().queryByRole('button', { name: 'Remove login.png' })).toBeNull();
+      await expect(page().queryByRole('radio', { name: 'Stop the run' })).toBeNull();
+      await expect(page().getByRole('button', { name: 'Image' })).toBeVisible();
+      await expect(await sendButton()).toBeVisible();
+      // The card row, the two choice cells, the preview line and the 88px thumbnails give their room.
+      await expect(field().getBoundingClientRect().height).toBeGreaterThan(before + 150);
+    } finally {
+      down();
+    }
+    await expect(await page().findByRole('button', { name: 'Remove login.png' })).toBeVisible();
+    await expect(page().getByRole('radio', { name: 'Send note' })).toBeChecked();
+    await expect(visible(foldedLine())).toBe(false);
+  },
+};
+
+/** The folded line in Japanese and the dark theme, with a stop chosen. */
+export const SheetTypingFoldsJapaneseDark: Story = {
+  ...PHONE,
+  args: { kind: 'sheet', ...WITH_CARDS },
+  globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
+  play: async () => {
+    await choose(552);
+    await userEvent.click(await page().findByRole('radio', { name: '実行を止める' }));
+    await attachImages();
+    keyboardUp();
+    await expect(foldedLine()).toHaveTextContent('画像 2 枚');
+    await expect(foldedLine()).toHaveTextContent('実行を止める');
+    await expect(visible(foldedLine())).toBe(true);
+  },
+  // Lowers the marker when the story is left, so the shot can be looked at in Storybook first.
+  beforeEach: () => () => document.documentElement.removeAttribute('data-text-focus'),
+};
+
+/** With no card the folded line names the choice in effect, at the narrowest phone. */
+export const SheetTypingFoldsNoCard: Story = {
+  ...PHONE,
+  args: { kind: 'sheet', ...WITH_CARDS },
+  globals: { width: 'phone-320', locale: 'en' },
+  play: async () => {
+    await userEvent.click(await page().findByRole('radio', { name: 'Go on to implementation' }));
+    keyboardUp();
+    await waitFor(() => expect(visible(foldedLine())).toBe(true));
+    await expect(foldedLine()).toHaveTextContent('Go on to implementation');
+    await expect(foldedLine()).not.toHaveTextContent('#');
+    await expect(await sendButton()).toBeVisible();
+  },
+  beforeEach: () => () => document.documentElement.removeAttribute('data-text-focus'),
+};
+
+/** The PC dialog never folds: a keyboard marker leaves the card and the thumbnails in place. */
+export const DialogTypingDoesNotFold: Story = {
+  args: WITH_CARDS,
+  play: async () => {
+    await choose(552);
+    await attachImages();
+    const down = keyboardUp();
+    try {
+      await expect(page().getByRole('radio', { name: 'Send note' })).toBeVisible();
+      await expect(page().getByRole('button', { name: 'Remove login.png' })).toBeVisible();
+      await expect(foldedLine()).toBeNull();
+    } finally {
+      down();
+    }
   },
 };
 
