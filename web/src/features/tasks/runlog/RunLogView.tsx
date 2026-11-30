@@ -1,6 +1,6 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDownIcon } from 'lucide-react';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { observeRectWithFallback } from '../model/useLoadMoreAtEnd';
 import { ActivityIndicator } from './ChatMessage';
@@ -9,6 +9,7 @@ import { estimateRow, useChat } from './chatRows';
 import type { ChatRow, LocalNote } from './noteDelivery';
 import type { LogEvent } from './runLogModel';
 import type { TaskNote } from './taskNotes';
+import { useAnnouncements } from './useAnnouncements';
 import type { RunLogStatus } from './useRunLog';
 import './runlog.css';
 
@@ -23,8 +24,8 @@ const OVERSCAN = 8;
 
 /**
  * The conversation of a run. While the reader is at the bottom it follows the newest event; once
- * the reader scrolls up it stays where it is and a "new events" button shows how many came, which
- * jumps back down. Only the rows near the view are drawn, so a log of thousands of events costs
+ * the reader scrolls up it stays where it is and a button shows how many new messages came (tool
+ * calls do not count), which jumps back down. Only the rows near the view are drawn, so a log of thousands of events costs
  * what a screenful does.
  */
 export function RunLogView({
@@ -58,9 +59,15 @@ export function RunLogView({
   const scroller = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(true);
   const followingRef = useRef(true);
-  // How many events the reader had in view when they scrolled up.
-  const [seen, setSeen] = useState(events.length);
   const { rows, working } = useChat(events, live, notes, locals);
+  // What counts as news: the agent's messages and the notes, not the tool calls between them.
+  const messages = useMemo(
+    () => rows.reduce((n, row) => (row.type === 'message' || row.type === 'bubble' ? n + 1 : n), 0),
+    [rows],
+  );
+  // How many messages the reader had in view when they scrolled up.
+  const [seen, setSeen] = useState(messages);
+  const announcement = useAnnouncements(rows, working, live, loaded);
   // The groups and outputs the reader opened; kept here because a row far from the view is not
   // drawn, and must come back as the reader left it.
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
@@ -92,9 +99,9 @@ export function RunLogView({
     (on: boolean) => {
       followingRef.current = on;
       setFollowing(on);
-      setSeen(events.length);
+      setSeen(messages);
     },
-    [events.length],
+    [messages],
   );
 
   // After each draw: while following, stay at the bottom (a row measured taller than its estimate
@@ -103,8 +110,20 @@ export function RunLogView({
     if (!followingRef.current) return;
     const el = scroller.current;
     if (el && el.scrollHeight - el.clientHeight - el.scrollTop > 1) el.scrollTop = el.scrollHeight;
-    setSeen(events.length);
+    setSeen(messages);
   });
+
+  // The composer growing or the keyboard opening shrinks this view: while following, stay at the
+  // bottom, so the newest message is not hidden under it.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const watch = new ResizeObserver(() => {
+      if (followingRef.current) el.scrollTop = el.scrollHeight;
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
 
   const onScroll = () => {
     const el = scroller.current;
@@ -112,7 +131,7 @@ export function RunLogView({
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= BOTTOM_SLACK;
     if (atBottom !== followingRef.current) follow(atBottom);
   };
-  const unseen = following ? 0 : Math.max(0, events.length - seen);
+  const unseen = following ? 0 : Math.max(0, messages - seen);
 
   let notice: string | null = null;
   if (error) notice = error;
@@ -182,9 +201,14 @@ export function RunLogView({
           }}
         >
           <ArrowDownIcon aria-hidden="true" />
-          {unseen === 1 ? t('runLog.newEventsOne') : t('runLog.newEventsMany', { count: unseen })}
+          {unseen === 1
+            ? t('runLog.newMessagesOne')
+            : t('runLog.newMessagesMany', { count: unseen })}
         </button>
       )}
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </div>
     </div>
   );
 }

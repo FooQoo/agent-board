@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { RunLogView } from './RunLogView';
 import type { LogEvent } from './runLogModel';
+import { manyEvents } from './runLogSamples';
 
 afterEach(cleanup);
 
@@ -74,42 +75,58 @@ describe('RunLogView', () => {
     expect(screen.getByText('5 earlier events are not shown.')).toBeTruthy();
   });
 
-  it('follows the bottom, and after scrolling up offers a button to the new events', () => {
-    const view = render(<RunLogView events={[say(0), say(1)]} status="open" loaded />);
+  it('follows the bottom, and after scrolling up counts the new messages, not the tool calls', () => {
+    const view = render(<RunLogView events={manyEvents(2)} status="open" loaded />);
     const scroller = screen.getByRole('log');
     metrics(scroller, { scrollHeight: 1000, clientHeight: 200 });
-    // Following: a new event moves the view to the bottom and shows no button.
-    view.rerender(<RunLogView events={[say(0), say(1), say(2)]} status="open" loaded />);
+    // Following: a new step moves the view to the bottom and shows no button.
+    view.rerender(<RunLogView events={manyEvents(3)} status="open" loaded />);
     expect(scroller.scrollTop).toBe(1000);
-    expect(screen.queryByRole('button', { name: /new event/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /new message/ })).toBeNull();
 
-    // Scrolled up: the view stays, and the button counts what came.
+    // Scrolled up: the view stays, and the button counts the messages (each step has one, and a call).
     scroller.scrollTop = 100;
     fireEvent.scroll(scroller);
-    view.rerender(
-      <RunLogView events={[say(0), say(1), say(2), say(3), say(4)]} status="open" loaded />,
-    );
+    view.rerender(<RunLogView events={manyEvents(5)} status="open" loaded />);
     expect(scroller.scrollTop).toBe(100);
-    const jump = screen.getByRole('button', { name: '2 new events' });
+    const jump = screen.getByRole('button', { name: '2 new messages' });
     fireEvent.click(jump);
     expect(scroller.scrollTop).toBe(1000);
-    expect(screen.queryByRole('button', { name: /new event/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /new message/ })).toBeNull();
 
     // Back at the bottom it follows again.
-    view.rerender(
-      <RunLogView events={[say(0), say(1), say(2), say(3), say(4), say(5)]} status="open" loaded />,
-    );
+    view.rerender(<RunLogView events={manyEvents(6)} status="open" loaded />);
     expect(scroller.scrollTop).toBe(1000);
   });
 
-  it('uses the singular for one new event', () => {
-    const view = render(<RunLogView events={[say(0)]} status="open" loaded />);
+  it('does not count tool events as news', () => {
+    const view = render(<RunLogView events={manyEvents(1)} status="open" loaded />);
     const scroller = screen.getByRole('log');
     metrics(scroller, { scrollHeight: 1000, clientHeight: 200 });
     scroller.scrollTop = 0;
     fireEvent.scroll(scroller);
-    view.rerender(<RunLogView events={[say(0), say(1)]} status="open" loaded />);
-    expect(screen.getByRole('button', { name: '1 new event' })).toBeTruthy();
+    view.rerender(
+      <RunLogView
+        events={[...manyEvents(1), ...tool.map((e) => ({ ...e, seq: e.seq + 10 }))]}
+        status="open"
+        loaded
+      />,
+    );
+    expect(screen.queryByRole('button', { name: /new message/ })).toBeNull();
+    view.rerender(<RunLogView events={manyEvents(2)} status="open" loaded />);
+    expect(screen.getByRole('button', { name: '1 new message' })).toBeTruthy();
+  });
+
+  it('tells a screen reader about a finished message in a polite region, apart from the list', async () => {
+    const view = render(<RunLogView events={manyEvents(1)} status="open" loaded live />);
+    expect(screen.getByRole('log').getAttribute('aria-live')).toBe('off');
+    view.rerender(<RunLogView events={manyEvents(2)} status="open" loaded live />);
+    const region = screen
+      .getAllByRole('status')
+      .find((el) => el.getAttribute('aria-live') === 'polite');
+    await waitFor(() => expect(region?.textContent).toContain('Step 2'), { timeout: 2000 });
+    view.rerender(<RunLogView events={manyEvents(2)} status="ended" loaded live={false} />);
+    await waitFor(() => expect(region?.textContent).toContain('The run ended.'), { timeout: 2000 });
   });
 
   it('keeps an output open when more events arrive', () => {
