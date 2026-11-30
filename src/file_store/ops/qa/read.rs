@@ -22,6 +22,30 @@ impl FileStore {
         }
         Ok(qa::notes_of(&snapshot.requests, task_id))
     }
+
+    /// The names of the images stored with a message, sorted. A message with none, or one
+    /// that is not there, has none; a link or a file the attachment route would refuse is left out.
+    pub fn message_image_names(&self, project: &ProjectId, id: &str) -> Vec<String> {
+        let shared = self.shared_dir();
+        let Ok(project_dir) = reader::project_dir_checked(shared, project) else {
+            return Vec::new();
+        };
+        if qa::question_number(id).is_none() {
+            return Vec::new();
+        }
+        let dir = qa::attachments_dir(&qa::message_dir(&project_dir, id));
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            return Vec::new();
+        };
+        let mut names: Vec<String> = entries
+            .filter_map(Result::ok)
+            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
+            .filter_map(|entry| entry.file_name().into_string().ok())
+            .filter(|name| !name.starts_with('.'))
+            .collect();
+        names.sort();
+        names
+    }
 }
 
 /// The questions and the requests of a project, read while its lock is held.
