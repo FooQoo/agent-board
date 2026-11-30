@@ -8,12 +8,11 @@ use axum::response::{IntoResponse, Response};
 
 use super::board_run_start::{StartError, start_card_run};
 use super::parse_task_id;
-use super::rap::{now_secs, rap_error};
+use super::rap::rap_error;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
-use crate::file_store::bindings::resolve_project;
+use crate::rap::SessionPhase;
 use crate::rap::scheduler::{Hold, Provider};
-use crate::rap::{NewWork, SessionPhase, WorkId, WorkKind};
 use crate::server::AppState;
 use crate::server::response::rap_error_response;
 use crate::server::store::parse_project_id;
@@ -197,55 +196,6 @@ pub(super) fn run_blocker(
         )));
     }
     None
-}
-
-/// Registers a board task in `rap.db` as an authorized direct-execution work item and queues
-/// it for a manual run.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn enqueue_board_task(
-    state: &AppState,
-    project_id: &ProjectId,
-    workspace: &Path,
-    title: &str,
-    description: &str,
-    rank: i64,
-    provider: Provider,
-    task_id: i64,
-) -> Result<WorkId, crate::rap::RapError> {
-    let item = state.rap.store.create_work(NewWork {
-        project_id: project_id.as_str(),
-        workspace,
-        kind: WorkKind::Task,
-        parent_epic_id: None,
-        title,
-        rank,
-    })?;
-    state
-        .rap
-        .scheduler
-        .configure_work(item.id, provider, false)?;
-    let files = FileStore::open(&state.shared);
-    let pending = super::notes::pending_notes(&files, project_id, task_id);
-    let project_name = resolve_project(&files, project_id)
-        .map(|(name, _)| name)
-        .unwrap_or_else(|_| project_id.to_string());
-    let texts: Vec<String> = pending.iter().map(|n| n.body.clone()).collect();
-    let brief = super::run_brief::run_brief(task_id, title, description, &texts, &project_name);
-    state
-        .rap
-        .store
-        .authorize_direct_execution(item.id, brief.as_bytes(), "human", now_secs())?;
-    state
-        .rap
-        .store
-        .link_board_run(item.id, project_id.as_str(), task_id)?;
-    // The notes travel inside the first instruction, so each is delivered the "brief" way.
-    super::notes::mark_delivered(&files, project_id, &pending);
-    state.rap.enqueue_manual_run(item.id);
-    state
-        .rap
-        .notify("direct_authorized", Some(item.id), Some(item.version));
-    Ok(item.id)
 }
 
 #[cfg(test)]

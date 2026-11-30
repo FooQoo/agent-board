@@ -82,6 +82,28 @@ impl BoardSessions {
         Ok(Some(connected.secret))
     }
 
+    /// Add a note to the history of the card this claim was started from, in the card's
+    /// language. A work item without a card, or a card that takes no note, is left as it is.
+    pub fn note_on_card(&self, claim: &Claim, english: &str, japanese: &str) {
+        let Ok(Some(BoardRunLink::Task {
+            project_id,
+            task_id,
+        })) = self.store.board_run_link_of(claim.work_id)
+        else {
+            return;
+        };
+        let Ok(project) = project_id.parse::<ProjectId>() else {
+            return;
+        };
+        let _ = self.files.add_localized_history(
+            &project,
+            task_id,
+            english,
+            japanese,
+            crate::clock::now(),
+        );
+    }
+
     /// Revoke the connection opened for this attempt, if any: its secret works no more and a
     /// card still running on it goes back to waiting.
     pub fn close(&self, claim: &Claim) {

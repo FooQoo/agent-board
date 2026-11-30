@@ -46,6 +46,9 @@ pub struct Observed {
     pub current_turn: Arc<Mutex<Option<String>>>,
     /// The board ended the child because it outlived its last turn: that end is a finished run.
     pub idle_ended: Arc<AtomicBool>,
+    /// The provider reported a session id during this attempt. A resumed attempt starts with
+    /// the saved id already set, so only this tells that the provider opened the session.
+    pub id_reported: Arc<AtomicBool>,
 }
 
 impl Observed {
@@ -60,6 +63,17 @@ impl Observed {
 
     pub fn set_native_id(&self, id: Option<String>) {
         *lock(&self.native_id) = id;
+    }
+
+    /// The id the provider itself reported for the session it opened.
+    pub fn report_native_id(&self, id: String) {
+        *lock(&self.native_id) = Some(id);
+        self.id_reported.store(true, Ordering::SeqCst);
+    }
+
+    /// Whether the provider reported a session id during this attempt.
+    pub fn native_id_reported(&self) -> bool {
+        self.id_reported.load(Ordering::SeqCst)
     }
 
     pub fn native_id(&self) -> Option<String> {
@@ -125,7 +139,7 @@ impl Observed {
             *lock(&self.denied_tools) = found;
         }
         if let Some(found) = extract_session_id(provider, &line) {
-            *lock(&self.native_id) = Some(found);
+            self.report_native_id(found);
         }
         if let Some(until) = parse_rate_limit_until(provider, &line, now_secs() + 300) {
             *lock(&self.rate_limit_until) = Some(until);

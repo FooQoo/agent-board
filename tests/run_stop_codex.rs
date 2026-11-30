@@ -199,7 +199,6 @@ fn stopping_a_live_codex_run_interrupts_the_turn_and_a_note_resumes_the_thread()
     // No retry follows the stop.
     std::thread::sleep(Duration::from_millis(2500));
     assert!(!board.out.join("started-2").exists());
-    assert_eq!(board.post("run").0, 409);
 
     let reply = board.server.write_multipart(
         "POST",

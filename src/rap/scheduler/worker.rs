@@ -17,6 +17,7 @@ use crate::rap::{RapStore, SessionPhase};
 
 mod command;
 mod orphan;
+mod resume;
 
 struct LiveAttempt {
     child: Child,
@@ -264,6 +265,7 @@ impl ProviderAdapter for CliProviderAdapter {
                     live::kind_of(self.hub.is_some(), claim.provider, claim.phase),
                     &entry.observed,
                 );
+                let native_id = self.id_after_end(claim, clean, &entry.observed, native_id);
                 live.remove(&claim.attempt_id.0);
                 self.record_end(claim, exit_code, &denied);
                 eprintln!(
