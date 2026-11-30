@@ -109,7 +109,7 @@ fn a_small_request_goes_on_to_implementation_and_a_big_one_stops_in_the_backlog(
     );
     assert_eq!(refused.status, 422, "{}", refused.body);
 
-    // 1. One small card: made in Todo by the planning session, then started by the board.
+    // 1. One small card: made in Todo by the planning session, then started by the board, which moves it to Doing.
     fs::write(out.join("mode"), "one").unwrap();
     let started = send(&server, &pid, "Add a file named hello.txt.", Some("true"));
     assert_eq!(started.status, 201, "{}", started.body);

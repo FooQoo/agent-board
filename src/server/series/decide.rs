@@ -79,22 +79,15 @@ pub(super) fn decide(
                 return stop("question", id, format!("Card {id} waits for an answer."));
             }
             let person_stopped = matches!(card.run, Run::Ended { stopped: true, .. });
-            // A run the board started that ended by itself leaves its card in Doing and waiting;
-            // that is judged by its exit code below, not as a pause by a person. A card whose run
-            // failed is tried again when the series is continued.
-            let failed_run = matches!(
+            // The board runs a card's session as Running and puts it back to Paused when the
+            // process ends, so a card whose board run is over is judged by how the run ended, not
+            // by that pause.
+            let own_run_over = matches!(
                 card.run,
-                Run::Ended { stopped: false, exit_code } if exit_code != Some(0)
+                Run::Ended { stopped: false, .. } | Run::Retrying { .. }
             );
-            let ended_by_itself = failed_run
-                || (started.contains(&id)
-                    && matches!(
-                        card.run,
-                        Run::Ended { stopped: false, .. } | Run::Retrying { .. }
-                    ));
             if card.lane == Column::Doing
-                && !ended_by_itself
-                && (card.agent_status == RunState::Paused || person_stopped)
+                && ((card.agent_status == RunState::Paused && !own_run_over) || person_stopped)
             {
                 return stop("paused", id, format!("Card {id} was paused or stopped."));
             }
@@ -125,7 +118,7 @@ pub(super) fn decide(
             }
             if matches!(card.run, Run::Active | Run::Retrying { .. }) {
                 current.active.push(id);
-            } else if (card.lane == Column::Todo || (card.lane == Column::Doing && failed_run))
+            } else if (card.lane == Column::Todo || failed_board_run(card))
                 && !card.human
                 && !started.contains(&id)
                 && !matches!(card.run, Run::Ended { stopped: true, .. })
@@ -145,6 +138,13 @@ pub(super) fn decide(
         }
     }
     stop_nothing_left()
+}
+
+/// A card in Doing whose last board run failed: the board moved it there when it launched the
+/// run, so pressing the control again runs it again, as it would a card still in Todo.
+fn failed_board_run(card: &Card) -> bool {
+    card.lane == Column::Doing
+        && matches!(card.run, Run::Ended { stopped: false, exit_code } if exit_code != Some(0))
 }
 
 /// Whether the series has a card ready to start but every session slot is taken, so it waits
