@@ -1,0 +1,58 @@
+.worktree {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0;
+  font-size: 12px;
+  color: var(--muted-foreground, inherit);
+}
+
+.worktree__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.worktree__label {
+  font-weight: 600;
+}
+
+.worktree__branch {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.worktree__state {
+  padding: 0 6px;
+  border: 1px solid var(--border, currentColor);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.worktree__state[data-state="failed"] {
+  color: var(--destructive, inherit);
+}
+
+.worktree__remove {
+  margin-left: auto;
+}
+
+.worktree__note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.worktree-confirm__list {
+  margin: 4px 0 12px;
+  padding-left: 18px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.worktree-confirm__heading {
+  margin: 12px 0 0;
+  font-weight: 600;
+}

@@ -13,6 +13,7 @@ use crate::server::AppState;
 
 use super::brief::pending_notes;
 use crate::server::api::card_session::{CardRun, choose_session, enqueue_card_run};
+use crate::server::api::card_workspace::card_workspace;
 use crate::server::api::rap::now_secs;
 use crate::server::api::rap_bridge::{
     RUN_NOW_LOCK, duplicate_run_blocker, manual_run_blocker, task_provider,
@@ -54,10 +55,12 @@ pub(super) fn plan(
             );
         }
     };
-    let (_, workspace) = resolve_project(files, project).map_err(|e| e.to_string())?;
+    let (_, repo) = resolve_project(files, project).map_err(|e| e.to_string())?;
     if let Some(reason) = duplicate_run_blocker(state, project, task_id) {
         return Err(reason);
     }
+    // The saved session continues in the card's own worktree, the one it started in.
+    let workspace = card_workspace(state, files, project, task_id, &task.title, &repo)?;
     if let Some(reason) = manual_run_blocker(state, &workspace, provider, now_secs()) {
         return Err(reason);
     }
@@ -78,14 +81,15 @@ pub(super) fn deliver(
     if pending_notes(files, project, task_id).is_empty() {
         return Err("The notes were delivered already.".to_owned());
     }
-    let (project_name, workspace) = resolve_project(files, project).map_err(|e| e.to_string())?;
+    let (project_name, repo) = resolve_project(files, project).map_err(|e| e.to_string())?;
     if let Some(reason) = duplicate_run_blocker(state, project, task_id) {
         return Err(reason);
     }
+    let task = files.task(project, task_id).map_err(|e| e.to_string())?;
+    let workspace = card_workspace(state, files, project, task_id, &task.title, &repo)?;
     if let Some(reason) = manual_run_blocker(state, &workspace, plan.provider, now_secs()) {
         return Err(reason);
     }
-    let task = files.task(project, task_id).map_err(|e| e.to_string())?;
     let choice =
         choose_session(state, project, task_id, plan.provider).map_err(|e| e.to_string())?;
     enqueue_card_run(

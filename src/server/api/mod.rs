@@ -5,6 +5,7 @@ mod archive;
 mod archive_page;
 pub(crate) mod board_run_start;
 mod card_session;
+pub(crate) mod card_workspace;
 mod detail;
 mod docs;
 mod draft_wire;
@@ -43,6 +44,8 @@ mod task_multipart;
 mod tasks;
 mod version_plan;
 mod versions;
+mod worktree_settings;
+mod worktrees;
 
 use std::sync::Arc;
 

@@ -6,6 +6,7 @@ use serde::Serialize;
 use tokio::sync::{Notify, broadcast};
 
 use super::scheduler::{LiveHub, SchedulerStore};
+use super::worktree::WorktreeManager;
 use super::{RapError, RapStore, WorkId};
 
 #[derive(Debug, Clone, Serialize)]
@@ -22,6 +23,8 @@ pub struct RapRuntime {
     pub scheduler: SchedulerStore,
     /// The Claude Code sessions that take messages while they run.
     pub live: LiveHub,
+    /// The git worktrees cards run in, under the data area beside the database.
+    pub worktrees: WorktreeManager,
     events: broadcast::Sender<RapEvent>,
     wake: Arc<Notify>,
     manual_runs: Mutex<VecDeque<WorkId>>,
@@ -31,11 +34,18 @@ impl RapRuntime {
     pub fn open(database: &Path) -> Result<Arc<Self>, RapError> {
         let store = RapStore::open(database)?;
         let scheduler = SchedulerStore::new(store.clone());
+        let data_dir = database
+            .parent()
+            .filter(|dir| !dir.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        let worktrees = WorktreeManager::new(store.clone(), data_dir)
+            .map_err(|e| RapError::Io(std::io::Error::other(e.to_string())))?;
         let (events, _) = broadcast::channel(128);
         Ok(Arc::new(Self {
             store,
             scheduler,
             live: LiveHub::default(),
+            worktrees,
             events,
             wake: Arc::new(Notify::new()),
             manual_runs: Mutex::new(VecDeque::new()),

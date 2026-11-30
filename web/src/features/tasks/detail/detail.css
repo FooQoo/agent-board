@@ -142,7 +142,9 @@
 
 .detail__toolbar {
   display: flex;
-  flex: none;
+  /* The assigned agent's name is cut before any button gives way. */
+  flex: 0 1 auto;
+  min-width: 0;
   align-items: center;
   gap: 4px;
   margin-left: auto;
@@ -299,6 +301,14 @@
   .detail__tool--text {
     flex: none;
     padding: 0 6px;
+  }
+
+  /* With the assigned agent beside the run button, the other actions give up their labels first. */
+  .detail__toolbar:has(.task-agent-run) .detail__tool--text {
+    width: var(--btn-s-icon);
+    gap: 0;
+    padding: 0;
+    font-size: 0;
   }
 }
 

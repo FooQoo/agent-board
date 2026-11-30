@@ -77,6 +77,13 @@ impl RapStore {
                 "INSERT INTO board_runs (work_id, project_id, task_id) VALUES (?1, ?2, ?3)",
                 params![work_id.0, project_id, task_id],
             )?;
+            // The card's worktree is in use from the moment a run is linked to the card.
+            tx.execute(
+                "UPDATE board_worktrees SET state = 'in_use'
+                 WHERE project_id = ?1 AND task_id = ?2 AND mode = 'worktree'
+                   AND state IN ('ready', 'retained')",
+                params![project_id, task_id],
+            )?;
             Ok(())
         })
     }
@@ -110,6 +117,12 @@ impl RapStore {
                 "UPDATE board_runs SET ended_at = ?1, exit_code = ?2, denied_tools = ?3
                  WHERE work_id = ?4",
                 params![ended_at, exit_code, denied_tools.join("\n"), work_id.0],
+            )?;
+            tx.execute(
+                "UPDATE board_worktrees SET state = 'ready'
+                 WHERE state = 'in_use' AND (project_id, task_id) =
+                    (SELECT project_id, task_id FROM board_runs WHERE work_id = ?1)",
+                [work_id.0],
             )?;
             Ok(())
         })

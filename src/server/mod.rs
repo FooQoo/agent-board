@@ -35,6 +35,7 @@ mod stale_runs;
 mod store;
 mod summary_response;
 pub mod web_assets;
+mod worktree_sweep;
 
 use std::future::Future;
 use std::net::SocketAddr;

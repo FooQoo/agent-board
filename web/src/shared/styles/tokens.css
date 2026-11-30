@@ -137,6 +137,19 @@
 
   /* Detail column width: the stored width is applied inline by the app; this is the default. */
   --detail-width: 360px;
+  /* The detail panel pads both sides alike. */
+  --detail-pad-x: 20px;
+
+  /* The height of the card detail on a desktop window: the docked panel fills the app body, which is
+     what is left under the 56px header and over the 40px status bar (see .app). The run log screen
+     takes the same height, so the two are always the same size. */
+  --detail-panel-height: calc(
+    var(--stable-vh, 100svh) -
+    56px -
+    40px -
+    var(--safe-top, 0px) -
+    var(--safe-bottom, 0px)
+  );
 }
 
 /* Every dialog sits over one scrim, which hides most of the window behind it (see ui.css). */

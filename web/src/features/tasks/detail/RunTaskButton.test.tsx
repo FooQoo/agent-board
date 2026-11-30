@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TaskSummary } from '../../../shared/api/contracts';
+import { useState } from 'react';
 import { type BoardRun, RunTaskButton, runOutcomeNote } from './RunTaskButton';
+import { RunLogHost } from './RunLogHost';
 
 afterEach(() => {
   cleanup();
@@ -142,6 +144,31 @@ describe('RunTaskButton', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Stop the run' }));
     expect(await screen.findByRole('button', { name: 'Run now' })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Run log' })).toBeNull());
+  });
+
+  it('hands the log to its host and closes the card detail that held the button', async () => {
+    stubRun({ state: 'running', workId: 3 });
+    // The host: the card detail holds the button; the log is hosted beside it, so it outlives the detail.
+    function Host() {
+      const [detailOpen, setDetailOpen] = useState(true);
+      return (
+        <RunLogHost kind="dialog" onOpen={() => setDetailOpen(false)}>
+          {detailOpen ? (
+            <aside aria-label="Card detail">
+              <RunTaskButton projectId="p1" task={{ ...task, title: 'Fix it' } as TaskSummary} />
+            </aside>
+          ) : null}
+        </RunLogHost>
+      );
+    }
+    render(<Host />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Running…' }));
+    expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
+    expect(screen.queryByRole('complementary', { name: 'Card detail' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Run log' })).toBeNull());
+    // Closing the log does not bring the detail back.
+    expect(screen.queryByRole('complementary', { name: 'Card detail' })).toBeNull();
   });
 
   it('starts a run from Run now and does not open the log', async () => {

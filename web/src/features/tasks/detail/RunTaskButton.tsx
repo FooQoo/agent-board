@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import type { TaskSummary } from '../../../shared/api/contracts';
 import { loadAgents } from '../../../shared/api/agents';
-import { RunLogModal } from '../runlog/RunLogModal';
-import { type BoardRun, NO_RUN, fetchBoardRun, startBoardRun, stopBoardRun } from './runApi';
+import { useOpenRunLog } from './RunLogHost';
+import { RunTaskLog } from './RunTaskLog';
+import { type BoardRun, NO_RUN, fetchBoardRun, startBoardRun } from './runApi';
 
 export type { BoardRun } from './runApi';
 
@@ -101,6 +102,8 @@ export function RunTaskButton({
   const [state, setState] = useState<'idle' | 'sending' | 'error'>('idle');
   const [reason, setReason] = useState<string | null>(null);
   const [logOpen, setLogOpen] = useState(false);
+  // A screen that hosts the log (RunLogHost) lets it outlive the card detail that holds this button.
+  const openLog = useOpenRunLog();
   const hasTool = useAgentHasTool(projectId, task.assignedAgent?.id);
   const { run, refresh } = useBoardRun(projectId, task.id, hasTool === true);
   if (
@@ -162,7 +165,11 @@ export function RunTaskButton({
         disabled={disabled || state === 'sending'}
         onPointerDown={(event) => event.stopPropagation()}
         // A run that is queued or running is followed in its log; any other state starts one.
-        onClick={() => (active ? setLogOpen(true) : void runNow())}
+        onClick={() => {
+          if (!active) void runNow();
+          else if (openLog) openLog({ projectId, taskId: task.id, title: task.title });
+          else setLogOpen(true);
+        }}
       >
         <PlayIcon aria-hidden="true" />
         {label}
@@ -173,19 +180,14 @@ export function RunTaskButton({
         </span>
       ) : null}
       {logOpen && active ? (
-        <RunLogModal
+        <RunTaskLog
           kind={compact ? 'sheet' : 'dialog'}
           projectId={projectId}
           taskId={task.id}
           title={task.title}
-          onClose={() => setLogOpen(false)}
-          onStop={async () => {
-            const failure = await stopBoardRun(projectId, task.id);
-            if (failure === null) {
-              await refresh();
-              setLogOpen(false);
-            }
-            return failure;
+          onClose={() => {
+            setLogOpen(false);
+            void refresh();
           }}
         />
       ) : null}

@@ -22,6 +22,7 @@ pub mod runtime;
 pub mod scheduler;
 pub mod security;
 mod sleep;
+pub mod worktree;
 
 pub use board_resume::SavedSession;
 pub use board_run_implement::PendingImplementation;
@@ -62,6 +63,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("epic_series.sql"),
     include_str!("scheduler_waiting.sql"),
     include_str!("board_run_resume.sql"),
+    include_str!("worktree.sql"),
+    include_str!("worktree_settings.sql"),
 ];
 const APPLICATION_ID: i64 = 0x0052_4150;
 

@@ -172,6 +172,16 @@
               "id": "task-runlog-runlogdialog--phone-japanese-dark",
               "states": ["sheet", "Japanese", "dark theme", "phone"],
               "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--height-of-the-detail-panel",
+              "states": ["modal", "height of the card detail panel"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-height-of-the-detail-sheet",
+              "states": ["sheet", "height of the card detail sheet"],
+              "interaction": true
             }
           ]
         }

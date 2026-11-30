@@ -2,6 +2,7 @@ use serde_json::Value;
 
 use super::{LaunchRequest, Provider};
 use crate::rap::SessionPhase;
+use crate::rap::worktree::sandbox::{git_writable_roots, writable_roots_override};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProviderCommand {
@@ -27,6 +28,20 @@ pub const CLAUDE_EXECUTION_ALLOWED_TOOLS: &[&str] = &[
     "Bash(git commit:*)",
 ];
 
+/// The `-c` flag that lets a Codex execution session in a card's git worktree commit: the git
+/// folders of the main repository that a linked worktree writes to. Nothing for a normal
+/// checkout or a read-only planning session.
+fn git_root_overrides(request: &LaunchRequest) -> Vec<String> {
+    if request.claim.phase != SessionPhase::Execution {
+        return Vec::new();
+    }
+    let roots = git_writable_roots(&request.claim.workspace);
+    if roots.is_empty() {
+        return Vec::new();
+    }
+    vec!["-c".into(), writable_roots_override(&roots)]
+}
+
 /// Builds the non-interactive CLI invocation for Codex or Claude Code from a
 /// claimed RAP launch request, honoring planning vs. execution and resume.
 pub fn build_provider_command(request: &LaunchRequest, prompt: &str) -> ProviderCommand {
@@ -40,34 +55,29 @@ pub fn build_provider_command(request: &LaunchRequest, prompt: &str) -> Provider
                     SessionPhase::Planning => "read-only",
                     SessionPhase::Execution => "workspace-write",
                 };
+                let mut args = vec![
+                    "exec".into(),
+                    "resume".into(),
+                    "-c".into(),
+                    format!("sandbox_mode=\"{sandbox}\""),
+                ];
+                args.extend(git_root_overrides(request));
+                args.extend([native_id.clone(), "--json".into(), prompt.into()]);
                 ProviderCommand {
                     program: "codex".into(),
-                    args: vec![
-                        "exec".into(),
-                        "resume".into(),
-                        "-c".into(),
-                        format!("sandbox_mode=\"{sandbox}\""),
-                        native_id.clone(),
-                        "--json".into(),
-                        prompt.into(),
-                    ],
+                    args,
                 }
             } else {
                 let sandbox = match request.claim.phase {
                     SessionPhase::Planning => "read-only",
                     SessionPhase::Execution => "workspace-write",
                 };
+                let mut args = vec!["exec".into(), "--json".into(), "-s".into(), sandbox.into()];
+                args.extend(git_root_overrides(request));
+                args.extend(["-C".into(), ws, prompt.into()]);
                 ProviderCommand {
                     program: "codex".into(),
-                    args: vec![
-                        "exec".into(),
-                        "--json".into(),
-                        "-s".into(),
-                        sandbox.into(),
-                        "-C".into(),
-                        ws,
-                        prompt.into(),
-                    ],
+                    args,
                 }
             }
         }
@@ -170,6 +180,66 @@ mod tests {
                 .cloned()
                 .unwrap_or(ProbeState::Unknown)
         }
+    }
+
+    fn request_in(
+        workspace: &std::path::Path,
+        phase: SessionPhase,
+        native_id: Option<&str>,
+    ) -> LaunchRequest {
+        use crate::rap::{AttemptId, SessionId, WorkId};
+        LaunchRequest {
+            claim: Claim {
+                work_id: WorkId(1),
+                session_id: SessionId(1),
+                attempt_id: AttemptId(1),
+                epoch: 1,
+                phase,
+                provider: Provider::Codex,
+                workspace: workspace.to_path_buf(),
+                contract_id: None,
+                native_id: native_id.map(str::to_owned),
+            },
+            contract_document: None,
+            is_direct_execution: true,
+            connection_secret: None,
+        }
+    }
+
+    #[test]
+    fn a_codex_run_in_a_linked_worktree_may_write_the_git_folders_it_commits_to() {
+        let root = tempfile::tempdir().unwrap();
+        let common = root.path().join("repo").join(".git");
+        let gitdir = common.join("worktrees").join("t1");
+        for dir in ["objects", "refs", "logs"] {
+            fs::create_dir_all(common.join(dir)).unwrap();
+        }
+        fs::create_dir_all(&gitdir).unwrap();
+        let ws = root.path().join("wt");
+        fs::create_dir(&ws).unwrap();
+        fs::write(ws.join(".git"), format!("gitdir: {}\n", gitdir.display())).unwrap();
+        let flag = |args: &[String]| {
+            args.iter()
+                .find(|a| a.starts_with("sandbox_workspace_write.writable_roots="))
+                .cloned()
+        };
+        let fresh = build_provider_command(&request_in(&ws, SessionPhase::Execution, None), "go");
+        let roots = flag(&fresh.args).expect("a fresh run gets the roots");
+        assert!(
+            roots.contains("worktrees/t1") && roots.contains("/objects"),
+            "{roots}"
+        );
+        let resumed =
+            build_provider_command(&request_in(&ws, SessionPhase::Execution, Some("abc")), "go");
+        assert_eq!(flag(&resumed.args), Some(roots));
+        // A read-only planning session and a normal checkout need nothing.
+        let planning = build_provider_command(&request_in(&ws, SessionPhase::Planning, None), "go");
+        assert!(flag(&planning.args).is_none());
+        let plain = root.path().join("plain");
+        fs::create_dir_all(plain.join(".git")).unwrap();
+        let normal =
+            build_provider_command(&request_in(&plain, SessionPhase::Execution, None), "go");
+        assert!(flag(&normal.args).is_none());
     }
 
     #[test]
