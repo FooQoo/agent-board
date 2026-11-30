@@ -1,6 +1,7 @@
 import type { Choice, ProjectId } from '@/shared/api/contracts';
 import type { Message } from '@/shared/data/api/contracts';
 import type { EditorAttachment } from '@/shared/ui/editor/attachmentTypes';
+import { approvalOf, type ApprovalDecision, type MessageApproval } from './approval';
 import { parseRequestPlan, type RequestPlan } from './requestPlan';
 
 /** The two tabs of messages: what the AI asks you, and what you asked the AI. */
@@ -125,6 +126,11 @@ export interface MessageDetail {
   brainstorm?: BrainstormRef | null;
   /** Why an agent forced the question through sleep mode; absent or null for an ordinary one. */
   urgent?: string | null;
+  /**
+   * Set when a chat asks to become an orchestrator: the person approves or denies it with
+   * `MessagesApi.decide`, because the ordinary answer route refuses such a question.
+   */
+  approval?: MessageApproval | null;
   /** A request for a card: how far the note has come; null for a request with no card. */
   delivery?: NoteDelivery | null;
   /** A request that asked to go on to implementation: the chain from its plan to the card's run. */
@@ -172,6 +178,7 @@ export function parseMessageDetail(value: unknown): MessageDetail {
     reply: replyOf(body.reply),
     brainstorm: brainstormOf(body.brainstorm),
     urgent: typeof body.urgent === 'string' && body.urgent !== '' ? body.urgent : null,
+    approval: approvalOf(body.approval),
     delivery: deliveryOf(body.delivery),
     plan: parseRequestPlan((wire as { plan?: unknown }).plan),
   };
@@ -270,4 +277,12 @@ export interface MessagesApi {
     attachments?: readonly EditorAttachment[],
   ) => Promise<unknown>;
   withdraw: (projectId: ProjectId, messageId: string) => Promise<unknown>;
+  /** Approves or denies the approval request `messageId`; without it such a request cannot be decided. */
+  decide?: (
+    projectId: ProjectId,
+    messageId: string,
+    decision: ApprovalDecision,
+  ) => Promise<unknown>;
 }
+
+export type { ApprovalDecision, MessageApproval };

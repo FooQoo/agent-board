@@ -56,6 +56,9 @@ pub(crate) async fn message_response(shared: PathBuf, raw_project: String, id: S
         Ok(held) if held.state() == "held" => rap_error_response(&CliError::MessageNotFound {
             id: held.id().to_owned(),
         }),
+        Ok(MessageView::Question(question)) if question.hidden(crate::clock::now()) => {
+            rap_error_response(&CliError::MessageNotFound { id: question.id })
+        }
         Ok(MessageView::Question(question)) => {
             json_response(StatusCode::OK, &serde_json::json!({ "question": question }))
         }
@@ -103,9 +106,14 @@ pub(crate) async fn list_response(
     };
     match on_files(shared, move |store| store.messages(&project)).await {
         Ok(messages) => {
+            let now = crate::clock::now();
             let mut picked: Vec<MessageView> = messages
                 .into_iter()
                 .filter(|m| m.state() != "held")
+                .filter(|m| match m {
+                    MessageView::Question(q) => !q.hidden(now),
+                    MessageView::Request(_) => true,
+                })
                 .filter(|m| status.is_none_or(|s| m.state() == s))
                 .filter(|m| {
                     kind.is_none_or(|k| match m {

@@ -1,0 +1,53 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/button';
+import { DecisionQuestion } from '../answer/DecisionQuestion';
+import { RequestProgress } from './MessageDetailParts';
+import type { MessageDetail } from './model/messages';
+
+/** An opened request: its text, how far it has come, and a way to withdraw it before it is picked up. */
+export function RequestMessage({
+  detail,
+  back,
+  resolveAttachment,
+  resolveImage,
+  failureText,
+  withdrawable,
+  busy,
+  onWithdraw,
+}: {
+  detail: MessageDetail;
+  back: ReactNode;
+  resolveAttachment?: (id: string) => string | null;
+  resolveImage?: (src: string) => string | null;
+  failureText: string | null;
+  withdrawable: boolean;
+  busy: boolean;
+  onWithdraw: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="message-detail">
+      {back}
+      <p className="message-detail__blocks">{t('messages.detail.requestNote')}</p>
+      <RequestProgress delivery={detail.delivery} plan={detail.plan} />
+      <DecisionQuestion
+        question={detail.body}
+        resolveAttachment={resolveAttachment}
+        resolveImage={resolveImage}
+      />
+      {failureText !== null && (
+        <p className="message-detail__error" role="alert">
+          {failureText}
+        </p>
+      )}
+      {withdrawable && (
+        <div className="message-bar">
+          <Button type="button" variant="outline" disabled={busy} onClick={onWithdraw}>
+            {busy ? t('messages.detail.withdrawing') : t('messages.detail.withdraw')}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

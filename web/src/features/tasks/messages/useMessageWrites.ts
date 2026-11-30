@@ -1,10 +1,10 @@
 import type { ProjectId } from '@/shared/api/contracts';
 import { useWrite } from '@/shared/data/react/use-write';
 import type { EditorAttachment } from '@/shared/ui/editor/attachmentTypes';
-import type { AnswerItem, MessagesApi } from './model/messages';
+import type { AnswerItem, ApprovalDecision, MessagesApi } from './model/messages';
 
 /**
- * The two writes of an open message: sending an answer and withdrawing a request. Each is one
+ * The writes of an open message: sending an answer, withdrawing a request, and deciding an approval request. Each is one
  * mutation that calls whatever `api` the screen was given. A second press while one is on its
  * way is refused (`answer` and `withdraw` resolve to `false`); a refusal rejects with the error
  * the api threw, for the screen to show.
@@ -21,8 +21,20 @@ export function useMessageWrites(api: MessagesApi, projectId: ProjectId) {
     mutationKey: ['message-withdraw', projectId],
     mutationFn: (messageId) => api.withdraw(projectId, messageId),
   });
+  const decideWrite = useWrite<unknown, { messageId: string; decision: ApprovalDecision }>({
+    mutationKey: ['message-decide', projectId],
+    mutationFn: ({ messageId, decision }) => {
+      if (!api.decide) return Promise.reject(new Error('This screen cannot decide a request.'));
+      return api.decide(projectId, messageId, decision);
+    },
+  });
   return {
-    busy: answerWrite.isPending || withdrawWrite.isPending,
+    busy: answerWrite.isPending || withdrawWrite.isPending || decideWrite.isPending,
+    async decide(messageId: string, decision: ApprovalDecision) {
+      if (decideWrite.isWriting()) return false;
+      await decideWrite.mutateAsync({ messageId, decision });
+      return true;
+    },
     async answer(answers: AnswerItem[], attachments: readonly EditorAttachment[]) {
       if (answerWrite.isWriting()) return false;
       await answerWrite.mutateAsync({ answers, attachments });

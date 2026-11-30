@@ -60,3 +60,22 @@ describe('brainstormLabel', () => {
     expect(brainstormLabel({ type: 'epic', id: 'INTERACTION-MODES' })).toBe('INTERACTION-MODES');
   });
 });
+
+describe('parseMessageDetail approval', () => {
+  const approval = {
+    tool: 'claude-code',
+    workingFolder: '/work/shop-app',
+    sessionLabel: 'claude-code 4242 ab12',
+    phrase: 'amber-birch-cedar',
+    expiresAt: '2026-11-30T09:10:00Z',
+  };
+
+  it('reads what a person decides when a chat asks to manage the board', () => {
+    expect(parseMessageDetail(question({ approval })).approval).toEqual(approval);
+  });
+
+  it('is null for an ordinary question or an approval it cannot read', () => {
+    expect(parseMessageDetail(question({})).approval).toBeNull();
+    expect(parseMessageDetail(question({ approval: { tool: 'codex' } })).approval).toBeNull();
+  });
+});

@@ -1,5 +1,6 @@
 import type { ProjectId } from '@/shared/api/contracts';
 import { getJson, projectPath } from '@/shared/api/http';
+import { answerOrchestratorRequest } from '@/shared/api/orchestrators';
 import { postForm, postTask } from '@/shared/api/write';
 import type { EditorAttachment } from '@/shared/ui/editor/attachmentTypes';
 import { storedImageName } from '@/shared/ui/editor/storedImageName';
@@ -73,5 +74,6 @@ export const messagesApi: MessagesApi = {
   read: fetchMessage,
   answer: answerMessages,
   withdraw: withdrawMessage,
+  decide: answerOrchestratorRequest,
   summaries: { list: fetchSummaries, dismiss: dismissSummary },
 };
