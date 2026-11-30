@@ -169,6 +169,23 @@ pub fn all() -> Vec<Case> {
                 });
             }),
         ),
+        case(
+            "next-task",
+            "a next task and nothing running, in a session the board launched",
+            false,
+            with(|p| {
+                let id = task(p).id;
+                p.next_tasks.push(crate::progress::NextTask {
+                    id,
+                    title: "T".into(),
+                    epic_id: None,
+                    task_path: "p".into(),
+                    why: crate::progress::NextReason::NextInEpic,
+                    agent_status: crate::domain::RunState::Idle,
+                });
+            })
+            .in_board_session(),
+        ),
     ]
 }
 

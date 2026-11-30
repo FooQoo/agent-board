@@ -154,6 +154,12 @@ pub fn all() -> Vec<Case> {
         ),
         case(
             "start-task",
+            "an Edit with no task running, in a session the board launched",
+            false,
+            idle(vec![write_call("/repo/src/main.rs")]).in_board_session(),
+        ),
+        case(
+            "start-task",
             "a Codex patch with no task running",
             true,
             idle(vec![codex_patch("src/lib.rs")]),

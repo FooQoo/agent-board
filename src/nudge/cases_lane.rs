@@ -57,6 +57,12 @@ pub fn all() -> Vec<Case> {
         ),
         case(
             "lane-review",
+            "an idle Doing card and no move for an hour, in a session the board launched",
+            false,
+            doing_after(60, false, false).in_board_session(),
+        ),
+        case(
+            "lane-review",
             "a move within 30 minutes",
             false,
             doing_after(5, false, false),

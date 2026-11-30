@@ -162,6 +162,15 @@ pub struct Facts<'a> {
     pub now: DateTime<Utc>,
     /// The language of the sentences the rules write: the project's locale.
     pub lang: Lang,
+    /// This process belongs to a session the board launched for one card (it holds the
+    /// connection secret). The board already started that card, and the session works on it
+    /// alone, so the rules that tell a session to start or pick up a card stay silent.
+    pub board_session: bool,
+}
+
+/// Whether this process belongs to a session the board launched for a card.
+pub fn in_board_session() -> bool {
+    crate::agent::connection_store::load_secret().is_some()
 }
 
 impl<'a> Facts<'a> {
@@ -219,13 +228,18 @@ impl Rule {
 
 /// The `reminders` of the progress table: the `State` rules shown while the
 /// agent works, in registry order.
-pub fn state_reminders(progress: &Progress, now: DateTime<Utc>) -> Vec<Reminder> {
+pub fn state_reminders(
+    progress: &Progress,
+    now: DateTime<Utc>,
+    board_session: bool,
+) -> Vec<Reminder> {
     let facts = Facts {
         progress: Some(progress),
         turn: None,
         message: None,
         now,
         lang: Lang::from_locale(progress.locale.as_deref()),
+        board_session,
     };
     reminders(&facts, rules::RULES, |rule| {
         rule.source == Source::State && rule.when.in_table()

@@ -74,6 +74,8 @@ pub struct Scenario {
     pub message: Option<&'static str>,
     pub turn: Option<Turn>,
     pub progress: Option<Progress>,
+    /// The facts come from a session the board launched for a card.
+    pub board_session: bool,
 }
 
 impl Scenario {
@@ -86,6 +88,15 @@ impl Scenario {
                 calls,
             }),
             progress,
+            board_session: false,
+        }
+    }
+
+    /// The same scenario, seen from a session the board launched for a card.
+    pub fn in_board_session(self) -> Scenario {
+        Scenario {
+            board_session: true,
+            ..self
         }
     }
 
@@ -104,6 +115,7 @@ impl Scenario {
             message: self.message,
             now: chrono::Utc::now(),
             lang: Lang::from_locale(self.progress.as_ref().and_then(|p| p.locale.as_deref())),
+            board_session: self.board_session,
         }
     }
 }

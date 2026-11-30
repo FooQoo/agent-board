@@ -32,7 +32,13 @@ fn rules(task_id: i64, project: &str, publish: bool) -> String {
     let mut rules = format!(
         "---\n\n\
          You are working on board task #{task_id}. The project's progress table is added to this \
-         session by the Remote Agent Project hook; read it before you start.\n\n"
+         session by the Remote Agent Project hook; read it before you start.\n\n\
+         - The board moved this card to Doing and set it running on this session's connection \
+         when it launched you, so do not run `mv {task_id} doing` or `state {task_id} running` to \
+         start it. While it waits for an answer it is Paused, and taking in the answer resumes \
+         it.\n\
+         - Work on this card only. Do not pick up another card, even when the progress table \
+         lists one as next.\n"
     );
     rules.push_str(&crate::agent::turn_context::working_rules(task_id, project));
     if publish {
@@ -180,6 +186,9 @@ mod tests {
         assert!(brief.contains("about every 30 minutes"));
         assert!(brief.contains("`rap --project \"Demo\" message ask`"));
         assert!(brief.contains("only to your own cards"));
+        assert!(brief.contains("The board moved this card to Doing and set it running"));
+        assert!(brief.contains("do not run `mv 7 doing` or `state 7 running`"));
+        assert!(brief.contains("Work on this card only"));
         assert!(!brief.contains("RAP_PROGRESS"));
         assert!(!brief.contains("Notes from the user"));
     }
