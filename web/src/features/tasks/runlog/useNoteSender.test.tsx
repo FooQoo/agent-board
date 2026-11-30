@@ -110,3 +110,28 @@ describe('useTaskNotes', () => {
     expect(await fetchTaskNotes(P1, 7)).toHaveLength(1);
   });
 });
+
+describe('sendNote with pictures', () => {
+  it('sends each picture as an images part under the name the server stores', async () => {
+    const fetchMock = vi.fn(async () => reply(201, { request: { id: 'Q-8' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { sendNote } = await import('./sendNote');
+    const file = new File(['x'], 'My shot.png', { type: 'image/png' });
+    const outcome = await sendNote(P1, 7, 'see', [
+      {
+        id: 'i1',
+        name: 'My shot.png',
+        mediaType: 'image/png',
+        size: 1,
+        url: 'blob:x',
+        source: 'local',
+        file,
+      },
+    ]);
+    expect(outcome.ok).toBe(true);
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    const form = calls[0]?.[1].body as FormData;
+    expect((form.get('images') as File).name).toBe('My_shot.png');
+    expect(form.get('text')).toBe('see');
+  });
+});

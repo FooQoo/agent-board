@@ -222,6 +222,17 @@
               "id": "task-runlog-runlogdialog--phone-height-of-the-detail-sheet",
               "states": ["sheet", "height of the card detail sheet"],
               "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--attach-images",
+              "states": [
+                "modal",
+                "image picker",
+                "thumbnails",
+                "text required",
+                "sent with images"
+              ],
+              "interaction": true
             }
           ]
         }
@@ -396,6 +407,37 @@
             {
               "id": "task-runlog-runlogdialog--phone-send-and-resume-japanese-dark",
               "states": ["phone", "Japanese", "dark theme"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--attach-images",
+              "states": [
+                "modal",
+                "image picker",
+                "thumbnails",
+                "text required",
+                "sent with images"
+              ],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/tasks/runlog/NoteImages.tsx",
+      "exports": [
+        {
+          "name": "NoteImages",
+          "stories": [
+            {
+              "id": "task-runlog-runlogview--delivery-stages",
+              "states": ["bubble thumbnails"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogview--phone-delivery-stages-japanese-dark",
+              "states": ["bubble thumbnails", "phone", "Japanese", "dark theme"],
               "interaction": false
             }
           ]

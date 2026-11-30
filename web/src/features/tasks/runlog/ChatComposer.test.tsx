@@ -48,7 +48,7 @@ describe('ChatComposer', () => {
     fireEvent.keyDown(field(), { key: 'Enter', keyCode: 229 });
     expect(onSend).not.toHaveBeenCalled();
     fireEvent.keyDown(field(), { key: 'Enter' });
-    await waitFor(() => expect(onSend).toHaveBeenCalledWith('hello'));
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith('hello', []));
     expect(field().value).toBe('');
   });
 
@@ -59,7 +59,7 @@ describe('ChatComposer', () => {
     fireEvent.keyDown(field(), { key: 'Enter' });
     expect(onSend).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    await waitFor(() => expect(onSend).toHaveBeenCalledWith('a\nb'));
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith('a\nb', []));
   });
 
   it('is one button: Stop while the agent works and the field is empty, Send once there is text', () => {
@@ -105,5 +105,45 @@ describe('ChatComposer', () => {
     expect(onStop).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Stop the run' }));
     expect((await screen.findByRole('alert')).textContent).toBe('Still starting.');
+  });
+
+  it('attaches pictures by the picker, paste, and drop, and sends them with the text', async () => {
+    coarse(false);
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    const { onSend } = setup();
+    const png = (name: string) => new File(['x'], name, { type: 'image/png' });
+    fireEvent.change(screen.getByTestId('composer-picker'), { target: { files: [png('a.png')] } });
+    fireEvent.paste(field(), { clipboardData: { files: [png('b.png')] } });
+    fireEvent.drop(field(), { dataTransfer: { files: [png('c.png')], types: ['Files'] } });
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(3));
+    // Pictures alone are not sent: the server needs text.
+    expect(screen.getByText('Write a message to send with the images.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(field(), { target: { value: 'look' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(onSend).toHaveBeenCalled());
+    const [text, sent] = onSend.mock.calls[0] as unknown as [string, { name: string }[]];
+    expect(text).toBe('look');
+    expect(sent.map((a) => a.name)).toEqual(['a.png', 'b.png', 'c.png']);
+    await waitFor(() => expect(screen.queryAllByRole('listitem')).toHaveLength(0));
+  });
+
+  it('refuses a wrong format and a twenty-first picture before sending', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    setup();
+    const picker = screen.getByTestId('composer-picker');
+    fireEvent.change(picker, {
+      target: { files: [new File(['x'], 'a.bmp', { type: 'image/bmp' })] },
+    });
+    expect((await screen.findByRole('alert')).textContent).toContain('not a supported format');
+    const many = Array.from(
+      { length: 21 },
+      (_, i) => new File(['x'], `${i}.png`, { type: 'image/png' }),
+    );
+    fireEvent.change(picker, { target: { files: many } });
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('up to 20 images'));
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
 });

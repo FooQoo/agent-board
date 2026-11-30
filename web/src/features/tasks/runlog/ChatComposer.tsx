@@ -1,7 +1,11 @@
-import { ArrowUpIcon, SquareIcon } from 'lucide-react';
+import { ArrowUpIcon, ImageIcon, SquareIcon } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
+import type { EditorAttachment } from '@/shared/ui/editor/attachmentTypes';
+import { attachmentNoticeText } from '@/shared/ui/editor/AttachmentPanel';
+import { ComposerThumbs } from '@/shared/ui/editor/ComposerThumbs';
+import { useAttachmentState } from '@/shared/ui/editor/useAttachmentState';
 import { keepFocusOnPress } from '@/shared/ui/keepFocus';
 import { Textarea } from '@/shared/ui/textarea';
 import { COUNTER_FROM, isCoarsePointer, readDraft, writeDraft } from './composerDraft';
@@ -38,7 +42,7 @@ export function ChatComposer({
   /** The agent is at work, so an empty field offers Stop. */
   working: boolean;
   /** Sends the note; its progress and failure show on its bubble. */
-  onSend: (text: string) => Promise<void>;
+  onSend: (text: string, images: readonly EditorAttachment[]) => Promise<void>;
   /** Stops the run; resolves to `null` when it stopped, else the reason it did not. */
   onStop?: () => Promise<string | null>;
 }) {
@@ -47,6 +51,12 @@ export function ChatComposer({
   const [error, setError] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const images = useAttachmentState({ resolveStoredUrl: () => '' });
+  const addImages = (files: File[]) => {
+    const pictures = files.filter((file) => file.type.startsWith('image/'));
+    if (pictures.length > 0 && !off) images.addFiles(pictures);
+  };
   const off = disabledReason !== null;
   const trimmed = text.trim();
   const length = [...text].length;
@@ -72,8 +82,10 @@ export function ChatComposer({
       return;
     }
     setError(null);
+    // The bubble keeps its own copies of the pictures, so the field can be emptied at once.
+    void onSend(trimmed, images.attachments);
+    images.clear();
     setText('');
-    await onSend(trimmed);
   };
   const doStop = async () => {
     if (!onStop || stopping) return;
@@ -97,6 +109,8 @@ export function ChatComposer({
   };
 
   const sendLabel = mode === 'resume' ? t('runLog.sendAndResume') : t('runLog.noteSend');
+  const imagesOnly = !off && trimmed === '' && images.attachments.length > 0;
+  const notice = images.error ? attachmentNoticeText(images.error, t) : null;
   const banner = off
     ? disabledReason
     : mode === 'resume'
@@ -105,18 +119,71 @@ export function ChatComposer({
         ? t('runLog.queueBanner')
         : null;
   return (
-    <div className="flex flex-col gap-1.5" data-composer-mode={off ? 'off' : mode}>
-      {(banner || error) && (
+    <div
+      className="flex flex-col gap-1.5"
+      data-composer-mode={off ? 'off' : mode}
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+      }}
+      onDrop={(event) => {
+        if (event.dataTransfer.files.length === 0) return;
+        event.preventDefault();
+        addImages(Array.from(event.dataTransfer.files));
+      }}
+    >
+      {(banner || error || notice || imagesOnly) && (
         <p
           className={
-            error && !off ? 'm-0 text-xs text-destructive' : 'm-0 text-xs text-muted-foreground'
+            (error || notice) && !off
+              ? 'm-0 text-xs text-destructive'
+              : 'm-0 text-xs text-muted-foreground'
           }
-          role={error && !off ? 'alert' : 'status'}
+          role={(error || notice) && !off ? 'alert' : 'status'}
         >
-          {error && !off ? error : banner}
+          {!off && (error || notice)
+            ? (error ?? notice)
+            : imagesOnly
+              ? t('runLog.imagesNeedText')
+              : banner}
         </p>
       )}
+      {images.attachments.length > 0 && (
+        <ComposerThumbs
+          attachments={images.attachments}
+          label={t('editor.attachmentsLabel')}
+          removeLabel={(name) => t('askAi.removeImage', { name })}
+          onRemove={images.remove}
+        />
+      )}
       <div className="flex items-end gap-2">
+        <input
+          ref={picker}
+          className="hidden"
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          multiple
+          tabIndex={-1}
+          aria-hidden="true"
+          data-testid="composer-picker"
+          onChange={(event) => {
+            addImages(Array.from(event.currentTarget.files ?? []));
+            event.currentTarget.value = '';
+          }}
+        />
+        <Button
+          type="button"
+          size="m"
+          iconOnly
+          variant="ghost"
+          className="rounded-full"
+          disabled={off}
+          aria-label={t('runLog.attachImages')}
+          title={t('runLog.attachImages')}
+          onClick={() => picker.current?.click()}
+          {...keepFocusOnPress}
+        >
+          <ImageIcon aria-hidden="true" />
+        </Button>
         <Textarea
           ref={field}
           className="min-h-10 max-h-[9.5rem] flex-1 resize-none text-base md:text-sm"
@@ -133,6 +200,12 @@ export function ChatComposer({
             if (error) setError(null);
           }}
           onKeyDown={onKeyDown}
+          onPaste={(event) => {
+            const files = Array.from(event.clipboardData.files);
+            if (!files.some((file) => file.type.startsWith('image/'))) return;
+            event.preventDefault();
+            addImages(files);
+          }}
         />
         {stop ? (
           <Button

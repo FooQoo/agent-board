@@ -1,6 +1,12 @@
 import type { ProjectId } from '../../../shared/api/contracts';
 import { getJson, projectPath } from '../../../shared/api/http';
 
+/** A picture sent with a note: its stored name and where it is served. */
+export interface NoteImage {
+  name: string;
+  url: string;
+}
+
 export type NoteState = 'pending' | 'delivered' | 'acknowledged';
 export type NoteWay = 'live' | 'resume' | 'hook' | 'brief';
 
@@ -13,12 +19,13 @@ export interface TaskNote {
   way: NoteWay | null;
   createdAt: string;
   deliveredAt: string | null;
+  images: NoteImage[];
 }
 
 const STATES: readonly string[] = ['pending', 'delivered', 'acknowledged'];
 const WAYS: readonly string[] = ['live', 'resume', 'hook', 'brief'];
 
-function noteOf(raw: unknown): TaskNote | null {
+function noteOf(raw: unknown, projectId: ProjectId): TaskNote | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const value = raw as Record<string, unknown>;
   const delivery = (value.delivery ?? {}) as Record<string, unknown>;
@@ -33,6 +40,12 @@ function noteOf(raw: unknown): TaskNote | null {
     way: way ? (delivery.way as NoteWay) : null,
     createdAt: typeof value.createdAt === 'string' ? value.createdAt : '',
     deliveredAt: typeof delivery.deliveredAt === 'string' ? delivery.deliveredAt : null,
+    images: (Array.isArray(value.images) ? value.images : [])
+      .filter((name): name is string => typeof name === 'string')
+      .map((name) => ({
+        name,
+        url: `${projectPath(projectId)}/messages/${encodeURIComponent(value.id as string)}/attachments/${encodeURIComponent(name)}`,
+      })),
   };
 }
 
@@ -42,5 +55,5 @@ export async function fetchTaskNotes(projectId: ProjectId, taskId: number): Prom
     `${projectPath(projectId)}/tasks/${taskId}/notes`,
   );
   const list = Array.isArray(body.notes) ? body.notes : [];
-  return list.flatMap((raw) => noteOf(raw) ?? []);
+  return list.flatMap((raw) => noteOf(raw, projectId) ?? []);
 }

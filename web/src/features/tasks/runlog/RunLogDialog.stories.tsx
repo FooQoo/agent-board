@@ -91,7 +91,7 @@ export const SendWithEnter: Story = {
     await userEvent.type(box, 'Use the new API.{Shift>}{Enter}{/Shift}Thanks.');
     await expect(args.onSendNote).not.toHaveBeenCalled();
     await userEvent.keyboard('{Enter}');
-    await expect(args.onSendNote).toHaveBeenCalledWith('Use the new API.\nThanks.');
+    await expect(args.onSendNote).toHaveBeenCalledWith('Use the new API.\nThanks.', []);
     await expect(box).toHaveValue('');
   },
 };
@@ -99,7 +99,7 @@ export const SendWithButton: Story = {
   play: async ({ args }) => {
     await userEvent.type(await field(), 'Hello');
     await userEvent.click(within(document.body).getByRole('button', { name: 'Send' }));
-    await expect(args.onSendNote).toHaveBeenCalledWith('Hello');
+    await expect(args.onSendNote).toHaveBeenCalledWith('Hello', []);
   },
 };
 export const NoteFieldOffWhenEnded: Story = {
@@ -118,7 +118,7 @@ export const SendAndResume: Story = {
     await expect(await page.findByText(/Sending resumes its saved session/)).toBeInTheDocument();
     await userEvent.type(await field(), 'Continue with the tests');
     await userEvent.click(page.getByRole('button', { name: 'Send and resume' }));
-    await expect(args.onSendNote).toHaveBeenCalledWith('Continue with the tests');
+    await expect(args.onSendNote).toHaveBeenCalledWith('Continue with the tests', []);
   },
 };
 /** A run that is going but takes no live messages: the note waits for the agent's next step. */
@@ -135,6 +135,25 @@ export const ChatWithDelivery: Story = {
     notes: CHAT_NOTES,
     locals: CHAT_LOCALS,
     onStop: fn(async () => null),
+  },
+};
+
+/** Pictures are picked, shown as thumbnails, removable, and sent with the text. */
+export const AttachImages: Story = {
+  play: async ({ args }) => {
+    const page = within(document.body);
+    const png = new File(['x'], 'shot.png', { type: 'image/png' });
+    await userEvent.upload(await page.findByTestId('composer-picker'), png);
+    await expect(
+      await page.findByRole('list', { name: /image|picture|attach/i }),
+    ).toBeInTheDocument();
+    await expect(page.getByText('Write a message to send with the images.')).toBeInTheDocument();
+    await userEvent.type(await field(), 'This is the screen');
+    await userEvent.click(page.getByRole('button', { name: 'Send' }));
+    await expect(args.onSendNote).toHaveBeenCalledWith(
+      'This is the screen',
+      expect.arrayContaining([expect.objectContaining({ name: 'shot.png' })]),
+    );
   },
 };
 

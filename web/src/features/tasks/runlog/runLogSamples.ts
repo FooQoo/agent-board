@@ -195,6 +195,11 @@ export const CHAT_EVENTS: LogEvent[] = [
   },
 ];
 
+/** A picture for the stories: a small drawing served from the page itself. */
+export const SAMPLE_IMAGE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"><rect width="160" height="100" fill="#8aa4d6"/><circle cx="50" cy="45" r="22" fill="#f2d27a"/><path d="M0 100 L60 55 L100 80 L130 60 L160 85 V100Z" fill="#4c6a9c"/></svg>',
+)}`;
+
 export const CHAT_NOTES: TaskNote[] = [
   {
     id: 'Q-11',
@@ -203,6 +208,10 @@ export const CHAT_NOTES: TaskNote[] = [
     way: 'live',
     createdAt: '2026-11-30T09:00:25Z',
     deliveredAt: '2026-11-30T09:00:25Z',
+    images: [
+      { name: 'before.png', url: SAMPLE_IMAGE },
+      { name: 'after.png', url: SAMPLE_IMAGE },
+    ],
   },
   {
     id: 'Q-12',
@@ -211,6 +220,7 @@ export const CHAT_NOTES: TaskNote[] = [
     way: 'live',
     createdAt: '2026-11-30T09:00:40Z',
     deliveredAt: '2026-11-30T09:00:40Z',
+    images: [],
   },
   {
     id: 'Q-13',
@@ -219,15 +229,17 @@ export const CHAT_NOTES: TaskNote[] = [
     way: null,
     createdAt: '2026-11-30T09:00:55Z',
     deliveredAt: null,
+    images: [],
   },
 ];
 
 export const CHAT_LOCALS: LocalNote[] = [
-  { localId: 'a', text: 'Sending this one now.', failure: null, noteId: null },
+  { localId: 'a', text: 'Sending this one now.', failure: null, noteId: null, images: [] },
   {
     localId: 'b',
     text: 'This one was refused.',
     failure: 'The card is Done; it cannot take a note.',
     noteId: null,
+    images: [],
   },
 ];

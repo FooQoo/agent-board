@@ -128,6 +128,8 @@ export const DeliveryStages: Story = {
     await expect(view.getByText('Queued')).toBeInTheDocument();
     await expect(view.getByText('Sending')).toBeInTheDocument();
     await expect(view.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    await userEvent.click(view.getAllByRole('button', { name: /before.png/ })[0] as HTMLElement);
+    await expect(await within(document.body).findByRole('dialog')).toBeInTheDocument();
   },
 };
 

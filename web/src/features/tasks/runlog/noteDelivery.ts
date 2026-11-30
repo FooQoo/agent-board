@@ -1,5 +1,5 @@
 import type { ChatItem } from './conversationModel';
-import type { TaskNote } from './taskNotes';
+import type { NoteImage, TaskNote } from './taskNotes';
 
 /** Where a note is on its way to the agent; each stage has its own words, never a colour alone. */
 export type NoteStage =
@@ -19,6 +19,8 @@ export interface LocalNote {
   text: string;
   /** `null` while it is on its way; else the reason it was refused (empty when none was given). */
   failure: string | null;
+  /** The pictures sent with it, shown from this browser until the server lists them. */
+  images: NoteImage[];
   /** The id of the note when the server stored it but could not hand it to the agent now. */
   noteId: string | null;
 }
@@ -34,6 +36,7 @@ export interface Bubble {
   noteId?: string;
   localId?: string;
   failure?: string;
+  images: NoteImage[];
 }
 
 export type ChatRow = Exclude<ChatItem, { type: 'note' }> | Bubble;
@@ -105,6 +108,7 @@ export function joinNotes(
       stage: note ? stageOf(note) : 'live',
       ts: item.event.ts,
       noteId: note?.id ?? item.noteId ?? undefined,
+      images: note?.images ?? [],
     });
   }
   for (const note of notes) {
@@ -117,6 +121,7 @@ export function joinNotes(
       stage: stageOf(note),
       ts: note.createdAt || undefined,
       noteId: note.id,
+      images: note.images,
     };
     if (note.state === 'pending') {
       rows.push(bubble);
@@ -142,6 +147,7 @@ export function joinNotes(
       stage: local.failure === null ? 'sending' : local.noteId ? 'queued' : 'failed',
       localId: local.localId,
       failure: local.failure ?? undefined,
+      images: local.images,
     });
   }
   return rows;

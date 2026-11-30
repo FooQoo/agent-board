@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ProjectId } from '../../../shared/api/contracts';
+import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 import { withdrawMessage } from '../messages/api';
 import type { LocalNote } from './noteDelivery';
 import { type SendOutcome, sendNote } from './sendNote';
@@ -21,12 +22,14 @@ export function useNoteSender(
   },
 ): {
   locals: readonly LocalNote[];
-  send: (text: string) => Promise<void>;
+  send: (text: string, images?: readonly EditorAttachment[]) => Promise<void>;
   retry: (localId: string) => Promise<void>;
   dismiss: (localId: string) => void;
 } {
   const [locals, setLocals] = useState<LocalNote[]>([]);
   const counter = useRef(0);
+  // What each note being sent holds, to send again, and the addresses of its pictures to free.
+  const sent = useRef(new Map<string, { images: readonly EditorAttachment[]; urls: string[] }>());
   const held = useRef(hooks);
   held.current = hooks;
 
@@ -34,12 +37,19 @@ export function useNoteSender(
     setLocals((all) => all.map((l) => (l.localId === localId ? { ...l, ...change } : l)));
   }, []);
   const drop = useCallback((localId: string) => {
+    for (const url of sent.current.get(localId)?.urls ?? []) URL.revokeObjectURL(url);
+    sent.current.delete(localId);
     setLocals((all) => all.filter((l) => l.localId !== localId));
   }, []);
 
   const deliver = useCallback(
     async (localId: string, text: string) => {
-      const outcome = await sendNote(projectId, taskId, text);
+      const outcome = await sendNote(
+        projectId,
+        taskId,
+        text,
+        sent.current.get(localId)?.images ?? [],
+      );
       if (!outcome.ok) {
         patch(localId, { failure: outcome.error, noteId: null });
         return;
@@ -57,10 +67,15 @@ export function useNoteSender(
   );
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, images: readonly EditorAttachment[] = []) => {
       counter.current += 1;
       const localId = `${Date.now().toString(36)}-${counter.current}`;
-      setLocals((all) => [...all, { localId, text, failure: null, noteId: null }]);
+      // The composer frees its own pictures when it is cleared, so the bubble keeps copies.
+      const shown = images.flatMap((image) =>
+        image.file ? [{ name: image.name, url: URL.createObjectURL(image.file) }] : [],
+      );
+      sent.current.set(localId, { images, urls: shown.map((s) => s.url) });
+      setLocals((all) => [...all, { localId, text, failure: null, noteId: null, images: shown }]);
       await deliver(localId, text);
     },
     [deliver],
@@ -85,6 +100,13 @@ export function useNoteSender(
     },
     [locals, projectId, patch, drop, deliver],
   );
+
+  useEffect(() => {
+    const held = sent.current;
+    return () => {
+      for (const entry of held.values()) for (const url of entry.urls) URL.revokeObjectURL(url);
+    };
+  }, []);
 
   return { locals, send, retry, dismiss: drop };
 }

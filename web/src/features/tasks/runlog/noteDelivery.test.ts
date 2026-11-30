@@ -32,6 +32,7 @@ const note = (
   way: null,
   createdAt: at(seconds),
   deliveredAt: null,
+  images: [],
   ...extra,
 });
 const items = (events: LogEvent[]) => extendConversation(NO_ITEMS, events).items;
@@ -86,7 +87,7 @@ describe('joinNotes', () => {
     const rows = joinNotes(
       items([text(0, 0), text(1, 3)]),
       [note('Q-4', 'wait', 40)],
-      [{ localId: 'a', text: 'now', failure: null, noteId: null }],
+      [{ localId: 'a', text: 'now', failure: null, noteId: null, images: [] }],
       T0,
     );
     expect(rows.map((r) => (r.type === 'bubble' ? r.stage : r.type))).toEqual([
@@ -119,8 +120,8 @@ describe('joinNotes', () => {
       items([]),
       [note('Q-9', 'stored', 1)],
       [
-        { localId: 'a', text: 'bad', failure: 'The card is Done.', noteId: null },
-        { localId: 'b', text: 'stored', failure: 'No session.', noteId: 'Q-9' },
+        { localId: 'a', text: 'bad', failure: 'The card is Done.', noteId: null, images: [] },
+        { localId: 'b', text: 'stored', failure: 'No session.', noteId: 'Q-9', images: [] },
       ],
       T0,
     );

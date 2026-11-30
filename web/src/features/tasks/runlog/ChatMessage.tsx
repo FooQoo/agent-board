@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { MarkdownView } from '@/shared/markdown/MarkdownView';
+import { NoteImages } from './NoteImages';
 import type { Bubble, NoteStage } from './noteDelivery';
 import type { LogEvent } from './runLogModel';
 
@@ -108,6 +109,7 @@ export function NoteBubble({
       <p className="m-0 max-w-[85%] rounded-xl bg-accent px-3 py-1.5 text-sm leading-normal break-words whitespace-pre-wrap text-accent-foreground">
         {bubble.text}
       </p>
+      <NoteImages images={bubble.images} />
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Time ts={bubble.ts} />
         <DeliveryChip stage={bubble.stage} />
