@@ -29,6 +29,15 @@
     ],
     "qrcode-generator": [
       "scripts/release/texts/qrcode-generator-LICENSE"
+    ],
+    "agent-client-protocol": [
+      "scripts/release/texts/agent-client-protocol-LICENSE"
+    ],
+    "agent-client-protocol-derive": [
+      "scripts/release/texts/agent-client-protocol-LICENSE"
+    ],
+    "agent-client-protocol-schema": [
+      "scripts/release/texts/agent-client-protocol-LICENSE"
     ]
   },
   "sources": {
@@ -97,6 +106,7 @@
     "scripts/release/texts/embla-carousel-LICENSE": "https://raw.githubusercontent.com/davidjerleke/embla-carousel/v8.6.0/LICENSE (tag v8.6.0; the npm packages ship no license file)",
     "scripts/release/texts/remark-math-license": "https://raw.githubusercontent.com/remarkjs/remark-math/d5d0660b150810a535bbb07eac6cc96a4510aa24/license (commit d5d0660, the gitHead npm records for remark-math 6.0.0; the npm package ships no license file)",
     "scripts/release/texts/EPL-1.0.txt": "https://www.eclipse.org/org/documents/epl-1.0/EPL-1.0.txt (official Eclipse Public License v1.0 text)",
-    "scripts/release/texts/qrcode-generator-LICENSE": "https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/master/LICENSE (default branch; the npm package ships no license file, and its qrcode.js header gives the same 2009 Kazuhiko Arase copyright)"
+    "scripts/release/texts/qrcode-generator-LICENSE": "https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/master/LICENSE (default branch; the npm package ships no license file, and its qrcode.js header gives the same 2009 Kazuhiko Arase copyright)",
+    "scripts/release/texts/agent-client-protocol-LICENSE": "https://raw.githubusercontent.com/agentclientprotocol/rust-sdk/4656755a625c6747ecde84b3358a0a9e8af9f9b0/LICENSE (commit 4656755, the default branch when added; the published crates ship no license file)"
   }
 }
