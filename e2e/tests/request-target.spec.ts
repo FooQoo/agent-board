@@ -25,6 +25,9 @@ const row = (page: Page, id: number) => picker(page).getByRole('button', { name:
 async function checkFlow(page: Page, composer: Locator) {
   const field = requestField(composer);
   await fillRequest(composer, TEXT);
+  // On a phone the preview folds into one line while the field has the focus; leaving the field
+  // brings the full line back.
+  await field.blur();
   await expect(cardButton(composer)).toHaveText('Card');
   await expect(composer.getByText('Starts a planning session')).toBeVisible();
 

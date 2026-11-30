@@ -311,6 +311,59 @@
               "id": "messages-askai--sheet",
               "states": ["toolbar visible", "empty"],
               "interaction": true
+            },
+            {
+              "id": "messages-askai--dialog-typing-does-not-fold",
+              "states": ["modal", "keyboard marker", "card and thumbnails stay"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/messages/ask/FoldedSummary.tsx",
+      "exports": [
+        {
+          "name": "FoldedSummary",
+          "stories": [
+            {
+              "id": "messages-askai--sheet-typing-folds",
+              "states": [
+                "bottom sheet",
+                "keyboard up",
+                "card, choice and image count on one line",
+                "field takes the freed height",
+                "toolbar stays",
+                "choice and images back when the keyboard goes"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--sheet-typing-folds-japanese-dark",
+              "states": ["bottom sheet", "keyboard up", "stop choice", "japanese", "dark"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--sheet-typing-folds-no-card",
+              "states": ["bottom sheet", "keyboard up", "no card", "implement choice", "320px"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--sheet-typing-folds-keeps-question",
+              "states": ["bottom sheet", "keyboard up", "awaiting answer", "question kept"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--sheet-typing-folds-keeps-question-japanese-dark",
+              "states": [
+                "bottom sheet",
+                "keyboard up",
+                "awaiting answer",
+                "japanese",
+                "dark theme"
+              ],
+              "interaction": true
             }
           ]
         }

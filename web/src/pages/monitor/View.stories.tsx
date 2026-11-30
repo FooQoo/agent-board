@@ -9,6 +9,8 @@ import { MonitorProject } from './MonitorProject';
 import { createMonitorFixture, createMonitorFixtureProps } from './mock';
 import { createMonitorFixtureAdapter } from './mock-adapter';
 import { ProjectSwitcher } from '../../features/projects/switcher/ProjectSwitcher';
+import { type ProjectMode, SPARRING } from '../../features/project-mode/model';
+import { ModeIndicatorView } from '../../features/project-mode/ui/ModeIndicator';
 import { MonitorView } from './View';
 
 const meta = {
@@ -83,6 +85,50 @@ function VersionFilterStory() {
       header={{
         projects,
         activeProjectId: fixture.projectId,
+        projectSwitcher: (
+          <ProjectSwitcher
+            projects={projects}
+            activeProjectId={fixture.projectId}
+            onSelect={() => undefined}
+          />
+        ),
+      }}
+    />
+  );
+}
+
+const LONG_PROJECT_NAME = 'customer-support-dashboard-renewal';
+const ASLEEP_HOLDING: ProjectMode = {
+  ...SPARRING,
+  mode: 'sleep',
+  since: '2026-11-24T01:00:00Z',
+  heldCount: 2,
+};
+
+/**
+ * The phone's top bar at its most crowded: a long project name, a release version, and the sleep
+ * chip with held questions, the way the app fills it.
+ */
+function CrowdedHeaderStory() {
+  const [{ fixture, adapter }] = useState(() => {
+    const value = createMonitorFixture();
+    value.summary.project.versions = ['v2.10.0', 'v2.11.0'];
+    value.summary.project.releaseVersion = 'v2.10.0';
+    return { fixture: value, adapter: createMonitorFixtureAdapter(value) };
+  });
+  const projects = [{ id: fixture.projectId, name: LONG_PROJECT_NAME, createdAt: '2026-11-01' }];
+  return (
+    <MonitorProject
+      projectId={fixture.projectId}
+      adapter={adapter}
+      readResolvers={unconnectedMonitorReadResolvers}
+      messagesApi={sampleMessagesApi('en')}
+      useBuildReload={() => undefined}
+      onNotFound={() => undefined}
+      header={{
+        projects,
+        activeProjectId: fixture.projectId,
+        statusSlot: <ModeIndicatorView mode={ASLEEP_HOLDING} />,
         projectSwitcher: (
           <ProjectSwitcher
             projects={projects}
@@ -189,6 +235,79 @@ export const ConnectedProject: StoryObj<typeof ConnectedProjectStory> = {
 };
 
 const body = () => within(document.body);
+
+/**
+ * Checks the crowded top bar: one line, the items side by side without overlap and inside the bar,
+ * the name cut with an ellipsis, the version and the chip whole, and 44px finger targets.
+ */
+async function expectRoomyHeader(canvasElement: HTMLElement, version: string) {
+  const canvas = within(canvasElement);
+  const header = canvasElement.querySelector<HTMLElement>('.monitor-shell > .header');
+  if (!header) throw new Error('the top bar is missing');
+  const switcher = await canvas.findByRole('button', { name: LONG_PROJECT_NAME });
+  const filter = await canvas.findByRole('button', { name: `Version filter: ${version}` });
+  const chip = header.querySelector<HTMLElement>('.mode-indicator') as HTMLElement;
+  await expect(chip).toBeVisible();
+  const bar = header.getBoundingClientRect();
+  await expect(bar.height).toBeLessThanOrEqual(53);
+  const items = [header.querySelector('.header__app'), switcher, filter, chip].map((item) =>
+    (item as Element).getBoundingClientRect(),
+  );
+  for (const [index, box] of items.entries()) {
+    await expect(box.left).toBeGreaterThanOrEqual(bar.left - 0.5);
+    await expect(box.right).toBeLessThanOrEqual(bar.right + 0.5);
+    const next = items[index + 1];
+    if (next) await expect(box.right).toBeLessThanOrEqual(next.left);
+  }
+  // The name gives way; the version and the chip do not.
+  const name = switcher.querySelector<HTMLElement>('.project-switcher__name') as HTMLElement;
+  await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+  const value = filter.querySelector<HTMLElement>('.ver-head__value') as HTMLElement;
+  await expect(value.scrollWidth).toBeLessThanOrEqual(value.clientWidth);
+  await expect(chip.scrollWidth).toBeLessThanOrEqual(chip.clientWidth);
+  // The drawn 32px buttons keep a 44px target.
+  for (const control of [switcher, filter]) {
+    const target = getComputedStyle(control, '::after');
+    await expect(control.offsetHeight - 2 * Number.parseFloat(target.top)).toBeGreaterThanOrEqual(
+      44,
+    );
+  }
+}
+
+/** The crowded top bar at 320px: the long name gives way with an ellipsis; nothing wraps or overlaps. */
+export const HeaderCrowded: StoryObj<typeof CrowdedHeaderStory> = {
+  render: () => <CrowdedHeaderStory />,
+  globals: { locale: 'en', width: 'phone-320' },
+  play: async ({ canvasElement }) => {
+    await expectRoomyHeader(canvasElement, 'v2.10.0');
+    // The chip shows the moon and the count; its words stay for screen readers.
+    const chip = canvasElement.querySelector('.monitor-shell > .header .mode-indicator');
+    await expect(chip).toHaveTextContent(/Sleep.*2 questions held.*2/);
+    await expect(chip?.querySelector('.mode-indicator__word')?.getBoundingClientRect().width).toBe(
+      1,
+    );
+  },
+};
+
+/** The same bar at 390px shows more of the name. */
+export const HeaderCrowdedWide: StoryObj<typeof CrowdedHeaderStory> = {
+  render: () => <CrowdedHeaderStory />,
+  globals: { locale: 'en', width: 'phone-390' },
+  play: async ({ canvasElement }) => {
+    await expectRoomyHeader(canvasElement, 'v2.10.0');
+  },
+};
+
+/** The crowded bar in Japanese and the dark theme. */
+export const HeaderCrowdedJapaneseDark: StoryObj<typeof CrowdedHeaderStory> = {
+  render: () => <CrowdedHeaderStory />,
+  globals: { locale: 'ja', width: 'phone-320', mode: 'dark' },
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole('button', { name: LONG_PROJECT_NAME });
+    const header = canvasElement.querySelector<HTMLElement>('.monitor-shell > .header');
+    await expect(header?.getBoundingClientRect().height).toBeLessThanOrEqual(53);
+  },
+};
 
 /**
  * The top bar shows the logo alone and a version filter that starts on the release version. Its

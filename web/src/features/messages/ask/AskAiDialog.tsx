@@ -8,6 +8,7 @@ import { attachmentNoticeText } from '../../../shared/ui/editor/AttachmentPanel'
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 import { useAttachmentState } from '../../../shared/ui/editor/useAttachmentState';
 import { AskAiToolbar } from './AskAiToolbar';
+import { choiceKeyOf, FoldedSummary } from './FoldedSummary';
 import { ImplementChoice } from './ImplementChoice';
 import { PickTarget } from './PickTarget';
 import { TargetChoices } from './TargetChoices';
@@ -50,7 +51,8 @@ const PICTURES_ALLOWED = import.meta.env.MODE !== 'demo';
  * fills the height, and a toolbar at the bottom with "Image", "Card" and "Send request" and the
  * attached thumbnails just above it. The person picks one card or none; one line above the toolbar
  * says what a send will do. It has no epic selector, because a request is linked to no epic. It is
- * a modal on the board and a bottom sheet on a phone.
+ * a modal on the board and a bottom sheet on a phone. In the sheet, while the keyboard is up, the
+ * card, its choices and the thumbnails fold into one line so the field keeps room to type.
  */
 export function AskAiDialog({
   kind = 'dialog',
@@ -186,6 +188,23 @@ export function AskAiDialog({
             saving={saving}
             canSend={dirty && card.sendable}
             sendLabel={sendLabelOf(card.state, card.second, t)}
+            folded={
+              // On a phone the keyboard leaves little height: while it is up, this line stands in for
+              // the preview and the thumbnails, and the field takes their room (ask-ai.css).
+              kind === 'sheet' ? (
+                <FoldedSummary
+                  task={card.target}
+                  state={card.state}
+                  question={card.question}
+                  choiceKey={choiceKeyOf(
+                    card.target,
+                    card.state,
+                    card.target ? card.second : implement,
+                  )}
+                  imageCount={images.attachments.length}
+                />
+              ) : undefined
+            }
             preview={
               <TargetPreview
                 task={card.target}

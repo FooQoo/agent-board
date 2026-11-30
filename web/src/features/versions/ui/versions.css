@@ -267,7 +267,9 @@
 
 /* In the phone's top bar the button is drawn like the project selector beside it: 32px tall with a 44px target. */
 .monitor-shell > .header .header__version {
-  flex: 0 1 auto;
+  /* The project's name gives way first; a long version name is cut at about eight characters. */
+  flex: none;
+  max-width: 120px;
 }
 
 .monitor-shell > .header .ver-head {

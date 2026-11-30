@@ -100,6 +100,27 @@
               "id": "pages-monitor--version-filter-sheet",
               "states": ["logo-only top bar", "version filter sheet", "filtered lanes"],
               "interaction": true
+            },
+            {
+              "id": "pages-monitor--header-crowded",
+              "states": [
+                "top bar at 320px",
+                "long project name cut with an ellipsis",
+                "version and sleep chip whole",
+                "one line, no overlap",
+                "44px targets"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "pages-monitor--header-crowded-wide",
+              "states": ["top bar at 390px", "more of the name shown"],
+              "interaction": true
+            },
+            {
+              "id": "pages-monitor--header-crowded-japanese-dark",
+              "states": ["top bar at 320px", "japanese", "dark"],
+              "interaction": true
             }
           ]
         },

@@ -4,6 +4,8 @@ export const editJa = {
     title: 'AI に依頼',
     prompt: '何をしてほしいですか？',
     image: '画像',
+    imageCount_one: '画像 {{count}} 枚',
+    imageCount_other: '画像 {{count}} 枚',
     target: 'カード',
     targetTitle: '宛先のカード',
     targetSearch: 'カードを検索（番号またはタイトル）',

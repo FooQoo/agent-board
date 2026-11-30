@@ -96,6 +96,33 @@
   }
 }
 
+.mode-indicator__count {
+  display: none;
+}
+
+/* The phone's top bar is narrow: the chip keeps the moon and the count of held questions, and the
+   words stay for screen readers. The chip's color still tells sleeping from not sleeping. */
+.monitor-shell > .header .mode-indicator:not(.mode-indicator--brainstorm) {
+  position: relative;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.monitor-shell > .header .mode-indicator__word,
+.monitor-shell > .header .mode-indicator__held {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.monitor-shell > .header .mode-indicator__count {
+  display: inline;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---- Brainstorm ---- */
 
 .mode-indicator-group {
