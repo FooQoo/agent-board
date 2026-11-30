@@ -14,7 +14,7 @@ pub(super) fn run_brief(
     notes: &[String],
     handoff: Option<&str>,
     project: &str,
-    publish: bool,
+    finish: Finish<'_>,
 ) -> String {
     let mut brief = format!("# {title}\n\n{description}\n\n");
     if let Some(handoff) = handoff {
@@ -28,13 +28,36 @@ pub(super) fn run_brief(
             brief.push_str(&format!("### Note {}\n\n{}\n\n", index + 1, note.trim()));
         }
     }
-    brief.push_str(&rules(task_id, project, publish));
+    brief.push_str(&rules(task_id, project, finish));
     brief
 }
 
-/// The short working rules that end every first message of a card's session, with the
-/// publish block when `publish` is on.
-fn rules(task_id: i64, project: &str, publish: bool) -> String {
+/// Where a card's session stops when its work is done.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Finish<'a> {
+    /// The session pushes, opens a pull request, waits for CI, and merges.
+    Merge,
+    /// The card belongs to this epic: the session ends at its commit, and the epic's run opens
+    /// the one pull request after every card is committed.
+    Commit { epic: &'a str },
+    /// The board does not publish: no rule about pushing is added.
+    Local,
+}
+
+impl<'a> Finish<'a> {
+    /// The finish of a card in `epic` (if any) when the board would publish its work.
+    pub(crate) fn for_card(epic: Option<&'a str>, publish: bool) -> Self {
+        match (epic, publish) {
+            (Some(epic), _) => Finish::Commit { epic },
+            (None, true) => Finish::Merge,
+            (None, false) => Finish::Local,
+        }
+    }
+}
+
+/// The short working rules that end every first message of a card's session, with the block
+/// that says where the session stops.
+fn rules(task_id: i64, project: &str, finish: Finish<'_>) -> String {
     let mut rules = format!(
         "---\n\n\
          You are working on board task #{task_id}. The project's progress table is added to this \
@@ -49,10 +72,31 @@ fn rules(task_id: i64, project: &str, publish: bool) -> String {
         crate::agent::turn_context::EXECUTION_COMMANDS
     );
     rules.push_str(&crate::agent::turn_context::working_rules(task_id, project));
-    if publish {
-        rules.push_str(&super::run_publish::publish_rules(task_id, project));
+    match finish {
+        Finish::Merge => rules.push_str(&super::run_publish::publish_rules(task_id, project)),
+        Finish::Commit { epic } => rules.push_str(&commit_rules(task_id, project, epic)),
+        Finish::Local => {}
     }
     rules
+}
+
+/// The block for a card of an epic: the card ends at its commit. Only the epic's run pushes and
+/// opens the pull request, once, after every card of the epic is committed.
+fn commit_rules(task_id: i64, project: &str, epic: &str) -> String {
+    format!(
+        "\n## Finish at the commit\n\n\
+         This card belongs to epic {epic}. Its pull request is opened by the epic's run, once, \
+         after every card of the epic is committed, so this card is done at its commit.\n\n\
+         1. Make one commit for the card on this branch, following the repository's AGENTS.md or \
+         CONTRIBUTING, with a conventional commit message and without any `#<number>` \
+         reference.\n\
+         2. Do not push, open a pull request, wait for CI, or merge.\n\
+         3. Check the acceptance conditions the work meets with `rap --project \"{project}\" \
+         acceptance check {task_id} <AC-n>`, record the commit in the card's history with \
+         `rap --project \"{project}\" history add {task_id} --reason \"<commit and one line>\"`, \
+         and move the card to Done with `rap --project \"{project}\" mv {task_id} done`. Then \
+         stop.\n"
+    )
 }
 
 /// The first message of a run that resumes the card's saved session: continue from where the
@@ -64,7 +108,7 @@ pub(super) fn continue_brief(
     description: &str,
     notes: &[String],
     project: &str,
-    publish: bool,
+    finish: Finish<'_>,
 ) -> String {
     let mut brief = format!(
         "Continue the work of board task #{task_id} from where you left off, toward its \
@@ -79,7 +123,7 @@ pub(super) fn continue_brief(
             brief.push_str(&format!("### Note {}\n\n{}\n\n", index + 1, note.trim()));
         }
     }
-    brief.push_str(&rules(task_id, project, publish));
+    brief.push_str(&rules(task_id, project, finish));
     brief
 }
 
@@ -187,7 +231,15 @@ mod tests {
 
     #[test]
     fn the_brief_keeps_the_task_and_adds_the_short_rules_without_the_table() {
-        let brief = run_brief(7, "Fix it", "Details here.", &[], None, "Demo", false);
+        let brief = run_brief(
+            7,
+            "Fix it",
+            "Details here.",
+            &[],
+            None,
+            "Demo",
+            Finish::Local,
+        );
         assert!(brief.starts_with("# Fix it\n\nDetails here.\n"));
         assert!(brief.contains("board task #7"));
         assert!(brief.contains("`rap --project \"Demo\" history add 7 --reason"));
@@ -207,7 +259,7 @@ mod tests {
             "Use the new API.".to_owned(),
             "  Keep it small.\n".to_owned(),
         ];
-        let brief = run_brief(7, "Fix it", "Details.", &notes, None, "Demo", false);
+        let brief = run_brief(7, "Fix it", "Details.", &notes, None, "Demo", Finish::Local);
         let first = brief.find("### Note 1\n\nUse the new API.").unwrap();
         let second = brief.find("### Note 2\n\nKeep it small.").unwrap();
         let rules = brief.find("---").unwrap();
@@ -225,7 +277,7 @@ mod tests {
             &notes,
             Some(handoff),
             "Demo",
-            false,
+            Finish::Local,
         );
         let card = brief.find("Details.").unwrap();
         let earlier = brief.find("## What the earlier runs did").unwrap();
@@ -237,7 +289,7 @@ mod tests {
     #[test]
     fn the_continue_brief_asks_to_continue_with_the_card_now_and_its_notes() {
         let notes = vec!["Use the new API.".to_owned()];
-        let brief = continue_brief(7, "Fix it", "Details now.", &notes, "Demo", false);
+        let brief = continue_brief(7, "Fix it", "Details now.", &notes, "Demo", Finish::Local);
         assert!(brief.starts_with("Continue the work of board task #7 from where you left off"));
         assert!(brief.contains("acceptance conditions"));
         let card = brief.find("# Fix it\n\nDetails now.").unwrap();
@@ -246,16 +298,18 @@ mod tests {
         assert!(card < note && note < rules);
         assert!(brief.contains("`rap --project \"Demo\" history add 7 --reason"));
 
-        let without = continue_brief(7, "Fix it", "Details now.", &[], "Demo", false);
+        let without = continue_brief(7, "Fix it", "Details now.", &[], "Demo", Finish::Local);
         assert!(!without.contains("Notes from the user"));
     }
 
     #[test]
     fn the_publish_block_is_in_both_briefs_only_when_enabled() {
         for on in [true, false] {
-            let fresh = run_brief(7, "Fix it", "Details.", &[], None, "Demo", on);
-            let resumed = continue_brief(7, "Fix it", "Details.", &[], "Demo", on);
+            let finish = Finish::for_card(None, on);
+            let fresh = run_brief(7, "Fix it", "Details.", &[], None, "Demo", finish);
+            let resumed = continue_brief(7, "Fix it", "Details.", &[], "Demo", finish);
             for brief in [fresh, resumed] {
+                assert!(!brief.contains("## Finish at the commit"));
                 assert_eq!(brief.contains("## Publish your work"), on);
                 assert_eq!(brief.contains("gh pr create"), on);
                 assert_eq!(
@@ -277,6 +331,26 @@ mod tests {
                 ] {
                     assert!(brief.contains(instruction), "{instruction}");
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn a_card_of_an_epic_ends_at_its_commit_and_never_publishes() {
+        for publish in [true, false] {
+            let finish = Finish::for_card(Some("RUN"), publish);
+            assert_eq!(finish, Finish::Commit { epic: "RUN" });
+            let fresh = run_brief(7, "Fix it", "Details.", &[], None, "Demo", finish);
+            let resumed = continue_brief(7, "Fix it", "Details.", &[], "Demo", finish);
+            for brief in [fresh, resumed] {
+                assert!(brief.contains("## Finish at the commit"));
+                assert!(brief.contains("This card belongs to epic RUN."));
+                assert!(brief.contains("Make one commit for the card"));
+                assert!(brief.contains("Do not push, open a pull request, wait for CI, or merge."));
+                assert!(brief.contains("`rap --project \"Demo\" mv 7 done`"));
+                assert!(!brief.contains("## Publish your work"));
+                assert!(!brief.contains("gh pr"));
+                assert!(!brief.contains("Push the branch"));
             }
         }
     }
