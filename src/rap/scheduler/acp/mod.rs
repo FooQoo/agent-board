@@ -26,10 +26,15 @@
 mod answers;
 mod channel;
 mod client;
+mod external;
+mod failure;
 mod limit;
+mod open;
 mod own;
 mod policy;
 mod probe;
+mod said;
+mod steer;
 mod transport;
 
 use std::sync::Arc;
@@ -47,6 +52,7 @@ use super::runner::LaunchRequest;
 use super::{Provider, SessionPhase, build_request_plan_command};
 use crate::rap::worktree::sandbox::git_writable_roots;
 
+pub(super) use external::{driver as external_driver, refusal as external_refusal};
 pub(super) use own::program as own_program;
 pub(super) use probe::probe;
 pub(super) use transport::is_marker;
@@ -70,9 +76,9 @@ pub(super) static OWN_CODEX: AcpDriver = AcpDriver {
 };
 
 pub(super) struct AcpDriver {
-    provider: Provider,
+    pub(super) provider: Provider,
     /// Whether the adapter is our own agent, the board's binary started again.
-    own: bool,
+    pub(super) own: bool,
 }
 
 impl AcpDriver {
@@ -88,6 +94,7 @@ impl AcpDriver {
         let name = match self.provider {
             Provider::Codex => "codex-acp",
             Provider::ClaudeCode => "claude-agent-acp",
+            Provider::External(_) => return String::new(),
         };
         super::driver::locate(self.provider).map_or_else(
             || name.to_owned(),
@@ -101,13 +108,17 @@ impl AcpDriver {
         match (self.provider, phase) {
             (Provider::ClaudeCode, SessionPhase::Execution) => Some("acceptEdits"),
             (Provider::ClaudeCode, SessionPhase::Planning) => Some("plan"),
-            (Provider::Codex, _) => None,
+            (Provider::Codex | Provider::External(_), _) => None,
         }
     }
 }
 
 impl LiveDriver for AcpDriver {
     fn command(&self, request: &LaunchRequest, mode: &LaunchMode<'_>) -> ProviderCommand {
+        // An external provider runs every launch over ACP, with the command it was registered with.
+        if matches!(self.provider, Provider::External(_)) {
+            return external::command(self.provider, request);
+        }
         match mode {
             LaunchMode::Live => ProviderCommand {
                 program: self.program(),
@@ -144,6 +155,7 @@ impl LiveDriver for AcpDriver {
                 vec![("INITIAL_AGENT_MODE".into(), "read-only".into())]
             }
             (Provider::ClaudeCode, _) => Vec::new(),
+            (Provider::External(_), _) => external::env(self.provider),
         }
     }
 
@@ -160,6 +172,7 @@ impl LiveDriver for AcpDriver {
             observed,
             done,
             log,
+            board,
         } = attach;
         let (commands, receiver) = tokio::sync::mpsc::unbounded_channel();
         let input = LiveInput::new(child.stdin.take()?, Arc::new(AcpDialect { commands }));
@@ -167,13 +180,19 @@ impl LiveDriver for AcpDriver {
             transport::lines(input.clone(), child.stdout.take()?, log).ok()?;
         hub.register(request.claim.work_id.0, input.clone());
         let process = Process::of(child.id());
+        let (resume, queue_notes) = external::attach_settings(self.provider, log);
         let session = client::Session {
             workspace: request.claim.workspace.clone(),
             native_id: request.claim.native_id.clone(),
             phase: request.claim.phase,
             mode: self.mode(request.claim.phase),
             prompt: prompt.to_owned(),
+            log: log.to_path_buf(),
+            resume,
+            queue_notes,
+            board,
         };
+        let log = log.to_path_buf();
         Some(std::thread::spawn(move || {
             let closer = {
                 let (input, observed, done) = (input.clone(), observed.clone(), done.clone());
@@ -183,7 +202,7 @@ impl LiveDriver for AcpDriver {
                 .enable_all()
                 .build()
             {
-                let _ = runtime.block_on(client::run(
+                let ended = runtime.block_on(client::run(
                     transport,
                     session,
                     client::Wiring {
@@ -191,9 +210,12 @@ impl LiveDriver for AcpDriver {
                         ended,
                         written,
                     },
-                    observed,
+                    observed.clone(),
                     input.clone(),
                 ));
+                if let Err(error) = ended {
+                    failure::record(&error, &observed, &log);
+                }
             }
             // The connection is over: the child gets no more input.
             input.close();

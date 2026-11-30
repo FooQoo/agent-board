@@ -26,6 +26,7 @@ impl Command {
             Command::Snapshot(_) => "snapshot",
             Command::Hook(_) => "hook",
             Command::Skills(_) => "skills",
+            Command::Provider(_) => "provider",
             Command::Serve(_) => "serve",
             Command::Open(_) => "open",
             Command::Stop(_) => "stop",

@@ -56,6 +56,8 @@ impl Setting {
         let (variable, default) = match provider {
             Provider::ClaudeCode => ("RAP_DRIVER_CLAUDE", CLAUDE_DEFAULT),
             Provider::Codex => ("RAP_DRIVER_CODEX", CODEX_DEFAULT),
+            // An external provider has no other driver.
+            Provider::External(_) => return Self::AcpExternal,
         };
         Self::parse(std::env::var(variable).ok().as_deref(), default)
     }
@@ -114,6 +116,12 @@ pub(in crate::rap::scheduler) fn select(
         driver: default_driver(provider),
         fallback,
     };
+    if provider.external().is_some() {
+        return Selected {
+            driver: acp_driver(provider),
+            fallback: None,
+        };
+    }
     if !mode.is_live() || phase != SessionPhase::Execution {
         return native(None);
     }
@@ -157,6 +165,8 @@ pub(in crate::rap::scheduler) fn locate(provider: Provider) -> Option<PathBuf> {
     let (variable, name) = match provider {
         Provider::Codex => ("RAP_ACP_CODEX_PATH", "codex-acp"),
         Provider::ClaudeCode => ("RAP_ACP_CLAUDE_PATH", "claude-agent-acp"),
+        // The command of an external provider is in the registry.
+        Provider::External(_) => return None,
     };
     if let Some(path) = std::env::var_os(variable).filter(|p| !p.is_empty()) {
         return Some(PathBuf::from(path));

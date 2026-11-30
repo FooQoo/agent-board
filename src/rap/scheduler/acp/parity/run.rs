@@ -19,6 +19,7 @@ use tokio::sync::mpsc::unbounded_channel;
 use tokio::sync::oneshot;
 use tokio_stream::wrappers::UnboundedReceiverStream;
 
+use crate::providers::ResumeMode;
 use crate::rap::acp_agent;
 use crate::rap::runlog::{ACP_LOG_MARKER, LogEvent, LogProvider, Normalizer};
 use crate::rap::scheduler::acp::channel::{AcpDialect, Command as Cmd};
@@ -65,7 +66,7 @@ pub(super) fn legacy(provider: Provider, path: &Path) -> Outcome {
     let observed = Observed::default();
     let kind = match provider {
         Provider::Codex => LogProvider::Codex,
-        Provider::ClaudeCode => LogProvider::Claude,
+        Provider::ClaudeCode | Provider::External(_) => LogProvider::Claude,
     };
     let mut normalizer = Normalizer::for_provider(kind);
     let mut outcome = Outcome::default();
@@ -123,6 +124,7 @@ pub(super) async fn adapter(
     let (variable, flavor) = match provider {
         Provider::Codex => ("RAP_CODEX_PATH", "codex"),
         Provider::ClaudeCode => ("RAP_CLAUDE_PATH", "claude"),
+        Provider::External(_) => panic!("the parity suite covers our own agents"),
     };
     let replay = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/replay_cli.py");
     // SAFETY: nextest runs each test in its own process.
@@ -166,6 +168,10 @@ pub(super) async fn adapter(
         phase: SessionPhase::Execution,
         mode: (provider == Provider::ClaudeCode).then_some("acceptEdits"),
         prompt: "go".into(),
+        log: std::env::temp_dir().join("parity-notices.log"),
+        resume: ResumeMode::Advertised,
+        queue_notes: false,
+        board: None,
     };
     let wiring = Wiring {
         commands: receiver,
@@ -180,7 +186,7 @@ pub(super) async fn adapter(
         result
     };
     let agent = async {
-        let result = acp_agent::serve(acp_agent::adapter(provider), agent_end).await;
+        let result = acp_agent::serve(acp_agent::adapter(provider).unwrap(), agent_end).await;
         let _ = ended_tx.send(());
         result
     };

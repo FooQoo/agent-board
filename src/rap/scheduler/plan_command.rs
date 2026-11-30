@@ -57,6 +57,11 @@ pub fn build_request_plan_command(
                 args: args.into_iter().map(Into::into).collect(),
             }
         }
+        // An external provider is started by the ACP driver, which reads its registry entry.
+        Provider::External(id) => ProviderCommand {
+            program: id.slug().to_owned(),
+            args: Vec::new(),
+        },
         Provider::ClaudeCode => {
             let mut args: Vec<String> = vec!["-p".into()];
             if let Some(id) = native_id {

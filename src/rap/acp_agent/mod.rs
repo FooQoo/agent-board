@@ -73,10 +73,12 @@ pub fn run_from_args(args: &[OsString]) -> Option<i32> {
 
 /// The agent of a provider, to serve in this process.
 #[cfg(test)]
-pub(crate) fn adapter(provider: crate::rap::scheduler::Provider) -> &'static Adapter {
+pub(crate) fn adapter(provider: crate::rap::scheduler::Provider) -> Option<&'static Adapter> {
+    use crate::rap::scheduler::Provider;
     match provider {
-        crate::rap::scheduler::Provider::Codex => &codex::ADAPTER,
-        crate::rap::scheduler::Provider::ClaudeCode => &claude::ADAPTER,
+        Provider::Codex => Some(&codex::ADAPTER),
+        Provider::ClaudeCode => Some(&claude::ADAPTER),
+        Provider::External(_) => None,
     }
 }
 

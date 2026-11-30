@@ -29,6 +29,8 @@ pub(super) fn args(provider: Provider) -> Vec<String> {
     let name = match provider {
         Provider::Codex => "codex",
         Provider::ClaudeCode => "claude",
+        // An external provider has its own command (see `external`).
+        Provider::External(_) => return Vec::new(),
     };
     vec!["acp".to_owned(), name.to_owned()]
 }

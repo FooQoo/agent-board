@@ -28,7 +28,7 @@ struct Scenario {
 fn fixture(provider: Provider, name: &str) -> PathBuf {
     let dir = match provider {
         Provider::Codex => "codex",
-        Provider::ClaudeCode => "claude",
+        Provider::ClaudeCode | Provider::External(_) => "claude",
     };
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/acp")

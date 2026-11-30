@@ -51,12 +51,28 @@ pub fn normalize_acp(line: &str) -> Vec<LogEvent> {
     let Ok(value) = serde_json::from_str::<Value>(line.trim()) else {
         return Vec::new();
     };
+    if value.get("rap").and_then(Value::as_str) == Some("notice") {
+        return notice(&value);
+    }
     match value.get("method").and_then(Value::as_str) {
         Some("session/update") => update(value.pointer("/params/update")),
         // Our own prompt starts a turn.
         Some("session/prompt") => status(LogStatus::TurnStarted, None),
         Some(_) => Vec::new(),
         None => reply(&value),
+    }
+}
+
+/// A line the board itself wrote into the log (see `scheduler::acp::notice`): a warning, or
+/// the reason the client ended the session.
+fn notice(value: &Value) -> Vec<LogEvent> {
+    let state = match value.get("level").and_then(Value::as_str) {
+        Some("error") => LogStatus::Error,
+        _ => LogStatus::Warning,
+    };
+    match value.get("text").and_then(Value::as_str) {
+        Some(text) => status(state, Some(text.to_owned())),
+        None => Vec::new(),
     }
 }
 

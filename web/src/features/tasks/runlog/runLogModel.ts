@@ -1,6 +1,6 @@
 /** The provider-neutral events of a run's log, as `GET …/run/log` sends them. */
 export type LogKind = 'assistant_text' | 'tool_call' | 'tool_result' | 'status' | 'user_note';
-export type LogStatus = 'started' | 'ended' | 'error' | 'turn_started' | 'turn_ended';
+export type LogStatus = 'started' | 'ended' | 'error' | 'warning' | 'turn_started' | 'turn_ended';
 
 export interface LogEvent {
   seq: number;

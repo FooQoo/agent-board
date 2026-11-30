@@ -119,7 +119,7 @@
             },
             {
               "id": "pages-monitor--header-short-name",
-              "states": ["top bar at 390px", "short project name", "items spread with equal gaps"],
+              "states": ["top bar at 390px", "short project name", "items centered as one group"],
               "interaction": true
             },
             {
