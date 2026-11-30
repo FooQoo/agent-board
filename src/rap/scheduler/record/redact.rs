@@ -2,11 +2,13 @@
 //! what it must not. Known strings (the home directory, the workspace, the user and host
 //! names, the connection secret) are replaced first; then patterns: access tokens, bearer
 //! credentials, email addresses, timestamps, and ids. Ids become placeholders that stay the
-//! same within one recording, so a replay can still match a reply to its request.
+//! same within one recording, so a replay can still match a reply to its request. A known
+//! string split over several pieces of streamed text is joined first (see `deltas`).
 
 use std::collections::HashMap;
 use std::path::Path;
 
+use super::deltas::Deltas;
 use super::patterns::{email, epoch, rewrite, timestamp, token, uuid};
 
 /// What to hide in one recording, besides the patterns that are always hidden.
@@ -73,11 +75,36 @@ impl Redactions {
         }
         self
     }
+
+    /// Every string that is replaced as it is: secrets, paths, and names.
+    fn known(&self) -> impl Iterator<Item = &str> {
+        self.secrets
+            .iter()
+            .map(String::as_str)
+            .chain(self.paths.iter().map(|(p, _)| p.as_str()))
+            .chain(self.words.iter().map(|(w, _)| w.as_str()))
+    }
+
+    /// Whether `text` holds a known string.
+    fn hides(&self, text: &str) -> bool {
+        self.known().any(|known| text.contains(known))
+    }
+
+    /// Whether `text` ends with the start of a known string, which the next piece of a
+    /// stream may complete.
+    fn starts(&self, text: &str) -> bool {
+        let text = text.as_bytes();
+        self.known().any(|known| {
+            let known = known.as_bytes();
+            (1..known.len()).any(|n| text.ends_with(&known[..n]))
+        })
+    }
 }
 
 pub struct Redactor {
     redactions: Redactions,
     ids: HashMap<String, String>,
+    deltas: Deltas,
 }
 
 impl Redactor {
@@ -85,7 +112,33 @@ impl Redactor {
         Self {
             redactions,
             ids: HashMap::new(),
+            deltas: Deltas::default(),
         }
+    }
+
+    /// Take one line in `direction` and return the redacted lines that are ready to be
+    /// written, in order. A piece of streamed text may be held back until the next line
+    /// (see `deltas`); `finish` releases what is still held.
+    pub fn push(&mut self, direction: &'static str, line: &str) -> Vec<(&'static str, String)> {
+        let r = &self.redactions;
+        let ready = self
+            .deltas
+            .push(direction, line, |t| r.hides(t), |t| r.starts(t));
+        self.redact_all(ready)
+    }
+
+    /// The redacted lines still held back.
+    pub fn finish(&mut self) -> Vec<(&'static str, String)> {
+        let r = &self.redactions;
+        let ready = self.deltas.release(|t| r.hides(t));
+        self.redact_all(ready)
+    }
+
+    fn redact_all(&mut self, lines: Vec<(&'static str, String)>) -> Vec<(&'static str, String)> {
+        lines
+            .into_iter()
+            .map(|(direction, line)| (direction, self.redact_line(&line)))
+            .collect()
     }
 
     pub fn redact_line(&mut self, line: &str) -> String {

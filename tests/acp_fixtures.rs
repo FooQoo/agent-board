@@ -96,6 +96,33 @@ fn has_email(text: &str) -> bool {
     })
 }
 
+/// The text of each stream of pieces (`params.delta`, per method and item) in `text`, joined,
+/// so that a path split over several lines is seen whole.
+fn joined_streams(text: &str) -> Vec<String> {
+    let mut streams: Vec<((String, String), String)> = Vec::new();
+    for line in text.lines() {
+        let record: Value = serde_json::from_str(line).unwrap();
+        let Ok(payload) =
+            serde_json::from_str::<Value>(record["line"].as_str().unwrap_or_default())
+        else {
+            continue;
+        };
+        let (Some(method), Some(delta)) = (
+            payload["method"].as_str(),
+            payload["params"]["delta"].as_str(),
+        ) else {
+            continue;
+        };
+        let item = payload["params"]["itemId"].as_str().unwrap_or_default();
+        let key = (method.to_owned(), item.to_owned());
+        match streams.iter_mut().find(|(k, _)| *k == key) {
+            Some((_, joined)) => joined.push_str(delta),
+            None => streams.push((key, delta.to_owned())),
+        }
+    }
+    streams.into_iter().map(|(_, joined)| joined).collect()
+}
+
 #[test]
 fn no_fixture_holds_a_path_a_name_or_a_secret() {
     let mut forbidden: Vec<String> = [
@@ -133,9 +160,12 @@ fn no_fixture_holds_a_path_a_name_or_a_secret() {
     forbidden.retain(|f| f.len() >= 5 && !matches!(f.as_str(), "local" | "localhost" | "runner"));
     for file in fixture_files() {
         let text = std::fs::read_to_string(root().join(&file)).unwrap();
-        for word in &forbidden {
-            assert!(!text.contains(word.as_str()), "{file} contains {word:?}");
+        let streams = joined_streams(&text);
+        for text in std::iter::once(&text).chain(&streams) {
+            for word in &forbidden {
+                assert!(!text.contains(word.as_str()), "{file} contains {word:?}");
+            }
+            assert!(!has_email(text), "{file} contains an email address");
         }
-        assert!(!has_email(&text), "{file} contains an email address");
     }
 }

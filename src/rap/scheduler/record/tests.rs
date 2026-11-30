@@ -94,3 +94,79 @@ fn what_a_hook_printed_and_the_machine_layout_are_blanked() {
         r.redact_line(r#"{"messaging_socket_path":"/tmp/x.sock","additional_directories":["/a"]}"#);
     assert!(out.contains("<SOCKET>") && out.contains("[]"));
 }
+
+fn delta(item: &str, text: &str) -> String {
+    serde_json::json!({
+        "method": "item/agentMessage/delta",
+        "params": {"itemId": item, "delta": text},
+    })
+    .to_string()
+}
+
+fn pushed(r: &mut Redactor, lines: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for line in lines {
+        out.extend(r.push("out", line).into_iter().map(|(_, l)| l));
+    }
+    out.extend(r.finish().into_iter().map(|(_, l)| l));
+    out
+}
+
+fn texts(lines: &[String]) -> Vec<String> {
+    lines
+        .iter()
+        .map(|l| {
+            let v: serde_json::Value = serde_json::from_str(l).unwrap();
+            v["params"]["delta"]
+                .as_str()
+                .unwrap_or("<other>")
+                .to_owned()
+        })
+        .collect()
+}
+
+#[test]
+fn a_path_split_over_streamed_pieces_is_hidden() {
+    let mut r = Redactor::new(
+        Redactions::default()
+            .path(Path::new("/var/folders/ab/T/.tmpX"), "<TMP>")
+            .path(Path::new("/var/folders/ab/T/.tmpX/repo"), "<WORKSPACE>"),
+    );
+    let pieces = [
+        "Created", " (/", "var", "/f", "olders", "/ab", "/T", "/.", "tmpX", "/repo", "/", "hello",
+        ".txt", ")",
+    ];
+    let lines: Vec<String> = pieces.iter().map(|p| delta("m1", p)).collect();
+    let out = pushed(&mut r, &lines);
+    assert_eq!(
+        texts(&out),
+        ["Created", " (<WORKSPACE>", "/", "hello", ".txt", ")"]
+    );
+    assert!(out.iter().all(|l| !l.contains("/var/folders")));
+    // The joined line keeps the shape of the first piece.
+    assert!(out[1].starts_with(r#"{"method":"item/agentMessage/delta","params":{"#));
+}
+
+#[test]
+fn held_pieces_that_never_complete_a_path_come_out_unchanged_and_in_order() {
+    let mut r = redactor();
+    let lines = vec![
+        delta("m1", "see /wo"),
+        delta("m1", "rk/other"),
+        r#"{"method":"turn/completed"}"#.to_owned(),
+        delta("m2", "/home/some"),
+    ];
+    let out = pushed(&mut r, &lines);
+    assert_eq!(
+        texts(&out),
+        ["see /wo", "rk/other", "<other>", "/home/some"]
+    );
+}
+
+#[test]
+fn a_path_split_between_two_streams_is_not_joined() {
+    let mut r = redactor();
+    let lines = vec![delta("m1", "/work/sp"), delta("m2", "ace/repo")];
+    let out = pushed(&mut r, &lines);
+    assert_eq!(texts(&out), ["/work/sp", "ace/repo"]);
+}
