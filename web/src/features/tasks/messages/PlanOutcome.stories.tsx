@@ -1,0 +1,270 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import type { Message, MessagePlan } from '@/shared/data/api/contracts';
+import { modalDocsParameters } from '../../../../.storybook/support/modal-docs';
+import { MessageCenter } from './MessageCenter';
+import { SAMPLE_PROJECT, sampleMessagesApi } from './messageSamples';
+import type { MessageDetail, MessagesApi } from './model/messages';
+import { useMessagesPanel } from './useMessagesPanel';
+
+/** The four requests that name no card, one in each state the planning can be in. */
+const REQUESTS: { id: string; en: string; ja: string; plan: MessagePlan }[] = [
+  {
+    id: 'Q-31',
+    en: 'Add a way back to the login screen for people who forgot their password.',
+    ja: 'ログイン画面に、パスワードを忘れたときの導線を足して。',
+    plan: { state: 'planning', endedAt: null, cards: [], epicId: null, failure: null },
+  },
+  {
+    id: 'Q-32',
+    en: 'Make the project switcher list searchable.',
+    ja: 'プロジェクト切り替えの一覧を検索できるようにして。',
+    plan: {
+      state: 'done',
+      endedAt: '2026-11-30T09:10:00.000Z',
+      cards: [901],
+      epicId: null,
+      failure: null,
+    },
+  },
+  {
+    id: 'Q-33',
+    en: 'Rebuild the login with outside accounts.',
+    ja: '外部アカウントでのログインを含めて、ログインを作り直して。',
+    plan: {
+      state: 'done',
+      endedAt: '2026-11-30T09:20:00.000Z',
+      cards: [902, 903, 904],
+      epicId: 'LOGIN-2',
+      failure: null,
+    },
+  },
+  {
+    id: 'Q-34',
+    en: 'Move the settings dialog to its own page.',
+    ja: '設定ダイアログを専用のページに移して。',
+    plan: {
+      state: 'failed',
+      endedAt: '2026-11-30T09:30:00.000Z',
+      cards: [],
+      epicId: null,
+      failure: 'error',
+    },
+  },
+];
+
+function messagesOf(language: string): Message[] {
+  const lang = language.startsWith('ja') ? 'ja' : 'en';
+  return REQUESTS.map((request) => ({
+    id: request.id,
+    type: 'request',
+    from: 'human',
+    to: 'ai',
+    turn: request.plan.state === 'planning' ? 'ai' : 'human',
+    title: request[lang],
+    createdAt: `2026-11-30T09:0${REQUESTS.indexOf(request)}:00.000Z`,
+    tasks: [],
+    epicId: null,
+    plan: request.plan,
+  }));
+}
+
+interface HarnessProps {
+  variant: 'board' | 'phone';
+  openId?: string;
+  tab?: 'fromYou';
+  resend: NonNullable<MessagesApi['resend']>;
+}
+
+/** The band and the list over the four requests; opening one reads its plan. */
+function Harness({ variant, openId, tab = 'fromYou', resend }: HarnessProps) {
+  const { i18n } = useTranslation();
+  const panel = useMessagesPanel();
+  const messages = useMemo(() => messagesOf(i18n.language), [i18n.language]);
+  const api = useMemo(
+    () =>
+      sampleMessagesApi(i18n.language, {
+        resend,
+        read: async (_projectId, id): Promise<MessageDetail> => {
+          const request = REQUESTS.find((item) => item.id === id);
+          if (!request) throw new Error(`No sample request ${id}.`);
+          return {
+            id,
+            type: 'request',
+            body: request[i18n.language.startsWith('ja') ? 'ja' : 'en'],
+            choices: [],
+            recommendedChoiceId: null,
+            status: 'accepted',
+            referencedBy: [],
+            planning: request.plan,
+          };
+        },
+      }),
+    [i18n.language, resend],
+  );
+  const { open } = panel;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the list opens once, as a Story starts.
+  useEffect(() => {
+    open({ tab, ...(openId ? { openId } : {}) });
+  }, []);
+  return (
+    <div style={{ padding: variant === 'board' ? 24 : 8 }}>
+      <MessageCenter
+        projectId={SAMPLE_PROJECT}
+        messages={messages}
+        variant={variant}
+        panel={panel}
+        api={api}
+        onChanged={() => {}}
+      />
+    </div>
+  );
+}
+
+const meta = {
+  title: 'Task/Messages/PlanOutcome',
+  component: Harness,
+  args: { variant: 'board', resend: fn(async () => undefined) },
+  parameters: { layout: 'fullscreen', ...modalDocsParameters },
+  globals: { locale: 'ja' },
+} satisfies Meta<typeof Harness>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const page = () => within(document.body);
+const phone = { storyFrame: 'monitor', layout: 'fullscreen', ...modalDocsParameters } as const;
+
+/** A request that was picked up stays in "Your requests" with the state of its planning. */
+export const ListShowsPlanning: Story = {
+  play: async () => {
+    const dialog = await page().findByRole('dialog', { name: 'メッセージ' });
+    await expect(within(dialog).getByText('計画中')).toBeInTheDocument();
+    await expect(within(dialog).getAllByText('計画済み')).toHaveLength(2);
+    await expect(within(dialog).getByText('計画できず')).toBeInTheDocument();
+    await expect(within(dialog).getAllByRole('listitem').length).toBeGreaterThanOrEqual(4);
+  },
+};
+
+/** The list in English and dark. */
+export const ListEnDark: Story = {
+  globals: { locale: 'en', mode: 'dark' },
+  play: async () => {
+    const dialog = await page().findByRole('dialog', { name: 'Messages' });
+    await expect(within(dialog).getByText('Planning')).toBeInTheDocument();
+    await expect(within(dialog).getByText('Not planned')).toBeInTheDocument();
+  },
+};
+
+/** The phone's list. */
+export const PhoneList: Story = {
+  args: { variant: 'phone' },
+  parameters: phone,
+  globals: { locale: 'ja', width: 'phone-375' },
+  play: async () => {
+    const sheet = await page().findByRole('dialog', { name: 'メッセージ' });
+    await expect(within(sheet).getByText('計画中')).toBeInTheDocument();
+  },
+};
+
+/** While the planning session works the request says so, and offers no withdrawal. */
+export const Planning: Story = {
+  args: { openId: 'Q-31' },
+  play: async () => {
+    const dialog = await page().findByRole('dialog', { name: 'メッセージ' });
+    const outcome = await within(dialog).findByRole('region', { name: 'この依頼の計画' });
+    await expect(within(outcome).getByText(/計画しています/)).toBeInTheDocument();
+    await expect(within(dialog).queryByRole('button', { name: '取り下げる' })).toBeNull();
+  },
+};
+
+/** The phone, in English and dark, while planning. */
+export const PhonePlanningEnDark: Story = {
+  args: { variant: 'phone', openId: 'Q-31' },
+  parameters: phone,
+  globals: { locale: 'en', mode: 'dark', width: 'phone-375' },
+  play: async () => {
+    const sheet = await page().findByRole('dialog', { name: 'Messages' });
+    await expect(
+      await within(sheet).findByText(/A planning session is working on this request/),
+    ).toBeInTheDocument();
+  },
+};
+
+/** The plan made one card; it opens from the request. */
+export const DoneOneCard: Story = {
+  args: { openId: 'Q-32' },
+  play: async () => {
+    const dialog = await page().findByRole('dialog', { name: 'メッセージ' });
+    await expect(
+      await within(dialog).findByText('計画で1枚のカードができました。'),
+    ).toBeInTheDocument();
+    await expect(
+      within(dialog).getByRole('link', { name: 'カード #901 を開く' }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** The plan made an epic and several cards, and says why they wait in Backlog. */
+export const DoneEpicWithCards: Story = {
+  args: { openId: 'Q-33' },
+  globals: { locale: 'en' },
+  play: async () => {
+    const dialog = await page().findByRole('dialog', { name: 'Messages' });
+    await expect(
+      await within(dialog).findByText('The plan made epic LOGIN-2 with 3 cards.'),
+    ).toBeInTheDocument();
+    for (const id of [902, 903, 904])
+      await expect(
+        within(dialog).getByRole('link', { name: `Open card #${id}` }),
+      ).toBeInTheDocument();
+    await expect(within(dialog).getByText(/wait in Backlog/)).toBeInTheDocument();
+  },
+};
+
+/** The phone, Japanese and dark: an epic with several cards. */
+export const PhoneDoneEpicJaDark: Story = {
+  args: { variant: 'phone', openId: 'Q-33' },
+  parameters: phone,
+  globals: { locale: 'ja', mode: 'dark', width: 'phone-375' },
+  play: async () => {
+    const sheet = await page().findByRole('dialog', { name: 'メッセージ' });
+    await expect(
+      await within(sheet).findByText('計画でエピックLOGIN-2と3枚のカードができました。'),
+    ).toBeInTheDocument();
+  },
+};
+
+/** A failed plan says why and lets the person send the request again. */
+export const FailedSendAgain: Story = {
+  args: { openId: 'Q-34' },
+  globals: { locale: 'en' },
+  play: async ({ args }) => {
+    const dialog = await page().findByRole('dialog', { name: 'Messages' });
+    await expect(
+      await within(dialog).findByText('The planning session failed before it made any card.'),
+    ).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send again' }));
+    await waitFor(() =>
+      expect(args.resend).toHaveBeenCalledWith(
+        SAMPLE_PROJECT,
+        'Move the settings dialog to its own page.',
+      ),
+    );
+  },
+};
+
+/** The phone, Japanese and dark: a failed plan. */
+export const PhoneFailedJaDark: Story = {
+  args: { variant: 'phone', openId: 'Q-34' },
+  parameters: phone,
+  globals: { locale: 'ja', mode: 'dark', width: 'phone-375' },
+  play: async () => {
+    const sheet = await page().findByRole('dialog', { name: 'メッセージ' });
+    await expect(
+      await within(sheet).findByRole('button', { name: '依頼し直す' }),
+    ).toBeInTheDocument();
+  },
+};

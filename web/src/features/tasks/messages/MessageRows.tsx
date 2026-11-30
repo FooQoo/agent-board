@@ -12,6 +12,7 @@ import { Badge } from '@/shared/ui/badge';
 import { PullIndicator } from '@/shared/ui/pull/PullIndicator';
 import { formatShort } from '../model/format';
 import { countMessages, type MessageKindTab, type MessageTab, tabOf } from './model/messages';
+import { PlanBadge } from './PlanBadge';
 import { SummaryList } from './SummaryList';
 import type { SummariesController } from './useSummaries';
 
@@ -26,6 +27,8 @@ const TYPE_ICONS = {
  */
 function StateBadge({ message }: { message: Message }) {
   const { t } = useTranslation();
+  // A request that names no card shows what its planning session is doing, not that it waits.
+  if (message.plan) return <PlanBadge plan={message.plan} />;
   if (message.turn === 'human')
     return <Badge variant="pending">{t('messages.state.unanswered')}</Badge>;
   return (

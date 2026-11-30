@@ -39,7 +39,48 @@ pub struct RequestPlanRun {
     pub follow_up_task: Option<i64>,
 }
 
+/// A planning run that has ended, or whose work item was closed before it could run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EndedPlanRun {
+    pub work_id: i64,
+    pub project_id: String,
+    pub request_id: String,
+    /// When the provider process exited; `None` when the work item was closed without one.
+    pub ended_at: Option<i64>,
+    pub exit_code: Option<i64>,
+    /// A person stopped the run.
+    pub stopped: bool,
+}
+
 impl RapStore {
+    /// The planning runs linked since `since` (unix seconds) that have ended, or whose work item
+    /// was closed (done or canceled) without a run. The caller records each one's outcome on its
+    /// request once.
+    pub fn ended_plan_runs(&self, since: i64) -> Result<Vec<EndedPlanRun>, RapError> {
+        self.read(|conn| {
+            let mut statement = conn.prepare(
+                "SELECT b.work_id, b.project_id, b.request_id, b.ended_at, b.exit_code,
+                        b.stopped_at IS NOT NULL
+                 FROM board_runs b JOIN work_items w ON w.id = b.work_id
+                 WHERE b.request_id IS NOT NULL AND b.linked_at >= ?1
+                   AND (b.ended_at IS NOT NULL OR w.lane IN ('done', 'canceled'))",
+            )?;
+            let rows = statement
+                .query_map([since], |row| {
+                    Ok(EndedPlanRun {
+                        work_id: row.get(0)?,
+                        project_id: row.get(1)?,
+                        request_id: row.get(2)?,
+                        ended_at: row.get(3)?,
+                        exit_code: row.get(4)?,
+                        stopped: row.get(5)?,
+                    })
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(rows)
+        })
+    }
+
     /// Links a work item to the request whose planning run it is, and keeps the first
     /// instruction (`brief`) the session is started with and the `baseline` of what the board
     /// held, which the caller reads back to tell what the run created. A request that already has a run is

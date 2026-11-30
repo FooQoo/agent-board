@@ -35,6 +35,32 @@ export const messagesEn = {
       answerWaitingPickup: 'Answered, waiting for an AI',
       waitingPickup: 'Waiting to be picked up',
     },
+    plan: {
+      label: 'Planning of this request',
+      planning: 'Planning',
+      done: 'Planned',
+      failed: 'Not planned',
+      line: {
+        planning:
+          'A planning session is working on this request. Its cards appear on the board when it finishes.',
+        done: 'The planning session has finished.',
+        failed: 'The planning session ended without a plan.',
+      },
+      cards_one: 'The plan made {{count}} card.',
+      cards_other: 'The plan made {{count}} cards.',
+      epic_one: 'The plan made epic {{epic}} with {{count}} card.',
+      epic_other: 'The plan made epic {{epic}} with {{count}} cards.',
+      why: 'The request needed more than one card, so the cards wait in Backlog until you send them to Todo.',
+      cardsLabel: 'Cards the plan made',
+      openCard: 'Open card #{{id}}',
+      failure: {
+        error: 'The planning session failed before it made any card.',
+        stopped: 'The planning session was stopped before it made any card.',
+        empty: 'The planning session ended without making a card.',
+      },
+      resend: 'Send again',
+      resending: 'Sending...',
+    },
     detail: {
       back: 'Back to list',
       urgent: 'Urgent',

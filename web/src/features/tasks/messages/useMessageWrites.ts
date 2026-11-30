@@ -21,6 +21,13 @@ export function useMessageWrites(api: MessagesApi, projectId: ProjectId) {
     mutationKey: ['message-withdraw', projectId],
     mutationFn: (messageId) => api.withdraw(projectId, messageId),
   });
+  const resendWrite = useWrite<unknown, string>({
+    mutationKey: ['message-resend', projectId],
+    mutationFn: (text) => {
+      if (!api.resend) return Promise.reject(new Error('This screen cannot send a request.'));
+      return api.resend(projectId, text);
+    },
+  });
   const decideWrite = useWrite<unknown, { messageId: string; decision: ApprovalDecision }>({
     mutationKey: ['message-decide', projectId],
     mutationFn: ({ messageId, decision }) => {
@@ -29,7 +36,12 @@ export function useMessageWrites(api: MessagesApi, projectId: ProjectId) {
     },
   });
   return {
-    busy: answerWrite.isPending || withdrawWrite.isPending || decideWrite.isPending,
+    busy:
+      answerWrite.isPending ||
+      withdrawWrite.isPending ||
+      decideWrite.isPending ||
+      resendWrite.isPending,
+    canResend: api.resend !== undefined,
     async decide(messageId: string, decision: ApprovalDecision) {
       if (decideWrite.isWriting()) return false;
       await decideWrite.mutateAsync({ messageId, decision });
@@ -38,6 +50,11 @@ export function useMessageWrites(api: MessagesApi, projectId: ProjectId) {
     async answer(answers: AnswerItem[], attachments: readonly EditorAttachment[]) {
       if (answerWrite.isWriting()) return false;
       await answerWrite.mutateAsync({ answers, attachments });
+      return true;
+    },
+    async resend(text: string) {
+      if (resendWrite.isWriting()) return false;
+      await resendWrite.mutateAsync(text);
       return true;
     },
     async withdraw(messageId: string) {

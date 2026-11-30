@@ -26,7 +26,7 @@ pub mod worktree;
 
 pub use board_resume::SavedSession;
 pub use board_run_implement::PendingImplementation;
-pub use board_run_requests::{BoardRunLink, RequestPlanRun};
+pub use board_run_requests::{BoardRunLink, EndedPlanRun, RequestPlanRun};
 pub use board_runs::{BoardRunState, RunSession};
 pub use change_requests::*;
 pub use collaboration::*;

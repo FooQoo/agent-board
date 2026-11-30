@@ -181,7 +181,7 @@ fn begin(
             .map_err(|e| Box::new(rap_error(e)))?;
     }
     files
-        .accept_message(project, &request.id, Actor::Ai, crate::clock::now())
+        .accept_request_for_plan(project, &request.id, Actor::Ai, crate::clock::now())
         .map_err(|error| Box::new(rap_error_response(&error)))?;
     state.rap.enqueue_manual_run(item.id);
     state
