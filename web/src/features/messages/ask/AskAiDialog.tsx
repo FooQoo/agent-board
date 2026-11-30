@@ -194,6 +194,8 @@ export function AskAiDialog({
               kind === 'sheet' ? (
                 <FoldedSummary
                   task={card.target}
+                  state={card.state}
+                  question={card.question}
                   choiceKey={choiceKeyOf(
                     card.target,
                     card.state,

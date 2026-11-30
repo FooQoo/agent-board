@@ -737,6 +737,36 @@ export const SheetTypingFoldsNoCard: Story = {
   beforeEach: () => () => document.documentElement.removeAttribute('data-text-focus'),
 };
 
+/** Answering a question on a phone: the folded sheet keeps the question, clamped, above its line. */
+export const SheetTypingFoldsKeepsQuestion: Story = {
+  ...PHONE,
+  args: { kind: 'sheet', ...WITH_CARDS },
+  play: async () => {
+    await choose(640);
+    keyboardUp();
+    await waitFor(() => expect(visible(foldedLine())).toBe(true));
+    await waitFor(() => expect(foldedLine()).toHaveTextContent(QUESTION));
+    await expect(foldedLine()).toHaveTextContent('Answer the question');
+    await expect(page().getByRole('button', { name: 'Send answer' })).toBeVisible();
+  },
+  beforeEach: () => () => document.documentElement.removeAttribute('data-text-focus'),
+};
+
+/** The same in Japanese and the dark theme. */
+export const SheetTypingFoldsKeepsQuestionJapaneseDark: Story = {
+  ...PHONE,
+  args: { kind: 'sheet', ...WITH_CARDS },
+  globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
+  play: async () => {
+    await choose(640);
+    keyboardUp();
+    await waitFor(() => expect(visible(foldedLine())).toBe(true));
+    await waitFor(() => expect(foldedLine()).toHaveTextContent(QUESTION));
+    await expect(foldedLine()).toHaveTextContent('質問に答える');
+  },
+  beforeEach: () => () => document.documentElement.removeAttribute('data-text-focus'),
+};
+
 /** The PC dialog never folds: a keyboard marker leaves the card and the thumbnails in place. */
 export const DialogTypingDoesNotFold: Story = {
   args: WITH_CARDS,

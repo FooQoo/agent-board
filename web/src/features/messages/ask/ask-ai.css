@@ -77,10 +77,31 @@
   display: none;
 }
 
-/* The card's title gives way first; the choice and the image count stay whole. */
 :root:is([data-text-focus], [data-visual-keyboard], [data-keyboard])
   .ask-ai--sheet
   .ask-ai__folded {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* The question being answered stays readable in two lines. */
+.ask-ai__folded-question {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--r-muted);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+/* The card's title gives way first; the choice and the image count stay whole. */
+.ask-ai__folded-line {
   display: flex;
   align-items: center;
   gap: 4px 10px;
@@ -109,6 +130,11 @@
 .ask-ai__folded-choice {
   color: var(--r-accent);
   font-weight: 600;
+}
+
+.ask-ai__folded-choice--blocked {
+  color: var(--r-muted);
+  font-weight: 400;
 }
 
 .ask-ai__folded-images svg {

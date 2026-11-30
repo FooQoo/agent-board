@@ -348,6 +348,22 @@
               "id": "messages-askai--sheet-typing-folds-no-card",
               "states": ["bottom sheet", "keyboard up", "no card", "implement choice", "320px"],
               "interaction": true
+            },
+            {
+              "id": "messages-askai--sheet-typing-folds-keeps-question",
+              "states": ["bottom sheet", "keyboard up", "awaiting answer", "question kept"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--sheet-typing-folds-keeps-question-japanese-dark",
+              "states": [
+                "bottom sheet",
+                "keyboard up",
+                "awaiting answer",
+                "japanese",
+                "dark theme"
+              ],
+              "interaction": true
             }
           ]
         }

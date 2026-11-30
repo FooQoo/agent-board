@@ -20,7 +20,7 @@ If the project has no default agent yet, **Set up default agent** creates it. Ex
 2. Write what you want done, attach images if they help, and choose **Send request**. The request is not a task: it goes to the agents as a message, and it counts under **Your requests** in the band above the lanes, where the list shows it as **Waiting to be picked up**, until an agent receives it.
 3. When the request is sent, the Messages list opens on the **Your requests** tab, on the PC and on the phone, so you see the request at once. If sending fails, the form stays open with your text and images.
 
-On a phone, the form is a bottom sheet. While the keyboard is open, the chosen card, its choices, and the image thumbnails fold into one line above the toolbar, such as `#552 Jump from a result… · Send note · 2 images`, so the text field keeps room to type. The **Image**, **Card**, and send buttons stay. When the keyboard closes, the card, the choices, and the thumbnails come back as they were.
+On a phone, the form is a bottom sheet. While the keyboard is open, the chosen card, its choices, and the image thumbnails fold into one line above the toolbar, such as `#552 Jump from a result… · Send note · 2 images`, so the text field keeps room to type. When the card waits on an answer, its question stays above that line, cut to two lines, so you can read it while you answer. The **Image**, **Card**, and send buttons stay. When the keyboard closes, the card, the choices, and the thumbnails come back as they were.
 
 On a phone, choosing another item in the bottom bar while the request form is open closes the form and shows that item. If you have typed text or attached an image, the board asks before discarding them, and choosing to keep editing leaves you on the form.
 
