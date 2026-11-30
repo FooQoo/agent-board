@@ -270,7 +270,7 @@ fn stopping_a_run_interrupts_it_pauses_the_card_once_and_run_now_resumes_it() {
 
     // Run now resumes the saved session from where it stopped, without a note.
     assert_eq!(board.run_now(), 202);
-    board.wait_for("the resumed start", |b| b.out.join("args-2.txt").exists());
+    board.wait_for("the resumed start", |b| b.out.join("stdin-2.txt").exists());
     let first = std::fs::read_to_string(board.out.join("stdin-2.txt")).unwrap_or_default();
     assert!(first.contains("Continue the work of board task"), "{first}");
     let args = std::fs::read_to_string(board.out.join("args-2.txt")).unwrap();

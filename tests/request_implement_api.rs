@@ -121,7 +121,7 @@ fn a_small_request_goes_on_to_implementation_and_a_big_one_stops_in_the_backlog(
     assert_eq!(shown["plan"]["followUp"], Value::Null);
     let tasks = shown["plan"]["created"]["tasks"].as_array().unwrap();
     assert_eq!(tasks.len(), 1, "{shown}");
-    assert_eq!(tasks[0]["taskStatus"], "todo", "{shown}");
+    assert_eq!(tasks[0]["taskStatus"], "doing", "{shown}");
     assert_eq!(shown["plan"]["implementation"]["taskId"], tasks[0]["id"]);
     assert_eq!(shown["plan"]["implementation"]["exitCode"], 0);
     let run = fs::read_to_string(out.join("run.txt")).unwrap();

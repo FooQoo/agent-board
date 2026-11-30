@@ -79,7 +79,21 @@ pub(super) fn decide(
                 return stop("question", id, format!("Card {id} waits for an answer."));
             }
             let person_stopped = matches!(card.run, Run::Ended { stopped: true, .. });
+            // A run the board started that ended by itself leaves its card in Doing and waiting;
+            // that is judged by its exit code below, not as a pause by a person. A card whose run
+            // failed is tried again when the series is continued.
+            let failed_run = matches!(
+                card.run,
+                Run::Ended { stopped: false, exit_code } if exit_code != Some(0)
+            );
+            let ended_by_itself = failed_run
+                || (started.contains(&id)
+                    && matches!(
+                        card.run,
+                        Run::Ended { stopped: false, .. } | Run::Retrying { .. }
+                    ));
             if card.lane == Column::Doing
+                && !ended_by_itself
                 && (card.agent_status == RunState::Paused || person_stopped)
             {
                 return stop("paused", id, format!("Card {id} was paused or stopped."));
@@ -111,7 +125,7 @@ pub(super) fn decide(
             }
             if matches!(card.run, Run::Active | Run::Retrying { .. }) {
                 current.active.push(id);
-            } else if card.lane == Column::Todo
+            } else if (card.lane == Column::Todo || (card.lane == Column::Doing && failed_run))
                 && !card.human
                 && !started.contains(&id)
                 && !matches!(card.run, Run::Ended { stopped: true, .. })

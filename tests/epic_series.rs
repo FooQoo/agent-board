@@ -185,7 +185,11 @@ impl Board {
     fn wait_for(&self, what: &str, done: impl Fn(&Board) -> bool) {
         let deadline = Instant::now() + Duration::from_secs(60);
         while !done(self) {
-            assert!(Instant::now() < deadline, "timed out waiting for {what}");
+            assert!(
+                Instant::now() < deadline,
+                "timed out waiting for {what}: {}",
+                self.series()
+            );
             std::thread::sleep(Duration::from_millis(100));
         }
     }
@@ -238,7 +242,7 @@ fn a_press_runs_the_cards_in_wave_order_and_ends_with_nothing_left() {
     assert_eq!(stopped["stop"]["kind"], "nothing_left", "{stopped}");
     assert_eq!(board.runs_started(), 2);
     // Pressing the control after the end begins a fresh pass over the Todo cards.
-    assert_eq!(lane_names(&board), ["todo", "todo"]);
+    assert_eq!(lane_names(&board), ["doing", "doing"]);
 }
 
 fn lane_names(board: &Board) -> Vec<&'static str> {
