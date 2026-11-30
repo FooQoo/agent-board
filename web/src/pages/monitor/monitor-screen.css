@@ -24,6 +24,15 @@
   background: transparent;
   box-shadow: none;
 }
+/* The bar's items spread across its width with equal gaps: the logo with its slash, the project, the
+   version and the sleep chip. Auto margins share the free room among them, so a long project name
+   leaves no room to share and is cut instead. */
+.monitor-shell > .header .header__spacer {
+  display: none;
+}
+.monitor-shell > .header > :not(.header__app, .header__slash, .header__spacer) {
+  margin-inline-start: auto;
+}
 /* When the bar is short of room, the project's name gives way first, with an ellipsis; the version
    and the chip keep their size. */
 .monitor-shell > .header .header__switcher {

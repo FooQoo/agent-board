@@ -118,6 +118,11 @@
               "interaction": true
             },
             {
+              "id": "pages-monitor--header-short-name",
+              "states": ["top bar at 390px", "short project name", "items spread with equal gaps"],
+              "interaction": true
+            },
+            {
               "id": "pages-monitor--header-crowded-japanese-dark",
               "states": ["top bar at 320px", "japanese", "dark"],
               "interaction": true
