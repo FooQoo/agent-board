@@ -5,8 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect } from '@playwright/test';
+import { forgetFixtureConnections } from '../helpers/fixture-agent.mjs';
 import { setPreferences } from '../helpers/preferences.mjs';
-import { binary, browserArgs, cli, connectSampleAgent, freezeClock } from './lib/sample-board.mjs';
+import { binary, browserArgs, cli, connectSampleAgent, freezeClock, setDefaultAgentTool, standInAgents } from './lib/sample-board.mjs';
 
 // Records the English and Japanese demo videos from the real UI.
 // Build web/ and the CLI first. Needs ffmpeg and ffprobe. Only disposable data is used.
@@ -165,7 +166,13 @@ async function record(browser, locale, tmp) {
     const origin = `http://127.0.0.1:${port}`;
     let stderr = '';
     server = spawn(binary, ['serve', '--port', String(port)], {
-      cwd: home, env: { ...process.env, RAP_HOME: home, TZ: 'UTC', RAP_WATCH: 'poll' }, stdio: ['ignore', 'ignore', 'pipe'],
+      cwd: home, stdio: ['ignore', 'ignore', 'pipe'],
+      // The planning session of a request starts the default agent's tool. The stand-ins stay first on PATH, so
+      // the capture never reaches a real agent, and a machine without one (a CI runner) records the same.
+      env: {
+        ...process.env, RAP_HOME: home, TZ: 'UTC', RAP_WATCH: 'poll',
+        PATH: `${standInAgents(tmp)}${path.delimiter}${process.env.PATH}`,
+      },
     });
     server.stderr.on('data', (chunk) => { stderr += chunk; });
     await expect.poll(async () => {
@@ -173,6 +180,7 @@ async function record(browser, locale, tmp) {
       return fetch(`${origin}/api/health`).then((r) => r.ok).catch(() => false);
     }).toBe(true);
     const run = (...args) => cli(home, ['--project', project, ...args]);
+    await setDefaultAgentTool(origin, home, project, projectId);
     context = await freezeClock(await browser.newContext({
       viewport: size, timezoneId: 'UTC', recordVideo: { dir: videoDir, size },
     }));
@@ -214,6 +222,16 @@ async function record(browser, locale, tmp) {
     await page.waitForTimeout(250);
     await send.click();
     await expect(ask).toBeHidden();
+    // Sending starts the planning session of the stand-in agent. The session takes the default agent's connection
+    // while it runs and ends it with the session, so wait for the end and connect the sample agent again.
+    await expect.poll(() => run('message', 'ls', '--status', 'all', '--type', 'request').messages.length).toBe(1);
+    const requestId = run('message', 'ls', '--status', 'all', '--type', 'request').messages[0].id;
+    await expect.poll(async () => {
+      const shown = await fetch(`${origin}/api/projects/${projectId}/messages/${requestId}`).then((r) => r.json());
+      return shown.plan?.state;
+    }, { timeout: 30000 }).toBe('ended');
+    forgetFixtureConnections(home, project);
+    connectSampleAgent(home, project);
     // Sending opens the Messages dialog on the sent request; close it so the board stays in view.
     const sent = page.getByRole('dialog');
     if (await sent.waitFor({ timeout: 2500 }).then(() => true, () => false)) {
@@ -227,8 +245,9 @@ async function record(browser, locale, tmp) {
     // 2. The agent takes the request and puts its plan on the board as draft tasks.
     await caption(page, text.captions[1]);
     await page.waitForTimeout(900);
+    // Sending already started the planning session (the stand-in agent), which accepted the request.
     const request = run('message', 'ls').messages.find((message) => message.type === 'request');
-    run('message', 'accept', request.id, '--actor', 'ai');
+    if (request) run('message', 'accept', request.id, '--actor', 'ai');
     run('epic', 'add', text.epic, '--name', text.epicName, '--color', '#008FCC', '--actor', 'ai');
     for (const title of text.plan) {
       run('add', title, '--assignee', 'ai', '--actor', 'ai', '--epic', text.epic, `--desc=${markdown(text, 0)}`);
