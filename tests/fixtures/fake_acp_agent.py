@@ -82,6 +82,7 @@ def ask_permission(command):
                     "title": command,
                     "kind": "execute",
                     "rawInput": {"command": command},
+                    "_meta": {"claudeCode": {"toolName": "Bash"}},
                 },
                 "options": [
                     {"optionId": "allow", "name": "Allow", "kind": "allow_once"},

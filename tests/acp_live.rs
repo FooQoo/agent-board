@@ -18,6 +18,57 @@ use remote_agent_project::domain::{
 use remote_agent_project::file_store::FileStore;
 use serde_json::Value;
 
+/// The provider a test drives: the agent's tool, and the variables that select and locate its
+/// ACP adapter.
+#[derive(Clone, Copy)]
+enum Provider {
+    Codex,
+    Claude,
+}
+
+impl Provider {
+    fn tool(self) -> &'static str {
+        match self {
+            Self::Codex => "codex",
+            Self::Claude => "claude-code",
+        }
+    }
+
+    fn variables(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Codex => ("RAP_DRIVER_CODEX", "RAP_ACP_CODEX_PATH"),
+            Self::Claude => ("RAP_DRIVER_CLAUDE", "RAP_ACP_CLAUDE_PATH"),
+        }
+    }
+
+    /// The requests that open the session, before the first prompt. Claude's adapter takes its
+    /// permission mode with `session/set_mode`; Codex's takes it from its environment.
+    fn opening(self, resume: bool) -> Vec<&'static str> {
+        let open = if resume {
+            "session/resume"
+        } else {
+            "session/new"
+        };
+        match self {
+            Self::Codex => vec!["initialize", open, "session/prompt"],
+            Self::Claude => vec!["initialize", open, "session/set_mode", "session/prompt"],
+        }
+    }
+
+    /// What the adapter reads from its environment to pick the sandbox.
+    fn env_file(self) -> &'static str {
+        match self {
+            Self::Codex => "INITIAL_AGENT_MODE=workspace-write\n",
+            Self::Claude => "INITIAL_AGENT_MODE=\n",
+        }
+    }
+
+    /// Where the first prompt is in the requests, and the request before it.
+    fn prompt_at(self) -> usize {
+        self.opening(false).len() - 1
+    }
+}
+
 struct Board {
     _home: tempfile::TempDir,
     out: PathBuf,
@@ -36,7 +87,7 @@ fn human(reason: &str) -> ChangeContext {
 
 impl Board {
     /// `mode` is the fake adapter's script; `steering` whether it offers `_session/steering`.
-    fn start(mode: &str, steering: bool, commands: &str) -> Board {
+    fn start(provider: Provider, mode: &str, steering: bool, commands: &str) -> Board {
         let home = tempfile::tempdir().unwrap();
         let store = FileStore::open(&home.path().join("shared"));
         let project = store.create_project("Alpha", Utc::now()).unwrap().id;
@@ -46,7 +97,7 @@ impl Board {
             .bind_folder(&project, &std::fs::canonicalize(&workspace).unwrap())
             .unwrap();
         let agent = store
-            .register_agent(&project, "Coder", "", Some("codex"), Utc::now())
+            .register_agent(&project, "Coder", "", Some(provider.tool()), Utc::now())
             .unwrap();
         let card = store
             .create_task(
@@ -72,9 +123,10 @@ impl Board {
         std::fs::create_dir(&out).unwrap();
         let adapter =
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake_acp_agent.py");
+        let (driver, path) = provider.variables();
         unsafe {
-            std::env::set_var("RAP_DRIVER_CODEX", "acp");
-            std::env::set_var("RAP_ACP_CODEX_PATH", &adapter);
+            std::env::set_var(driver, "acp");
+            std::env::set_var(path, &adapter);
             std::env::set_var("FAKE_ACP_OUT", &out);
             std::env::set_var("FAKE_ACP_MODE", mode);
             std::env::set_var("FAKE_ACP_STEERING", if steering { "1" } else { "0" });
@@ -171,24 +223,21 @@ fn methods(lines: &[Value]) -> Vec<String> {
         .collect()
 }
 
-#[test]
-fn a_note_steers_the_running_turn_and_a_later_note_resumes_the_session() {
-    let board = Board::start("steer", true, "");
+fn a_note_steers_the_running_turn_and_a_later_note_resumes_the_session(provider: Provider) {
+    let board = Board::start(provider, "steer", true, "");
     assert_eq!(board.post("run").0, 202);
     board.wait_for("the first turn", |b| b.out.join("started-1").exists());
     // The child is the adapter itself, with no arguments, in the sandbox mode of its phase.
     assert_eq!(board.read("args-1.txt"), "");
-    assert_eq!(
-        board.read("env-1.txt"),
-        "INITIAL_AGENT_MODE=workspace-write\n"
-    );
+    assert_eq!(board.read("env-1.txt"), provider.env_file());
     let rpc = board.rpc(1);
-    assert_eq!(
-        methods(&rpc),
-        ["initialize", "session/new", "session/prompt"]
-    );
+    assert_eq!(methods(&rpc), provider.opening(false));
+    if let Provider::Claude = provider {
+        // The adapter runs in the permission mode of an execution session.
+        assert_eq!(rpc[2]["params"]["modeId"], "acceptEdits");
+    }
     assert!(
-        rpc[2]["params"]["prompt"][0]["text"]
+        rpc[provider.prompt_at()]["params"]["prompt"][0]["text"]
             .as_str()
             .unwrap()
             .contains("do it")
@@ -232,22 +281,18 @@ fn a_note_steers_the_running_turn_and_a_later_note_resumes_the_session() {
     assert_eq!(body["request"]["delivery"]["way"], "resume", "{body}");
     board.wait_for("the resumed turn", |b| b.out.join("started-2").exists());
     let rpc = board.rpc(2);
-    assert_eq!(
-        methods(&rpc),
-        ["initialize", "session/resume", "session/prompt"]
-    );
+    assert_eq!(methods(&rpc), provider.opening(true));
     assert_eq!(rpc[1]["params"]["sessionId"], "acp-sess-1");
     assert!(
-        rpc[2]["params"]["prompt"][0]["text"]
+        rpc[provider.prompt_at()]["params"]["prompt"][0]["text"]
             .as_str()
             .unwrap()
             .contains("After the end.")
     );
 }
 
-#[test]
-fn stopping_a_run_cancels_the_turn_and_a_later_note_resumes_the_session() {
-    let board = Board::start("steer", true, "");
+fn stopping_a_run_cancels_the_turn_and_a_later_note_resumes_the_session(provider: Provider) {
+    let board = Board::start(provider, "steer", true, "");
     assert_eq!(board.post("run").0, 202);
     board.wait_for("the first turn", |b| b.out.join("started-1").exists());
     board.wait_for("the session id to be saved", |b| {
@@ -282,9 +327,8 @@ fn stopping_a_run_cancels_the_turn_and_a_later_note_resumes_the_session() {
     assert_eq!(board.rpc(2)[1]["method"], "session/resume");
 }
 
-#[test]
-fn permission_requests_are_answered_from_the_allowed_tools_table() {
-    let board = Board::start("perm", true, "cargo test\ngit push\ngit status");
+fn permission_requests_are_answered_from_the_allowed_tools_table(provider: Provider) {
+    let board = Board::start(provider, "perm", true, "cargo test\ngit push\ngit status");
     assert_eq!(board.post("run").0, 202);
     board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
     let answers = board.read("answers-1.log");
@@ -301,9 +345,8 @@ fn permission_requests_are_answered_from_the_allowed_tools_table() {
     );
 }
 
-#[test]
-fn a_usage_limit_in_a_turn_is_a_rate_limit_not_a_failure() {
-    let board = Board::start("limit", true, "");
+fn a_usage_limit_in_a_turn_is_a_rate_limit_not_a_failure(provider: Provider) {
+    let board = Board::start(provider, "limit", true, "");
     assert_eq!(board.post("run").0, 202);
     // The run is queued again for later, not retried at once.
     board.wait_for("the run to be limited", |b| {
@@ -313,9 +356,8 @@ fn a_usage_limit_in_a_turn_is_a_rate_limit_not_a_failure() {
     assert!(!board.out.join("rpc-2.log").exists());
 }
 
-#[test]
-fn an_adapter_without_steering_leaves_the_note_for_the_hook() {
-    let board = Board::start("steer", false, "");
+fn an_adapter_without_steering_leaves_the_note_for_the_hook(provider: Provider) {
+    let board = Board::start(provider, "steer", false, "");
     assert_eq!(board.post("run").0, 202);
     board.wait_for("the first turn", |b| b.out.join("started-1").exists());
     board.wait_for("the session id to be saved", |b| {
@@ -325,4 +367,24 @@ fn an_adapter_without_steering_leaves_the_note_for_the_hook() {
     assert_eq!(status, 201, "{body}");
     assert_ne!(body["request"]["delivery"]["way"], "live", "{body}");
     assert!(!methods(&board.rpc(1)).contains(&"_session/steering".to_owned()));
+}
+
+/// One test of each scenario per provider; each runs in its own process.
+macro_rules! scenarios {
+    ($($name:ident: $scenario:ident($provider:expr);)*) => {
+        $(#[test] fn $name() { $scenario($provider); })*
+    };
+}
+
+scenarios! {
+    codex_steers_a_note_and_resumes: a_note_steers_the_running_turn_and_a_later_note_resumes_the_session(Provider::Codex);
+    codex_stop_cancels_the_turn: stopping_a_run_cancels_the_turn_and_a_later_note_resumes_the_session(Provider::Codex);
+    codex_permissions_follow_the_table: permission_requests_are_answered_from_the_allowed_tools_table(Provider::Codex);
+    codex_usage_limit_is_a_rate_limit: a_usage_limit_in_a_turn_is_a_rate_limit_not_a_failure(Provider::Codex);
+    codex_without_steering_leaves_the_note: an_adapter_without_steering_leaves_the_note_for_the_hook(Provider::Codex);
+    claude_steers_a_note_and_resumes: a_note_steers_the_running_turn_and_a_later_note_resumes_the_session(Provider::Claude);
+    claude_stop_cancels_the_turn: stopping_a_run_cancels_the_turn_and_a_later_note_resumes_the_session(Provider::Claude);
+    claude_permissions_follow_the_table: permission_requests_are_answered_from_the_allowed_tools_table(Provider::Claude);
+    claude_usage_limit_is_a_rate_limit: a_usage_limit_in_a_turn_is_a_rate_limit_not_a_failure(Provider::Claude);
+    claude_without_steering_leaves_the_note: an_adapter_without_steering_leaves_the_note_for_the_hook(Provider::Claude);
 }
