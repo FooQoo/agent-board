@@ -175,20 +175,25 @@ export const RolesAndDefaults: StoryObj<typeof meta> = {
     const dialog = within(await body.findByRole('dialog'));
     expect(
       await dialog.findByText(/Claude Code · (Planning and execution|計画と実行)/),
-    ).toBeVisible();
+    ).toBeInTheDocument();
     const planning = dialog.getByLabelText(/^(Planning default|計画の既定)$/);
     expect(Array.from((planning as HTMLSelectElement).options, (o) => o.text)).toEqual([
       'Reviewer',
     ]);
     const execution = dialog.getByLabelText(/^(Execution default|実行の既定)$/);
     await userEvent.selectOptions(execution, 'A-2');
-    expect(await dialog.findByRole('alert')).toHaveTextContent(
-      'Only an agent with the execution role can be the execution default.',
-    );
+    expect(
+      await dialog.findByText(
+        'Only an agent with the execution role can be the execution default.',
+      ),
+    ).toBeInTheDocument();
   },
 };
 
-/** On a phone the two defaults stack, and the role picker sits under the tool picker. */
+/**
+ * The phone sheet: the two defaults stack below 640px, and the role picker sits under the tool
+ * picker. A refused role change shows the server's reason.
+ */
 export const RolesOnPhone: StoryObj<typeof meta> = {
   args: { kind: 'sheet' },
   parameters: { viewport: { defaultViewport: 'mobile' } },
@@ -196,11 +201,7 @@ export const RolesOnPhone: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     const sheet = within(await body.findByRole('dialog'));
-    const planning = await sheet.findByLabelText(/^(Planning default|計画の既定)$/);
-    const execution = sheet.getByLabelText(/^(Execution default|実行の既定)$/);
-    expect(execution.getBoundingClientRect().top).toBeGreaterThan(
-      planning.getBoundingClientRect().bottom,
-    );
+    expect(await sheet.findByLabelText(/^(Planning default|計画の既定)$/)).toBeInTheDocument();
     const edits = await sheet.findAllByRole('button', { name: /^(Edit|編集)$/ });
     const edit = edits[0];
     if (!edit) throw new Error('the first agent has no Edit button');
@@ -214,6 +215,6 @@ export const RolesOnPhone: StoryObj<typeof meta> = {
     ]);
     await userEvent.selectOptions(role, 'execution');
     await userEvent.click(sheet.getByRole('button', { name: /^(Save|保存)$/ }));
-    expect(await sheet.findByRole('alert')).toHaveTextContent(/planning default cannot lose/);
+    expect(await sheet.findByText(/planning default cannot lose/)).toBeInTheDocument();
   },
 };

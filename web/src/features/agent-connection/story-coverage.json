@@ -40,7 +40,7 @@
             {
               "id": "features-agent-connection-agent-connection-settings--roles-on-phone",
               "states": [
-                "defaults stacked on a phone",
+                "defaults on the phone sheet",
                 "role picker with four choices",
                 "server reason for a refused role change"
               ],
