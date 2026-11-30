@@ -2,8 +2,10 @@
 //! a person asked to stop it.
 
 use super::CliProviderAdapter;
-use crate::rap::SessionPhase;
+use crate::agent::turn_context::BoardTurn;
+use crate::file_store::FileStore;
 use crate::rap::scheduler::Claim;
+use crate::rap::{BoardRunLink, SessionPhase};
 
 impl CliProviderAdapter {
     /// The first instruction of the work item's planning run when it is the planning run of a
@@ -17,6 +19,32 @@ impl CliProviderAdapter {
             .request_plan_brief(claim.work_id)
             .ok()
             .flatten()
+    }
+
+    /// The board an external provider's session works on, whose progress table and `rap` usage
+    /// the client adds to each message: the provider has no hook of its own. `None` for any
+    /// other provider, and for a work item that was not started from the board.
+    pub(super) fn board_turn(&self, claim: &Claim) -> Option<BoardTurn> {
+        claim.provider.external()?;
+        let shared = self.data_dir.clone()?;
+        let (project_id, task_id) = match self.store.as_ref()?.board_run_link_of(claim.work_id) {
+            Ok(Some(BoardRunLink::Task {
+                project_id,
+                task_id,
+            })) => (project_id, Some(task_id)),
+            Ok(Some(BoardRunLink::Request { project_id, .. })) => (project_id, None),
+            _ => return None,
+        };
+        let project = FileStore::open(&shared)
+            .projects()
+            .ok()?
+            .into_iter()
+            .find(|meta| meta.id.as_str() == project_id)?;
+        Some(BoardTurn {
+            shared,
+            project: project.name,
+            task_id,
+        })
     }
 
     /// Whether a person asked to stop this run: its end is then final, never a retry.

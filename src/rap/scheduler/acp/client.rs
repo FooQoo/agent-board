@@ -33,7 +33,9 @@ use super::channel::Command;
 use super::failure;
 use super::limit::usage_limit_until;
 use super::open::{Way, way};
+use super::said::keep_text;
 use super::steer::steer;
+use crate::agent::turn_context::BoardTurn;
 use crate::providers::ResumeMode;
 use crate::rap::SessionPhase;
 use crate::rap::scheduler::live::{LiveError, LiveInput, now_millis};
@@ -57,6 +59,8 @@ pub(super) struct Session {
     /// A note for a turn that runs now waits for the next turn when the provider cannot take
     /// it into the running one; otherwise the note is refused and stays for the hook.
     pub(super) queue_notes: bool,
+    /// The board whose progress table and `rap` usage go with every message.
+    pub(super) board: Option<BoardTurn>,
 }
 
 fn text_prompt(text: &str) -> Vec<ContentBlock> {
@@ -187,6 +191,10 @@ async fn drive(
             observed
                 .last_turn_event_ms
                 .store(now_millis(), Ordering::SeqCst);
+            let text = session
+                .board
+                .as_ref()
+                .map_or(text.clone(), |board| board.wrap(&text));
             turn = cx
                 .send_request(PromptRequest::new(session_id.clone(), text_prompt(&text)))
                 .block_task()
@@ -268,32 +276,4 @@ enum Event {
 /// The stand-in for the turn while none runs: it never finishes.
 fn idle_turn() -> Fuse<BoxFuture<'static, agent_client_protocol::Result<PromptResponse>>> {
     futures_util::future::pending().boxed().fuse()
-}
-
-/// Keep the text of the agent's message chunks: the plan of a planning session.
-fn keep_text(observed: &Observed, update: &SessionNotification) {
-    /// More than a plan can need; the rest is dropped.
-    const LIMIT: usize = 256 * 1024;
-    let Ok(value) = serde_json::to_value(update) else {
-        return;
-    };
-    if value
-        .pointer("/update/sessionUpdate")
-        .and_then(Value::as_str)
-        != Some("agent_message_chunk")
-    {
-        return;
-    }
-    if let Some(text) = value
-        .pointer("/update/content/text")
-        .and_then(Value::as_str)
-    {
-        let mut said = observed
-            .agent_text
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        if said.len() < LIMIT {
-            said.push_str(text);
-        }
-    }
 }

@@ -38,6 +38,9 @@ impl Default for Setup {
 }
 
 struct Board {
+    store: FileStore,
+    /// Stands in for the user's home folder, which no run may write to.
+    user_home: tempfile::TempDir,
     home: tempfile::TempDir,
     out: PathBuf,
     server: Running,
@@ -84,6 +87,9 @@ impl Board {
                 std::env::set_var(name, value);
             }
         }
+        let user_home = tempfile::tempdir().unwrap();
+        // SAFETY: as above.
+        unsafe { std::env::set_var("HOME", user_home.path()) };
         let store = FileStore::open(&home.path().join("shared"));
         let project = store.create_project("Alpha", Utc::now()).unwrap().id;
         let workspace = home.path().join("workspace");
@@ -122,6 +128,8 @@ impl Board {
             .unwrap();
         let server = Running::start(home.path());
         Board {
+            store,
+            user_home,
             home,
             out,
             server,
@@ -398,5 +406,81 @@ fn without_steering_a_note_for_a_running_turn_waits_for_the_next_turn() {
             .as_str()
             .unwrap()
             .contains("Also check the docs.")
+    );
+}
+
+/// The text of the nth prompt the fake provider received.
+fn prompt_text(board: &Board, nth: usize, attempt: u32) -> String {
+    board
+        .rpc(attempt)
+        .iter()
+        .filter(|l| l["method"] == "session/prompt")
+        .nth(nth)
+        .unwrap_or_else(|| panic!("no prompt {nth} in {}", board.read("rpc-1.log")))["params"]
+        ["prompt"][0]["text"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+#[test]
+fn every_turn_carries_the_progress_table_and_the_usage_of_rap_and_nothing_else_is_written() {
+    let board = Board::start(Setup {
+        mode: "quick",
+        ..Setup::default()
+    });
+    let registry = std::fs::read(board.home.path().join("providers.json")).unwrap();
+    assert_eq!(board.run(), 202);
+    board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
+    let first = prompt_text(&board, 0, 1);
+    assert!(first.starts_with("RAP_PROGRESS\n"), "{first}");
+    assert!(first.contains("do it"), "{first}");
+    assert!(
+        first.contains(r#"rap --project "Alpha" history add"#),
+        "{first}"
+    );
+    assert!(first.contains("message ask") && first.contains("message ack"));
+
+    // The board changes, and a note arrives for the next turn: both reach the provider.
+    board
+        .store
+        .create_task(
+            &board.project,
+            NewTask {
+                title: "Brand new card".into(),
+                description: String::new(),
+                assignee: Assignee::Ai,
+                actor: Actor::Human,
+                draft: None,
+            },
+            Utc::now(),
+        )
+        .unwrap();
+    assert!(!first.contains("Brand new card"));
+    let (status, body) = board.send("Mind the edge case.");
+    assert_eq!(status, 201, "{body}");
+    board.wait_for("the second turn", |b| {
+        b.rpc(2).iter().any(|l| l["method"] == "session/prompt")
+    });
+    let second = prompt_text(&board, 0, 2);
+    assert!(second.starts_with("RAP_PROGRESS\n"), "{second}");
+    assert!(second.contains("Brand new card"), "{second}");
+    assert!(second.contains("Mind the edge case."), "{second}");
+    assert!(second.contains("message ack"), "{second}");
+
+    // Nothing was written to the user's home, and the registry is as the user wrote it.
+    assert_eq!(
+        std::fs::read_dir(board.user_home.path()).unwrap().count(),
+        0
+    );
+    assert_eq!(
+        std::fs::read(board.home.path().join("providers.json")).unwrap(),
+        registry
+    );
+    assert_eq!(
+        std::fs::read_dir(board.home.path().join("workspace"))
+            .unwrap()
+            .count(),
+        0
     );
 }

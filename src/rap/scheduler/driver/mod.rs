@@ -8,6 +8,7 @@
 //! a close through it without knowing the provider.
 
 use super::acp;
+use crate::agent::turn_context::BoardTurn;
 mod choice;
 mod claude;
 mod codex;
@@ -63,6 +64,9 @@ pub(super) struct Attach<'a> {
     pub(super) done: Arc<AtomicBool>,
     /// The attempt's output file, which the driver writes when it owns the child's stdout.
     pub(super) log: &'a Path,
+    /// The board the session works on, when the client adds its progress table and the usage of
+    /// `rap` to each message itself (a provider with no hook).
+    pub(super) board: Option<BoardTurn>,
 }
 
 /// One way of driving a provider's CLI.

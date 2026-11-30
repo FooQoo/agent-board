@@ -32,6 +32,7 @@ mod limit;
 mod open;
 mod policy;
 mod probe;
+mod said;
 mod steer;
 mod transport;
 
@@ -142,6 +143,7 @@ impl LiveDriver for AcpDriver {
             observed,
             done,
             log,
+            board,
         } = attach;
         let (commands, receiver) = tokio::sync::mpsc::unbounded_channel();
         let input = LiveInput::new(child.stdin.take()?, Arc::new(AcpDialect { commands }));
@@ -159,6 +161,7 @@ impl LiveDriver for AcpDriver {
             log: log.to_path_buf(),
             resume,
             queue_notes,
+            board,
         };
         let log = log.to_path_buf();
         Some(std::thread::spawn(move || {
