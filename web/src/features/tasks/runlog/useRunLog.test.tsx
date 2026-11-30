@@ -124,4 +124,52 @@ describe('useRunLog', () => {
     expect(result.current.log.nextSeq).toBe(10);
     expect(renders - before).toBeLessThanOrEqual(3);
   });
+
+  it('loads the runs before the first event and offers it only while there are some', async () => {
+    const fetcher = vi.fn(async (url: string) => {
+      if (String(url).includes('before=')) {
+        return Response.json({ events: [{ seq: 1, kind: 'assistant_text', text: 'old' }] });
+      }
+      return sse(
+        `event: snapshot\ndata: {"workId":4,"events":[${say(10)}],"nextSeq":11,"live":false,"earlierRuns":1}\n\n` +
+          'event: end\ndata: {"exitCode":0,"endedAt":5}\n\n',
+      );
+    });
+    vi.stubGlobal('fetch', fetcher);
+    const { result } = renderHook(() => useRunLog('p1', 7));
+    await waitFor(() => expect(result.current.loadEarlier).not.toBeNull());
+    await act(async () => {
+      await result.current.loadEarlier?.();
+    });
+    expect(String(fetcher.mock.calls.at(-1)?.[0])).toContain('before=10');
+    expect(result.current.log.events.map((e) => e.seq)).toEqual([1, 10]);
+    expect(result.current.loadEarlier).toBeNull();
+  });
+
+  it('goes on after the last event when a new run is followed, keeping what is shown', async () => {
+    const fetcher = vi
+      .fn()
+      .mockImplementationOnce(async () =>
+        sse(
+          `event: snapshot\ndata: {"workId":4,"events":[${say(10)}],"nextSeq":11,"live":false}\n\n` +
+            'event: end\ndata: {"exitCode":0,"endedAt":5}\n\n',
+        ),
+      )
+      .mockImplementationOnce(async () =>
+        sse(
+          `event: snapshot\ndata: {"workId":5,"events":[${say(20)}],"nextSeq":21,"live":true}\n\n`,
+          false,
+        ),
+      );
+    vi.stubGlobal('fetch', fetcher);
+    const { result, rerender } = renderHook(({ key }) => useRunLog('p1', 7, { followKey: key }), {
+      initialProps: { key: 0 },
+    });
+    await waitFor(() => expect(result.current.status).toBe('ended'));
+    rerender({ key: 1 });
+    await waitFor(() => expect(result.current.log.live).toBe(true));
+    expect(String(fetcher.mock.calls[1]?.[0])).toContain('after=10');
+    expect(result.current.log.events.map((e) => e.seq)).toEqual([10, 20]);
+    expect(result.current.log.end).toBeNull();
+  });
 });

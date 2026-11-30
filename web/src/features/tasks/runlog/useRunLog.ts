@@ -1,12 +1,14 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { ProjectId } from '../../../shared/api/contracts';
-import { RunLogError, type SseFrame, readRunLog } from './runLogApi';
+import { RunLogError, type SseFrame, readEarlierRuns, readRunLog } from './runLogApi';
 import {
   EMPTY_LOG,
+  type EarlierPage,
   type LogEvent,
   type RunLogEnd,
   type RunLogState,
   type Snapshot,
+  applyEarlier,
   applyEnd,
   applyEvents,
   applySnapshot,
@@ -17,7 +19,8 @@ export type RunLogStatus = 'connecting' | 'open' | 'reconnecting' | 'ended' | 'e
 type Action =
   | { type: 'snapshot'; snapshot: Snapshot; resumed: boolean }
   | { type: 'events'; events: LogEvent[] }
-  | { type: 'end'; end: RunLogEnd };
+  | { type: 'end'; end: RunLogEnd }
+  | { type: 'earlier'; page: EarlierPage };
 
 function reduce(state: RunLogState, action: Action): RunLogState {
   switch (action.type) {
@@ -27,6 +30,8 @@ function reduce(state: RunLogState, action: Action): RunLogState {
       return applyEvents(state, action.events);
     case 'end':
       return applyEnd(state, action.end);
+    case 'earlier':
+      return applyEarlier(state, action.page);
   }
 }
 
@@ -50,13 +55,45 @@ export function useRunLog(
   projectId: ProjectId,
   taskId: number,
   options: { enabled?: boolean; workId?: number; followKey?: number } = {},
-): { log: RunLogState; status: RunLogStatus; error: string | null } {
+): {
+  log: RunLogState;
+  status: RunLogStatus;
+  error: string | null;
+  /** Reads the runs before the first event held; `null` while there is nothing earlier to read. */
+  loadEarlier: (() => Promise<void>) | null;
+  /** The reason the last `loadEarlier` failed. */
+  earlierError: string | null;
+} {
   const { enabled = true, workId, followKey = 0 } = options;
   const [log, dispatch] = useReducer(reduce, EMPTY_LOG);
   const [status, setStatus] = useState<RunLogStatus>('connecting');
   const [error, setError] = useState<string | null>(null);
   const nextSeq = useRef(0);
   nextSeq.current = log.nextSeq;
+  // Which log the events held belong to: a log read again for the same card goes on from them.
+  const held = useRef<{ key: string; loaded: boolean }>({ key: '', loaded: false });
+  const firstSeq = useRef<number | null>(null);
+  firstSeq.current = log.events[0]?.seq ?? null;
+  const loading = useRef(false);
+  const [earlierError, setEarlierError] = useState<string | null>(null);
+  const logKey = `${projectId}:${taskId}:${workId ?? ''}`;
+  const earlier = log.omittedBefore > 0 || log.earlierRuns > 0;
+  const loadEarlier = useCallback(async () => {
+    const before = firstSeq.current;
+    if (before === null || loading.current) return;
+    loading.current = true;
+    setEarlierError(null);
+    try {
+      const page = await readEarlierRuns({ projectId, taskId, before });
+      dispatch({ type: 'earlier', page });
+    } catch (cause) {
+      setEarlierError(
+        cause instanceof Error ? cause.message : 'The earlier runs could not be read.',
+      );
+    } finally {
+      loading.current = false;
+    }
+  }, [projectId, taskId]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `followKey` only makes the log connect again (a note resumed the card's session as a new run).
   useEffect(() => {
@@ -64,7 +101,8 @@ export function useRunLog(
     const abort = new AbortController();
     let delay = RETRY_MIN_MS;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let resumed = false;
+    // A new run of the same card (`followKey`) carries on after the last event held.
+    let resumed = held.current.key === logKey && held.current.loaded;
     // Events that arrive between two frames are held and added in one step, so a burst draws once.
     let pending: LogEvent[] = [];
     let raf: number | undefined;
@@ -99,6 +137,7 @@ export function useRunLog(
                   ? Math.max(nextSeq.current, snapshot.nextSeq)
                   : snapshot.nextSeq;
                 resumed = true;
+                held.current = { key: logKey, loaded: true };
                 setStatus('open');
                 setError(null);
               }
@@ -143,7 +182,7 @@ export function useRunLog(
       abort.abort();
       if (timer) clearTimeout(timer);
     };
-  }, [enabled, projectId, taskId, workId, followKey]);
+  }, [enabled, projectId, taskId, workId, followKey, logKey]);
 
-  return { log, status, error };
+  return { log, status, error, loadEarlier: earlier ? loadEarlier : null, earlierError };
 }

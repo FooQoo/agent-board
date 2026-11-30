@@ -89,6 +89,22 @@
   padding-bottom: 6px;
 }
 
+/* The control above the conversation that reads the runs before the first one shown. */
+.runlog__earlier {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  padding-bottom: 6px;
+}
+
+.runlog__earlier .runlog__omitted {
+  margin: 0;
+  padding-bottom: 0;
+}
+
 .runlog__notice {
   padding: 8px 0;
 }

@@ -46,7 +46,7 @@ describe('TaskAgentRun', () => {
       ),
     );
     render(<TaskAgentRun projectId="p1" task={task} />);
-    const run = await screen.findByRole('button', { name: 'Run now' });
+    const run = await screen.findByRole('button', { name: 'Execution log' });
     const agent = screen.getByText('Coder');
     expect(agent.compareDocumentPosition(run) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(agent.closest('.task-agent-run')).toBe(run.closest('.task-agent-run'));

@@ -190,3 +190,38 @@ describe('isAgentWorking', () => {
     expect(isAgentWorking([text(0), status(1, 'turn_ended'), note(2)], true)).toBe(true);
   });
 });
+
+describe('runs of one card', () => {
+  const boundary = (seq: number, run: number): LogEvent => ({
+    seq,
+    kind: 'status',
+    status: 'run_boundary',
+    boundary: { workId: run, run, resumed: run > 1, stopped: false, exitCode: 0 },
+  });
+
+  it('makes a separator item of each run boundary, in order with the messages', () => {
+    const items = buildConversation([boundary(0, 1), text(1), boundary(10, 2), text(11)]);
+    expect(items.map((item) => item.type)).toEqual(['run', 'message', 'run', 'message']);
+    expect(items.map((item) => item.key)).toEqual([0, 1, 10, 11]);
+  });
+
+  it('does not join the messages on either side of a boundary', () => {
+    const items = buildConversation([text(1), boundary(10, 2), text(11)]);
+    expect(items.map((item) => item.type)).toEqual(['message', 'run', 'message']);
+  });
+
+  it('adds a new run to the items already built and keeps every earlier item', () => {
+    const [one, said] = [boundary(0, 1), text(1)] as [LogEvent, LogEvent];
+    const first = extendConversation(NO_ITEMS, [one, said]);
+    const second = extendConversation(first, [one, said, boundary(10, 2), text(11)]);
+    expect(second.items.length).toBe(4);
+    expect(second.items[0]).toBe(first.items[0]);
+    expect(second.items[1]).toBe(first.items[1]);
+  });
+
+  it('builds again when earlier runs are put in front', () => {
+    const first = extendConversation(NO_ITEMS, [boundary(10, 2), text(11)]);
+    const second = extendConversation(first, [boundary(0, 1), text(1), boundary(10, 2), text(11)]);
+    expect(second.items.map((item) => item.key)).toEqual([0, 1, 10, 11]);
+  });
+});

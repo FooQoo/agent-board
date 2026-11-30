@@ -1,5 +1,6 @@
 import { authHeaders, projectPath } from '../../../shared/api/http';
 import type { ProjectId } from '../../../shared/api/contracts';
+import type { EarlierPage } from './runLogModel';
 
 export interface SseFrame {
   event: string;
@@ -121,4 +122,38 @@ export async function readRunLog(
     if (request.signal?.aborted) return;
     throw new RunLogError(cause instanceof Error ? cause.message : 'The stream broke', 0);
   }
+}
+
+/**
+ * Reads the events of the runs before event `before` of the card's whole log: `GET …/run/log?before=`.
+ * Rejects with a `RunLogError` when the server refuses or cannot be reached.
+ */
+export async function readEarlierRuns(request: {
+  projectId: ProjectId;
+  taskId: number;
+  before: number;
+  signal?: AbortSignal;
+}): Promise<EarlierPage> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${projectPath(request.projectId)}/tasks/${request.taskId}/run/log?before=${request.before}`,
+      {
+        cache: 'no-store',
+        signal: request.signal,
+        headers: { Accept: 'application/json', ...authHeaders() },
+      },
+    );
+  } catch (cause) {
+    throw new RunLogError(cause instanceof Error ? cause.message : 'Network error', 0);
+  }
+  const body = (await response.json().catch(() => null)) as
+    | (Partial<EarlierPage> & { error?: unknown })
+    | null;
+  if (!response.ok || !body || !Array.isArray(body.events)) {
+    const reason =
+      typeof body?.error === 'string' ? body.error : `Request failed (${response.status})`;
+    throw new RunLogError(reason, response.status);
+  }
+  return { ...body, events: body.events };
 }

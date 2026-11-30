@@ -107,6 +107,41 @@
               "id": "task-runlog-runlogview--phone-delivery-stages-japanese-dark",
               "states": ["phone", "Japanese", "dark theme", "note stages"],
               "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--multi-run-history",
+              "states": ["three runs", "separators", "resumed runs", "failed run"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogview--current-run-running",
+              "states": ["newest run running", "separator says running"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogview--load-earlier-runs",
+              "states": ["earlier runs not loaded", "load earlier runs button"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogview--never-ran",
+              "states": ["card never ran", "empty log"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--phone-multi-run-history",
+              "states": ["phone", "three runs", "separators"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--multi-run-history-japanese-dark",
+              "states": ["Japanese", "dark theme", "three runs", "separators"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--phone-load-earlier-runs-japanese-dark",
+              "states": ["phone", "Japanese", "dark theme", "load earlier runs button"],
+              "interaction": false
             }
           ]
         }
@@ -169,16 +204,6 @@
               "interaction": true
             },
             {
-              "id": "task-runlog-runlogdialog--note-field-off-when-ended",
-              "states": ["modal", "ended", "field off", "reason shown"],
-              "interaction": true
-            },
-            {
-              "id": "task-runlog-runlogdialog--send-and-resume",
-              "states": ["modal", "ended", "saved session", "send and resume"],
-              "interaction": true
-            },
-            {
               "id": "task-runlog-runlogdialog--queued-for-the-next-step",
               "states": ["modal", "run not live", "note waits for the next step"],
               "interaction": true
@@ -196,11 +221,6 @@
             {
               "id": "task-runlog-runlogdialog--phone-stoppable",
               "states": ["sheet", "stop button", "phone"],
-              "interaction": false
-            },
-            {
-              "id": "task-runlog-runlogdialog--phone-send-and-resume-japanese-dark",
-              "states": ["sheet", "send and resume", "Japanese", "dark theme", "phone"],
               "interaction": false
             },
             {
@@ -243,6 +263,76 @@
               "id": "task-runlog-runlogdialog--phone-keyboard-open",
               "states": ["sheet", "keyboard open", "pictures folded to one line", "phone"],
               "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--resume-when-ended",
+              "states": ["modal", "ended", "saved session", "Resume button", "no message field"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--run-when-no-saved-session",
+              "states": ["modal", "ended", "no saved session", "Run button", "hint"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--never-ran",
+              "states": ["modal", "card never ran", "empty log", "Run button"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--start-refused",
+              "states": ["modal", "start refused", "reason shown", "button enabled again"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--queued-run",
+              "states": ["modal", "queued", "disabled Queued button", "stop button"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--resume-switches-to-the-composer",
+              "states": ["modal", "Resume pressed", "message field takes the place"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--whole-history",
+              "states": ["modal", "three runs", "separators", "resumed runs"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--load-earlier-runs",
+              "states": ["modal", "earlier runs not loaded", "load earlier runs button"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-resume-japanese-dark",
+              "states": ["sheet", "Resume button", "Japanese", "dark theme", "phone"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-whole-history",
+              "states": ["sheet", "three runs", "separators", "phone"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-load-earlier-runs-japanese-dark",
+              "states": ["sheet", "load earlier runs button", "Japanese", "dark theme", "phone"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-never-ran",
+              "states": ["sheet", "card never ran", "Run button", "phone"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--whole-history-japanese-dark",
+              "states": ["modal", "three runs", "Japanese", "dark theme"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-queued-run",
+              "states": ["sheet", "queued", "stop button", "phone"],
+              "interaction": false
             }
           ]
         }
@@ -400,24 +490,9 @@
               "interaction": true
             },
             {
-              "id": "task-runlog-runlogdialog--send-and-resume",
-              "states": ["send and resume", "banner"],
-              "interaction": true
-            },
-            {
               "id": "task-runlog-runlogdialog--queued-for-the-next-step",
               "states": ["queue banner"],
               "interaction": true
-            },
-            {
-              "id": "task-runlog-runlogdialog--note-field-off-when-ended",
-              "states": ["field off", "reason"],
-              "interaction": true
-            },
-            {
-              "id": "task-runlog-runlogdialog--phone-send-and-resume-japanese-dark",
-              "states": ["phone", "Japanese", "dark theme"],
-              "interaction": false
             },
             {
               "id": "task-runlog-runlogdialog--attach-images",
@@ -453,6 +528,71 @@
             {
               "id": "task-runlog-runlogview--phone-delivery-stages-japanese-dark",
               "states": ["bubble thumbnails", "phone", "Japanese", "dark theme"],
+              "interaction": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/tasks/runlog/RunSeparator.tsx",
+      "exports": [
+        {
+          "name": "RunSeparator",
+          "stories": [
+            {
+              "id": "task-runlog-runlogview--multi-run-history",
+              "states": ["separator", "resumed", "failed", "finished"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogview--current-run-running",
+              "states": ["separator", "running"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogview--multi-run-history-japanese-dark",
+              "states": ["separator", "Japanese", "dark theme"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogview--phone-multi-run-history",
+              "states": ["separator", "phone"],
+              "interaction": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/tasks/runlog/RunStartBar.tsx",
+      "exports": [
+        {
+          "name": "RunStartBar",
+          "stories": [
+            {
+              "id": "task-runlog-runlogdialog--resume-when-ended",
+              "states": ["Resume button"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--run-when-no-saved-session",
+              "states": ["Run button"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--queued-run",
+              "states": ["Queued button", "stop"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--start-refused",
+              "states": ["reason"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-resume-japanese-dark",
+              "states": ["phone", "Japanese", "dark theme"],
               "interaction": false
             }
           ]

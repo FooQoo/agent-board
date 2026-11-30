@@ -167,4 +167,50 @@ describe('RunLogView', () => {
     expect(scroller.scrollTop).toBe(100);
     vi.unstubAllGlobals();
   });
+
+  const boundary = (seq: number, run: number, extra = {}): LogEvent => ({
+    seq,
+    kind: 'status',
+    status: 'run_boundary',
+    boundary: { workId: run, run, resumed: run > 1, stopped: false, exitCode: 0, ...extra },
+  });
+
+  it('draws a separator for each run with whether it resumed and how it ended', () => {
+    render(
+      <RunLogView
+        events={[boundary(0, 1), say(1), boundary(10, 2, { exitCode: 1 }), say(11)]}
+        status="ended"
+        loaded
+      />,
+    );
+    expect(screen.getByText(/Run 1 ·.*finished/)).toBeTruthy();
+    expect(screen.getByText(/Run 2 · resumed ·.*failed \(exit code 1\)/)).toBeTruthy();
+  });
+
+  it('tells the newest run it is running while live, and how it ended once the end came', () => {
+    const open = { exitCode: undefined };
+    const events = [boundary(0, 1), say(1), boundary(10, 2, open), say(11)];
+    const { rerender } = render(<RunLogView events={events} status="open" loaded live />);
+    expect(screen.getByText(/Run 2 · resumed ·.*running/)).toBeTruthy();
+    rerender(
+      <RunLogView events={events} status="ended" loaded end={{ exitCode: 3, endedAt: 1 }} />,
+    );
+    expect(screen.getByText(/Run 2 · resumed ·.*failed \(exit code 3\)/)).toBeTruthy();
+  });
+
+  it('shows a control for the runs not loaded, and asks for them once', async () => {
+    const load = vi.fn(async () => {});
+    const { rerender } = render(
+      <RunLogView events={[say(5)]} status="ended" loaded earlierRuns={2} onLoadEarlier={load} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Load earlier runs' }));
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+    rerender(<RunLogView events={[say(5)]} status="ended" loaded />);
+    expect(screen.queryByRole('button', { name: 'Load earlier runs' })).toBeNull();
+  });
+
+  it('says so when the card never ran', () => {
+    render(<RunLogView events={[]} status="ended" loaded neverRan />);
+    expect(screen.getByText('No run yet')).toBeTruthy();
+  });
 });

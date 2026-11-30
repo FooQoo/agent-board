@@ -55,6 +55,8 @@ export function estimateRow(row: ChatRow | undefined): number {
       return linesOf(row.text, 60) * 21 + 48;
     case 'status':
       return 20;
+    case 'run':
+      return 36;
     case 'tools':
       return 34;
     default:

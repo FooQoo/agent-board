@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { useState } from 'react';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { modalDocsParameters } from '../../../../.storybook/support/modal-docs';
 import { RunLogDialog } from './RunLogDialog';
+import { HISTORY_LOG, HISTORY_LOG_WITH_EARLIER, NEVER_RAN_LOG } from './runLogHistory';
 import {
   CHAT_EVENTS,
   CHAT_LOCALS,
@@ -22,6 +24,7 @@ const meta = {
     taskId: 7,
     title: 'Retire old endpoint',
     log: LIVE_LOG,
+    run: { state: 'running', savedSession: false },
     status: 'open',
     onClose: fn(),
     onSendNote: fn(async () => {}),
@@ -39,11 +42,14 @@ const PHONE = {
   globals: { width: 'phone-375' },
 };
 
+const ENDED_RUN = { state: 'ended', savedSession: true };
+const ENDED_NEW = { state: 'ended', savedSession: false };
+
 const field = () => within(document.body).findByRole('textbox', { name: 'Note to the run' });
 
 export const Live: Story = {};
-export const Ended: Story = { args: { log: ENDED_LOG, status: 'ended' } };
-export const Failed: Story = { args: { log: FAILED_LOG, status: 'ended' } };
+export const Ended: Story = { args: { log: ENDED_LOG, status: 'ended', run: ENDED_RUN } };
+export const Failed: Story = { args: { log: FAILED_LOG, status: 'ended', run: ENDED_RUN } };
 export const Loading: Story = { args: { log: LOADING_LOG, status: 'connecting' } };
 
 /** While the agent works and the field is empty, the round button is Stop; with text it is Send. */
@@ -102,30 +108,121 @@ export const SendWithButton: Story = {
     await expect(args.onSendNote).toHaveBeenCalledWith('Hello', []);
   },
 };
-export const NoteFieldOffWhenEnded: Story = {
-  args: { log: ENDED_LOG, status: 'ended' },
-  play: async () => {
-    const page = within(document.body);
-    await expect(await field()).toBeDisabled();
-    await expect(await page.findByText(/not live and has no saved session/)).toBeInTheDocument();
-  },
-};
-/** A stopped or ended card with a saved session: sending resumes it. */
-export const SendAndResume: Story = {
-  args: { log: ENDED_LOG, status: 'ended', idleSend: 'resume' },
+/** An ended card with a saved session: the bottom is one Resume button, not the message field. */
+export const ResumeWhenEnded: Story = {
+  args: { log: ENDED_LOG, status: 'ended', run: ENDED_RUN, onStart: fn(async () => null) },
   play: async ({ args }) => {
     const page = within(document.body);
-    await expect(await page.findByText(/Sending resumes its saved session/)).toBeInTheDocument();
-    await userEvent.type(await field(), 'Continue with the tests');
-    await userEvent.click(page.getByRole('button', { name: 'Send and resume' }));
-    await expect(args.onSendNote).toHaveBeenCalledWith('Continue with the tests', []);
+    await expect(page.queryByRole('textbox', { name: 'Note to the run' })).toBeNull();
+    await expect(await page.findByText(/Resumes the saved session/)).toBeInTheDocument();
+    await userEvent.click(await page.findByRole('button', { name: 'Resume' }));
+    await expect(args.onStart).toHaveBeenCalledTimes(1);
+  },
+};
+/** No saved session: the button says Run and starts a new one. */
+export const RunWhenNoSavedSession: Story = {
+  args: { log: ENDED_LOG, status: 'ended', run: ENDED_NEW, onStart: fn(async () => null) },
+  play: async () => {
+    const page = within(document.body);
+    await expect(await page.findByText(/starts a new one/)).toBeInTheDocument();
+    await expect(await page.findByRole('button', { name: 'Run' })).toBeEnabled();
+  },
+};
+/** The card never ran: an empty log that says so, and Run. */
+export const NeverRan: Story = {
+  args: {
+    log: NEVER_RAN_LOG,
+    status: 'ended',
+    run: { state: 'none', savedSession: false },
+    onStart: fn(async () => null),
+  },
+  play: async () => {
+    const page = within(document.body);
+    await expect(await page.findByText('No run yet')).toBeInTheDocument();
+    await expect(await page.findByRole('button', { name: 'Run' })).toBeEnabled();
+  },
+};
+/** A refused start keeps the button and shows the reason. */
+export const StartRefused: Story = {
+  args: {
+    log: ENDED_LOG,
+    status: 'ended',
+    run: ENDED_RUN,
+    onStart: fn(async () => 'The agent has no tool to run with.'),
+  },
+  play: async () => {
+    const page = within(document.body);
+    await userEvent.click(await page.findByRole('button', { name: 'Resume' }));
+    await expect(await page.findByText('The agent has no tool to run with.')).toBeInTheDocument();
+    await expect(page.getByRole('button', { name: 'Resume' })).toBeEnabled();
+  },
+};
+/** A queued run: a disabled Queued button, and the stop beside it. */
+export const QueuedRun: Story = {
+  args: {
+    log: { ...LIVE_LOG, events: [], nextSeq: 0 },
+    run: { state: 'queued', savedSession: true },
+    onStop: fn(async () => null),
+  },
+  play: async ({ args }) => {
+    const page = within(document.body);
+    await expect(await page.findByRole('button', { name: 'Queued' })).toBeDisabled();
+    await userEvent.click(page.getByRole('button', { name: 'Stop the run' }));
+    await expect(args.onStop).toHaveBeenCalledTimes(1);
+  },
+};
+
+function ResumeThenCompose(args: React.ComponentProps<typeof RunLogDialog>) {
+  const [live, setLive] = useState(false);
+  return (
+    <RunLogDialog
+      {...args}
+      log={live ? { ...ENDED_LOG, live: true, end: null } : ENDED_LOG}
+      run={{ state: live ? 'running' : 'ended', savedSession: true }}
+      onStart={async () => null}
+      onStarted={() => setLive(true)}
+    />
+  );
+}
+/** Pressing Resume starts the run; once it is live the message field takes the button's place. */
+export const ResumeSwitchesToTheComposer: Story = {
+  render: (args) => <ResumeThenCompose {...args} />,
+  play: async () => {
+    const page = within(document.body);
+    await userEvent.click(await page.findByRole('button', { name: 'Resume' }));
+    await waitFor(async () => expect(await field()).toBeEnabled());
+    await expect(page.queryByRole('button', { name: 'Resume' })).toBeNull();
   },
 };
 /** A run that is going but takes no live messages: the note waits for the agent's next step. */
 export const QueuedForTheNextStep: Story = {
-  args: { log: { ...LIVE_LOG, live: false }, idleSend: 'queue' },
+  args: { log: { ...LIVE_LOG, live: false }, run: { state: 'running', savedSession: false } },
   play: async () => {
     await expect(await within(document.body).findByText(/at its next step/)).toBeInTheDocument();
+  },
+};
+/** The card's whole history: three runs as one conversation, with a separator between them. */
+export const WholeHistory: Story = {
+  args: { log: HISTORY_LOG, status: 'ended', run: ENDED_RUN, onStart: fn(async () => null) },
+  play: async () => {
+    const page = within(document.body);
+    await expect(await page.findByText(/Run 3/)).toBeInTheDocument();
+    await expect(page.getByText(/Run 2 · resumed/)).toBeInTheDocument();
+  },
+};
+/** The newest two runs are shown; Load earlier runs asks for the one before them. */
+export const LoadEarlierRuns: Story = {
+  args: {
+    log: HISTORY_LOG_WITH_EARLIER,
+    status: 'ended',
+    run: ENDED_RUN,
+    onLoadEarlier: fn(async () => {}),
+    onStart: fn(async () => null),
+  },
+  play: async ({ args }) => {
+    const page = within(document.body);
+    await userEvent.click(await page.findByRole('button', { name: 'Load earlier runs' }));
+    await expect(args.onLoadEarlier).toHaveBeenCalledTimes(1);
   },
 };
 /** Notes in every stage of delivery, in the dialog. */
@@ -179,14 +276,51 @@ export const PhoneStoppable: Story = {
   ...PHONE,
   args: { ...PHONE.args, log: WORKING_LOG, onStop: fn(async () => null) },
 };
-export const PhoneSendAndResumeJapaneseDark: Story = {
+export const PhoneResumeJapaneseDark: Story = {
   ...PHONE,
-  args: { ...PHONE.args, log: ENDED_LOG, status: 'ended', idleSend: 'resume' },
+  args: { ...PHONE.args, log: ENDED_LOG, status: 'ended', run: ENDED_RUN },
   globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
 };
 export const PhoneEnded: Story = {
   ...PHONE,
-  args: { ...PHONE.args, log: ENDED_LOG, status: 'ended' },
+  args: { ...PHONE.args, log: ENDED_LOG, status: 'ended', run: ENDED_RUN },
+};
+export const PhoneWholeHistory: Story = {
+  ...PHONE,
+  args: { ...PHONE.args, log: HISTORY_LOG, status: 'ended', run: ENDED_RUN },
+};
+export const PhoneLoadEarlierRunsJapaneseDark: Story = {
+  ...PHONE,
+  args: {
+    ...PHONE.args,
+    log: HISTORY_LOG_WITH_EARLIER,
+    status: 'ended',
+    run: ENDED_RUN,
+    onLoadEarlier: fn(async () => {}),
+  },
+  globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
+};
+export const PhoneNeverRan: Story = {
+  ...PHONE,
+  args: {
+    ...PHONE.args,
+    log: NEVER_RAN_LOG,
+    status: 'ended',
+    run: { state: 'none', savedSession: false },
+  },
+};
+export const WholeHistoryJapaneseDark: Story = {
+  args: { log: HISTORY_LOG, status: 'ended', run: ENDED_RUN },
+  globals: { locale: 'ja', mode: 'dark' },
+};
+export const PhoneQueuedRun: Story = {
+  ...PHONE,
+  args: {
+    ...PHONE.args,
+    log: { ...LIVE_LOG, events: [], nextSeq: 0 },
+    run: { state: 'queued', savedSession: true },
+    onStop: fn(async () => null),
+  },
 };
 
 export const JapaneseDark: Story = {

@@ -3,10 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Surface } from '../../../shared/ui/surface/Surface';
 import { ChatComposer, type ComposerMode } from './ChatComposer';
 import { RunLogView } from './RunLogView';
+import { RunStartBar } from './RunStartBar';
 import { isAgentWorking } from './conversationModel';
 import type { LocalNote } from './noteDelivery';
 import type { RunLogState } from './runLogModel';
 import type { TaskNote } from './taskNotes';
+import type { RunSummary } from './useRunSummary';
 import type { RunLogStatus } from './useRunLog';
 
 /** One line that says whether the run is still going, and how it ended. */
@@ -39,7 +41,11 @@ export function RunLogDialog({
   error = null,
   notes,
   locals,
-  idleSend = null,
+  run = null,
+  onStart,
+  onStarted,
+  onLoadEarlier,
+  earlierError = null,
   onRetryNote,
   onDiscardNote,
   actions,
@@ -61,11 +67,15 @@ export function RunLogDialog({
   notes?: readonly TaskNote[];
   /** The notes this browser is sending or could not send. */
   locals?: readonly LocalNote[];
-  /**
-   * What a note does while the run is not live: `resume` starts the card's saved session with it,
-   * `queue` leaves it for the agent's next step. Without either the field is off.
-   */
-  idleSend?: 'resume' | 'queue' | null;
+  /** The card's run: queued or running, and whether a saved session can be resumed; `null` until read. */
+  run?: RunSummary | null;
+  /** Starts the run (a new session, or the saved one); resolves to `null` when accepted, else the reason. */
+  onStart?: () => Promise<string | null>;
+  /** A start was accepted: the log reads on from the new run. */
+  onStarted?: () => void;
+  /** Reads the runs before the first event shown; absent when there are none. */
+  onLoadEarlier?: (() => Promise<void>) | null;
+  earlierError?: string | null;
   onRetryNote?: (localId: string) => void;
   onDiscardNote?: (localId: string) => void;
   /** Buttons at the right of the state line. */
@@ -80,10 +90,35 @@ export function RunLogDialog({
 }) {
   const { t } = useTranslation();
   const state = stateText(log, status, t);
-  const mode: ComposerMode = log.live ? 'live' : (idleSend ?? 'live');
-  let reason: string | null = null;
-  if (!log.loaded) reason = t('runLog.noteConnecting');
-  else if (!log.live && idleSend === null) reason = t('runLog.noteNotLive');
+  const active = run?.state === 'queued' || run?.state === 'running';
+  const mode: ComposerMode = log.live ? 'live' : 'queue';
+  const reason = !log.loaded || run === null ? t('runLog.noteConnecting') : null;
+  const composer = onSendNote && (
+    <ChatComposer
+      projectId={projectId}
+      taskId={taskId}
+      mode={mode}
+      disabledReason={reason}
+      working={isAgentWorking(log.events, log.live)}
+      onSend={onSendNote}
+      onStop={onStop}
+    />
+  );
+  // Under the log: the message field while a run is going, else the one button that starts it.
+  let bottom: ReactNode = composer;
+  if (log.loaded && run !== null) {
+    if (run.state === 'queued') {
+      bottom = <RunStartBar mode="queued" onStart={onStart} onStop={onStop} />;
+    } else if (!log.live && !active) {
+      bottom = (
+        <RunStartBar
+          mode={run.savedSession ? 'resume' : 'run'}
+          onStart={onStart}
+          onStarted={onStarted}
+        />
+      );
+    }
+  }
   return (
     <Surface
       kind={kind}
@@ -92,20 +127,7 @@ export function RunLogDialog({
       closeLabel={t('runLog.close')}
       onClose={onClose}
       className="runlog-surface"
-      footer={
-        footer ??
-        (onSendNote && (
-          <ChatComposer
-            projectId={projectId}
-            taskId={taskId}
-            mode={mode}
-            disabledReason={reason}
-            working={isAgentWorking(log.events, log.live)}
-            onSend={onSendNote}
-            onStop={onStop}
-          />
-        ))
-      }
+      footer={footer ?? bottom}
     >
       <div className="runlog__bar">
         <span className="runlog__state" data-live={state.live} role="status">
@@ -116,6 +138,11 @@ export function RunLogDialog({
       <RunLogView
         events={log.events}
         omittedBefore={log.omittedBefore}
+        earlierRuns={log.earlierRuns}
+        onLoadEarlier={onLoadEarlier}
+        earlierError={earlierError}
+        end={log.end}
+        neverRan={log.loaded && log.workId === null}
         status={status}
         loaded={log.loaded}
         error={error}

@@ -140,6 +140,7 @@ const STATUS_KEYS = {
   warning: 'runLog.statusWarning',
   turn_started: 'runLog.statusTurnStarted',
   turn_ended: 'runLog.statusTurnEnded',
+  run_boundary: 'runLog.runNumber',
 } as const;
 
 /** A line that says the session started or ended, or failed. */

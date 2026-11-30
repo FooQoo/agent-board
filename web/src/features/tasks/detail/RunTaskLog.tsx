@@ -1,6 +1,6 @@
 import type { ProjectId } from '../../../shared/api/contracts';
 import { RunLogModal } from '../runlog/RunLogModal';
-import { stopBoardRun } from './runApi';
+import { startBoardRun, stopBoardRun } from './runApi';
 
 /**
  * The run log of a card's board run, with the stop button wired to the run's stop route. The screen
@@ -26,6 +26,7 @@ export function RunTaskLog({
       taskId={taskId}
       title={title}
       onClose={onClose}
+      onStart={() => startBoardRun(projectId, taskId)}
       onStop={async () => {
         const failure = await stopBoardRun(projectId, taskId);
         if (failure === null) onClose();
