@@ -12,6 +12,7 @@ import {
   stopServe,
   type Serve,
 } from '../helpers/rap';
+import { openListButton, openMessageList } from '../helpers/answer';
 import { expect, test } from '../helpers/fixtures';
 
 // An iPhone-sized touch screen.
@@ -77,8 +78,8 @@ test('a chat is approved with one tap in its message on the phone, listed, revok
 
   // The request is an ordinary message with what the chat is and where it runs.
   await page.goto(new URL(`/?project=${projectId(project, home)}`, serve!.url).href);
-  await page.getByRole('button', { name: /^AI's questions/ }).click({ timeout: 20_000 });
-  const sheet = page.getByRole('dialog', { name: 'Messages' });
+  await expect(openListButton(page)).toBeVisible({ timeout: 20_000 });
+  const sheet = await openMessageList(page);
   await sheet.getByRole('button', { name: /Approve this chat as an orchestrator/ }).click();
   await expect(sheet.getByText(request.phrase)).toBeVisible();
   await expect(sheet.getByText(home)).toBeVisible();
