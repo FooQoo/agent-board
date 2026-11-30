@@ -180,10 +180,21 @@ fn sandbox_settings(env: &PolicyEnv, user: &UserPolicy) -> Value {
         // sandbox otherwise blocks.
         sandbox["enableWeakerNetworkIsolation"] = json!(true);
     }
+    let script_runners = if user.allow_script_runners {
+        rules::SANDBOX_SCRIPT_RUNNERS
+    } else {
+        &[]
+    };
+    let allow = unique(
+        script_runners
+            .iter()
+            .map(|rule| (*rule).to_owned())
+            .chain(user.allow.iter().cloned()),
+    );
     json!({
         "sandbox": sandbox,
         "permissions": {
-            "allow": user.allow,
+            "allow": allow,
             "deny": deny_rules(user),
             "additionalDirectories": [text(&env.data_dir)],
         },

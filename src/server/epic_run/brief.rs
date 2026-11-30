@@ -2,6 +2,7 @@
 //! the run. One agent, one worktree, one branch, and one pull request carry the whole epic; each
 //! card ends with one commit, and the pull request comes after the last commit.
 
+use crate::agent::turn_context::EXECUTION_COMMANDS;
 use crate::rap::scheduler::SUBAGENTS_MARKER;
 use crate::server::api::card_session::BriefInput;
 
@@ -71,7 +72,8 @@ pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
          You carry this epic alone: one worktree, one branch, one pull request, and one commit \
          for each card. Take the cards below in this order, one at a time; do not skip ahead and \
          do not run two at once. Read a card in full with `rap --project \"{project}\" show \
-         <id>` when you reach it.\n\n"
+         <id>` when you reach it.\n\n\
+         {EXECUTION_COMMANDS}\n\n"
     ));
     for (index, card) in plan.cards.iter().enumerate() {
         text.push_str(&format!("{}. #{} {}\n", index + 1, card.id, card.title));
@@ -109,7 +111,7 @@ fn with_subagents(project: &str, epic_id: &str, anchor: i64) -> String {
          1. Put the card in Doing and running: `rap --project \"{project}\" mv <id> doing \
          --actor ai` and `rap --project \"{project}\" state <id> running --actor ai`.\n\
          2. Read the card with `rap --project \"{project}\" show <id>` and do its work. Follow \
-         the repository's own rules (AGENTS.md or CONTRIBUTING).\n\
+         the repository's own rules (AGENTS.md or CONTRIBUTING). {EXECUTION_COMMANDS}\n\
          3. Make one commit for the card, with a conventional commit message and without any \
          `#<number>` reference. Never push, open a pull request, merge, or change branches; the \
          parent session does that after every card.\n\
@@ -294,6 +296,7 @@ mod tests {
         let pr = publishing.find("Open one pull request").unwrap();
         assert!(commit < pr);
         assert!(publishing.contains("gh pr checks <number> --watch"));
+        assert!(publishing.contains("`.rap-scratch/`"));
         assert!(publishing.contains("history add 12 --reason \"<PR URL>\""));
         let local = brief(&plan(&cards, sequential()), &input(false, false, &[]));
         assert!(!local.contains("gh pr create"));

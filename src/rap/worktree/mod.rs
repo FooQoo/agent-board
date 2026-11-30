@@ -9,6 +9,7 @@ pub mod git;
 mod lifecycle;
 mod removal;
 pub mod sandbox;
+mod scratch;
 mod settings;
 pub mod setup;
 mod store;
@@ -205,6 +206,7 @@ impl WorktreeManager {
                 if matches!(row.state, State::Ready | State::InUse | State::Retained)
                     && row.path.is_dir() =>
             {
+                scratch::prepare(&row.path)?;
                 return Ok(row);
             }
             // A creation that was interrupted: finish it with the branch and base it chose.
@@ -227,7 +229,7 @@ impl WorktreeManager {
                 .set_worktree_state(project_id, task_id, State::Failed, None);
             return Err(e);
         }
-        if let Err(e) = self.prepare(&row) {
+        if let Err(e) = scratch::prepare(&row.path).and_then(|()| self.prepare(&row)) {
             let _ = self
                 .store
                 .set_worktree_state(project_id, task_id, State::Failed, None);

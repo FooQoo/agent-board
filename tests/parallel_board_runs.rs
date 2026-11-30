@@ -1,0 +1,297 @@
+//! Several cards of one agent run side by side: every board run has its own connection, only a
+//! new run of the same card replaces it, and a session connection keeps its one-per-agent rule.
+
+use std::sync::Mutex;
+
+use chrono::{DateTime, Duration, TimeZone, Utc};
+use remote_agent_project::domain::{
+    Actor, Assignee, Column, NewTask, ProjectId, ResultKind, RunState,
+};
+use remote_agent_project::file_store::{
+    Connected, FileStore, ResultInput, RunScope, enter_session_writes,
+};
+
+static SESSION_ENV_LOCK: Mutex<()> = Mutex::new(());
+
+fn t0() -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(2026, 11, 30, 9, 0, 0).unwrap()
+}
+
+struct Fx {
+    root: tempfile::TempDir,
+    store: FileStore,
+    project: ProjectId,
+}
+
+fn fx() -> Fx {
+    let root = tempfile::tempdir().unwrap();
+    let store = FileStore::open(&root.path().join("shared"));
+    let project = store.create_project("Alpha", t0()).unwrap().id;
+    store
+        .register_agent(
+            &project,
+            "Coder",
+            remote_agent_project::file_store::AgentRoles::NONE,
+            Some("claude-code"),
+            t0(),
+        )
+        .unwrap();
+    Fx {
+        root,
+        store,
+        project,
+    }
+}
+
+impl Fx {
+    /// A Todo card of A-1 with one acceptance condition.
+    fn card(&self) -> i64 {
+        let id = self
+            .store
+            .create_task(
+                &self.project,
+                NewTask {
+                    title: "work".into(),
+                    description: String::new(),
+                    assignee: Assignee::Ai,
+                    actor: Actor::Human,
+                    draft: None,
+                },
+                t0(),
+            )
+            .unwrap()
+            .id;
+        self.store
+            .assign_task_agent(&self.project, id, Some("A-1"), t0())
+            .unwrap();
+        self.store
+            .edit_task(
+                &self.project,
+                id,
+                None,
+                Some("---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nPlan.\n"),
+                t0(),
+            )
+            .unwrap();
+        id
+    }
+
+    /// What the board does when it launches the session of a card.
+    fn launch(&self, id: i64, at: DateTime<Utc>) -> Connected {
+        let connected = self
+            .store
+            .open_board_run_connection(
+                &self.project,
+                "A-1",
+                "claude-code",
+                "board run",
+                RunScope::Card { task_id: id },
+                at,
+            )
+            .unwrap();
+        assert!(
+            self.store
+                .mark_board_run_started(&self.project, id, &connected.connection.id, at)
+                .unwrap()
+        );
+        connected
+    }
+
+    fn state(&self, id: i64) -> RunState {
+        self.store.task(&self.project, id).unwrap().agent_status
+    }
+
+    fn connected(&self, secret: &str) -> bool {
+        self.store
+            .verify_connection(&self.project, secret, t0())
+            .is_ok()
+    }
+
+    fn last_reason(&self, id: i64) -> String {
+        self.store
+            .task(&self.project, id)
+            .unwrap()
+            .history
+            .last()
+            .unwrap()
+            .reason
+            .clone()
+    }
+}
+
+fn as_secret(secret: &str) {
+    // SAFETY: the callers hold SESSION_ENV_LOCK and run on one thread.
+    unsafe { std::env::set_var("RAP_CONNECTION_SECRET", secret) };
+}
+
+fn result() -> ResultInput {
+    ResultInput {
+        kind: ResultKind::Progress,
+        title: Some("Done a part".into()),
+        summary: "A part is done.".into(),
+        link: None,
+        images: Vec::new(),
+        key: None,
+        published: None,
+        plan: None,
+    }
+}
+
+#[test]
+fn a_later_run_of_another_card_leaves_the_earlier_run_connected() {
+    let fx = fx();
+    let first = fx.card();
+    let second = fx.card();
+    let a = fx.launch(first, t0());
+    let b = fx.launch(second, t0());
+    assert_ne!(a.connection.id, b.connection.id);
+    assert!(
+        fx.connected(&a.secret),
+        "the earlier run lost its connection"
+    );
+    assert!(fx.connected(&b.secret));
+    for id in [first, second] {
+        assert_eq!(fx.state(id), RunState::Running);
+    }
+    let task = fx.store.task(&fx.project, first).unwrap();
+    assert_eq!(
+        task.run_connection_id.as_deref(),
+        Some(a.connection.id.as_str())
+    );
+    assert!(
+        !fx.last_reason(first).contains("switched"),
+        "the earlier card was told it was switched to another session"
+    );
+    // The stale-run sweep finds both connections live and leaves both cards running.
+    assert!(
+        fx.store
+            .release_stale_runs(&fx.project, t0() + Duration::minutes(1))
+            .unwrap()
+            .is_empty()
+    );
+    // The end of one run pauses only its own card.
+    let paused = fx
+        .store
+        .revoke_board_connection(&fx.project, &b.connection.id, t0())
+        .unwrap();
+    assert_eq!(paused, vec![second]);
+    assert_eq!(fx.state(first), RunState::Running);
+    assert!(fx.connected(&a.secret));
+}
+
+#[test]
+fn a_new_run_of_the_same_card_replaces_its_earlier_run_only() {
+    let fx = fx();
+    let card = fx.card();
+    let other = fx.card();
+    let old = fx.launch(card, t0());
+    let neighbour = fx.launch(other, t0());
+    let new = fx
+        .store
+        .open_board_run_connection(
+            &fx.project,
+            "A-1",
+            "claude-code",
+            "board run",
+            RunScope::Card { task_id: card },
+            t0(),
+        )
+        .unwrap();
+    assert!(!fx.connected(&old.secret));
+    assert!(fx.connected(&new.secret));
+    assert!(fx.connected(&neighbour.secret));
+    // The replaced run's card waits, with the reason in its history.
+    assert_eq!(fx.state(card), RunState::Paused);
+    assert!(fx.last_reason(card).contains("again in a new session"));
+    assert_eq!(fx.state(other), RunState::Running);
+}
+
+#[test]
+fn a_planning_run_cuts_off_no_card_run() {
+    let fx = fx();
+    let card = fx.card();
+    let run = fx.launch(card, t0());
+    let plan = fx
+        .store
+        .open_board_run_connection(
+            &fx.project,
+            "A-1",
+            "claude-code",
+            "board run",
+            RunScope::Request,
+            t0(),
+        )
+        .unwrap();
+    let again = fx
+        .store
+        .open_board_run_connection(
+            &fx.project,
+            "A-1",
+            "claude-code",
+            "board run",
+            RunScope::Request,
+            t0(),
+        )
+        .unwrap();
+    for secret in [&run.secret, &plan.secret, &again.secret] {
+        assert!(fx.connected(secret));
+    }
+    assert_eq!(fx.state(card), RunState::Running);
+}
+
+#[test]
+fn a_session_connection_replaces_only_the_agents_earlier_session_connection() {
+    let fx = fx();
+    let card = fx.card();
+    let run = fx.launch(card, t0());
+    let first = fx
+        .store
+        .open_board_connection(&fx.project, "A-1", "claude-code", "claude:1", t0())
+        .unwrap();
+    let second = fx
+        .store
+        .open_board_connection(&fx.project, "A-1", "claude-code", "claude:2", t0())
+        .unwrap();
+    assert!(!fx.connected(&first.secret));
+    assert!(fx.connected(&second.secret));
+    assert!(fx.connected(&run.secret));
+    assert_eq!(fx.state(card), RunState::Running);
+    // The agent is shown with its session connection.
+    assert_eq!(
+        fx.store.active_connection_of(&fx.project, "A-1").unwrap(),
+        Some(second.connection.id)
+    );
+}
+
+#[test]
+fn each_parallel_run_writes_its_own_card_to_the_end() {
+    let _env = SESSION_ENV_LOCK.lock().unwrap();
+    let fx = fx();
+    let first = fx.card();
+    let second = fx.card();
+    let a = fx.launch(first, t0());
+    let b = fx.launch(second, t0());
+    let _session = enter_session_writes(fx.root.path().to_path_buf());
+    for (id, secret) in [(first, &a.secret), (second, &b.secret), (first, &a.secret)] {
+        as_secret(secret);
+        fx.store
+            .add_history(&fx.project, id, Some("progress"), t0())
+            .unwrap();
+        fx.store
+            .add_result(&fx.project, id, result(), t0())
+            .unwrap();
+    }
+    for (id, secret) in [(first, &a.secret), (second, &b.secret)] {
+        as_secret(secret);
+        fx.store
+            .check_acceptance_as_agent(&fx.project, id, "AC-1", t0())
+            .unwrap();
+    }
+    for id in [first, second] {
+        let task = fx.store.task(&fx.project, id).unwrap();
+        assert!(task.acceptance.iter().all(|c| c.done));
+        assert_ne!(task.task_status, Column::Todo);
+    }
+    // SAFETY: SESSION_ENV_LOCK is held.
+    unsafe { std::env::remove_var("RAP_CONNECTION_SECRET") };
+}

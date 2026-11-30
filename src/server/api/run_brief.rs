@@ -67,7 +67,9 @@ fn rules(task_id: i64, project: &str, finish: Finish<'_>) -> String {
          start it. While it waits for an answer it is Paused, and taking in the answer resumes \
          it.\n\
          - Work on this card only. Do not pick up another card, even when the progress table \
-         lists one as next.\n"
+         lists one as next.\n\
+         - {}\n",
+        crate::agent::turn_context::EXECUTION_COMMANDS
     );
     rules.push_str(&crate::agent::turn_context::working_rules(task_id, project));
     match finish {
@@ -312,11 +314,23 @@ mod tests {
                 assert_eq!(brief.contains("gh pr create"), on);
                 assert_eq!(
                     brief.contains("gh pr checks <number> --watch")
-                        && brief.contains("never end your turn while you are waiting"),
+                        && brief.contains("never end your turn while you are waiting")
+                        && brief.contains("If the command times out, run the same command again"),
                     on
                 );
+                assert!(!brief.contains("sleep"));
+                assert!(!brief.contains("`gh pr checks <number>`"));
                 assert_eq!(brief.contains("gh pr merge <number> --merge"), on);
                 assert!(brief.contains("only to your own cards"));
+                for instruction in [
+                    "use the Write tool",
+                    "`.rap-scratch/`",
+                    "Do not write them to `/tmp`",
+                    "one operation per shell command",
+                    "shell variables, and heredocs",
+                ] {
+                    assert!(brief.contains(instruction), "{instruction}");
+                }
             }
         }
     }

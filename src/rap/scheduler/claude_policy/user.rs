@@ -2,7 +2,7 @@
 //!
 //! ```json
 //! { "deny": [], "allow": [], "allowWrite": [], "allowedDomains": [],
-//!   "sandbox": "auto", "publish": true, "codexPublish": false }
+//!   "sandbox": "auto", "allowScriptRunners": true, "publish": true, "codexPublish": false }
 //! ```
 //!
 //! Every field is optional. A file that cannot be read as these fields never fails a run: an
@@ -15,7 +15,7 @@ use serde_json::Value;
 
 pub const FILE_NAME: &str = "agent-policy.json";
 
-/// The user's choices. The lists add to the defaults; `sandbox` and `publish` replace them.
+/// The user's choices. The lists add to the defaults and the switches override them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserPolicy {
     pub deny: Vec<String>,
@@ -24,6 +24,8 @@ pub struct UserPolicy {
     pub allowed_domains: Vec<String>,
     /// `false` when the file says `"sandbox": "off"`: the session runs on the allow-list.
     pub sandbox: bool,
+    /// Whether to explicitly allow Python and Perl when the sandbox is available.
+    pub allow_script_runners: bool,
     /// Whether the session may push its branch and use `gh` for its pull request.
     pub publish: bool,
     /// Whether a Codex execution session may publish too. Off by default: Codex has no domain
@@ -39,6 +41,7 @@ impl Default for UserPolicy {
             allow_write: Vec::new(),
             allowed_domains: Vec::new(),
             sandbox: true,
+            allow_script_runners: true,
             publish: true,
             codex_publish: false,
         }
@@ -100,6 +103,9 @@ pub fn parse(text: &str) -> Loaded {
                 _ => None,
             },
             "publish" => value.as_bool().map(|flag| policy.publish = flag),
+            "allowScriptRunners" => value
+                .as_bool()
+                .map(|flag| policy.allow_script_runners = flag),
             "codexPublish" => value.as_bool().map(|flag| policy.codex_publish = flag),
             _ => {
                 loaded
