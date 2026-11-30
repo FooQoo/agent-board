@@ -4,6 +4,8 @@ mod board_session;
 mod capacity;
 mod claim;
 mod codex_live;
+#[cfg(test)]
+mod golden_tests;
 mod idle;
 mod lifecycle;
 mod live;
