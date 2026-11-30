@@ -1,0 +1,148 @@
+{
+  "fixtures": [
+    {
+      "file": "claude/simple-edit.jsonl",
+      "provider": "claude",
+      "scenario": "simple-edit",
+      "cli_version": "2.1.332",
+      "recorded_on": "2026-11-30",
+      "origin": "real",
+      "note": "The agent creates one file and checks it."
+    },
+    {
+      "file": "claude/allowed-command.jsonl",
+      "provider": "claude",
+      "scenario": "allowed-command",
+      "cli_version": "2.1.332",
+      "recorded_on": "2026-11-30",
+      "origin": "real",
+      "note": "git status, a command the board's policy allows."
+    },
+    {
+      "file": "claude/denied-command.jsonl",
+      "provider": "claude",
+      "scenario": "denied-command",
+      "cli_version": "2.1.332",
+      "recorded_on": "2026-11-30",
+      "origin": "real",
+      "note": "A shell pipeline outside the allowlist; the result carries the permission denials."
+    },
+    {
+      "file": "claude/awaiting-answer.jsonl",
+      "provider": "claude",
+      "scenario": "awaiting-answer",
+      "cli_version": "2.1.332",
+      "recorded_on": "2026-11-30",
+      "origin": "real",
+      "note": "The agent ends its turn with a question to the user (no board tool involved)."
+    },
+    {
+      "file": "claude/note-mid-turn.jsonl",
+      "provider": "claude",
+      "scenario": "note-mid-turn",
+      "cli_version": "2.1.332",
+      "recorded_on": "2026-11-30",
+      "origin": "real",
+      "note": "A note sent while a turn runs: a user message for claude, turn/steer for codex."
+    },
+    {
+      "file": "claude/cancel-mid-turn.jsonl",
+      "provider": "claude",
+      "scenario": "cancel-mid-turn",
+      "cli_version": "2.1.332",
+      "recorded_on": "2026-11-30",
+      "origin": "real",
+      "note": "An interrupt while a turn runs: control_request interrupt for claude, turn/interrupt for codex."
+    },
+    {
+      "file": "claude/usage-limit.jsonl",
+      "provider": "claude",
+      "scenario": "usage-limit",
+      "cli_version": "2.1.332",
+      "recorded_on": "2026-11-30",
+      "origin": "synthetic",
+      "note": "Handshake of the recorded simple-edit session, then the documented usage-limit error shape. Hand-written, not recorded."
+    },
+    {
+      "file": "claude/resume.jsonl",
+      "provider": "claude",
+      "scenario": "resume",
+      "cli_version": "2.1.332",
+      "recorded_on": "2026-11-30",
+      "origin": "real",
+      "note": "The second process of a saved session: --resume for claude, thread/resume for codex. The first process is not included."
+    },
+    {
+      "file": "codex/simple-edit.jsonl",
+      "provider": "codex",
+      "scenario": "simple-edit",
+      "cli_version": "0.172.0",
+      "recorded_on": "2026-11-30",
+      "origin": "real",
+      "note": "The agent creates one file and checks it."
+    },
+    {
+      "file": "codex/allowed-command.jsonl",
+      "provider": "codex",
+      "scenario": "allowed-command",
+      "cli_version": "0.172.0",
+      "recorded_on": "2026-11-30",
+      "origin": "real",
+      "note": "git status, a command the board's policy allows."
+    },
+    {
+      "file": "codex/denied-command.jsonl",
+      "provider": "codex",
+      "scenario": "denied-command",
+      "cli_version": "0.172.0",
+      "recorded_on": "2026-11-30",
+      "origin": "real",
+      "note": "A network command inside the workspace-write sandbox, which blocks it; the board's approval policy is never, so no approval request exists."
+    },
+    {
+      "file": "codex/awaiting-answer.jsonl",
+      "provider": "codex",
+      "scenario": "awaiting-answer",
+      "cli_version": "0.172.0",
+      "recorded_on": "2026-11-30",
+      "origin": "real",
+      "note": "The agent ends its turn with a question to the user (no board tool involved)."
+    },
+    {
+      "file": "codex/note-mid-turn.jsonl",
+      "provider": "codex",
+      "scenario": "note-mid-turn",
+      "cli_version": "0.172.0",
+      "recorded_on": "2026-11-30",
+      "origin": "real",
+      "note": "A note sent while a turn runs: a user message for claude, turn/steer for codex."
+    },
+    {
+      "file": "codex/cancel-mid-turn.jsonl",
+      "provider": "codex",
+      "scenario": "cancel-mid-turn",
+      "cli_version": "0.172.0",
+      "recorded_on": "2026-11-30",
+      "origin": "real",
+      "note": "An interrupt while a turn runs: control_request interrupt for claude, turn/interrupt for codex."
+    },
+    {
+      "file": "codex/usage-limit.jsonl",
+      "provider": "codex",
+      "scenario": "usage-limit",
+      "cli_version": "0.172.0",
+      "recorded_on": "2026-11-30",
+      "origin": "synthetic",
+      "note": "Handshake of the recorded simple-edit session, then the documented usage-limit error shape. Hand-written, not recorded."
+    },
+    {
+      "file": "codex/resume.jsonl",
+      "provider": "codex",
+      "scenario": "resume",
+      "cli_version": "0.172.0",
+      "recorded_on": "2026-11-30",
+      "origin": "real",
+      "note": "The second process of a saved session: --resume for claude, thread/resume for codex. The first process is not included."
+    }
+  ]
+}
