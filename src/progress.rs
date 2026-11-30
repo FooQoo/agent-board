@@ -228,7 +228,8 @@ pub fn build_scoped(
     };
     // The reminders are written in the project's language.
     table.locale = crate::server::preferences::saved_locale(shared);
-    table.reminders = crate::nudge::state_reminders(&table, fetched_at);
+    table.reminders =
+        crate::nudge::state_reminders(&table, fetched_at, crate::nudge::in_board_session());
     narrow::apply(&mut table, snapshot, scope, filter);
     table
 }

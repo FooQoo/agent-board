@@ -167,8 +167,13 @@ pub fn stale_running(facts: &Facts) -> Vec<Finding> {
 
 /// No card has moved between lanes for a while, and Doing holds a card nothing is working on or
 /// Todo holds an AI card. Backlog never counts. A card with a history entry later than the last
-/// lane move counts as reviewed and is left out until the next lane move.
+/// lane move counts as reviewed and is left out until the next lane move. A session the board
+/// launched for one card is not told.
 pub fn lane_review(facts: &Facts) -> Vec<Finding> {
+    // Reviewing the whole board is not the job of a session the board launched for one card.
+    if facts.board_session {
+        return Vec::new();
+    }
     let Some(progress) = facts.progress else {
         return Vec::new();
     };
@@ -238,8 +243,12 @@ pub fn lane_review(facts: &Facts) -> Vec<Finding> {
     vec![Finding::new(text)]
 }
 
-/// There is a next task and no AI task is running.
+/// There is a next task and no AI task is running. A session the board launched works on its
+/// own card only, so it is never told to pick up another.
 pub fn next_task(facts: &Facts) -> Vec<Finding> {
+    if facts.board_session {
+        return Vec::new();
+    }
     let Some(progress) = facts.progress else {
         return Vec::new();
     };

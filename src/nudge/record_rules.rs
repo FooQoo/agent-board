@@ -51,10 +51,13 @@ pub(super) fn conditions_after_merge(facts: &Facts) -> Vec<Finding> {
         .collect()
 }
 
-/// The turn edited files and no AI task is in Doing and Running.
+/// The turn edited files and no AI task is in Doing and Running. A session the board launched
+/// is not told: the board started its card at the launch, and the card may be Paused only
+/// because it waits for an answer, while the session goes on with independent work.
 pub(super) fn start_task(facts: &Facts) -> Vec<Finding> {
     // Without a progress table or a turn there is nothing to judge.
-    if facts.progress.is_none()
+    if facts.board_session
+        || facts.progress.is_none()
         || facts.turn.is_none()
         || has_running_ai_task(facts)
         || !facts.calls().iter().any(edits_files)

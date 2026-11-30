@@ -73,7 +73,7 @@ impl Fx {
     fn start_reminders(&self) -> Vec<Option<i64>> {
         let snapshot = self.store.board(&self.project).unwrap();
         let table = remote_agent_project::progress::build(&snapshot, &self.shared, now());
-        remote_agent_project::nudge::state_reminders(&table, now())
+        remote_agent_project::nudge::state_reminders(&table, now(), false)
             .into_iter()
             .filter(|r| r.rule == "next-task")
             .map(|r| r.task_id)

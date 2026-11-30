@@ -112,7 +112,7 @@ fn a_state_rule_never_sees_the_turn() {
 #[test]
 fn the_table_lists_state_rules_only_and_the_hook_lists_the_rules_of_the_turn_end() {
     let table = progress_with(false, &[3]);
-    let reminders = state_reminders(&table, chrono::Utc::now());
+    let reminders = state_reminders(&table, chrono::Utc::now(), false);
     assert_eq!(reminders.len(), 1);
     assert_eq!(reminders[0].rule, "final-result");
     // The table carries what its own build computed.
@@ -162,10 +162,10 @@ mod locale {
     fn reminder_texts_follow_the_locale_and_keep_commands_verbatim() {
         let now = chrono::Utc::now();
         let mut table = progress_with(true, &[3]);
-        let en = state_reminders(&table, now);
+        let en = state_reminders(&table, now, false);
         assert!(en[0].text.starts_with("Task #3 has all conditions met"));
         table.locale = Some("ja".into());
-        let ja = state_reminders(&table, now);
+        let ja = state_reminders(&table, now, false);
         assert_eq!(ja[0].rule, "final-result");
         assert!(ja[0].text.starts_with("タスク #3 は"));
         assert!(ja[0].text.contains("`rap result add 3 --final ...`"));
@@ -184,7 +184,7 @@ mod locale {
         {
             task.last_activity_at = Some(now - chrono::Duration::hours(2));
         }
-        let reminders = state_reminders(&table, now);
+        let reminders = state_reminders(&table, now, false);
         let stale = reminders
             .iter()
             .find(|r| r.rule == "stale-running")

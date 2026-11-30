@@ -213,7 +213,7 @@ fn field_names() -> Vec<String> {
         answered_at: at,
         image_paths: Vec::new(),
     });
-    table.reminders = super::state_reminders(&table, at);
+    table.reminders = super::state_reminders(&table, at, false);
     table.epics_to_close.push(crate::progress::EpicToClose {
         id: "E".into(),
         name: "E".into(),

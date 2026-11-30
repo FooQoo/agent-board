@@ -77,6 +77,7 @@ pub(crate) fn run(
         message: input.last_assistant_message.as_deref(),
         now,
         lang: Lang::from_locale(progress.as_ref().and_then(|p| p.locale.as_deref())),
+        board_session: nudge::in_board_session(),
     };
     let paused: Vec<i64> = snapshot.as_ref().map_or_else(Vec::new, |snapshot| {
         snapshot
