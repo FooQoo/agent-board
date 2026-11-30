@@ -238,10 +238,13 @@ impl WorktreeManager {
         Ok(self.store.worktree_of(project_id, task_id)?.unwrap_or(row))
     }
 
-    /// Fails with [`WorktreeError::Limit`] when no more worktrees may be made. Retained
-    /// worktrees that are safe to remove give way first, oldest first.
+    /// Fails with [`WorktreeError::Limit`] when a person set a limit and no more worktrees may
+    /// be made. Retained worktrees that are safe to remove give way first, oldest first. With no
+    /// limit set, the default, a card never waits for a worktree.
     fn make_room(&self, project_id: &str, task_id: i64) -> Result<(), WorktreeError> {
-        let (_, limit) = self.store.worktree_limit()?;
+        let Some(limit) = self.store.worktree_limit()? else {
+            return Ok(());
+        };
         loop {
             let existing = self.store.worktrees_in_use_except(project_id, task_id)?;
             if existing < limit {
@@ -394,6 +397,9 @@ impl WorktreeManager {
             return self.finish_removal(&row);
         }
         let git = Git::new(&row.repo_root);
+        if let Some(why) = self.foreign_lock(&row)? {
+            return Err(WorktreeError::Refused(why));
+        }
         if row.path.is_dir() {
             let status = git.status(&row.path)?;
             if !status.is_empty() {
@@ -405,7 +411,12 @@ impl WorktreeManager {
         let branch_exists = git.branch_exists(&row.branch);
         if branch_exists {
             let ahead = git.unpublished_commits(&row.branch, &row.base_sha)?;
-            if ahead > 0 {
+            // Commits that are in the base (main) since are saved, whether pushed or not.
+            if ahead > 0
+                && !git
+                    .merged_into_base(&row.branch, &row.base_ref)
+                    .unwrap_or(false)
+            {
                 return Err(WorktreeError::Refused(format!(
                     "its branch has {ahead} commit(s) that are not on the base or a remote"
                 )));
@@ -414,6 +425,27 @@ impl WorktreeManager {
         self.store
             .set_worktree_state(project_id, task_id, State::Removing, None)?;
         self.finish_removal(&row)
+    }
+
+    /// Why a card's worktree is locked by someone other than the board, if it is. The board
+    /// unlocks only its own lock (`rap t<task-id>`) before a removal; a lock a person set stays.
+    pub(super) fn foreign_lock(&self, row: &Worktree) -> Result<Option<String>, WorktreeError> {
+        if row.mode != Mode::Worktree || !row.path.is_dir() {
+            return Ok(None);
+        }
+        let listed = Git::new(&row.repo_root).list()?;
+        Ok(listed
+            .into_iter()
+            .find(|w| same_path(&w.path, &row.path))
+            .filter(|w| w.locked && !w.lock_reason.starts_with("rap t"))
+            .map(|w| {
+                let reason = w.lock_reason.trim();
+                if reason.is_empty() {
+                    "it is locked by someone other than the board".to_owned()
+                } else {
+                    format!("it is locked by someone other than the board ({reason})")
+                }
+            }))
     }
 
     /// What `git worktree list` reports for a repository.

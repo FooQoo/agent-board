@@ -27,13 +27,14 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct LimitBody {
-    /// A positive number, or `null` for the default (the execution limit plus two).
+    /// A positive number, or `null` for the default: no limit.
     max_worktrees: Option<i64>,
 }
 
 fn limit_json(state: &AppState) -> Result<serde_json::Value, crate::rap::RapError> {
-    let (configured, effective) = state.rap.store.worktree_limit()?;
-    Ok(serde_json::json!({ "maxWorktrees": configured, "effectiveMaxWorktrees": effective }))
+    // With no limit set, the default, both are `null`.
+    let configured = state.rap.store.worktree_limit()?;
+    Ok(serde_json::json!({ "maxWorktrees": configured, "effectiveMaxWorktrees": configured }))
 }
 
 async fn limit(State(state): State<Arc<AppState>>) -> Response {

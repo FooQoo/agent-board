@@ -40,8 +40,11 @@ pub(super) fn parse_list(out: &str) -> Vec<ListedWorktree> {
                         .unwrap_or(branch)
                         .to_owned(),
                 );
-            } else if field == "locked" || field.starts_with("locked ") {
+            } else if field == "locked" {
                 entry.locked = true;
+            } else if let Some(reason) = field.strip_prefix("locked ") {
+                entry.locked = true;
+                entry.lock_reason = reason.to_owned();
             } else if field == "prunable" || field.starts_with("prunable ") {
                 entry.prunable = true;
             }
