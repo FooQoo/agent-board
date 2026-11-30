@@ -127,6 +127,14 @@ pub(super) fn acp_driver(provider: Provider) -> &'static dyn LiveDriver {
     }
 }
 
+/// Our own ACP agent as the adapter (`RAP_DRIVER_<PROVIDER>=rap`).
+pub(super) fn rap_driver(provider: Provider) -> &'static dyn LiveDriver {
+    match provider {
+        Provider::ClaudeCode => &acp::OWN_CLAUDE,
+        Provider::Codex => &acp::OWN_CODEX,
+    }
+}
+
 pub(super) fn default_driver(provider: Provider) -> &'static dyn LiveDriver {
     match provider {
         Provider::ClaudeCode => &claude::ClaudeDriver,

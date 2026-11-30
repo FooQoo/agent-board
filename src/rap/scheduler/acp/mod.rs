@@ -27,6 +27,7 @@ mod answers;
 mod channel;
 mod client;
 mod limit;
+mod own;
 mod policy;
 mod probe;
 mod transport;
@@ -46,24 +47,44 @@ use super::runner::LaunchRequest;
 use super::{Provider, SessionPhase, build_request_plan_command};
 use crate::rap::worktree::sandbox::git_writable_roots;
 
+pub(super) use own::program as own_program;
 pub(super) use probe::probe;
 pub(super) use transport::is_marker;
 
 pub(super) static CLAUDE: AcpDriver = AcpDriver {
     provider: Provider::ClaudeCode,
+    own: false,
 };
 pub(super) static CODEX: AcpDriver = AcpDriver {
     provider: Provider::Codex,
+    own: false,
+};
+/// The same client with our own agent as the adapter (`RAP_DRIVER_<PROVIDER>=rap`, see `own`).
+pub(super) static OWN_CLAUDE: AcpDriver = AcpDriver {
+    provider: Provider::ClaudeCode,
+    own: true,
+};
+pub(super) static OWN_CODEX: AcpDriver = AcpDriver {
+    provider: Provider::Codex,
+    own: true,
 };
 
 pub(super) struct AcpDriver {
     provider: Provider,
+    /// Whether the adapter is our own agent, the board's binary started again.
+    own: bool,
 }
 
 impl AcpDriver {
     /// The adapter to start: the one `locate` finds, else its default name (which then fails
     /// to start, with the name in the error).
     fn program(&self) -> String {
+        if self.own {
+            return own::program().map_or_else(
+                || "rap".to_owned(),
+                |path| path.to_string_lossy().into_owned(),
+            );
+        }
         let name = match self.provider {
             Provider::Codex => "codex-acp",
             Provider::ClaudeCode => "claude-agent-acp",
@@ -90,7 +111,11 @@ impl LiveDriver for AcpDriver {
         match mode {
             LaunchMode::Live => ProviderCommand {
                 program: self.program(),
-                args: Vec::new(),
+                args: if self.own {
+                    own::args(self.provider)
+                } else {
+                    Vec::new()
+                },
             },
             // The adapter drives live sessions only; the other launches are the provider's own.
             LaunchMode::OneShot { prompt } => build_provider_command(request, prompt),
@@ -105,6 +130,10 @@ impl LiveDriver for AcpDriver {
     }
 
     fn env(&self, request: &LaunchRequest) -> Vec<(String, String)> {
+        if self.own {
+            // The agent chooses the sandbox itself, from the mode and the workspace.
+            return own::env(request.claim.phase);
+        }
         match (self.provider, request.claim.phase) {
             (Provider::Codex, SessionPhase::Execution) => {
                 let mut env = vec![("INITIAL_AGENT_MODE".into(), "workspace-write".into())];

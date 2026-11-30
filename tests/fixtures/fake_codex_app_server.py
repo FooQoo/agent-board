@@ -8,6 +8,8 @@ one printed (see tests/fixtures/acp/codex). The prompt picks what the turn does:
   limit          fails on the usage limit
   anything else  streams the text back and ends
 
+FAKE_CODEX_TURN, when set, is the turn of every prompt, whatever its text says.
+
 It writes every line it reads to the file named by FAKE_CODEX_LOG, when set, so a test can
 check what the agent sent.
 """
@@ -52,6 +54,7 @@ def command_item(status, output=None, code=None):
 
 
 def start_turn(text):
+    text = os.environ.get("FAKE_CODEX_TURN") or text
     notify("turn/started", {"threadId": "T1", "turn": {"id": "U1", "status": "inProgress"}})
     if text.startswith("run:"):
         state["command"] = text[4:]

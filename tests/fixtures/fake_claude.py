@@ -12,6 +12,8 @@ picks what the turn does:
   limit          the usage limit
   anything else  streams the text back and ends
 
+FAKE_CLAUDE_TURN, when set, is the turn of every message, whatever its text says.
+
 FAKE_CLAUDE_LOG, when set, receives the arguments (one JSON line) and every line it reads.
 """
 import json
@@ -61,6 +63,7 @@ def ask_permission(name, tool_input):
 
 
 def turn(text):
+    text = os.environ.get("FAKE_CLAUDE_TURN") or text
     if not state["started"]:
         state["started"] = True
         out({"type": "system", "subtype": "init", "session_id": session, "cwd": os.getcwd()})
