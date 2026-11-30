@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use super::driver::{LaunchMode, select_driver};
+use super::driver::{LaunchMode, default_driver};
 use super::{
     AttemptId, Claim, LaunchRequest, Provider, ProviderCommand, SessionId, SessionPhase, WorkId,
 };
@@ -41,7 +41,8 @@ pub(super) fn argv(command: &ProviderCommand) -> Vec<&str> {
 
 /// The command the selected driver builds, which is what the worker starts.
 fn built(request: &LaunchRequest, mode: &LaunchMode<'_>) -> ProviderCommand {
-    select_driver(request.claim.provider, request.claim.phase, mode).command(request, mode)
+    // The provider's own driver, whatever adapters this machine has.
+    default_driver(request.claim.provider).command(request, mode)
 }
 
 pub(super) fn one_shot(request: &LaunchRequest, prompt: &str) -> ProviderCommand {

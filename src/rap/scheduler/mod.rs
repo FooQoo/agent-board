@@ -304,9 +304,9 @@ mod tests {
         let store = RapStore::open(&root.path().join("rap.db")).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
 
-        // Default settings: max_sessions = 1.
+        // Default settings: max_sessions = 3 (each card runs in its own worktree).
         let defaults = scheduler.settings().unwrap();
-        assert_eq!(defaults.max_sessions.get(), 1);
+        assert_eq!(defaults.max_sessions.get(), 3);
 
         let t1 = create_item(&store, &ws, WorkKind::Task, None, "First", 1);
         let t2 = create_item(&store, &ws, WorkKind::Task, None, "Second", 2);

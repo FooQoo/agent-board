@@ -8,6 +8,7 @@ import type {
   SummaryEpic,
   SummaryProblem,
   Message,
+  MessagePlan,
   SummaryQuestion,
   SummaryTask,
 } from './contracts';
@@ -162,19 +163,27 @@ function parseProblem(value: unknown, path: string): SummaryProblem {
 
 const MESSAGE_TYPES = ['question', 'request'] as const;
 const PARTIES = ['ai', 'human'] as const;
+const PLAN_STATES = ['planning', 'done', 'failed'] as const;
+const PLAN_FAILURES = ['error', 'stopped', 'empty'] as const;
+
+function parsePlan(value: unknown, path: string): MessagePlan {
+  const o = exact(value, path, ['state', 'endedAt', 'cards', 'epicId', 'failure']);
+  return {
+    state: oneOf(o.state, `${path}.state`, PLAN_STATES),
+    endedAt: nullableStr(o.endedAt, `${path}.endedAt`),
+    cards: list(o.cards, `${path}.cards`, (v, q) => int(v, q, 1)),
+    epicId: nullableStr(o.epicId, `${path}.epicId`),
+    failure: o.failure === null ? null : oneOf(o.failure, `${path}.failure`, PLAN_FAILURES),
+  };
+}
 
 function parseMessage(value: unknown, path: string): Message {
-  const o = exact(value, path, [
-    'id',
-    'type',
-    'from',
-    'to',
-    'turn',
-    'title',
-    'createdAt',
-    'tasks',
-    'epicId',
-  ]);
+  const o = exact(
+    value,
+    path,
+    ['id', 'type', 'from', 'to', 'turn', 'title', 'createdAt', 'tasks', 'epicId'],
+    ['plan'],
+  );
   return {
     id: str(o.id, `${path}.id`),
     type: oneOf(o.type, `${path}.type`, MESSAGE_TYPES),
@@ -185,6 +194,7 @@ function parseMessage(value: unknown, path: string): Message {
     createdAt: str(o.createdAt, `${path}.createdAt`),
     tasks: list(o.tasks, `${path}.tasks`, (v, q) => int(v, q, 1)),
     epicId: nullableStr(o.epicId, `${path}.epicId`),
+    ...(o.plan === undefined ? {} : { plan: parsePlan(o.plan, `${path}.plan`) }),
   };
 }
 

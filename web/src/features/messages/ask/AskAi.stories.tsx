@@ -203,6 +203,7 @@ export const Sheet: Story = {
     const toolbar = sheet.querySelector('.ask-ai__toolbar')?.getBoundingClientRect();
     const frame = sheet.getBoundingClientRect();
     await expect(toolbar && toolbar.bottom <= frame.bottom && toolbar.top >= frame.top).toBe(true);
+    await expectChoiceKeepsRows(sheet, 'Plan only', 'Go on to implementation');
   },
 };
 
@@ -259,13 +260,36 @@ export const SheetSendFailed: Story = {
   },
 };
 
-/** The sheet in Japanese. */
+/**
+ * Switching between the two choices of a request with no card moves nothing below them: the hint
+ * keeps two lines' room whichever choice is picked.
+ */
+async function expectChoiceKeepsRows(sheet: HTMLElement, plan: string, implement: string) {
+  const toolbar = sheet.querySelector('.ask-ai__toolbar') as HTMLElement;
+  // Measured against the sheet, which may still be sliding in: the sheet's height and the toolbar's
+  // place inside it stay the same.
+  const layout = () => {
+    const frame = sheet.getBoundingClientRect();
+    return { height: frame.height, toolbar: toolbar.getBoundingClientRect().top - frame.top };
+  };
+  // Let the sheet's opening animation end first, so a busy run measures the settled sheet.
+  await Promise.all(sheet.getAnimations({ subtree: true }).map((animation) => animation.finished));
+  const before = layout();
+  for (const choice of [implement, plan]) {
+    await userEvent.click(page().getByRole('radio', { name: choice }));
+    await waitFor(() => expect(page().getByRole('radio', { name: choice })).toBeChecked());
+    await waitFor(() => expect(layout()).toEqual(before));
+  }
+}
+
+/** The sheet in Japanese; switching the choice moves no row. */
 export const SheetJapanese: Story = {
   ...PHONE,
   args: { kind: 'sheet', initialText: DRAFT },
   globals: { width: 'phone-375', locale: 'ja' },
   play: async () => {
-    await expect(await page().findByRole('dialog', { name: 'AI に依頼' })).toBeInTheDocument();
+    const sheet = await page().findByRole('dialog', { name: 'AI に依頼' });
+    await expectChoiceKeepsRows(sheet, '計画のみ', '実装まで進める');
   },
 };
 

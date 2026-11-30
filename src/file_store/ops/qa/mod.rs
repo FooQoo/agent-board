@@ -18,6 +18,7 @@ mod history_images;
 mod link;
 mod migrate;
 mod note_route;
+mod plan;
 mod read;
 mod release;
 mod send;

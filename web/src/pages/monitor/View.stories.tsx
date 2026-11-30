@@ -109,14 +109,14 @@ const ASLEEP_HOLDING: ProjectMode = {
  * The phone's top bar at its most crowded: a long project name, a release version, and the sleep
  * chip with held questions, the way the app fills it.
  */
-function CrowdedHeaderStory() {
+function CrowdedHeaderStory({ name = LONG_PROJECT_NAME }: { name?: string }) {
   const [{ fixture, adapter }] = useState(() => {
     const value = createMonitorFixture();
     value.summary.project.versions = ['v2.10.0', 'v2.11.0'];
     value.summary.project.releaseVersion = 'v2.10.0';
     return { fixture: value, adapter: createMonitorFixtureAdapter(value) };
   });
-  const projects = [{ id: fixture.projectId, name: LONG_PROJECT_NAME, createdAt: '2026-11-01' }];
+  const projects = [{ id: fixture.projectId, name, createdAt: '2026-11-01' }];
   return (
     <MonitorProject
       projectId={fixture.projectId}
@@ -237,6 +237,23 @@ export const ConnectedProject: StoryObj<typeof ConnectedProjectStory> = {
 const body = () => within(document.body);
 
 /**
+ * Checks that the top bar's four items, the logo with its slash, the project, the version and the
+ * chip, span the bar with equal gaps between them.
+ */
+async function expectEvenGaps(header: HTMLElement, rest: HTMLElement[]) {
+  const bar = header.getBoundingClientRect();
+  const slash = header.querySelector('.header__slash') as Element;
+  const boxes = [slash, ...rest].map((item) => item.getBoundingClientRect());
+  const gaps = boxes.slice(1).map((box, index) => box.left - (boxes[index] as DOMRect).right);
+  for (const gap of gaps) await expect(Math.abs(gap - (gaps[0] as number))).toBeLessThanOrEqual(1);
+  await expect(header.querySelector('.header__app')?.getBoundingClientRect().left).toBeCloseTo(
+    bar.left,
+    0,
+  );
+  await expect((boxes.at(-1) as DOMRect).right).toBeCloseTo(bar.right, 0);
+}
+
+/**
  * Checks the crowded top bar: one line, the items side by side without overlap and inside the bar,
  * the name cut with an ellipsis, the version and the chip whole, and 44px finger targets.
  */
@@ -259,6 +276,7 @@ async function expectRoomyHeader(canvasElement: HTMLElement, version: string) {
     const next = items[index + 1];
     if (next) await expect(box.right).toBeLessThanOrEqual(next.left);
   }
+  await expectEvenGaps(header, [switcher, filter, chip]);
   // The name gives way; the version and the chip do not.
   const name = switcher.querySelector<HTMLElement>('.project-switcher__name') as HTMLElement;
   await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
@@ -298,14 +316,38 @@ export const HeaderCrowdedWide: StoryObj<typeof CrowdedHeaderStory> = {
   },
 };
 
+/** A short project name leaves room in the bar, which is shared out evenly between its items. */
+export const HeaderShortName: StoryObj<typeof CrowdedHeaderStory> = {
+  render: () => <CrowdedHeaderStory name="web" />,
+  globals: { locale: 'en', width: 'phone-390' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const header = canvasElement.querySelector<HTMLElement>('.monitor-shell > .header');
+    if (!header) throw new Error('the top bar is missing');
+    const switcher = await canvas.findByRole('button', { name: 'web' });
+    const filter = await canvas.findByRole('button', { name: 'Version filter: v2.10.0' });
+    const chip = header.querySelector<HTMLElement>('.mode-indicator') as HTMLElement;
+    await expectEvenGaps(header, [switcher, filter, chip]);
+    // The room is real: the gaps are wider than the bar's own 6px.
+    await expect(
+      filter.getBoundingClientRect().left - switcher.getBoundingClientRect().right,
+    ).toBeGreaterThan(20);
+  },
+};
+
 /** The crowded bar in Japanese and the dark theme. */
 export const HeaderCrowdedJapaneseDark: StoryObj<typeof CrowdedHeaderStory> = {
   render: () => <CrowdedHeaderStory />,
   globals: { locale: 'ja', width: 'phone-320', mode: 'dark' },
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole('button', { name: LONG_PROJECT_NAME });
+    const canvas = within(canvasElement);
+    const switcher = await canvas.findByRole('button', { name: LONG_PROJECT_NAME });
     const header = canvasElement.querySelector<HTMLElement>('.monitor-shell > .header');
-    await expect(header?.getBoundingClientRect().height).toBeLessThanOrEqual(53);
+    if (!header) throw new Error('the top bar is missing');
+    await expect(header.getBoundingClientRect().height).toBeLessThanOrEqual(53);
+    const filter = header.querySelector<HTMLElement>('.ver-head') as HTMLElement;
+    const chip = header.querySelector<HTMLElement>('.mode-indicator') as HTMLElement;
+    await expectEvenGaps(header, [switcher, filter, chip]);
   },
 };
 

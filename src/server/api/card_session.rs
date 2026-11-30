@@ -146,6 +146,10 @@ pub(crate) fn enqueue_card_run(
     let files = FileStore::open(&state.shared);
     let pending = pending_notes(&files, run.project, run.task_id);
     let texts: Vec<String> = pending.iter().map(|n| n.body.clone()).collect();
+    let publish = super::run_publish::publish_enabled(
+        &crate::mode::data_dir_of(&state.shared),
+        run.workspace,
+    );
     let (brief, way) = match choice {
         SessionChoice::Resume(_) => (
             super::run_brief::continue_brief(
@@ -154,6 +158,7 @@ pub(crate) fn enqueue_card_run(
                 run.description,
                 &texts,
                 run.project_name,
+                publish,
             ),
             DeliveryWay::Resume,
         ),
@@ -164,6 +169,7 @@ pub(crate) fn enqueue_card_run(
                 run.description,
                 &texts,
                 run.project_name,
+                publish,
             ),
             DeliveryWay::Brief,
         ),

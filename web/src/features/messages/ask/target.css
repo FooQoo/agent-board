@@ -31,6 +31,13 @@
   color: var(--r-muted);
 }
 
+/* The plan hint takes one line and the implement hint two on a phone, so the line keeps two lines'
+   room: switching the choice moves nothing below it. */
+.ask-target__plain .ask-target__preview {
+  line-height: 18px;
+  min-height: calc(2 * 18px);
+}
+
 /* The open question, small and read-only, so the answer is written with it in view. */
 .ask-target__question {
   max-height: 6.5em;

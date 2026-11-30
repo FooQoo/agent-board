@@ -19,6 +19,17 @@ export function failureKey(error: unknown): 'conflict' | 'gone' | 'failed' {
   return 'failed';
 }
 
+/** The line that tells a failed write: a refused withdrawal and a refused decision have their own words. */
+export function failureLine(
+  t: (key: string) => string,
+  failure: 'conflict' | 'gone' | 'failed' | 'withdraw' | 'decide' | null,
+): string | null {
+  if (failure === null) return null;
+  const name =
+    failure === 'withdraw' ? 'withdrawFailed' : failure === 'decide' ? 'failed' : failure;
+  return t(`messages.detail.${name}`);
+}
+
 export function DetailState({
   state,
   onReload,

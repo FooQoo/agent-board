@@ -180,6 +180,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
         super::stale_runs::release_stale_runs(&state);
         super::worktree_sweep::spawn(&state);
         super::api::request_implement::sweep_implementations(&state);
+        super::api::request_plan_end::sweep_plan_ends(&state);
         super::series::spawn_driver(&state);
         paths::write_serve_info_in(
             &data_dir,

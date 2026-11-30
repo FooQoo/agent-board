@@ -1,8 +1,8 @@
 import type { Choice, ProjectId } from '@/shared/api/contracts';
-import type { Message } from '@/shared/data/api/contracts';
+import type { Message, MessagePlan } from '@/shared/data/api/contracts';
 import type { EditorAttachment } from '@/shared/ui/editor/attachmentTypes';
 import { approvalOf, type ApprovalDecision, type MessageApproval } from './approval';
-import { parseRequestPlan, type RequestPlan } from './requestPlan';
+import { parseRequestPlan, planningOf, type RequestPlan } from './requestPlan';
 
 /** The two tabs of messages: what the AI asks you, and what you asked the AI. */
 export type MessageKindTab = 'fromAi' | 'fromYou';
@@ -19,7 +19,7 @@ export function tabOf(message: Message): MessageKindTab | null {
 export interface MessageCount {
   /** Questions waiting for you. An answer the AI has not taken in is not counted. */
   fromAi: number;
-  /** Your requests that no agent has picked up yet. */
+  /** Your requests that no agent has picked up yet. A request being planned was picked up. */
   fromYou: number;
 }
 
@@ -31,7 +31,7 @@ export function countMessages(messages: readonly Message[]): MessageCount {
     if (tab === 'fromAi') {
       if (message.turn !== 'human') continue;
       count.fromAi += 1;
-    } else if (tab === 'fromYou') count.fromYou += 1;
+    } else if (tab === 'fromYou' && !message.plan) count.fromYou += 1;
   }
   return count;
 }
@@ -135,6 +135,8 @@ export interface MessageDetail {
   delivery?: NoteDelivery | null;
   /** A request that asked to go on to implementation: the chain from its plan to the card's run. */
   plan?: RequestPlan | null;
+  /** A request with no card: how its planning stands and what it made; null for any other message. */
+  planning?: MessagePlan | null;
 }
 
 function replyOf(value: unknown): MessageReply | null {
@@ -181,6 +183,7 @@ export function parseMessageDetail(value: unknown): MessageDetail {
     approval: approvalOf(body.approval),
     delivery: deliveryOf(body.delivery),
     plan: parseRequestPlan((wire as { plan?: unknown }).plan),
+    planning: planningOf(body.plan),
   };
 }
 
@@ -277,6 +280,8 @@ export interface MessagesApi {
     attachments?: readonly EditorAttachment[],
   ) => Promise<unknown>;
   withdraw: (projectId: ProjectId, messageId: string) => Promise<unknown>;
+  /** Sends the text of a request whose planning failed again as a new request; without it the request cannot be sent again. */
+  resend?: (projectId: ProjectId, text: string) => Promise<unknown>;
   /** Approves or denies the approval request `messageId`; without it such a request cannot be decided. */
   decide?: (
     projectId: ProjectId,

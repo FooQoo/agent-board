@@ -405,7 +405,7 @@ fn unsafe_seed_paths_and_bad_settings_are_refused() {
 #[test]
 fn the_worktree_limit_defaults_to_the_session_limit_plus_two_and_makes_a_card_wait() {
     let f = fixture();
-    assert_eq!(f.manager.store.worktree_limit().unwrap(), (None, 3));
+    assert_eq!(f.manager.store.worktree_limit().unwrap(), (None, 5));
     f.manager.store.set_worktree_limit(Some(1)).unwrap();
     assert_eq!(f.manager.store.worktree_limit().unwrap(), (Some(1), 1));
     let first = f.manager.ensure_worktree("p1", 30, "One", &f.repo).unwrap();

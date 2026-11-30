@@ -1,27 +1,34 @@
 //! The Agent Client Protocol driver. Instead of a provider's own CLI, the board starts an ACP
 //! adapter (`codex-acp`, `claude-agent-acp`) and talks to it as an ACP client over the child's
-//! stdio, built on the `agent-client-protocol` crate. It is chosen per provider with
-//! `RAP_DRIVER_CODEX=acp` or `RAP_DRIVER_CLAUDE=acp` (a public-preview feature) and serves
-//! live execution sessions; every other launch keeps the provider's own driver.
+//! stdio, built on the `agent-client-protocol` crate. It serves live execution sessions and is
+//! the default for a provider whose adapter has been checked (see `driver::select`): the
+//! provider's own driver stays as the fallback when the adapter is missing or fails its
+//! startup probe, and `RAP_DRIVER_CODEX` / `RAP_DRIVER_CLAUDE` force either one. Every other
+//! launch keeps the provider's own driver.
 //!
-//! Finding the adapter. The program is the path in `RAP_ACP_CODEX_PATH` or
-//! `RAP_ACP_CLAUDE_PATH`, else `codex-acp` or `claude-agent-acp` on `PATH`. Both adapters are
-//! published as npm packages (`@agentclientprotocol/codex-acp`,
-//! `@agentclientprotocol/claude-agent-acp`); the board does not depend on Node, so it never
-//! falls back to `npx`: install the package, or build its standalone executable, and point
-//! the variable at it. `codex-acp` runs the `codex` it bundles unless `CODEX_PATH` names
-//! another; `claude-agent-acp` runs the `claude` named by `CLAUDE_CODE_EXECUTABLE`.
+//! Finding the adapter. See `driver::locate`: the path in `RAP_ACP_CODEX_PATH` or
+//! `RAP_ACP_CLAUDE_PATH`, else `codex-acp` or `claude-agent-acp` on `PATH`, else the
+//! `adapters` folder of the data area. The release binaries of `claude-agent-acp` are
+//! published on GitHub; `codex-acp` is published as an npm package
+//! (`@agentclientprotocol/codex-acp`). The board does not depend on Node, so it never falls
+//! back to `npx`. `codex-acp` runs the `codex` it bundles unless `CODEX_PATH` names another;
+//! `claude-agent-acp` runs the `claude` named by `CLAUDE_CODE_EXECUTABLE`, else the one next
+//! to it.
 //!
 //! Who owns what. The server owns the child's stdio, so a server restart ends the session
-//! (stdin closes and the adapter exits), and the usual recovery then resumes it from the saved
-//! native id, which is the ACP session id. The raw JSON-RPC of both directions is appended to
-//! the attempt's log (see `transport`); sessions saved by the provider drivers keep their own
-//! logs and are read with their own parsers, the log's first line says which is which.
+//! (stdin closes and the adapter exits at once, measured), and the usual recovery then
+//! resumes it from the saved native id, which is the ACP session id and the provider's own
+//! session id: the client sends `session/resume` (else `session/load`) with it. The raw
+//! JSON-RPC of both directions is appended to the attempt's log (see `transport`); sessions
+//! saved by the provider drivers keep their own logs and are read with their own parsers, the
+//! log's first line says which is which.
 
 mod answers;
 mod channel;
 mod client;
+mod limit;
 mod policy;
+mod probe;
 mod transport;
 
 use std::sync::Arc;
@@ -37,7 +44,9 @@ use super::output::Observed;
 use super::providers::{ProviderCommand, build_provider_command};
 use super::runner::LaunchRequest;
 use super::{Provider, SessionPhase, build_request_plan_command};
+use crate::rap::worktree::sandbox::git_writable_roots;
 
+pub(super) use probe::probe;
 pub(super) use transport::is_marker;
 
 pub(super) static CLAUDE: AcpDriver = AcpDriver {
@@ -52,16 +61,17 @@ pub(super) struct AcpDriver {
 }
 
 impl AcpDriver {
-    /// The adapter to start: the path in the provider's variable, else its default name.
+    /// The adapter to start: the one `locate` finds, else its default name (which then fails
+    /// to start, with the name in the error).
     fn program(&self) -> String {
-        let (variable, name) = match self.provider {
-            Provider::Codex => ("RAP_ACP_CODEX_PATH", "codex-acp"),
-            Provider::ClaudeCode => ("RAP_ACP_CLAUDE_PATH", "claude-agent-acp"),
+        let name = match self.provider {
+            Provider::Codex => "codex-acp",
+            Provider::ClaudeCode => "claude-agent-acp",
         };
-        std::env::var(variable)
-            .ok()
-            .filter(|path| !path.trim().is_empty())
-            .unwrap_or_else(|| name.to_owned())
+        super::driver::locate(self.provider).map_or_else(
+            || name.to_owned(),
+            |path| path.to_string_lossy().into_owned(),
+        )
     }
 
     /// The permission mode the session runs in. Claude's adapter takes it with
@@ -97,7 +107,9 @@ impl LiveDriver for AcpDriver {
     fn env(&self, request: &LaunchRequest) -> Vec<(String, String)> {
         match (self.provider, request.claim.phase) {
             (Provider::Codex, SessionPhase::Execution) => {
-                vec![("INITIAL_AGENT_MODE".into(), "workspace-write".into())]
+                let mut env = vec![("INITIAL_AGENT_MODE".into(), "workspace-write".into())];
+                env.extend(codex_config(&request.claim.workspace));
+                env
             }
             (Provider::Codex, SessionPhase::Planning) => {
                 vec![("INITIAL_AGENT_MODE".into(), "read-only".into())]
@@ -193,6 +205,21 @@ impl LiveDriver for AcpDriver {
                 .load(std::sync::atomic::Ordering::SeqCst))
             && (!live || observed.turns_ended() > 0)
     }
+}
+
+/// `CODEX_CONFIG` for a Codex run in `workspace`: a JSON object the adapter merges into the
+/// session's Codex config. In a linked worktree the sandbox must also be allowed to write the
+/// git folders the worktree keeps its index and objects in, or a commit fails; see
+/// `worktree::sandbox`. A normal checkout needs none.
+fn codex_config(workspace: &std::path::Path) -> Option<(String, String)> {
+    let roots = git_writable_roots(workspace);
+    if roots.is_empty() {
+        return None;
+    }
+    let config = serde_json::json!({
+        "sandbox_workspace_write": { "writable_roots": roots },
+    });
+    Some(("CODEX_CONFIG".into(), config.to_string()))
 }
 
 #[cfg(test)]

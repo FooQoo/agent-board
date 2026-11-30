@@ -56,6 +56,14 @@ export async function withdrawMessage(projectId: ProjectId, messageId: string) {
   return postTask<{ request: unknown }>(`${messagePath(projectId, messageId)}/withdraw`, {});
 }
 
+/** Sends the text of a request that failed to plan again, as a new request that names no card. */
+export async function resendRequest(projectId: ProjectId, text: string) {
+  const form = new FormData();
+  form.append('text', text);
+  form.append('plan', 'true');
+  return postForm<unknown>(`${projectPath(projectId)}/messages/requests`, form);
+}
+
 /** The periodic summaries of the project that were not dismissed, newest first. */
 export async function fetchSummaries(projectId: ProjectId) {
   return parseSummaries(await getJson<unknown>(`${projectPath(projectId)}/summaries`));
@@ -74,6 +82,7 @@ export const messagesApi: MessagesApi = {
   read: fetchMessage,
   answer: answerMessages,
   withdraw: withdrawMessage,
+  resend: resendRequest,
   decide: answerOrchestratorRequest,
   summaries: { list: fetchSummaries, dismiss: dismissSummary },
 };

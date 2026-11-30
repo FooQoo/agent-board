@@ -1,3 +1,5 @@
+import type { MessagePlan } from '@/shared/data/api/contracts';
+
 /** The planning run of a request that asked to go on to implementation, as the detail shows it. */
 export interface RequestPlan {
   /** The planning session: `running` until it ends. */
@@ -44,5 +46,22 @@ export function parseRequestPlan(value: unknown): RequestPlan | null {
             exitCode: typeof run.exitCode === 'number' ? run.exitCode : null,
           }
         : null,
+  };
+}
+
+/** Reads the `plan` of the request itself (what the planning of a request with no card made); null when it has none. */
+export function planningOf(value: unknown): MessagePlan | null {
+  const plan = record(value);
+  if (!plan) return null;
+  const { state, failure } = plan;
+  if (state !== 'planning' && state !== 'done' && state !== 'failed') return null;
+  return {
+    state,
+    endedAt: typeof plan.endedAt === 'string' ? plan.endedAt : null,
+    cards: Array.isArray(plan.cards)
+      ? plan.cards.filter((id): id is number => typeof id === 'number')
+      : [],
+    epicId: typeof plan.epicId === 'string' ? plan.epicId : null,
+    failure: failure === 'error' || failure === 'stopped' || failure === 'empty' ? failure : null,
   };
 }
