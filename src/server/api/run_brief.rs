@@ -3,7 +3,8 @@
 //! turn. The project's progress table is not repeated here: the session-start hook of the
 //! plugin already adds it to this session.
 
-/// The brief for `task_id`: its title and description, every note waiting in the card's inbox
+/// The brief for `task_id`: its title and description, `handoff` (what the card's earlier
+/// runs did, when a new session cannot resume theirs), every note waiting in the card's inbox
 /// (oldest first), then the short rules. `project` is named in the first command so that the
 /// session finds the project even when its folder is reached through another path.
 pub(super) fn run_brief(
@@ -11,10 +12,15 @@ pub(super) fn run_brief(
     title: &str,
     description: &str,
     notes: &[String],
+    handoff: Option<&str>,
     project: &str,
     publish: bool,
 ) -> String {
     let mut brief = format!("# {title}\n\n{description}\n\n");
+    if let Some(handoff) = handoff {
+        brief.push_str(handoff.trim_end());
+        brief.push_str("\n\n");
+    }
     if !notes.is_empty() {
         brief.push_str("## Notes from the user\n\n");
         brief.push_str("The user sent these to this card before you started. Follow them.\n\n");
@@ -179,7 +185,7 @@ mod tests {
 
     #[test]
     fn the_brief_keeps_the_task_and_adds_the_short_rules_without_the_table() {
-        let brief = run_brief(7, "Fix it", "Details here.", &[], "Demo", false);
+        let brief = run_brief(7, "Fix it", "Details here.", &[], None, "Demo", false);
         assert!(brief.starts_with("# Fix it\n\nDetails here.\n"));
         assert!(brief.contains("board task #7"));
         assert!(brief.contains("`rap --project \"Demo\" history add 7 --reason"));
@@ -199,11 +205,31 @@ mod tests {
             "Use the new API.".to_owned(),
             "  Keep it small.\n".to_owned(),
         ];
-        let brief = run_brief(7, "Fix it", "Details.", &notes, "Demo", false);
+        let brief = run_brief(7, "Fix it", "Details.", &notes, None, "Demo", false);
         let first = brief.find("### Note 1\n\nUse the new API.").unwrap();
         let second = brief.find("### Note 2\n\nKeep it small.").unwrap();
         let rules = brief.find("---").unwrap();
         assert!(first < second && second < rules);
+    }
+
+    #[test]
+    fn the_handoff_follows_the_card_and_comes_before_the_notes_and_rules() {
+        let notes = vec!["Use the new API.".to_owned()];
+        let handoff = "## What the earlier runs did\n\nThey added a file.\n";
+        let brief = run_brief(
+            7,
+            "Fix it",
+            "Details.",
+            &notes,
+            Some(handoff),
+            "Demo",
+            false,
+        );
+        let card = brief.find("Details.").unwrap();
+        let earlier = brief.find("## What the earlier runs did").unwrap();
+        let note = brief.find("### Note 1").unwrap();
+        let rules = brief.find("---").unwrap();
+        assert!(card < earlier && earlier < note && note < rules);
     }
 
     #[test]
@@ -225,7 +251,7 @@ mod tests {
     #[test]
     fn the_publish_block_is_in_both_briefs_only_when_enabled() {
         for on in [true, false] {
-            let fresh = run_brief(7, "Fix it", "Details.", &[], "Demo", on);
+            let fresh = run_brief(7, "Fix it", "Details.", &[], None, "Demo", on);
             let resumed = continue_brief(7, "Fix it", "Details.", &[], "Demo", on);
             for brief in [fresh, resumed] {
                 assert_eq!(brief.contains("## Publish your work"), on);
