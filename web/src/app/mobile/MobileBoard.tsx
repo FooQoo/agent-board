@@ -50,13 +50,23 @@ export default function MobileBoard({
       />
     ),
   };
-  if (!known || !isProjectId(activeId))
+  if (!known || !isProjectId(activeId)) {
+    const { message } = model;
+    // While the board loads there is nothing to switch or set yet, so the spinner stands alone in the
+    // middle of the screen. A message the user has to read keeps the bar, without a settings button.
+    if (message === null || message === 'loading' || message === 'switching')
+      return (
+        <main className="monitor-shell monitor-shell--loading">
+          {message !== null && <BoardMessage kind={message} onRetry={model.retry} />}
+        </main>
+      );
     return (
       <main className="monitor-shell">
-        <Header {...header} settingsSize="l" logoOnly />
-        {model.message !== null && <BoardMessage kind={model.message} onRetry={model.retry} />}
+        <Header {...header} withSettings={false} logoOnly />
+        <BoardMessage kind={message} onRetry={model.retry} />
       </main>
     );
+  }
   return (
     <MonitorScreen
       key={activeId}
