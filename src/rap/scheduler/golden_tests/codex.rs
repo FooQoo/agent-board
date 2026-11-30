@@ -104,3 +104,58 @@ fn codex_request_plan_launches() {
         ["codex", "exec", "resume", "tid", "--json", "brief"]
     );
 }
+
+/// With `"codexPublish": true` an execution session gets the network flag, after the git roots
+/// and before the working directory; planning and a policy with publishing off get none.
+#[test]
+fn codex_execution_gets_the_network_only_when_the_policy_opts_in() {
+    use crate::rap::scheduler::claude_policy::{UserPolicy, tests::set_user_policy};
+    use Provider::Codex as P;
+    let flag = "sandbox_workspace_write.network_access=true";
+    set_user_policy(Some(UserPolicy {
+        codex_publish: true,
+        ..UserPolicy::default()
+    }));
+    let exec = one_shot(&request(P, SessionPhase::Execution, None), "go");
+    assert_eq!(
+        argv(&exec),
+        [
+            "codex",
+            "exec",
+            "--json",
+            "-s",
+            "workspace-write",
+            "-c",
+            flag,
+            "-C",
+            "/ws",
+            "go"
+        ]
+    );
+    let resume = one_shot(&request(P, SessionPhase::Execution, Some("tid")), "go");
+    assert_eq!(
+        argv(&resume),
+        [
+            "codex",
+            "exec",
+            "resume",
+            "-c",
+            "sandbox_mode=\"workspace-write\"",
+            "-c",
+            flag,
+            "tid",
+            "--json",
+            "go"
+        ]
+    );
+    let plan = one_shot(&request(P, SessionPhase::Planning, None), "go");
+    assert!(!argv(&plan).contains(&flag), "{:?}", argv(&plan));
+    set_user_policy(Some(UserPolicy {
+        codex_publish: true,
+        publish: false,
+        ..UserPolicy::default()
+    }));
+    let off = one_shot(&request(P, SessionPhase::Execution, None), "go");
+    assert!(!argv(&off).contains(&flag), "{:?}", argv(&off));
+    set_user_policy(None);
+}

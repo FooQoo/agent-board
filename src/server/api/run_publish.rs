@@ -4,11 +4,31 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+use crate::rap::scheduler::Provider;
+
 /// True when the session should push its branch, open a pull request, and wait for CI. It is
 /// on by default. It is off when `<data dir>/agent-policy.json` has `"publish": false`, when
-/// the workspace has no `origin` remote on github.com, or when `gh` is not on `PATH`.
-pub(super) fn publish_enabled(data_dir: &Path, workspace: &Path) -> bool {
-    policy_allows(data_dir) && gh_on_path() && origin_is_github(workspace)
+/// the workspace has no `origin` remote on github.com, or when `gh` is not on `PATH`. A Codex
+/// session can publish only when the policy file also has `"codexPublish": true`, because only
+/// then does the board open its network (see `rap::scheduler::codex_network`).
+pub(super) fn publish_enabled(data_dir: &Path, workspace: &Path, provider: Provider) -> bool {
+    policy_allows(data_dir)
+        && (provider != Provider::Codex || codex_publish_allowed(data_dir))
+        && gh_on_path()
+        && origin_is_github(workspace)
+}
+
+/// `"codexPublish": true` in the policy file; anything else, or no file, leaves it off.
+fn codex_publish_allowed(data_dir: &Path) -> bool {
+    std::fs::read(data_dir.join("agent-policy.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+        .and_then(|value| {
+            value
+                .get("codexPublish")
+                .and_then(serde_json::Value::as_bool)
+        })
+        .unwrap_or(false)
 }
 
 /// The policy file is optional and read tolerantly: a missing, unreadable, or malformed file,
@@ -119,6 +139,23 @@ mod tests {
         for odd in ["not json", "{}", r#"{"publish": "no"}"#] {
             std::fs::write(&file, odd).unwrap();
             assert!(policy_allows(dir.path()), "{odd}");
+        }
+    }
+
+    #[test]
+    fn a_codex_session_publishes_only_when_the_policy_file_opts_in() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!codex_publish_allowed(dir.path()));
+        let file = dir.path().join("agent-policy.json");
+        for (text, want) in [
+            (r#"{"codexPublish": true}"#, true),
+            (r#"{"codexPublish": false}"#, false),
+            (r#"{"codexPublish": "yes"}"#, false),
+            ("not json", false),
+            ("{}", false),
+        ] {
+            std::fs::write(&file, text).unwrap();
+            assert_eq!(codex_publish_allowed(dir.path()), want, "{text}");
         }
     }
 

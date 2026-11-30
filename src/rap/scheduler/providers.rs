@@ -1,7 +1,7 @@
 use serde_json::Value;
 
-use super::claude_policy;
 use super::{LaunchRequest, Provider};
+use super::{claude_policy, codex_network};
 use crate::rap::SessionPhase;
 use crate::rap::worktree::sandbox::{git_writable_roots, writable_roots_override};
 
@@ -45,6 +45,7 @@ pub fn build_provider_command(request: &LaunchRequest, prompt: &str) -> Provider
                     format!("sandbox_mode=\"{sandbox}\""),
                 ];
                 args.extend(git_root_overrides(request));
+                args.extend(codex_network::exec_flags(request.claim.phase));
                 args.extend([native_id.clone(), "--json".into(), prompt.into()]);
                 ProviderCommand {
                     program: "codex".into(),
@@ -57,6 +58,7 @@ pub fn build_provider_command(request: &LaunchRequest, prompt: &str) -> Provider
                 };
                 let mut args = vec!["exec".into(), "--json".into(), "-s".into(), sandbox.into()];
                 args.extend(git_root_overrides(request));
+                args.extend(codex_network::exec_flags(request.claim.phase));
                 args.extend(["-C".into(), ws, prompt.into()]);
                 ProviderCommand {
                     program: "codex".into(),

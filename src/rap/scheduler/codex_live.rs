@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
+use super::codex_network;
 use super::idle::close_when_idle;
 use super::live::{Dialect, LiveError, LiveHub, LiveInput, now_millis};
 use super::output::Observed;
@@ -203,13 +204,9 @@ fn open(dialect: &CodexDialect, input: &LiveInput, request: &LaunchRequest, prom
     }
     let workspace = request.claim.workspace.to_string_lossy().into_owned();
     // A card's git worktree commits into the main repository's git folders, which the sandbox
-    // must be told it may write.
+    // must be told it may write; a session that may publish also gets the network.
     let roots = git_writable_roots(&request.claim.workspace);
-    let config = if roots.is_empty() {
-        Value::Null
-    } else {
-        json!({"sandbox_workspace_write": {"writable_roots": roots}})
-    };
+    let config = codex_network::live_config(request.claim.phase, &roots);
     let started = match &request.claim.native_id {
         Some(id) => dialect.request(
             input,
