@@ -5,10 +5,18 @@ import type { MockServer } from '../../src/app/development/mock-server/server';
 
 /** The MSW server of the unit tests. `test/setup.ts` starts it, and resets it after each test. */
 export const mswServer = setupServer(
-  // An epic's control asks for its series, and none has been started.
-  http.get('/api/projects/:projectId/epics/:epicId/series', () =>
-    HttpResponse.json({ state: 'idle', stop: null, nextTaskId: null, activeTaskIds: [] }),
+  // An epic's control asks for its run and the agents to choose from; none has run.
+  http.get('/api/projects/:projectId/epics/:epicId/run', () =>
+    HttpResponse.json({
+      state: 'idle',
+      stop: null,
+      currentTaskId: null,
+      remainingTaskIds: [],
+      agentId: null,
+      anchorTaskId: null,
+    }),
   ),
+  http.get('/api/projects/:projectId/agents', () => HttpResponse.json({ agents: [] })),
   // A card's detail asks whether a run is queued; no card has run.
   http.get('/api/projects/:projectId/tasks/:taskId/run', () =>
     HttpResponse.json({

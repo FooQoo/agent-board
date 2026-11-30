@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RunLogView } from './RunLogView';
 import type { LogEvent } from './runLogModel';
+import { EPIC_EVENTS } from './epicRunSamples';
 import { manyEvents } from './runLogSamples';
 
 afterEach(cleanup);
@@ -212,5 +213,27 @@ describe('RunLogView', () => {
   it('says so when the card never ran', () => {
     render(<RunLogView events={[]} status="ended" loaded neverRan />);
     expect(screen.getByText('No run yet')).toBeTruthy();
+  });
+});
+
+describe('RunLogView of an epic run', () => {
+  it('shows a section for each card, and opens the work of one on request', () => {
+    render(<RunLogView events={EPIC_EVENTS} status="open" loaded />);
+    const sections = screen.getAllByRole('button', { name: /Card #/ });
+    expect(sections.map((s) => s.textContent)).toEqual([
+      expect.stringContaining('Card #12'),
+      expect.stringContaining('Card #13'),
+      expect.stringContaining('Card #14'),
+    ]);
+    expect(sections[0]?.textContent).toContain('Done');
+    expect(sections[1]?.textContent).toContain('Failed');
+    expect(sections[2]?.textContent).toContain('Working');
+    // The subagent's work is folded: its words are not on the screen until the section is opened.
+    expect(screen.queryByText('Reading the card and the table code.')).toBeNull();
+    fireEvent.click(sections[0] as HTMLElement);
+    expect(sections[0]?.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Reading the card and the table code.')).toBeTruthy();
+    fireEvent.click(sections[0] as HTMLElement);
+    expect(screen.queryByText('Reading the card and the table code.')).toBeNull();
   });
 });

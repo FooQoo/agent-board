@@ -1,0 +1,213 @@
+//! Starting an epic's run: the epic's one agent takes over its cards, the epic gets one worktree,
+//! and one parent session starts in it with the brief of the run. The card whose run holds the
+//! session (the anchor) is the last card still to do, so its worktree outlives every other card.
+
+use super::brief::{CardLine, Mode, Plan, brief};
+use super::facts::{Agent, Facts, gather};
+use crate::domain::ProjectId;
+use crate::error::CliError;
+use crate::file_store::FileStore;
+use crate::file_store::bindings::resolve_project;
+use crate::file_store::validate::EpicId;
+use crate::rap::scheduler::Provider;
+use crate::rap::{RapError, SessionPhase, WorkId};
+use crate::server::AppState;
+use crate::server::api::card_session::{CardRun, SessionChoice, choose_session, enqueue_card_run};
+use crate::server::api::card_workspace::card_workspace;
+use crate::server::api::rap_bridge::{
+    RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, provider_for_tool, run_blocker,
+};
+
+/// Why the epic's run did not start.
+#[derive(Debug)]
+pub(crate) enum StartFail {
+    Cli(CliError),
+    Rap(RapError),
+    /// The epic cannot run now; the reason is for the person.
+    Refused(String),
+}
+
+impl From<CliError> for StartFail {
+    fn from(error: CliError) -> Self {
+        StartFail::Cli(error)
+    }
+}
+
+impl From<RapError> for StartFail {
+    fn from(error: RapError) -> Self {
+        StartFail::Rap(error)
+    }
+}
+
+fn refused(reason: impl Into<String>) -> StartFail {
+    StartFail::Refused(reason.into())
+}
+
+/// The epic's agent and the tool it runs with.
+pub(crate) fn epic_agent(
+    files: &FileStore,
+    project: &ProjectId,
+    agent_id: Option<&str>,
+) -> Result<(Agent, Option<String>), CliError> {
+    let Some(agent_id) = agent_id else {
+        return Ok((Agent::None, None));
+    };
+    let agents = files.list_agents(project)?;
+    let found = agents
+        .iter()
+        .find(|agent| agent.id == agent_id && agent.archived_at.is_none());
+    Ok(match found.and_then(|agent| agent.tool.clone()) {
+        Some(tool) => (Agent::Ready, Some(tool)),
+        None => (Agent::Unusable, None),
+    })
+}
+
+/// How a session of this provider gets the epic's cards done. Claude Code and Codex start one
+/// subagent for each card (Codex needs `multi_agent_v2`, which the board turns on when the
+/// session starts); any other tool does the cards itself, one after another, and says why.
+pub(crate) fn mode_for(provider: Provider) -> Mode {
+    match provider {
+        Provider::ClaudeCode => Mode::Subagents { codex: false },
+        Provider::Codex => Mode::Subagents { codex: true },
+        Provider::External(_) => Mode::Sequential {
+            reason: "the agent's tool cannot start subagents, which only Claude Code and Codex do."
+                .to_owned(),
+        },
+    }
+}
+
+/// The card whose run holds the parent session: the one the epic ran with before while it is
+/// still to do, else the last card still to do.
+pub(crate) fn pick_anchor(facts: &Facts, stored: Option<i64>) -> Option<i64> {
+    let remaining = facts.remaining();
+    stored
+        .filter(|id| remaining.contains(id))
+        .or_else(|| remaining.last().copied())
+}
+
+/// Start the run of the epic, or continue its saved parent session.
+pub(crate) fn start(
+    state: &AppState,
+    project: &ProjectId,
+    epic: &EpicId,
+) -> Result<WorkId, StartFail> {
+    let files = FileStore::open(&state.shared);
+    let facts = gather(&files, project, epic)?;
+    let row = state.rap.store.epic_run(project.as_str(), epic.as_str())?;
+    let agent_id = row.as_ref().and_then(|row| row.agent_id.clone());
+    let (agent, tool) = epic_agent(&files, project, agent_id.as_deref())?;
+    let (agent_id, tool) = match (agent, agent_id, tool) {
+        (Agent::Ready, Some(id), Some(tool)) => (id, tool),
+        (Agent::None, ..) => return Err(refused("This epic has no agent; choose one for it.")),
+        _ => {
+            return Err(refused(
+                "The epic's agent has no tool; choose a tool for it in settings.",
+            ));
+        }
+    };
+    let provider: Provider = provider_for_tool(files.shared_dir(), Some(&tool))
+        .ok_or_else(|| refused("The epic's agent has no tool this board can run."))?;
+    let remaining = facts.remaining();
+    let Some(anchor) = pick_anchor(&facts, row.and_then(|row| row.anchor_task_id)) else {
+        return Err(refused("No card of this epic is left to run."));
+    };
+    for id in &remaining {
+        if let Some(reason) = duplicate_run_blocker(state, project, *id) {
+            return Err(refused(format!("Card {id}: {reason}")));
+        }
+    }
+    // The epic's agent does every card of the run, so the session's connection may write them.
+    for id in &remaining {
+        if files.task(project, *id)?.agent_id.as_deref() != Some(agent_id.as_str()) {
+            files.assign_task_agent(project, *id, Some(&agent_id), crate::clock::now())?;
+        }
+    }
+    let (project_name, repo) = resolve_project(&files, project)?;
+    let workspace = card_workspace(state, &files, project, anchor, &facts.name, &repo)
+        .map_err(|e| refused(e.reason))?;
+    let _guard = RUN_NOW_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(reason) = duplicate_run_blocker(state, project, anchor) {
+        return Err(refused(reason));
+    }
+    match run_blocker(
+        state,
+        &workspace,
+        provider,
+        SessionPhase::Execution,
+        crate::clock::now().timestamp(),
+    ) {
+        // A busy slot or workspace only delays the run: it shows as queued.
+        Some(RunBlock::Busy(_)) | None => {}
+        Some(RunBlock::Refused(reason)) => return Err(refused(reason)),
+    }
+    let choice = choose_session(state, project, anchor, provider)?;
+    if let (Mode::Sequential { reason }, SessionChoice::Fresh(_)) = (mode_for(provider), &choice) {
+        // The person sees why the epic runs card by card in one session.
+        let _ = files.add_localized_history(
+            project,
+            anchor,
+            &format!("The epic runs card by card in one session: {reason}"),
+            "このエピックは、1 つのセッションでカードを順に進めます。サブエージェントを使えないツールのためです。",
+            crate::clock::now(),
+        );
+    }
+    let lines: Vec<CardLine> = remaining
+        .iter()
+        .map(|id| CardLine {
+            id: *id,
+            title: facts.cards[id].title.clone(),
+        })
+        .collect();
+    let plan = Plan {
+        project: &project_name,
+        epic_id: epic.as_str(),
+        epic_name: &facts.name,
+        epic_body: &facts.body,
+        cards: &lines,
+        anchor,
+        mode: mode_for(provider),
+    };
+    let build = |input: &crate::server::api::card_session::BriefInput<'_>| brief(&plan, input);
+    let title = format!("Epic {}: {}", epic.as_str(), facts.name);
+    let rank = files.task(project, anchor)?.position;
+    state.rap.store.set_epic_run_anchor(
+        project.as_str(),
+        epic.as_str(),
+        anchor,
+        crate::clock::now().timestamp(),
+    )?;
+    Ok(enqueue_card_run(
+        state,
+        &CardRun {
+            project,
+            project_name: &project_name,
+            workspace: &workspace,
+            task_id: anchor,
+            title: &title,
+            description: "",
+            rank,
+            provider,
+            brief: Some(&build),
+        },
+        &choice,
+    )?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::rap::scheduler::ExternalId;
+
+    #[test]
+    fn claude_code_and_codex_use_subagents_and_any_other_tool_falls_back_with_a_reason() {
+        assert_eq!(
+            mode_for(Provider::ClaudeCode),
+            Mode::Subagents { codex: false }
+        );
+        assert_eq!(mode_for(Provider::Codex), Mode::Subagents { codex: true });
+        let Mode::Sequential { reason } = mode_for(Provider::External(ExternalId::new("x"))) else {
+            panic!("an external tool starts no subagents");
+        };
+        assert!(reason.contains("cannot start subagents"), "{reason}");
+    }
+}

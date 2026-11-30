@@ -9,7 +9,7 @@ import type { EpicApi } from './epicApi';
 
 afterEach(cleanup);
 
-// The progress table reads the epic's series; none was started.
+// The progress table reads the epic's run; none was started.
 beforeEach(() =>
   vi.stubGlobal(
     'fetch',

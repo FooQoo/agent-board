@@ -107,6 +107,19 @@ pub(crate) fn choose_session(
     Ok(SessionChoice::Resume(saved))
 }
 
+/// What the first message of an epic's parent session is built from.
+pub(crate) struct BriefInput<'a> {
+    /// The session resumes the saved one: the message continues it.
+    pub resume: bool,
+    /// The notes of the user that wait in the card's inbox, oldest first.
+    pub notes: &'a [String],
+    /// The session publishes its work when it is done.
+    pub publish: bool,
+}
+
+/// Builds the first message of a run instead of the card's own brief.
+pub(crate) type BriefFn<'a> = &'a dyn Fn(&BriefInput<'_>) -> String;
+
 /// What a card's run needs from the card.
 pub(crate) struct CardRun<'a> {
     pub project: &'a ProjectId,
@@ -117,6 +130,8 @@ pub(crate) struct CardRun<'a> {
     pub description: &'a str,
     pub rank: i64,
     pub provider: Provider,
+    /// The first message, when it is not the card's own brief (an epic's parent session).
+    pub brief: Option<BriefFn<'a>>,
 }
 
 /// Register the card's run in `rap.db` as an authorized direct execution, with the session
@@ -148,29 +163,44 @@ pub(crate) fn enqueue_card_run(
         run.workspace,
         run.provider,
     );
-    let (brief, way) = match choice {
-        SessionChoice::Resume(_) => (
-            super::run_brief::continue_brief(
-                run.task_id,
-                run.title,
-                run.description,
-                &texts,
-                run.project_name,
+    let resume = matches!(choice, SessionChoice::Resume(_));
+    let (brief, way) = match (run.brief, choice) {
+        (Some(build), _) => (
+            build(&BriefInput {
+                resume,
+                notes: &texts,
                 publish,
-            ),
-            DeliveryWay::Resume,
+            }),
+            if resume {
+                DeliveryWay::Resume
+            } else {
+                DeliveryWay::Brief
+            },
         ),
-        SessionChoice::Fresh(_) => (
-            super::run_brief::run_brief(
-                run.task_id,
-                run.title,
-                run.description,
-                &texts,
-                run.project_name,
-                publish,
+        (None, choice) => match choice {
+            SessionChoice::Resume(_) => (
+                super::run_brief::continue_brief(
+                    run.task_id,
+                    run.title,
+                    run.description,
+                    &texts,
+                    run.project_name,
+                    publish,
+                ),
+                DeliveryWay::Resume,
             ),
-            DeliveryWay::Brief,
-        ),
+            SessionChoice::Fresh(_) => (
+                super::run_brief::run_brief(
+                    run.task_id,
+                    run.title,
+                    run.description,
+                    &texts,
+                    run.project_name,
+                    publish,
+                ),
+                DeliveryWay::Brief,
+            ),
+        },
     };
     let contract = state.rap.store.authorize_direct_execution(
         item.id,

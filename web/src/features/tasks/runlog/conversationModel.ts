@@ -17,15 +17,30 @@ export type ChatItem =
   | { type: 'note'; key: number; event: LogEvent; noteId: string | null }
   | { type: 'status'; key: number; event: LogEvent }
   /** Where a run of the card begins: the separator between two runs of the one conversation. */
-  | { type: 'run'; key: number; event: LogEvent; running?: boolean };
+  | { type: 'run'; key: number; event: LogEvent; running?: boolean }
+  /**
+   * A subagent the session started (for a card of an epic): its call, its result once it has one,
+   * and the events of its work, which are folded under the call until the reader opens them.
+   */
+  | {
+      type: 'subagent';
+      key: number;
+      call: LogEvent;
+      result: LogEvent | null;
+      nested: LogEvent[];
+    };
 
 type Calls = Map<string, { item: number; entry: number }>;
+/** The item of each subagent call, by tool id. */
+type Agents = Map<string, number>;
 
 /** The items built so far, with what is needed to add the next events without a rebuild. */
 export interface ConversationState {
   items: ChatItem[];
   /** Where each tool call sits, by tool id: its item and its entry in that item. */
   calls: Calls;
+  /** Where each subagent call sits, by tool id. */
+  agents: Agents;
   /** How many events the items hold, and the first and the last of them. */
   count: number;
   first: LogEvent | null;
@@ -35,6 +50,7 @@ export interface ConversationState {
 export const NO_ITEMS: ConversationState = {
   items: [],
   calls: new Map(),
+  agents: new Map(),
   count: 0,
   first: null,
   last: null,
@@ -51,9 +67,34 @@ function withResult(entries: ToolEntry[], at: number | null, result: LogEvent): 
  * new object; every other item keeps its identity, so a memoized component does not draw again.
  * The turn markers are not items: they only tell whether the agent is working.
  */
-function addEvents(items: ChatItem[], calls: Calls, events: readonly LogEvent[]): void {
+function addEvents(
+  items: ChatItem[],
+  calls: Calls,
+  agents: Agents,
+  events: readonly LogEvent[],
+): void {
   for (const event of events) {
     const tail = items[items.length - 1];
+    // What a subagent says and does is folded under its call. A call that is not held (an older
+    // part of the log that was left out) leaves its events in the conversation as they are.
+    const home = event.parentToolId === undefined ? undefined : agents.get(event.parentToolId);
+    const agent = home === undefined ? undefined : items[home];
+    if (home !== undefined && agent?.type === 'subagent') {
+      items[home] = { ...agent, nested: [...agent.nested, event] };
+      continue;
+    }
+    if (event.kind === 'tool_call' && event.tool?.subagent) {
+      agents.set(event.tool.id, items.length);
+      items.push({ type: 'subagent', key: event.seq, call: event, result: null, nested: [] });
+      continue;
+    }
+    const closes =
+      event.kind === 'tool_result' ? agents.get(event.result?.toolId ?? '') : undefined;
+    const closing = closes === undefined ? undefined : items[closes];
+    if (closes !== undefined && closing?.type === 'subagent') {
+      items[closes] = { ...closing, result: event };
+      continue;
+    }
     switch (event.kind) {
       case 'assistant_text': {
         const text = event.text ?? '';
@@ -140,8 +181,9 @@ export function extendConversation(
     events[previous.count - 1] === previous.last;
   const items = extends_ ? previous.items.slice() : [];
   const calls: Calls = extends_ ? new Map(previous.calls) : new Map();
-  addEvents(items, calls, extends_ ? events.slice(previous.count) : events);
-  return { items, calls, count: events.length, first, last };
+  const agents: Agents = extends_ ? new Map(previous.agents) : new Map();
+  addEvents(items, calls, agents, extends_ ? events.slice(previous.count) : events);
+  return { items, calls, agents, count: events.length, first, last };
 }
 
 /** The items of `events`, built in one go. */

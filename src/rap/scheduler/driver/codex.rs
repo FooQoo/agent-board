@@ -18,7 +18,7 @@ pub(super) struct CodexDriver;
 impl LiveDriver for CodexDriver {
     fn command(&self, request: &LaunchRequest, mode: &LaunchMode<'_>) -> ProviderCommand {
         match mode {
-            LaunchMode::Live => codex_live::command(),
+            LaunchMode::Live => codex_live::command(request),
             LaunchMode::OneShot { prompt } => build_provider_command(request, prompt),
             LaunchMode::RequestPlan { brief, data_dir } => build_request_plan_command(
                 Provider::Codex,

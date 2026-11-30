@@ -6,6 +6,7 @@ import { loadQuestionText } from '../../features/messages/ask/loadQuestion';
 import { EditDialog } from '../../features/tasks/editor/EditDialog';
 import { TaskPreviewDialog } from './TaskPreviewDialog';
 import { EpicDialog, type EpicApi } from '../../features/epics/editor/EpicDialog';
+import { RunTaskLog } from '../../features/tasks/detail/RunTaskLog';
 import { TaskProgressRow } from '../../features/tasks/card/TaskProgressRow';
 import { epicInk } from '../../features/epics/model/epic';
 import type { ProgressTaskRenderer } from '../../features/epics/editor/EpicProgressList';
@@ -160,6 +161,19 @@ export function ActionDialog({
           renderTask={renderEpicTask}
           subscribe={subscribeChanges}
           renderPlan={epicPlan}
+          renderRunLog={
+            projectId === undefined
+              ? undefined
+              : ({ taskId, title, onClose: closeLog }) => (
+                  <RunTaskLog
+                    kind="dialog"
+                    projectId={projectId}
+                    taskId={taskId}
+                    title={title}
+                    onClose={closeLog}
+                  />
+                )
+          }
           load={
             loadEpic && projectId !== undefined
               ? () => loadEpic(projectId as ProjectId, action.epic)

@@ -13,13 +13,21 @@ pub fn normalize_claude(line: &str) -> Vec<LogEvent> {
         return Vec::new();
     };
     let ts = value.get("timestamp").and_then(Value::as_str);
-    match value.get("type").and_then(Value::as_str) {
+    let mut events = match value.get("type").and_then(Value::as_str) {
         Some("assistant") => assistant(&value, ts),
         Some("user") => user(&value, ts),
         Some("system") => system(&value),
         Some("result") => result(&value),
         _ => Vec::new(),
+    };
+    // What a subagent says and does names the call that started it.
+    if let Some(parent) = value.get("parent_tool_use_id").and_then(Value::as_str) {
+        events.retain(|event| event.kind != LogKind::UserNote);
+        for event in &mut events {
+            event.parent_tool_id = Some(parent.to_owned());
+        }
     }
+    events
 }
 
 fn blocks(value: &Value) -> impl Iterator<Item = &Value> {
@@ -55,12 +63,17 @@ fn assistant(value: &Value, ts: Option<&str>) -> Vec<LogEvent> {
                     continue;
                 };
                 let (input, input_truncated) = summarize(block.get("input"));
+                // The subagent tool is `Agent` (`Task` in earlier versions of Claude Code).
+                let subagent = matches!(name, "Agent" | "Task");
+                let card_id = subagent.then(|| card_of(&input)).flatten();
                 let mut event = LogEvent::new(LogKind::ToolCall, ts);
                 event.tool = Some(ToolCall {
                     id: id.to_owned(),
                     name: name.to_owned(),
                     input,
                     input_truncated,
+                    subagent,
+                    card_id,
                 });
                 events.push(event);
             }
@@ -68,6 +81,17 @@ fn assistant(value: &Value, ts: Option<&str>) -> Vec<LogEvent> {
         }
     }
     events
+}
+
+/// The card a subagent was started for: its description begins with `Card #<id>`.
+fn card_of(description: &str) -> Option<i64> {
+    let digits: String = description
+        .trim_start()
+        .strip_prefix("Card #")?
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
+    digits.parse().ok()
 }
 
 /// The command, path, or other main argument of a tool call; else its JSON.

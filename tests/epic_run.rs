@@ -1,0 +1,365 @@
+//! The run of an epic: one press of "Run now" starts one parent session for the epic's cards, in
+//! one worktree on one branch. The provider is a stand-in `claude` script on `PATH`. Each test
+//! runs in its own process, so the `PATH` change is private.
+
+mod common;
+
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::{Duration, Instant};
+
+use chrono::Utc;
+use common::Running;
+use remote_agent_project::domain::{Actor, Assignee, Column, NewTask, ProjectId};
+use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::model::NewEpic;
+use remote_agent_project::file_store::validate::EpicId;
+use serde_json::{Value, json};
+
+/// Run number `n` (in the order the provider is started) holds while `hold-n` exists until
+/// `release-n` appears, then exits with the code in `exit-n` (0 when absent). It records its
+/// arguments, its first message, and the folder it ran in.
+fn write_fake_claude(bin: &Path, out: &Path, home: &Path) {
+    let script = format!(
+        r#"#!/bin/sh
+OUT="{out}"
+n=$(ls "$OUT" | grep -c '^args-')
+n=$((n+1))
+printf '%s\n' "$@" > "$OUT/args-$n.txt"
+pwd > "$OUT/cwd-$n.txt"
+IFS= read -r first
+printf '%s' "$first" > "$OUT/stdin-$n.txt"
+echo '{{"type":"system","subtype":"init","session_id":"stand-in-'$n'"}}'
+if [ -f "$OUT/hold-$n" ]; then
+  i=0
+  while [ ! -f "$OUT/release-$n" ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done
+fi
+if [ -f "$OUT/act" ]; then
+  # Plays the parent and its subagents: one commit for each card, then the card is moved to Done
+  # with the real CLI, under the connection the board opened for the epic's agent.
+  export RAP_HOME="{home}" RAP_AUTOSTART=0 RAP_OPEN_BROWSER=0 RAP_WATCH=poll
+  for id in $(cat "$OUT/act"); do
+    echo "$id" >> card-work.txt
+    git add -A > /dev/null 2>&1
+    git commit -q -m "feat: card $id" > /dev/null 2>&1
+    "{rap}" --project Alpha mv $id doing --actor ai > "$OUT/mv-$id.txt" 2>&1
+    "{rap}" --project Alpha mv $id done --actor ai >> "$OUT/mv-$id.txt" 2>&1
+  done
+fi
+code=0
+[ -f "$OUT/exit-$n" ] && code=$(cat "$OUT/exit-$n")
+exit "$code"
+"#,
+        out = out.display(),
+        home = home.display(),
+        rap = env!("CARGO_BIN_EXE_rap"),
+    );
+    let path = bin.join("claude");
+    std::fs::write(&path, script).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+fn git(dir: &Path, args: &[&str]) -> String {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "git {args:?}");
+    String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+struct Board {
+    _home: tempfile::TempDir,
+    out: PathBuf,
+    repo: PathBuf,
+    server: Running,
+    project: ProjectId,
+    store: FileStore,
+    agent: String,
+    cards: Vec<i64>,
+}
+
+impl Board {
+    /// A project in a git repository with an epic of three cards in two waves, `[[0], [1, 2]]`.
+    fn start() -> Board {
+        let home = tempfile::tempdir().unwrap();
+        let store = FileStore::open(&home.path().join("shared"));
+        let project = store.create_project("Alpha", Utc::now()).unwrap().id;
+        let repo = home.path().join("workspace");
+        std::fs::create_dir(&repo).unwrap();
+        let repo = std::fs::canonicalize(&repo).unwrap();
+        git(&repo, &["init", "-q", "-b", "main"]);
+        git(&repo, &["config", "user.name", "Test"]);
+        git(&repo, &["config", "user.email", "test@example.com"]);
+        std::fs::write(repo.join("a.txt"), "a\n").unwrap();
+        git(&repo, &["add", "."]);
+        git(&repo, &["commit", "-q", "-m", "first"]);
+        store.bind_folder(&project, &repo).unwrap();
+        let coder = store
+            .register_agent(&project, "Coder", "", Some("claude-code"), Utc::now())
+            .unwrap();
+        // The cards start with another agent: the epic's agent takes them over.
+        let other = store
+            .register_agent(&project, "Other", "", Some("claude-code"), Utc::now())
+            .unwrap();
+        let epic = EpicId::normalize("RUN").unwrap();
+        store
+            .create_epic(
+                &project,
+                NewEpic {
+                    id: "RUN".into(),
+                    name: "Run it".into(),
+                    color: None,
+                    draft: None,
+                    document: Some("Goal: ship the three cards.\n".into()),
+                },
+                Utc::now(),
+            )
+            .unwrap();
+        let mut cards = Vec::new();
+        for index in 0..3 {
+            let id = store
+                .create_task(
+                    &project,
+                    NewTask {
+                        title: format!("Card {}", index + 1),
+                        description: "do it".into(),
+                        assignee: Assignee::Ai,
+                        actor: Actor::Human,
+                        draft: None,
+                    },
+                    Utc::now(),
+                )
+                .unwrap()
+                .id;
+            store
+                .assign_task_agent(&project, id, Some(&other.id), Utc::now())
+                .unwrap();
+            store
+                .set_task_epic(&project, id, Some(&epic), Actor::Human, Utc::now())
+                .unwrap();
+            cards.push(id);
+        }
+        let waves = vec![vec![cards[0]], vec![cards[1], cards[2]]];
+        store
+            .set_epic_waves(&project, &epic, &waves, false, Utc::now())
+            .unwrap();
+        let out = home.path().join("out");
+        let bin = home.path().join("bin");
+        std::fs::create_dir(&out).unwrap();
+        std::fs::create_dir(&bin).unwrap();
+        write_fake_claude(&bin, &out, home.path());
+        let path = format!(
+            "{}:{}",
+            bin.display(),
+            std::env::var("PATH").unwrap_or_default()
+        );
+        unsafe { std::env::set_var("PATH", path) };
+        let server = Running::start(home.path());
+        Board {
+            _home: home,
+            out,
+            repo,
+            server,
+            project,
+            store,
+            agent: coder.id,
+            cards,
+        }
+    }
+
+    fn url(&self, tail: &str) -> String {
+        format!("/api/projects/{}/epics/RUN{tail}", self.project)
+    }
+
+    fn send(&self, method: &str, tail: &str, body: Value) -> (u16, Value) {
+        let reply = self
+            .server
+            .write(method, &self.url(tail), Some(&body.to_string()));
+        (
+            reply.status,
+            serde_json::from_str(&reply.body).unwrap_or(Value::Null),
+        )
+    }
+
+    fn assign(&self) {
+        let (status, body) = self.send("PUT", "/agent", json!({ "agentId": self.agent }));
+        assert_eq!(status, 200, "{body}");
+    }
+
+    fn view(&self) -> Value {
+        serde_json::from_str(&self.server.get(&self.url("/run")).body).unwrap()
+    }
+
+    fn runs_started(&self) -> usize {
+        std::fs::read_dir(&self.out)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().starts_with("args-"))
+            .count()
+    }
+
+    fn instruction(&self, n: usize) -> String {
+        std::fs::read_to_string(self.out.join(format!("stdin-{n}.txt"))).unwrap_or_default()
+    }
+
+    fn touch(&self, name: &str) {
+        std::fs::write(self.out.join(name), "").unwrap();
+    }
+
+    fn wait_for(&self, what: &str, done: impl Fn(&Board) -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(60);
+        while !done(self) {
+            assert!(
+                Instant::now() < deadline,
+                "timed out waiting for {what}: {} runs={}",
+                self.view(),
+                self.runs_started()
+            );
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+}
+
+impl Drop for Board {
+    fn drop(&mut self) {
+        for n in 1..10 {
+            let _ = std::fs::write(self.out.join(format!("release-{n}")), "");
+        }
+    }
+}
+
+#[test]
+fn an_epic_without_an_agent_cannot_run_and_says_why() {
+    let board = Board::start();
+    let view = board.view();
+    assert_eq!(view["state"], "idle");
+    assert_eq!(view["stop"]["kind"], "no_agent");
+    let (status, body) = board.send("POST", "/run", json!({}));
+    assert_eq!(status, 409, "{body}");
+    assert!(body["error"].as_str().unwrap().contains("no agent"));
+    assert_eq!(board.runs_started(), 0);
+}
+
+#[test]
+fn one_press_starts_one_session_in_one_worktree_with_every_card_in_order() {
+    let board = Board::start();
+    board.assign();
+    board.touch("hold-1");
+    let (status, body) = board.send("POST", "/run", json!({}));
+    assert_eq!(status, 202, "{body}");
+    assert_eq!(body["state"], "running");
+    board.wait_for("the session", |b| b.runs_started() == 1);
+    board.wait_for("its first message", |b| b.instruction(1).contains("Card 3"));
+
+    // One session for the whole epic, whose first message holds the epic and the cards in order.
+    let brief = board.instruction(1);
+    assert!(brief.contains("# Epic RUN: Run it"), "{brief}");
+    assert!(brief.contains("Goal: ship the three cards."));
+    let at = |text: &str| brief.find(text).unwrap();
+    assert!(at("Card 1") < at("Card 2") && at("Card 2") < at("Card 3"));
+    assert!(brief.contains("one commit for each card"));
+    assert!(
+        brief.contains("Do not do a card's work yourself."),
+        "{brief}"
+    );
+
+    // The epic's agent took the cards over, and the session runs in the epic's one worktree.
+    for id in &board.cards {
+        let card = board.store.task(&board.project, *id).unwrap();
+        assert_eq!(card.agent_id.as_deref(), Some(board.agent.as_str()));
+    }
+    let cwd = std::fs::read_to_string(board.out.join("cwd-1.txt")).unwrap();
+    let list = git(&board.repo, &["worktree", "list", "--porcelain"]);
+    assert_eq!(list.matches("worktree ").count(), 2, "{list}");
+    assert!(list.contains(cwd.trim()), "{cwd} not in {list}");
+
+    // The board runs the last card's session; pressing again starts nothing.
+    assert_eq!(board.view()["anchorTaskId"], board.cards[2]);
+    assert_eq!(board.view()["mode"], "subagents");
+    assert_eq!(board.view()["modeReason"], Value::Null);
+    let (status, _) = board.send("POST", "/run", json!({}));
+    assert_eq!(status, 409);
+    std::thread::sleep(Duration::from_secs(2));
+    assert_eq!(board.runs_started(), 1);
+}
+
+#[test]
+fn a_session_that_ends_early_stops_the_run_and_running_again_continues_it() {
+    let board = Board::start();
+    board.assign();
+    board.send("POST", "/run", json!({}));
+    // The stand-in ends at once, with the cards undone.
+    board.wait_for("the run to stop", |b| b.view()["state"] == "stopped");
+    let view = board.view();
+    assert_eq!(view["stop"]["kind"], "ended", "{view}");
+    assert_eq!(view["stop"]["taskId"], board.cards[0]);
+    assert_eq!(board.runs_started(), 1);
+
+    // Running again continues the same parent session, not a new one.
+    board.send("POST", "/run", json!({}));
+    board.wait_for("the second run", |b| b.runs_started() == 2);
+    let args = std::fs::read_to_string(board.out.join("args-2.txt")).unwrap();
+    assert!(
+        args.contains("stand-in-1"),
+        "resumes the saved session: {args}"
+    );
+    board.wait_for("its message", |b| {
+        b.instruction(2).contains("Continue the run of epic RUN")
+    });
+}
+
+#[test]
+fn the_old_series_routes_are_gone() {
+    let board = Board::start();
+    let reply = board.server.get(&board.url("/series"));
+    assert_eq!(reply.status, 404);
+}
+
+#[test]
+fn the_agent_of_an_epic_must_be_a_live_agent_of_the_project() {
+    let board = Board::start();
+    let (status, _) = board.send("PUT", "/agent", json!({ "agentId": "A-99" }));
+    assert_eq!(status, 409);
+    board.assign();
+    assert_eq!(board.view()["agentId"], board.agent);
+    let (status, body) = board.send("PUT", "/agent", json!({ "agentId": null }));
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["agentId"], Value::Null);
+}
+
+#[test]
+fn every_card_gets_its_commit_on_the_one_branch_and_is_done_before_the_pull_request() {
+    let board = Board::start();
+    board.assign();
+    let ids: Vec<String> = board.cards.iter().map(i64::to_string).collect();
+    std::fs::write(board.out.join("act"), ids.join(" ")).unwrap();
+    board.send("POST", "/run", json!({}));
+    board.wait_for("every card to be done", |b| {
+        b.cards
+            .iter()
+            .all(|id| b.store.task(&b.project, *id).unwrap().task_status == Column::Done)
+    });
+
+    // One branch, in the epic's one worktree: one commit for each card, in the order of the epic.
+    let worktree = std::fs::read_to_string(board.out.join("cwd-1.txt")).unwrap();
+    let log = git(
+        Path::new(worktree.trim()),
+        &["log", "--format=%s", "main..HEAD"],
+    );
+    let subjects: Vec<&str> = log.lines().rev().collect();
+    let expected: Vec<String> = board
+        .cards
+        .iter()
+        .map(|id| format!("feat: card {id}"))
+        .collect();
+    assert_eq!(subjects, expected);
+    // The board itself pushes and merges nothing: the main branch is untouched.
+    assert_eq!(
+        git(&board.repo, &["rev-list", "--count", "main"]).trim(),
+        "1"
+    );
+}

@@ -111,6 +111,16 @@ export const Card: Story = {
   },
 };
 
+/** A Todo card that waits for an earlier card of its epic: the badge sits with the statuses. */
+export const CardWaitingForItsTurn: Story = {
+  args: { task: sampleCard({ id: 9, taskStatus: 'todo', waitingFor: 7 }) },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    expect(await view.findByText('Waiting for its turn')).toBeInTheDocument();
+    expect(view.getByText('after #7')).toBeInTheDocument();
+  },
+};
+
 /** Owned attachment URLs resolve for both Markdown images and the card's attachment list. */
 export const AttachmentAvailable: Story = {
   args: { attachmentUrl: () => SAMPLE_IMAGE_URL },

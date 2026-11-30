@@ -24,8 +24,6 @@ pub enum OrchestrateCommand {
     Rm(OrchestrateTaskArgs),
     /// Give a card to an agent, or take it away with --none
     Assign(OrchestrateAssignArgs),
-    /// Start or stop the series of an epic
-    Series(OrchestrateSeriesArgs),
     /// Send Backlog cards to Todo: one card, or the cards of an epic
     Send(OrchestrateSendArgs),
 }
@@ -40,7 +38,6 @@ impl OrchestrateCommand {
             OrchestrateCommand::Stop(_) => "stop",
             OrchestrateCommand::Rm(_) => "rm",
             OrchestrateCommand::Assign(_) => "assign",
-            OrchestrateCommand::Series(_) => "series",
             OrchestrateCommand::Send(_) => "send",
         }
     }
@@ -82,22 +79,6 @@ pub struct OrchestrateAssignArgs {
     /// Take the agent away instead of giving one (not for a card in Doing)
     #[arg(long)]
     pub none: bool,
-}
-
-#[derive(Clone, Copy, Debug, clap::ValueEnum)]
-pub enum SeriesAction {
-    Start,
-    Stop,
-}
-
-#[derive(Args, Debug)]
-#[command(after_help = APPROVED_ONLY)]
-pub struct OrchestrateSeriesArgs {
-    /// Start the series (or continue a stopped one), or stop it with the cards it runs
-    #[arg(value_enum)]
-    pub action: SeriesAction,
-    /// The epic's EPIC-ID
-    pub epic: String,
 }
 
 #[derive(Args, Debug)]

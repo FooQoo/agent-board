@@ -10,6 +10,7 @@ import { TaskAgentPicker } from '../assignee/TaskAgentPicker';
 import { resolveHistoryImage } from '../../../shared/api/messageAttachment';
 import { HistoryTimeline } from '../history/HistoryTimeline';
 import { StatusLabel } from '../status/StatusLabel';
+import { WaitingBadge } from '../status/WaitingBadge';
 import { BodyDocumentView } from './BodyDocumentView';
 import { DETAIL_TABS, type DetailTab, DetailTabs, panelId, tabId } from './DetailTabs';
 import { DraftStatus } from './DraftStatus';
@@ -213,6 +214,7 @@ export function TaskDetailView({
       </h2>
       <div className="detail__meta">
         <StatusLabel kind="card" status={task.taskStatus} monitor={statusLabels === 'monitor'} />
+        {task.waitingFor !== undefined && <WaitingBadge after={task.waitingFor} />}
         {stateLabel(task) !== null && (
           <StatusLabel
             kind="agent"

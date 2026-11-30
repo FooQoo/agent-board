@@ -39,17 +39,18 @@ export function mockHandlers(
     return respond(result);
   };
 
-  // The series of an epic is run by the real server only; the sample data keeps it in memory so
+  // The run of an epic is done by the real server only; the sample data keeps it in memory so
   // the control can be tried.
-  const series = new Map<string, Record<string, unknown>>();
+  const runs = new Map<string, Record<string, unknown>>();
   const none = {
     state: 'idle',
     stop: null,
-    nextTaskId: null,
-    activeTaskIds: [],
-    startedTaskIds: [],
+    currentTaskId: null,
+    remainingTaskIds: [],
+    agentId: null,
+    anchorTaskId: null,
   };
-  const seriesKey = (params: Record<string, string | readonly string[] | undefined>) =>
+  const runKey = (params: Record<string, string | readonly string[] | undefined>) =>
     `${String(params.projectId)}/${String(params.epicId)}`;
 
   return [
@@ -63,21 +64,27 @@ export function mockHandlers(
         deniedTools: [],
       }),
     ),
-    http.get('/api/projects/:projectId/epics/:epicId/series', ({ params }) =>
-      HttpResponse.json(series.get(seriesKey(params)) ?? none),
+    http.get('/api/projects/:projectId/epics/:epicId/run', ({ params }) =>
+      HttpResponse.json(runs.get(runKey(params)) ?? none),
     ),
-    http.post('/api/projects/:projectId/epics/:epicId/series/start', ({ params }) => {
-      const next = { ...none, state: 'running' };
-      series.set(seriesKey(params), next);
+    http.post('/api/projects/:projectId/epics/:epicId/run', ({ params }) => {
+      const next = { ...(runs.get(runKey(params)) ?? none), state: 'running' };
+      runs.set(runKey(params), next);
+      return HttpResponse.json(next, { status: 202 });
+    }),
+    http.post('/api/projects/:projectId/epics/:epicId/run/stop', ({ params }) => {
+      const next = {
+        ...(runs.get(runKey(params)) ?? none),
+        state: 'stopped',
+        stop: { kind: 'person', taskId: null, message: 'A person stopped the run.' },
+      };
+      runs.set(runKey(params), next);
       return HttpResponse.json(next);
     }),
-    http.post('/api/projects/:projectId/epics/:epicId/series/stop', ({ params }) => {
-      const next = {
-        ...none,
-        state: 'stopped',
-        stop: { kind: 'person', taskId: null, message: 'A person stopped the series.' },
-      };
-      series.set(seriesKey(params), next);
+    http.put('/api/projects/:projectId/epics/:epicId/agent', async ({ params, request }) => {
+      const body = (await request.json()) as { agentId: string | null };
+      const next = { ...(runs.get(runKey(params)) ?? none), agentId: body.agentId };
+      runs.set(runKey(params), next);
       return HttpResponse.json(next);
     }),
     // The project mode is saved by the real server only; the sample data keeps every project in sparring.

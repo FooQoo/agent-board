@@ -156,6 +156,8 @@ fn tool_call(update: &Value) -> Vec<LogEvent> {
         name: tool_name(update),
         input: kept.to_owned(),
         input_truncated: truncated,
+        subagent: false,
+        card_id: None,
     });
     vec![event]
 }

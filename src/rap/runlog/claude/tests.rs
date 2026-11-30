@@ -130,3 +130,57 @@ fn json_uses_camel_case_and_only_the_fields_of_the_kind() {
     assert_eq!(result["result"]["totalBytes"], 11);
     assert_eq!(result["result"]["isError"], false);
 }
+
+const SUBAGENT: &str = include_str!("../../../../tests/fixtures/runlog/claude-subagent.jsonl");
+
+#[test]
+fn a_subagent_call_names_its_card_and_what_it_does_names_the_call() {
+    let events = run(SUBAGENT);
+    let call = events[1].tool.as_ref().unwrap();
+    assert_eq!((call.name.as_str(), call.subagent), ("Agent", true));
+    assert_eq!(call.card_id, Some(12));
+    assert_eq!(call.input, "Card #12: add the column");
+    assert_eq!(events[1].parent_tool_id, None);
+    // The subagent's prompt is not a note of the user; its words and tools carry the call's id.
+    assert!(events.iter().all(|e| e.kind != LogKind::UserNote));
+    let nested: Vec<_> = events
+        .iter()
+        .filter(|e| e.parent_tool_id.as_deref() == Some("toolu_agent1"))
+        .map(|e| e.kind)
+        .collect();
+    assert_eq!(
+        nested,
+        [
+            LogKind::AssistantText,
+            LogKind::ToolCall,
+            LogKind::ToolResult
+        ]
+    );
+    // The subagent's own tool is an ordinary call; only the parent's result closes the call.
+    let sub = events[3].tool.as_ref().unwrap();
+    assert_eq!(
+        (sub.name.as_str(), sub.subagent, sub.card_id),
+        ("Bash", false, None)
+    );
+    let done = events
+        .iter()
+        .find(|e| {
+            e.result
+                .as_ref()
+                .is_some_and(|r| r.tool_id == "toolu_agent1")
+        })
+        .unwrap();
+    assert_eq!(done.parent_tool_id, None);
+    assert!(
+        done.result
+            .as_ref()
+            .unwrap()
+            .output
+            .starts_with("DONE abc1234")
+    );
+    // A call that is still open has no result yet.
+    let second = events
+        .iter()
+        .find(|e| e.tool.as_ref().is_some_and(|t| t.id == "toolu_agent2"));
+    assert_eq!(second.unwrap().tool.as_ref().unwrap().card_id, Some(13));
+}

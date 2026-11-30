@@ -225,3 +225,68 @@ describe('runs of one card', () => {
     expect(second.items.map((item) => item.key)).toEqual([0, 1, 10, 11]);
   });
 });
+
+describe('a subagent in the conversation', () => {
+  const agent = (seq: number, id: string): LogEvent => ({
+    seq,
+    kind: 'tool_call',
+    tool: {
+      id,
+      name: 'Agent',
+      input: 'Card #5: do it',
+      inputTruncated: false,
+      subagent: true,
+      cardId: 5,
+    },
+  });
+  const nested = (event: LogEvent, parent: string): LogEvent => ({
+    ...event,
+    parentToolId: parent,
+  });
+
+  it('folds what the subagent does under its call and closes it with the call result', () => {
+    const items = buildConversation([
+      text(0),
+      agent(1, 'a'),
+      nested(text(2, 'inside'), 'a'),
+      nested(call(3, 'b'), 'a'),
+      nested(result(4, 'b'), 'a'),
+      result(5, 'a'),
+      text(6, 'after'),
+    ]);
+    expect(items.map((i) => i.type)).toEqual(['message', 'subagent', 'message']);
+    const section = items[1];
+    expect(section?.type === 'subagent' && section.nested.map((e) => e.seq)).toEqual([2, 3, 4]);
+    expect(section?.type === 'subagent' && section.result?.seq).toBe(5);
+    expect(section?.type === 'subagent' && section.call.tool?.cardId).toBe(5);
+  });
+
+  it('keeps one section for each card, in order, and a call with no result open', () => {
+    const items = buildConversation([
+      agent(0, 'a'),
+      result(1, 'a'),
+      agent(2, 'c'),
+      nested(text(3), 'c'),
+    ]);
+    const sections = items.filter((i) => i.type === 'subagent');
+    expect(sections).toHaveLength(2);
+    expect(sections[0]?.type === 'subagent' && sections[0].result).not.toBeNull();
+    expect(sections[1]?.type === 'subagent' && sections[1].result).toBeNull();
+  });
+
+  it('leaves the events of a subagent whose call is not held in the conversation', () => {
+    const items = buildConversation([nested(text(0, 'orphan'), 'gone'), text(1, 'next')]);
+    expect(items.map((i) => i.type)).toEqual(['message']);
+  });
+
+  it('builds on from the previous items as events arrive', () => {
+    const first = [agent(0, 'a'), nested(text(1), 'a')];
+    const before = extendConversation(NO_ITEMS, first);
+    const after = extendConversation(before, [...first, nested(text(2), 'a'), result(3, 'a')]);
+    const section = after.items[0];
+    expect(section?.type === 'subagent' && section.nested).toHaveLength(2);
+    expect(section?.type === 'subagent' && section.result?.seq).toBe(3);
+    const earlier = before.items[0];
+    expect(earlier?.type === 'subagent' && earlier.nested).toHaveLength(1);
+  });
+});

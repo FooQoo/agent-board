@@ -103,6 +103,7 @@ pub(super) fn deliver(
             description: &task.description,
             rank: task.position,
             provider: plan.provider,
+            brief: None,
         },
         &choice,
     )

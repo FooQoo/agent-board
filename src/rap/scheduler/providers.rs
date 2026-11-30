@@ -25,6 +25,15 @@ fn git_root_overrides(request: &LaunchRequest) -> Vec<String> {
     vec!["-c".into(), writable_roots_override(&roots)]
 }
 
+/// The flags that turn on Codex's subagents for a session whose brief asks for them.
+fn subagent_flags(request: &LaunchRequest) -> Vec<String> {
+    if request.wants_subagents() {
+        vec!["-c".into(), super::subagents::CODEX_SUBAGENTS.into()]
+    } else {
+        Vec::new()
+    }
+}
+
 /// Builds the non-interactive CLI invocation for Codex or Claude Code from a
 /// claimed RAP launch request, honoring planning vs. execution and resume.
 pub fn build_provider_command(request: &LaunchRequest, prompt: &str) -> ProviderCommand {
@@ -46,6 +55,7 @@ pub fn build_provider_command(request: &LaunchRequest, prompt: &str) -> Provider
                 ];
                 args.extend(git_root_overrides(request));
                 args.extend(codex_network::exec_flags(request.claim.phase));
+                args.extend(subagent_flags(request));
                 args.extend([native_id.clone(), "--json".into(), prompt.into()]);
                 ProviderCommand {
                     program: "codex".into(),
@@ -59,6 +69,7 @@ pub fn build_provider_command(request: &LaunchRequest, prompt: &str) -> Provider
                 let mut args = vec!["exec".into(), "--json".into(), "-s".into(), sandbox.into()];
                 args.extend(git_root_overrides(request));
                 args.extend(codex_network::exec_flags(request.claim.phase));
+                args.extend(subagent_flags(request));
                 args.extend(["-C".into(), ws, prompt.into()]);
                 ProviderCommand {
                     program: "codex".into(),
@@ -196,6 +207,26 @@ mod tests {
             contract_document: None,
             is_direct_execution: true,
             connection_secret: None,
+        }
+    }
+
+    #[test]
+    fn a_codex_session_whose_brief_asks_for_subagents_turns_them_on() {
+        use crate::rap::scheduler::SUBAGENTS_MARKER;
+        let ws = tempfile::tempdir().unwrap();
+        let has_flag = |args: &[String]| {
+            args.windows(2)
+                .any(|pair| pair[0] == "-c" && pair[1] == "features.multi_agent_v2=true")
+        };
+        for native in [None, Some("abc")] {
+            let mut request = request_in(ws.path(), SessionPhase::Execution, native);
+            assert!(!has_flag(&build_provider_command(&request, "go").args));
+            assert!(!has_flag(&super::super::codex_live::command(&request).args));
+            request.contract_document = Some(format!("{SUBAGENTS_MARKER}\n# Epic").into_bytes());
+            assert!(has_flag(&build_provider_command(&request, "go").args));
+            // The global flag comes before the subcommand of the live session.
+            let live = super::super::codex_live::command(&request).args;
+            assert!(has_flag(&live) && live[2] == "app-server", "{live:?}");
         }
     }
 

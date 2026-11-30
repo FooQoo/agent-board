@@ -66,6 +66,8 @@ function itemTime(item: ChatItem): number | null {
       const first = item.entries[0];
       return timeOf((first?.call ?? first?.result)?.ts);
     }
+    case 'subagent':
+      return timeOf(item.call.ts);
     default:
       return timeOf(item.event.ts);
   }

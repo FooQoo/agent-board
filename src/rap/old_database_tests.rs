@@ -8,13 +8,18 @@ use rusqlite::Connection;
 use super::scheduler::{ExternalId, Provider, SchedulerStore};
 use super::{APPLICATION_ID, MIGRATIONS, RapStore, WorkId};
 
-/// The schema as it was before the last migration: the database file of an older version.
+/// The schema as it was before the migration that lifted the fixed provider list: the database
+/// file of an older version.
 fn write_old_database(path: &Path) {
     let connection = Connection::open(path).unwrap();
     connection
         .pragma_update(None, "application_id", APPLICATION_ID)
         .unwrap();
-    let old = &MIGRATIONS[..MIGRATIONS.len() - 1];
+    let lifted = MIGRATIONS
+        .iter()
+        .position(|migration| *migration == include_str!("scheduler_providers.sql"))
+        .unwrap();
+    let old = &MIGRATIONS[..lifted];
     for (migration, version) in old.iter().zip(1_i64..) {
         connection.execute_batch(migration).unwrap();
         connection

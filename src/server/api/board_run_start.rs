@@ -14,6 +14,7 @@ use super::rap::now_secs;
 use super::rap_bridge::{
     RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, run_blocker, task_provider,
 };
+use crate::server::epic_order::order_blocker;
 
 /// Why a card's run was not started.
 #[derive(Debug)]
@@ -35,6 +36,16 @@ pub(crate) enum Refusal {
     Busy,
     /// The card's workspace (its git worktree) could not be prepared.
     Workspace,
+    /// A card before this one in its epic's order is not done (its id).
+    Order(i64),
+}
+
+/// Whether a start keeps to the order of the card's epic.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Order {
+    Keep,
+    /// A person chose to run the card out of order.
+    Ignore,
 }
 
 fn refused(kind: Refusal, reason: impl Into<String>) -> StartError {
@@ -51,7 +62,7 @@ pub(crate) fn start_board_run(
     project: &ProjectId,
     task_id: i64,
 ) -> Result<WorkId, StartError> {
-    start_card_run(state, project, task_id, false)
+    start_card_run(state, project, task_id, false, Order::Keep)
 }
 
 /// [`start_board_run`], or with `queue_when_busy` a run that waits for a free slot or
@@ -62,9 +73,18 @@ pub(crate) fn start_card_run(
     project: &ProjectId,
     task_id: i64,
     queue_when_busy: bool,
+    order: Order,
 ) -> Result<WorkId, StartError> {
     let files = FileStore::open(&state.shared);
     let task = files.task(project, task_id).map_err(StartError::Cli)?;
+    if order == Order::Keep
+        && let Some(blocker) = order_blocker(&files, project, task_id).map_err(StartError::Cli)?
+    {
+        return Err(refused(
+            Refusal::Order(blocker),
+            format!("Card #{blocker}, which comes before this card in its epic, is not done."),
+        ));
+    }
     let (project_name, repo) = resolve_project(&files, project).map_err(StartError::Cli)?;
     let provider = task_provider(&files, project, task_id)
         .map_err(StartError::Cli)?
@@ -118,6 +138,7 @@ pub(crate) fn start_card_run(
             description: &task.description,
             rank: task.position,
             provider,
+            brief: None,
         },
         &choice,
     )

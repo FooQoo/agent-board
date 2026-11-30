@@ -265,7 +265,7 @@ export function RunLogView({
                 >
                   <RunLogRow
                     row={row}
-                    opened={row.type === 'tools' ? opened : NO_KEYS}
+                    opened={row.type === 'tools' || row.type === 'subagent' ? opened : NO_KEYS}
                     streaming={last && working && row.type === 'message'}
                     running={last && working && row.type === 'tools'}
                     onToggle={toggle}

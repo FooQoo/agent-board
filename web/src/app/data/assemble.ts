@@ -14,6 +14,7 @@ import type {
   SummaryTask,
 } from '../../shared/data/api';
 import type { DocumentData } from '../../shared/data/core';
+import { waitingForByTask } from '../../features/epics/model/waitingFor';
 
 /**
  * What the app builds from the data layer. The list shows `TaskSummary` cards made from the
@@ -88,10 +89,15 @@ export function toEpic(epic: SummaryEpic): Epic {
 export function toBoardView(summary: Summary): BoardView {
   const counts: Record<string, EpicTaskCounts> = {};
   for (const epic of summary.epics) counts[epic.id] = { ...epic.progress };
+  const cards = summary.tasks.map((task) => toTaskSummary(task, summary.epics));
+  const waiting = waitingForByTask(cards, summary.epics);
   return {
     project: summary.project,
     version: summary.version,
-    tasks: summary.tasks.map((task) => toTaskSummary(task, summary.epics)),
+    tasks: cards.map((card) => {
+      const blocker = waiting.get(card.id);
+      return blocker === undefined ? card : { ...card, waitingFor: blocker };
+    }),
     epics: summary.epics.map(toEpic),
     epicTaskCounts: counts,
     problems: summary.problems,

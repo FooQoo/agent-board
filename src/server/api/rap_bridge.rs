@@ -6,7 +6,7 @@ use axum::extract::{Path as AxumPath, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
-use super::board_run_start::{StartError, start_card_run};
+use super::board_run_start::{Order, Refusal, StartError, start_card_run};
 use super::parse_task_id;
 use super::rap::rap_error;
 use crate::domain::ProjectId;
@@ -19,7 +19,7 @@ use crate::server::store::parse_project_id;
 
 /// Maps an agent's tool name to the RAP provider that runs it; `None` for no tool or an
 /// unknown one.
-pub(super) fn provider_for_tool(shared: &Path, tool: Option<&str>) -> Option<Provider> {
+pub(crate) fn provider_for_tool(shared: &Path, tool: Option<&str>) -> Option<Provider> {
     match tool? {
         "claude-code" => Some(Provider::ClaudeCode),
         "codex" => Some(Provider::Codex),
@@ -36,7 +36,7 @@ pub(super) fn provider_for_tool(shared: &Path, tool: Option<&str>) -> Option<Pro
 }
 
 /// The provider of the tool set on the agent a task is assigned to.
-pub(super) fn task_provider(
+pub(crate) fn task_provider(
     files: &FileStore,
     project: &ProjectId,
     task_id: i64,
@@ -50,6 +50,7 @@ pub(super) fn task_provider(
 pub(super) async fn run_board_task(
     State(state): State<Arc<AppState>>,
     AxumPath((raw_project, raw_id)): AxumPath<(String, String)>,
+    body: axum::body::Bytes,
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
@@ -59,9 +60,21 @@ pub(super) async fn run_board_task(
         Ok(id) => id,
         Err(response) => return *response,
     };
-    let started =
-        tokio::task::spawn_blocking(move || start_card_run(&state, &project_id, task_id, true))
-            .await;
+    // `{"ignoreOrder": true}` is a person's choice to run the card before the cards that come
+    // first in its epic; it is recorded in the card's history.
+    let ignore = serde_json::from_slice::<serde_json::Value>(&body)
+        .ok()
+        .and_then(|v| v.get("ignoreOrder").and_then(serde_json::Value::as_bool))
+        .unwrap_or(false);
+    let order = if ignore { Order::Ignore } else { Order::Keep };
+    let started = tokio::task::spawn_blocking(move || {
+        let started = start_card_run(&state, &project_id, task_id, true, order);
+        if ignore && started.is_ok() {
+            note_out_of_order(&state, &project_id, task_id);
+        }
+        started
+    })
+    .await;
     match started {
         Ok(Ok(work_id)) => (
             StatusCode::ACCEPTED,
@@ -70,6 +83,18 @@ pub(super) async fn run_board_task(
             .into_response(),
         Ok(Err(StartError::Cli(error))) => rap_error_response(&error),
         Ok(Err(StartError::Rap(error))) => rap_error(error),
+        Ok(Err(StartError::Refused {
+            kind: Refusal::Order(blocker),
+            reason,
+        })) => (
+            StatusCode::CONFLICT,
+            Json(serde_json::json!({
+                "error": reason,
+                "code": "blocked_by_order",
+                "blockedBy": blocker,
+            })),
+        )
+            .into_response(),
         Ok(Err(StartError::Refused { reason, .. })) => (
             StatusCode::CONFLICT,
             Json(serde_json::json!({ "error": reason })),
@@ -83,11 +108,23 @@ pub(super) async fn run_board_task(
     }
 }
 
+/// Records in the card's history that a person ran it before the cards that come first.
+fn note_out_of_order(state: &AppState, project_id: &ProjectId, task_id: i64) {
+    let files = FileStore::open(&state.shared);
+    let _ = files.add_localized_history(
+        project_id,
+        task_id,
+        "A person ran this card out of the order of its epic.",
+        "人が、エピックの順番を無視してこのカードを実行しました。",
+        crate::clock::now(),
+    );
+}
+
 /// Serializes the duplicate check and the enqueue of "Run now" requests.
-pub(super) static RUN_NOW_LOCK: Mutex<()> = Mutex::new(());
+pub(crate) static RUN_NOW_LOCK: Mutex<()> = Mutex::new(());
 
 /// Why a run cannot start because work for the same task is already queued or running.
-pub(super) fn duplicate_run_blocker(
+pub(crate) fn duplicate_run_blocker(
     state: &AppState,
     project_id: &ProjectId,
     task_id: i64,
@@ -135,6 +172,13 @@ pub(super) async fn board_task_run_state(
             );
             let mut body = serde_json::to_value(run).unwrap_or_default();
             body["savedSession"] = saved.into();
+            // The card of the epic's order that keeps this card from running yet, if any.
+            let files = FileStore::open(&state.shared);
+            body["orderBlockedBy"] =
+                crate::server::epic_order::order_blocker(&files, &project_id, task_id)
+                    .ok()
+                    .flatten()
+                    .into();
             Json(body).into_response()
         }
         Err(error) => rap_error(error),
@@ -143,13 +187,13 @@ pub(super) async fn board_task_run_state(
 
 /// Why a run cannot start now: a running session holds the slot or workspace (`Busy`, so the
 /// run can wait its turn), or something else stops it and waiting would not help (`Refused`).
-pub(super) enum RunBlock {
+pub(crate) enum RunBlock {
     Busy(String),
     Refused(String),
 }
 
 impl RunBlock {
-    pub(super) fn into_reason(self) -> String {
+    pub(crate) fn into_reason(self) -> String {
         match self {
             RunBlock::Busy(reason) | RunBlock::Refused(reason) => reason,
         }
@@ -178,7 +222,7 @@ pub(super) fn plan_run_blocker(
 
 /// The slot, workspace, and provider checks of a manual run. Planning sessions and sessions
 /// that wait for an answer hold less than other sessions (see the scheduler's `capacity`).
-pub(super) fn run_blocker(
+pub(crate) fn run_blocker(
     state: &AppState,
     workspace: &Path,
     provider: Provider,

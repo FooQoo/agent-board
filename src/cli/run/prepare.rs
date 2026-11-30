@@ -62,7 +62,6 @@ fn access(command: &Command) -> Access {
             | OrchestrateCommand::Stop(_)
             | OrchestrateCommand::Rm(_)
             | OrchestrateCommand::Assign(_)
-            | OrchestrateCommand::Series(_)
             | OrchestrateCommand::Send(_) => Access::ReadProject,
             OrchestrateCommand::Request(_) | OrchestrateCommand::End => Access::ChangeProject,
         },

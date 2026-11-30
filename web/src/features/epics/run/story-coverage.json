@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "owner": "U3",
+  "files": [
+    {
+      "file": "features/epics/run/EpicRunControl.tsx",
+      "exports": [
+        {
+          "name": "EpicRunControl",
+          "stories": [
+            {
+              "id": "epic-run-epicruncontrol--idle",
+              "states": ["enabled", "run now button", "no status line"],
+              "interaction": true
+            },
+            {
+              "id": "epic-run-epicruncontrol--choose-agent",
+              "states": ["agent select", "choice"],
+              "interaction": true
+            },
+            {
+              "id": "epic-run-epicruncontrol--no-agent",
+              "states": ["disabled", "no agent reason"],
+              "interaction": true
+            },
+            {
+              "id": "epic-run-epicruncontrol--running",
+              "states": ["running", "stop button", "current card line"],
+              "interaction": true
+            },
+            {
+              "id": "epic-run-epicruncontrol--with-log",
+              "states": ["log button", "after a run"],
+              "interaction": true
+            },
+            {
+              "id": "epic-run-epicruncontrol--stopped-for-question",
+              "states": ["stopped", "question reason", "continue button"],
+              "interaction": false
+            },
+            {
+              "id": "epic-run-epicruncontrol--stopped-for-failure",
+              "states": ["stopped", "failure reason", "error tone"],
+              "interaction": false
+            },
+            {
+              "id": "epic-run-epicruncontrol--stopped-early",
+              "states": ["stopped", "session ended"],
+              "interaction": false
+            },
+            {
+              "id": "epic-run-epicruncontrol--sequential",
+              "states": ["idle", "simple version", "reason"],
+              "interaction": false
+            },
+            {
+              "id": "epic-run-epicruncontrol--nothing-left",
+              "states": ["nothing left", "disabled"],
+              "interaction": false
+            },
+            {
+              "id": "epic-run-epicruncontrol--stopped-by-person",
+              "states": ["stopped", "person stop"],
+              "interaction": false
+            },
+            {
+              "id": "epic-run-epicruncontrol--start-failed",
+              "states": ["error", "server reason"],
+              "interaction": false
+            },
+            {
+              "id": "epic-run-epicruncontrol--busy",
+              "states": ["disabled", "busy"],
+              "interaction": false
+            },
+            {
+              "id": "epic-run-epicruncontrol--japanese",
+              "states": ["japanese locale", "continue button"],
+              "interaction": false
+            },
+            {
+              "id": "epic-run-epicruncontrol--narrow",
+              "states": ["narrow width", "wrapping"],
+              "interaction": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
