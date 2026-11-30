@@ -146,6 +146,7 @@ impl LogTail {
             };
             let mut event = LogEvent::new(LogKind::UserNote, note.ts.as_deref());
             event.text = Some(note.text);
+            event.note_id = note.note_id;
             each(self.normalizer.number(event));
         }
     }
@@ -318,5 +319,30 @@ mod tests {
         assert_eq!(at[2].0, output_events + 2);
         let seqs: Vec<u64> = whole.iter().map(|e| e.seq).collect();
         assert_eq!(seqs, (0..whole.len() as u64).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn a_note_keeps_its_id_and_an_old_line_has_none() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("attempt-1.jsonl");
+        let notes = dir.path().join("attempt-1.notes.jsonl");
+        std::fs::write(&path, "").unwrap();
+        std::fs::write(
+            &notes,
+            "{\"offset\":0,\"text\":\"old\"}\n{\"offset\":0,\"text\":\"new\",\"noteId\":\"N-7\"}\n",
+        )
+        .unwrap();
+        let mut tail = LogTail::new(path, LogProvider::Claude).with_notes(notes);
+        let mut events = tail.poll().unwrap();
+        tail.finish(|event| events.push(event));
+        let ids: Vec<Option<&str>> = events.iter().map(|e| e.note_id.as_deref()).collect();
+        assert_eq!(ids, vec![None, Some("N-7")]);
+        let json = serde_json::to_string(&events[1]).unwrap();
+        assert!(json.contains("\"noteId\":\"N-7\""));
+        assert!(
+            !serde_json::to_string(&events[0])
+                .unwrap()
+                .contains("noteId")
+        );
     }
 }

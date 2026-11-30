@@ -230,6 +230,23 @@ fn a_note_for_a_running_card_is_typed_into_its_live_session_and_the_session_ends
             .collect();
         assert_eq!(notes.len(), 1, "{}", log.body);
         assert!(notes[0].contains("Use the new API."), "{}", notes[0]);
+        // The event names the note, and the id is the one the card's note list shows.
+        let list = board
+            .server
+            .get(&board.url(&format!("tasks/{}/notes", board.card)));
+        assert_eq!(list.status, 200, "{}", list.body);
+        let list: Value = serde_json::from_str(&list.body).unwrap();
+        let id = list
+            .as_array()
+            .or_else(|| list["notes"].as_array())
+            .and_then(|all| all.first())
+            .and_then(|note| note["id"].as_str())
+            .unwrap_or_else(|| panic!("a note id in {list}"));
+        assert!(
+            notes[0].contains(&format!("\"noteId\":\"{id}\"")),
+            "{}",
+            notes[0]
+        );
     }
 
     // Once the run is over nothing is live, so a note waits (the card resumes its session).

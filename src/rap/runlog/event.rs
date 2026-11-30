@@ -66,6 +66,10 @@ pub struct LogEvent {
     pub status: Option<LogStatus>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
+    /// The id of the note a `user_note` event shows, the `id` of the entry in the card's note
+    /// list. Absent on events from before notes carried an id and on every other kind.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note_id: Option<String>,
 }
 
 impl LogEvent {
@@ -79,6 +83,7 @@ impl LogEvent {
             result: None,
             status: None,
             detail: None,
+            note_id: None,
         }
     }
 }
