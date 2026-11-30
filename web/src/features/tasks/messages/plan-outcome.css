@@ -1,0 +1,60 @@
+/* What became of a request that names no card: its state, the cards it made, or why it failed. */
+.plan-outcome {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--r-border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.plan-outcome[data-state="failed"] {
+  border-color: var(--destructive);
+}
+
+.plan-outcome__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--r-text2);
+}
+
+.plan-outcome__text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.plan-outcome__cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-outcome__cards a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--r-border);
+  border-radius: 9999px;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.plan-outcome__cards a:hover {
+  background: var(--r-lane);
+}
+
+.plan-outcome__cards a:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--r-surface),
+    0 0 0 4px var(--r-text2);
+}

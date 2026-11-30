@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::qa::{QuestionStatus, QuestionView, RequestStatus, RequestView};
+use super::qa::{PlanState, PlanView, QuestionStatus, QuestionView, RequestStatus, RequestView};
 use super::reader::ProjectSnapshot;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -37,6 +37,9 @@ pub struct Message {
     pub created_at: String,
     pub tasks: Vec<i64>,
     pub epic_id: Option<String>,
+    /// The planning of a request that names no card; absent for everything else.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan: Option<PlanView>,
 }
 
 /// What the two kinds have in common.
@@ -77,6 +80,7 @@ impl MessageSource for Question<'_> {
             created_at: crate::clock::format_utc(q.created_at),
             tasks: q.tasks.clone(),
             epic_id: None,
+            plan: None,
         }
     }
 }
@@ -89,11 +93,23 @@ impl MessageSource for Request<'_> {
             kind: MessageKind::Request,
             from: Party::Human,
             to: Party::Ai,
-            turn: (r.status == RequestStatus::Open).then_some(Party::Ai),
+            turn: match (&r.plan, r.status) {
+                (Some(plan), RequestStatus::Accepted) => match plan.state {
+                    PlanState::Planning => Some(Party::Ai),
+                    // Over: the person looks at the outcome, until it is no longer listed.
+                    PlanState::Done | PlanState::Failed => r
+                        .plan
+                        .as_ref()
+                        .is_some_and(|p| p.listed(crate::clock::now()))
+                        .then_some(Party::Human),
+                },
+                (_, status) => (status == RequestStatus::Open).then_some(Party::Ai),
+            },
             title: title_of(&r.body),
             created_at: crate::clock::format_utc(r.created_at),
             tasks: Vec::new(),
             epic_id: None,
+            plan: r.plan.clone(),
         }
     }
 }

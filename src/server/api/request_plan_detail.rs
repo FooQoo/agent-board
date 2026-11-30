@@ -25,15 +25,15 @@ pub(super) struct CreatedByPlan {
 
 #[derive(Debug, serde::Serialize)]
 pub(super) struct CreatedEpic {
-    id: String,
-    name: String,
+    pub(super) id: String,
+    pub(super) name: String,
 }
 
 #[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct CreatedTask {
     pub(super) id: i64,
-    title: String,
+    pub(super) title: String,
     pub(super) task_status: String,
 }
 

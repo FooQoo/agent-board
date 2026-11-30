@@ -100,6 +100,8 @@ struct RequestFront {
         skip_serializing_if = "Option::is_none"
     )]
     acknowledged_at: Option<DateTime<Utc>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    plan: Option<super::plan::PlanFront>,
 }
 
 fn invalid(error: impl std::fmt::Display) -> Defect {
@@ -170,6 +172,7 @@ pub fn parse_message(id: &str, text: &str) -> Result<Message, Defect> {
                     delivered_at: f.delivered_at,
                     acknowledged_at: f.acknowledged_at,
                 },
+                plan: f.plan.map(Into::into),
             }))
         }
         _ => Err(defect(
@@ -218,6 +221,7 @@ pub fn render_message(message: &Message) -> Result<String, Defect> {
                 delivery_way: r.delivery.way,
                 delivered_at: r.delivery.delivered_at,
                 acknowledged_at: r.delivery.acknowledged_at,
+                plan: r.plan.as_ref().map(Into::into),
             }),
             &r.body,
         ),
@@ -320,9 +324,11 @@ mod tests {
             created_at: at,
             target: None,
             delivery: Delivery::default(),
+            plan: None,
         };
         let written = render_message(&Message::Request(r.clone())).unwrap();
         assert!(!written.contains("target"));
+        assert!(!written.contains("plan"));
         assert_eq!(parse_message("Q-2", &written).unwrap(), Message::Request(r));
     }
 
@@ -357,6 +363,56 @@ mod tests {
         early.delivery.way = None;
         early.delivery.acknowledged_at = Some(parse_utc("2026-11-17T09:06:00Z").unwrap());
         assert!(check_message(&Message::Request(early), "Q-3").is_some());
+    }
+
+    #[test]
+    fn a_plan_round_trips_and_is_checked() {
+        use crate::file_store::qa::{Plan, PlanFailure, PlanState, check_message};
+        let at = parse_utc("2026-11-17T10:00:00Z").unwrap();
+        let mut r = Request {
+            id: "Q-4".into(),
+            body: "Plan it.".into(),
+            accepted_at: Some(at),
+            withdrawn_at: None,
+            created_at: at,
+            target: None,
+            delivery: Delivery::default(),
+            plan: Some(Plan::started()),
+        };
+        assert!(check_message(&Message::Request(r.clone()), "Q-4").is_none());
+        let written = render_message(&Message::Request(r.clone())).unwrap();
+        assert!(written.contains("state: planning"), "{written}");
+        assert_eq!(
+            parse_message("Q-4", &written).unwrap(),
+            Message::Request(r.clone())
+        );
+        r.plan = Some(Plan {
+            state: PlanState::Done,
+            ended_at: Some(at),
+            cards: vec![12, 13],
+            epic_id: Some("E-2".into()),
+            failure: None,
+        });
+        assert!(check_message(&Message::Request(r.clone()), "Q-4").is_none());
+        let written = render_message(&Message::Request(r.clone())).unwrap();
+        assert_eq!(
+            parse_message("Q-4", &written).unwrap(),
+            Message::Request(r.clone())
+        );
+        r.plan = Some(Plan {
+            state: PlanState::Failed,
+            ended_at: Some(at),
+            cards: Vec::new(),
+            epic_id: None,
+            failure: Some(PlanFailure::Error),
+        });
+        assert!(check_message(&Message::Request(r.clone()), "Q-4").is_none());
+        // A plan that is over without an end time, or on a request with a card, is a defect.
+        r.plan.as_mut().unwrap().ended_at = None;
+        assert!(check_message(&Message::Request(r.clone()), "Q-4").is_some());
+        r.plan = Some(Plan::started());
+        r.target = Some(3);
+        assert!(check_message(&Message::Request(r), "Q-4").is_some());
     }
 
     #[test]

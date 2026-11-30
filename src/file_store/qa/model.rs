@@ -89,6 +89,8 @@ pub struct Request {
     pub target: Option<i64>,
     /// How and when the note reached the agent. Empty unless there is a target.
     pub delivery: super::note::Delivery,
+    /// The planning of a request with no target card; `None` until the board starts it.
+    pub plan: Option<super::plan::Plan>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -124,7 +124,9 @@ fn reply_defect(question: &Question) -> Option<Defect> {
 }
 
 fn request_defect(request: &Request) -> Option<Defect> {
-    body_defect(&request.body, MAX_REQUEST_CHARS).or_else(|| super::note::note_defect(request))
+    body_defect(&request.body, MAX_REQUEST_CHARS)
+        .or_else(|| super::note::note_defect(request))
+        .or_else(|| super::plan::plan_defect(request))
 }
 
 /// The first defect of a message whose folder is `folder_id`.

@@ -118,6 +118,23 @@ export interface SummaryQuestion {
 export type MessageType = 'question' | 'request';
 export type MessageParty = 'ai' | 'human';
 
+/** How the planning of a request that names no card stands. */
+export type MessagePlanState = 'planning' | 'done' | 'failed';
+/** Why a plan made no card: the session failed, a person stopped it, or it made none. */
+export type MessagePlanFailure = 'error' | 'stopped' | 'empty';
+
+/** The planning of a request that names no card: it stays listed while a session plans it, and after. */
+export interface MessagePlan {
+  state: MessagePlanState;
+  /** When the planning session ended; null while it plans. */
+  endedAt: string | null;
+  /** The cards the plan made. */
+  cards: number[];
+  /** The epic the plan made, when it made one. */
+  epicId: string | null;
+  failure: MessagePlanFailure | null;
+}
+
 /**
  * A question or a request in one shape. `turn` is who has to act (`null`: over; the server lists
  * open items only). The `id` is `Q-<n>`.
@@ -133,6 +150,8 @@ export interface Message {
   createdAt: string;
   tasks: number[];
   epicId: string | null;
+  /** The planning of a request with no card; absent for every other message. */
+  plan?: MessagePlan;
 }
 
 export interface Summary {
