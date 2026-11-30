@@ -531,7 +531,7 @@ fn a_restart_repairs_retries_and_reports_without_deleting() {
 
 #[test]
 fn a_finished_cards_worktree_whose_branch_is_in_main_goes_at_the_next_sweep() {
-    use super::lifecycle::CardFate;
+    use super::sweep::CardFate;
     let f = fixture();
     // A card that made no commit, and one whose commit was merged into main but never pushed.
     let empty = f
@@ -566,7 +566,7 @@ fn a_finished_cards_worktree_whose_branch_is_in_main_goes_at_the_next_sweep() {
 
 #[test]
 fn a_finished_cards_pushed_branch_that_is_not_in_main_is_kept_for_a_week_and_then_removed() {
-    use super::lifecycle::{CardFate, RETENTION_SECONDS};
+    use super::sweep::{CardFate, RETENTION_SECONDS};
     let f = fixture();
     let remote = add_remote(&f);
     let row = f
@@ -601,7 +601,7 @@ fn a_finished_cards_pushed_branch_that_is_not_in_main_is_kept_for_a_week_and_the
 
 #[test]
 fn a_worktree_that_holds_unsaved_work_is_kept_with_its_reason_and_never_swept_away() {
-    use super::lifecycle::{CardFate, RETENTION_SECONDS};
+    use super::sweep::{CardFate, RETENTION_SECONDS};
     let f = fixture();
     let dirty = f
         .manager
@@ -629,7 +629,7 @@ fn a_worktree_that_holds_unsaved_work_is_kept_with_its_reason_and_never_swept_aw
 
 #[test]
 fn the_worktree_of_a_deleted_card_goes_only_when_it_holds_nothing() {
-    use super::lifecycle::CardFate;
+    use super::sweep::CardFate;
     let f = fixture();
     let clean = f
         .manager
@@ -650,7 +650,7 @@ fn the_worktree_of_a_deleted_card_goes_only_when_it_holds_nothing() {
 
 #[test]
 fn an_archived_cards_worktree_goes_even_with_unsaved_work_and_its_commits_stay_on_the_branch() {
-    use super::lifecycle::CardFate;
+    use super::sweep::CardFate;
     let f = fixture();
     let dirty = f
         .manager
@@ -672,7 +672,7 @@ fn an_archived_cards_worktree_goes_even_with_unsaved_work_and_its_commits_stay_o
 
 #[test]
 fn a_worktree_locked_by_someone_else_is_kept_with_the_reason() {
-    use super::lifecycle::CardFate;
+    use super::sweep::CardFate;
     let f = fixture();
     let row = f
         .manager

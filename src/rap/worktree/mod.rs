@@ -12,6 +12,7 @@ pub mod sandbox;
 mod settings;
 pub mod setup;
 mod store;
+mod sweep;
 #[cfg(test)]
 mod tests;
 
@@ -24,8 +25,9 @@ use serde::Serialize;
 pub use exec::GitError;
 pub use git::ListedWorktree;
 use git::{Git, shared_reason};
-pub use lifecycle::{CardFate, Inspection, RETENTION_SECONDS, Reconcile, Sweep};
+pub use lifecycle::{Inspection, Reconcile};
 pub use settings::ProjectWorktreeSettings;
+pub use sweep::{CardFate, RETENTION_SECONDS, Sweep};
 
 use super::{RapError, RapStore};
 
