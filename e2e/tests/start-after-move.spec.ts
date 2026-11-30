@@ -136,7 +136,8 @@ test('PC: nothing is asked for an agent move; No and closing only move the card;
   await sendFromDetails(page, /Answer Yes/);
   await page.getByRole('dialog', { name: QUESTION }).getByRole('button', { name: 'Yes' }).click();
   await expect(page.getByRole('dialog', { name: QUESTION })).toHaveCount(0);
-  await expect.poll(() => laneOf(WITH_TOOL, yes)).toBe('todo');
+  // Run now starts the agent from the board, so the card is in Doing and running (not Todo).
+  await expect.poll(() => laneOf(WITH_TOOL, yes)).toBe('doing');
   await expect.poll(() => runState(WITH_TOOL, yes)).toMatch(/queued|running/);
 });
 

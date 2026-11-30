@@ -112,6 +112,37 @@ fn a_paused_or_stopped_card_stops_the_series() {
     assert_eq!(kind(&judge(&[&[1]], &[(1, stopped)], &[1])), "paused");
 }
 
+/// The board moves a card to Doing and runs it when it launches the session, and the end of the
+/// process puts it back to Paused: that pause is not a person's.
+fn after_board_run(exit_code: Option<i64>) -> Card {
+    let mut card = todo();
+    card.lane = Column::Doing;
+    card.agent_status = RunState::Paused;
+    card.run = ended(exit_code, false);
+    card
+}
+
+#[test]
+fn the_pause_at_the_end_of_a_board_run_is_judged_by_how_the_run_ended() {
+    let good = after_board_run(Some(0));
+    let d = judge(&[&[1], &[2]], &[(1, good), (2, todo())], &[1]);
+    assert_eq!(d.start, vec![2]);
+    let failed = after_board_run(Some(3));
+    let d = judge(&[&[1], &[2]], &[(1, failed), (2, todo())], &[1]);
+    assert_eq!(kind(&d), "failed");
+}
+
+#[test]
+fn pressing_again_runs_a_failed_card_in_doing_again() {
+    let failed = after_board_run(Some(3));
+    let d = judge(&[&[1], &[2]], &[(1, failed), (2, todo())], &[]);
+    assert_eq!(d.start, vec![1]);
+    // A card that ended well in Doing is not run again.
+    let good = after_board_run(Some(0));
+    let d = judge(&[&[1], &[2]], &[(1, good), (2, todo())], &[]);
+    assert_eq!(d.start, vec![2]);
+}
+
 #[test]
 fn a_card_without_a_tool_stops_the_series() {
     let mut card = todo();

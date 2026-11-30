@@ -79,8 +79,16 @@ pub(super) fn decide(
                 return stop("question", id, format!("Card {id} waits for an answer."));
             }
             let person_stopped = matches!(card.run, Run::Ended { stopped: true, .. });
+            // The board runs a card's session as Running and puts it back to Paused when the
+            // process ends, so a card whose board run is over is judged by how the run ended, not
+            // by that pause. The pause shows a moment before the run's own record says it ended, so
+            // a run still recorded as active counts as the board's too.
+            let own_run_over = matches!(
+                card.run,
+                Run::Ended { stopped: false, .. } | Run::Retrying { .. } | Run::Active
+            );
             if card.lane == Column::Doing
-                && (card.agent_status == RunState::Paused || person_stopped)
+                && ((card.agent_status == RunState::Paused && !own_run_over) || person_stopped)
             {
                 return stop("paused", id, format!("Card {id} was paused or stopped."));
             }
@@ -111,7 +119,7 @@ pub(super) fn decide(
             }
             if matches!(card.run, Run::Active | Run::Retrying { .. }) {
                 current.active.push(id);
-            } else if card.lane == Column::Todo
+            } else if (card.lane == Column::Todo || failed_board_run(card))
                 && !card.human
                 && !started.contains(&id)
                 && !matches!(card.run, Run::Ended { stopped: true, .. })
@@ -131,6 +139,13 @@ pub(super) fn decide(
         }
     }
     stop_nothing_left()
+}
+
+/// A card in Doing whose last board run failed: the board moved it there when it launched the
+/// run, so pressing the control again runs it again, as it would a card still in Todo.
+fn failed_board_run(card: &Card) -> bool {
+    card.lane == Column::Doing
+        && matches!(card.run, Run::Ended { stopped: false, exit_code } if exit_code != Some(0))
 }
 
 /// Whether the series has a card ready to start but every session slot is taken, so it waits
