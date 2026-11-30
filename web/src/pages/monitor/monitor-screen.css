@@ -13,6 +13,13 @@
   background: var(--r-bg);
   overflow: hidden;
 }
+/* The phone board while it loads: no bar, the spinner in the middle of the screen both ways. */
+.monitor-shell--loading {
+  display: grid;
+  place-items: center;
+  /* The bar's top padding would push the spinner below the middle; it has nothing to clear. */
+  padding: 0;
+}
 .monitor-shell > .header {
   flex: none;
   height: auto;
