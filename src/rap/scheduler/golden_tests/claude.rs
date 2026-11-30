@@ -4,6 +4,7 @@ use super::*;
 
 #[test]
 fn claude_one_shot_launches() {
+    let settings = claude_settings();
     use Provider::ClaudeCode as P;
     let exec = one_shot(&request(P, SessionPhase::Execution, None), "go");
     assert_eq!(
@@ -11,8 +12,8 @@ fn claude_one_shot_launches() {
         [
             "claude",
             "-p",
-            "--allowedTools",
-            CLAUDE_TOOLS,
+            "--settings",
+            &settings,
             "--permission-mode",
             "acceptEdits",
             "--output-format",
@@ -43,8 +44,8 @@ fn claude_one_shot_launches() {
             "-p",
             "--resume",
             "sid",
-            "--allowedTools",
-            CLAUDE_TOOLS,
+            "--settings",
+            &settings,
             "--permission-mode",
             "acceptEdits",
             "--output-format",
@@ -73,6 +74,7 @@ fn claude_one_shot_launches() {
 
 #[test]
 fn claude_live_launches() {
+    let settings = claude_settings();
     let exec = live(&request(
         Provider::ClaudeCode,
         SessionPhase::Execution,
@@ -83,8 +85,8 @@ fn claude_live_launches() {
         [
             "claude",
             "-p",
-            "--allowedTools",
-            CLAUDE_TOOLS,
+            "--settings",
+            &settings,
             "--permission-mode",
             "acceptEdits",
             "--input-format",
@@ -106,8 +108,8 @@ fn claude_live_launches() {
             "-p",
             "--resume",
             "sid",
-            "--allowedTools",
-            CLAUDE_TOOLS,
+            "--settings",
+            &settings,
             "--permission-mode",
             "acceptEdits",
             "--input-format",
@@ -159,4 +161,24 @@ fn claude_request_plan_launches() {
             "brief"
         ]
     );
+}
+
+#[test]
+fn claude_execution_falls_back_to_the_allow_list_when_the_sandbox_is_unavailable() {
+    use crate::rap::scheduler::claude_policy::tests::set_support;
+    set_support(Err("bwrap is missing".into()));
+    let exec = one_shot(
+        &request(Provider::ClaudeCode, SessionPhase::Execution, None),
+        "go",
+    );
+    let args = argv(&exec);
+    let at = |flag: &str| args.iter().position(|a| *a == flag).unwrap();
+    assert_eq!(&args[..3], ["claude", "-p", "--allowedTools"]);
+    assert!(args[3].starts_with(CLAUDE_TOOLS));
+    assert!(args[3].contains("Bash(git push:*)"));
+    assert!(args[at("--settings") + 1].contains("\"deny\""));
+    assert!(!args[at("--settings") + 1].contains("sandbox"));
+    assert!(at("--settings") < at("--permission-mode"));
+    assert_eq!(args[args.len() - 1], "go");
+    assert_eq!(args[at("--permission-mode") + 1], "acceptEdits");
 }

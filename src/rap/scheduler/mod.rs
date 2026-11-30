@@ -4,6 +4,7 @@ mod acp;
 mod board_session;
 mod capacity;
 mod claim;
+pub mod claude_policy;
 mod codex_live;
 pub(super) mod driver;
 #[cfg(test)]
