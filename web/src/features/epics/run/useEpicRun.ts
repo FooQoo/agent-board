@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { type EpicRun, NO_RUN, fetchRun, setEpicAgent, startRun, stopRun } from './runApi';
+import {
+  type EpicRun,
+  NO_RUN,
+  fetchRun,
+  setEpicAgent,
+  startRun,
+  stopRun,
+} from '../../../shared/api/epicRun';
 
 const POLL_MS = 3000;
 

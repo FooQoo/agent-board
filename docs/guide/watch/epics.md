@@ -95,6 +95,15 @@ When an epic's cards are ready, press **Run in order** at the top of the progres
 - Press the button again to continue from where it stopped. While the series runs the same button reads **Stop the series**: it stops the running card and the whole series.
 - The state is kept with the board, so closing the page or restarting the server does not lose it and never starts a card twice. On a phone the same control sits at the top of the Epic tab of a card's details.
 
+### Start from a card {#start-from-a-card}
+
+The button beside a card's agent in its details usually reads **Execution log** and opens the card's log. Two cases differ:
+
+- **The first card of an epic that has never run.** The button reads **Run now** instead, at the same size. Pressing it starts the whole epic, exactly as **Run now** in the progress list does, and opens the log of that run. When the epic cannot start yet, for example because it has no agent, the button is disabled and the line beside it says why. Once the epic has run, the button reads **Execution log** again, also after you stop the run. The other cards of the epic always show **Execution log**.
+- **A card whose earlier card is not done.** The card shows **Waiting for its turn**, but its **Execution log** still opens. The log says "Card #N is not done yet." and keeps its **Run** (or **Resume**) button. Pressing it asks "Run this card before card #N is done?"; choose **Run it now** to run the card out of order, or **Cancel** to leave it. The choice is recorded in the card's history.
+
+Cards outside an epic are not affected.
+
 
 ## Plan an epic at once {#plan-an-epic}
 
