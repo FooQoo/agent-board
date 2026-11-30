@@ -67,9 +67,9 @@ fn verify_provider_end_to_end(provider: Provider) {
     let store = RapStore::open(&db).unwrap();
     let scheduler = SchedulerStore::new(store.clone());
 
-    // E01/S01: Default max_sessions=1.
+    // E01/S01: Default max_sessions=3.
     let defaults = scheduler.settings().unwrap();
-    assert_eq!(defaults.max_sessions.get(), 1);
+    assert_eq!(defaults.max_sessions.get(), 3);
     scheduler
         .set_settings(SchedulerSettings {
             max_sessions: NonZeroU32::new(2).unwrap(),
