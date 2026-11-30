@@ -20,7 +20,12 @@
             },
             {
               "id": "features-agent-connection-agent-connection-settings--external-provider",
-              "states": ["agent on an external provider", "tool picker with registered providers"],
+              "states": [
+                "agent on an external provider",
+                "tool picker with registered providers",
+                "warning for an argument that approves everything",
+                "note on the terms of a provider"
+              ],
               "interaction": true
             }
           ]

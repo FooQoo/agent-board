@@ -11,7 +11,12 @@ afterEach(() => {
   forgetProviderLabels();
 });
 
-const provider = { id: 'example-agent', label: 'Example Agent', tool: 'external:example-agent' };
+const provider = {
+  id: 'example-agent',
+  label: 'Example Agent',
+  tool: 'external:example-agent',
+  autoApproveArgs: [],
+};
 
 it('reads the registered providers', async () => {
   const fetcher = vi.fn().mockResolvedValue(Response.json({ providers: [provider] }));

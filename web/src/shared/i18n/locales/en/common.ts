@@ -73,6 +73,13 @@ export const commonEn = {
       'claude-code': 'Claude Code',
       unregistered: '{{id}} (not registered)',
     },
+    providers: {
+      title: 'External providers',
+      autoApprove:
+        '{{label}} is registered with {{args}}, which approves every action without asking. The board does not add this and does not check it; it is your choice and your responsibility.',
+      terms:
+        'The terms of a provider are between you and that provider; the board does not check them.',
+    },
     reassign: 'Change agent',
     assigned: 'Assigned to {{name}}',
     assignFailed: 'Could not change the agent. Try again.',

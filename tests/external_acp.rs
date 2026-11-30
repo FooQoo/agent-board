@@ -12,6 +12,8 @@ use chrono::Utc;
 use common::{Running, multipart};
 use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use remote_agent_project::file_store::FileStore;
+use remote_agent_project::rap::scheduler::SchedulerStore;
+use remote_agent_project::rap::{RapStore, WorkId};
 use serde_json::{Value, json};
 
 /// What a test chooses: the fake provider's script and the entry of the registry.
@@ -483,4 +485,37 @@ fn every_turn_carries_the_progress_table_and_the_usage_of_rap_and_nothing_else_i
             .count(),
         0
     );
+}
+
+#[test]
+fn a_usage_limit_is_a_wait_with_a_retry_time_and_the_reason_stays_in_the_log() {
+    let board = Board::start(Setup {
+        mode: "limit",
+        fake: vec![("FAKE_ACP_LIMIT", "plain")],
+        ..Setup::default()
+    });
+    let before = Utc::now().timestamp();
+    assert_eq!(board.run(), 202);
+    board.wait_for("the run to be limited", |b| {
+        b.run_state()["state"] == "queued" && b.run_state()["endedAt"].is_i64()
+    });
+    // The wait is the one of a rate limit, until the time the provider named (an hour away).
+    let store = RapStore::open(&board.home.path().join("rap.db")).unwrap();
+    let wait = SchedulerStore::new(store)
+        .waiting_reason(WorkId(1))
+        .unwrap();
+    let (reason, until) = wait.expect("the work item waits");
+    assert_eq!(reason, "rate_limited");
+    let until = until.expect("with a retry time");
+    assert!(
+        (before + 3590..=Utc::now().timestamp() + 3610).contains(&until),
+        "{until}"
+    );
+    let log = board.board_log(1);
+    assert!(log.contains("Quota exceeded for this account"), "{log}");
+    assert!(log.contains("usage limit was reached"), "{log}");
+    assert!(log.contains("starts again at"), "{log}");
+    // No retry is made before then.
+    std::thread::sleep(Duration::from_millis(2500));
+    assert!(!board.out.join("rpc-2.log").exists());
 }

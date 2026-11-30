@@ -5,7 +5,14 @@ import { AgentRegistrationForm } from './AgentRegistrationForm';
 
 afterEach(cleanup);
 
-const providers = [{ id: 'example-agent', label: 'Example Agent', tool: 'external:example-agent' }];
+const providers = [
+  {
+    id: 'example-agent',
+    label: 'Example Agent',
+    tool: 'external:example-agent',
+    autoApproveArgs: [],
+  },
+];
 
 const agent = (tool: Agent['tool']): Agent => ({
   id: 'A-2',

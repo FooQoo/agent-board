@@ -14,6 +14,7 @@ FAKE_ACP_MODE picks the script:
   limit  the first prompt fails with a usage-limit error
   slow   the first prompt ends by itself after FAKE_ACP_SLOW seconds (default 3)
   auth   session/new, session/resume and session/load fail with -32000 (authentication required)
+FAKE_ACP_LIMIT=plain makes `limit` send a quota error with a kind and a wait.
 FAKE_ACP_STEERING=0 leaves out the steering extension.
 FAKE_ACP_INFO is a JSON object sent as `agentInfo` of the initialize reply (none when unset).
 FAKE_ACP_INIT=error answers initialize with an error; =silent never answers it.
@@ -125,21 +126,22 @@ def run_prompt(rid, text):
     open(os.path.join(OUT, "started-%d" % n), "a").close()
     update("working on: " + text[:40])
     if MODE == "limit" and number == 1:
-        send(
-            {
-                "jsonrpc": "2.0",
-                "id": rid,
-                # claude-agent-acp passes the CLI's own text on and marks the error.
-                "error": {
-                    "code": -32603,
-                    "message": "You've hit your limit",
-                    "data": {
-                        "errorKind": "rate_limit",
-                        "rateLimit": {"status": "rejected", "resetsAt": 4102444800},
-                    },
-                },
+        error = {
+            "code": -32603,
+            "message": "You've hit your limit",
+            "data": {
+                "errorKind": "rate_limit",
+                "rateLimit": {"status": "rejected", "resetsAt": 4102444800},
+            },
+        }
+        if os.environ.get("FAKE_ACP_LIMIT") == "plain":
+            # What a provider with its own wording sends: a kind and a wait.
+            error = {
+                "code": -32603,
+                "message": "Quota exceeded for this account",
+                "data": {"kind": "quota_exceeded", "retryAfter": 3600},
             }
-        )
+        send({"jsonrpc": "2.0", "id": rid, "error": error})
         return
     if MODE == "slow" and number == 1:
         time.sleep(float(os.environ.get("FAKE_ACP_SLOW", "3")))

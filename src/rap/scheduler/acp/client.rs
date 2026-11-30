@@ -35,6 +35,7 @@ use super::limit::usage_limit_until;
 use super::open::{Way, way};
 use super::said::keep_text;
 use super::steer::steer;
+use super::transport::notice;
 use crate::agent::turn_context::BoardTurn;
 use crate::providers::ResumeMode;
 use crate::rap::SessionPhase;
@@ -225,6 +226,7 @@ async fn drive(
                                 .rate_limit_until
                                 .lock()
                                 .unwrap_or_else(|e| e.into_inner()) = Some(until);
+                            notice(&session.log, "warning", &limit_text(&error, until));
                         } else {
                             failure::record(&error, observed, &session.log);
                         }
@@ -276,4 +278,17 @@ enum Event {
 /// The stand-in for the turn while none runs: it never finishes.
 fn idle_turn() -> Fuse<BoxFuture<'static, agent_client_protocol::Result<PromptResponse>>> {
     futures_util::future::pending().boxed().fuse()
+}
+
+/// What the log says when a turn ended on the provider's usage limit: why, and when the run
+/// starts again.
+fn limit_text(error: &agent_client_protocol::Error, until: i64) -> String {
+    let at = chrono::DateTime::from_timestamp(until, 0).map_or_else(
+        || until.to_string(),
+        |time| time.format("%Y-%m-%d %H:%M UTC").to_string(),
+    );
+    format!(
+        "The provider's usage limit was reached ({}). The run waits and starts again at {at}.",
+        error.message
+    )
 }

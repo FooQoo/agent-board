@@ -46,3 +46,15 @@ pub fn auto_approve_message(label: &str, args: &[String]) -> String {
         args.join(", ")
     )
 }
+
+/// The warning of each registered provider of the data area `data_dir` that has an argument
+/// approving everything, as a sentence for `rap setup`.
+pub fn warnings_in(data_dir: &std::path::Path) -> Vec<String> {
+    super::registered(data_dir)
+        .iter()
+        .filter_map(|provider| {
+            let flagged = auto_approve_args(provider);
+            (!flagged.is_empty()).then(|| auto_approve_message(&provider.label, &flagged))
+        })
+        .collect()
+}

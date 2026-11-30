@@ -753,3 +753,32 @@ fn serve_and_the_cli_share_the_default_root_created_by_setup() {
     );
     assert!(line.contains("Serving at"), "{line}");
 }
+
+#[test]
+fn setup_warns_about_a_provider_registered_with_an_argument_that_approves_everything() {
+    let (_tmp, home) = home_with_settings("home");
+    fs::create_dir_all(data_root(&home)).unwrap();
+    fs::write(
+        data_root(&home).join("providers.json"),
+        r#"[{"id":"risky","label":"Risky Agent","command":"risky","args":["acp","--yolo"]},
+            {"id":"careful","label":"Careful Agent","command":"careful","args":["acp"]}]"#,
+    )
+    .unwrap();
+    let json = setup_json(&home, &[], &["--agent", "codex", "--dry-run"]);
+    let warnings = json["providerWarnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{json}");
+    let warning = warnings[0].as_str().unwrap();
+    assert!(
+        warning.contains("Risky Agent") && warning.contains("--yolo"),
+        "{warning}"
+    );
+    assert!(warning.contains("your responsibility"), "{warning}");
+    let (code, out, err) = setup(&home, &[], &["setup", "--agent", "codex", "--dry-run"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("warning: Risky Agent"), "{out}");
+    assert!(!out.contains("Careful Agent"), "{out}");
+    // Without a registry there is nothing to warn about, and the report keeps its keys.
+    fs::remove_file(data_root(&home).join("providers.json")).unwrap();
+    let json = setup_json(&home, &[], &["--agent", "codex", "--dry-run"]);
+    assert!(json.get("providerWarnings").is_none());
+}

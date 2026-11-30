@@ -4,6 +4,7 @@ import { Button } from '../../shared/ui/button';
 import { Surface } from '../../shared/ui/surface/Surface';
 import { AgentIdentity } from '../../shared/ui/agent/AgentIdentity';
 import { AgentRegistrationForm } from './AgentRegistrationForm';
+import { ExternalProviders } from './ExternalProviders';
 import { loadAgents, type Agent } from '../../shared/api/agents';
 import {
   forgetProviderLabels,
@@ -149,6 +150,7 @@ export function AgentConnectionSettings({
               </li>
             ))}
           </ul>
+          <ExternalProviders providers={providers} />
           {extra}
         </>
       )}

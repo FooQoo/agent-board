@@ -33,7 +33,20 @@ const agents = [
 ];
 
 /** A provider the user registered in `providers.json`; the board names none itself. */
-const providers = [{ id: 'example-agent', label: 'Example Agent', tool: 'external:example-agent' }];
+const providers = [
+  {
+    id: 'example-agent',
+    label: 'Example Agent',
+    tool: 'external:example-agent',
+    autoApproveArgs: [],
+  },
+  {
+    id: 'risky-agent',
+    label: 'Risky Agent',
+    tool: 'external:risky-agent',
+    autoApproveArgs: ['--yolo'],
+  },
+];
 
 /** Answers the request the dialog makes, and puts the real `fetch` back after the Story. */
 function serveList(list: readonly object[]) {
@@ -107,7 +120,11 @@ export const ExternalProvider: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     const dialog = within(await body.findByRole('dialog'));
-    expect(await dialog.findByText(/Example Agent/)).toBeInTheDocument();
+    expect(await dialog.findAllByText(/Example Agent/)).not.toHaveLength(0);
+    // A registration with an argument that approves everything is warned about, and the
+    // terms of a provider are the user's own business with it.
+    expect(await dialog.findByRole('alert')).toHaveTextContent(/Risky Agent.*--yolo/);
+    expect(dialog.getByText(/between you and that provider/)).toBeInTheDocument();
     const edits = await dialog.findAllByRole('button', { name: /^(Edit|編集)$/ });
     const edit = edits[2];
     if (!edit) throw new Error('the third agent has no Edit button');

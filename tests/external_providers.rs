@@ -88,7 +88,19 @@ fn the_endpoint_lists_the_registered_providers_without_their_commands() {
     assert_eq!(providers[0]["id"], "example-agent");
     assert_eq!(providers[0]["label"], "Example Agent");
     assert_eq!(providers[0]["tool"], "external:example-agent");
+    assert_eq!(providers[0]["autoApproveArgs"], serde_json::json!([]));
     assert!(!reply.body.contains("secret"), "{}", reply.body);
     assert!(!reply.body.contains("abc"), "{}", reply.body);
+
+    // An argument that approves everything is named, so the screen can warn about it.
+    write_registry(
+        home.path(),
+        r#"[{"id":"risky","label":"Risky","command":"x","args":["acp","--yolo"]}]"#,
+    );
+    let json = server.get("/api/providers").json();
+    assert_eq!(
+        json["providers"][0]["autoApproveArgs"],
+        serde_json::json!(["--yolo"])
+    );
     server.stop();
 }

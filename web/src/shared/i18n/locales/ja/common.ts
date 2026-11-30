@@ -73,6 +73,12 @@ export const commonJa = {
       'claude-code': 'Claude Code',
       unregistered: '{{id}}（未登録）',
     },
+    providers: {
+      title: '外部プロバイダー',
+      autoApprove:
+        '{{label}} は {{args}} 付きで登録されています。これは確認なしにすべての操作を承認します。ボードはこの引数を付けず、確認もしません。使うかどうかは利用者の判断と責任です。',
+      terms: '提供元の利用条件は、利用者がその提供元と結ぶものです。ボードは確認しません。',
+    },
     reassign: '担当を変更',
     assigned: '{{name}}に担当を変更しました',
     assignFailed: '担当を変更できませんでした。もう一度お試しください。',

@@ -9,6 +9,8 @@ export interface ExternalProvider {
   label: string;
   /** What an agent stores as its tool: `external:<id>`. */
   tool: string;
+  /** Arguments of the registration that approve every action without asking; usually none. */
+  autoApproveArgs: string[];
 }
 
 export const isExternalTool = (tool: string): boolean => tool.startsWith(EXTERNAL_TOOL_PREFIX);

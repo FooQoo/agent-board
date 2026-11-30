@@ -25,6 +25,8 @@ fn view(provider: &ExternalProvider) -> serde_json::Value {
         "id": provider.id,
         "label": provider.label,
         "tool": provider.tool(),
+        // Arguments of the registration that approve everything: the screen warns about them.
+        "autoApproveArgs": providers::auto_approve_args(provider),
     })
 }
 
