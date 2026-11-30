@@ -21,11 +21,13 @@ use super::acp;
 use super::{LaunchMode, LiveDriver, SessionPhase, acp_driver, default_driver};
 use crate::rap::scheduler::Provider;
 
-/// What a provider gets when its variable is not set. Claude's adapter was checked against
-/// the board's client (initialize, a prompt, steering, cancel, resume, permissions). Codex's
-/// was not: it is published only as an npm package, so this stays on the provider's own
-/// driver until it has been run the same way.
-pub(super) const CLAUDE_DEFAULT: Setting = Setting::Auto;
+/// What a provider gets when its variable is not set. Both providers use the interface built
+/// into their own CLI (Claude's stream-json, Codex's app-server): the owner chose that over an
+/// ACP adapter in between. ACP stays available by setting the variable (`auto` or `acp`),
+/// for providers whose CLI speaks ACP itself or for trying an official adapter. Claude's
+/// adapter was checked against the board's client (initialize, a prompt, steering, cancel,
+/// resume, permissions); Codex's was not.
+pub(super) const CLAUDE_DEFAULT: Setting = Setting::Native;
 pub(super) const CODEX_DEFAULT: Setting = Setting::Native;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -17,8 +17,8 @@ fn the_setting_is_read_from_the_value_or_the_providers_default() {
 }
 
 #[test]
-fn claude_defaults_to_acp_and_codex_waits_for_its_own_check() {
-    assert_eq!(CLAUDE_DEFAULT, Setting::Auto);
+fn both_providers_default_to_the_driver_built_on_their_own_cli() {
+    assert_eq!(CLAUDE_DEFAULT, Setting::Native);
     assert_eq!(CODEX_DEFAULT, Setting::Native);
 }
 
@@ -107,7 +107,7 @@ fn only_live_execution_can_choose_the_adapter() {
 fn a_missing_adapter_falls_back_to_the_providers_own_driver_with_the_reason() {
     // SAFETY: nextest runs each test in its own process, and only this test reads these.
     unsafe {
-        std::env::remove_var("RAP_DRIVER_CLAUDE");
+        std::env::set_var("RAP_DRIVER_CLAUDE", "auto");
         std::env::set_var("RAP_ACP_CLAUDE_PATH", "/nonexistent/claude-agent-acp");
     }
     let picked = select(
