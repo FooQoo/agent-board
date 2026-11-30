@@ -127,7 +127,7 @@ pub enum AnswerViaArg {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "The first recorded answer of a question is final: answering it again fails with question_answered (exit 1) and prints the recorded answer. A question with choices needs --choice; a question without choices needs --text.\n\nExamples:\n  rap --project demo message answer Q-12 --actor human --via chat --choice a\n  rap --project demo message answer Q-13 --actor human --via cli --text \"Use the smaller plan.\""
+    after_help = "The first recorded answer of a question is final: answering it again fails with question_answered (exit 1) and prints the recorded answer. A question with choices needs --choice; a question without choices needs --text.\n\nExamples:\n  rap --project demo message answer Q-12 --actor human --via chat --choice a\n  rap --project demo message answer Q-13 --actor human --via cli --text \"Use the smaller plan.\"\n  rap --project demo message answer Q-14 --actor human --via chat --text \"Like this.\" --image sketch.png"
 )]
 pub struct MessageAnswerArgs {
     /// The question to answer
@@ -147,6 +147,9 @@ pub struct MessageAnswerArgs {
     /// Read the written answer from a UTF-8 file
     #[arg(long, value_name = "PATH", group = "text_source")]
     pub text_file: Option<PathBuf>,
+    /// An image to attach to the answer (PNG, JPEG, WebP, or GIF; up to 20, 50 MiB in all); repeat for more
+    #[arg(long = "image", value_name = "PATH")]
+    pub images: Vec<PathBuf>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
