@@ -16,7 +16,7 @@ mod items;
 #[cfg(test)]
 mod tests;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use serde_json::{Value, json};
 
@@ -72,7 +72,6 @@ struct Codex {
     /// The CLI's own ids of the approval requests we forwarded, by the id we gave them.
     asks: HashMap<String, Value>,
     ask_seq: u64,
-    streamed: HashSet<String>,
     reset: Option<i64>,
 }
 
@@ -208,21 +207,15 @@ impl Codex {
                     update(items::command_started(item));
                 }
             }
-            "item/agentMessage/delta" => {
-                if let Some(id) = params["itemId"].as_str() {
-                    self.streamed.insert(id.to_owned());
-                }
-                let content = json!({"type": "text", "text": params["delta"]});
-                update(json!({"sessionUpdate": "agent_message_chunk", "content": content}));
-            }
             "item/completed" => {
                 let item = &params["item"];
                 match item["type"].as_str() {
                     Some("commandExecution") => update(items::command_completed(item)),
+                    // The whole message at once, as the legacy log shows it: a stream of
+                    // deltas would be cut in two by anything logged in between (a note).
                     Some("agentMessage") => {
-                        let seen = item["id"].as_str().is_some_and(|i| self.streamed.remove(i));
                         let text = item["text"].as_str().unwrap_or("");
-                        if !seen && !text.is_empty() {
+                        if !text.is_empty() {
                             let content = json!({"type": "text", "text": text});
                             update(
                                 json!({"sessionUpdate": "agent_message_chunk", "content": content}),

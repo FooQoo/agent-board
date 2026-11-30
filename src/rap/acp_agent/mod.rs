@@ -30,7 +30,7 @@ use std::path::PathBuf;
 
 use agent_client_protocol::Stdio;
 
-use self::server::Adapter;
+pub(crate) use self::server::{Adapter, serve};
 
 /// Run `rap acp <provider>` when `args` (the whole command line) ask for it; `None` for any
 /// other command. It needs no data area: the agent never reads or writes the board.
@@ -57,7 +57,7 @@ pub fn run_from_args(args: &[OsString]) -> Option<i32> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build();
-    let result = runtime.map(|runtime| runtime.block_on(server::serve(adapter, Stdio::new())));
+    let result = runtime.map(|runtime| runtime.block_on(serve(adapter, Stdio::new())));
     Some(match result {
         Ok(Ok(())) => 0,
         Ok(Err(error)) => {
@@ -69,6 +69,15 @@ pub fn run_from_args(args: &[OsString]) -> Option<i32> {
             1
         }
     })
+}
+
+/// The agent of a provider, to serve in this process.
+#[cfg(test)]
+pub(crate) fn adapter(provider: crate::rap::scheduler::Provider) -> &'static Adapter {
+    match provider {
+        crate::rap::scheduler::Provider::Codex => &codex::ADAPTER,
+        crate::rap::scheduler::Provider::ClaudeCode => &claude::ADAPTER,
+    }
 }
 
 /// The program the agent will start: the path in `variable`, else `name` on `PATH`.

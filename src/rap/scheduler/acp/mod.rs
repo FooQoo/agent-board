@@ -223,4 +223,6 @@ fn codex_config(workspace: &std::path::Path) -> Option<(String, String)> {
 }
 
 #[cfg(test)]
+mod parity;
+#[cfg(test)]
 mod tests;

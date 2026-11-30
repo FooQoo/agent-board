@@ -35,7 +35,13 @@ def finish(status="completed", error=None):
 
 
 def say(text):
-    notify("item/agentMessage/delta", {"threadId": "T1", "turnId": "U1", "itemId": "m1", "delta": text})
+    """A message the way Codex prints it: started, streamed, completed with its whole text."""
+    state["messages"] = state.get("messages", 0) + 1
+    item = {"type": "agentMessage", "id": "m%d" % state["messages"], "text": ""}
+    notify("item/started", {"threadId": "T1", "turnId": "U1", "item": item})
+    notify("item/agentMessage/delta", {"threadId": "T1", "turnId": "U1", "itemId": item["id"], "delta": text})
+    item = dict(item, text=text)
+    notify("item/completed", {"threadId": "T1", "turnId": "U1", "item": item})
 
 
 def command_item(status, output=None, code=None):
