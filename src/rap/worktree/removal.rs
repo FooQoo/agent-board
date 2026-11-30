@@ -47,7 +47,10 @@ impl WorktreeManager {
         }
         git.prune()?;
         if git.branch_exists(&row.branch)
-            && git.unpublished_commits(&row.branch, &row.base_sha)? == 0
+            && (git.unpublished_commits(&row.branch, &row.base_sha)? == 0
+                || git
+                    .merged_into_base(&row.branch, &row.base_ref)
+                    .unwrap_or(false))
         {
             git.delete_branch(&row.branch)?;
         }

@@ -66,6 +66,8 @@ pub struct ListedWorktree {
     /// The checked-out branch name without `refs/heads/`; `None` when detached.
     pub branch: Option<String>,
     pub locked: bool,
+    /// Why it is locked, as given to `git worktree lock --reason`; empty for none.
+    pub lock_reason: String,
     pub prunable: bool,
 }
 
@@ -208,6 +210,38 @@ impl Git {
             "--remotes",
         ])?;
         Ok(out.trim().parse().unwrap_or(0))
+    }
+
+    /// Brings the base's remote branch up to date, best effort: an offline or unauthenticated
+    /// remote leaves the last fetched tip. A local base needs nothing.
+    pub fn fetch_base(&self, base_ref: &str) {
+        if let Some(branch) = base_ref.strip_prefix("origin/") {
+            let _ = run_in(
+                Some(&self.repo),
+                &["fetch", "origin", branch],
+                FETCH_TIMEOUT,
+            );
+        }
+    }
+
+    /// Whether every commit of `branch` is in the base it was cut from: the remote branch
+    /// `base_ref` names, or the local branch of the same name. An error when neither exists,
+    /// so the caller cannot tell.
+    pub fn merged_into_base(&self, branch: &str, base_ref: &str) -> Result<bool, GitError> {
+        let name = base_ref.strip_prefix("origin/").unwrap_or(base_ref);
+        let bases: Vec<String> = [base_ref.to_owned(), format!("refs/heads/{name}")]
+            .into_iter()
+            .filter(|base| self.commit_of(base).is_ok())
+            .collect();
+        if bases.is_empty() {
+            return Err(GitError::Spawn(format!(
+                "the base {base_ref} was not found"
+            )));
+        }
+        let tip = format!("refs/heads/{branch}");
+        let mut args = vec!["rev-list", "--count", tip.as_str(), "--not"];
+        args.extend(bases.iter().map(String::as_str));
+        Ok(self.run(&args)?.trim() == "0")
     }
 
     /// The subjects of the first commits of `branch` that are on neither `base_sha` nor a remote.
