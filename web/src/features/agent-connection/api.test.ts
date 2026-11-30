@@ -6,9 +6,10 @@ afterEach(() => vi.unstubAllGlobals());
 const agent = {
   id: 'A-2',
   name: 'Screens',
-  role: 'UI',
+  roles: { planning: false, execution: true },
   tool: 'codex',
-  isDefault: false,
+  isPlanningDefault: false,
+  isExecutionDefault: false,
   archivedAt: null,
   connection: null,
 };
@@ -17,16 +18,13 @@ it('registers an agent with its tool, and leaves the tool out when none is chose
   const fetcher = vi.fn().mockImplementation(async () => Response.json({ agent }, { status: 201 }));
   vi.stubGlobal('fetch', fetcher);
 
-  await expect(
-    saveAgent('project-a', { name: 'Screens', role: 'UI', tool: 'codex' }),
-  ).resolves.toEqual(agent);
+  await expect(saveAgent('project-a', { name: 'Screens', tool: 'codex' })).resolves.toEqual(agent);
   expect(JSON.parse(fetcher.mock.calls[0]?.[1].body)).toEqual({
     name: 'Screens',
-    role: 'UI',
     tool: 'codex',
   });
-  await saveAgent('project-a', { name: 'Screens', role: '', tool: null });
-  expect(JSON.parse(fetcher.mock.calls[1]?.[1].body)).toEqual({ name: 'Screens', role: '' });
+  await saveAgent('project-a', { name: 'Screens', tool: null });
+  expect(JSON.parse(fetcher.mock.calls[1]?.[1].body)).toEqual({ name: 'Screens' });
 });
 
 it('changes an agent with a PATCH that carries its tool', async () => {
@@ -36,7 +34,7 @@ it('changes an agent with a PATCH that carries its tool', async () => {
   vi.stubGlobal('fetch', fetcher);
 
   await expect(
-    saveAgent('project-a', { name: 'Screens', role: 'UI', tool: 'claude-code' }, 'A-2'),
+    saveAgent('project-a', { name: 'Screens', tool: 'claude-code' }, 'A-2'),
   ).resolves.toMatchObject({ tool: 'claude-code' });
   expect(fetcher).toHaveBeenCalledWith(
     '/api/projects/project-a/agents/A-2',
@@ -53,7 +51,5 @@ it('fails a save that the server refuses', async () => {
         Response.json({ error: { code: 'invalid_value', reason: 'bad tool' } }, { status: 422 }),
       ),
   );
-  await expect(
-    saveAgent('project-a', { name: 'S', role: '', tool: 'codex' }, 'A-2'),
-  ).rejects.toThrow();
+  await expect(saveAgent('project-a', { name: 'S', tool: 'codex' }, 'A-2')).rejects.toThrow();
 });

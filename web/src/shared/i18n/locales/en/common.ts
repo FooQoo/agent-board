@@ -60,10 +60,9 @@ export const commonEn = {
     add: 'Add agent',
     edit: 'Edit',
     name: 'Name',
-    role: 'Role',
     save: 'Save',
     cancel: 'Cancel',
-    saveFailed: 'Could not save this agent. Check the name and role and try again.',
+    saveFailed: 'Could not save this agent. Check the name and try again.',
     connected: 'Connected',
     disconnected: 'Disconnected',
     tool: {

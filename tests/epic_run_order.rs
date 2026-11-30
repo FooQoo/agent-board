@@ -65,10 +65,22 @@ impl Board {
             .bind_folder(&project, &std::fs::canonicalize(&workspace).unwrap())
             .unwrap();
         let coder = store
-            .register_agent(&project, "Coder", "", Some("claude-code"), Utc::now())
+            .register_agent(
+                &project,
+                "Coder",
+                remote_agent_project::file_store::AgentRoles::NONE,
+                Some("claude-code"),
+                Utc::now(),
+            )
             .unwrap();
         let toolless = store
-            .register_agent(&project, "Toolless", "", None, Utc::now())
+            .register_agent(
+                &project,
+                "Toolless",
+                remote_agent_project::file_store::AgentRoles::NONE,
+                None,
+                Utc::now(),
+            )
             .unwrap();
         let epic = EpicId::normalize("SER").unwrap();
         store

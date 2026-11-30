@@ -75,7 +75,13 @@ impl Board {
             .unwrap();
         let tool = with_tool.then_some("codex");
         let agent = store
-            .register_agent(&project, "Coder", "", tool, Utc::now())
+            .register_agent(
+                &project,
+                "Coder",
+                remote_agent_project::file_store::AgentRoles::NONE,
+                tool,
+                Utc::now(),
+            )
             .unwrap();
         let card = store
             .create_task(

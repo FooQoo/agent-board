@@ -8,11 +8,11 @@ The board is where you watch the work and step in while the agent keeps going. Y
 
 ## Assign a card to an agent
 
-Open **Settings → Agents** to register agents with a name and a short description of their role. The list shows whether each agent is connected; the board connects the sessions it starts.
+Open **Settings → Agents** to register agents with a name and a tool. The list shows whether each agent is connected; the board connects the sessions it starts.
 
-Each AI card shows the assigned agent's icon. Open the card and choose the agent's name to see the other agents and their roles. On a PC, the choices appear in a menu. On a phone, they appear in a bottom sheet. Choose the agent who should take over. The card stays in its lane. If it was running, it goes back to waiting for the new agent.
+Each AI card shows the assigned agent's icon. Open the card and choose the agent's name to see the other agents. On a PC, the choices appear in a menu. On a phone, they appear in a bottom sheet. Choose the agent who should take over. The card stays in its lane. If it was running, it goes back to waiting for the new agent.
 
-If the project has no default agent yet, **Set up default agent** creates it. Existing AI cards without an explicit assignment then use that agent.
+If the project has no execution default agent yet, **Set up default agent** creates the first agent, with both the planning and execution roles. Existing AI cards without an explicit assignment then use it, because a card that names no agent goes to the execution default.
 
 ## Add work
 

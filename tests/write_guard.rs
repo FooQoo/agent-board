@@ -119,7 +119,12 @@ fn every_ai_task_gets_the_default_agent_and_a_person_task_gets_none() {
     let ai2 = fx.task(Assignee::Ai);
     let agents = fx.store.list_agents(&fx.project).unwrap();
     assert_eq!(agents.len(), 1);
-    assert!(agents[0].is_default);
+    assert!(agents[0].is_execution_default);
+    assert!(agents[0].is_planning_default);
+    assert_eq!(
+        agents[0].roles,
+        remote_agent_project::file_store::AgentRoles::BOTH
+    );
     assert_eq!(agents[0].name, "エージェント");
     let id = agents[0].id.clone();
     for task in [ai, ai2] {
@@ -128,7 +133,6 @@ fn every_ai_task_gets_the_default_agent_and_a_person_task_gets_none() {
     }
     assert_eq!(fx.store.task(&fx.project, human).unwrap().agent_id, None);
     // The default agent cannot be deleted or taken away.
-    assert!(!fx.store.has_agents(&fx.project).unwrap());
     assert!(fx.store.archive_agent(&fx.project, &id, t0()).is_err());
     assert!(
         fx.store
@@ -147,7 +151,13 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
     let default_agent = fx.store.list_agents(&fx.project).unwrap()[0].id.clone();
     let other = fx
         .store
-        .register_agent(&fx.project, "Screen", "UI", None, t0())
+        .register_agent(
+            &fx.project,
+            "Screen",
+            remote_agent_project::file_store::AgentRoles::NONE,
+            None,
+            t0(),
+        )
         .unwrap()
         .id;
     let default_secret = fx.connect(&default_agent);
@@ -542,7 +552,7 @@ fn the_default_agent_cannot_start_without_a_connection() {
     let id = fx.task(Assignee::Ai);
     let agents = fx.store.list_agents(&fx.project).unwrap();
     assert_eq!(agents.len(), 1);
-    assert!(agents[0].is_default);
+    assert!(agents[0].is_execution_default);
     let before = fx.store.task(&fx.project, id).unwrap();
 
     let _session = enter_session_writes(fx.root.path().to_path_buf());
@@ -610,7 +620,7 @@ fn listing_agents_repairs_the_default_for_a_legacy_project_before_connection_cod
 
     let agents = fx.store.list_agents(&fx.project).unwrap();
     assert_eq!(agents.len(), 1);
-    assert!(agents[0].is_default);
+    assert!(agents[0].is_execution_default);
     let opened = fx
         .store
         .open_board_connection(&fx.project, &agents[0].id, "codex", "board run", t0())
@@ -626,7 +636,13 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
     let second = fx.task(Assignee::Ai);
     let other = fx
         .store
-        .register_agent(&fx.project, "Other", "", None, t0())
+        .register_agent(
+            &fx.project,
+            "Other",
+            remote_agent_project::file_store::AgentRoles::NONE,
+            None,
+            t0(),
+        )
         .unwrap();
     for id in [first, second] {
         fx.store
@@ -712,7 +728,13 @@ fn an_orchestrator_may_write_any_card_and_an_assigned_agent_still_may_not() {
     let default_agent = fx.store.list_agents(&fx.project).unwrap()[0].id.clone();
     let other = fx
         .store
-        .register_agent(&fx.project, "Screen", "UI", None, t0())
+        .register_agent(
+            &fx.project,
+            "Screen",
+            remote_agent_project::file_store::AgentRoles::NONE,
+            None,
+            t0(),
+        )
         .unwrap()
         .id;
     let agent_secret = fx.connect(&other);

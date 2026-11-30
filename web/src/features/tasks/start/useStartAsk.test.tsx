@@ -23,9 +23,10 @@ const task = (patch: Partial<TaskSummary> = {}) =>
 const agent = (tool: 'codex' | null) => ({
   id: 'A-2',
   name: 'Coder',
-  role: '',
+  roles: { planning: false, execution: true },
   tool,
-  isDefault: false,
+  isPlanningDefault: false,
+  isExecutionDefault: false,
   archivedAt: null,
   connection: null,
 });

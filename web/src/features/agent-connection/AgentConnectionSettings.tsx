@@ -104,7 +104,7 @@ export function AgentConnectionSettings({
       {!agents && !failed ? <p role="status">{t('agentConnection.loading')}</p> : null}
       {agents && (
         <>
-          {!agents.some((agent) => agent.isDefault) && (
+          {!agents.some((agent) => agent.isExecutionDefault) && (
             <div className="agent-settings__default">
               <p>{t('agentConnection.defaultHelp')}</p>
               <Button

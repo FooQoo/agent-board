@@ -17,9 +17,10 @@ const providers = [
 const agent = (tool: Agent['tool']): Agent => ({
   id: 'A-2',
   name: 'Builder',
-  role: '',
+  roles: { planning: false, execution: true },
   tool,
-  isDefault: false,
+  isPlanningDefault: false,
+  isExecutionDefault: false,
   archivedAt: null,
   connection: null,
 });
@@ -38,7 +39,6 @@ it('offers the built-in tools and each registered provider, and saves the one ch
   await waitFor(() => expect(onSave).toHaveBeenCalled());
   expect(onSave).toHaveBeenCalledWith({
     name: 'Builder',
-    role: '',
     tool: 'external:example-agent',
   });
 });

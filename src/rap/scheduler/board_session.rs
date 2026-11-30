@@ -59,12 +59,12 @@ impl BoardSessions {
                     .unwrap_or_default();
                 (project, agent_id, tool, Some(task_id))
             }
-            // The planning run of a request has no card: it works as the default agent.
+            // The planning run of a request has no card: it works as the planning default.
             BoardRunLink::Request { project_id, .. } => {
                 let project = project_id.parse::<ProjectId>().map_err(|e| failed(&e))?;
-                let Some((agent_id, tool)) = self
+                let crate::file_store::PlanningAgent::Ready { agent_id, tool } = self
                     .files
-                    .default_agent_tool(&project)
+                    .planning_agent(&project)
                     .map_err(|e| failed(&e))?
                 else {
                     return Ok(None);

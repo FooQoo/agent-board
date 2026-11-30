@@ -88,11 +88,13 @@ When the board launches the agent, the card moves from Todo to Doing and shows R
 
 A run started this way can run `rap`, the build and test tools, and local commits without asking, and nothing else; see [Sessions the board starts](../../dev/concepts/security.md#sessions-the-board-starts).
 
-1. Open **Settings** and choose **Manage** in the **Agents** row. The **Agents** dialog lists the project's agents with their roles and tools.
+1. Open **Settings** and choose **Manage** in the **Agents** row. The **Agents** dialog lists the project's agents with their tools.
 2. To set or change the tool of an agent, choose **Edit** on its row, pick **Codex** or **Claude Code** under **Tool**, and choose **Save**. An agent that has no tool shows **No tool** until you choose one.
-3. To register another agent, choose **Add agent**, enter a name, an optional role, and the tool, then choose **Save**. The tool can stay **No tool**.
+3. To register another agent, choose **Add agent**, enter a name and the tool, then choose **Save**. The tool can stay **No tool**.
 
-`rap agent ls` shows the tool of each agent too.
+An agent can have two roles. An agent with the planning role can plan your requests, and an agent with the execution role can carry out cards. Each role has one default agent: a new AI card goes to the execution default, and a request that names no card is planned by the planning default. The first AI card you create also creates the first agent, with both roles and as the default of both.
+
+`rap agent ls` shows the roles, the tool, and the defaults of each agent.
 
 ## The work loop {#the-work-loop}
 

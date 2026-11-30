@@ -65,7 +65,7 @@ Every change adds an entry to the task's history: moves, state changes, question
 These rules are kept by Remote Agent Project itself, not left to the agent's good manners:
 
 - **Who owns a task never changes.** The owner is fixed when the task is created.
-- **Only the current assigned agent can change work in progress.** Todo plans remain co-editable. Starting an AI task or changing it from Doing onward requires a live connection for its assignee, including when the default agent is the only agent. A session cannot bypass the check with `--actor human`.
+- **Only the current assigned agent can change work in progress.** Todo plans remain co-editable. Starting an AI task or changing it from Doing onward requires a live connection for its assignee. A session cannot bypass the check with `--actor human`.
 - **Only valid states exist.** A column and a run state that do not go together are refused, and nobody can set a state that does not fit. In Doing, only Idle to Running, Running to Paused, and Paused to Running are allowed.
 - **The agent waits when you have not answered.** A task that refers to an open question shows Awaiting answer, and the agent cannot mark it Running. Asking a question about a Running task in Doing, or linking one, pauses it at the same moment and records "Waiting for the answers to Q-1." in its history. After you answer, the assigned agent must have a fresh connection and take in the answer before the task resumes; otherwise it stays waiting. An agent also cannot move a task from Doing back to Todo; you can.
 - **An answer is recorded once.** The first answer stands and is not overwritten. A question, its answer, and the history of the tasks that refer to it are saved together.

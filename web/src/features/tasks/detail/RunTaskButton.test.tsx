@@ -21,9 +21,10 @@ const task = {
 const agent = (id: string, tool: 'codex' | 'claude-code' | null) => ({
   id,
   name: id,
-  role: '',
+  roles: { planning: false, execution: true },
   tool,
-  isDefault: false,
+  isPlanningDefault: false,
+  isExecutionDefault: false,
   archivedAt: null,
   connection: null,
 });

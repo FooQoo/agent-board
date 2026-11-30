@@ -24,10 +24,8 @@ export function AgentRegistrationForm({
 }) {
   const { t } = useTranslation();
   const nameId = useId();
-  const roleId = useId();
   const toolId = useId();
   const [name, setName] = useState(agent?.name ?? '');
-  const [role, setRole] = useState(agent?.role ?? '');
   const [tool, setTool] = useState<AgentTool | null>(agent?.tool ?? null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -37,7 +35,7 @@ export function AgentRegistrationForm({
     setSaving(true);
     setFailed(false);
     try {
-      await onSave({ name: name.trim(), role: role.trim(), tool });
+      await onSave({ name: name.trim(), tool });
       onClose();
     } catch {
       setFailed(true);
@@ -61,13 +59,6 @@ export function AgentRegistrationForm({
         onChange={(event) => setName(event.target.value)}
         maxLength={50}
         required
-      />
-      <label htmlFor={roleId}>{t('agentConnection.role')}</label>
-      <Input
-        id={roleId}
-        value={role}
-        onChange={(event) => setRole(event.target.value)}
-        maxLength={100}
       />
       <label htmlFor={toolId}>{t('agentConnection.tool.label')}</label>
       <select

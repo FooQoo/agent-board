@@ -18,13 +18,32 @@ pub fn agent(ctx: &mut Context, args: &AgentArgs) -> Result<Outcome, CliError> {
                     (None, Some(_)) => "connected",
                     (None, None) => "not connected",
                 };
+                let roles = match (agent.roles.planning, agent.roles.execution) {
+                    (true, true) => "planning, execution",
+                    (true, false) => "planning",
+                    (false, true) => "execution",
+                    (false, false) => "no role",
+                };
+                let defaults: Vec<&str> = [
+                    (agent.is_planning_default, "planning default"),
+                    (agent.is_execution_default, "execution default"),
+                ]
+                .into_iter()
+                .filter_map(|(on, label)| on.then_some(label))
+                .collect();
+                let defaults = if defaults.is_empty() {
+                    String::new()
+                } else {
+                    format!("  ({})", defaults.join(", "))
+                };
                 human.push_str(&format!(
-                    "{}  {}  {}  {}  [{}]\n",
+                    "{}  {}  {}  {}  [{}]{}\n",
                     agent.id,
                     agent.name,
-                    agent.role,
+                    roles,
                     agent.tool.as_deref().unwrap_or("no tool"),
-                    state
+                    state,
+                    defaults
                 ));
             }
             if human.is_empty() {

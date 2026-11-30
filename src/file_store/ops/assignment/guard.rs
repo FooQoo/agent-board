@@ -132,7 +132,9 @@ pub(in crate::file_store::ops) fn ensure_session_may_write(
     check_session_write(shared, dir, None, task)
 }
 
-/// The default agent's ID. It is created with the first AI task, so every AI task has an agent.
+/// The execution default's ID. When there is none, an agent with both roles is created and made
+/// the default of each role that has none: the first AI task creates the first agent, so every AI
+/// task has an agent.
 pub(in crate::file_store::ops) fn default_agent_id_locked(
     shared: &Path,
     dir: &Path,
@@ -140,11 +142,7 @@ pub(in crate::file_store::ops) fn default_agent_id_locked(
     now: DateTime<Utc>,
 ) -> Result<String, CliError> {
     let mut file: AgentsFile = load(shared, &agents_path(dir))?;
-    if let Some(agent) = file
-        .agents
-        .iter()
-        .find(|a| a.is_default && a.archived_at.is_none())
-    {
+    if let Some(agent) = file.execution_default() {
         return Ok(agent.id.clone());
     }
     let base = match language {
@@ -162,12 +160,12 @@ pub(in crate::file_store::ops) fn default_agent_id_locked(
     file.agents.push(AgentRecord {
         id: id.clone(),
         name,
-        role: String::new(),
+        roles: AgentRoles::BOTH,
         tool: None,
         created_at: stamp(now),
         archived_at: None,
-        is_default: true,
     });
+    super::defaults::fill_defaults(&mut file, &id);
     save(shared, &agents_path(dir), &file)?;
     Ok(id)
 }

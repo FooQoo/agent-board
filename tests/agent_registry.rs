@@ -9,7 +9,7 @@ use remote_agent_project::domain::{
 };
 use remote_agent_project::error::CliError;
 use remote_agent_project::file_store::{
-    ConnectionRole, FileStore, NewOrchestrator, STALE_RUN_SECONDS,
+    AgentRoles, ConnectionRole, FileStore, NewOrchestrator, STALE_RUN_SECONDS,
 };
 
 #[path = "support/qa.rs"]
@@ -67,7 +67,7 @@ impl Fx {
             .list_agents(&self.project)
             .unwrap()
             .iter()
-            .any(|a| a.id == "A-1" && !a.is_default)
+            .any(|a| a.id == "A-1" && !a.is_execution_default)
         {
             self.store
                 .assign_task_agent(&self.project, id, Some("A-1"), t0())
@@ -121,7 +121,7 @@ fn a_rename_and_a_role_edit_keep_the_agent_id_on_cards() {
     let fx = fx();
     let agent = fx
         .store
-        .register_agent(&fx.project, "Screen", "Builds the screens", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     assert_eq!(agent.id, "A-1");
     let id = fx.doing_task();
@@ -130,7 +130,13 @@ fn a_rename_and_a_role_edit_keep_the_agent_id_on_cards() {
         .unwrap();
     let renamed = fx
         .store
-        .update_agent(&fx.project, "A-1", Some("Screens"), Some("UI work"), None)
+        .update_agent(
+            &fx.project,
+            "A-1",
+            Some("Screens"),
+            Some(AgentRoles::BOTH),
+            None,
+        )
         .unwrap();
     assert_eq!(
         (renamed.id.as_str(), renamed.name.as_str()),
@@ -141,12 +147,12 @@ fn a_rename_and_a_role_edit_keep_the_agent_id_on_cards() {
     // The number is never reused, and a live name is unique.
     assert!(matches!(
         fx.store
-            .register_agent(&fx.project, "Screens", "", None, t0()),
+            .register_agent(&fx.project, "Screens", AgentRoles::NONE, None, t0()),
         Err(CliError::AgentNameTaken { .. })
     ));
     assert_eq!(
         fx.store
-            .register_agent(&fx.project, "CLI", "", None, t0())
+            .register_agent(&fx.project, "CLI", AgentRoles::NONE, None, t0())
             .unwrap()
             .id,
         // A-2 went to the default agent, which the first AI task created.
@@ -159,19 +165,25 @@ fn an_agent_has_an_optional_tool_that_is_checked_and_can_change_alone() {
     let fx = fx();
     let none = fx
         .store
-        .register_agent(&fx.project, "Screen", "UI", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     assert_eq!(none.tool, None);
     for tool in ["codex", "claude-code"] {
         let agent = fx
             .store
-            .register_agent(&fx.project, &format!("With {tool}"), "", Some(tool), t0())
+            .register_agent(
+                &fx.project,
+                &format!("With {tool}"),
+                AgentRoles::NONE,
+                Some(tool),
+                t0(),
+            )
             .unwrap();
         assert_eq!(agent.tool.as_deref(), Some(tool));
     }
     for bad in ["unknown", "Codex", "claude_code", ""] {
         assert!(matches!(
-            fx.store.register_agent(&fx.project, "Bad", "", Some(bad), t0()),
+            fx.store.register_agent(&fx.project, "Bad", AgentRoles::NONE, Some(bad), t0()),
             Err(CliError::InvalidValue { field, .. }) if field == "tool"
         ));
         assert!(matches!(
@@ -187,10 +199,10 @@ fn an_agent_has_an_optional_tool_that_is_checked_and_can_change_alone() {
     assert_eq!(
         (
             changed.name.as_str(),
-            changed.role.as_str(),
+            changed.roles,
             changed.tool.as_deref()
         ),
-        ("Screen", "UI", Some("claude-code"))
+        ("Screen", AgentRoles::NONE, Some("claude-code"))
     );
     let renamed = fx
         .store
@@ -205,7 +217,7 @@ fn an_agent_has_an_optional_tool_that_is_checked_and_can_change_alone() {
 fn an_agents_file_written_before_the_tool_field_still_loads() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "UI", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     let path = fx
         ._root
@@ -234,7 +246,7 @@ fn an_agents_file_written_before_the_tool_field_still_loads() {
 fn a_connection_runs_a_free_card_and_claims_it() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     let secret = fx.connect("A-1", t0()).unwrap();
     let id = fx.doing_task();
@@ -250,10 +262,10 @@ fn a_connection_runs_a_free_card_and_claims_it() {
 fn a_claimed_name_a_made_up_secret_and_a_human_claim_grant_nothing() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     fx.store
-        .register_agent(&fx.project, "CLI", "", None, t0())
+        .register_agent(&fx.project, "CLI", AgentRoles::NONE, None, t0())
         .unwrap();
     let screen = fx.connect("A-1", t0()).unwrap();
     let cli = fx.connect("A-2", t0()).unwrap();
@@ -278,7 +290,7 @@ fn a_claimed_name_a_made_up_secret_and_a_human_claim_grant_nothing() {
 fn a_session_that_never_reports_back_counts_as_waiting_after_a_fixed_time() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     let secret = fx.connect("A-1", t0()).unwrap();
     let id = fx.doing_task();
@@ -305,7 +317,7 @@ fn a_session_that_never_reports_back_counts_as_waiting_after_a_fixed_time() {
 fn activity_keeps_a_running_task_running() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     let secret = fx.connect("A-1", t0()).unwrap();
     let id = fx.doing_task();
@@ -328,7 +340,7 @@ fn activity_keeps_a_running_task_running() {
 fn an_agent_with_a_doing_card_or_a_connection_cannot_be_deleted() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     let secret = fx.connect("A-1", t0()).unwrap();
     assert!(matches!(
@@ -337,7 +349,7 @@ fn an_agent_with_a_doing_card_or_a_connection_cannot_be_deleted() {
     ));
     // After the user switches it away and nothing is Doing, an unconnected agent can go.
     fx.store
-        .register_agent(&fx.project, "CLI", "", None, t0())
+        .register_agent(&fx.project, "CLI", AgentRoles::NONE, None, t0())
         .unwrap();
     fx.store.archive_agent(&fx.project, "A-2", t0()).unwrap();
     let _ = secret;
@@ -370,7 +382,7 @@ fn a_task_json_without_the_new_fields_is_not_read() {
 fn an_unreadable_task_stops_the_deletion_of_an_agent() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     let id = fx.doing_task();
     let path = fx
@@ -516,7 +528,7 @@ impl Fx {
 fn a_registered_agents_card_stays_paused_after_the_last_answer_without_a_connection() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     let secret = fx.connect("A-1", t0()).unwrap();
     let id = fx.paused_on_an_answered_question(&secret);
@@ -535,7 +547,7 @@ fn a_registered_agents_card_stays_paused_after_the_last_answer_without_a_connect
 fn a_registered_agents_card_resumes_on_its_connection_after_the_last_answer() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     let secret = fx.connect("A-1", t0()).unwrap();
     let id = fx.paused_on_an_answered_question(&secret);
@@ -576,7 +588,7 @@ fn a_default_agent_card_stays_paused_after_the_last_answer_without_a_connection(
 fn an_agent_edit_with_an_unreadable_connection_registry_is_not_saved() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     let path = fx
         ._root
@@ -601,10 +613,10 @@ fn an_agent_edit_with_an_unreadable_connection_registry_is_not_saved() {
 fn a_card_of_an_archived_agent_cannot_enter_doing_until_it_is_reassigned() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     fx.store
-        .register_agent(&fx.project, "CLI", "", None, t0())
+        .register_agent(&fx.project, "CLI", AgentRoles::NONE, None, t0())
         .unwrap();
     let id = fx
         .store
@@ -645,7 +657,7 @@ fn a_card_of_an_archived_agent_cannot_enter_doing_until_it_is_reassigned() {
 fn a_secretless_request_for_the_state_a_connected_card_is_in_changes_nothing() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     let secret = fx.connect("A-1", t0()).unwrap();
     let id = fx.doing_task();
@@ -668,7 +680,7 @@ fn a_secretless_request_for_the_state_a_connected_card_is_in_changes_nothing() {
 fn an_answer_does_not_resume_a_card_on_a_stale_connection() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     let secret = fx.connect("A-1", t0()).unwrap();
     let id = fx.paused_on_an_answered_question(&secret);
@@ -707,7 +719,13 @@ fn a_task_resolves_to_the_tool_of_its_agent() {
     assert_eq!(fx.store.task_agent_tool(&fx.project, first).unwrap(), None);
     let coder = fx
         .store
-        .register_agent(&fx.project, "Coder", "", Some("claude-code"), t0())
+        .register_agent(
+            &fx.project,
+            "Coder",
+            AgentRoles::NONE,
+            Some("claude-code"),
+            t0(),
+        )
         .unwrap();
     fx.store
         .assign_task_agent(&fx.project, first, Some(&coder.id), t0())
@@ -742,7 +760,7 @@ const IDLE: i64 = remote_agent_project::file_store::IDLE_RUN_MINUTES;
 impl Fx {
     fn running_task(&self) -> (i64, String) {
         self.store
-            .register_agent(&self.project, "Screen", "", None, t0())
+            .register_agent(&self.project, "Screen", AgentRoles::NONE, None, t0())
             .unwrap();
         let secret = self.connect("A-1", t0()).unwrap();
         let id = self.doing_task();
@@ -853,7 +871,7 @@ fn a_task_that_is_waiting_or_was_handed_over_is_left_alone() {
     );
     // Given to another agent just before the limit: the hand-over pauses it.
     fx.store
-        .register_agent(&fx.project, "CLI", "", None, t0())
+        .register_agent(&fx.project, "CLI", AgentRoles::NONE, None, t0())
         .unwrap();
     let moved = fx.doing_task();
     fx.run(moved, &secret, t0()).unwrap();
@@ -929,7 +947,7 @@ fn orchestrator_input(key: &str) -> NewOrchestrator<'_> {
 fn an_orchestrator_is_never_the_agents_connection() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     let orch = fx
         .store
@@ -985,7 +1003,7 @@ fn an_orchestrator_is_never_the_agents_connection() {
 fn a_connection_view_names_its_role() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     let agent = fx
         .store
@@ -1008,7 +1026,7 @@ fn a_connection_view_names_its_role() {
 fn a_quiet_orchestrator_releases_nothing_and_holds_no_run() {
     let fx = fx();
     fx.store
-        .register_agent(&fx.project, "Screen", "", None, t0())
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
         .unwrap();
     let orch = fx
         .store
@@ -1026,4 +1044,254 @@ fn a_quiet_orchestrator_releases_nothing_and_holds_no_run() {
             .unwrap()
             .is_empty()
     );
+}
+
+const PLANNING: AgentRoles = AgentRoles {
+    planning: true,
+    execution: false,
+};
+const EXECUTION: AgentRoles = AgentRoles {
+    planning: false,
+    execution: true,
+};
+
+fn ai_task(fx: &Fx) -> i64 {
+    fx.store
+        .create_task(
+            &fx.project,
+            NewTask {
+                title: "work".into(),
+                description: String::new(),
+                assignee: Assignee::Ai,
+                actor: Actor::Human,
+                draft: None,
+            },
+            t0(),
+        )
+        .unwrap()
+        .id
+}
+
+fn defaults(fx: &Fx) -> (Option<String>, Option<String>) {
+    let agents = fx.store.list_agents(&fx.project).unwrap();
+    let find = |pick: fn(&remote_agent_project::file_store::AgentView) -> bool| {
+        agents.iter().find(|a| pick(a)).map(|a| a.id.clone())
+    };
+    (
+        find(|a| a.is_planning_default),
+        find(|a| a.is_execution_default),
+    )
+}
+
+fn agents_json(fx: &Fx) -> std::path::PathBuf {
+    fx._root
+        .path()
+        .join("shared/projects")
+        .join(fx.project.as_str())
+        .join("agents.json")
+}
+
+#[test]
+fn an_agent_with_a_role_becomes_its_default_only_when_the_role_has_none() {
+    let fx = fx();
+    let none = fx
+        .store
+        .register_agent(&fx.project, "Idle", AgentRoles::NONE, None, t0())
+        .unwrap();
+    assert!(!none.is_planning_default && !none.is_execution_default);
+    let planner = fx
+        .store
+        .register_agent(&fx.project, "Planner", PLANNING, None, t0())
+        .unwrap();
+    assert!(planner.is_planning_default && !planner.is_execution_default);
+    let second = fx
+        .store
+        .register_agent(&fx.project, "Planner 2", AgentRoles::BOTH, None, t0())
+        .unwrap();
+    // The planning role already has a default; the execution role had none.
+    assert!(!second.is_planning_default && second.is_execution_default);
+    // Gaining a role whose default exists changes nothing.
+    let gained = fx
+        .store
+        .update_agent(&fx.project, &none.id, None, Some(EXECUTION), None)
+        .unwrap();
+    assert!(!gained.is_execution_default);
+    assert_eq!(
+        defaults(&fx),
+        (Some(planner.id.clone()), Some(second.id.clone()))
+    );
+    let json = serde_json::to_value(&gained).unwrap();
+    assert_eq!(json["roles"]["execution"], true);
+    assert_eq!(json["isPlanningDefault"], false);
+    assert!(json.get("role").is_none() && json.get("isDefault").is_none());
+    let text = std::fs::read_to_string(agents_json(&fx)).unwrap();
+    assert!(text.contains("\"defaultAgents\""), "{text}");
+    assert!(!text.contains("\"role\"") && !text.contains("\"isDefault\""));
+}
+
+#[test]
+fn a_default_keeps_its_role_and_cannot_be_deleted_until_another_takes_over() {
+    let fx = fx();
+    let first = fx
+        .store
+        .register_agent(&fx.project, "First", AgentRoles::BOTH, None, t0())
+        .unwrap();
+    let other = fx
+        .store
+        .register_agent(&fx.project, "Other", AgentRoles::NONE, None, t0())
+        .unwrap();
+    let invalid = |result: Result<(), CliError>, want: &str| match result {
+        Err(CliError::InvalidValue { field, reason }) => {
+            assert_eq!(field, want, "{reason}");
+        }
+        other => panic!("expected a refusal of {want}, got {other:?}"),
+    };
+    invalid(
+        fx.store
+            .update_agent(&fx.project, &first.id, None, Some(EXECUTION), None)
+            .map(|_| ()),
+        "roles",
+    );
+    invalid(
+        fx.store
+            .update_agent(&fx.project, &first.id, None, Some(PLANNING), None)
+            .map(|_| ()),
+        "roles",
+    );
+    invalid(
+        fx.store
+            .archive_agent(&fx.project, &first.id, t0())
+            .map(|_| ()),
+        "agentId",
+    );
+    // An agent without the role cannot be its default.
+    invalid(
+        fx.store
+            .set_default_agents(&fx.project, Some(&other.id), None)
+            .map(|_| ()),
+        "planning",
+    );
+    invalid(
+        fx.store
+            .set_default_agents(&fx.project, None, Some(&other.id))
+            .map(|_| ()),
+        "execution",
+    );
+    assert_eq!(
+        defaults(&fx),
+        (Some(first.id.clone()), Some(first.id.clone()))
+    );
+    // Hand both roles to the other agent; the first can then drop them and be deleted.
+    fx.store
+        .update_agent(&fx.project, &other.id, None, Some(AgentRoles::BOTH), None)
+        .unwrap();
+    let agents = fx
+        .store
+        .set_default_agents(&fx.project, Some(&other.id), Some(&other.id))
+        .unwrap();
+    assert!(
+        agents
+            .iter()
+            .any(|a| a.id == other.id && a.is_planning_default && a.is_execution_default)
+    );
+    fx.store
+        .update_agent(&fx.project, &first.id, None, Some(AgentRoles::NONE), None)
+        .unwrap();
+    fx.store
+        .archive_agent(&fx.project, &first.id, t0())
+        .unwrap();
+    // An archived agent cannot become a default.
+    assert!(matches!(
+        fx.store
+            .set_default_agents(&fx.project, None, Some(&first.id)),
+        Err(CliError::AgentNotFound { .. })
+    ));
+}
+
+#[test]
+fn a_card_without_an_agent_follows_the_execution_default_and_an_assigned_card_keeps_its_own() {
+    let fx = fx();
+    let loose = ai_task(&fx);
+    let kept = ai_task(&fx);
+    let first = fx.store.list_agents(&fx.project).unwrap().remove(0);
+    let other = fx
+        .store
+        .register_agent(&fx.project, "Runner", EXECUTION, None, t0())
+        .unwrap();
+    // A card file that names no agent.
+    let dir = remote_agent_project::file_store::layout::task_dir(
+        &fx._root
+            .path()
+            .join("shared/projects")
+            .join(fx.project.as_str()),
+        loose,
+    );
+    let path = remote_agent_project::file_store::layout::task_json(&dir);
+    let mut task: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    task.as_object_mut().unwrap().remove("agentId");
+    std::fs::write(&path, serde_json::to_string_pretty(&task).unwrap()).unwrap();
+
+    let agent_of = |id: i64| fx.store.task(&fx.project, id).unwrap().agent_id;
+    assert_eq!(agent_of(loose), Some(first.id.clone()));
+    fx.store
+        .set_default_agents(&fx.project, None, Some(&other.id))
+        .unwrap();
+    assert_eq!(agent_of(loose), Some(other.id.clone()));
+    assert_eq!(agent_of(kept), Some(first.id.clone()));
+    let snapshot = fx.store.snapshot(&fx.project).unwrap();
+    let in_snapshot = |id: i64| {
+        snapshot
+            .tasks
+            .iter()
+            .find(|t| t.id == id)
+            .unwrap()
+            .agent_id
+            .clone()
+    };
+    assert_eq!(in_snapshot(loose), Some(other.id.clone()));
+    assert_eq!(in_snapshot(kept), Some(first.id));
+    // A new AI card starts with the execution default.
+    assert_eq!(agent_of(ai_task(&fx)), Some(other.id));
+}
+
+#[test]
+fn a_project_without_a_planning_default_has_no_planner() {
+    use remote_agent_project::file_store::PlanningAgent;
+    let fx = fx();
+    fx.store
+        .register_agent(&fx.project, "Runner", EXECUTION, Some("codex"), t0())
+        .unwrap();
+    assert_eq!(
+        fx.store.planning_agent(&fx.project).unwrap(),
+        PlanningAgent::NoDefault
+    );
+    let planner = fx
+        .store
+        .register_agent(&fx.project, "Planner", PLANNING, Some("claude-code"), t0())
+        .unwrap();
+    assert_eq!(
+        fx.store.planning_agent(&fx.project).unwrap(),
+        PlanningAgent::Ready {
+            agent_id: planner.id,
+            tool: "claude-code".into()
+        }
+    );
+}
+
+#[test]
+fn an_agents_file_in_the_old_shape_is_refused_as_invalid() {
+    let fx = fx();
+    fx.store
+        .register_agent(&fx.project, "Screen", AgentRoles::NONE, None, t0())
+        .unwrap();
+    std::fs::write(
+        agents_json(&fx),
+        r#"{"formatVersion":1,"nextAgentId":2,"agents":[{"id":"A-1","name":"Screen","role":"UI","createdAt":"2026-11-24T09:00:00Z","archivedAt":null,"isDefault":true}]}"#,
+    )
+    .unwrap();
+    match fx.store.list_agents(&fx.project) {
+        Err(CliError::FileInvalid { reason, .. }) => assert!(reason.contains("role"), "{reason}"),
+        other => panic!("expected an invalid file, got {other:?}"),
+    }
 }

@@ -1,4 +1,4 @@
-//! A request without a target card starts a planning session of the project's default agent:
+//! A request without a target card starts a planning session of the project's planning default:
 //! it is refused with a reason while that agent has no tool, otherwise the request is accepted
 //! for the session, the session (a stand-in `claude` script on `PATH`) asks and registers an
 //! epic and Backlog tasks with `rap`, and the request's detail shows what it created. The
@@ -77,8 +77,14 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     let store = FileStore::open(&home.join("shared"));
     let project = store.project_by_name("Demo").unwrap().id;
     let pid = project.to_string();
-    let default_agent = store.default_agent_tool(&project).unwrap();
-    assert_eq!(default_agent, None, "no tool yet");
+    let planner = store.planning_agent(&project).unwrap();
+    assert!(
+        matches!(
+            planner,
+            remote_agent_project::file_store::PlanningAgent::NoTool { .. }
+        ),
+        "no tool yet: {planner:?}"
+    );
 
     write_stand_in(&bin, &out, &home);
     let path = std::env::var("PATH").unwrap_or_default();
@@ -86,7 +92,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     unsafe { std::env::set_var("PATH", format!("{}:{path}", bin.display())) };
     let server = Running::start(&home);
 
-    // 1. No tool on the default agent: refused with a reason, and nothing is saved.
+    // 1. No tool on the planning default: refused with a reason, and nothing is saved.
     let refused = send_plan(&server, &pid, "Add an export feature.");
     assert_eq!(refused.status, 409, "{}", refused.body);
     assert!(

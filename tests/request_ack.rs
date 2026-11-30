@@ -26,7 +26,13 @@ fn other_agent_secret(home: &Path) -> String {
     let project = s.project_by_name("Demo").unwrap().id;
     let now = Utc::now();
     let other = s
-        .register_agent(&project, "Screen", "UI", None, now)
+        .register_agent(
+            &project,
+            "Screen",
+            remote_agent_project::file_store::AgentRoles::NONE,
+            None,
+            now,
+        )
         .unwrap()
         .id;
     s.open_board_connection(&project, &other, "other-agent", "other:1", now)
