@@ -33,7 +33,10 @@ export function RunLogModal({
       error={error}
       onClose={onClose}
       onStop={onStop}
-      onSendNote={(text) => sendNote(projectId, taskId, text)}
+      onSendNote={async (text) => {
+        const outcome = await sendNote(projectId, taskId, text);
+        return outcome.ok ? null : outcome.error;
+      }}
     />
   );
 }

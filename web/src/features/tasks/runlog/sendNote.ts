@@ -5,16 +5,39 @@ import { i18n } from '../../../shared/i18n';
 /** The longest note the server keeps, in characters. */
 export const NOTE_LIMIT = 20_000;
 
+/** What the server did with a sent note. */
+export type SendOutcome =
+  | {
+      ok: true;
+      /** The id of the stored note. */
+      noteId: string | null;
+      /** The run that took the note in its live session. */
+      liveWorkId: number | null;
+      /** The run started by resuming the saved session to take the note. */
+      resumedWorkId: number | null;
+      /** Why the note was stored but not handed to the agent now, when it was not. */
+      deliveryRefused: string | null;
+    }
+  | { ok: false; error: string };
+
+type ErrorBody = { error?: string | { message?: string; reason?: string } } | null;
+
+function reasonOf(body: ErrorBody): string {
+  const error = body?.error;
+  if (typeof error === 'string') return error;
+  return error?.reason ?? error?.message ?? '';
+}
+
 /**
  * Sends a note to a card: `POST …/messages/requests` with the card as its target. For a card whose
- * run is live the server types it into the session. Resolves to `null` when the note was stored,
- * else the server's reason, or an empty string when it gave none.
+ * run is live the server types it into the session; for a stopped card with a saved session it
+ * resumes the session. The error is the server's reason, or an empty string when it gave none.
  */
 export async function sendNote(
   projectId: ProjectId,
   taskId: number,
   text: string,
-): Promise<string | null> {
+): Promise<SendOutcome> {
   const form = new FormData();
   form.append('text', text);
   form.append('targetTaskId', String(taskId));
@@ -27,14 +50,23 @@ export async function sendNote(
       },
       body: form,
     });
-    if (response.ok) return null;
-    const body = (await response.json().catch(() => null)) as {
-      error?: string | { message?: string; reason?: string };
-    } | null;
-    const error = body?.error;
-    if (typeof error === 'string') return error;
-    return error?.reason ?? error?.message ?? '';
+    const body = (await response.json().catch(() => null)) as
+      | (ErrorBody & {
+          request?: { id?: string };
+          liveWorkId?: number;
+          resumedWorkId?: number;
+          deliveryRefused?: string;
+        })
+      | null;
+    if (!response.ok) return { ok: false, error: reasonOf(body) };
+    return {
+      ok: true,
+      noteId: body?.request?.id ?? null,
+      liveWorkId: body?.liveWorkId ?? null,
+      resumedWorkId: body?.resumedWorkId ?? null,
+      deliveryRefused: body?.deliveryRefused ?? null,
+    };
   } catch {
-    return '';
+    return { ok: false, error: '' };
   }
 }

@@ -1,0 +1,90 @@
+import { useCallback, useRef, useState } from 'react';
+import type { ProjectId } from '../../../shared/api/contracts';
+import { withdrawMessage } from '../messages/api';
+import type { LocalNote } from './noteDelivery';
+import { type SendOutcome, sendNote } from './sendNote';
+
+/**
+ * Sends notes with a bubble that shows at once. The bubble says "sending" until the server answers
+ * and goes when the note is in the card's list (read again by `refresh`). A note the server refused
+ * stays as a bubble with the reason and can be sent again; so does one it stored but could not hand
+ * to the agent, which is taken back first, so the card does not get it twice.
+ */
+export function useNoteSender(
+  projectId: ProjectId,
+  taskId: number,
+  hooks: {
+    /** Reads the card's notes again, so a sent note is there before its bubble goes. */
+    refresh: () => Promise<void>;
+    /** The server took the note; `outcome` tells which run got it. */
+    onSent?: (outcome: Extract<SendOutcome, { ok: true }>) => void;
+  },
+): {
+  locals: readonly LocalNote[];
+  send: (text: string) => Promise<void>;
+  retry: (localId: string) => Promise<void>;
+  dismiss: (localId: string) => void;
+} {
+  const [locals, setLocals] = useState<LocalNote[]>([]);
+  const counter = useRef(0);
+  const held = useRef(hooks);
+  held.current = hooks;
+
+  const patch = useCallback((localId: string, change: Partial<LocalNote>) => {
+    setLocals((all) => all.map((l) => (l.localId === localId ? { ...l, ...change } : l)));
+  }, []);
+  const drop = useCallback((localId: string) => {
+    setLocals((all) => all.filter((l) => l.localId !== localId));
+  }, []);
+
+  const deliver = useCallback(
+    async (localId: string, text: string) => {
+      const outcome = await sendNote(projectId, taskId, text);
+      if (!outcome.ok) {
+        patch(localId, { failure: outcome.error, noteId: null });
+        return;
+      }
+      if (outcome.deliveryRefused !== null) {
+        patch(localId, { failure: outcome.deliveryRefused, noteId: outcome.noteId });
+        await held.current.refresh();
+        return;
+      }
+      await held.current.refresh();
+      drop(localId);
+      held.current.onSent?.(outcome);
+    },
+    [projectId, taskId, patch, drop],
+  );
+
+  const send = useCallback(
+    async (text: string) => {
+      counter.current += 1;
+      const localId = `${Date.now().toString(36)}-${counter.current}`;
+      setLocals((all) => [...all, { localId, text, failure: null, noteId: null }]);
+      await deliver(localId, text);
+    },
+    [deliver],
+  );
+
+  const retry = useCallback(
+    async (localId: string) => {
+      const local = locals.find((l) => l.localId === localId);
+      if (!local || local.failure === null) return;
+      patch(localId, { failure: null });
+      if (local.noteId !== null) {
+        try {
+          await withdrawMessage(projectId, local.noteId);
+        } catch {
+          // Already picked up by the agent: it has the note, so only the stale reason goes.
+          await held.current.refresh();
+          drop(localId);
+          return;
+        }
+      }
+      await deliver(localId, local.text);
+    },
+    [locals, projectId, patch, drop, deliver],
+  );
+
+  return { locals, send, retry, dismiss: drop };
+}
