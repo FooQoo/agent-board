@@ -94,6 +94,44 @@ fn ensure_is_idempotent_and_locks_the_worktree() {
 }
 
 #[test]
+fn new_and_reused_worktrees_ignore_scratch_files_via_the_common_exclude() {
+    let f = fixture();
+    let exclude = f.repo.join(".git/info/exclude");
+    // Preserve a user's existing rule even when it has no trailing newline.
+    let original = "/local-note";
+    std::fs::write(&exclude, original).unwrap();
+    let worktree = f
+        .manager
+        .ensure_worktree("p1", 3, "Scratch", &f.repo)
+        .unwrap();
+    let scratch_dir = worktree.path.join(".rap-scratch");
+    assert!(scratch_dir.is_dir());
+    let entry = "/.rap-scratch/";
+    let expected = format!("{original}\n{entry}\n");
+    assert_eq!(std::fs::read_to_string(&exclude).unwrap(), expected);
+
+    // Model a worktree created by a version that had no scratch support.
+    std::fs::remove_dir(&scratch_dir).unwrap();
+    std::fs::write(&exclude, original).unwrap();
+    for _ in 0..2 {
+        let reused = f
+            .manager
+            .ensure_worktree("p1", 3, "Scratch", &f.repo)
+            .unwrap();
+        assert_eq!(reused, worktree);
+        assert!(scratch_dir.is_dir());
+    }
+    assert_eq!(std::fs::read_to_string(&exclude).unwrap(), expected);
+    std::fs::write(scratch_dir.join("notes.md"), "Temporary notes").unwrap();
+    assert_eq!(
+        sh(&worktree.path, &["check-ignore", ".rap-scratch/notes.md"]),
+        ".rap-scratch/notes.md"
+    );
+    sh(&worktree.path, &["add", "--all"]);
+    assert!(sh(&worktree.path, &["diff", "--cached", "--name-only"]).is_empty());
+}
+
+#[test]
 fn an_interrupted_creation_is_finished_on_the_existing_branch() {
     let f = fixture();
     let row = f

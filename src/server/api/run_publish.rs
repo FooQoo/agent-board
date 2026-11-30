@@ -104,9 +104,8 @@ pub(crate) fn publish_rules(task_id: i64, project: &str) -> String {
          4. Wait for CI in the foreground of this turn: run `gh pr checks <number> --watch` \
          as an ordinary command (never in the background, and never end your turn while \
          you are waiting: your session closes when the turn ends and a background watcher \
-         dies with it). If the command times out, run it again; or poll `gh pr checks \
-         <number>` with `sleep 60` between runs. Keep going until every required check \
-         passes. When one fails, read the \
+         dies with it). If the command times out, run the same command again. Keep going until \
+         every required check passes. When one fails, read the \
          log with `gh run view <run> --log-failed`, fix the cause, commit, and push. If a job \
          failed for a plainly unrelated or flaky reason, rerun it once with \
          `gh run rerun --failed`. Record each change of CI status in the card history.\n\
