@@ -9,6 +9,8 @@
 //! (`worktree::sandbox`).
 
 #[cfg(test)]
+mod control_tests;
+#[cfg(test)]
 mod e2e;
 mod items;
 #[cfg(test)]
