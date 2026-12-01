@@ -89,8 +89,10 @@ pub(crate) fn run_settled(store: &crate::rap::RapStore, project: &str, key: i64)
         return true;
     }
     let range = format!("{remote}..HEAD");
-    !git.run(&["rev-list", "--count", &range])
+    let ahead = git
+        .run(&["rev-list", "--count", &range])
         .ok()
         .and_then(|count| count.trim().parse::<usize>().ok())
-        .is_some_and(|ahead| ahead > 0)
+        .unwrap_or(0);
+    ahead == 0
 }
