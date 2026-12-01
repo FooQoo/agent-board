@@ -2,14 +2,12 @@
 //! of its epic in one change, leaves Done, archived, and person cards alone, and is refused while a
 //! card of the epic is running. A card outside an epic changes alone.
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::error::CliError;
+use board_core::file_store::model::{NewEpic, TaskView};
+use board_core::file_store::validate::EpicId;
+use board_core::file_store::{AgentRoles, FileStore};
 use chrono::{DateTime, TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
-};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::model::{NewEpic, TaskView};
-use remote_agent_project::file_store::validate::EpicId;
-use remote_agent_project::file_store::{AgentRoles, FileStore};
 
 fn t0() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 12, 1, 9, 0, 0).unwrap()

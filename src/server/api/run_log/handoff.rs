@@ -13,11 +13,11 @@ use std::path::Path;
 
 use super::read::Follower;
 use crate::file_store::model::HistoryRecord;
-use crate::rap::runlog::{LogEvent, LogKind, LogStatus, cut};
-use crate::rap::scheduler::hide_secrets;
-use crate::rap::worktree::Mode;
-use crate::rap::worktree::git::Git;
-use crate::rap::{RapStore, RunOwner};
+use crate::runtime::runlog::{LogEvent, LogKind, LogStatus, cut};
+use crate::runtime::scheduler::hide_secrets;
+use crate::runtime::worktree::Mode;
+use crate::runtime::worktree::git::Git;
+use crate::runtime::{RunOwner, RuntimeStore};
 
 /// The most bytes the earlier conversation takes; older entries are dropped first.
 pub(crate) const CONVERSATION_LIMIT: usize = 12 * 1024;
@@ -34,8 +34,8 @@ const GIT_TEXT_LIMIT: usize = 3000;
 
 /// Where the parts of a hand-over are read from.
 pub(crate) struct HandoffSource<'a> {
-    pub store: &'a RapStore,
-    /// The folder of the run logs (`<data area>/rap-logs`).
+    pub store: &'a RuntimeStore,
+    /// The folder of the run logs (`<data area>/agboard-logs`).
     pub log_dir: &'a Path,
     pub project: &'a str,
     /// Whose earlier runs are handed over: a card, or the request whose planning it is.
@@ -276,7 +276,7 @@ fn recent_history(history: &[HistoryRecord]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::rap::runlog::{ToolCall, ToolOutput};
+    use crate::runtime::runlog::{ToolCall, ToolOutput};
 
     fn event(kind: LogKind) -> LogEvent {
         LogEvent::new(kind, None)

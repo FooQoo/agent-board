@@ -12,10 +12,10 @@ use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::watch::WatchMode;
-use remote_agent_project::server::web_assets::APP_ASSETS;
-use remote_agent_project::server::{ServeConfig, run_until_in};
+use board_core::error::CliError;
+use board_core::file_store::watch::WatchMode;
+use board_core::server::web_assets::APP_ASSETS;
+use board_core::server::{ServeConfig, run_until_in};
 
 const IMMUTABLE: &str = "public, max-age=31536000, immutable";
 
@@ -59,9 +59,15 @@ fn write(root: &Path, rel: &str, bytes: &[u8]) {
 fn fake_build(extra: &[(&str, &[u8])]) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    // The build script also hashes the plugin folder.
-    std::fs::create_dir_all(root.join("plugins/rap")).unwrap();
-    std::fs::write(root.join("plugins/rap/plugin.json"), "{}").unwrap();
+    // The build script also reads the brand and hashes the plugin folder.
+    std::fs::copy(
+        concat!(env!("CARGO_MANIFEST_DIR"), "/brand.toml"),
+        root.join("brand.toml"),
+    )
+    .unwrap();
+    let plugin = root.join("plugins").join(board_core::brand::PLUGIN);
+    std::fs::create_dir_all(&plugin).unwrap();
+    std::fs::write(plugin.join("plugin.json"), "{}").unwrap();
     write(
         root,
         "index.html",

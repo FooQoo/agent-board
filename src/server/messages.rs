@@ -9,7 +9,7 @@ use axum::response::Response;
 use serde::Deserialize;
 
 use super::AppState;
-use super::response::{json_response, rap_error_response};
+use super::response::{json_response, runtime_error_response};
 use super::store::{parse_project_id, refresh_index, with_request_files};
 use crate::domain::Actor;
 use crate::error::CliError;
@@ -49,15 +49,15 @@ async fn on_files<T: Send + 'static>(
 pub(crate) async fn message_response(shared: PathBuf, raw_project: String, id: String) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(project) => project,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     match on_files(shared, move |store| store.message(&project, &id)).await {
         // A held question is not shown to the person until sleep ends.
-        Ok(held) if held.state() == "held" => rap_error_response(&CliError::MessageNotFound {
+        Ok(held) if held.state() == "held" => runtime_error_response(&CliError::MessageNotFound {
             id: held.id().to_owned(),
         }),
         Ok(MessageView::Question(question)) if question.hidden(crate::clock::now()) => {
-            rap_error_response(&CliError::MessageNotFound { id: question.id })
+            runtime_error_response(&CliError::MessageNotFound { id: question.id })
         }
         Ok(MessageView::Question(question)) => {
             json_response(StatusCode::OK, &serde_json::json!({ "question": question }))
@@ -65,7 +65,7 @@ pub(crate) async fn message_response(shared: PathBuf, raw_project: String, id: S
         Ok(MessageView::Request(request)) => {
             json_response(StatusCode::OK, &serde_json::json!({ "request": request }))
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -79,10 +79,10 @@ pub(crate) async fn list_response(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(project) => project,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let invalid = |field: &str, reason: &str| {
-        rap_error_response(&CliError::InvalidValue {
+        runtime_error_response(&CliError::InvalidValue {
             field: field.into(),
             reason: reason.into(),
         })
@@ -126,7 +126,7 @@ pub(crate) async fn list_response(
             picked.truncate(limit);
             json_response(StatusCode::OK, &serde_json::json!({ "messages": picked }))
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -200,7 +200,7 @@ pub(super) async fn record_answers(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(project) => project,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let ids: Vec<String> = items.iter().map(|a| a.question_id.clone()).collect();
     let stop_project = project.clone();
@@ -241,7 +241,7 @@ pub(super) async fn record_answers(
             )
         }
         Ok(Err(Ok(conflict))) => conflict,
-        Ok(Err(Err(error))) | Err(error) => rap_error_response(&error),
+        Ok(Err(Err(error))) | Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -254,7 +254,7 @@ pub(crate) async fn withdraw_message(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(project) => project,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let result = with_request_files(&state, &headers, move |store| {
         store.withdraw_message(&project, &id, Actor::Human, crate::clock::now())
@@ -269,6 +269,6 @@ pub(crate) async fn withdraw_message(
             };
             json_response(StatusCode::OK, &body)
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }

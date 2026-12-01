@@ -8,10 +8,10 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use board_core::file_store::FileStore;
 use chrono::Utc;
 use common::{Running, multipart};
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
 use serde_json::Value;
 
 /// The stand-in provider: it reads the first message from stdin, prints the init event of a
@@ -63,7 +63,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Coder",
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 tool,
                 Utc::now(),
             )
@@ -109,7 +109,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
+        unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let server = Running::start(home.path());
         Board {
             home,

@@ -31,7 +31,7 @@ pub(crate) fn ensure_serving(ctx: &Context) -> Result<(), CliError> {
     } else {
         Err(CliError::BoardUnavailable {
             reason:
-                "A wait needs a running server. Run \"rap serve\" first, or ask with --no-wait."
+                "A wait needs a running server. Run \"agboard serve\" first, or ask with --no-wait."
                     .into(),
         })
     }

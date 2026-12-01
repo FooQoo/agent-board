@@ -27,9 +27,6 @@ mod pages;
 mod preferences;
 mod projects;
 mod providers;
-mod rap;
-mod rap_actions;
-pub(crate) mod rap_bridge;
 pub(in crate::server) mod request_implement;
 pub(in crate::server) mod request_plan;
 mod request_plan_detail;
@@ -40,6 +37,9 @@ mod run_brief;
 pub(crate) mod run_log;
 pub(crate) mod run_publish;
 pub(crate) mod run_stop;
+mod runtime;
+mod runtime_actions;
+pub(crate) mod runtime_bridge;
 mod send;
 mod summaries;
 mod summary;
@@ -126,7 +126,7 @@ fn routes(
         .route("/api/projects/{project_id}/summary", get(summary))
         .merge(agents::routes().merge(providers::routes()))
         .merge(orchestrators::routes(via))
-        .merge(rap::routes())
+        .merge(runtime::routes())
         .route(
             "/api/projects/{project_id}/tasks/{id}/detail",
             get(task_detail),

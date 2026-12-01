@@ -6,14 +6,14 @@ use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
 use crate::file_store::model::TaskView;
-use crate::rap::scheduler::Provider;
-use crate::rap::{RapError, WorkId};
+use crate::runtime::scheduler::Provider;
+use crate::runtime::{RuntimeError, WorkId};
 use crate::server::AppState;
 
 use super::card_session::{CardRun, choose_session, enqueue_card_run};
 use super::card_workspace::card_workspace;
-use super::rap::now_secs;
-use super::rap_bridge::{RUN_NOW_LOCK, RunBlock, provider_for_tool, run_blocker_except};
+use super::runtime::now_secs;
+use super::runtime_bridge::{RUN_NOW_LOCK, RunBlock, provider_for_tool, run_blocker_except};
 pub(crate) mod options;
 use crate::server::epic_order::order_blocker;
 pub(crate) use options::StartOptions;
@@ -23,7 +23,7 @@ use options::{start_blocker, waiting_work};
 #[derive(Debug)]
 pub(crate) enum StartError {
     Cli(CliError),
-    Rap(RapError),
+    Runtime(RuntimeError),
     /// The card cannot run now. `kind` tells whether waiting helps.
     Refused {
         kind: Refusal,
@@ -143,7 +143,7 @@ pub(crate) fn resolve_run_agent(
     Ok((agent.id, provider))
 }
 
-/// Bridge a board card into `rap.db`, authorize its direct execution, and queue it. The checks
+/// Bridge a board card into `agboard.db`, authorize its direct execution, and queue it. The checks
 /// and the enqueue hold one lock, so two starts of the same card cannot both pass.
 pub(crate) fn start_board_run(
     state: &AppState,
@@ -243,13 +243,13 @@ pub(crate) fn start_card_run_with(
     }
     // A card that ran before, stopped or not, resumes its saved session when the same agent
     // runs it again (see `card_session`).
-    let choice =
-        choose_session(state, project, task_id, provider, &agent_id).map_err(StartError::Rap)?;
+    let choice = choose_session(state, project, task_id, provider, &agent_id)
+        .map_err(StartError::Runtime)?;
     // Why the run stopped, as the run state derived it, becomes a short note in the first
     // message and one line in the card's history (see `resume_note`).
     let note = super::resume_note::note_for(state, project, &task, provider, options.recovery);
     if let Some(work) = waiting {
-        let _ = state.rap.store.cancel_failed_board_run(work);
+        let _ = state.runtime.store.cancel_failed_board_run(work);
     }
     enqueue_card_run(
         state,
@@ -268,5 +268,5 @@ pub(crate) fn start_card_run_with(
         },
         &choice,
     )
-    .map_err(StartError::Rap)
+    .map_err(StartError::Runtime)
 }

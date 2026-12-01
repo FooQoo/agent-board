@@ -1,10 +1,10 @@
-//! The text printed by `rap --help`.
+//! The text printed by `agboard --help`.
 
-/// `rap --help`: the board workflow for agents.
+/// `agboard --help`: the board workflow for agents.
 pub(super) const TOP_HELP: &str = "\
-rap - a shared local work board for users and agents
+agboard - a shared local work board for users and agents
 
-Usage: rap [--project NAME] [--json] <COMMAND>
+Usage: agboard [--project NAME] [--json] <COMMAND>
 
 Most board commands name a project with --project NAME. `progress`, `open`,
 and `hook` resolve the nearest registered folder binding when omitted; an
@@ -33,26 +33,26 @@ Commands:
   release Generate the release document of a version in docs/release/
   version List the project's versions, or show, set, or clear the release version
   hook    Add the current progress table to an agent hook
-  skills  Print the instructions of the rap Skill
+  skills  Print the instructions of the agboard Skill
   provider Register external ACP providers (ls, add, rm, test)
   workspace Show the project's shared folder and where its files are
   serve   Show the board in your browser (-d runs it in the background)
   open    Open the project's board in your browser
   stop    Stop the running server
-  setup   Install the Remote Agent Project plugin for Codex and Claude Code; set up remote access (setup remote)
-  update  Update the installed Remote Agent Project plugin to this version
+  setup   Install the Agent Board plugin for Codex and Claude Code; set up remote access (setup remote)
+  update  Update the installed Agent Board plugin to this version
 
 Workflow for agents:
-  rap project ls --json
-  rap --project NAME workspace --json
-  rap progress --json
-  rap --project NAME progress --json
-  rap --project NAME ls --json
-  rap ls --all-projects --json
-  rap --project NAME show remote --json
-  rap --project NAME mv <id> doing --actor ai --reason \"Start\"
-  rap --project NAME state <id> running --actor ai --reason \"Working\"
-  rap --project NAME message ask --actor ai --task <id> --json --questions-json '{\"questions\":[{\"body\":\"Which plan?\",\"choices\":[{\"id\":\"a\",\"label\":\"Plan A\"},{\"id\":\"b\",\"label\":\"Plan B\"}]}]}'
+  agboard project ls --json
+  agboard --project NAME workspace --json
+  agboard progress --json
+  agboard --project NAME progress --json
+  agboard --project NAME ls --json
+  agboard ls --all-projects --json
+  agboard --project NAME show remote --json
+  agboard --project NAME mv <id> doing --actor ai --reason \"Start\"
+  agboard --project NAME state <id> running --actor ai --reason \"Working\"
+  agboard --project NAME message ask --actor ai --task <id> --json --questions-json '{\"questions\":[{\"body\":\"Which plan?\",\"choices\":[{\"id\":\"a\",\"label\":\"Plan A\"},{\"id\":\"b\",\"label\":\"Plan B\"}]}]}'
 
 Rules for agents:
   - Move a task to doing before you report running.
@@ -74,7 +74,7 @@ Descriptions and drafts:
   - `edit` replaces the body and acceptance conditions only. The stored history and
     question references stay; `history` and `questions` in the input are ignored.
   - Snapshots and `show` return descriptions in full. Progress and hooks
-    return metadata only. If the hook's progress table exceeds 256 KiB, it reports RAP_ERROR
+    return metadata only. If the hook's progress table exceeds 256 KiB, it reports AGBOARD_ERROR
     (context_too_large) instead; read only the needed EPIC.md and TASK.md files.
   - A task with \"draft\": \"human\" is a draft the user is still writing. It is
     read-only for you: `edit`, `mv`, `state`, and `history add` fail with

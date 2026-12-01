@@ -4,17 +4,15 @@
 
 mod common;
 
+use board_core::domain::{Actor, Assignee, Column, NewTask, ProjectId};
+use board_core::error::CliError;
+use board_core::file_store::message::messages;
+use board_core::file_store::model::NewEpic;
+use board_core::file_store::qa::AnswerVia;
+use board_core::file_store::validate::EpicId;
+use board_core::file_store::{AnswerItem, AskInput, AskQuestion, FileStore, SendRequestInput};
 use chrono::{DateTime, TimeZone, Utc};
-use common::{Running, demo_project, json_error, json_ok, rap};
-use remote_agent_project::domain::{Actor, Assignee, Column, NewTask, ProjectId};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::message::messages;
-use remote_agent_project::file_store::model::NewEpic;
-use remote_agent_project::file_store::qa::AnswerVia;
-use remote_agent_project::file_store::validate::EpicId;
-use remote_agent_project::file_store::{
-    AnswerItem, AskInput, AskQuestion, FileStore, SendRequestInput,
-};
+use common::{Running, demo_project, json_error, json_ok, run_cli};
 use serde_json::json;
 
 fn at(minute: u32) -> DateTime<Utc> {
@@ -95,7 +93,7 @@ impl Fx {
                 AskInput {
                     held: false,
                     urgent: None,
-                    kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
+                    kind: board_core::file_store::qa::QuestionKind::Decision,
                     actor: Actor::Ai,
                     brainstorm: None,
                     questions: vec![AskQuestion {
@@ -283,7 +281,7 @@ fn the_cli_and_the_api_name_the_unanswered_questions_and_the_summary_lists_messa
         "--backlog",
         "--desc=---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n",
     ]);
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",
@@ -319,7 +317,7 @@ fn the_cli_and_the_api_name_the_unanswered_questions_and_the_summary_lists_messa
         ],
     );
     assert_eq!((code, name.as_str()), (1, "send_with_open_questions"));
-    let (_, _, err_text) = rap(
+    let (_, _, err_text) = run_cli(
         home.path(),
         &["--project", "Demo", "mv", "2", "todo", "--actor", "human"],
     );
@@ -340,7 +338,7 @@ fn the_cli_and_the_api_name_the_unanswered_questions_and_the_summary_lists_messa
     server.stop();
 
     // Answer it, and the person sends the task without a warning.
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",

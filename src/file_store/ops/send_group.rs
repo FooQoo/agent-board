@@ -4,7 +4,7 @@
 //! it, in the same save. A card without an epic goes alone; a card that is already out of the
 //! Backlog, archived, or a person's draft is left as it is, and a draft epic does not pull its
 //! cards along. The cards that came along carry one history entry that says so. An agent's move
-//! (`rap mv`) never comes here: it sends exactly the card it names.
+//! (`agboard mv`) never comes here: it sends exactly the card it names.
 
 use std::collections::BTreeMap;
 

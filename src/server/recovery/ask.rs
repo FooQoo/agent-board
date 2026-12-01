@@ -37,7 +37,7 @@ impl Step<'_> {
             }
             let _ = self
                 .state
-                .rap
+                .runtime
                 .store
                 .clear_raised(project.as_str(), &self.owner);
         }
@@ -91,7 +91,7 @@ impl Step<'_> {
         };
         if let Some(question) = asked.first() {
             self.record("raised", None);
-            let _ = self.state.rap.store.set_recovery_question(
+            let _ = self.state.runtime.store.set_recovery_question(
                 project.as_str(),
                 &self.owner,
                 &question.id,

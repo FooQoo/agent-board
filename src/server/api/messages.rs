@@ -12,7 +12,7 @@ use crate::server::AppState;
 use crate::server::messages::{AnswersInput, answer_questions, list_response, withdraw_message};
 use crate::server::messages_answer::answer_questions_multipart;
 use crate::server::request::ApiJson;
-use crate::server::response::{file_response, rap_error_response};
+use crate::server::response::{file_response, runtime_error_response};
 use crate::server::store::{parse_project_id, with_files};
 
 pub(super) async fn message_list(
@@ -69,7 +69,7 @@ pub(super) async fn message_attachment(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     match with_files(&state, move |store| {
         store.message_attachment(&project_id, &id, &name)
@@ -77,6 +77,6 @@ pub(super) async fn message_attachment(
     .await
     {
         Ok((media_type, bytes)) => file_response(&media_type, bytes),
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }

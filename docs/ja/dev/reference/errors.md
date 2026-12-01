@@ -14,9 +14,9 @@
 | `epic_is_draft` | CLIの`epic edit`、または`epic edit --waves`が人の下書きのエピックを対象にした。または、人の下書きのエピックを送ろうとした。 | 1 | 409 |
 | `result_plan_not_found` | `result add --plan`（またはAPIの`plan`）が、タスクにない予定のIDを指定した。存在しないIDや、別のタスクの予定のID。何も書きません。 | 3 | 404 |
 | `result_plan_delivered` | `result add --plan`が、保存済みの成果がすでに届けている予定を指定し、その配信がその成果の再送ではない。何も書かず、メッセージに届けた成果のバージョンを示します。 | 1 | 409 |
-| `final_result_held` | 未達成の受け入れ条件があるAIカード（未着手・進行中）への`result add --final`（またはAPIの`final`、最終予定の指定）。成果としては何も保存せず、ボードは最終成果を保留の記録として保持し、3つの選択肢（`remove`・`continue`・`stop`）の質問をユーザーに出します。メッセージと`reason`に、未達成の条件と質問（`Q-n`）を示します。`rap message wait Q-n`で回答を待つか、条件を満たしてからもう一度最終成果を記録してください。質問が開いている間の再試行は、同じエラーを返し、2つ目の質問は出しません。 | 1 | 409 |
+| `final_result_held` | 未達成の受け入れ条件があるAIカード（未着手・進行中）への`result add --final`（またはAPIの`final`、最終予定の指定）。成果としては何も保存せず、ボードは最終成果を保留の記録として保持し、3つの選択肢（`remove`・`continue`・`stop`）の質問をユーザーに出します。メッセージと`reason`に、未達成の条件と質問（`Q-n`）を示します。`agboard message wait Q-n`で回答を待つか、条件を満たしてからもう一度最終成果を記録してください。質問が開いている間の再試行は、同じエラーを返し、2つ目の質問は出しません。 | 1 | 409 |
 | `task_is_draft` | AIの`edit`・`history add`・`mv`・`state`が人の下書き（`human`）を対象にした。または人の`mv`による未着手への移動・`epic send`・カンバンからの送信が下書きを対象にした。`reason`は、ユーザーが確定するのを待つよう案内します。 | 1 | 409 |
-| `brainstorm_not_active` | 現在のモードが壁打ちではないときの`message ask --brainstorm`（たとえば利用者が`rap mode sparring`で壁打ちを終えたあと）。何も保存されない。`reason`は、壁打ちの質問をやめ、進行表の`mode`を確かめるよう案内する。 | 1 | なし（CLIのみ） |
+| `brainstorm_not_active` | 現在のモードが壁打ちではないときの`message ask --brainstorm`（たとえば利用者が`agboard mode sparring`で壁打ちを終えたあと）。何も保存されない。`reason`は、壁打ちの質問をやめ、進行表の`mode`を確かめるよう案内する。 | 1 | なし（CLIのみ） |
 | `no_release_version` | リリースバージョンがないプロジェクトで、`add`・`edit`・`ls`・`progress`に`--release-version`を付けた。何も保存しません。`version release VERSION`で設定するか、バージョンの名前を指定します。サーバーのAPIは422を返します。 | 1 | 422 |
 | `task_in_backlog` | エージェントの`mv`・`state`が、バックログのタスクを対象にした。エージェントのDoingやDoneへの移動は拒否され、バックログを出るのは未着手への送信だけです。 | 1 | 409 |
 | `send_with_open_questions` | 人の`mv <id> todo`・`epic send`・Webでの未着手への移動が、未回答の質問がある計画を、確認なし（`--force`、APIでは`ack: true`）で対象にした。何も保存せず、メッセージに質問のIDを示す。確認して送ったあとも質問は残り、回答があるまでタスクはAwaiting answerです。 | 1 | 409 |
@@ -93,18 +93,18 @@
 
 | コード | 発生条件 | 終了コード | HTTP |
 | --- | --- | --- | --- |
-| `already_serving` | このデータ領域で、すでに別の`serve`が動いている。自動で起動したサーバーなら、理由には動かし続けるための`rap serve -d`を示す。 | 1 | なし |
-| `port_in_use` | `serve`に指定したポートが使われている。理由には使っているものを示す。データ領域の違う別のRemote Agent Projectのサーバー（pidつき）か、別のプログラム。自動のサーバーは代わりに別のポートを使う。 | 1 | なし |
-| `local_network_denied` | OSやサンドボックスが、`rap`が`127.0.0.1`で待ち受けることや接続することを拒んだ（`EACCES`か`EPERM`）。Codexでは`rap setup`で`rap`をサンドボックスの外で動かせるようにする。 | 1 | なし |
-| `board_unavailable` | 回答を待つ`message ask`、`message wait`、`open`、Hookがサーバーに届かない。自動起動が無効（`RAP_AUTOSTART=0`）、サーバーを起動できない（理由に`serve.log`を示す）、`serve.json`のサーバーが応えない、接続に失敗した、のどれか。回答を待つ`message ask`は保存前にサーバーを確認するため、利用できない場合は質問を保存しない。`--no-wait`ならサーバーは不要。 | 1 | なし |
+| `already_serving` | このデータ領域で、すでに別の`serve`が動いている。自動で起動したサーバーなら、理由には動かし続けるための`agboard serve -d`を示す。 | 1 | なし |
+| `port_in_use` | `serve`に指定したポートが使われている。理由には使っているものを示す。データ領域の違う別のAgent Boardのサーバー（pidつき）か、別のプログラム。自動のサーバーは代わりに別のポートを使う。 | 1 | なし |
+| `local_network_denied` | OSやサンドボックスが、`agboard`が`127.0.0.1`で待ち受けることや接続することを拒んだ（`EACCES`か`EPERM`）。Codexでは`agboard setup`で`agboard`をサンドボックスの外で動かせるようにする。 | 1 | なし |
+| `board_unavailable` | 回答を待つ`message ask`、`message wait`、`open`、Hookがサーバーに届かない。自動起動が無効（`AGBOARD_AUTOSTART=0`）、サーバーを起動できない（理由に`serve.log`を示す）、`serve.json`のサーバーが応えない、接続に失敗した、のどれか。回答を待つ`message ask`は保存前にサーバーを確認するため、利用できない場合は質問を保存しない。`--no-wait`ならサーバーは不要。 | 1 | なし |
 | `remote_unavailable` | `--project`を付けた`show remote`が報告できる、準備のできたngrok接続がない。サーバーが動いていないか、接続が`ready`ではない（無効、開始中、再接続中、失敗など）。理由にどちらかを示し、接続が失敗したときは失敗コードも示す。何も起動せず、アドレスと合言葉は出力しない。 | 1 | なし |
 | `invalid_domain` | `setup remote --domain`の値がホスト名だけではない（スキーム、パス、ポート、ワイルドカード、空白を含む）。サーバーの設定APIも同じコードをHTTP 422で返す。何も保存しない。 | 2 | 422 |
 | `keychain_unavailable` | `setup remote --token-stdin`（または`setup`のトークンの質問）がOSのキーチェーンを使えない。同じコマンドのほかのオプションも含めて、何も保存しない。サーバーのAPIも同じコードをHTTP 409で返す。 | 1 | 409 |
-| `browser_open_failed` | `open`が、ブラウザーを開くプログラム（`open`、`xdg-open`、`RAP_BROWSER_OPENER`）を起動できなかった。理由に、手で開くアドレスを示す。ブラウザーを開いてはいけないとき（`RAP_OPEN_BROWSER=0`、SSH、画面がない）はエラーではない。 | 1 | なし |
-| `project_has_no_folder` | プロジェクトに、存在する結び付いたフォルダがないため、カンバンはそこで作業できない。`rap project bind`で結び付ける。 | 1 | 409 |
+| `browser_open_failed` | `open`が、ブラウザーを開くプログラム（`open`、`xdg-open`、`AGBOARD_BROWSER_OPENER`）を起動できなかった。理由に、手で開くアドレスを示す。ブラウザーを開いてはいけないとき（`AGBOARD_OPEN_BROWSER=0`、SSH、画面がない）はエラーではない。 | 1 | なし |
+| `project_has_no_folder` | プロジェクトに、存在する結び付いたフォルダがないため、カンバンはそこで作業できない。`agboard project bind`で結び付ける。 | 1 | 409 |
 | `cursor_invalid` | cursorの形式が誤っている、または別のプロジェクトのもの。 | 1 | なし |
-| `hook_cwd_unavailable` | Hookの入力の`cwd`が、存在しない、または読めない絶対パス。`RAP_ERROR`として返す。確認できないフォルダを未登録とは扱わない。 | なし（Hookの出力） | なし |
-| `invalid_hook_input` | Hookの入力がJSONでない、大きすぎる、または`cwd`が文字列でない、絶対パスでない。`RAP_ERROR`として返す。 | なし（Hookの出力） | なし |
+| `hook_cwd_unavailable` | Hookの入力の`cwd`が、存在しない、または読めない絶対パス。`AGBOARD_ERROR`として返す。確認できないフォルダを未登録とは扱わない。 | なし（Hookの出力） | なし |
+| `invalid_hook_input` | Hookの入力がJSONでない、大きすぎる、または`cwd`が文字列でない、絶対パスでない。`AGBOARD_ERROR`として返す。 | なし（Hookの出力） | なし |
 | `forbidden` | Webの書き込みが保護に失敗した（Host・Origin・`Sec-Fetch-Site`・トークン）。 | なし | 403 |
 | `invalid_sections` | Detail経路の`sections`クエリが`document`・`history`・`document,history`のいずれでもない。[Web API](./web-api.md#summaryとdetail)を参照。 | なし | 400 |
 | `not_implemented` | SummaryまたはDetailの経路はあるが、ハンドラーがまだ書かれていない。 | なし | 501 |
@@ -141,7 +141,7 @@ ngrokの入口では、Hostの確認に失敗した要求は理由`not available
 | `docs_not_markdown` | ファイルのルートに、`.md`または`.mdx`で終わらない名前を渡した。 | なし | 415 |
 | `docs_asset_type` | 画像のルートに、PNG・JPEG・WebP・GIF・AVIF・SVG以外を渡した。 | なし | 415 |
 | `docs_open_failed` | 開くルートが`docs/`またはファイルを開けなかった。フォルダがない、またはプログラムを起動できない。どちらかは`reason`に出る。 | なし | 500 |
-| `release_doc_refused` | `release doc`がリリースドキュメントを書かなかった。`rap:generated`のマーカー行が、開始行1つとそれに続く終了行1つになっていない、パスが通常のファイルでない、または生成中にファイルが変わった。ファイルは元のまま残ります。マーカーを直すか、コマンドをもう一度実行します。 | 1 | 409 |
+| `release_doc_refused` | `release doc`がリリースドキュメントを書かなかった。`agboard:generated`のマーカー行が、開始行1つとそれに続く終了行1つになっていない、パスが通常のファイルでない、または生成中にファイルが変わった。ファイルは元のまま残ります。マーカーを直すか、コマンドをもう一度実行します。 | 1 | 409 |
 | `docs_too_large` | 2 MiBを超えるファイル、または10 MiBを超える画像。 | なし | 413 |
 | `docs_not_utf8` | ファイルが正しいUTF-8のテキストでない。ファイルは変更しない。 | なし | 422 |
 

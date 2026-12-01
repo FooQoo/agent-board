@@ -1,4 +1,4 @@
-//! `rap orchestrate`: a chat the user opened by hand asks to be an orchestrator. The chat is
+//! `agboard orchestrate`: a chat the user opened by hand asks to be an orchestrator. The chat is
 //! a stand-in `claude` script run by `sh`, so the real CLI finds it among its ancestors; no
 //! environment variable names it. The secret stays in a private file, the board holds only its
 //! digest, and only a board-written urgent question reaches the user.
@@ -11,28 +11,28 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use remote_agent_project::domain::ProjectId;
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::qa::{MessageState, Question};
-use remote_agent_project::rap::RapStore;
-use remote_agent_project::rap::scheduler::process::fingerprint_of;
+use board_core::domain::ProjectId;
+use board_core::file_store::FileStore;
+use board_core::file_store::qa::{MessageState, Question};
+use board_core::runtime::RuntimeStore;
+use board_core::runtime::scheduler::process::fingerprint_of;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tempfile::tempdir;
 
-use common::{Running, connect_default_agent, demo_project, rap};
+use common::{Running, connect_default_agent, demo_project, run_cli};
 
 /// The stand-in chat: it waits for `$GO` when there is one, then runs each line of the file
 /// it is given as arguments of the real CLI and prints the exit code after each.
 const CHAT: &str = r#"#!/bin/sh
-RAP_BIN="$1"
+AGBOARD_BIN="$1"
 LINES="$2"
 if [ -n "$GO" ]; then
   i=0
   while [ ! -f "$GO" ] && [ $i -lt 400 ]; do sleep 0.05; i=$((i+1)); done
 fi
 while IFS= read -r line; do
-  eval "\"$RAP_BIN\" $line" 2>&1
+  eval "\"$AGBOARD_BIN\" $line" 2>&1
   echo "EXIT:$?"
 done < "$LINES"
 "#;
@@ -57,13 +57,13 @@ fn spawn_chat(home: &Path, lines: &[&str], extra: &[(&str, &str)]) -> Child {
     let mut command = Command::new("sh");
     command
         .arg(&script)
-        .arg(env!("CARGO_BIN_EXE_rap"))
+        .arg(env!("CARGO_BIN_EXE_agboard"))
         .arg(&list)
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
-        .env_remove("RAP_CONNECTION_SECRET")
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
+        .env_remove("AGBOARD_CONNECTION_SECRET")
         .env_remove("CLAUDE_CODE_SESSION_ID")
         .current_dir(home)
         .stdin(Stdio::null())
@@ -197,7 +197,7 @@ fn a_request_is_an_urgent_board_written_question_and_the_secret_stays_in_a_priva
     assert_eq!(approval.secret_digest, digest);
     let stored = qa_text(home.path(), "Q-1");
     assert!(stored.contains(&digest) && !stored.contains(secret.trim()));
-    assert!(!qa_text(home.path(), "Q-1").contains("RAP_CONNECTION_SECRET"));
+    assert!(!qa_text(home.path(), "Q-1").contains("AGBOARD_CONNECTION_SECRET"));
 
     // Status finds the same chat and its request.
     let (code, out) = &results[1];
@@ -269,7 +269,7 @@ fn a_session_the_board_started_is_refused_and_nothing_is_stored() {
     let child = spawn_chat(
         home.path(),
         &["orchestrate request --no-wait --json"],
-        &[("RAP_CONNECTION_SECRET", secret.as_str())],
+        &[("AGBOARD_CONNECTION_SECRET", secret.as_str())],
     );
     let results = finish(child);
     assert_eq!(results[0].0, 1, "{}", results[0].1);
@@ -307,11 +307,11 @@ fn a_session_the_board_started_is_refused_and_nothing_is_stored() {
 fn a_connection_secret_in_the_environment_refuses_whatever_it_is() {
     // Check A does not verify the secret: invalid, revoked, or foreign, it refuses all the same.
     let home = demo();
-    for value in ["rap_not_a_real_secret", " x "] {
+    for value in ["runtime_not_a_real_secret", " x "] {
         let child = spawn_chat(
             home.path(),
             &["orchestrate request --no-wait --json"],
-            &[("RAP_CONNECTION_SECRET", value)],
+            &[("AGBOARD_CONNECTION_SECRET", value)],
         );
         let results = finish(child);
         assert_eq!(results[0].0, 1, "{value}: {}", results[0].1);
@@ -323,8 +323,8 @@ fn a_connection_secret_in_the_environment_refuses_whatever_it_is() {
 
 /// Add work the board has not released, run by `pid` with `fingerprint`.
 fn record_dispatch(home: &Path, pid: u32, fingerprint: &str, state: &str) {
-    RapStore::open(&home.join("rap.db")).unwrap();
-    let connection = rusqlite::Connection::open(home.join("rap.db")).unwrap();
+    RuntimeStore::open(&home.join("agboard.db")).unwrap();
+    let connection = rusqlite::Connection::open(home.join("agboard.db")).unwrap();
     connection
         .execute_batch("PRAGMA foreign_keys = OFF")
         .unwrap();
@@ -427,7 +427,7 @@ fn work_that_is_released_or_of_another_process_does_not_refuse_a_chat() {
 fn nobody_can_answer_an_approval_request_from_the_command_line() {
     let home = demo();
     chat(home.path(), &["orchestrate request --no-wait --json"]);
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",
@@ -449,7 +449,7 @@ fn nobody_can_answer_an_approval_request_from_the_command_line() {
     assert_eq!(error["error"]["code"], "human_only");
     assert_eq!(requests(home.path())[0].state(), MessageState::Open);
     // A request cannot be tied to a task either.
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",

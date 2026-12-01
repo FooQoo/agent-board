@@ -3,10 +3,10 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
-  rap,
-  rapBinary,
-  rapCatalogOk,
-  rapOk,
+  cli,
+  cliBinary,
+  cliCatalogOk,
+  cliOk,
   makeHome,
   projectId,
   removeHome,
@@ -14,7 +14,7 @@ import {
   stopServe,
   workspace,
   type Serve,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { setPreferences } from '../helpers/preferences';
 import { waitForSync, openHeaderItem } from '../helpers/ui';
 
@@ -52,17 +52,17 @@ interface Fixture {
  */
 function buildHome(label: string): Fixture {
   const home = makeHome(label);
-  rapCatalogOk(['project', 'create', PROJECT], home);
+  cliCatalogOk(['project', 'create', PROJECT], home);
   const folder = workspace(PROJECT, home).folder;
   const epics = path.join(folder, 'epics');
   for (const [id, name] of [['ALPHA', 'Alpha epic'], ['BETA', 'Beta epic'], ['GAMMA', 'Gamma epic']]) {
-    rapOk(PROJECT, ['epic', 'add', id, '--name', name, '--color', '#7C3AED', '--actor', 'human'], home);
+    cliOk(PROJECT, ['epic', 'add', id, '--name', name, '--color', '#7C3AED', '--actor', 'human'], home);
   }
   // Cards 1-3 in ALPHA, 4-5 in BETA, 6 without an epic.
   for (const [index, epic] of [['1', 'ALPHA'], ['2', 'ALPHA'], ['3', 'ALPHA'], ['4', 'BETA'], ['5', 'BETA']]) {
-    rapOk(PROJECT, ['add', `Card ${index}`, '--assignee', 'ai', '--actor', 'human', '--epic', epic], home);
+    cliOk(PROJECT, ['add', `Card ${index}`, '--assignee', 'ai', '--actor', 'human', '--epic', epic], home);
   }
-  rapOk(PROJECT, ['add', 'Card 6', '--assignee', 'ai', '--actor', 'human'], home);
+  cliOk(PROJECT, ['add', 'Card 6', '--assignee', 'ai', '--actor', 'human'], home);
 
   // The image of ALPHA: the file in assets/ and its entry in epic.json.
   mkdirSync(path.join(epics, 'ALPHA', 'assets'), { recursive: true });
@@ -81,11 +81,11 @@ function buildHome(label: string): Fixture {
   return { home, folder, alpha, beta, gamma };
 }
 
-const json = (home: string, args: string[]) => JSON.parse(rapOk(PROJECT, args, home).stdout);
+const json = (home: string, args: string[]) => JSON.parse(cliOk(PROJECT, args, home).stdout);
 
 function runWith(home: string, args: string[], input = '') {
-  return spawnSync(rapBinary(), ['--project', PROJECT, ...args], {
-    env: { ...process.env, RAP_HOME: home, TZ: 'UTC' },
+  return spawnSync(cliBinary(), ['--project', PROJECT, ...args], {
+    env: { ...process.env, AGBOARD_HOME: home, TZ: 'UTC' },
     cwd: home,
     encoding: 'utf8',
     input,
@@ -180,8 +180,8 @@ test('the CLI, snapshot, progress, hook, wait, and API return document and docum
   const hook = runWith(fixture.home, ['hook', '--agent', 'claude'], JSON.stringify({ hook_event_name: 'PostToolUse' }));
   expect(hook.status).toBe(0);
   const context = JSON.parse(hook.stdout).hookSpecificOutput.additionalContext as string;
-  expect(context.startsWith('RAP_PROGRESS\n')).toBe(true);
-  const handed = JSON.parse(context.slice('RAP_PROGRESS\n'.length));
+  expect(context.startsWith('AGBOARD_PROGRESS\n')).toBe(true);
+  const handed = JSON.parse(context.slice('AGBOARD_PROGRESS\n'.length));
   expect(handed.epics.find((epic: { id: string }) => epic.id === 'ALPHA').documentPath).toBe(alphaPath);
 
   const base = `http://127.0.0.1:${port}/api/projects/${projectId(PROJECT, fixture.home)}`;
@@ -207,7 +207,7 @@ test('the CLI stores the epic details from --document, standard input, and --doc
   writeFileSync(file, 'Document from a file.\n');
 
 
-  const text = rap(PROJECT, ['epic', 'edit', 'BETA', `--document=---\nwaves: [4, 5]\n---\n\nDocument from text.\n`, '--json'], fixture.home);
+  const text = cli(PROJECT, ['epic', 'edit', 'BETA', `--document=---\nwaves: [4, 5]\n---\n\nDocument from text.\n`, '--json'], fixture.home);
   expect(text.code, text.stderr).toBe(0);
   expect(JSON.parse(text.stdout).epic).toMatchObject({ body: 'Document from text.\n', waves: [[4], [5]] });
   expect(readFileSync(path.join(fixture.beta, 'EPIC.md'), 'utf8')).toContain('Document from text.');
@@ -216,17 +216,17 @@ test('the CLI stores the epic details from --document, standard input, and --doc
   expect(piped.status, piped.stderr).toBe(0);
   expect(readFileSync(path.join(fixture.gamma, 'EPIC.md'), 'utf8')).toContain('Document from standard input.');
 
-  const fromFile = rap(PROJECT, ['epic', 'edit', 'GAMMA', '--document-file', file, '--json'], fixture.home);
+  const fromFile = cli(PROJECT, ['epic', 'edit', 'GAMMA', '--document-file', file, '--json'], fixture.home);
   expect(fromFile.code, fromFile.stderr).toBe(0);
   const gamma = JSON.parse(fromFile.stdout).epic;
   expect(gamma.document).toBe('Document from a file.') /* a file and standard input lose one final newline, as before */;
 
-  const help = rap(PROJECT, ['epic', 'edit', '--help'], fixture.home);
+  const help = cli(PROJECT, ['epic', 'edit', '--help'], fixture.home);
   expect(help.stdout).toContain('--document-file');
 
   // Put the epic back for the page scenarios.
-  rapOk(PROJECT, ['epic', 'edit', 'BETA', `--document=${DOC_BETA}`], fixture.home);
-  rapOk(PROJECT, ['epic', 'edit', 'GAMMA', '--document', ''], fixture.home);
+  cliOk(PROJECT, ['epic', 'edit', 'BETA', `--document=${DOC_BETA}`], fixture.home);
+  cliOk(PROJECT, ['epic', 'edit', 'GAMMA', '--document', ''], fixture.home);
 });
 
 test('the page shows the epic details with its cards in order and the Markdown image; an edited document survives a restart', async ({ page }) => {

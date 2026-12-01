@@ -1,8 +1,8 @@
 import { expectHistoryNote } from '../helpers/history';
 import { expect, test, type Locator, type Page, type Route } from '../helpers/fixtures';
 import {
-  rapCatalogOk,
-  rapOk,
+  cliCatalogOk,
+  cliOk,
   listTasks,
   makeHome,
   nextTaskId,
@@ -12,11 +12,11 @@ import {
   resetAlphaBeta,
   startServe,
   stopServe,
-  rapBinary,
-  rapEnv,
+  cliBinary,
+  cliEnv,
   defaultAcceptanceBody,
   type Serve,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { spawnSync } from 'node:child_process';
 import { resetPreferences, setPreferences, type Accent, type Mode } from '../helpers/preferences';
 import { fillRequest, openAskAi, requestField, sendRequest } from '../helpers/ask-ai';
@@ -96,13 +96,13 @@ async function dragTaskTo(page: Page, id: number, laneName: string): Promise<voi
 
 /** The text of every request the project holds, as one string. */
 function requestsOf(project: string, home: string): string {
-  return rapOk(project, ['message', 'ls', '--type', 'request', '--status', 'all', '--json'], home).stdout;
+  return cliOk(project, ['message', 'ls', '--type', 'request', '--status', 'all', '--json'], home).stdout;
 }
 
 /** The project's snapshot from the CLI, without the time it was fetched. */
 function snapshotOf(project: string, home: string): unknown {
-  const result = spawnSync(rapBinary(), ['--project', project, 'snapshot', '--json'], {
-    env: { ...process.env, RAP_HOME: home, TZ: 'UTC' },
+  const result = spawnSync(cliBinary(), ['--project', project, 'snapshot', '--json'], {
+    env: { ...process.env, AGBOARD_HOME: home, TZ: 'UTC' },
     encoding: 'utf8',
   });
   if (result.status !== 0) throw new Error(`snapshot of ${project} failed: ${result.stderr}`);
@@ -147,24 +147,24 @@ test.describe('a new data area', () => {
     await expect(switcher(page)).toHaveText('No projects');
     await expect(switcher(page)).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Ask AI' })).toHaveCount(0);
-    await expect(page).toHaveTitle('Remote Agent Project');
+    await expect(page).toHaveTitle('Agent Board');
     await expect.poll(() => projectParam(page)).toBeNull();
 
     await page.evaluate(() => {
       (window as unknown as { __opened: boolean }).__opened = true;
     });
-    rapCatalogOk(['project', 'create', 'Alpha'], home);
+    cliCatalogOk(['project', 'create', 'Alpha'], home);
 
     // The first project is shown, and the URL names it without adding a history entry.
     await expect(switcher(page)).toHaveText('Alpha');
-    await expect(page).toHaveTitle('Alpha - Remote Agent Project');
+    await expect(page).toHaveTitle('Alpha - Agent Board');
     await expect(page.getByText('No tasks yet.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ask AI' })).toBeEnabled();
     await expect.poll(() => projectParam(page)).toBe(projectId('Alpha', home));
     expect(await page.evaluate(() => (window as unknown as { __opened?: boolean }).__opened)).toBe(true);
 
     // A project made later is listed, and does not take over the screen.
-    rapCatalogOk(['project', 'create', 'Beta'], home);
+    cliCatalogOk(['project', 'create', 'Beta'], home);
     await expect(switcher(page)).toHaveText('Alpha');
     await switcher(page).click();
     await expect(page.getByRole('menu').getByRole('menuitemradio')).toHaveText(['Alpha', 'Beta']);
@@ -174,10 +174,10 @@ test.describe('a new data area', () => {
   });
 
   test('a same-named project cannot be made', async ({ page }) => {
-    const refused = rapCatalogOk(['project', 'ls', '--json'], home);
+    const refused = cliCatalogOk(['project', 'ls', '--json'], home);
     expect(JSON.parse(refused.stdout).projects.map((p: { name: string }) => p.name)).toEqual(['Alpha', 'Beta']);
-    const again = spawnSync(rapBinary(), ['project', 'create', 'Alpha'], {
-      env: { ...process.env, RAP_HOME: home },
+    const again = spawnSync(cliBinary(), ['project', 'create', 'Alpha'], {
+      env: { ...process.env, AGBOARD_HOME: home },
       encoding: 'utf8',
     });
     expect(again.status).toBe(2);
@@ -210,7 +210,7 @@ test.describe('two projects with the same task numbers', () => {
     page,
   }) => {
     await open(page, alpha);
-    await expect(page).toHaveTitle('Alpha - Remote Agent Project');
+    await expect(page).toHaveTitle('Alpha - Agent Board');
     await expect(task(page, 1)).toHaveText(/Alpha: draft the release notes/);
     await expect(task(page, 2)).toHaveText(/Alpha: choose the license/);
     // The card offers the button; the question is read in the dialog.
@@ -234,7 +234,7 @@ test.describe('two projects with the same task numbers', () => {
     expect(snapshotOf('Beta', home)).toEqual(betaBefore);
 
     // Create a card in Alpha from the CLI; it gets the next Alpha number and appears on the open board.
-    rapOk('Alpha', ['add', 'Alpha: made on the page', '--assignee', 'ai', '--actor', 'human'], home);
+    cliOk('Alpha', ['add', 'Alpha: made on the page', '--assignee', 'ai', '--actor', 'human'], home);
     await expect(task(page, fresh)).toContainText('Alpha: made on the page');
     expect(snapshotOf('Beta', home)).toEqual(betaBefore);
 
@@ -279,10 +279,10 @@ test.describe('two projects with the same task numbers', () => {
     await task(page, 2).click();
     await expect(task(page, 2)).toHaveAttribute('aria-current', 'true');
 
-    rapOk('Beta', ['add', 'Beta: added behind the back'], home);
-    rapOk('Beta', ['mv', '1', 'doing'], home);
-    rapOk('Beta', ['edit', '1', '--title', 'Beta: renamed task'], home);
-    rapCatalogOk(['project', 'create', 'Gamma'], home);
+    cliOk('Beta', ['add', 'Beta: added behind the back'], home);
+    cliOk('Beta', ['mv', '1', 'doing'], home);
+    cliOk('Beta', ['edit', '1', '--title', 'Beta: renamed task'], home);
+    cliCatalogOk(['project', 'create', 'Gamma'], home);
     // The menu hears about the new project, which proves the page received the notifications.
     await switcher(page).click();
     await expect(page.getByRole('menu').getByRole('menuitemradio')).toHaveText(['Alpha', 'Beta', 'Gamma']);
@@ -296,7 +296,7 @@ test.describe('two projects with the same task numbers', () => {
     await expect(page.getByText('Beta:')).toHaveCount(0);
 
     // A change to the shown project arrives live, also after the details are closed.
-    rapOk('Alpha', ['edit', '1', '--title', 'Alpha: edited from the CLI'], home);
+    cliOk('Alpha', ['edit', '1', '--title', 'Alpha: edited from the CLI'], home);
     await page.getByRole('button', { name: 'Close details' }).click();
     await expect(task(page, 1)).toContainText('Alpha: edited from the CLI', { timeout: 10_000 });
   });
@@ -327,7 +327,7 @@ test.describe('two projects with the same task numbers', () => {
     await menuItem(page, 'Beta').click();
     await expect(menu).toHaveCount(0);
     await expect(switcher(page)).toHaveText('Beta');
-    await expect(page).toHaveTitle('Beta - Remote Agent Project');
+    await expect(page).toHaveTitle('Beta - Agent Board');
     await expect.poll(() => projectParam(page)).toBe(beta);
     await expect(details(page)).toContainText('Select a task to see its details.');
     await expect(details(page).getByRole('heading', { level: 2 })).toHaveCount(0);
@@ -456,7 +456,7 @@ test.describe('two projects with the same task numbers', () => {
     await sendRequest(create);
     // Done: the latest URL (Alpha) is shown now.
     await expect(switcher(page)).toHaveText('Alpha');
-    await expect(page).toHaveTitle('Alpha - Remote Agent Project');
+    await expect(page).toHaveTitle('Alpha - Agent Board');
     await expect(task(page, 1)).toHaveText(/Alpha: draft the release notes/);
     expect(posts).toEqual([`/api/projects/${beta}/messages/requests`]);
     expect(requestsOf('Beta', home)).toContain('Typed in Beta');
@@ -638,10 +638,10 @@ test.describe('two projects with the same task numbers', () => {
   test('a person answers on the page; the answer reaches the hook of that project only', async ({
     page,
   }) => {
-    const env = rapEnv(home, 'Alpha');
+    const env = cliEnv(home, 'Alpha');
 
     // Another project changes: nothing of it reaches Alpha.
-    rapOk('Beta', ['edit', '1', '--title', 'Beta: edited while Alpha is open'], home);
+    cliOk('Beta', ['edit', '1', '--title', 'Beta: edited while Alpha is open'], home);
 
     // The person answers the request of Alpha's card #2 on the page.
     await open(page, alpha);
@@ -650,7 +650,7 @@ test.describe('two projects with the same task numbers', () => {
     await expect(answerButton(page, 2)).toHaveCount(0);
 
     const received = JSON.parse(
-      spawnSync(rapBinary(), ['--project', 'Alpha', 'snapshot', '--json'], { env, encoding: 'utf8' }).stdout,
+      spawnSync(cliBinary(), ['--project', 'Alpha', 'snapshot', '--json'], { env, encoding: 'utf8' }).stdout,
     ) as {
       project: { id: string; name: string };
       tasks: { id: number; agentStatus: string; history: { at: string; reason: string }[] }[];
@@ -663,9 +663,9 @@ test.describe('two projects with the same task numbers', () => {
 
     // The agent resumes; the hook hands over active progress for Alpha only. The hook carries the answer
     // until the agent accepts it.
-    rapOk('Alpha', ['state', '2', 'running', '--actor', 'ai', '--reason', 'Resuming with the MIT license.'], home);
+    cliOk('Alpha', ['state', '2', 'running', '--actor', 'ai', '--reason', 'Resuming with the MIT license.'], home);
     const hookContext = () => {
-      const hook = spawnSync(rapBinary(), ['--project', 'Alpha', 'hook', '--agent', 'claude'], {
+      const hook = spawnSync(cliBinary(), ['--project', 'Alpha', 'hook', '--agent', 'claude'], {
         env,
         encoding: 'utf8',
         input: JSON.stringify({ hook_event_name: 'PostToolUse' }),
@@ -675,16 +675,16 @@ test.describe('two projects with the same task numbers', () => {
         .additionalContext;
     };
     const context = hookContext();
-    expect(context.startsWith('RAP_PROGRESS\n')).toBe(true);
+    expect(context.startsWith('AGBOARD_PROGRESS\n')).toBe(true);
     expect(context).toContain('Alpha: choose the license');
     expect(context).not.toContain('Beta');
     expect(context).not.toContain('Resuming with the MIT license.');
-    const progress = JSON.parse(context.slice('RAP_PROGRESS\n'.length).split('\n\n')[0]) as {
+    const progress = JSON.parse(context.slice('AGBOARD_PROGRESS\n'.length).split('\n\n')[0]) as {
       answers?: { id: string; tasks: number[]; text: string | null }[];
     };
     const answer = progress.answers?.find(({ tasks }) => tasks.includes(2));
     expect(answer?.text).toBe('Use the MIT license, please.');
-    rapOk('Alpha', ['message', 'accept', answer!.id, '--actor', 'ai'], home);
+    cliOk('Alpha', ['message', 'accept', answer!.id, '--actor', 'ai'], home);
     expect(hookContext()).not.toContain('Use the MIT license, please.');
     // The change arrives live; closing the details does not hold it back either.
     await page.getByRole('button', { name: 'Close details' }).click();
@@ -742,9 +742,9 @@ test.describe('two projects with the same task numbers', () => {
     await expect.poll(() => projectParam(other)).toBe(beta);
 
     // A rename: the tab that shows Alpha by its ID keeps showing the same project under the new name.
-    rapOk('Alpha', ['project', 'rename', 'Alpha Renamed'], home);
+    cliOk('Alpha', ['project', 'rename', 'Alpha Renamed'], home);
     await expect(switcher(page)).toHaveText('Alpha Renamed');
-    await expect(page).toHaveTitle('Alpha Renamed - Remote Agent Project');
+    await expect(page).toHaveTitle('Alpha Renamed - Agent Board');
     await expect(task(page, 1)).toHaveText(/Alpha: draft the release notes/);
     await expect.poll(() => projectParam(page)).toBe(alpha);
     await page.reload();
@@ -839,7 +839,7 @@ test.describe('two projects with the same task numbers', () => {
     await expect(switcher(page)).toBeDisabled();
     // A project made afterwards is offered, but the screen does not move to it by itself: the URL still
     // names the project that was deleted.
-    rapCatalogOk(['project', 'create', 'Fresh'], home);
+    cliCatalogOk(['project', 'create', 'Fresh'], home);
     await expect(page.getByText('Project not found')).toBeVisible();
     await expect(switcher(page)).toHaveText('Choose a project');
     await expect(switcher(page)).toBeEnabled();
@@ -931,10 +931,10 @@ test.describe('long names and many projects', () => {
   useGroupServe(() => {
     expect(longName).toHaveLength(50);
     home = makeHome('multi-many');
-    rapCatalogOk(['project', 'create', longName], home);
-    for (const name of many) rapCatalogOk(['project', 'create', name], home);
-    rapOk(longName, ['add', 'A task in the long project', `--desc=${defaultAcceptanceBody}x`], home);
-    rapOk(many[41], ['add', 'A task in project 042'], home);
+    cliCatalogOk(['project', 'create', longName], home);
+    for (const name of many) cliCatalogOk(['project', 'create', name], home);
+    cliOk(longName, ['add', 'A task in the long project', `--desc=${defaultAcceptanceBody}x`], home);
+    cliOk(many[41], ['add', 'A task in project 042'], home);
     return home;
   });
   test.beforeEach(() => resetPreferences(statesOrigin()));

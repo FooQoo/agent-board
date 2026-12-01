@@ -10,10 +10,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use board_core::file_store::{AgentRoles, FileStore};
 use chrono::Utc;
 use common::Running;
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use remote_agent_project::file_store::{AgentRoles, FileStore};
 use serde_json::Value;
 
 /// A stand-in `claude`: it records its first message in a numbered file and reports a session.
@@ -96,7 +96,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", search) };
         // Our own agent is the binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
+        unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let register = |name: &str| {
             store
                 .register_agent(

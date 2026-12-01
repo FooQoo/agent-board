@@ -1,5 +1,7 @@
 pub mod agent;
 pub mod autostart;
+pub mod brand;
+pub mod brand_file;
 pub mod cli;
 pub mod clock;
 pub mod docs;
@@ -15,8 +17,8 @@ pub mod paths;
 pub mod plugin_hash;
 pub mod progress;
 pub mod providers;
-pub mod rap;
 pub mod remote_settings;
+pub mod runtime;
 pub mod server;
 pub mod setup;
 pub mod skills;

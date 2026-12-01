@@ -29,10 +29,10 @@ pub struct ProgressCommandArgs {
     pub version: super::version::VersionFilterArgs,
 }
 
-/// `skills` prints the Remote Agent Project Skill, or one of its topics.
+/// `skills` prints the Agent Board Skill, or one of its topics.
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Prints the instructions of the rap Skill as Markdown. The plugin's SKILL.md runs this command, so the instructions always match this rap.\nNothing is read or written, and no server is started.\n\nExamples:\n  rap skills\n  rap skills file-format"
+    after_help = "Prints the instructions of the agboard Skill as Markdown. The plugin's SKILL.md runs this command, so the instructions always match this agboard.\nNothing is read or written, and no server is started.\n\nExamples:\n  agboard skills\n  agboard skills file-format"
 )]
 pub struct SkillsArgs {
     /// A part of the Skill to print instead of the main text; an unknown topic lists the topics
@@ -42,7 +42,7 @@ pub struct SkillsArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Examples:\n  rap hook --agent claude\n  rap hook --agent codex\n  rap --project demo hook --agent claude"
+    after_help = "Examples:\n  agboard hook --agent claude\n  agboard hook --agent codex\n  agboard --project demo hook --agent claude"
 )]
 pub struct HookArgs {
     #[arg(long, value_enum)]
@@ -64,7 +64,7 @@ pub enum SetupAgentArg {
 #[derive(Args, Debug)]
 #[command(
     args_conflicts_with_subcommands = true,
-    after_help = "On a terminal, setup also offers to set up the ngrok connection for the phone (a fixed domain and the token); you can skip it. The same questions are in \"rap setup remote\".\n\nExamples:\n  rap setup\n  rap setup --agent codex --dry-run\n  rap setup --agent claude --yes --json\n  rap setup remote"
+    after_help = "On a terminal, setup also offers to set up the ngrok connection for the phone (a fixed domain and the token); you can skip it. The same questions are in \"agboard setup remote\".\n\nExamples:\n  agboard setup\n  agboard setup --agent codex --dry-run\n  agboard setup --agent claude --yes --json\n  agboard setup remote"
 )]
 pub struct SetupArgs {
     #[command(subcommand)]
@@ -88,7 +88,7 @@ pub enum SetupCommand {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "With no option on a terminal it shows the saved settings and asks which way the phone connects (ngrok or Tailscale), then only the settings of that way: for ngrok the domain and the token (typed hidden), for Tailscale nothing more. Each question can be skipped, and an existing value is changed only when you say so.\nWithout a terminal it asks nothing: add one of the saving options. To only look at the settings, use \"rap show remote\".\nThe settings are shared by every project and are saved whether or not a server runs; a running board shows the change without a reload. Saving does not replace a running connection: the settings apply the next time the connection starts.\nThe token is read from standard input only, never from an argument, and goes to the OS keychain. It is never printed.\n\nExamples:\n  rap setup remote\n  rap setup remote --provider tailscale --enabled true\n  rap setup remote --domain example.ngrok-free.dev --enabled true\n  rap setup remote --clear-domain\n  printf '%s' \"$NGROK_AUTHTOKEN\" | rap setup remote --token-stdin"
+    after_help = "With no option on a terminal it shows the saved settings and asks which way the phone connects (ngrok or Tailscale), then only the settings of that way: for ngrok the domain and the token (typed hidden), for Tailscale nothing more. Each question can be skipped, and an existing value is changed only when you say so.\nWithout a terminal it asks nothing: add one of the saving options. To only look at the settings, use \"agboard show remote\".\nThe settings are shared by every project and are saved whether or not a server runs; a running board shows the change without a reload. Saving does not replace a running connection: the settings apply the next time the connection starts.\nThe token is read from standard input only, never from an argument, and goes to the OS keychain. It is never printed.\n\nExamples:\n  agboard setup remote\n  agboard setup remote --provider tailscale --enabled true\n  agboard setup remote --domain example.ngrok-free.dev --enabled true\n  agboard setup remote --clear-domain\n  printf '%s' \"$NGROK_AUTHTOKEN\" | agboard setup remote --token-stdin"
 )]
 pub struct SetupRemoteArgs {
     /// Save how the phone connects: ngrok (the default) or tailscale. Tailscale needs no token or domain
@@ -122,7 +122,7 @@ impl SetupRemoteArgs {
 /// `update` moves the installed plugin to this version.
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Examples:\n  rap update\n  rap update --dry-run\n  rap update --agent codex --yes"
+    after_help = "Examples:\n  agboard update\n  agboard update --dry-run\n  agboard update --agent codex --yes"
 )]
 pub struct UpdateArgs {
     /// Agent whose plugin is updated; every agent with the plugin when omitted
@@ -142,7 +142,7 @@ pub struct UpdateArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Examples:\n  rap serve\n  rap serve --port 7500\n  rap serve -d\n  rap stop\n  NGROK_AUTHTOKEN=... rap serve --monitor ngrok"
+    after_help = "Examples:\n  agboard serve\n  agboard serve --port 7500\n  agboard serve -d\n  agboard stop\n  NGROK_AUTHTOKEN=... agboard serve --monitor ngrok"
 )]
 pub struct ServeArgs {
     /// Port to listen on (127.0.0.1 only) [default: 7420]
@@ -151,7 +151,7 @@ pub struct ServeArgs {
     /// Built-in remote access connection; ngrok is the only mode (a 4-digit passcode is printed at startup)
     #[arg(long, value_name = "MODE")]
     pub monitor: Option<String>,
-    /// Run in the background and return once the server is ready; stop it with `rap stop`. Output goes to serve.log in the data directory
+    /// Run in the background and return once the server is ready; stop it with `agboard stop`. Output goes to serve.log in the data directory
     #[arg(short = 'd', long)]
     pub daemon: bool,
     /// Started by another command that needed a server: prefer the default
@@ -176,7 +176,7 @@ pub struct StopArgs {}
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "The project is the one bound to the current folder unless --project names one.\nThe server is started in the background when none runs.\n\nExamples:\n  rap open\n  rap --project \"My project\" open\n  rap open --print\n  rap open --json"
+    after_help = "The project is the one bound to the current folder unless --project names one.\nThe server is started in the background when none runs.\n\nExamples:\n  agboard open\n  agboard --project \"My project\" open\n  agboard open --print\n  agboard open --json"
 )]
 pub struct OpenArgs {
     /// Print the board's address without opening the browser

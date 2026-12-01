@@ -14,7 +14,7 @@ use serde_json::json;
 use crate::clock::{Clock, SystemClock};
 use crate::file_store::ApprovedVia;
 use crate::server::AppState;
-use crate::server::response::{json_response, rap_error_response};
+use crate::server::response::{json_response, runtime_error_response};
 use crate::server::store::{parse_project_id, refresh_index, with_request_files};
 
 /// The orchestrator routes every entrance serves; `via` is the entrance the router belongs to.
@@ -47,7 +47,7 @@ macro_rules! project_of {
     ($raw:expr) => {
         match parse_project_id(&$raw) {
             Ok(id) => id,
-            Err(error) => return rap_error_response(&error),
+            Err(error) => return runtime_error_response(&error),
         }
     };
 }
@@ -65,7 +65,7 @@ async fn list_orchestrators(
     .await
     {
         Ok(found) => json_response(StatusCode::OK, &json!({"orchestrators": found})),
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -105,7 +105,7 @@ async fn list_requests(
                 .collect();
             json_response(StatusCode::OK, &json!({"requests": shown}))
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -126,7 +126,7 @@ async fn approve_request(
             refresh_index(&state);
             json_response(StatusCode::OK, &json!({"orchestrator": connection}))
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -146,7 +146,7 @@ async fn deny_request(
             refresh_index(&state);
             json_response(StatusCode::OK, &json!({"denied": true}))
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -174,6 +174,6 @@ async fn revoke_orchestrator(
                 "reason": "Refresh the list; it may have ended already.",
             }}),
         ),
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }

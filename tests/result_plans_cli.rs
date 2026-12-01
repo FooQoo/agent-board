@@ -4,7 +4,9 @@
 
 mod common;
 
-use common::{connect_default_agent, demo_project, json_error, json_ok, rap, rap_with_connection};
+use common::{
+    connect_default_agent, demo_project, json_error, json_ok, run_cli, run_cli_with_connection,
+};
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -13,7 +15,7 @@ const PLANS: &str = "---\nacceptance:\n  - id: AC-1\n    text: The report is com
 fn add(home: &Path, desc: &str) -> (i32, String) {
     let file = home.join("desc.md");
     std::fs::write(&file, desc).unwrap();
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home,
         &[
             "--project",
@@ -58,7 +60,7 @@ fn plans_get_stable_ids_when_the_task_is_created_and_survive_a_start() {
     assert_eq!(created["acceptance"].as_array().unwrap().len(), 1);
 
     let secret = connect_default_agent(home.path(), "Demo");
-    let (code, _, err) = rap_with_connection(
+    let (code, _, err) = run_cli_with_connection(
         home.path(),
         &secret,
         &[
@@ -96,7 +98,7 @@ fn a_task_can_have_only_a_final_plan_or_none_at_all() {
     assert_eq!(add(home.path(), only_intermediate).0, 0);
     assert_eq!(plans(&show(home.path(), "3")).as_array().unwrap().len(), 1);
     let secret = connect_default_agent(home.path(), "Demo");
-    let (code, _, err) = rap_with_connection(
+    let (code, _, err) = run_cli_with_connection(
         home.path(),
         &secret,
         &[
@@ -121,7 +123,7 @@ fn a_task_can_have_only_a_final_plan_or_none_at_all() {
     // A card with no plans at all waits in the Backlog.
     let file = home.path().join("desc.md");
     std::fs::write(&file, "No frontmatter at all.").unwrap();
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",
@@ -180,7 +182,7 @@ fn an_edit_changes_the_plans_and_keeps_the_ids_that_it_carries() {
     let edited = "---\nacceptance:\n  - id: AC-1\n    text: The report is complete\n    done: false\nresultPlans:\n  - id: RP-2\n    content: The working endpoint\n    condition: When it answers\n  - content: A new plan\n    condition: After review\n  - id: RP-3\n    content: The finished report\n    condition: When every condition is met\n    final: true\n---\n\nBody.\n";
     let file = home.path().join("edit.md");
     std::fs::write(&file, edited).unwrap();
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",
@@ -208,7 +210,7 @@ fn an_edit_changes_the_plans_and_keeps_the_ids_that_it_carries() {
         "---\nresultPlans:\n  - {content: '', condition: x}\n---\n",
     )
     .unwrap();
-    let (code, _, _) = rap(
+    let (code, _, _) = run_cli(
         home.path(),
         &[
             "--project",
@@ -235,7 +237,7 @@ fn other_writes_keep_the_plans_and_a_hand_edited_defect_is_reported() {
     demo_project(home.path());
     assert_eq!(add(home.path(), PLANS).0, 0);
     // Editing the body keeps the plans: the file is read, not rebuilt from the input.
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &["--project", "Demo", "edit", "2", "--title", "Renamed"],
     );

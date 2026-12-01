@@ -1,7 +1,7 @@
 //! The first instruction of the run that continues the planning of a request.
 
 use crate::domain::ProjectId;
-use crate::rap::{RunOwner, SavedSession};
+use crate::runtime::{RunOwner, SavedSession};
 use crate::server::AppState;
 
 /// What the earlier runs of the plan did, for a session that cannot continue theirs.
@@ -11,10 +11,10 @@ pub(super) fn earlier_work(
     owner: &RunOwner,
     workspace: &std::path::Path,
 ) -> Option<String> {
-    let log_dir = crate::mode::data_dir_of(&state.shared).join("rap-logs");
+    let log_dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
     crate::server::api::run_log::handoff::handoff(
         &crate::server::api::run_log::handoff::HandoffSource {
-            store: &state.rap.store,
+            store: &state.runtime.store,
             log_dir: &log_dir,
             project: project.as_str(),
             owner: owner.clone(),
@@ -40,7 +40,7 @@ pub(super) fn continue_brief(
     base: &str,
 ) -> String {
     let check = format!(
-        "Check what is on the board already (`rap --project \"{name}\" epic ls` and `rap --project \"{name}\" ls`) before you register anything, and never register an epic or a card twice."
+        "Check what is on the board already (`agboard --project \"{name}\" epic ls` and `agboard --project \"{name}\" ls`) before you register anything, and never register an epic or a card twice."
     );
     let mut brief = match saved {
         Some(_) => format!(

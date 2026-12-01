@@ -17,9 +17,9 @@
 //! epic's own run.
 //!
 //! Three limits keep it from running away. Only a stop that happened while this server ran, and
-//! that is not older than `RAP_RECOVERY_WINDOW_MINUTES` (two hours), is recovered, so an install
+//! that is not older than `AGBOARD_RECOVERY_WINDOW_MINUTES` (two hours), is recovered, so an install
 //! does not wake every old stop at once. `autoRecovery: false` in `agent-policy.json`, or
-//! `RAP_AUTO_RECOVERY=0`, turns the whole recovery off, retries and hand-overs alike. And an owner
+//! `AGBOARD_AUTO_RECOVERY=0`, turns the whole recovery off, retries and hand-overs alike. And an owner
 //! gets at most eight automatic recoveries in 24 hours, whatever progress it makes.
 
 pub(super) mod answers;
@@ -35,7 +35,7 @@ use std::sync::{Arc, OnceLock};
 use crate::domain::{ProjectId, RunReason, RunStateInfo};
 use crate::file_store::FileStore;
 use crate::file_store::model::TaskView;
-use crate::rap::RunOwner;
+use crate::runtime::RunOwner;
 use crate::server::AppState;
 use step::Step;
 
@@ -92,7 +92,7 @@ pub(super) fn collect_epics(
     state: &AppState,
     project: &ProjectId,
     view: &crate::file_store::reader::ProjectSnapshot,
-    runs: &std::collections::HashMap<crate::rap::run_state::CardKey, crate::domain::RunFacts>,
+    runs: &std::collections::HashMap<crate::runtime::run_state::CardKey, crate::domain::RunFacts>,
     now: i64,
     out: &mut Vec<Stopped>,
 ) {
@@ -135,7 +135,7 @@ pub(in crate::server) fn person_acted(state: &AppState, project: &ProjectId, tas
 
 /// [`person_acted`] for any owner: an epic's run too.
 pub(in crate::server) fn person_acted_on(state: &AppState, project: &ProjectId, owner: &RunOwner) {
-    let store = &state.rap.store;
+    let store = &state.runtime.store;
     let _ = store.clear_recovery(project.as_str(), owner);
     let files = FileStore::open(&state.shared);
     let raised = store
@@ -153,11 +153,14 @@ pub(super) fn recover(state: &Arc<AppState>, stopped: &[Stopped]) {
     let now = chrono::Utc::now().timestamp();
     let boot = *BOOT.get_or_init(|| now);
     let data_dir = crate::mode::data_dir_of(&state.shared);
-    let on = crate::rap::scheduler::claude_policy::user_policy_in(&data_dir).auto_recovery;
+    let on = crate::runtime::scheduler::claude_policy::user_policy_in(&data_dir).auto_recovery;
     if !policy::enabled(on) || stopped.is_empty() {
         return;
     }
-    let _ = state.rap.store.expire_recovery(now - policy::WINDOW_SECS);
+    let _ = state
+        .runtime
+        .store
+        .expire_recovery(now - policy::WINDOW_SECS);
     for card in stopped {
         let Some(reason) = card.info.reason else {
             continue;
@@ -169,7 +172,7 @@ pub(super) fn recover(state: &Arc<AppState>, stopped: &[Stopped]) {
         let owner = card.owner();
         let progress = card.progress;
         let mut rows = state
-            .rap
+            .runtime
             .store
             .recovery_rows(card.project.as_str(), &owner)
             .unwrap_or_default();
@@ -178,7 +181,7 @@ pub(super) fn recover(state: &Arc<AppState>, stopped: &[Stopped]) {
             .any(|row| row.kind != "cap" && row.kind != "raised" && progress > row.progress)
         {
             let _ = state
-                .rap
+                .runtime
                 .store
                 .clear_recovery(card.project.as_str(), &owner);
             rows.retain(|row| row.kind == "cap" || row.kind == "raised");

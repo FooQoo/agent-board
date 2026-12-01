@@ -5,17 +5,17 @@ mod common;
 
 use std::io::Cursor;
 
+use board_core::agent::hook;
+use board_core::file_store::FileStore;
+use board_core::file_store::SendRequestInput;
+use board_core::file_store::qa::{DeliveryWay, NoteState};
 use chrono::Utc;
-use common::{connect_default_agent, demo_project, rap_with_connection};
-use remote_agent_project::agent::hook;
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::SendRequestInput;
-use remote_agent_project::file_store::qa::{DeliveryWay, NoteState};
+use common::{connect_default_agent, demo_project, run_cli_with_connection};
 
 struct Fx {
     root: tempfile::TempDir,
     store: FileStore,
-    project: remote_agent_project::domain::ProjectId,
+    project: board_core::domain::ProjectId,
 }
 
 fn fx(running: bool) -> (Fx, String) {
@@ -23,7 +23,7 @@ fn fx(running: bool) -> (Fx, String) {
     demo_project(root.path());
     let secret = connect_default_agent(root.path(), "Demo");
     if running {
-        let (code, _, err) = rap_with_connection(
+        let (code, _, err) = run_cli_with_connection(
             root.path(),
             &secret,
             &[
@@ -92,7 +92,7 @@ impl Fx {
 
 fn notes_of(output: &Option<String>) -> String {
     let text = output.as_deref().unwrap_or_default();
-    text.split("RAP_NOTES\\n")
+    text.split("AGBOARD_NOTES\\n")
         .nth(1)
         .unwrap_or_default()
         .to_owned()
@@ -101,7 +101,7 @@ fn notes_of(output: &Option<String>) -> String {
 #[test]
 fn the_hook_hands_over_each_note_of_a_running_card_once() {
     let (fx, secret) = fx(true);
-    unsafe { std::env::set_var("RAP_CONNECTION_SECRET", &secret) };
+    unsafe { std::env::set_var("AGBOARD_CONNECTION_SECRET", &secret) };
     assert!(fx.event("SessionStart").is_some());
     let first = fx.note("Use the new API.");
     let second = fx.note("Keep it small.");
@@ -110,7 +110,7 @@ fn the_hook_hands_over_each_note_of_a_running_card_once() {
     let notes = notes_of(&output);
     assert!(notes.contains("Use the new API."), "{output:?}");
     assert!(notes.contains("Keep it small."), "{output:?}");
-    assert!(notes.contains("rap message ack"), "{output:?}");
+    assert!(notes.contains("agboard message ack"), "{output:?}");
     assert!(
         notes.find("Q-1").unwrap_or(usize::MAX) < notes.find("Q-2").unwrap_or(0),
         "oldest first"
@@ -132,7 +132,7 @@ fn the_hook_hands_over_each_note_of_a_running_card_once() {
 #[test]
 fn a_note_delivered_another_way_or_for_a_card_that_is_not_running_is_not_shown() {
     let (fx, secret) = fx(true);
-    unsafe { std::env::set_var("RAP_CONNECTION_SECRET", &secret) };
+    unsafe { std::env::set_var("AGBOARD_CONNECTION_SECRET", &secret) };
     let early = fx.note("Already in the first instruction.");
     fx.store
         .mark_note_delivered(&fx.project, &early, DeliveryWay::Brief, Utc::now())
@@ -144,7 +144,7 @@ fn a_note_delivered_another_way_or_for_a_card_that_is_not_running_is_not_shown()
     );
 
     // The card goes back to waiting: its note stays pending for the first instruction.
-    let (code, _, err) = rap_with_connection(
+    let (code, _, err) = run_cli_with_connection(
         fx.root.path(),
         &secret,
         &[
@@ -168,7 +168,7 @@ fn a_note_delivered_another_way_or_for_a_card_that_is_not_running_is_not_shown()
 #[test]
 fn a_session_with_no_connection_is_handed_no_note() {
     let (fx, _secret) = fx(true);
-    unsafe { std::env::remove_var("RAP_CONNECTION_SECRET") };
+    unsafe { std::env::remove_var("AGBOARD_CONNECTION_SECRET") };
     let note = fx.note("Nobody knows who reads this.");
     assert!(notes_of(&fx.event("PostToolUse")).is_empty());
     assert_eq!(fx.delivery(&note), (NoteState::Pending, None));

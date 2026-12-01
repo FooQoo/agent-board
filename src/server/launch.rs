@@ -127,8 +127,8 @@ pub(crate) fn run<F: Future<Output = ()>>(
             }),
         )?;
         let activity = Activity::new();
-        let rap = crate::rap::RapRuntime::open(&data_dir.join("rap.db"), &shared)
-            .map_err(|e| internal(format!("Cannot open the RAP database: {e}")))?;
+        let runtime = crate::runtime::RuntimeHost::open(&data_dir.join(crate::brand::DB_FILE), &shared)
+            .map_err(|e| internal(format!("Cannot open the Agent Board database: {e}")))?;
         let state = Arc::new(AppState {
             port: addr.port(),
             token: assets::new_token()?,
@@ -148,7 +148,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             preferences_changed: broadcast::channel(16).0,
             docs_changed,
             activity: activity.clone(),
-            rap,
+            runtime,
             run_states: Default::default(),
         });
         state.monitor.attach(&state);
@@ -166,12 +166,12 @@ pub(crate) fn run<F: Future<Output = ()>>(
                 )));
             }
         };
-        let (rap_stop, rap_rx) = tokio::sync::watch::channel(false);
-        let _rap_worker = crate::rap::scheduler::spawn_rap_worker(
-            state.rap.clone(),
+        let (runtime_stop, runtime_rx) = tokio::sync::watch::channel(false);
+        let _runtime_worker = crate::runtime::scheduler::spawn_runtime_worker(
+            state.runtime.clone(),
             state.shared.clone(),
-            data_dir.join("rap-logs"),
-            rap_rx,
+            data_dir.join(crate::id_name!("-logs")),
+            runtime_rx,
         );
         let pid = std::process::id();
         let auto = Arc::new(AtomicBool::new(launch.auto.is_some()));
@@ -215,7 +215,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             () = shutdown => Ok(Ended::Shutdown),
             () = idle_stop => Ok(Ended::Idle),
         };
-        let _ = rap_stop.send(true);
+        let _ = runtime_stop.send(true);
         state.monitor.shutdown();
         instance::remove_serve_info_of(&serve_path, pid);
         super::cli_secret::remove_of(&data_dir, &state.cli_secret);
@@ -256,7 +256,7 @@ async fn wait_until_unused(
     }
 }
 
-/// On SIGUSR1 (`rap serve -d` while this server runs), stop counting idle
+/// On SIGUSR1 (`agboard serve -d` while this server runs), stop counting idle
 /// time and record the server as manual.
 fn switch_to_manual_on_signal(auto: Arc<AtomicBool>, serve_path: std::path::PathBuf, pid: u32) {
     use tokio::signal::unix::{SignalKind, signal};

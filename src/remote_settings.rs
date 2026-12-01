@@ -1,6 +1,6 @@
 //! The saved ngrok connection settings, read and written from the command line.
 //!
-//! `rap setup remote` and the optional step of `rap setup` both go
+//! `agboard setup remote` and the optional step of `agboard setup` both go
 //! through here, so they validate and store exactly as the board's connection
 //! dialog does: the non-secret settings in
 //! `<data-root>/.internal/monitor-connection.json` (the server's own
@@ -27,11 +27,11 @@ use crate::server::monitor_connection::lifecycle::{Secret, parse_domain, parse_t
 /// The file, as the data area's users see it in messages.
 const FILE: &str = ".internal/monitor-connection.json";
 
-/// The vault the command line uses: the OS keychain. `RAP_KEYCHAIN=none`
+/// The vault the command line uses: the OS keychain. `AGBOARD_KEYCHAIN=none`
 /// makes the keychain unavailable, so a test or a locked-down machine never
 /// touches it.
 pub fn vault_from_process() -> Arc<dyn TokenVault> {
-    if std::env::var("RAP_KEYCHAIN").is_ok_and(|v| v == "none") {
+    if std::env::var(crate::env_name!("KEYCHAIN")).is_ok_and(|v| v == "none") {
         Arc::new(NoKeychain)
     } else {
         Arc::new(OsKeychain)

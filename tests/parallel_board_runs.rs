@@ -3,13 +3,9 @@
 
 use std::sync::Mutex;
 
+use board_core::domain::{Actor, Assignee, Column, NewTask, ProjectId, ResultKind, RunState};
+use board_core::file_store::{Connected, FileStore, ResultInput, RunScope, enter_session_writes};
 use chrono::{DateTime, Duration, TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, Column, NewTask, ProjectId, ResultKind, RunState,
-};
-use remote_agent_project::file_store::{
-    Connected, FileStore, ResultInput, RunScope, enter_session_writes,
-};
 
 static SESSION_ENV_LOCK: Mutex<()> = Mutex::new(());
 
@@ -31,7 +27,7 @@ fn fx() -> Fx {
         .register_agent(
             &project,
             "Coder",
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             Some("claude-code"),
             t0(),
         )
@@ -113,7 +109,7 @@ impl Fx {
 
 fn as_secret(secret: &str) {
     // SAFETY: the callers hold SESSION_ENV_LOCK and run on one thread.
-    unsafe { std::env::set_var("RAP_CONNECTION_SECRET", secret) };
+    unsafe { std::env::set_var("AGBOARD_CONNECTION_SECRET", secret) };
 }
 
 fn result() -> ResultInput {
@@ -285,5 +281,5 @@ fn each_parallel_run_writes_its_own_card_to_the_end() {
         assert_ne!(task.task_status, Column::Todo);
     }
     // SAFETY: SESSION_ENV_LOCK is held.
-    unsafe { std::env::remove_var("RAP_CONNECTION_SECRET") };
+    unsafe { std::env::remove_var("AGBOARD_CONNECTION_SECRET") };
 }

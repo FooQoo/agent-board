@@ -1,4 +1,4 @@
-//! The ngrok-only questions of `rap setup remote`.
+//! The ngrok-only questions of `agboard setup remote`.
 
 use super::setup_remote::{Answers, cancel_false, confirm};
 use crate::error::CliError;

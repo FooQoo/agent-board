@@ -7,15 +7,13 @@ mod qa;
 use std::fs;
 use std::path::PathBuf;
 
-use chrono::Utc;
-use remote_agent_project::domain::{
-    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
-};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::qa::{AnswerVia, MessageView, QuestionStatus, RequestStatus};
-use remote_agent_project::file_store::{
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::error::CliError;
+use board_core::file_store::qa::{AnswerVia, MessageView, QuestionStatus, RequestStatus};
+use board_core::file_store::{
     Accepted, AnswerItem, AskInput, AskQuestion, FileStore, RequestImage, SendRequestInput,
 };
+use chrono::Utc;
 
 /// A 1x1 PNG.
 const PNG: &[u8] = &[
@@ -88,7 +86,7 @@ impl Fixture {
                 AskInput {
                     held: false,
                     urgent: None,
-                    kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
+                    kind: board_core::file_store::qa::QuestionKind::Decision,
                     actor: Actor::Ai,
                     brainstorm: None,
                     questions: vec![AskQuestion {
@@ -112,7 +110,7 @@ impl Fixture {
         id: &str,
         choice: Option<&str>,
         text: Option<&str>,
-    ) -> Result<Vec<remote_agent_project::file_store::qa::QuestionView>, CliError> {
+    ) -> Result<Vec<board_core::file_store::qa::QuestionView>, CliError> {
         self.store.answer_questions(
             &self.project,
             vec![AnswerItem {
@@ -160,7 +158,7 @@ fn every_message_is_one_file_and_one_sequence_numbers_them() {
             AskInput {
                 held: false,
                 urgent: None,
-                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
+                kind: board_core::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![
@@ -792,7 +790,7 @@ fn a_refused_ask_writes_nothing_and_reserves_no_number() {
                         .into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
-                draft: Some(remote_agent_project::domain::Draft::Human),
+                draft: Some(board_core::domain::Draft::Human),
             },
             Utc::now(),
         )
@@ -804,7 +802,7 @@ fn a_refused_ask_writes_nothing_and_reserves_no_number() {
             AskInput {
                 held: false,
                 urgent: None,
-                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
+                kind: board_core::file_store::qa::QuestionKind::Decision,
                 actor,
                 brainstorm: None,
                 questions,
@@ -881,7 +879,7 @@ fn a_question_copied_into_history_keeps_which_question_an_image_came_from() {
             AskInput {
                 held: false,
                 urgent: None,
-                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
+                kind: board_core::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![
@@ -942,7 +940,7 @@ fn a_released_held_question_keeps_which_question_an_image_came_from() {
             AskInput {
                 held: true,
                 urgent: None,
-                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
+                kind: board_core::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![AskQuestion {

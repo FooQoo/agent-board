@@ -9,9 +9,12 @@ use axum::response::{IntoResponse, Response};
 pub const SERVICE_WORKER: &str = include_str!("pwa/sw.js");
 
 /// The web app manifest: the board opens full screen from the home screen.
-pub const MANIFEST: &str = r##"{
-  "name": "Remote Agent Project",
-  "short_name": "RAP",
+pub const MANIFEST: &str = concat!(
+    "{\n  \"name\": \"",
+    env!("BRAND_NAME"),
+    "\",\n  \"short_name\": \"",
+    env!("BRAND_SHORT_NAME"),
+    r##"",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -22,7 +25,8 @@ pub const MANIFEST: &str = r##"{
     { "src": "/home-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
-"##;
+"##
+);
 
 pub(super) async fn manifest() -> Response {
     (

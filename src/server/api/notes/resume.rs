@@ -7,16 +7,18 @@
 use crate::domain::{Assignee, ProjectId, RunState};
 use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
-use crate::rap::WorkId;
-use crate::rap::scheduler::Provider;
+use crate::runtime::WorkId;
+use crate::runtime::scheduler::Provider;
 use crate::server::AppState;
 
 use super::brief::pending_notes;
 use crate::server::api::board_run_start::{Refusal, StartError, resolve_card_agent};
 use crate::server::api::card_session::{CardRun, choose_session, enqueue_card_run};
 use crate::server::api::card_workspace::card_workspace;
-use crate::server::api::rap::now_secs;
-use crate::server::api::rap_bridge::{RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, run_blocker};
+use crate::server::api::runtime::now_secs;
+use crate::server::api::runtime_bridge::{
+    RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, run_blocker,
+};
 
 /// What delivering by a new run needs, found before the note is stored.
 pub(super) struct ResumePlan {
@@ -56,7 +58,7 @@ pub(super) fn plan(
         return Ok(None);
     }
     let saved = state
-        .rap
+        .runtime
         .store
         .board_saved_session(project.as_str(), task_id)
         .map_err(|e| ResumeRefusal::plain(e.to_string()))?;
@@ -76,7 +78,7 @@ pub(super) fn plan(
         }
         Err(StartError::Refused { reason, .. }) => return Err(ResumeRefusal::plain(reason)),
         Err(StartError::Cli(error)) => return Err(ResumeRefusal::plain(error.to_string())),
-        Err(StartError::Rap(error)) => return Err(ResumeRefusal::plain(error.to_string())),
+        Err(StartError::Runtime(error)) => return Err(ResumeRefusal::plain(error.to_string())),
     };
     let (_, repo) =
         resolve_project(files, project).map_err(|e| ResumeRefusal::plain(e.to_string()))?;

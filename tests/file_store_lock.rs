@@ -4,9 +4,9 @@
 use std::sync::mpsc;
 use std::time::Duration;
 
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::lock::{LifecycleLock, WriteLock};
-use remote_agent_project::lifecycle::LifecycleGuard;
+use board_core::error::CliError;
+use board_core::file_store::lock::{LifecycleLock, WriteLock};
+use board_core::lifecycle::LifecycleGuard;
 
 #[test]
 fn lifecycle_lock_refuses_a_second_holder_until_the_first_is_dropped() {

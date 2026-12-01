@@ -26,9 +26,9 @@ pub(super) fn send(
     ensure_serving(ctx)?;
     let port = crate::paths::read_serve_info_in(&dir)
         .map(|info| info.port)
-        .ok_or_else(|| unavailable("No running server was found. Run \"rap serve\" first."))?;
+        .ok_or_else(|| unavailable("No running server was found. Run \"agboard serve\" first."))?;
     let secret = crate::server::cli_secret::read(&dir).ok_or_else(|| {
-        unavailable("The running server has no command secret. Restart it with \"rap serve\".")
+        unavailable("The running server has no command secret. Restart it with \"agboard serve\".")
     })?;
 
     let mut form = Multipart::new();
@@ -46,7 +46,7 @@ pub(super) fn send(
         port,
         method: "POST",
         path: &path,
-        headers: &[("X-Rap-Cli", &secret)],
+        headers: &[("X-Agboard-Cli", &secret)],
         content_type: Some(&content_type),
         body: &form.finish(),
         timeout: CALL_TIMEOUT,
@@ -106,7 +106,7 @@ impl Multipart {
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos());
         Self {
-            boundary: format!("rap-cli-{}-{nanos:x}", std::process::id()),
+            boundary: format!("agboard-cli-{}-{nanos:x}", std::process::id()),
             body: Vec::new(),
         }
     }

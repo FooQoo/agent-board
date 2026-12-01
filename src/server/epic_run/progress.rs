@@ -192,7 +192,7 @@ pub(crate) fn render(progress: &Progress) -> String {
         let rest = &progress.cards[CARDS_IN_FULL..];
         let done = rest.iter().filter(|c| c.lane == Column::Done).count();
         out.push_str(&format!(
-            "- {} more card(s), not listed here ({done} of them Done); read one with `rap show <id>`.\n",
+            "- {} more card(s), not listed here ({done} of them Done); read one with `agboard show <id>`.\n",
             rest.len()
         ));
     }
@@ -274,7 +274,7 @@ mod tests {
 
     fn branch() -> Branch {
         Branch {
-            name: "rap/e1-run-it".into(),
+            name: "agboard/e1-run-it".into(),
             base: "origin/main".into(),
             commits: Fact::Known(vec!["abc1234 feat: first".into()]),
             uncommitted: Fact::Known(0),
@@ -339,7 +339,7 @@ mod tests {
             Fact::Known("log".into()),
             false,
         ));
-        assert!(text.contains("Branch `rap/e1-run-it`, cut from `origin/main`."));
+        assert!(text.contains("Branch `agboard/e1-run-it`, cut from `origin/main`."));
         assert!(text.contains("- Commits since the base: 1\n    abc1234 feat: first"));
         assert!(text.contains("- Uncommitted changes: none"));
         assert!(text.contains("- Pushed: 1 local commit(s) are not on the remote yet"));

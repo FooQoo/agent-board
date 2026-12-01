@@ -5,12 +5,10 @@
 use std::fs;
 use std::path::PathBuf;
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
-};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
 
 #[path = "support/qa.rs"]
 mod qa;
@@ -64,9 +62,9 @@ impl Fixture {
 
     fn history(&self, id: i64) -> serde_json::Value {
         let markdown = fs::read_to_string(self.task_path(id).with_file_name("TASK.md")).unwrap();
-        let parsed = remote_agent_project::file_store::history::parse_task(
+        let parsed = board_core::file_store::history::parse_task(
             &markdown,
-            remote_agent_project::file_store::history::ParseMode::Stored,
+            board_core::file_store::history::ParseMode::Stored,
         );
         serde_json::to_value(parsed.history).unwrap()
     }
@@ -260,7 +258,7 @@ fn a_lane_move_keeps_the_open_question_and_a_person_can_move_a_waiting_task() {
     let question = fx.store.question(&fx.project, "Q-1").unwrap();
     assert_eq!(
         question.status,
-        remote_agent_project::file_store::qa::QuestionStatus::Open
+        board_core::file_store::qa::QuestionStatus::Open
     );
     let last = fx.history(id).as_array().unwrap().last().unwrap().clone();
     assert_eq!(last["reason"], "Verified");
@@ -302,7 +300,7 @@ fn a_draft_task_refuses_agent_moves_and_accepts_user_moves() {
         .set_draft(
             &fx.project,
             id,
-            Some(remote_agent_project::domain::Draft::Human),
+            Some(board_core::domain::Draft::Human),
             false,
             now(),
         )

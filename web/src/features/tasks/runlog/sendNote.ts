@@ -3,6 +3,7 @@ import { authHeaders, projectPath } from '../../../shared/api/http';
 import { i18n } from '../../../shared/i18n';
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 import { storedImageName } from '../../../shared/ui/editor/storedImageName';
+import { headerName } from '../../../shared/brand';
 
 /** The longest note the server keeps, in characters. */
 export const NOTE_LIMIT = 20_000;
@@ -56,7 +57,7 @@ export async function sendNote(
       method: 'POST',
       headers: {
         ...authHeaders(),
-        'X-Rap-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
+        [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
       },
       body: form,
     });

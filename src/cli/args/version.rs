@@ -1,4 +1,4 @@
-//! Arguments of `rap version` and the version options of the other commands.
+//! Arguments of `agboard version` and the version options of the other commands.
 
 use clap::{Args, Subcommand};
 
@@ -15,15 +15,15 @@ pub struct VersionArgs {
 pub enum VersionCommand {
     /// List the project's versions and its release version
     #[command(
-        after_help = "Examples:\n  rap --project demo version ls\n  rap --project demo version ls --json"
+        after_help = "Examples:\n  agboard --project demo version ls\n  agboard --project demo version ls --json"
     )]
     Ls,
     /// List a version in the project without making it the release version
-    #[command(after_help = "Examples:\n  rap --project demo version add v1.9.0")]
+    #[command(after_help = "Examples:\n  agboard --project demo version add v1.9.0")]
     Add(VersionAddArgs),
     /// Show the project's release version, set it, or clear it
     #[command(
-        after_help = "A version that is not listed yet is listed when it is set. Tasks keep the version they were given: changing the release version moves none of them.\n\nExamples:\n  rap --project demo version release\n  rap --project demo version release v1.8.0\n  rap --project demo version release --clear"
+        after_help = "A version that is not listed yet is listed when it is set. Tasks keep the version they were given: changing the release version moves none of them.\n\nExamples:\n  agboard --project demo version release\n  agboard --project demo version release v1.8.0\n  agboard --project demo version release --clear"
     )]
     Release(VersionReleaseArgs),
 }

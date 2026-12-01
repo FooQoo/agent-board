@@ -8,12 +8,12 @@ mod common;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::runtime::scheduler::SchedulerStore;
+use board_core::runtime::{RuntimeStore, WorkId};
 use chrono::Utc;
 use common::{Running, multipart};
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::rap::scheduler::SchedulerStore;
-use remote_agent_project::rap::{RapStore, WorkId};
 use serde_json::{Value, json};
 
 /// What a test chooses: the fake provider's script and the entry of the registry.
@@ -80,7 +80,7 @@ impl Board {
         .unwrap();
         // SAFETY: each test is its own process, and nothing else reads these yet.
         unsafe {
-            std::env::set_var("RAP_HOME", home.path());
+            std::env::set_var("AGBOARD_HOME", home.path());
             std::env::set_var("FAKE_ACP_OUT", &out);
             std::env::set_var("FAKE_ACP_MODE", setup.mode);
             std::env::set_var("FAKE_ACP_STEERING", if setup.steering { "1" } else { "0" });
@@ -103,7 +103,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Coder",
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 Some("external:example-agent"),
                 Utc::now(),
             )
@@ -207,7 +207,7 @@ impl Board {
         let path = self
             .home
             .path()
-            .join(format!("rap-logs/attempt-{attempt}.jsonl"));
+            .join(format!("agboard-logs/attempt-{attempt}.jsonl"));
         std::fs::read_to_string(path).unwrap_or_default()
     }
 }
@@ -245,7 +245,10 @@ fn a_session_runs_steers_ends_and_resumes_like_any_other_provider() {
     board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
     assert_eq!(board.run_state()["exitCode"], 0);
     let log = board.board_log(1);
-    assert!(log.starts_with(r#"{"rap":"acp-log","version":1}"#), "{log}");
+    assert!(
+        log.starts_with(r#"{"board":"acp-log","version":1}"#),
+        "{log}"
+    );
 
     // A note after the end resumes the saved session with session/resume.
     let (status, body) = board.send("After the end.");
@@ -300,7 +303,7 @@ fn an_argument_that_approves_everything_is_kept_as_written_and_warned_about() {
     let log = board.board_log(1);
     let warning = log
         .lines()
-        .find(|l| l.contains(r#""rap":"notice""#))
+        .find(|l| l.contains(r#""board":"notice""#))
         .unwrap_or_else(|| panic!("no warning in {log}"));
     let warning: Value = serde_json::from_str(warning).unwrap();
     assert_eq!(warning["level"], "warning");
@@ -428,7 +431,7 @@ fn prompt_text(board: &Board, nth: usize, attempt: u32) -> String {
 }
 
 #[test]
-fn every_turn_carries_the_progress_table_and_the_usage_of_rap_and_nothing_else_is_written() {
+fn every_turn_carries_the_progress_table_and_the_usage_of_runtime_and_nothing_else_is_written() {
     let board = Board::start(Setup {
         mode: "quick",
         ..Setup::default()
@@ -437,10 +440,10 @@ fn every_turn_carries_the_progress_table_and_the_usage_of_rap_and_nothing_else_i
     assert_eq!(board.run(), 202);
     board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
     let first = prompt_text(&board, 0, 1);
-    assert!(first.starts_with("RAP_PROGRESS\n"), "{first}");
+    assert!(first.starts_with("AGBOARD_PROGRESS\n"), "{first}");
     assert!(first.contains("do it"), "{first}");
     assert!(
-        first.contains(r#"rap --project "Alpha" history add"#),
+        first.contains(r#"agboard --project "Alpha" history add"#),
         "{first}"
     );
     assert!(first.contains("message ask") && first.contains("message ack"));
@@ -469,7 +472,7 @@ fn every_turn_carries_the_progress_table_and_the_usage_of_rap_and_nothing_else_i
         b.rpc(2).iter().any(|l| l["method"] == "session/prompt")
     });
     let second = prompt_text(&board, 0, 2);
-    assert!(second.starts_with("RAP_PROGRESS\n"), "{second}");
+    assert!(second.starts_with("AGBOARD_PROGRESS\n"), "{second}");
     assert!(second.contains("Brand new card"), "{second}");
     assert!(second.contains("Mind the edge case."), "{second}");
     assert!(second.contains("message ack"), "{second}");
@@ -504,7 +507,7 @@ fn a_usage_limit_is_a_wait_with_a_retry_time_and_the_reason_stays_in_the_log() {
         b.run_state()["state"] == "queued" && b.run_state()["endedAt"].is_i64()
     });
     // The wait is the one of a rate limit, until the time the provider named (an hour away).
-    let store = RapStore::open(&board.home.path().join("rap.db")).unwrap();
+    let store = RuntimeStore::open(&board.home.path().join("agboard.db")).unwrap();
     let wait = SchedulerStore::new(store)
         .waiting_reason(WorkId(1))
         .unwrap();

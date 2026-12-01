@@ -3,6 +3,7 @@ import type { ApiError, Draft, Epic, ProjectId } from '../../shared/api/contract
 import { projectPath, authHeaders } from '../../shared/api/http';
 import { writeFailure } from '../../shared/api/writeErrors';
 import type { EditorAttachment } from '../../shared/ui/editor/attachmentTypes';
+import { headerName } from '../../shared/brand';
 
 /** Sends a request whose answer is `{epic}` or an error body. */
 async function sendEpic(
@@ -16,7 +17,7 @@ async function sendEpic(
     headers: {
       ...(isForm || body === undefined ? {} : { 'Content-Type': 'application/json' }),
       ...authHeaders(),
-      'X-Rap-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
+      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
     },
     body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   });

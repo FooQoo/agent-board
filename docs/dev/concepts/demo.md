@@ -1,6 +1,6 @@
 # The browser demo
 
-The browser demo is the board running on a static site, with no `rap serve` behind it. It is published with this documentation site at [`/remote-agent-project/demo/`, where `remote-agent-project` is the repository name](https://fooqoo.github.io/remote-agent-project/demo/). The screens are the product's own; only the server is replaced, by the sample-data server running in the page.
+The browser demo is the board running on a static site, with no `agboard serve` behind it. It is published with this documentation site at [`/agent-board/demo/`, where `agent-board` is the repository name](https://fooqoo.github.io/agent-board/demo/). The screens are the product's own; only the server is replaced, by the sample-data server running in the page.
 
 What a visitor sees is the [first-run guide](../../guide/quickstart.md#before-you-start-the-first-run-guide) followed by the ordinary board. This page explains how that is built, how to build it, and how to check it before it is published.
 
@@ -18,12 +18,12 @@ flowchart LR
 
 ### The sample-data server
 
-`web/src/app/development/mock-server/` answers `/api/*` the way `rap serve` does, from boards held in memory. It uses no Node API and no transport of its own. MSW carries requests to it, and the same handlers serve every place that needs the sample data:
+`web/src/app/development/mock-server/` answers `/api/*` the way `agboard serve` does, from boards held in memory. It uses no Node API and no transport of its own. MSW carries requests to it, and the same handlers serve every place that needs the sample data:
 
 - the demo and the [sample-data mode](../getting-started/setup.md#development) (`pnpm --dir web dev --mode mock`), through a Service Worker in the page
 - the unit tests, through `setupServer()`, and Storybook, through the browser worker, as described in [Mock handlers](../getting-started/setup.md#mock-handlers)
 
-The boards are made fresh from `web/test/fixtures/board.json` each time a server starts, which is each page load. The page reads that fixture through the `virtual:rap-mock-seed` module, which `web/mock-browser.ts` builds from the file in both modes. The demo passes `demo: true`, so it has a single project named `demo`, and its board starts with one open question, on card #12. The sample-data mode keeps three projects and three open questions for development and tests.
+The boards are made fresh from `web/test/fixtures/board.json` each time a server starts, which is each page load. The page reads that fixture through the `virtual:mock-seed` module, which `web/mock-browser.ts` builds from the file in both modes. The demo passes `demo: true`, so it has a single project named `demo`, and its board starts with one open question, on card #12. The sample-data mode keeps three projects and three open questions for development and tests.
 
 Besides reads, the server handles the writes a visitor can make:
 
@@ -45,14 +45,14 @@ Each change is reported to subscribers in the shape of the SSE `changed` event, 
 
 `web/src/app/development/mocks/browser.ts` starts the worker before the first render, so the board's first request already has an answer:
 
-- The script is MSW's own `mockServiceWorker.js`. `web/mock-browser.ts` serves it from the installed `msw` package in the dev server and emits it into the demo build, so it sits in the demo's own folder, `/remote-agent-project/demo/mockServiceWorker.js`, and no copy is committed. The page registers it with `import.meta.env.BASE_URL`, so its scope is the folder of the page and GitHub Pages needs no extra header.
-- The worker intercepts the page's requests to `/api/`, although that path is outside the scope: the scope limits which pages the worker controls, not which request URLs it sees. A documentation page outside `/remote-agent-project/demo/` is not controlled, so the worker does not touch the rest of the site.
+- The script is MSW's own `mockServiceWorker.js`. `web/mock-browser.ts` serves it from the installed `msw` package in the dev server and emits it into the demo build, so it sits in the demo's own folder, `/agent-board/demo/mockServiceWorker.js`, and no copy is committed. The page registers it with `import.meta.env.BASE_URL`, so its scope is the folder of the page and GitHub Pages needs no extra header.
+- The worker intercepts the page's requests to `/api/`, although that path is outside the scope: the scope limits which pages the worker controls, not which request URLs it sees. A documentation page outside `/agent-board/demo/` is not controlled, so the worker does not touch the rest of the site.
 - A page loaded by a hard reload (Shift+Reload) is not controlled until the next load. If the page is not controlled after the worker starts, it reloads once (a flag in `sessionStorage` prevents a loop).
 - A browser with no Service Worker support, such as a Firefox private window or a page on a non-secure origin, or one that cannot transfer a `ReadableStream` to the worker (Safari before 27, where MSW would buffer the endless event stream), shows a short notice in English or Japanese instead of the board. The demo has no second transport. A worker that fails to register, for example because the browser blocks the script, shows a second notice ("the demo could not start"), and the board stays unrendered.
 
 ### The first-run guide
 
-The guide runs in the page, as it does against `rap serve`: its sample request, the plan, the steps, and the question are local to the front end (`web/src/app/onboarding/`). The sample-data server (`mock-server/guide.ts`) answers only the two routes the real server has: `GET /api/onboarding` and `POST /api/onboarding/seen`. It writes no card to the demo's board.
+The guide runs in the page, as it does against `agboard serve`: its sample request, the plan, the steps, and the question are local to the front end (`web/src/app/onboarding/`). The sample-data server (`mock-server/guide.ts`) answers only the two routes the real server has: `GET /api/onboarding` and `POST /api/onboarding/seen`. It writes no card to the demo's board.
 
 The seen state lives only in memory. A new page is a new server, so the guide starts again on every page load, and **Skip** or **Finish and get started** closes it for that page only. Its user-facing steps are described in the [quickstart](../../guide/quickstart.md#before-you-start-the-first-run-guide).
 
@@ -66,12 +66,12 @@ The demo ignores any language an earlier visit left in the browser. A language c
 
 ### Hidden features
 
-A static site has no computer and no `rap serve` to reach, so the demo hides the features that need one:
+A static site has no computer and no `agboard serve` to reach, so the demo hides the features that need one:
 
 | Feature | Where it is hidden | Why |
 | --- | --- | --- |
 | Project Docs | `BoardWorkspace.tsx` passes no `onDocs`, so the header menu has no **Docs** item | Docs open files and folders on the computer. |
-| Remote connection | `BoardSettings.tsx` leaves out the connection row and dialog | A phone connects to an `rap serve`. |
+| Remote connection | `BoardSettings.tsx` leaves out the connection row and dialog | A phone connects to an `agboard serve`. |
 | Attachments | `EditorBody.tsx` and `AskAiDialog.tsx` offer no images panel and ignore pasted or dropped images | Nothing is saved, so there is nowhere to keep them. |
 | Saved language and theme | `app/entry/board.tsx` and `BoardSettings.tsx` skip `/api/preferences` | There is no server to keep them. The theme stays in the browser, as in the sample-data mode; the language follows the browser on each page load. |
 
@@ -79,7 +79,7 @@ The page also has a fixed token and an empty build ID, so it never reloads for a
 
 ## Build it
 
-The commands and the base-path option are in [Set up and run: Demo build](../getting-started/setup.md#demo-build). In short, `pnpm --dir web build:demo` writes `web/dist-demo/` for the base `/remote-agent-project/demo/`, and `RAP_DEMO_BASE` changes the base.
+The commands and the base-path option are in [Set up and run: Demo build](../getting-started/setup.md#demo-build). In short, `pnpm --dir web build:demo` writes `web/dist-demo/` for the base `/agent-board/demo/`, and `AGBOARD_DEMO_BASE` changes the base.
 
 `.github/workflows/docs.yml` builds the documentation site, builds the demo, and copies `web/dist-demo/` into `docs/.vitepress/dist/demo/`. VitePress empties its output folder when it builds, so the copy comes after the site build. See [Documentation and images](../docs-and-images.md#documentation-site) for the rest of the site workflow.
 
@@ -97,7 +97,7 @@ cp -R web/dist-demo docs/.vitepress/dist/demo
 pnpm --dir e2e test:demo
 ```
 
-The suite (`e2e/playwright.demo.config.ts` and `e2e/demo/`) serves `docs/.vitepress/dist/` with `vitepress preview` on port 8446, or on `RAP_DEMO_E2E_PORT`, and opens `/remote-agent-project/demo/` in Chromium. Like the documentation site suite, it needs no Rust build and no `RAP_HOME`, because the board lives in the page. Playwright allows Service Workers by default, and the demo does not render its board until the worker controls the page, so the tests need no extra wait; keep `serviceWorkers` out of the Playwright config. It checks that:
+The suite (`e2e/playwright.demo.config.ts` and `e2e/demo/`) serves `docs/.vitepress/dist/` with `vitepress preview` on port 8446, or on `AGBOARD_DEMO_E2E_PORT`, and opens `/agent-board/demo/` in Chromium. Like the documentation site suite, it needs no Rust build and no `AGBOARD_HOME`, because the board lives in the page. Playwright allows Service Workers by default, and the demo does not render its board until the worker controls the page, so the tests need no extra wait; keep `serviceWorkers` out of the Playwright config. It checks that:
 
 - the guide starts on page load and runs to the end, including sending its sample request in Ask AI and answering its question, at desktop width and at phone width
 - after the guide, a card can be dragged to another lane

@@ -1,4 +1,4 @@
-//! The `rap` command's secret (`cli-secret` in the data area) opens only the request route, and
+//! The `agboard` command's secret (`cli-secret` in the data area) opens only the request route, and
 //! there only a request that asks for planning: no plain request, no note, no stop, and no other
 //! route. A wrong secret is refused, and the file goes when the server stops.
 
@@ -6,10 +6,10 @@ mod common;
 
 use std::os::unix::fs::PermissionsExt;
 
+use board_core::file_store::FileStore;
 use common::{Running, demo_project, multipart};
-use remote_agent_project::file_store::FileStore;
 
-const BOUNDARY: &str = "rap-cli-guard";
+const BOUNDARY: &str = "agboard-cli-guard";
 
 #[test]
 fn the_cli_secret_only_opens_planning_a_request() {
@@ -36,7 +36,7 @@ fn the_cli_secret_only_opens_planning_a_request() {
             "POST",
             &requests,
             multipart(BOUNDARY, fields, &[]),
-            &[("X-Rap-Cli".to_owned(), secret.to_owned())],
+            &[("X-Agboard-Cli".to_owned(), secret.to_owned())],
             Some(&format!("multipart/form-data; boundary={BOUNDARY}")),
         )
     };
@@ -70,7 +70,7 @@ fn the_cli_secret_only_opens_planning_a_request() {
         "POST",
         &format!("/api/projects/{project}/tasks/1/run"),
         Some("{}"),
-        &[("X-Rap-Cli".to_owned(), secret.clone())],
+        &[("X-Agboard-Cli".to_owned(), secret.clone())],
         Some("application/json"),
     );
     assert_eq!(other.status, 403, "{}", other.body);

@@ -6,24 +6,25 @@ use std::path::Path;
 use assert_cmd::Command;
 use serde_json::Value;
 
-fn rap(home: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("rap").unwrap();
-    cmd.env("RAP_AUTOSTART", "0").env("RAP_OPEN_BROWSER", "0");
-    cmd.env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+fn run_cli(home: &Path) -> Command {
+    let mut cmd = Command::cargo_bin("agboard").unwrap();
+    cmd.env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0");
+    cmd.env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .current_dir(home);
     cmd
 }
 
 fn json(home: &Path, args: &[&str]) -> Value {
-    let out = rap(home).args(args).assert().success();
+    let out = run_cli(home).args(args).assert().success();
     serde_json::from_slice(&out.get_output().stdout).unwrap()
 }
 
 /// A data area with one project named "Demo"; returns its ID.
 fn demo(home: &Path) -> String {
-    rap(home)
+    run_cli(home)
         .args(["project", "create", "Demo"])
         .assert()
         .success();
@@ -44,7 +45,7 @@ fn the_first_project_creates_the_shared_folder() {
             &std::fs::read_to_string(shared.join("workspace.json")).unwrap()
         )
         .unwrap(),
-        serde_json::json!({"format": "rap-files", "formatVersion": 1})
+        serde_json::json!({"format": "agboard-files", "formatVersion": 1})
     );
     let project = shared.join("projects").join(&id);
     assert!(project.join("project.json").is_file());
@@ -83,7 +84,7 @@ fn init_empties_the_named_project_and_keeps_its_id_name_and_task_number() {
     let home = tempfile::tempdir().unwrap();
     let id = demo(home.path());
     let body = "---\nacceptance:\n  - id: AC-1\n    text: Works.\n    done: false\n---\n\nWork.\n";
-    rap(home.path())
+    run_cli(home.path())
         .args([
             "--project",
             "Demo",
@@ -99,7 +100,7 @@ fn init_empties_the_named_project_and_keeps_its_id_name_and_task_number() {
         .success();
     // An existing project is replaced only after a person says yes; with --json
     // the confirmation is refused and nothing changes.
-    rap(home.path())
+    run_cli(home.path())
         .args(["--project", "Demo", "--json", "init"])
         .assert()
         .code(1)
@@ -114,7 +115,7 @@ fn init_empties_the_named_project_and_keeps_its_id_name_and_task_number() {
 
     // The confirmed replacement itself is the store's reset: the same ID and
     // name, no tasks, and the task number is kept.
-    let files = remote_agent_project::file_store::FileStore::open(&home.path().join("shared"));
+    let files = board_core::file_store::FileStore::open(&home.path().join("shared"));
     let project = files.project_by_name("Demo").unwrap();
     assert_eq!(project.id.to_string(), id);
     assert!(files.reset_project(&project.id).unwrap().changed);

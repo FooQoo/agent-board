@@ -1,6 +1,6 @@
 ---
 layout: home
-title: Remote Agent Project
+title: Agent Board
 markdownStyles: false
 
 landing:
@@ -10,25 +10,25 @@ landing:
     done: Copied
   hero:
     title: "Big work moves on\nwithout you driving it."
-    lead: Remote Agent Project lets you hand off substantial work to Codex or Claude Code, from plan to verification, when you’re building a product on your own. The plan and its progress sit on the Kanban board, and the questions that need your decision arrive in Messages. With these two, the project moves without you watching over it.
-    install: brew install fooqoo/tap/rap
+    lead: Agent Board lets you hand off substantial work to Codex or Claude Code, from plan to verification, when you’re building a product on your own. The plan and its progress sit on the Kanban board, and the questions that need your decision arrive in Messages. With these two, the project moves without you watching over it.
+    install: brew install fooqoo/tap/agboard
     primary: { text: Get started, link: /guide/getting-started }
-    secondary: { text: GitHub, link: https://github.com/FooQoo/remote-agent-project }
+    secondary: { text: GitHub, link: https://github.com/FooQoo/agent-board }
     meta: macOS · Claude Code / Codex · MIT License
     videoLabel: "Demo: you send a request with Ask AI, the agent turns it into tasks and asks a question, you answer, and the agent works until the task is done"
   pm:
     eyebrow: Project management for agents
     title: Agents run on their own when the project is managed for them.
-    lead: Agents are strong, but in a long job they still lose their way, stop, or call the work done before it is. So Remote Agent Project gives the agent four rules for carrying a long job through to the end.
+    lead: Agents are strong, but in a long job they still lose their way, stop, or call the work done before it is. So Agent Board gives the agent four rules for carrying a long job through to the end.
     items:
       - { icon: kanban, tone: todo, title: Break down and order, text: The goal becomes epics and tasks in order, and the progress table tells the agent what can move next. }
       - { icon: list-checks, tone: done, title: Decide what done means, text: Each task has acceptance conditions set before the work starts. It reaches Done on its own only when every condition is verified. }
       - { icon: message-circle, tone: doing, title: Ask before deciding, text: "When your intent is unclear, your preference decides, an action cannot be undone, or the work grows, the agent stops and asks you, with options." }
       - { icon: file-text, tone: pending, title: Keep what it did, text: History and results record what the agent did and decided, so the next session or agent starts from there. }
   problem:
-    eyebrow: Why Remote Agent Project
+    eyebrow: Why Agent Board
     title: The question should not scroll past.
-    lead: In a terminal alone, the one question that needs you is buried in the log, and the plan and the conditions live only in the chat. With Remote Agent Project, the plan and its progress stay on the Kanban board and the questions for you stay in Messages, so until the agent needs you, your time is free for something else, such as thinking about your product's features and strategy.
+    lead: In a terminal alone, the one question that needs you is buried in the log, and the plan and the conditions live only in the chat. With Agent Board, the plan and its progress stay on the Kanban board and the questions for you stay in Messages, so until the agent needs you, your time is free for something else, such as thinking about your product's features and strategy.
     terminal:
       label: Only in the terminal
       caption: The question scrolls past in the middle of the log.
@@ -45,7 +45,7 @@ landing:
         - { text: built in 4.2s, sub: true }
         - { text: Edit docs/release-notes.md }
     board:
-      label: With Remote Agent Project
+      label: With Agent Board
       caption: A waiting task shows how many questions need your answer.
       alt: The Kanban board with a waiting task in the Doing lane that shows its count of unanswered questions
     question:
@@ -113,20 +113,20 @@ landing:
   agents:
     eyebrow: Integrations
     title: Works with the agents you already use.
-    lead: rap setup installs the Remote Agent Project plugin, with the Skill and the Hook, for Claude Code and Codex. The same work model works across both. Your agent reads the progress table, plans the work, asks questions, and waits for your answer.
+    lead: agboard setup installs the Agent Board plugin, with the Skill and the Hook, for Claude Code and Codex. The same work model works across both. Your agent reads the progress table, plans the work, asks questions, and waits for your answer.
     supportedLabel: Supported agents
     supported:
       - { text: Claude Code, link: https://www.claude.com/product/claude-code }
       - { text: Codex, link: https://developers.openai.com/codex }
-    trademark: Claude Code is a product of Anthropic and Codex is a product of OpenAI; their names are trademarks of their respective owners. Remote Agent Project is an independent project and is not affiliated with or endorsed by either company.
-    command: rap setup
+    trademark: Claude Code is a product of Anthropic and Codex is a product of OpenAI; their names are trademarks of their respective owners. Agent Board is an independent project and is not affiliated with or endorsed by either company.
+    command: agboard setup
     terminal:
       label: In your terminal
       caption: Choose your agents and confirm, and the plugin is in place.
       lines:
-        - { kind: command, text: $ rap setup }
-        - { kind: frame, text: "┌  rap setup" }
-        - { kind: question, text: "◇  Which agent do you use with Remote Agent Project?" }
+        - { kind: command, text: $ agboard setup }
+        - { kind: frame, text: "┌  agboard setup" }
+        - { kind: question, text: "◇  Which agent do you use with Agent Board?" }
         - { kind: answer, text: "│  Both" }
         - { kind: question, text: "◇  Apply these changes? …" }
         - { kind: answer, text: "│  Yes" }
@@ -145,16 +145,16 @@ landing:
     title: Start in three steps.
     lead: You need macOS 15 or later, Homebrew, and Claude Code or Codex.
     steps:
-      - { title: Install, commands: [brew install fooqoo/tap/rap] }
-      - { title: Set up your agent and a project, commands: [rap setup, 'rap project create "My project"'] }
-      - { title: Open the Kanban board, commands: [rap serve] }
+      - { title: Install, commands: [brew install fooqoo/tap/agboard] }
+      - { title: Set up your agent and a project, commands: [agboard setup, 'agboard project create "My project"'] }
+      - { title: Open the Kanban board, commands: [agboard serve] }
     note: "Some features, such as Docs, are in public preview. See "
     noteLinks:
       - { text: Feature stages, link: /guide/feature-stages }
     noteJoin: " and "
     noteEnd: .
     primary: { text: Read Install and start, link: /guide/getting-started }
-    secondary: { text: GitHub, link: https://github.com/FooQoo/remote-agent-project }
+    secondary: { text: GitHub, link: https://github.com/FooQoo/agent-board }
 ---
 
 <LandingPage />

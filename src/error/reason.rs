@@ -5,7 +5,7 @@ impl CliError {
     pub fn reason(&self) -> String {
         match self {
             CliError::ProjectNotFound { project } => format!(
-                "No project matches \"{project}\". Run \"rap project ls\" to see the projects."
+                "No project matches \"{project}\". Run \"agboard project ls\" to see the projects."
             ),
             CliError::ProjectNameExists { .. } => {
                 "Project names must be unique. Choose another name.".to_string()
@@ -14,23 +14,23 @@ impl CliError {
                 "A folder belongs to one project. Choose another folder.".to_string()
             }
             CliError::FolderUnbound { .. } => {
-                "Create a project here with \"rap project create NAME\", or bind this folder with \"rap project bind NAME\".".to_string()
+                "Create a project here with \"agboard project create NAME\", or bind this folder with \"agboard project bind NAME\".".to_string()
             }
             CliError::BoundProjectMissing { .. } => {
-                "Bind this folder to a project with \"rap project bind NAME\".".to_string()
+                "Bind this folder to a project with \"agboard project bind NAME\".".to_string()
             }
             CliError::TaskNotFound { id } => {
-                format!("No task has ID {id}. Run \"rap ls\" to see the tasks.")
+                format!("No task has ID {id}. Run \"agboard ls\" to see the tasks.")
             }
             CliError::ResultPlanNotFound { id, .. } => {
-                format!("Run \"rap show {id} --json\" and use an ID from resultPlans.")
+                format!("Run \"agboard show {id} --json\" and use an ID from resultPlans.")
             }
             CliError::ResultPlanDelivered { .. } => {
                 "Pick a plan whose deliveredResultVersion is null, or record the result without --plan."
                     .into()
             }
             CliError::FinalResultHeld { question_id, .. } => format!(
-                "Nothing was recorded. Wait for the answer with \"rap message wait {question_id}\", or meet the conditions and record the final result again. Do not retry in a loop."
+                "Nothing was recorded. Wait for the answer with \"agboard message wait {question_id}\", or meet the conditions and record the final result again. Do not retry in a loop."
             ),
             CliError::TaskArchived { .. } => "Restore the task before editing it.".into(),
             CliError::TaskNotArchived { .. } => "Only an archived task can be deleted here.".into(),
@@ -45,8 +45,8 @@ impl CliError {
             CliError::EpicNotFound { .. } => "No epic has this EPIC-ID in the project.".into(),
             CliError::EpicInUse { .. } => "Move or clear the tasks that belong to this epic first.".into(),
             CliError::InvalidArgument { command, .. } => match command {
-                Some(command) => format!("Run \"rap {command} --help\" for usage."),
-                None => "Run \"rap --help\" for usage.".to_string(),
+                Some(command) => format!("Run \"agboard {command} --help\" for usage."),
+                None => "Run \"agboard --help\" for usage.".to_string(),
             },
             CliError::InvalidValue { reason, .. } => reason.clone(),
             CliError::InvalidStateForColumn { id, column, .. } => format!(
@@ -59,12 +59,12 @@ impl CliError {
             CliError::InvalidStateChange { .. } => {
                 "In Doing a task goes from idle to running, from running to paused, and from paused to running. Move the card to change the other states.".into()
             }
-            CliError::BrainstormNotActive => "The user ended the brainstorm. Stop asking brainstorm questions and return to the normal work; check `mode` in `rap progress --json`.".into(),
+            CliError::BrainstormNotActive => "The user ended the brainstorm. Stop asking brainstorm questions and return to the normal work; check `mode` in `agboard progress --json`.".into(),
             CliError::TaskIsDraft { .. } => {
                 "Wait for the user to finalize it, then try again.".into()
             }
             CliError::TaskInBacklog { .. } => {
-                "Send it to Todo first (rap mv <id> todo --actor human), then try again.".into()
+                "Send it to Todo first (agboard mv <id> todo --actor human), then try again.".into()
             }
             CliError::EpicIsDraft { .. } => {
                 "Wait for the user to finalize it, then try again.".into()
@@ -83,7 +83,7 @@ impl CliError {
             CliError::AgentInUse { .. } => {
                 "Hand its Doing tasks to another agent, then stop its run.".into()
             }
-            CliError::AgentNotFound { .. } => "List the agents with rap agent ls.".into(),
+            CliError::AgentNotFound { .. } => "List the agents with agboard agent ls.".into(),
             CliError::AgentNameTaken { .. } => "Choose another name.".into(),
             CliError::NoAgentForRole { role } => {
                 format!("Give an agent the {role} role in settings.")
@@ -121,7 +121,7 @@ impl CliError {
                 "Only tasks whose agent status is idle can become drafts. #{id} is not idle."
             ),
             CliError::QuestionsUnanswered { .. } => {
-                "Wait for the answers with \"rap message wait\", or see the questions with \"rap message ls --task ID\".".into()
+                "Wait for the answers with \"agboard message wait\", or see the questions with \"agboard message ls --task ID\".".into()
             }
             CliError::QuestionAnswered { .. } => {
                 "The first recorded answer is kept. Compare it with the answer you have, and ask again if they differ.".into()
@@ -130,10 +130,10 @@ impl CliError {
                 "A withdrawn question takes no answer. Ask a new question if one is still needed.".into()
             }
             CliError::StartBlockedByQuestions { .. } => {
-                "Answer the questions (the board, or \"rap message answer\"), then send again.".into()
+                "Answer the questions (the board, or \"agboard message answer\"), then send again.".into()
             }
             CliError::MessageNotFound { .. } => {
-                "Run \"rap message ls --status all\" to see the messages of the project.".into()
+                "Run \"agboard message ls --status all\" to see the messages of the project.".into()
             }
             CliError::MessageClosed { .. } => {
                 "The message already has its reply; there is nothing to withdraw.".into()
@@ -145,10 +145,10 @@ impl CliError {
                 "Another agent accepted this request first. Leave it to that agent.".into()
             }
             CliError::AnswerAccepted { .. } => {
-                "An agent took this answer in before. Read it with \"rap message show ID\".".into()
+                "An agent took this answer in before. Read it with \"agboard message show ID\".".into()
             }
             CliError::QuestionOpen { .. } => {
-                "Only an answered question can be accepted. Wait for the answer with \"rap message wait\"."
+                "Only an answered question can be accepted. Wait for the answer with \"agboard message wait\"."
                     .into()
             }
             CliError::RequestWithdrawn { .. } => {
@@ -187,13 +187,13 @@ impl CliError {
             CliError::ChoiceUnknown { .. } => {
                 "Choose one of the choices of the question.".into()
             }
-            CliError::DatabaseBusy => "Another rap command is writing. Try again.".to_string(),
+            CliError::DatabaseBusy => "Another agboard command is writing. Try again.".to_string(),
             CliError::DatabaseError { reason } => reason.clone(),
             CliError::AlreadyServing { port, auto: false } => {
-                format!("Open http://127.0.0.1:{port}/ or stop the other \"rap serve\".")
+                format!("Open http://127.0.0.1:{port}/ or stop the other \"agboard serve\".")
             }
             CliError::AlreadyServing { port, auto: true } => format!(
-                "A server started automatically is running at http://127.0.0.1:{port}/. Run \"rap serve -d\" to keep it running, or stop it with \"rap stop\"."
+                "A server started automatically is running at http://127.0.0.1:{port}/. Run \"agboard serve -d\" to keep it running, or stop it with \"agboard stop\"."
             ),
             CliError::PortInUse { port, holder } => port_in_use_reason(*port, *holder),
             CliError::LocalNetworkDenied => LOCAL_NETWORK_DENIED.to_string(),
@@ -227,19 +227,19 @@ impl CliError {
                 format!("{reason} Open {url} in your browser yourself.")
             }
             CliError::ProjectHasNoFolder { project } => format!(
-                "Bind a folder to project {project} with \"rap project bind\" in that folder."
+                "Bind a folder to project {project} with \"agboard project bind\" in that folder."
             ),
         }
     }
 }
 
-/// Why `rap` cannot listen on or reach 127.0.0.1, and the fix for Codex.
-const LOCAL_NETWORK_DENIED: &str = "This environment does not allow local network connections, so the Remote Agent Project server cannot be started or reached. In Codex, run \"rap setup\" to allow rap to run outside the sandbox.";
+/// Why `agboard` cannot listen on or reach 127.0.0.1, and the fix for Codex.
+const LOCAL_NETWORK_DENIED: &str = "This environment does not allow local network connections, so the Agent Board server cannot be started or reached. In Codex, run \"agboard setup\" to allow agboard to run outside the sandbox.";
 
 fn port_in_use_reason(port: u16, holder: PortHolder) -> String {
     match holder {
         PortHolder::AgentBoard { pid } => format!(
-            "Port {port} is used by another Remote Agent Project server (pid {pid}) with a different data folder. Choose another port with --port."
+            "Port {port} is used by another Agent Board server (pid {pid}) with a different data folder. Choose another port with --port."
         ),
         PortHolder::OtherProgram => {
             format!("Port {port} is used by another program. Choose another port with --port.")

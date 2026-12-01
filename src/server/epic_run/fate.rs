@@ -68,9 +68,9 @@ pub(crate) fn epic_fate(
 /// Whether the epic's run has left nothing behind in its worktree: no uncommitted change, and
 /// no commit of the branch that the remote lacks while the remote has the branch. A run that
 /// cannot be read counts as settled, so a missing worktree never keeps a run for ever.
-pub(crate) fn run_settled(store: &crate::rap::RapStore, project: &str, key: i64) -> bool {
-    use crate::rap::worktree::Mode;
-    use crate::rap::worktree::git::Git;
+pub(crate) fn run_settled(store: &crate::runtime::RuntimeStore, project: &str, key: i64) -> bool {
+    use crate::runtime::worktree::Mode;
+    use crate::runtime::worktree::git::Git;
     let Ok(Some(row)) = store.worktree_of(project, key) else {
         return true;
     };

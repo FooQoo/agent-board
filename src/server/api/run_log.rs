@@ -29,11 +29,11 @@ pub(crate) mod handoff;
 mod read;
 
 use super::parse_task_id;
-use super::rap::rap_error;
-use crate::rap::run_log_source::RunLogState;
-use crate::rap::{RapStore, RunOwner, WorkId};
+use super::runtime::runtime_error;
+use crate::runtime::run_log_source::RunLogState;
+use crate::runtime::{RunOwner, RuntimeStore, WorkId};
 use crate::server::AppState;
-use crate::server::response::{json_response, rap_error_response};
+use crate::server::response::{json_response, runtime_error_response};
 use crate::server::store::{parse_project_id, with_files};
 use card::Ctx;
 use read::{Follower, Out, Ring, SNAPSHOT_LIMIT, send, setup_event};
@@ -85,7 +85,7 @@ pub(super) async fn request_run_log(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let after = match after_of(&headers, query.after) {
         Ok(after) => after,
@@ -93,7 +93,7 @@ pub(super) async fn request_run_log(
     };
     let (check, request) = (project.clone(), id.clone());
     if let Err(error) = with_files(&state, move |store| store.message(&check, &request)).await {
-        return rap_error_response(&error);
+        return runtime_error_response(&error);
     }
     owner_log(&state, &project, RunOwner::Request(id), after, query.before).await
 }
@@ -109,20 +109,24 @@ pub(crate) async fn epic_run_log(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let epic = match crate::file_store::validate::EpicId::normalize(&raw_epic) {
         Ok(epic) => epic,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let after = match after_of(&headers, query.after) {
         Ok(after) => after,
         Err(response) => return *response,
     };
-    let row = match state.rap.store.epic_run(project.as_str(), epic.as_str()) {
+    let row = match state
+        .runtime
+        .store
+        .epic_run(project.as_str(), epic.as_str())
+    {
         Ok(Some(row)) => row,
         Ok(None) => return not_found("This epic has not run."),
-        Err(error) => return rap_error(error),
+        Err(error) => return runtime_error(error),
     };
     owner_log(
         &state,
@@ -144,10 +148,10 @@ async fn owner_log(
     before: Option<u64>,
 ) -> Response {
     let ctx = Ctx {
-        store: state.rap.store.clone(),
+        store: state.runtime.store.clone(),
         project: project.as_str().to_owned(),
         owner,
-        dir: crate::mode::data_dir_of(&state.shared).join("rap-logs"),
+        dir: crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs")),
     };
     if let Some(before) = before {
         let body = tokio::task::spawn_blocking(move || card::earlier(&ctx, before))
@@ -169,7 +173,7 @@ pub(super) async fn run_log(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let task_id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -181,10 +185,10 @@ pub(super) async fn run_log(
     };
     let check = project.clone();
     if let Err(error) = with_files(&state, move |store| store.task(&check, task_id)).await {
-        return rap_error_response(&error);
+        return runtime_error_response(&error);
     }
-    let store = state.rap.store.clone(); // RapStore is a cheap handle
-    let dir = crate::mode::data_dir_of(&state.shared).join("rap-logs");
+    let store = state.runtime.store.clone(); // RuntimeStore is a cheap handle
+    let dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
     let Some(work) = query.work_id else {
         let ctx = Ctx {
             store,
@@ -207,7 +211,7 @@ pub(super) async fn run_log(
     let work = match store.board_run_of(WorkId(work)) {
         Ok(Some((owner, task))) if owner == project.as_str() && task == task_id => WorkId(work),
         Ok(_) => return not_found("That run does not belong to this card."),
-        Err(error) => return rap_error(error),
+        Err(error) => return runtime_error(error),
     };
     let (tx, rx) = tokio::sync::mpsc::channel(256);
     tokio::task::spawn_blocking(move || follow(&store, work, &dir, after, &tx));
@@ -222,13 +226,14 @@ fn stream(
         .into_response()
 }
 
-fn state_of(store: &RapStore, work: WorkId) -> Option<RunLogState> {
+fn state_of(store: &RuntimeStore, work: WorkId) -> Option<RunLogState> {
     store.run_log_state(work).ok().flatten()
 }
 
 /// The log of one run, numbered from 0.
-fn follow(store: &RapStore, work: WorkId, dir: &std::path::Path, after: Option<u64>, tx: &Out) {
-    let wanted = |event: &crate::rap::runlog::LogEvent| after.is_none_or(|after| event.seq > after);
+fn follow(store: &RuntimeStore, work: WorkId, dir: &std::path::Path, after: Option<u64>, tx: &Out) {
+    let wanted =
+        |event: &crate::runtime::runlog::LogEvent| after.is_none_or(|after| event.seq > after);
     let mut follower = Follower::new(dir.to_path_buf(), 0);
     let Some(mut state) = state_of(store, work) else {
         return;

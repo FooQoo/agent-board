@@ -29,7 +29,7 @@ const draftOf = (task: TaskModel): TaskModel => ({ ...task, draft: 'human' });
 
 beforeEach(() => {
   selectLocale('en');
-  document.head.innerHTML = '<meta name="rap-token" content="test-token">';
+  document.head.innerHTML = '<meta name="agboard-token" content="test-token">';
 });
 afterEach(() => {
   vi.unstubAllGlobals();

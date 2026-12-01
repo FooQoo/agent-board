@@ -1,16 +1,16 @@
-//! `rap skills`: the text of the Remote Agent Project Skill, served by the binary.
+//! `agboard skills`: the text of the Agent Board Skill, served by the binary.
 //!
-//! The authoritative text is embedded at build time: `rap.md` is the
+//! The authoritative text is embedded at build time: `main.md` is the
 //! Skill body, and `topics/` holds the references and templates it points to
-//! with `rap skills <topic>`. The plugin's `SKILL.md` is only a thin entry
-//! that runs `rap skills`, so the instructions always match the binary
+//! with `agboard skills <topic>`. The plugin's `SKILL.md` is only a thin entry
+//! that runs `agboard skills`, so the instructions always match the binary
 //! that runs them.
 //!
 //! Printing reads nothing and writes nothing, and every answer, an unknown
 //! topic included, is Markdown printed with exit code 0.
 
 /// The Skill body, as Markdown without frontmatter.
-pub const RAP_SKILL: &str = include_str!("rap.md");
+pub const MAIN_SKILL: &str = include_str!("main.md");
 
 /// The topics: name and text.
 pub const TOPICS: &[(&str, &str)] = &[
@@ -44,11 +44,11 @@ pub const TOPICS: &[(&str, &str)] = &[
     ),
 ];
 
-/// What `rap skills [TOPIC]` prints: the main text, a topic, or, for a
+/// What `agboard skills [TOPIC]` prints: the main text, a topic, or, for a
 /// name that is no topic, the list of topics.
 pub fn render(topic: Option<&str>) -> String {
     let Some(topic) = topic else {
-        return RAP_SKILL.to_string();
+        return MAIN_SKILL.to_string();
     };
     match TOPICS.iter().find(|(name, _)| *name == topic) {
         Some((_, text)) => (*text).to_string(),
@@ -59,10 +59,10 @@ pub fn render(topic: Option<&str>) -> String {
 fn unknown(topic: &str) -> String {
     let list: Vec<String> = TOPICS
         .iter()
-        .map(|(name, _)| format!("- `rap skills {name}`"))
+        .map(|(name, _)| format!("- `agboard skills {name}`"))
         .collect();
     format!(
-        "# No topic named `{topic}`\n\nThe topics of this rap (version {}) are:\n\n{}\n\n`rap skills` without a topic prints the main instructions. If a topic you were told to read is missing, this rap may be older than the plugin that named it: ask the user to upgrade rap.\n",
+        "# No topic named `{topic}`\n\nThe topics of this agboard (version {}) are:\n\n{}\n\n`agboard skills` without a topic prints the main instructions. If a topic you were told to read is missing, this agboard may be older than the plugin that named it: ask the user to upgrade agboard.\n",
         env!("CARGO_PKG_VERSION"),
         list.join("\n"),
     )
@@ -74,13 +74,13 @@ mod tests {
 
     #[test]
     fn the_main_text_has_no_frontmatter_and_names_no_file_the_plugin_lacks() {
-        assert!(RAP_SKILL.starts_with("# Remote Agent Project\n"));
+        assert!(MAIN_SKILL.starts_with("# Agent Board\n"));
         for stale in ["references/", "SKILL.md"] {
-            assert!(!RAP_SKILL.contains(stale), "the text mentions {stale}");
+            assert!(!MAIN_SKILL.contains(stale), "the text mentions {stale}");
         }
         // `assets/<attachment-id>` is the image path of a task body.
         assert!(
-            !RAP_SKILL
+            !MAIN_SKILL
                 .replace("assets/<attachment-id>", "")
                 .contains("assets/")
         );
@@ -88,10 +88,10 @@ mod tests {
 
     #[test]
     fn every_topic_the_text_names_exists() {
-        let all = std::iter::once(RAP_SKILL).chain(TOPICS.iter().map(|(_, text)| *text));
+        let all = std::iter::once(MAIN_SKILL).chain(TOPICS.iter().map(|(_, text)| *text));
         for text in all {
-            for (at, _) in text.match_indices("rap skills ") {
-                let name: String = text[at + "rap skills ".len()..]
+            for (at, _) in text.match_indices("agboard skills ") {
+                let name: String = text[at + "agboard skills ".len()..]
                     .chars()
                     .take_while(|c| c.is_ascii_lowercase() || *c == '-')
                     .collect();
@@ -113,7 +113,7 @@ mod tests {
 
     #[test]
     fn every_text_stays_under_the_claude_code_injection_limit() {
-        let all = std::iter::once(("the main text", RAP_SKILL))
+        let all = std::iter::once(("the main text", MAIN_SKILL))
             .chain(TOPICS.iter().map(|(name, text)| (*name, *text)));
         for (name, text) in all {
             let chars = text.chars().count();
@@ -127,9 +127,9 @@ mod tests {
     #[test]
     fn every_topic_is_named_by_the_main_text_or_another_topic() {
         for (name, _) in TOPICS {
-            let command = format!("rap skills {name}");
+            let command = format!("agboard skills {name}");
             assert!(
-                RAP_SKILL.contains(&command)
+                MAIN_SKILL.contains(&command)
                     || TOPICS.iter().any(|(_, text)| text.contains(&command)),
                 "nothing points at the topic {name}"
             );

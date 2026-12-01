@@ -2,7 +2,7 @@
 //! interrupted creations, report stray folders), then every few minutes it decides from each
 //! card whether its worktree stays. A finished card's worktree goes as soon as its branch is in
 //! main, and an archived or deleted card's goes when it holds nothing; a worktree that holds
-//! unsaved work is kept with the reason (see `rap::worktree`). What a sweep removed, and
+//! unsaved work is kept with the reason (see `runtime::worktree`). What a sweep removed, and
 //! each new reason to keep one, goes to the server's log.
 
 use std::collections::HashMap;
@@ -14,7 +14,7 @@ use crate::clock::{Clock, SystemClock};
 use crate::domain::{Column, ProjectId};
 use crate::error::CliError;
 use crate::file_store::FileStore;
-use crate::rap::worktree::{CardFate, Sweep};
+use crate::runtime::worktree::{CardFate, Sweep};
 
 const INTERVAL: Duration = Duration::from_secs(180);
 
@@ -43,7 +43,7 @@ pub(super) fn spawn(state: &Arc<AppState>) {
 }
 
 fn run_once(state: &AppState, startup: bool, kept: &mut KeptReasons) {
-    let manager = &state.rap.worktrees;
+    let manager = &state.runtime.worktrees;
     if startup {
         match manager.reconcile() {
             Ok(report) => {
@@ -120,8 +120,8 @@ pub(super) fn fate(state: &AppState, files: &FileStore, project: &str, task: i64
     let Ok(id) = project.parse::<ProjectId>() else {
         return CardFate::Active;
     };
-    if crate::rap::is_run_key(task) {
-        let epic = match state.rap.store.epic_of_run_key(project, task) {
+    if crate::runtime::is_run_key(task) {
+        let epic = match state.runtime.store.epic_of_run_key(project, task) {
             Ok(Some(epic)) => epic,
             // A released key belongs to a deleted epic.
             Ok(None) => return CardFate::Gone,
@@ -148,7 +148,7 @@ pub(super) fn fate(state: &AppState, files: &FileStore, project: &str, task: i64
 #[cfg(test)]
 mod tests {
     use super::{KeptReasons, log_lines};
-    use crate::rap::worktree::Sweep;
+    use crate::runtime::worktree::Sweep;
 
     #[test]
     fn the_log_says_each_reason_to_keep_a_worktree_once() {

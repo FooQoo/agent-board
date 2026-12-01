@@ -17,12 +17,12 @@ Run `pnpm --dir docs build` before committing any change under `docs/`. Links to
 
 The home page has no Markdown body. Its copy lives in the `landing` frontmatter of `docs/index.md` and `docs/ja/index.md`, and `docs/.vitepress/theme/LandingPage.vue` lays it out, picks the screenshots for the language, and swaps the board image for its dark version. Edit the copy in both files and keep their keys the same. The build's dead-link check does not see links in frontmatter, so the site tests open every link on the home page instead. Its colors are the `--lp-*` variables in `custom.css`, which follow the app's lane and pending colors.
 
-The site and the demo are served from the repository name, so the base path follows it. `docs/.vitepress/repo.ts` and `web/demo-build.ts` read `GITHUB_REPOSITORY` (`owner/name`, set by GitHub Actions) and default to `FooQoo/remote-agent-project` for local builds, and the site tests read it the same way through `e2e/site-base.ts`. The examples below use the default name.
+The site and the demo are served from the repository name, so the base path follows it. `docs/.vitepress/repo.ts` and `web/demo-build.ts` read `GITHUB_REPOSITORY` (`owner/name`, set by GitHub Actions) and default to `FooQoo/agent-board` for local builds, and the site tests read it the same way through `e2e/site-base.ts`. The examples below use the default name.
 
-The English top page (`/remote-agent-project/`) chooses its language in the browser:
+The English top page (`/agent-board/`) chooses its language in the browser:
 
-- A reader whose browser prefers Japanese (the first entry of `navigator.languages` starts with `ja`) is sent to `/remote-agent-project/ja/`.
-- A language picked in the nav's language menu, on a desktop or a phone, is saved in `localStorage` under `remote-agent-project-docs-lang`. From then on the saved choice wins over the browser language.
+- A reader whose browser prefers Japanese (the first entry of `navigator.languages` starts with `ja`) is sent to `/agent-board/ja/`.
+- A language picked in the nav's language menu, on a desktop or a phone, is saved in `localStorage` under `agent-board-docs-lang`. From then on the saved choice wins over the browser language.
 - Only the English top page moves. Deep links, the Japanese pages, and in-site navigation never redirect. When storage is blocked, the choice is not kept and the browser language decides.
 
 The redirect is client-side only, so the built HTML of every page stays the same for crawlers. `docs/.vitepress/theme/languageChoice.ts` holds both parts. `config.ts` inlines its redirect script right after the charset of the top page only, ahead of the stylesheets, so the English page barely shows before it moves. The script reads `base` from the config. The theme's `enhanceApp` saves the choice when a language menu link is clicked. The site tests in `e2e/docs/language.spec.ts` cover Japanese and English browsers, a saved choice, the phone menu, blocked storage, and deep links.
@@ -36,13 +36,13 @@ node e2e/scripts/docs-screenshots.mjs   # docs/images/guide/*.png (26 images, En
 node e2e/scripts/demo-video.mjs         # docs/public/videos/ (also needs ffmpeg)
 ```
 
-Both scripts use disposable data in a temporary `RAP_HOME` and their own loopback ports, so your saved board and port 7420 are untouched. Do not commit images or videos generated on your machine.
+Both scripts use disposable data in a temporary `AGBOARD_HOME` and their own loopback ports, so your saved board and port 7420 are untouched. Do not commit images or videos generated on your machine.
 
 ### Deterministic captures
 
 Capturing twice from the same commit gives the same images, so a change in a picture means a change in the product. The three scripts (`readme-screenshots.mjs`, `docs-screenshots.mjs`, `demo-video.mjs`) share the settings in `e2e/scripts/lib/sample-board.mjs`:
 
-- **One fixed "now".** `FIXED_NOW` (`2026-10-15T09:41:00Z`) is exported to the CLI and the server as `RAP_FIXED_NOW`. Product code takes its time from `crate::clock::now()`, which returns that instant when the variable holds a UTC timestamp, so every timestamp the sample data writes is the same. The dates the board reads from a task file's modified time follow it too. The variable has no effect when it is unset or does not parse.
+- **One fixed "now".** `FIXED_NOW` (`2026-10-15T09:41:00Z`) is exported to the CLI and the server as `AGBOARD_FIXED_NOW`. Product code takes its time from `crate::clock::now()`, which returns that instant when the variable holds a UTC timestamp, so every timestamp the sample data writes is the same. The dates the board reads from a task file's modified time follow it too. The variable has no effect when it is unset or does not parse.
 - **The browser has the same clock.** `freezeClock(context)` calls `context.clock.setFixedTime`, so `Date.now()` and `new Date()` return the same instant in every page. The "Synced" time and the card dates agree with the data. Timers still run. Contexts also use the UTC time zone.
 - **Rendering is steady.** Chromium starts with `--disable-gpu --disable-lcd-text --font-render-hinting=none`. `settle()` holds repeating animations (a spinner) at their first frame, and then waits until three screenshots in a row match, so a fade or a carousel that is still moving is not captured.
 
@@ -50,12 +50,12 @@ A screenshot taken after these steps matches the previous one pixel for pixel, a
 
 ### Compare captures with the committed files
 
-`e2e/scripts/compare-captures.mjs` reports which captured files differ in what they show from the files committed in the repository. Point `RAP_MEDIA_OUT` at a temporary folder for the capture, then compare:
+`e2e/scripts/compare-captures.mjs` reports which captured files differ in what they show from the files committed in the repository. Point `AGBOARD_MEDIA_OUT` at a temporary folder for the capture, then compare:
 
 ```sh
-RAP_MEDIA_OUT=/tmp/captures node e2e/scripts/readme-screenshots.mjs
-RAP_MEDIA_OUT=/tmp/captures node e2e/scripts/docs-screenshots.mjs
-RAP_MEDIA_OUT=/tmp/captures node e2e/scripts/demo-video.mjs
+AGBOARD_MEDIA_OUT=/tmp/captures node e2e/scripts/readme-screenshots.mjs
+AGBOARD_MEDIA_OUT=/tmp/captures node e2e/scripts/docs-screenshots.mjs
+AGBOARD_MEDIA_OUT=/tmp/captures node e2e/scripts/demo-video.mjs
 node e2e/scripts/compare-captures.mjs --captured /tmp/captures            # list the changed files
 node e2e/scripts/compare-captures.mjs --captured /tmp/captures --json     # {"changed":[{"file","status","target"}],"unchanged":N}
 node e2e/scripts/compare-captures.mjs --captured /tmp/captures --apply    # copy the changed files into place
@@ -65,16 +65,16 @@ node e2e/scripts/compare-captures.mjs --captured /tmp/captures --apply    # copy
 
 - A PNG is decoded to RGBA and compared by its pixels, so encoder metadata and compression do not count. `--image-tolerance <n>` lets a pixel differ by up to `n` in a channel; use it (for example `4`) to ignore edge anti-aliasing noise.
 - An MP4 is decoded by `ffmpeg` to one frame per second at 480 x 300. Identical frames are unchanged. Otherwise each frame is compared with the frames a second either side of it, and the video is changed only when more than a tenth of its frames differ in more than 0.3% of their pixels. A change smaller than that, such as a date in a card, is not noticed in a video; the screenshots show it.
-- `--against <dir>` compares with another `RAP_MEDIA_OUT` folder instead of the repository, which is how to check that two captures match.
+- `--against <dir>` compares with another `AGBOARD_MEDIA_OUT` folder instead of the repository, which is how to check that two captures match.
 
 ### Automatic retake on main
 
 The `retake-media` job in `.github/workflows/ci.yml` keeps the committed images and videos current without a manual retake. Nobody retakes images or videos locally or in a pull request; this job is the only place they are retaken, and it follows `main`.
 
 - **When it runs.** Only on a push to `main`, after the Rust, web, coverage, and E2E jobs have all passed. It reuses the CLI binary that the E2E build job uploaded, so it does not build again. It never runs on a pull request.
-- **What it does.** It runs the three capture scripts into a temporary `RAP_MEDIA_OUT` folder and compares them with `compare-captures.mjs --image-tolerance 4`, which compares decoded pixels and not file bytes. When nothing visibly differs, the job ends and pushes nothing.
+- **What it does.** It runs the three capture scripts into a temporary `AGBOARD_MEDIA_OUT` folder and compares them with `compare-captures.mjs --image-tolerance 4`, which compares decoded pixels and not file bytes. When nothing visibly differs, the job ends and pushes nothing.
 - **Path guard.** When something differs, `--apply` copies the changed files into place. The job then lists every changed or new file and fails, without pushing, if any path is outside `docs/images/` and `docs/public/videos/`.
-- **The push.** The job asks for an installation token of the `agpj-images` GitHub App (`actions/create-github-app-token`, Contents: write only, from the secrets `AUTO_IMAGES_APP_ID` and `AUTO_IMAGES_APP_PRIVATE_KEY`), commits as the App, and pushes to `main`. The `main` ruleset lets this App bypass its pull request and status check rules, so it is the only exception to "never push directly to `main`" in [AGENTS.md](https://github.com/FooQoo/remote-agent-project/blob/main/AGENTS.md). Before pushing, the job fetches `main`; if `main` has moved past the commit it captured, it stops without pushing and leaves the retake to the run for the newer commit. A rejected push is reported as a warning, not a failure.
+- **The push.** The job asks for an installation token of the `agpj-images` GitHub App (`actions/create-github-app-token`, Contents: write only, from the secrets `AUTO_IMAGES_APP_ID` and `AUTO_IMAGES_APP_PRIVATE_KEY`), commits as the App, and pushes to `main`. The `main` ruleset lets this App bypass its pull request and status check rules, so it is the only exception to "never push directly to `main`" in [AGENTS.md](https://github.com/FooQoo/agent-board/blob/main/AGENTS.md). Before pushing, the job fetches `main`; if `main` has moved past the commit it captured, it stops without pushing and leaves the retake to the run for the newer commit. A rejected push is reported as a warning, not a failure.
 - **No race.** The job has its own concurrency group, `retake-media`, and never cancels a run in progress, so two retakes do not run at once.
 - **No loop.** A push with an App token starts CI again. The job is skipped when the actor is `agpj-images[bot]`. Even without that, the captures are deterministic (see above), so the retake of the bot's own commit finds no visible change and pushes nothing.
 - **Site publish.** Because the push uses the App token and not the workflow token, it starts `.github/workflows/docs.yml`, whose `push` trigger covers `docs/**`, so the site and its demo are rebuilt with the new images.
@@ -99,7 +99,7 @@ The release notes live in two places:
 - The site's release notes page, `docs/releases.md` and its Japanese translation `docs/ja/releases.md`, with every published version newest first. Add the new version to both pages when its Release is published; the script does not write them.
 
 ```sh
-node scripts/release/docs-release.mjs --github --repo FooQoo/remote-agent-project   # the published site
+node scripts/release/docs-release.mjs --github --repo FooQoo/agent-board   # the published site
 node scripts/release/docs-release.mjs --fixture                              # local preview of a published state
 node scripts/release/docs-release.mjs --none                                 # the state before any release (default)
 pnpm --dir docs build
@@ -125,6 +125,6 @@ pnpm --dir e2e exec playwright install chromium
 node e2e/scripts/readme-screenshots.mjs
 ```
 
-The script creates disposable projects in temporary `RAP_HOME` directories, starts its own servers on available loopback ports, and captures the desktop board, the epic progress panel, the board at a tablet width (1024 x 768, behind the remote entrance), and four phone screens (the Doing lane with its tabs, a chosen card slid open to show its buttons, a question with a choice picked, and the bottom drawer) in English and Japanese. It never uses your saved board or port 7420. The browser renders the built UI against the real API; images are not mockups. It checks the four detail tabs, the task editor's folded conditions panel, and browser errors, and removes its temporary data afterwards.
+The script creates disposable projects in temporary `AGBOARD_HOME` directories, starts its own servers on available loopback ports, and captures the desktop board, the epic progress panel, the board at a tablet width (1024 x 768, behind the remote entrance), and four phone screens (the Doing lane with its tabs, a chosen card slid open to show its buttons, a question with a choice picked, and the bottom drawer) in English and Japanese. It never uses your saved board or port 7420. The browser renders the built UI against the real API; images are not mockups. It checks the four detail tabs, the task editor's folded conditions panel, and browser errors, and removes its temporary data afterwards.
 
 The fourteen images in `docs/images/` are committed by CI. Keep the sample text free of personal data. Screenshots do not replace the regression suite or phone keyboard checks. The guide images in `docs/images/guide/` (26 files) come from the separate script above and are also retaken by CI.

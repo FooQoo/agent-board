@@ -9,7 +9,7 @@ use super::ask::{RESUME_PREFIX, RESUME_SAME, STOP};
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::qa::QuestionView;
-use crate::rap::{RunOwner, WorkId};
+use crate::runtime::{RunOwner, WorkId};
 use crate::server::AppState;
 use crate::server::api::board_run_start::options::release_waiting_run;
 use crate::server::api::board_run_start::{Order, StartError, StartOptions, start_card_run_with};
@@ -36,7 +36,7 @@ pub(in crate::server) async fn run(
 /// Does what `choice` says for the owner `question` was raised for, then forgets what the
 /// ledger held for it: a resume starts with a fresh count.
 fn act(state: &AppState, project: &ProjectId, question: &str, choice: &str) {
-    let store = &state.rap.store;
+    let store = &state.runtime.store;
     let Ok(Some(owner)) = store.recovery_owner_of(project.as_str(), question) else {
         return;
     };
@@ -87,7 +87,7 @@ fn resume(state: &AppState, project: &ProjectId, task_id: i64, agent: Option<&st
         Ok(_) => return,
         Err(StartError::Refused { reason, .. }) => reason,
         Err(StartError::Cli(error)) => error.to_string(),
-        Err(StartError::Rap(error)) => error.to_string(),
+        Err(StartError::Runtime(error)) => error.to_string(),
     };
     let files = FileStore::open(&state.shared);
     let _ = files.add_localized_history(
@@ -101,7 +101,7 @@ fn resume(state: &AppState, project: &ProjectId, task_id: i64, agent: Option<&st
 
 /// Leaves the run stopped: it counts as stopped by a person, so nothing resumes it again.
 fn stop(state: &AppState, project: &ProjectId, task_id: i64) {
-    let store = &state.rap.store;
+    let store = &state.runtime.store;
     if let Ok(run) = store.board_run_state(project.as_str(), task_id)
         && let Some(work) = run.work_id
     {

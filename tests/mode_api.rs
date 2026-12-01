@@ -8,8 +8,8 @@ use std::net::TcpStream;
 use std::path::Path;
 use std::time::Duration;
 
+use board_core::mode::{self, ModeKind};
 use common::{Running, demo_project};
-use remote_agent_project::mode::{self, ModeKind};
 use serde_json::json;
 
 fn project_id(home: &Path) -> String {
@@ -140,7 +140,7 @@ fn a_change_made_by_another_process_is_sent_as_a_mode_event_and_never_changed() 
         seen.push_str(&line);
     }
 
-    // What `rap mode sleep` does, from outside the server.
+    // What `agboard mode sleep` does, from outside the server.
     mode::set(home.path(), &id, ModeKind::Sleep, chrono::Utc::now()).unwrap();
 
     let mut found = String::new();

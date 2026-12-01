@@ -7,12 +7,12 @@ mod common;
 
 use std::path::Path;
 
-use common::{Running, json_ok, multipart, rap};
+use common::{Running, json_ok, multipart, run_cli};
 use serde_json::Value;
 
 /// A project with card 1 (AI) that has asked two questions, Q-1 and Q-2, and card 2 with none.
 fn fixture(home: &Path) -> String {
-    let (code, _, err) = rap(home, &["project", "create", "Demo"]);
+    let (code, _, err) = run_cli(home, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
     // An AI card in Todo needs an acceptance condition.
     let description = home.join("description.md");
@@ -62,7 +62,7 @@ fn fixture(home: &Path) -> String {
             ],
         );
     }
-    let store = remote_agent_project::file_store::FileStore::open(&home.join("shared"));
+    let store = board_core::file_store::FileStore::open(&home.join("shared"));
     store.project_by_name("Demo").unwrap().id.to_string()
 }
 

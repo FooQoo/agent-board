@@ -13,7 +13,7 @@ use crate::file_store::FileStore;
 use crate::file_store::qa::{
     MessageView, Plan, PlanFailure, PlanState, RequestStatus, RequestView,
 };
-use crate::rap::EndedPlanRun;
+use crate::runtime::EndedPlanRun;
 use crate::server::AppState;
 use crate::server::store::{refresh_index, with_files};
 
@@ -72,7 +72,7 @@ async fn record(state: &Arc<AppState>, run: &EndedPlanRun) -> bool {
         return true;
     };
     let Ok(Some(plan_run)) = state
-        .rap
+        .runtime
         .store
         .request_plan_run(&run.project_id, &run.request_id)
     else {
@@ -130,7 +130,7 @@ pub(in crate::server) fn sweep_plan_ends(state: &Arc<AppState>) {
         loop {
             tick.tick().await;
             let since = clock::now().timestamp() - LOOK_BACK_SECONDS;
-            let Ok(runs) = state.rap.store.ended_plan_runs(since) else {
+            let Ok(runs) = state.runtime.store.ended_plan_runs(since) else {
                 continue;
             };
             for run in &runs {

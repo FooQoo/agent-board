@@ -1,15 +1,15 @@
 //! The write guard (AC-1 to AC-3 of the task protection): every AI task has an agent, and from
 //! Doing onward only a session connected as that agent can change it.
 
-use chrono::{DateTime, TimeZone, Utc};
-use remote_agent_project::domain::{
+use board_core::domain::{
     Actor, Assignee, AttachmentInput, ChangeContext, Column, NewTask, ProjectId, ResultKind,
     RunState,
 };
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::{
+use board_core::error::CliError;
+use board_core::file_store::{
     AskInput, AskQuestion, FileStore, NewOrchestrator, ResultInput, enter_session_writes,
 };
+use chrono::{DateTime, TimeZone, Utc};
 use std::sync::Mutex;
 
 static SESSION_ENV_LOCK: Mutex<()> = Mutex::new(());
@@ -124,10 +124,7 @@ fn every_ai_task_gets_the_first_agent_and_a_person_task_gets_none() {
     let ai2 = fx.task(Assignee::Ai);
     let agents = fx.store.list_agents(&fx.project).unwrap();
     assert_eq!(agents.len(), 1);
-    assert_eq!(
-        agents[0].roles,
-        remote_agent_project::file_store::AgentRoles::BOTH
-    );
+    assert_eq!(agents[0].roles, board_core::file_store::AgentRoles::BOTH);
     assert_eq!(agents[0].name, "エージェント");
     let id = agents[0].id.clone();
     for task in [ai, ai2] {
@@ -157,7 +154,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
         .register_agent(
             &fx.project,
             "Screen",
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             None,
             t0(),
         )
@@ -170,8 +167,8 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
         // SAFETY: only this test sets the variable, and it runs on one thread.
         unsafe {
             match secret {
-                Some(secret) => std::env::set_var("RAP_CONNECTION_SECRET", secret),
-                None => std::env::remove_var("RAP_CONNECTION_SECRET"),
+                Some(secret) => std::env::set_var("AGBOARD_CONNECTION_SECRET", secret),
+                None => std::env::remove_var("AGBOARD_CONNECTION_SECRET"),
             }
         }
     };
@@ -261,7 +258,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
 
     // The CLI checks the connection before changing the condition, including a retry.
     let check = |task_id: i64, secret: &str| {
-        std::process::Command::new(env!("CARGO_BIN_EXE_rap"))
+        std::process::Command::new(env!("CARGO_BIN_EXE_agboard"))
             .args([
                 "--project",
                 "Alpha",
@@ -271,10 +268,10 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
                 "AC-1",
                 "--json",
             ])
-            .env("RAP_HOME", fx.root.path())
-            .env("RAP_CONNECTION_SECRET", secret)
-            .env("RAP_AUTOSTART", "0")
-            .env("RAP_OPEN_BROWSER", "0")
+            .env("AGBOARD_HOME", fx.root.path())
+            .env("AGBOARD_CONNECTION_SECRET", secret)
+            .env("AGBOARD_AUTOSTART", "0")
+            .env("AGBOARD_OPEN_BROWSER", "0")
             .output()
             .unwrap()
     };
@@ -431,11 +428,12 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
     );
     let unrelated = fx.task(Assignee::Human);
     let project_dir =
-        remote_agent_project::file_store::layout::project_dir(fx.store.shared_dir(), &fx.project);
+        board_core::file_store::layout::project_dir(fx.store.shared_dir(), &fx.project);
     std::fs::write(
-        remote_agent_project::file_store::layout::task_md(
-            &remote_agent_project::file_store::layout::task_dir(&project_dir, unrelated),
-        ),
+        board_core::file_store::layout::task_md(&board_core::file_store::layout::task_dir(
+            &project_dir,
+            unrelated,
+        )),
         "not valid task frontmatter",
     )
     .unwrap();
@@ -507,7 +505,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
             fx.store
                 .add_attachment(
                     &fx.project,
-                    &remote_agent_project::file_store::model::AttachmentOwner::Task(id),
+                    &board_core::file_store::model::AttachmentOwner::Task(id),
                     AttachmentInput {
                         id: "img-1".into(),
                         name: "a.png".into(),
@@ -642,7 +640,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
         .register_agent(
             &fx.project,
             "Other",
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             None,
             t0(),
         )
@@ -657,7 +655,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
         .unwrap();
     let secret = fx.connect("A-1");
     // SAFETY: only this test sets the session secret; other tests do not mutate it.
-    unsafe { std::env::set_var("RAP_CONNECTION_SECRET", &secret) };
+    unsafe { std::env::set_var("AGBOARD_CONNECTION_SECRET", &secret) };
     let _session = enter_session_writes(fx.root.path().to_path_buf());
     let connections = fx
         .root
@@ -677,7 +675,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
                 brainstorm: None,
                 held: false,
                 urgent: None,
-                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
+                kind: board_core::file_store::qa::QuestionKind::Decision,
                 questions: vec![AskQuestion {
                     body: "Which approach?".into(),
                     choices: Vec::new(),
@@ -700,7 +698,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
     assert!(fx.store.questions(&fx.project).unwrap().is_empty());
     drop(_session);
     // SAFETY: restore the environment after this test's single-threaded session.
-    unsafe { std::env::remove_var("RAP_CONNECTION_SECRET") };
+    unsafe { std::env::remove_var("AGBOARD_CONNECTION_SECRET") };
 }
 
 fn orchestrator<'a>(key: &'a str) -> NewOrchestrator<'a> {
@@ -718,8 +716,8 @@ fn as_secret(secret: Option<&str>) {
     // SAFETY: the callers hold SESSION_ENV_LOCK and run on one thread.
     unsafe {
         match secret {
-            Some(secret) => std::env::set_var("RAP_CONNECTION_SECRET", secret),
-            None => std::env::remove_var("RAP_CONNECTION_SECRET"),
+            Some(secret) => std::env::set_var("AGBOARD_CONNECTION_SECRET", secret),
+            None => std::env::remove_var("AGBOARD_CONNECTION_SECRET"),
         }
     }
 }
@@ -739,7 +737,7 @@ fn an_orchestrator_may_write_any_card_and_an_assigned_agent_still_may_not() {
         .register_agent(
             &fx.project,
             "Screen",
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             None,
             t0(),
         )
@@ -831,7 +829,7 @@ fn a_revoked_or_unknown_orchestrator_secret_is_not_connected() {
     };
     as_secret(Some(&first.secret));
     assert!(matches!(to_doing(), Err(CliError::NotConnected)));
-    as_secret(Some("rapc_unknown"));
+    as_secret(Some("conn_unknown"));
     assert!(matches!(to_doing(), Err(CliError::NotConnected)));
     // The agent's connection and another session's orchestrator are still live.
     as_secret(Some(&other_chat.secret));

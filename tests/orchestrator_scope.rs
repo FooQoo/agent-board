@@ -1,4 +1,4 @@
-//! What an approved orchestrator may do over HTTP and through `rap orchestrate`: a default-deny
+//! What an approved orchestrator may do over HTTP and through `agboard orchestrate`: a default-deny
 //! table, checked by listing every route the server mounts.
 
 mod common;
@@ -8,15 +8,15 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
+use board_core::domain::ProjectId;
+use board_core::file_store::{ApprovedVia, FileStore};
 use chrono::Utc;
-use common::{Running, connect_default_agent, demo_project, rap};
-use remote_agent_project::domain::ProjectId;
-use remote_agent_project::file_store::{ApprovedVia, FileStore};
+use common::{Running, connect_default_agent, demo_project, run_cli};
 
 /// The stand-in chat: each line is run as arguments of the real CLI; `WAIT` pauses until `$GO`
 /// appears.
 const CHAT: &str = r#"#!/bin/sh
-RAP_BIN="$1"
+AGBOARD_BIN="$1"
 LINES="$2"
 while IFS= read -r line; do
   if [ "$line" = "WAIT" ]; then
@@ -25,7 +25,7 @@ while IFS= read -r line; do
     rm -f "$GO"
     continue
   fi
-  eval "\"$RAP_BIN\" $line" 2>&1
+  eval "\"$AGBOARD_BIN\" $line" 2>&1
   echo "EXIT:$?"
 done < "$LINES"
 "#;
@@ -47,14 +47,14 @@ fn spawn_chat(home: &Path, lines: &[&str], go: &Path) -> Child {
     std::fs::write(&list, text).unwrap();
     Command::new("sh")
         .arg(&script)
-        .arg(env!("CARGO_BIN_EXE_rap"))
+        .arg(env!("CARGO_BIN_EXE_agboard"))
         .arg(&list)
         .env("GO", go)
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
-        .env_remove("RAP_CONNECTION_SECRET")
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
+        .env_remove("AGBOARD_CONNECTION_SECRET")
         .env_remove("CLAUDE_CODE_SESSION_ID")
         .current_dir(home)
         .stdin(Stdio::null())
@@ -89,10 +89,10 @@ fn store_of(home: &Path) -> (FileStore, ProjectId) {
 /// An orchestrator whose chat is this very test process, so the sweep that ends the connections
 /// of gone chats leaves it alone. Returns its secret.
 fn approved_live(home: &Path) -> String {
-    use remote_agent_project::file_store::qa::{Approval, ApprovalKind};
-    use remote_agent_project::rap::scheduler::process::fingerprint_of;
+    use board_core::file_store::qa::{Approval, ApprovalKind};
+    use board_core::runtime::scheduler::process::fingerprint_of;
     use sha2::{Digest, Sha256};
-    let secret = "rapo_0123456789abcdef0123456789abcdef0123456789abcdef";
+    let secret = "orch_0123456789abcdef0123456789abcdef0123456789abcdef";
     let digest: String = Sha256::digest(secret.as_bytes())
         .iter()
         .map(|b| format!("{b:02x}"))
@@ -122,7 +122,7 @@ fn approved_live(home: &Path) -> String {
     secret.to_string()
 }
 
-const ORCH: &str = "X-Rap-Orchestrator";
+const ORCH: &str = "X-Agboard-Orchestrator";
 
 fn with_secret(secret: &str) -> Vec<(String, String)> {
     vec![(ORCH.to_string(), secret.to_string())]
@@ -270,8 +270,8 @@ fn every_mounted_write_route_is_allowed_to_an_orchestrator_or_refused() {
     for forbidden in [
         ("PUT", "/api/preferences"),
         ("PUT", "/api/notification-settings"),
-        ("POST", "/api/rap/sleep/enter"),
-        ("POST", "/api/rap/sleep/wake"),
+        ("POST", "/api/runtime/sleep/enter"),
+        ("POST", "/api/runtime/sleep/wake"),
         ("POST", "/api/projects/{project_id}/agents"),
         ("PATCH", "/api/projects/{project_id}/agents/{agent_id}"),
         ("DELETE", "/api/projects/{project_id}/agents/{agent_id}"),
@@ -312,7 +312,7 @@ fn a_secret_that_is_not_an_active_orchestrators_does_nothing() {
         )
     };
     // An agent's own secret, an invented one, and none at all.
-    for value in [agent.as_str(), "rapo_invented", ""] {
+    for value in [agent.as_str(), "orch_invented", ""] {
         assert_eq!(delete(value).status, 403, "{value}");
     }
     assert_eq!(server.request("DELETE", &url, None, &[], None).status, 403);
@@ -388,7 +388,7 @@ fn an_approved_chat_acts_through_the_command_and_an_unapproved_one_cannot() {
     assert!(results[4].1.contains("task_not_found"), "{}", results[4].1);
     server.stop();
     // A chat that was never approved cannot use the command at all.
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &["--project", "Demo", "orchestrate", "rm", "1", "--json"],
     );

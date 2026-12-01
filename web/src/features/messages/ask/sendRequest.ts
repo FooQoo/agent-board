@@ -4,6 +4,7 @@ import { writeFailure } from '../../../shared/api/writeErrors';
 import { i18n } from '../../../shared/i18n';
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 import { storedImageName } from '../../../shared/ui/editor/storedImageName';
+import { headerName } from '../../../shared/brand';
 
 export { storedImageName };
 
@@ -61,7 +62,7 @@ export async function sendMessageRequest(
     method: 'POST',
     headers: {
       ...authHeaders(),
-      'X-Rap-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
+      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
     },
     body: buildRequestForm(input.text, input.attachments, input.targetTaskId, {
       ifAwaiting: input.ifAwaiting,

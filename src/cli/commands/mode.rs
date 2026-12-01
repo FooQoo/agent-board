@@ -115,11 +115,11 @@ pub fn run(ctx: &mut Context, args: &ModeArgs) -> Result<Outcome, CliError> {
                 .map(|target| target.label())
                 .unwrap_or_default();
             format!(
-                "Mode: brainstorm on {label}. Read it and ask one deepening question at a time with \"rap message ask --brainstorm\"; see \"rap skills brainstorm\".\n"
+                "Mode: brainstorm on {label}. Read it and ask one deepening question at a time with \"agboard message ask --brainstorm\"; see \"agboard skills brainstorm\".\n"
             )
         }
         (ModeKind::Sleep, Source::Manual) => {
-            "Mode: sleep. Questions to the user are held until sleep ends; have a subagent decide and record it with \"rap decision add\".\n"
+            "Mode: sleep. Questions to the user are held until sleep ends; have a subagent decide and record it with \"agboard decision add\".\n"
                 .to_string()
         }
         (ModeKind::Sleep, Source::Schedule) => {
@@ -128,7 +128,7 @@ pub fn run(ctx: &mut Context, args: &ModeArgs) -> Result<Outcome, CliError> {
                 .map(|time| format_time(time.with_timezone(&chrono::Local).time()))
                 .unwrap_or_default();
             format!(
-                "Mode: sleep, by the schedule until {until}. Questions to the user are held until sleep ends; have a subagent decide and record it with \"rap decision add\".\n"
+                "Mode: sleep, by the schedule until {until}. Questions to the user are held until sleep ends; have a subagent decide and record it with \"agboard decision add\".\n"
             )
         }
     };

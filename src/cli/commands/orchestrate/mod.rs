@@ -19,8 +19,8 @@ use crate::cli::{Context, Env, output};
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::qa::{Approval, Question};
-use crate::rap::RapStore;
-use crate::rap::scheduler::process::Ancestor;
+use crate::runtime::RuntimeStore;
+use crate::runtime::scheduler::process::Ancestor;
 
 /// What a finished subcommand prints: the JSON, the text, and whether the board changed.
 type Printed = (Value, String, bool);
@@ -62,7 +62,7 @@ fn notify(ctx: &Context, env: &mut Env) {
 /// Whether the command runs in a session the board started: it carries a connection secret,
 /// or one of its ancestors is the process of work the board has not released.
 ///
-/// Check A fails closed: any non-empty `RAP_CONNECTION_SECRET` refuses, whether or not it is
+/// Check A fails closed: any non-empty `AGBOARD_CONNECTION_SECRET` refuses, whether or not it is
 /// valid, revoked, expired, or foreign. It is never verified, so a broken secret cannot be a
 /// way through.
 ///
@@ -77,7 +77,7 @@ fn started_by_board(data: &Path, ancestors: &[Ancestor]) -> Result<bool, CliErro
     if crate::agent::connection_store::load_secret().is_some() {
         return Ok(true);
     }
-    let database = data.join("rap.db");
+    let database = data.join(crate::brand::DB_FILE);
     if !database.is_file() {
         return Ok(false);
     }
@@ -85,7 +85,7 @@ fn started_by_board(data: &Path, ancestors: &[Ancestor]) -> Result<bool, CliErro
         .iter()
         .map(|a| (a.pid, a.fingerprint.clone()))
         .collect();
-    RapStore::open(&database)
+    RuntimeStore::open(&database)
         .and_then(|store| store.runs_any_work_of(&processes))
         .map_err(|error| CliError::DatabaseError {
             reason: error.to_string(),

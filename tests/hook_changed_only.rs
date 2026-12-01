@@ -3,10 +3,10 @@
 
 use std::io::Cursor;
 
+use board_core::agent::hook;
+use board_core::domain::{Actor, Assignee, NewTask};
+use board_core::file_store::FileStore;
 use chrono::Utc;
-use remote_agent_project::agent::hook;
-use remote_agent_project::domain::{Actor, Assignee, NewTask};
-use remote_agent_project::file_store::FileStore;
 
 struct Fx {
     root: tempfile::TempDir,
@@ -58,7 +58,7 @@ impl Fx {
 fn has_table(output: &Option<String>) -> bool {
     output
         .as_deref()
-        .is_some_and(|text| text.contains("RAP_PROGRESS"))
+        .is_some_and(|text| text.contains("AGBOARD_PROGRESS"))
 }
 
 #[test]

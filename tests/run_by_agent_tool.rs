@@ -3,11 +3,11 @@
 
 use std::sync::mpsc;
 
+use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::file_store::watch::WatchMode;
+use board_core::server::{self, ServeConfig};
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::watch::WatchMode;
-use remote_agent_project::server::{self, ServeConfig};
 use serde_json::{Value, json};
 use tokio::sync::oneshot;
 
@@ -70,7 +70,7 @@ impl Board {
             .body_mut()
             .read_to_string()
             .unwrap();
-        let marker = r#"name="rap-token" content=""#;
+        let marker = r#"name="agboard-token" content=""#;
         let start = html.find(marker).expect("page token meta") + marker.len();
         let end = html[start..].find('"').unwrap() + start;
         let token = html[start..end].to_owned();
@@ -93,7 +93,7 @@ impl Board {
             .build()
             .header("Origin", &self.base)
             .header("Sec-Fetch-Site", "same-origin")
-            .header("X-Rap-Token", &self.token)
+            .header("X-Agboard-Token", &self.token)
             .header("Content-Type", "application/json")
             .send(body.to_string())
             .unwrap();
@@ -104,7 +104,7 @@ impl Board {
 
     fn queued(&self) -> usize {
         let text = ureq::get(&format!(
-            "{}/api/rap/projects/{}/summary",
+            "{}/api/runtime/projects/{}/summary",
             self.base, self.project
         ))
         .call()
@@ -151,7 +151,7 @@ fn run_now_uses_the_tool_of_the_tasks_agent_and_refuses_without_one() {
         .register_agent(
             project,
             "Plain",
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             None,
             now(),
         )
@@ -160,7 +160,7 @@ fn run_now_uses_the_tool_of_the_tasks_agent_and_refuses_without_one() {
         .register_agent(
             project,
             "Coder",
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             Some("claude-code"),
             now(),
         )
@@ -219,8 +219,8 @@ fn run_now_distinguishes_missing_execution_role_archived_agent_and_person() {
     let board = Board::start();
     let store = &board.store;
     let project = &board.project;
-    let roles_none = remote_agent_project::file_store::AgentRoles::NONE;
-    let roles_exec = remote_agent_project::file_store::AgentRoles {
+    let roles_none = board_core::file_store::AgentRoles::NONE;
+    let roles_exec = board_core::file_store::AgentRoles {
         planning: false,
         execution: true,
     };
@@ -230,7 +230,7 @@ fn run_now_distinguishes_missing_execution_role_archived_agent_and_person() {
         .register_agent(
             project,
             "Planner",
-            remote_agent_project::file_store::AgentRoles {
+            board_core::file_store::AgentRoles {
                 planning: true,
                 execution: false,
             },
@@ -319,7 +319,7 @@ fn run_now_accepts_a_card_whose_deleted_agent_was_replaced() {
         .register_agent(
             project,
             "Temp",
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             Some("claude-code"),
             now(),
         )
@@ -336,7 +336,7 @@ fn run_now_accepts_a_card_whose_deleted_agent_was_replaced() {
         .register_agent(
             project,
             "Executor",
-            remote_agent_project::file_store::AgentRoles {
+            board_core::file_store::AgentRoles {
                 planning: false,
                 execution: true,
             },
@@ -361,7 +361,7 @@ fn sending_to_todo_queues_no_work_even_when_the_agent_has_a_tool() {
         .register_agent(
             project,
             "Coder",
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             Some("codex"),
             now(),
         )
@@ -407,7 +407,7 @@ impl Board {
             .register_agent(
                 &self.project,
                 title,
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 Some("claude-code"),
                 now(),
             )

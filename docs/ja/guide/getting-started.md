@@ -4,7 +4,7 @@ title: インストールと起動
 
 # インストールと起動
 
-このページを読み終えると、Homebrewで`rap`をインストールし、作業フォルダにプロジェクトを作り、エージェントを設定し、ブラウザでカンバンを開けます。続いて[クイックスタート](./quickstart)で基本操作を試してください。
+このページを読み終えると、Homebrewで`agboard`をインストールし、作業フォルダにプロジェクトを作り、エージェントを設定し、ブラウザでカンバンを開けます。続いて[クイックスタート](./quickstart)で基本操作を試してください。
 
 手順は、インストール、プロジェクトの作成またはフォルダの登録、エージェントの設定、サーバーの起動の順です。
 
@@ -14,18 +14,18 @@ title: インストールと起動
 - [Homebrew](https://brew.sh)。Homebrew自体にも、環境によってはCommand Line Toolsなどの前提があります。その内容はHomebrewのドキュメントに従ってください。
 - 設定の手順で使う、`PATH`上のClaude CodeまたはCodex（`claude`か`codex`のコマンド）と、GitHubへのネットワーク接続。
 
-Remote Agent Projectを自分でビルドする必要はありません。Homebrewで入るのは、Web画面を内蔵したビルド済みのコマンドです。Rust、Node.js、pnpmは不要で、リポジトリをcloneすることもありません。ソースからビルドする場合は、[開発環境のセットアップ](../dev/getting-started/setup)を参照してください。
+Agent Boardを自分でビルドする必要はありません。Homebrewで入るのは、Web画面を内蔵したビルド済みのコマンドです。Rust、Node.js、pnpmは不要で、リポジトリをcloneすることもありません。ソースからビルドする場合は、[開発環境のセットアップ](../dev/getting-started/setup)を参照してください。
 
 ## インストール
 
 ```sh
-brew install fooqoo/tap/rap
-rap --version
+brew install fooqoo/tap/agboard
+agboard --version
 ```
 
-このコマンドは、Developer ID証明書で署名され、Appleの公証を受けています。macOSが実行を拒否したときは、Gatekeeperを無効にせず、[トラブルシューティング](./operations/troubleshooting#macos-will-not-run-rap)を参照してください。
+このコマンドは、Developer ID証明書で署名され、Appleの公証を受けています。macOSが実行を拒否したときは、Gatekeeperを無効にせず、[トラブルシューティング](./operations/troubleshooting#macos-will-not-run-agboard)を参照してください。
 
-Remote Agent ProjectはMITライセンスで公開しています。ライセンスと、同梱する第三者コンポーネントの通知は、Homebrewのprefix配下の`share/rap`（`$(brew --prefix)/share/rap`）にインストールされます。
+Agent BoardはMITライセンスで公開しています。ライセンスと、同梱する第三者コンポーネントの通知は、Homebrewのprefix配下の`share/agboard`（`$(brew --prefix)/share/agboard`）にインストールされます。
 
 ## プロジェクトを作成する、またはフォルダを登録する {#create-or-bind-a-project}
 
@@ -33,13 +33,13 @@ Remote Agent ProjectはMITライセンスで公開しています。ライセン
 
 ```sh
 cd my-project
-rap project create "My project"
+agboard project create "My project"
 ```
 
 `project create`は、プロジェクトを作成し、現在のフォルダをそのプロジェクトに登録します。プロジェクトがすでにある場合は、代わりにこのフォルダをそのプロジェクトに登録します。
 
 ```sh
-rap project bind "My project"
+agboard project bind "My project"
 ```
 
 プロジェクトの名前変更や、ほかのフォルダの登録は、[データとバックアップ](./operations/data#projects-and-folders)を参照してください。
@@ -47,24 +47,24 @@ rap project bind "My project"
 ## エージェントを設定する
 
 ```sh
-rap setup
+agboard setup
 ```
 
-`setup`は、使うエージェントを尋ねて計画を表示し、`y`と答えると、Claude Code、Codex、または両方にRemote Agent Projectプラグイン（SkillとHook）を導入します。コンピューターごとに一度実行すればよく、どのフォルダでも実行できます。尋ねる内容、変更するもの、その後の操作は、[エージェントを設定する](./delegate/agents#set-up-your-agents)を参照してください。
+`setup`は、使うエージェントを尋ねて計画を表示し、`y`と答えると、Claude Code、Codex、または両方にAgent Boardプラグイン（SkillとHook）を導入します。コンピューターごとに一度実行すればよく、どのフォルダでも実行できます。尋ねる内容、変更するもの、その後の操作は、[エージェントを設定する](./delegate/agents#set-up-your-agents)を参照してください。
 
 ## カンバンを使い始める {#ボードを開始する}
 
 サーバーを起動します。
 
 ```sh
-rap serve
+agboard serve
 ```
 
-[http://127.0.0.1:7420/](http://127.0.0.1:7420/)を開き、ヘッダーでプロジェクトを選びます。止めるには、そのターミナルでCtrl+Cを押します。エージェントのために動かし続ける必要はありません。サーバーが動いていなければ、回答を待つ質問とエージェントのHookが裏で起動し、そのサーバーは30分使われないと自分で止まります。裏で動かし続けたいときは、`rap serve -d`を使います。サーバーは`127.0.0.1`だけで待ち受けます。7420が使われているときは、`--port`で別のポートを選びます。
+[http://127.0.0.1:7420/](http://127.0.0.1:7420/)を開き、ヘッダーでプロジェクトを選びます。止めるには、そのターミナルでCtrl+Cを押します。エージェントのために動かし続ける必要はありません。サーバーが動いていなければ、回答を待つ質問とエージェントのHookが裏で起動し、そのサーバーは30分使われないと自分で止まります。裏で動かし続けたいときは、`agboard serve -d`を使います。サーバーは`127.0.0.1`だけで待ち受けます。7420が使われているときは、`--port`で別のポートを選びます。
 
 AI のカードを初めて作ると、計画と実行の両方の役割を持つ最初の担当がプロジェクトに作られます。以降の AI カードは、実行の役割を持つ最初の担当に付きます。カードを実行すると、ボードがその担当のセッションを起動して接続するので、手で接続する必要はありません。カードがバックログにある場合は、先に Todo へ送ります。
 
-![プロジェクトを選んだブラウザのRemote Agent Project。未着手・進行中・完了にタスクが並ぶ](../../images/board.ja.png){.screenshot}
+![プロジェクトを選んだブラウザのAgent Board。未着手・進行中・完了にタスクが並ぶ](../../images/board.ja.png){.screenshot}
 
 選んだプロジェクトがヘッダーに表示されてカンバンが開きます。タスクは未着手・進行中・完了の列に並びます。
 
@@ -75,15 +75,15 @@ AI のカードを初めて作ると、計画と実行の両方の役割を持�
 Homebrewでコマンドを更新します。
 
 ```sh
-brew upgrade fooqoo/tap/rap
-rap --version
+brew upgrade fooqoo/tap/agboard
+agboard --version
 ```
 
-`brew upgrade`が置き換えるのは、コマンドとその中のWeb画面です。エージェントのRemote Agent Projectプラグインは、自分で更新されます。次にエージェントのセッションが始まるとき、Hookがプラグインの違いに気づき、バックグラウンドで入れ直します。新しいプラグインは、その次のセッションから有効になります。Remote Agent Projectについてのエージェントへの指示はコマンド自身が出すので、すぐに新しいものになります。`rap update`を自分で実行するのは、Codexのhookの信頼など自動更新ではできないとき、またはプラグインを直したいときだけです。詳しくは[プラグインを更新する](./delegate/agents#update-the-plugin)を参照してください。
+`brew upgrade`が置き換えるのは、コマンドとその中のWeb画面です。エージェントのAgent Boardプラグインは、自分で更新されます。次にエージェントのセッションが始まるとき、Hookがプラグインの違いに気づき、バックグラウンドで入れ直します。新しいプラグインは、その次のセッションから有効になります。Agent Boardについてのエージェントへの指示はコマンド自身が出すので、すぐに新しいものになります。`agboard update`を自分で実行するのは、Codexのhookの信頼など自動更新ではできないとき、またはプラグインを直したいときだけです。詳しくは[プラグインを更新する](./delegate/agents#update-the-plugin)を参照してください。
 
-更新したら、新しいコマンドと画面を使うために、`rap serve`を止めて起動し直します。開いているカンバンやモニターは、サーバーが戻ると自動で再読み込みします。編集中や回答の入力中は、それが終わるまで待ちます。
+更新したら、新しいコマンドと画面を使うために、`agboard serve`を止めて起動し直します。開いているカンバンやモニターは、サーバーが戻ると自動で再読み込みします。編集中や回答の入力中は、それが終わるまで待ちます。
 
-Hookとエージェントのスキルは、`PATH`の`rap`を実行するので、インストールしたバージョンを使います。開発中のビルド（`cargo build`、`cargo run`、`target/debug/rap`）は別の実行ファイルです。
+Hookとエージェントのスキルは、`PATH`の`agboard`を実行するので、インストールしたバージョンを使います。開発中のビルド（`cargo build`、`cargo run`、`target/debug/agboard`）は別の実行ファイルです。
 
 ## 次に読む
 

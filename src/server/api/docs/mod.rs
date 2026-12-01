@@ -12,7 +12,7 @@ use axum::response::Response;
 use serde::Deserialize;
 
 use crate::error::CliError;
-use crate::server::response::rap_error_response;
+use crate::server::response::runtime_error_response;
 
 pub(super) use assets::get_docs_asset;
 pub(super) use file_get::get_docs_file;
@@ -32,5 +32,5 @@ impl PathQuery {
 }
 
 fn failure(error: CliError) -> Box<Response> {
-    Box::new(rap_error_response(&error))
+    Box::new(runtime_error_response(&error))
 }

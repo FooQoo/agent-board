@@ -76,7 +76,7 @@ pub(crate) struct AppState {
     pub port: u16,
     /// Session token for browser deletes. Only `GET /` reveals it.
     pub token: String,
-    /// The secret of the `rap` command on this computer, kept in the private `cli-secret` file.
+    /// The secret of the `agboard` command on this computer, kept in the private `cli-secret` file.
     pub cli_secret: String,
     /// The shared folder that holds every project's canonical files.
     pub shared: PathBuf,
@@ -98,8 +98,8 @@ pub(crate) struct AppState {
     pub docs_changed: broadcast::Sender<Option<ProjectId>>,
     /// When the server was last used; an automatic server stops after its idle time.
     pub activity: Arc<idle::Activity>,
-    /// Shared RAP SQLite store, scheduler, and post-commit event feed.
-    pub rap: Arc<crate::rap::RapRuntime>,
+    /// Shared Agent Board SQLite store, scheduler, and post-commit event feed.
+    pub runtime: Arc<crate::runtime::RuntimeHost>,
     /// The run states of the cards the board runs, as the last sweep derived them.
     pub run_states: run_state_cache::RunStateCache,
 }
@@ -121,7 +121,7 @@ pub fn run_until<F: Future<Output = ()>>(
 
 /// [`run_until`] with the data area and the watch mode given, not read from the
 /// environment. Embedded servers in the tests use it so that they need not set
-/// `RAP_HOME` for the whole process.
+/// `AGBOARD_HOME` for the whole process.
 pub fn run_until_in<F: Future<Output = ()>>(
     data_dir: &Path,
     watch: WatchMode,
@@ -148,7 +148,7 @@ pub fn run_until_with_monitor<F: Future<Output = ()>>(
     on_ready: impl FnOnce(SocketAddr, Option<MonitorReady>),
 ) -> Result<(), CliError> {
     // Resolve the process environment once. Another embedded caller can change
-    // RAP_HOME while startup is awaiting file locks or filesystem watches.
+    // AGBOARD_HOME while startup is awaiting file locks or filesystem watches.
     let data_dir = paths::data_dir()?;
     run_until_with_monitor_in(
         &data_dir,

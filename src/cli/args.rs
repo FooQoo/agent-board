@@ -48,7 +48,7 @@ use crate::error::CliError;
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "rap",
+    name = crate::brand::COMMAND,
     version,
     disable_help_subcommand = true,
     override_help = TOP_HELP
@@ -109,7 +109,7 @@ pub enum Command {
     Snapshot(SnapshotArgs),
     /// Add the current progress table to an agent hook
     Hook(HookArgs),
-    /// Print the instructions of the rap Skill
+    /// Print the instructions of the agboard Skill
     Skills(SkillsArgs),
     /// Register external ACP providers: list, add, remove, or test
     Provider(ProviderArgs),
@@ -118,17 +118,17 @@ pub enum Command {
     /// Open the project's board in your browser, starting the server when needed
     Open(OpenArgs),
     /// Stop the running server (the one started with serve, or serve -d)
-    #[command(after_help = "Examples:\n  rap stop\n  rap stop --json")]
+    #[command(after_help = "Examples:\n  agboard stop\n  agboard stop --json")]
     Stop(StopArgs),
-    /// Create the data folder and install the Remote Agent Project plugin for Codex and Claude Code
+    /// Create the data folder and install the Agent Board plugin for Codex and Claude Code
     Setup(SetupArgs),
-    /// Update the installed Remote Agent Project plugin to this version
+    /// Update the installed Agent Board plugin to this version
     Update(UpdateArgs),
     /// Show the project's shared folder and where its files are
     Workspace(WorkspaceArgs),
     /// Show the tasks an agent can pick up, by epic in wave order
     #[command(
-        after_help = "A version option only narrows what is shown: which tasks are ready is decided on the whole board first, so hiding a task never makes another one ready. Requests, answers, and epics to close are not narrowed.\n\nExamples:\n  rap progress\n  rap progress --json\n  rap progress --include-awaiting-answer --include-done 5\n  rap progress --release-version\n  rap progress --version v1.8.0 --json\n  rap progress --unplanned\n  rap --project \"My project\" progress --json"
+        after_help = "A version option only narrows what is shown: which tasks are ready is decided on the whole board first, so hiding a task never makes another one ready. Requests, answers, and epics to close are not narrowed.\n\nExamples:\n  agboard progress\n  agboard progress --json\n  agboard progress --include-awaiting-answer --include-done 5\n  agboard progress --release-version\n  agboard progress --version v1.8.0 --json\n  agboard progress --unplanned\n  agboard --project \"My project\" progress --json"
     )]
     Progress(ProgressCommandArgs),
     /// List the project's versions, add one, or show, set, or clear the release version

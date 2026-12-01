@@ -4,10 +4,10 @@ mod common;
 
 use std::str::FromStr;
 
+use board_core::domain::{Actor, ChangeContext, Column, ProjectId};
+use board_core::file_store::{FileStore, TaskTextParts, frontmatter::AcceptanceItem};
 use chrono::{TimeZone, Utc};
-use common::{connect_default_agent, demo_project, json_ok, rap, rap_with_connection};
-use remote_agent_project::domain::{Actor, ChangeContext, Column, ProjectId};
-use remote_agent_project::file_store::{FileStore, TaskTextParts, frontmatter::AcceptanceItem};
+use common::{connect_default_agent, demo_project, json_ok, run_cli, run_cli_with_connection};
 
 fn project_id(home: &std::path::Path) -> ProjectId {
     ProjectId::from_str(
@@ -47,7 +47,7 @@ fn body_only_draft_edit_uses_latest_markdown_acceptance_and_history() {
         .set_draft(
             &project,
             1,
-            Some(remote_agent_project::domain::Draft::Human),
+            Some(board_core::domain::Draft::Human),
             false,
             now,
         )
@@ -100,7 +100,7 @@ fn cli_file_replacement_without_history_keeps_current_history() {
     )
     .unwrap();
 
-    let (_, _, err) = rap_with_connection(
+    let (_, _, err) = run_cli_with_connection(
         home.path(),
         &secret,
         &[
@@ -119,7 +119,7 @@ fn cli_file_replacement_without_history_keeps_current_history() {
     let before_edit = json_ok(home.path(), &["--project", "Demo", "show", "1", "--json"]);
     let history = before_edit["task"]["history"].clone();
     let path = replacement.to_str().unwrap();
-    let (code, _, error) = rap(
+    let (code, _, error) = run_cli(
         home.path(),
         &["--project", "Demo", "edit", "1", "--desc-file", path],
     );
@@ -129,7 +129,7 @@ fn cli_file_replacement_without_history_keeps_current_history() {
     assert_eq!(after["task"]["history"], history);
     assert_eq!(after["task"]["body"], "Edited by CLI");
 
-    let (_, _, err) = rap_with_connection(
+    let (_, _, err) = run_cli_with_connection(
         home.path(),
         &secret,
         &[
@@ -150,7 +150,7 @@ fn cli_file_replacement_without_history_keeps_current_history() {
     let stale_file = home.path().join("stale.md");
     std::fs::write(&stale_file, original).unwrap();
     let stale_path = stale_file.to_str().unwrap();
-    let (code, _, error) = rap_with_connection(
+    let (code, _, error) = run_cli_with_connection(
         home.path(),
         &secret,
         &["--project", "Demo", "edit", "1", "--desc-file", stale_path],
@@ -173,7 +173,7 @@ fn cli_edit_refuses_invalid_history_without_rewriting_task_markdown() {
     );
     assert_ne!(invalid, original, "fixture must contain a creation reason");
     std::fs::write(&md, &invalid).unwrap();
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--json",
@@ -201,7 +201,7 @@ fn rejected_finalize_keeps_the_draft_body_and_history_unchanged() {
         .set_draft(
             &project,
             1,
-            Some(remote_agent_project::domain::Draft::Human),
+            Some(board_core::domain::Draft::Human),
             false,
             now,
         )
@@ -235,10 +235,7 @@ fn rejected_finalize_keeps_the_draft_body_and_history_unchanged() {
         )
         .unwrap_err();
     assert!(
-        matches!(
-            error,
-            remote_agent_project::error::CliError::FileInvalid { .. }
-        ),
+        matches!(error, board_core::error::CliError::FileInvalid { .. }),
         "{error:?}"
     );
     let after = files.task(&project, 1).unwrap();

@@ -58,7 +58,7 @@ impl MessageCommand {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Each question becomes its own message (Q-<n>). The command prints one event per line: registered first, then waiting every --heartbeat seconds, and last answered (exit 0), timeout (exit 5), withdrawn (exit 6), or error. With --json each line is JSON. A wait starts the local server in the background when none runs; --no-wait needs no server. A plain --no-wait posts a notice (kind notice): you decided and kept going, no card waits for it, its choices are ok (Got it, always first), and optionally redo and stop. Use --no-wait --kind decision to ask now and wait later with message wait.\n\nExamples:\n  rap --project demo message ask --actor ai --task 12 --questions-json '{\"questions\":[{\"body\":\"Which plan?\",\"choices\":[{\"id\":\"a\",\"label\":\"Plan A\"},{\"id\":\"b\",\"label\":\"Plan B\"}]}]}' --json\n  cat questions.json | rap --project demo message ask --actor ai --questions-json - --timeout none --json\n  rap --project demo message ask --actor ai --task 12 --questions-json - --no-wait"
+    after_help = "Each question becomes its own message (Q-<n>). The command prints one event per line: registered first, then waiting every --heartbeat seconds, and last answered (exit 0), timeout (exit 5), withdrawn (exit 6), or error. With --json each line is JSON. A wait starts the local server in the background when none runs; --no-wait needs no server. A plain --no-wait posts a notice (kind notice): you decided and kept going, no card waits for it, its choices are ok (Got it, always first), and optionally redo and stop. Use --no-wait --kind decision to ask now and wait later with message wait.\n\nExamples:\n  agboard --project demo message ask --actor ai --task 12 --questions-json '{\"questions\":[{\"body\":\"Which plan?\",\"choices\":[{\"id\":\"a\",\"label\":\"Plan A\"},{\"id\":\"b\",\"label\":\"Plan B\"}]}]}' --json\n  cat questions.json | agboard --project demo message ask --actor ai --questions-json - --timeout none --json\n  agboard --project demo message ask --actor ai --task 12 --questions-json - --no-wait"
 )]
 pub struct MessageAskArgs {
     /// Who asks: only an agent
@@ -95,7 +95,7 @@ pub struct MessageAskArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Examples:\n  rap --project demo message wait Q-3 Q-4 --json\n  rap --project demo message wait Q-3 --timeout none"
+    after_help = "Examples:\n  agboard --project demo message wait Q-3 Q-4 --json\n  agboard --project demo message wait Q-3 --timeout none"
 )]
 pub struct MessageWaitArgs {
     /// The questions that message ask registered
@@ -137,7 +137,7 @@ pub enum AnswerViaArg {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "The first recorded answer of a question is final: answering it again fails with question_answered (exit 1) and prints the recorded answer. A question with choices needs --choice; a question without choices needs --text.\n\nExamples:\n  rap --project demo message answer Q-12 --actor human --via chat --choice a\n  rap --project demo message answer Q-13 --actor human --via cli --text \"Use the smaller plan.\"\n  rap --project demo message answer Q-14 --actor human --via chat --text \"Like this.\" --image sketch.png"
+    after_help = "The first recorded answer of a question is final: answering it again fails with question_answered (exit 1) and prints the recorded answer. A question with choices needs --choice; a question without choices needs --text.\n\nExamples:\n  agboard --project demo message answer Q-12 --actor human --via chat --choice a\n  agboard --project demo message answer Q-13 --actor human --via cli --text \"Use the smaller plan.\"\n  agboard --project demo message answer Q-14 --actor human --via chat --text \"Like this.\" --image sketch.png"
 )]
 pub struct MessageAnswerArgs {
     /// The question to answer
@@ -179,7 +179,7 @@ pub enum MessageTypeArg {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Examples:\n  rap --project demo message ls\n  rap --project demo message ls --type request --status all --json\n  rap --project demo message ls --task 12 --json"
+    after_help = "Examples:\n  agboard --project demo message ls\n  agboard --project demo message ls --type request --status all --json\n  agboard --project demo message ls --task 12 --json"
 )]
 pub struct MessageLsArgs {
     /// Which messages to list
@@ -195,7 +195,7 @@ pub struct MessageLsArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Examples:\n  rap --project demo message show Q-12\n  rap --project demo message show Q-13 --json"
+    after_help = "Examples:\n  agboard --project demo message show Q-12\n  agboard --project demo message show Q-13 --json"
 )]
 pub struct MessageShowArgs {
     /// A message ID (Q-12)
@@ -204,7 +204,7 @@ pub struct MessageShowArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "An agent withdraws a question and a person withdraws a request. A message that has its reply cannot be withdrawn.\n\nExamples:\n  rap --project demo message withdraw Q-12 --actor ai\n  rap --project demo message withdraw Q-13 --actor human"
+    after_help = "An agent withdraws a question and a person withdraws a request. A message that has its reply cannot be withdrawn.\n\nExamples:\n  agboard --project demo message withdraw Q-12 --actor ai\n  agboard --project demo message withdraw Q-13 --actor human"
 )]
 pub struct MessageWithdrawArgs {
     /// The message to withdraw
@@ -216,7 +216,7 @@ pub struct MessageWithdrawArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "An agent cannot change a Done, draft, or archived task.\n\nExamples:\n  rap --project demo message link Q-12 Q-13 --task 14\n  rap --project demo message unlink Q-12 --task 14"
+    after_help = "An agent cannot change a Done, draft, or archived task.\n\nExamples:\n  agboard --project demo message link Q-12 Q-13 --task 14\n  agboard --project demo message unlink Q-12 --task 14"
 )]
 pub struct MessageLinkArgs {
     /// The questions
@@ -232,7 +232,7 @@ pub struct MessageLinkArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "The images are stored under the request's attachments/ folder; write ![](attachments/NAME) in the text to show one. With --plan the board starts planning and accepts the request. With --task the request is a note in that card's inbox; an archived card, or a Done card with no session running, is refused with note_target_closed.\n\nExamples:\n  rap --project demo message send --actor human --plan --text \"Add a reset link to the login page.\"\n  rap --project demo message send --actor human --plan --agent A-2 --text-file request.md --image login.png --json\n  rap --project demo message send --actor human --task 12 --text \"Use the new endpoint.\" --json"
+    after_help = "The images are stored under the request's attachments/ folder; write ![](attachments/NAME) in the text to show one. With --plan the board starts planning and accepts the request. With --task the request is a note in that card's inbox; an archived card, or a Done card with no session running, is refused with note_target_closed.\n\nExamples:\n  agboard --project demo message send --actor human --plan --text \"Add a reset link to the login page.\"\n  agboard --project demo message send --actor human --plan --agent A-2 --text-file request.md --image login.png --json\n  agboard --project demo message send --actor human --task 12 --text \"Use the new endpoint.\" --json"
 )]
 pub struct MessageSendArgs {
     /// Who sends: only a person
@@ -265,7 +265,7 @@ pub struct MessageSendArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Accepting a request takes it, so two agents never take the same request: accepting again fails with request_accepted (exit 1). Accepting an answered question records that its answer was taken in, so it leaves the progress table and the hook; message ask and message wait do this for the answers they return.\n\nExamples:\n  rap --project demo message accept Q-14 --actor ai"
+    after_help = "Accepting a request takes it, so two agents never take the same request: accepting again fails with request_accepted (exit 1). Accepting an answered question records that its answer was taken in, so it leaves the progress table and the hook; message ask and message wait do this for the answers they return.\n\nExamples:\n  agboard --project demo message accept Q-14 --actor ai"
 )]
 pub struct MessageAcceptArgs {
     /// The request, or the answered question, to accept
@@ -277,7 +277,7 @@ pub struct MessageAcceptArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "A note is a request a person sent to your card with message send --task. Acknowledge it once you have read it: the note becomes acknowledged and one line is written to the card's history. Only the agent the card is assigned to can acknowledge; another agent fails with not_assignee (exit 1). A card that is not an AI card in Doing, or a request with no target card, is refused with invalid_value (exit 2); acknowledging again changes nothing.\n\nExamples:\n  rap --project demo message ack Q-14 --actor ai"
+    after_help = "A note is a request a person sent to your card with message send --task. Acknowledge it once you have read it: the note becomes acknowledged and one line is written to the card's history. Only the agent the card is assigned to can acknowledge; another agent fails with not_assignee (exit 1). A card that is not an AI card in Doing, or a request with no target card, is refused with invalid_value (exit 2); acknowledging again changes nothing.\n\nExamples:\n  agboard --project demo message ack Q-14 --actor ai"
 )]
 pub struct MessageAckArgs {
     /// The note to acknowledge

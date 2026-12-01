@@ -7,10 +7,10 @@ With --assets, DIR must also hold exactly the two per-CPU archives of that
 version (aarch64 and x86_64) and nothing else, so a missing CPU, a stray file,
 or an archive of another version fails the check.
 
-The Remote Agent Project plugin's manifests and its Claude Code catalog entry must name
+The Agent Board plugin's manifests and its Claude Code catalog entry must name
 the same version, because setup installs the plugin from the tag of that
 version. Its Hook commands carry no version: they must be exactly
-"rap hook --agent <agent>".
+"agboard hook --agent <agent>".
 
 The tag must be exactly "v" followed by a plain MAJOR.MINOR.PATCH version.
 Prints the version on success; exits 1 with a reason on any mismatch.
@@ -44,13 +44,13 @@ def lock_version(root, name):
 
 
 PLUGIN_FILES = (
-    ("plugins/rap/.codex-plugin/plugin.json", lambda d: [d["version"]]),
-    ("plugins/rap/.claude-plugin/plugin.json", lambda d: [d["version"]]),
+    ("plugins/agboard/.codex-plugin/plugin.json", lambda d: [d["version"]]),
+    ("plugins/agboard/.claude-plugin/plugin.json", lambda d: [d["version"]]),
     (".claude-plugin/marketplace.json", lambda d: [p["version"] for p in d["plugins"]]),
 )
 HOOK_FILES = (
-    ("plugins/rap/hooks/claude.json", "claude"),
-    ("plugins/rap/hooks/codex.json", "codex"),
+    ("plugins/agboard/hooks/claude.json", "claude"),
+    ("plugins/agboard/hooks/codex.json", "codex"),
 )
 
 
@@ -64,12 +64,12 @@ def check_plugin(root, version):
         for group in data["hooks"].values():
             for entry in group:
                 for hook in entry["hooks"]:
-                    if hook["command"] != f"rap hook --agent {agent}":
-                        fail(f"{path} runs {hook['command']!r}, not 'rap hook --agent {agent}'")
+                    if hook["command"] != f"agboard hook --agent {agent}":
+                        fail(f"{path} runs {hook['command']!r}, not 'agboard hook --agent {agent}'")
 
 
 def check_assets(directory, version):
-    expected = {f"rap-{version}-{t}.tar.gz" for t in ("aarch64-apple-darwin", "x86_64-apple-darwin")}
+    expected = {f"agboard-{version}-{t}.tar.gz" for t in ("aarch64-apple-darwin", "x86_64-apple-darwin")}
     found = {p.name for p in Path(directory).iterdir()} if Path(directory).is_dir() else set()
     if found != expected:
         fail(f"assets in {directory} differ: missing {sorted(expected - found)}, unexpected {sorted(found - expected)}")

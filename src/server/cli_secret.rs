@@ -1,16 +1,16 @@
-//! The secret that lets the `rap` command on this computer make the few board writes only the
+//! The secret that lets the `agboard` command on this computer make the few board writes only the
 //! server can do, such as starting the planning of a request (`message send --plan`).
 //!
 //! Each `serve` makes a new secret, keeps it in memory, and writes it to `cli-secret` in the
 //! data area with mode 0600, so only the user who runs the board can read it. The command sends
-//! it in the `X-Rap-Cli` header; the write guard accepts it only on the routes of
+//! it in the `X-Agboard-Cli` header; the write guard accepts it only on the routes of
 //! `api::cli_scope`. The file is removed when the server stops.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
 /// The header the secret travels in.
-pub(crate) const HEADER: &str = "x-rap-cli";
+pub(crate) const HEADER: &str = crate::header_name!("cli");
 
 /// The file in the data area that holds the running server's secret.
 const FILE: &str = "cli-secret";

@@ -9,17 +9,15 @@ mod qa;
 use std::fs;
 use std::path::PathBuf;
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::file_store::TaskTextParts;
+use board_core::file_store::frontmatter::AcceptanceItem;
+use board_core::file_store::index::{ProjectEntry, ProjectIndex};
+use board_core::file_store::model::{EpicUpdate, NewEpic};
+use board_core::file_store::projection::{ChangeSet, Facet, Projection, Resource, ResourceId};
+use board_core::file_store::validate::EpicId;
 use chrono::{DateTime, TimeZone, Utc};
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::TaskTextParts;
-use remote_agent_project::file_store::frontmatter::AcceptanceItem;
-use remote_agent_project::file_store::index::{ProjectEntry, ProjectIndex};
-use remote_agent_project::file_store::model::{EpicUpdate, NewEpic};
-use remote_agent_project::file_store::projection::{
-    ChangeSet, Facet, Projection, Resource, ResourceId,
-};
-use remote_agent_project::file_store::validate::EpicId;
 
 /// A card text with one open acceptance condition, which an AI card in Todo needs.
 fn with_condition(body: &str) -> String {

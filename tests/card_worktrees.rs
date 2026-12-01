@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::runtime::RuntimeStore;
+use board_core::runtime::worktree::State;
 use chrono::Utc;
 use common::Running;
-use remote_agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::rap::RapStore;
-use remote_agent_project::rap::worktree::State;
 
 /// Run number `n` records its directory, then holds while `hold-n` exists until `release-n`
 /// appears.
@@ -87,7 +87,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Coder",
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 Some("claude-code"),
                 Utc::now(),
             )
@@ -125,7 +125,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
+        unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         store
             .update_agent(
                 &project,
@@ -196,12 +196,12 @@ fn two_cards_of_a_git_project_run_in_their_own_worktrees_at_once() {
     });
     let (first, second) = (board.cwd(1).unwrap(), board.cwd(2).unwrap());
     assert_ne!(first, second);
-    let rap = RapStore::open(&board.home.path().join("rap.db")).unwrap();
+    let runtime_store = RuntimeStore::open(&board.home.path().join("agboard.db")).unwrap();
     let project = board.project.as_str();
     for card in &board.cards {
-        let row = rap.worktree_of(project, *card).unwrap().unwrap();
+        let row = runtime_store.worktree_of(project, *card).unwrap().unwrap();
         assert_eq!(row.state, State::InUse);
-        assert_eq!(row.branch, format!("rap/t{card}-card-{}", card));
+        assert_eq!(row.branch, format!("agboard/t{card}-card-{}", card));
     }
     let root = board.home.path().canonicalize().unwrap().join("worktrees");
     for cwd in [&first, &second] {
@@ -218,8 +218,7 @@ fn two_cards_of_a_git_project_run_in_their_own_worktrees_at_once() {
     let resolved = board.store.resolve_binding(&first).unwrap().unwrap();
     assert_eq!(resolved.project.id, board.project);
     let (_, workspace) =
-        remote_agent_project::file_store::bindings::resolve_project(&board.store, &board.project)
-            .unwrap();
+        board_core::file_store::bindings::resolve_project(&board.store, &board.project).unwrap();
     assert_eq!(workspace, board.repo);
     board.release(1);
     board.release(2);
@@ -227,7 +226,7 @@ fn two_cards_of_a_git_project_run_in_their_own_worktrees_at_once() {
         b.run_state(0) == "ended" && b.run_state(1) == "ended"
     });
     for card in &board.cards {
-        let row = rap.worktree_of(project, *card).unwrap().unwrap();
+        let row = runtime_store.worktree_of(project, *card).unwrap().unwrap();
         assert_eq!(row.state, State::Ready);
     }
     // A new run of the same card goes back to the same worktree.
@@ -296,7 +295,7 @@ fn a_person_removes_a_worktree_after_seeing_what_it_would_lose() {
     let shown = board.server.get(&base).json();
     assert_eq!(shown["worktree"]["state"], "ready");
     assert_eq!(shown["inspection"]["changes"][0], "?? scratch.txt");
-    let listed = board.server.get("/api/rap/worktrees").json();
+    let listed = board.server.get("/api/runtime/worktrees").json();
     assert_eq!(listed["worktrees"].as_array().unwrap().len(), 1);
     // Without the person's agreement the uncommitted file keeps the worktree.
     let refused = board
@@ -326,7 +325,7 @@ fn a_setup_command_runs_before_the_card_and_a_full_limit_makes_the_next_card_wai
     let body = r#"{"setupCommand":"echo installed > installed.txt; echo setup says hi","setupTimeoutSeconds":60,"seedPaths":[]}"#;
     assert_eq!(board.server.write("PUT", &settings, Some(body)).status, 200);
     // By default there is no limit.
-    let unset = board.server.get("/api/rap/worktree-settings");
+    let unset = board.server.get("/api/runtime/worktree-settings");
     assert!(unset.json()["maxWorktrees"].is_null(), "{}", unset.body);
     assert!(
         unset.json()["effectiveMaxWorktrees"].is_null(),
@@ -335,7 +334,7 @@ fn a_setup_command_runs_before_the_card_and_a_full_limit_makes_the_next_card_wai
     );
     let limit = board.server.write(
         "PUT",
-        "/api/rap/worktree-settings",
+        "/api/runtime/worktree-settings",
         Some(r#"{"maxWorktrees":1}"#),
     );
     assert_eq!(limit.status, 200, "{}", limit.body);

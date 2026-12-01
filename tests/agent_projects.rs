@@ -11,17 +11,17 @@ use serde_json::Value;
 use tempfile::tempdir;
 
 fn bin() -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_agboard"));
     command
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0");
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0");
     command
 }
 
-fn rap(home: &Path, project: &str, args: &[&str]) -> Output {
+fn run_cli(home: &Path, project: &str, args: &[&str]) -> Output {
     bin()
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .args(["--project", project])
         .args(args)
@@ -29,12 +29,12 @@ fn rap(home: &Path, project: &str, args: &[&str]) -> Output {
         .unwrap()
 }
 
-fn rap_as_default_agent(home: &Path, project: &str, args: &[&str]) -> Output {
+fn run_cli_as_default_agent(home: &Path, project: &str, args: &[&str]) -> Output {
     let secret = common::connect_default_agent(home, project);
     bin()
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
-        .env("RAP_CONNECTION_SECRET", secret)
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
+        .env("AGBOARD_CONNECTION_SECRET", secret)
         .env("TZ", "UTC")
         .args(["--project", project])
         .args(args)
@@ -42,10 +42,10 @@ fn rap_as_default_agent(home: &Path, project: &str, args: &[&str]) -> Output {
         .unwrap()
 }
 
-fn rap_in(home: &Path, cwd: &Path, args: &[&str]) -> Output {
+fn run_cli_in(home: &Path, cwd: &Path, args: &[&str]) -> Output {
     bin()
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .current_dir(cwd)
         .args(args)
@@ -63,7 +63,7 @@ fn ok(output: &Output) {
 }
 
 fn add_task(home: &Path, project: &str, title: &str) {
-    ok(&rap(
+    ok(&run_cli(
         home,
         project,
         &[
@@ -100,12 +100,12 @@ fn tree_of(dir: &Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
 }
 
 fn snapshot(home: &Path, project: &str) -> Value {
-    let output = rap(home, project, &["snapshot", "--json"]);
+    let output = run_cli(home, project, &["snapshot", "--json"]);
     ok(&output);
     serde_json::from_slice(&output.stdout).unwrap()
 }
 
-/// Runs `rap [--project NAME] hook --agent AGENT` with `input` on stdin.
+/// Runs `agboard [--project NAME] hook --agent AGENT` with `input` on stdin.
 fn hook(home: &Path, project: Option<&str>, agent: &str, input: &str) -> Output {
     hook_in(home, project, agent, input, None)
 }
@@ -118,7 +118,9 @@ fn hook_in(
     cwd: Option<&Path>,
 ) -> Output {
     let mut command = bin();
-    command.env("RAP_WATCH", "poll").env("RAP_HOME", home);
+    command
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home);
     command.env("TZ", "UTC");
     if let Some(cwd) = cwd {
         command.current_dir(cwd);
@@ -153,7 +155,7 @@ fn context(output: &Output) -> String {
 
 fn error_code(context: &str) -> String {
     let body = context
-        .strip_prefix("RAP_ERROR\n")
+        .strip_prefix("AGBOARD_ERROR\n")
         .unwrap_or_else(|| panic!("not a hook error: {context}"))
         .lines()
         .next()
@@ -165,14 +167,14 @@ fn error_code(context: &str) -> String {
 const SESSION_START: &str = r#"{"hook_event_name":"SessionStart"}"#;
 fn two_projects(home: &Path) {
     for (project, title) in [("Alpha", "Alpha secret"), ("Beta", "Beta secret")] {
-        ok(&rap(home, project, &["init"]));
+        ok(&run_cli(home, project, &["init"]));
         add_task(home, project, title);
-        ok(&rap_as_default_agent(
+        ok(&run_cli_as_default_agent(
             home,
             project,
             &["mv", "1", "doing", "--actor", "ai", "--reason", "Start"],
         ));
-        ok(&rap_as_default_agent(
+        ok(&run_cli_as_default_agent(
             home,
             project,
             &[
@@ -194,11 +196,11 @@ fn two_projects(home: &Path) {
 fn the_hook_passes_only_the_named_projects_progress_table() {
     let home = tempdir().unwrap();
     // Both projects have a task #1, so a mix-up would be visible.
-    ok(&rap(home.path(), "Alpha", &["init"]));
-    ok(&rap(home.path(), "Beta", &["init"]));
+    ok(&run_cli(home.path(), "Alpha", &["init"]));
+    ok(&run_cli(home.path(), "Beta", &["init"]));
     for (project, title) in [("Alpha", "Alpha secret"), ("Beta", "Beta secret")] {
         add_task(home.path(), project, title);
-        ok(&rap_as_default_agent(
+        ok(&run_cli_as_default_agent(
             home.path(),
             project,
             &[
@@ -211,7 +213,7 @@ fn the_hook_passes_only_the_named_projects_progress_table() {
                 &format!("{project} started"),
             ],
         ));
-        ok(&rap_as_default_agent(
+        ok(&run_cli_as_default_agent(
             home.path(),
             project,
             &[
@@ -234,7 +236,7 @@ fn the_hook_passes_only_the_named_projects_progress_table() {
         let output = hook(home.path(), Some(project), agent, SESSION_START);
         assert!(output.stderr.is_empty());
         let context = context(&output);
-        let body = context.strip_prefix("RAP_PROGRESS\n").unwrap();
+        let body = context.strip_prefix("AGBOARD_PROGRESS\n").unwrap();
         let passed: Value = serde_json::from_str(body).unwrap();
         assert_eq!(passed["project"]["name"], project);
         assert!(passed["unassigned"].as_array().unwrap().is_empty());
@@ -247,7 +249,7 @@ fn the_hook_passes_only_the_named_projects_progress_table() {
 }
 
 #[test]
-fn a_hook_without_a_usable_target_reports_rap_error_and_changes_nothing() {
+fn a_hook_without_a_usable_target_reports_runtime_error_and_changes_nothing() {
     let home = tempdir().unwrap();
     two_projects(home.path());
     let shared = home.path().join("shared");
@@ -267,7 +269,7 @@ fn a_hook_without_a_usable_target_reports_rap_error_and_changes_nothing() {
     // An error is data for the agent, never a snapshot.
     assert!(
         !context(&hook(home.path(), Some("Nowhere"), "codex", SESSION_START))
-            .contains("RAP_PROGRESS")
+            .contains("AGBOARD_PROGRESS")
     );
     let unbound = hook(home.path(), None, "codex", SESSION_START);
     assert!(unbound.stdout.is_empty());
@@ -295,7 +297,11 @@ fn a_renamed_project_needs_its_new_name_and_a_recreated_one_is_a_new_project() {
     let home = tempdir().unwrap();
     two_projects(home.path());
     let original = snapshot(home.path(), "Alpha");
-    ok(&rap(home.path(), "Alpha", &["project", "rename", "Gamma"]));
+    ok(&run_cli(
+        home.path(),
+        "Alpha",
+        &["project", "rename", "Gamma"],
+    ));
 
     // The old name no longer names anything, so the hook says so; it does not
     // fall back to another project.
@@ -303,14 +309,15 @@ fn a_renamed_project_needs_its_new_name_and_a_recreated_one_is_a_new_project() {
     assert_eq!(error_code(&context(&output)), "project_not_found");
     let body = context(&hook(home.path(), Some("Gamma"), "claude", SESSION_START));
     let renamed: Value =
-        serde_json::from_str(body.strip_prefix("RAP_PROGRESS\n").unwrap()).unwrap();
+        serde_json::from_str(body.strip_prefix("AGBOARD_PROGRESS\n").unwrap()).unwrap();
     assert_eq!(renamed["project"]["id"], original["project"]["id"]);
     assert_eq!(renamed["project"]["name"], "Gamma");
 
     // Creating the old name again gives another project, not the old one.
-    ok(&rap(home.path(), "Alpha", &["init"]));
+    ok(&run_cli(home.path(), "Alpha", &["init"]));
     let again = context(&hook(home.path(), Some("Alpha"), "claude", SESSION_START));
-    let again: Value = serde_json::from_str(again.strip_prefix("RAP_PROGRESS\n").unwrap()).unwrap();
+    let again: Value =
+        serde_json::from_str(again.strip_prefix("AGBOARD_PROGRESS\n").unwrap()).unwrap();
     assert_ne!(again["project"]["id"], original["project"]["id"]);
     assert_eq!(again["unassigned"].as_array().unwrap().len(), 0);
 }
@@ -324,8 +331,12 @@ fn progress_uses_the_nearest_bound_ancestor_and_explicit_project_overrides_it() 
     let deeper = nested.join("deeper");
     std::fs::create_dir_all(&deeper).unwrap();
 
-    ok(&rap_in(home.path(), &root, &["project", "create", "Alpha"]));
-    ok(&rap_in(
+    ok(&run_cli_in(
+        home.path(),
+        &root,
+        &["project", "create", "Alpha"],
+    ));
+    ok(&run_cli_in(
         home.path(),
         &nested,
         &["project", "create", "Beta"],
@@ -333,13 +344,13 @@ fn progress_uses_the_nearest_bound_ancestor_and_explicit_project_overrides_it() 
     add_task(home.path(), "Alpha", "Root task");
     add_task(home.path(), "Beta", "Nested task");
 
-    let nearest = rap_in(home.path(), &deeper, &["progress", "--json"]);
+    let nearest = run_cli_in(home.path(), &deeper, &["progress", "--json"]);
     ok(&nearest);
     let nearest: Value = serde_json::from_slice(&nearest.stdout).unwrap();
     assert_eq!(nearest["project"]["name"], "Beta");
     assert_eq!(nearest["unassigned"][0]["title"], "Nested task");
 
-    let explicit = rap_in(
+    let explicit = run_cli_in(
         home.path(),
         &deeper,
         &["--project", "Alpha", "progress", "--json"],
@@ -357,23 +368,27 @@ fn progress_does_not_guess_from_an_unbound_folder_or_fall_through_a_stale_neares
     let root = folders.path().join("root");
     let nested = root.join("nested");
     std::fs::create_dir_all(&nested).unwrap();
-    ok(&rap_in(home.path(), &root, &["project", "create", "Alpha"]));
+    ok(&run_cli_in(
+        home.path(),
+        &root,
+        &["project", "create", "Alpha"],
+    ));
 
-    let unbound = rap_in(home.path(), folders.path(), &["progress"]);
+    let unbound = run_cli_in(home.path(), folders.path(), &["progress"]);
     assert!(!unbound.status.success());
     assert!(String::from_utf8_lossy(&unbound.stderr).contains("this folder is not bound"));
 
     // Existing read commands still require an explicit project.
-    let still_explicit = rap_in(home.path(), &root, &["show", "1", "--json"]);
+    let still_explicit = run_cli_in(home.path(), &root, &["show", "1", "--json"]);
     assert!(!still_explicit.status.success());
     assert!(String::from_utf8_lossy(&still_explicit.stderr).contains("--project NAME is required"));
 
-    ok(&rap_in(
+    ok(&run_cli_in(
         home.path(),
         &nested,
         &["project", "create", "Beta"],
     ));
-    let projects = rap_in(home.path(), &root, &["project", "ls", "--json"]);
+    let projects = run_cli_in(home.path(), &root, &["project", "ls", "--json"]);
     ok(&projects);
     let projects: Value = serde_json::from_slice(&projects.stdout).unwrap();
     let beta_id = projects["projects"]
@@ -386,7 +401,7 @@ fn progress_does_not_guess_from_an_unbound_folder_or_fall_through_a_stale_neares
         .unwrap();
     std::fs::remove_dir_all(home.path().join("shared/projects").join(beta_id)).unwrap();
 
-    let stale = rap_in(home.path(), &nested, &["progress"]);
+    let stale = run_cli_in(home.path(), &nested, &["progress"]);
     assert!(!stale.status.success());
     assert!(
         String::from_utf8_lossy(&stale.stderr)
@@ -415,8 +430,12 @@ fn hook_uses_cwd_binding_and_emits_the_same_read_only_progress_snapshot() {
     let nested = root.join("nested");
     let deeper = nested.join("deeper");
     std::fs::create_dir_all(&deeper).unwrap();
-    ok(&rap_in(home.path(), &root, &["project", "create", "Alpha"]));
-    ok(&rap_in(
+    ok(&run_cli_in(
+        home.path(),
+        &root,
+        &["project", "create", "Alpha"],
+    ));
+    ok(&run_cli_in(
         home.path(),
         &nested,
         &["project", "create", "Beta"],
@@ -432,7 +451,7 @@ fn hook_uses_cwd_binding_and_emits_the_same_read_only_progress_snapshot() {
     let output = hook_in(home.path(), None, "codex", &input, Some(folders.path()));
     let passed_context = context(&output);
     let hook =
-        serde_json::from_str::<Value>(passed_context.strip_prefix("RAP_PROGRESS\n").unwrap())
+        serde_json::from_str::<Value>(passed_context.strip_prefix("AGBOARD_PROGRESS\n").unwrap())
             .unwrap();
     assert_eq!(hook["project"]["name"], "Beta");
     assert_eq!(hook["unassigned"][0]["title"], "Nested task");
@@ -442,10 +461,10 @@ fn hook_uses_cwd_binding_and_emits_the_same_read_only_progress_snapshot() {
     let fallback = hook_in(home.path(), None, "codex", SESSION_START, Some(&deeper));
     let fallback = context(&fallback);
     let fallback: Value =
-        serde_json::from_str(fallback.strip_prefix("RAP_PROGRESS\n").unwrap()).unwrap();
+        serde_json::from_str(fallback.strip_prefix("AGBOARD_PROGRESS\n").unwrap()).unwrap();
     assert_eq!(fallback["project"]["name"], "Beta");
 
-    let progress = rap_in(home.path(), &deeper, &["progress", "--json"]);
+    let progress = run_cli_in(home.path(), &deeper, &["progress", "--json"]);
     ok(&progress);
     let mut progress: Value = serde_json::from_slice(&progress.stdout).unwrap();
     progress.as_object_mut().unwrap().remove("fetchedAt");
@@ -466,9 +485,13 @@ fn hook_explicit_project_overrides_cwd_binding_and_missing_binding_is_an_error()
     let unbound = folders.path().join("unbound");
     std::fs::create_dir_all(&root).unwrap();
     std::fs::create_dir_all(&unbound).unwrap();
-    ok(&rap_in(home.path(), &root, &["project", "create", "Alpha"]));
+    ok(&run_cli_in(
+        home.path(),
+        &root,
+        &["project", "create", "Alpha"],
+    ));
     add_task(home.path(), "Alpha", "Bound task");
-    ok(&rap(home.path(), "Beta", &["init"]));
+    ok(&run_cli(home.path(), "Beta", &["init"]));
     // The unbound directory stays unregistered; Beta is used only as the
     // explicit override in the first request below.
     add_task(home.path(), "Beta", "Explicit task");
@@ -486,7 +509,7 @@ fn hook_explicit_project_overrides_cwd_binding_and_missing_binding_is_an_error()
         Some(&unbound),
     ));
     let progress: Value =
-        serde_json::from_str(body.strip_prefix("RAP_PROGRESS\n").unwrap()).unwrap();
+        serde_json::from_str(body.strip_prefix("AGBOARD_PROGRESS\n").unwrap()).unwrap();
     assert_eq!(progress["project"]["name"], "Beta");
     assert_eq!(progress["unassigned"][0]["title"], "Explicit task");
 
@@ -512,7 +535,7 @@ fn hook_treats_cwd_as_a_path_and_never_interpolates_it_as_shell_text() {
     let marker = folders.path().join("injected");
     let hostile = folders.path().join("repo-$(touch injected)");
     std::fs::create_dir_all(&hostile).unwrap();
-    ok(&rap_in(
+    ok(&run_cli_in(
         home.path(),
         &hostile,
         &["project", "create", "Literal path"],
@@ -525,7 +548,7 @@ fn hook_treats_cwd_as_a_path_and_never_interpolates_it_as_shell_text() {
     let output = hook_in(home.path(), None, "codex", &input, Some(folders.path()));
     let body = context(&output);
     let progress: Value =
-        serde_json::from_str(body.strip_prefix("RAP_PROGRESS\n").unwrap()).unwrap();
+        serde_json::from_str(body.strip_prefix("AGBOARD_PROGRESS\n").unwrap()).unwrap();
     assert_eq!(progress["project"]["name"], "Literal path");
     assert!(!marker.exists());
 }

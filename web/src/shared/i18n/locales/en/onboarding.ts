@@ -2,7 +2,7 @@
 export const onboardingEn = {
   onboarding: {
     welcome: {
-      title: 'Try Remote Agent Project',
+      title: 'Try {{brand}}',
       body: 'Send a request to the agent and watch it plan the work, ask you a question, and finish the cards.',
       stepRequest: 'Send a request with Ask AI',
       stepAnswer: "Answer the agent's question",

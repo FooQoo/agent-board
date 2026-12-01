@@ -1,9 +1,9 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { expect, test } from '../helpers/fixtures';
 import {
-  rapBinary, rapCatalogOk, rapOk, decisionJson, makeHome, projectId, removeHome, startServe, stopServe,
+  cliBinary, cliCatalogOk, cliOk, decisionJson, makeHome, projectId, removeHome, startServe, stopServe,
   type Serve, type TaskJson,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { answerButton, send, openAnswer } from '../helpers/answer';
 import { closeMessages } from '../helpers/answer-flow';
 
@@ -13,7 +13,7 @@ import { closeMessages } from '../helpers/answer-flow';
 const project = 'default-wait';
 
 function show(home: string, id: number): TaskJson & { agentStatus: string; pendingRequestId: string | null } {
-  return JSON.parse(rapOk(project, ['show', String(id), '--json'], home).stdout).task;
+  return JSON.parse(cliOk(project, ['show', String(id), '--json'], home).stdout).task;
 }
 
 async function reap(child: ChildProcess | undefined): Promise<void> {
@@ -28,15 +28,15 @@ test('default pending waits for a browser answer', async ({ page }) => {
   let serve: Serve | undefined;
   let waiter: ChildProcess | undefined;
   try {
-    rapCatalogOk(['project', 'create', project], home);
-    rapOk(project, ['add', 'Ask and wait', '--assignee', 'ai', '--actor', 'human'], home);
+    cliCatalogOk(['project', 'create', project], home);
+    cliOk(project, ['add', 'Ask and wait', '--assignee', 'ai', '--actor', 'human'], home);
     serve = await startServe(home);
 
     // The request has no wait setting at all: the child must wait for the answer on its own.
-    waiter = spawn(rapBinary(), [
+    waiter = spawn(cliBinary(), [
       '--project', project, 'message', 'ask', '--actor', 'ai', '--task', '1', '--json',
       '--questions-json', decisionJson('Which plan should the default wait use?'),
-    ], { cwd: home, env: { ...process.env, RAP_HOME: home, TZ: 'UTC' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    ], { cwd: home, env: { ...process.env, AGBOARD_HOME: home, TZ: 'UTC' }, stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     waiter.stdout?.on('data', (chunk) => { stdout += chunk; });

@@ -1,12 +1,12 @@
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
-import { resetBoard, rapOk, mainProject, projectId } from '../helpers/rap';
+import { resetBoard, cliOk, mainProject, projectId } from '../helpers/cli';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { readBoardAfterReset, waitForSync, openHeaderItem } from '../helpers/ui';
 
 // Headless Chromium hides scrollbars by default; the scroll cue needs the real ones.
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
-const STORAGE_KEY = 'rap.detailWidth';
+const STORAGE_KEY = 'agboard.detailWidth';
 
 test.beforeEach(async () => {
   resetBoard(mainProject);
@@ -64,9 +64,9 @@ const computed = (page: Page, selector: string, props: string[]) =>
   );
 
 function fillDone(extra = 14): void {
-  for (let i = 0; i < extra; i += 1) rapOk(mainProject, ['add', `Extra done task ${i + 1}`]);
-  const tasks = JSON.parse(rapOk(mainProject, ['ls', '--json']).stdout).tasks as { id: number; title: string }[];
-  for (const c of tasks.filter((x) => x.title.startsWith('Extra done task'))) rapOk(mainProject, ['mv', String(c.id), 'done']);
+  for (let i = 0; i < extra; i += 1) cliOk(mainProject, ['add', `Extra done task ${i + 1}`]);
+  const tasks = JSON.parse(cliOk(mainProject, ['ls', '--json']).stdout).tasks as { id: number; title: string }[];
+  for (const c of tasks.filter((x) => x.title.startsWith('Extra done task'))) cliOk(mainProject, ['mv', String(c.id), 'done']);
 }
 
 // ---------------------------------------------------------------- Desktop layout
@@ -76,7 +76,7 @@ for (const locale of ['en', 'ja']) {
     test(`${locale}: tabs and draft actions fit a ${detailWidth}px detail column`, async ({ page }, testInfo) => {
       await setPreferences({ locale: locale as 'en' | 'ja' });
       await page.addInitScript((detailWidth) => {
-        localStorage.setItem('rap.detailWidth', String(detailWidth));
+        localStorage.setItem('agboard.detailWidth', String(detailWidth));
       }, detailWidth);
       await page.setViewportSize({ width: 1920, height: 900 });
       await page.goto(`/?project=${projectId(mainProject)}`);

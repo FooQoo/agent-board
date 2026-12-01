@@ -1,12 +1,10 @@
 //! The run state a reader gets for a card: derived from the scheduler's database when the board
 //! runs the card, the stored value otherwise.
 
+use board_core::domain::{Actor, Assignee, NewTask, ProjectId, RunReason, RunState, StateSource};
+use board_core::file_store::FileStore;
+use board_core::runtime::RuntimeStore;
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, NewTask, ProjectId, RunReason, RunState, StateSource,
-};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::rap::RapStore;
 use rusqlite::Connection;
 
 struct Fixture {
@@ -45,8 +43,8 @@ fn fixture() -> Fixture {
 impl Fixture {
     /// The scheduler database next to `shared/`, with one run linked to card 1.
     fn run(&self, phase: &str) -> Connection {
-        let path = self.root.path().join("rap.db");
-        RapStore::open(&path).unwrap();
+        let path = self.root.path().join("agboard.db");
+        RuntimeStore::open(&path).unwrap();
         let conn = Connection::open(&path).unwrap();
         conn.execute(
             "INSERT INTO work_items (project_id, workspace, kind, title, rank, lane, phase)

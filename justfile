@@ -22,7 +22,7 @@ build:
     cargo build
 
 # Install the current checkout's CLI and embedded web UI globally. On macOS it
-# is signed when RAP_CODESIGN_IDENTITY is set (see scripts/dev/install-local.sh).
+# is signed when AGBOARD_CODESIGN_IDENTITY is set (see scripts/dev/install-local.sh).
 install:
     pnpm --dir web install --frozen-lockfile
     pnpm --dir web build
@@ -61,7 +61,7 @@ serve port="7420" backend_port="7421": build
         echo "The Rust server did not start." >&2
         exit 1
     fi
-    RAP_BACKEND_PORT="{{backend_port}}" RAP_WEB_PORT="{{port}}" pnpm --dir web dev --mode live --host 127.0.0.1 --port "{{port}}" --strictPort
+    AGBOARD_BACKEND_PORT="{{backend_port}}" AGBOARD_WEB_PORT="{{port}}" pnpm --dir web dev --mode live --host 127.0.0.1 --port "{{port}}" --strictPort
 
 # Run a development board with a temporary data area and the ngrok monitor.
 # Usage: just serve-ngrok [port]. The authtoken comes from NGROK_AUTHTOKEN, or is asked once without echo.
@@ -69,13 +69,13 @@ serve port="7420" backend_port="7421": build
 serve-ngrok port="7450": build
     #!/usr/bin/env bash
     set -euo pipefail
-    export RAP_HOME="$(mktemp -d)"
+    export AGBOARD_HOME="$(mktemp -d)"
     if [ -z "${NGROK_AUTHTOKEN:-}" ]; then
         read -rs -p "ngrok authtoken: " NGROK_AUTHTOKEN
         echo
         export NGROK_AUTHTOKEN
     fi
-    echo "Temporary data area: $RAP_HOME"
-    ./target/debug/rap project create dev
+    echo "Temporary data area: $AGBOARD_HOME"
+    ./target/debug/agboard project create dev
     echo "The startup line shows the phone URL and its 4-digit passcode."
-    ./target/debug/rap serve --port "{{port}}" --monitor ngrok
+    ./target/debug/agboard serve --port "{{port}}" --monitor ngrok

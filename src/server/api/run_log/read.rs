@@ -8,10 +8,10 @@ use std::path::PathBuf;
 use axum::response::sse::Event;
 use tokio::sync::mpsc::Sender;
 
-use crate::rap::RapStore;
-use crate::rap::run_log_source::LogAttempt;
-use crate::rap::runlog::{LogEvent, LogKind, LogProvider, LogStatus, LogTail, notes_path};
-use crate::rap::scheduler::output_path;
+use crate::runtime::RuntimeStore;
+use crate::runtime::run_log_source::LogAttempt;
+use crate::runtime::runlog::{LogEvent, LogKind, LogProvider, LogStatus, LogTail, notes_path};
+use crate::runtime::scheduler::output_path;
 
 /// The newest events a snapshot carries; older ones are counted in `omittedBefore`.
 pub(super) const SNAPSHOT_LIMIT: usize = 2000;
@@ -111,7 +111,7 @@ pub(super) fn send(tx: &Out, name: &str, id: Option<u64>, data: &serde_json::Val
 
 /// The first event of a card's log when its worktree was seeded or set up: a status row whose
 /// detail is the end of the output, an error when the setup command did not succeed.
-pub(super) fn setup_event(store: &RapStore, project: &str, task: i64) -> Option<LogEvent> {
+pub(super) fn setup_event(store: &RuntimeStore, project: &str, task: i64) -> Option<LogEvent> {
     let row = store.worktree_of(project, task).ok().flatten()?;
     if row.setup_log.trim().is_empty() {
         return None;

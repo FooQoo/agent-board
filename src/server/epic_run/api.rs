@@ -19,10 +19,10 @@ use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::validate::EpicId;
-use crate::rap::RunOwner;
+use crate::runtime::RunOwner;
 use crate::server::AppState;
 use crate::server::api::request_run::stop_owner_run;
-use crate::server::response::{json_response, rap_error_response};
+use crate::server::response::{json_response, runtime_error_response};
 use crate::server::store::parse_project_id;
 
 pub(crate) fn routes() -> Router<Arc<AppState>> {
@@ -49,7 +49,7 @@ pub(super) fn parse(raw_project: &str, raw_epic: &str) -> Result<(ProjectId, Epi
     Ok((parse_project_id(raw_project)?, EpicId::normalize(raw_epic)?))
 }
 
-pub(super) fn rap_failure(error: crate::rap::RapError) -> CliError {
+pub(super) fn runtime_failure(error: crate::runtime::RuntimeError) -> CliError {
     CliError::DatabaseError {
         reason: error.to_string(),
     }
@@ -57,7 +57,11 @@ pub(super) fn rap_failure(error: crate::rap::RapError) -> CliError {
 
 /// A person runs the epic: what the recovery counted for it starts again.
 fn person_acted(state: &AppState, project: &ProjectId, epic: &EpicId) {
-    if let Ok(Some(row)) = state.rap.store.epic_run(project.as_str(), epic.as_str()) {
+    if let Ok(Some(row)) = state
+        .runtime
+        .store
+        .epic_run(project.as_str(), epic.as_str())
+    {
         crate::server::recovery::person_acted_on(state, project, &RunOwner::Epic(row.run_key));
     }
 }
@@ -67,19 +71,19 @@ fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, Cl
     let files = FileStore::open(&state.shared);
     let facts = gather(&files, project, epic)?;
     let row = state
-        .rap
+        .runtime
         .store
         .epic_run(project.as_str(), epic.as_str())
-        .map_err(rap_failure)?;
+        .map_err(runtime_failure)?;
     let EpicAgent { agent, .. } = epic_agent(&files, project, &facts, None)?;
     // A key given to an epic whose start was refused is not a run: `has_run` says a run exists.
     let (run, has_run) = match &row {
         Some(row) => {
             let run = state
-                .rap
+                .runtime
                 .store
                 .board_run_state_of(project.as_str(), &RunOwner::Epic(row.run_key))
-                .map_err(rap_failure)?;
+                .map_err(runtime_failure)?;
             let judged = match run.state {
                 "queued" | "running" => Run::Active,
                 "ended" => Run::Ended {
@@ -123,11 +127,11 @@ async fn get_run(
 ) -> Response {
     let (project, epic) = match parse(&raw_project, &raw_epic) {
         Ok(pair) => pair,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     match blocking(&state, move |state| view(state, &project, &epic)).await {
         Ok(body) => json_response(StatusCode::OK, &body),
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -142,7 +146,7 @@ async fn start_run(
 ) -> Response {
     let (project, epic) = match parse(&raw_project, &raw_epic) {
         Ok(pair) => pair,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let wanted: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
     let text = |key: &str| {
@@ -163,10 +167,10 @@ async fn start_run(
         let started = match start(state, &project, &epic, ask) {
             Ok(started) => started,
             Err(StartFail::Cli(error)) => return Err(error),
-            Err(StartFail::Rap(error)) => return Err(rap_failure(error)),
+            Err(StartFail::Runtime(error)) => return Err(runtime_failure(error)),
             Err(StartFail::Refused(reason)) => return Ok(Err(reason)),
         };
-        state.rap.notify("epic_run", None, None);
+        state.runtime.notify("epic_run", None, None);
         let status = match started {
             Started::Live => StatusCode::OK,
             Started::Run => StatusCode::ACCEPTED,
@@ -177,7 +181,7 @@ async fn start_run(
     match result {
         Ok(Ok((status, body))) => json_response(status, &body),
         Ok(Err(reason)) => json_response(StatusCode::CONFLICT, &json!({ "error": reason })),
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -189,15 +193,15 @@ async fn stop_run(
 ) -> Response {
     let (project, epic) = match parse(&raw_project, &raw_epic) {
         Ok(pair) => pair,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let (p, e) = (project.clone(), epic.clone());
     let stopped = blocking(&state, move |state| {
         let Some(row) = state
-            .rap
+            .runtime
             .store
             .epic_run(p.as_str(), e.as_str())
-            .map_err(rap_failure)?
+            .map_err(runtime_failure)?
         else {
             return Ok(Ok(false));
         };
@@ -209,11 +213,11 @@ async fn stop_run(
     match stopped {
         Ok(Ok(_)) => {}
         Ok(Err(reason)) => return json_response(StatusCode::CONFLICT, &json!({ "error": reason })),
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     }
-    state.rap.notify("epic_run", None, None);
+    state.runtime.notify("epic_run", None, None);
     match blocking(&state, move |state| view(state, &project, &epic)).await {
         Ok(body) => json_response(StatusCode::OK, &body),
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }

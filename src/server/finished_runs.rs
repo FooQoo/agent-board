@@ -10,8 +10,8 @@ use super::AppState;
 use crate::domain::{Column, ProjectId};
 use crate::file_store::index::ProjectIndex;
 use crate::file_store::layout;
-use crate::rap::scheduler::process::{STOP_GRACE, is_alive_as};
-use crate::rap::scheduler::{OpenCardWork, stop_run};
+use crate::runtime::scheduler::process::{STOP_GRACE, is_alive_as};
+use crate::runtime::scheduler::{OpenCardWork, stop_run};
 
 /// Whether the card of a run is finished: done, archived, or deleted. A card that cannot be
 /// found in a project that was read is deleted only when its folder is gone, so a card whose
@@ -26,15 +26,15 @@ fn card_finished(state: &AppState, index: &ProjectIndex, project: &str, task: i6
     let Some(view) = index.entry(&id).and_then(|entry| entry.last_good()) else {
         return false;
     };
-    if crate::rap::is_run_key(task) {
-        return match state.rap.store.epic_of_run_key(project, task) {
+    if crate::runtime::is_run_key(task) {
+        return match state.runtime.store.epic_of_run_key(project, task) {
             // The session is stopped only once the epic is done and its worktree holds nothing
             // the agent has still to commit or push.
             Ok(Some(epic)) => match super::epic_run::epic_fate(shared, &id, view, &epic) {
                 super::epic_run::EpicFate::Active => false,
                 super::epic_run::EpicFate::Gone => true,
                 super::epic_run::EpicFate::Done => {
-                    super::epic_run::run_settled(&state.rap.store, project, task)
+                    super::epic_run::run_settled(&state.runtime.store, project, task)
                 }
             },
             // A released key (see `release_epic_run`) belongs to a deleted epic.
@@ -51,7 +51,7 @@ fn card_finished(state: &AppState, index: &ProjectIndex, project: &str, task: i6
 /// Finish the work of finished cards and tidy the rows nothing needs. Returns whether anything
 /// was released.
 pub(super) fn release_finished_runs(state: &AppState) -> bool {
-    let scheduler = &state.rap.scheduler;
+    let scheduler = &state.runtime.scheduler;
     let open = match scheduler.open_card_works() {
         Ok(open) => open,
         Err(error) => {
@@ -72,8 +72,11 @@ pub(super) fn release_finished_runs(state: &AppState) -> bool {
             && is_alive_as(*pid, print)
         {
             // The run is final: a stop recorded first keeps it from being retried or resumed.
-            let _ = state.rap.store.request_board_run_stop(work.work_id, now);
-            if !stop_run(&state.rap.live, work.work_id.0, *pid, print, STOP_GRACE) {
+            let _ = state
+                .runtime
+                .store
+                .request_board_run_stop(work.work_id, now);
+            if !stop_run(&state.runtime.live, work.work_id.0, *pid, print, STOP_GRACE) {
                 eprintln!(
                     "run states: the process of work {} for card #{} of project {} did not stop",
                     work.work_id.0, work.task_id, work.project_id
@@ -105,7 +108,7 @@ pub(super) fn release_finished_runs(state: &AppState) -> bool {
     }
     if released {
         // The slot is free: let the worker start the card that waits for it.
-        state.rap.notify("run_released", None, None);
+        state.runtime.notify("run_released", None, None);
     }
     released
 }

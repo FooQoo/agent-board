@@ -5,11 +5,11 @@ mod common;
 
 use std::io::Cursor;
 
-use common::{json_ok, rap};
+use common::{json_ok, run_cli};
 use serde_json::Value;
 
 fn project(home: &std::path::Path) {
-    let (code, _, err) = rap(home, &["project", "create", "Demo"]);
+    let (code, _, err) = run_cli(home, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
 }
 
@@ -103,7 +103,7 @@ fn the_hook_carries_the_open_requests() {
     project(home.path());
     let id = send(home.path(), "Fix the typo");
     let input = r#"{"hook_event_name":"SessionStart"}"#;
-    let out = remote_agent_project::agent::hook::run(
+    let out = board_core::agent::hook::run(
         "claude",
         &mut Cursor::new(input),
         &home.path().join("shared"),
@@ -115,7 +115,7 @@ fn the_hook_carries_the_open_requests() {
         .as_str()
         .unwrap();
     let table: Value =
-        serde_json::from_str(context.strip_prefix("RAP_PROGRESS\n").unwrap()).unwrap();
+        serde_json::from_str(context.strip_prefix("AGBOARD_PROGRESS\n").unwrap()).unwrap();
     assert_eq!(table["requests"][0]["id"], id.as_str());
     assert_eq!(table["requests"][0]["title"], "Fix the typo");
 }

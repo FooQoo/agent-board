@@ -3,25 +3,25 @@
 
 mod common;
 
-use common::{fixture_project_arg, rap_with_connection, try_connect_default_agent};
+use common::{fixture_project_arg, run_cli_with_connection, try_connect_default_agent};
 use serde_json::Value;
 
-/// Run `rap` as the project's board-connected agent session, once the project has an AI task.
-fn rap(home: &std::path::Path, args: &[&str]) -> (i32, String, String) {
+/// Run `agboard` as the project's board-connected agent session, once the project has an AI task.
+fn run_cli(home: &std::path::Path, args: &[&str]) -> (i32, String, String) {
     match fixture_project_arg(args).and_then(|project| try_connect_default_agent(home, project)) {
-        Some(secret) => rap_with_connection(home, &secret, args),
-        None => common::rap(home, args),
+        Some(secret) => run_cli_with_connection(home, &secret, args),
+        None => common::run_cli(home, args),
     }
 }
 
 fn json_ok(home: &std::path::Path, args: &[&str]) -> Value {
-    let (code, out, err) = rap(home, args);
+    let (code, out, err) = run_cli(home, args);
     assert_eq!(code, 0, "{args:?} failed: {err}");
     serde_json::from_str(&out).unwrap_or_else(|_| panic!("not JSON: {out}"))
 }
 
 fn json_error(home: &std::path::Path, args: &[&str]) -> (i32, String) {
-    let (code, _out, err) = rap(home, &[&["--json"], args].concat());
+    let (code, _out, err) = run_cli(home, &[&["--json"], args].concat());
     assert_ne!(code, 0, "{args:?} unexpectedly succeeded");
     let value: Value =
         serde_json::from_str(&err).unwrap_or_else(|_| panic!("stderr is not JSON: {err}"));
@@ -30,13 +30,13 @@ fn json_error(home: &std::path::Path, args: &[&str]) -> (i32, String) {
 
 /// Run a command that must succeed; its text output is not parsed.
 fn run_ok(home: &std::path::Path, args: &[&str]) {
-    let (code, _, err) = rap(home, args);
+    let (code, _, err) = run_cli(home, args);
     assert_eq!(code, 0, "{args:?} failed: {err}");
 }
 
 /// A project named "Demo" with one AI task (#1) whose only condition is met, and a connected agent.
 fn demo_project_connected(home: &std::path::Path) {
-    let (code, _, err) = common::rap(home, &["project", "create", "Demo"]);
+    let (code, _, err) = common::run_cli(home, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
     add_task(home, ALL_MET);
     assert!(try_connect_default_agent(home, "Demo").is_some());
@@ -56,7 +56,7 @@ fn write(home: &std::path::Path, name: &str, text: &str) -> std::path::PathBuf {
 fn add_task(home: &std::path::Path, desc: &str) {
     let file = write(home, "desc.md", desc);
     let file = file.to_str().unwrap();
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home,
         &[
             "--project",
@@ -134,7 +134,7 @@ fn the_refusal_names_the_unmet_conditions() {
     let home = tempfile::tempdir().unwrap();
     demo_project_connected(home.path());
     add_task(home.path(), UNMET);
-    let (_, _, err) = rap(
+    let (_, _, err) = run_cli(
         home.path(),
         &[
             "--project",
@@ -247,7 +247,7 @@ fn an_agent_is_refused_when_the_frontmatter_has_a_defect() {
 #[test]
 fn the_edit_help_says_that_a_file_is_replaced_with_its_frontmatter() {
     let home = tempfile::tempdir().unwrap();
-    let (code, out, _) = rap(home.path(), &["epic", "edit", "--help"]);
+    let (code, out, _) = run_cli(home.path(), &["epic", "edit", "--help"]);
     assert_eq!(code, 0);
     assert!(out.contains("frontmatter"), "{out}");
 }

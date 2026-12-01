@@ -1,6 +1,6 @@
 # 共有ファイル
 
-Remote Agent Projectが保存するすべてのファイルを、項目と例とともに示します。ファイルの使われ方は[タスクと状態](../concepts/tasks-and-states.md)と[保存と復旧](../concepts/saving-and-recovery.md)にあります。
+Agent Boardが保存するすべてのファイルを、項目と例とともに示します。ファイルの使われ方は[タスクと状態](../concepts/tasks-and-states.md)と[保存と復旧](../concepts/saving-and-recovery.md)にあります。
 
 ## タスク
 
@@ -22,7 +22,7 @@ Remote Agent Projectが保存するすべてのファイルを、項目と例と
 | `draft` | `null`または`"human"`。`human`は人がブラウザで書いている下書きで、編集ロックです。以前のバージョンのファイルは`isDraft`を持ち、`true`は`human`、`false`は`null`として読む。書き込みは`draft`だけを使う。エピックの場合、CLIの`epic edit`は`human`の下書きを`epic_is_draft`で拒否する。 |
 | `questions` | `TASK.md`のfrontmatterにあり、タスクが参照するプロジェクトの質問のIDを`[Q-12, Q-15]`のように並べます。省略・`null`・空はどれも0件で、重複は拒否します。 |
 | `plannedVersion` | `TASK.md`のフロントマター。タスクがリリースを予定しているバージョンで、たとえば`v1.8.0`です。キーがなければ予定なしです。[リリース予定のバージョン](#planned-versions)を参照。 |
-| `requestAnswers` | 以前のRemote Agent Projectが記録した回答。記録として残し、新しくは追加しません。 |
+| `requestAnswers` | 以前のAgent Boardが記録した回答。記録として残し、新しくは追加しません。 |
 | `archivedAt` | `null`、またはアーカイブ日時。 |
 | `attachments` | 画像のID・名前・サイズ・MIME型・作成日時。 |
 | `results` | 依頼者に届けた成果。古いものから順に並び、ない場合は`[]`。[成果](#results)を参照。 |
@@ -35,7 +35,7 @@ Remote Agent Projectが保存するすべてのファイルを、項目と例と
 
 ## ディスク上のファイル
 
-データ領域は、どのOSでもホームディレクトリの`.rap/`、または空でない`RAP_HOME`です。ホームディレクトリを解決できなければ、作業フォルダで代用せずにコマンドが失敗します。
+データ領域は、どのOSでもホームディレクトリの`.agent-board/`、または空でない`AGBOARD_HOME`です。ホームディレクトリを解決できなければ、作業フォルダで代用せずにコマンドが失敗します。
 
 ```text
 <data-root>/
@@ -57,7 +57,7 @@ Remote Agent Projectが保存するすべてのファイルを、項目と例と
   serve.json
   cli-secret
   serve.log
-  rap-logs/attempt-<attempt-id>.{jsonl,err}
+  agboard-logs/attempt-<attempt-id>.{jsonl,err}
   lifecycle.lock
   autostart.lock
   autostart.paused
@@ -69,13 +69,13 @@ Remote Agent Projectが保存するすべてのファイルを、項目と例と
 ```
 
 - JSONはUTF-8・camelCase・2スペースのインデントで、末尾に改行を一つ付けます。未知の項目は拒否します。
-- `workspace.json`は`{"format":"rap-files","formatVersion":1}`です。`project.json`は`formatVersion: 1`です。`task.json`は`formatVersion: 3`です（[エージェントと接続](#agents-and-connections)を参照）。バックログを使う`epic.json`は`formatVersion: 2`、ほかのエピックのファイルは`formatVersion: 1`のままで、どちらも読めます。それ以外のバージョンは`format_unsupported`を報告し、変更せずに残します。以前のバージョンの`rap`はバージョン2のファイルを読めません。古いAI下書きは一度だけ自動で変換します（[保存と復旧](../concepts/saving-and-recovery.md#形式のバージョンとdraftの値)を参照）。
+- `workspace.json`は`{"format":"agboard-files","formatVersion":1}`です。`project.json`は`formatVersion: 1`です。`task.json`は`formatVersion: 3`です（[エージェントと接続](#agents-and-connections)を参照）。バックログを使う`epic.json`は`formatVersion: 2`、ほかのエピックのファイルは`formatVersion: 1`のままで、どちらも読めます。それ以外のバージョンは`format_unsupported`を報告し、変更せずに残します。以前のバージョンの`agboard`はバージョン2のファイルを読めません。古いAI下書きは一度だけ自動で変換します（[保存と復旧](../concepts/saving-and-recovery.md#形式のバージョンとdraftの値)を参照）。
 - `.`で始まる名前は正本ではありません。`README.md`はフォルダと編集の規則の案内で、製品が作成時に書きます。
 - 画像は所有者の`assets/`に置きます。本文からは`assets/<attachment-id>.<ext>`（または旧形式の`attachment:<id>`）で画像を参照します。画像はPNG・JPEG・WebP・GIFで、1件10 MiBまで、所有者ごとに20件・合計50 MiBまでです。
 - `<データフォルダ>/hook-sessions/<セッションキー>.json`は`{version, reminders, nextTaskSent}`で、エージェントのHookが1つのセッションに渡した内容（最後のボードの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）です。長く使われないファイルは掃除されます。そのマシンだけで使うファイルです。
-- `bindings.json`と`serve.json`はそのマシンだけで使うファイルです。`serve.json`は、CLIに通知先を、質問の待機に接続先を教えます。トークンは含みません。`rap stop`もこのファイルからサーバーを見つけます。
-- `cli-secret`は、動いているサーバーが`rap`コマンドのために作る秘密値で、モードは0600です。サーバーが起動時に書き、止まるときに消します。`message send --plan`がこれを`X-Rap-Cli`で送ります（[rapコマンドからの書き込み](../concepts/security.md#writes-from-the-rap-command)を参照）。そのマシンだけで使うファイルです。
-- `<データフォルダ>/rap-logs/attempt-<attempt-id>.jsonl`と`.err`は、**今すぐ実行**でボードが起動したプロバイダーのプロセスの標準出力と標準エラー出力です。子プロセスはパイプではなくこのファイルに書くので、サーバーより長く生き残れます（パイプはサーバーの終了で壊れ、Codexは次の書き込みで答えを失います）。サーバーは子プロセスの実行中に`.jsonl`を追いかけて、セッションID、レート制限の通知、拒否されたツールを読み取り、再起動後にも読み直します。ファイルはプロバイダーの出力そのままで、接続の秘密値は含みません（秘密値は子プロセスの環境にだけ渡ります）。このマシンだけのファイルで、自動では削除しません。
+- `bindings.json`と`serve.json`はそのマシンだけで使うファイルです。`serve.json`は、CLIに通知先を、質問の待機に接続先を教えます。トークンは含みません。`agboard stop`もこのファイルからサーバーを見つけます。
+- `cli-secret`は、動いているサーバーが`agboard`コマンドのために作る秘密値で、モードは0600です。サーバーが起動時に書き、止まるときに消します。`message send --plan`がこれを`X-Agboard-Cli`で送ります（[agboardコマンドからの書き込み](../concepts/security.md#writes-from-the-agboard-command)を参照）。そのマシンだけで使うファイルです。
+- `<データフォルダ>/agboard-logs/attempt-<attempt-id>.jsonl`と`.err`は、**今すぐ実行**でボードが起動したプロバイダーのプロセスの標準出力と標準エラー出力です。子プロセスはパイプではなくこのファイルに書くので、サーバーより長く生き残れます（パイプはサーバーの終了で壊れ、Codexは次の書き込みで答えを失います）。サーバーは子プロセスの実行中に`.jsonl`を追いかけて、セッションID、レート制限の通知、拒否されたツールを読み取り、再起動後にも読み直します。ファイルはプロバイダーの出力そのままで、接続の秘密値は含みません（秘密値は子プロセスの環境にだけ渡ります）。このマシンだけのファイルで、自動では削除しません。
 
   ```json
   {"pid":41235,"port":7420,"started_at":"2026-11-14T03:00:00Z","mode":"auto","idleTimeoutSeconds":1800}
@@ -83,7 +83,7 @@ Remote Agent Projectが保存するすべてのファイルを、項目と例と
 
   `mode`は、コマンドが起動したサーバーなら`auto`、`serve`と`serve -d`なら`manual`です。この項目がないファイルは`manual`として読みます。`idleTimeoutSeconds`は自動のサーバーだけが持ちます。
 - `serve.log`は、`serve -d`かコマンドが裏で起動したサーバーの出力です（所有者のみ読み取り可、起動のたびに作り直し）。自動のサーバーは、別のポートを使った理由と止まったことをここに書きます。
-- `autostart.lock`は、同時にサーバーを起動しようとしたコマンドの順番を決めます。`autostart.paused`は`rap stop`が残すファイルで、Hookがまたサーバーを起動しないようにします。待つコマンド、`serve`、`serve -d`がこれを消します。[サーバーと画面](../concepts/server-and-ui.md#serveの起動と停止)を参照してください。
+- `autostart.lock`は、同時にサーバーを起動しようとしたコマンドの順番を決めます。`autostart.paused`は`agboard stop`が残すファイルで、Hookがまたサーバーを起動しないようにします。待つコマンド、`serve`、`serve -d`がこれを消します。[サーバーと画面](../concepts/server-and-ui.md#serveの起動と停止)を参照してください。
 
 `docs/`には、プロジェクトのMarkdown文書を置きます。ドキュメントのダイアログがこれを読みます（[プロジェクトのドキュメント](#プロジェクトのドキュメント)を参照）。
 
@@ -188,8 +188,8 @@ history: []
 
 - **一覧。** プロジェクトのバージョンは、そのDocsフォルダの`docs/release/`直下にある`*.md`ファイルの、拡張子を除いた名前です。`docs/release/v1.8.0.md`があれば`v1.8.0`が載ります。サブフォルダ、`.md`以外のファイル、隠しファイル、名前が有効なバージョン名でないファイルは無視します（リリースのテンプレートである`TEMPLATE.md`はバージョンにならず、`TEMPLATE`はバージョンの名前に使えません）。Docsのほかの場所にある`*.md`も対象外です。一覧は自然順で、新しいものから並べます。数字の並びは数として比べるので、`v1.10.0`は`v1.9.0`より前になります。CLI、Web API、Summaryはこの順で返します。一覧はプロジェクトごとに独立していて、1つのプロジェクトに載せられるバージョンは200までです。
 - **テンプレート。** `docs/release/TEMPLATE.md`はリリースノートのテンプレートです。ないときは、バージョンを追加する際に標準のテンプレートを先に書きます。置き換える冒頭の1文のあとに、`## Changes`、`## Fixes`、`## Breaking changes`、`## Required update steps`が続き、それぞれ`None.`が入ります。すでにあるテンプレートはそのまま読み、書き換えません。プロジェクトごとに編集できます。
-- **生成した文書。** `release doc`と`POST …/release-doc`は、あるバージョンの生成ブロックを`docs/release/<version>.md`の`<!-- rap:generated:start -->`と`<!-- rap:generated:end -->`の行の間に書き、ファイルのほかの部分は1バイトも変えません。マーカーのないファイルは末尾にブロックを追加し、マーカーが壊れているファイルは拒否します（`release_doc_refused`）。新しいプロジェクトには空の`docs/release/`フォルダがあり、既存のプロジェクトではバージョンを最初に追加または生成したときにできます。[リリースドキュメントを生成する](../../guide/reference/cli.md#generate-a-release-document)を参照してください。
-- **追加。** `version add`、`POST …/versions`、まだ載っていないバージョンをリリースバージョンに設定する操作は、テンプレートをコピーして`docs/release/<バージョン>.md`を作ります。`docs/release/`がなければそれも作ります。ファイルは隠しの一時ファイルに全体を書いてから所定の場所にリンクするので、完成した形で現れるか、まったく現れないかのどちらかで、既存のファイルは上書きしません。すでにファイルがあるバージョンは一覧にあるものとして扱い、`changed: false`を返します。ファイルの内容はRemote Agent Projectのデータではないので、同じファイルにリリースドキュメントを書けます。バージョンを追加してもリリースバージョンは変わりません。
+- **生成した文書。** `release doc`と`POST …/release-doc`は、あるバージョンの生成ブロックを`docs/release/<version>.md`の`<!-- agboard:generated:start -->`と`<!-- agboard:generated:end -->`の行の間に書き、ファイルのほかの部分は1バイトも変えません。マーカーのないファイルは末尾にブロックを追加し、マーカーが壊れているファイルは拒否します（`release_doc_refused`）。新しいプロジェクトには空の`docs/release/`フォルダがあり、既存のプロジェクトではバージョンを最初に追加または生成したときにできます。[リリースドキュメントを生成する](../../guide/reference/cli.md#generate-a-release-document)を参照してください。
+- **追加。** `version add`、`POST …/versions`、まだ載っていないバージョンをリリースバージョンに設定する操作は、テンプレートをコピーして`docs/release/<バージョン>.md`を作ります。`docs/release/`がなければそれも作ります。ファイルは隠しの一時ファイルに全体を書いてから所定の場所にリンクするので、完成した形で現れるか、まったく現れないかのどちらかで、既存のファイルは上書きしません。すでにファイルがあるバージョンは一覧にあるものとして扱い、`changed: false`を返します。ファイルの内容はAgent Boardのデータではないので、同じファイルにリリースドキュメントを書けます。バージョンを追加してもリリースバージョンは変わりません。
 - **リリース作業のカード。** 同じ操作が、担当がAIで、タイトルが`Release <バージョン>`（カンバンの言語が日本語なら`<バージョン> をリリースする`）のBacklogのカードを1枚作ります。予定のバージョン（`plannedVersion`）はそのバージョン自身で、対象のリリースに予定されたカードになります（作成の履歴に加えて、予定のバージョンを変えた履歴は付きません）。本文には2つのやることを並べます。テンプレートをもとに`docs/release/<バージョン>.md`のリリースノートを書くことと、リリース作業そのもの（リリースを公開し、利用者に届いたことを確かめる）です。人がTodoに送ってから着手することも書きます。カードの`task.json`には`releaseNotesVersion: "<バージョン>"`が入ります。カードを作る前に、そのキーを持つカードをアーカイブ済みも含めて探すので、同じバージョンをもう一度追加しても、失敗後に再試行しても、2枚目は作りません。先にファイル、次にカードを、どちらもプロジェクトの書き込みロックの下で作ります。カードを作れなかったときもバージョンは一覧に残り、もう一度追加するとカードが作られます。リリースバージョンの設定は、ファイルも新しく作ったときだけカードを作ります。`task.json`が読めないカードは飛ばすので、バージョンの追加を妨げません。
 - **カードがDoneになるとリリース版が進みます。** `releaseNotesVersion`を持つカードが、CLI・Web API・完了条件を満たしたときの自動Doneのいずれかで Done になり、そのバージョンがプロジェクトのリリースバージョンのとき、リリースバージョンは登録済みの版のうち、いちばん近い新しい版へ進みます。バージョンの並び順に従います。この更新は移動と同じ書き込みロックの下で行い、`project.json`をカードより先に保存します。カードの履歴には`リリース版を <旧> から <新> に進めました。`（英語では`Release version moved from <old> to <new>.`）と残ります。より新しい版が登録されていないときはリリースバージョンを変えず、履歴に`リリース版は <バージョン> のままです。これより新しい版は登録されていません。`（英語では`Release version stays at <version>: no newer version is listed.`）と残します。リリースバージョンが別の版のとき、Done以外のレーンへ動かすとき、すでにDoneのカードのときは、何も変えず、何も記録しません。リリースバージョンを動かせるのは、カードの最初の完了だけです。その完了で`task.json`に`releaseCompletedAt`を書き（何も進まないときも書きます）、カードを戻してもう一度Doneにしても、そのときどの版が登録されていても何も変わりません。
 - **リリースバージョン。** `project.json`は`releaseVersion`（バージョンの名前、`null`、または省略）を持つことがあります。`project.json`に`versions`の一覧はありません。以前のビルドが残した`versions`は読み取って無視し、書き戻しません。CLIやAPIで設定するときは、一覧にあるバージョンでなければなりません。あとでそのファイルが消えると、保存した名前は残したまま、リリースバージョンはないものとして読みます。`version ls`、Web API、Summaryは`releaseVersion: null`を返し、`--release-version`は`no_release_version`で失敗し、`release`の選択は拒否されます。何も消さないので、ファイルをもう一度置けばリリースバージョンが戻ります。
@@ -213,7 +213,7 @@ history:
 
 ### 成果 {#results}
 
-成果は、依頼者が見られるものとしてエージェントが`rap result add`で届けるものです（[成果を届ける](../../guide/reference/cli.md#deliver-a-result)を参照）。成果は`TASK.md`ではなく`task.json`に保存します。クライアントがバージョンを指定して読む構造化データだからです。`TASK.md`で時系列のテキストを持つのは、これまでどおり履歴だけです。`results`の各項目は次のとおりです。
+成果は、依頼者が見られるものとしてエージェントが`agboard result add`で届けるものです（[成果を届ける](../../guide/reference/cli.md#deliver-a-result)を参照）。成果は`TASK.md`ではなく`task.json`に保存します。クライアントがバージョンを指定して読む構造化データだからです。`TASK.md`で時系列のテキストを持つのは、これまでどおり履歴だけです。`results`の各項目は次のとおりです。
 
 | フィールド | 意味 |
 | --- | --- |
@@ -224,7 +224,7 @@ history:
 | `summary` | 1〜2,000文字の文章。公開の記録（`result add --published V`）には専用のフィールドがなく、先頭行が`Published: V`で`link`が必須です。`release doc`はこれを読みます。 |
 | `attachmentId` | 任意。画像が1枚だけの成果の、タスクの`attachments`にある画像のID。ファイルは添付画像のルートから読みます。画像が1枚の成果はこの項目で書くので、古いバージョンでもそのまま読めます。 |
 | `attachmentIds` | 任意。画像が2枚以上の成果の画像IDを、エージェントが指定した順に並べたもの（最大20枚）。この項目があればそちらから、なければ`attachmentId`から画像を読むので、1枚で書いた既存のデータもそのまま動きます。どちらの項目でも、成果が使っている画像は削除できません。 |
-| `link` | 任意。主な成果物のURLまたは保存場所。1行で1〜2,000文字。指定したまま保存し、Remote Agent Projectが開くことはありません。 |
+| `link` | 任意。主な成果物のURLまたは保存場所。1行で1〜2,000文字。指定したまま保存し、Agent Boardが開くことはありません。 |
 | `planId` | 任意。この成果が届ける[成果の予定](#result-plans)のID（`RP-<n>`。`result add --plan`）。予定を指定せずに記録した成果にはありません。予定との結び付きを保存する唯一の場所です。 |
 | `at` | 成果を記録したUTC時刻。 |
 
@@ -241,7 +241,7 @@ history:
 
 `maxSessions` は 1 以上の整数で、省略時は 3 です。スケジューラは `scheduler_work.agent_id` に、その実行や計画を待機列に入れた時点のエージェント ID を記録します。
 
-`<project>/.internal/connections.json`は`{formatVersion: 1, connections}`です。接続は`id`（`C-<hex>`）、`role`、`agentId`、`secretDigest`、`tool`、`sessionLabel`、`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`、`issuedAt`、`lastActivityAt`、`revokedAt`、`replacedBy`を持ち、ボードが自分の実行のために開いたagentの接続は`run`も持ちます。秘密値そのものは共有ファイルに書きません。ボードは、起動するセッションに`RAP_CONNECTION_SECRET`で渡します。
+`<project>/.internal/connections.json`は`{formatVersion: 1, connections}`です。接続は`id`（`C-<hex>`）、`role`、`agentId`、`secretDigest`、`tool`、`sessionLabel`、`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`、`issuedAt`、`lastActivityAt`、`revokedAt`、`replacedBy`を持ち、ボードが自分の実行のために開いたagentの接続は`run`も持ちます。秘密値そのものは共有ファイルに書きません。ボードは、起動するセッションに`AGBOARD_CONNECTION_SECRET`で渡します。
 
 `role`は`agent`か`orchestrator`です。`agent`の接続は、ボードが起動したセッションのために開くものです。`agentId`は働くエージェントで、オーケストレーター専用のフィールド（`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`）は`null`です。`orchestrator`の接続は、ユーザーが自分のチャットのために承認したものです。`agentId`は`null`で、`sessionKey`はチャットのセッション、`workingFolder`は作業フォルダー、`processPid`と`processFingerprint`（プロセスIDと起動時刻）はそのプロセスを示し、`approvedAt`はユーザーが承認した時刻です。orchestratorの接続を開くと、同じ`sessionKey`の有効な接続だけが取り消されます。agentの接続は置き換えられず、orchestratorはエージェントの有効な接続として数えられません。
 
@@ -332,7 +332,7 @@ createdAt: 2026-11-14T03:00:00Z
 
 ## モニター接続の設定
 
-ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.internal/monitor-connection.json`に保存します。このファイルはアプリのもので、PCの設定画面、`serve`、[`rap setup remote`](../../guide/reference/cli.md#save-the-remote-access-settings)だけが書き、手で編集するものではありません。共有領域には含まれないため、プロジェクトのバックアップには入りません。所有者だけが読み書きできる権限（OSにある場合は`0600`）でatomicに置き換えます。
+ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.internal/monitor-connection.json`に保存します。このファイルはアプリのもので、PCの設定画面、`serve`、[`agboard setup remote`](../../guide/reference/cli.md#save-the-remote-access-settings)だけが書き、手で編集するものではありません。共有領域には含まれないため、プロジェクトのバックアップには入りません。所有者だけが読み書きできる権限（OSにある場合は`0600`）でatomicに置き換えます。
 
 ```json
 {
@@ -350,9 +350,9 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 | `revision` | 保存のたびに増える。トークンだけを変えるコマンドラインからの保存でも増える。設定APIが、別の画面での変更を検出するために使い、動いているサーバーが、コマンドラインでの変更に気づくために使う。 |
 | `enabled` | 次の`serve`で接続を再び始めるか。停止すると`false`で保存する。 |
 | `provider` | 省略できる。`ngrok`（省略時の既定）か`tailscale`で、スマホがカンバンに届く方法。ほかの値はファイルを読めないものにする。 |
-| `domain` | 省略できる。エンドポイントを要求するngrokのドメインで、小文字のホスト名だけ。開始のたびに公開アドレスが同じになる。保存していないときは書かない。ホスト名でない値は、読み込み時に無視する。環境変数`RAP_NGROK_DOMAIN`があるときはそちらを使い、ファイルには書かない。 |
+| `domain` | 省略できる。エンドポイントを要求するngrokのドメインで、小文字のホスト名だけ。開始のたびに公開アドレスが同じになる。保存していないときは書かない。ホスト名でない値は、読み込み時に無視する。環境変数`AGBOARD_NGROK_DOMAIN`があるときはそちらを使い、ファイルには書かない。 |
 
-ファイルには、ngrokのトークン、スマホの合言葉、session、CSRFトークンを入れません。利用者が保存を選んだトークンは、代わりにこのPCの安全な保管場所（OSの資格情報ストア。service `remote-agent-project`、account `ngrok-authtoken`）に置きます。`monitor/config.json`はありません。
+ファイルには、ngrokのトークン、スマホの合言葉、session、CSRFトークンを入れません。利用者が保存を選んだトークンは、代わりにこのPCの安全な保管場所（OSの資格情報ストア。service `agent-board`、account `ngrok-authtoken`）に置きます。`monitor/config.json`はありません。
 
 ## 登録済みの端末
 
@@ -401,7 +401,7 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 
 ## プッシュ配信の台帳
 
-どの端末に何を送ったかは`<データ領域>/.internal/push-ledger.json`に記録します。再起動したときや、同じRemote Agent Projectのデータをもう一度読んだときに、同じ通知を2回送らないためです。ほかの内部ファイルと同じく、サーバーだけが書き込み、所有者だけが読める権限でアトミックに置き換え、共有領域には含みません。
+どの端末に何を送ったかは`<データ領域>/.internal/push-ledger.json`に記録します。再起動したときや、同じAgent Boardのデータをもう一度読んだときに、同じ通知を2回送らないためです。ほかの内部ファイルと同じく、サーバーだけが書き込み、所有者だけが読める権限でアトミックに置き換え、共有領域には含みません。
 
 ```json
 {
@@ -422,7 +422,7 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 - `key`はカンバン上の出来事1件を指します。`result:<バージョン>:<プロジェクト>:<タスク>`、`question:<id>:…`、`history:<n>:…`のいずれかで、通知の`tag`にもなります。
 - `state`は`sent`、`pending`（プッシュサービスが受け付けなかった。`retryAt`が次に試す時刻で、`payload`に再送するタイトル・本文・リンクのパス・tagを保持）、`skipped`（リモート接続が止まっていた）、`dropped`（拒否された、または5回試して諦めた）のいずれかです。
 - 古いバージョンが書いたファイルには、`periodicAt`や、キーが`periodic:<UNIX秒>`または`state:<…>`のエントリーが残っていることがあります。この項目は読み込んだあとに捨て、次の保存では書きません。エントリーは、ほかのものと同じように期限で消えます。
-- 終わったエントリーは14日間、最大2000件まで保持します。読めないファイルは空の台帳として扱い、保存に失敗しても無視します。Remote Agent Projectがこのファイルを待つことはありません。端末を削除すると、その端末のエントリーも消えます。
+- 終わったエントリーは14日間、最大2000件まで保持します。読めないファイルは空の台帳として扱い、保存に失敗しても無視します。Agent Boardがこのファイルを待つことはありません。端末を削除すると、その端末のエントリーも消えます。
 
 ## 定期サマリー
 
@@ -443,7 +443,7 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 
 ファイルは永続的な記録です。行は決して消さず、サマリーを片付けても、その行の`dismissed`を立てるだけです。
 
-一覧に残すサマリーは、プロジェクトごとに最大10件です（固定で、設定はありません）。サーバーはサマリーを書くたびに棚卸しをします。片付けていないサマリーを、日ごとの全ファイルをまたいで`to`の新しい順に数え、新しい10件より後ろのものすべてに`dismissed`を立てます。ゴミ箱の操作と同じ変更なので、行は消えません。一覧も、手書きの行や古いファイルがそれ以上あっても、片付けていないものの新しい10件までしか返しません。変更はプロジェクトの書き込みロックを取り、その時点のファイルを読み、対象の行だけを変えて、ファイルを原子的に置き換えます（読めない行はそのまま残します）。一覧は毎回ファイルを読むので、手で編集した内容もそのまま反映されます。`id`・`from`・`to`・`results`がそろった手書きの行は一覧に出て、読めない行は飛ばします。ウォッチャーは`notify/`を`docs/`と同じように扱います。Remote Agent Projectのデータとしては読み込まず、プロジェクトの`version`も変えませんが、中の変更はプロジェクトIDを`id`とする`messages`リソースの`summary`ファセットで`changed`として知らせるので、クライアントは一覧を読み直します。コードは`src/file_store/notify.rs`、スケジュールは`src/server/push_delivery/summary.rs`です。
+一覧に残すサマリーは、プロジェクトごとに最大10件です（固定で、設定はありません）。サーバーはサマリーを書くたびに棚卸しをします。片付けていないサマリーを、日ごとの全ファイルをまたいで`to`の新しい順に数え、新しい10件より後ろのものすべてに`dismissed`を立てます。ゴミ箱の操作と同じ変更なので、行は消えません。一覧も、手書きの行や古いファイルがそれ以上あっても、片付けていないものの新しい10件までしか返しません。変更はプロジェクトの書き込みロックを取り、その時点のファイルを読み、対象の行だけを変えて、ファイルを原子的に置き換えます（読めない行はそのまま残します）。一覧は毎回ファイルを読むので、手で編集した内容もそのまま反映されます。`id`・`from`・`to`・`results`がそろった手書きの行は一覧に出て、読めない行は飛ばします。ウォッチャーは`notify/`を`docs/`と同じように扱います。Agent Boardのデータとしては読み込まず、プロジェクトの`version`も変えませんが、中の変更はプロジェクトIDを`id`とする`messages`リソースの`summary`ファセットで`changed`として知らせるので、クライアントは一覧を読み直します。コードは`src/file_store/notify.rs`、スケジュールは`src/server/push_delivery/summary.rs`です。
 
 ## 通知設定
 
@@ -495,13 +495,13 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 | `theme.mode` | `light`か`dark`。既定は`light`。 |
 | `theme.accent` | 12色のいずれか: `blue`・`sky`・`cyan`・`teal`・`green`・`lime`・`yellow`・`orange`・`red`・`pink`・`purple`・`gray`。既定は`blue`。 |
 
-進行表もこのファイルを読みます。`rap progress --json`とHookは、保存した言語が英語以外のとき、表に`locale`を加え、エージェントがユーザーの言語で返答し続ける手がかりにします（[Hook・進捗・waitの出力](./agent-output.md#進行表)を参照）。READMEの言語と同じく、ファイルだけを読むのでサーバーが動いていなくても読め、ファイルがないか不正なときはフィールドを省くだけです。
+進行表もこのファイルを読みます。`agboard progress --json`とHookは、保存した言語が英語以外のとき、表に`locale`を加え、エージェントがユーザーの言語で返答し続ける手がかりにします（[Hook・進捗・waitの出力](./agent-output.md#進行表)を参照）。READMEの言語と同じく、ファイルだけを読むのでサーバーが動いていなくても読め、ファイルがないか不正なときはフィールドを省くだけです。
 
 保存では、送った項目だけを変えます。ほかの項目は保存済みの値を保ちます。後から保存した内容が優先され、競合の確認はありません。このファイルには秘密の値を含みません。トークン、合言葉、sessionは入りません。
 
 ## タスクのJSONとスナップショット
 
-CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。`task.json`のメタデータ（`results`を含み、常に配列として入ります）に、`history`・`description`・`body`・`acceptance`・`acceptanceError`・`resultPlans`・`resultPlansError`、表示用の`updatedAt`、`epic`（`{id, name, color}`または`null`）を加えたものです。読むときに導く項目は、`agentStatus`（保存した稼働状態で、待ちに置き換わることはありません）、`awaitingAnswer`（未回答の質問を参照している、またはその`questions`のfrontmatterを読めないときに真になる真偽値。担当者もレーンも問わず、アーカイブ済みのタスクでは偽）、`questionIds`（タスクの`questions`）・`questionsError`（そのfrontmatterが不正か）・`openQuestionIds`、そして`pendingRequestId`・`pendingReason`・`pendingChoices`です。最後の3つは、`awaitingAnswer`が真の間、IDが最も小さい未回答の質問から取り、それ以外は`null`と空です。`pendingRequestId`にはその質問のID（`Q-12`など）が入り、Remote Agent Projectは回答するときにこのIDを送ります。`requestAnswers`が履歴に現れることはありません。
+CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。`task.json`のメタデータ（`results`を含み、常に配列として入ります）に、`history`・`description`・`body`・`acceptance`・`acceptanceError`・`resultPlans`・`resultPlansError`、表示用の`updatedAt`、`epic`（`{id, name, color}`または`null`）を加えたものです。読むときに導く項目は、`agentStatus`（保存した稼働状態で、待ちに置き換わることはありません）、`awaitingAnswer`（未回答の質問を参照している、またはその`questions`のfrontmatterを読めないときに真になる真偽値。担当者もレーンも問わず、アーカイブ済みのタスクでは偽）、`questionIds`（タスクの`questions`）・`questionsError`（そのfrontmatterが不正か）・`openQuestionIds`、そして`pendingRequestId`・`pendingReason`・`pendingChoices`です。最後の3つは、`awaitingAnswer`が真の間、IDが最も小さい未回答の質問から取り、それ以外は`null`と空です。`pendingRequestId`にはその質問のID（`Q-12`など）が入り、Agent Boardは回答するときにこのIDを送ります。`requestAnswers`が履歴に現れることはありません。
 
 - スナップショットは、`project`・`version`・`cursor`・`epics`・`tasks`（それぞれ全履歴を持つ）・`problems`を一度の読み込みから返します。CLIのスナップショットは`nextTaskId`も含み、CLIのスナップショットとHookは`fetchedAt`を含みます。
 - プロジェクト一覧は`projects`（id・name・createdAt）と`catalogVersion`を返し、タスクは含みません。
@@ -517,30 +517,30 @@ CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。
 
 ## setupが書き込むファイル {#agent-settings}
 
-`rap setup`は独自の記録を持ちません。何が導入されているかは各エージェントのプラグインの一覧が示し、データ領域の外で変更するのは次のファイルだけです。
+`agboard setup`は独自の記録を持ちません。何が導入されているかは各エージェントのプラグインの一覧が示し、データ領域の外で変更するのは次のファイルだけです。
 
 | ファイル | 変更 |
 | --- | --- |
 | `$CODEX_HOME/config.toml`（通常は`~/.codex/config.toml`） | `sandbox_workspace_write.writable_roots`にデータフォルダを加えます。`workspace-write`で、権限プロファイルがないときだけです。 |
-| `$CODEX_HOME/rules/rap.rules` | 存在しないときに、`prefix_rule(pattern=["rap"], decision="allow")`を書いて作ります。フルアクセスでは書きません。 |
+| `$CODEX_HOME/rules/agboard.rules` | 存在しないときに、`prefix_rule(pattern=["agboard"], decision="allow")`を書いて作ります。フルアクセスでは書きません。 |
 | `$CLAUDE_CONFIG_DIR/settings.json`（通常は`~/.claude/settings.json`） | `permissions.additionalDirectories`にデータフォルダを加えます。 |
 
-- 変更するファイルは、先に同じ場所へ`<file>.rap-backup…`として、元のファイルのアクセス権のままバックアップします。新しく作るファイルは所有者だけが読み書きできます。
+- 変更するファイルは、先に同じ場所へ`<file>.agboard-backup…`として、元のファイルのアクセス権のままバックアップします。新しく作るファイルは所有者だけが読み書きできます。
 - Codexのhookの信頼は、`codex app-server`を通して、Codex自身が設定の`hooks.state`に保存します。
-- 導入したプラグインは、各エージェントがプラグインを置く場所にあり、rapはそこに書き込みません。
-- `rap update`は、これらのファイルを変更しません。
+- 導入したプラグインは、各エージェントがプラグインを置く場所にあり、agboardはそこに書き込みません。
+- `agboard update`は、これらのファイルを変更しません。
 
 ## フォルダの紐付け
 
-フォルダの紐付けは、実フォルダとProjectIdを対応づけ、Hookと`rap progress`が作業フォルダが属するプロジェクトを識別できるようにします。端末ローカルのデータ領域にだけ保存し、共有領域や追跡ファイルには保存しません。ProjectIdを保存するので、名前変更に追従し、同じ名前で作り直したプロジェクトへは移りません。最も近い紐付け済みの祖先フォルダを使います。存在しないフォルダ・壊れた紐付け・削除済みのProjectIdは、説明つきのエラーにします。
+フォルダの紐付けは、実フォルダとProjectIdを対応づけ、Hookと`agboard progress`が作業フォルダが属するプロジェクトを識別できるようにします。端末ローカルのデータ領域にだけ保存し、共有領域や追跡ファイルには保存しません。ProjectIdを保存するので、名前変更に追従し、同じ名前で作り直したプロジェクトへは移りません。最も近い紐付け済みの祖先フォルダを使います。存在しないフォルダ・壊れた紐付け・削除済みのProjectIdは、説明つきのエラーにします。
 
 ## プロジェクトのドキュメント
 
-`shared/projects/<project-id>/docs/`は、プロジェクトの文書のフォルダです。カンバンではなく利用者のものです。ファイルには形式も`formatVersion`も項目もなく、Remote Agent Projectは検証しません。
+`shared/projects/<project-id>/docs/`は、プロジェクトの文書のフォルダです。カンバンではなく利用者のものです。ファイルには形式も`formatVersion`も項目もなく、Agent Boardは検証しません。
 
 - **プロジェクトと一緒に作る。** `project create`と、プロジェクトを作るときの`init`は、新しいプロジェクトの一時フォルダの中に`docs/`と`README.md`を作り、それからフォルダを正式な名前に変えます。READMEは英語か日本語で、`.internal/preferences.json`のアプリの言語に合わせます（`ja`なら日本語、それ以外は英語）。文面は`src/docs/templates/`にあります。
 - **起動時に補う。** `serve`は、`docs/`がないプロジェクトに`docs/`とREADMEを作ります。すでにあるフォルダには触れないので、利用者が消したREADMEは消えたままです。ここでの失敗は無視します。フォルダがなければ空のツリーとして読むためです。
 - **プロジェクトと一緒に消える。** `project rm`はプロジェクトのフォルダを丸ごと削除し、`docs/`も消えます。退避はしません。既存のプロジェクトに対する`init`は`tasks/`と`epics/`だけを初期化するので、`docs/`は残ります。
-- **Remote Agent Projectのデータではない。** 監視は`docs/`の下をすべて無視し、ファイルはプロジェクトの`version`に含まれません（[変更の通知](../concepts/notifications.md)を参照）。編集しても`changed`は送られません。
+- **Agent Boardのデータではない。** 監視は`docs/`の下をすべて無視し、ファイルはプロジェクトの`version`に含まれません（[変更の通知](../concepts/notifications.md)を参照）。編集しても`changed`は送られません。
 - **ドキュメントのルートからは読むだけ。** ツリーはフォルダとファイルを一覧にし、ファイルのルートは2 MiB以下のUTF-8の`.md`と`.mdx`ファイルを読みます。画像のルートは10 MiB以下のPNG・JPEG・WebP・GIF・AVIF・SVGを返します。ファイルを書くルートはありません。編集は利用者が自分のエディターで行い、**エディターで開く**がそのエディターを起動します。[Web API](./web-api.md#プロジェクトのドキュメント)を参照してください。
 - **保存されたとおりに返す。** ファイルの読み込みは、ディスク上のバイト列をそのまま返します。改行コード、BOM、末尾の改行、フロントマターは変えません。`revision`は、`sha256:`とそのバイト列のSHA-256（16進数）です。

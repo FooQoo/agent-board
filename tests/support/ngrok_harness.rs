@@ -9,17 +9,15 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::watch::WatchMode;
-use remote_agent_project::server::monitor_connection::contracts::PublicOrigin;
-use remote_agent_project::server::monitor_connection::keychain::{TokenVault, VaultError};
-use remote_agent_project::server::monitor_connection::lifecycle::{
+use board_core::error::CliError;
+use board_core::file_store::watch::WatchMode;
+use board_core::server::monitor_connection::contracts::PublicOrigin;
+use board_core::server::monitor_connection::keychain::{TokenVault, VaultError};
+use board_core::server::monitor_connection::lifecycle::{
     Connector, FailureCode, MonitorEnv, OpenFailure, OpenFuture, OpenRequest, OpenedTunnel, Secret,
 };
-use remote_agent_project::server::push_delivery::{Outcome, PushTransport, Request, SendFuture};
-use remote_agent_project::server::{
-    MonitorOptions, MonitorReady, ServeConfig, run_until_with_monitor_in,
-};
+use board_core::server::push_delivery::{Outcome, PushTransport, Request, SendFuture};
+use board_core::server::{MonitorOptions, MonitorReady, ServeConfig, run_until_with_monitor_in};
 use serde_json::{Value, json};
 
 use super::support::server_thread;
@@ -245,7 +243,7 @@ impl TokenVault for MockVault {
 pub struct Opts {
     pub vault: Arc<MockVault>,
     pub env_token: bool,
-    /// `RAP_NGROK_DOMAIN`.
+    /// `AGBOARD_NGROK_DOMAIN`.
     pub env_domain: Option<String>,
     pub explicit: bool,
     pub mock: Arc<MockConnector>,
@@ -342,7 +340,7 @@ impl Server {
             &[
                 ("Origin", &origin),
                 ("Sec-Fetch-Site", "same-origin"),
-                ("X-Rap-Token", &self.token),
+                ("X-Agboard-Token", &self.token),
                 ("Content-Type", "application/json"),
             ],
             &body.to_string(),

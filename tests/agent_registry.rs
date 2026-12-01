@@ -3,14 +3,12 @@
 //! takes an agent over, and a running task returns to waiting when its connection ends or goes
 //! quiet.
 
-use chrono::{DateTime, Duration, TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
-};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::{
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::error::CliError;
+use board_core::file_store::{
     AgentRoles, ConnectionRole, FileStore, NewOrchestrator, STALE_RUN_SECONDS,
 };
+use chrono::{DateTime, Duration, TimeZone, Utc};
 
 #[path = "support/qa.rs"]
 mod qa;
@@ -282,7 +280,7 @@ fn a_claimed_name_a_made_up_secret_and_a_human_claim_grant_nothing() {
     ));
     // A secret nobody issued is not a connection, whatever the session says it is.
     assert!(matches!(
-        fx.run(id, "rapc_0000", t0()),
+        fx.run(id, "conn_0000", t0()),
         Err(CliError::NotConnected)
     ));
     assert!(matches!(fx.run(id, "", t0()), Err(CliError::NotConnected)));
@@ -429,11 +427,11 @@ fn a_run_state_without_a_connection_is_refused_for_the_default_agent() {
 }
 
 fn session_cmd(home: &std::path::Path, session: &str, args: &[&str]) -> std::process::Command {
-    let mut c = std::process::Command::new(env!("CARGO_BIN_EXE_rap"));
-    c.env("RAP_AUTOSTART", "0")
-        .env("RAP_HOME", home)
+    let mut c = std::process::Command::new(env!("CARGO_BIN_EXE_agboard"));
+    c.env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_HOME", home)
         .env("CLAUDE_CODE_SESSION_ID", session)
-        .env_remove("RAP_CONNECTION_SECRET")
+        .env_remove("AGBOARD_CONNECTION_SECRET")
         .current_dir(home)
         .args(args)
         .stdin(std::process::Stdio::null());
@@ -451,7 +449,7 @@ fn cli_runs_and_resumes_the_default_agents_card_on_its_connection() {
         .unwrap();
     let run = |args: &[&str]| {
         let output = session_cmd(fx._root.path(), "session-1", args)
-            .env("RAP_CONNECTION_SECRET", &secret)
+            .env("AGBOARD_CONNECTION_SECRET", &secret)
             .output()
             .unwrap();
         assert!(output.status.success(), "{output:?}");
@@ -690,8 +688,7 @@ fn an_answer_does_not_resume_a_card_on_a_stale_connection() {
     let secret = fx.connect("A-1", t0()).unwrap();
     let id = fx.paused_on_an_answered_question(&secret);
     // The connection shows no activity for longer than the stale limit.
-    let late =
-        t0() + chrono::Duration::seconds(remote_agent_project::file_store::STALE_RUN_SECONDS + 60);
+    let late = t0() + chrono::Duration::seconds(board_core::file_store::STALE_RUN_SECONDS + 60);
     fx.store
         .accept_message(&fx.project, "Q-1", Actor::Ai, late)
         .unwrap();
@@ -760,7 +757,7 @@ fn a_task_resolves_to_the_tool_of_its_agent() {
 
 // A running AI task whose history went quiet for 60 minutes returns to waiting (idle run).
 
-const IDLE: i64 = remote_agent_project::file_store::IDLE_RUN_MINUTES;
+const IDLE: i64 = board_core::file_store::IDLE_RUN_MINUTES;
 
 impl Fx {
     fn running_task(&self) -> (i64, String) {
@@ -1102,7 +1099,7 @@ fn agents_json(fx: &Fx) -> std::path::PathBuf {
 
 #[test]
 fn the_first_live_agent_with_a_role_takes_it_and_nothing_is_stored() {
-    use remote_agent_project::file_store::AgentRole;
+    use board_core::file_store::AgentRole;
     let fx = fx();
     let none = fx
         .store
@@ -1121,7 +1118,7 @@ fn the_first_live_agent_with_a_role_takes_it_and_nothing_is_stored() {
         picked(&fx),
         (Some(planner.id.clone()), Some(both.id.clone()))
     );
-    let file = || -> remote_agent_project::file_store::AgentsFile {
+    let file = || -> board_core::file_store::AgentsFile {
         serde_json::from_str(&std::fs::read_to_string(agents_json(&fx)).unwrap()).unwrap()
     };
     assert_eq!(
@@ -1156,7 +1153,7 @@ fn the_first_live_agent_with_a_role_takes_it_and_nothing_is_stored() {
 
 #[test]
 fn any_role_can_be_taken_from_any_agent_and_any_agent_can_be_deleted() {
-    use remote_agent_project::file_store::AgentRole;
+    use board_core::file_store::AgentRole;
     let fx = fx();
     let first = fx
         .store
@@ -1207,7 +1204,7 @@ fn any_role_can_be_taken_from_any_agent_and_any_agent_can_be_deleted() {
         .archive_agent(&fx.project, &other.id, t0())
         .unwrap();
     assert_eq!(picked(&fx), (None, None));
-    let file: remote_agent_project::file_store::AgentsFile =
+    let file: board_core::file_store::AgentsFile =
         serde_json::from_str(&std::fs::read_to_string(agents_json(&fx)).unwrap()).unwrap();
     assert!(matches!(
         file.agent_for_role(AgentRole::Planning, None),
@@ -1227,14 +1224,14 @@ fn a_card_without_an_agent_runs_with_the_first_execution_agent_and_an_assigned_c
         .register_agent(&fx.project, "Runner", EXECUTION, None, t0())
         .unwrap();
     // A card file that names no agent.
-    let dir = remote_agent_project::file_store::layout::task_dir(
+    let dir = board_core::file_store::layout::task_dir(
         &fx._root
             .path()
             .join("shared/projects")
             .join(fx.project.as_str()),
         loose,
     );
-    let path = remote_agent_project::file_store::layout::task_json(&dir);
+    let path = board_core::file_store::layout::task_json(&dir);
     let mut task: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     task.as_object_mut().unwrap().remove("agentId");
@@ -1281,7 +1278,7 @@ fn a_card_without_an_agent_runs_with_the_first_execution_agent_and_an_assigned_c
 
 #[test]
 fn a_project_without_an_agent_with_the_planning_role_has_no_planner() {
-    use remote_agent_project::file_store::PlanningAgent;
+    use board_core::file_store::PlanningAgent;
     let fx = fx();
     fx.store
         .register_agent(&fx.project, "Runner", EXECUTION, Some("codex"), t0())

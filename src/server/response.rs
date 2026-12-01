@@ -34,7 +34,7 @@ pub(crate) fn error_response(
     json_response(status, &body)
 }
 
-pub(crate) fn rap_error_response(error: &CliError) -> Response {
+pub(crate) fn runtime_error_response(error: &CliError) -> Response {
     let status = match error {
         CliError::TaskNotFound { .. }
         | CliError::ResultPlanNotFound { .. }

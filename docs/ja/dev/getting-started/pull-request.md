@@ -8,17 +8,17 @@
 
 - ソースコード、コードコメント、リポジトリの指示文書、英語のREADME(`README.md`)は英語で書きます。UIの翻訳リソース、`README.ja.md`、`CONTRIBUTING.ja.md`、ドキュメントサイトの日本語ページ(`docs/ja/**`)は対象の言語で書けます。英語が正本なので、日本語訳は同じ変更で更新します。それ以外の文書は英語で書きます。
 - 実装とテストはこのリポジトリに置きます。
-- コミットメッセージ、プルリクエストのタイトル、説明、コメントに、`#<番号>` の参照やローカルだけの情報を書かないでください。GitHubは `#<番号>` を同じ番号のプルリクエストやIssueへのリンクに変えますが、多くの場合それは無関係なものです。また、自分のマシンにしかないファイルは、ほかの人には開けません。規則は[AGENTS.md](https://github.com/FooQoo/remote-agent-project/blob/main/AGENTS.md#branches)にあります。プルリクエストの説明は、[プルリクエストのテンプレート](https://github.com/FooQoo/remote-agent-project/blob/main/.github/pull_request_template.md)の見出しに沿って書きます。
+- コミットメッセージ、プルリクエストのタイトル、説明、コメントに、`#<番号>` の参照やローカルだけの情報を書かないでください。GitHubは `#<番号>` を同じ番号のプルリクエストやIssueへのリンクに変えますが、多くの場合それは無関係なものです。また、自分のマシンにしかないファイルは、ほかの人には開けません。規則は[AGENTS.md](https://github.com/FooQoo/agent-board/blob/main/AGENTS.md#branches)にあります。プルリクエストの説明は、[プルリクエストのテンプレート](https://github.com/FooQoo/agent-board/blob/main/.github/pull_request_template.md)の見出しに沿って書きます。
 - プロダクションのソースファイル(`src/**/*.rs`と、`web/src/`配下の`.ts`・`.tsx`)は、1ファイル300行以内に収めます。テストとスタイルには上限はありません。
   - Rust: `tests/file_size.rs`が確認し、`#[cfg(test)]`モジュールより前の行だけを数えます。
   - Web画面: `web/biome.json`のBiomeのルール`noExcessiveLinesPerFile`が確認するので、`pnpm --dir web check`で検出されます。同じコマンドが、続けて`web/src/`のimportの層と循環も検査します（[Webコードの置き場所](../concepts/server-and-ui.md#webコードの置き場所)）。
   - どうしても長いままにするファイルは、先頭行に理由つきでその旨を書きます。Rustでは`// file-size: allow (理由)`、Web画面では`// biome-ignore lint/style/noExcessiveLinesPerFile: 理由`です。この指定をしたファイルには上限がかからないので、できるだけ責務ごとに分けてください。Rustのテストは、理由のない指定や、上限に収まっているファイルに残った指定も失敗にします。
-- `docs/dev/reference/`の開発者向けリファレンスは、Remote Agent Projectの現在の仕組みを記述します。振る舞いを変えるときは、同じ変更でリファレンスと`docs/ja/dev/reference/`の日本語訳を更新します。
+- `docs/dev/reference/`の開発者向けリファレンスは、Agent Boardの現在の仕組みを記述します。振る舞いを変えるときは、同じ変更でリファレンスと`docs/ja/dev/reference/`の日本語訳を更新します。
 - Hook、設定、スクリプト、文書、生成物に、マシン固有の絶対パスをコミットしないでください。個人のホームディレクトリやローカルのチェックアウト先も含みます。
 - プロジェクトのファイルや実行ファイルにはリポジトリ相対のパス、インストール済みのコマンドには`PATH`、実行時に解決する値には環境変数を使います。マシン固有の設定は、Gitの追跡対象から除外したローカルファイルに置きます。
 - コミット前にステージした差分を確認し、`/Users/`や`/home/`などの個人のパスを取り除きます。変更したHookのコマンドが、特定の利用者のディレクトリ構成に依存せずに動くことを確かめます。
-- `rap`のコマンドや進行表のトップレベルのフィールドを足すときは、エージェントが忘れうるものを作るかどうかを判断します。忘れごとのルールを足すか、`src/nudge/coverage.rs`に理由つきで`NoRule`を記録します。そうするまでテストが失敗します。[機能を足すとき](../concepts/agents.md#機能を足すとき)を参照してください。
-- `rap` CLIのテキストオプションは、値をちょうど1つ取り、次のフラグを値として取り込まないように定義します。`allow_hyphen_values`、`trailing_var_arg`、`last(true)`は使いません。`-`で始まるテキストは、`--opt=- text`の形、ファイル、または標準入力を表す`-`で渡します。複数の値を取るオプションや引数（`num_args`が1を超えるもの）と、値を区切り文字で分けるもの（`value_delimiter`）は、レビューの対象です。理由を添えて`tests/cli_invariants.rs`の許可リストに載せます。このテストはコマンドツリー全体を調べます。また`tests/docs_examples.rs`は、ドキュメント、スキルのページ、README、ヘルプテキストにある`rap`の例をすべて構文解析するので、古くなった例はビルドを失敗させます。
+- `agboard`のコマンドや進行表のトップレベルのフィールドを足すときは、エージェントが忘れうるものを作るかどうかを判断します。忘れごとのルールを足すか、`src/nudge/coverage.rs`に理由つきで`NoRule`を記録します。そうするまでテストが失敗します。[機能を足すとき](../concepts/agents.md#機能を足すとき)を参照してください。
+- `agboard` CLIのテキストオプションは、値をちょうど1つ取り、次のフラグを値として取り込まないように定義します。`allow_hyphen_values`、`trailing_var_arg`、`last(true)`は使いません。`-`で始まるテキストは、`--opt=- text`の形、ファイル、または標準入力を表す`-`で渡します。複数の値を取るオプションや引数（`num_args`が1を超えるもの）と、値を区切り文字で分けるもの（`value_delimiter`）は、レビューの対象です。理由を添えて`tests/cli_invariants.rs`の許可リストに載せます。このテストはコマンドツリー全体を調べます。また`tests/docs_examples.rs`は、ドキュメント、スキルのページ、README、ヘルプテキストにある`agboard`の例をすべて構文解析するので、古くなった例はビルドを失敗させます。
 
 ## 画面の設計と変更
 
@@ -53,19 +53,22 @@ pnpm --dir web test
 pnpm --dir web typecheck:storybook
 pnpm --dir web test:storybook
 pnpm --dir web build-storybook
+node scripts/brand/generate.mjs --check
+node scripts/brand/check.mjs
 ```
 
 Webのフォーマットを適用するには`pnpm --dir web format`を実行します。手元でカバレッジを測るには、Webは`pnpm --dir web test:coverage`（結果は`web/coverage/`に出ます）、Rustは`cargo llvm-cov nextest`を実行します（[cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov)は`cargo install cargo-llvm-cov --locked`でインストールします）。
 
-[CIのワークフロー](https://github.com/FooQoo/remote-agent-project/blob/main/.github/workflows/ci.yml)は、プルリクエストと`main`へのpushのたびに、同じ確認を実行します。
+[CIのワークフロー](https://github.com/FooQoo/agent-board/blob/main/.github/workflows/ci.yml)は、プルリクエストと`main`へのpushのたびに、同じ確認を実行します。
 
+- ブランドのジョブは、`node scripts/brand/generate.mjs --check`（生成するファイル（プラグイン、マーケットプレイスのカタログ、`Cargo.toml`、Webのブランドのモジュール）が`brand.toml`と合わないと失敗）と、`node scripts/brand/check.mjs`（trackedファイルが以前のブランドの名前を含むと失敗）を実行します。[ブランド](../reference/code-map.md#ブランド)を参照してください。
 - Rustのジョブは、Linux（`ubuntu-latest`）で`cargo fmt`、`cargo clippy`、`cargo nextest run`を実行します。
 - Webのジョブは、型チェック、リンター、単体テスト、Storybookのテストとビルドを実行します。Chromiumとそのシステムライブラリがあらかじめ入っている公式Playwrightコンテナイメージの中で動くため、ブラウザのインストールはしません。
-- E2Eビルドのジョブは、WebのUIとCLI、およびスマホ向けのスペックが使うテスト用バイナリ`monitor_phone_serve`を一度だけビルドし、成果物としてアップロードします。続くE2Eのジョブは、LinuxでPlaywrightのアプリのスイート（`pnpm --dir e2e test`）を実行します。スイートは5つのシャードに分け、Playwrightのコンテナイメージの中で並行して実行します。各シャードは成果物をダウンロードして`RAP_E2E_PREBUILT=1`を設定するため、グローバルセットアップはビルドを省き、`RAP_E2E_BINARY`と`RAP_E2E_PHONE_BACKEND`が指すバイナリを使います（イメージにRustのツールチェーンはありません）。どちらのジョブも、すべてのプルリクエスト、`main`へのpush、手動実行で動きます。
+- E2Eビルドのジョブは、WebのUIとCLI、およびスマホ向けのスペックが使うテスト用バイナリ`monitor_phone_serve`を一度だけビルドし、成果物としてアップロードします。続くE2Eのジョブは、LinuxでPlaywrightのアプリのスイート（`pnpm --dir e2e test`）を実行します。スイートは5つのシャードに分け、Playwrightのコンテナイメージの中で並行して実行します。各シャードは成果物をダウンロードして`AGBOARD_E2E_PREBUILT=1`を設定するため、グローバルセットアップはビルドを省き、`AGBOARD_E2E_BINARY`と`AGBOARD_E2E_PHONE_BACKEND`が指すバイナリを使います（イメージにRustのツールチェーンはありません）。どちらのジョブも、すべてのプルリクエスト、`main`へのpush、手動実行で動きます。
 - イメージのタグ（`mcr.microsoft.com/playwright:v<バージョン>-noble`、ダイジェストで固定）は、`web/package.json`と`e2e/package.json`のPlaywrightのバージョンと一致させます。Playwrightを更新するときは、同じ変更で`ci.yml`の2つのコンテナのジョブのタグも更新します。
-- カバレッジのジョブは、Rustのテストを`cargo llvm-cov nextest`で、Webの単体テストを`pnpm --dir web test:coverage`で計測し、両方の結果を[Codecov](https://codecov.io/gh/FooQoo/remote-agent-project)に送ります。数値を報告するだけで、カバレッジが低くても実行は失敗しません。
+- カバレッジのジョブは、Rustのテストを`cargo llvm-cov nextest`で、Webの単体テストを`pnpm --dir web test:coverage`で計測し、両方の結果を[Codecov](https://codecov.io/gh/FooQoo/agent-board)に送ります。数値を報告するだけで、カバレッジが低くても実行は失敗しません。
 
-プルリクエストに新しいコミットが届くと、実行中のCIは取り消されます。`main`のCIは取り消されず、新しいpushは前の実行が終わるのを待ちます。そのため、マージのたびに最後まで走ったCIが残ります。プルリクエストがマージまたはクローズされると、[Cancel CI of a closed pull request](https://github.com/FooQoo/remote-agent-project/blob/main/.github/workflows/cancel-closed-pr.yml)のワークフローがそのプルリクエストの残りのCIとRelease buildを取り消します。これで、`main`のCIが必要とするmacOSのランナーを占有し続けることはありません。
+プルリクエストに新しいコミットが届くと、実行中のCIは取り消されます。`main`のCIは取り消されず、新しいpushは前の実行が終わるのを待ちます。そのため、マージのたびに最後まで走ったCIが残ります。プルリクエストがマージまたはクローズされると、[Cancel CI of a closed pull request](https://github.com/FooQoo/agent-board/blob/main/.github/workflows/cancel-closed-pr.yml)のワークフローがそのプルリクエストの残りのCIとRelease buildを取り消します。これで、`main`のCIが必要とするmacOSのランナーを占有し続けることはありません。
 
 マージする前に、RustとWebのジョブが成功していることを確かめます。アプリの動作に関わる変更では、手元で`pnpm --dir e2e test`も実行します。E2Eのジョブが失敗したときは、失敗したシャードのトレースが`e2e-results-<シャード>`という成果物として実行結果に添付されます。
 
@@ -74,10 +77,10 @@ Rustのテストは[cargo-nextest](https://nexte.st/)で実行します（`cargo
 テストの規則:
 
 - マシンのタイムゾーンに依存させないため、`TZ`を付ける必要はありません。Webのテストは UTC で動きます（`web/vite.config.ts`と`web/vitest.storybook.config.ts`で設定し、Storyではブラウザのタイムゾーンも UTC にします）。Rustのローカル時刻のテストは、タイムゾーンを引数に取る関数を通して確かめます。
-- 既定のデータ領域は使いません。各テストが`RAP_HOME`を一時ディレクトリに設定します。
-- `rap`のバイナリを実行するテストは`RAP_AUTOSTART=0`を設定し、待つコマンドやHookが勝手にサーバーを起動しないようにします。あわせて`RAP_OPEN_BROWSER=0`を設定し、何もブラウザーを開かないようにします。Playwrightの設定は、スイート全体にこの二つを設定します。自動起動そのものの試験は`RAP_AUTOSTART`を設定せず、`RAP_AUTOSTART_PORT=0`を設定し、起動したサーバーをすべて止めます。`setup remote`や`show remote`を実行する試験は`RAP_KEYCHAIN=none`を設定し、OSのキーチェーンを読み書きしないようにします。カンバンを開く処理の試験は、`tests/open_board.rs`のように`RAP_BROWSER_OPENER`をアドレスを記録するスクリプトに向けます。本物のブラウザーを開く試験はありません。
-- `rap serve`を起動するテストは`RAP_WATCH=poll`を設定します。テスト内で起動するサーバーは`server::run_until_in`と`WatchMode::Poll`で起動します。プラットフォームのファイルイベントを使うのは`tests/file_watch.rs`だけです。
-- `rap serve`は`127.0.0.1`だけで待ち受けます。ポート7420は使わず、空いているポートかポート0を使い、接続先には`localhost`ではなく`http://127.0.0.1:<port>/`を使います。
+- 既定のデータ領域は使いません。各テストが`AGBOARD_HOME`を一時ディレクトリに設定します。
+- `agboard`のバイナリを実行するテストは`AGBOARD_AUTOSTART=0`を設定し、待つコマンドやHookが勝手にサーバーを起動しないようにします。あわせて`AGBOARD_OPEN_BROWSER=0`を設定し、何もブラウザーを開かないようにします。Playwrightの設定は、スイート全体にこの二つを設定します。自動起動そのものの試験は`AGBOARD_AUTOSTART`を設定せず、`AGBOARD_AUTOSTART_PORT=0`を設定し、起動したサーバーをすべて止めます。`setup remote`や`show remote`を実行する試験は`AGBOARD_KEYCHAIN=none`を設定し、OSのキーチェーンを読み書きしないようにします。カンバンを開く処理の試験は、`tests/open_board.rs`のように`AGBOARD_BROWSER_OPENER`をアドレスを記録するスクリプトに向けます。本物のブラウザーを開く試験はありません。
+- `agboard serve`を起動するテストは`AGBOARD_WATCH=poll`を設定します。テスト内で起動するサーバーは`server::run_until_in`と`WatchMode::Poll`で起動します。プラットフォームのファイルイベントを使うのは`tests/file_watch.rs`だけです。
+- `agboard serve`は`127.0.0.1`だけで待ち受けます。ポート7420は使わず、空いているポートかポート0を使い、接続先には`localhost`ではなく`http://127.0.0.1:<port>/`を使います。
 - テストは今の製品の振る舞いを確かめます。機能を削るときはそのテストも一緒に消し、削ったルート・項目・画面がなくなったことを確かめるテストは足しません。
 
 Playwrightのテストは`e2e/`にあります。初回は`pnpm --dir e2e install --frozen-lockfile`で依存関係を、`pnpm --dir e2e exec playwright install chromium`でブラウザをインストールします。
@@ -86,10 +89,10 @@ Playwrightのテストは`e2e/`にあります。初回は`pnpm --dir e2e instal
 
 アプリのテストは、複数のPlaywrightワーカーでテストファイルを並行して実行します。
 
-- ワーカーごとに、一時的なデータ領域と、ポート0で起動した`rap serve`を1つずつ持ちます。固定のポートは使わないため、2つのチェックアウトで同時に実行できます。
-- ワーカー数の既定値はCPU数の半分です。変えるときは`RAP_E2E_WORKERS`を設定するか、`--workers`を指定します。1つのファイルのテストは同じワーカーのカンバンを共有するため、1つのワーカーで順に実行されます。
-- 別の`rap`バイナリを使うときは`RAP_E2E_BINARY`を指定します。`RAP_E2E_PREBUILT=1`（CIで使います）を設定すると、グローバルセットアップはビルドをせず、`RAP_E2E_BINARY`と`RAP_E2E_PHONE_BACKEND`が既存のファイルを指していることを求めます。`RAP_E2E_HOME`と`RAP_E2E_MAIN_URL`はワーカーのフィクスチャが設定するので、自分では設定しません。
-- 結果とトレースは、システムの一時ディレクトリにある`remote-agent-project-e2e-results-<チェックアウト>`に、チェックアウトごとに保存されます。
+- ワーカーごとに、一時的なデータ領域と、ポート0で起動した`agboard serve`を1つずつ持ちます。固定のポートは使わないため、2つのチェックアウトで同時に実行できます。
+- ワーカー数の既定値はCPU数の半分です。変えるときは`AGBOARD_E2E_WORKERS`を設定するか、`--workers`を指定します。1つのファイルのテストは同じワーカーのカンバンを共有するため、1つのワーカーで順に実行されます。
+- 別の`agboard`バイナリを使うときは`AGBOARD_E2E_BINARY`を指定します。`AGBOARD_E2E_PREBUILT=1`（CIで使います）を設定すると、グローバルセットアップはビルドをせず、`AGBOARD_E2E_BINARY`と`AGBOARD_E2E_PHONE_BACKEND`が既存のファイルを指していることを求めます。`AGBOARD_E2E_HOME`と`AGBOARD_E2E_MAIN_URL`はワーカーのフィクスチャが設定するので、自分では設定しません。
+- 結果とトレースは、システムの一時ディレクトリにある`agent-board-e2e-results-<チェックアウト>`に、チェックアウトごとに保存されます。
 
 アプリのテストを書くときは、次の点を守ります。
 

@@ -70,35 +70,35 @@ The monitor updates itself when the PC saves a change. To read the latest data a
 
 The page and the data responses are never cached. The browser keeps the scripts and styles, so later visits download only the page and the data. The monitor has no offline snapshot cache or service worker.
 
-After you install a new version and restart `rap serve`, an open monitor reloads itself to show the new UI. If you have answers that are not sent or a task drawer open, it waits until you send or clear the answers, or close the drawer. When disconnected, the page reports the connection state.
+After you install a new version and restart `agboard serve`, an open monitor reloads itself to show the new UI. If you have answers that are not sent or a task drawer open, it waits until you send or clear the answers, or close the drawer. When disconnected, the page reports the connection state.
 
 ## Before you start
 
-You need an ngrok account and its authtoken. The **Remote connection** dialog has a button that opens the ngrok page where you copy the token. Remote Agent Project opens the address without any of ngrok's Traffic Policy features, including its Google sign-in (OAuth), which a free ngrok account cannot use. A free account can therefore run the monitor; the other limits and terms of your ngrok plan still apply.
+You need an ngrok account and its authtoken. The **Remote connection** dialog has a button that opens the ngrok page where you copy the token. Agent Board opens the address without any of ngrok's Traffic Policy features, including its Google sign-in (OAuth), which a free ngrok account cannot use. A free account can therefore run the monitor; the other limits and terms of your ngrok plan still apply.
 
-Remote Agent Project uses ngrok to open a public HTTPS address that leads to the board, behind the passcode. The PC's own address of the board stays on `127.0.0.1`. Never expose the board to the public Internet and never use router port forwarding. ngrok ends the HTTPS connection, so ngrok can process the traffic; the connection is not end-to-end encrypted between your PC and your phone.
+Agent Board uses ngrok to open a public HTTPS address that leads to the board, behind the passcode. The PC's own address of the board stays on `127.0.0.1`. Never expose the board to the public Internet and never use router port forwarding. ngrok ends the HTTPS connection, so ngrok can process the traffic; the connection is not end-to-end encrypted between your PC and your phone.
 
 ## Choose ngrok or Tailscale {#choose-a-way}
 
-Remote Agent Project can reach your phone in two ways. You choose one in the **Remote connection** dialog, or with `rap setup remote`; ngrok is the default.
+Agent Board can reach your phone in two ways. You choose one in the **Remote connection** dialog, or with `agboard setup remote`; ngrok is the default.
 
 | | ngrok | Tailscale |
 | --- | --- | --- |
 | Address | A public HTTPS address from your ngrok account | The `ts.net` address of this PC, reachable only from devices on your own Tailscale network |
 | You need | An ngrok account and its authtoken | The Tailscale app on the PC and on the phone, signed in to the same network, with MagicDNS and HTTPS certificates turned on |
 | Token | Yes | None |
-| Request limit | The free plan has a limit on requests | None from Remote Agent Project |
+| Request limit | The free plan has a limit on requests | None from Agent Board |
 
 Both ways use the same passcode, registered phones, and notifications. Only the way the phone reaches the PC differs. Because the address differs, switching from one to the other makes the phone a new device: enter the passcode again and turn notifications on again.
 
-To use Tailscale, install Tailscale on the PC and the phone and sign in with the same account. In the Tailscale admin console, turn on MagicDNS and HTTPS certificates for your network. Then open **Remote connection**, choose **Tailscale**, and choose **Save and connect**. The dialog hides the token and the domain, which belong to ngrok. If Tailscale is not installed, not signed in, or has no HTTPS certificates, the dialog says which and does not connect. It also does not connect when another program already serves HTTPS on this PC through Tailscale, so that program is never replaced; turn that one off first, for example with `tailscale serve --https=443 off`. The phone must have Tailscale turned on to open the address. `rap setup remote` checks the same things when you choose Tailscale and tells you what to do next, without blocking the save. If Tailscale is not installed, install either the Tailscale Mac app (`brew install --cask tailscale-app`, the App Store, or tailscale.com) or the Homebrew command-line tool (`brew install tailscale`, then `sudo brew services start tailscale`); the two cannot be used together. Then sign in, using the app or `tailscale up`, and turn on MagicDNS and HTTPS Certificates at <https://login.tailscale.com/admin/dns>.
+To use Tailscale, install Tailscale on the PC and the phone and sign in with the same account. In the Tailscale admin console, turn on MagicDNS and HTTPS certificates for your network. Then open **Remote connection**, choose **Tailscale**, and choose **Save and connect**. The dialog hides the token and the domain, which belong to ngrok. If Tailscale is not installed, not signed in, or has no HTTPS certificates, the dialog says which and does not connect. It also does not connect when another program already serves HTTPS on this PC through Tailscale, so that program is never replaced; turn that one off first, for example with `tailscale serve --https=443 off`. The phone must have Tailscale turned on to open the address. `agboard setup remote` checks the same things when you choose Tailscale and tells you what to do next, without blocking the save. If Tailscale is not installed, install either the Tailscale Mac app (`brew install --cask tailscale-app`, the App Store, or tailscale.com) or the Homebrew command-line tool (`brew install tailscale`, then `sudo brew services start tailscale`); the two cannot be used together. Then sign in, using the app or `tailscale up`, and turn on MagicDNS and HTTPS Certificates at <https://login.tailscale.com/admin/dns>.
 
 ## How the passcode protects the monitor
 
-The monitor is guarded by a 4-digit passcode. Remote Agent Project does not use Google authentication or ngrok's sign-in, and it keeps no list of allowed accounts.
+The monitor is guarded by a 4-digit passcode. Agent Board does not use Google authentication or ngrok's sign-in, and it keeps no list of allowed accounts.
 
-- Each time the connection starts, Remote Agent Project makes a new passcode from the operating system's random source, from `0000` to `9999`. It is kept in memory only: it is not saved to a file, logged, or put in the monitor page.
-- You see it on the PC only: in the **Remote connection** dialog, in step 2 **Enter the passcode**, and on the startup line of `rap serve --monitor ngrok`.
+- Each time the connection starts, Agent Board makes a new passcode from the operating system's random source, from `0000` to `9999`. It is kept in memory only: it is not saved to a file, logged, or put in the monitor page.
+- You see it on the PC only: in the **Remote connection** dialog, in step 2 **Enter the passcode**, and on the startup line of `agboard serve --monitor ngrok`.
 - The phone opens the address, asks for the passcode, and shows nothing of the board until the passcode is right. The connection then lasts up to 12 hours, after which the phone asks for the passcode again.
 - After 5 wrong passcodes in a row, the monitor stops accepting any passcode, even the right one. Stop the connection and connect again (or restart `serve`) to get a new passcode and a fresh count.
 
@@ -110,9 +110,9 @@ A 4-digit passcode has only 10,000 possibilities, so it is weaker than signing i
 - Stop the connection when you are not using it.
 - Without a fixed domain, the address is one that ngrok chooses at random. It is harder to find, though it is not a secret you can rely on. With a fixed domain (see below) the address stays the same, so anyone who has seen it once can find it again; the passcode, which changes at every start, is what protects the board.
 
-Because ngrok adds nothing for Remote Agent Project to check, the monitor checks two things itself: the request names exactly the public address, and the passcode. ngrok ends the HTTPS connection and can see the traffic, and anyone who manages your ngrok account can change how the address is served. The passcode does not protect against them.
+Because ngrok adds nothing for Agent Board to check, the monitor checks two things itself: the request names exactly the public address, and the passcode. ngrok ends the HTTPS connection and can see the traffic, and anyone who manages your ngrok account can change how the address is served. The passcode does not protect against them.
 
-A program that is already running on your PC can send requests straight to the monitor's local port without going through ngrok. It still needs the passcode to read anything, but it can use up the 5 tries, which closes the monitor to the phone until you stop and connect again. Remote Agent Project trusts the person who uses the PC, so it adds no further protection against this. Run the connection only on a PC you trust.
+A program that is already running on your PC can send requests straight to the monitor's local port without going through ngrok. It still needs the passcode to read anything, but it can use up the 5 tries, which closes the monitor to the phone until you stop and connect again. Agent Board trusts the person who uses the PC, so it adds no further protection against this. Run the connection only on a PC you trust.
 
 ## Connect from the PC
 
@@ -127,20 +127,20 @@ While it connects, the dialog shows **Connecting to ngrok…** in place of the t
 
 The passcode is shown only while the connection is running. It is new every time the connection starts, so a stopped or failed connection has none.
 
-To give someone the address and passcode while the connection is up, run `rap --project "<name>" show remote`; it prints both on this PC only. See [Give the phone address and passcode](../reference/cli#give-the-phone-address-and-passcode). You can also ask your agent for the remote access URL; the plugin's `remote` skill (`/rap:remote` in Claude Code) runs the same command and replies with both, and it never starts the connection. Sharing the passcode in a chat gives everyone who reads that chat access to the board until you stop the connection.
+To give someone the address and passcode while the connection is up, run `agboard --project "<name>" show remote`; it prints both on this PC only. See [Give the phone address and passcode](../reference/cli#give-the-phone-address-and-passcode). You can also ask your agent for the remote access URL; the plugin's `remote` skill (`/agboard:remote` in Claude Code) runs the same command and replies with both, and it never starts the connection. Sharing the passcode in a chat gives everyone who reads that chat access to the board until you stop the connection.
 
 If ngrok cannot be reached, the dialog says so and gives the reason. Check the token and the internet connection, then choose **Save and connect** again. The board on the PC keeps working.
 
 ## Where the token is kept
 
-- A token you type is used only while Remote Agent Project is running and is not saved.
-- To keep it, select **Save the token on this PC** before you connect, or pipe it to `rap setup remote --token-stdin`. The token is stored in this PC's secure storage, the one your operating system provides. It is never written to the data folder.
+- A token you type is used only while Agent Board is running and is not saved.
+- To keep it, select **Save the token on this PC** before you connect, or pipe it to `agboard setup remote --token-stdin`. The token is stored in this PC's secure storage, the one your operating system provides. It is never written to the data folder.
 - If the `NGROK_AUTHTOKEN` environment variable is set, it takes priority over a saved token. The dialog then says it is using the environment variable, and you can leave the token field empty.
 - A saved token is shown as saved in this PC's secure storage. Choose **Delete the saved token** to remove it.
-- After Remote Agent Project is updated or reinstalled, the operating system may ask whether Remote Agent Project may use the saved token. The board keeps working while it asks. Once you answer, the dialog shows the saved token.
+- After Agent Board is updated or reinstalled, the operating system may ask whether Agent Board may use the saved token. The board keeps working while it asks. Once you answer, the dialog shows the saved token.
 - If the PC has no usable secure storage, the dialog says **This PC cannot save the token. Enter it each time.** and the save option is unavailable. Enter the token each time you connect.
 
-Whether the connection stays on is stored in Remote Agent Project's internal area. You do not edit a file for it. The passcode is not stored anywhere.
+Whether the connection stays on is stored in Agent Board's internal area. You do not edit a file for it. The passcode is not stored anywhere.
 
 ## Open it on the phone
 
@@ -166,7 +166,7 @@ Knowing the address is not enough to read the board. A wrong passcode is refused
 
 ## Pause and resume
 
-Choose **Pause connection** in the dialog to stop public access. The dialog shows **Paused**, and the saved token and the registered phones stay on this PC. No phone can read the board or send answers while it is paused, registered or not, and the connection stays off the next time Remote Agent Project starts. To resume with the saved token, choose **Resume**: registered phones come back without the passcode if the address is the same as when they registered (always with an ngrok domain; without one, ngrok may choose a new address), and a new passcode is made for phones that are not registered yet. To use another token, choose **Change settings**, paste the token, and choose **Save and connect**.
+Choose **Pause connection** in the dialog to stop public access. The dialog shows **Paused**, and the saved token and the registered phones stay on this PC. No phone can read the board or send answers while it is paused, registered or not, and the connection stays off the next time Agent Board starts. To resume with the saved token, choose **Resume**: registered phones come back without the passcode if the address is the same as when they registered (always with an ngrok domain; without one, ngrok may choose a new address), and a new passcode is made for phones that are not registered yet. To use another token, choose **Change settings**, paste the token, and choose **Save and connect**.
 
 ## Registered phones
 
@@ -176,7 +176,7 @@ Choose **Remove** to unregister a phone. It is signed out at once, even in the m
 
 If the connection drops, for example because the PC slept or the network changed, pause it and resume. To use another token while connected, choose **Reset token**, which shows the setup again, enter the new token, and choose **Save and connect**. This replaces the connection, so the phone has to enter the new passcode. Closing the dialog instead leaves the connection as it was.
 
-When the connection was left on, it starts again the next time Remote Agent Project starts, as long as a token is available from the environment or this PC's secure storage. Without one, the dialog asks for the token.
+When the connection was left on, it starts again the next time Agent Board starts, as long as a token is available from the environment or this PC's secure storage. Without one, the dialog asks for the token.
 
 ## Use the board as a Home Screen app {#home-screen-app}
 
@@ -186,13 +186,13 @@ Adding the board's address to the phone's Home Screen gives it an icon of its ow
 
 1. Open the board's address in Safari.
 2. Tap Share, choose **Add to Home Screen**, and add it.
-3. Open **Remote Agent Project** from the Home Screen icon, not from Safari.
+3. Open **Agent Board** from the Home Screen icon, not from Safari.
 
 **Android (Chrome)**
 
 1. Open the board's address in Chrome.
 2. Open the Chrome menu and choose **Add to Home screen** (on some versions, **Install app**), then confirm.
-3. Open **Remote Agent Project** from the Home Screen icon.
+3. Open **Agent Board** from the Home Screen icon.
 
 The Home Screen app is the same board as in the browser, with the same address, passcode, and session. Because ngrok chooses a new address at every start unless you set a domain, the icon opens the old address after the connection restarts; see [Keep the same address](#keep-the-same-address). On an iPhone, a link to a web page, such as a result's link, opens in Safari rather than inside the app.
 
@@ -224,7 +224,7 @@ If one change matches several of the kinds you chose, for example a question tha
 
 ### Turn them off or remove the phone
 
-To turn them off, choose **Turn off** in the same dialog. If you chose Don't Allow, the board keeps working; to allow notifications later, open the phone's own settings, choose Remote Agent Project, and turn on Notifications. Removing the phone in the dialog on the PC (see [Registered phones](#registered-phones)) also stops its notifications, and they keep working after the PC restarts.
+To turn them off, choose **Turn off** in the same dialog. If you chose Don't Allow, the board keeps working; to allow notifications later, open the phone's own settings, choose Agent Board, and turn on Notifications. Removing the phone in the dialog on the PC (see [Registered phones](#registered-phones)) also stops its notifications, and they keep working after the PC restarts.
 
 ### When nothing is sent
 
@@ -232,24 +232,24 @@ Notifications carry a link, so they are sent only while the remote connection is
 
 ## Check that ngrok keeps no traffic content
 
-ngrok's Traffic Inspector can keep request details if **Full Capture** is turned on for your account. Remote Agent Project cannot turn it off for you. In the ngrok dashboard, open **Settings** → **Observability** and confirm that Full Capture is disabled. Do this before you use the monitor.
+ngrok's Traffic Inspector can keep request details if **Full Capture** is turned on for your account. Agent Board cannot turn it off for you. In the ngrok dashboard, open **Settings** → **Observability** and confirm that Full Capture is disabled. Do this before you use the monitor.
 
 ## Keep the same address
 
-By default ngrok chooses a new address at every start, so a bookmark or a home-screen icon on the phone stops working after the connection restarts. To keep one address, give Remote Agent Project a domain that your ngrok account owns, such as the free static dev domain shown on the ngrok dashboard under **Domains**. The **Remote connection** dialog has an **ngrok domain** field marked **Recommended**. It is optional, but without it the address changes every time the connection starts. Enter the domain, for example `name.ngrok-free.dev`, and choose **Save and connect**. The domain is saved on this PC, so you do not enter it again.
+By default ngrok chooses a new address at every start, so a bookmark or a home-screen icon on the phone stops working after the connection restarts. To keep one address, give Agent Board a domain that your ngrok account owns, such as the free static dev domain shown on the ngrok dashboard under **Domains**. The **Remote connection** dialog has an **ngrok domain** field marked **Recommended**. It is optional, but without it the address changes every time the connection starts. Enter the domain, for example `name.ngrok-free.dev`, and choose **Save and connect**. The domain is saved on this PC, so you do not enter it again.
 
-The value is a bare host name, without a scheme, a path, or a port. When the connection starts, Remote Agent Project asks ngrok for that domain, so the address is the same after you stop and start the connection and after the server restarts.
+The value is a bare host name, without a scheme, a path, or a port. When the connection starts, Agent Board asks ngrok for that domain, so the address is the same after you stop and start the connection and after the server restarts.
 
-As alternatives to the dialog, save it from the command line, or set the `RAP_NGROK_DOMAIN` environment variable before the server starts. This saves the domain, with or without a running server, and the board shows it without a reload:
+As alternatives to the dialog, save it from the command line, or set the `AGBOARD_NGROK_DOMAIN` environment variable before the server starts. This saves the domain, with or without a running server, and the board shows it without a reload:
 
 ```sh
-rap setup remote --domain <your domain, for example name.ngrok-free.dev>
+agboard setup remote --domain <your domain, for example name.ngrok-free.dev>
 ```
 
-Run `rap setup remote` with no option on a terminal to be asked for the domain and the token instead; see [Save the remote access settings](../reference/cli#save-the-remote-access-settings). `rap show remote` shows what is saved. Saving does not replace a connection that is already up; the new domain applies the next time the connection starts. The environment variable does the same for one server only:
+Run `agboard setup remote` with no option on a terminal to be asked for the domain and the token instead; see [Save the remote access settings](../reference/cli#save-the-remote-access-settings). `agboard show remote` shows what is saved. Saving does not replace a connection that is already up; the new domain applies the next time the connection starts. The environment variable does the same for one server only:
 
 ```sh
-export RAP_NGROK_DOMAIN=<your domain, for example name.ngrok-free.dev>
+export AGBOARD_NGROK_DOMAIN=<your domain, for example name.ngrok-free.dev>
 ```
 
 If the variable is set, it is used instead of the saved domain. The dialog then shows it and the field cannot be edited. Opening the address still shows the passcode screen, and the passcode is new at every start. When you stop the connection, the address no longer reaches the board.
@@ -262,7 +262,7 @@ To start the connection with the server, set the token in the environment:
 
 ```sh
 export NGROK_AUTHTOKEN=<your authtoken>
-rap serve --monitor ngrok
+agboard serve --monitor ngrok
 ```
 
 The command prints the phone address and the passcode with the local address, for example `Serving at http://127.0.0.1:7420/; remote access at https://… with passcode 4821`, or in the `monitor` field with `--json`. The passcode changes each time the server starts. If the connection cannot start, `serve` stops with exit code 1. The other options are in the [CLI guide](../reference/cli).

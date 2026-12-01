@@ -4,10 +4,10 @@
 use std::fs;
 use std::path::Path;
 
+use board_core::domain::ProjectId;
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::ProjectId;
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
 
 fn now() -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, 4, 0, 0, 0).unwrap()
@@ -32,7 +32,7 @@ fn an_empty_data_area_gets_workspace_project_and_readme() {
     let shared = root.path().join("shared");
     assert_eq!(
         read_json(&shared.join("workspace.json")),
-        serde_json::json!({"format": "rap-files", "formatVersion": 1})
+        serde_json::json!({"format": "agboard-files", "formatVersion": 1})
     );
     let dir = shared.join("projects").join(project.id.as_str());
     let project_json = read_json(&dir.join("project.json"));
@@ -45,7 +45,7 @@ fn an_empty_data_area_gets_workspace_project_and_readme() {
     // The guidance for people and agents who touch the files directly (U9-6).
     for rule in [
         "Do not edit TASK.md of a task that is a draft.",
-        "Do not edit it; use the `rap` CLI.",
+        "Do not edit it; use the `agboard` CLI.",
         "Do not delete a task folder or an epic folder.",
         "a task's metadata such as its current status and assignee.",
         "a task's body, acceptance conditions, and operation history.",
@@ -53,7 +53,7 @@ fn an_empty_data_area_gets_workspace_project_and_readme() {
         "The body after the frontmatter is free Markdown.",
         "`formatVersion: 1`",
         "Files with any other version or with unknown fields are reported and are not migrated or read;",
-        "Remote Agent Project never converts or deletes them automatically.",
+        "Agent Board never converts or deletes them automatically.",
     ] {
         assert!(readme.contains(rule), "README lacks {rule:?}");
     }
@@ -115,7 +115,7 @@ fn a_workspace_with_another_format_version_is_refused_and_not_converted() {
     let shared = root.path().join("shared");
     fs::create_dir_all(&shared).unwrap();
     let path = shared.join("workspace.json");
-    let text = "{\n  \"format\": \"rap-files\",\n  \"formatVersion\": 2\n}\n";
+    let text = "{\n  \"format\": \"agboard-files\",\n  \"formatVersion\": 2\n}\n";
     fs::write(&path, text).unwrap();
 
     let err = store.projects().unwrap_err();
@@ -129,14 +129,14 @@ fn a_workspace_with_the_former_format_name_is_refused_and_left_untouched() {
     let shared = root.path().join("shared");
     fs::create_dir_all(&shared).unwrap();
     let path = shared.join("workspace.json");
-    let former = concat!("agboard", "-files");
+    let former = concat!("agp", "j-files");
     let text = format!("{{\n  \"format\": \"{former}\",\n  \"formatVersion\": 1\n}}\n");
     fs::write(&path, &text).unwrap();
 
     match store.projects().unwrap_err() {
         CliError::FileInvalid { field, reason, .. } => {
             assert_eq!(field, "format");
-            assert_eq!(reason, "The format must be rap-files.");
+            assert_eq!(reason, "The format must be agboard-files.");
         }
         other => panic!("{other:?}"),
     }

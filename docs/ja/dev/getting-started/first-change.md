@@ -9,7 +9,7 @@
 自分のカンバンに触れないよう、一時的なカンバンを使います。
 
 ```sh
-export RAP_HOME="$(mktemp -d)"
+export AGBOARD_HOME="$(mktemp -d)"
 cargo run -- project create demo
 cat > /tmp/demo-task.md <<'EOF'
 ---
@@ -47,7 +47,7 @@ cargo run -- --project demo mv 1 done --actor ai
 
 ## 4. テストを探す
 
-CLIの振る舞いは`tests/acceptance_cli.rs`で試験しています。`an_agent_cannot_move_a_task_to_done_while_a_condition_is_unmet`を探してください。テストは、一時的な`RAP_HOME`に対して本物の実行ファイルを動かすので、自分のカンバンには触れません。
+CLIの振る舞いは`tests/acceptance_cli.rs`で試験しています。`an_agent_cannot_move_a_task_to_done_while_a_condition_is_unmet`を探してください。テストは、一時的な`AGBOARD_HOME`に対して本物の実行ファイルを動かすので、自分のカンバンには触れません。
 
 このテストファイルだけを実行するには、次のコマンドを使います。
 
@@ -64,7 +64,7 @@ cargo test --test acceptance_cli
 3. `cargo test --test acceptance_cli`を実行し、続けて全体を実行します。
 4. 規則を説明しているページを更新します。この規則は[履歴と判断依頼](../concepts/history-and-decisions.md#完了条件と自動done)にあり、日本語訳は`docs/ja/dev/`にあります。
 
-この変更を実際に行う必要はありません。ここでは、変更箇所をたどる順序を把握してください。**コマンド → `file_store`の共通の規則 → エラーコード → テスト → ドキュメント。** Remote Agent Projectのほとんどの変更は、この順に進みます。
+この変更を実際に行う必要はありません。ここでは、変更箇所をたどる順序を把握してください。**コマンド → `file_store`の共通の規則 → エラーコード → テスト → ドキュメント。** Agent Boardのほとんどの変更は、この順に進みます。
 
 ## 次に読む
 

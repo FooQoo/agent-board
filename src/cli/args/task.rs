@@ -25,12 +25,12 @@ pub struct DescriptionArgs {
 }
 
 #[derive(Args, Debug)]
-#[command(after_help = "Examples:\n  rap --project \"My project\" init")]
+#[command(after_help = "Examples:\n  agboard --project \"My project\" init")]
 pub struct InitArgs {}
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Examples:\n  rap --project demo add \"Write the setup guide\" --assignee ai --actor ai\n  rap --project demo add \"Fix the login bug\" --assignee ai --actor ai --release-version\n  rap --project demo add \"Fix the login bug\" --desc \"Users cannot sign in on Safari\" --assignee ai --actor ai\n  rap --project demo add \"Plan the release\" --desc-file notes.txt --assignee ai --actor ai\n  echo \"Details\" | rap --project demo add \"Write the docs\" --desc - --assignee ai --actor ai"
+    after_help = "Examples:\n  agboard --project demo add \"Write the setup guide\" --assignee ai --actor ai\n  agboard --project demo add \"Fix the login bug\" --assignee ai --actor ai --release-version\n  agboard --project demo add \"Fix the login bug\" --desc \"Users cannot sign in on Safari\" --assignee ai --actor ai\n  agboard --project demo add \"Plan the release\" --desc-file notes.txt --assignee ai --actor ai\n  echo \"Details\" | agboard --project demo add \"Write the docs\" --desc - --assignee ai --actor ai"
 )]
 pub struct AddArgs {
     /// Title of the task (1 to 100 characters, one line)
@@ -55,7 +55,7 @@ pub struct AddArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "A task a person is drafting (draft: human) is read-only for agents: edit fails with task_is_draft (exit code 1) and changes nothing. Wait for the user to finalize it, then try again. A task you created with --backlog waits in the Backlog: you can edit it. A person sends it to Todo, or you do when the user tells you to.\n\nExamples:\n  rap --project demo edit 15 --planned-version v1.9.0\n  rap --project demo edit 15 --release-version\n  rap --project demo edit 15 --unplanned\n  rap --project demo edit 15 --title \"Write the install guide\"\n  rap --project demo edit 15 --desc \"Steps for macOS and Linux\"\n  rap --project demo edit 15 --desc \"\""
+    after_help = "A task a person is drafting (draft: human) is read-only for agents: edit fails with task_is_draft (exit code 1) and changes nothing. Wait for the user to finalize it, then try again. A task you created with --backlog waits in the Backlog: you can edit it. A person sends it to Todo, or you do when the user tells you to.\n\nExamples:\n  agboard --project demo edit 15 --planned-version v1.9.0\n  agboard --project demo edit 15 --release-version\n  agboard --project demo edit 15 --unplanned\n  agboard --project demo edit 15 --title \"Write the install guide\"\n  agboard --project demo edit 15 --desc \"Steps for macOS and Linux\"\n  agboard --project demo edit 15 --desc \"\""
 )]
 pub struct EditArgs {
     /// ID of the task
@@ -77,7 +77,7 @@ pub struct EditArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "A task a person is editing (draft: human) is read-only here: mv fails with task_is_draft (exit code 1). Wait for the user to finalize it.\n\nMoving a Backlog task to todo is how a plan is handed over to be worked on; saving, answering, and checking conditions never do. A person does it, or an agent when the user told it to, with that stated in --reason; never on the agent's own judgment. When a question about the task is still open, it is refused with send_with_open_questions until a person confirms with --force (an agent is refused with human_only). A task that is not in the Backlog is moved like any other.\n\nExamples:\n  rap --project demo mv 12 doing --actor ai --reason \"Starting\"\n  rap --project demo mv 12 done --actor ai --reason \"Finished\"\n  rap --project demo mv 12 todo --actor ai --reason \"The user said to start it\"\n  rap --project demo mv 12 todo --actor human\n  rap --project demo mv 12 todo --actor human --force"
+    after_help = "A task a person is editing (draft: human) is read-only here: mv fails with task_is_draft (exit code 1). Wait for the user to finalize it.\n\nMoving a Backlog task to todo is how a plan is handed over to be worked on; saving, answering, and checking conditions never do. A person does it, or an agent when the user told it to, with that stated in --reason; never on the agent's own judgment. When a question about the task is still open, it is refused with send_with_open_questions until a person confirms with --force (an agent is refused with human_only). A task that is not in the Backlog is moved like any other.\n\nExamples:\n  agboard --project demo mv 12 doing --actor ai --reason \"Starting\"\n  agboard --project demo mv 12 done --actor ai --reason \"Finished\"\n  agboard --project demo mv 12 todo --actor ai --reason \"The user said to start it\"\n  agboard --project demo mv 12 todo --actor human\n  agboard --project demo mv 12 todo --actor human --force"
 )]
 pub struct MvArgs {
     /// ID of the task
@@ -93,7 +93,7 @@ pub struct MvArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "A draft task (draft: human or ai) is read-only for agents here: state fails with task_is_draft (exit code 1). Wait for the user to finalize or start it.\n\nRun states:\n  idle     not working on it\n  running  you are working on it now\n  paused   you stopped working on it (use only when the stalled-task reminder flags the task and you are not working on it; running to paused only)\n\nA card the board runs follows its run: state succeeds, changes nothing, and answers managedByBoardRun true.\n\nTo ask the user, use message ask. While a task waits for answers, state running by an agent fails with questions_unanswered (exit code 1).\n\nExamples:\n  rap --project demo state 12 running --actor ai --reason \"Working\"\n  rap --project demo state 12 paused --actor ai --reason \"Not working on it\""
+    after_help = "A draft task (draft: human or ai) is read-only for agents here: state fails with task_is_draft (exit code 1). Wait for the user to finalize or start it.\n\nRun states:\n  idle     not working on it\n  running  you are working on it now\n  paused   you stopped working on it (use only when the stalled-task reminder flags the task and you are not working on it; running to paused only)\n\nA card the board runs follows its run: state succeeds, changes nothing, and answers managedByBoardRun true.\n\nTo ask the user, use message ask. While a task waits for answers, state running by an agent fails with questions_unanswered (exit code 1).\n\nExamples:\n  agboard --project demo state 12 running --actor ai --reason \"Working\"\n  agboard --project demo state 12 paused --actor ai --reason \"Not working on it\""
 )]
 pub struct StateArgs {
     /// ID of the task
@@ -112,7 +112,7 @@ pub struct StateArgs {
 }
 
 #[derive(Args, Debug)]
-#[command(after_help = "Examples:\n  rap --project demo rm 11")]
+#[command(after_help = "Examples:\n  agboard --project demo rm 11")]
 pub struct RmArgs {
     /// ID of the task
     pub id: i64,
@@ -120,7 +120,7 @@ pub struct RmArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Examples:\n  rap --project demo ls\n  rap --project demo ls --column doing\n  rap --project demo ls --awaiting-answer --json\n  rap --project demo ls --release-version\n  rap --project demo ls --version v1.8.0 --epic FILE-SHARE --json\n  rap --project demo ls --unplanned\n  rap ls --all-projects\n  rap ls --all-projects --awaiting-answer --json"
+    after_help = "Examples:\n  agboard --project demo ls\n  agboard --project demo ls --column doing\n  agboard --project demo ls --awaiting-answer --json\n  agboard --project demo ls --release-version\n  agboard --project demo ls --version v1.8.0 --epic FILE-SHARE --json\n  agboard --project demo ls --unplanned\n  agboard ls --all-projects\n  agboard ls --all-projects --awaiting-answer --json"
 )]
 pub struct LsArgs {
     /// List the tasks of every project, read-only; do not give --project
@@ -145,7 +145,7 @@ pub struct LsArgs {
 #[derive(Args, Debug)]
 #[command(
     args_conflicts_with_subcommands = true,
-    after_help = "Examples:\n  rap --project demo show 12\n  rap --project demo show 12 --json\n  rap show remote\n  rap --project demo show remote --json"
+    after_help = "Examples:\n  agboard --project demo show 12\n  agboard --project demo show 12 --json\n  agboard show remote\n  agboard --project demo show remote --json"
 )]
 pub struct ShowArgs {
     /// ID of the task
@@ -159,17 +159,17 @@ pub struct ShowArgs {
 pub enum ShowCommand {
     /// Show the saved ngrok settings and the connection state; with --project and a ready connection, also the phone URL and passcode
     #[command(
-        after_help = "Without --project it prints the saved settings (enabled, fixed domain, whether a token is saved in the keychain, whether the keychain is available) and the connection state of the running server. The token is never shown.\nWith --project NAME it is what you give a person who wants to open that project on a phone: the URL and the 4-digit passcode of the ready connection. Nothing is started: without a ready connection it prints the reason and exits 1 as remote_unavailable.\nThe passcode is printed only here, on this computer. Anyone who gets it can open the board while the connection is up.\nChange the settings with \"rap setup remote\".\n\nExamples:\n  rap show remote\n  rap show remote --json\n  rap --project \"My project\" show remote\n  rap --project \"My project\" show remote --json"
+        after_help = "Without --project it prints the saved settings (enabled, fixed domain, whether a token is saved in the keychain, whether the keychain is available) and the connection state of the running server. The token is never shown.\nWith --project NAME it is what you give a person who wants to open that project on a phone: the URL and the 4-digit passcode of the ready connection. Nothing is started: without a ready connection it prints the reason and exits 1 as remote_unavailable.\nThe passcode is printed only here, on this computer. Anyone who gets it can open the board while the connection is up.\nChange the settings with \"agboard setup remote\".\n\nExamples:\n  agboard show remote\n  agboard show remote --json\n  agboard --project \"My project\" show remote\n  agboard --project \"My project\" show remote --json"
     )]
     Remote,
 }
 
 #[derive(Args, Debug)]
-#[command(after_help = "Examples:\n  rap --project demo snapshot --json")]
+#[command(after_help = "Examples:\n  agboard --project demo snapshot --json")]
 pub struct SnapshotArgs {}
 
 #[derive(Args, Debug)]
-#[command(after_help = "Examples:\n  rap --project demo workspace --json")]
+#[command(after_help = "Examples:\n  agboard --project demo workspace --json")]
 pub struct WorkspaceArgs {}
 
 impl DescriptionArgs {

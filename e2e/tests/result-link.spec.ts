@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { rapOk, makeHome, projectId, removeHome, resetAlphaBeta, startServe, stopServe, type Serve } from '../helpers/rap';
+import { cliOk, makeHome, projectId, removeHome, resetAlphaBeta, startServe, stopServe, type Serve } from '../helpers/cli';
 import { expect, test } from '../helpers/fixtures';
 
 // A result link opens the phone task detail on the delivered result: `/?project=<id>&task=<n>&result=<version>`.
@@ -33,8 +33,8 @@ test.beforeAll(async () => {
     Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgaPj/HwAEggJ/59habAAAAABJRU5ErkJggg==', 'base64'),
   );
   // Task 1 of Alpha: a first text-only result, then a final one with a capture and a link that exists only on the PC.
-  rapOk('Alpha', ['result', 'add', '1', `--summary=First draft of the notes is written.`, '--actor', 'ai'], home);
-  rapOk(
+  cliOk('Alpha', ['result', 'add', '1', `--summary=First draft of the notes is written.`, '--actor', 'ai'], home);
+  cliOk(
     'Alpha',
     ['result', 'add', '1', `--summary=The notes are final; the full report is on the PC.`, '--file', image, '--link', 'outputs/release-notes/report.html', '--final', '--actor', 'ai'],
     home,
@@ -51,7 +51,7 @@ const linkTo = (project: string, task: number, version: number) => `/?project=${
 test('a link to a result with an image opens it directly, even from another project', async ({ page }) => {
   // The phone was showing another project.
   await page.goto(`/?project=${beta}`);
-  await expect(page).toHaveTitle('Beta - Remote Agent Project');
+  await expect(page).toHaveTitle('Beta - Agent Board');
   // WebKit aborts a navigation that starts while the previous document still has module scripts loading, and
   // reports it as "WebKit encountered an internal error". The title is set before the lazily imported chunks
   // have all arrived, so wait for the load and for the network to go quiet. Networkidle is acceptable here:
@@ -60,7 +60,7 @@ test('a link to a result with an image opens it directly, even from another proj
   await page.waitForLoadState('networkidle');
 
   await page.goto(linkTo(alpha, 1, 2));
-  await expect(page).toHaveTitle('Alpha - Remote Agent Project');
+  await expect(page).toHaveTitle('Alpha - Agent Board');
   const drawer = page.getByRole('dialog');
   await expect(drawer).toBeVisible();
   await expect(drawer.getByRole('tab', { name: 'Results' })).toHaveAttribute('aria-selected', 'true');
@@ -99,7 +99,7 @@ test('closing the drawer takes the link out of the address, and a damaged link o
   expect(new URL(page.url()).searchParams.get('project')).toBe(alpha);
 
   await page.goto(`/?project=${alpha}&task=abc&result=2`);
-  await expect(page).toHaveTitle('Alpha - Remote Agent Project');
+  await expect(page).toHaveTitle('Alpha - Agent Board');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
@@ -115,7 +115,7 @@ test('a history link opens the card on its History tab', async ({ page }) => {
 });
 
 test('a question link opens that question, and a question that is gone opens the card', async ({ page }) => {
-  const asked = rapOk(
+  const asked = cliOk(
     'Alpha',
     ['message', 'ask', '--actor', 'ai', '--no-wait', '--kind', 'decision', '--task', '1', '--questions-json', JSON.stringify({ questions: [{ body: 'Which title should the notes use?' }] })],
     home,

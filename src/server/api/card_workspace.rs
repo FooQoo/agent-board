@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
-use crate::rap::worktree::{Mode, WorktreeError};
+use crate::runtime::worktree::{Mode, WorktreeError};
 use crate::server::AppState;
 
 /// Why a card has no workspace now.
@@ -23,7 +23,7 @@ impl From<WorkspaceError> for String {
 }
 
 /// Gives the card its worktree (created on the first call, the same one afterwards) and binds
-/// it to the project, so the hook and `rap` resolve the project from inside it. A folder that
+/// it to the project, so the hook and `agboard` resolve the project from inside it. A folder that
 /// cannot have a worktree is the card's workspace as it is today. Runs git and the project's
 /// setup command, so call it from a blocking thread and outside a database transaction.
 pub(crate) fn card_workspace(
@@ -35,7 +35,7 @@ pub(crate) fn card_workspace(
     repo: &Path,
 ) -> Result<PathBuf, WorkspaceError> {
     let row = state
-        .rap
+        .runtime
         .worktrees
         .ensure_worktree(project.as_str(), task_id, title, repo)
         .map_err(|e| WorkspaceError {

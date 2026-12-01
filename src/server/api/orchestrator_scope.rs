@@ -1,7 +1,7 @@
 //! What an approved orchestrator may do over HTTP, as a default-deny table.
 //!
 //! An orchestrator has no page token. The write guard lets its request through only when the
-//! `X-Rap-Orchestrator` header carries the secret of an active orchestrator connection of the
+//! `X-Agboard-Orchestrator` header carries the secret of an active orchestrator connection of the
 //! project the URL names, and the (method, route) pair is in [`ALLOWED`]. Everything else is
 //! refused: settings, notifications, the remote entrance, tokens, sleep, registering or changing
 //! agents, the answers APIs, and the orchestrator routes themselves. A route added later is
@@ -10,7 +10,7 @@
 use axum::http::Method;
 
 /// The header an orchestrator's secret travels in.
-pub(crate) const HEADER: &str = "x-rap-orchestrator";
+pub(crate) const HEADER: &str = crate::header_name!("orchestrator");
 
 /// What the guard says to a route that is not in the table.
 pub(crate) const REFUSAL: &str = "This route is not available to an orchestrator.";
@@ -75,7 +75,7 @@ mod tests {
         assert!(project_of(&Method::GET, "/api/projects/abc/tasks/7/run").is_none());
         assert!(project_of(&post, "/api/projects//tasks/7/run").is_none());
         for refused in [
-            "/api/rap/sleep/enter",
+            "/api/runtime/sleep/enter",
             "/api/preferences",
             "/api/projects/abc/agents",
             "/api/projects/abc/messages/answers",

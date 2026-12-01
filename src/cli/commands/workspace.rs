@@ -1,4 +1,4 @@
-//! `rap --project NAME workspace`: where a project's shared files are.
+//! `agboard --project NAME workspace`: where a project's shared files are.
 //! Read-only; it names absolute paths so an agent can open the files directly.
 
 use serde_json::json;

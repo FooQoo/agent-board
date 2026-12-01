@@ -1,13 +1,13 @@
-//! `rap message ack`: the agent that works the card acknowledges a note sent to it. The note
+//! `agboard message ack`: the agent that works the card acknowledges a note sent to it. The note
 //! becomes acknowledged, the card gets one history line, and any other session is refused.
 
 mod common;
 
 use std::path::Path;
 
+use board_core::file_store::FileStore;
 use chrono::Utc;
-use common::{connect_default_agent, demo_project, json_ok, rap, rap_with_connection};
-use remote_agent_project::file_store::FileStore;
+use common::{connect_default_agent, demo_project, json_ok, run_cli, run_cli_with_connection};
 use serde_json::Value;
 
 fn store(home: &Path) -> FileStore {
@@ -29,7 +29,7 @@ fn other_agent_secret(home: &Path) -> String {
         .register_agent(
             &project,
             "Screen",
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             None,
             now,
         )
@@ -66,8 +66,8 @@ fn ack(home: &Path, secret: Option<&str>, id: &str) -> (i32, Value, Value) {
         "ai",
     ];
     let (code, out, err) = match secret {
-        Some(secret) => rap_with_connection(home, secret, &args),
-        None => rap(home, &args),
+        Some(secret) => run_cli_with_connection(home, secret, &args),
+        None => run_cli(home, &args),
     };
     let parse = |text: &str| serde_json::from_str(text).unwrap_or(Value::Null);
     (code, parse(&out), parse(&err))
@@ -166,7 +166,7 @@ fn only_a_note_that_is_not_withdrawn_can_be_acknowledged() {
     let (code, _, _) = ack(home, Some(&secret), "Q-99");
     assert_eq!(code, 3);
     // A person does not acknowledge.
-    let (code, _, _) = rap(
+    let (code, _, _) = run_cli(
         home,
         &[
             "--project",

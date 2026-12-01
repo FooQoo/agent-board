@@ -8,17 +8,17 @@ Before you change behavior, read the [developer reference](../index.md) for the 
 
 - Keep source code, code comments, repository instructions, and the English README (`README.md`) in English. Localized UI resources, `README.ja.md`, `CONTRIBUTING.ja.md`, and the Japanese documentation site pages under `docs/ja/**` may use their target language; English is the source, so update the Japanese translation in the same change. All other documentation remains in English.
 - Keep implementation and tests in this repository.
-- Keep commit messages, pull request titles, descriptions, and comments free of `#<number>` references and local-only information. GitHub turns `#<number>` into a link to whatever pull request or issue has that number, which is usually unrelated, and other people cannot open files that exist only on your machine. The rule is in [AGENTS.md](https://github.com/FooQoo/remote-agent-project/blob/main/AGENTS.md#branches), and a pull request description follows the headings of the [pull request template](https://github.com/FooQoo/remote-agent-project/blob/main/.github/pull_request_template.md).
+- Keep commit messages, pull request titles, descriptions, and comments free of `#<number>` references and local-only information. GitHub turns `#<number>` into a link to whatever pull request or issue has that number, which is usually unrelated, and other people cannot open files that exist only on your machine. The rule is in [AGENTS.md](https://github.com/FooQoo/agent-board/blob/main/AGENTS.md#branches), and a pull request description follows the headings of the [pull request template](https://github.com/FooQoo/agent-board/blob/main/.github/pull_request_template.md).
 - Keep each production source file within 300 lines: `src/**/*.rs`, and `.ts` and `.tsx` under `web/src/`. Tests and styles have no limit.
   - Rust: `tests/file_size.rs` counts the lines before a file's `#[cfg(test)]` module.
   - Web UI: Biome's `noExcessiveLinesPerFile` rule in `web/biome.json` checks the files, so `pnpm --dir web check` reports them. The same command then checks the import layers and cycles of `web/src/` (see [Where the web code lives](../concepts/server-and-ui.md#where-the-web-code-lives)).
   - A file that must stay longer says so on its first line, with a reason: `// file-size: allow (reason)` in Rust, and `// biome-ignore lint/style/noExcessiveLinesPerFile: reason` in the web UI. Such a file has no limit, so prefer splitting it by responsibility. The Rust test also fails when a marker has no reason, or when its file fits the limit.
-- The developer reference in `docs/dev/reference/` describes how Remote Agent Project works now. Update it, and its Japanese translation in `docs/ja/dev/reference/`, in the same change as the behavior it describes.
+- The developer reference in `docs/dev/reference/` describes how Agent Board works now. Update it, and its Japanese translation in `docs/ja/dev/reference/`, in the same change as the behavior it describes.
 - Never commit machine-specific absolute paths to hooks, configuration, scripts, documentation, or generated artifacts, including personal home directories and local checkout paths.
 - Use repository-relative paths for project files and executables, `PATH` for installed commands, or environment variables resolved at runtime. Keep machine-specific overrides in ignored local files.
 - Before committing, inspect the staged diff for personal paths such as `/Users/` and `/home/`, and remove them. Check that changed hook commands work without depending on a particular user's directory layout.
-- When you add an `rap` command or a top-level field of the progress table, decide whether it creates something an agent could forget. Add a nudge rule, or record `NoRule` with a reason, in `src/nudge/coverage.rs`; the tests fail until you do. See [When you add a feature](../concepts/agents.md#when-you-add-a-feature).
-- Define a text option of the `rap` CLI so that it takes exactly one value and never takes the next flag as that value: do not use `allow_hyphen_values`, `trailing_var_arg`, or `last(true)`. Text that starts with `-` is passed as `--opt=- text`, from a file, or as `-` for standard input. An option or argument that takes several values (`num_args` above 1) or splits a value (`value_delimiter`) must be reviewed: list it with a reason in the allowlists of `tests/cli_invariants.rs`. That test checks the whole command tree, and `tests/docs_examples.rs` parses every `rap` example in the documentation, the skill pages, the README, and the help text, so a stale example fails the build.
+- When you add an `agboard` command or a top-level field of the progress table, decide whether it creates something an agent could forget. Add a nudge rule, or record `NoRule` with a reason, in `src/nudge/coverage.rs`; the tests fail until you do. See [When you add a feature](../concepts/agents.md#when-you-add-a-feature).
+- Define a text option of the `agboard` CLI so that it takes exactly one value and never takes the next flag as that value: do not use `allow_hyphen_values`, `trailing_var_arg`, or `last(true)`. Text that starts with `-` is passed as `--opt=- text`, from a file, or as `-` for standard input. An option or argument that takes several values (`num_args` above 1) or splits a value (`value_delimiter`) must be reviewed: list it with a reason in the allowlists of `tests/cli_invariants.rs`. That test checks the whole command tree, and `tests/docs_examples.rs` parses every `agboard` example in the documentation, the skill pages, the README, and the help text, so a stale example fails the build.
 
 ## Screen design and changes
 
@@ -53,19 +53,22 @@ pnpm --dir web test
 pnpm --dir web typecheck:storybook
 pnpm --dir web test:storybook
 pnpm --dir web build-storybook
+node scripts/brand/generate.mjs --check
+node scripts/brand/check.mjs
 ```
 
 Run `pnpm --dir web format` to apply the web formatter. To measure coverage locally, run `pnpm --dir web test:coverage` for the web UI (the report goes to `web/coverage/`) and `cargo llvm-cov nextest` for Rust ([cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) is installed with `cargo install cargo-llvm-cov --locked`).
 
-The [CI workflow](https://github.com/FooQoo/remote-agent-project/blob/main/.github/workflows/ci.yml) runs the same checks on every pull request and every push to `main`:
+The [CI workflow](https://github.com/FooQoo/agent-board/blob/main/.github/workflows/ci.yml) runs the same checks on every pull request and every push to `main`:
 
+- The brand job runs `node scripts/brand/generate.mjs --check`, which fails when a generated file (the plugin, the marketplace catalogs, `Cargo.toml`, the web brand module) disagrees with `brand.toml`, and `node scripts/brand/check.mjs`, which fails when a tracked file names an earlier brand. See [the brand](../reference/code-map.md#the-brand).
 - The Rust job runs `cargo fmt`, `cargo clippy`, and `cargo nextest run` on Linux (`ubuntu-latest`).
 - The web job runs the type checks, the linter, the unit tests, and the Storybook tests and build. It runs in the official Playwright container image, which already holds Chromium and its system libraries, so the job installs no browser.
-- The E2E build job builds the web UI and the CLI once, plus the `monitor_phone_serve` test binary the phone specs use, and uploads them as an artifact. The E2E job then runs the Playwright app suite (`pnpm --dir e2e test`) on Linux, split into five shards that run side by side in the Playwright container image. Each shard downloads the artifact and sets `RAP_E2E_PREBUILT=1`, so the global setup skips the build and uses the binaries named by `RAP_E2E_BINARY` and `RAP_E2E_PHONE_BACKEND`; the image has no Rust toolchain. The jobs run on every pull request, on pushes to `main`, and on manual runs.
+- The E2E build job builds the web UI and the CLI once, plus the `monitor_phone_serve` test binary the phone specs use, and uploads them as an artifact. The E2E job then runs the Playwright app suite (`pnpm --dir e2e test`) on Linux, split into five shards that run side by side in the Playwright container image. Each shard downloads the artifact and sets `AGBOARD_E2E_PREBUILT=1`, so the global setup skips the build and uses the binaries named by `AGBOARD_E2E_BINARY` and `AGBOARD_E2E_PHONE_BACKEND`; the image has no Rust toolchain. The jobs run on every pull request, on pushes to `main`, and on manual runs.
 - The image tag (`mcr.microsoft.com/playwright:v<version>-noble`, pinned by digest) must match the Playwright version in `web/package.json` and `e2e/package.json`. When you update Playwright, update the tag in both container jobs of `ci.yml` in the same change.
-- The coverage job measures the Rust tests with `cargo llvm-cov nextest` and the web unit tests with `pnpm --dir web test:coverage`, then sends both reports to [Codecov](https://codecov.io/gh/FooQoo/remote-agent-project). It reports the numbers and does not fail the run for a low coverage.
+- The coverage job measures the Rust tests with `cargo llvm-cov nextest` and the web unit tests with `pnpm --dir web test:coverage`, then sends both reports to [Codecov](https://codecov.io/gh/FooQoo/agent-board). It reports the numbers and does not fail the run for a low coverage.
 
-On a pull request, a newer commit cancels the run in progress. On `main`, a run is never cancelled; a newer push waits for it, so every merge gets a finished run. When a pull request is merged or closed, the [Cancel CI of a closed pull request](https://github.com/FooQoo/remote-agent-project/blob/main/.github/workflows/cancel-closed-pr.yml) workflow cancels its remaining CI and Release build runs, so they do not hold the runners that the run on `main` needs.
+On a pull request, a newer commit cancels the run in progress. On `main`, a run is never cancelled; a newer push waits for it, so every merge gets a finished run. When a pull request is merged or closed, the [Cancel CI of a closed pull request](https://github.com/FooQoo/agent-board/blob/main/.github/workflows/cancel-closed-pr.yml) workflow cancels its remaining CI and Release build runs, so they do not hold the runners that the run on `main` needs.
 
 Check that the Rust and web jobs pass before you merge, and run `pnpm --dir e2e test` locally when the change affects the app. When the E2E job fails, its traces are attached to the run as the `e2e-results-<shard>` artifact of the shard that failed.
 
@@ -74,20 +77,20 @@ The Rust tests run with [cargo-nextest](https://nexte.st/) (`cargo install cargo
 Rules for tests:
 
 - Do not depend on the machine's time zone, so no `TZ` prefix is needed. The web tests run in UTC (set in `web/vite.config.ts` and `web/vitest.storybook.config.ts`, which also set the browser time zone for Stories). A Rust test of local time formats through a function that takes the zone, not through the machine's zone.
-- Never use the default data area: each test sets `RAP_HOME` to a temporary directory.
-- A test that runs the `rap` binary sets `RAP_AUTOSTART=0`, so that a wait or the hook does not start a server by itself, and `RAP_OPEN_BROWSER=0`, so that nothing opens a browser. The Playwright config sets both for the whole suite. A test of autostart itself leaves `RAP_AUTOSTART` unset and sets `RAP_AUTOSTART_PORT=0`, and stops every server it started. A test that runs `setup remote` or `show remote` sets `RAP_KEYCHAIN=none`, so that the OS keychain is never read or written. A test of opening the board points `RAP_BROWSER_OPENER` at a script that records the address, as `tests/open_board.rs` does; no test opens a real browser.
-- A test that starts `rap serve` sets `RAP_WATCH=poll`, and an embedded server is started with `server::run_until_in` and `WatchMode::Poll`. Only `tests/file_watch.rs` uses the platform's file events.
-- `rap serve` listens only on `127.0.0.1`. Do not use port 7420; use an available port or port 0, and connect to `http://127.0.0.1:<port>/` rather than `localhost`.
+- Never use the default data area: each test sets `AGBOARD_HOME` to a temporary directory.
+- A test that runs the `agboard` binary sets `AGBOARD_AUTOSTART=0`, so that a wait or the hook does not start a server by itself, and `AGBOARD_OPEN_BROWSER=0`, so that nothing opens a browser. The Playwright config sets both for the whole suite. A test of autostart itself leaves `AGBOARD_AUTOSTART` unset and sets `AGBOARD_AUTOSTART_PORT=0`, and stops every server it started. A test that runs `setup remote` or `show remote` sets `AGBOARD_KEYCHAIN=none`, so that the OS keychain is never read or written. A test of opening the board points `AGBOARD_BROWSER_OPENER` at a script that records the address, as `tests/open_board.rs` does; no test opens a real browser.
+- A test that starts `agboard serve` sets `AGBOARD_WATCH=poll`, and an embedded server is started with `server::run_until_in` and `WatchMode::Poll`. Only `tests/file_watch.rs` uses the platform's file events.
+- `agboard serve` listens only on `127.0.0.1`. Do not use port 7420; use an available port or port 0, and connect to `http://127.0.0.1:<port>/` rather than `localhost`.
 - Test what the product does now. When you remove a feature, delete its tests along with it, and do not add a test that checks the removed route, field, or screen is gone.
 
 The Playwright suites live in `e2e/`. Install them once with `pnpm --dir e2e install --frozen-lockfile` and `pnpm --dir e2e exec playwright install chromium`. `pnpm --dir e2e test` runs the app suite (its global setup builds the web UI and the CLI); `pnpm --dir e2e test:docs` runs the documentation site suite against a built site, and `pnpm --dir e2e test:demo` runs the demo suite against the built site with the demo copied in (see [The browser demo](../concepts/demo.md#check-it-locally)).
 
 The app suite runs its spec files on several Playwright workers at once:
 
-- Each worker has its own temporary data area and its own `rap serve` on port 0. The suite uses no fixed port, so two checkouts can run it at the same time.
-- The number of workers defaults to half the CPUs. Set `RAP_E2E_WORKERS`, or pass `--workers`, to change it. The tests in one file run in order on one worker, because they share that worker's board.
-- `RAP_E2E_BINARY` selects a different `rap` binary. With `RAP_E2E_PREBUILT=1` (used by CI) the global setup builds nothing and requires `RAP_E2E_BINARY` and `RAP_E2E_PHONE_BACKEND` to name existing files. The worker fixture sets `RAP_E2E_HOME` and `RAP_E2E_MAIN_URL` itself; do not set them.
-- Results and traces go to `remote-agent-project-e2e-results-<checkout>` in the system's temporary directory, one folder for each checkout.
+- Each worker has its own temporary data area and its own `agboard serve` on port 0. The suite uses no fixed port, so two checkouts can run it at the same time.
+- The number of workers defaults to half the CPUs. Set `AGBOARD_E2E_WORKERS`, or pass `--workers`, to change it. The tests in one file run in order on one worker, because they share that worker's board.
+- `AGBOARD_E2E_BINARY` selects a different `agboard` binary. With `AGBOARD_E2E_PREBUILT=1` (used by CI) the global setup builds nothing and requires `AGBOARD_E2E_BINARY` and `AGBOARD_E2E_PHONE_BACKEND` to name existing files. The worker fixture sets `AGBOARD_E2E_HOME` and `AGBOARD_E2E_MAIN_URL` itself; do not set them.
+- Results and traces go to `agent-board-e2e-results-<checkout>` in the system's temporary directory, one folder for each checkout.
 
 When you write an app spec:
 

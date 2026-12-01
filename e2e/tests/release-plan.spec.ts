@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../helpers/fixtures';
-import { rapOk, mainProject, nextTaskId, resetBoard } from '../helpers/rap';
+import { cliOk, mainProject, nextTaskId, resetBoard } from '../helpers/cli';
 import { resetPreferences } from '../helpers/preferences';
 import { clearVersions, releaseVersion, plannedVersions, planTask, seedVersions } from '../helpers/versions';
 import { waitForSync, openHeaderItem } from '../helpers/ui';
@@ -28,17 +28,17 @@ interface Seed {
 async function seed(release: string | null = null): Promise<Seed> {
 	clearVersions();
 	resetBoard(mainProject);
-	rapOk(mainProject, ['epic', 'add', 'LOGIN', '--name', 'Login work', '--actor', 'human']);
+	cliOk(mainProject, ['epic', 'add', 'LOGIN', '--name', 'Login work', '--actor', 'human']);
 	const first = nextTaskId(mainProject);
 	const ids = [0, 1, 2, 3, 4].map((offset) => first + offset);
 	const add = (title: string, epic?: string) =>
-		rapOk(mainProject, ['add', title, '--assignee', 'ai', '--actor', 'human', ...(epic ? ['--epic', epic] : [])]);
+		cliOk(mainProject, ['add', title, '--assignee', 'ai', '--actor', 'human', ...(epic ? ['--epic', epic] : [])]);
 	add('Plan A login screen', 'LOGIN');
 	add('Plan B reset mail', 'LOGIN');
 	add('Plan C session', 'LOGIN');
 	add('Plan D history', 'LOGIN');
 	add('Plan E dark theme');
-	rapOk(mainProject, ['mv', String(ids[3]), 'doing', '--actor', 'human', '--reason', 'Start']);
+	cliOk(mainProject, ['mv', String(ids[3]), 'doing', '--actor', 'human', '--reason', 'Start']);
 	await seedVersions(['v1.8.0', 'v1.9.0'], release);
 	await planTask(ids[0] as number, 'v1.8.0');
 	await planTask(ids[4] as number, 'v1.9.0');
@@ -188,7 +188,7 @@ test('the phone shows the planned version, filters by it, lists a new one and ma
 	expect(metaTag!.x + metaTag!.width).toBeLessThanOrEqual(metaTime!.x);
 
 	// The top bar shows the logo alone, and the version filter starts on the release version.
-	await expect(page.locator('.header__app').getByText('Remote Agent Project')).toHaveClass(/visually-hidden/);
+	await expect(page.locator('.header__app').getByText('Agent Board')).toHaveClass(/visually-hidden/);
 	await expect(page.locator('.header__logo img')).toBeVisible();
 	const filter = page.getByRole('button', { name: /^Version filter:/ });
 	await expect(filter).toHaveAccessibleName('Version filter: v1.8.0');

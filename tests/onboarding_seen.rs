@@ -1,16 +1,16 @@
 //! The first-run guide's one stored fact: whether this data area has seen it. The
 //! file, the legacy mapping and the cleanup of an older release's sample cards, and
-//! the two routes on a running `rap serve`.
+//! the two routes on a running `agboard serve`.
 
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
+use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::file_store::onboarding_state::{GuideOutcome, GuideStatus};
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::onboarding_state::{GuideOutcome, GuideStatus};
 use serde_json::{Value, json};
 
 const RUN_ID: &str = "0123456789abcdef0123456789abcdef";
@@ -261,11 +261,11 @@ struct Server {
 
 impl Server {
     fn start(home: &Path) -> Server {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_rap"))
-            .env("RAP_AUTOSTART", "0")
-            .env("RAP_OPEN_BROWSER", "0")
-            .env("RAP_WATCH", "poll")
-            .env("RAP_HOME", home)
+        let mut child = Command::new(env!("CARGO_BIN_EXE_agboard"))
+            .env("AGBOARD_AUTOSTART", "0")
+            .env("AGBOARD_OPEN_BROWSER", "0")
+            .env("AGBOARD_WATCH", "poll")
+            .env("AGBOARD_HOME", home)
             .env("TZ", "UTC")
             .args(["serve", "--port", "0"])
             .stdout(Stdio::piped())
@@ -298,7 +298,7 @@ impl Server {
             .call()
             .unwrap();
         let page = response.body_mut().read_to_string().unwrap();
-        let marker = "name=\"rap-token\" content=\"";
+        let marker = "name=\"agboard-token\" content=\"";
         let start = page.find(marker).unwrap() + marker.len();
         page[start..start + 64].to_string()
     }
@@ -322,7 +322,7 @@ impl Server {
             .header("Sec-Fetch-Site", "same-origin")
             .header("Content-Type", "application/json");
         if let Some(token) = token {
-            request = request.header("X-Rap-Token", token);
+            request = request.header("X-Agboard-Token", token);
         }
         let mut response = request.send(body.to_string()).unwrap();
         let status = response.status().as_u16();

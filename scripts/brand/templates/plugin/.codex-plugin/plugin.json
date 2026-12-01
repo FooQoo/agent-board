@@ -1,0 +1,13 @@
+{
+  "name": "@@plugin@@",
+  "version": "@@version@@",
+  "description": "The @@name@@ Skill and the Hook that shows the progress table.",
+  "skills": "./skills/",
+  "hooks": "./hooks/codex.json",
+  "interface": {
+    "displayName": "@@name@@",
+    "shortDescription": "Plan and track work on @@name@@",
+    "developerName": "FooQoo",
+    "category": "Productivity"
+  }
+}

@@ -8,14 +8,14 @@ import { buildPhoneBackend, startPhoneEntrance } from '../../helpers/phone-entra
 
 // Shared disposable sample board for the screenshot scripts. Build web/ and the CLI first.
 export const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-export const binary = process.env.RAP_E2E_BINARY ?? path.join(repo, 'target/debug/rap');
+export const binary = process.env.AGBOARD_E2E_BINARY ?? path.join(repo, 'target/debug/agboard');
 export const project = 'website-launch';
 
 // The one instant every capture treats as now, so two captures of the same commit show the same dates and times.
-// The CLI and the server read it from RAP_FIXED_NOW (they inherit this process's environment), and
+// The CLI and the server read it from AGBOARD_FIXED_NOW (they inherit this process's environment), and
 // `freezeClock` gives the browser the same time. Set it before any child process starts.
 export const FIXED_NOW = '2026-10-15T09:41:00Z';
-process.env.RAP_FIXED_NOW = FIXED_NOW;
+process.env.AGBOARD_FIXED_NOW = FIXED_NOW;
 
 // Chromium flags that keep the rasterizer from varying: software rendering, no LCD text, no font hinting.
 export const browserArgs = ['--disable-gpu', '--disable-lcd-text', '--font-render-hinting=none'];
@@ -185,11 +185,11 @@ export async function setFirstAgentTool(origin, home, projectName, projectId, to
   const agent = agents.find((candidate) => candidate.archivedAt === null && candidate.roles.planning);
   if (!agent) throw new Error('The sample project has no agent with the planning role');
   const html = await (await fetch(`${origin}/`)).text();
-  const token = html.match(/<meta name="rap-token" content="([^"]*)"/)?.[1];
+  const token = html.match(/<meta name="agboard-token" content="([^"]*)"/)?.[1];
   if (!token) throw new Error(`no write token in the page at ${origin}`);
   const response = await fetch(`${origin}/api/projects/${projectId}/agents/${agent.id}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', Origin: origin, 'Sec-Fetch-Site': 'same-origin', 'X-Rap-Token': token },
+    headers: { 'Content-Type': 'application/json', Origin: origin, 'Sec-Fetch-Site': 'same-origin', 'X-Agboard-Token': token },
     body: JSON.stringify({ tool }),
   });
   if (!response.ok) throw new Error(`Setting the agent's tool failed: ${response.status} ${await response.text()}`);

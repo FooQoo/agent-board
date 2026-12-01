@@ -18,7 +18,7 @@ use crate::file_store::validate::{self, EpicId};
 use crate::file_store::{DraftSave, TaskTextParts};
 use crate::server::AppState;
 use crate::server::request::StrictJson;
-use crate::server::response::{error_response, rap_error_response};
+use crate::server::response::{error_response, runtime_error_response};
 use crate::server::store::{parse_project_id, with_request_files};
 
 pub(super) fn external_edit_route() -> Router<Arc<AppState>> {
@@ -93,7 +93,7 @@ pub(super) async fn edit_task(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -107,7 +107,7 @@ pub(super) async fn edit_task(
         && !input.finalize
         && input.draft.is_none()
     {
-        return rap_error_response(&CliError::InvalidArgument {
+        return runtime_error_response(&CliError::InvalidArgument {
             message: "Nothing to change.".to_string(),
             command: None,
         });
@@ -156,7 +156,7 @@ pub(super) async fn set_draft(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -186,7 +186,7 @@ pub(super) async fn confirm_external_edit(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -236,7 +236,7 @@ pub(super) async fn set_task_epic(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -254,7 +254,7 @@ pub(super) async fn set_task_epic(
         Some(None) => None,
         Some(Some(raw)) => match raw.parse::<EpicId>() {
             Ok(id) => Some(id),
-            Err(error) => return rap_error_response(&error),
+            Err(error) => return runtime_error_response(&error),
         },
     };
     let result = with_request_files(&state, &headers, move |store| {

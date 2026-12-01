@@ -4,11 +4,12 @@ use super::cases::{ASK, Case, case};
 use super::test_support::{Scenario, call, write_call};
 
 const ASK_NO_WAIT: &str =
-    "rap message ask --actor ai --no-wait --kind decision --questions-json '{}'";
-const ASK_NOTICE: &str = "rap message ask --actor ai --no-wait --questions-json '{}'";
-const ASK_IMAGE: &str = "rap message ask --actor ai --questions-json '{\"images\":[\"att-1\"]}'";
+    "agboard message ask --actor ai --no-wait --kind decision --questions-json '{}'";
+const ASK_NOTICE: &str = "agboard message ask --actor ai --no-wait --questions-json '{}'";
+const ASK_IMAGE: &str =
+    "agboard message ask --actor ai --questions-json '{\"images\":[\"att-1\"]}'";
 const CODEX_ASK: &str =
-    "{\"cmd\":\"rap message ask --actor ai --no-wait --kind decision --questions-json '{}'\"}";
+    "{\"cmd\":\"agboard message ask --actor ai --no-wait --kind decision --questions-json '{}'\"}";
 
 fn turn(message: &'static str, calls: Vec<super::Call>) -> Scenario {
     Scenario::turn(message, calls, None)
@@ -46,7 +47,7 @@ pub fn all() -> Vec<Case> {
                 "Q-3 asked.",
                 vec![
                     shot(),
-                    call("rap attachment add --file /tmp/mock.png"),
+                    call("agboard attachment add --file /tmp/mock.png"),
                     call(ASK),
                 ],
             ),
@@ -73,7 +74,7 @@ pub fn all() -> Vec<Case> {
             "question-in-chat",
             "a help call only",
             false,
-            turn("Done.", vec![call("rap message ask --help")]),
+            turn("Done.", vec![call("agboard message ask --help")]),
         ),
         case(
             "question-in-chat",
@@ -102,7 +103,7 @@ pub fn all() -> Vec<Case> {
             false,
             turn(
                 "Q-3 asked.",
-                vec![call(ASK_NO_WAIT), call("rap message wait Q-3")],
+                vec![call(ASK_NO_WAIT), call("agboard message wait Q-3")],
             ),
         ),
         case(

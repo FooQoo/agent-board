@@ -9,14 +9,14 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use board_core::domain::{Actor, ProjectId};
+use board_core::error::CliError;
+use board_core::file_store::qa::{Approval, ApprovalKind, MessageState};
+use board_core::file_store::{ApprovedVia, FileStore};
+use board_core::runtime::RuntimeStore;
+use board_core::runtime::scheduler::process::fingerprint_of;
 use chrono::{DateTime, Duration, TimeZone, Utc};
-use common::{Running, connect_default_agent, demo_project, rap, rap_with_connection};
-use remote_agent_project::domain::{Actor, ProjectId};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::qa::{Approval, ApprovalKind, MessageState};
-use remote_agent_project::file_store::{ApprovedVia, FileStore};
-use remote_agent_project::rap::RapStore;
-use remote_agent_project::rap::scheduler::process::fingerprint_of;
+use common::{Running, connect_default_agent, demo_project, run_cli, run_cli_with_connection};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -43,12 +43,12 @@ fn real_request(home: &Path) -> String {
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
     let mut child = Command::new("sh")
         .arg(&script)
-        .arg(env!("CARGO_BIN_EXE_rap"))
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
-        .env_remove("RAP_CONNECTION_SECRET")
+        .arg(env!("CARGO_BIN_EXE_agboard"))
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
+        .env_remove("AGBOARD_CONNECTION_SECRET")
         .env_remove("CLAUDE_CODE_SESSION_ID")
         .current_dir(home)
         .stdin(Stdio::null())
@@ -98,8 +98,8 @@ fn ask_as(home: &Path, secret: Option<&str>) -> i32 {
         "decision",
     ];
     match secret {
-        Some(secret) => rap_with_connection(home, secret, &args).0,
-        None => rap(home, &args).0,
+        Some(secret) => run_cli_with_connection(home, secret, &args).0,
+        None => run_cli(home, &args).0,
     }
 }
 
@@ -272,8 +272,8 @@ fn a_chat_that_became_board_work_after_it_asked_is_refused_at_approval() {
         .file_orchestrator_request(&project, made_up(20, "20:a", 4), t0())
         .unwrap();
     // A process of its chain is now the process of work the board has not released.
-    RapStore::open(&home.path().join("rap.db")).unwrap();
-    let connection = rusqlite::Connection::open(home.path().join("rap.db")).unwrap();
+    RuntimeStore::open(&home.path().join("agboard.db")).unwrap();
+    let connection = rusqlite::Connection::open(home.path().join("agboard.db")).unwrap();
     connection
         .execute_batch("PRAGMA foreign_keys = OFF")
         .unwrap();
@@ -328,7 +328,7 @@ fn secret_file_of(home: &Path, pid: u32, fingerprint: &str) -> PathBuf {
     let dir = home.join("orchestrator-secrets");
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join(format!("{pid}-{}", &hash[..16]));
-    std::fs::write(&file, "rapo_x").unwrap();
+    std::fs::write(&file, "orch_x").unwrap();
     file
 }
 
@@ -384,7 +384,7 @@ fn an_orchestrator_credential_cannot_use_these_routes_and_no_chat_path_answers()
     // The secret in any header, without the page's token, is a forbidden write.
     let headers = vec![
         ("Authorization".to_string(), format!("Bearer {secret}")),
-        ("X-Rap-Connection-Secret".to_string(), secret.clone()),
+        ("X-Agboard-Connection-Secret".to_string(), secret.clone()),
         (
             "Origin".to_string(),
             format!("http://127.0.0.1:{}", server.port()),
@@ -409,7 +409,7 @@ fn an_orchestrator_credential_cannot_use_these_routes_and_no_chat_path_answers()
     let answered = server.write("POST", &answers, Some(&body));
     assert_eq!(answered.status, 403, "{}", answered.body);
     assert_eq!(answered.code(), "human_only");
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",

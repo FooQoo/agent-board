@@ -4,17 +4,16 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '../helpers/fixtures';
 import {
-	rapBinary,
-	rapEnv,
+	cliBinary,
+	cliEnv,
 	connectFixtureAgent,
-	rapOk,
 	askArgs,
 	makeHome,
 	replaceFileAtomically,
 	replaceTaskBodyPreservingFrontmatter,
 	withDefaultCondition,
 	workspace,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { removeMonitorHome, startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
 import { waitForSync, openHeaderItem } from '../helpers/ui';
 import { putDraft } from '../helpers/drafts';
@@ -48,9 +47,9 @@ interface TaskView {
 }
 
 function cli(args: string[]): { code: number; stdout: string; stderr: string } {
-	const result = spawnSync(rapBinary(), ['--project', project, ...args], {
+	const result = spawnSync(cliBinary(), ['--project', project, ...args], {
 		cwd: home,
-		env: rapEnv(home, project),
+		env: cliEnv(home, project),
 		encoding: 'utf8',
 	});
 	if (result.error) throw result.error;
@@ -58,9 +57,9 @@ function cli(args: string[]): { code: number; stdout: string; stderr: string } {
 }
 
 function catalog(args: string[]): { code: number; stdout: string; stderr: string } {
-	const result = spawnSync(rapBinary(), args, {
+	const result = spawnSync(cliBinary(), args, {
 		cwd: home,
-		env: rapEnv(home, project),
+		env: cliEnv(home, project),
 		encoding: 'utf8',
 	});
 	if (result.error) throw result.error;
@@ -69,7 +68,7 @@ function catalog(args: string[]): { code: number; stdout: string; stderr: string
 
 function cliOk(args: string[]): string {
 	const result = cli([...args, '--json']);
-	if (result.code !== 0) throw new Error(`rap ${args.join(' ')} failed (${result.code}): ${result.stderr}`);
+	if (result.code !== 0) throw new Error(`agboard ${args.join(' ')} failed (${result.code}): ${result.stderr}`);
 	return result.stdout;
 }
 
@@ -216,10 +215,10 @@ test('saving a body edit after a concurrent lane change keeps the newest event a
 	await page.keyboard.press('End');
 	await page.keyboard.type('\nSaved after status update.');
 	const moved = await page.evaluate(async ({ taskId, projectId }) => {
-		const token = document.querySelector('meta[name="rap-token"]')?.getAttribute('content') ?? '';
+		const token = document.querySelector('meta[name="agboard-token"]')?.getAttribute('content') ?? '';
 		const response = await fetch(`/api/projects/${projectId}/tasks/${taskId}/move`, {
 			method: 'POST',
-			headers: { 'Content-Type': 'application/json', 'X-Rap-Token': token },
+			headers: { 'Content-Type': 'application/json', 'X-Agboard-Token': token },
 			body: JSON.stringify({ taskStatus: 'doing', reason: 'Concurrent lane update' }),
 		});
 		return response.status;

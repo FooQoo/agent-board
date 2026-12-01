@@ -6,7 +6,7 @@
 //! alone and starts nothing. A server started this way stops by itself after it
 //! has gone unused (see `server::idle`).
 //!
-//! `RAP_AUTOSTART=0` turns all of this off. Only the real command line
+//! `AGBOARD_AUTOSTART=0` turns all of this off. Only the real command line
 //! allows it at all: the library embedded in a test never starts a server.
 
 mod spawn;
@@ -37,38 +37,39 @@ const READY_TIMEOUT: Duration = Duration::from_secs(30);
 /// in case it is starting or shutting down.
 const SETTLE_WAIT: Duration = Duration::from_secs(10);
 
-/// The marker `rap stop` leaves so that the hook does not start the server again.
+/// The marker `agboard stop` leaves so that the hook does not start the server again.
 const PAUSED: &str = "autostart.paused";
 
 static ALLOWED: AtomicBool = AtomicBool::new(false);
 
-/// Let this process start servers. Called once by the `rap` command line.
+/// Let this process start servers. Called once by the `agboard` command line.
 pub fn allow_in_this_process() {
     ALLOWED.store(true, Ordering::SeqCst);
 }
 
-/// Whether this process is the `rap` command line, not the library
+/// Whether this process is the `agboard` command line, not the library
 /// embedded in a test.
 pub fn in_command_line() -> bool {
     ALLOWED.load(Ordering::SeqCst)
 }
 
-/// Whether a command may start a server: only in the `rap` command line,
-/// and not with `RAP_AUTOSTART=0`.
+/// Whether a command may start a server: only in the `agboard` command line,
+/// and not with `AGBOARD_AUTOSTART=0`.
 pub fn enabled() -> bool {
-    in_command_line() && std::env::var("RAP_AUTOSTART").map_or(true, |value| value.trim() != "0")
+    in_command_line()
+        && std::env::var(crate::env_name!("AUTOSTART")).map_or(true, |value| value.trim() != "0")
 }
 
-/// The port an automatic server tries first: `RAP_AUTOSTART_PORT`, or 7420.
+/// The port an automatic server tries first: `AGBOARD_AUTOSTART_PORT`, or 7420.
 /// Port 0 lets the OS choose, which is what the tests use.
 pub fn preferred_port(env: &dyn Fn(&str) -> Option<String>) -> u16 {
-    env("RAP_AUTOSTART_PORT")
+    env(crate::env_name!("AUTOSTART_PORT"))
         .and_then(|value| value.trim().parse::<u16>().ok())
         .unwrap_or(DEFAULT_PORT)
 }
 
 /// Keep the hook from starting a server until a command that waits, `serve`
-/// or `serve -d` starts one. Called by `rap stop`.
+/// or `serve -d` starts one. Called by `agboard stop`.
 pub fn pause(data_dir: &Path) {
     let _ = std::fs::create_dir_all(data_dir);
     let _ = std::fs::write(data_dir.join(PAUSED), b"");
@@ -117,7 +118,7 @@ pub fn ensure_serving(data_dir: &Path, open: Option<&ProjectId>) -> Result<Serve
                 eprintln!("{notice}");
             }
             eprintln!(
-                "Started the Remote Agent Project server at http://127.0.0.1:{}/ in the background. It stops by itself after {minutes} without use.",
+                "Started the Agent Board server at http://127.0.0.1:{}/ in the background. It stops by itself after {minutes} without use.",
                 info.port
             );
             Ok(info)
@@ -137,7 +138,7 @@ pub fn ensure_serving(data_dir: &Path, open: Option<&ProjectId>) -> Result<Serve
 }
 
 /// Start the server in the background without waiting, for the agent hook.
-/// Nothing happens when a server process is alive, after `rap stop`, or
+/// Nothing happens when a server process is alive, after `agboard stop`, or
 /// while another command is starting one. Failures are left in `serve.log`.
 /// The server opens the board of `open` as [`ensure_serving`] does.
 pub fn start_in_background(data_dir: &Path, open: Option<&ProjectId>) {
@@ -187,7 +188,7 @@ fn running(data_dir: &Path) -> Result<Option<ServeInfo>, CliError> {
         }
         if Instant::now() >= deadline {
             return Err(unavailable(format!(
-                "The server (pid {}) is not answering. Stop it with \"rap stop\" and try again.",
+                "The server (pid {}) is not answering. Stop it with \"agboard stop\" and try again.",
                 info.pid
             )));
         }
@@ -234,7 +235,9 @@ mod tests {
     fn the_preferred_port_comes_from_the_environment() {
         assert_eq!(preferred_port(&|_| None), 7420);
         let with = |value: &'static str| {
-            preferred_port(&move |name| (name == "RAP_AUTOSTART_PORT").then(|| value.into()))
+            preferred_port(&move |name| {
+                (name == crate::env_name!("AUTOSTART_PORT")).then(|| value.into())
+            })
         };
         assert_eq!(with("0"), 0);
         assert_eq!(with("7661"), 7661);

@@ -2,7 +2,7 @@
 //! catalogs name one shared plugin folder, every version in them is the crate
 //! version (setup installs the plugin from the tag `v<version>`), the Hook
 //! commands carry no version, and the Skill is a thin entry that runs
-//! `rap skills`.
+//! `agboard skills`.
 
 use std::path::{Path, PathBuf};
 
@@ -23,34 +23,34 @@ fn json(path: &str) -> Value {
 fn both_catalogs_name_the_shared_plugin_folder() {
     let codex = json(".agents/plugins/marketplace.json");
     let claude = json(".claude-plugin/marketplace.json");
-    assert_eq!(codex["name"], "rap");
-    assert_eq!(claude["name"], "rap");
+    assert_eq!(codex["name"], "agboard");
+    assert_eq!(claude["name"], "agboard");
     let codex_plugins = codex["plugins"].as_array().unwrap();
     let claude_plugins = claude["plugins"].as_array().unwrap();
     assert_eq!(codex_plugins.len(), 1);
     assert_eq!(claude_plugins.len(), 1);
-    assert_eq!(codex_plugins[0]["name"], "rap");
+    assert_eq!(codex_plugins[0]["name"], "agboard");
     assert_eq!(codex_plugins[0]["source"]["source"], "local");
-    assert_eq!(codex_plugins[0]["source"]["path"], "./plugins/rap");
-    assert_eq!(claude_plugins[0]["name"], "rap");
-    assert_eq!(claude_plugins[0]["source"], "./plugins/rap");
+    assert_eq!(codex_plugins[0]["source"]["path"], "./plugins/agboard");
+    assert_eq!(claude_plugins[0]["name"], "agboard");
+    assert_eq!(claude_plugins[0]["source"], "./plugins/agboard");
 
-    let codex_manifest = json("plugins/rap/.codex-plugin/plugin.json");
+    let codex_manifest = json("plugins/agboard/.codex-plugin/plugin.json");
     assert_eq!(codex_manifest["skills"], "./skills/");
     assert_eq!(codex_manifest["hooks"], "./hooks/codex.json");
-    let claude_manifest = json("plugins/rap/.claude-plugin/plugin.json");
+    let claude_manifest = json("plugins/agboard/.claude-plugin/plugin.json");
     assert_eq!(claude_manifest["hooks"], "./hooks/claude.json");
     for manifest in [codex_manifest, claude_manifest] {
-        assert_eq!(manifest["name"], "rap");
+        assert_eq!(manifest["name"], "agboard");
     }
-    assert!(repo("plugins/rap/skills/rap/SKILL.md").is_file());
+    assert!(repo("plugins/agboard/skills/agboard/SKILL.md").is_file());
 }
 
 #[test]
 fn every_plugin_version_is_the_crate_version() {
     for (path, pointer) in [
-        ("plugins/rap/.codex-plugin/plugin.json", "/version"),
-        ("plugins/rap/.claude-plugin/plugin.json", "/version"),
+        ("plugins/agboard/.codex-plugin/plugin.json", "/version"),
+        ("plugins/agboard/.claude-plugin/plugin.json", "/version"),
         (".claude-plugin/marketplace.json", "/plugins/0/version"),
     ] {
         assert_eq!(
@@ -59,10 +59,10 @@ fn every_plugin_version_is_the_crate_version() {
             "{path}: set the version to {VERSION} when the crate version changes"
         );
     }
-    let expected = |agent: &str| format!("rap hook --agent {agent}");
+    let expected = |agent: &str| format!("agboard hook --agent {agent}");
     for (path, agent) in [
-        ("plugins/rap/hooks/claude.json", "claude"),
-        ("plugins/rap/hooks/codex.json", "codex"),
+        ("plugins/agboard/hooks/claude.json", "claude"),
+        ("plugins/agboard/hooks/codex.json", "codex"),
     ] {
         let hooks = json(path);
         let mut commands = Vec::new();
@@ -81,20 +81,20 @@ fn every_plugin_version_is_the_crate_version() {
 }
 
 #[test]
-fn the_skill_is_a_thin_entry_that_runs_rap_skills() {
-    let skill_dir = repo("plugins/rap/skills/rap");
+fn the_skill_is_a_thin_entry_that_runs_runtime_skills() {
+    let skill_dir = repo("plugins/agboard/skills/agboard");
     let skill = std::fs::read_to_string(skill_dir.join("SKILL.md")).unwrap();
     let (frontmatter, body) = skill
         .strip_prefix("---\n")
         .and_then(|rest| rest.split_once("\n---\n"))
         .expect("SKILL.md has frontmatter");
-    for key in ["name: rap\n", "description: ", "compatibility: "] {
+    for key in ["name: agboard\n", "description: ", "compatibility: "] {
         assert!(frontmatter.contains(key), "the frontmatter omits {key}");
     }
-    assert!(frontmatter.contains("\nallowed-tools: Bash(rap *)"));
+    assert!(frontmatter.contains("\nallowed-tools: Bash(agboard *)"));
     // The one line Claude Code replaces with the command's output.
-    assert!(body.lines().any(|line| line == "!`rap skills`"));
-    assert!(body.contains("run `rap skills` and follow its output"));
+    assert!(body.lines().any(|line| line == "!`agboard skills`"));
+    assert!(body.contains("run `agboard skills` and follow its output"));
     assert!(
         body.len() < 400,
         "the entry holds instructions; they belong in the binary"
@@ -129,7 +129,7 @@ fn the_plugin_holds_no_links_or_machine_specific_paths() {
         repo(".agents/plugins/marketplace.json"),
         repo(".claude-plugin/marketplace.json"),
     ];
-    walk(&repo("plugins/rap"), &mut files);
+    walk(&repo("plugins/agboard"), &mut files);
     for file in files {
         let text = std::fs::read_to_string(&file).unwrap();
         for personal in ["/Users/", "/home/", "C:\\Users", "target/debug"] {
@@ -140,17 +140,17 @@ fn the_plugin_holds_no_links_or_machine_specific_paths() {
 
 #[test]
 fn the_remote_skill_hands_out_the_address_without_starting_anything() {
-    let path = repo("plugins/rap/skills/remote/SKILL.md");
+    let path = repo("plugins/agboard/skills/remote/SKILL.md");
     let skill = std::fs::read_to_string(path).unwrap();
     assert!(skill.starts_with("---\nname: remote\n"));
     for needed in [
-        "rap progress --json",
-        "rap --project \"<name>\" show remote --json",
+        "agboard progress --json",
+        "agboard --project \"<name>\" show remote --json",
         "`ready`",
         "anyone who can read this chat",
         "remote_unavailable",
         "Never ask for, print, or store the ngrok token",
-        "Never start `rap serve`",
+        "Never start `agboard serve`",
     ] {
         assert!(skill.contains(needed), "the remote Skill omits {needed}");
     }
@@ -158,7 +158,8 @@ fn the_remote_skill_hands_out_the_address_without_starting_anything() {
 
 #[test]
 fn the_orchestrate_skill_asks_for_approval_and_never_approves_or_changes_settings() {
-    let skill = std::fs::read_to_string(repo("plugins/rap/skills/orchestrate/SKILL.md")).unwrap();
+    let skill =
+        std::fs::read_to_string(repo("plugins/agboard/skills/orchestrate/SKILL.md")).unwrap();
     assert!(skill.starts_with("---\nname: orchestrate\n"));
     assert!(skill.contains("/orchestrate") && skill.contains("$orchestrate"));
     for needed in [

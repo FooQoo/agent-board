@@ -1,5 +1,6 @@
 import { CircleAlertIcon, FolderIcon, FolderXIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { BRAND } from '@/shared/brand';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner/Spinner';
 
@@ -61,7 +62,7 @@ export function BoardMessage({ kind, onRetry }: BoardMessageProps) {
         <FolderIcon aria-hidden="true" className="board-message__icon" />
         <p className="board-message__title">{t('board.noProjects')}</p>
         <p className="board-message__sub">{t('board.noProjectsHint')}</p>
-        <code className="board-message__command">rap project create NAME</code>
+        <code className="board-message__command">{BRAND.command} project create NAME</code>
       </div>
     );
   }

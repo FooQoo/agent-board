@@ -2,14 +2,14 @@
 
 This tutorial traces one existing rule through the code, from the command to the file to its test, so that you learn where things are before you change something. The rule: **an AI agent cannot move a task to Done while an acceptance condition is unmet.**
 
-You need a working build. If you have not built Remote Agent Project yet, start with [Set up and run](./setup.md).
+You need a working build. If you have not built Agent Board yet, start with [Set up and run](./setup.md).
 
 ## 1. See the rule in action
 
 Use a temporary board so that your own board is untouched:
 
 ```sh
-export RAP_HOME="$(mktemp -d)"
+export AGBOARD_HOME="$(mktemp -d)"
 cargo run -- project create demo
 cat > /tmp/demo-task.md <<'EOF'
 ---
@@ -47,7 +47,7 @@ Notice what is *not* here: no printing and no JSON. The error carries a code (`a
 
 ## 4. Find the test
 
-The CLI behavior is tested in `tests/acceptance_cli.rs`. Find `an_agent_cannot_move_a_task_to_done_while_a_condition_is_unmet`. Tests run the real binary against a temporary `RAP_HOME`, which is why they never touch your board.
+The CLI behavior is tested in `tests/acceptance_cli.rs`. Find `an_agent_cannot_move_a_task_to_done_while_a_condition_is_unmet`. Tests run the real binary against a temporary `AGBOARD_HOME`, which is why they never touch your board.
 
 Run just that file:
 
@@ -64,7 +64,7 @@ Suppose a person also had to confirm Done when conditions are unmet. A real chan
 3. Run `cargo test --test acceptance_cli`, then the whole suite.
 4. Update the page that describes the rule. This one is in [History and decisions](../concepts/history-and-decisions.md#acceptance-conditions-and-automatic-done), and its Japanese translation in `docs/ja/dev/`.
 
-You do not need to make this change; the point is the path: **command → shared rule in `file_store` → error code → test → documentation.** Almost every change in Remote Agent Project follows it.
+You do not need to make this change; the point is the path: **command → shared rule in `file_store` → error code → test → documentation.** Almost every change in Agent Board follows it.
 
 ## Where to go next
 

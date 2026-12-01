@@ -9,11 +9,11 @@ use std::io::Read;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use remote_agent_project::domain::ProjectId;
-use remote_agent_project::file_store::detail::{epic_version, task_versions};
-use remote_agent_project::file_store::model::NewEpic;
-use remote_agent_project::file_store::{FileStore, TaskTextParts};
-use remote_agent_project::server::contracts::{
+use board_core::domain::ProjectId;
+use board_core::file_store::detail::{epic_version, task_versions};
+use board_core::file_store::model::NewEpic;
+use board_core::file_store::{FileStore, TaskTextParts};
+use board_core::server::contracts::{
     DetailEvent, ResourceId, Section, StreamValidator, detail::DetailResource,
 };
 use serde_json::Value;
@@ -180,7 +180,7 @@ fn pc_epic_detail_streams_the_document() {
     assert!(events.iter().any(|e| matches!(
         e,
         DetailEvent::Block {
-            kind: remote_agent_project::server::contracts::BlockKind::Mermaid,
+            kind: board_core::server::contracts::BlockKind::Mermaid,
             ..
         }
     )));

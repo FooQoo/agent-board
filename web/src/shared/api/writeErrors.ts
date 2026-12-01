@@ -1,4 +1,5 @@
 import type { Problem } from './contracts';
+import { BRAND } from '../brand';
 
 /** A rejected write returned by the server. */
 export class WriteError extends Error {
@@ -14,7 +15,7 @@ export class WriteError extends Error {
   }
 }
 
-export const STALE_PAGE_EVENT = 'rap:stale-page';
+export const STALE_PAGE_EVENT = `${BRAND.id}:stale-page`;
 
 export function writeFailure(
   message: string,

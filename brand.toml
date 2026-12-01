@@ -1,0 +1,46 @@
+# The brand: every name the product goes by, in one place.
+#
+# The Rust build (build.rs), the web build (web/vite.config.ts), and the scripts in
+# scripts/brand/ read this file. Static files that cannot read it while running
+# (the plugin, the marketplaces, Cargo.toml, the Homebrew formula) are written from
+# it by `node scripts/brand/generate.mjs`, and CI refuses a file that disagrees.
+# To rebrand, change the values here, run the generator, and run
+# `node scripts/brand/rename.mjs` for the prose and tests that name the product.
+#
+# The file is flat `key = "value"` lines: every reader parses it without a library.
+
+# The product name as people read it.
+name = "Agent Board"
+# The short name under the app icon on a phone's Home Screen.
+short_name = "Agent Board"
+# The command and the binary.
+command = "agboard"
+# The Cargo package.
+crate = "agent-board"
+# A lowercase identifier for names inside the product: browser storage keys, meta tags,
+# cookies, branch names, and the folder of notes in a worktree.
+id = "agboard"
+# The prefix of every environment variable.
+env_prefix = "AGBOARD_"
+# The data folder under the home folder.
+data_dir = ".agent-board"
+# The database file in the data folder.
+db_file = "agboard.db"
+# The `format` of workspace.json.
+storage_format = "agboard-files"
+# The prefix of every HTTP header the product defines, in lower case.
+header_prefix = "x-agboard-"
+# The mark of generated blocks in release documents: `<!-- MARK:start -->`.
+marker = "agboard:generated"
+# The agent plugin, its marketplace, and the Skill the plugin is named after.
+plugin = "agboard"
+marketplace = "agboard"
+skill = "agboard"
+# The GitHub repository, as owner/name.
+repository = "FooQoo/agent-board"
+# The Homebrew formula in the tap fooqoo/homebrew-tap.
+formula = "agboard"
+# The identifier the macOS code signature carries.
+signing_identifier = "io.github.FooQoo.agent-board.agboard"
+# The service name of the OS keychain entry.
+keychain_service = "agent-board"

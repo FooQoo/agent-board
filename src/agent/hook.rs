@@ -11,7 +11,7 @@ use super::hook_progress::progress_context;
 use super::hook_state::{self, SessionState};
 use crate::{domain::ProjectId, progress::Include};
 
-/// Why no snapshot could be produced. Shown to the agent as `RAP_ERROR`.
+/// Why no snapshot could be produced. Shown to the agent as `AGBOARD_ERROR`.
 pub(super) struct Failure {
     pub(super) code: &'static str,
     pub(super) reason: String,
@@ -30,7 +30,7 @@ impl Failure {
 /// registered ancestor of the `cwd` supplied in the hook input. When the input
 /// has no `cwd`, the process working directory is used.
 ///
-/// The hook returns the same progress data as `rap progress --json`. It
+/// The hook returns the same progress data as `agboard progress --json`. It
 /// changes no board file except to mark a note it hands over, and never builds a shell command from hook input.
 pub fn run(
     agent: &str,

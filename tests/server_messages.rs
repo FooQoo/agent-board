@@ -6,7 +6,7 @@ mod common;
 use std::path::Path;
 
 use common::{
-    Running, connect_default_agent, demo_project, json_ok, multipart, rap_with_connection,
+    Running, connect_default_agent, demo_project, json_ok, multipart, run_cli_with_connection,
 };
 use serde_json::{Value, json};
 
@@ -29,7 +29,7 @@ fn project_id(home: &Path) -> String {
 fn ask(home: &Path) {
     let json = common::decision_json("Which plan?");
     let secret = connect_default_agent(home, "Demo");
-    let (code, _, err) = rap_with_connection(
+    let (code, _, err) = run_cli_with_connection(
         home,
         &secret,
         &[
@@ -103,7 +103,7 @@ fn a_request_is_sent_with_images_and_withdrawn_by_a_person() {
     let server = Running::start(home.path());
     let base = format!("/api/projects/{pid}/messages");
 
-    let boundary = "----rap";
+    let boundary = "----board";
     let text = "Add a reset link.\n\n![](attachments/login.png)";
     let body = multipart(boundary, &[("text", text)], &[("images", "login.png", PNG)]);
     let sent = server.write_multipart("POST", &format!("{base}/requests"), body, boundary);
@@ -156,7 +156,7 @@ fn an_answer_that_repeats_a_question_is_refused_before_anything_is_saved() {
     let server = Running::start(home.path());
     let base = format!("/api/projects/{pid}/messages");
 
-    let boundary = "----rap";
+    let boundary = "----board";
     let metadata = json!({"answers": [
         {"questionId": "Q-1", "choiceId": "a"},
         {"questionId": "Q-1", "choiceId": "b"},

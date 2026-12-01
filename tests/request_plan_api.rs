@@ -1,6 +1,6 @@
 //! Sending a request with planning from the board or CLI preflights the chosen agent. An
 //! accepted request starts a session that can ask and register an epic and Backlog tasks with
-//! `rap`. The stand-in `claude` changes the process environment, so this test is isolated.
+//! `agboard`. The stand-in `claude` changes the process environment, so this test is isolated.
 
 mod common;
 
@@ -9,8 +9,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use common::{Running, demo_project, json_ok, png, rap};
-use remote_agent_project::file_store::{AgentRoles, FileStore, SendRequestInput};
+use board_core::file_store::{AgentRoles, FileStore, SendRequestInput};
+use common::{Running, demo_project, json_ok, png, run_cli};
 use serde_json::Value;
 
 fn send_plan(server: &Running, project: &str, text: &str) -> common::Reply {
@@ -62,10 +62,10 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
              IFS= read -r first\n\
              printf '%s\\n' \"$first\" >> \"{out}/stdin.txt\"\n\
              printf 'START %s\\n' \"$*\" >> \"{out}/args.txt\"\n\
-             echo \"secret=${{RAP_CONNECTION_SECRET:+set}} cwd=$(pwd)\" >> \"{out}/env.txt\"\n\
+             echo \"secret=${{AGBOARD_CONNECTION_SECRET:+set}} cwd=$(pwd)\" >> \"{out}/env.txt\"\n\
              echo '{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"plan-session\"}}'\n\
-             export RAP_HOME=\"{home}\" RAP_AUTOSTART=0 RAP_WATCH=poll\n\
-             A=\"{rap} --project Demo\"\n\
+             export AGBOARD_HOME=\"{home}\" AGBOARD_AUTOSTART=0 AGBOARD_WATCH=poll\n\
+             A=\"{agboard} --project Demo\"\n\
              if [ ! -f \"{out}/cmd.txt\" ]; then\n\
              $A message ask --actor ai --no-wait --kind decision --questions-json '{{\"questions\":[{{\"body\":\"Which scope?\"}}]}}' >> \"{out}/ask.txt\" 2>&1\n\
              $A epic add PLAN-E --name 'Planned epic' --actor ai >> \"{out}/cmd.txt\" 2>&1\n\
@@ -78,7 +78,7 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
              echo '{{\"type\":\"result\",\"subtype\":\"success\"}}'\n",
             out = out.display(),
             home = home.display(),
-            rap = env!("CARGO_BIN_EXE_rap"),
+            agboard = env!("CARGO_BIN_EXE_agboard"),
         ),
     )
     .unwrap();
@@ -95,7 +95,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
         fs::create_dir(dir).unwrap();
     }
     demo_project(&home);
-    let (code, _, err) = rap(&home, &["project", "create", "No planner"]);
+    let (code, _, err) = run_cli(&home, &["project", "create", "No planner"]);
     assert_eq!(code, 0, "{err}");
     let store = FileStore::open(&home.join("shared"));
     let project = store.project_by_name("Demo").unwrap().id;
@@ -104,7 +104,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     assert!(
         matches!(
             planner,
-            remote_agent_project::file_store::PlanningAgent::NoTool { .. }
+            board_core::file_store::PlanningAgent::NoTool { .. }
         ),
         "no tool yet: {planner:?}"
     );
@@ -114,10 +114,10 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     // SAFETY: this binary holds one test, so nothing else reads the environment meanwhile.
     unsafe { std::env::set_var("PATH", format!("{}:{path}", bin.display())) };
     // Our own agent is the board's binary started again.
-    unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
+    unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
     let server = Running::start(&home);
 
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         &home,
         &cli_plan_args("No planner", "Add an export feature.", &[]),
     );
@@ -276,7 +276,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
         .unwrap();
     assert!(matches!(
         store.planning_agent(&project).unwrap(),
-        remote_agent_project::file_store::PlanningAgent::NoTool { .. }
+        board_core::file_store::PlanningAgent::NoTool { .. }
     ));
     let started = json_ok(
         &home,

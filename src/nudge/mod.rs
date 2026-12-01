@@ -42,7 +42,7 @@ use serde::Serialize;
 
 use crate::progress::Progress;
 
-pub use commands::{ends_with_question, runs_rap};
+pub use commands::{ends_with_question, runs_cli};
 pub use lang::Lang;
 pub use rules::RULES;
 pub use turn::{Call, Turn, read_turn};

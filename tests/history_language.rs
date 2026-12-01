@@ -2,9 +2,9 @@ mod common;
 #[path = "support/qa.rs"]
 mod qa;
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, RunState};
+use board_core::file_store::{FileStore, history_language::HistoryLanguage};
 use chrono::Utc;
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, RunState};
-use remote_agent_project::file_store::{FileStore, history_language::HistoryLanguage};
 
 fn new_task(body: &str) -> NewTask {
     NewTask {
@@ -95,7 +95,7 @@ fn japanese_body_localizes_generated_operations_and_preserves_authored_reasons()
         .set_draft(
             &project,
             id,
-            Some(remote_agent_project::domain::Draft::Human),
+            Some(board_core::domain::Draft::Human),
             false,
             Utc::now(),
         )
@@ -117,7 +117,7 @@ fn japanese_body_localizes_generated_operations_and_preserves_authored_reasons()
         .set_draft(
             &project,
             id,
-            Some(remote_agent_project::domain::Draft::Human),
+            Some(board_core::domain::Draft::Human),
             false,
             Utc::now(),
         )
@@ -130,8 +130,8 @@ fn japanese_body_localizes_generated_operations_and_preserves_authored_reasons()
         discarded.history.last().unwrap().reason,
         "下書きの変更を破棄しました。"
     );
-    use remote_agent_project::file_store::model::NewEpic;
-    use remote_agent_project::file_store::validate::EpicId;
+    use board_core::file_store::model::NewEpic;
+    use board_core::file_store::validate::EpicId;
     store
         .create_epic(
             &project,
@@ -241,7 +241,7 @@ fn browser_language_reaches_saved_history_and_invalid_headers_fall_back_to_body(
         ("unknown", "Created task"),
     ] {
         let mut headers = running.page_headers(&running.token());
-        headers.push(("X-Rap-Language".into(), setting.into()));
+        headers.push(("X-Agboard-Language".into(), setting.into()));
         let reply = running.request(
             "POST",
             &path,

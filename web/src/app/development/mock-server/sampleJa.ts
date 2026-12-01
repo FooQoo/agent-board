@@ -14,7 +14,7 @@ interface CardText {
 }
 
 const CARDS: Record<number, CardText> = {
-  8: { title: 'ボードを初期化する', body: 'rap init でボードの保存先を作る。' },
+  8: { title: 'ボードを初期化する', body: 'agboard init でボードの保存先を作る。' },
   9: {
     title: 'タスク一覧を JSON で返す',
     body: 'エージェントが読めるよう、タスクを JSON で出力する。',
@@ -27,7 +27,7 @@ const CARDS: Record<number, CardText> = {
   },
   14: {
     title: 'Windows 版をビルドする',
-    body: 'Windows x64 向けに Remote Agent Project をビルドする。',
+    body: 'Windows x64 向けに Agent Board をビルドする。',
   },
   15: { title: 'セットアップガイドを書く', body: '' },
   16: { title: '空のボードの見た目を整える', body: '' },
@@ -81,7 +81,7 @@ export const JA_LONG_MARKDOWN = `ボードを用意するための計画です�
 そのまま改行として表示されます。
 
 ## 目的
-\`rap init\` でボードの保存先を作る。保存先がすでにあれば、何も変えない。
+\`agboard init\` でボードの保存先を作る。保存先がすでにあれば、何も変えない。
 
 ### メモ
 H2 より下の見出しは、そのセクションの中に入る。
@@ -104,7 +104,7 @@ H2 より下の見出しは、そのセクションの中に入る。
 | 2 回目の実行 | 何も変わらない | AC-2 |
 
 \`\`\`sh
-RAP_HOME=$(mktemp -d) rap init --name a-very-long-board-name-that-does-not-wrap --description "long line"
+AGBOARD_HOME=$(mktemp -d) agboard init --name a-very-long-board-name-that-does-not-wrap --description "long line"
 \`\`\`
 
 > レビューでのコメントの引用。

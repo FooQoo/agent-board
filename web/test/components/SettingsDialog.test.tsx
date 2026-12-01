@@ -161,7 +161,7 @@ describe('SettingsDialog selection', () => {
     expect(document.documentElement.dataset.mode).toBe('dark');
     expect(document.documentElement.dataset.accent).toBe('teal');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(JSON.parse(window.localStorage.getItem('rap.theme') ?? 'null')).toEqual({
+    expect(JSON.parse(window.localStorage.getItem('agboard.theme') ?? 'null')).toEqual({
       mode: 'dark',
       accent: 'teal',
     });
@@ -197,13 +197,13 @@ describe('SettingsDialog selection', () => {
     }
   });
 
-  it('switches the language immediately, saves rap.locale, stays open and keeps focus', async () => {
+  it('switches the language immediately, saves agboard.locale, stays open and keeps focus', async () => {
     render(<Harness />);
     const japanese = screen.getByRole('radio', { name: '日本語' });
     await userEvent.click(japanese);
 
     expect(document.documentElement.lang).toBe('ja');
-    expect(window.localStorage.getItem('rap.locale')).toBe('ja');
+    expect(window.localStorage.getItem('agboard.locale')).toBe('ja');
     expect(screen.getByRole('dialog', { name: '設定' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: '日本語' }).getAttribute('aria-checked')).toBe('true');
     expect(document.activeElement).toBe(screen.getByRole('radio', { name: '日本語' }));
@@ -213,7 +213,7 @@ describe('SettingsDialog selection', () => {
     render(<Harness />);
     await openTheme();
     await userEvent.click(screen.getByRole('radio', { name: 'Dark Pink' }));
-    expect(window.localStorage.getItem('rap.locale')).toBeNull();
+    expect(window.localStorage.getItem('agboard.locale')).toBeNull();
     expect(document.documentElement.lang).toBe('en');
     await userEvent.keyboard('{Escape}');
     await userEvent.click(await screen.findByRole('radio', { name: '日本語' }));

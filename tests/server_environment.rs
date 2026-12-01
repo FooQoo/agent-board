@@ -9,9 +9,9 @@ use std::ffi::OsString;
 use std::sync::{Mutex, mpsc};
 use std::time::{Duration, Instant};
 
-use remote_agent_project::file_store::{FileStore, layout, lock::WriteLock};
-use remote_agent_project::lifecycle::LifecycleGuard;
-use remote_agent_project::server::{ServeConfig, run_until};
+use board_core::file_store::{FileStore, layout, lock::WriteLock};
+use board_core::lifecycle::LifecycleGuard;
+use board_core::server::{ServeConfig, run_until};
 
 static ENV_LOCK: Mutex<()> = Mutex::new(());
 
@@ -19,7 +19,7 @@ struct EnvironmentRestore(Option<OsString>);
 
 impl EnvironmentRestore {
     fn capture() -> Self {
-        Self(std::env::var_os("RAP_HOME"))
+        Self(std::env::var_os("AGBOARD_HOME"))
     }
 }
 
@@ -29,8 +29,8 @@ impl Drop for EnvironmentRestore {
         // every server is stopped before its test releases the restoration guard.
         unsafe {
             match &self.0 {
-                Some(value) => std::env::set_var("RAP_HOME", value),
-                None => std::env::remove_var("RAP_HOME"),
+                Some(value) => std::env::set_var("AGBOARD_HOME", value),
+                None => std::env::remove_var("AGBOARD_HOME"),
             }
         }
     }
@@ -39,7 +39,7 @@ impl Drop for EnvironmentRestore {
 fn set_home(home: &std::path::Path) {
     // SAFETY: this deliberate startup race is serialized against other tests,
     // and both values point exclusively at temporary directories.
-    unsafe { std::env::set_var("RAP_HOME", home) };
+    unsafe { std::env::set_var("AGBOARD_HOME", home) };
 }
 
 #[test]
@@ -83,7 +83,7 @@ fn server_startup_keeps_its_captured_directory_when_environment_changes() {
     drop(write_lock);
     let started = server_thread::wait_ready(&ready_rx, stop_tx, worker)
         .unwrap_or_else(|result| panic!("server did not start: {result:?}"));
-    let captured_info = remote_agent_project::paths::read_serve_info_in(home.path());
+    let captured_info = board_core::paths::read_serve_info_in(home.path());
     let sentinel_bytes = std::fs::read(sentinel.path().join("serve.json")).unwrap();
     server_thread::finish(Some(started.stop), started.handle)
         .expect("the server stops")
@@ -120,10 +120,10 @@ fn monitor_fixture_restores_parent_environment_and_does_not_clear_it_at_shutdown
     let home = home();
     set_home(parent.path());
     let server = support::Running::start(home.path());
-    let after_start = std::env::var_os("RAP_HOME");
+    let after_start = std::env::var_os("AGBOARD_HOME");
     set_home(next_parent.path());
     drop(server);
-    let after_shutdown = std::env::var_os("RAP_HOME");
+    let after_shutdown = std::env::var_os("AGBOARD_HOME");
     assert_eq!(after_start.as_deref(), Some(parent.path().as_os_str()));
     assert_eq!(
         after_shutdown.as_deref(),
@@ -140,7 +140,7 @@ fn failed_monitor_fixture_start_restores_parent_environment() {
     let _busy = LifecycleGuard::acquire(home.path()).unwrap();
     set_home(parent.path());
     let failed = std::panic::catch_unwind(|| support::Running::start(home.path()));
-    let after_failure = std::env::var_os("RAP_HOME");
+    let after_failure = std::env::var_os("AGBOARD_HOME");
     assert!(
         failed.is_err(),
         "the temporary lifecycle lock must refuse startup"
@@ -151,8 +151,8 @@ fn failed_monitor_fixture_start_restores_parent_environment() {
 
 /// A project with one AI card that already has an acceptance condition, so it may sit in Todo.
 fn home() -> tempfile::TempDir {
-    use remote_agent_project::domain::{Actor, Assignee, NewTask};
-    use remote_agent_project::file_store::FileStore;
+    use board_core::domain::{Actor, Assignee, NewTask};
+    use board_core::file_store::FileStore;
     let home = tempfile::tempdir().unwrap();
     let files = FileStore::open(&home.path().join("shared"));
     let id = files

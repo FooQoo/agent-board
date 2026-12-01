@@ -20,7 +20,7 @@ fn the_checklist_separates_found_items_from_checks() {
         Some(progress_with(true, &[3])),
     );
     let reason = reason(&decide_for(&scenario).unwrap());
-    assert!(reason.starts_with("Remote Agent Project turn-end checklist."));
+    assert!(reason.starts_with("Agent Board turn-end checklist."));
     let found = reason.find("\nFound:\n").unwrap();
     let check = reason.find("\nCheck:\n").unwrap();
     assert!(found < check);
@@ -83,16 +83,16 @@ fn a_japanese_project_gets_the_checklist_in_japanese() {
         Some(ja(progress_with(true, &[3]))),
     );
     let reason = reason(&decide_for(&scenario).unwrap());
-    assert!(reason.starts_with("Remote Agent Project のターン終了チェックリスト。"));
+    assert!(reason.starts_with("Agent Board のターン終了チェックリスト。"));
     let found = reason.find("\n見つかったこと:\n").unwrap();
     let check = reason.find("\n確認すること:\n").unwrap();
     assert!(found < check);
     let (found_part, check_part) = (&reason[found..check], &reason[check..]);
     assert!(found_part.contains("- NG: タスク #3 は受け入れ条件がすべて満たされています"));
-    assert!(found_part.contains("`rap result add 3 --final ...`"));
+    assert!(found_part.contains("`agboard result add 3 --final ...`"));
     assert!(found_part.contains("- NG: このターンでプルリクエストを作成しました"));
     assert!(check_part.contains("- [ ] この質問はユーザーの回答を待つものですか"));
-    assert!(check_part.contains("`rap message ask`"));
+    assert!(check_part.contains("`agboard message ask`"));
     assert!(!reason.contains("Found:") && !reason.contains("Check:"));
 }
 
@@ -100,25 +100,27 @@ fn a_japanese_project_gets_the_checklist_in_japanese() {
 fn commands_stay_verbatim_in_every_japanese_rule_text() {
     let no_wait = Scenario::turn(
         "Q-1 を起票しました。",
-        vec![call("rap message ask --no-wait --kind decision --title x")],
+        vec![call(
+            "agboard message ask --no-wait --kind decision --title x",
+        )],
         Some(ja(progress_with(false, &[]))),
     );
     let r = reason(&decide_for(&no_wait).unwrap());
-    assert!(r.contains("`rap message wait <Q-id>`"));
+    assert!(r.contains("`agboard message wait <Q-id>`"));
     let edited = Scenario::turn(
         "終わりました。",
         vec![crate::nudge::test_support::write_call("/work/src/a.rs")],
         Some(ja(progress_with(false, &[]))),
     );
     let r = reason(&decide_for(&edited).unwrap());
-    assert!(r.contains("`rap mv <id> doing`") && r.contains("`rap state <id> running`"));
+    assert!(r.contains("`agboard mv <id> doing`") && r.contains("`agboard state <id> running`"));
 }
 
 #[test]
 fn english_stays_the_default_without_a_locale() {
     let scenario = Scenario::turn("Done.", vec![], Some(progress_with(false, &[4])));
     let r = reason(&decide_for(&scenario).unwrap());
-    assert!(r.starts_with("Remote Agent Project turn-end checklist."));
+    assert!(r.starts_with("Agent Board turn-end checklist."));
     assert!(r.contains("- NG: Task #4 has all conditions met"));
 }
 

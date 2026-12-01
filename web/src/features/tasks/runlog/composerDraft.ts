@@ -1,3 +1,5 @@
+import { storageKey } from '../../../shared/brand';
+
 /** Whether the main pointer is coarse: a phone or a tablet, where Enter is a new line. */
 export function isCoarsePointer(): boolean {
   return (
@@ -6,7 +8,7 @@ export function isCoarsePointer(): boolean {
 }
 
 const draftKey = (projectId: string, taskId: number | string) =>
-  `rap.runlog.draft.${projectId}.${taskId}`;
+  `${storageKey('runlog.draft')}.${projectId}.${taskId}`;
 
 function store(): Storage | null {
   try {

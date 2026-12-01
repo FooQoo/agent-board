@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::{demo_project, json_ok, rap};
+use common::{demo_project, json_ok, run_cli};
 use serde_json::{Value, json};
 use std::io::Cursor;
 use std::path::Path;
@@ -16,7 +16,7 @@ fn board_with_plans(home: &Path) {
     demo_project(home);
     let file = home.join("desc.md");
     std::fs::write(&file, PLANS).unwrap();
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home,
         &[
             "--project",
@@ -63,7 +63,7 @@ fn plan_ids(entry: &Value) -> Vec<String> {
 }
 
 fn deliver(home: &Path, plan: &str) {
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home,
         &[
             "--project",
@@ -117,7 +117,7 @@ fn the_field_is_absent_for_a_task_with_no_plans() {
     let home = tempfile::tempdir().unwrap();
     board_with_plans(home.path());
     // An AI card that started always has a final plan, so a card with no plans is a person's.
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",
@@ -140,7 +140,7 @@ fn the_hook_carries_the_undelivered_plans() {
     let home = tempfile::tempdir().unwrap();
     board_with_plans(home.path());
     deliver(home.path(), "RP-2");
-    let out = remote_agent_project::agent::hook::run(
+    let out = board_core::agent::hook::run(
         "claude",
         &mut Cursor::new(r#"{"hook_event_name":"SessionStart"}"#),
         &home.path().join("shared"),
@@ -152,7 +152,7 @@ fn the_hook_carries_the_undelivered_plans() {
         .as_str()
         .unwrap();
     let table: Value =
-        serde_json::from_str(context.strip_prefix("RAP_PROGRESS\n").unwrap()).unwrap();
+        serde_json::from_str(context.strip_prefix("AGBOARD_PROGRESS\n").unwrap()).unwrap();
     let entry = task_entry(&table, 2);
     assert_eq!(plan_ids(&entry), ["RP-1", "RP-3"]);
     assert_eq!(entry["resultPlans"][1]["final"], true);
@@ -164,7 +164,7 @@ fn the_hook_carries_the_undelivered_plans() {
 fn the_text_table_lists_what_to_deliver() {
     let home = tempfile::tempdir().unwrap();
     board_with_plans(home.path());
-    let (code, out, err) = rap(home.path(), &["--project", "Demo", "progress"]);
+    let (code, out, err) = run_cli(home.path(), &["--project", "Demo", "progress"]);
     assert_eq!(code, 0, "{err}");
     assert!(
         out.contains("undelivered RP-2: The working endpoint - deliver when: When the endpoint answers its first request"),
@@ -179,7 +179,7 @@ fn a_done_or_human_task_shows_no_plans() {
     board_with_plans(home.path());
     let file = home.path().join("human.md");
     std::fs::write(&file, PLANS).unwrap();
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",

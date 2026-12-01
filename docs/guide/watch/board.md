@@ -24,7 +24,7 @@ On a phone, the form is a bottom sheet. While the keyboard is open, the chosen c
 
 On a phone, choosing another item in the bottom bar while the request form is open closes the form and shows that item. If you have typed text or attached an image, the board asks before discarding them, and choosing to keep editing leaves you on the form.
 
-The board has no form for adding a task by hand. Agents create tasks from your requests, and you can also add one with `rap add` (see [CLI](../reference/cli)). A new task appears at the end of Todo. The owner cannot be changed after the task is created.
+The board has no form for adding a task by hand. Agents create tasks from your requests, and you can also add one with `agboard add` (see [CLI](../reference/cli)). A new task appears at the end of Todo. The owner cannot be changed after the task is created.
 
 ## Read a task {#read-a-task}
 
@@ -54,7 +54,7 @@ Each tab loads its text when you open it. The number on the **History** tab appe
 
 ### Read a result {#read-a-result}
 
-When an agent delivers a result with `rap result add` (see [Deliver a result](../reference/cli.md#deliver-a-result)), it appears in the **Results** tab. Results are listed newest first. Each one shows:
+When an agent delivers a result with `agboard result add` (see [Deliver a result](../reference/cli.md#deliver-a-result)), it appears in the **Results** tab. Results are listed newest first. Each one shows:
 
 - a badge, **In progress** or **Final**, with its version and the time it was delivered;
 - the title, as the heading of the result: the title the agent gave, or the first sentence of the summary when it gave none;
@@ -66,7 +66,7 @@ A result is also readable on its own from an address that names the project, the
 
 ### See planned results {#planned-results}
 
-A task can have planned results: what it will deliver and in what state. Plans are written in the task's `TASK.md` (the `resultPlans` field) and with `rap`, not in the web UI. Agents register the result of a plan with `rap result add --plan`; see [Deliver a result](../reference/cli.md#deliver-a-result).
+A task can have planned results: what it will deliver and in what state. Plans are written in the task's `TASK.md` (the `resultPlans` field) and with `agboard`, not in the web UI. Agents register the result of a plan with `agboard result add --plan`; see [Deliver a result](../reference/cli.md#deliver-a-result).
 
 When a task has plans, the **Results** tab shows each plan as a box, in the order they are planned. A box shows:
 
@@ -152,7 +152,7 @@ When the card belongs to an epic, the other Backlog cards of the same epic move 
 
 #### An epic moves as a whole {#epic-moves-whole}
 
-A person's send of a Backlog card to Todo always takes the other Backlog cards of its epic along, with no exceptions: the epic moves as a unit. This applies to a selection, to a single send, to a drag, and to **Send to Todo** in the details. A card without an epic moves alone. Cards that are already in Doing or Done stay where they are, and an epic you are still drafting does not move its cards. Agents moving a card with `rap mv` are not affected: it moves exactly the card it names.
+A person's send of a Backlog card to Todo always takes the other Backlog cards of its epic along, with no exceptions: the epic moves as a unit. This applies to a selection, to a single send, to a drag, and to **Send to Todo** in the details. A card without an epic moves alone. Cards that are already in Doing or Done stay where they are, and an epic you are still drafting does not move its cards. Agents moving a card with `agboard mv` are not affected: it moves exactly the card it names.
 
 In the selection mode, the epic's merged cell is the only control of its cards. It is at least 44 pixels wide and high, so it is easy to press. Choose it to pick the whole epic, and choose it again to clear it; on the phone, tapping one of the epic's cards does the same. A line at the top of the lane says how many cards will move, such as `4 cards will move (epic HOTL)`, and the send button shows the same number.
 
@@ -162,7 +162,7 @@ If a card you send, alone or in a group, still has an open question, a window (o
 
 You can also take a card back. Only you can do it, and only for a Todo card that has not been started: on the board, drag it onto the Backlog lane; on the phone, hold the card and swipe it to the right, then choose the Backlog button. The card becomes a Backlog plan again and agents stop treating it as work to pick up. A card that has been started, or one an agent tried to move, is refused, and the notice shows the reason the server gave.
 
-You can also send a plan from the command line: `rap mv <id> todo --actor human` for a card, or `rap epic send <EPIC-ID> --actor human` for an epic (see [CLI](../reference/cli)). With open questions, the command is refused until you confirm it with `--force`. `rap mv <id> doing --actor human` (or `done`) moves a Backlog card straight to that lane; it is refused while the card has an open question.
+You can also send a plan from the command line: `agboard mv <id> todo --actor human` for a card, or `agboard epic send <EPIC-ID> --actor human` for an epic (see [CLI](../reference/cli)). With open questions, the command is refused until you confirm it with `--force`. `agboard mv <id> doing --actor human` (or `done`) moves a Backlog card straight to that lane; it is refused while the card has an open question.
 
 ## Archive
 
@@ -233,11 +233,11 @@ The dialog has a language switch and one row for the color theme. On a narrow wi
 
 ### Sleep schedule {#mode}
 
-In settings, turn on **Sleep on a schedule** and set **From** and **Until**. Changes save automatically. The window repeats daily in the local time of the computer running Remote Agent Project. Set a window such as 23:00 to 08:00 to sleep overnight. You can change the schedule from a PC or a phone.
+In settings, turn on **Sleep on a schedule** and set **From** and **Until**. Changes save automatically. The window repeats daily in the local time of the computer running Agent Board. Set a window such as 23:00 to 08:00 to sleep overnight. You can change the schedule from a PC or a phone.
 
 The PC and phone headers always show **Sleep** with a moon icon: dimmed and not clickable while the project is awake, and in normal color during sleep. The indicator updates when the window starts and ends, even while the board is open. It also shows the number of held questions if there are any. Those questions arrive together when sleep ends. On the phone the indicator is shorter: the moon icon and the number of held questions, without the words. See [Sleep mode](../delegate/agents#sleep-mode). The schedule is saved per project on this computer.
 
-A manual change made with `rap mode` holds until the current window ends or, outside a window, until the next one starts. With the schedule off, it holds until you change it. In settings, choose **Follow the schedule** when the schedule is on, or **End sleep** when it is off and the project is asleep. You can also clear the manual change with `rap mode auto`.
+A manual change made with `agboard mode` holds until the current window ends or, outside a window, until the next one starts. With the schedule off, it holds until you change it. In settings, choose **Follow the schedule** when the schedule is on, or **End sleep** when it is off and the project is asleep. You can also clear the manual change with `agboard mode auto`.
 
 ### Brainstorm {#brainstorm}
 
@@ -248,7 +248,7 @@ Brainstorm mode asks the agent to question you about one epic or one task until 
 
 While that target is being brainstormed, the button turns into the label **Brainstorming** with an **End** button. Choosing **Brainstorm** on another card or epic moves the brainstorm there: one target is brainstormed at a time. An archived task has no **Brainstorm** button. While the project is asleep, whether by hand or by the schedule, the button is disabled and says "Brainstorming is unavailable in sleep mode.", because sleep wins over brainstorm.
 
-The header shows a **Brainstorm: #12** chip (or the epic ID) with an end button, on the PC and on the phone. A long target is cut with an ellipsis. Settings also show the target and an **End brainstorm** button. Changes from `rap mode` appear while the board is open.
+The header shows a **Brainstorm: #12** chip (or the epic ID) with an end button, on the PC and on the phone. A long target is cut with an ellipsis. Settings also show the target and an **End brainstorm** button. Changes from `agboard mode` appear while the board is open.
 
 Each question the agent asks for the brainstorm shows a **Brainstorm: #12** badge when you open it from Messages, so you can tell which target it is about. Questions about ordinary work have no badge.
 

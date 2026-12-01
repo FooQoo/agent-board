@@ -9,10 +9,10 @@ use sha2::{Digest, Sha256};
 use super::session_key::claude_key;
 use crate::error::CliError;
 use crate::file_store::qa::{Approval, ApprovalKind, clip};
-use crate::rap::scheduler::process::{self, Ancestor};
+use crate::runtime::scheduler::process::{self, Ancestor};
 
 /// What an orchestrator's secret starts with.
-pub(super) const SECRET_PREFIX: &str = "rapo_";
+pub(super) const SECRET_PREFIX: &str = "orch_";
 /// Programs that run a script: for them the script is what names the session.
 const INTERPRETERS: [&str; 6] = ["node", "bun", "deno", "sh", "bash", "zsh"];
 /// An environment variable that names the Claude Code session, when the tool sets one.

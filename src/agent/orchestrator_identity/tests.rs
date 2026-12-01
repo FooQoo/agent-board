@@ -73,7 +73,7 @@ fn a_claude_session_id_gives_the_hook_key_and_never_appears_itself() {
 #[test]
 fn the_phrase_and_the_digest_are_stable_and_hide_the_secret() {
     let secret = new_secret().unwrap();
-    assert!(secret.starts_with("rapo_") && secret.len() > 40);
+    assert!(secret.starts_with("orch_") && secret.len() > 40);
     assert_ne!(secret, new_secret().unwrap());
     let digest = digest_of_secret(&secret);
     assert_eq!(digest.len(), 64);
@@ -131,12 +131,12 @@ fn a_long_or_disguised_folder_is_cut_and_stripped_before_it_is_asked() {
     let chain = [process(11, "claude", "claude")];
     let long = format!("/{}/tail-folder", "d".repeat(4000));
     let found = identify(&chain, &long, None).unwrap();
-    let approval = approval_of(&found, "rapo_x", None);
+    let approval = approval_of(&found, "orch_x", None);
     assert!(approval.working_folder.starts_with('\u{2026}'));
     assert!(approval.working_folder.ends_with("/tail-folder"));
     assert_eq!(approval.working_folder.chars().count(), 200);
     let found = identify(&chain, "/a\u{202E}b\u{200B}c\nd", None).unwrap();
-    assert_eq!(approval_of(&found, "rapo_x", None).working_folder, "/abcd");
+    assert_eq!(approval_of(&found, "orch_x", None).working_folder, "/abcd");
 }
 
 #[test]

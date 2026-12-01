@@ -15,8 +15,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use board_core::server::monitor_connection::tailscale::TailscaleConnector;
 use harness::*;
-use remote_agent_project::server::monitor_connection::tailscale::TailscaleConnector;
 use serde_json::json;
 
 const HOST: &str = "mac.tail1234.ts.net";
@@ -47,7 +47,7 @@ fn calls(dir: &Path) -> Vec<String> {
 }
 
 fn server(home: &Path, cli: Option<PathBuf>) -> Server {
-    let connector: Arc<dyn remote_agent_project::server::monitor_connection::lifecycle::Connector> =
+    let connector: Arc<dyn board_core::server::monitor_connection::lifecycle::Connector> =
         Arc::new(match cli {
             Some(cli) => TailscaleConnector::with_cli(cli),
             None => TailscaleConnector::with_cli(PathBuf::from("/nonexistent/tailscale")),
@@ -141,7 +141,7 @@ fn it_serves_the_backend_on_the_tailnet_and_turns_serve_off_on_stop() {
     let ok = json_unlock(HOST, &origin, &passcode);
     assert_eq!(ok.status, 200, "{}", ok.body);
     let cookie = ok.header("set-cookie").unwrap();
-    assert!(cookie.starts_with("rap_remote_session="), "{cookie}");
+    assert!(cookie.starts_with("agboard_remote_session="), "{cookie}");
     assert!(
         cookie.contains("Secure") && cookie.contains("HttpOnly"),
         "{cookie}"
@@ -286,9 +286,9 @@ fn a_start_that_fails_leaves_no_active_provider_and_names_the_failure() {
 
 /// The data area of the fixture: one project with one AI card that carries an acceptance condition.
 fn home() -> tempfile::TempDir {
-    use remote_agent_project::domain::{Actor, Assignee, NewTask};
+    use board_core::domain::{Actor, Assignee, NewTask};
     let home = tempfile::tempdir().unwrap();
-    let files = remote_agent_project::file_store::FileStore::open(&home.path().join("shared"));
+    let files = board_core::file_store::FileStore::open(&home.path().join("shared"));
     let id = files
         .create_project("monitor", chrono::Utc::now())
         .unwrap()

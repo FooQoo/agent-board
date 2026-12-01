@@ -79,7 +79,8 @@ pub fn prepare(env: &SetupEnv, options: &SetupOptions) -> Result<Prepared, CliEr
     let root = data_dir
         .to_str()
         .ok_or_else(|| CliError::BoardUnavailable {
-            reason: "The data directory path is not UTF-8. Set RAP_HOME to a UTF-8 path.".into(),
+            reason: "The data directory path is not UTF-8. Set AGBOARD_HOME to a UTF-8 path."
+                .into(),
         })?
         .to_string();
     let shared_dir = data_dir.join("shared");
@@ -116,7 +117,7 @@ fn plan_agent(env: &SetupEnv, mode: Mode, agent: Agent, root: &str) -> Result<Ag
     };
     let Some(program) = planned.program.clone() else {
         planned.skipped = Some(format!(
-            "The {} command was not found on PATH. Install {}, then run rap {} again.",
+            "The {} command was not found on PATH. Install {}, then run agboard {} again.",
             agent.key(),
             agent.label(),
             mode.command()
@@ -139,7 +140,7 @@ fn plan_agent(env: &SetupEnv, mode: Mode, agent: Agent, root: &str) -> Result<Ag
     match mode {
         Mode::Update if planned.installed.is_none() => {
             planned.skipped = Some(format!(
-                "The Remote Agent Project plugin is not installed in {}. Run rap setup to install it.",
+                "The Agent Board plugin is not installed in {}. Run agboard setup to install it.",
                 agent.label()
             ));
             return Ok(planned);
@@ -191,9 +192,7 @@ impl Prepared {
                 }
             }
             if plan.trust {
-                text.push_str(
-                    "  hooks: mark the Remote Agent Project plugin's hooks as trusted in Codex\n",
-                );
+                text.push_str("  hooks: mark the Agent Board plugin's hooks as trusted in Codex\n");
             }
             for step in &plan.manual {
                 text.push_str(&format!("  manual step: {step}\n"));

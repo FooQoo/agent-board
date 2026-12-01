@@ -1,4 +1,4 @@
-import { rapOk, listTasks, mainProject, resetBoard } from '../helpers/rap';
+import { cliOk, listTasks, mainProject, resetBoard } from '../helpers/cli';
 import { listRow, messagesItem, openMessageList } from '../helpers/answer';
 import { expect, test } from '../helpers/fixtures';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
@@ -54,7 +54,7 @@ test.beforeEach(async ({ page }) => {
     };
   });
   const id = listTasks(mainProject).find((task) => task.taskStatus === 'doing' && task.assignee === 'ai')!.id;
-  rapOk(mainProject, [
+  cliOk(mainProject, [
     'message', 'ask', '--actor', 'ai', '--no-wait', '--kind', 'decision', '--task', String(id), '--questions-json',
     JSON.stringify({
       questions: [{ body: question, choices: [{ id: 'mail', label: 'メールとパスワードだけ' }, { id: 'sso', label: '外部アカウントも足す' }] }],

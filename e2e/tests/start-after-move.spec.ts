@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../helpers/fixtures';
 import {
-  rapOk,
+  cliOk,
   connectFixtureAgent,
   createEmptyProject,
   defaultAcceptanceBody,
@@ -11,7 +11,7 @@ import {
   projectId,
   removeHome,
   workspace,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
 
 // Moving a card never starts anything by itself. When a person moves one runnable card to Todo or Doing, the board
@@ -24,7 +24,7 @@ const QUESTION = 'Start the assigned agent now?';
 let home: string;
 let entrance: PhoneEntrance | undefined;
 
-const cli = (project: string, ...args: string[]) => rapOk(project, args, home);
+const cli = (project: string, ...args: string[]) => cliOk(project, args, home);
 const laneOf = (project: string, id: number) =>
   (JSON.parse(cli(project, 'show', String(id), '--json').stdout) as { task: { taskStatus: string } }).task.taskStatus;
 

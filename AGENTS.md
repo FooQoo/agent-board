@@ -29,7 +29,7 @@ Read the page for the area you are about to change. Start with [docs/dev/index.m
 Always:
 
 - Run the verification commands in [Verification](docs/dev/getting-started/pull-request.md#verification) before you finish.
-- Point `RAP_HOME` at a temporary directory in tests and never use port 7420.
+- Point `AGBOARD_HOME` at a temporary directory in tests and never use port 7420.
 - Never commit machine-specific absolute paths.
 - Talk with the user in the language the user writes in, in chat replies and in questions to the user.
 - Write everything you put in the repository in English, apart from translations: code, comments, commit messages, pull request titles and bodies, documentation, and release notes. Translations, such as the Japanese pages under `docs/ja/`, `README.ja.md`, and localized UI resources, use their target language (see [Conventions](docs/dev/getting-started/pull-request.md#conventions)).
@@ -58,13 +58,13 @@ Write the notes of every release in the same shape, so that the documentation si
 - Write the GitHub Release body in English, and keep its review copy in `releases/vX.Y.Z.md`.
 - Start with one sentence that says what the release is, then use these four headings in this order, each exactly once: `## Changes`, `## Fixes`, `## Breaking changes`, and `## Required update steps`.
 - Keep a heading even when it has nothing to report, and write `None.` under it. A missing or repeated heading stops the documentation site build.
-- Describe each change from the user's side, not as implementation history. Under `## Required update steps`, give the upgrade command and say whether `rap update` is needed. The plugin updates itself at the next agent session, so it is needed only when that cannot do the job: Codex hook trust, or a release that changes the hook commands in a way an agent must trust again.
+- Describe each change from the user's side, not as implementation history. Under `## Required update steps`, give the upgrade command and say whether `agboard update` is needed. The plugin updates itself at the next agent session, so it is needed only when that cannot do the job: Codex hook trust, or a release that changes the hook commands in a way an agent must trust again.
 - Add the version to `docs/releases.md` and `docs/ja/releases.md` with `###` headings: Changes, Fixes, Breaking changes, Required update steps, and in Japanese 変更点, 不具合修正, 互換性に影響する変更, 必要な更新操作. Write `ありません。` under an empty Japanese heading.
 - Before you publish, check the body with `node scripts/release/docs-release.mjs --releases-json <file>`.
 
 ## Documentation style
 
-Write for people using or developing Remote Agent Project. Apply these rules to the README and the documentation site, and follow [Documentation and images](docs/dev/docs-and-images.md) for preview and verification commands.
+Write for people using or developing Agent Board. Apply these rules to the README and the documentation site, and follow [Documentation and images](docs/dev/docs-and-images.md) for preview and verification commands.
 
 - Use plain, natural language. Japanese pages should read as Japanese documentation, rather than literal translations. Preserve the meaning and exact command names, paths, API fields, and other technical identifiers. Keep headings, navigation labels, and terminology consistent across pages.
 - Split long prose into paragraphs at changes of topic. Use lists for steps, inventories, or parallel items. Avoid dense paragraphs that combine an operation, its constraints, and implementation details without a clear break.

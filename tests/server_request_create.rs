@@ -7,10 +7,10 @@ mod common;
 use std::fs;
 use std::path::Path;
 
-use common::{Reply, Running, demo_project, multipart, png, rap};
+use common::{Reply, Running, demo_project, multipart, png, run_cli};
 use serde_json::{Value, json};
 
-const BOUNDARY: &str = "rap-simple-request";
+const BOUNDARY: &str = "agboard-simple-request";
 fn project_id(home: &Path) -> String {
     common::json_ok(home, &["project", "ls", "--json"])["projects"][0]["id"]
         .as_str()
@@ -81,7 +81,7 @@ fn assert_refused(reply: &Reply) {
 fn a_simple_request_for_an_existing_epic_is_refused_without_conditions() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",
@@ -183,7 +183,7 @@ fn an_oversized_image_is_rejected_without_publishing_a_task() {
     let pid = project_id(home.path());
     let server = Running::start(home.path());
     let before = task_count(&server, &pid);
-    let too_large = vec![0; remote_agent_project::domain::MAX_ATTACHMENT_BYTES + 1];
+    let too_large = vec![0; board_core::domain::MAX_ATTACHMENT_BYTES + 1];
 
     let reply = send_images(&server, &pid, "Request", None, vec![too_large]);
     assert_eq!(reply.status, 422, "{}", reply.body);

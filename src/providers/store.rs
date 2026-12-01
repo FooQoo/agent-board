@@ -1,4 +1,4 @@
-//! Changing `providers.json` for `rap provider add` and `rm`. The file is edited as plain JSON,
+//! Changing `providers.json` for `agboard provider add` and `rm`. The file is edited as plain JSON,
 //! so an entry this version skips (or a key it does not know) is kept as the user wrote it;
 //! a file that is not a JSON array is never overwritten.
 

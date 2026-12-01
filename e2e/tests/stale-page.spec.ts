@@ -1,13 +1,13 @@
 import { expect, test } from '../helpers/fixtures';
 import {
-  rapOk,
+  cliOk,
   createEmptyProject,
   makeHome,
   removeHome,
   startServe,
   stopServe,
   type Serve,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { fillRequest, openAskAi, sendRequest } from '../helpers/ask-ai';
 import { openHeaderItem, waitForSync } from '../helpers/ui';
 
@@ -24,7 +24,7 @@ async function ownServe(): Promise<Serve> {
     home = makeHome('stale');
     createEmptyProject(home, 'Stale Board');
     // A request with no card needs an agent with the planning role; the first AI card registers one.
-    rapOk('Stale Board', ['add', 'Seed', '--assignee', 'ai', '--actor', 'human'], home);
+    cliOk('Stale Board', ['add', 'Seed', '--assignee', 'ai', '--actor', 'human'], home);
     serve = await startServe(home);
   }
   return serve;
@@ -40,7 +40,7 @@ test.afterAll(async () => {
   removeHome(home);
 });
 
-const requests = (): string => rapOk('Stale Board', ['message', 'ls', '--type', 'request', '--status', 'all', '--json'], home).stdout;
+const requests = (): string => cliOk('Stale Board', ['message', 'ls', '--type', 'request', '--status', 'all', '--json'], home).stdout;
 
 test('after a restart, a save from an open page asks for a reload, and the reload lets the same save go through', async ({ page }) => {
   await page.goto('/');

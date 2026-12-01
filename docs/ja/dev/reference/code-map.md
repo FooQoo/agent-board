@@ -1,6 +1,6 @@
 # コード構成
 
-リポジトリ内の各モジュールと、その役割をまとめます。各部分がどう連携するかは[Remote Agent Projectの仕組み](../concepts/overview.md)を読んでください。
+リポジトリ内の各モジュールと、その役割をまとめます。各部分がどう連携するかは[Agent Boardの仕組み](../concepts/overview.md)を読んでください。
 
 ## コードの場所
 
@@ -14,16 +14,16 @@
 | `server` | axumのアプリ、API、SSE、書き込みの保護、埋め込んだWeb資産、ngrokの入口。 |
 | `agent` | Hookと質問の待機。 |
 | `autostart` | コマンドが必要とするときに共有のサーバーを起動する。確認、`autostart.lock`、切り離した`serve --auto`の子プロセス（`spawn`）、`autostart.paused`の目印。 |
-| `progress` | `rap progress`とHookが共有する進行表を組み立てる。 |
+| `progress` | `agboard progress`とHookが共有する進行表を組み立てる。 |
 | `interact` | 人による確認（端末の判定、y/N入力）、通知のクライアント、カンバンのページをブラウザーで開く処理（`browser`：カンバンのアドレス、開かない場合の判定、OSごとに開くプログラム）。 |
-| `setup` | Remote Agent Projectプラグインを導入・更新し、データ領域へのエージェントのアクセスを準備する。 |
+| `setup` | Agent Boardプラグインを導入・更新し、データ領域へのエージェントのアクセスを準備する。 |
 | `paths`<br>`lifecycle`<br>`clock`<br>`error` | データ領域の解決、`serve`のロック、UTCの時刻、`CliError`（コード・終了コード・message・reason）。 |
 
 依存は一方向です。
 
 `cli`は`agent`・`autostart`・`interact`・`server`・`setup`・`progress`を使います。`agent`と`cli`は`autostart`を使い、`autostart`は`server`と`file_store`を使います。`agent`は`progress`を使い、`agent`・`progress`・`server`は`file_store`を、`file_store`は`domain`を使います。`server`は`docs`を使い、`docs`はパスと読み込みのエラーに`file_store`の`layout`と`io`を使います。`file_store`が`docs`から使うのは、新しい`docs/`のREADMEを選ぶ`DocsLocale`だけです。
 
-`interact`と`setup`は`paths`・`error`・`domain`だけを使います。`interact::browser`は、`rap`のコマンドラインで動いているかどうかを`autostart`にも尋ねます。`server`は、Docsの経路でOSごとに開くプログラムを選ぶのに`interact::browser`を使います。`cli`に依存するものはなく、`server`は`cli`・`agent`・`progress`に依存しません。
+`interact`と`setup`は`paths`・`error`・`domain`だけを使います。`interact::browser`は、`agboard`のコマンドラインで動いているかどうかを`autostart`にも尋ねます。`server`は、Docsの経路でOSごとに開くプログラムを選ぶのに`interact::browser`を使います。`cli`に依存するものはなく、`server`は`cli`・`agent`・`progress`に依存しません。
 
 `domain`はI/Oを行わず、`file_store`への参照は型の別名`HistoryRecord`の一つだけです。
 
@@ -81,21 +81,21 @@
 - `tests/`: Rustの結合テストとCLIのテストを置きます。
 - `e2e/`: Playwrightのテストと、スクリーンショット・動画の生成スクリプトを置きます。
 - `docs/`: このドキュメントサイトです。
-- `plugins/rap/`: Remote Agent Projectプラグインです。マニフェスト、`skills/rap/`の`rap`スキルの薄い入口、`skills/remote/`の`remote`スキル、`hooks/`の各エージェントのHookを置きます。
+- `plugins/agboard/`: Agent Boardプラグインです。マニフェスト、`skills/agboard/`の`agboard`スキルの薄い入口、`skills/remote/`の`remote`スキル、`hooks/`の各エージェントのHookを置きます。
 - `.agents/plugins/marketplace.json`と`.claude-plugin/marketplace.json`: CodexとClaude Codeのマーケットプレイスのカタログです。
 
 ### プラグインのsetupとupdate
 
 - `src/setup/`: `mod.rs`（エージェントとオプション）、`prepare.rs`（読み取りだけの計画）、`execute.rs`（計画の実行）、`report.rs`（テキストとJSONの結果、終了コード）。`plan.rs`・`codex.rs`・`claude.rs`が設定の変更を求め、`apply.rs`と`apply/files.rs`がバックアップを取りながら書き込みます。`env.rs`はパスを解決し、`agent_cli.rs`はエージェントのコマンドを実行し、`plugin.rs`はマーケットプレイスからプラグインを導入し、`trust.rs`は`codex app-server`を通してCodexのhookを信頼します。
-- `src/cli/commands/epic_assign.rs`と`src/file_store/ops/assignment/epic_assign.rs`: `rap epic assign`です。コマンドはターミナルがなければ何も書く前に`confirmation_required`で断り、ストアのドライランで一覧を作り、確認を求めてから`FileStore::assign_epic_agent`を呼びます。これは`assign_task_agent`と同じ処理でカードを1枚ずつ（1回の保存と1件の履歴で）渡し、全カードを交代、すでに担当、スキップのどれかで報告します。
-- `src/cli/commands/version.rs`と`src/cli/args/version.rs`: `rap version ls|add|release`と、ほかのコマンドと共有するバージョンのオプション。`add`・`edit`・`epic plan`の`PlanArgs`（`--planned-version`、`--release-version`、`--unplanned`）と、`ls`・`progress`の`VersionFilterArgs`（`--version`、`--release-version`、`--unplanned`）です。保存の操作は`src/file_store/ops/version.rs`にあり、`progress::build_filtered`は着手可能かどうかを決めたあとで絞り込みを適用します。
-- `src/file_store/release_doc.rs`（`release_doc/render.rs`を含む）と`src/file_store/ops/release_doc.rs`：バージョンのリリースドキュメント（`rap release doc`、`POST …/release-doc`）。前者は副作用のない部分で、タスクを予定・検証済み・受入条件なしで完了・残作業・別のバージョンへ移したものに分け（別のバージョンへ移したものは、どちらの言語でも書かれる予定のバージョンの履歴から読む）、`rap:generated`マーカーの間のブロックを書き、ファイルにはめ込みます。後者はプロジェクトのロックを持ち、アーカイブ済みを含むスナップショットを読み、変更されていないことを確かめてからファイルを原子的に保存します。`src/cli/commands/release.rs`、`src/cli/args/release.rs`、`src/server/api/versions.rs`が入口です。
-- `src/cli/commands/setup.rs`: `rap setup`と`rap update`のオプション、エージェントの選択、確認の質問。`setup_remote.rs`は`rap setup remote`と、`setup`の任意のリモートアクセスの手順、`remote.rs`は`rap show remote`です。`src/cli/run/remote.rs`は、プロジェクトの保存領域が要らないときに、この二つを実行します。`src/remote_settings.rs`は、保存するngrok設定の、共有された検証と保存です。
+- `src/cli/commands/epic_assign.rs`と`src/file_store/ops/assignment/epic_assign.rs`: `agboard epic assign`です。コマンドはターミナルがなければ何も書く前に`confirmation_required`で断り、ストアのドライランで一覧を作り、確認を求めてから`FileStore::assign_epic_agent`を呼びます。これは`assign_task_agent`と同じ処理でカードを1枚ずつ（1回の保存と1件の履歴で）渡し、全カードを交代、すでに担当、スキップのどれかで報告します。
+- `src/cli/commands/version.rs`と`src/cli/args/version.rs`: `agboard version ls|add|release`と、ほかのコマンドと共有するバージョンのオプション。`add`・`edit`・`epic plan`の`PlanArgs`（`--planned-version`、`--release-version`、`--unplanned`）と、`ls`・`progress`の`VersionFilterArgs`（`--version`、`--release-version`、`--unplanned`）です。保存の操作は`src/file_store/ops/version.rs`にあり、`progress::build_filtered`は着手可能かどうかを決めたあとで絞り込みを適用します。
+- `src/file_store/release_doc.rs`（`release_doc/render.rs`を含む）と`src/file_store/ops/release_doc.rs`：バージョンのリリースドキュメント（`agboard release doc`、`POST …/release-doc`）。前者は副作用のない部分で、タスクを予定・検証済み・受入条件なしで完了・残作業・別のバージョンへ移したものに分け（別のバージョンへ移したものは、どちらの言語でも書かれる予定のバージョンの履歴から読む）、`agboard:generated`マーカーの間のブロックを書き、ファイルにはめ込みます。後者はプロジェクトのロックを持ち、アーカイブ済みを含むスナップショットを読み、変更されていないことを確かめてからファイルを原子的に保存します。`src/cli/commands/release.rs`、`src/cli/args/release.rs`、`src/server/api/versions.rs`が入口です。
+- `src/cli/commands/setup.rs`: `agboard setup`と`agboard update`のオプション、エージェントの選択、確認の質問。`setup_remote.rs`は`agboard setup remote`と、`setup`の任意のリモートアクセスの手順、`remote.rs`は`agboard show remote`です。`src/cli/run/remote.rs`は、プロジェクトの保存領域が要らないときに、この二つを実行します。`src/remote_settings.rs`は、保存するngrok設定の、共有された検証と保存です。
 - `src/nudge/`: エージェントが忘れやすいことのリマインダー。`mod.rs`にルールの登録簿の型と2つの実行方法（進行表向けの`state_reminders`、Stopフック向けの`turn_end_reminders`）、`rules.rs`に`RULES`の一覧、`turn.rs`にClaude CodeとCodexのトランスクリプトの読み取り、`cases.rs`に全ルールのテストケース、`coverage.rs`に全コマンドと進行表のフィールドをルールに対応付ける表があります。Stopフック本体は`src/agent/stop/`です。[忘れごとのルール](../concepts/agents.md#nudge-rules)を参照してください。
-- `src/skills/`: `rap skills`が出力する`rap`スキルの本文（`rap.md`、`topics/`）。
+- `src/skills/`: `agboard skills`が出力する`agboard`スキルの本文（`main.md`、`topics/`）。
 - `src/plugin_hash.rs`、`src/setup/auto_update.rs`、`src/setup/auto_update/`: プラグインの内容のハッシュ（`build.rs`が計算）と、Hookの自動更新、そのロックと記録。`tests/plugin_auto_update.rs`と`tests/skills_command.rs`がテストします。
 - `tests/setup.rs`と`tests/setup_plugin.rs`: 偽のエージェントのコマンド（`tests/support/fake_agents.rs`）を相手にしたsetupとupdateのテスト。`tests/plugin_layout.rs`は、マーケットプレイスとプラグインのファイルと、そのバージョンを確かめます。
-- `src/cli/commands/message/`と`src/cli/args/message.rs`: `rap message`の各コマンド、そのJSON入力（`input.rs`）、`message ask`と`message wait`のJSON Linesのイベント（`stream.rs`）。待機そのものは、共通の待機エンジンの上に作った`src/agent/message_wait.rs`です。
+- `src/cli/commands/message/`と`src/cli/args/message.rs`: `agboard message`の各コマンド、そのJSON入力（`input.rs`）、`message ask`と`message wait`のJSON Linesのイベント（`stream.rs`）。待機そのものは、共通の待機エンジンの上に作った`src/agent/message_wait.rs`です。
 - `web/src/features/tasks/messages/`: メッセージの一覧。`model/messages.ts`はタブ・件数・`canSendAnswer`、`api.ts`はメッセージの読み出しと回答・取り下げの送信、`MessageBand.tsx`は件数を示す帯（PCのカンバンとスマホ画面で共通）、`MessageCenter.tsx`は帯と一覧をつなぎ、`MessageRows.tsx`は行を描き、`MessagesSurface.tsx`は一覧・質問・依頼をモーダルまたは下からのシートで表示します。`web/src/features/tasks/answer/`は質問と回答の欄（`DecisionQuestion`・`DecisionAnswerFields`）を描き、`web/src/app/model/useMessagesController.ts`は一覧をPCのカンバンにつなぎます。
 - `web/src/features/messages/ask/`: **AIに依頼**の入力画面（`AskAiDialog.tsx`、`AskAiToolbar.tsx`）と、multipartの依頼を組み立てる`sendRequest.ts`。
 - カンバン（`pages/board/ui/Lane.tsx`）とスマホのモニター（`pages/monitor/components/MonitorLanes.tsx`）は、バックログを最初のレーンとして描きます。選択モードと未着手へ送る操作は`web/src/features/backlog/`にあります。
@@ -115,7 +115,7 @@
 ### エージェントと接続
 
 - `src/file_store/ops/assignment/`: 登録と接続（`model.rs`: 記録とビュー、`store.rs`: 読み書きと`verify_locked`、`registry.rs`: 登録・改名・削除、`board_connect.rs`: ボードが開き・取り消す接続、`connect.rs`: 接続の読み取りと稼働中の見回り、`assign.rs`: タスクをエージェントに渡す、`roles.rs`: 役割に応じたエージェントを選ぶ唯一の規則、`planning_agent.rs`: リクエストを計画するエージェント）。`src/file_store/ops/run_state.rs`は実行状態を設定し、プロジェクトにエージェントがあるときは接続を通します。
-- `src/agent/connection_store.rs`はセッションの秘密値を環境変数から読み、`src/server/stale_runs.rs`は活動のない接続を見回り、`src/server/api/agents.rs`はルート、`src/cli/commands/agent.rs`は`agent ls`です。 `src/server/series/`はエピックを順に実行します（`decide.rs`が判断し、`facts.rs`が事実を集め、`driver.rs`が1歩進め、`api.rs`がルートを提供します）。その状態は`src/rap/epic_series.rs`が保存します。
+- `src/agent/connection_store.rs`はセッションの秘密値を環境変数から読み、`src/server/stale_runs.rs`は活動のない接続を見回り、`src/server/api/agents.rs`はルート、`src/cli/commands/agent.rs`は`agent ls`です。 `src/server/series/`はエピックを順に実行します（`decide.rs`が判断し、`facts.rs`が事実を集め、`driver.rs`が1歩進め、`api.rs`がルートを提供します）。その状態は`src/runtime/epic_series.rs`が保存します。
 
 ### 初回の案内
 
@@ -149,6 +149,20 @@
 - `web/src/pages/monitor/model/planProject.ts`: スマホのカードがタグを読むバージョン。
 - `web/src/app/development/mock-server/versions.ts`: サンプルデータサーバーのバージョンのルート。
 - `e2e/tests/release-plan.spec.ts`: エンドツーエンドのテスト。
+
+## ブランド
+
+製品が名乗る名前は、リポジトリ直下の`brand.toml`に1か所だけ書きます。製品名、コマンド、crate、データ領域、環境変数の接頭辞、データベースのファイル、保存形式、HTTPヘッダーの接頭辞、生成ブロックの目印、プラグインとマーケットプレイス、リポジトリ、Homebrewのformula、署名の識別子、キーチェーンのサービス名です。ほかの場所では名前を決めず、ここから読みます。
+
+| 読む側 | 読み方 |
+| --- | --- |
+| `build.rs` | 各値を`BRAND_<KEY>`としてコンパイラーに渡す。`src/brand.rs`が、それを定数とマクロ`env_name!`・`header_name!`・`id_name!`にする。 |
+| `web/index.html`と`web/vite.config.ts` | `web/brand.ts`が、ページの`%BRAND_NAME%`・`%BRAND_SHORT_NAME%`・`%BRAND_ID%`・`%BRAND_ENV_PREFIX%`を埋め、サーバーが埋める目印の名前を決める。 |
+| Webのコード | `web/src/shared/brand.ts`が`BRAND`と、補助関数`storageKey`・`metaName`・`headerName`を出す。`i18n`が、製品名を含む文言の`{{brand}}`を埋める。 |
+| プラグイン、マーケットプレイス、`Cargo.toml`、`justfile`、文書サイトの設定 | `node scripts/brand/generate.mjs`が`brand.toml`から書き出す。`--check`は、合わないファイルがあると失敗し、CIで実行する。 |
+| 文章、テスト、文書 | `node scripts/brand/check.mjs`は、以前のブランドの名前を含むtrackedファイルがあると失敗する。`node scripts/brand/rename.mjs`は、定義を変えたあとに、その名前を一度に書き換える。 |
+
+ブランドを変えるときは、`brand.toml`の値を変え、`generate.py`と`rename.py`を実行し、差分を読みます。型やモジュールなどのコードの名前は製品名を含まないので、そのままです。
 
 ## 採用技術
 

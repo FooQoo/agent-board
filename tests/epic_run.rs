@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, Column, NewTask, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::file_store::model::NewEpic;
+use board_core::file_store::validate::EpicId;
 use chrono::Utc;
 use common::Running;
-use remote_agent_project::domain::{Actor, Assignee, Column, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::model::NewEpic;
-use remote_agent_project::file_store::validate::EpicId;
 use serde_json::{Value, json};
 
 /// Run number `n` (in the order the provider is started) holds while `hold-n` exists until
@@ -44,14 +44,14 @@ fi
 if [ -f "$OUT/act" ]; then
   # Plays the parent and its subagents: one commit for each card, then the card is moved to Done
   # with the real CLI, under the connection the board opened for the epic's agent.
-  export RAP_HOME="{home}" RAP_AUTOSTART=0 RAP_OPEN_BROWSER=0 RAP_WATCH=poll
+  export AGBOARD_HOME="{home}" AGBOARD_AUTOSTART=0 AGBOARD_OPEN_BROWSER=0 AGBOARD_WATCH=poll
   for id in $(cat "$OUT/act"); do
     echo "$id" >> card-work.txt
     git add -A > /dev/null 2>&1
     git commit -q -m "feat: card $id" > /dev/null 2>&1
-    "{rap}" --project Alpha mv $id doing --actor ai > "$OUT/mv-$id.txt" 2>&1
-    "{rap}" --project Alpha acceptance check $id AC-1 >> "$OUT/mv-$id.txt" 2>&1
-    "{rap}" --project Alpha mv $id done --actor ai >> "$OUT/mv-$id.txt" 2>&1
+    "{agboard}" --project Alpha mv $id doing --actor ai > "$OUT/mv-$id.txt" 2>&1
+    "{agboard}" --project Alpha acceptance check $id AC-1 >> "$OUT/mv-$id.txt" 2>&1
+    "{agboard}" --project Alpha mv $id done --actor ai >> "$OUT/mv-$id.txt" 2>&1
   done
 fi
 code=0
@@ -64,7 +64,7 @@ exit "$code"
 "#,
         out = out.display(),
         home = home.display(),
-        rap = env!("CARGO_BIN_EXE_rap"),
+        agboard = env!("CARGO_BIN_EXE_agboard"),
     );
     let path = bin.join("claude");
     std::fs::write(&path, script).unwrap();
@@ -113,7 +113,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Coder",
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 Some("claude-code"),
                 Utc::now(),
             )
@@ -124,7 +124,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Other",
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 Some("claude-code"),
                 Utc::now(),
             )
@@ -135,7 +135,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Runner",
-                remote_agent_project::file_store::AgentRoles::BOTH,
+                board_core::file_store::AgentRoles::BOTH,
                 None,
                 Utc::now(),
             )
@@ -196,7 +196,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
+        unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let server = Running::start(home.path());
         Board {
             _home: home,
@@ -369,7 +369,7 @@ fn one_press_starts_one_session_in_one_worktree_with_every_card_in_order() {
         assert!(brief.contains(&line), "{line} not in {brief}");
     }
     assert!(brief.contains("  - [ ] AC-1: It is done."), "{brief}");
-    assert!(brief.contains("Branch `rap/e1-run-it`"), "{brief}");
+    assert!(brief.contains("Branch `agboard/e1-run-it`"), "{brief}");
     assert!(brief.contains("- Commits since the base: none"), "{brief}");
     assert!(brief.contains("- Uncommitted changes: none"), "{brief}");
     // A first run has no earlier runs to describe.
@@ -435,7 +435,7 @@ fn a_session_that_ends_early_stops_the_run_and_running_again_continues_it() {
     // holds its earlier runs, so their log is not repeated.
     let resumed = board.instruction(2);
     assert!(resumed.contains("## Where the run stands"), "{resumed}");
-    assert!(resumed.contains("Branch `rap/e1-run-it`"), "{resumed}");
+    assert!(resumed.contains("Branch `agboard/e1-run-it`"), "{resumed}");
     assert!(!resumed.contains("### The earlier runs"), "{resumed}");
 }
 
@@ -465,7 +465,7 @@ fn the_run_stays_the_epics_whatever_becomes_of_its_cards() {
         Path::new(worktree.trim()),
         &["rev-parse", "--abbrev-ref", "HEAD"],
     );
-    assert!(branch.trim().starts_with("rap/e1-"), "{branch}");
+    assert!(branch.trim().starts_with("agboard/e1-"), "{branch}");
 
     // Every card becomes Done while the run goes on: it is the same run, with a log of its own.
     board.touch("release-1");

@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../helpers/fixtures";
-import { rapOk, listTasks, mainProject, nextTaskId, resetBoard, defaultAcceptanceBody } from "../helpers/rap";
+import { cliOk, listTasks, mainProject, nextTaskId, resetBoard, defaultAcceptanceBody } from "../helpers/cli";
 import { resetPreferences } from "../helpers/preferences";
 
 // When a person sends a Backlog card to Todo, the other Backlog cards of its epic go with it in one request.
@@ -13,7 +13,7 @@ const laneOf = (id: number) => listTasks(mainProject).find((task) => task.id ===
 function seedEpics() {
 	resetBoard(mainProject);
 	for (const id of ["MOVE", "LATER"]) {
-		rapOk(mainProject, ["epic", "add", id, "--name", id, "--actor", "human"]);
+		cliOk(mainProject, ["epic", "add", id, "--name", id, "--actor", "human"]);
 	}
 	const first = nextTaskId(mainProject);
 	const plan = [
@@ -26,7 +26,7 @@ function seedEpics() {
 	for (const [title, epic] of plan) {
 		const args = ["add", title, `--desc=${defaultAcceptanceBody}`, "--assignee", "ai", "--actor", "ai", "--backlog"];
 		if (epic) args.push("--epic", epic);
-		rapOk(mainProject, args);
+		cliOk(mainProject, args);
 	}
 	return [0, 1, 2, 3, 4].map((offset) => first + offset);
 }
@@ -96,7 +96,7 @@ test("dragging one epic card to Todo moves its epic with it, and two epics are b
 	await expect(page.locator(".transient-notice")).toContainText("Epic MOVE: 3 cards moved to Todo");
 	// The card that was dragged says a person sent it; each card that came along has one entry that says why.
 	const reasons = (id: number) =>
-		JSON.parse(rapOk(mainProject, ["show", String(id), "--json"]).stdout).task.history.map((entry: { reason: string }) => entry.reason);
+		JSON.parse(cliOk(mainProject, ["show", String(id), "--json"]).stdout).task.history.map((entry: { reason: string }) => entry.reason);
 	const series = (id: number) => reasons(id).filter((reason: string) => reason.includes("as part of the epic's series"));
 	expect(series(ids[0])).toHaveLength(1);
 	expect(series(ids[2])).toHaveLength(1);

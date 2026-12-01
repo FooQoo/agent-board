@@ -1,19 +1,19 @@
-//! `rap skills`: the Remote Agent Project Skill and its topics, printed by the
+//! `agboard skills`: the Agent Board Skill and its topics, printed by the
 //! binary. It reads nothing, writes nothing, and always exits 0.
 
 use std::process::Command;
 
-/// Runs `rap skills <args>` with an empty environment and a folder of its
+/// Runs `agboard skills <args>` with an empty environment and a folder of its
 /// own as the only place it could write to; returns the exit code, stdout, and
 /// whether the folder is still empty.
 fn skills(args: &[&str]) -> (i32, String, bool) {
     let home = tempfile::tempdir().unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_rap"))
+    let output = Command::new(env!("CARGO_BIN_EXE_agboard"))
         .env_clear()
         .env("HOME", home.path())
-        .env("RAP_HOME", home.path().join("data"))
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
+        .env("AGBOARD_HOME", home.path().join("data"))
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
         .current_dir(home.path())
         .arg("skills")
         .args(args)
@@ -33,12 +33,8 @@ fn skills(args: &[&str]) -> (i32, String, bool) {
 fn skills_prints_the_skill_body_without_frontmatter_and_writes_nothing() {
     let (code, out, untouched) = skills(&[]);
     assert_eq!(code, 0);
-    assert!(untouched, "rap skills wrote a file");
-    assert!(
-        out.starts_with("# Remote Agent Project\n"),
-        "{}",
-        &out[..80]
-    );
+    assert!(untouched, "agboard skills wrote a file");
+    assert!(out.starts_with("# Agent Board\n"), "{}", &out[..80]);
     assert!(!out.starts_with("---"));
     assert!(out.contains("## 1. Resolve the project from the working folder"));
     // The references are topics, not files.
@@ -58,7 +54,7 @@ fn skills_prints_the_skill_body_without_frontmatter_and_writes_nothing() {
         "questions",
     ] {
         assert!(
-            out.contains(&format!("rap skills {topic}")),
+            out.contains(&format!("agboard skills {topic}")),
             "the body omits {topic}"
         );
     }
@@ -117,25 +113,25 @@ fn an_unknown_topic_exits_zero_and_lists_the_topics() {
     assert!(untouched);
     assert!(out.starts_with("# No topic named `nope`"));
     for topic in ["file-format", "enhancement-epic-template"] {
-        assert!(out.contains(&format!("`rap skills {topic}`")), "{out}");
+        assert!(out.contains(&format!("`agboard skills {topic}`")), "{out}");
     }
-    assert!(out.contains("upgrade rap"));
+    assert!(out.contains("upgrade agboard"));
 }
 
 #[test]
 fn skills_works_without_a_data_directory() {
-    let output = Command::new(env!("CARGO_BIN_EXE_rap"))
+    let output = Command::new(env!("CARGO_BIN_EXE_agboard"))
         .env_clear()
         .args(["skills"])
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(0));
-    assert!(String::from_utf8_lossy(&output.stdout).starts_with("# Remote Agent Project\n"));
+    assert!(String::from_utf8_lossy(&output.stdout).starts_with("# Agent Board\n"));
 }
 
 #[test]
 fn the_task_template_still_parses_as_new_task_input() {
-    use remote_agent_project::file_store::history::{ParseMode, parse_task};
+    use board_core::file_store::history::{ParseMode, parse_task};
     let (_, template, _) = skills(&["task-template"]);
     let block = template
         .split("```markdown\n")

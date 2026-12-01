@@ -3,8 +3,8 @@ mod qa;
 #[path = "support/mobile_monitor.rs"]
 mod support;
 
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask};
-use remote_agent_project::file_store::FileStore;
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask};
+use board_core::file_store::FileStore;
 use support::{Running, home};
 
 fn pending_fixture() -> tempfile::TempDir {

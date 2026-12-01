@@ -1,6 +1,6 @@
 ---
 layout: home
-title: Remote Agent Project
+title: Agent Board
 markdownStyles: false
 
 landing:
@@ -10,25 +10,25 @@ landing:
     done: コピーしました
   hero:
     title: "人が回さなくても、\n大きな仕事が進む。"
-    lead: Remote Agent Projectは、一人でプロダクトを育てる人が、大きな仕事を計画から検証までCodexやClaude Codeに任せるためのツールです。計画と進み具合はカンバンに並び、あなたの判断が要る質問はメッセージに届きます。この2つがあれば、付きっきりにならなくてもプロジェクトは進みます。
-    install: brew install fooqoo/tap/rap
+    lead: Agent Boardは、一人でプロダクトを育てる人が、大きな仕事を計画から検証までCodexやClaude Codeに任せるためのツールです。計画と進み具合はカンバンに並び、あなたの判断が要る質問はメッセージに届きます。この2つがあれば、付きっきりにならなくてもプロジェクトは進みます。
+    install: brew install fooqoo/tap/agboard
     primary: { text: はじめる, link: /ja/guide/getting-started }
-    secondary: { text: GitHub, link: https://github.com/FooQoo/remote-agent-project }
+    secondary: { text: GitHub, link: https://github.com/FooQoo/agent-board }
     meta: macOS · Claude Code / Codex · MIT License
     videoLabel: デモ動画。AI に依頼で頼むと、エージェントがタスクに分けて質問し、回答すると作業を進めて、完了まで進む
   pm:
     eyebrow: エージェントのためのプロジェクトマネジメント
     title: 仕事の段取りを任せられるから、エージェントが自走できる。
-    lead: エージェントは強くなりましたが、長い仕事では、途中で迷う、止まる、終わっていないのに終えてしまう、ということが起こります。そこでRemote Agent Projectは、長い仕事を最後まで進めるための4つの決まりを、エージェントに持たせます。
+    lead: エージェントは強くなりましたが、長い仕事では、途中で迷う、止まる、終わっていないのに終えてしまう、ということが起こります。そこでAgent Boardは、長い仕事を最後まで進めるための4つの決まりを、エージェントに持たせます。
     items:
       - { icon: kanban, tone: todo, title: 分けて、順番を決める, text: 目標がエピックとタスクに分かれて順に並び、次に進められる作業を、進行表がエージェントに伝えます。 }
       - { icon: list-checks, tone: done, title: 終わりを先に決める, text: タスクごとに、作業の前に完了条件を決めます。すべての条件を確かめたときだけ、自動で完了に移ります。 }
       - { icon: message-circle, tone: doing, title: 決める前に聞く, text: 意図が分からない・好みで決まる・取り返しがつかない・範囲が広がる、のときは、エージェントが止まり、選択肢をつけてあなたに聞きます。 }
       - { icon: file-text, tone: pending, title: やったことを残す, text: 履歴と結果に、やったことと決めたことが残るので、次のセッションや別のエージェントが、そこから始められます。 }
   problem:
-    eyebrow: なぜRemote Agent Projectか
+    eyebrow: なぜAgent Boardか
     title: 質問が、ログに流れていかない。
-    lead: ターミナルだけだと、あなたに必要な質問は流れるログに埋もれ、計画や条件はチャットの中にしかありません。Remote Agent Projectでは、計画と進み具合はカンバンに、あなたへの質問はメッセージに残るので、エージェントが呼ぶまでの時間を別のことに使えます。たとえば、プロダクトの機能や戦略を考える時間にできます。
+    lead: ターミナルだけだと、あなたに必要な質問は流れるログに埋もれ、計画や条件はチャットの中にしかありません。Agent Boardでは、計画と進み具合はカンバンに、あなたへの質問はメッセージに残るので、エージェントが呼ぶまでの時間を別のことに使えます。たとえば、プロダクトの機能や戦略を考える時間にできます。
     terminal:
       label: ターミナルの中だけ
       caption: 質問は、流れていくログの途中に埋もれてしまう。
@@ -45,7 +45,7 @@ landing:
         - { text: built in 4.2s, sub: true }
         - { text: Edit docs/release-notes.md }
     board:
-      label: Remote Agent Projectで
+      label: Agent Boardで
       caption: 回答待のタスクは、未回答の質問の件数とともに列の中で目立つ。
       alt: 進行中の列で、回答待のタスクに未回答の質問の件数が表示されたカンバン
     question:
@@ -113,20 +113,20 @@ landing:
   agents:
     eyebrow: 連携
     title: いつものエージェントから、そのまま。
-    lead: rap setupが、Claude CodeとCodexにSkillとHookを含むRemote Agent Projectプラグインを導入します。同じ仕事のモデルを、どちらでも使えます。エージェントは進行表を読み、仕事を計画し、質問して回答を待ちます。
+    lead: agboard setupが、Claude CodeとCodexにSkillとHookを含むAgent Boardプラグインを導入します。同じ仕事のモデルを、どちらでも使えます。エージェントは進行表を読み、仕事を計画し、質問して回答を待ちます。
     supportedLabel: 対応エージェント
     supported:
       - { text: Claude Code, link: https://www.claude.com/product/claude-code }
       - { text: Codex, link: https://developers.openai.com/codex }
-    trademark: Claude CodeはAnthropic、CodexはOpenAIの製品で、各名称は各社の商標です。Remote Agent Projectは独立したプロジェクトで、両社と提携しておらず、推奨も受けていません。
-    command: rap setup
+    trademark: Claude CodeはAnthropic、CodexはOpenAIの製品で、各名称は各社の商標です。Agent Boardは独立したプロジェクトで、両社と提携しておらず、推奨も受けていません。
+    command: agboard setup
     terminal:
       label: ターミナルで
       caption: エージェントを選んで確認するだけで、プラグインが入ります。
       lines:
-        - { kind: command, text: $ rap setup }
-        - { kind: frame, text: "┌  rap setup" }
-        - { kind: question, text: "◇  Which agent do you use with Remote Agent Project?" }
+        - { kind: command, text: $ agboard setup }
+        - { kind: frame, text: "┌  agboard setup" }
+        - { kind: question, text: "◇  Which agent do you use with Agent Board?" }
         - { kind: answer, text: "│  Both" }
         - { kind: question, text: "◇  Apply these changes? …" }
         - { kind: answer, text: "│  Yes" }
@@ -145,16 +145,16 @@ landing:
     title: 3つの手順で始められます。
     lead: macOS 15以降とHomebrew、Claude CodeかCodexがあれば始められます。
     steps:
-      - { title: インストールする, commands: [brew install fooqoo/tap/rap] }
-      - { title: エージェントとプロジェクトを設定する, commands: [rap setup, 'rap project create "My project"'] }
-      - { title: カンバンを開く, commands: [rap serve] }
+      - { title: インストールする, commands: [brew install fooqoo/tap/agboard] }
+      - { title: エージェントとプロジェクトを設定する, commands: [agboard setup, 'agboard project create "My project"'] }
+      - { title: カンバンを開く, commands: [agboard serve] }
     note: "ドキュメントなど、一部の機能はパブリックプレビューです。詳しくは"
     noteLinks:
       - { text: 機能の提供段階, link: /ja/guide/feature-stages }
     noteJoin: と
     noteEnd: を参照してください。
     primary: { text: インストールと起動を読む, link: /ja/guide/getting-started }
-    secondary: { text: GitHub, link: https://github.com/FooQoo/remote-agent-project }
+    secondary: { text: GitHub, link: https://github.com/FooQoo/agent-board }
 ---
 
 <LandingPage />

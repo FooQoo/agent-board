@@ -1,4 +1,4 @@
-//! Environment and path resolution for `rap setup` and `rap update`.
+//! Environment and path resolution for `agboard setup` and `agboard update`.
 //! The paths are resolved once per run and used as absolute paths from then on.
 
 use std::ffi::OsString;
@@ -11,13 +11,13 @@ use crate::paths;
 /// by [`SetupEnv::from_process`]; tests build it by hand.
 #[derive(Debug, Clone, Default)]
 pub struct SetupEnv {
-    pub rap_home: Option<OsString>,
+    pub data_home: Option<OsString>,
     pub home: Option<PathBuf>,
     pub codex_home: Option<OsString>,
     pub claude_config_dir: Option<OsString>,
     /// `PATH`, where the `codex` and `claude` commands are looked up.
     pub path_var: Option<OsString>,
-    /// `RAP_PLUGIN_MARKETPLACE`: a marketplace to install the plugin from
+    /// `AGBOARD_PLUGIN_MARKETPLACE`: a marketplace to install the plugin from
     /// instead of the release tag on GitHub (a local checkout, for development).
     pub marketplace: Option<OsString>,
 }
@@ -25,19 +25,19 @@ pub struct SetupEnv {
 impl SetupEnv {
     pub fn from_process() -> Self {
         SetupEnv {
-            rap_home: std::env::var_os("RAP_HOME"),
+            data_home: std::env::var_os(crate::env_name!("HOME")),
             home: dirs::home_dir(),
             codex_home: std::env::var_os("CODEX_HOME"),
             claude_config_dir: std::env::var_os("CLAUDE_CONFIG_DIR"),
             path_var: std::env::var_os("PATH"),
-            marketplace: std::env::var_os("RAP_PLUGIN_MARKETPLACE"),
+            marketplace: std::env::var_os(crate::env_name!("PLUGIN_MARKETPLACE")),
         }
     }
 
     /// The data directory, as an absolute path. Uses the same rule as the CLI,
     /// server, and hooks (`paths::data_dir_from`).
     pub fn data_dir(&self) -> Result<PathBuf, CliError> {
-        let dir = paths::data_dir_from(self.rap_home.clone(), self.home.clone())?;
+        let dir = paths::data_dir_from(self.data_home.clone(), self.home.clone())?;
         absolute(dir)
     }
 
@@ -55,12 +55,15 @@ impl SetupEnv {
         Ok(self.codex_dir()?.join("config.toml"))
     }
 
-    /// The rule file setup writes for Codex: `$CODEX_HOME/rules/rap.rules`.
+    /// The rule file setup writes for Codex: `$CODEX_HOME/rules/agboard.rules`.
     pub fn codex_rules(&self) -> Result<PathBuf, CliError> {
-        Ok(self.codex_dir()?.join("rules").join("rap.rules"))
+        Ok(self
+            .codex_dir()?
+            .join("rules")
+            .join(concat!(env!("BRAND_COMMAND"), ".rules")))
     }
 
-    /// The marketplace override, when `RAP_PLUGIN_MARKETPLACE` is set and
+    /// The marketplace override, when `AGBOARD_PLUGIN_MARKETPLACE` is set and
     /// not empty.
     pub fn marketplace_override(&self) -> Option<String> {
         non_empty(&self.marketplace).map(|value| value.to_string_lossy().into_owned())

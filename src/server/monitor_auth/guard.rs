@@ -7,7 +7,7 @@ use super::contracts::{DEVICE_COOKIE_NAME, SESSION_COOKIE_NAME};
 use crate::server::monitor_connection::contracts::{ContractError, PublicOrigin};
 
 /// The header a page sends its CSRF token in.
-pub const CSRF_HEADER: &str = "x-rap-csrf";
+pub const CSRF_HEADER: &str = crate::header_name!("csrf");
 
 /// The value of the session cookie, if there is exactly one.
 pub fn session_cookie(headers: &HeaderMap) -> Option<String> {
@@ -64,13 +64,13 @@ pub fn strip_untrusted(headers: &mut HeaderMap) {
             let n = name.as_str();
             n.starts_with("x-forwarded-")
                 || n.starts_with("ngrok-")
+                || n == crate::header_name!("token")
+                || n == crate::header_name!("cli")
                 || matches!(
                     n,
                     "forwarded"
                         | "x-original-host"
                         | "x-real-ip"
-                        | "x-rap-token"
-                        | "x-rap-cli"
                         | "authorization"
                         | "proxy-authorization"
                 )
@@ -178,16 +178,16 @@ mod tests {
             ("x-forwarded-host", "evil"),
             ("x-forwarded-for", "1.2.3.4"),
             ("ngrok-auth-user-email", "me@example.com"),
-            ("x-rap-token", "client"),
-            ("x-rap-cli", "client"),
+            (crate::header_name!("token"), "client"),
+            (crate::header_name!("cli"), "client"),
             ("authorization", "Bearer x"),
-            ("x-rap-language", "ja"),
+            (crate::header_name!("language"), "ja"),
             ("host", "a.ngrok.app"),
         ]);
         strip_untrusted(&mut h);
         let left: Vec<_> = h.keys().map(|k| k.as_str().to_string()).collect();
         assert_eq!(left.len(), 2, "{left:?}");
-        assert!(h.contains_key("x-rap-language") && h.contains_key("host"));
+        assert!(h.contains_key(crate::header_name!("language")) && h.contains_key("host"));
     }
 
     #[test]

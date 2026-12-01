@@ -6,11 +6,11 @@ mod common;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use common::{json_error, rap};
+use common::{json_error, run_cli};
 use serde_json::Value;
 
-const START: &str = "<!-- rap:generated:start -->";
-const END: &str = "<!-- rap:generated:end -->";
+const START: &str = "<!-- agboard:generated:start -->";
+const END: &str = "<!-- agboard:generated:end -->";
 
 fn run(home: &Path, args: &[&str]) -> Value {
     let mut all = vec!["--project", "Demo"];
@@ -22,7 +22,7 @@ fn run(home: &Path, args: &[&str]) -> Value {
 fn demo() -> (tempfile::TempDir, PathBuf) {
     let root = tempfile::tempdir().unwrap();
     let home = root.path().to_path_buf();
-    let (code, _, err) = rap(&home, &["project", "create", "Demo"]);
+    let (code, _, err) = run_cli(&home, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
     (root, home)
 }
@@ -238,7 +238,7 @@ fn archived_tasks_are_included_and_a_named_unlisted_version_is_listed() {
             "Done",
         ],
     );
-    let store = remote_agent_project::file_store::FileStore::open(&home.join("shared"));
+    let store = board_core::file_store::FileStore::open(&home.join("shared"));
     let project = store.project_by_name("Demo").unwrap().id;
     store
         .archive_task(&project, id, chrono::Utc::now())

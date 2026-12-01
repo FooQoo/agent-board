@@ -1,9 +1,9 @@
-//! The multi-project HTTP surface of `rap serve`: the project list, the
+//! The multi-project HTTP surface of `agboard serve`: the project list, the
 //! per-project board and task routes, guard ordering, and the change
 //! notifications that reach connected browsers.
 //!
 //! Servers listen on port 0 in a temporary data directory. The CLI is run as
-//! the real `rap` binary against the same `RAP_HOME`.
+//! the real `agboard` binary against the same `AGBOARD_HOME`.
 
 #[path = "support/detail_lines.rs"]
 mod detail_lines;
@@ -20,14 +20,12 @@ use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
+use board_core::file_store::watch::WatchMode;
+use board_core::server::{ServeConfig, run_until_in};
 use chrono::{DateTime, TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
-};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::watch::WatchMode;
-use remote_agent_project::server::{ServeConfig, run_until_in};
 use serde_json::{Value, json};
 
 // ---------------------------------------------------------------- harness
@@ -54,8 +52,8 @@ fn record_final(store: &FileStore, project: &ProjectId, id: i64) {
         .add_result(
             project,
             id,
-            remote_agent_project::file_store::ResultInput {
-                kind: remote_agent_project::domain::ResultKind::Final,
+            board_core::file_store::ResultInput {
+                kind: board_core::domain::ResultKind::Final,
                 title: None,
                 summary: "The work is finished.".into(),
                 link: None,
@@ -86,15 +84,15 @@ fn body_of(count: usize) -> String {
 
 fn replace_task_body_preserving_history(path: &Path, description: &str) {
     let current = std::fs::read_to_string(path).unwrap();
-    let stored = remote_agent_project::file_store::history::parse_task(
+    let stored = board_core::file_store::history::parse_task(
         &current,
-        remote_agent_project::file_store::history::ParseMode::Stored,
+        board_core::file_store::history::ParseMode::Stored,
     );
-    let input = remote_agent_project::file_store::history::parse_task(
+    let input = board_core::file_store::history::parse_task(
         description,
-        remote_agent_project::file_store::history::ParseMode::NewInput,
+        board_core::file_store::history::ParseMode::NewInput,
     );
-    let next = remote_agent_project::file_store::history::compose_task(
+    let next = board_core::file_store::history::compose_task(
         description,
         &input.body,
         Some(&input.acceptance),
@@ -164,7 +162,7 @@ struct Running {
 impl Running {
     fn start(home: &Path) -> Running {
         // The data area is passed in, so servers start in parallel without
-        // touching RAP_HOME, and the poll watch starts without FSEvents.
+        // touching AGBOARD_HOME, and the poll watch starts without FSEvents.
         let data_dir = home.to_path_buf();
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
@@ -197,7 +195,7 @@ impl Running {
 
     fn token(&self) -> String {
         let page = self.get("/").body;
-        let marker = "name=\"rap-token\" content=\"";
+        let marker = "name=\"agboard-token\" content=\"";
         let start = page.find(marker).expect("token meta tag") + marker.len();
         page[start..start + 64].to_string()
     }
@@ -206,7 +204,7 @@ impl Running {
         vec![
             ("Origin".into(), format!("http://127.0.0.1:{}", self.port())),
             ("Sec-Fetch-Site".into(), "same-origin".into()),
-            ("X-Rap-Token".into(), token.into()),
+            ("X-Agboard-Token".into(), token.into()),
         ]
     }
 
@@ -357,12 +355,12 @@ impl EventStream {
     }
 }
 
-fn rap(home: &Path, args: &[&str]) -> (i32, String, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_rap"))
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+fn run_cli(home: &Path, args: &[&str]) -> (i32, String, String) {
+    let output = Command::new(env!("CARGO_BIN_EXE_agboard"))
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .current_dir(home)
         .args(args)
@@ -606,7 +604,7 @@ fn the_catalog_version_follows_catalog_changes_and_the_list_is_re_read() {
         .as_str()
         .unwrap()
         .to_string();
-    let (code, _, err) = rap(home.path(), &["project", "create", "fresh"]);
+    let (code, _, err) = run_cli(home.path(), &["project", "create", "fresh"]);
     assert_eq!(code, 0, "{err}");
     let after = server.get("/api/projects").json();
     assert_eq!(after["projects"].as_array().unwrap().len(), 1);
@@ -929,7 +927,7 @@ fn a_write_to_a_project_that_was_deleted_is_404_and_never_lands_in_another() {
 fn renaming_a_project_keeps_the_same_id_working() {
     let (home, a, _) = two_projects();
     let server = Running::start(home.path());
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &["--project", "alpha", "project", "rename", "renamed"],
     );
@@ -989,7 +987,7 @@ fn a_guard_violation_is_403_for_existing_and_missing_projects_alike() {
         let mut headers = vec![
             ("Origin".to_string(), format!("http://127.0.0.1:{port}")),
             ("Sec-Fetch-Site".to_string(), "same-origin".to_string()),
-            ("X-Rap-Token".to_string(), token.clone()),
+            ("X-Agboard-Token".to_string(), token.clone()),
         ];
         headers.retain(|(name, _)| name != skip);
         headers
@@ -1004,8 +1002,8 @@ fn a_guard_violation_is_403_for_existing_and_missing_projects_alike() {
         ("bad origin", wrong("Origin", "http://evil.example")),
         ("no fetch site", good("Sec-Fetch-Site")),
         ("cross-site", wrong("Sec-Fetch-Site", "cross-site")),
-        ("no token", good("X-Rap-Token")),
-        ("bad token", wrong("X-Rap-Token", &"0".repeat(64))),
+        ("no token", good("X-Agboard-Token")),
+        ("bad token", wrong("X-Agboard-Token", &"0".repeat(64))),
         ("bad host", {
             let mut headers = good("");
             headers.push(("Host".to_string(), "evil.example".to_string()));
@@ -1092,8 +1090,8 @@ fn a_busy_database_is_503() {
     let (home, a, _) = two_projects();
     let server = Running::start(home.path());
     let project_dir = home.path().join("shared/projects").join(a.as_str());
-    let _held = remote_agent_project::file_store::lock::WriteLock::acquire(
-        &remote_agent_project::file_store::layout::write_lock(&project_dir),
+    let _held = board_core::file_store::lock::WriteLock::acquire(
+        &board_core::file_store::layout::write_lock(&project_dir),
     )
     .unwrap();
     let reply = server.write(
@@ -1114,7 +1112,7 @@ fn a_cli_change_reaches_an_open_event_stream_after_ready() {
     let (home, _, _) = two_projects();
     let server = Running::start(home.path());
     let mut events = server.events();
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",
@@ -1149,7 +1147,7 @@ fn catalog_changes_by_the_cli_are_notified_and_visible_in_the_list() {
             vec!["uno"],
         ),
     ] {
-        let (code, _, err) = rap(home.path(), &args);
+        let (code, _, err) = run_cli(home.path(), &args);
         assert_eq!(code, 0, "{err}");
         let before = events.changed_count();
         assert!(events.changed() || before > 0, "{}", events.received);
@@ -1187,7 +1185,7 @@ fn changes_that_do_not_change_anything_send_nothing() {
             "human",
         ],
     ] {
-        rap(home.path(), &args);
+        run_cli(home.path(), &args);
     }
     // HTTP: a no-op move, a refused request and a rolled-back write.
     let moved = server.write(
@@ -1258,7 +1256,7 @@ fn a_cli_change_notifies_the_server_of_the_same_data_area_only() {
     let two = Running::start(home_two.path());
     let mut events_one = one.events();
     let mut events_two = two.events();
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home_one.path(),
         &[
             "--project",
@@ -1297,7 +1295,7 @@ fn draft_task(home: &Path, project: &ProjectId, id: i64) {
         .set_draft(
             project,
             id,
-            Some(remote_agent_project::domain::Draft::Human),
+            Some(board_core::domain::Draft::Human),
             false,
             t(9),
         )
@@ -1729,13 +1727,13 @@ fn the_page_carries_a_content_security_policy_and_no_referrer() {
     }
 }
 
-fn two_choices() -> Vec<remote_agent_project::file_store::model::Choice> {
+fn two_choices() -> Vec<board_core::file_store::model::Choice> {
     vec![
-        remote_agent_project::file_store::model::Choice {
+        board_core::file_store::model::Choice {
             id: "a".into(),
             label: "Plan A".into(),
         },
-        remote_agent_project::file_store::model::Choice {
+        board_core::file_store::model::Choice {
             id: "b".into(),
             label: "Plan B".into(),
         },

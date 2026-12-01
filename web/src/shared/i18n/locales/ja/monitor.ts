@@ -9,7 +9,7 @@ export const monitorJa = {
     cards: 'タスク',
     readOnly: '閲覧専用 · 取得した最新の状態',
     detailFooter: '閲覧専用 · {{time}}に取得',
-    drawerIdentity: 'Remote Agent Project · #{{id}}',
+    drawerIdentity: '{{brand}} · #{{id}}',
     body: '本文',
     epic: 'エピック',
     epicLoading: 'エピックを読み込んでいます…',
@@ -102,7 +102,7 @@ export const monitorJa = {
     domainPlaceholder: 'example.ngrok-free.dev',
     domainHint:
       '任意です。空のままだと、接続を開始するたびにアドレスが変わり、スマホのブックマークやホーム画面のアイコンから開けなくなります。ngrokのダッシュボードにある無料の固定ドメインなど、ngrokアカウントが持つドメインを指定してください。',
-    domainFromEnv: '環境変数 RAP_NGROK_DOMAIN を使います。保存したドメインより優先されます。',
+    domainFromEnv: '環境変数 AGBOARD_NGROK_DOMAIN を使います。保存したドメインより優先されます。',
     save: '保存して接続',
     connecting: '接続しています…',
     startingTitle: 'ngrokに接続しています…',
@@ -170,7 +170,7 @@ export const monitorJa = {
       unreadable: '保存済みの設定を読み込めませんでした。保存し直してから続けてください。',
       startFailed: '接続を開始できませんでした。もう一度お試しください。',
       keychainUnavailable: 'このPCでは保存できません（都度入力）。',
-      unreachable: 'このPCのRemote Agent Projectに接続できませんでした。もう一度お試しください。',
+      unreachable: 'このPCの{{brand}}に接続できませんでした。もう一度お試しください。',
       deviceNotFound: 'このスマホはすでに解除されています。',
     },
     failure: {

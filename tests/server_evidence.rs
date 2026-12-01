@@ -5,12 +5,12 @@ mod common;
 
 use std::path::Path;
 
-use common::{Running, demo_project, json_error, json_ok, multipart, png, rap};
-use remote_agent_project::domain::ProjectId;
-use remote_agent_project::file_store::FileStore;
+use board_core::domain::ProjectId;
+use board_core::file_store::FileStore;
+use common::{Running, demo_project, json_error, json_ok, multipart, png, run_cli};
 use serde_json::{Value, json};
 
-const BOUNDARY: &str = "rap-test-boundary";
+const BOUNDARY: &str = "agboard-test-boundary";
 const IMAGE_ID: &str = "0123456789abcdef0123456789abcdef";
 
 fn project_id(home: &Path) -> String {
@@ -39,7 +39,7 @@ const WITH_CONDITION: &str =
     "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nDo it.\n";
 
 fn add_second_task(home: &Path) {
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home,
         &[
             "--project",
@@ -112,7 +112,7 @@ fn an_epic_image_is_served_only_through_its_own_epic() {
     demo_project(home.path());
     add_second_task(home.path());
     for id in ["FILE-SHARE", "OTHER"] {
-        let (code, _, err) = rap(
+        let (code, _, err) = run_cli(
             home.path(),
             &[
                 "--project",
@@ -189,7 +189,7 @@ fn a_person_may_add_images_to_a_draft_but_the_cli_may_not() {
         .set_draft(
             &pid.parse::<ProjectId>().unwrap(),
             1,
-            Some(remote_agent_project::domain::Draft::Human),
+            Some(board_core::domain::Draft::Human),
             false,
             chrono::Utc::now(),
         )
@@ -263,9 +263,9 @@ fn task_text_evidence_routes_are_removed() {
 fn an_image_of_another_project_is_not_found_even_with_the_same_task_number() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
-    let (code, _, err) = rap(home.path(), &["project", "create", "Other"]);
+    let (code, _, err) = run_cli(home.path(), &["project", "create", "Other"]);
     assert_eq!(code, 0, "{err}");
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",

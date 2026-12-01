@@ -2,11 +2,11 @@
 //! session, three open in a project, expiry after ten minutes, a refusal stored withdrawn, and
 //! that no answer path of the store approves.
 
+use board_core::domain::{Actor, ProjectId};
+use board_core::error::CliError;
+use board_core::file_store::qa::{AnswerVia, Approval, ApprovalKind, MessageState};
+use board_core::file_store::{AnswerItem, FileStore};
 use chrono::{DateTime, Duration, TimeZone, Utc};
-use remote_agent_project::domain::{Actor, ProjectId};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::qa::{AnswerVia, Approval, ApprovalKind, MessageState};
-use remote_agent_project::file_store::{AnswerItem, FileStore};
 use tempfile::{TempDir, tempdir};
 
 fn t0() -> DateTime<Utc> {

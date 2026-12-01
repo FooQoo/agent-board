@@ -8,10 +8,10 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use board_core::file_store::FileStore;
 use chrono::Utc;
 use common::{Running, multipart};
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
 use serde_json::Value;
 
 /// The stand-in provider: it records its arguments as `args-<n>.txt`, prints the init event of
@@ -71,7 +71,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Coder",
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 tool,
                 Utc::now(),
             )
@@ -117,7 +117,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
+        unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let server = Running::start(home.path());
         Board {
             home,
@@ -275,7 +275,7 @@ fn a_note_is_refused_without_a_tool_and_starts_a_new_session_for_another_tool() 
             .register_agent(
                 &board.project,
                 name,
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 tool,
                 Utc::now(),
             )
@@ -358,7 +358,7 @@ fn a_note_resume_refuses_missing_execution_role_and_deleted_agent_with_clear_rea
         .register_agent(
             project,
             "Planner",
-            remote_agent_project::file_store::AgentRoles {
+            board_core::file_store::AgentRoles {
                 planning: true,
                 execution: false,
             },
@@ -385,7 +385,7 @@ fn a_note_resume_refuses_missing_execution_role_and_deleted_agent_with_clear_rea
             project,
             &planner.id,
             None,
-            Some(remote_agent_project::file_store::AgentRoles::BOTH),
+            Some(board_core::file_store::AgentRoles::BOTH),
             None,
             None,
         )
@@ -408,7 +408,7 @@ fn a_note_resume_refuses_missing_execution_role_and_deleted_agent_with_clear_rea
             project,
             &planner.id,
             None,
-            Some(remote_agent_project::file_store::AgentRoles {
+            Some(board_core::file_store::AgentRoles {
                 planning: true,
                 execution: false,
             }),

@@ -5,11 +5,11 @@
 use std::fs;
 use std::path::PathBuf;
 
+use board_core::domain::{Assignee, Column, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::file_store::history_language::HistoryLanguage;
+use board_core::file_store::releases::STANDARD_TEMPLATE as STANDARD_RELEASE_TEMPLATE;
 use chrono::{DateTime, TimeZone, Utc};
-use remote_agent_project::domain::{Assignee, Column, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::history_language::HistoryLanguage;
-use remote_agent_project::file_store::releases::STANDARD_TEMPLATE as STANDARD_RELEASE_TEMPLATE;
 use serde_json::Value;
 
 fn at(day: u32) -> DateTime<Utc> {
@@ -49,7 +49,7 @@ impl Fixture {
         self.dir().join("docs/release")
     }
 
-    fn tasks(&self) -> Vec<remote_agent_project::file_store::model::TaskView> {
+    fn tasks(&self) -> Vec<board_core::file_store::model::TaskView> {
         let ids: Vec<i64> = match fs::read_dir(self.dir().join("tasks")) {
             Ok(entries) => entries
                 .filter_map(Result::ok)
@@ -271,13 +271,13 @@ fn ac3_setting_the_release_version_keeps_the_task_counter() {
         .store
         .create_task(
             &f.project,
-            remote_agent_project::domain::NewTask {
+            board_core::domain::NewTask {
                 title: "Next".into(),
                 description:
                     "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n"
                         .into(),
                 assignee: Assignee::Ai,
-                actor: remote_agent_project::domain::Actor::Human,
+                actor: board_core::domain::Actor::Human,
                 draft: None,
             },
             at(6),

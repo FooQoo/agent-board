@@ -1,4 +1,4 @@
-//! Arguments of `rap epic`.
+//! Arguments of `agboard epic`.
 
 use std::io::Read;
 use std::path::PathBuf;
@@ -11,7 +11,7 @@ use crate::error::{CliError, FileAction};
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Examples:\n  rap --project demo epic add file-share --name \"File share\" --actor human\n  rap --project demo epic add file-share --name \"File share\" --color '#7C3AED' --actor human\n  rap --project demo epic ls --json\n  rap --project demo epic show FILE-SHARE\n  rap --project demo epic edit FILE-SHARE --document-file epic.md\n  rap --project demo epic rm FILE-SHARE"
+    after_help = "Examples:\n  agboard --project demo epic add file-share --name \"File share\" --actor human\n  agboard --project demo epic add file-share --name \"File share\" --color '#7C3AED' --actor human\n  agboard --project demo epic ls --json\n  agboard --project demo epic show FILE-SHARE\n  agboard --project demo epic edit FILE-SHARE --document-file epic.md\n  agboard --project demo epic rm FILE-SHARE"
 )]
 pub struct EpicArgs {
     #[command(subcommand)]
@@ -40,12 +40,12 @@ pub enum EpicCommand {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Gives every card of the epic that is not Done and not archived to one agent, in the hand-over way of the board: the lane stays, each card gets one history entry, and a running card goes back to waiting. Each card is saved on its own, so a card that changed meanwhile is reported as skipped and the others still move. The result lists every card with its old and new agent, and whether it was reassigned, already on that agent, or skipped with a reason. A person runs this from a terminal and confirms the list; an agent cannot, and should ask the user. --dry-run only shows the list and needs no confirmation.\n\nExamples:\n  rap --project demo epic assign FILE-SHARE --agent A-2\n  rap --project demo epic assign FILE-SHARE --agent Reviewer --dry-run\n  rap --project demo epic assign FILE-SHARE --agent A-2 --dry-run --json"
+    after_help = "Gives every card of the epic that is not Done and not archived to one agent, in the hand-over way of the board: the lane stays, each card gets one history entry, and a running card goes back to waiting. Each card is saved on its own, so a card that changed meanwhile is reported as skipped and the others still move. The result lists every card with its old and new agent, and whether it was reassigned, already on that agent, or skipped with a reason. A person runs this from a terminal and confirms the list; an agent cannot, and should ask the user. --dry-run only shows the list and needs no confirmation.\n\nExamples:\n  agboard --project demo epic assign FILE-SHARE --agent A-2\n  agboard --project demo epic assign FILE-SHARE --agent Reviewer --dry-run\n  agboard --project demo epic assign FILE-SHARE --agent A-2 --dry-run --json"
 )]
 pub struct EpicAssignArgs {
     /// The epic's EPIC-ID
     pub id: String,
-    /// The agent to give the cards to: its ID (see rap agent ls) or its exact name
+    /// The agent to give the cards to: its ID (see agboard agent ls) or its exact name
     #[arg(long, value_name = "AGENT")]
     pub agent: String,
     /// Show what would change and save nothing
@@ -55,7 +55,7 @@ pub struct EpicAssignArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Sends the Backlog cards of the epic to Todo in one save: all of them, or only those named by --tasks. A person sends from the board or the CLI; an agent sends only when the user told it to, and says so in --reason. If any card cannot be sent, none is: a card a person is editing (task_is_draft), or an open question (send_with_open_questions until a person confirms with --force; an agent cannot). Cards that are not in the Backlog stay as they are.\n\nExamples:\n  rap --project demo epic send FILE-SHARE --actor human\n  rap --project demo epic send FILE-SHARE --actor human --tasks 12,13 --force\n  rap --project demo epic send FILE-SHARE --actor ai --reason \"The user said to start the plan\""
+    after_help = "Sends the Backlog cards of the epic to Todo in one save: all of them, or only those named by --tasks. A person sends from the board or the CLI; an agent sends only when the user told it to, and says so in --reason. If any card cannot be sent, none is: a card a person is editing (task_is_draft), or an open question (send_with_open_questions until a person confirms with --force; an agent cannot). Cards that are not in the Backlog stay as they are.\n\nExamples:\n  agboard --project demo epic send FILE-SHARE --actor human\n  agboard --project demo epic send FILE-SHARE --actor human --tasks 12,13 --force\n  agboard --project demo epic send FILE-SHARE --actor ai --reason \"The user said to start the plan\""
 )]
 pub struct EpicSendArgs {
     /// The epic's EPIC-ID
@@ -79,7 +79,7 @@ pub struct EpicSendArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Sets the planned version of the epic's cards, each saved on its own: a failure part way leaves the earlier cards changed, and running the command again finishes the rest. Archived cards, Done cards, and cards a person is drafting are skipped, because they shipped or are not the agent's to change. With --only-unplanned, a card that already has a planned version is skipped as well. The result counts the changed, unchanged (already had the version), and skipped cards, and names them.\n\nExamples:\n  rap --project demo epic plan FILE-SHARE --planned-version v1.9.0\n  rap --project demo epic plan FILE-SHARE --release-version --only-unplanned\n  rap --project demo epic plan FILE-SHARE --unplanned"
+    after_help = "Sets the planned version of the epic's cards, each saved on its own: a failure part way leaves the earlier cards changed, and running the command again finishes the rest. Archived cards, Done cards, and cards a person is drafting are skipped, because they shipped or are not the agent's to change. With --only-unplanned, a card that already has a planned version is skipped as well. The result counts the changed, unchanged (already had the version), and skipped cards, and names them.\n\nExamples:\n  agboard --project demo epic plan FILE-SHARE --planned-version v1.9.0\n  agboard --project demo epic plan FILE-SHARE --release-version --only-unplanned\n  agboard --project demo epic plan FILE-SHARE --unplanned"
 )]
 pub struct EpicPlanArgs {
     /// The epic's EPIC-ID

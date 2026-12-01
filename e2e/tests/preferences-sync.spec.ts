@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '../helpers/fixtures';
-import { mainOrigin } from '../helpers/rap';
+import { mainOrigin } from '../helpers/cli';
 import {
   createMonitorHome,
   monitorProjectId,

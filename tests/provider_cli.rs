@@ -1,4 +1,4 @@
-//! `rap provider ls|add|rm|test`: the registry of external ACP providers. The provider is
+//! `agboard provider ls|add|rm|test`: the registry of external ACP providers. The provider is
 //! `tests/fixtures/fake_acp_agent.py`, run through `python3`; no real provider and no network.
 
 use std::path::{Path, PathBuf};
@@ -11,15 +11,15 @@ fn fake() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake_acp_agent.py")
 }
 
-/// Run `rap provider <args>` with the fake agent configured by `env`.
+/// Run `agboard provider <args>` with the fake agent configured by `env`.
 fn provider(home: &Path, env: &[(&str, &str)], args: &[&str]) -> assert_cmd::assert::Assert {
     let out = home.join("fake-out");
     std::fs::create_dir_all(&out).unwrap();
-    let mut command = Command::cargo_bin("rap").unwrap();
+    let mut command = Command::cargo_bin("agboard").unwrap();
     command
-        .env("RAP_HOME", home)
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
+        .env("AGBOARD_HOME", home)
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
         .env("FAKE_ACP_OUT", &out)
         .envs(env.iter().copied())
         .arg("--json")

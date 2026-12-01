@@ -2,8 +2,8 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  rapBinary,
-  rapOk,
+  cliBinary,
+  cliOk,
   createEmptyProject,
   makeHome,
   projectId,
@@ -11,7 +11,7 @@ import {
   startServe,
   stopServe,
   type Serve,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { openListButton, openMessageList } from '../helpers/answer';
 import { expect, test } from '../helpers/fixtures';
 
@@ -29,13 +29,13 @@ let chat: ChildProcess | undefined;
  * the test asks, writing the result to a file.
  */
 const CHAT = `#!/bin/sh
-RAP="$1"
+AGBOARD="$1"
 DIR="$2"
-"$RAP" --project "${project}" orchestrate request --no-wait --json > "$DIR/request.json"
+"$AGBOARD" --project "${project}" orchestrate request --no-wait --json > "$DIR/request.json"
 while [ ! -f "$DIR/stop" ]; do
   if [ -f "$DIR/run" ]; then
     rm -f "$DIR/run"
-    "$RAP" --project "${project}" orchestrate rm 1 --json > "$DIR/out.json" 2> "$DIR/err.json"
+    "$AGBOARD" --project "${project}" orchestrate rm 1 --json > "$DIR/out.json" 2> "$DIR/err.json"
     echo $? > "$DIR/exit.txt"
   fi
   sleep 0.2
@@ -46,7 +46,7 @@ test.beforeAll(async () => {
   test.setTimeout(120_000);
   home = makeHome('orchestrator-phone');
   createEmptyProject(home, project);
-  rapOk(project, ['add', 'A card', '--assignee', 'human', '--actor', 'human'], home);
+  cliOk(project, ['add', 'A card', '--assignee', 'human', '--actor', 'human'], home);
   serve = await startServe(home);
 });
 
@@ -70,10 +70,10 @@ test('a chat is approved with one tap in its message on the phone, listed, revok
   const script = join(dir, 'claude');
   writeFileSync(script, CHAT);
   chmodSync(script, 0o755);
-  const env = { ...process.env, RAP_HOME: home, RAP_AUTOSTART: '0', RAP_OPEN_BROWSER: '0', RAP_WATCH: 'poll', TZ: 'UTC' };
-  delete env.RAP_CONNECTION_SECRET;
+  const env = { ...process.env, AGBOARD_HOME: home, AGBOARD_AUTOSTART: '0', AGBOARD_OPEN_BROWSER: '0', AGBOARD_WATCH: 'poll', TZ: 'UTC' };
+  delete env.AGBOARD_CONNECTION_SECRET;
   delete env.CLAUDE_CODE_SESSION_ID;
-  chat = spawn('sh', [script, rapBinary(), dir], { cwd: home, env, stdio: 'ignore' });
+  chat = spawn('sh', [script, cliBinary(), dir], { cwd: home, env, stdio: 'ignore' });
   const request = JSON.parse((await waitFor(join(dir, 'request.json'))).split('\n')[0]) as { id: string; phrase: string };
 
   // The request is an ordinary message with what the chat is and where it runs.

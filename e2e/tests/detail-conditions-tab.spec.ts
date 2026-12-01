@@ -1,6 +1,6 @@
 import { expect, test } from '../helpers/fixtures';
 import path from 'node:path';
-import { rapOk, mainProject, projectId, replaceFileAtomically, resetBoard, workspace } from '../helpers/rap';
+import { cliOk, mainProject, projectId, replaceFileAtomically, resetBoard, workspace } from '../helpers/cli';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';
 
@@ -12,10 +12,10 @@ function markdown(source: string, count: number) {
 }
 
 function seed(project: string, home?: string) {
-  rapOk(project, ['epic', 'add', 'CONDITION-TABS', '--name', 'Conditions epic', '--color', '#7C3AED', '--actor', 'human'], home);
+  cliOk(project, ['epic', 'add', 'CONDITION-TABS', '--name', 'Conditions epic', '--color', '#7C3AED', '--actor', 'human'], home);
   const folder = workspace(project, home).folder;
   replaceFileAtomically(path.join(folder, 'epics', 'CONDITION-TABS', 'EPIC.md'), 'Epic body.\n\n## Reference conditions\n\n- [ ] Epic reference check.\n');
-  return JSON.parse(rapOk(project, ['add', 'Conditions detail', `--desc=${markdown('Task', 24)}`, '--assignee', 'human', '--actor', 'human', '--epic', 'CONDITION-TABS', '--json'], home).stdout).task.id as number;
+  return JSON.parse(cliOk(project, ['add', 'Conditions detail', `--desc=${markdown('Task', 24)}`, '--assignee', 'human', '--actor', 'human', '--epic', 'CONDITION-TABS', '--json'], home).stdout).task.id as number;
 }
 
 test.describe('PC condition tab', () => {
@@ -26,7 +26,7 @@ test.describe('PC condition tab', () => {
         const id = seed(mainProject);
         await page.setViewportSize({ width: locale === 'en' ? 1024 : 1280, height: 900 });
         await setPreferences({ locale, theme: { mode, accent: 'blue' } });
-        await page.addInitScript(() => localStorage.setItem('rap.detailWidth', '320'));
+        await page.addInitScript(() => localStorage.setItem('agboard.detailWidth', '320'));
         await page.goto(`/?project=${projectId(mainProject)}`);
         await waitForSync(page);
         await readBoardAfterReset(page);
@@ -74,7 +74,7 @@ test('PC condition tab: a person checks and unchecks a condition and it is saved
   await detail.getByRole('tab', { name: 'Conditions', exact: true }).click();
   const panel = detail.getByRole('tabpanel');
   const done = () =>
-    (JSON.parse(rapOk(mainProject, ['show', String(id), '--json']).stdout).task.acceptance as {
+    (JSON.parse(cliOk(mainProject, ['show', String(id), '--json']).stdout).task.acceptance as {
       id: string;
       done: boolean;
     }[]).map((item) => item.done);

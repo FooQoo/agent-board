@@ -24,10 +24,10 @@ export const Empty: Story = {
 };
 
 export const WithValue: Story = {
-  args: { defaultValue: 'remote-agent-project' },
+  args: { defaultValue: 'agent-board' },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('textbox', { name: 'Project name' })).toHaveValue(
-      'remote-agent-project',
+      'agent-board',
     );
   },
 };

@@ -1,5 +1,5 @@
 import { test as base } from '@playwright/test';
-import { mainProject, makeHome, removeHome, resetBoard, serveStartTimeout, startServe, stopServe, type Serve } from './rap';
+import { mainProject, makeHome, removeHome, resetBoard, serveStartTimeout, startServe, stopServe, type Serve } from './cli';
 
 // Every spec imports `test` and `expect` from here instead of from @playwright/test.
 export * from '@playwright/test';
@@ -20,7 +20,7 @@ interface WorkerFixtures {
 
 /**
  * Each worker gets its own data area with the board fixture in the `agent-board` project, and its own
- * `rap serve` on a port the system picks. The worker records both in its environment, where `mainHome()`,
+ * `agboard serve` on a port the system picks. The worker records both in its environment, where `mainHome()`,
  * `mainUrl()` and the CLI helpers read them, and every page opens on that serve through `baseURL`. Specs in
  * one worker run one after another, so they share the area as they did when the suite had one worker.
  */
@@ -40,14 +40,14 @@ export const test = base.extend<TestOptions, WorkerFixtures>({
   mainServe: [
     async ({}, use, workerInfo) => {
       const home = makeHome(`main-${workerInfo.workerIndex}`);
-      process.env.RAP_E2E_HOME = home;
+      process.env.AGBOARD_E2E_HOME = home;
       resetBoard(mainProject, home);
       const serve = await startServe(home);
-      process.env.RAP_E2E_MAIN_URL = serve.url;
+      process.env.AGBOARD_E2E_MAIN_URL = serve.url;
       await use({ ...serve, home });
       await stopServe(serve);
-      delete process.env.RAP_E2E_MAIN_URL;
-      delete process.env.RAP_E2E_HOME;
+      delete process.env.AGBOARD_E2E_MAIN_URL;
+      delete process.env.AGBOARD_E2E_HOME;
       removeHome(home);
     },
     { scope: 'worker', auto: true, timeout: serveStartTimeout + 30_000 },

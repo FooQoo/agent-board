@@ -55,6 +55,7 @@ const guideGroups: Group[] = [
     pages: [
       { file: 'operations/data', en: 'Data and backups', ja: 'データとバックアップ' },
       { file: 'operations/troubleshooting', en: 'Troubleshooting', ja: 'トラブルシューティング' },
+      { file: 'operations/migrate-from-agpj', en: 'Moving from agpj', ja: 'agpjからの移行' },
     ],
   },
 ]
@@ -74,7 +75,7 @@ const devGroups: Group[] = [
     en: 'Concepts',
     ja: '基本の考え方',
     pages: [
-      { file: 'concepts/overview', en: 'How Remote Agent Project works', ja: 'Remote Agent Projectの仕組み' },
+      { file: 'concepts/overview', en: 'How Agent Board works', ja: 'Agent Boardの仕組み' },
       { file: 'concepts/work-model', en: 'The work model in code', ja: '仕事のモデルと実装' },
       { file: 'concepts/tasks-and-states', en: 'Tasks and states', ja: 'タスクと状態' },
       { file: 'concepts/history-and-decisions', en: 'History and decisions', ja: '履歴と判断依頼' },
@@ -126,7 +127,7 @@ function sidebar(prefix: string, chapter: string, lang: 'en' | 'ja', groups: Gro
 // https://vitepress.dev/reference/site-config
 export default withMermaid(
   defineConfig({
-    title: 'Remote Agent Project',
+    title: 'Agent Board',
     base,
     cleanUrls: true,
     mermaid: {
@@ -220,7 +221,7 @@ export default withMermaid(
     },
 
     themeConfig: {
-      logo: { light: '/logo.png', dark: '/logo-white.png', alt: 'Remote Agent Project' },
+      logo: { light: '/logo.png', dark: '/logo-white.png', alt: 'Agent Board' },
       socialLinks: [{ icon: 'github', link: repo }],
       search: {
         provider: 'local',

@@ -3,13 +3,13 @@
 
 mod common;
 
+use board_core::domain::ProjectId;
+use board_core::file_store::history::{ParseMode, compose_task, parse_task};
+use board_core::file_store::qa::{Approval, ApprovalKind};
+use board_core::file_store::{ApprovedVia, FileStore};
+use board_core::runtime::scheduler::process::fingerprint_of;
 use chrono::Utc;
-use common::{Running, demo_project, rap_with_connection};
-use remote_agent_project::domain::ProjectId;
-use remote_agent_project::file_store::history::{ParseMode, compose_task, parse_task};
-use remote_agent_project::file_store::qa::{Approval, ApprovalKind};
-use remote_agent_project::file_store::{ApprovedVia, FileStore};
-use remote_agent_project::rap::scheduler::process::fingerprint_of;
+use common::{Running, demo_project, run_cli_with_connection};
 use sha2::{Digest, Sha256};
 
 fn store_of(home: &std::path::Path) -> (FileStore, ProjectId) {
@@ -20,7 +20,7 @@ fn store_of(home: &std::path::Path) -> (FileStore, ProjectId) {
 
 /// An orchestrator whose chat is this test process (so the sweep leaves it); returns its secret.
 fn approved_live(home: &std::path::Path) -> String {
-    let secret = "rapo_0123456789abcdef0123456789abcdef0123456789abcdef";
+    let secret = "orch_0123456789abcdef0123456789abcdef0123456789abcdef";
     let digest: String = Sha256::digest(secret.as_bytes())
         .iter()
         .map(|b| format!("{b:02x}"))
@@ -71,7 +71,7 @@ fn a_write_over_http_is_marked_only_when_an_orchestrator_made_it() {
     let url = format!("/api/projects/{project}/tasks/1/move");
     let body = r#"{"taskStatus":"todo"}"#;
 
-    let by_orchestrator = vec![("X-Rap-Orchestrator".to_string(), secret)];
+    let by_orchestrator = vec![("X-Agboard-Orchestrator".to_string(), secret)];
     let reply = server.request(
         "POST",
         &url,
@@ -110,7 +110,7 @@ fn a_write_by_the_command_with_an_orchestrators_secret_is_marked() {
     let secret = approved_live(home.path());
     let (store, project) = store_of(home.path());
     let question = common::decision_json("Which plan?");
-    let (code, _, err) = rap_with_connection(
+    let (code, _, err) = run_cli_with_connection(
         home.path(),
         &secret,
         &[

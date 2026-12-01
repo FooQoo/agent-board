@@ -16,7 +16,7 @@ use crate::server::response::{forbidden, page_out_of_date};
 pub(super) struct GuardContext {
     pub(super) port: u16,
     pub(super) token: String,
-    /// The secret of the `rap` command (`server::cli_secret`).
+    /// The secret of the `agboard` command (`server::cli_secret`).
     pub(super) cli_secret: String,
     /// The shared folder, where an orchestrator's secret is checked.
     pub(super) shared: std::path::PathBuf,
@@ -78,7 +78,7 @@ pub(super) async fn host_guard(
     if guard::host_allowed(host, context.port) {
         next.run(request).await
     } else {
-        forbidden("Open the board at http://127.0.0.1:<port>/ as printed by rap serve.")
+        forbidden("Open the board at http://127.0.0.1:<port>/ as printed by agboard serve.")
     }
 }
 
@@ -116,7 +116,7 @@ pub(super) async fn write_guard(
             Err(response) => response,
         }
     } else if request.headers().contains_key(cli_secret::HEADER) {
-        // Only when the page-token check failed: the `rap` command, on a route of its own table.
+        // Only when the page-token check failed: the `agboard` command, on a route of its own table.
         let provided = header_text(request.headers(), cli_secret::HEADER);
         if guard::token_matches(provided, &context.cli_secret)
             && cli_scope::allowed(request.method(), request.uri().path())
@@ -125,7 +125,7 @@ pub(super) async fn write_guard(
         } else {
             forbidden(cli_scope::REFUSAL)
         }
-    } else if request.headers().contains_key("x-rap-token")
+    } else if request.headers().contains_key(crate::header_name!("token"))
         && matches!(
             guard::write_refusal(request.headers(), context.port, &context.token),
             Some(guard::Denial::Token)

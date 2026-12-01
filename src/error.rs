@@ -15,13 +15,13 @@ pub enum FileAction {
 pub enum PortHolder {
     /// Nothing answered the question.
     Unknown,
-    /// An Remote Agent Project server of another data directory, with its process ID.
+    /// An Agent Board server of another data directory, with its process ID.
     AgentBoard { pid: u32 },
-    /// Something that is not an Remote Agent Project server.
+    /// Something that is not an Agent Board server.
     OtherProgram,
 }
 
-/// Every error `rap` can report. Each variant maps to one error code in the
+/// Every error `agboard` can report. Each variant maps to one error code in the
 /// design's error table.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[error("{}", self.message())]
@@ -342,7 +342,7 @@ pub enum CliError {
     DocsOpenFailed {
         reason: String,
     },
-    /// `rap show remote` with a project has no ready ngrok connection to report.
+    /// `agboard show remote` with a project has no ready ngrok connection to report.
     RemoteUnavailable {
         reason: String,
     },
@@ -352,7 +352,7 @@ pub enum CliError {
     KeychainUnavailable {
         reason: String,
     },
-    /// `rap open` could not start the program that opens the browser.
+    /// `agboard open` could not start the program that opens the browser.
     BrowserOpenFailed {
         url: String,
         reason: String,

@@ -196,7 +196,7 @@ impl FileStore {
     /// defects of its files.
     pub fn board(&self, id: &ProjectId) -> Result<ProjectSnapshot, CliError> {
         let mut snapshot = read_snapshot(self.shared_dir(), id)?.without_archived();
-        crate::rap::run_state::overlay_tasks(self.shared_dir(), id, &mut snapshot.tasks);
+        crate::runtime::run_state::overlay_tasks(self.shared_dir(), id, &mut snapshot.tasks);
         Ok(snapshot)
     }
 

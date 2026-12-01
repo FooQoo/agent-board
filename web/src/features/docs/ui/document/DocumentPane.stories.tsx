@@ -7,7 +7,7 @@ import { DocumentPane, type DocumentPaneProps } from './DocumentPane';
 
 const markdown = `## Purpose
 
-This document lists the main features and tasks of Remote Agent Project.
+This document lists the main features and tasks of Agent Board.
 
 ## Main features
 

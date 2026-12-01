@@ -4,7 +4,7 @@
 use super::Order;
 use crate::domain::ProjectId;
 use crate::server::AppState;
-use crate::server::api::rap_bridge::duplicate_run_blocker;
+use crate::server::api::runtime_bridge::duplicate_run_blocker;
 
 /// How a card's run starts: whether it may wait for a free slot, whether it keeps the order of
 /// the card's epic, which agent runs it, and what recovery says about it.
@@ -49,7 +49,7 @@ pub(super) fn start_blocker(
     }
     let waiting = takeover
         && state
-            .rap
+            .runtime
             .store
             .board_run_state(project.as_str(), task_id)
             .is_ok_and(|run| run.state == "queued");
@@ -64,11 +64,18 @@ pub(super) fn start_blocker(
 fn epic_run_blocker(state: &AppState, project: &ProjectId, task_id: i64) -> Option<String> {
     let files = crate::file_store::FileStore::open(&state.shared);
     let epic = files.task(project, task_id).ok()?.epic_id?;
-    let row = state.rap.store.epic_run(project.as_str(), &epic).ok()??;
-    let run = state
-        .rap
+    let row = state
+        .runtime
         .store
-        .board_run_state_of(project.as_str(), &crate::rap::RunOwner::Epic(row.run_key))
+        .epic_run(project.as_str(), &epic)
+        .ok()??;
+    let run = state
+        .runtime
+        .store
+        .board_run_state_of(
+            project.as_str(),
+            &crate::runtime::RunOwner::Epic(row.run_key),
+        )
         .ok()?;
     matches!(run.state, "queued" | "running")
         .then(|| format!("This card's epic {epic} is running; its run does this card."))
@@ -77,7 +84,7 @@ fn epic_run_blocker(state: &AppState, project: &ProjectId, task_id: i64) -> Opti
 /// The work item of the card's run that only waits to start, if it has one.
 pub(super) fn waiting_work(state: &AppState, project: &ProjectId, task_id: i64) -> Option<i64> {
     let run = state
-        .rap
+        .runtime
         .store
         .board_run_state(project.as_str(), task_id)
         .ok()?;
@@ -86,10 +93,14 @@ pub(super) fn waiting_work(state: &AppState, project: &ProjectId, task_id: i64) 
 
 /// Gives up the run of the card that waits to start, so another run takes its place.
 pub(crate) fn release_waiting_run(state: &AppState, project: &ProjectId, task_id: i64) {
-    let Ok(run) = state.rap.store.board_run_state(project.as_str(), task_id) else {
+    let Ok(run) = state
+        .runtime
+        .store
+        .board_run_state(project.as_str(), task_id)
+    else {
         return;
     };
     if let (true, Some(work)) = (run.state == "queued", run.work_id) {
-        let _ = state.rap.store.cancel_failed_board_run(work);
+        let _ = state.runtime.store.cancel_failed_board_run(work);
     }
 }

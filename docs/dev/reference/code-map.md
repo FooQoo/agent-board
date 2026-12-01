@@ -1,6 +1,6 @@
 # Code map
 
-Where things live in the repository. For how the parts work together, read [How Remote Agent Project works](../concepts/overview.md).
+Where things live in the repository. For how the parts work together, read [How Agent Board works](../concepts/overview.md).
 
 ## Where the code lives
 
@@ -14,16 +14,16 @@ Where things live in the repository. For how the parts work together, read [How 
 | `server` | The axum app, API, SSE, write guards, embedded web assets, and the ngrok entrance. |
 | `agent` | The hook and the question wait. |
 | `autostart` | Starting the shared server when a command needs it: the check, `autostart.lock`, the detached `serve --auto` child (`spawn`), and the `autostart.paused` marker. |
-| `progress` | Builds the progress table shared by `rap progress` and the hook. |
+| `progress` | Builds the progress table shared by `agboard progress` and the hook. |
 | `interact` | Human confirmation (terminal detection, y/N), the notify client, and opening a board page in the browser (`browser`: the board address, when no browser is opened, and the platform's opener). |
-| `setup` | Installs and updates the Remote Agent Project plugin and prepares agent access to the data area. |
+| `setup` | Installs and updates the Agent Board plugin and prepares agent access to the data area. |
 | `paths`<br>`lifecycle`<br>`clock`<br>`error` | Data area resolution, the `serve` lock, UTC time, and `CliError` (code, exit code, message, reason). |
 
 Dependencies point one way.
 
 `cli` uses `agent`, `autostart`, `interact`, `server`, `setup`, and `progress`. `agent` and `cli` use `autostart`, which uses `server` and `file_store`. `agent` uses `progress`; `agent`, `progress`, and `server` use `file_store`, which uses `domain`. `server` uses `docs`, which uses `file_store`'s `layout` and `io` for its paths and read errors; `file_store` takes only `DocsLocale` from `docs`, to choose the README of a new `docs/` folder. 
 
-`interact` and `setup` use only `paths`, `error`, and `domain`; `interact::browser` also asks `autostart` whether it runs in the `rap` command line. `server` uses `interact::browser` for the platform's opener of the Docs route. Nothing depends on `cli`, and `server` does not depend on `cli`, `agent`, or `progress`. 
+`interact` and `setup` use only `paths`, `error`, and `domain`; `interact::browser` also asks `autostart` whether it runs in the `agboard` command line. `server` uses `interact::browser` for the platform's opener of the Docs route. Nothing depends on `cli`, and `server` does not depend on `cli`, `agent`, or `progress`. 
 
 `domain` performs no I/O; its one reference to `file_store` is the `HistoryRecord` type alias.
 
@@ -81,21 +81,21 @@ The main files and directories outside `src/` are:
 - `tests/`: Rust integration and CLI tests.
 - `e2e/`: Playwright tests and the screenshot and video scripts.
 - `docs/`: this documentation site.
-- `plugins/rap/`: the Remote Agent Project plugin: the manifests, the thin entry of the `rap` skill in `skills/rap/`, the `remote` skill in `skills/remote/`, and the Hook of each agent in `hooks/`.
+- `plugins/agboard/`: the Agent Board plugin: the manifests, the thin entry of the `agboard` skill in `skills/agboard/`, the `remote` skill in `skills/remote/`, and the Hook of each agent in `hooks/`.
 - `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json`: the marketplace catalogs of Codex and Claude Code.
 
 ### Plugin setup and update
 
 - `src/setup/`: `mod.rs` (the agents and options), `prepare.rs` (the read-only plan), `execute.rs` (carrying it out), and `report.rs` (the text and JSON result and the exit code). `plan.rs`, `codex.rs`, and `claude.rs` compute the settings changes, and `apply.rs` with `apply/files.rs` writes them with backups. `env.rs` resolves the paths, `agent_cli.rs` runs the agents' commands, `plugin.rs` installs the plugin from the marketplace, and `trust.rs` trusts the Codex hooks through `codex app-server`.
-- `src/cli/commands/epic_assign.rs` and `src/file_store/ops/assignment/epic_assign.rs`: `rap epic assign`. The command refuses without a terminal (`confirmation_required`) before it writes anything, previews with the store's dry run, asks for confirmation, and then calls `FileStore::assign_epic_agent`, which hands each card over with the same code as `assign_task_agent` (one save and one history entry per card) and reports every card as reassigned, already, or skipped.
-- `src/cli/commands/version.rs` and `src/cli/args/version.rs`: `rap version ls|add|release`, and the version options shared by the other commands: `PlanArgs` (`--planned-version`, `--release-version`, `--unplanned` of `add`, `edit`, and `epic plan`) and `VersionFilterArgs` (`--version`, `--release-version`, `--unplanned` of `ls` and `progress`). The store operations are in `src/file_store/ops/version.rs`; `progress::build_filtered` applies the filter after readiness is decided.
-- `src/file_store/release_doc.rs` (with `release_doc/render.rs`) and `src/file_store/ops/release_doc.rs`: the release document of a version (`rap release doc`, `POST …/release-doc`). The first is pure: it groups the tasks (planned, verified, done without acceptance conditions, remaining, moved, read from the planned-version history entries in either language), writes the block between the `rap:generated` markers, and splices it into a file. The second holds the project lock, reads the snapshot with archived tasks, and saves the file atomically after checking it did not change. `src/cli/commands/release.rs`, `src/cli/args/release.rs`, and `src/server/api/versions.rs` are the entrances.
-- `src/cli/commands/setup.rs`: `rap setup` and `rap update`: the options, the agent choice, and the confirmation question. `setup_remote.rs` is `rap setup remote` and the optional remote access step of `setup`; `remote.rs` is `rap show remote`; `src/cli/run/remote.rs` runs both when no project store is needed. `src/remote_settings.rs` is the shared validation and storage of the saved ngrok settings.
+- `src/cli/commands/epic_assign.rs` and `src/file_store/ops/assignment/epic_assign.rs`: `agboard epic assign`. The command refuses without a terminal (`confirmation_required`) before it writes anything, previews with the store's dry run, asks for confirmation, and then calls `FileStore::assign_epic_agent`, which hands each card over with the same code as `assign_task_agent` (one save and one history entry per card) and reports every card as reassigned, already, or skipped.
+- `src/cli/commands/version.rs` and `src/cli/args/version.rs`: `agboard version ls|add|release`, and the version options shared by the other commands: `PlanArgs` (`--planned-version`, `--release-version`, `--unplanned` of `add`, `edit`, and `epic plan`) and `VersionFilterArgs` (`--version`, `--release-version`, `--unplanned` of `ls` and `progress`). The store operations are in `src/file_store/ops/version.rs`; `progress::build_filtered` applies the filter after readiness is decided.
+- `src/file_store/release_doc.rs` (with `release_doc/render.rs`) and `src/file_store/ops/release_doc.rs`: the release document of a version (`agboard release doc`, `POST …/release-doc`). The first is pure: it groups the tasks (planned, verified, done without acceptance conditions, remaining, moved, read from the planned-version history entries in either language), writes the block between the `agboard:generated` markers, and splices it into a file. The second holds the project lock, reads the snapshot with archived tasks, and saves the file atomically after checking it did not change. `src/cli/commands/release.rs`, `src/cli/args/release.rs`, and `src/server/api/versions.rs` are the entrances.
+- `src/cli/commands/setup.rs`: `agboard setup` and `agboard update`: the options, the agent choice, and the confirmation question. `setup_remote.rs` is `agboard setup remote` and the optional remote access step of `setup`; `remote.rs` is `agboard show remote`; `src/cli/run/remote.rs` runs both when no project store is needed. `src/remote_settings.rs` is the shared validation and storage of the saved ngrok settings.
 - `src/nudge/`: the reminders of what agents forget. `mod.rs` has the rule registry types and the two ways to run it (`state_reminders` for the progress table, `turn_end_reminders` for the Stop hook), `rules.rs` the `RULES` list, `turn.rs` the transcript reader for Claude Code and Codex, `cases.rs` the test cases of every rule, and `coverage.rs` the table that maps every command and progress field to its rules. The Stop hook itself is `src/agent/stop/`. See [Nudge rules](../concepts/agents.md#nudge-rules).
-- `src/skills/`: the text of the `rap` skill (`rap.md`, `topics/`) that `rap skills` prints.
+- `src/skills/`: the text of the `agboard` skill (`main.md`, `topics/`) that `agboard skills` prints.
 - `src/plugin_hash.rs`, `src/setup/auto_update.rs`, and `src/setup/auto_update/`: the content hash of the plugin (computed by `build.rs`), and the hook's automatic update with its lock and record. `tests/plugin_auto_update.rs` and `tests/skills_command.rs` test them.
 - `tests/setup.rs` and `tests/setup_plugin.rs`: setup and update against fake agent commands (`tests/support/fake_agents.rs`). `tests/plugin_layout.rs` checks the marketplace and plugin files and their versions.
-- `src/cli/commands/message/` and `src/cli/args/message.rs`: the `rap message` commands, their JSON input (`input.rs`), and the JSON Lines events of `message ask` and `message wait` (`stream.rs`). The wait itself is `src/agent/message_wait.rs`, built on the shared wait engine.
+- `src/cli/commands/message/` and `src/cli/args/message.rs`: the `agboard message` commands, their JSON input (`input.rs`), and the JSON Lines events of `message ask` and `message wait` (`stream.rs`). The wait itself is `src/agent/message_wait.rs`, built on the shared wait engine.
 - `web/src/features/tasks/messages/`: the list of messages. `model/messages.ts` holds the tabs, the counts, and `canSendAnswer`, `api.ts` reads a message and sends answers and withdrawals, `MessageBand.tsx` is the band with the counts (shared by the PC board and the phone screen), `MessageCenter.tsx` joins the band and the list, `MessageRows.tsx` draws the rows, and `MessagesSurface.tsx` is the list, the question, and the request in a modal or a bottom sheet. `web/src/features/tasks/answer/` draws the question and the answer fields (`DecisionQuestion`, `DecisionAnswerFields`), and `web/src/app/model/useMessagesController.ts` wires the list to the PC board.
 - `web/src/features/messages/ask/`: the **Ask AI** composer (`AskAiDialog.tsx`, `AskAiToolbar.tsx`) and `sendRequest.ts`, which builds the multipart request.
 - The board (`pages/board/ui/Lane.tsx`) and the phone monitor (`pages/monitor/components/MonitorLanes.tsx`) draw the Backlog as their first lane, with the selection mode and the send to Todo from `web/src/features/backlog/`.
@@ -115,7 +115,7 @@ The main files and directories outside `src/` are:
 ### Agents and connections
 
 - `src/file_store/ops/assignment/`: the registry and connections (`model.rs`: records and views, `store.rs`: reading, saving, and `verify_locked`, `registry.rs`: register, rename, delete, `board_connect.rs`: the connections the board opens and revokes, `connect.rs`: reading connections, stale runs, `assign.rs`: giving a task to an agent, `roles.rs`: the one rule that picks an agent for a role, `planning_agent.rs`: the agent that plans a request). `src/file_store/ops/run_state.rs` sets a run state, through a connection when the project has agents.
-- `src/agent/connection_store.rs` reads a session's secret from the environment; `src/server/stale_runs.rs` sweeps quiet connections; `src/server/api/agents.rs` holds the routes; `src/cli/commands/agent.rs` is `agent ls`. `src/server/series/` runs an epic in order (`decide.rs` judges, `facts.rs` gathers, `driver.rs` steps, `api.rs` serves the routes), and `src/rap/epic_series.rs` stores its state.
+- `src/agent/connection_store.rs` reads a session's secret from the environment; `src/server/stale_runs.rs` sweeps quiet connections; `src/server/api/agents.rs` holds the routes; `src/cli/commands/agent.rs` is `agent ls`. `src/server/series/` runs an epic in order (`decide.rs` judges, `facts.rs` gathers, `driver.rs` steps, `api.rs` serves the routes), and `src/runtime/epic_series.rs` stores its state.
 
 ### First-run guide
 
@@ -149,6 +149,20 @@ The main files and directories outside `src/` are:
 - `web/src/pages/monitor/model/planProject.ts`: the versions the phone's cards read their tag from.
 - `web/src/app/development/mock-server/versions.ts`: the sample-data server's version routes.
 - `e2e/tests/release-plan.spec.ts`: the end-to-end tests.
+
+## The brand
+
+Every name the product goes by is written once, in `brand.toml` at the repository root: the product name, the command, the crate, the data folder, the environment variable prefix, the database file, the storage format, the HTTP header prefix, the generated-block mark, the plugin and marketplace, the repository, the Homebrew formula, the signing identifier, and the keychain service. Nothing else defines a name; the rest read it.
+
+| Reader | How it reads the brand |
+| --- | --- |
+| `build.rs` | Passes each value to the compiler as `BRAND_<KEY>`. `src/brand.rs` turns them into constants and the macros `env_name!`, `header_name!`, and `id_name!`. |
+| `web/index.html` and `web/vite.config.ts` | `web/brand.ts` fills `%BRAND_NAME%`, `%BRAND_SHORT_NAME%`, `%BRAND_ID%`, and `%BRAND_ENV_PREFIX%` in the page, and gives the server's placeholders their names. |
+| Web code | `web/src/shared/brand.ts` exports `BRAND` and the helpers `storageKey`, `metaName`, and `headerName`. `i18n` fills `{{brand}}` in any text with the product name. |
+| Plugin, marketplaces, `Cargo.toml`, `justfile`, docs site settings | `node scripts/brand/generate.mjs` writes them from `brand.toml`. Its `--check` mode fails when a file disagrees, and CI runs it. |
+| Prose, tests, and docs | `node scripts/brand/check.mjs` fails when a tracked file holds a name of an earlier brand. `node scripts/brand/rename.mjs` rewrites those names in one pass after the definition changes. |
+
+To rebrand, change the values in `brand.toml`, run `generate.py`, run `rename.py`, and read the diff. Code names, such as types and modules, carry no product name, so they stay as they are.
 
 ## Technology choices
 

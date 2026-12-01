@@ -1,4 +1,4 @@
-import { mainProject, resetBoard } from '../helpers/rap';
+import { mainProject, resetBoard } from '../helpers/cli';
 import { expect, test } from '../helpers/fixtures';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 

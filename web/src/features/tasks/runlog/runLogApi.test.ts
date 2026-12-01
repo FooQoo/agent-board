@@ -48,7 +48,7 @@ describe('readRunLog', () => {
     const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/projects/p1/tasks/7/run/log?after=3&workId=9');
     expect((init.headers as Record<string, string>).Accept).toBe('text/event-stream');
-    expect(Object.keys(init.headers as object)).toContain('X-Rap-Token');
+    expect(Object.keys(init.headers as object)).toContain('X-Agboard-Token');
   });
 
   it('rejects with the server reason and a final status for a refusal', async () => {

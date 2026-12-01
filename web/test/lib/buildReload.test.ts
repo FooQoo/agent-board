@@ -6,10 +6,10 @@ const OWN = '0123456789abcdef';
 const NEW = 'fedcba9876543210';
 
 function setMeta(content: string | null) {
-  document.head.querySelector('meta[name="rap-build"]')?.remove();
+  document.head.querySelector('meta[name="agboard-build"]')?.remove();
   if (content === null) return;
   const meta = document.createElement('meta');
-  meta.name = 'rap-build';
+  meta.name = 'agboard-build';
   meta.content = content;
   document.head.append(meta);
 }
@@ -25,7 +25,7 @@ describe('pageBuildId', () => {
 
   it('is null without the meta or with the placeholder a dev server leaves', () => {
     expect(pageBuildId()).toBeNull();
-    setMeta('{{RAP_BUILD_ID}}');
+    setMeta('{{AGBOARD_BUILD_ID}}');
     expect(pageBuildId()).toBeNull();
   });
 });

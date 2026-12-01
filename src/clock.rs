@@ -12,18 +12,18 @@ impl Clock for SystemClock {
     }
 }
 
-/// The instant `RAP_FIXED_NOW` pins the board to, for example `2026-11-02T09:00:00Z`; `None` when it is unset or
+/// The instant `AGBOARD_FIXED_NOW` pins the board to, for example `2026-11-02T09:00:00Z`; `None` when it is unset or
 /// does not parse. The sample-media scripts set it so every capture shows the same dates.
 pub fn fixed_now() -> Option<DateTime<Utc>> {
     static FIXED: std::sync::OnceLock<Option<DateTime<Utc>>> = std::sync::OnceLock::new();
     *FIXED.get_or_init(|| {
-        std::env::var("RAP_FIXED_NOW")
+        std::env::var(crate::env_name!("FIXED_NOW"))
             .ok()
             .and_then(|value| parse_utc(&value).ok())
     })
 }
 
-/// The current instant, or the one `RAP_FIXED_NOW` pins. Product code takes its time from here instead of
+/// The current instant, or the one `AGBOARD_FIXED_NOW` pins. Product code takes its time from here instead of
 /// calling `Utc::now()`.
 pub fn now() -> DateTime<Utc> {
     fixed_now().unwrap_or_else(Utc::now)
@@ -65,7 +65,7 @@ where
     dt.with_timezone(tz).format("%m/%d %H:%M").to_string()
 }
 
-/// serde adapter: `#[serde(with = "remote_agent_project::clock::serde_utc")]`.
+/// serde adapter: `#[serde(with = "board_core::clock::serde_utc")]`.
 pub mod serde_utc {
     use chrono::{DateTime, Utc};
     use serde::{Deserialize, Deserializer, Serializer, de::Error};

@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::rap::scheduler::Provider;
+use crate::runtime::scheduler::Provider;
 
 /// How far a session takes its work once it is committed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,7 +28,7 @@ impl Publish {
 /// pull request, a Codex session stops at the open pull request. It is off when
 /// `<data dir>/agent-policy.json` has `"publish": false` (or, for Codex, `"codexPublish":
 /// false`, which also keeps the board from opening its network, see
-/// `rap::scheduler::codex_network`), when the workspace has no `origin` remote on github.com,
+/// `runtime::scheduler::codex_network`), when the workspace has no `origin` remote on github.com,
 /// or when `gh` is not on `PATH`.
 pub(crate) fn publish_mode(data_dir: &Path, workspace: &Path, provider: Provider) -> Publish {
     let allowed = policy_allows(data_dir)
@@ -115,7 +115,7 @@ const MAX_WAIT_HOURS: u32 = 3;
 
 /// What a session does when a check fails: read the failed job's log before it changes anything.
 /// The Claude Code sandbox allows the host the log comes from (`ACTIONS_LOG_DOMAIN` in
-/// `rap::scheduler::claude_policy::rules`), so a log that still cannot be read is a reason to
+/// `runtime::scheduler::claude_policy::rules`), so a log that still cannot be read is a reason to
 /// stop, never to fix by guessing.
 pub(crate) const READ_CI_LOG: &str = "When a check fails, first read why with `gh run view <run> \
      --log-failed` (or `gh run view --job <id> --log` for one job), and fix the cause the log \
@@ -139,12 +139,12 @@ pub(crate) fn publish_rules(task_id: i64, project: &str) -> String {
         "\n## Publish your work\n\n\
          Your work is not done at a local commit. Publish it and see it merged.\n\n\
          1. Commit your work on the card's branch (the board made a worktree branch \
-         `rap/t{task_id}-<slug>`). Read the repository's AGENTS.md or CONTRIBUTING first and \
+         `agboard/t{task_id}-<slug>`). Read the repository's AGENTS.md or CONTRIBUTING first and \
          follow its rules for branch names and for pull request titles and bodies. You may \
          push the branch under a better name.\n\
          2. Push the branch. Never push to `main` or `master`, and never force-push.\n\
          3. Open a pull request with `gh pr create` (not a draft, unless the repository's rules \
-         say otherwise). Record its URL with `rap --project \"{project}\" history add {task_id} \
+         say otherwise). Record its URL with `agboard --project \"{project}\" history add {task_id} \
          --reason \"<PR URL>\"`.\n\
          4. Wait for CI in the foreground of this turn: run `gh pr checks <number> --watch` \
          as an ordinary command (never in the background, and never end your turn while \
@@ -165,7 +165,7 @@ pub(crate) fn publish_rules(task_id: i64, project: &str) -> String {
          and finish.\n\
          7. If a push, a `gh` command or the merge is refused or denied, or you cannot fix a \
          failure after {MAX_FIX_ROUNDS} rounds, or you have waited more than {MAX_WAIT_HOURS} \
-         hours, record the reason with `rap --project \"{project}\" history add {task_id} \
+         hours, record the reason with `agboard --project \"{project}\" history add {task_id} \
          --reason \"<why>\"` and stop. Do not loop.\n"
     )
 }
@@ -178,11 +178,11 @@ pub(crate) fn pull_request_rules(task_id: i64, project: &str) -> String {
          Your work is not done at a local commit. Push it and open its pull request. Do not merge \
          it: a person or the board merges it.\n\n\
          1. Commit your work on the card's branch (the board made a worktree branch \
-         `rap/t{task_id}-<slug>`). Read the repository's AGENTS.md or CONTRIBUTING first and \
+         `agboard/t{task_id}-<slug>`). Read the repository's AGENTS.md or CONTRIBUTING first and \
          follow its rules for pull request titles and bodies.\n\
          2. {CODEX_PUSH}\n\
          3. Open a pull request with `gh pr create --head <branch>` (not a draft, unless the \
-         repository's rules say otherwise). Record its URL with `rap --project \"{project}\" \
+         repository's rules say otherwise). Record its URL with `agboard --project \"{project}\" \
          history add {task_id} --reason \"<PR URL>\"`.\n\
          4. Wait for CI in the foreground of this turn: run `gh pr checks <number> --watch` \
          as an ordinary command (never in the background, and never end your turn while \
@@ -195,7 +195,7 @@ pub(crate) fn pull_request_rules(task_id: i64, project: &str) -> String {
          passes, record that in the card history with the pull request URL and finish.\n\
          6. If a push or a `gh` command is refused or denied, or you cannot fix a failure after \
          {MAX_FIX_ROUNDS} rounds, or you have waited more than {MAX_WAIT_HOURS} hours, record \
-         the reason with `rap --project \"{project}\" history add {task_id} --reason \"<why>\"` \
+         the reason with `agboard --project \"{project}\" history add {task_id} --reason \"<why>\"` \
          and stop. Do not loop.\n"
     )
 }

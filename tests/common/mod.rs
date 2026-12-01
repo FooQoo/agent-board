@@ -1,7 +1,7 @@
 //! Shared harness for the epic, request, and shared-file HTTP and CLI tests.
 //!
 //! Servers listen on port 0 in a temporary data area. The CLI is the real
-//! `rap` binary run against the same `RAP_HOME`.
+//! `agboard` binary run against the same `AGBOARD_HOME`.
 
 #![allow(dead_code)]
 
@@ -18,11 +18,11 @@ use std::time::Duration;
 #[path = "../support/server_thread.rs"]
 mod server_thread;
 
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
+use board_core::file_store::watch::WatchMode;
+use board_core::server::{ServeConfig, run_until_in};
 use chrono::Utc;
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::watch::WatchMode;
-use remote_agent_project::server::{ServeConfig, run_until_in};
 use serde_json::Value;
 
 /// A valid 1x1 PNG.
@@ -37,31 +37,35 @@ pub fn png() -> Vec<u8> {
 /// A TASK.md body that the file store accepts.
 pub const BODY: &str = "## 作業内容\n\nDetails\n\n## 完了条件と確認結果\n\n- [ ] AC-1. Done\n  - 確認結果: 未確認\n  - 根拠: 未記入\n  - 調整役の確認: 未確認\n\n## 実行記録\n\n";
 
-/// Run the `rap` binary in `home` with no terminal on standard input.
+/// Run the `agboard` binary in `home` with no terminal on standard input.
 /// Returns the exit code, standard output, and standard error.
-pub fn rap(home: &Path, args: &[&str]) -> (i32, String, String) {
-    rap_inner(home, args, None)
+pub fn run_cli(home: &Path, args: &[&str]) -> (i32, String, String) {
+    run_cli_inner(home, args, None)
 }
 
-/// Run `rap` as an explicitly connected test session.
-pub fn rap_with_connection(home: &Path, secret: &str, args: &[&str]) -> (i32, String, String) {
-    rap_inner(home, args, Some(secret))
+/// Run `agboard` as an explicitly connected test session.
+pub fn run_cli_with_connection(home: &Path, secret: &str, args: &[&str]) -> (i32, String, String) {
+    run_cli_inner(home, args, Some(secret))
 }
 
-fn rap_inner(home: &Path, args: &[&str], connection_secret: Option<&str>) -> (i32, String, String) {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
+fn run_cli_inner(
+    home: &Path,
+    args: &[&str],
+    connection_secret: Option<&str>,
+) -> (i32, String, String) {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_agboard"));
     command
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
-        .env_remove("RAP_CONNECTION_SECRET")
+        .env_remove("AGBOARD_CONNECTION_SECRET")
         .current_dir(home)
         .args(folder_args(home, args))
         .stdin(std::process::Stdio::null());
     if let Some(secret) = connection_secret {
-        command.env("RAP_CONNECTION_SECRET", secret);
+        command.env("AGBOARD_CONNECTION_SECRET", secret);
     }
     let output = command.output().unwrap();
     (
@@ -120,21 +124,21 @@ pub fn fixture_project_arg<'a>(args: &[&'a str]) -> Option<&'a str> {
 pub fn json_ok_connected_fixture(home: &Path, args: &[&str]) -> Value {
     let secret =
         fixture_project_arg(args).and_then(|project| try_connect_default_agent(home, project));
-    let (code, out, err) = rap_inner(home, args, secret.as_deref());
+    let (code, out, err) = run_cli_inner(home, args, secret.as_deref());
     assert_eq!(code, 0, "{args:?} failed: {err}");
     serde_json::from_str(&out).unwrap_or_else(|_| panic!("not JSON: {out}"))
 }
 
 /// Run a command that must succeed and parse its JSON output.
 pub fn json_ok(home: &Path, args: &[&str]) -> Value {
-    let (code, out, err) = rap(home, args);
+    let (code, out, err) = run_cli(home, args);
     assert_eq!(code, 0, "{args:?} failed: {err}");
     serde_json::from_str(&out).unwrap_or_else(|_| panic!("not JSON: {out}"))
 }
 
 /// Run a command that must fail and return its JSON error code.
 pub fn json_error(home: &Path, args: &[&str]) -> (i32, String) {
-    let (code, _out, err) = rap(home, &[&["--json"], args].concat());
+    let (code, _out, err) = run_cli(home, &[&["--json"], args].concat());
     assert_ne!(code, 0, "{args:?} unexpectedly succeeded");
     let value: Value =
         serde_json::from_str(&err).unwrap_or_else(|_| panic!("stderr is not JSON: {err}"));
@@ -143,9 +147,9 @@ pub fn json_error(home: &Path, args: &[&str]) -> (i32, String) {
 
 /// A project named "Demo" with one task (#1, AI, Doing, idle).
 pub fn demo_project(home: &Path) {
-    let (code, _, err) = rap(home, &["project", "create", "Demo"]);
+    let (code, _, err) = run_cli(home, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home,
         &[
             "--project",
@@ -160,15 +164,15 @@ pub fn demo_project(home: &Path) {
         ],
     );
     assert_eq!(code, 0, "{err}");
-    let store = remote_agent_project::file_store::FileStore::open(&home.join("shared"));
+    let store = board_core::file_store::FileStore::open(&home.join("shared"));
     let project = store.project_by_name("Demo").unwrap().id;
     store
         .move_work_task_for_user(
             &project,
             1,
-            remote_agent_project::domain::Column::Doing,
-            remote_agent_project::domain::ChangeContext {
-                actor: remote_agent_project::domain::Actor::Human,
+            board_core::domain::Column::Doing,
+            board_core::domain::ChangeContext {
+                actor: board_core::domain::Actor::Human,
                 reason: "Start.".into(),
             },
             chrono::Utc::now(),
@@ -200,7 +204,7 @@ impl Reply {
     }
 }
 
-/// A running `rap serve` on port 0, stopped on drop.
+/// A running `agboard serve` on port 0, stopped on drop.
 pub struct Running {
     pub addr: SocketAddr,
     stop: Option<tokio::sync::oneshot::Sender<()>>,
@@ -210,7 +214,7 @@ pub struct Running {
 impl Running {
     pub fn start(home: &Path) -> Running {
         // The data area is passed in, so servers start in parallel without
-        // touching RAP_HOME, and the poll watch starts without FSEvents.
+        // touching AGBOARD_HOME, and the poll watch starts without FSEvents.
         let data_dir = home.to_path_buf();
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
@@ -244,7 +248,7 @@ impl Running {
     /// The write token the board page carries.
     pub fn token(&self) -> String {
         let page = self.get("/").body;
-        let marker = "name=\"rap-token\" content=\"";
+        let marker = "name=\"agboard-token\" content=\"";
         let start = page.find(marker).expect("token meta tag") + marker.len();
         page[start..start + 64].to_string()
     }
@@ -254,7 +258,7 @@ impl Running {
         vec![
             ("Origin".into(), format!("http://127.0.0.1:{}", self.port())),
             ("Sec-Fetch-Site".into(), "same-origin".into()),
-            ("X-Rap-Token".into(), token.into()),
+            ("X-Agboard-Token".into(), token.into()),
         ]
     }
 

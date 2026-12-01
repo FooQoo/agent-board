@@ -2,7 +2,7 @@
 //! points to, then its cases in `cases.rs` and a row in the rule list of
 //! `docs/dev/concepts/agents.md` (and its Japanese copy).
 
-use super::commands::{contains_sequence, runs_rap, tokens};
+use super::commands::{contains_sequence, runs_cli, tokens};
 use super::question_rules;
 use super::record_rules;
 use super::state_rules;
@@ -162,11 +162,11 @@ fn final_result(facts: &Facts) -> Vec<Finding> {
         .map(|task| {
             Finding::new(match facts.lang {
                 Lang::En => format!(
-                    "Task #{id} has all conditions met but no final result: record `rap result add {id} --final ...`. The card completes when the final result is recorded and every planned result is delivered.",
+                    "Task #{id} has all conditions met but no final result: record `agboard result add {id} --final ...`. The card completes when the final result is recorded and every planned result is delivered.",
                     id = task.id
                 ),
                 Lang::Ja => format!(
-                    "タスク #{id} は受け入れ条件がすべて満たされていますが、最終成果が記録されていません。`rap result add {id} --final ...` で記録してください。最終成果を記録し、予約した成果がすべて届くと、カードは完了します。",
+                    "タスク #{id} は受け入れ条件がすべて満たされていますが、最終成果が記録されていません。`agboard result add {id} --final ...` で記録してください。最終成果を記録し、予約した成果がすべて届くと、カードは完了します。",
                     id = task.id
                 ),
             })
@@ -197,8 +197,8 @@ fn result_artifact(facts: &Facts) -> Vec<Finding> {
         return Vec::new();
     }
     vec![Finding::new(facts.lang.pick(
-        "You pushed or produced an image. If it is something the requester can look at, record it with `rap result add`.",
-        "プッシュまたは画像の生成をしました。依頼者が見られるものなら、`rap result add` で記録してください。",
+        "You pushed or produced an image. If it is something the requester can look at, record it with `agboard result add`.",
+        "プッシュまたは画像の生成をしました。依頼者が見られるものなら、`agboard result add` で記録してください。",
     ))]
 }
 
@@ -207,7 +207,7 @@ fn result_expected(facts: &Facts) -> bool {
     !facts
         .calls()
         .iter()
-        .any(|c| runs_rap(&c.command, &[&["result", "add"]]))
+        .any(|c| runs_cli(&c.command, &[&["result", "add"]]))
         && has_running_ai_task(facts)
 }
 
@@ -258,7 +258,7 @@ pub(super) fn produced_image(call: &Call) -> bool {
     // produce one. Reading or listing one does not count.
     let lower = call.command.to_ascii_lowercase();
     tokens.iter().any(|t| is_image(t))
-        && !runs_rap(&call.command, &[&["result", "add"]])
+        && !runs_cli(&call.command, &[&["result", "add"]])
         && [
             "screenshot",
             "screencapture",

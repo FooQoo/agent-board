@@ -7,13 +7,13 @@ import {
   createEmptyProject,
   makeHome,
   projectId,
-  rapOk,
+  cliOk,
   removeHome,
   startServe,
   stopServe,
   workspace,
   type Serve,
-} from '../helpers/rap';
+} from '../helpers/cli';
 
 // The run log is a chat with the running agent. A stand-in `claude` on PATH plays the agent, so the
 // specs reach the real server paths: the live delivery of a note, the resume of a saved session, and the
@@ -84,7 +84,7 @@ cat > /dev/null
   chmodSync(file, 0o755);
 }
 
-const cli = (...args: string[]) => rapOk(PROJECT, args, home);
+const cli = (...args: string[]) => cliOk(PROJECT, args, home);
 
 function addCard(title: string): number {
   const added = JSON.parse(cli('add', title, '--assignee', 'ai', '--actor', 'human', '--json').stdout);

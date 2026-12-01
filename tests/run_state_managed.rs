@@ -1,11 +1,11 @@
-//! A card the board runs: `rap ls` and `rap show` derive its state from the scheduler's database,
+//! A card the board runs: `agboard ls` and `agboard show` derive its state from the scheduler's database,
 //! and a state report from a session changes nothing and is not an error.
 
 mod common;
 
-use common::{connect_default_agent, demo_project, json_ok, rap, rap_with_connection};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::rap::RapStore;
+use board_core::file_store::FileStore;
+use board_core::runtime::RuntimeStore;
+use common::{connect_default_agent, demo_project, json_ok, run_cli, run_cli_with_connection};
 use rusqlite::Connection;
 
 struct Board {
@@ -23,8 +23,8 @@ fn board() -> Board {
         .unwrap()
         .id
         .to_string();
-    let path = home.path().join("rap.db");
-    RapStore::open(&path).unwrap();
+    let path = home.path().join("agboard.db");
+    RuntimeStore::open(&path).unwrap();
     let conn = Connection::open(&path).unwrap();
     conn.execute(
         "INSERT INTO work_items (project_id, workspace, kind, title, rank, lane, phase)
@@ -79,7 +79,7 @@ fn a_queued_run_shows_idle_with_its_reason_in_show_and_ls() {
     assert_eq!(task["runState"]["reason"], "queued");
     assert_eq!(task["runState"]["source"], "scheduler");
     assert_eq!(task["runState"]["startable"], false);
-    let (code, out, err) = rap(board.home.path(), &["--project", "Demo", "ls"]);
+    let (code, out, err) = run_cli(board.home.path(), &["--project", "Demo", "ls"]);
     assert_eq!(code, 0, "{err}");
     assert!(out.contains("[idle: queued]"), "{out}");
 }
@@ -99,7 +99,7 @@ fn a_stop_a_usage_limit_and_a_sign_in_show_paused_with_their_reason() {
     assert_eq!(task["agentStatus"], "paused");
     assert_eq!(task["runState"]["reason"], "rate_limited");
     assert!(task["runState"]["retryAt"].as_str().is_some());
-    let (_, out, _) = rap(board.home.path(), &["--project", "Demo", "ls"]);
+    let (_, out, _) = run_cli(board.home.path(), &["--project", "Demo", "ls"]);
     assert!(out.contains("[paused: rate_limited until "), "{out}");
 
     board
@@ -137,7 +137,7 @@ fn a_state_report_for_a_card_the_board_runs_changes_nothing_and_succeeds() {
     let board = board();
     let secret = connect_default_agent(board.home.path(), "Demo");
     for state in ["running", "paused", "idle"] {
-        let (code, out, err) = rap_with_connection(
+        let (code, out, err) = run_cli_with_connection(
             board.home.path(),
             &secret,
             &[
@@ -164,7 +164,7 @@ fn a_card_the_board_does_not_run_keeps_the_state_a_session_reports() {
     let board = board();
     board.conn.execute("DELETE FROM board_runs", []).unwrap();
     let secret = connect_default_agent(board.home.path(), "Demo");
-    let (code, out, err) = rap_with_connection(
+    let (code, out, err) = run_cli_with_connection(
         board.home.path(),
         &secret,
         &[

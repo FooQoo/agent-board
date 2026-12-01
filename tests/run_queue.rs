@@ -8,11 +8,11 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::file_store::watch::WatchMode;
+use board_core::server::{self, ServeConfig};
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::watch::WatchMode;
-use remote_agent_project::server::{self, ServeConfig};
 use serde_json::{Value, json};
 use tokio::sync::oneshot;
 
@@ -67,7 +67,7 @@ impl Board {
                 .register_agent(
                     &project,
                     name,
-                    remote_agent_project::file_store::AgentRoles::NONE,
+                    board_core::file_store::AgentRoles::NONE,
                     Some("claude-code"),
                     now(),
                 )
@@ -112,7 +112,7 @@ impl Board {
         // One test per process: nothing else reads the environment meanwhile.
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
+        unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = oneshot::channel::<()>();
         let dir = home.path().to_path_buf();
@@ -137,7 +137,7 @@ impl Board {
             .body_mut()
             .read_to_string()
             .unwrap();
-        let marker = r#"name="rap-token" content=""#;
+        let marker = r#"name="agboard-token" content=""#;
         let start = html.find(marker).expect("page token meta") + marker.len();
         let end = html[start..].find('"').unwrap() + start;
         let token = html[start..end].to_owned();
@@ -163,7 +163,7 @@ impl Board {
         .build()
         .header("Origin", &self.base)
         .header("Sec-Fetch-Site", "same-origin")
-        .header("X-Rap-Token", &self.token)
+        .header("X-Agboard-Token", &self.token)
         .header("Content-Type", "application/json")
         .send(json!({}).to_string())
         .unwrap();
@@ -194,7 +194,7 @@ impl Board {
     }
 
     fn set_provider_wait(&self, until: Option<i64>) {
-        let db = rusqlite::Connection::open(self.home.path().join("rap.db")).unwrap();
+        let db = rusqlite::Connection::open(self.home.path().join("agboard.db")).unwrap();
         match until {
             Some(until) => db
                 .execute(

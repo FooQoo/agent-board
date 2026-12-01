@@ -5,14 +5,14 @@ const fixtureConnections = new Map();
 export function fixtureEnv(home, project) {
   return {
     ...process.env,
-    RAP_HOME: home,
+    AGBOARD_HOME: home,
     TZ: 'UTC',
-    RAP_CONNECTION_SECRET: fixtureConnections.get(home)?.get(project),
+    AGBOARD_CONNECTION_SECRET: fixtureConnections.get(home)?.get(project),
   };
 }
 
 /** Give a disposable project's CLI fixture a connection from the real registry. */
-export function connectFixtureAgent(home, project, binary = process.env.RAP_E2E_PHONE_BACKEND) {
+export function connectFixtureAgent(home, project, binary = process.env.AGBOARD_E2E_PHONE_BACKEND) {
   let connections = fixtureConnections.get(home);
   if (!connections) {
     connections = new Map();
@@ -22,7 +22,7 @@ export function connectFixtureAgent(home, project, binary = process.env.RAP_E2E_
   if (!binary) throw new Error('The phone backend is required to connect a fixture agent');
   const result = spawnSync(binary, ['--ignored', '--exact', 'connect_fixture_agent', '--nocapture'], {
     cwd: home,
-    env: { ...fixtureEnv(home), RAP_E2E_CONNECT_PROJECT: project },
+    env: { ...fixtureEnv(home), AGBOARD_E2E_CONNECT_PROJECT: project },
     encoding: 'utf8',
   });
   if (result.status !== 0) {
