@@ -11,6 +11,17 @@ fn direct_task_file_updates_are_rechecked_and_existing_done_is_not_reopened() {
     assert!(f.store.auto_complete_all(at(3)).unwrap());
     let task = f.store.task(&f.project, id).unwrap();
     assert_eq!(task.task_status, Column::Done);
+    assert!(!task.external_edit);
+    assert!(
+        task.history
+            .iter()
+            .all(|entry| !entry.reason.contains("updated directly"))
+    );
+
+    f.replace_description(id, &OPEN.replace("AC-2", "AC-3"));
+    assert!(f.store.auto_complete_all(at(4)).unwrap());
+    let task = f.store.task(&f.project, id).unwrap();
+    assert_eq!(task.task_status, Column::Done);
     assert!(task.external_edit);
     assert_eq!(
         task.history
@@ -44,12 +55,17 @@ fn stale_external_edit_confirmation_conflicts_with_a_new_document_revision() {
             at(2),
         )
         .unwrap();
-    f.replace_description(id, &OPEN.replace("Work.", "Work, first edit."));
+    f.replace_description(id, &OPEN.replace("Second", "Revised condition"));
     assert!(f.store.auto_complete_all(at(3)).unwrap());
     let shown = f.store.task(&f.project, id).unwrap();
     let version = crate::file_store::detail_version::task_versions(&shown).document;
 
-    f.replace_description(id, &OPEN.replace("Work.", "Work, newer edit."));
+    f.replace_description(
+        id,
+        &OPEN
+            .replace("Second", "Revised condition")
+            .replace("Work.", "Work, newer edit."),
+    );
     assert!(matches!(
         f.store.confirm_external_edit(&f.project, id, &version),
         Err(crate::error::CliError::TaskDocumentChanged { .. })
@@ -73,12 +89,12 @@ fn direct_edit_in_doing_is_recorded_and_blocks_automatic_completion() {
             at(2),
         )
         .unwrap();
-    // The checkboxes are ticked, but the body changed in the same edit.
-    f.replace_description(id, &COMPLETE.replace("Work.", "Work, rewritten."));
+    f.replace_description(id, &COMPLETE.replace("Second", "Revised condition"));
     assert!(f.store.auto_complete_all(at(3)).unwrap());
     assert!(!f.store.auto_complete_all(at(4)).unwrap());
     let task = f.store.task(&f.project, id).unwrap();
     assert_eq!(task.task_status, Column::Doing);
+    assert!(task.external_edit);
     assert_eq!(
         task.history
             .iter()
@@ -89,10 +105,52 @@ fn direct_edit_in_doing_is_recorded_and_blocks_automatic_completion() {
 }
 
 #[test]
+fn saving_before_the_watcher_flags_only_condition_changes() {
+    let f = Fixture::new();
+    let id = f.task("Direct edit before save", Assignee::Ai, OPEN, false);
+    f.store
+        .move_work_task(
+            &f.project,
+            id,
+            Column::Doing,
+            ChangeContext {
+                actor: Actor::Ai,
+                reason: "Start".into(),
+            },
+            at(2),
+        )
+        .unwrap();
+
+    f.replace_description(id, &OPEN.replace("Work.", "Work, rewritten."));
+    let task = f
+        .store
+        .add_history(&f.project, id, Some("Progress"), at(3))
+        .unwrap();
+    assert!(!task.external_edit);
+
+    f.replace_description(id, &COMPLETE.replace("Second", "Revised condition"));
+    let task = f
+        .store
+        .add_history(&f.project, id, Some("More progress"), at(4))
+        .unwrap();
+    assert!(task.external_edit);
+    assert_eq!(
+        task.history
+            .iter()
+            .filter(
+                |entry| entry.reason == "The task file was updated directly; review is required."
+            )
+            .count(),
+        1
+    );
+    assert!(!f.store.auto_complete_all(at(5)).unwrap());
+}
+
+#[test]
 fn direct_edit_in_todo_is_accepted_and_can_complete() {
     let f = Fixture::new();
     let id = f.task("Planning edit", Assignee::Ai, OPEN, false);
-    f.replace_description(id, COMPLETE);
+    f.replace_description(id, &COMPLETE.replace("Second", "Revised condition"));
     assert!(f.store.auto_complete_all(at(2)).unwrap());
     assert_eq!(
         f.store.task(&f.project, id).unwrap().task_status,
@@ -130,33 +188,64 @@ fn a_direct_edit_of_only_checkboxes_in_doing_completes_the_card_without_review()
 }
 
 #[test]
-fn the_shape_of_a_task_file_ignores_only_acceptance_checkboxes() {
-    use super::super::super::save::shape_digest;
-    let shape = |text: &str| shape_digest(text.as_bytes());
-    assert_eq!(shape(OPEN), shape(COMPLETE));
-    let crlf_open = OPEN.replace('\n', "\r\n");
-    let crlf_complete = COMPLETE.replace('\n', "\r\n");
-    assert_eq!(shape(&crlf_open), shape(&crlf_complete));
-    assert_ne!(shape(OPEN), shape(&OPEN.replace("Work.", "Other.")));
-    assert_ne!(shape(OPEN), shape(&OPEN.replace("Second", "Third")));
-    assert_ne!(
-        shape(OPEN),
-        shape(&OPEN.replace("    text: First", "    text: Changed"))
+fn a_direct_body_edit_in_doing_keeps_automatic_completion_eligible() {
+    let f = Fixture::new();
+    let id = f.task("Body edit", Assignee::Ai, OPEN, false);
+    f.store
+        .move_work_task(
+            &f.project,
+            id,
+            Column::Doing,
+            ChangeContext {
+                actor: Actor::Ai,
+                reason: "Start".into(),
+            },
+            at(2),
+        )
+        .unwrap();
+
+    f.replace_description(id, &OPEN.replace("Work.", "Work, rewritten."));
+    assert!(f.store.auto_complete_all(at(3)).unwrap());
+    let task = f.store.task(&f.project, id).unwrap();
+    assert_eq!(task.task_status, Column::Doing);
+    assert!(!task.external_edit);
+    assert!(
+        task.history
+            .iter()
+            .all(|entry| !entry.reason.contains("updated directly"))
     );
-    assert_ne!(
-        shape(OPEN),
-        shape(&OPEN.replace("    done: false", "    done: \"false\""))
-    );
-    assert_ne!(shape(OPEN), shape(&format!("{OPEN}metadata: changed\n")));
-    // A `done:` line in the body is not a checkbox.
-    assert_ne!(
-        shape(&format!("{OPEN}\ndone: true\n")),
-        shape(&format!("{OPEN}\ndone: false\n"))
+
+    f.replace_description(id, &COMPLETE.replace("Work.", "Work, with results."));
+    assert!(f.store.auto_complete_all(at(4)).unwrap());
+    let task = f.store.task(&f.project, id).unwrap();
+    assert_eq!(task.task_status, Column::Done);
+    assert!(!task.external_edit);
+    assert!(
+        task.history
+            .iter()
+            .all(|entry| !entry.reason.contains("updated directly"))
     );
 }
 
 #[test]
-fn watcher_reconciliation_upgrades_old_shape_digest_without_touching_task_markdown() {
+fn acceptance_digest_tracks_only_condition_ids_and_texts() {
+    use super::super::super::save::acceptance_digest;
+    let digest = |text: &str| acceptance_digest(text.as_bytes());
+    assert_eq!(digest(OPEN), digest(COMPLETE));
+    assert_eq!(digest(OPEN), digest(&OPEN.replace('\n', "\r\n")));
+    assert_eq!(digest(OPEN), digest(&OPEN.replace("Work.", "Other.")));
+    assert_eq!(
+        digest(OPEN),
+        digest(&OPEN.replace("acceptance:", "metadata: changed\nacceptance:"))
+    );
+    assert_ne!(digest(OPEN), digest(&OPEN.replace("Second", "Third")));
+    assert_ne!(digest(OPEN), digest(&OPEN.replace("AC-2", "AC-3")));
+    assert_ne!(digest(OPEN), digest("Work."));
+    assert_eq!(digest(&OPEN.replace("done: false", "done: invalid")), None);
+}
+
+#[test]
+fn watcher_reconciliation_bootstraps_acceptance_digest_without_touching_task_markdown() {
     let f = Fixture::new();
     let id = f.task("Unchanged", Assignee::Ai, OPEN, false);
     let markdown_path = f.path(id);
@@ -165,10 +254,10 @@ fn watcher_reconciliation_upgrades_old_shape_digest_without_touching_task_markdo
     let markdown = std::fs::read(&markdown_path).unwrap();
     let mut metadata: crate::file_store::model::TaskMetadata =
         serde_json::from_slice(&std::fs::read(&metadata_path).unwrap()).unwrap();
-    metadata.shape_digest = Some("legacy-shape-digest".into());
-    let mut json = serde_json::to_vec_pretty(&metadata).unwrap();
-    json.push(b'\n');
-    std::fs::write(&metadata_path, json).unwrap();
+    metadata.acceptance_digest = None;
+    let mut json = serde_json::to_value(&metadata).unwrap();
+    json["shapeDigest"] = serde_json::json!("v2:legacy-shape-digest");
+    std::fs::write(&metadata_path, serde_json::to_vec_pretty(&json).unwrap()).unwrap();
 
     assert!(f.store.auto_complete_all(at(2)).unwrap());
     let upgraded: crate::file_store::model::TaskMetadata =
@@ -178,8 +267,8 @@ fn watcher_reconciliation_upgrades_old_shape_digest_without_touching_task_markdo
         Some(super::super::super::save::content_digest(&markdown).as_str())
     );
     assert_eq!(
-        upgraded.shape_digest.as_deref(),
-        Some(super::super::super::save::shape_digest(&markdown).as_str())
+        upgraded.acceptance_digest,
+        super::super::super::save::acceptance_digest(&markdown)
     );
     assert_eq!(std::fs::read(&markdown_path).unwrap(), markdown);
 }
@@ -199,7 +288,7 @@ fn watcher_reconciliation_bootstraps_an_ordinary_task_once() {
     let mut metadata: crate::file_store::model::TaskMetadata =
         serde_json::from_slice(&std::fs::read(&metadata_path).unwrap()).unwrap();
     metadata.content_digest = None;
-    metadata.shape_digest = None;
+    metadata.acceptance_digest = None;
     let mut json = serde_json::to_vec_pretty(&metadata).unwrap();
     json.push(b'\n');
     std::fs::write(&metadata_path, json).unwrap();
@@ -213,8 +302,8 @@ fn watcher_reconciliation_bootstraps_an_ordinary_task_once() {
         Some(super::super::super::save::content_digest(&markdown).as_str())
     );
     assert_eq!(
-        saved.shape_digest.as_deref(),
-        Some(super::super::super::save::shape_digest(&markdown).as_str())
+        saved.acceptance_digest,
+        super::super::super::save::acceptance_digest(&markdown)
     );
     assert_eq!(std::fs::read(&markdown_path).unwrap(), markdown);
 }

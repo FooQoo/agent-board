@@ -126,6 +126,7 @@ waves:
 ```
 
 - `results`は、成果が1件以上あるタスクにだけ書きます。成果の仕組みができる前のファイルはそのままで、`results: []`として読みます。タスクの形式バージョンは3です。
+- `contentDigest`と`acceptanceDigest`は、保存されたMarkdownのバイト列と、最後に読み取れた有効な完了条件の一覧を識別します。`externalEdit`は、一覧の直接編集が確認待ちであることを示します。詳しくは[保存と復旧](../concepts/saving-and-recovery.md)を参照してください。
 - `requestAnswers`の各項目は`{requestId, actor, choiceId, choiceLabel, text, at}`です。`choiceId`と`choiceLabel`は両方`null`か両方設定、`text`は`null`か有効な回答で、選択と文の少なくとも一方があります。
 - 以前のバージョンが書いた`pendingRequestId`と`pendingRequest`は、読むときに無視し、次の保存では書きません。
 - 過去の簡易依頼タスクには`simpleRequest`メタデータが残っている場合があります。互換性のため読み込みますが、新規タスクでは保存せず、再送の判定にも使いません。

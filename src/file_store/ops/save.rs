@@ -1,8 +1,8 @@
 //! Saving a task's `task.json` and `TASK.md` as one pair.
 
-mod shape;
+mod digest;
 
-pub(super) use shape::{content_digest, is_checkbox_only_edit, shape_digest};
+pub(super) use digest::{acceptance_digest, content_digest};
 
 use std::path::Path;
 
@@ -168,28 +168,19 @@ fn task_pair(
             "The task history changed before the operation could be saved.",
         ));
     }
-    // A direct edit may arrive before the watcher. Record it during this save as well.
+    // A direct change to the conditions may arrive before the watcher.
     let direct_edit = old_meta.as_ref().is_some_and(|meta| {
-        meta.content_digest
+        matches!(
+            meta.task_status,
+            crate::domain::Column::Doing | crate::domain::Column::Done
+        ) && meta
+            .content_digest
             .as_ref()
             .is_some_and(|digest| *digest != content_digest(&old.markdown))
-            && matches!(
-                meta.task_status,
-                crate::domain::Column::Doing | crate::domain::Column::Done
-            )
+            && meta.acceptance_digest.as_ref().is_some_and(|accepted| {
+                acceptance_digest(&old.markdown).is_some_and(|current| current != *accepted)
+            })
     });
-    // A direct edit that only ticked or cleared acceptance checkboxes is a legitimate way to
-    // report progress: the checkboxes drive automatic completion. Any other change, including a
-    // body change made in the same edit, fails the shape comparison and stays a direct edit.
-    let checkbox_only = direct_edit
-        && old_meta.as_ref().is_some_and(|meta| {
-            is_checkbox_only_edit(
-                &old.markdown,
-                meta.content_digest.as_deref(),
-                meta.shape_digest.as_deref(),
-            )
-        });
-    let direct_edit = direct_edit && !checkbox_only;
     let mut history = task.history.clone();
     if direct_edit && !old_meta.as_ref().is_some_and(|m| m.external_edit) {
         history.push(crate::file_store::model::HistoryRecord {
@@ -221,7 +212,12 @@ fn task_pair(
     let markdown = sync_planned_version(text, markdown, task, &md_label)?;
     let mut metadata = TaskMetadata::from(task);
     metadata.content_digest = Some(content_digest(&markdown));
-    metadata.shape_digest = Some(shape_digest(&markdown));
+    // Keep the last valid list if the current file has invalid acceptance frontmatter.
+    metadata.acceptance_digest = acceptance_digest(&markdown).or_else(|| {
+        old_meta
+            .as_ref()
+            .and_then(|meta| meta.acceptance_digest.clone())
+    });
     metadata.external_edit =
         direct_edit || task.external_edit || old_meta.as_ref().is_some_and(|m| m.external_edit);
     let mut json = serde_json::to_vec_pretty(&metadata)

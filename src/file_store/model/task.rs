@@ -162,10 +162,12 @@ pub struct TaskMetadata {
     /// SHA-256 of the last accepted TASK.md bytes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content_digest: Option<String>,
-    /// SHA-256 of the same bytes with every acceptance `done` flag read as false. A direct edit
-    /// that leaves this unchanged touched nothing but the checkboxes.
+    /// SHA-256 of the last valid ordered list of acceptance IDs and texts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shape_digest: Option<String>,
+    pub acceptance_digest: Option<String>,
+    /// Older builds hashed the whole document with checkbox states normalized.
+    #[serde(default, rename = "shapeDigest", skip_serializing)]
+    _legacy_shape_digest: Option<String>,
     /// A direct edit awaits human review.
     #[serde(default)]
     pub external_edit: bool,
@@ -206,7 +208,8 @@ impl From<&TaskFile> for TaskMetadata {
             assignment_generation: task.assignment_generation,
             run_connection_id: task.run_connection_id.clone(),
             content_digest: task.content_digest.clone(),
-            shape_digest: None,
+            acceptance_digest: None,
+            _legacy_shape_digest: None,
             external_edit: task.external_edit,
         }
     }
