@@ -5,6 +5,7 @@
 use crate::agent::turn_context::EXECUTION_COMMANDS;
 use crate::rap::scheduler::SUBAGENTS_MARKER;
 use crate::server::api::card_session::BriefInput;
+use crate::server::api::run_publish::{CODEX_PUSH, Publish};
 
 /// How the parent session gets the cards done.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -82,8 +83,13 @@ pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
         Mode::Subagents { .. } => with_subagents(project, epic_id, plan.anchor),
         Mode::Sequential { reason } => each_card(project, plan.anchor, reason),
     });
-    if input.publish {
-        text.push_str(&publish(project, epic_id, plan.anchor));
+    if input.publish.is_on() {
+        text.push_str(&publish(
+            project,
+            epic_id,
+            plan.anchor,
+            input.publish == Publish::Merge,
+        ));
     } else {
         text.push_str(
             "\n## When every card is committed\n\nDo not push or open a pull request; the board \
@@ -163,12 +169,44 @@ fn each_card(project: &str, anchor: i64, reason: &str) -> String {
     )
 }
 
-fn publish(project: &str, epic_id: &str, anchor: i64) -> String {
+/// The publishing block. With `merge` the session merges the pull request once its checks pass
+/// (Claude Code); without it (Codex) it pushes the worktree's own branch the way its sandbox
+/// allows, opens the pull request, and leaves the merge to a person or the board, without
+/// naming the merge command at all.
+fn publish(project: &str, epic_id: &str, anchor: i64, merge: bool) -> String {
+    let (push, head) = if merge {
+        (
+            "Push the branch. Never push to `main` or `master`, and never force-push.",
+            "",
+        )
+    } else {
+        (CODEX_PUSH, " --head <branch>")
+    };
+    let (finish, refused, finished) = if merge {
+        (
+            "4. When every required check passes, merge with a merge commit: `gh pr merge <number> \
+             --merge`, or `--auto --merge` when it cannot merge yet. Never use `--admin` and never \
+             skip a failing check."
+                .to_owned(),
+            "a `gh` command or the merge",
+            "the pull request is merged",
+        )
+    } else {
+        (
+            format!(
+                "4. Never merge the pull request, and never approve it; a person or the board \
+                 merges it. When every required check passes, record that in the history of card \
+                 #{anchor} with the pull request URL and finish."
+            ),
+            "or a `gh` command",
+            "its pull request is open and every required check passes",
+        )
+    };
     format!(
         "\n## When every card is committed\n\n\
          Only now publish the branch, once for the whole epic.\n\n\
-         1. Push the branch. Never push to `main` or `master`, and never force-push.\n\
-         2. Open one pull request with `gh pr create` (not a draft, unless the repository's \
+         1. {push}\n\
+         2. Open one pull request with `gh pr create{head}` (not a draft, unless the repository's \
          rules say otherwise), titled and described as the repository's AGENTS.md or CONTRIBUTING \
          asks, with no `#<number>` references. Record its URL with `rap --project \"{project}\" \
          history add {anchor} --reason \"<PR URL>\" --actor ai`.\n\
@@ -178,13 +216,11 @@ fn publish(project: &str, epic_id: &str, anchor: i64) -> String {
          read the log with `gh run view <run> --log-failed`, fix the cause in a new commit on a \
          card's behalf, push, and wait again. Rerun a plainly flaky job once with `gh run rerun \
          --failed`.\n\
-         4. When every required check passes, merge with a merge commit: `gh pr merge <number> \
-         --merge`, or `--auto --merge` when it cannot merge yet. Never use `--admin` and never \
-         skip a failing check.\n\
-         5. If a push, a `gh` command or the merge is refused, or you cannot fix a failure after \
+         {finish}\n\
+         5. If a push, {refused} is refused, or you cannot fix a failure after \
          5 rounds, or you have waited more than 3 hours, record the reason in the history of card \
          #{anchor} and stop. Do not loop.\n\n\
-         Epic {epic_id} is finished when the pull request is merged.\n"
+         Epic {epic_id} is finished when {finished}.\n"
     )
 }
 
@@ -227,8 +263,33 @@ mod tests {
         BriefInput {
             resume,
             notes,
-            publish,
+            publish: if publish {
+                Publish::Merge
+            } else {
+                Publish::Off
+            },
         }
+    }
+
+    #[test]
+    fn a_codex_epic_run_opens_the_pull_request_but_never_merges() {
+        let cards = cards();
+        let text = brief(
+            &plan(&cards, Mode::Subagents { codex: true }),
+            &BriefInput {
+                resume: false,
+                notes: &[],
+                publish: Publish::PullRequest,
+            },
+        );
+        assert!(text.contains("git push origin HEAD:<branch>"));
+        assert!(text.contains("gh pr create --head <branch>"));
+        assert!(text.contains("Do not use `-u` or `--set-upstream`"));
+        assert!(text.contains("Never merge the pull request"));
+        assert!(text.contains("record that in the history of card #12"));
+        assert!(!text.contains("gh pr merge"));
+        assert!(!text.contains("--merge"));
+        assert!(text.contains("Epic RUN is finished when its pull request is open"));
     }
 
     #[test]

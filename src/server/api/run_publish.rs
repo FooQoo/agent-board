@@ -6,19 +6,44 @@ use std::time::{Duration, Instant};
 
 use crate::rap::scheduler::Provider;
 
-/// True when the session should push its branch, open a pull request, and wait for CI. It is
-/// on by default. It is off when `<data dir>/agent-policy.json` has `"publish": false`, when
-/// the workspace has no `origin` remote on github.com, or when `gh` is not on `PATH`. A Codex
-/// session can publish only when the policy file also has `"codexPublish": true`, because only
-/// then does the board open its network (see `rap::scheduler::codex_network`).
-pub(crate) fn publish_enabled(data_dir: &Path, workspace: &Path, provider: Provider) -> bool {
-    policy_allows(data_dir)
-        && (provider != Provider::Codex || codex_publish_allowed(data_dir))
-        && gh_on_path()
-        && origin_is_github(workspace)
+/// How far a session takes its work once it is committed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Publish {
+    /// The board does not publish: the session stops at its commit.
+    Off,
+    /// Push the branch and open the pull request, but never merge it. A Codex session: its
+    /// sandbox has no per-session deny list, so the merge is left to a person or the board.
+    PullRequest,
+    /// Push, open the pull request, wait for CI, and merge it.
+    Merge,
 }
 
-/// `"codexPublish": true` in the policy file; anything else, or no file, leaves it off.
+impl Publish {
+    pub(crate) fn is_on(self) -> bool {
+        self != Publish::Off
+    }
+}
+
+/// How far the session should publish. It is on by default: a Claude Code session merges its
+/// pull request, a Codex session stops at the open pull request. It is off when
+/// `<data dir>/agent-policy.json` has `"publish": false` (or, for Codex, `"codexPublish":
+/// false`, which also keeps the board from opening its network, see
+/// `rap::scheduler::codex_network`), when the workspace has no `origin` remote on github.com,
+/// or when `gh` is not on `PATH`.
+pub(crate) fn publish_mode(data_dir: &Path, workspace: &Path, provider: Provider) -> Publish {
+    let allowed = policy_allows(data_dir)
+        && (provider != Provider::Codex || codex_publish_allowed(data_dir))
+        && gh_on_path()
+        && origin_is_github(workspace);
+    match (allowed, provider) {
+        (false, _) => Publish::Off,
+        (true, Provider::Codex) => Publish::PullRequest,
+        (true, _) => Publish::Merge,
+    }
+}
+
+/// `"codexPublish": false` in the policy file turns it off; anything else, or no file, leaves
+/// it on.
 fn codex_publish_allowed(data_dir: &Path) -> bool {
     std::fs::read(data_dir.join("agent-policy.json"))
         .ok()
@@ -28,7 +53,7 @@ fn codex_publish_allowed(data_dir: &Path) -> bool {
                 .get("codexPublish")
                 .and_then(serde_json::Value::as_bool)
         })
-        .unwrap_or(false)
+        .unwrap_or(true)
 }
 
 /// The policy file is optional and read tolerantly: a missing, unreadable, or malformed file,
@@ -83,12 +108,23 @@ fn is_github_url(url: &str) -> bool {
     rest.to_ascii_lowercase().starts_with("github.com")
 }
 
-/// The rule block for a session that publishes its work, added after the working rules.
 /// How many failed fix rounds a session tries before it records why and stops.
 const MAX_FIX_ROUNDS: u32 = 5;
 /// How long a session waits for checks and the merge before it records why and stops.
 const MAX_WAIT_HOURS: u32 = 3;
 
+/// How a Codex session pushes. Its `workspace-write` sandbox keeps the files directly under
+/// `.git` (`config`, `packed-refs`) read-only, so setting an upstream or creating, renaming, or
+/// deleting a branch fails; pushing the worktree's own branch by an explicit refspec does not.
+pub(crate) const CODEX_PUSH: &str = "Push the branch this worktree already has with `git push \
+     origin HEAD:<branch>`, where `<branch>` is its name (`git rev-parse --abbrev-ref HEAD`) or a \
+     better name the repository's rules ask for. Do not use `-u` or `--set-upstream`, and do not \
+     create, rename, or delete a branch (`git checkout -b`, `git switch -c`, `git branch`): the \
+     sandbox does not let this session write `.git/config` or `packed-refs`, so those fail. Never \
+     push to `main` or `master`, and never force-push.";
+
+/// The rule block for a session that publishes its work and merges it, added after the working
+/// rules.
 pub(crate) fn publish_rules(task_id: i64, project: &str) -> String {
     format!(
         "\n## Publish your work\n\n\
@@ -126,6 +162,37 @@ pub(crate) fn publish_rules(task_id: i64, project: &str) -> String {
     )
 }
 
+/// The rule block for a Codex session: push, open the pull request, and see its checks pass,
+/// but never merge. The merge command is not named at all, since Codex has no deny list.
+pub(crate) fn pull_request_rules(task_id: i64, project: &str) -> String {
+    format!(
+        "\n## Publish your work\n\n\
+         Your work is not done at a local commit. Push it and open its pull request. Do not merge \
+         it: a person or the board merges it.\n\n\
+         1. Commit your work on the card's branch (the board made a worktree branch \
+         `rap/t{task_id}-<slug>`). Read the repository's AGENTS.md or CONTRIBUTING first and \
+         follow its rules for pull request titles and bodies.\n\
+         2. {CODEX_PUSH}\n\
+         3. Open a pull request with `gh pr create --head <branch>` (not a draft, unless the \
+         repository's rules say otherwise). Record its URL with `rap --project \"{project}\" \
+         history add {task_id} --reason \"<PR URL>\"`.\n\
+         4. Wait for CI in the foreground of this turn: run `gh pr checks <number> --watch` \
+         as an ordinary command (never in the background, and never end your turn while \
+         you are waiting: your session closes when the turn ends and a background watcher \
+         dies with it). If the command times out, run the same command again. When a check \
+         fails, read the log with `gh run view <run> --log-failed`, fix the cause, commit, and \
+         push again the same way. If a job failed for a plainly unrelated or flaky reason, rerun \
+         it once with `gh run rerun --failed`. Record each change of CI status in the card \
+         history.\n\
+         5. Never merge the pull request, and never approve it. When every required check \
+         passes, record that in the card history with the pull request URL and finish.\n\
+         6. If a push or a `gh` command is refused or denied, or you cannot fix a failure after \
+         {MAX_FIX_ROUNDS} rounds, or you have waited more than {MAX_WAIT_HOURS} hours, record \
+         the reason with `rap --project \"{project}\" history add {task_id} --reason \"<why>\"` \
+         and stop. Do not loop.\n"
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -146,20 +213,35 @@ mod tests {
     }
 
     #[test]
-    fn a_codex_session_publishes_only_when_the_policy_file_opts_in() {
+    fn a_codex_session_publishes_unless_the_policy_file_opts_out() {
         let dir = tempfile::tempdir().unwrap();
-        assert!(!codex_publish_allowed(dir.path()));
+        assert!(codex_publish_allowed(dir.path()));
         let file = dir.path().join("agent-policy.json");
         for (text, want) in [
             (r#"{"codexPublish": true}"#, true),
             (r#"{"codexPublish": false}"#, false),
-            (r#"{"codexPublish": "yes"}"#, false),
-            ("not json", false),
-            ("{}", false),
+            (r#"{"codexPublish": "yes"}"#, true),
+            ("not json", true),
+            ("{}", true),
         ] {
             std::fs::write(&file, text).unwrap();
             assert_eq!(codex_publish_allowed(dir.path()), want, "{text}");
         }
+    }
+
+    #[test]
+    fn the_codex_rules_push_and_open_the_pull_request_but_never_merge() {
+        let rules = pull_request_rules(7, "Demo");
+        assert!(rules.contains("git push origin HEAD:<branch>"));
+        assert!(rules.contains("gh pr create --head <branch>"));
+        assert!(rules.contains("gh pr checks <number> --watch"));
+        assert!(rules.contains("Never merge the pull request"));
+        assert!(rules.contains("Do not use `-u` or `--set-upstream`"));
+        assert!(rules.contains("`git checkout -b`"));
+        assert!(!rules.contains("gh pr merge"));
+        assert!(!rules.contains("--merge"));
+        assert!(!rules.contains("git push -u"));
+        assert!(publish_rules(7, "Demo").contains("gh pr merge <number> --merge"));
     }
 
     #[test]

@@ -115,8 +115,8 @@ pub(crate) struct BriefInput<'a> {
     pub resume: bool,
     /// The notes of the user that wait in the card's inbox, oldest first.
     pub notes: &'a [String],
-    /// The session publishes its work when it is done.
-    pub publish: bool,
+    /// How far the session publishes its work when it is done.
+    pub publish: super::run_publish::Publish,
 }
 
 /// Builds the first message of a run instead of the card's own brief.
@@ -181,7 +181,7 @@ pub(crate) fn enqueue_card_run(
     let files = FileStore::open(&state.shared);
     let pending = pending_notes(&files, run.project, run.task_id);
     let texts: Vec<String> = pending.iter().map(|n| n.body.clone()).collect();
-    let publish = super::run_publish::publish_enabled(
+    let publish = super::run_publish::publish_mode(
         &crate::mode::data_dir_of(&state.shared),
         run.workspace,
         run.provider,

@@ -3,6 +3,8 @@
 //! turn. The project's progress table is not repeated here: the session-start hook of the
 //! plugin already adds it to this session.
 
+use super::run_publish::Publish;
+
 /// The brief for `task_id`: its title and description, `handoff` (what the card's earlier
 /// runs did, when a new session cannot resume theirs), every note waiting in the card's inbox
 /// (oldest first), then the short rules. `project` is named in the first command so that the
@@ -37,6 +39,8 @@ pub(super) fn run_brief(
 pub(crate) enum Finish<'a> {
     /// The session pushes, opens a pull request, waits for CI, and merges.
     Merge,
+    /// The session pushes and opens a pull request, and never merges it (a Codex session).
+    PullRequest,
     /// The card belongs to this epic: the session ends at its commit, and the epic's run opens
     /// the one pull request after every card is committed.
     Commit { epic: &'a str },
@@ -45,12 +49,13 @@ pub(crate) enum Finish<'a> {
 }
 
 impl<'a> Finish<'a> {
-    /// The finish of a card in `epic` (if any) when the board would publish its work.
-    pub(crate) fn for_card(epic: Option<&'a str>, publish: bool) -> Self {
+    /// The finish of a card in `epic` (if any) when the board would publish its work this far.
+    pub(crate) fn for_card(epic: Option<&'a str>, publish: Publish) -> Self {
         match (epic, publish) {
             (Some(epic), _) => Finish::Commit { epic },
-            (None, true) => Finish::Merge,
-            (None, false) => Finish::Local,
+            (None, Publish::Merge) => Finish::Merge,
+            (None, Publish::PullRequest) => Finish::PullRequest,
+            (None, Publish::Off) => Finish::Local,
         }
     }
 }
@@ -74,6 +79,9 @@ fn rules(task_id: i64, project: &str, finish: Finish<'_>) -> String {
     rules.push_str(&crate::agent::turn_context::working_rules(task_id, project));
     match finish {
         Finish::Merge => rules.push_str(&super::run_publish::publish_rules(task_id, project)),
+        Finish::PullRequest => {
+            rules.push_str(&super::run_publish::pull_request_rules(task_id, project))
+        }
         Finish::Commit { epic } => rules.push_str(&commit_rules(task_id, project, epic)),
         Finish::Local => {}
     }
@@ -305,7 +313,7 @@ mod tests {
     #[test]
     fn the_publish_block_is_in_both_briefs_only_when_enabled() {
         for on in [true, false] {
-            let finish = Finish::for_card(None, on);
+            let finish = Finish::for_card(None, if on { Publish::Merge } else { Publish::Off });
             let fresh = run_brief(7, "Fix it", "Details.", &[], None, "Demo", finish);
             let resumed = continue_brief(7, "Fix it", "Details.", &[], "Demo", finish);
             for brief in [fresh, resumed] {
@@ -336,8 +344,26 @@ mod tests {
     }
 
     #[test]
+    fn a_codex_brief_pushes_and_opens_the_pull_request_but_never_merges() {
+        let finish = Finish::for_card(None, Publish::PullRequest);
+        assert_eq!(finish, Finish::PullRequest);
+        let fresh = run_brief(7, "Fix it", "Details.", &[], None, "Demo", finish);
+        let resumed = continue_brief(7, "Fix it", "Details.", &[], "Demo", finish);
+        for brief in [fresh, resumed] {
+            assert!(brief.contains("## Publish your work"));
+            assert!(brief.contains("git push origin HEAD:<branch>"));
+            assert!(brief.contains("gh pr create --head <branch>"));
+            assert!(brief.contains("gh pr checks <number> --watch"));
+            assert!(brief.contains("Never merge the pull request"));
+            assert!(brief.contains("Do not use `-u` or `--set-upstream`"));
+            assert!(!brief.contains("gh pr merge"));
+            assert!(!brief.contains("--merge"));
+        }
+    }
+
+    #[test]
     fn a_card_of_an_epic_ends_at_its_commit_and_never_publishes() {
-        for publish in [true, false] {
+        for publish in [Publish::Merge, Publish::PullRequest, Publish::Off] {
             let finish = Finish::for_card(Some("RUN"), publish);
             assert_eq!(finish, Finish::Commit { epic: "RUN" });
             let fresh = run_brief(7, "Fix it", "Details.", &[], None, "Demo", finish);

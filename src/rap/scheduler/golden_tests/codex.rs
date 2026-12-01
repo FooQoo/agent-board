@@ -4,7 +4,13 @@ use super::*;
 
 #[test]
 fn codex_one_shot_launches() {
+    use crate::rap::scheduler::claude_policy::{UserPolicy, tests::set_user_policy};
     use Provider::Codex as P;
+    // The shape of the launch without the network flag; the default opens it (see below).
+    set_user_policy(Some(UserPolicy {
+        codex_publish: false,
+        ..UserPolicy::default()
+    }));
     let exec = one_shot(&request(P, SessionPhase::Execution, None), "go");
     assert_eq!(
         argv(&exec),
@@ -61,6 +67,7 @@ fn codex_one_shot_launches() {
             "go"
         ]
     );
+    set_user_policy(None);
 }
 
 #[test]
@@ -105,17 +112,15 @@ fn codex_request_plan_launches() {
     );
 }
 
-/// With `"codexPublish": true` an execution session gets the network flag, after the git roots
-/// and before the working directory; planning and a policy with publishing off get none.
+/// By default an execution session gets the network flag, after the git roots and before the
+/// working directory, so it can push and open its pull request; planning gets none, and so does
+/// a policy with `"codexPublish": false` or `"publish": false`.
 #[test]
-fn codex_execution_gets_the_network_only_when_the_policy_opts_in() {
+fn codex_execution_gets_the_network_unless_the_policy_opts_out() {
     use crate::rap::scheduler::claude_policy::{UserPolicy, tests::set_user_policy};
     use Provider::Codex as P;
     let flag = "sandbox_workspace_write.network_access=true";
-    set_user_policy(Some(UserPolicy {
-        codex_publish: true,
-        ..UserPolicy::default()
-    }));
+    set_user_policy(None);
     let exec = one_shot(&request(P, SessionPhase::Execution, None), "go");
     assert_eq!(
         argv(&exec),
@@ -150,12 +155,19 @@ fn codex_execution_gets_the_network_only_when_the_policy_opts_in() {
     );
     let plan = one_shot(&request(P, SessionPhase::Planning, None), "go");
     assert!(!argv(&plan).contains(&flag), "{:?}", argv(&plan));
-    set_user_policy(Some(UserPolicy {
-        codex_publish: true,
-        publish: false,
-        ..UserPolicy::default()
-    }));
-    let off = one_shot(&request(P, SessionPhase::Execution, None), "go");
-    assert!(!argv(&off).contains(&flag), "{:?}", argv(&off));
+    for off in [
+        UserPolicy {
+            publish: false,
+            ..UserPolicy::default()
+        },
+        UserPolicy {
+            codex_publish: false,
+            ..UserPolicy::default()
+        },
+    ] {
+        set_user_policy(Some(off));
+        let off = one_shot(&request(P, SessionPhase::Execution, None), "go");
+        assert!(!argv(&off).contains(&flag), "{:?}", argv(&off));
+    }
     set_user_policy(None);
 }
