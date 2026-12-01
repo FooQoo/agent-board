@@ -42,6 +42,7 @@ pub fn start_brainstorm(
             text: request_text(&target),
             images: Vec::new(),
             target: None,
+            agent_id: None,
         },
         now,
     )?;

@@ -117,7 +117,8 @@ async fn start_existing_plan(state: &AppState, project: &ProjectId, id: &str) ->
     if request.status != RequestStatus::Open {
         return conflict("Only an open request can be planned.");
     }
-    let agent = match plan_agent(state, project, None).await {
+    // The agent chosen when the request was sent, or else the first with the planning role.
+    let agent = match plan_agent(state, project, request.agent_id.clone()).await {
         Ok(provider) => provider,
         Err(response) => return response,
     };

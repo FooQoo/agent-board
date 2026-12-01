@@ -10,7 +10,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use common::{Running, demo_project, json_ok, png, rap};
-use remote_agent_project::file_store::{AgentRoles, FileStore};
+use remote_agent_project::file_store::{AgentRoles, FileStore, SendRequestInput};
 use serde_json::Value;
 
 fn send_plan(server: &Running, project: &str, text: &str) -> common::Reply {
@@ -63,13 +63,15 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
              echo \"secret=${{RAP_CONNECTION_SECRET:+set}} cwd=$(pwd)\" >> \"{out}/env.txt\"\n\
              echo '{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"plan-session\"}}'\n\
              export RAP_HOME=\"{home}\" RAP_AUTOSTART=0 RAP_WATCH=poll\n\
-             if [ ! -f \"{out}/cmd.txt\" ]; then\n\
              A=\"{rap} --project Demo\"\n\
+             if [ ! -f \"{out}/cmd.txt\" ]; then\n\
              $A message ask --actor ai --no-wait --questions-json '{{\"questions\":[{{\"body\":\"Which scope?\"}}]}}' >> \"{out}/ask.txt\" 2>&1\n\
              $A epic add PLAN-E --name 'Planned epic' --actor ai >> \"{out}/cmd.txt\" 2>&1\n\
              $A add First --assignee ai --actor ai --backlog --epic PLAN-E >> \"{out}/cmd.txt\" 2>&1\n\
              $A add Second --assignee ai --actor ai --backlog --epic PLAN-E >> \"{out}/cmd.txt\" 2>&1\n\
              $A epic edit PLAN-E --waves 2 3 >> \"{out}/cmd.txt\" 2>&1\n\
+             elif [ ! -f \"{out}/cmd2.txt\" ]; then\n\
+             $A add Third --assignee ai --actor ai --backlog >> \"{out}/cmd2.txt\" 2>&1\n\
              fi\n\
              echo '{{\"type\":\"result\",\"subtype\":\"success\"}}'\n",
             out = out.display(),
@@ -165,6 +167,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     );
     assert_eq!(started["planStarted"], true);
     assert_eq!(started["request"]["status"], "accepted");
+    assert!(started["request"].get("agentId").is_none(), "{started}");
     let id = started["request"]["id"].as_str().unwrap().to_owned();
     let attachment = server.get(&format!(
         "/api/projects/{pid}/messages/{id}/attachments/screen.png"
@@ -187,21 +190,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     );
 
     //    The request stays in the Messages list with the outcome: the epic and its cards.
-    let deadline = Instant::now() + Duration::from_secs(30);
-    let listed = loop {
-        let summary = server.get(&format!("/api/projects/{pid}/summary")).json();
-        let found = summary["messages"]
-            .as_array()
-            .and_then(|all| all.iter().find(|m| m["id"] == id.as_str()).cloned());
-        if let Some(message) = found.filter(|m| m["plan"]["state"] != "planning") {
-            break message;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "the outcome was not recorded: {summary}"
-        );
-        std::thread::sleep(Duration::from_millis(100));
-    };
+    let listed = wait_for_outcome(&server, &pid, &id);
     assert_eq!(listed["plan"]["state"], "done", "{listed}");
     assert_eq!(listed["plan"]["epicId"], "PLAN-E", "{listed}");
     assert_eq!(
@@ -291,8 +280,81 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     );
     assert_eq!(started["planStarted"], true);
     assert_eq!(started["request"]["status"], "accepted");
-    let id = started["request"]["id"].as_str().unwrap();
-    let shown = wait_for_end(&server, &pid, id);
+    let id = started["request"]["id"].as_str().unwrap().to_owned();
+    assert_eq!(started["request"]["agentId"], agent.id.as_str());
+    let shown = wait_for_end(&server, &pid, &id);
     assert_eq!(shown["plan"]["exitCode"], 0);
+    assert_eq!(shown["request"]["agentId"], agent.id.as_str(), "{shown}");
+
+    //    The card the plan made was created with the first agent with the execution role, and
+    //    takes the chosen agent when the plan ends.
+    let third = wait_for_outcome(&server, &pid, &id);
+    assert_eq!(third["plan"]["state"], "done", "{third}");
+    let card = third["plan"]["cards"][0].as_i64().unwrap();
+    assert_eq!(
+        store.task(&project, card).unwrap().agent_id.as_deref(),
+        Some(agent.id.as_str())
+    );
+
+    // 6. A request saved with an agent and started later plans with that agent, even though the
+    //    agent with the planning role has no tool.
+    let saved = store
+        .send_request(
+            &project,
+            SendRequestInput {
+                text: "Plan it later.".into(),
+                agent_id: Some(agent.id.clone()),
+                ..SendRequestInput::default()
+            },
+            chrono::Utc::now(),
+        )
+        .unwrap();
+    let later = server.write(
+        "POST",
+        &format!("/api/projects/{pid}/messages/{}/plan", saved.id),
+        None,
+    );
+    assert_eq!(later.status, 202, "{}", later.body);
+    wait_for_end(&server, &pid, &saved.id);
+
+    // 7. A request for a card names no agent: it goes to the card's agent.
+    let body = common::multipart(
+        "b0und",
+        &[
+            ("text", "A note"),
+            ("targetTaskId", "1"),
+            ("agentId", "A-1"),
+        ],
+        &[],
+    );
+    let note = server.write_multipart(
+        "POST",
+        &format!("/api/projects/{pid}/messages/requests"),
+        body,
+        "b0und",
+    );
+    assert_eq!(note.status, 422, "{}", note.body);
+    assert!(note.body.contains("agentId"), "{}", note.body);
     server.stop();
+}
+
+/// The request as the summary lists it, once the end of its plan is recorded.
+fn wait_for_outcome(server: &Running, project: &str, id: &str) -> Value {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
+        let summary = server
+            .get(&format!("/api/projects/{project}/summary"))
+            .json();
+        let found = summary["messages"]
+            .as_array()
+            .and_then(|all| all.iter().find(|m| m["id"] == id).cloned());
+        if let Some(message) = found.filter(|m| m["plan"]["state"] != "planning") {
+            return message;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "the outcome was not recorded: {summary}"
+        );
+        std::thread::sleep(Duration::from_millis(100));
+    }
 }

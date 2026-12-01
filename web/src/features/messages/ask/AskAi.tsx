@@ -4,6 +4,7 @@ import { AskAiDialog, type AskAiInput } from './AskAiDialog';
 import type { PickerTask } from './pickerTasks';
 import { useWrite } from '../../../shared/data/react/use-write';
 import { loadQuestionText } from './loadQuestion';
+import { loadAgents } from '../../../shared/api/agents';
 import { sendMessageRequest } from './sendRequest';
 
 export interface AskAiProps {
@@ -41,6 +42,7 @@ export function AskAi({
       closeGuard={closeGuard}
       tasks={tasks}
       loadQuestion={(id) => loadQuestionText(projectId, id)}
+      loadAgents={() => loadAgents(projectId)}
       onClose={onClose}
       onSubmit={async (input) => {
         await send.mutateAsync(input);

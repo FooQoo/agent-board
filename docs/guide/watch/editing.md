@@ -82,7 +82,11 @@ The choice is only for a request with no card. Choosing a card replaces it, beca
 
 Open the request in **Your requests** to follow it. For a request that goes on to implementation, its detail lists the steps: whether the planning session is running or has ended, the card it made, and whether that card's run is queued, running, or finished, or ended with an error. When the board starts no card, the last line gives the reason, such as "The plan has several cards; sent to Backlog." The card appears on the board like any other, so its run can be followed and stopped there.
 
-A request with no card is planned by the first agent with the planning role, which must have a tool. If no agent has the planning role, give one the planning role in settings. If there is no such agent or it has no tool, the form stays open and keeps your text and picture. If the planning agent is at its session limit, the board saves the request and queues the plan. Open the request to see the agent’s name and limit.
+A request with no card also shows an **Agent** menu above the line. It lists the agents that have a tool and starts on the planning default, the first agent with the planning role, marked "(default)". Leave it there to plan with the default; the cards the plan makes then go to the first agent with the execution role, as any new card does. Choose another agent to have that agent plan the request, and the cards the plan makes are given to it when the plan ends. On a phone, while the keyboard is up, the agent's name is part of the one-line summary.
+
+If no agent has the planning role, the menu says so and **Send request** stays off until you choose an agent. If the default has no tool, the menu says so too; choose another agent, or set its tool. If no agent has a tool, the menu is replaced by a line that points to **Settings** > **Agents**, where you give an agent a tool and the planning role. If the agent cannot start, the form stays open with the reason and keeps your text and picture. If the planning agent is at its session limit, the board saves the request and queues the plan. Open the request to see the agent’s name and limit.
+
+A request to a card has no **Agent** menu: it goes to the agent of that card.
 
 Open a request you sent for a card in **Your requests** to see how far it has come: a line under it says whether the note was delivered to the card's session and whether the session acknowledged it.
 

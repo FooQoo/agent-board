@@ -4,6 +4,7 @@ import { modalDocsParameters } from '../../../../.storybook/support/modal-docs';
 import { AskAi, AskAiSheet } from './AskAi';
 import { AskAiDialog } from './AskAiDialog';
 import type { PickerTask } from './pickerTasks';
+import type { Agent } from '../../../shared/api/agents';
 
 const PROJECT = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
 const DRAFT =
@@ -817,5 +818,98 @@ export const SheetTargetStopChosen: Story = {
     await userEvent.click(await page().findByRole('radio', { name: 'Stop the run' }));
     await shown('Stops the run; the session is kept so you can resume it');
     await expect(await page().findByRole('button', { name: 'Stop and send' })).toBeVisible();
+  },
+};
+
+function storyAgent(id: string, name: string, over: Partial<Agent> = {}): Agent {
+  return {
+    id,
+    name,
+    roles: { planning: true, execution: true },
+    maxSessions: 1,
+    tool: 'claude-code',
+    archivedAt: null,
+    connection: null,
+    ...over,
+  };
+}
+const AGENTS: Agent[] = [
+  storyAgent('A-1', 'Aoi'),
+  storyAgent('A-2', 'Ren', { roles: { planning: false, execution: true }, tool: 'codex' }),
+  storyAgent('A-3', 'Mio', { tool: null }),
+];
+const WITH_AGENTS = { ...WITH_CARDS, loadAgents: async () => AGENTS };
+const agentMenu = () => page().findByRole('combobox', { name: /^(Agent|エージェント)$/ });
+
+/**
+ * A request with no card names the agent that plans it: the menu lists the agents with a tool and
+ * starts on the planning default. Choosing another sends it; leaving the default sends none.
+ */
+export const PlanAgentChosen: Story = {
+  args: WITH_AGENTS,
+  play: async ({ args }) => {
+    const menu = (await agentMenu()) as HTMLSelectElement;
+    await expect(menu).toHaveValue('A-1');
+    await expect(Array.from(menu.options).map((option) => option.text)).toEqual([
+      'Aoi (default)',
+      'Ren',
+    ]);
+    await userEvent.selectOptions(menu, 'A-2');
+    await userEvent.click(await sendButton());
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ agentId: 'A-2' })),
+    );
+  },
+};
+
+/** The menu in Japanese and the dark theme. */
+export const PlanAgentJapaneseDark: Story = {
+  args: WITH_AGENTS,
+  globals: { locale: 'ja', mode: 'dark' },
+  play: async () => {
+    const menu = (await agentMenu()) as HTMLSelectElement;
+    await expect(menu.options[0]?.text).toBe('Aoi（既定）');
+  },
+};
+
+/** No agent has the planning role: sending waits for a choice, and the line points to the settings. */
+export const PlanAgentMissing: Story = {
+  args: {
+    ...WITH_CARDS,
+    loadAgents: async () => [AGENTS[1] as Agent],
+  },
+  play: async () => {
+    await shown(/No agent has the planning role/);
+    await expect(await sendButton()).toBeDisabled();
+    await userEvent.selectOptions(await agentMenu(), 'A-2');
+    await expect(await sendButton()).toBeEnabled();
+  },
+};
+
+/** A request to a card goes to the card's agent, so the menu goes away when a card is picked. */
+export const PlanAgentHiddenForCard: Story = {
+  args: WITH_AGENTS,
+  play: async () => {
+    await agentMenu();
+    await choose(648);
+    await waitFor(() => expect(page().queryByRole('combobox', { name: 'Agent' })).toBeNull());
+  },
+};
+
+/** The menu on a phone, and in the folded line while the keyboard is up. */
+export const SheetPlanAgent: Story = {
+  ...PHONE,
+  args: { kind: 'sheet', ...WITH_AGENTS },
+  play: async () => {
+    await userEvent.selectOptions(await agentMenu(), 'A-2');
+    await expect(await agentMenu()).toBeVisible();
+    const down = keyboardUp();
+    try {
+      await waitFor(() => expect(visible(foldedLine())).toBe(true));
+      await expect(foldedLine()).toHaveTextContent('Ren');
+      await expect(await sendButton()).toBeVisible();
+    } finally {
+      down();
+    }
   },
 };

@@ -3,6 +3,7 @@ import type { ChangeSubscription } from '../../shared/ui/editor/useFollowLatest'
 import type { ActionDialogData } from '../../features/tasks/model/actionData';
 import { AskAiDialog } from '../../features/messages/ask/AskAiDialog';
 import { loadQuestionText } from '../../features/messages/ask/loadQuestion';
+import { loadAgents } from '../../shared/api/agents';
 import { EditDialog } from '../../features/tasks/editor/EditDialog';
 import { TaskPreviewDialog } from './TaskPreviewDialog';
 import { EpicDialog, type EpicApi } from '../../features/epics/editor/EpicDialog';
@@ -108,6 +109,7 @@ export function ActionDialog({
               ifAwaiting: input.ifAwaiting,
               stop: input.stop,
               implement: input.implement,
+              agentId: input.agentId,
             })
           }
           loadQuestion={
@@ -115,6 +117,7 @@ export function ActionDialog({
               ? undefined
               : (id) => loadQuestionText(projectId as ProjectId, id)
           }
+          loadAgents={projectId === undefined ? undefined : () => loadAgents(projectId)}
         />
       );
     case 'edit':

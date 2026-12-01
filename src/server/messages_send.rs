@@ -170,7 +170,7 @@ pub(crate) async fn store_request(
     };
     // Check the planning agent and its tool before saving the request.
     let agent = if form.plan {
-        match request_plan::plan_agent(&state, &project, form.agent_id).await {
+        match request_plan::plan_agent(&state, &project, form.agent_id.clone()).await {
             Ok(agent) => Some(agent),
             Err(response) => return response,
         }
@@ -186,6 +186,8 @@ pub(crate) async fn store_request(
                 text: form.text,
                 images: form.images,
                 target: form.target,
+                // Kept on the request: a later plan start uses it, and the plan's cards take it.
+                agent_id: form.agent_id,
             },
             crate::clock::now(),
         )

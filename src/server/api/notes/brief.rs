@@ -58,6 +58,7 @@ mod tests {
                         text: text.into(),
                         images: vec![],
                         target: Some(1),
+                        agent_id: None,
                     },
                     Utc::now(),
                 )

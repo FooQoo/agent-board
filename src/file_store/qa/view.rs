@@ -206,6 +206,9 @@ pub struct RequestView {
     /// The planning of a request with no target card; absent until the board starts it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plan: Option<super::plan::PlanView>,
+    /// The agent chosen to plan a request with no target card; absent when none was chosen.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent_id: Option<String>,
     #[serde(with = "crate::clock::serde_opt_utc")]
     pub accepted_at: Option<DateTime<Utc>>,
     #[serde(with = "crate::clock::serde_opt_utc")]
@@ -232,6 +235,7 @@ impl RequestView {
             target_task_id: request.target,
             delivery: super::note::DeliveryView::of(request),
             plan: super::plan::PlanView::of(request),
+            agent_id: request.agent_id.clone(),
             accepted_at: request.accepted_at,
             withdrawn_at: request.withdrawn_at,
             created_at: request.created_at,

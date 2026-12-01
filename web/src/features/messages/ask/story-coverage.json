@@ -322,6 +322,41 @@
       ]
     },
     {
+      "file": "features/messages/ask/PlanAgentChoice.tsx",
+      "exports": [
+        {
+          "name": "PlanAgentChoice",
+          "stories": [
+            {
+              "id": "messages-askai--plan-agent-chosen",
+              "states": ["modal", "agents with a tool", "default first", "other agent sent"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--plan-agent-japanese-dark",
+              "states": ["modal", "japanese", "dark"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--plan-agent-missing",
+              "states": ["no planning agent", "settings hint", "send disabled until chosen"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--plan-agent-hidden-for-card",
+              "states": ["card picked", "no menu"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--sheet-plan-agent",
+              "states": ["bottom sheet", "agent chosen", "keyboard up", "agent in folded line"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    },
+    {
       "file": "features/messages/ask/FoldedSummary.tsx",
       "exports": [
         {

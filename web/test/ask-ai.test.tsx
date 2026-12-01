@@ -184,8 +184,23 @@ describe('the Ask AI dialog', () => {
 
 describe('the Ask AI sheet', () => {
   it('sends the request, reports it and closes', async () => {
-    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
-      Response.json({ request: { id: 'Q-1' } }, { status: 201 }),
+    // The sheet reads the agents for its planning menu, then sends the request.
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) =>
+      url.endsWith('/agents')
+        ? Response.json({
+            agents: [
+              {
+                id: 'A-1',
+                name: 'Aoi',
+                roles: { planning: true, execution: true },
+                maxSessions: 3,
+                tool: 'claude-code',
+                archivedAt: null,
+                connection: null,
+              },
+            ],
+          })
+        : Response.json({ request: { id: 'Q-1' } }, { status: 201 }),
     );
     vi.stubGlobal('fetch', fetchMock);
     const onClose = vi.fn();
@@ -202,7 +217,8 @@ describe('the Ask AI sheet', () => {
     await user.click(screen.getByRole('button', { name: 'Send request' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(onSent).toHaveBeenCalledTimes(1);
-    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    const sent = fetchMock.mock.calls.find(([url]) => url.endsWith('/messages/requests'));
+    const init = sent?.[1] as RequestInit;
     expect((init.body as FormData).get('text')).toBe('Check the login page');
   });
 });

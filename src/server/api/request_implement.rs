@@ -9,7 +9,9 @@ use super::board_run_start::{Refusal, StartError, start_board_run};
 use super::rap::now_secs;
 use super::rap_bridge::task_provider;
 use super::request_plan_detail::created_during;
+use super::request_plan_end::assign_plan_cards;
 use crate::domain::{Assignee, ProjectId};
+use crate::file_store::qa::MessageView;
 use crate::rap::{PendingImplementation, RapStore};
 use crate::server::AppState;
 use crate::server::store::with_files;
@@ -105,8 +107,13 @@ async fn start_card(
     project: &ProjectId,
     id: i64,
 ) -> Decision {
-    let pid = project.clone();
+    let (pid, request_id) = (project.clone(), run.request_id.clone());
     let checked = with_files(state, move |files| {
+        // The card runs with the agent the request chose; the end of the plan may not have
+        // given it that agent yet.
+        if let MessageView::Request(request) = files.message(&pid, &request_id)? {
+            assign_plan_cards(&files, &pid, &request, [id]);
+        }
         let task = files.task(&pid, id)?;
         let provider = task_provider(&files, &pid, id)?;
         Ok((task.assignee, provider.is_some()))

@@ -91,6 +91,9 @@ pub struct Request {
     pub delivery: super::note::Delivery,
     /// The planning of a request with no target card; `None` until the board starts it.
     pub plan: Option<super::plan::Plan>,
+    /// The agent the person chose to plan a request with no target card, and to take the cards
+    /// the plan makes. `None` plans with the first agent with the planning role.
+    pub agent_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -17,6 +17,15 @@ export const editJa = {
     implementLabel: 'どこまで進めるか',
     choicePlanOnly: '計画のみ',
     choiceImplement: '実装まで進める',
+    agentLabel: 'エージェント',
+    agentDefault: '{{name}}（既定）',
+    agentChoose: 'エージェントを選択',
+    agentMissingRole:
+      '計画の役割を持つエージェントがいません。ここでエージェントを選ぶか、設定 > エージェントで計画の役割を付けてください。',
+    agentMissingTool:
+      '計画の既定のエージェントにツールがありません。ここで別のエージェントを選ぶか、設定 > エージェントでツールを選んでください。',
+    agentMissingAll:
+      '計画できるエージェントがまだいません。設定 > エージェントで、ツールと計画の役割を持つエージェントを用意してください。',
     previewQueued: 'カードに保存し、始まるときに最初の指示へ加えます',
     previewRunning: '次のツール呼び出しのあと、動いているセッションへ届けます',
     previewResume: 'この依頼を添えて、保存したセッションを再開します',
