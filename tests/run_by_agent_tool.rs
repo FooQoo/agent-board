@@ -182,23 +182,171 @@ fn run_now_uses_the_tool_of_the_tasks_agent_and_refuses_without_one() {
         .assign_task_agent(project, coder_task, Some(&coder.id), now())
         .unwrap();
 
-    // The default agent has no tool, and neither has "Plain": nothing runs.
-    for id in [default_task, plain_task] {
-        let (status, body) = board.run(id);
-        assert_eq!(status, 409, "{body}");
-        assert!(
-            body["error"]
-                .as_str()
-                .unwrap()
-                .contains("no agent with a tool"),
-            "{body}"
-        );
-    }
+    // No agent has the execution role, so the unassigned card is refused with `no_agent_for_role`.
+    let (status, body) = board.run(default_task);
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["code"], "no_agent_for_role", "{body}");
+    let reason = body["error"].as_str().unwrap();
+    assert!(
+        reason.contains("execution role") && reason.contains("settings"),
+        "{body}"
+    );
+    assert!(!reason.contains("tool"), "{body}");
+
+    // "Plain" is a live agent with no tool: refused asking to choose a tool in settings.
+    let (status, body) = board.run(plain_task);
+    assert_eq!(status, 409, "{body}");
+    assert!(body.get("code").is_none(), "{body}");
+    assert!(
+        body["error"]
+            .as_str()
+            .unwrap()
+            .contains("no agent with a tool"),
+        "{body}"
+    );
     assert_eq!(board.queued(), 0);
 
     let (status, body) = board.run(coder_task);
     assert_eq!(status, 202, "{body}");
     assert_eq!(body["queued"], true);
+    assert_eq!(board.queued(), 1);
+}
+
+#[test]
+fn run_now_distinguishes_missing_execution_role_archived_agent_and_person() {
+    let board = Board::start();
+    let store = &board.store;
+    let project = &board.project;
+    let roles_none = remote_agent_project::file_store::AgentRoles::NONE;
+    let roles_exec = remote_agent_project::file_store::AgentRoles {
+        planning: false,
+        execution: true,
+    };
+
+    // Register a planning-only agent so new AI cards start without an assignee.
+    let planner = store
+        .register_agent(
+            project,
+            "Planner",
+            remote_agent_project::file_store::AgentRoles {
+                planning: true,
+                execution: false,
+            },
+            Some("claude-code"),
+            now(),
+        )
+        .unwrap();
+    let unassigned = store
+        .create_task(project, new_task("unassigned"), now())
+        .unwrap()
+        .id;
+
+    // No agent has the execution role.
+    let (status, body) = board.run(unassigned);
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["code"], "no_agent_for_role", "{body}");
+    let reason = body["error"].as_str().unwrap();
+    assert!(
+        reason.contains("execution role") && reason.contains("settings"),
+        "{body}"
+    );
+    assert!(!reason.contains("tool"), "{body}");
+    assert_eq!(board.queued(), 0);
+
+    // A card assigned to an agent that was later deleted (archived), even when another live agent
+    // has the execution role.
+    let doomed = store
+        .register_agent(project, "Temp", roles_none, Some("claude-code"), now())
+        .unwrap();
+    let orphaned = store
+        .create_task(project, new_task("orphaned"), now())
+        .unwrap()
+        .id;
+    store
+        .assign_task_agent(project, orphaned, Some(&doomed.id), now())
+        .unwrap();
+    store.archive_agent(project, &doomed.id, now()).unwrap();
+    store
+        .update_agent(project, &planner.id, None, Some(roles_exec), None, None)
+        .unwrap();
+
+    let (status, body) = board.run(orphaned);
+    assert_eq!(status, 409, "{body}");
+    assert!(body.get("code").is_none(), "{body}");
+    let reason = body["error"].as_str().unwrap();
+    assert!(
+        reason.contains("deleted") && reason.contains("choose another agent"),
+        "{body}"
+    );
+    assert!(!reason.contains("tool"), "{body}");
+    assert_eq!(board.queued(), 0);
+
+    // A person's card is refused as assigned to a person, not as missing an execution role.
+    let human_task = store
+        .create_task(
+            project,
+            NewTask {
+                title: "human".into(),
+                description: "do it".into(),
+                assignee: Assignee::Human,
+                actor: Actor::Human,
+                draft: None,
+            },
+            now(),
+        )
+        .unwrap()
+        .id;
+    let (status, body) = board.run(human_task);
+    assert_eq!(status, 409, "{body}");
+    assert!(body["error"].as_str().unwrap().contains("person"), "{body}");
+    assert_eq!(board.queued(), 0);
+
+    // Once an execution agent exists, the unassigned card can run. A queued card reserves the
+    // workspace, so the reassigned orphaned card is run in its own test below.
+    let (status, body) = board.run(unassigned);
+    assert_eq!(status, 202, "{body}");
+    assert_eq!(board.queued(), 1);
+}
+
+#[test]
+fn run_now_accepts_a_card_whose_deleted_agent_was_replaced() {
+    let board = Board::start();
+    let store = &board.store;
+    let project = &board.project;
+    let doomed = store
+        .register_agent(
+            project,
+            "Temp",
+            remote_agent_project::file_store::AgentRoles::NONE,
+            Some("claude-code"),
+            now(),
+        )
+        .unwrap();
+    let orphaned = store
+        .create_task(project, new_task("orphaned"), now())
+        .unwrap()
+        .id;
+    store
+        .assign_task_agent(project, orphaned, Some(&doomed.id), now())
+        .unwrap();
+    store.archive_agent(project, &doomed.id, now()).unwrap();
+    let executor = store
+        .register_agent(
+            project,
+            "Executor",
+            remote_agent_project::file_store::AgentRoles {
+                planning: false,
+                execution: true,
+            },
+            Some("claude-code"),
+            now(),
+        )
+        .unwrap();
+    store
+        .assign_task_agent(project, orphaned, Some(&executor.id), now())
+        .unwrap();
+    let (status, body) = board.run(orphaned);
+    assert_eq!(status, 202, "{body}");
     assert_eq!(board.queued(), 1);
 }
 

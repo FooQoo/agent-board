@@ -7,7 +7,6 @@ use std::time::Duration;
 
 use super::board_run_start::{Refusal, StartError, start_board_run};
 use super::rap::now_secs;
-use super::rap_bridge::task_provider;
 use super::request_plan_detail::created_during;
 use super::request_plan_end::assign_plan_cards;
 use crate::domain::{Assignee, ProjectId};
@@ -114,20 +113,12 @@ async fn start_card(
         if let MessageView::Request(request) = files.message(&pid, &request_id)? {
             assign_plan_cards(&files, &pid, &request, [id]);
         }
-        let task = files.task(&pid, id)?;
-        let provider = task_provider(&files, &pid, id)?;
-        Ok((task.assignee, provider.is_some()))
+        Ok(files.task(&pid, id)?.assignee)
     })
     .await;
     match checked {
-        Ok((Assignee::Ai, true)) => {}
-        Ok((Assignee::Ai, false)) => {
-            return Decision::Done(
-                "The card's agent has no tool set; it was not started.".to_owned(),
-                None,
-            );
-        }
-        Ok((Assignee::Human, _)) => {
+        Ok(Assignee::Ai) => {}
+        Ok(Assignee::Human) => {
             return Decision::Done(
                 "The card is assigned to a person; it was not started.".to_owned(),
                 None,

@@ -35,16 +35,6 @@ pub(crate) fn provider_for_tool(shared: &Path, tool: Option<&str>) -> Option<Pro
     }
 }
 
-/// The provider of the tool set on the agent a task is assigned to.
-pub(crate) fn task_provider(
-    files: &FileStore,
-    project: &ProjectId,
-    task_id: i64,
-) -> Result<Option<Provider>, crate::error::CliError> {
-    let tool = files.task_agent_tool(project, task_id)?;
-    Ok(provider_for_tool(files.shared_dir(), tool.as_deref()))
-}
-
 /// Bridges an existing board task into `rap.db`, authorizes direct execution, and
 /// queues it for immediate single-item dispatch.
 pub(super) async fn run_board_task(
@@ -92,6 +82,17 @@ pub(super) async fn run_board_task(
                 "error": reason,
                 "code": "blocked_by_order",
                 "blockedBy": blocker,
+            })),
+        )
+            .into_response(),
+        Ok(Err(StartError::Refused {
+            kind: Refusal::NoAgentForRole,
+            reason,
+        })) => (
+            StatusCode::CONFLICT,
+            Json(serde_json::json!({
+                "error": reason,
+                "code": "no_agent_for_role",
             })),
         )
             .into_response(),

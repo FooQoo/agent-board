@@ -298,6 +298,130 @@ fn a_note_is_refused_without_a_tool_and_starts_a_new_session_for_another_tool() 
     );
 }
 
+#[test]
+fn a_note_resume_refuses_missing_execution_role_and_deleted_agent_with_clear_reasons() {
+    let board = Board::start(true);
+    let project = &board.project;
+    let store = &board.store;
+    // Run the card once so it has a saved session, then move it to Todo so its agent can be
+    // archived while the saved session remains.
+    assert_eq!(board.run_now(), 202);
+    board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
+    let agent_id = store.task(project, board.card).unwrap().agent_id.unwrap();
+    store
+        .move_work_task_for_user(
+            project,
+            board.card,
+            Column::Todo,
+            ChangeContext {
+                actor: Actor::Human,
+                reason: String::new(),
+            },
+            Utc::now(),
+        )
+        .unwrap();
+    store.archive_agent(project, &agent_id, Utc::now()).unwrap();
+
+    // Note resume when the assigned agent was deleted (archived).
+    let (status, body) = board.send("Please follow up.");
+    assert_eq!(status, 409, "{body}");
+    let reason = body["error"].as_str().unwrap();
+    assert!(
+        reason.contains("deleted") && reason.contains("choose another agent"),
+        "{body}"
+    );
+    assert!(!reason.contains("tool"), "{body}");
+    assert!(board.notes().is_empty(), "a refused note is not stored");
+
+    // Note resume for a card without a stored agentId when no live agent has the execution role.
+    // Create an unassigned card while only a planning agent exists, run it once after temporarily
+    // enabling the execution role, then remove the execution role again.
+    let planner = store
+        .register_agent(
+            project,
+            "Planner",
+            remote_agent_project::file_store::AgentRoles {
+                planning: true,
+                execution: false,
+            },
+            Some("claude-code"),
+            Utc::now(),
+        )
+        .unwrap();
+    let unassigned = store
+        .create_task(
+            project,
+            NewTask {
+                title: "Unassigned".into(),
+                description: "do it".into(),
+                assignee: Assignee::Ai,
+                actor: Actor::Human,
+                draft: None,
+            },
+            Utc::now(),
+        )
+        .unwrap()
+        .id;
+    store
+        .update_agent(
+            project,
+            &planner.id,
+            None,
+            Some(remote_agent_project::file_store::AgentRoles::BOTH),
+            None,
+            None,
+        )
+        .unwrap();
+    std::fs::write(board.out.join("go"), "").unwrap();
+    let started = board.server.write(
+        "POST",
+        &board.url(&format!("tasks/{unassigned}/run")),
+        Some("{}"),
+    );
+    assert_eq!(started.status, 202, "{}", started.body);
+    board.wait_for("the unassigned card run to end", |b| {
+        let reply = b.server.get(&b.url(&format!("tasks/{unassigned}/run")));
+        let json: Value = serde_json::from_str(&reply.body).unwrap();
+        json["state"] == "ended"
+    });
+    // Drop the execution role again so the card with no stored agentId can no longer resolve one.
+    store
+        .update_agent(
+            project,
+            &planner.id,
+            None,
+            Some(remote_agent_project::file_store::AgentRoles {
+                planning: true,
+                execution: false,
+            }),
+            None,
+            None,
+        )
+        .unwrap();
+    let reply = board.server.write_multipart(
+        "POST",
+        &board.url("messages/requests"),
+        multipart(
+            "b0und",
+            &[
+                ("text", "Resume without execution role"),
+                ("targetTaskId", &unassigned.to_string()),
+            ],
+            &[],
+        ),
+        "b0und",
+    );
+    let body: Value = serde_json::from_str(&reply.body).unwrap_or(Value::Null);
+    assert_eq!(reply.status, 409, "{body}");
+    assert_eq!(body["code"], "no_agent_for_role", "{body}");
+    let reason = body["error"].as_str().unwrap();
+    assert!(
+        reason.contains("execution role") && reason.contains("settings"),
+        "{body}"
+    );
+    assert!(!reason.contains("tool"), "{body}");
+}
+
 /// A 1x1 PNG.
 const PNG: [u8; 70] = [
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,

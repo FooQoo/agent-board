@@ -215,10 +215,13 @@ async fn note(
             }
             json_response(StatusCode::CREATED, &body)
         }
-        Ok(Err(reason)) => json_response(
-            StatusCode::CONFLICT,
-            &serde_json::json!({ "error": reason }),
-        ),
+        Ok(Err(refusal)) => {
+            let mut body = serde_json::json!({ "error": refusal.reason });
+            if let Some(code) = refusal.code {
+                body["code"] = code.into();
+            }
+            json_response(StatusCode::CONFLICT, &body)
+        }
         Err(error) => rap_error_response(&error),
     }
 }
