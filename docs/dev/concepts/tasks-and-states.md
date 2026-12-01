@@ -26,7 +26,7 @@ A task's lane says where the work is; its run state says what the agent is doing
 | ai | done | idle only |
 | human | any (including backlog) | idle only |
 
-- **Idle** means the task is not being worked on by an agent. **Running** is self-reported, not liveness monitoring, with one exception: when the board launches the session of a card, it moves a Todo card to Doing and sets the card Running on the session's connection (see [Runs started from the board](./agents.md#runs-from-the-board)). It is not reset automatically, apart from tasks run through an agent connection: such a task goes back to waiting when its connection has been inactive for too long, is replaced, or ends with its session. An agent does not change it just because a session it started by hand began. **Paused** (`paused`) is a task in Doing whose run is stopped. A task becomes Paused when a question is asked or linked, or when a person pauses it, or when an agent pauses its own Running task because the stale-running reminder flagged it and the agent is not working on it. An agent uses `state <id> paused` for nothing else.
+- **Idle** means the task is not being worked on by an agent. This bullet describes the stored value, which a card the board does not run still uses; for a card the board runs, the state is derived from the scheduler ([Derived run state](#derived-run-state)). **Running** is self-reported, not liveness monitoring, with one exception: when the board launches the session of a card, it moves a Todo card to Doing and writes no run state: the state of a card the board runs is derived from the run (see [Runs started from the board](./agents.md#runs-from-the-board)). A stored Running value is not reset automatically, apart from tasks run through an agent connection: such a task goes back to waiting when its connection has been inactive for too long, is replaced, or ends with its session. An agent does not change it just because a session it started by hand began. **Paused** (`paused`) is a task in Doing whose run is stopped. A task becomes Paused when a question is asked or linked, or when a person pauses it, or when an agent pauses its own Running task because the stale-running reminder flagged it and the agent is not working on it. An agent uses `state <id> paused` for nothing else.
 - `running` and `paused` exist only for an AI task in Doing; every other task is `idle`. `task.json` stores `idle`, `running`, or `paused`. Any other value, including `ran` and `awaiting_answer`, makes the file invalid like any unknown value.
 - **Awaiting answer** is not a run state. It is a derived flag, `awaitingAnswer`, that is true when the task refers to a project question that has no reply yet, or to a message file that cannot be read. It applies to any assignee, any lane (Backlog and Done included), and any run state; archived tasks are excluded. It never overwrites `agentStatus`: readers derive it from the task's `questions` (see [Messages](./history-and-decisions.md#messages)), and the UI shows it over the run state label. The agent may continue other tasks meanwhile.
 - **Backlog** (`taskStatus: backlog`) holds settled plans that must not be started yet. It means "do not start": a Backlog task is always Idle, and nextTasks, the hook, and automatic Done only consider Todo and Doing. See [Backlog and send](#backlog-and-send).
@@ -45,6 +45,32 @@ How operations move a task between states:
 
 Ordinary updates are last-write-wins: there is no content check or edit lock. Only answers, AI writes to a person's drafts, writes to archived tasks, and bulk-archive targets are validated against the latest `task.json` under the write lock.
 
+### Derived run state
+
+For a card the board runs, `agentStatus` is not read from the card file: it is derived from what the scheduler knows about the card's newest run (`rap.db`: the work item, its attempts, the wait reason, the dispatch, the reservations, and the run's `board_runs` row). The code is `derive_run_state` in `src/domain/run_state.rs`; `src/rap/run_state/` reads the facts with one query. A card the board does not run (a person's card, a draft, an archived card, a card in Backlog or Done, or a manual or external session) keeps its stored value, except that a card outside Doing and Todo reads as Idle.
+
+The state stays one of three values, and a separate reason says why. Every reason code is stable, so screens and automatic recovery can rely on it. The board never writes the stored value of such a card: `rap state` and the web endpoint do nothing for it (the CLI succeeds with `managedByBoardRun: true`, the endpoint answers 409 `managed_by_board_run`), a run that ends or is stopped adds no line to the card, and `nextTasks` skips a card whose run is queued, waiting for a retry, or waiting for an answer (`startable` is false).
+
+| State | Reason | Meaning |
+| --- | --- | --- |
+| Idle | `not_run` | The card has no run. |
+| Idle | `queued` | The run was accepted and waits to start. |
+| Idle | `slot_wait` | The run waits for a free session slot of its agent. |
+| Idle | `workspace_wait` | The run waits for its workspace to be released. |
+| Running | none | The provider process lives, in a turn or between turns. |
+| Running | `stalled` | Nothing was recorded for the stall time: no history entry, edit, commit in the run's folder, or acceptance progress. |
+| Paused | `awaiting_answer` | The session waits for a person's answer. |
+| Paused | `stopped_by_person` | A person stopped the run; a note or a new run resumes it. |
+| Paused | `retry_wait` | The start failed; `retryAt` is the retry time. |
+| Paused | `rate_limited` | The provider's usage limit holds the run until `retryAt`. |
+| Paused | `auth_required` | The provider needs a person to sign in first. A new wait reason, kept apart from `retry_exhausted`. |
+| Paused | `failed` | The run failed and no retry is left (`retry_exhausted`, or an exit that was not clean). |
+| Paused | `ended_unmet` | The run ended normally but the card is not done. |
+| Paused | `denied` | The run ended after the provider denied an operation; `detail` names it. |
+
+The stall time is 30 minutes, and `RAP_STALL_MINUTES` changes it for the server. The server sweeps every card with a run after each round of the scheduler's worker and at least every two seconds, keeps the result in memory, and announces a change with the `runState` facet. The Summary reads that cache, so a list costs no query, and its `version` and `ETag` include the states. The CLI opens `rap.db` read-only and derives the same state; when it cannot open the database it shows the stored value. `board_runs.started_at` and `state_changed_at` give the `since` time.
+
+A Summary or `rap` task carries `runState`: `state`, `reason`, `detail` (when it names something), `since`, `retryAt`, `startable`, and `source` (`scheduler` or `stored`). `agentStatus` and `agentStatusChangedAt` of the same task hold the derived state and its time. `startable` is true when a session may take the card up: it is false while the card runs, waits to start, waits for a retry or an answer.
 ## Epics and waves
 
 An epic is a management unit that groups tasks and sets their work order. Its details (`EPIC.md`) are Markdown notes on its goal, scope, and decisions. A task belongs to at most one epic. The task's `epicId` is the only record of membership; the epic keeps no list of its tasks.

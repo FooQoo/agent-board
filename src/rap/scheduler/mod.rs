@@ -8,6 +8,9 @@ pub mod claude_policy;
 mod codex_live;
 mod codex_network;
 pub(super) mod driver;
+mod finished;
+#[cfg(test)]
+mod finished_tests;
 #[cfg(test)]
 mod golden_tests;
 mod idle;
@@ -34,6 +37,7 @@ mod workspace;
 
 pub use board_session::BoardSessions;
 pub use capacity::{AgentLimit, Hold};
+pub use finished::OpenCardWork;
 pub use lifecycle::{InFlight, ProcessIdentity};
 pub use live::{LiveError, LiveHub};
 pub use output::output_path;

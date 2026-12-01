@@ -15,5 +15,11 @@ pub(super) async fn summary(
     Path(raw_project): Path<String>,
     headers: HeaderMap,
 ) -> Response {
-    summary_response::respond(&state.shared, &state.index, &raw_project, &headers)
+    summary_response::respond(
+        &state.shared,
+        &state.index,
+        &state.run_states,
+        &raw_project,
+        &headers,
+    )
 }

@@ -16,6 +16,7 @@ use super::contracts::{
     SummaryEpicProgress, SummaryProblem, SummaryProject, SummaryTask,
 };
 use super::response::{json_response, rap_error_response};
+use super::run_state_cache::{ProjectStates, RunStateCache};
 use super::store::{indexed_projection_in, parse_project_id};
 use crate::file_store::index::ProjectIndex;
 use crate::file_store::projection::Projection;
@@ -24,6 +25,7 @@ use crate::file_store::projection::Projection;
 pub(crate) fn respond(
     shared: &Path,
     index: &RwLock<ProjectIndex>,
+    run_states: &RunStateCache,
     raw_project: &str,
     headers: &HeaderMap,
 ) -> Response {
@@ -33,7 +35,9 @@ pub(crate) fn respond(
         Ok(projection) => projection,
         Err(error) => return rap_error_response(&error),
     };
-    let etag = format!("\"{}\"", projection.version);
+    let states = run_states.project(&projection.project_id);
+    let version = states.mixed_version(&projection.version);
+    let etag = format!("\"{version}\"");
     let value = HeaderValue::from_str(&etag).ok();
     let mut response = if matches_etag(headers, &etag) {
         (
@@ -42,7 +46,7 @@ pub(crate) fn respond(
         )
             .into_response()
     } else {
-        json_response(StatusCode::OK, &summary_of(&projection))
+        json_response(StatusCode::OK, &summary_of(&projection, &states))
     };
     if let Some(value) = value {
         response.headers_mut().insert(header::ETAG, value);
@@ -64,8 +68,9 @@ fn matches_etag(headers: &HeaderMap, etag: &str) -> bool {
         })
 }
 
-/// The Summary a projection stands for. The archived tasks are not in it.
-pub(crate) fn summary_of(projection: &Projection) -> Summary {
+/// The Summary a projection stands for, with the run states the server's sweep derived. The
+/// archived tasks are not in it. A card with a derived state shows it as its `agentStatus`.
+pub(crate) fn summary_of(projection: &Projection, states: &ProjectStates) -> Summary {
     Summary {
         project: SummaryProject {
             id: projection.project_id.clone(),
@@ -73,18 +78,21 @@ pub(crate) fn summary_of(projection: &Projection) -> Summary {
             versions: projection.versions.clone(),
             release_version: projection.release_version.clone(),
         },
-        version: projection.version.clone(),
+        version: states.mixed_version(&projection.version),
         tasks: projection
             .tasks
             .iter()
             .filter(|task| !task.archived)
             .map(|task| {
                 let f = &task.fields;
+                let derived = states.cards.get(&f.id);
+                let scheduler =
+                    derived.filter(|info| info.source == crate::domain::StateSource::Scheduler);
                 SummaryTask {
                     id: f.id,
                     title: f.title.clone(),
                     task_status: f.task_status,
-                    agent_status: f.agent_status,
+                    agent_status: scheduler.map_or(f.agent_status, |info| info.state),
                     assignee: f.assignee,
                     assigned_agent: f.assigned_agent.clone(),
                     draft: f.draft,
@@ -113,7 +121,11 @@ pub(crate) fn summary_of(projection: &Projection) -> Summary {
                     question_ids: f.question_ids.clone(),
                     open_question_ids: f.open_question_ids.clone(),
                     task_status_changed_at: f.task_status_changed_at.clone(),
-                    agent_status_changed_at: f.agent_status_changed_at.clone(),
+                    agent_status_changed_at: scheduler.and_then(|info| info.since).map_or_else(
+                        || f.agent_status_changed_at.clone(),
+                        crate::clock::format_utc,
+                    ),
+                    run_state: derived.cloned(),
                     onboarding_sample: f.onboarding_sample.as_ref().map(|(run_id, ordinal)| {
                         OnboardingSampleRef {
                             run_id: run_id.clone(),

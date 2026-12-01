@@ -71,6 +71,7 @@ export function MonitorTask({
               kind="agent"
               status={task.agentStatus}
               awaitingAnswer={task.awaitingAnswer}
+              runState={task.runState}
             />
           )}
           <AcceptanceProgress task={task} />

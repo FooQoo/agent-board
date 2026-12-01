@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { CheckIcon, ClockIcon, LoaderIcon, PauseIcon } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
-import type { ColumnName, RunState } from '../../../shared/api/contracts';
+import type { ColumnName, RunState, RunStateInfo } from '../../../shared/api/contracts';
+import { hasRunReason, runReasonText } from './runReason';
 
 type Variant = 'default' | 'secondary' | 'outline' | 'muted' | 'pending';
 
@@ -11,12 +12,15 @@ export function StatusLabel({
   status,
   monitor = false,
   awaitingAnswer = false,
+  runState,
 }: {
   kind: 'card' | 'agent';
   status: ColumnName | RunState;
   monitor?: boolean;
   /** The task waits for an answer; the label then replaces the run state. */
   awaitingAnswer?: boolean;
+  /** Why the card is in its run state; shown after the state when the scheduler gave a reason. */
+  runState?: RunStateInfo;
 }) {
   const { t } = useTranslation();
   const waiting = kind === 'agent' && awaitingAnswer;
@@ -47,13 +51,18 @@ export function StatusLabel({
   } else {
     variant = 'muted';
   }
+  const reason =
+    kind === 'agent' && !waiting && hasRunReason(runState) ? runReasonText(t, runState) : null;
+  const whole = reason ? `${text} · ${reason}` : text;
   return (
     <Badge
       variant={variant}
       className={`status-label status-label--${kind} status-label--${waiting ? 'awaiting-answer' : status}`}
+      data-reason={reason ? runState?.reason : undefined}
+      title={reason ? whole : undefined}
     >
       {icon}
-      {text}
+      <span className={reason ? 'max-w-[13rem] truncate' : undefined}>{whole}</span>
     </Badge>
   );
 }

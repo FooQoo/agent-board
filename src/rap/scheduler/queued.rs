@@ -58,10 +58,20 @@ pub(super) fn refresh_waiting(scheduler: &SchedulerStore, shared: &Path) {
     let waiting: Vec<WorkId> = cards
         .into_iter()
         .filter(|(_, project, task)| {
-            ProjectId::from_str(project)
-                .ok()
-                .and_then(|project| files.task(&project, *task).ok())
-                .is_some_and(|task| task.awaiting_answer)
+            let Ok(project) = ProjectId::from_str(project) else {
+                return false;
+            };
+            match files.task(&project, *task) {
+                // A session that waits for an answer, and the run of a card that is done or
+                // archived, hold no slot.
+                Ok(card) => {
+                    card.awaiting_answer
+                        || card.archived_at.is_some()
+                        || card.task_status == crate::domain::Column::Done
+                }
+                Err(crate::error::CliError::TaskNotFound { .. }) => true,
+                Err(_) => false,
+            }
         })
         .map(|(work, _, _)| work)
         .collect();

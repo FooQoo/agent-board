@@ -19,6 +19,20 @@ pub fn run(ctx: &mut Context, args: &StateArgs) -> Result<Outcome, CliError> {
         .transpose()?
         .unwrap_or_default();
     let project_id = ctx.project_id()?;
+    // A card the board runs has its state derived from the run: nothing a session reports changes
+    // it, and the report is not an error.
+    if crate::rap::run_state::is_board_managed(ctx.files.shared_dir(), project_id, args.id) {
+        let task = ctx.files.task(project_id, args.id)?;
+        let human = format!(
+            "#{} is run by the board, so its agent status follows the run and was not changed.\n",
+            args.id
+        );
+        return Ok(Outcome {
+            changed: false,
+            human,
+            json: json!({"task": task, "managedByBoardRun": true}),
+        });
+    }
     // A connected session binds the run to its connection, even when there is only one agent.
     // The unconnected path checks the project's compatibility rules under the save lock.
     let secret = crate::agent::connection_store::load_write_secret();

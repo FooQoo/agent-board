@@ -31,9 +31,12 @@ pub mod monitor_auth {
 }
 pub(crate) mod epic_order;
 mod epic_run;
+mod finished_runs;
 pub mod monitor_connection;
 mod request;
 mod response;
+mod run_state_cache;
+mod run_state_sweep;
 mod stale_runs;
 mod store;
 mod summary_response;
@@ -95,6 +98,8 @@ pub(crate) struct AppState {
     pub activity: Arc<idle::Activity>,
     /// Shared RAP SQLite store, scheduler, and post-commit event feed.
     pub rap: Arc<crate::rap::RapRuntime>,
+    /// The run states of the cards the board runs, as the last sweep derived them.
+    pub run_states: run_state_cache::RunStateCache,
 }
 
 pub fn is_serving(info: &crate::paths::ServeInfo) -> bool {
