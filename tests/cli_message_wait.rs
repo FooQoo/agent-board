@@ -118,6 +118,8 @@ fn ask_without_waiting_needs_no_server_and_a_wait_without_autostart_needs_one() 
             "--questions-json",
             &request,
             "--no-wait",
+            "--kind",
+            "decision",
         ],
     );
     assert_eq!((code, err.as_str()), (1, "not_connected"));
@@ -156,6 +158,8 @@ fn ask_without_waiting_needs_no_server_and_a_wait_without_autostart_needs_one() 
             "--questions-json",
             &request,
             "--no-wait",
+            "--kind",
+            "decision",
             "--json",
         ],
     );
@@ -315,7 +319,10 @@ fn one_wait_follows_several_questions_to_the_last_answer() {
     let registered = waiter.next();
     assert_eq!(
         registered["questions"],
-        serde_json::json!([{"id": "Q-1"}, {"id": "Q-2"}])
+        serde_json::json!([
+            {"id": "Q-1", "kind": "decision"},
+            {"id": "Q-2", "kind": "decision"}
+        ])
     );
     let (code, _, err) = run(
         home.path(),
@@ -360,6 +367,8 @@ fn edit_with_desc_file_keeps_question_refs_and_the_task_stays_pending() {
             "--questions-json",
             &request,
             "--no-wait",
+            "--kind",
+            "decision",
             "--json",
         ],
     );

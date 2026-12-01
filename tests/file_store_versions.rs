@@ -331,7 +331,7 @@ fn a_japanese_task_gets_a_japanese_history_reason() {
             &f.project,
             NewTask {
                 title: "バージョンを決める".into(),
-                description: "---\nacceptance: []\n---\n\n日本語の本文です。\n".into(),
+                description: "---\nacceptance:\n  - id: AC-1\n    text: 動くこと。\n    done: false\n---\n\n日本語の本文です。\n".into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,

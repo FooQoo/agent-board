@@ -29,6 +29,9 @@ impl CliError {
                 "Pick a plan whose deliveredResultVersion is null, or record the result without --plan."
                     .into()
             }
+            CliError::FinalResultHeld { question_id, .. } => format!(
+                "Nothing was recorded. Wait for the answer with \"rap message wait {question_id}\", or meet the conditions and record the final result again. Do not retry in a loop."
+            ),
             CliError::TaskArchived { .. } => "Restore the task before editing it.".into(),
             CliError::TaskNotArchived { .. } => "Only an archived task can be deleted here.".into(),
             CliError::NoReleaseVersion => {
@@ -107,6 +110,9 @@ impl CliError {
             }
             CliError::AcceptanceUnmet { .. } => {
                 "Mark each condition done once it is verified, or ask a person to move the task.".into()
+            }
+            CliError::AcceptanceRequired { .. } => {
+                "Add at least one acceptance condition that states the finished behavior, then send or move the card again.".into()
             }
             CliError::TaskNotDraft { id } => {
                 format!("Only a draft can be saved or finalized this way. #{id} is not a draft.")

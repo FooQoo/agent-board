@@ -42,7 +42,8 @@ fn fx() -> Fx {
 fn new_task(title: &str) -> NewTask {
     NewTask {
         title: title.into(),
-        description: String::new(),
+        description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n"
+            .into(),
         assignee: Assignee::Ai,
         actor: Actor::Ai,
         draft: None,

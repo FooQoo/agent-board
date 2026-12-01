@@ -39,7 +39,16 @@ pub fn question_defect(question: &Question) -> Option<Defect> {
     if let Some(d) = super::approval::approval_defect(question) {
         return Some(d);
     }
-    if !question.choices.is_empty()
+    if question.is_notice() {
+        if question.approval.is_some() {
+            return Some(defect("kind", "An approval request is a decision."));
+        }
+        if let Some(d) =
+            super::kind::notice_defect(&question.choices, question.recommended.as_deref())
+        {
+            return Some(d);
+        }
+    } else if !question.choices.is_empty()
         && let Some(d) = choice_defect(&question.choices)
     {
         return Some(d);

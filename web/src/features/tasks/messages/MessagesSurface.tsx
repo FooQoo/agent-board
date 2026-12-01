@@ -106,7 +106,6 @@ export function MessagesSurface({
   }, [openId, listed, busy]);
 
   const summaries = useSummaries(api.summaries, projectId);
-  // Back from a summary result, the list returns to the scroll position it was left at.
   const bodyRef = useScrollToTop<HTMLDivElement>(openId, target.scrollTop, !summaries.loading);
 
   const { detail, state, reload } = useMessageDetail(
@@ -125,11 +124,12 @@ export function MessagesSurface({
 
   const opened = listed?.type === 'question' || listed?.type === 'request' ? listed : null;
   const choices = detail?.choices ?? [];
+  const chosen = choiceId ?? (detail?.notice ? (detail.recommendedChoiceId ?? null) : null);
   const answering = opened?.type === 'question' && opened.turn === 'human';
   // A chat asking to manage the board is decided with one tap; no note or picture goes with it.
   const approving = answering && detail?.approval != null;
   const sendable =
-    answering && !approving && detail !== null && !busy && canSendAnswer(choices, choiceId, text);
+    answering && !approving && detail !== null && !busy && canSendAnswer(choices, chosen, text);
   const picturesAllowed = import.meta.env.MODE !== 'demo'; // the demo build has nowhere to save them
   const addImages = (files: File[]) => {
     const pictures = files.filter((file) => file.type.startsWith('image/'));
@@ -152,7 +152,7 @@ export function MessagesSurface({
     if (!opened || !sendable) return;
     const answer = {
       questionId: opened.id,
-      ...(choiceId !== null ? { choiceId } : {}),
+      ...(chosen !== null ? { choiceId: chosen } : {}),
       ...(text.trim() !== '' ? { text } : {}),
     };
     return settle(() => writes.answer([answer], images.attachments), failureKey);
@@ -172,7 +172,7 @@ export function MessagesSurface({
     );
 
   const view = answerView({
-    choiceId,
+    choiceId: chosen,
     text,
     busy,
     sendable: sendable === true,
@@ -185,10 +185,9 @@ export function MessagesSurface({
     ? (src: string) => resolveMessageImage(projectId, opened.id, src)
     : undefined;
   const failureText = failureLine(t, failure);
-  // The way back is at the top of the body on the PC, and in a phone sheet's footer.
   const phoneBack = kind === 'sheet' && fromList && opened !== null;
   const back = fromList && kind === 'dialog' ? <BackButton onBack={() => show(null)} /> : null;
-  const blocks = opened && opened.tasks.length > 0 && <BlocksNote tasks={opened.tasks} />;
+  const blocks = opened && <BlocksNote tasks={opened.tasks} notice={opened.notice} />;
 
   let body: React.ReactNode;
   if (opened === null) {

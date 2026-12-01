@@ -16,6 +16,7 @@ The editor shows the outline on the left, the Markdown body in the middle, and t
 - **Outline.** Use the outline to jump to a heading in the body. Edit acceptance conditions in the panel below the body.
 - **Saving.** **Save** writes all of the dialog's changes together. Record verification before you check off a completion condition.
 - **Conditions.** When you create or edit a task, its acceptance conditions sit in a panel below the body, which starts folded. Expand it to edit them; a long list scrolls inside the panel. Conditions have stable IDs and cannot be reordered. To read conditions on an existing task, use its **Conditions** tab. An epic has no conditions panel: its reference conditions are ordinary Markdown in its details.
+- **Before an AI card starts.** An AI card needs at least one condition before you can send it to Todo or move it to Doing, and a card created straight in Todo needs one at creation. Without one, the board refuses with a notice that says to add a condition and changes nothing. A card in the Backlog can be saved without conditions, and a card that is yours needs none. If you leave out the planned results, the board adds one final result, "A report of what was made (1 to 3 lines)", when the card leaves the Backlog.
 
 For the epic dialog (name, color, details, and task order), see [Epics and progress](./epics). For drafts, see [The board](./board#drafts).
 

@@ -102,6 +102,8 @@ export async function reorderTask(projectId: ProjectId, id: number, beforeId: nu
 export function moveFailureNotice(cause: unknown, t: TFunction) {
   if (cause instanceof TaskStatusChangedError)
     return t('moveNotice.statusChanged', { status: t(`column.${cause.current}`) });
+  if (cause instanceof WriteError && cause.code === 'acceptance_required')
+    return t('moveNotice.acceptanceRequired');
   if (cause instanceof WriteError && cause.status < 500 && cause.message)
     return t('moveNotice.refused', { reason: cause.message });
   return t('moveNotice.failed');

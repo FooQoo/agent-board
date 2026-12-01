@@ -43,6 +43,32 @@ fn store(home: &Path) -> FileStore {
 /// A TASK.md body that the file store accepts.
 const BODY: &str = "## 作業内容\n\nDetails\n\n## 完了条件と確認結果\n\n- [ ] AC-1. Done\n  - 確認結果: 未確認\n  - 根拠: 未記入\n  - 調整役の確認: 未確認\n\n## 実行記録\n\n";
 
+/// The frontmatter every AI card needs to enter Todo: one open condition.
+const ACCEPTANCE: &str =
+    "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\n";
+
+/// Record a final result on a card: an AI card completes only when its final result is saved and
+/// every condition is met.
+fn record_final(store: &FileStore, project: &ProjectId, id: i64) {
+    store
+        .add_result(
+            project,
+            id,
+            remote_agent_project::file_store::ResultInput {
+                kind: remote_agent_project::domain::ResultKind::Final,
+                title: None,
+                summary: "The work is finished.".into(),
+                link: None,
+                images: Vec::new(),
+                key: None,
+                published: None,
+                plan: None,
+            },
+            t(2),
+        )
+        .unwrap();
+}
+
 /// A TASK.md body with `text` in its work section, which the file store accepts.
 fn body_with(text: &str) -> String {
     format!(
@@ -94,7 +120,7 @@ fn read_until(server: &Running, path: &str, done: impl Fn(&Value) -> bool) -> Va
 fn task(title: &str, assignee: Assignee) -> NewTask {
     NewTask {
         title: title.into(),
-        description: BODY.into(),
+        description: format!("{ACCEPTANCE}{BODY}"),
         assignee,
         actor: Actor::Human,
         draft: None,
@@ -384,7 +410,7 @@ fn serve_reconciles_existing_completed_tasks_and_rechecks_external_task_edits() 
             &project,
             NewTask {
                 title: title.into(),
-                description: "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nWork.\n".into(),
+                description: "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: true\n---\n\nWork.\n".into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,
@@ -398,6 +424,16 @@ fn serve_reconciles_existing_completed_tasks_and_rechecks_external_task_edits() 
     store
         .move_work_task(&project, pending_task.id, Column::Doing, ctx("Start"), t(2))
         .unwrap();
+    for id in [existing.id, edited.id, pending_task.id] {
+        record_final(&store, &project, id);
+    }
+    // A final result is held while a condition is open, so the two cards that a person finishes
+    // later have their condition unchecked after the result is saved.
+    for id in [edited.id, pending_task.id] {
+        store
+            .set_acceptance_done(&project, id, "AC-1", false, t(2))
+            .unwrap();
+    }
     let request = qa::ask_choices(
         &store,
         &project,
@@ -428,7 +464,7 @@ fn serve_reconciles_existing_completed_tasks_and_rechecks_external_task_edits() 
         existing.id
     ));
     assert_eq!(detail.status, 200, "{}", detail.body);
-    assert_eq!(detail_lines::history(&detail.body).len(), 2);
+    assert_eq!(detail_lines::history(&detail.body).len(), 3);
 
     replace_task_body_preserving_history(&task_path(edited.id), complete);
     let notified = server.request("POST", "/api/notify", None, &[], None);
@@ -453,7 +489,7 @@ fn serve_reconciles_existing_completed_tasks_and_rechecks_external_task_edits() 
         edited.id
     ));
     assert_eq!(detail.status, 200, "{}", detail.body);
-    assert_eq!(detail_lines::history(&detail.body).len(), 2);
+    assert_eq!(detail_lines::history(&detail.body).len(), 4);
 
     let pending_path = task_path(pending_task.id);
     let pending_markdown = std::fs::read_to_string(&pending_path).unwrap();
@@ -684,7 +720,7 @@ fn creating_a_task_in_one_project_leaves_the_other_untouched_and_is_a_human_acti
     let reply = server.write(
         "POST",
         &format!("/api/projects/{a}/tasks"),
-        Some(r#"{"title":"New","description":"","assignee":"ai"}"#),
+        Some(r#"{"title":"New","description":"---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nWork.\n","assignee":"ai"}"#),
     );
     assert_eq!(reply.status, 201, "{}", reply.body);
     let created = reply.json();
@@ -906,7 +942,7 @@ fn renaming_a_project_keeps_the_same_id_working() {
     let reply = server.write(
         "POST",
         &format!("/api/projects/{a}/tasks"),
-        Some(r#"{"title":"After rename","description":"","assignee":"ai"}"#),
+        Some(r#"{"title":"After rename","description":"---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nWork.\n","assignee":"ai"}"#),
     );
     assert_eq!(reply.status, 201, "{}", reply.body);
 }
@@ -1089,6 +1125,7 @@ fn a_cli_change_reaches_an_open_event_stream_after_ready() {
             "ai",
             "--actor",
             "human",
+            "--desc=---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nWork.\n",
         ],
     );
     assert_eq!(code, 0, "{err}");
@@ -1190,7 +1227,7 @@ fn each_confirmed_http_change_is_notified() {
     let created = server.write(
         "POST",
         &format!("/api/projects/{a}/tasks"),
-        Some(r#"{"title":"New","description":"","assignee":"ai"}"#),
+        Some(r#"{"title":"New","description":"---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nWork.\n","assignee":"ai"}"#),
     );
     assert_eq!(created.status, 201);
     assert!(events.changed());
@@ -1232,6 +1269,7 @@ fn a_cli_change_notifies_the_server_of_the_same_data_area_only() {
             "ai",
             "--actor",
             "human",
+            "--desc=---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nWork.\n",
         ],
     );
     assert_eq!(code, 0, "{err}");
@@ -1410,7 +1448,8 @@ fn patch_description_limit_is_50000_characters_and_the_body_limit_1_mib() {
     assert_eq!(reply.code(), "payload_too_large");
 
     // Registration takes the same size.
-    let create = json!({"title":"Long","description":body_of(50_000),"assignee":"ai"}).to_string();
+    let create = json!({"title":"Long","description":format!("{ACCEPTANCE}{}", body_of(50_000)),"assignee":"ai"})
+        .to_string();
     let reply = server.write("POST", &format!("/api/projects/{a}/tasks"), Some(&create));
     assert_eq!(
         reply.status,

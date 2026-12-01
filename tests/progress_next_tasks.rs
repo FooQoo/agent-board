@@ -56,7 +56,12 @@ fn board(epics: &[&str]) -> TempDir {
     home
 }
 
+const AI_DESCRIPTION: &str =
+    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n";
+
 fn add(home: &Path, epic: Option<&str>, assignee: &str, actor: &str) -> i64 {
+    let file = home.join("ai-description.md").display().to_string();
+    fs::write(&file, AI_DESCRIPTION).unwrap();
     let mut args = vec![
         "add",
         "task",
@@ -72,6 +77,9 @@ fn add(home: &Path, epic: Option<&str>, assignee: &str, actor: &str) -> i64 {
     if actor == "ai" {
         // A plan an agent makes waits in the Backlog.
         args.push("--backlog");
+    } else if assignee == "ai" {
+        // An AI card created straight in Todo needs an acceptance condition.
+        args.extend(["--desc-file", file.as_str()]);
     }
     rap(home, &args)["task"]["id"].as_i64().unwrap()
 }

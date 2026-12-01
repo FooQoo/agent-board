@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
-import { rap, rapCatalogOk, connectFixtureAgent, projectId, skipGuide, taskBody } from '../helpers/rap';
+import { rap, rapCatalogOk, connectFixtureAgent, defaultAcceptanceBody, projectId, skipGuide, taskBody } from '../helpers/rap';
 import { startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
 
 // The phone monitor's lane view through the phone entrance, driven with a finger: one lane on screen,
@@ -32,12 +32,12 @@ function seed(project: string, cards: Seed[]): void {
   rapCatalogOk(['project', 'create', project], home);
   for (const { title, lane } of cards) {
     const added = JSON.parse(
-      cli(project, ['add', title, `--desc=${taskBody(`${title} body.`)}`, '--assignee', 'ai', '--actor', 'human', '--json', ...(lane === 'backlog' ? ['--backlog'] : [])]),
+      cli(project, ['add', title, `--desc=${defaultAcceptanceBody}${taskBody(`${title} body.`)}`, '--assignee', 'ai', '--actor', 'human', '--json', ...(lane === 'backlog' ? ['--backlog'] : [])]),
     ) as { task: { id: number } };
     connectFixtureAgent(home, project);
     ids.set(`${project}:${title}`, added.task.id);
     if (lane === 'doing' || lane === 'done') cli(project, ['mv', String(added.task.id), 'doing', '--actor', 'ai', '--reason', 'Start']);
-    if (lane === 'done') cli(project, ['mv', String(added.task.id), 'done', '--actor', 'ai', '--reason', 'Finish']);
+    if (lane === 'done') cli(project, ['mv', String(added.task.id), 'done', '--actor', 'human', '--reason', 'Finish']);
   }
 }
 
@@ -103,7 +103,7 @@ test.beforeAll(async () => {
     { title: 'Plan bystander', lane: 'backlog' },
   ]);
   cli('Plans', [
-    'message', 'ask', '--actor', 'ai', '--no-wait', '--task', String(ids.get('Plans:Plan asked')),
+    'message', 'ask', '--actor', 'ai', '--no-wait', '--kind', 'decision', '--task', String(ids.get('Plans:Plan asked')),
     '--questions-json', JSON.stringify({ questions: [{ body: 'Which release name should the plan use?' }] }),
   ]);
   seed('Edge', [

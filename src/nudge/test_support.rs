@@ -33,7 +33,7 @@ pub fn progress_with(running: bool, missing: &[i64]) -> Progress {
             &project,
             NewTask {
                 title: "T".into(),
-                description: "## 作業内容\n\nx\n\n## 完了条件と確認結果\n\n- [ ] AC-1. Works\n  - 確認結果: 未確認\n  - 根拠: 未記入\n  - 調整役の確認: 未確認\n\n## 実行記録\n\n".into(),
+                description: "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\n## 作業内容\n\nx\n".into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,

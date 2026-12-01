@@ -54,7 +54,9 @@ impl Board {
                 &self.project,
                 NewTask {
                     title: title.into(),
-                    description: String::new(),
+                    description:
+                        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n"
+                            .into(),
                     assignee,
                     actor: Actor::Human,
                     draft: None,
@@ -81,7 +83,7 @@ impl Board {
         fs::write(
             path,
             format!(
-                "---\nhistory: []\nquestions: [{}]\n---\nBody of #{task}\n",
+                "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\nhistory: []\nquestions: [{}]\n---\nBody of #{task}\n",
                 ids.join(", ")
             ),
         )
@@ -267,6 +269,7 @@ fn the_conversion_runs_once_and_a_write_triggers_it_too() {
             remote_agent_project::file_store::AskInput {
                 held: false,
                 urgent: None,
+                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![remote_agent_project::file_store::AskQuestion {

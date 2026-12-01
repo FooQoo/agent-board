@@ -66,7 +66,12 @@ fn demo() -> TempDir {
     home
 }
 
+/// One open condition, which an AI card needs to enter Todo.
+const CONDITION: &str =
+    "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nWork.\n";
+
 fn add(home: &Path, title: &str, epic: Option<&str>) -> i64 {
+    let desc = format!("--desc={CONDITION}");
     let mut args = vec![
         "--project",
         "Demo",
@@ -76,6 +81,7 @@ fn add(home: &Path, title: &str, epic: Option<&str>) -> i64 {
         "ai",
         "--actor",
         "human",
+        &desc,
         "--json",
     ];
     if let Some(epic) = epic {
@@ -264,6 +270,8 @@ fn epics_without_listed_tasks_are_left_out_and_done_and_pending_tasks_are_not_li
             "--questions-json",
             r#"{"questions":[{"body":"Proceed?","choices":[{"id":"y","label":"Yes"},{"id":"n","label":"No"}]}]}"#,
             "--no-wait",
+            "--kind",
+            "decision",
         ],
     ));
     ok(rap(
@@ -326,6 +334,8 @@ fn a_pending_task_returns_to_the_table_once_it_is_idle_again() {
             "--questions-json",
             r#"{"questions":[{"body":"Proceed?","choices":[{"id":"y","label":"Yes"},{"id":"n","label":"No"}]}]}"#,
             "--no-wait",
+            "--kind",
+            "decision",
         ],
     ));
     assert!(epic_task_ids(&progress(home.path()), "ALPHA").is_empty());
@@ -365,7 +375,7 @@ fn the_json_has_paths_and_counts_but_no_body_or_history() {
     }
     let listed = &table["epics"][0]["tasks"][0];
     assert_eq!(listed["id"], task);
-    assert_eq!(listed["acceptance"], json!({"done": 0, "total": 0}));
+    assert_eq!(listed["acceptance"], json!({"done": 0, "total": 1}));
     for forbidden in ["body", "description", "history", "attachments", "evidence"] {
         assert!(listed.get(forbidden).is_none(), "task carries {forbidden}");
         assert!(
@@ -458,7 +468,7 @@ fn the_human_table_lists_each_epic_and_the_unassigned_tasks() {
     let text = ok(rap(home.path(), &["--project", "Demo", "progress"]));
     assert!(text.contains("ALPHA Alpha epic"));
     assert!(!text.contains("epic (acceptance"));
-    assert!(text.contains("#1 inside [ai, todo, idle] acceptance 0/0"));
+    assert!(text.contains("#1 inside [ai, todo, idle] acceptance 0/1"));
     assert!(text.contains("Unassigned"));
     assert!(text.contains("#2 outside"));
 }

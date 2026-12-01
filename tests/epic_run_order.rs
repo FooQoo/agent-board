@@ -103,7 +103,7 @@ impl Board {
                     &project,
                     NewTask {
                         title: format!("Card {}", index + 1),
-                        description: "do it".into(),
+                        description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\ndo it".into(),
                         assignee: Assignee::Ai,
                         actor: Actor::Human,
                         draft: None,
@@ -247,7 +247,7 @@ fn a_card_with_no_epic_runs_as_before() {
             &board.project,
             NewTask {
                 title: "Alone".into(),
-                description: "do it".into(),
+                description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\ndo it".into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,

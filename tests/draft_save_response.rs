@@ -20,7 +20,8 @@ fn finalizing_a_human_draft_answers_with_the_committed_file_text() {
                 &project,
                 NewTask {
                     title: "Plan".into(),
-                    description: "## 作業内容\n\nFirst.\n".into(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\n## 作業内容\n\nFirst.\n"
+                        .into(),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,

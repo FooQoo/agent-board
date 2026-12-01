@@ -60,11 +60,10 @@ fn rap_as_default_agent(home: &Path, project: &str, args: &[&str]) -> Output {
         .unwrap()
 }
 
-/// A TASK.md body with `text` in its work section, which the file store accepts.
+/// A TASK.md text with `text` as its body and one open condition, which an AI card needs to enter
+/// Todo.
 fn valid_body(text: &str) -> String {
-    format!(
-        "## 作業内容\n\n{text}\n\n## 完了条件と確認結果\n\n- [ ] AC-1. Works\n  - 確認結果: 未確認\n  - 根拠: 未記入\n  - 調整役の確認: 未確認\n\n## 実行記録\n\n"
-    )
+    format!("---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\n{text}\n")
 }
 
 fn ok(output: &Output) {
@@ -183,8 +182,7 @@ fn add(home: &Path, project: &str, title: &str, assignee: &str) {
             assignee,
             "--actor",
             "human",
-            "--desc",
-            &valid_body(&format!("about {title}")),
+            &format!("--desc={}", valid_body(&format!("about {title}"))),
         ],
     ));
 }
@@ -215,6 +213,8 @@ fn state(home: &Path, project: &str, id: &str, run_state: &str, reason: &str) {
                 "--questions-json",
                 &common::decision_json(reason),
                 "--no-wait",
+                "--kind",
+                "decision",
             ],
         ));
     } else {

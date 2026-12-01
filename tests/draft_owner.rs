@@ -44,7 +44,9 @@ impl Fx {
                 &self.project,
                 NewTask {
                     title: "Work".into(),
-                    description: String::new(),
+                    description:
+                        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n"
+                            .into(),
                     assignee,
                     actor,
                     draft,

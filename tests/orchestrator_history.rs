@@ -125,6 +125,8 @@ fn a_write_by_the_command_with_an_orchestrators_secret_is_marked() {
             "--questions-json",
             &question,
             "--no-wait",
+            "--kind",
+            "decision",
         ],
     );
     assert_eq!(code, 0, "{err}");

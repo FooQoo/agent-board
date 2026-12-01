@@ -155,6 +155,8 @@ export interface Message {
   epicId: string | null;
   /** The planning of a request with no card; absent for every other message. */
   plan?: MessagePlan;
+  /** A question that needs no answer: the work goes on. Absent for everything else. */
+  notice?: boolean;
 }
 
 export interface Summary {

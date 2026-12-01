@@ -25,7 +25,9 @@ fn now() -> chrono::DateTime<Utc> {
 fn new_task(title: &str) -> NewTask {
     NewTask {
         title: title.into(),
-        description: "do it".into(),
+        description:
+            "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\ndo it\n"
+                .into(),
         assignee: Assignee::Ai,
         actor: Actor::Human,
         draft: None,

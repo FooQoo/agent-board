@@ -44,6 +44,8 @@ fn ask(home: &std::path::Path, brainstorm: bool) -> (i32, String, String) {
         "--actor",
         "ai",
         "--no-wait",
+        "--kind",
+        "decision",
         "--questions-json",
         QUESTION,
     ];

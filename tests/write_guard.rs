@@ -54,7 +54,12 @@ impl Fx {
                 &self.project,
                 NewTask {
                     title: "作業".into(),
-                    description: String::new(),
+                    description: if assignee == Assignee::Ai {
+                        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n"
+                            .into()
+                    } else {
+                        String::new()
+                    },
                     assignee,
                     actor: Actor::Human,
                     draft: None,
@@ -672,6 +677,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
                 brainstorm: None,
                 held: false,
                 urgent: None,
+                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
                 questions: vec![AskQuestion {
                     body: "Which approach?".into(),
                     choices: Vec::new(),
@@ -723,6 +729,10 @@ fn an_orchestrator_may_write_any_card_and_an_assigned_agent_still_may_not() {
     let _session_env = SESSION_ENV_LOCK.lock().unwrap();
     let fx = fx();
     let id = fx.task(Assignee::Ai);
+    // The card ends in Done by an agent below, which needs its condition met.
+    fx.store
+        .set_acceptance_done(&fx.project, id, "AC-1", true, t0())
+        .unwrap();
     let default_agent = fx.store.list_agents(&fx.project).unwrap()[0].id.clone();
     let other = fx
         .store

@@ -8,6 +8,10 @@ use remote_agent_project::file_store::{
     history::{ParseMode, parse_task},
 };
 
+/// The condition an AI card needs before it can start.
+const CONDITION: &str =
+    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n";
+
 #[test]
 fn minimal_history_is_readable_and_creation_has_only_at_and_reason() {
     let parsed = parse_task(
@@ -32,7 +36,7 @@ fn minimal_history_is_readable_and_creation_has_only_at_and_reason() {
             &project,
             NewTask {
                 title: "Work".into(),
-                description: "".into(),
+                description: CONDITION.into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,
@@ -60,7 +64,7 @@ fn answers_survive_later_questions_restart_and_empty_history() {
             &project,
             NewTask {
                 title: "Decision".into(),
-                description: "".into(),
+                description: CONDITION.into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,
@@ -153,7 +157,7 @@ fn invalid_answer_records_are_rejected_and_legacy_requests_are_ignored() {
             &project,
             NewTask {
                 title: "Validation".into(),
-                description: "".into(),
+                description: CONDITION.into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,
@@ -229,7 +233,7 @@ fn only_lane_changes_update_task_status_changed_at() {
             &project,
             NewTask {
                 title: "Timing".into(),
-                description: "".into(),
+                description: CONDITION.into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,
@@ -261,6 +265,9 @@ fn only_lane_changes_update_task_status_changed_at() {
         .unwrap()
         .value;
     assert_eq!(edited.task_status_changed_at, at(2));
+    store
+        .set_acceptance_done(&project, task.id, "AC-1", true, at(5))
+        .unwrap();
     let done = store
         .move_work_task(&project, task.id, Column::Done, ctx(), at(6))
         .unwrap()

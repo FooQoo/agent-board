@@ -21,7 +21,8 @@ fn public_snapshot_recovers_an_interrupted_pair_before_returning_a_task() {
             &project,
             NewTask {
                 title: "Original".into(),
-                description: String::new(),
+                // An AI card needs an acceptance condition to be created in Todo.
+                description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nDo it.\n".into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,

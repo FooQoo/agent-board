@@ -100,7 +100,7 @@ fn a_japanese_project_gets_the_checklist_in_japanese() {
 fn commands_stay_verbatim_in_every_japanese_rule_text() {
     let no_wait = Scenario::turn(
         "Q-1 を起票しました。",
-        vec![call("rap message ask --no-wait --title x")],
+        vec![call("rap message ask --no-wait --kind decision --title x")],
         Some(ja(progress_with(false, &[]))),
     );
     let r = reason(&decide_for(&no_wait).unwrap());
@@ -141,7 +141,7 @@ mod next_task {
         let project = store.create_project("Demo", t0).unwrap().id;
         let new = NewTask {
             title: "work".into(),
-            description: String::new(),
+            description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nWork.\n".into(),
             assignee: Assignee::Ai,
             actor: Actor::Human,
             draft: None,

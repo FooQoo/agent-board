@@ -25,7 +25,7 @@ const taskButton = (page: Page, id: number) =>
 
 const ask = (body: string) =>
   rapOk(mainProject, [
-    'message', 'ask', '--actor', 'ai', '--brainstorm', '--no-wait',
+    'message', 'ask', '--actor', 'ai', '--brainstorm', '--no-wait', '--kind', 'decision',
     '--questions-json', questionJson(body, []),
   ]);
 

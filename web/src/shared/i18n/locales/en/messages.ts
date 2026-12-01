@@ -29,11 +29,12 @@ export const messagesEn = {
       versionUnknown: 'Results',
       dismissFailed: 'The summary could not be deleted. Try again.',
     },
-    type: { question: 'Question', request: 'Request' },
+    type: { question: 'Question', request: 'Request', notice: 'Notice' },
     state: {
       unanswered: 'Unanswered',
       answerWaitingPickup: 'Answered, waiting for an AI',
       waitingPickup: 'Waiting to be picked up',
+      noticeNote: 'Work continues without an answer',
     },
     plan: {
       label: 'Planning of this request',
@@ -64,6 +65,7 @@ export const messagesEn = {
     detail: {
       back: 'Back to list',
       urgent: 'Urgent',
+      noticeNote: 'Work continues without an answer',
       blocks: '{{tasks}} stay blocked until you reply',
       answerNote: 'It leaves the list once an AI takes your answer in.',
       yourAnswer: 'Your answer',

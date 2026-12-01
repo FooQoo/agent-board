@@ -50,7 +50,7 @@ You can answer on the board, on your phone, in the chat, or with the CLI. The fi
 
 ## Acceptance conditions and automatic Done
 
-Acceptance conditions are written before the work starts. An agent marks a condition done only after it has verified it. When every condition of an AI-owned task is done and nothing is waiting on you, the task moves to **Done** by itself, while the server is running, and the history records why. Tasks without conditions, tasks you own, drafts, and Awaiting answer tasks do not finish automatically. When a task finishes, its state is Idle. The file format is described in [Markdown file format](./reference/file-format).
+Acceptance conditions are written before the work starts. An agent marks a condition done only after it has verified it. When the agent records the final result of an AI-owned task, every result planned for it has arrived, every condition is done, and nothing is waiting on you, the task moves to **Done** by itself, while the server is running, and the history records why. Checking the last condition is not enough on its own. Tasks you own, drafts, and Awaiting answer tasks do not finish automatically. When a task finishes, its state is Idle. The file format is described in [Markdown file format](./reference/file-format).
 
 ## Epics and the order of work
 
@@ -69,7 +69,7 @@ These rules are kept by Remote Agent Project itself, not left to the agent's goo
 - **Only valid states exist.** A column and a run state that do not go together are refused, and nobody can set a state that does not fit. In Doing, only Idle to Running, Running to Paused, and Paused to Running are allowed.
 - **The agent waits when you have not answered.** A task that refers to an open question shows Awaiting answer, and the agent cannot mark it Running. Asking a question about a Running task in Doing, or linking one, pauses it at the same moment and records "Waiting for the answers to Q-1." in its history. After you answer, the assigned agent must have a fresh connection and take in the answer before the task resumes; otherwise it stays waiting. An agent also cannot move a task from Doing back to Todo; you can.
 - **An answer is recorded once.** The first answer stands and is not overwritten. A question, its answer, and the history of the tasks that refer to it are saved together.
-- **Done means the conditions are met.** An AI-owned task needs at least one acceptance condition, all of them done, and no open question. The check is made again on the latest files at the moment it moves, and the reason goes into the history. This is what automatic Done checks. An agent that moves a task to Done by hand also needs every condition done and no open question, but a task with no conditions is not refused; see [What still relies on the agent](#relies-on-agent).
+- **Done means the planned results arrived.** An AI-owned task needs its final result recorded, every planned result delivered, every condition done, and no open question. The check is made again on the latest files at the moment it moves, and the reason goes into the history. This is what automatic Done checks. An agent that moves a task to Done by hand also needs every condition done and no open question, but a task with no conditions is not refused; see [What still relies on the agent](#relies-on-agent).
 - **Finished work stays finished.** An agent cannot change a Done task. If you move it back, it can be worked on again. A Done task does not go back by itself when you uncheck a condition.
 - **Drafts and archives are fenced off.** An agent cannot touch your drafts, and nobody can write to an archived task.
 - **Everything leaves a reason.** Changes to columns, states, questions, answers, and checked conditions are recorded in the history with their reasons. Task and question numbers are never reused.
@@ -91,7 +91,7 @@ The agent calls you only in four cases: your intent is unclear, your preference 
 
 Some things are not enforced by Remote Agent Project yet. They depend on the agent following its Skill, so know where they are:
 
-- **Tasks with no conditions.** An agent could move a task without any acceptance conditions to Done by hand. Automatic Done never does this.
+- **Tasks with no conditions.** An agent could move a task without any acceptance conditions to Done by hand. Automatic Done needs the final result, whatever the conditions.
 - **Who answered.** Remote Agent Project does not check who actually typed an answer. When you reply in the chat, the agent records your words on the board.
 - **Editing the files directly.** OS write access can still change `TASK.md` without these checks or automatic history. For Doing and later tasks, use `rap edit` for the body and `rap acceptance check <id> <AC-n>` for verified conditions.
 - **Running.** Running is self-reported, so a task can look active when its agent has stopped.

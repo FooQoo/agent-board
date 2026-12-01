@@ -30,7 +30,7 @@ fn ask(home: &ConnectedDemo, body: &str, wait: bool) -> Value {
         &questions,
     ];
     if !wait {
-        args.push("--no-wait");
+        args.extend(["--no-wait", "--kind", "decision"]);
     }
     run(home, &args)
 }

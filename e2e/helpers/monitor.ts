@@ -11,6 +11,7 @@ import {
   projectId,
   skipGuide,
   taskBody,
+  withDefaultCondition,
   workspace,
 } from './rap';
 
@@ -33,19 +34,20 @@ function run(home: string, args: string[]): string {
 
 function task(home: string, project: string, title: string, description: string): number {
   const value = JSON.parse(
-    run(home, ['--project', project, 'add', title, `--desc=${taskBody(description)}`, '--assignee', 'ai', '--actor', 'human', '--json']),
+    run(home, ['--project', project, 'add', title, `--desc=${withDefaultCondition(taskBody(description))}`, '--assignee', 'ai', '--actor', 'human', '--json']),
   ) as { task: { id: number } };
   connectFixtureAgent(home, project);
   return value.task.id;
 }
 
 function move(home: string, project: string, id: number, lane: 'doing' | 'done', reason: string): void {
-  run(home, ['--project', project, 'mv', String(id), lane, '--actor', 'ai', '--reason', reason]);
+  // The cards carry an open acceptance condition, which only a person's move may pass over on the way to Done.
+  run(home, ['--project', project, 'mv', String(id), lane, '--actor', lane === 'done' ? 'human' : 'ai', '--reason', reason]);
 }
 
 function state(home: string, project: string, id: number, status: 'running' | 'ask', reason: string): void {
   const args = status === 'ask'
-    ? ['message', 'ask', '--actor', 'ai', '--task', String(id), '--no-wait', '--questions-json', decisionJson(reason)]
+    ? ['message', 'ask', '--actor', 'ai', '--task', String(id), '--no-wait', '--kind', 'decision', '--questions-json', decisionJson(reason)]
     : ['state', String(id), status, '--actor', 'ai', '--reason', reason];
   run(home, ['--project', project, ...args]);
 }

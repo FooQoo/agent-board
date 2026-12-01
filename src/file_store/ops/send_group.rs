@@ -116,14 +116,24 @@ impl FileStore {
         let first = lane_end(shared, project, Column::Todo)?;
         let mut counts: BTreeMap<String, usize> = BTreeMap::new();
         let mut changes = Vec::new();
-        for (position, (task, along)) in (first..).zip(chosen.iter_mut()) {
+        let mut texts = Vec::new();
+        for (task, _) in &chosen {
+            let language = self.history_language(project, task)?;
+            texts.push(self.ensure_ready_to_work(shared, project, task, language)?);
+        }
+        for ((position, (task, along)), markdown) in (first..).zip(chosen.iter_mut()).zip(texts) {
             let language = self.history_language(project, task)?;
             let note = if *along { series_note(language) } else { "" };
             move_to_todo(task, position, Actor::Human, note, at, language)?;
             if let Some(epic) = &task.epic_id {
                 *counts.entry(epic.clone()).or_default() += 1;
             }
-            changes.extend(task_pair_changes(shared, &project_dir, task, None)?);
+            changes.extend(task_pair_changes(
+                shared,
+                &project_dir,
+                task,
+                markdown.as_deref(),
+            )?);
         }
         save_batch_locked(&project_dir, changes)?;
         let mut epics: Vec<EpicCount> = counts

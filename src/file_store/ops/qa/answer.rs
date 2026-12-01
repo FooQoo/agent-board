@@ -114,7 +114,8 @@ fn answered(
         via,
         at,
         // An answer from the chat is written by the agent that was told it: it has it already.
-        accepted_at: (via == AnswerVia::Chat).then_some(at),
+        // Nobody waits for the answer to a notice, so no agent has to take it in.
+        accepted_at: (via == AnswerVia::Chat || question.is_notice()).then_some(at),
     });
     Ok(next)
 }
@@ -209,6 +210,7 @@ impl FileStore {
         }
         match self.record_answers(shared, project, &project_dir, &planned, at) {
             Ok(ids) => {
+                self.apply_gate_answers(project, &project_dir, &planned, at)?;
                 let (questions, _) = views_locked(shared, project)?;
                 Ok(questions
                     .into_iter()

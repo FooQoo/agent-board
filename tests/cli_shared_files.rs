@@ -82,7 +82,7 @@ fn a_cursor_names_the_project_and_the_content_version() {
 fn init_empties_the_named_project_and_keeps_its_id_name_and_task_number() {
     let home = tempfile::tempdir().unwrap();
     let id = demo(home.path());
-    let body = "## 作業内容\n\nWork.\n\n## 完了条件と確認結果\n\n- [ ] AC-1. Works\n  - 確認結果: 未確認\n  - 根拠: 未記入\n  - 調整役の確認: 未確認\n\n## 実行記録\n\n";
+    let body = "---\nacceptance:\n  - id: AC-1\n    text: Works.\n    done: false\n---\n\nWork.\n";
     rap(home.path())
         .args([
             "--project",
@@ -93,8 +93,7 @@ fn init_empties_the_named_project_and_keeps_its_id_name_and_task_number() {
             "ai",
             "--actor",
             "human",
-            "--desc",
-            body,
+            &format!("--desc={body}"),
         ])
         .assert()
         .success();

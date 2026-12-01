@@ -113,7 +113,7 @@ impl Board {
                 &project,
                 NewTask {
                     title: "Work".into(),
-                    description: "do it".into(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\ndo it".into(),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,
@@ -452,7 +452,9 @@ fn every_turn_carries_the_progress_table_and_the_usage_of_rap_and_nothing_else_i
             &board.project,
             NewTask {
                 title: "Brand new card".into(),
-                description: String::new(),
+                description:
+                    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n"
+                        .into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,

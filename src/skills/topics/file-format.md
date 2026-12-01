@@ -66,5 +66,5 @@ If frontmatter cannot be read, the board reports the file, item, and reason as a
 
 - After verification succeeds, use `rap acceptance check <id> <AC-n>` to mark a condition done. Keep the verification result in the task body, and save it before the final completed condition. Attach images when a visual result is useful.
 - Add a condition with the next free number. Do not renumber items.
-- When every condition is `done: true`, the board automatically moves an eligible AI-owned, non-draft Todo/Doing task to Done. A task that waits for an answer is skipped until the answer arrives. Do not manually move an AI task to Done in the normal work loop; people can still move tasks themselves.
+- The board automatically moves an eligible AI-owned, non-draft Todo/Doing task to Done when its final result is recorded, every planned result is delivered, and every condition is `done: true`. A task that waits for an answer is skipped until the answer arrives. Do not manually move an AI task to Done in the normal work loop; people can still move tasks themselves.
 - Keep task plans, verified results, and references in the body; keep the history of operations and decisions only in the `history` frontmatter.

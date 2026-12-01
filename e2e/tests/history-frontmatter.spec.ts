@@ -12,6 +12,7 @@ import {
 	makeHome,
 	replaceFileAtomically,
 	replaceTaskBodyPreservingFrontmatter,
+	withDefaultCondition,
 	workspace,
 } from '../helpers/rap';
 import { removeMonitorHome, startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
@@ -81,7 +82,9 @@ function snapshot(): { cursor: string; tasks: TaskView[]; problems: { file: stri
 }
 
 function addTask(title: string, description = 'History E2E body.', assignee: 'ai' | 'human' = 'ai'): number {
-	const result = JSON.parse(cliOk(['add', title, `--desc=${description}`, '--assignee', assignee, '--actor', 'human']));
+	// An AI card in Todo needs an acceptance condition, so the text gains one when it states none.
+	const text = assignee === 'ai' ? withDefaultCondition(description) : description;
+	const result = JSON.parse(cliOk(['add', title, `--desc=${text}`, '--assignee', assignee, '--actor', 'human']));
 	if (assignee === 'ai') connectFixtureAgent(home, project);
 	return result.task.id as number;
 }
@@ -252,10 +255,12 @@ test('auto-Done is recorded once, and archive/restore retain their history in th
 	const completed = original.replace('done: false', 'done: true');
 	expect(completed).not.toBe(original);
 	replaceFileAtomically(file, completed);
+	// Checking the conditions alone does not finish the card: the final result does, with every condition met.
+	cliOk(['result', 'add', String(id), '--final', '--summary', 'All work is complete.', '--actor', 'ai']);
 	await expect.poll(() => show(id).taskStatus).toBe('done');
 	let task = show(id);
 	const automaticDone = task.history.filter((event) =>
-		event.reason.includes('All acceptance conditions are complete.'));
+		event.reason.includes('The final result was recorded and every planned result was delivered.'));
 	expect(automaticDone).toHaveLength(1);
 	const afterDone = task.history.length;
 	replaceFileAtomically(file, readFileSync(file, 'utf8'));
@@ -274,7 +279,7 @@ test('auto-Done is recorded once, and archive/restore retain their history in th
 	await archived.click();
 	await panel.getByRole('tab', { name: /^History/ }).click();
 	await expect(panel.getByRole('tabpanel')).toContainText('Archive');
-	await expect(panel.getByRole('tabpanel')).toContainText('All acceptance conditions are complete.');
+	await expect(panel.getByRole('tabpanel')).toContainText('The final result was recorded and every planned result was delivered.');
 	await panel.getByRole('button', { name: 'Restore', exact: true }).click();
 	await expect.poll(() => show(id).archivedAt).toBeNull();
 	task = show(id);

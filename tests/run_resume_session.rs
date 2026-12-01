@@ -78,7 +78,7 @@ impl Board {
                 &project,
                 NewTask {
                     title: "Work".into(),
-                    description: "do it".into(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: It is done.\n    done: false\n---\ndo it".into(),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,
@@ -202,7 +202,9 @@ fn run_now_resumes_the_saved_session_and_asks_to_continue_with_the_card_now() {
             &board.project,
             board.card,
             None,
-            Some("do it, then test it"),
+            Some(
+                "---\nacceptance:\n  - id: AC-1\n    text: It is done.\n    done: false\n---\ndo it, then test it",
+            ),
             Utc::now(),
         )
         .unwrap();

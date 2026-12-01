@@ -164,6 +164,12 @@ impl FileStore {
         let language = self
             .history_language
             .unwrap_or_else(|| HistoryLanguage::infer(&body, &title));
+        // A card created straight in Todo or Doing is sent at once, so it needs what a send needs.
+        let body = if lane != Column::Backlog && new.assignee == crate::domain::Assignee::Ai {
+            super::super::ready::ready_text(id, &body, language)?.unwrap_or(body)
+        } else {
+            body
+        };
         let task = TaskFile {
             format_version: layout::entity_format_version(
                 layout::FORMAT_VERSION,
@@ -188,6 +194,7 @@ impl FileStore {
             simple_request: None,
             onboarding_sample: None,
             planned_version: release_notes_version.clone(),
+            held_final: None,
             release_notes_version,
             agent_id: if new.assignee == crate::domain::Assignee::Ai {
                 super::super::assignment::new_task_agent_id_locked(

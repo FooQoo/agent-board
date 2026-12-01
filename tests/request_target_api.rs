@@ -15,6 +15,14 @@ use serde_json::Value;
 /// A project with card 1 in Doing and card 2 in Done.
 fn fixture(home: &Path) -> String {
     demo_project(home);
+    // An AI card in Todo needs an acceptance condition.
+    let description = home.join("description.md");
+    std::fs::write(
+        &description,
+        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n",
+    )
+    .unwrap();
+    let description = description.display().to_string();
     let (code, _, err) = common::rap(
         home,
         &[
@@ -26,6 +34,8 @@ fn fixture(home: &Path) -> String {
             "ai",
             "--actor",
             "human",
+            "--desc-file",
+            &description,
         ],
     );
     assert_eq!(code, 0, "{err}");

@@ -16,7 +16,7 @@ pub(super) fn run_brief(
     notes: &[String],
     handoff: Option<&str>,
     project: &str,
-    finish: Finish<'_>,
+    finish: Finish,
 ) -> String {
     let mut brief = format!("# {title}\n\n{description}\n\n");
     if let Some(handoff) = handoff {
@@ -34,35 +34,33 @@ pub(super) fn run_brief(
     brief
 }
 
-/// Where a card's session stops when its work is done.
+/// How far a pull request can go when a planned result of the card is a merged pull request.
+/// The card's own plan decides whether a pull request is part of its work; this is only what the
+/// board allows the session to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Finish<'a> {
-    /// The session pushes, opens a pull request, waits for CI, and merges.
+pub(crate) enum Finish {
+    /// The session may push, open a pull request, wait for CI, and merge.
     Merge,
-    /// The session pushes and opens a pull request, and never merges it (a Codex session).
+    /// The session may push and open a pull request, and never merges it (a Codex session).
     PullRequest,
-    /// The card belongs to this epic: the session ends at its commit, and the epic's run opens
-    /// the one pull request after every card is committed.
-    Commit { epic: &'a str },
     /// The board does not publish: no rule about pushing is added.
     Local,
 }
 
-impl<'a> Finish<'a> {
-    /// The finish of a card in `epic` (if any) when the board would publish its work this far.
-    pub(crate) fn for_card(epic: Option<&'a str>, publish: Publish) -> Self {
-        match (epic, publish) {
-            (Some(epic), _) => Finish::Commit { epic },
-            (None, Publish::Merge) => Finish::Merge,
-            (None, Publish::PullRequest) => Finish::PullRequest,
-            (None, Publish::Off) => Finish::Local,
+impl Finish {
+    /// The most the board lets a session publish.
+    pub(crate) fn for_publish(publish: Publish) -> Self {
+        match publish {
+            Publish::Merge => Finish::Merge,
+            Publish::PullRequest => Finish::PullRequest,
+            Publish::Off => Finish::Local,
         }
     }
 }
 
 /// The short working rules that end every first message of a card's session, with the block
-/// that says where the session stops.
-fn rules(task_id: i64, project: &str, finish: Finish<'_>) -> String {
+/// that says how the card ends and, when the board allows it, the block for a pull request.
+fn rules(task_id: i64, project: &str, finish: Finish) -> String {
     let mut rules = format!(
         "---\n\n\
          You are working on board task #{task_id}. The project's progress table is added to this \
@@ -77,34 +75,53 @@ fn rules(task_id: i64, project: &str, finish: Finish<'_>) -> String {
         crate::agent::turn_context::EXECUTION_COMMANDS
     );
     rules.push_str(&crate::agent::turn_context::working_rules(task_id, project));
+    rules.push_str(&finish_rules(task_id, project));
     match finish {
-        Finish::Merge => rules.push_str(&super::run_publish::publish_rules(task_id, project)),
-        Finish::PullRequest => {
-            rules.push_str(&super::run_publish::pull_request_rules(task_id, project))
+        Finish::Merge => {
+            rules.push_str(&pull_request_intro());
+            rules.push_str(&super::run_publish::publish_rules(task_id, project));
         }
-        Finish::Commit { epic } => rules.push_str(&commit_rules(task_id, project, epic)),
+        Finish::PullRequest => {
+            rules.push_str(&pull_request_intro());
+            rules.push_str(&super::run_publish::pull_request_rules(task_id, project));
+        }
         Finish::Local => {}
     }
     rules
 }
 
-/// The block for a card of an epic: the card ends at its commit. Only the epic's run pushes and
-/// opens the pull request, once, after every card of the epic is committed.
-fn commit_rules(task_id: i64, project: &str, epic: &str) -> String {
+/// How every card ends, whether or not it belongs to an epic: by its planned results. The card
+/// lists them in `resultPlans`; the board does not look for a pull request, the session reads
+/// the plans.
+fn finish_rules(task_id: i64, project: &str) -> String {
     format!(
-        "\n## Finish at the commit\n\n\
-         This card belongs to epic {epic}. Its pull request is opened by the epic's run, once, \
-         after every card of the epic is committed, so this card is done at its commit.\n\n\
-         1. Make one commit for the card on this branch, following the repository's AGENTS.md or \
-         CONTRIBUTING, with a conventional commit message and without any `#<number>` \
-         reference.\n\
-         2. Do not push, open a pull request, wait for CI, or merge.\n\
-         3. Check the acceptance conditions the work meets with `rap --project \"{project}\" \
-         acceptance check {task_id} <AC-n>`, record the commit in the card's history with \
-         `rap --project \"{project}\" history add {task_id} --reason \"<commit and one line>\"`, \
-         and move the card to Done with `rap --project \"{project}\" mv {task_id} done`. Then \
-         stop.\n"
+        "\n## Finish by the planned results\n\n\
+         The card lists the results it plans to deliver (`resultPlans`) and its acceptance \
+         conditions. Your work ends when you have delivered them, not at a commit.\n\n\
+         1. Deliver each planned result when its condition is reached, with \
+         `rap --project \"{project}\" result add {task_id} --plan RP-<n> --summary \"<what was \
+         made, in the user's words>\"`.\n\
+         2. Check each acceptance condition you have met and verified with \
+         `rap --project \"{project}\" acceptance check {task_id} <AC-n>`.\n\
+         3. Register the final result with `rap --project \"{project}\" result add {task_id} \
+         --final --summary \"<1 to 3 lines: what was made, in the user's words>\"`. If an \
+         acceptance condition is still unmet, the board holds the final result and asks the \
+         person; do not work around it.\n\
+         4. The card completes by itself once the final result is recorded and every planned \
+         result is delivered. Do not move the card to Done yourself, and stop after the final \
+         result.\n"
     )
+}
+
+/// Where a pull request belongs to the card's work: only when a planned result says so.
+fn pull_request_intro() -> String {
+    "\n## If a planned result is a pull request\n\n\
+     Read the card's planned results (`resultPlans`). Only when one of them says a pull request \
+     is opened or merged, follow the publish rules below and register that result after you \
+     have confirmed it (for a merge, confirm with `gh pr view <number> --json state` that it is \
+     MERGED). When no planned result mentions a pull request, do not push, open a pull request, \
+     or merge: end the card as described above.\n"
+        .to_owned()
 }
 
 /// The first message of a run that resumes the card's saved session: continue from where the
@@ -116,7 +133,7 @@ pub(super) fn continue_brief(
     description: &str,
     notes: &[String],
     project: &str,
-    finish: Finish<'_>,
+    finish: Finish,
 ) -> String {
     let mut brief = format!(
         "Continue the work of board task #{task_id} from where you left off, toward its \
@@ -174,7 +191,8 @@ pub(super) fn plan_brief(project: &str, request_id: &str, text: &str, implement:
         "{head}\
          2. When the questions are settled, decide the size of the work. If one small card does \
          it all (a change one session can finish and check), create only that card, directly in \
-         Todo, with everything the implementing session needs in its description: \
+         Todo, with everything the implementing session needs in its description, its acceptance \
+         conditions (finished behavior only) and its planned results (`rap skills task-template`): \
          `rap --project \"{project}\" add \"<title>\" --assignee ai --actor ai --desc-file <file>`. \
          Do not pass `--backlog` and do not create an epic. The board starts that card by itself \
          when you finish; do not start it, and do not move it.\n\
@@ -217,7 +235,11 @@ fn plan_brief_backlog(project: &str, request_id: &str, text: &str) -> String {
          its goal, scope, and completion conditions with `rap --project \"{project}\" epic edit \
          <EPIC-ID> --document-file <file>`. Create each task in the Backlog, in work order: \
          `rap --project \"{project}\" add \"<title>\" --assignee ai --actor ai --backlog \
-         --epic <EPIC-ID> --desc-file <file>` (a human task uses `--assignee human`). Finally set \
+         --epic <EPIC-ID> --desc-file <file>` (a human task uses `--assignee human`). Size each card to one pull request. Give every AI \
+         card acceptance conditions that state the finished behavior only (never tests or CI \
+         results) and `resultPlans` that reserve what it delivers; reserve a pull request merge \
+         in the plan of the card that needs it, and when unsure put one pull request for the epic \
+         in its last card's plan (`rap skills task-template`). Finally set \
          the order as waves with `rap --project \"{project}\" epic edit <EPIC-ID> --waves <task ids>`.\n\
          3. Register only in the Backlog. Never send a task to Todo, never start one, and never \
          move one to Doing; a person decides that on the board.\n\
@@ -313,7 +335,7 @@ mod tests {
     #[test]
     fn the_publish_block_is_in_both_briefs_only_when_enabled() {
         for on in [true, false] {
-            let finish = Finish::for_card(None, if on { Publish::Merge } else { Publish::Off });
+            let finish = Finish::for_publish(if on { Publish::Merge } else { Publish::Off });
             let fresh = run_brief(7, "Fix it", "Details.", &[], None, "Demo", finish);
             let resumed = continue_brief(7, "Fix it", "Details.", &[], "Demo", finish);
             for brief in [fresh, resumed] {
@@ -345,7 +367,7 @@ mod tests {
 
     #[test]
     fn a_codex_brief_pushes_and_opens_the_pull_request_but_never_merges() {
-        let finish = Finish::for_card(None, Publish::PullRequest);
+        let finish = Finish::for_publish(Publish::PullRequest);
         assert_eq!(finish, Finish::PullRequest);
         let fresh = run_brief(7, "Fix it", "Details.", &[], None, "Demo", finish);
         let resumed = continue_brief(7, "Fix it", "Details.", &[], "Demo", finish);
@@ -362,23 +384,46 @@ mod tests {
     }
 
     #[test]
-    fn a_card_of_an_epic_ends_at_its_commit_and_never_publishes() {
+    fn every_card_ends_by_its_planned_results_with_or_without_an_epic() {
         for publish in [Publish::Merge, Publish::PullRequest, Publish::Off] {
-            let finish = Finish::for_card(Some("RUN"), publish);
-            assert_eq!(finish, Finish::Commit { epic: "RUN" });
+            let finish = Finish::for_publish(publish);
             let fresh = run_brief(7, "Fix it", "Details.", &[], None, "Demo", finish);
             let resumed = continue_brief(7, "Fix it", "Details.", &[], "Demo", finish);
             for brief in [fresh, resumed] {
-                assert!(brief.contains("## Finish at the commit"));
-                assert!(brief.contains("This card belongs to epic RUN."));
-                assert!(brief.contains("Make one commit for the card"));
-                assert!(brief.contains("Do not push, open a pull request, wait for CI, or merge."));
-                assert!(brief.contains("`rap --project \"Demo\" mv 7 done`"));
-                assert!(!brief.contains("## Publish your work"));
-                assert!(!brief.contains("gh pr"));
-                assert!(!brief.contains("Push the branch"));
+                assert!(brief.contains("## Finish by the planned results"));
+                assert!(brief.contains("result add 7 --plan RP-<n>"));
+                assert!(brief.contains("acceptance check 7 <AC-n>"));
+                assert!(brief.contains("result add 7 --final"));
+                assert!(brief.contains("the board holds the final result and asks the person"));
+                assert!(brief.contains("Do not move the card to Done yourself"));
+                assert!(!brief.contains("## Finish at the commit"));
+                assert!(!brief.contains("opened by the epic's run"));
+                assert!(!brief.contains("mv 7 done"));
             }
         }
+    }
+
+    #[test]
+    fn a_pull_request_is_part_of_the_work_only_when_a_planned_result_says_so() {
+        for (publish, merges) in [(Publish::Merge, true), (Publish::PullRequest, false)] {
+            let brief = run_brief(
+                7,
+                "Fix it",
+                "Details.",
+                &[],
+                None,
+                "Demo",
+                Finish::for_publish(publish),
+            );
+            assert!(brief.contains("## If a planned result is a pull request"));
+            assert!(brief.contains("Only when one of them says a pull request"));
+            assert!(brief.contains("do not push, open a pull request, or merge"));
+            assert!(brief.contains("`gh pr view <number> --json state`"));
+            assert_eq!(brief.contains("gh pr merge <number> --merge"), merges);
+        }
+        let local = run_brief(7, "Fix it", "Details.", &[], None, "Demo", Finish::Local);
+        assert!(!local.contains("If a planned result is a pull request"));
+        assert!(!local.contains("gh pr"));
     }
 
     #[test]

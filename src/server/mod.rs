@@ -19,6 +19,7 @@ mod launch;
 mod messages;
 mod messages_answer;
 mod messages_send;
+mod notice_actions;
 pub(crate) mod notification_settings;
 pub(crate) mod preferences;
 pub mod push_delivery;

@@ -6,6 +6,7 @@ import {
   rapBinary,
   rapEnv,
   connectFixtureAgent,
+  defaultAcceptanceBody,
   rapCatalogOk,
   rapOk,
   makeHome,
@@ -76,8 +77,8 @@ test('project setup, progress hook, indefinite question, auto-Done, and AI write
 
     const projectArgs = (args: string[]) => ['--project', project, ...args];
     rapOk(project, ['epic', 'add', 'RELEASE', '--name', 'Release work', '--actor', 'human'], home);
-    rapOk(project, ['add', 'Publish release', '--epic', 'RELEASE', '--assignee', 'ai', '--actor', 'human', `--desc=Private task body for progress omission check.`], home);
-    rapOk(project, ['add', 'Prepare release notes', '--epic', 'RELEASE', '--assignee', 'ai', '--actor', 'human', `--desc=Another private task body.`], home);
+    rapOk(project, ['add', 'Publish release', '--epic', 'RELEASE', '--assignee', 'ai', '--actor', 'human', `--desc=---\nacceptance:\n  - id: AC-1\n    text: Release plan confirmed\n    done: false\n---\nPrivate task body for progress omission check.`], home);
+    rapOk(project, ['add', 'Prepare release notes', '--epic', 'RELEASE', '--assignee', 'ai', '--actor', 'human', `--desc=${defaultAcceptanceBody}Another private task body.`], home);
     connectFixtureAgent(home, project);
     const tasks = JSON.parse(rapOk(project, ['ls', '--json'], home).stdout).tasks as Array<{ id: number; title: string }>;
     const publish = tasks.find((task) => task.title === 'Publish release')!.id;
@@ -105,8 +106,9 @@ test('project setup, progress hook, indefinite question, auto-Done, and AI write
     const taskFile = path.join(workspace(project, home).folder, 'tasks', String(publish), 'TASK.md');
     const taskBeforeAcceptance = readFileSync(taskFile, 'utf8');
     const taskWithAcceptance = taskBeforeAcceptance
-      .replace(/^---\n/, '---\nacceptance:\n  - id: AC-1\n    text: Release plan confirmed\n    done: false\n')
-      .replace('Private task body for progress omission check.', 'Publish the approved release.');
+      .replace('Private task body for progress omission check.', 'Publish the approved release.')
+      // A final result is held while a condition is open, so the condition is done before it is recorded.
+      .replace('done: false', 'done: true');
     replaceFileAtomically(taskFile, taskWithAcceptance);
     rapOk(project, ['mv', String(publish), 'doing', '--actor', 'ai', '--reason', 'Preparing release'], home);
     serve = await startServe(home);
@@ -120,9 +122,7 @@ test('project setup, progress hook, indefinite question, auto-Done, and AI write
       return JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task.awaitingAnswer;
     }).toBe(true);
 
-    // Completing the condition cannot auto-Done a card while it is waiting for a human answer.
-    const taskWhilePending = readFileSync(taskFile, 'utf8');
-    replaceFileAtomically(taskFile, taskWhilePending.replace('done: false', 'done: true'));
+    // A card with every condition done is not moved to Done while it waits for a human answer.
     expect((await page.request.post(new URL('/api/notify', serve.url).toString())).status()).toBe(204);
     expect(JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task.acceptance)
       .toEqual([{ id: 'AC-1', text: 'Release plan confirmed', done: true }]);
@@ -146,6 +146,8 @@ test('project setup, progress hook, indefinite question, auto-Done, and AI write
     const completed = await waitResult;
     expect(completed.code, completed.stderr).toBe(0);
     expect(completed.stdout).toContain('Choose Plan A and publish after review.');
+    // The card completes only once its final result is recorded and every planned result is delivered.
+    rapOk(project, ['result', 'add', String(publish), '--final', '--summary', 'The release plan is confirmed.', '--actor', 'ai'], home);
     await expect.poll(() => JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task.taskStatus)
       .toBe('done');
     const shown = JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task;

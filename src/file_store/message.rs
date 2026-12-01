@@ -40,6 +40,9 @@ pub struct Message {
     /// The planning of a request that names no card; absent for everything else.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plan: Option<PlanView>,
+    /// A question that needs no answer: the work goes on. Absent for everything else.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub notice: bool,
 }
 
 /// What the two kinds have in common.
@@ -81,6 +84,7 @@ impl MessageSource for Question<'_> {
             tasks: q.tasks.clone(),
             epic_id: None,
             plan: None,
+            notice: q.notice,
         }
     }
 }
@@ -110,6 +114,7 @@ impl MessageSource for Request<'_> {
             tasks: Vec::new(),
             epic_id: None,
             plan: r.plan.clone(),
+            notice: false,
         }
     }
 }

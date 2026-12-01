@@ -151,7 +151,7 @@ const fn entry(
     }
 }
 
-/// An AI task has all its conditions met and no final result.
+/// An AI task has all its conditions met and no final result: the final result is what completes it.
 fn final_result(facts: &Facts) -> Vec<Finding> {
     let Some(progress) = facts.progress else {
         return Vec::new();
@@ -162,11 +162,11 @@ fn final_result(facts: &Facts) -> Vec<Finding> {
         .map(|task| {
             Finding::new(match facts.lang {
                 Lang::En => format!(
-                    "Task #{id} has all conditions met but no final result: record `rap result add {id} --final ...`.",
+                    "Task #{id} has all conditions met but no final result: record `rap result add {id} --final ...`. The card completes when the final result is recorded and every planned result is delivered.",
                     id = task.id
                 ),
                 Lang::Ja => format!(
-                    "タスク #{id} は受け入れ条件がすべて満たされていますが、最終成果が記録されていません。`rap result add {id} --final ...` で記録してください。",
+                    "タスク #{id} は受け入れ条件がすべて満たされていますが、最終成果が記録されていません。`rap result add {id} --final ...` で記録してください。最終成果を記録し、予約した成果がすべて届くと、カードは完了します。",
                     id = task.id
                 ),
             })

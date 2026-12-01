@@ -54,13 +54,20 @@ pub fn question_in_chat(facts: &Facts) -> Vec<Finding> {
     ))]
 }
 
-/// The turn asked with `--no-wait` and never waited for the answer.
+/// The ask returns at once and is a decision: `--no-wait --kind decision`. A plain `--no-wait`
+/// posts a notice, which nothing waits on.
+fn asks_decision_without_waiting(call: &Call) -> bool {
+    let words = tokens(&call.command);
+    is_real_ask(call)
+        && words.contains(&"--no-wait")
+        && (words.contains(&"--kind=decision")
+            || words.windows(2).any(|w| w == ["--kind", "decision"]))
+}
+
+/// The turn asked a decision with `--no-wait --kind decision` and never waited for the answer.
 pub fn question_wait(facts: &Facts) -> Vec<Finding> {
     let calls = facts.calls();
-    let Some(last_ask) = calls
-        .iter()
-        .rposition(|c| is_real_ask(c) && tokens(&c.command).contains(&"--no-wait"))
-    else {
+    let Some(last_ask) = calls.iter().rposition(asks_decision_without_waiting) else {
         return Vec::new();
     };
     if calls[last_ask..]
@@ -70,8 +77,8 @@ pub fn question_wait(facts: &Facts) -> Vec<Finding> {
         return Vec::new();
     }
     vec![Finding::new(facts.lang.pick(
-        "You asked with `--no-wait` and never waited. Wait for the answer with `rap message wait <Q-id>` in the background, or explain why you do not.",
-        "`--no-wait` で質問しましたが、回答を待っていません。バックグラウンドで `rap message wait <Q-id>` を実行して回答を待つか、待たない理由を説明してください。",
+        "You asked a decision with `--no-wait --kind decision` and never waited. Wait for the answer with `rap message wait <Q-id>` in the background, or explain why you do not.",
+        "`--no-wait --kind decision` で質問しましたが、回答を待っていません。バックグラウンドで `rap message wait <Q-id>` を実行して回答を待つか、待たない理由を説明してください。",
     ))]
 }
 

@@ -9,6 +9,10 @@ use std::path::Path;
 use common::{Running, json_ok, rap};
 use serde_json::{Value, json};
 
+/// A description with one acceptance condition: a card created in Todo for the AI needs one.
+const DESC_ARG: &str =
+    "--desc=---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n";
+
 fn run(home: &Path, args: &[&str]) -> Value {
     let mut all = vec!["--project", "Demo"];
     all.extend(args);
@@ -46,6 +50,7 @@ impl Board {
                     "ai",
                     "--actor",
                     "ai",
+                    DESC_ARG,
                     "--epic",
                     "PLAN",
                 ],
@@ -60,6 +65,7 @@ impl Board {
                 "ai",
                 "--actor",
                 "ai",
+                DESC_ARG,
                 "--epic",
                 "OTHER",
             ],

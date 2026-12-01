@@ -103,7 +103,7 @@ rap --project "My project" result ls 1
 
 ### タスクを終える
 
-終えるには、`edit`でタスク本文に検証を保存し、検証した条件ごとに`rap --project "My project" acceptance check 1 AC-1`を実行します。Doing以降の`TASK.md`は直接編集しません。サーバーが対象のAI担当タスクを自動で完了に移すので（サーバーはHookや待つコマンドが必要なときに起動します）、`mv ... done --actor ai`は実行しません。規則は[Markdownファイルの形式](./file-format)を参照してください。完了したタスクはエージェントから読み取り専用で、作業が必要になったら、ユーザーが再開できます。
+終えるには、`edit`でタスク本文に検証を保存し、検証した条件ごとに`rap --project "My project" acceptance check 1 AC-1`を実行し、最後に`rap --project "My project" result add 1 --final --summary "何ができたかを1〜3行で"`で最終の成果を記録します。`--plan`なしの`--final`は、タスクの最終の予定を届けます。応答の`remainingPlans`は、まだ届いていない成果の予定で、残りがなくなるとタスクは完了します。完了条件が1つでも残っていると、ボードは最終の成果を保留にして人に尋ね、コマンドは`final_result_held`で失敗して、待つ質問を示します。Doing以降の`TASK.md`は直接編集しません。サーバーは、最終の成果が記録され、予約した成果がすべて届くと、対象のAI担当タスクを自動で完了に移すので（サーバーはHookや待つコマンドが必要なときに起動します）、`mv ... done --actor ai`は実行しません。規則は[Markdownファイルの形式](./file-format)を参照してください。完了したタスクはエージェントから読み取り専用で、作業が必要になったら、ユーザーが再開できます。
 
 ### 質問する
 
@@ -113,7 +113,7 @@ rap --project "My project" result ls 1
 rap --project "My project" message ask --actor ai --task 1 --questions-json - --json < questions.json
 ```
 
-`answered`（終了コード0）、`timeout`（終了コード5。質問は未回答のまま残る）、`withdrawn`（終了コード6）のいずれかで終わります。待ち直すには`message wait Q-12 Q-13`を使います。待機にはサーバーが必要です。動いていなければ、質問を保存する前にコマンドが裏で起動します。`--no-wait`を付けると、質問を登録してすぐに戻り、サーバーも要りません。回答の記録、メッセージの確認、質問の取り下げ、タスクからの参照の変更には、それぞれ`message answer`、`message ls`と`message show`、`message withdraw`、`message link`と`message unlink`を使います。人からエージェントへの依頼には`message send`と`message accept`を使います。`message send --task <id>`は、依頼をカードへのノートとして送り、`message ack`は自分のカードのノートを確認済みにします。質問には`images`で画像ファイルのパスを並べて添えられ、コマンドが質問と一緒に保存します。質問の形式と各コマンドは[判断依頼](../delegate/decisions)を参照してください。`progress`は、おすすめのタスクを最大3件`nextTasks`として返します（[エピックと進行表](../watch/epics#進行表を読む)を参照）。エピックと進行表は[エピックと進行表](../watch/epics)を参照してください。
+`answered`（終了コード0）、`timeout`（終了コード5。質問は未回答のまま残る）、`withdrawn`（終了コード6）のいずれかで終わります。待ち直すには`message wait Q-12 Q-13`を使います。待機にはサーバーが必要です。動いていなければ、質問を保存する前にコマンドが裏で起動します。`--no-wait`を付けると、質問を登録してすぐに戻り、サーバーも要りません。`--no-wait`だけなら通知（答えが要らない質問で、判断とは別に表示されます）になり、`--no-wait --kind decision`なら、あとで待つ判断として登録します。`--kind decision|notice`で種類を指定でき、通知には`--no-wait`が必要です。回答の記録、メッセージの確認、質問の取り下げ、タスクからの参照の変更には、それぞれ`message answer`、`message ls`と`message show`、`message withdraw`、`message link`と`message unlink`を使います。人からエージェントへの依頼には`message send`と`message accept`を使います。`message send --task <id>`は、依頼をカードへのノートとして送り、`message ack`は自分のカードのノートを確認済みにします。質問には`images`で画像ファイルのパスを並べて添えられ、コマンドが質問と一緒に保存します。質問の形式と各コマンドは[判断依頼](../delegate/decisions)を参照してください。`progress`は、おすすめのタスクを最大3件`nextTasks`として返します（[エピックと進行表](../watch/epics#進行表を読む)を参照）。エピックと進行表は[エピックと進行表](../watch/epics)を参照してください。
 
 ## スリープモード {#sleep-mode}
 

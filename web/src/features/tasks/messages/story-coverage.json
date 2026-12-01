@@ -321,6 +321,31 @@
           "exclusion": "BackButton is the way back to the list inside the opened message of MessagesSurface; the MessageCenter Stories press it, and it has no state of its own."
         },
         {
+          "name": "NoticeNote",
+          "stories": [
+            {
+              "id": "task-messages-messagenotice--notice-in-list",
+              "states": ["notice marked apart", "not counted as unanswered", "japanese"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-messagenotice--notice-open",
+              "states": [
+                "notice opened",
+                "work continues note",
+                "no blocked cards",
+                "got it is the default"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-messagenotice--notice-open-en-dark",
+              "states": ["english", "dark", "redo and stop choices"],
+              "interaction": true
+            }
+          ]
+        },
+        {
           "name": "DetailState",
           "stories": [],
           "exclusion": "DetailState is the loading and failed line of the opened message of MessagesSurface; it shows only inside it, and the MessageCenter tests cover its two states."

@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../helpers/fixtures";
-import { rapOk, listTasks, mainProject, nextTaskId, resetBoard } from "../helpers/rap";
+import { rapOk, listTasks, mainProject, nextTaskId, resetBoard, defaultAcceptanceBody } from "../helpers/rap";
 import { resetPreferences } from "../helpers/preferences";
 
 // When a person sends a Backlog card to Todo, the other Backlog cards of its epic go with it in one request.
@@ -24,7 +24,7 @@ function seedEpics() {
 		["Loose plan", null],
 	] as const;
 	for (const [title, epic] of plan) {
-		const args = ["add", title, "--assignee", "ai", "--actor", "ai", "--backlog"];
+		const args = ["add", title, `--desc=${defaultAcceptanceBody}`, "--assignee", "ai", "--actor", "ai", "--backlog"];
 		if (epic) args.push("--epic", epic);
 		rapOk(mainProject, args);
 	}

@@ -38,6 +38,9 @@ pub(super) fn release_stale_runs(state: &Arc<AppState>) {
                     if let Err(error) = store.sweep_orchestrators(&id, now) {
                         eprintln!("Orchestrators of project {name} were not swept: {error}");
                     }
+                    if let Err(error) = store.close_expired_notices(&id, now) {
+                        eprintln!("Notices of project {name} were not closed: {error}");
+                    }
                 }
             })
             .await;

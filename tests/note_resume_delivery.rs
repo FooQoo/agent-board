@@ -72,7 +72,7 @@ impl Board {
                 &project,
                 NewTask {
                     title: "Work".into(),
-                    description: "do it".into(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\ndo it".into(),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,
@@ -353,7 +353,7 @@ fn a_note_resume_refuses_missing_execution_role_and_deleted_agent_with_clear_rea
             project,
             NewTask {
                 title: "Unassigned".into(),
-                description: "do it".into(),
+                description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\ndo it".into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,

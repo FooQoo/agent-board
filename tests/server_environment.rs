@@ -117,7 +117,7 @@ fn monitor_fixture_restores_parent_environment_and_does_not_clear_it_at_shutdown
     let _restore = EnvironmentRestore::capture();
     let parent = tempfile::tempdir().unwrap();
     let next_parent = tempfile::tempdir().unwrap();
-    let home = support::home();
+    let home = home();
     set_home(parent.path());
     let server = support::Running::start(home.path());
     let after_start = std::env::var_os("RAP_HOME");
@@ -136,7 +136,7 @@ fn failed_monitor_fixture_start_restores_parent_environment() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|error| error.into_inner());
     let _restore = EnvironmentRestore::capture();
     let parent = tempfile::tempdir().unwrap();
-    let home = support::home();
+    let home = home();
     let _busy = LifecycleGuard::acquire(home.path()).unwrap();
     set_home(parent.path());
     let failed = std::panic::catch_unwind(|| support::Running::start(home.path()));
@@ -147,4 +147,30 @@ fn failed_monitor_fixture_start_restores_parent_environment() {
     );
     assert_eq!(after_failure.as_deref(), Some(parent.path().as_os_str()));
     assert!(!parent.path().join("serve.json").exists());
+}
+
+/// A project with one AI card that already has an acceptance condition, so it may sit in Todo.
+fn home() -> tempfile::TempDir {
+    use remote_agent_project::domain::{Actor, Assignee, NewTask};
+    use remote_agent_project::file_store::FileStore;
+    let home = tempfile::tempdir().unwrap();
+    let files = FileStore::open(&home.path().join("shared"));
+    let id = files
+        .create_project("monitor", chrono::Utc::now())
+        .unwrap()
+        .id;
+    files
+        .create_task(
+            &id,
+            NewTask {
+                title: "Sample".into(),
+                description: "---\nacceptance:\n  - id: AC-1\n    text: Verify\n    done: false\n---\n\n## 作業内容\n\nRead-only fixture\n".into(),
+                assignee: Assignee::Ai,
+                actor: Actor::Human,
+                draft: None,
+            },
+            chrono::Utc::now(),
+        )
+        .unwrap();
+    home
 }

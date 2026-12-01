@@ -4,6 +4,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_yaml_ng::Value;
 
+use super::kind::QuestionKind;
 use super::model::{AnswerVia, Message, Question, Reply, Request};
 use super::note::{Delivery, DeliveryWay};
 use crate::domain::Actor;
@@ -59,6 +60,8 @@ struct QuestionFront {
     urgent: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     approval: Option<super::approval::Approval>,
+    #[serde(default, skip_serializing_if = "QuestionKind::is_decision")]
+    kind: QuestionKind,
     #[serde(default)]
     reply: Option<ReplyFront>,
     #[serde(default, with = "crate::clock::serde_opt_utc")]
@@ -155,6 +158,7 @@ pub fn parse_message(id: &str, text: &str) -> Result<Message, Defect> {
                 brainstorm: f.brainstorm,
                 urgent: f.urgent,
                 approval: f.approval,
+                kind: f.kind,
             }))
         }
         Some("human") => {
@@ -199,6 +203,7 @@ pub fn render_message(message: &Message) -> Result<String, Defect> {
                 brainstorm: q.brainstorm.clone(),
                 urgent: q.urgent.clone(),
                 approval: q.approval.clone(),
+                kind: q.kind,
                 reply: q.reply.as_ref().map(|r| ReplyFront {
                     choice: r.choice.clone(),
                     text: r.text.clone(),
@@ -312,6 +317,7 @@ mod tests {
             brainstorm: None,
             urgent: None,
             approval: None,
+            kind: QuestionKind::Decision,
         };
         let written = render_message(&Message::Question(q.clone())).unwrap();
         assert!(written.contains("via: cli") && !written.contains("choice:"));

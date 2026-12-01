@@ -23,7 +23,8 @@ fn pending_fixture() -> tempfile::TempDir {
             &project,
             NewTask {
                 title: "Doing question".into(),
-                description: String::new(),
+                // An AI card needs an acceptance condition to start.
+                description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nDo it.\n".into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,

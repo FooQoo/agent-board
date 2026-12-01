@@ -12,7 +12,7 @@ use common::rap;
 use serde_json::{Value, json};
 use std::path::Path;
 
-const PLANS: &str = "---\nacceptance:\n  - id: AC-1\n    text: The report is complete\n    done: false\nresultPlans:\n  - content: A screenshot of the layout\n    condition: When the layout is fixed\n  - content: The working endpoint\n    condition: When the endpoint answers its first request\n  - content: The finished report\n    condition: When every condition is met\n    final: true\n---\n\nBody.\n";
+const PLANS: &str = "---\nacceptance:\n  - id: AC-1\n    text: The report is complete\n    done: true\nresultPlans:\n  - content: A screenshot of the layout\n    condition: When the layout is fixed\n  - content: The working endpoint\n    condition: When the endpoint answers its first request\n  - content: The finished report\n    condition: When every condition is met\n    final: true\n---\n\nBody.\n";
 
 const FINAL_ONLY: &str = "---\nacceptance:\n  - id: AC-1\n    text: Done\n    done: true\nresultPlans:\n  - content: The finished report\n    condition: When every condition is met\n    final: true\n---\n\nBody.\n";
 
@@ -197,9 +197,9 @@ fn an_unknown_plan_or_a_plan_of_another_task_is_refused() {
         error_code(h, "2", &["--plan", "RP-9", "--summary", "S"]),
         "result_plan_not_found"
     );
-    // Task 1 has no plans: RP-1 belongs to task 2.
+    // Task 1 has at most its default final plan RP-1: RP-2 belongs to task 2.
     assert_eq!(
-        error_code(h, "1", &["--plan", "RP-1", "--summary", "S"]),
+        error_code(h, "1", &["--plan", "RP-2", "--summary", "S"]),
         "result_plan_not_found"
     );
     assert_eq!(run(h, &["result", "ls", "1"])["results"], json!([]));

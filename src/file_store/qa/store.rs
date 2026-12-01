@@ -140,18 +140,19 @@ impl QaIndex {
     pub fn is_waiting(&self, question_ids: &[String], questions_error: bool) -> bool {
         questions_error
             || question_ids.iter().any(|id| match self.find(id) {
-                Some(Message::Question(q)) => q.state() == super::MessageState::Open,
+                Some(Message::Question(q)) => q.is_open_decision(),
                 Some(Message::Request(_)) => false,
                 None => self.broken,
             })
     }
 
-    /// The questions without a reply among these references, lowest number first.
+    /// The decisions without a reply among these references, lowest number first. A notice is
+    /// not among them: nothing waits on it.
     pub fn open_among(&self, question_ids: &[String]) -> Vec<&Question> {
         let mut open: Vec<_> = question_ids
             .iter()
             .filter_map(|id| self.question(id))
-            .filter(|q| q.state() == super::MessageState::Open)
+            .filter(|q| q.is_open_decision())
             .collect();
         open.sort_by_key(|q| question_number(&q.id).unwrap_or(i64::MAX));
         open

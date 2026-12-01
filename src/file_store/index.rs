@@ -232,12 +232,14 @@ mod tests {
         let store = FileStore::open(&shared);
         let now = Utc.with_ymd_and_hms(2026, 10, 10, 1, 0, 0).unwrap();
         let id = store.create_project("Alpha", now).unwrap().id;
-        let new_task = |title: &str| NewTask {
+        let new_task = |title: &str| {
+            NewTask {
             title: title.into(),
-            description: "Body".into(),
+            description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nBody\n".into(),
             assignee: Assignee::Ai,
             actor: Actor::Human,
             draft: None,
+        }
         };
         store.create_task(&id, new_task("First"), now).unwrap();
         let mut index = ProjectIndex::default();

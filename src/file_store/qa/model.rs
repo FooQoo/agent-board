@@ -73,6 +73,9 @@ pub struct Question {
     /// Set when a chat asks to become an orchestrator: the question is then written by the
     /// board, is always urgent, and only a person approves or denies it.
     pub approval: Option<super::approval::Approval>,
+    /// A decision waits for an answer; a notice tells the person what the agent decided and
+    /// went on with, so no task waits on it.
+    pub kind: super::kind::QuestionKind,
 }
 
 /// A request a person sends an agent.
@@ -126,6 +129,16 @@ impl MessageState {
 }
 
 impl Question {
+    /// Whether this is a notice: the work goes on without an answer.
+    pub fn is_notice(&self) -> bool {
+        self.kind == super::kind::QuestionKind::Notice
+    }
+
+    /// Whether the work waits for a reply: a decision that is open.
+    pub fn is_open_decision(&self) -> bool {
+        !self.is_notice() && self.state() == MessageState::Open
+    }
+
     /// The reply no agent has taken in yet.
     pub fn unaccepted_reply(&self) -> Option<&Reply> {
         self.reply.as_ref().filter(|reply| reply.unaccepted())

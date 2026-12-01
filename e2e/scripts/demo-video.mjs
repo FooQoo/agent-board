@@ -80,7 +80,7 @@ function seed(home, text) {
   const e = text.earlier;
   // Earlier work, so the board is not empty: two finished cards and one of yours still to do.
   run('add', e.doneHuman, '--assignee', 'human', '--actor', 'human');
-  run('add', e.doneAi, '--assignee', 'ai', '--actor', 'human');
+  run('add', e.doneAi, '--assignee', 'ai', '--actor', 'human', `--desc=${markdown(text, 0)}`);
   connectSampleAgent(home, project);
   run('mv', '2', 'doing', '--actor', 'ai');
   run('add', e.todoHuman, '--assignee', 'human', '--actor', 'human', `--desc=${text.pricingBody}`);
@@ -263,7 +263,7 @@ async function record(browser, locale, tmp) {
     // 3. The agent asks what only you can decide, and you answer on the card.
     await caption(page, text.captions[2]);
     await page.waitForTimeout(900);
-    run('message', 'ask', '--actor', 'ai', '--task', String(heroId), '--no-wait', '--questions-json', JSON.stringify({
+    run('message', 'ask', '--actor', 'ai', '--task', String(heroId), '--no-wait', '--kind', 'decision', '--questions-json', JSON.stringify({
       questions: [{ body: text.question, choices: text.choices.map(([id, label]) => ({ id, label })) }],
     }));
     const answerButton = page.locator(`[data-decision-answer][data-task-id="${heroId}"]`);
@@ -305,6 +305,8 @@ async function record(browser, locale, tmp) {
     run('state', String(heroId), 'running', '--actor', 'ai', '--reason', text.reasons.resume);
     await expect(lanes.nth(2).getByRole('button', { name: new RegExp(`^#${heroId}(?!\\d)`) })).toBeVisible();
     await page.waitForTimeout(1600);
+    // The card completes when the final result is recorded and every condition is checked.
+    run('result', 'add', String(heroId), '--final', `--summary=${text.reasons.running}`, '--actor', 'ai');
     for (let done = 1; done <= 3; done++) {
       run('edit', String(heroId), `--desc=${markdown(text, done)}`);
       if (done < 3) {

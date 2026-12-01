@@ -83,21 +83,67 @@ fn plans_get_stable_ids_when_the_task_is_created_and_survive_a_start() {
 fn a_task_can_have_only_a_final_plan_or_none_at_all() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
-    let only_final = "---\nresultPlans:\n  - id: RP-7\n    content: The report\n    condition: When done\n    final: true\n---\n\nBody.\n";
+    let only_final = "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\nresultPlans:\n  - id: RP-7\n    content: The report\n    condition: When done\n    final: true\n---\n\nBody.\n";
     assert_eq!(add(home.path(), only_final).0, 0);
     assert_eq!(
         plans(&show(home.path(), "2")),
         json!([{"id": "RP-7", "content": "The report", "condition": "When done", "final": true, "deliveredResultVersion": null}]),
         "a given ID is kept"
     );
-    let only_intermediate = "---\nresultPlans:\n  - content: A\n    condition: B\n---\n\nBody.\n";
+    // Creating the card keeps the plans as given; the store adds the default final plan when the
+    // card starts.
+    let only_intermediate = "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\nresultPlans:\n  - content: A\n    condition: B\n---\n\nBody.\n";
     assert_eq!(add(home.path(), only_intermediate).0, 0);
-    assert_eq!(plans(&show(home.path(), "3"))[0]["final"], false);
+    assert_eq!(plans(&show(home.path(), "3")).as_array().unwrap().len(), 1);
+    let secret = connect_default_agent(home.path(), "Demo");
+    let (code, _, err) = rap_with_connection(
+        home.path(),
+        &secret,
+        &[
+            "--project",
+            "Demo",
+            "mv",
+            "3",
+            "doing",
+            "--actor",
+            "ai",
+            "--reason",
+            "Starting.",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+    let mixed = plans(&show(home.path(), "3"));
+    assert_eq!(mixed.as_array().unwrap().len(), 2);
+    assert_eq!(mixed[0]["final"], false);
+    assert_eq!(mixed[1]["id"], "RP-2");
+    assert_eq!(mixed[1]["final"], true);
 
-    assert_eq!(add(home.path(), "No frontmatter at all.").0, 0);
+    // A card with no plans at all waits in the Backlog.
+    let file = home.path().join("desc.md");
+    std::fs::write(&file, "No frontmatter at all.").unwrap();
+    let (code, _, err) = rap(
+        home.path(),
+        &[
+            "--project",
+            "Demo",
+            "add",
+            "Plain",
+            "--assignee",
+            "ai",
+            "--actor",
+            "human",
+            "--backlog",
+            "--desc-file",
+            file.to_str().unwrap(),
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
     let plain = show(home.path(), "4");
     assert_eq!(plans(&plain), json!([]));
     assert_eq!(plain["resultPlansError"], false);
+    // Straight into Todo it is refused: there is no acceptance condition.
+    let (code, _) = add(home.path(), "No frontmatter at all.");
+    assert_eq!(code, 1);
 }
 
 #[test]
@@ -111,7 +157,12 @@ fn empty_content_or_condition_and_a_second_final_are_input_errors() {
         "---\nresultPlans:\n  - {content: a, condition: b, final: true}\n  - {content: c, condition: d, final: true}\n---\n",
         "---\nresultPlans:\n  - {id: RP-1, content: a, condition: b}\n  - {id: RP-1, content: c, condition: d}\n---\n",
     ] {
-        let (code, err) = add(home.path(), bad);
+        let bad = bad.replacen(
+            "---\n",
+            "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n",
+            1,
+        );
+        let (code, err) = add(home.path(), &bad);
         assert_ne!(code, 0, "{bad}");
         assert!(err.contains("resultPlans"), "{err}");
     }

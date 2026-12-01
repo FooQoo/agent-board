@@ -51,7 +51,7 @@ impl Fx {
                 &self.project,
                 NewTask {
                     title: "work".into(),
-                    description: String::new(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n".into(),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,
@@ -627,7 +627,9 @@ fn a_card_of_an_archived_agent_cannot_enter_doing_until_it_is_reassigned() {
             &fx.project,
             NewTask {
                 title: "work".into(),
-                description: String::new(),
+                description:
+                    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n"
+                        .into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,
@@ -707,7 +709,7 @@ fn a_task_resolves_to_the_tool_of_its_agent() {
                 &fx.project,
                 NewTask {
                     title: title.into(),
-                    description: String::new(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n".into(),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,
@@ -1064,7 +1066,9 @@ fn ai_task(fx: &Fx) -> i64 {
             &fx.project,
             NewTask {
                 title: "work".into(),
-                description: String::new(),
+                description:
+                    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n"
+                        .into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,

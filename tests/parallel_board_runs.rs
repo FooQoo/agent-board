@@ -52,7 +52,8 @@ impl Fx {
                 &self.project,
                 NewTask {
                     title: "work".into(),
-                    description: String::new(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nPlan.\n"
+                        .to_string(),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,
@@ -63,15 +64,6 @@ impl Fx {
             .id;
         self.store
             .assign_task_agent(&self.project, id, Some("A-1"), t0())
-            .unwrap();
-        self.store
-            .edit_task(
-                &self.project,
-                id,
-                None,
-                Some("---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nPlan.\n"),
-                t0(),
-            )
             .unwrap();
         id
     }

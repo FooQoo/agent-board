@@ -111,6 +111,7 @@ fn read_legacy(dirs: &[PathBuf]) -> Found {
                     brainstorm: None,
                     urgent: None,
                     approval: None,
+                    kind: Default::default(),
                 };
                 if question_defect(&question).is_some() {
                     found.dropped.push(old.id);

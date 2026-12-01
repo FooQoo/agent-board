@@ -21,6 +21,11 @@ use remote_agent_project::file_store::projection::{
 };
 use remote_agent_project::file_store::validate::EpicId;
 
+/// A card text with one open acceptance condition, which an AI card in Todo needs.
+fn with_condition(body: &str) -> String {
+    format!("---\nacceptance:\n  - id: AC-1\n    text: Done\n    done: false\n---\n{body}")
+}
+
 fn at(minute: u32) -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, 10, 1, 0, 0).unwrap()
         + chrono::Duration::minutes(i64::from(minute))
@@ -60,7 +65,7 @@ impl Fx {
                 &project,
                 NewTask {
                     title: "First".into(),
-                    description: common::BODY.into(),
+                    description: with_condition(common::BODY),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,
@@ -503,7 +508,7 @@ fn add_second_task(fx: &Fx) {
             &fx.project,
             NewTask {
                 title: "Second".into(),
-                description: common::BODY.into(),
+                description: with_condition(common::BODY),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,

@@ -31,6 +31,8 @@ export const backlogEn = {
     sending: 'Sending…',
     partial: 'Sent {{sent}} of {{total}} cards. {{failed}} could not be sent.',
     failed: 'Could not send to Todo. Nothing was changed.',
+    acceptanceRequired:
+      'Could not send to Todo. An AI card needs at least one acceptance condition first. Add one in the card, then send it again.',
     move: {
       confirmTitle: 'Move to {{lane}}',
       confirmScope_one: 'Move the {{count}} selected card to {{lane}}.',
@@ -40,6 +42,8 @@ export const backlogEn = {
       confirm: 'Move to {{lane}}',
       partial: 'Moved {{sent}} of {{total}} cards. {{failed}} could not be moved.',
       failed: 'Could not move to {{lane}}. Nothing was changed.',
+      acceptanceRequired:
+        'Could not move to {{lane}}. An AI card needs at least one acceptance condition first. Add one in the card, then move it again.',
     },
     detail: {
       heading: 'Backlog',

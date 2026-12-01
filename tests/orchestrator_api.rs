@@ -94,6 +94,8 @@ fn ask_as(home: &Path, secret: Option<&str>) -> i32 {
         "--questions-json",
         &json,
         "--no-wait",
+        "--kind",
+        "decision",
     ];
     match secret {
         Some(secret) => rap_with_connection(home, secret, &args).0,

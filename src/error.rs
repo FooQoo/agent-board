@@ -59,6 +59,13 @@ pub enum CliError {
         plan: String,
         version: u32,
     },
+    /// `result add --final` while the task has unmet acceptance conditions: the final result is
+    /// held, not saved, and `question_id` asks the person what to do with the conditions.
+    FinalResultHeld {
+        id: i64,
+        question_id: String,
+        unmet: Vec<String>,
+    },
     TaskArchived {
         id: i64,
     },
@@ -173,6 +180,10 @@ pub enum CliError {
     AcceptanceUnmet {
         id: i64,
         unmet: Vec<String>,
+    },
+    /// An AI card without acceptance conditions was sent to Todo or moved to Doing.
+    AcceptanceRequired {
+        id: i64,
     },
     /// A draft operation was applied to a task that is not a draft.
     TaskNotDraft {

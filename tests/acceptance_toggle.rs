@@ -1,7 +1,7 @@
 //! A person checking or unchecking one acceptance condition over HTTP: only
 //! that condition changes, the latest file wins over what the person loaded
 //! except for the condition they chose, the history records it, an AI task
-//! whose conditions are then all met moves to Done, and Done stays Done.
+//! whose conditions are all met and whose final result is recorded moves to Done, and Done stays Done.
 
 mod common;
 
@@ -195,8 +195,29 @@ fn an_ai_task_moves_to_done_when_a_person_checks_the_last_condition() {
     let (home, pid, id) = setup("ai");
     let server = Running::start(home.path());
     assert_eq!(toggle(&server, &pid, id, "AC-1", true).status, 200);
-    assert_eq!(status(home.path(), id), "doing");
     assert_eq!(toggle(&server, &pid, id, "AC-2", true).status, 200);
+    assert_eq!(status(home.path(), id), "doing");
+    // The card completes when its final result is recorded, every planned result is delivered, and
+    // every condition is met: checking the last condition alone does not move it, and a final
+    // result is held while a condition is open.
+    let secret = common::connect_default_agent(home.path(), "Demo");
+    let (code, _, err) = common::rap_with_connection(
+        home.path(),
+        &secret,
+        &[
+            "--project",
+            "Demo",
+            "result",
+            "add",
+            &id.to_string(),
+            "--final",
+            "--summary",
+            "The plan is done.",
+            "--actor",
+            "ai",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
     let deadline = Instant::now() + Duration::from_secs(20);
     while status(home.path(), id) != "done" {
         assert!(Instant::now() < deadline, "the task did not move to Done");

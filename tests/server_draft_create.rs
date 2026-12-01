@@ -54,7 +54,7 @@ fn a_task_added_as_a_draft_is_a_draft_with_an_idle_agent() {
     let task = created(&post_task(
         &server,
         &pid,
-        r#"{"title":"Draft work","description":"","assignee":"ai","draft":"human"}"#,
+        r#"{"title":"Draft work","acceptance":[{"id":"AC-1","text":"It works.","done":false}],"assignee":"ai","draft":"human"}"#,
     ));
     assert_eq!(task["draft"], "human");
     assert_eq!(task["agentStatus"], "idle");
@@ -73,7 +73,7 @@ fn a_task_added_without_the_flag_or_with_false_is_a_normal_task() {
     let absent = created(&post_task(
         &server,
         &pid,
-        r#"{"title":"Plain","description":"","assignee":"ai"}"#,
+        r#"{"title":"Plain","acceptance":[{"id":"AC-1","text":"It works.","done":false}],"assignee":"ai"}"#,
     ));
     let explicit = created(&post_task(
         &server,
@@ -95,7 +95,7 @@ fn the_draft_flag_must_be_a_boolean_and_nothing_is_added_when_it_is_not() {
     let reply = post_task(
         &server,
         &pid,
-        r#"{"title":"Bad flag","description":"","assignee":"ai","draft":"yes"}"#,
+        r#"{"title":"Bad flag","acceptance":[{"id":"AC-1","text":"It works.","done":false}],"assignee":"ai","draft":"yes"}"#,
     );
     assert_ne!(reply.status, 201, "{}", reply.body);
     assert_eq!(board_tasks(&server, &pid).len(), before);
@@ -175,7 +175,7 @@ fn an_edit_refuses_the_draft_flag_and_changes_nothing() {
     let task = created(&post_task(
         &server,
         &pid,
-        r#"{"title":"Editable","description":"","assignee":"ai"}"#,
+        r#"{"title":"Editable","acceptance":[{"id":"AC-1","text":"It works.","done":false}],"assignee":"ai"}"#,
     ));
     let id = task["id"].as_i64().unwrap();
     let metadata = json!({

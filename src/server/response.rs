@@ -65,11 +65,13 @@ pub(crate) fn rap_error_response(error: &CliError) -> Response {
         | CliError::EpicCardRunning { .. }
         | CliError::PlannedVersionChanged { .. }
         | CliError::ResultPlanDelivered { .. }
+        | CliError::FinalResultHeld { .. }
         | CliError::TaskIsDraft { .. }
         | CliError::TaskInBacklog { .. }
         | CliError::EpicIsDraft { .. }
         | CliError::SendWithOpenQuestions { .. }
         | CliError::TaskIsDone { .. }
+        | CliError::AcceptanceRequired { .. }
         | CliError::TaskNotDraft { .. }
         | CliError::InvalidStateForDraft { .. }
         | CliError::ProjectNameExists { .. }

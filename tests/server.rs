@@ -589,7 +589,7 @@ fn summary_reflects_changes_made_after_the_server_started() {
             &main_id(home.path()),
             NewTask {
                 title: "Late task".into(),
-                description: "".into(),
+                description: BODY.into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,
@@ -627,7 +627,7 @@ fn protected_api_creates_moves_and_answers_questions_with_full_history() {
     let created = server.send_json(
         "POST",
         &server.api("/tasks"),
-        r#"{"title":"New work","description":"","assignee":"ai","actor":"ai"}"#,
+        r#"{"title":"New work","description":"---\nacceptance:\n  - id: AC-1\n    text: Done\n    done: false\n---\n\nSome details\n","assignee":"ai","actor":"ai"}"#,
         Some(&token),
     );
     assert_eq!(created.status, 201, "{}", created.body);
@@ -882,7 +882,7 @@ fn add_other_project(home: &Path) -> ProjectId {
             &other,
             NewTask {
                 title: "Other first".into(),
-                description: String::new(),
+                description: BODY.into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,
@@ -912,7 +912,7 @@ fn the_same_task_number_in_two_projects_never_mixes_through_the_api() {
     let created = server.send_json(
         "POST",
         &format!("/api/projects/{other}/tasks"),
-        r#"{"title":"Second in other","description":"","assignee":"ai","actor":"ai"}"#,
+        r#"{"title":"Second in other","description":"---\nacceptance:\n  - id: AC-1\n    text: Done\n    done: false\n---\n\nSome details\n","assignee":"ai","actor":"ai"}"#,
         Some(&token),
     );
     assert_eq!(created.status, 201, "{}", created.body);

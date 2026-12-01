@@ -14,6 +14,14 @@ use serde_json::Value;
 fn fixture(home: &Path) -> String {
     let (code, _, err) = rap(home, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
+    // An AI card in Todo needs an acceptance condition.
+    let description = home.join("description.md");
+    std::fs::write(
+        &description,
+        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n",
+    )
+    .unwrap();
+    let description = description.display().to_string();
     for title in ["Waiting work", "Free work"] {
         json_ok(
             home,
@@ -26,6 +34,8 @@ fn fixture(home: &Path) -> String {
                 "ai",
                 "--actor",
                 "human",
+                "--desc-file",
+                &description,
                 "--json",
             ],
         );
@@ -46,6 +56,8 @@ fn fixture(home: &Path) -> String {
                 "--questions-json",
                 &questions,
                 "--no-wait",
+                "--kind",
+                "decision",
                 "--json",
             ],
         );

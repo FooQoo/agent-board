@@ -57,8 +57,9 @@ pub(super) fn list(ctx: &Context, args: &MessageLsArgs) -> Result<Printed, CliEr
             .iter()
             .map(|m| match m {
                 MessageView::Question(q) => format!(
-                    "{}  question  {}  {}  {}\n",
+                    "{}  {}  {}  {}  {}\n",
                     q.id,
+                    if q.notice { "notice" } else { "question" },
                     q.status.as_str(),
                     head(&q.body, 60),
                     referenced(q)
@@ -80,7 +81,8 @@ pub(super) fn list(ctx: &Context, args: &MessageLsArgs) -> Result<Printed, CliEr
 }
 
 fn describe_question(q: &QuestionView) -> String {
-    let mut text = format!("{} (question, {})\n{}\n", q.id, q.status.as_str(), q.body);
+    let noun = if q.notice { "notice" } else { "question" };
+    let mut text = format!("{} ({noun}, {})\n{}\n", q.id, q.status.as_str(), q.body);
     for choice in &q.choices {
         let mark = if q.recommended_choice_id.as_deref() == Some(choice.id.as_str()) {
             " (recommended)"

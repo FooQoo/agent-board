@@ -22,6 +22,10 @@ fn now() -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 11, 21, 0, 0, 0).unwrap()
 }
 
+/// The frontmatter every AI card needs before it can leave the Backlog or start.
+const CONDITION: &str =
+    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n";
+
 struct Fx {
     _root: tempfile::TempDir,
     shared: PathBuf,
@@ -52,7 +56,7 @@ impl Fx {
                 &self.project,
                 NewTask {
                     title: title.into(),
-                    description: String::new(),
+                    description: CONDITION.to_owned(),
                     assignee: Assignee::Ai,
                     actor: Actor::Ai,
                     draft: None,
@@ -69,7 +73,7 @@ impl Fx {
                 &self.project,
                 NewTask {
                     title: title.into(),
-                    description: String::new(),
+                    description: CONDITION.to_owned(),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,
@@ -129,7 +133,7 @@ fn a_plan_only_request_is_created_in_the_backlog_and_an_execute_request_in_todo(
             &f.project,
             NewTask {
                 title: "By an agent".into(),
-                description: String::new(),
+                description: CONDITION.to_owned(),
                 assignee: Assignee::Ai,
                 actor: Actor::Ai,
                 draft: None,

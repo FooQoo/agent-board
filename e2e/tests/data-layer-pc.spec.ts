@@ -58,6 +58,13 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('a status change reads the Summary and the history again, and the document is not read again', async ({ page }) => {
+  // The first move to Doing adds the default final result plan to the text, which changes the document.
+  // Do that move before the page reads the card, so the move under test leaves the document as it is.
+  rapOk(mainProject, ['mv', '16', 'doing', '--actor', 'ai', '--reason', 'Prepared the plan.']);
+  rapOk(mainProject, ['mv', '16', 'todo', '--actor', 'human', '--reason', 'Back to Todo.']);
+  await page.reload();
+  await waitForSync(page);
+  await expect(lane(page, 'Todo').getByRole('button', { name: /^#16 / })).toBeVisible();
   const seen = watch(page);
   await task(page, 16).click();
   await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('Refine the empty board');
@@ -200,7 +207,8 @@ test('a 50,000-character document is shown with a bounded page, and is edited an
   expect(text.length).toBeGreaterThan(49_000);
   expect(text.length).toBeLessThanOrEqual(50_000);
   writeFileSync(file, text);
-  rapOk(mainProject, ['add', 'Big document', '--desc-file', file]);
+  // The document is close to the limit, so the card is a person's, which needs no condition in its front matter.
+  rapOk(mainProject, ['add', 'Big document', '--desc-file', file, '--assignee', 'human']);
   await readBoardAfterReset(page);
 
   await task(page, id).click();

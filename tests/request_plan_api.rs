@@ -65,7 +65,7 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
              export RAP_HOME=\"{home}\" RAP_AUTOSTART=0 RAP_WATCH=poll\n\
              A=\"{rap} --project Demo\"\n\
              if [ ! -f \"{out}/cmd.txt\" ]; then\n\
-             $A message ask --actor ai --no-wait --questions-json '{{\"questions\":[{{\"body\":\"Which scope?\"}}]}}' >> \"{out}/ask.txt\" 2>&1\n\
+             $A message ask --actor ai --no-wait --kind decision --questions-json '{{\"questions\":[{{\"body\":\"Which scope?\"}}]}}' >> \"{out}/ask.txt\" 2>&1\n\
              $A epic add PLAN-E --name 'Planned epic' --actor ai >> \"{out}/cmd.txt\" 2>&1\n\
              $A add First --assignee ai --actor ai --backlog --epic PLAN-E >> \"{out}/cmd.txt\" 2>&1\n\
              $A add Second --assignee ai --actor ai --backlog --epic PLAN-E >> \"{out}/cmd.txt\" 2>&1\n\

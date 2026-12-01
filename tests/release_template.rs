@@ -273,7 +273,9 @@ fn ac3_setting_the_release_version_keeps_the_task_counter() {
             &f.project,
             remote_agent_project::domain::NewTask {
                 title: "Next".into(),
-                description: String::new(),
+                description:
+                    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n"
+                        .into(),
                 assignee: Assignee::Ai,
                 actor: remote_agent_project::domain::Actor::Human,
                 draft: None,

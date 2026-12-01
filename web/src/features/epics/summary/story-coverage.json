@@ -1,20 +1,54 @@
 {
   "schemaVersion": 1,
   "owner": "U12",
-  "file": "features/epics/summary/EpicTaskCounts.tsx",
-  "exports": [
+  "files": [
     {
-      "name": "EpicTaskCounts",
-      "stories": [
+      "file": "features/epics/summary/EpicTaskCounts.tsx",
+      "exports": [
         {
-          "id": "epic-summary-epictaskcounts--all-statuses",
-          "states": ["todo", "doing", "done", "archived", "total"],
-          "interaction": false
-        },
+          "name": "EpicTaskCounts",
+          "stories": [
+            {
+              "id": "epic-summary-epictaskcounts--all-statuses",
+              "states": ["todo", "doing", "done", "archived", "total"],
+              "interaction": false
+            },
+            {
+              "id": "epic-summary-epictaskcounts--missing-counts",
+              "states": ["counts unavailable", "dash"],
+              "interaction": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "features/epics/summary/EpicCompleteMark.tsx",
+      "exports": [
         {
-          "id": "epic-summary-epictaskcounts--missing-counts",
-          "states": ["counts unavailable", "dash"],
-          "interaction": false
+          "name": "EpicCompleteMark",
+          "stories": [
+            {
+              "id": "epic-summary-epiccompletemark--complete",
+              "states": ["complete", "every card Done or archived"],
+              "interaction": false
+            },
+            {
+              "id": "epic-summary-epiccompletemark--still-open",
+              "states": ["open", "no mark"],
+              "interaction": false
+            },
+            {
+              "id": "epic-summary-epiccompletemark--no-cards",
+              "states": ["no cards", "no mark"],
+              "interaction": false
+            },
+            {
+              "id": "epic-summary-epiccompletemark--counts-unavailable",
+              "states": ["counts unavailable", "no mark"],
+              "interaction": false
+            }
+          ]
         }
       ]
     }

@@ -62,7 +62,7 @@ impl Fixture {
                 &self.project,
                 NewTask {
                     title: title.into(),
-                    description: String::new(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n".into(),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,
@@ -88,6 +88,7 @@ impl Fixture {
                 AskInput {
                     held: false,
                     urgent: None,
+                    kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
                     actor: Actor::Ai,
                     brainstorm: None,
                     questions: vec![AskQuestion {
@@ -159,6 +160,7 @@ fn every_message_is_one_file_and_one_sequence_numbers_them() {
             AskInput {
                 held: false,
                 urgent: None,
+                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![
@@ -785,7 +787,9 @@ fn a_refused_ask_writes_nothing_and_reserves_no_number() {
             &f.project,
             NewTask {
                 title: "Draft".into(),
-                description: String::new(),
+                description:
+                    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n"
+                        .into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: Some(remote_agent_project::domain::Draft::Human),
@@ -800,6 +804,7 @@ fn a_refused_ask_writes_nothing_and_reserves_no_number() {
             AskInput {
                 held: false,
                 urgent: None,
+                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
                 actor,
                 brainstorm: None,
                 questions,
@@ -876,6 +881,7 @@ fn a_question_copied_into_history_keeps_which_question_an_image_came_from() {
             AskInput {
                 held: false,
                 urgent: None,
+                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![
@@ -936,6 +942,7 @@ fn a_released_held_question_keeps_which_question_an_image_came_from() {
             AskInput {
                 held: true,
                 urgent: None,
+                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![AskQuestion {

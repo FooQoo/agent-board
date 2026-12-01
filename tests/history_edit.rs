@@ -94,7 +94,11 @@ fn cli_file_replacement_without_history_keeps_current_history() {
     let initial = json_ok(home.path(), &["--project", "Demo", "show", "1", "--json"]);
     let original = initial["task"]["description"].as_str().unwrap();
     let replacement = home.path().join("replacement.md");
-    std::fs::write(&replacement, "Edited by CLI\n").unwrap();
+    std::fs::write(
+        &replacement,
+        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\nEdited by CLI\n",
+    )
+    .unwrap();
 
     let (_, _, err) = rap_with_connection(
         home.path(),

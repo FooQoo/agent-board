@@ -12,7 +12,7 @@ A question belongs to the project, and a task refers to it. A task that refers t
 
 Every open message of the project is counted in the **Messages** band above the lanes. The band is always there. It shows two counts:
 
-- **AI's questions** is the number of questions that wait on you.
+- **AI's questions** is the number of decisions that wait on you. A notice (see [Notices](#notices)) is not counted.
 - **Your requests** is the number of requests you sent that no agent has picked up yet.
 
 Select a count to open the list on its tab: **AI's questions** opens the tab of questions, and **Your requests** opens the tab of requests. With nothing open, the counts are 0. Select **Questions & requests** to read the messages, starting on **AI's questions**.
@@ -26,6 +26,12 @@ Select a count to open the list on its tab: **AI's questions** opens the tab of 
 | **Unanswered** | A question that waits on your answer. |
 | **Answered, waiting for an AI** | A question you answered that no agent has taken in yet. It is not counted as waiting on you. |
 | **Waiting to be picked up** | A request you sent that no agent has accepted yet. |
+
+### Notices {#notices}
+
+Sometimes an agent decides for itself and keeps working. It then tells you with a **Notice**: a question that needs no answer. A notice is listed in **AI's questions** with a **Notice** mark and the line "Work continues without an answer", it is not counted as unanswered, and no card waits on it or stops for it. If the agent linked it to a card, the card shows it in its history.
+
+Open a notice and choose one of its buttons, then **Send answer**. **Got it** is chosen for you and closes the notice. **Redo** closes it and sends a note to the card's agent: "The person asked you to redo what you decided: " and the title of the notice. **Stop** closes it and stops the card's run. A notice that has no card only closes. If you leave a notice alone, the board closes it by itself after 7 days.
 
 Open messages are listed. A question you have answered stays in the list, marked **Answered, waiting for an AI**, until an agent takes your answer in. Then it leaves the list, as do a request an agent accepted and a message that was withdrawn.
 
@@ -62,6 +68,16 @@ A question can be answered somewhere else, for example in the chat, while you ar
 ### If sending fails
 
 The dialog keeps your choice and note and shows **It could not be sent. Try again.** Select **Send answer** again.
+
+### A final result held for unmet conditions
+
+When an agent reports a card as finished but some of its acceptance conditions are not met, the board does not record the final result. It keeps the result aside and asks you a question that lists the unmet conditions (`AC-n`). The card waits on the question. You choose one of three options:
+
+- **Remove the unmet conditions and complete the card.** The unmet conditions are removed from the card, the held result is recorded as the final result, and the card moves to Done by itself. The history names the removed conditions.
+- **Let the agent keep working.** The held result is discarded and the agent goes on with the unmet conditions. The history records your choice.
+- **Stop the run.** The held result is discarded and the card's run is stopped. The card stays in Doing.
+
+Answering with a note only works like the second option. A stop from the command line is recorded but does not stop the run; use the board.
 
 ## Your requests
 
@@ -159,7 +175,7 @@ With `--json`, the command prints one JSON object per line. Without it, it print
 | `withdrawn` | No question is open any more, and some were withdrawn. It holds the withdrawn IDs and the answers that were given. | 6 |
 | `error` | Waiting failed after the questions were saved, for example when the server stopped. The questions stay open. | 1 |
 
-The command waits 600 seconds by default. `--timeout` takes 1 to 86,400 seconds, or `none` to wait without a limit. Waiting needs the server; the CLI checks it before saving anything and starts it in the background when none runs. If it cannot start the server, nothing is saved and the command fails with `board_unavailable`. `--no-wait` saves the questions, prints `registered`, and returns at once, without a server.
+The command waits 600 seconds by default. `--timeout` takes 1 to 86,400 seconds, or `none` to wait without a limit. Waiting needs the server; the CLI checks it before saving anything and starts it in the background when none runs. If it cannot start the server, nothing is saved and the command fails with `board_unavailable`. `--no-wait` saves the questions, prints `registered`, and returns at once, without a server. A plain `--no-wait` posts a notice: a question that needs no answer, with the choices `ok` (**Got it**, always first), and optionally `redo` and `stop`. `--no-wait --kind decision` registers a decision without waiting; wait for it later with `message wait`. `--kind notice` needs `--no-wait`.
 
 To wait again after a timeout or an error, pass the question IDs. The questions are not asked a second time:
 

@@ -9,7 +9,9 @@ use remote_agent_project::file_store::{FileStore, history_language::HistoryLangu
 fn new_task(body: &str) -> NewTask {
     NewTask {
         title: "Work".into(),
-        description: body.into(),
+        description: format!(
+            "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\n{body}"
+        ),
         assignee: Assignee::Ai,
         actor: Actor::Human,
         draft: None,
@@ -243,7 +245,7 @@ fn browser_language_reaches_saved_history_and_invalid_headers_fall_back_to_body(
         let reply = running.request(
             "POST",
             &path,
-            Some(r#"{"title":"Work","body":"English body.","assignee":"ai"}"#),
+            Some(r#"{"title":"Work","body":"English body.","acceptance":[{"id":"AC-1","text":"Works","done":false}],"assignee":"ai"}"#),
             &headers,
             Some("application/json"),
         );

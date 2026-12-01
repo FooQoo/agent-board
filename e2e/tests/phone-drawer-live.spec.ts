@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { rap, rapCatalogOk, projectId, skipGuide, taskBody } from '../helpers/rap';
+import { rap, rapCatalogOk, defaultAcceptanceBody, projectId, skipGuide, taskBody } from '../helpers/rap';
 import { expect, test } from '../helpers/fixtures';
 import { startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
 
@@ -22,7 +22,7 @@ test.beforeAll(async () => {
   skipGuide(home);
   rapCatalogOk(['project', 'create', 'Live'], home);
   const added = JSON.parse(
-    rap('Live', ['add', 'Live card', `--desc=${taskBody('Body.')}`, '--assignee', 'ai', '--actor', 'human', '--json'], home).stdout,
+    rap('Live', ['add', 'Live card', `--desc=${defaultAcceptanceBody}${taskBody('Body.')}`, '--assignee', 'ai', '--actor', 'human', '--json'], home).stdout,
   ) as { task: { id: number } };
   id = added.task.id;
   entrance = await startPhoneEntrance(home);

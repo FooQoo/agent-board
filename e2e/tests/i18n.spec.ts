@@ -84,7 +84,7 @@ test('starts in English in a Japanese browser, switches and persists without tra
   await page.screenshot({ path: testInfo.outputPath('02-japanese-board-detail.png') });
   // The conditions are called 完了条件 on every screen.
   await panel.getByRole('tab', { name: /^完了条件/ }).click();
-  await expect(panel.getByRole('tabpanel')).toContainText('完了条件');
+  await expect(panel.getByRole('tabpanel')).toContainText('It works.');
   await expect(panel).not.toContainText(/受入|受け入れ/);
   const storedTask = listTasks(mainProject).find(({ id }) => id === 12);
   expect(storedTask).toMatchObject({

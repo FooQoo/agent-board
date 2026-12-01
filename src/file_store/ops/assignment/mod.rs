@@ -31,7 +31,10 @@ use super::super::io;
 use super::super::layout;
 use super::super::model::TaskFile;
 use super::super::reader;
-use super::{HistoryKind, Transition, lock_project, save_task, stamp, transition_event};
+use super::{
+    HistoryKind, Transition, lock_project, save_task, save_task_with_markdown, stamp,
+    transition_event,
+};
 use crate::domain::{Assignee, Column, ProjectId, RunState};
 use crate::error::CliError;
 

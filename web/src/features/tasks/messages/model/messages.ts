@@ -17,7 +17,7 @@ export function tabOf(message: Message): MessageKindTab | null {
 }
 
 export interface MessageCount {
-  /** Questions waiting for you. An answer the AI has not taken in is not counted. */
+  /** Decisions waiting for you. A notice and an answer the AI has not taken in are not counted. */
   fromAi: number;
   /** Your requests that no agent has picked up yet. A request being planned was picked up. */
   fromYou: number;
@@ -29,19 +29,22 @@ export function countMessages(messages: readonly Message[]): MessageCount {
   for (const message of messages) {
     const tab = tabOf(message);
     if (tab === 'fromAi') {
-      if (message.turn !== 'human') continue;
+      if (message.turn !== 'human' || message.notice) continue;
       count.fromAi += 1;
     } else if (tab === 'fromYou' && !message.plan) count.fromYou += 1;
   }
   return count;
 }
 
-/** The first open question that the card waits on, so the card's button opens the list at it. */
+/** The first open decision that the card waits on, so the card's button opens the list at it. */
 export function firstQuestionOfTask(messages: readonly Message[], taskId: number): Message | null {
   return (
     messages.find(
       (message) =>
-        message.type === 'question' && message.turn === 'human' && message.tasks.includes(taskId),
+        message.type === 'question' &&
+        message.turn === 'human' &&
+        !message.notice &&
+        message.tasks.includes(taskId),
     ) ?? null
   );
 }
@@ -117,6 +120,8 @@ export interface MessageDetail {
   body: string;
   choices: Choice[];
   recommendedChoiceId: string | null;
+  /** A notice: the work goes on without an answer, and no card waits on it. */
+  notice?: boolean;
   status: MessageStatus;
   /** The cards that wait on a question. */
   referencedBy: number[];
@@ -178,6 +183,7 @@ export function parseMessageDetail(value: unknown): MessageDetail {
       : [],
     recommendedChoiceId:
       typeof body.recommendedChoiceId === 'string' ? body.recommendedChoiceId : null,
+    notice: body.notice === true,
     status:
       status === 'answered' || status === 'accepted' || status === 'withdrawn' ? status : 'open',
     referencedBy: Array.isArray(body.referencedBy)

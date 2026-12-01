@@ -448,6 +448,7 @@ fn epic_with_four_tasks(home: &Path) {
                 "Demo",
                 "add",
                 title,
+                "--desc=---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n",
                 "--assignee",
                 "ai",
                 "--actor",

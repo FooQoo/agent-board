@@ -141,7 +141,6 @@ pub(super) fn deliver(
             rank: task.position,
             provider: plan.provider,
             agent_id: &plan.agent_id,
-            epic_id: task.epic_id.as_deref(),
             brief: None,
         },
         &choice,

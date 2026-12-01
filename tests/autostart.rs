@@ -212,6 +212,10 @@ fn a_command_that_needs_the_server_starts_it_once() {
     assert_eq!(board.serve_info().unwrap()["pid"], info["pid"]);
 }
 
+/// A body with one open acceptance condition: an AI card needs one to be created in Todo.
+const AC_BODY: &str =
+    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nDo it.\n";
+
 #[test]
 fn commands_that_do_not_need_the_server_start_none() {
     let board = Board::new();
@@ -225,6 +229,7 @@ fn commands_that_do_not_need_the_server_start_none() {
             "ai",
             "--actor",
             "human",
+            &format!("--desc={AC_BODY}"),
         ],
         vec!["--project", "Auto", "ls"],
         vec!["--project", "Auto", "progress"],
@@ -238,6 +243,8 @@ fn commands_that_do_not_need_the_server_start_none() {
             "--task",
             "1",
             "--no-wait",
+            "--kind",
+            "decision",
             "--questions-json",
             QUESTION,
         ],
@@ -262,6 +269,7 @@ fn a_question_that_waits_starts_the_server_before_it_is_saved() {
         "ai",
         "--actor",
         "human",
+        &format!("--desc={AC_BODY}"),
     ]);
     assert!(added.status.success(), "{added:?}");
     let asked = board.run(&[

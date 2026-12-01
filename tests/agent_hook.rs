@@ -36,6 +36,7 @@ fn hook_adds_the_progress_table_for_supported_events_without_mutating_data() {
                 "ai",
                 "--actor",
                 "human",
+                "--desc=---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nDo it.\n",
             ])
             .output()
             .unwrap();
@@ -132,6 +133,10 @@ fn tree_of(dir: &std::path::Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
     found
 }
 
+/// The frontmatter an AI card needs to be created in Todo: one open acceptance condition.
+const FRONTMATTER: &str =
+    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\n";
+
 /// A TASK.md body whose work section holds `text`, which the file store accepts.
 fn task_body(text: &str) -> String {
     format!(
@@ -149,14 +154,14 @@ fn board_with_descriptions(descriptions: &[String]) -> (tempfile::TempDir, std::
     let project = store.create_project("Agent Board", now).unwrap().id;
     for (index, description) in descriptions.iter().enumerate() {
         // The description limit counts the whole TASK.md body, headings included.
-        let room = 50_000 - task_body("").chars().count();
+        let room = 50_000 - FRONTMATTER.chars().count() - task_body("").chars().count();
         let description: String = description.chars().take(room).collect();
         store
             .create_task(
                 &project,
                 NewTask {
                     title: format!("Task {index}"),
-                    description: task_body(&description),
+                    description: format!("{FRONTMATTER}{}", task_body(&description)),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,

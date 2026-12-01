@@ -8,6 +8,10 @@ use std::path::Path;
 use common::{Running, json_error, json_ok, rap};
 use serde_json::{Value, json};
 
+/// A description with one acceptance condition: an AI card needs one to leave the Backlog.
+const DESC_ARG: &str =
+    "--desc=---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n";
+
 fn project_id(home: &Path) -> String {
     json_ok(home, &["project", "ls", "--json"])["projects"][0]["id"]
         .as_str()
@@ -38,13 +42,14 @@ fn creating_in_the_backlog_and_sending_to_todo_are_different_operations() {
             "ai",
             "--actor",
             "ai",
+            DESC_ARG,
             "--backlog",
         ],
     );
     assert_eq!(plan["task"]["taskStatus"], "backlog");
     let execute = run(
         home.path(),
-        &["add", "Run", "--assignee", "ai", "--actor", "ai"],
+        &["add", "Run", "--assignee", "ai", "--actor", "ai", DESC_ARG],
     );
     assert_eq!(execute["task"]["taskStatus"], "todo");
 
@@ -103,6 +108,7 @@ fn mv_to_todo_warns_about_an_open_question_until_the_person_forces_it() {
             "ai",
             "--actor",
             "ai",
+            DESC_ARG,
             "--backlog",
         ],
     );
@@ -114,6 +120,8 @@ fn mv_to_todo_warns_about_an_open_question_until_the_person_forces_it() {
             "message",
             "ask",
             "--no-wait",
+            "--kind",
+            "decision",
             "--actor",
             "ai",
             "--task",
@@ -182,6 +190,7 @@ fn the_api_sends_a_card_and_the_cards_of_an_epic_with_the_warning_for_open_quest
                 "ai",
                 "--actor",
                 "ai",
+                DESC_ARG,
                 "--backlog",
                 "--epic",
                 "PLAN",
@@ -191,7 +200,16 @@ fn the_api_sends_a_card_and_the_cards_of_an_epic_with_the_warning_for_open_quest
     // A fourth card has no epic: it is sent alone.
     run(
         home.path(),
-        &["add", "D", "--assignee", "ai", "--actor", "ai", "--backlog"],
+        &[
+            "add",
+            "D",
+            "--assignee",
+            "ai",
+            "--actor",
+            "ai",
+            DESC_ARG,
+            "--backlog",
+        ],
     );
     let (code, _, err) = rap(
         home.path(),
@@ -207,6 +225,8 @@ fn the_api_sends_a_card_and_the_cards_of_an_epic_with_the_warning_for_open_quest
             "--questions-json",
             r#"{"questions":[{"body":"Which?"}]}"#,
             "--no-wait",
+            "--kind",
+            "decision",
             "--json",
         ],
     );

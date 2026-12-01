@@ -3,7 +3,7 @@ import { openHeaderItem, openHeaderMenu, readBoardAfterReset, waitForDrop } from
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page, type TestInfo } from '../helpers/fixtures';
-import { rapOk, listTasks, mainProject, nextTaskId, resetBoard, taskBody, askArgs, decisionJson } from '../helpers/rap';
+import { rapOk, listTasks, defaultAcceptanceBody, mainProject, nextTaskId, resetBoard, taskBody, askArgs, decisionJson } from '../helpers/rap';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { closeMessages } from '../helpers/answer-flow';
 import { messageList, answerButton, fillAnswer, openAnswer, pressSend, send, sendAnswer } from '../helpers/answer';
@@ -651,8 +651,8 @@ test('create, move with a reason, answer, archive, and live updates work with a 
   });
 
   // A task added from the CLI appears on the board.
-  rapOk(mainProject, ['add', 'Review the themes', '--assignee', 'ai', '--actor', 'human', `--desc=${taskBody('Check all 24 themes.')}`]);
-  const created = lane(page, 'Todo').getByRole('button', { name: new RegExp(`^#${fresh} AI Review the themes \\d\\d\\/\\d\\d \\d\\d:\\d\\d$`) });
+  rapOk(mainProject, ['add', 'Review the themes', '--assignee', 'ai', '--actor', 'human', `--desc=${defaultAcceptanceBody}${taskBody('Check all 24 themes.')}`]);
+  const created = lane(page, 'Todo').getByRole('button', { name: new RegExp(`^#${fresh} AI 0/1 Review the themes \\d\\d\\/\\d\\d \\d\\d:\\d\\d$`) });
   await expect(created).toBeVisible();
   await expect(lane(page, 'Todo').getByText('4', { exact: true })).toBeVisible();
   await expect(page.getByRole('contentinfo')).toContainText('9 tasks');
@@ -661,7 +661,7 @@ test('create, move with a reason, answer, archive, and live updates work with a 
   // Move by dragging; the move is made at once, with a generated reason.
   await dragTaskTo(page, fresh, 'Doing');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(lane(page, 'Doing').getByRole('button', { name: new RegExp(`^#${fresh} AI Idle Review the themes `) })).toBeVisible();
+  await expect(lane(page, 'Doing').getByRole('button', { name: new RegExp(`^#${fresh} AI Idle 0/1 Review the themes `) })).toBeVisible();
   await lane(page, 'Doing').getByRole('button', { name: new RegExp(`^#${fresh}(?!\\d)`) }).click();
   await details(page).getByRole('tab', { name: /^History/ }).click();
   await expect(details(page).getByRole('listitem').first()).toContainText('Moved task from Todo to Doing');
@@ -674,7 +674,7 @@ test('create, move with a reason, answer, archive, and live updates work with a 
   await sendAnswer(page, 12, { choice: 'Keep compatibility (recommended)', text: 'Replace the board after a backup.' });
   await closeMessages(page);
   await expect(answerButton(page, 12)).toHaveCount(0);
-  await expect(lane(page, 'Doing').getByRole('button', { name: /^#12 AI Paused Restore a board from JSON / })).toBeVisible();
+  await expect(lane(page, 'Doing').getByRole('button', { name: /^#12 AI Paused 0\/1 Restore a board from JSON / })).toBeVisible();
   await panel.getByRole('tab', { name: /^History/ }).click();
   await expect(panel.getByRole('listitem').first()).toContainText('Replace the board after a backup.');
   await expect(answerButton(page, 12)).toHaveCount(0);
@@ -695,14 +695,14 @@ test('create, move with a reason, answer, archive, and live updates work with a 
   expect(listTasks(mainProject).map(({ id }) => id)).not.toContain(fresh);
 
   // Changes made outside the page arrive without a reload (server-sent events).
-  rapOk(mainProject, ['add', 'Added by the CLI', `--desc=Live`]);
-  await expect(lane(page, 'Todo').getByRole('button', { name: new RegExp(`^#${fresh + 1} AI Added by the CLI `) })).toBeVisible();
+  rapOk(mainProject, ['add', 'Added by the CLI', `--desc=${defaultAcceptanceBody}Live`]);
+  await expect(lane(page, 'Todo').getByRole('button', { name: new RegExp(`^#${fresh + 1} AI 0/1 Added by the CLI `) })).toBeVisible();
   rapOk(mainProject, ['mv', String(fresh + 1), 'doing']);
-  await expect(lane(page, 'Doing').getByRole('button', { name: new RegExp(`^#${fresh + 1} AI Idle Added by the CLI `) })).toBeVisible();
+  await expect(lane(page, 'Doing').getByRole('button', { name: new RegExp(`^#${fresh + 1} AI Idle 0/1 Added by the CLI `) })).toBeVisible();
   rapOk(mainProject, ['state', String(fresh + 1), 'running']);
-  await expect(lane(page, 'Doing').getByRole('button', { name: new RegExp(`^#${fresh + 1} AI Running Added by the CLI `) })).toBeVisible();
+  await expect(lane(page, 'Doing').getByRole('button', { name: new RegExp(`^#${fresh + 1} AI Running 0/1 Added by the CLI `) })).toBeVisible();
   rapOk(mainProject, askArgs(String(fresh + 1), decisionJson('Waiting for a theme review')));
-  await expect(lane(page, 'Doing').getByRole('button', { name: new RegExp(`^#${fresh + 1} AI Awaiting answer Added by the CLI `) })).toBeVisible();
+  await expect(lane(page, 'Doing').getByRole('button', { name: new RegExp(`^#${fresh + 1} AI Awaiting answer 0/1 Added by the CLI `) })).toBeVisible();
   // The card offers the answer button; the question is read in its dialog.
   await expect(await openAnswer(page, fresh + 1)).toContainText('Waiting for a theme review');
   await page.keyboard.press('Escape');

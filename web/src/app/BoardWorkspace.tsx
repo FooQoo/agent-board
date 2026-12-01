@@ -184,6 +184,7 @@ export function BoardWorkspace({
                 onDelete={actions.onDeleteEpic}
                 onClose={actions.onCloseEpic}
                 backlogCount={boardData?.epicTaskCounts[selectedEpic.id]?.backlog ?? 0}
+                counts={boardData?.epicTaskCounts[selectedEpic.id]}
                 onSendBacklog={() => actions.onSendEpic(selectedEpic.id)}
                 sendBusy={actions.sendBusy}
                 toolbarExtra={brainstormActionSlot(activeId, {

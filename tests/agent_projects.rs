@@ -66,7 +66,15 @@ fn add_task(home: &Path, project: &str, title: &str) {
     ok(&rap(
         home,
         project,
-        &["add", title, "--assignee", "ai", "--actor", "human"],
+        &[
+            "add",
+            title,
+            "--assignee",
+            "ai",
+            "--actor",
+            "human",
+            "--desc=---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n",
+        ],
     ));
 }
 
@@ -216,6 +224,8 @@ fn the_hook_passes_only_the_named_projects_progress_table() {
                 "--questions-json",
                 &common::decision_json(&format!("{project} needs a decision")),
                 "--no-wait",
+                "--kind",
+                "decision",
             ],
         ));
     }

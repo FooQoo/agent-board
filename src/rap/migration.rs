@@ -318,7 +318,7 @@ mod tests {
                 &project.id,
                 NewTask {
                     title: "Child task".into(),
-                    description: "Child body".into(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nChild body\n".into(),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,
@@ -338,6 +338,7 @@ mod tests {
                     brainstorm: None,
                     held: false,
                     urgent: None,
+                    kind: crate::file_store::qa::QuestionKind::Decision,
                     questions: vec![AskQuestion {
                         body: "Ship now?".into(),
                         choices: vec![],
