@@ -40,7 +40,7 @@ const epicRun = (run: Record<string, unknown>) => ({
   currentTaskId: null,
   remainingTaskIds: [7, 8],
   agentId: 'A-2',
-  anchorTaskId: null,
+  hasRun: false,
   mode: 'subagents',
   modeReason: null,
   ...run,
@@ -79,14 +79,14 @@ const epicTask = {
 
 describe('RunTaskButton on a card of an epic', () => {
   it('is Run epic on the first card of an epic that never ran, and starts the whole epic', async () => {
-    const fetcher = stubEpic({}, { state: 'running', anchorTaskId: 8, currentTaskId: 7 });
+    const fetcher = stubEpic({}, { state: 'running', hasRun: true, currentTaskId: 7 });
     render(<RunTaskButton projectId="p1" task={epicTask} />);
     const button = (await screen.findByRole('button', { name: 'Run epic' })) as HTMLButtonElement;
     expect(button.className).toContain('w-[8.5rem]');
     fireEvent.click(button);
-    // The log of the epic's run opens: the log of its parent session's card (#8).
+    // The log of the epic's run opens: the epic's own, whichever card started it.
     expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
-    expect(fetcher.mock.calls.some((c) => String(c[0]).includes('/tasks/8/run'))).toBe(true);
+    expect(fetcher.mock.calls.some((c) => String(c[0]).includes('/epics/E-1/run/log'))).toBe(true);
     expect(screen.getByRole('button', { name: 'Execution log', hidden: true })).toBeTruthy();
     const posts = fetcher.mock.calls.filter(
       (c) => ((c as unknown[])[1] as RequestInit | undefined)?.method === 'POST',
@@ -106,7 +106,7 @@ describe('RunTaskButton on a card of an epic', () => {
   });
 
   it('is Run epic on every card of the epic that is not done, not only the first', async () => {
-    const fetcher = stubEpic({}, { state: 'running', anchorTaskId: 8, currentTaskId: 7 });
+    const fetcher = stubEpic({}, { state: 'running', hasRun: true, currentTaskId: 7 });
     render(<RunTaskButton projectId="p1" task={{ ...epicTask, id: 8 } as TaskSummary} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Run epic' }));
     await waitFor(() =>
@@ -122,8 +122,8 @@ describe('RunTaskButton on a card of an epic', () => {
 
   it('stays the log button while the epic runs, after it stopped, and on cards not in its list', async () => {
     for (const [run, card] of [
-      [{ state: 'running', anchorTaskId: 8, currentTaskId: 7 }, epicTask],
-      [{ state: 'stopped', anchorTaskId: 8 }, epicTask],
+      [{ state: 'running', hasRun: true, currentTaskId: 7 }, epicTask],
+      [{ state: 'stopped', hasRun: true }, epicTask],
       [{}, { ...epicTask, id: 9 }],
     ] as [Record<string, unknown>, TaskSummary][]) {
       const fetcher = stubEpic(run);

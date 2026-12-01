@@ -98,10 +98,15 @@ impl WorktreeManager {
                 counts_against_limit(w) && !(w.project_id == project_id && w.task_id == task_id)
             })
             .map(|w| {
-                let card = if w.project_id == project_id {
-                    format!("card #{}", w.task_id)
+                let what = if w.task_id < 0 {
+                    "an epic's run".to_owned()
                 } else {
-                    format!("card #{} of another project", w.task_id)
+                    format!("card #{}", w.task_id)
+                };
+                let card = if w.project_id == project_id {
+                    what
+                } else {
+                    format!("{what} of another project")
                 };
                 format!("{card} ({})", why_it_stays(&w))
             })

@@ -34,7 +34,7 @@ pub(in crate::server) mod request_implement;
 pub(in crate::server) mod request_plan;
 mod request_plan_detail;
 pub(in crate::server) mod request_plan_end;
-mod request_run;
+pub(crate) mod request_run;
 pub(crate) mod resume_note;
 mod run_brief;
 pub(crate) mod run_log;

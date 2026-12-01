@@ -67,6 +67,12 @@ fn branch_names_are_ascii_slugs_of_at_most_forty_characters() {
 }
 
 #[test]
+fn an_epics_run_key_names_its_own_worktree_and_branch() {
+    assert_eq!(branch_name(-3, "Run it"), "rap/e3-run-it");
+    assert_eq!(branch_name(-3, "日本語"), "rap/e3");
+}
+
+#[test]
 fn ensure_is_idempotent_and_locks_the_worktree() {
     let f = fixture();
     let first = f

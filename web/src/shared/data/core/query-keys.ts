@@ -29,6 +29,8 @@ export const queryKeys = {
   /** The planning run of a request that names no card. */
   requestRun: (projectId: ProjectId, requestId: string) =>
     ['request-run', projectId, requestId] as const,
+  /** The run of an epic, as the footer of its log reads it. */
+  epicRun: (projectId: ProjectId, epicId: string) => ['epic-run', projectId, epicId] as const,
   /** The periodic summaries of a project's messages. */
   messageSummaries: (projectId: ProjectId) => ['message-summaries', projectId] as const,
   /** One message of a project. */

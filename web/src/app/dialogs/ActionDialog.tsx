@@ -7,7 +7,7 @@ import { loadAgents } from '../../shared/api/agents';
 import { EditDialog } from '../../features/tasks/editor/EditDialog';
 import { TaskPreviewDialog } from './TaskPreviewDialog';
 import { EpicDialog, type EpicApi } from '../../features/epics/editor/EpicDialog';
-import { RunTaskLog } from '../../features/tasks/detail/RunTaskLog';
+import { EpicRunLog } from '../../features/epics/run/EpicRunLog';
 import { TaskProgressRow } from '../../features/tasks/card/TaskProgressRow';
 import { epicInk } from '../../features/epics/model/epic';
 import type { ProgressTaskRenderer } from '../../features/epics/editor/EpicProgressList';
@@ -167,11 +167,11 @@ export function ActionDialog({
           renderRunLog={
             projectId === undefined
               ? undefined
-              : ({ taskId, title, onClose: closeLog }) => (
-                  <RunTaskLog
+              : ({ epicId, title, onClose: closeLog }) => (
+                  <EpicRunLog
                     kind="dialog"
                     projectId={projectId}
-                    taskId={taskId}
+                    epicId={epicId}
                     title={title}
                     onClose={closeLog}
                   />

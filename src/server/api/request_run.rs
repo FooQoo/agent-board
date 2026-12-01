@@ -158,6 +158,43 @@ pub(super) async fn resume_request_run(
     }
 }
 
+/// Stops the active run of an owner: a run that waits to start is canceled, a live one is
+/// interrupted and its end is read as a stop, and one that is not going changes nothing. Whether
+/// a run was stopped; the error is the reason it could not be.
+pub(crate) fn stop_owner_run(
+    state: &AppState,
+    project: &ProjectId,
+    owner: &RunOwner,
+) -> Result<bool, String> {
+    let run = state
+        .rap
+        .store
+        .board_run_state_of(project.as_str(), owner)
+        .map_err(|e| e.to_string())?;
+    match (run.state, run.work_id) {
+        ("queued", Some(work)) => {
+            state
+                .rap
+                .store
+                .cancel_failed_board_run(work)
+                .map_err(|e| e.to_string())?;
+            let _ = state
+                .rap
+                .store
+                .request_board_run_stop(WorkId(work), chrono::Utc::now().timestamp());
+            Ok(true)
+        }
+        ("running", _) => {
+            if stop_active(state, project, owner) {
+                Ok(true)
+            } else {
+                Err("The run did not leave after it was interrupted; stop it again.".to_owned())
+            }
+        }
+        _ => Ok(false),
+    }
+}
+
 /// `POST …/messages/{id}/run/stop`: stops the planning run. A run that waits to start is
 /// canceled; one that is not going changes nothing.
 pub(super) async fn stop_request_run(
@@ -169,36 +206,8 @@ pub(super) async fn stop_request_run(
         Err(error) => return rap_error_response(&error),
     };
     let owner = RunOwner::Request(id);
-    let outcome = tokio::task::spawn_blocking(move || {
-        let run = state
-            .rap
-            .store
-            .board_run_state_of(project.as_str(), &owner)
-            .map_err(|e| e.to_string())?;
-        match (run.state, run.work_id) {
-            ("queued", Some(work)) => {
-                state
-                    .rap
-                    .store
-                    .cancel_failed_board_run(work)
-                    .map_err(|e| e.to_string())?;
-                let _ = state
-                    .rap
-                    .store
-                    .request_board_run_stop(WorkId(work), chrono::Utc::now().timestamp());
-                Ok(true)
-            }
-            ("running", _) => {
-                if stop_active(&state, &project, &owner) {
-                    Ok(true)
-                } else {
-                    Err("The run did not leave after it was interrupted; stop it again.".to_owned())
-                }
-            }
-            _ => Ok(false),
-        }
-    })
-    .await;
+    let outcome =
+        tokio::task::spawn_blocking(move || stop_owner_run(&state, &project, &owner)).await;
     match outcome {
         Ok(Ok(stopped)) => Json(serde_json::json!({ "stopped": stopped })).into_response(),
         Ok(Err(reason)) => conflict(&reason),

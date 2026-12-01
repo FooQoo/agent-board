@@ -57,7 +57,7 @@ export const Running: Story = {
 
 /** Once the epic has run, its one log opens from the control; each card is a section of it. */
 export const WithLog: Story = {
-  args: { run: { ...NO_RUN, anchorTaskId: 14 }, onOpenLog: fn() },
+  args: { run: { ...NO_RUN, hasRun: true }, onOpenLog: fn() },
   play: async ({ canvasElement, args }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Run log' }));
     await expect(args.onOpenLog).toHaveBeenCalledTimes(1);
@@ -131,7 +131,7 @@ export const StoppedByPerson: Story = {
 /** The Japanese labels and reasons, in the dark theme. */
 export const Japanese: Story = {
   globals: { locale: 'ja', mode: 'dark' },
-  args: { run: { ...stopped('question', 12), anchorTaskId: 12 }, onOpenLog: fn() },
+  args: { run: { ...stopped('question', 12), hasRun: true }, onOpenLog: fn() },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('status')).toHaveTextContent('カード #12 が回答を待っています');
@@ -142,7 +142,7 @@ export const Japanese: Story = {
 
 /** A narrow column wraps the log button and the line. */
 export const Narrow: Story = {
-  args: { run: { ...stopped('failed', 13), anchorTaskId: 13 }, onOpenLog: fn() },
+  args: { run: { ...stopped('failed', 13), hasRun: true }, onOpenLog: fn() },
   globals: { width: 'phone-320' },
   decorators: [
     (Story) => (

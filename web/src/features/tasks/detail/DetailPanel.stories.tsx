@@ -438,7 +438,7 @@ function answerEpicRun(run: Record<string, unknown>) {
       currentTaskId: null,
       remainingTaskIds: [9, 10],
       agentId: 'A-2',
-      anchorTaskId: null,
+      hasRun: false,
       mode: 'subagents',
       modeReason: null,
       ...run,
@@ -491,7 +491,7 @@ export const EpicLaterCardRunEpic: Story = {
 /** While the epic runs, its cards show the log button again. */
 export const EpicRunningShowsLog: Story = {
   args: { task: EPIC_CARD },
-  beforeEach: () => answerEpicRun({ state: 'running', currentTaskId: 9, anchorTaskId: 10 }),
+  beforeEach: () => answerEpicRun({ state: 'running', currentTaskId: 9, hasRun: true }),
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
     expect(await view.findByRole('button', { name: 'Execution log' })).toBeEnabled();

@@ -2,9 +2,9 @@ import { type ReactNode, useState } from 'react';
 import { EpicRunControl } from './EpicRunControl';
 import { useEpicRun } from './useEpicRun';
 
-/** Draws the log of the run: the card whose session it is, and how to close it. */
+/** Draws the log of the run: the epic whose run it is, and how to close it. */
 export type RunLogRenderer = (target: {
-  taskId: number;
+  epicId: string;
   title: string;
   onClose: () => void;
 }) => ReactNode;
@@ -28,12 +28,10 @@ export function EpicRunPanel({
     <>
       <EpicRunControl
         run={run}
-        onOpenLog={
-          renderLog === undefined || run.anchorTaskId === null ? undefined : () => setLogOpen(true)
-        }
+        onOpenLog={renderLog === undefined || !run.hasRun ? undefined : () => setLogOpen(true)}
       />
-      {logOpen && renderLog && run.anchorTaskId !== null
-        ? renderLog({ taskId: run.anchorTaskId, title: epicId, onClose: () => setLogOpen(false) })
+      {logOpen && renderLog && run.hasRun
+        ? renderLog({ epicId, title: epicId, onClose: () => setLogOpen(false) })
         : null}
     </>
   );

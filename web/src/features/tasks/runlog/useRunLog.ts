@@ -60,6 +60,8 @@ export function useRunLog(
     followKey?: number;
     /** Follows the planning run of this request instead of the card (`taskId` is then unused). */
     requestId?: string;
+    /** Follows the run of this epic instead of the card (`taskId` is then unused). */
+    epicId?: string;
   } = {},
 ): {
   log: RunLogState;
@@ -70,7 +72,7 @@ export function useRunLog(
   /** The reason the last `loadEarlier` failed. */
   earlierError: string | null;
 } {
-  const { enabled = true, workId, followKey = 0, requestId } = options;
+  const { enabled = true, workId, followKey = 0, requestId, epicId } = options;
   const [log, dispatch] = useReducer(reduce, EMPTY_LOG);
   const [status, setStatus] = useState<RunLogStatus>('connecting');
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +84,7 @@ export function useRunLog(
   firstSeq.current = log.events[0]?.seq ?? null;
   const loading = useRef(false);
   const [earlierError, setEarlierError] = useState<string | null>(null);
-  const logKey = `${projectId}:${requestId ?? taskId}:${workId ?? ''}`;
+  const logKey = `${projectId}:${epicId ?? requestId ?? taskId}:${workId ?? ''}`;
   const earlier = log.omittedBefore > 0 || log.earlierRuns > 0;
   const loadEarlier = useCallback(async () => {
     const before = firstSeq.current;
@@ -90,7 +92,7 @@ export function useRunLog(
     loading.current = true;
     setEarlierError(null);
     try {
-      const page = await readEarlierRuns({ projectId, taskId, requestId, before });
+      const page = await readEarlierRuns({ projectId, taskId, requestId, epicId, before });
       dispatch({ type: 'earlier', page });
     } catch (cause) {
       setEarlierError(
@@ -99,7 +101,7 @@ export function useRunLog(
     } finally {
       loading.current = false;
     }
-  }, [projectId, taskId, requestId]);
+  }, [projectId, taskId, requestId, epicId]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `followKey` only makes the log connect again (a note resumed the card's session as a new run).
   useEffect(() => {
@@ -128,6 +130,7 @@ export function useRunLog(
             projectId,
             taskId,
             requestId,
+            epicId,
             workId,
             after: resumed && nextSeq.current > 0 ? nextSeq.current - 1 : undefined,
             signal: abort.signal,
@@ -189,7 +192,7 @@ export function useRunLog(
       abort.abort();
       if (timer) clearTimeout(timer);
     };
-  }, [enabled, projectId, taskId, requestId, workId, followKey, logKey]);
+  }, [enabled, projectId, taskId, requestId, epicId, workId, followKey, logKey]);
 
   return { log, status, error, loadEarlier: earlier ? loadEarlier : null, earlierError };
 }

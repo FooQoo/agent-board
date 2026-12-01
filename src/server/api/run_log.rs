@@ -43,7 +43,7 @@ const POLL: Duration = Duration::from_millis(250);
 const KEEP_ALIVE: Duration = Duration::from_secs(15);
 
 #[derive(Deserialize)]
-pub(super) struct LogQuery {
+pub(crate) struct LogQuery {
     after: Option<u64>,
     before: Option<u64>,
     #[serde(rename = "workId")]
@@ -95,13 +95,61 @@ pub(super) async fn request_run_log(
     if let Err(error) = with_files(&state, move |store| store.message(&check, &request)).await {
         return rap_error_response(&error);
     }
+    owner_log(&state, &project, RunOwner::Request(id), after, query.before).await
+}
+
+/// `GET /api/projects/{project}/epics/{epic}/run/log`: the log of an epic's run, the events of
+/// all its runs in order, like a card's whole log. The epic's run is the same whichever cards are
+/// done, so the log is too.
+pub(crate) async fn epic_run_log(
+    headers: HeaderMap,
+    State(state): State<Arc<AppState>>,
+    Path((raw_project, raw_epic)): Path<(String, String)>,
+    Query(query): Query<LogQuery>,
+) -> Response {
+    let project = match parse_project_id(&raw_project) {
+        Ok(id) => id,
+        Err(error) => return rap_error_response(&error),
+    };
+    let epic = match crate::file_store::validate::EpicId::normalize(&raw_epic) {
+        Ok(epic) => epic,
+        Err(error) => return rap_error_response(&error),
+    };
+    let after = match after_of(&headers, query.after) {
+        Ok(after) => after,
+        Err(response) => return *response,
+    };
+    let row = match state.rap.store.epic_run(project.as_str(), epic.as_str()) {
+        Ok(Some(row)) => row,
+        Ok(None) => return not_found("This epic has not run."),
+        Err(error) => return rap_error(error),
+    };
+    owner_log(
+        &state,
+        &project,
+        RunOwner::Epic(row.run_key),
+        after,
+        query.before,
+    )
+    .await
+}
+
+/// The whole log of an owner that has no card: the events of all its runs in order, or the runs
+/// before `before`.
+async fn owner_log(
+    state: &AppState,
+    project: &crate::domain::ProjectId,
+    owner: RunOwner,
+    after: Option<u64>,
+    before: Option<u64>,
+) -> Response {
     let ctx = Ctx {
         store: state.rap.store.clone(),
         project: project.as_str().to_owned(),
-        owner: RunOwner::Request(id),
+        owner,
         dir: crate::mode::data_dir_of(&state.shared).join("rap-logs"),
     };
-    if let Some(before) = query.before {
+    if let Some(before) = before {
         let body = tokio::task::spawn_blocking(move || card::earlier(&ctx, before))
             .await
             .unwrap_or_default();

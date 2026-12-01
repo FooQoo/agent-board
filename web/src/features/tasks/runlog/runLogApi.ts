@@ -72,6 +72,8 @@ export interface RunLogRequest {
   taskId: number;
   /** The request whose planning run this is: the log is then the request's, and `taskId` is unused. */
   requestId?: string;
+  /** The epic whose run this is: the log is then the epic's, and `taskId` is unused. */
+  epicId?: string;
   /** Only the events after this number. */
   after?: number;
   workId?: number;
@@ -83,11 +85,14 @@ export interface RunLogRequest {
  * and not `EventSource`, so the page's token goes with the request. Resolves when the server
  * closes the stream; rejects with a `RunLogError` when it cannot be opened or breaks.
  */
-/** The route of a run log's owner: a card, or the request whose planning run it is. */
+/** The route of a run log's owner: a card, the request whose planning run it is, or an epic. */
 export function ownerPath(
   projectId: ProjectId,
-  owner: { taskId: number; requestId?: string },
+  owner: { taskId: number; requestId?: string; epicId?: string },
 ): string {
+  if (owner.epicId !== undefined) {
+    return `${projectPath(projectId)}/epics/${encodeURIComponent(owner.epicId)}`;
+  }
   return owner.requestId === undefined
     ? `${projectPath(projectId)}/tasks/${owner.taskId}`
     : `${projectPath(projectId)}/messages/${encodeURIComponent(owner.requestId)}`;
@@ -141,6 +146,7 @@ export async function readEarlierRuns(request: {
   projectId: ProjectId;
   taskId: number;
   requestId?: string;
+  epicId?: string;
   before: number;
   signal?: AbortSignal;
 }): Promise<EarlierPage> {

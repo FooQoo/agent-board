@@ -1,10 +1,13 @@
 import { type ReactNode, createContext, useContext, useState } from 'react';
+import { EpicRunLog } from '../../epics/run/EpicRunLog';
 import { RunTaskLog } from './RunTaskLog';
 
 interface LogTarget {
   projectId: string;
   taskId: number;
   title: string;
+  /** The epic whose run the log is, when it is the epic's and not the card's. */
+  epicId?: string;
 }
 
 const RunLogContext = createContext<((target: LogTarget) => void) | null>(null);
@@ -38,7 +41,15 @@ export function RunLogHost({
       }}
     >
       {children}
-      {target ? (
+      {target?.epicId !== undefined ? (
+        <EpicRunLog
+          kind={kind}
+          projectId={target.projectId}
+          epicId={target.epicId}
+          title={target.title}
+          onClose={() => setTarget(null)}
+        />
+      ) : target ? (
         <RunTaskLog
           kind={kind}
           projectId={target.projectId}

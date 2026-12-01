@@ -32,8 +32,6 @@ pub(crate) struct Plan<'a> {
     pub epic_body: &'a str,
     /// The cards still to do, in order.
     pub cards: &'a [CardLine],
-    /// The card whose run this session is; the board moved it to Doing before the first message.
-    pub anchor: i64,
     pub mode: Mode,
 }
 
@@ -80,14 +78,16 @@ pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
         text.push_str(&format!("{}. #{} {}\n", index + 1, card.id, card.title));
     }
     text.push_str(&match &plan.mode {
-        Mode::Subagents { .. } => with_subagents(project, epic_id, plan.anchor),
-        Mode::Sequential { reason } => each_card(project, plan.anchor, reason),
+        Mode::Subagents { .. } => with_subagents(project, epic_id),
+        Mode::Sequential { reason } => each_card(project, reason),
     });
     if input.publish.is_on() {
+        // The pull request waits on the last card of the run; its URL goes into that card.
+        let last = plan.cards.last().map_or(0, |card| card.id);
         text.push_str(&publish(
             project,
             epic_id,
-            plan.anchor,
+            last,
             input.publish == Publish::Merge,
         ));
     } else {
@@ -102,15 +102,13 @@ pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
 
 /// The rules of a session that starts one subagent for each card. The subagent's prompt is given
 /// whole, so the parent has nothing to improvise and none of the work stays in its context.
-fn with_subagents(project: &str, epic_id: &str, anchor: i64) -> String {
+fn with_subagents(project: &str, epic_id: &str) -> String {
     format!(
         "\n## For each card\n\n\
          Do not do a card's work yourself. For each card, in order, start one subagent (the \
          `Agent` tool in Claude Code, a spawned subagent in Codex) with the description \
          `Card #<id>: <title>` and the prompt below, with `<id>` filled in, and wait for its \
-         reply before you start the next. Card #{anchor} is the card of this session: the board \
-         already put it in Doing and running, so add \"Skip step 1; the board did it.\" to its \
-         prompt.\n\n\
+         reply before you start the next.\n\n\
          ```\n\
          You do board card #<id> of epic {epic_id} alone, in this worktree (your current \
          directory). Other cards are not yours.\n\
@@ -141,14 +139,13 @@ fn with_subagents(project: &str, epic_id: &str, anchor: i64) -> String {
     )
 }
 
-fn each_card(project: &str, anchor: i64, reason: &str) -> String {
+fn each_card(project: &str, reason: &str) -> String {
     format!(
         "\n## For each card\n\n\
          This run does the cards itself, one after another in this one session, without \
          subagents: {reason}\n\n\
          1. Put the card in Doing and running: `rap --project \"{project}\" mv <id> doing \
-         --actor ai` and `rap --project \"{project}\" state <id> running --actor ai`. The board \
-         already did it for card #{anchor}, the card of this session; skip it there.\n\
+         --actor ai` and `rap --project \"{project}\" state <id> running --actor ai`.\n\
          2. Do the work of this card only, in this worktree. Follow the repository's own rules \
          (AGENTS.md or CONTRIBUTING).\n\
          3. Make one commit for the card, with a conventional commit message and without any \
@@ -234,7 +231,6 @@ mod tests {
             epic_name: "Run it",
             epic_body: "Goal: do it.\n",
             cards,
-            anchor: 12,
             mode,
         }
     }
@@ -299,7 +295,6 @@ mod tests {
         assert!(text.contains("1. #10 First\n2. #12 Last\n"));
         assert!(text.contains("one commit for each card"));
         assert!(text.contains("The card is done when its commit exists. Do not wait for CI"));
-        assert!(text.contains("skip it there"));
         assert!(text.contains("without subagents: the tool cannot start subagents."));
     }
 

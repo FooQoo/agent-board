@@ -48,7 +48,7 @@ export function mockHandlers(
     currentTaskId: null,
     remainingTaskIds: [],
     agentId: null,
-    anchorTaskId: null,
+    hasRun: false,
   };
   const runKey = (params: Record<string, string | readonly string[] | undefined>) =>
     `${String(params.projectId)}/${String(params.epicId)}`;

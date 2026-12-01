@@ -5,7 +5,7 @@ use super::CliProviderAdapter;
 use crate::agent::turn_context::BoardTurn;
 use crate::file_store::FileStore;
 use crate::rap::scheduler::Claim;
-use crate::rap::{BoardRunLink, SessionPhase};
+use crate::rap::{BoardRunLink, SessionPhase, is_run_key};
 
 impl CliProviderAdapter {
     /// The first instruction of the work item's planning run when it is the planning run of a
@@ -31,7 +31,7 @@ impl CliProviderAdapter {
             Ok(Some(BoardRunLink::Task {
                 project_id,
                 task_id,
-            })) => (project_id, Some(task_id)),
+            })) => (project_id, Some(task_id).filter(|id| !is_run_key(*id))),
             Ok(Some(BoardRunLink::Request { project_id, .. })) => (project_id, None),
             _ => return None,
         };

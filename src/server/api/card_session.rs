@@ -95,6 +95,7 @@ pub(crate) struct CardRun<'a> {
     pub project: &'a ProjectId,
     pub project_name: &'a str,
     pub workspace: &'a Path,
+    /// The card's number, or the key of an epic's run (negative).
     pub task_id: i64,
     pub title: &'a str,
     pub description: &'a str,
@@ -120,7 +121,7 @@ fn earlier_work(state: &AppState, files: &FileStore, run: &CardRun<'_>) -> Optio
         store: &state.rap.store,
         log_dir: &log_dir,
         project: run.project.as_str(),
-        owner: crate::rap::RunOwner::Card(run.task_id),
+        owner: crate::rap::RunOwner::of_key(run.task_id),
         workspace: run.workspace,
         history: &history,
     })

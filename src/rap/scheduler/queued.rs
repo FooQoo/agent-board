@@ -7,7 +7,7 @@ use std::str::FromStr;
 use super::{Provider, RapRunner, SchedulerStore};
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
-use crate::rap::WorkId;
+use crate::rap::{WorkId, is_run_key};
 
 impl SchedulerStore {
     /// The running sessions of board cards: work id, project, and card.
@@ -61,6 +61,9 @@ pub(super) fn refresh_waiting(scheduler: &SchedulerStore, shared: &Path) {
             let Ok(project) = ProjectId::from_str(project) else {
                 return false;
             };
+            if is_run_key(*task) {
+                return epic_awaits_answer(scheduler, &files, &project, *task);
+            }
             match files.task(&project, *task) {
                 // A session that waits for an answer, and the run of a card that is done or
                 // archived, hold no slot.
@@ -78,6 +81,25 @@ pub(super) fn refresh_waiting(scheduler: &SchedulerStore, shared: &Path) {
     if let Err(error) = scheduler.set_waiting(&waiting) {
         eprintln!("scheduler: recording waiting sessions failed: {error}");
     }
+}
+
+/// Whether a card of the epic whose run goes by `key` waits for an answer: the run's session then
+/// waits too, and holds no slot.
+fn epic_awaits_answer(
+    scheduler: &SchedulerStore,
+    files: &FileStore,
+    project: &ProjectId,
+    key: i64,
+) -> bool {
+    let Ok(Some(epic)) = scheduler.store.epic_of_run_key(project.as_str(), key) else {
+        return false;
+    };
+    files.board(project).is_ok_and(|board| {
+        board
+            .tasks
+            .iter()
+            .any(|task| task.epic_id.as_deref() == Some(epic.as_str()) && task.awaiting_answer)
+    })
 }
 
 /// Starts queued board runs when their agent and workspace have room.

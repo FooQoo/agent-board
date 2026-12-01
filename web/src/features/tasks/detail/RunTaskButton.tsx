@@ -11,6 +11,7 @@ import {
   runNote,
   startRun,
 } from '../../../shared/api/epicRun';
+import { EpicRunLog } from '../../epics/run/EpicRunLog';
 import { useOpenRunLog } from './RunLogHost';
 import { RunTaskLog } from './RunTaskLog';
 import { type BoardRun, NO_RUN, fetchBoardRun } from './runApi';
@@ -89,15 +90,12 @@ function useCardEpicRun(projectId: string | null, epicId: string | null, enabled
 }
 
 /**
- * Whether the card belongs to an epic that has never run: the epic's run is idle and has no parent
- * session yet, and the card is one of the epic's cards that are not done.
+ * Whether the card belongs to an epic that has never run: the epic has no run yet, and the card is
+ * one of the epic's cards that are not done.
  */
 export function isCardOfIdleEpic(run: EpicRun | null, taskId: number): boolean {
   return (
-    run !== null &&
-    run.state === 'idle' &&
-    run.anchorTaskId === null &&
-    run.remainingTaskIds.includes(taskId)
+    run !== null && run.state === 'idle' && !run.hasRun && run.remainingTaskIds.includes(taskId)
   );
 }
 
@@ -137,7 +135,11 @@ export function RunTaskButton({
 }) {
   const { t, i18n } = useTranslation();
   const ja = i18n.language.startsWith('ja');
-  const [logOpen, setLogOpen] = useState<{ taskId: number; title: string } | null>(null);
+  const [logOpen, setLogOpen] = useState<{
+    taskId: number;
+    title: string;
+    epicId?: string;
+  } | null>(null);
   // A screen that hosts the log (RunLogHost) lets it outlive the card detail that holds this button.
   const openLog = useOpenRunLog();
   const hasTool = useAgentHasTool(projectId, task.assignedAgent?.id);
@@ -163,10 +165,12 @@ export function RunTaskButton({
   const className = compact
     ? 'h-6 w-[6.5rem] gap-1 px-2 text-[11px] [&_svg]:size-3'
     : 'detail-btn w-[8.5rem]';
-  const openLogOf = (taskId: number, title: string) => {
-    if (openLog) openLog({ projectId, taskId, title });
-    else setLogOpen({ taskId, title });
+  const openLogOf = (taskId: number, title: string, logEpicId?: string) => {
+    if (openLog) openLog({ projectId, taskId, title, epicId: logEpicId });
+    else setLogOpen({ taskId, title, epicId: logEpicId });
   };
+  // The log of a card of an epic that has run is the epic's: the run belongs to the epic.
+  const epicLog = epicId !== null && epicRun?.hasRun === true ? epicId : undefined;
 
   // Any card of an epic that never ran starts the whole epic: the one way to start an epic's run.
   const runEpic = epicId !== null && epicRun !== null && isCardOfIdleEpic(epicRun, task.id);
@@ -189,10 +193,7 @@ export function RunTaskButton({
       return;
     }
     setEpicRun(result.run);
-    // The log of the epic's run is the log of its parent session's card.
-    if (result.run.anchorTaskId !== null) {
-      openLogOf(result.run.anchorTaskId, task.epic?.name ?? epicId);
-    }
+    if (result.run.hasRun) openLogOf(task.id, task.epic?.name ?? epicId, epicId);
   };
 
   return (
@@ -231,7 +232,11 @@ export function RunTaskButton({
           }
           disabled={disabled}
           onPointerDown={(event) => event.stopPropagation()}
-          onClick={() => openLogOf(task.id, task.title)}
+          onClick={() =>
+            epicLog === undefined
+              ? openLogOf(task.id, task.title)
+              : openLogOf(task.id, task.epic?.name ?? epicLog, epicLog)
+          }
         >
           {active ? (
             <LoaderIcon
@@ -244,7 +249,18 @@ export function RunTaskButton({
           {ja ? '実行ログ' : 'Execution log'}
         </Button>
       )}
-      {logOpen ? (
+      {logOpen?.epicId !== undefined ? (
+        <EpicRunLog
+          kind={compact ? 'sheet' : 'dialog'}
+          projectId={projectId}
+          epicId={logOpen.epicId}
+          title={logOpen.title}
+          onClose={() => {
+            setLogOpen(null);
+            void refresh();
+          }}
+        />
+      ) : logOpen ? (
         <RunTaskLog
           kind={compact ? 'sheet' : 'dialog'}
           projectId={projectId}
