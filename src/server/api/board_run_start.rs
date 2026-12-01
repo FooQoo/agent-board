@@ -13,9 +13,9 @@ use crate::server::AppState;
 use super::card_session::{CardRun, choose_session, enqueue_card_run};
 use super::card_workspace::card_workspace;
 use super::rap::now_secs;
-use super::rap_bridge::{
-    RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, provider_for_tool, run_blocker,
-};
+use super::rap_bridge::{RUN_NOW_LOCK, RunBlock, provider_for_tool, run_blocker};
+pub(crate) use super::run_options::StartOptions;
+use super::run_options::{release_waiting_run, start_blocker};
 use crate::server::epic_order::order_blocker;
 
 /// Why a card's run was not started.
@@ -142,28 +142,6 @@ pub(crate) fn resolve_run_agent(
     Ok((agent.id, provider))
 }
 
-/// How a card's run starts: whether it may wait for a free slot, whether it keeps the order of
-/// the card's epic, which agent runs it, and what recovery says about it.
-#[derive(Clone, Copy)]
-pub(crate) struct StartOptions<'a> {
-    pub queue_when_busy: bool,
-    pub order: Order,
-    /// The agent a person chose for this run; the card's own agent without one.
-    pub agent: Option<&'a str>,
-    /// Why the run recovers an earlier one, so that its first message and the card's history
-    /// say so.
-    pub recovery: Option<&'a super::resume_note::Recovery>,
-}
-
-impl StartOptions<'static> {
-    pub(crate) const DEFAULT: StartOptions<'static> = StartOptions {
-        queue_when_busy: false,
-        order: Order::Keep,
-        agent: None,
-        recovery: None,
-    };
-}
-
 /// Bridge a board card into `rap.db`, authorize its direct execution, and queue it. The checks
 /// and the enqueue hold one lock, so two starts of the same card cannot both pass.
 pub(crate) fn start_board_run(
@@ -211,7 +189,7 @@ pub(crate) fn start_card_run_with(
     }
     let (project_name, repo) = resolve_project(&files, project).map_err(StartError::Cli)?;
     let (agent_id, provider) = resolve_run_agent(&files, project, &task, options.agent)?;
-    let takeover = options.agent.is_some() || options.recovery.is_some();
+    let takeover = options.takes_over();
     // A card that is running is refused before it gets a worktree. The checks run
     // again under the lock below.
     if let Some(reason) = start_blocker(state, project, task_id, takeover) {
@@ -250,8 +228,12 @@ pub(crate) fn start_card_run_with(
     }
     // The card keeps the agent a person chose for this run, so the next run, and the epic it
     // belongs to, continue with it. A card that cannot change its agent now (a card of its epic
-    // is running) still runs with the chosen agent this once.
-    if options.agent.is_some() && task.agent_id.as_deref() != Some(agent_id.as_str()) {
+    // is running) still runs with the chosen agent this once. A run the board hands to another
+    // agent by itself leaves the card's agent alone: its one history line says what happened.
+    if options.agent.is_some()
+        && options.recovery.is_none()
+        && task.agent_id.as_deref() != Some(agent_id.as_str())
+    {
         let _ = files.assign_task_agent(project, task_id, Some(&agent_id), crate::clock::now());
     }
     // A card that ran before, stopped or not, resumes its saved session when the same agent
@@ -279,34 +261,4 @@ pub(crate) fn start_card_run_with(
         &choice,
     )
     .map_err(StartError::Rap)
-}
-
-/// Why a run cannot start because the card has one already. A run that only waits to start
-/// does not count when `takeover` says another agent takes the card over.
-fn start_blocker(
-    state: &AppState,
-    project: &ProjectId,
-    task_id: i64,
-    takeover: bool,
-) -> Option<String> {
-    let waiting = takeover
-        && state
-            .rap
-            .store
-            .board_run_state(project.as_str(), task_id)
-            .is_ok_and(|run| run.state == "queued");
-    if waiting {
-        return None;
-    }
-    duplicate_run_blocker(state, project, task_id)
-}
-
-/// Gives up the run of the card that waits to start, so another run takes its place.
-fn release_waiting_run(state: &AppState, project: &ProjectId, task_id: i64) {
-    let Ok(run) = state.rap.store.board_run_state(project.as_str(), task_id) else {
-        return;
-    };
-    if let (true, Some(work)) = (run.state == "queued", run.work_id) {
-        let _ = state.rap.store.cancel_failed_board_run(work);
-    }
 }

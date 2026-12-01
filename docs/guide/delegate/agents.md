@@ -215,6 +215,20 @@ So that a resumed run does not stop at the same place again, the board puts a sh
 
 The board starts a new session with the run logs by itself when it cannot resume the saved one, and one history entry says why. From a chat you approved as an orchestrator, `rap orchestrate run <task> --agent <A-n>` does what the button does; the board refuses an agent without the execution role or without a tool, and says which.
 
+### Automatic recovery {#automatic-recovery}
+
+The board resumes some stopped runs by itself, within bounds, so that a small trouble does not wait for you. Each one is a single line in the card's history, and it never notifies you.
+
+| The run stopped because | The board does | How many times |
+| --- | --- | --- |
+| It failed, or the start failed after its own retries | Resumes the saved session with the same agent. | 3 |
+| It recorded nothing for the stall time | Stops it and resumes the saved session with the same agent, asking it to report progress. | 2 |
+| An operation was denied | Resumes with the same agent and tells it what is allowed. | 1 |
+| It ended with acceptance conditions unmet | Resumes with the same agent and names the conditions. | 1 |
+| The agent reached its usage limit, or needs to be signed in | Hands the card to another live agent that has the execution role and a tool and is not at its own limit, in ID order. It works in the same worktree and branch, with the run logs in its first message. | 2 hand-overs |
+
+A usage limit with no other agent to take the card is waited out; the run continues when the limit ends. No other stop ever changes the agent. A retry waits longer each time (30 seconds, then 60, then 120), and the counts start again when the card makes progress, meaning an acceptance condition is met or a result is delivered. Counts older than six hours are forgotten. `RAP_RECOVERY_DELAY_SECS` sets the first wait. A card of an epic is left to the epic's own run.
+
 ## When a card waits for an answer {#awaiting-answer}
 
 When a task the agent is working on in Todo or Doing is Awaiting answer, the agent waits for that answer before it continues that task, and goes on with other work in the meantime. An AI task in Backlog or Done with an open question is left alone. When the answer is taken in, a Paused task in Doing goes back to Running by itself, and a task that a person paused or moved to another column keeps its current state.

@@ -1,0 +1,67 @@
+//! How a card's run starts, and what makes room for it: a run that only waits to start gives
+//! way when a person or the board hands the card to another agent.
+
+use super::board_run_start::Order;
+use super::rap_bridge::duplicate_run_blocker;
+use crate::domain::ProjectId;
+use crate::server::AppState;
+
+/// How a card's run starts: whether it may wait for a free slot, whether it keeps the order of
+/// the card's epic, which agent runs it, and what recovery says about it.
+#[derive(Clone, Copy)]
+pub(crate) struct StartOptions<'a> {
+    pub queue_when_busy: bool,
+    pub order: Order,
+    /// The agent a person chose for this run; the card's own agent without one.
+    pub agent: Option<&'a str>,
+    /// Why the run recovers an earlier one, so that its first message and the card's history
+    /// say so.
+    pub recovery: Option<&'a super::resume_note::Recovery>,
+}
+
+impl StartOptions<'static> {
+    pub(crate) const DEFAULT: StartOptions<'static> = StartOptions {
+        queue_when_busy: false,
+        order: Order::Keep,
+        agent: None,
+        recovery: None,
+    };
+}
+
+impl StartOptions<'_> {
+    /// Another agent takes the card over (a person chose it, or the board recovers the run), so a
+    /// run that only waits to start does not keep it from starting.
+    pub(crate) fn takes_over(&self) -> bool {
+        self.agent.is_some() || self.recovery.is_some()
+    }
+}
+
+/// Why a run cannot start because the card has one already. A run that only waits to start
+/// does not count when `takeover` says another agent takes the card over.
+pub(super) fn start_blocker(
+    state: &AppState,
+    project: &ProjectId,
+    task_id: i64,
+    takeover: bool,
+) -> Option<String> {
+    let waiting = takeover
+        && state
+            .rap
+            .store
+            .board_run_state(project.as_str(), task_id)
+            .is_ok_and(|run| run.state == "queued");
+    if waiting {
+        return None;
+    }
+    duplicate_run_blocker(state, project, task_id)
+}
+
+/// Gives up the run of the card that waits to start, so another run takes its place.
+pub(super) fn release_waiting_run(state: &AppState, project: &ProjectId, task_id: i64) {
+    let Ok(run) = state.rap.store.board_run_state(project.as_str(), task_id) else {
+        return;
+    };
+    if let (true, Some(work)) = (run.state == "queued", run.work_id) {
+        let _ = state.rap.store.cancel_failed_board_run(work);
+    }
+}

@@ -91,6 +91,27 @@ impl RapStore {
         })
     }
 
+    /// The agent that ran the latest run started from a board card, when the run recorded one.
+    pub fn latest_run_agent(
+        &self,
+        project_id: &str,
+        task_id: i64,
+    ) -> Result<Option<String>, RapError> {
+        self.read(|conn| {
+            Ok(conn
+                .query_row(
+                    "SELECT sw.agent_id FROM board_runs b
+                     JOIN scheduler_work sw ON sw.work_id = b.work_id
+                     WHERE b.project_id = ?1 AND b.task_id = ?2
+                     ORDER BY b.work_id DESC LIMIT 1",
+                    params![project_id, task_id],
+                    |row| row.get::<_, Option<String>>(0),
+                )
+                .optional()?
+                .flatten())
+        })
+    }
+
     /// Keeps what the run of `work` starts a new session with if resuming its saved session
     /// fails: the work of the earlier runs, as the caller wrote it.
     pub fn set_resume_fallback(&self, work: WorkId, text: &str) -> Result<(), RapError> {

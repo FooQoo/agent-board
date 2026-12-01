@@ -237,6 +237,31 @@ impl RunBlock {
     }
 }
 
+/// When the usage limit of `provider` ends (Unix seconds), while it holds at `now`.
+pub(crate) fn provider_limited_until(
+    state: &AppState,
+    provider: Provider,
+    now: i64,
+) -> Option<i64> {
+    let provider = provider.as_str();
+    let retry_at: Option<i64> = state
+        .rap
+        .store
+        .read(|conn| {
+            use rusqlite::OptionalExtension;
+            Ok(conn
+                .query_row(
+                    "SELECT retry_at FROM scheduler_provider_wait WHERE provider = ?1",
+                    [provider],
+                    |row| row.get(0),
+                )
+                .optional()?)
+        })
+        .ok()
+        .flatten();
+    retry_at.filter(|until| *until > now)
+}
+
 /// The agent, workspace, and provider checks of a manual run.
 pub(crate) fn run_blocker(
     state: &AppState,
@@ -247,22 +272,7 @@ pub(crate) fn run_blocker(
 ) -> Option<RunBlock> {
     let canonical = std::fs::canonicalize(workspace).ok()?;
     let provider_str = provider.as_str();
-    let retry_at: Option<i64> = state
-        .rap
-        .store
-        .read(|conn| {
-            use rusqlite::OptionalExtension;
-            Ok(conn
-                .query_row(
-                    "SELECT retry_at FROM scheduler_provider_wait WHERE provider = ?1",
-                    [provider_str],
-                    |row| row.get(0),
-                )
-                .optional()?)
-        })
-        .ok()
-        .flatten();
-    if let Some(until) = retry_at.filter(|until| *until > now) {
+    if let Some(until) = provider_limited_until(state, provider, now) {
         return Some(RunBlock::Refused(format!(
             "Provider {provider_str} is rate-limited until unix {until}."
         )));
