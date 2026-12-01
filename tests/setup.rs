@@ -94,7 +94,7 @@ fn backups_in(dir: &Path) -> Vec<String> {
     fs::read_dir(dir)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .filter(|name| name.contains("rap-backup"))
+        .filter(|name| name.contains("agboard-backup"))
         .collect()
 }
 

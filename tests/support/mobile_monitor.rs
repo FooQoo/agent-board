@@ -217,7 +217,7 @@ impl Running {
                 ("Cookie", &session.cookie),
                 ("Origin", ORIGIN),
                 ("Sec-Fetch-Site", "same-origin"),
-                ("X-Rap-Csrf", &session.csrf),
+                ("X-Agboard-Csrf", &session.csrf),
                 ("Content-Type", "application/json"),
             ],
             body,
@@ -262,7 +262,7 @@ impl Reply {
 }
 
 pub fn token(html: &str) -> String {
-    let marker = "name=\"rap-token\" content=\"";
+    let marker = "name=\"agboard-token\" content=\"";
     let start = html.find(marker).expect("remote PC token meta") + marker.len();
     html[start..start + 64].to_string()
 }

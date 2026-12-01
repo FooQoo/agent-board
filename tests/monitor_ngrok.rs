@@ -31,7 +31,7 @@ type Headers<'a> = Vec<(&'a str, &'a str)>;
 
 const EMAIL: &str = "owner@example.com";
 const WRONG_CODE: &str = "0000";
-const COOKIE: &str = "rap_remote_session";
+const COOKIE: &str = "agboard_remote_session";
 
 fn fixture() -> tempfile::TempDir {
     let home = home();
@@ -156,7 +156,7 @@ fn write_headers<'a>(cookie: &'a str, csrf: &'a str) -> Vec<(&'a str, &'a str)> 
         ("Cookie", cookie),
         ("Origin", PUBLIC),
         ("Sec-Fetch-Site", "same-origin"),
-        ("X-Rap-Csrf", csrf),
+        ("X-Agboard-Csrf", csrf),
         ("Content-Type", "application/json"),
     ]
 }
@@ -311,7 +311,7 @@ fn only_the_exact_public_host_is_admitted() {
     // The public Host admits the page; an extra header changes nothing either way.
     assert_eq!(t.call("GET", "/", &[], "").status, 200);
     assert_eq!(
-        t.call("GET", "/", &[("x-rap-tunnel-proof", "x")], "")
+        t.call("GET", "/", &[("x-agboard-tunnel-proof", "x")], "")
             .status,
         200
     );
@@ -337,8 +337,8 @@ fn forged_identity_headers_never_stand_in_for_a_session() {
         ("X-Forwarded-Proto", "https"),
         ("Forwarded", "for=127.0.0.1;host=127.0.0.1"),
         ("X-Real-Ip", "127.0.0.1"),
-        ("X-Rap-Token", "x"),
-        ("X-Rap-Csrf", "x"),
+        ("X-Agboard-Token", "x"),
+        ("X-Agboard-Csrf", "x"),
         ("Origin", PUBLIC),
     ];
     let path = format!("/api/projects/{}/summary", t.project());
@@ -349,7 +349,7 @@ fn forged_identity_headers_never_stand_in_for_a_session() {
         t.call(
             "GET",
             "/api/projects",
-            &[("Cookie", "rap_remote_session=guess")],
+            &[("Cookie", "agboard_remote_session=guess")],
             ""
         )
         .status,
@@ -802,7 +802,7 @@ fn an_answer_needs_the_session_origin_fetch_metadata_csrf_and_json() {
     let other_cookie = cookie_header(&other);
     let cases: Vec<(&str, Headers, u16)> = vec![
         ("no cookie", without("Cookie"), 401),
-        ("no csrf", without("X-Rap-Csrf"), 403),
+        ("no csrf", without("X-Agboard-Csrf"), 403),
         ("no origin", without("Origin"), 403),
         ("no fetch metadata", without("Sec-Fetch-Site"), 403),
         (
@@ -817,8 +817,8 @@ fn an_answer_needs_the_session_origin_fetch_metadata_csrf_and_json() {
         (
             "wrong csrf",
             {
-                let mut h = without("X-Rap-Csrf");
-                h.push(("X-Rap-Csrf", "0".repeat(64).leak()));
+                let mut h = without("X-Agboard-Csrf");
+                h.push(("X-Agboard-Csrf", "0".repeat(64).leak()));
                 h
             },
             403,
@@ -826,8 +826,8 @@ fn an_answer_needs_the_session_origin_fetch_metadata_csrf_and_json() {
         (
             "another session's csrf",
             {
-                let mut h = without("X-Rap-Csrf");
-                h.push(("X-Rap-Csrf", other_csrf.as_str()));
+                let mut h = without("X-Agboard-Csrf");
+                h.push(("X-Agboard-Csrf", other_csrf.as_str()));
                 h
             },
             403,
@@ -896,7 +896,7 @@ fn an_answer_needs_the_session_origin_fetch_metadata_csrf_and_json() {
     // A client-written token and forwarding headers change nothing: the entrance
     // replaces or removes them.
     let mut ok = good.clone();
-    ok.push(("X-Rap-Token", "client-chosen"));
+    ok.push(("X-Agboard-Token", "client-chosen"));
     ok.push(("X-Forwarded-Host", "evil.example"));
     let r = t.call("POST", &path, &ok, &body);
     assert_eq!(r.status, 200, "{}", r.body);
@@ -952,7 +952,7 @@ fn a_preference_save_needs_the_session_origin_fetch_metadata_csrf_and_json() {
     let (_other, other_csrf) = t.session();
     let cases: Vec<(&str, Headers, u16)> = vec![
         ("no cookie", without("Cookie"), 401),
-        ("no csrf", without("X-Rap-Csrf"), 403),
+        ("no csrf", without("X-Agboard-Csrf"), 403),
         ("no origin", without("Origin"), 403),
         ("no fetch metadata", without("Sec-Fetch-Site"), 403),
         (
@@ -967,8 +967,8 @@ fn a_preference_save_needs_the_session_origin_fetch_metadata_csrf_and_json() {
         (
             "wrong csrf",
             {
-                let mut h = without("X-Rap-Csrf");
-                h.push(("X-Rap-Csrf", "0".repeat(64).leak()));
+                let mut h = without("X-Agboard-Csrf");
+                h.push(("X-Agboard-Csrf", "0".repeat(64).leak()));
                 h
             },
             403,
@@ -976,8 +976,8 @@ fn a_preference_save_needs_the_session_origin_fetch_metadata_csrf_and_json() {
         (
             "another session's csrf",
             {
-                let mut h = without("X-Rap-Csrf");
-                h.push(("X-Rap-Csrf", other_csrf.as_str()));
+                let mut h = without("X-Agboard-Csrf");
+                h.push(("X-Agboard-Csrf", other_csrf.as_str()));
                 h
             },
             403,

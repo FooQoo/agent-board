@@ -75,7 +75,7 @@ function addSamples(home, id, text, more) {
 const browser = await chromium.launch({ args: browserArgs });
 try {
   for (const locale of ['en', 'ja']) {
-    const home = mkdtempSync(path.join(os.tmpdir(), 'rap-docs-'));
+    const home = mkdtempSync(path.join(os.tmpdir(), 'agboard-docs-'));
     let server;
     const contexts = [];
     try {

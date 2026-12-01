@@ -71,7 +71,7 @@ fn a_write_over_http_is_marked_only_when_an_orchestrator_made_it() {
     let url = format!("/api/projects/{project}/tasks/1/move");
     let body = r#"{"taskStatus":"todo"}"#;
 
-    let by_orchestrator = vec![("X-Rap-Orchestrator".to_string(), secret)];
+    let by_orchestrator = vec![("X-Agboard-Orchestrator".to_string(), secret)];
     let reply = server.request(
         "POST",
         &url,

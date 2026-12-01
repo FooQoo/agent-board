@@ -77,7 +77,7 @@ title: トラブルシューティング
 
 両コマンドの終了コードは、[CLIリファレンス](../reference/cli#setup-and-update)にあります。
 
-## macOSがrapの実行を拒否する {#macos-will-not-run-rap}
+## macOSがrapの実行を拒否する {#macos-will-not-run-agboard}
 
 Homebrewで入るコマンドは、Developer ID証明書で署名され、Appleの公証を受けています。macOSが実行を止めたときは、Gatekeeperを無効にしたり、隔離属性を自分で外したりしないでください。まず、`brew install fooqoo/tap/agboard`がエラーなく終わったか、MacがmacOS 15以降か、`agboard --version`が動くかを確認します。初回の起動では、macOSが公証を確認するためにネットワーク接続が必要な場合があります。それでも止まるときは、macOSのバージョンとメッセージを添えて、[Issueを作成](https://github.com/FooQoo/remote-agent-project/issues)してください。
 

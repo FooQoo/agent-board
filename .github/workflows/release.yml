@@ -111,7 +111,7 @@ jobs:
       - name: Verify the archive
         env:
           VERIFY_PORT: "9040"
-        run: scripts/release/verify-artifact.sh "dist/rap-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz" "${{ matrix.target }}"
+        run: scripts/release/verify-artifact.sh "dist/agboard-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz" "${{ matrix.target }}"
       - name: Write the candidate record
         run: |
           printf '{"version":"%s","target":"%s","sha":"%s","run_id":"%s","signed":false}\n' \
@@ -136,7 +136,7 @@ jobs:
         run: |
           mkdir assets
           for target in aarch64-apple-darwin x86_64-apple-darwin; do
-            cp "candidates/candidate-${target}/rap-${{ needs.version.outputs.version }}-${target}.tar.gz" assets/
+            cp "candidates/candidate-${target}/agboard-${{ needs.version.outputs.version }}-${target}.tar.gz" assets/
             python3 - "candidates/candidate-${target}/candidate.json" "${target}" "${{ needs.version.outputs.version }}" <<'PY'
           import json, os, sys
           record = json.load(open(sys.argv[1]))
@@ -179,9 +179,9 @@ jobs:
           bad = {k: record.get(k) for k, v in want.items() if record.get(k) != v}
           sys.exit(f"candidate record differs: {bad}") if bad else None
           PY
-          scripts/release/verify-artifact.sh "candidate/rap-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz" "${{ matrix.target }}"
+          scripts/release/verify-artifact.sh "candidate/agboard-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz" "${{ matrix.target }}"
           mkdir -p work evidence
-          tar -xzf "candidate/rap-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz" -C work agboard
+          tar -xzf "candidate/agboard-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz" -C work agboard
       - name: Create the temporary signing keychain
         env:
           MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
@@ -206,7 +206,7 @@ jobs:
           VERIFY_PORT: "9040"
         run: |
           scripts/release/package.sh "${{ matrix.target }}" work/rap evidence
-          archive="evidence/rap-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz"
+          archive="evidence/agboard-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz"
           scripts/release/verify-artifact.sh "$archive" "${{ matrix.target }}"
           mkdir unpacked
           tar -xzf "$archive" -C unpacked agboard

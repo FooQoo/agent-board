@@ -13,7 +13,7 @@ mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({ args: browserArgs });
 try {
   for (const locale of ['en', 'ja']) {
-    const home = mkdtempSync(path.join(os.tmpdir(), 'rap-readme-'));
+    const home = mkdtempSync(path.join(os.tmpdir(), 'agboard-readme-'));
     let server;
     let context;
     let phoneContext;

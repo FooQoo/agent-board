@@ -33,12 +33,15 @@
 # to exactly one Developer ID Application identity of the expected Team.
 set -euo pipefail
 
-IDENTIFIER=io.github.FooQoo.remote-agent-project.rap
+# The identifier the signature carries is defined in brand.toml.
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+IDENTIFIER=$(sed -n 's/^signing_identifier = "\(.*\)"$/\1/p' "$root/brand.toml")
+[ -n "$IDENTIFIER" ] || { echo "sign-macos: brand.toml has no signing_identifier" >&2; exit 1; }
 
 die() { echo "sign-macos: $*" >&2; exit "${2:-1}"; }
 need() { [ -n "${!1:-}" ] || die "required setting $1 is not set" 2; }
 
-state_dir() { need RUNNER_TEMP; printf '%s/rap-signing' "$RUNNER_TEMP"; }
+state_dir() { need RUNNER_TEMP; printf '%s/agboard-signing' "$RUNNER_TEMP"; }
 
 cleanup() {
   local dir kc
@@ -71,7 +74,7 @@ prepare() {
   trap 'cleanup' EXIT
 
   security list-keychains -d user | sed 's/^[[:space:]]*"\{0,1\}//; s/"\{0,1\}$//' > "$dir/search-list"
-  kc="$dir/rap-signing.keychain-db"
+  kc="$dir/agboard-signing.keychain-db"
   printf '%s' "$kc" > "$dir/keychain-path"
   # The keychain password is random per job and never stored as a Secret.
   pw=$(openssl rand -hex 24)

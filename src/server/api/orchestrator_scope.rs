@@ -1,7 +1,7 @@
 //! What an approved orchestrator may do over HTTP, as a default-deny table.
 //!
 //! An orchestrator has no page token. The write guard lets its request through only when the
-//! `X-Rap-Orchestrator` header carries the secret of an active orchestrator connection of the
+//! `X-Agboard-Orchestrator` header carries the secret of an active orchestrator connection of the
 //! project the URL names, and the (method, route) pair is in [`ALLOWED`]. Everything else is
 //! refused: settings, notifications, the remote entrance, tokens, sleep, registering or changing
 //! agents, the answers APIs, and the orchestrator routes themselves. A route added later is

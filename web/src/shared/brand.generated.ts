@@ -3,8 +3,8 @@ export const BRAND = {
   name: 'Remote Agent Project',
   shortName: 'RAP',
   command: 'agboard',
-  id: 'rap',
+  id: 'agboard',
   envPrefix: 'AGBOARD_',
-  headerPrefix: 'x-rap-',
+  headerPrefix: 'x-agboard-',
   repository: 'FooQoo/remote-agent-project',
 } as const;

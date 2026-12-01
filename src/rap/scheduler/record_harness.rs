@@ -122,7 +122,7 @@ impl Rig {
         let root = tempfile::tempdir().unwrap();
         // SAFETY: set before any thread of this test starts a child.
         unsafe {
-            std::env::set_var(crate::env_name!("HOME"), root.path().join("rap-home"));
+            std::env::set_var(crate::env_name!("HOME"), root.path().join("agboard-home"));
             std::env::set_var(crate::env_name!("AUTOSTART"), "0");
             if provider == Provider::ClaudeCode {
                 std::env::set_var("ANTHROPIC_MODEL", "haiku");

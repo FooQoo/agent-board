@@ -90,6 +90,11 @@ IDENTITY = [
     (r"(?<![A-Za-z0-9_])rap:stale-page", "agboard:stale-page"),
     (r"io\.github\.FooQoo\.remote-agent-project\.rap", "io.github.FooQoo.agent-board.agboard"),
     (r"(?<![A-Za-z0-9_])rap-(?=[A-Za-z0-9{$])(?<!virtual:rap-)", "agboard-"),
+    # Browser storage keys: rap.locale.
+    (r"(?<![A-Za-z0-9_])rap\.(?=(?:locale|detailWidth|theme|pushPromptDismissed|runlog|mockWorkerReloaded)\b)", "agboard."),
+    (r"(?<=['\"`])rap\.(?=['\"`])", "agboard."),
+    # Anchors of headings that named the command.
+    (r"(?<=[a-z]-)rap(?=-|\}|\)|$)", "agboard"),
 ]
 
 # The plugin, the marketplace, and the Skills.

@@ -220,11 +220,11 @@ mod tests {
     #[test]
     fn a_missing_program_is_reported() {
         let opener = Opener {
-            program: "rap-no-such-opener".into(),
+            program: "agboard-no-such-opener".into(),
         };
         let error = opener.open("http://127.0.0.1:1/").unwrap_err();
         assert!(
-            error.starts_with("Cannot start rap-no-such-opener:"),
+            error.starts_with("Cannot start agboard-no-such-opener:"),
             "{error}"
         );
     }

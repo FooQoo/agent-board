@@ -298,7 +298,7 @@ impl Server {
             .call()
             .unwrap();
         let page = response.body_mut().read_to_string().unwrap();
-        let marker = "name=\"rap-token\" content=\"";
+        let marker = "name=\"agboard-token\" content=\"";
         let start = page.find(marker).unwrap() + marker.len();
         page[start..start + 64].to_string()
     }
@@ -322,7 +322,7 @@ impl Server {
             .header("Sec-Fetch-Site", "same-origin")
             .header("Content-Type", "application/json");
         if let Some(token) = token {
-            request = request.header("X-Rap-Token", token);
+            request = request.header("X-Agboard-Token", token);
         }
         let mut response = request.send(body.to_string()).unwrap();
         let status = response.status().as_u16();

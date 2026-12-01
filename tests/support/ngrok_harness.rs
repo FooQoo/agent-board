@@ -340,7 +340,7 @@ impl Server {
             &[
                 ("Origin", &origin),
                 ("Sec-Fetch-Site", "same-origin"),
-                ("X-Rap-Token", &self.token),
+                ("X-Agboard-Token", &self.token),
                 ("Content-Type", "application/json"),
             ],
             &body.to_string(),

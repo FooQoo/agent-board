@@ -29,7 +29,7 @@ if [ "$actual" != "$arch" ]; then
   exit 1
 fi
 
-name="rap-$version-$target.tar.gz"
+name="agboard-$version-$target.tar.gz"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 install -m 755 "$binary" "$stage/agboard"

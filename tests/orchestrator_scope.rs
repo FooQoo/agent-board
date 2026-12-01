@@ -122,7 +122,7 @@ fn approved_live(home: &Path) -> String {
     secret.to_string()
 }
 
-const ORCH: &str = "X-Rap-Orchestrator";
+const ORCH: &str = "X-Agboard-Orchestrator";
 
 fn with_secret(secret: &str) -> Vec<(String, String)> {
     vec![(ORCH.to_string(), secret.to_string())]

@@ -47,7 +47,7 @@ printf '%s\n' "$APP_STORE_CONNECT_API_KEY" > "$keyfile"
 binary_sha=$(shasum -a 256 "$binary" | awk '{print $1}')
 mkdir "$work/zip"
 cp "$binary" "$work/zip/agboard"
-zip="$work/rap-$target.zip"
+zip="$work/agboard-$target.zip"
 ditto -c -k "$work/zip/agboard" "$zip" || die 5 "could not create the submission zip"
 zip_sha=$(shasum -a 256 "$zip" | awk '{print $1}')
 

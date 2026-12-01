@@ -1,7 +1,7 @@
 //! What the `agboard` command may do over HTTP with the server's CLI secret, as a default-deny table.
 //!
 //! The command has no page token. The write guard lets its request through only when the
-//! `X-Rap-Cli` header carries the secret of this server (see `server::cli_secret`) and the
+//! `X-Agboard-Cli` header carries the secret of this server (see `server::cli_secret`) and the
 //! (method, route) pair is in [`ALLOWED`]. The request route then accepts only a request that
 //! starts planning: no target card, no stop.
 

@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use common::{json_error, rap};
 use serde_json::Value;
 
-const START: &str = "<!-- rap:generated:start -->";
-const END: &str = "<!-- rap:generated:end -->";
+const START: &str = "<!-- agboard:generated:start -->";
+const END: &str = "<!-- agboard:generated:end -->";
 
 fn run(home: &Path, args: &[&str]) -> Value {
     let mut all = vec!["--project", "Demo"];

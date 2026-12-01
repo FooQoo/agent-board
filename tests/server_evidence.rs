@@ -10,7 +10,7 @@ use board_core::file_store::FileStore;
 use common::{Running, demo_project, json_error, json_ok, multipart, png, rap};
 use serde_json::{Value, json};
 
-const BOUNDARY: &str = "rap-test-boundary";
+const BOUNDARY: &str = "agboard-test-boundary";
 const IMAGE_ID: &str = "0123456789abcdef0123456789abcdef";
 
 fn project_id(home: &Path) -> String {

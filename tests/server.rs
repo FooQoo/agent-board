@@ -295,14 +295,14 @@ impl Running {
         vec![
             ("Origin".into(), format!("http://127.0.0.1:{}", self.port())),
             ("Sec-Fetch-Site".into(), "same-origin".into()),
-            ("X-Rap-Token".into(), token.into()),
+            ("X-Agboard-Token".into(), token.into()),
         ]
     }
 
     /// Fetch the session token the way a browser would, from `GET /`.
     fn token(&self) -> String {
         let page = self.get("/");
-        let marker = "name=\"rap-token\" content=\"";
+        let marker = "name=\"agboard-token\" content=\"";
         let start = page.body.find(marker).expect("token meta tag") + marker.len();
         page.body[start..start + 64].to_string()
     }
@@ -495,10 +495,9 @@ fn index_is_html_with_a_fresh_64_hex_token() {
     let token = server.token();
     assert_eq!(token.len(), 64);
     assert!(token.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f')));
-    assert!(
-        page.body
-            .contains(&format!("<meta name=\"rap-token\" content=\"{token}\" />"))
-    );
+    assert!(page.body.contains(&format!(
+        "<meta name=\"agboard-token\" content=\"{token}\" />"
+    )));
     let script = board_core::server::web_assets::APP_ASSETS
         .iter()
         .find(|asset| asset.name.starts_with("app-") && asset.name.ends_with(".js"))
@@ -508,7 +507,7 @@ fn index_is_html_with_a_fresh_64_hex_token() {
             .contains(&format!("src=\"/assets/{}\"", script.name))
     );
     assert!(page.body.contains(&format!(
-        "<meta name=\"rap-build\" content=\"{}\" />",
+        "<meta name=\"agboard-build\" content=\"{}\" />",
         board_core::server::web_assets::APP_BUILD_ID
     )));
 }
@@ -1171,7 +1170,7 @@ fn localhost_origin_and_host_also_delete() {
             ("Host", host.as_str()),
             ("Origin", origin.as_str()),
             ("Sec-Fetch-Site", "same-origin"),
-            ("X-Rap-Token", token.as_str()),
+            ("X-Agboard-Token", token.as_str()),
         ],
     );
     assert_eq!(reply.status, 204);
@@ -1232,7 +1231,7 @@ fn a_delete_missing_any_one_condition_is_403_and_the_task_remains() {
             headers.push(("Sec-Fetch-Site", v));
         }
         if let Some(v) = token {
-            headers.push(("X-Rap-Token", v));
+            headers.push(("X-Agboard-Token", v));
         }
         let reply = server.send("DELETE", &server.api("/tasks/1"), &headers);
         assert_eq!(reply.status, 403, "{name}");

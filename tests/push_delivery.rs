@@ -26,8 +26,8 @@ use support::home;
 mod harness;
 use harness::*;
 
-const SESSION: &str = "rap_remote_session";
-const DEVICE: &str = "rap_remote_device";
+const SESSION: &str = "agboard_remote_session";
+const DEVICE: &str = "agboard_remote_device";
 const ENDPOINT: &str = "https://web.push.apple.com/QGexample";
 
 struct Len(usize);
@@ -164,7 +164,7 @@ fn subscribed_phone(s: &Server) -> Phone {
             ("Origin", PUBLIC),
             ("Sec-Fetch-Site", "same-origin"),
             ("Content-Type", "application/json"),
-            ("X-Rap-Csrf", &csrf),
+            ("X-Agboard-Csrf", &csrf),
         ],
         &body.to_string(),
     );

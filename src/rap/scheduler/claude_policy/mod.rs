@@ -9,7 +9,7 @@
 //!
 //! Where the sandbox is not available, or the user turned it off, the session runs on the
 //! fixed allow-list instead and the reason is written to the board's stderr as
-//! `rap-policy: fallback because ...`. The user can change the defaults in
+//! `agboard-policy: fallback because ...`. The user can change the defaults in
 //! `<data dir>/agent-policy.json` (see [`user`]).
 
 mod rules;
@@ -285,7 +285,7 @@ pub fn launch_for(workspace: &Path) -> Launch {
     };
     let loaded = user::load(&data_dir);
     for note in &loaded.notes {
-        eprintln!("rap-policy: {note}");
+        eprintln!("agboard-policy: {note}");
     }
     let env = PolicyEnv {
         workspace: workspace.to_path_buf(),
@@ -300,14 +300,14 @@ pub fn launch_for(workspace: &Path) -> Launch {
     };
     let launch = plan(&env, &loaded.policy, probe());
     if let Launch::Fallback { reason, .. } = &launch {
-        eprintln!("rap-policy: fallback because {reason}");
+        eprintln!("agboard-policy: fallback because {reason}");
     }
     launch
 }
 
 #[cfg(not(test))]
 fn fallback_without_data_dir() -> Launch {
-    eprintln!("rap-policy: fallback because the data directory cannot be found");
+    eprintln!("agboard-policy: fallback because the data directory cannot be found");
     let user = UserPolicy::default();
     Launch::Fallback {
         reason: "the data directory cannot be found".to_owned(),

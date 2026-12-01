@@ -46,7 +46,7 @@ pub(super) fn send(
         port,
         method: "POST",
         path: &path,
-        headers: &[("X-Rap-Cli", &secret)],
+        headers: &[("X-Agboard-Cli", &secret)],
         content_type: Some(&content_type),
         body: &form.finish(),
         timeout: CALL_TIMEOUT,
@@ -106,7 +106,7 @@ impl Multipart {
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos());
         Self {
-            boundary: format!("rap-cli-{}-{nanos:x}", std::process::id()),
+            boundary: format!("agboard-cli-{}-{nanos:x}", std::process::id()),
             body: Vec::new(),
         }
     }

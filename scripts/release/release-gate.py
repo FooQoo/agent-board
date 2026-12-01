@@ -28,9 +28,10 @@ import json
 import shutil
 import sys
 import tarfile
+import tomllib
 from pathlib import Path
 
-IDENTIFIER = "io.github.FooQoo.remote-agent-project.rap"
+IDENTIFIER = tomllib.loads((Path(__file__).resolve().parents[2] / "brand.toml").read_text(encoding="utf-8"))["signing_identifier"]
 TARGETS = ("aarch64-apple-darwin", "x86_64-apple-darwin")
 MEMBERS = {"agboard", "LICENSE", "THIRD_PARTY_NOTICES.txt"}
 
@@ -61,7 +62,7 @@ def archive_binary_sha(path, problems, label):
 def check_target(evidence, target, version, expect_sha, problems):
     label = target
     directory = evidence / target
-    archive = directory / f"rap-{version}-{target}.tar.gz"
+    archive = directory / f"agboard-{version}-{target}.tar.gz"
     sig = load(directory / "signature.json", problems, label)
     notary = load(directory / "notary.json", problems, label)
     if not archive.is_file():

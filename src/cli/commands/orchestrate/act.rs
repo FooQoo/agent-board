@@ -73,7 +73,7 @@ fn call(
         port,
         method,
         path,
-        headers: &[("X-Rap-Orchestrator", secret)],
+        headers: &[("X-Agboard-Orchestrator", secret)],
         content_type: Some("application/json"),
         body: text.as_bytes(),
         timeout: CALL_TIMEOUT,

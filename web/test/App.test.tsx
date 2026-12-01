@@ -44,7 +44,7 @@ beforeEach(() => {
   };
   FakeEventSource.reset(true);
   vi.stubGlobal('EventSource', FakeEventSource);
-  document.head.innerHTML = '<meta name="rap-token" content="test-token">';
+  document.head.innerHTML = '<meta name="agboard-token" content="test-token">';
   fetchMock = stubBackend(backend);
 });
 
@@ -170,7 +170,7 @@ describe('App', () => {
     expect(screen.getByText('7 tasks')).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(`/api/projects/${PROJECT_A.id}/tasks/14/archive`, {
       method: 'POST',
-      headers: { 'X-Rap-Token': 'test-token', 'X-Rap-Language': 'en' },
+      headers: { 'X-Agboard-Token': 'test-token', 'X-Agboard-Language': 'en' },
     });
   });
 

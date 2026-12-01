@@ -17,7 +17,7 @@ function check(
   return send(server, {
     method: 'PUT',
     url: `${base}/${id}/acceptance/${encodeURIComponent(condition)}`,
-    headers: { 'x-rap-token': 'mock-token', 'x-rap-language': language },
+    headers: { 'x-agboard-token': 'mock-token', 'x-agboard-language': language },
     body: JSON.stringify({ done }),
   });
 }

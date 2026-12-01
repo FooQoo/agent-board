@@ -80,7 +80,7 @@ describe('Japanese sample data', () => {
     const result = server.handle({
       method: 'POST',
       url: `/api/projects/${PROJECT}/tasks`,
-      headers: { 'x-rap-token': 'demo-token', 'x-rap-language': 'ja' },
+      headers: { 'x-agboard-token': 'demo-token', 'x-agboard-language': 'ja' },
       body: JSON.stringify({ title: '新しいカード', assignee: 'ai' }),
     });
     expect(result?.kind === 'response' && result.status).toBe(201);

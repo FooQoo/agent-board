@@ -244,7 +244,7 @@ impl Running {
     /// The write token the board page carries.
     pub fn token(&self) -> String {
         let page = self.get("/").body;
-        let marker = "name=\"rap-token\" content=\"";
+        let marker = "name=\"agboard-token\" content=\"";
         let start = page.find(marker).expect("token meta tag") + marker.len();
         page[start..start + 64].to_string()
     }
@@ -254,7 +254,7 @@ impl Running {
         vec![
             ("Origin".into(), format!("http://127.0.0.1:{}", self.port())),
             ("Sec-Fetch-Site".into(), "same-origin".into()),
-            ("X-Rap-Token".into(), token.into()),
+            ("X-Agboard-Token".into(), token.into()),
         ]
     }
 

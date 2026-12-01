@@ -26,7 +26,7 @@ case "$target" in
 esac
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/Cargo.toml" | head -n 1)
 [ -f "$archive" ] || fail "no such archive: $archive"
-expected="rap-$version-$target.tar.gz"
+expected="agboard-$version-$target.tar.gz"
 [ "$(basename "$archive")" = "$expected" ] || fail "archive is named $(basename "$archive"), expected $expected"
 
 # Byte order, so the expected list holds in every locale.

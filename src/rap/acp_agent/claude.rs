@@ -31,7 +31,7 @@ use super::translate::{Ask, Event, Failure, Open, Step, Translator, TurnEnd, kno
 use crate::rap::scheduler::claude_policy;
 
 pub static ADAPTER: Adapter = Adapter {
-    name: "rap-acp-claude",
+    name: "agboard-acp-claude",
     prepare,
 };
 
@@ -117,7 +117,7 @@ struct Claude {
 impl Claude {
     fn control(&mut self, request: Value) -> String {
         self.next_id += 1;
-        items::control(&format!("rap-{}", self.next_id), request)
+        items::control(&format!("agboard-{}", self.next_id), request)
     }
 
     fn end(&mut self, line: &Value) -> TurnEnd {

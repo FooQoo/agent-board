@@ -19,7 +19,7 @@ command = "agboard"
 crate = "agent-board"
 # A lowercase identifier for names inside the product: browser storage keys, meta tags,
 # cookies, branch names, and the folder of notes in a worktree.
-id = "rap"
+id = "agboard"
 # The prefix of every environment variable.
 env_prefix = "AGBOARD_"
 # The data folder under the home folder.
@@ -29,9 +29,9 @@ db_file = "agboard.db"
 # The `format` of workspace.json.
 storage_format = "agboard-files"
 # The prefix of every HTTP header the product defines, in lower case.
-header_prefix = "x-rap-"
+header_prefix = "x-agboard-"
 # The mark of generated blocks in release documents: `<!-- MARK:start -->`.
-marker = "rap:generated"
+marker = "agboard:generated"
 # The agent plugin, its marketplace, and the Skill the plugin is named after.
 plugin = "rap"
 marketplace = "rap"
@@ -41,6 +41,6 @@ repository = "FooQoo/remote-agent-project"
 # The Homebrew formula in the tap fooqoo/homebrew-tap.
 formula = "rap"
 # The identifier the macOS code signature carries.
-signing_identifier = "io.github.FooQoo.remote-agent-project.rap"
+signing_identifier = "io.github.FooQoo.agent-board.agboard"
 # The service name of the OS keychain entry.
-keychain_service = "remote-agent-project"
+keychain_service = "agent-board"

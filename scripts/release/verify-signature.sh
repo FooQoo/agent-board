@@ -4,7 +4,7 @@
 # Usage: verify-signature.sh <binary> <target> [--json FILE]
 #
 # Environment: APPLE_TEAM_ID (the expected Team ID, required);
-#   EXPECTED_IDENTIFIER (default io.github.FooQoo.remote-agent-project.rap).
+#   EXPECTED_IDENTIFIER (default signing_identifier in brand.toml).
 #
 # Fails unless codesign verifies the binary strictly and reports the fixed
 # identifier, the expected Team ID, a Developer ID Application authority,
@@ -20,7 +20,9 @@ binary=${1:?usage: verify-signature.sh <binary> <target> [--json FILE]}
 target=${2:?usage: verify-signature.sh <binary> <target> [--json FILE]}
 json_out=""
 if [ "${3:-}" = "--json" ]; then json_out=${4:?--json needs a file}; fi
-expected_id=${EXPECTED_IDENTIFIER:-io.github.FooQoo.remote-agent-project.rap}
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+brand_id=$(sed -n 's/^signing_identifier = "\(.*\)"$/\1/p' "$root/brand.toml")
+expected_id=${EXPECTED_IDENTIFIER:-$brand_id}
 
 fail() { echo "verify-signature: $*" >&2; exit 1; }
 [ -n "${APPLE_TEAM_ID:-}" ] || { echo "verify-signature: APPLE_TEAM_ID (expected Team ID) is not set" >&2; exit 2; }

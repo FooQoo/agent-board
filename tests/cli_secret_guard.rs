@@ -9,7 +9,7 @@ use std::os::unix::fs::PermissionsExt;
 use board_core::file_store::FileStore;
 use common::{Running, demo_project, multipart};
 
-const BOUNDARY: &str = "rap-cli-guard";
+const BOUNDARY: &str = "agboard-cli-guard";
 
 #[test]
 fn the_cli_secret_only_opens_planning_a_request() {
@@ -36,7 +36,7 @@ fn the_cli_secret_only_opens_planning_a_request() {
             "POST",
             &requests,
             multipart(BOUNDARY, fields, &[]),
-            &[("X-Rap-Cli".to_owned(), secret.to_owned())],
+            &[("X-Agboard-Cli".to_owned(), secret.to_owned())],
             Some(&format!("multipart/form-data; boundary={BOUNDARY}")),
         )
     };
@@ -70,7 +70,7 @@ fn the_cli_secret_only_opens_planning_a_request() {
         "POST",
         &format!("/api/projects/{project}/tasks/1/run"),
         Some("{}"),
-        &[("X-Rap-Cli".to_owned(), secret.clone())],
+        &[("X-Agboard-Cli".to_owned(), secret.clone())],
         Some("application/json"),
     );
     assert_eq!(other.status, 403, "{}", other.body);

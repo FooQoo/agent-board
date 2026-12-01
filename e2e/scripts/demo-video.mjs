@@ -358,7 +358,7 @@ function encode(source, start, end, suffix) {
   return { mp4, duration };
 }
 
-const tmp = mkdtempSync(path.join(os.tmpdir(), 'rap-demo-'));
+const tmp = mkdtempSync(path.join(os.tmpdir(), 'agboard-demo-'));
 let browser;
 try {
   mkdirSync(output, { recursive: true });

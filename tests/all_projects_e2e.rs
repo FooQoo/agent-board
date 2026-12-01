@@ -319,7 +319,7 @@ impl Serve {
 
     fn token(&self) -> String {
         let page = self.request("GET", "/", None, &[]).1;
-        let marker = "name=\"rap-token\" content=\"";
+        let marker = "name=\"agboard-token\" content=\"";
         let start = page.find(marker).expect("token meta tag") + marker.len();
         page[start..start + 64].to_string()
     }
@@ -329,7 +329,7 @@ impl Serve {
         let headers = vec![
             ("Origin".to_string(), format!("http://{}", self.addr)),
             ("Sec-Fetch-Site".to_string(), "same-origin".to_string()),
-            ("X-Rap-Token".to_string(), self.token()),
+            ("X-Agboard-Token".to_string(), self.token()),
         ];
         self.request("POST", path, Some(body), &headers)
     }

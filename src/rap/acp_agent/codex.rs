@@ -32,7 +32,7 @@ use super::translate::{Ask, Event, Failure, Open, Step, Translator, TurnEnd, kno
 use crate::rap::worktree::sandbox::{git_writable_roots, writable_roots_override};
 
 pub static ADAPTER: Adapter = Adapter {
-    name: "rap-acp-codex",
+    name: "agboard-acp-codex",
     prepare,
 };
 

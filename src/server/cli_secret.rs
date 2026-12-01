@@ -3,7 +3,7 @@
 //!
 //! Each `serve` makes a new secret, keeps it in memory, and writes it to `cli-secret` in the
 //! data area with mode 0600, so only the user who runs the board can read it. The command sends
-//! it in the `X-Rap-Cli` header; the write guard accepts it only on the routes of
+//! it in the `X-Agboard-Cli` header; the write guard accepts it only on the routes of
 //! `api::cli_scope`. The file is removed when the server stops.
 
 use std::io::Write;

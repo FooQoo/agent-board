@@ -185,11 +185,11 @@ export async function setFirstAgentTool(origin, home, projectName, projectId, to
   const agent = agents.find((candidate) => candidate.archivedAt === null && candidate.roles.planning);
   if (!agent) throw new Error('The sample project has no agent with the planning role');
   const html = await (await fetch(`${origin}/`)).text();
-  const token = html.match(/<meta name="rap-token" content="([^"]*)"/)?.[1];
+  const token = html.match(/<meta name="agboard-token" content="([^"]*)"/)?.[1];
   if (!token) throw new Error(`no write token in the page at ${origin}`);
   const response = await fetch(`${origin}/api/projects/${projectId}/agents/${agent.id}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', Origin: origin, 'Sec-Fetch-Site': 'same-origin', 'X-Rap-Token': token },
+    headers: { 'Content-Type': 'application/json', Origin: origin, 'Sec-Fetch-Site': 'same-origin', 'X-Agboard-Token': token },
     body: JSON.stringify({ tool }),
   });
   if (!response.ok) throw new Error(`Setting the agent's tool failed: ${response.status} ${await response.text()}`);

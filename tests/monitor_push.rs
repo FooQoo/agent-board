@@ -20,8 +20,8 @@ use support::home;
 mod harness;
 use harness::*;
 
-const SESSION: &str = "rap_remote_session";
-const DEVICE: &str = "rap_remote_device";
+const SESSION: &str = "agboard_remote_session";
+const DEVICE: &str = "agboard_remote_device";
 const ENDPOINT: &str = "https://web.push.apple.com/QGexample";
 
 fn up(home: &Path) -> Server {
@@ -155,7 +155,7 @@ fn write(s: &Server, p: &Phone, method: &str, body: &Value, csrf: bool) -> Reply
         ("Content-Type", "application/json"),
     ];
     if csrf {
-        extra.push(("X-Rap-Csrf", &p.csrf));
+        extra.push(("X-Agboard-Csrf", &p.csrf));
     }
     call(
         s,

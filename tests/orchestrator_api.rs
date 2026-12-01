@@ -384,7 +384,7 @@ fn an_orchestrator_credential_cannot_use_these_routes_and_no_chat_path_answers()
     // The secret in any header, without the page's token, is a forbidden write.
     let headers = vec![
         ("Authorization".to_string(), format!("Bearer {secret}")),
-        ("X-Rap-Connection-Secret".to_string(), secret.clone()),
+        ("X-Agboard-Connection-Secret".to_string(), secret.clone()),
         (
             "Origin".to_string(),
             format!("http://127.0.0.1:{}", server.port()),

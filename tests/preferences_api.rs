@@ -117,7 +117,7 @@ fn a_write_from_another_origin_is_refused() {
         &[
             ("Origin".into(), "http://evil.example".into()),
             ("Sec-Fetch-Site".into(), "cross-site".into()),
-            ("X-Rap-Token".into(), token),
+            ("X-Agboard-Token".into(), token),
         ],
         Some("application/json"),
     );

@@ -107,7 +107,7 @@ fn package_metadata_is_mit_and_the_lockfile_names_the_same_version() {
 /// The archive name the verifier expects for this build and an Apple Silicon Mac.
 fn arm_archive_name() -> String {
     format!(
-        "rap-{}-aarch64-apple-darwin.tar.gz",
+        "agboard-{}-aarch64-apple-darwin.tar.gz",
         env!("CARGO_PKG_VERSION")
     )
 }
@@ -460,7 +460,11 @@ fn verifier_rejects_an_archive_named_for_another_version_or_target() {
         ("LICENSE", license.as_bytes()),
         ("THIRD_PARTY_NOTICES.txt", notices.as_bytes()),
     ];
-    let wrong_version = archive(dir.path(), "rap-0.9.0-aarch64-apple-darwin.tar.gz", &files);
+    let wrong_version = archive(
+        dir.path(),
+        "agboard-0.9.0-aarch64-apple-darwin.tar.gz",
+        &files,
+    );
     let out = verify(&wrong_version, "aarch64-apple-darwin");
     assert!(!out.status.success(), "{}", text(&out));
     let wrong_target = verify(&wrong_version, "x86_64-apple-darwin");
@@ -530,7 +534,9 @@ fn check_version_requires_both_cpu_archives_and_nothing_else() {
         )
     };
     fs::write(
-        assets.path().join("rap-1.0.0-aarch64-apple-darwin.tar.gz"),
+        assets
+            .path()
+            .join("agboard-1.0.0-aarch64-apple-darwin.tar.gz"),
         "a",
     )
     .unwrap();
@@ -542,13 +548,17 @@ fn check_version_requires_both_cpu_archives_and_nothing_else() {
         text(&one_cpu)
     );
     fs::write(
-        assets.path().join("rap-1.0.0-x86_64-apple-darwin.tar.gz"),
+        assets
+            .path()
+            .join("agboard-1.0.0-x86_64-apple-darwin.tar.gz"),
         "b",
     )
     .unwrap();
     assert!(run().status.success());
     fs::write(
-        assets.path().join("rap-0.9.0-x86_64-apple-darwin.tar.gz"),
+        assets
+            .path()
+            .join("agboard-0.9.0-x86_64-apple-darwin.tar.gz"),
         "c",
     )
     .unwrap();

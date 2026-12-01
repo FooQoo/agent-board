@@ -400,7 +400,7 @@ fn open_without_autostart_needs_a_running_server() {
 fn an_opener_that_cannot_start_is_an_error_that_names_the_address() {
     let board = Board::with_env(&[
         ("AGBOARD_OPEN_BROWSER", "1"),
-        ("AGBOARD_BROWSER_OPENER", "/nonexistent/rap-opener"),
+        ("AGBOARD_BROWSER_OPENER", "/nonexistent/agboard-opener"),
     ]);
     let output = board.run(&["--json", "open"]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
