@@ -1,5 +1,22 @@
 use super::*;
 
+fn start_task(f: &Fixture, title: &str) -> i64 {
+    let id = f.task(title, Assignee::Ai, OPEN, false);
+    f.store
+        .move_work_task(
+            &f.project,
+            id,
+            Column::Doing,
+            ChangeContext {
+                actor: Actor::Ai,
+                reason: "Start".into(),
+            },
+            at(2),
+        )
+        .unwrap();
+    id
+}
+
 #[test]
 fn direct_task_file_updates_are_rechecked_and_existing_done_is_not_reopened() {
     let f = Fixture::new();
@@ -42,19 +59,7 @@ fn direct_task_file_updates_are_rechecked_and_existing_done_is_not_reopened() {
 #[test]
 fn stale_external_edit_confirmation_conflicts_with_a_new_document_revision() {
     let f = Fixture::new();
-    let id = f.task("Direct edit", Assignee::Ai, OPEN, false);
-    f.store
-        .move_work_task(
-            &f.project,
-            id,
-            Column::Doing,
-            ChangeContext {
-                actor: Actor::Ai,
-                reason: "Start".into(),
-            },
-            at(2),
-        )
-        .unwrap();
+    let id = start_task(&f, "Direct edit");
     f.replace_description(id, &OPEN.replace("Second", "Revised condition"));
     assert!(f.store.auto_complete_all(at(3)).unwrap());
     let shown = f.store.task(&f.project, id).unwrap();
@@ -76,19 +81,7 @@ fn stale_external_edit_confirmation_conflicts_with_a_new_document_revision() {
 #[test]
 fn direct_edit_in_doing_is_recorded_and_blocks_automatic_completion() {
     let f = Fixture::new();
-    let id = f.task("Direct edit", Assignee::Ai, OPEN, false);
-    f.store
-        .move_work_task(
-            &f.project,
-            id,
-            Column::Doing,
-            ChangeContext {
-                actor: Actor::Ai,
-                reason: "Start".into(),
-            },
-            at(2),
-        )
-        .unwrap();
+    let id = start_task(&f, "Direct edit");
     f.replace_description(id, &COMPLETE.replace("Second", "Revised condition"));
     assert!(f.store.auto_complete_all(at(3)).unwrap());
     assert!(!f.store.auto_complete_all(at(4)).unwrap());
@@ -107,19 +100,7 @@ fn direct_edit_in_doing_is_recorded_and_blocks_automatic_completion() {
 #[test]
 fn saving_before_the_watcher_flags_only_condition_changes() {
     let f = Fixture::new();
-    let id = f.task("Direct edit before save", Assignee::Ai, OPEN, false);
-    f.store
-        .move_work_task(
-            &f.project,
-            id,
-            Column::Doing,
-            ChangeContext {
-                actor: Actor::Ai,
-                reason: "Start".into(),
-            },
-            at(2),
-        )
-        .unwrap();
+    let id = start_task(&f, "Direct edit before save");
 
     f.replace_description(id, &OPEN.replace("Work.", "Work, rewritten."));
     let task = f
@@ -161,19 +142,7 @@ fn direct_edit_in_todo_is_accepted_and_can_complete() {
 #[test]
 fn a_direct_edit_of_only_checkboxes_in_doing_completes_the_card_without_review() {
     let f = Fixture::new();
-    let id = f.task("Checkbox edit", Assignee::Ai, OPEN, false);
-    f.store
-        .move_work_task(
-            &f.project,
-            id,
-            Column::Doing,
-            ChangeContext {
-                actor: Actor::Ai,
-                reason: "Start".into(),
-            },
-            at(2),
-        )
-        .unwrap();
+    let id = start_task(&f, "Checkbox edit");
     f.replace_description(id, COMPLETE);
     assert!(f.store.auto_complete_all(at(3)).unwrap());
     let task = f.store.task(&f.project, id).unwrap();
@@ -190,19 +159,7 @@ fn a_direct_edit_of_only_checkboxes_in_doing_completes_the_card_without_review()
 #[test]
 fn a_direct_body_edit_in_doing_keeps_automatic_completion_eligible() {
     let f = Fixture::new();
-    let id = f.task("Body edit", Assignee::Ai, OPEN, false);
-    f.store
-        .move_work_task(
-            &f.project,
-            id,
-            Column::Doing,
-            ChangeContext {
-                actor: Actor::Ai,
-                reason: "Start".into(),
-            },
-            at(2),
-        )
-        .unwrap();
+    let id = start_task(&f, "Body edit");
 
     f.replace_description(id, &OPEN.replace("Work.", "Work, rewritten."));
     assert!(f.store.auto_complete_all(at(3)).unwrap());
