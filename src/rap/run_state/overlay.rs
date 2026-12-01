@@ -101,8 +101,11 @@ pub fn overlay_tasks(shared: &Path, project: &ProjectId, tasks: &mut [TaskView])
     };
     let now = Utc::now().timestamp();
     for task in tasks {
-        let run = facts.get(&(project.as_str().to_owned(), task.id));
-        let info = derive(&card_facts(task), run, now);
+        // A card without a run from the board keeps its stored state and carries no `runState`.
+        let Some(run) = facts.get(&(project.as_str().to_owned(), task.id)) else {
+            continue;
+        };
+        let info = derive(&card_facts(task), Some(run), now);
         apply(task, info);
     }
 }

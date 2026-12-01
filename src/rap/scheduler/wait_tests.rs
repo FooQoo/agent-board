@@ -39,11 +39,11 @@ fn a_session_that_needs_a_sign_in_waits_for_a_person_and_is_never_retried() {
         .confirm_stopped(&claim, StoppedOutcome::AuthRequired)
         .unwrap();
 
-    // The wait is the one of a work item whose retries ran out: no retry time, and nothing is
-    // due however late it is.
+    // The wait has its own reason, kept apart from exhausted retries: no retry time, and nothing
+    // is due however late it is.
     assert_eq!(
         scheduler.waiting_reason(work).unwrap(),
-        Some(("retry_exhausted".to_owned(), None))
+        Some(("auth_required".to_owned(), None))
     );
     assert!(scheduler.due_retries(i64::MAX / 2).unwrap().is_empty());
     // A person's run clears the wait.
