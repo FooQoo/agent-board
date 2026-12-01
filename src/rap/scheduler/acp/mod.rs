@@ -1,18 +1,18 @@
 //! The Agent Client Protocol driver. Instead of a provider's own CLI, the board starts an ACP
 //! adapter and talks to it as an ACP client over the child's stdio, built on the
-//! `agent-client-protocol` crate. The adapter is our own agent (`rap acp claude`, `rap acp
-//! codex`, see `own`), which runs every launch as a session (live, one-shot, and planning), or
-//! an external one (`codex-acp`, `claude-agent-acp` found by `driver::locate`, Antigravity's
-//! `agy acp`), which serves live sessions. `RAP_DRIVER_CODEX` / `RAP_DRIVER_CLAUDE` choose
-//! (see `driver::select`); the provider's own driver is the other choice.
+//! `agent-client-protocol` crate. The adapter of Claude and Codex is our own agent (`rap acp
+//! claude`, `rap acp codex`, see `own`), the board's binary started again, which runs every
+//! launch as a session (live, one-shot, and planning) on the provider's official CLI. An
+//! external provider (Antigravity's `agy acp`, or one registered with `rap provider`) runs
+//! the command of its registry entry (see `external`). `driver::select` picks the driver.
 //!
 //! Who owns what. The server owns the child's stdio, so a server restart ends the session
 //! (stdin closes and the adapter exits at once, measured), and the usual recovery then
 //! resumes it from the saved native id, which is the ACP session id and the provider's own
 //! session id: the client sends `session/resume` (else `session/load`) with it. The raw
 //! JSON-RPC of both directions is appended to the attempt's log (see `transport`); sessions
-//! saved by the provider drivers keep their own logs and are read with their own parsers, the
-//! log's first line says which is which.
+//! saved before the ACP client took over keep their own log format, which the run log screen
+//! still reads (see `runlog`); their ids resume as they are.
 
 mod answers;
 mod channel;
@@ -24,13 +24,13 @@ mod limit;
 mod open;
 mod own;
 mod policy;
-mod probe;
 mod said;
 mod shell;
 mod split;
 mod steer;
 mod told;
 mod transport;
+mod verdict;
 
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -39,61 +39,33 @@ use serde_json::Value;
 
 use self::channel::AcpDialect;
 use super::claude_policy;
-use super::driver::{Attach, LaunchMode, LiveDriver};
+use super::driver::{Attach, LiveDriver};
 use super::idle::{Process, close_when_idle};
 use super::live::LiveInput;
 use super::output::Observed;
-use super::providers::{ProviderCommand, build_provider_command};
+use super::providers::ProviderCommand;
 use super::runner::LaunchRequest;
-use super::{Provider, SessionPhase, build_request_plan_command};
-use crate::rap::worktree::sandbox::git_writable_roots;
+use super::{Provider, SessionPhase};
 
 pub(super) use external::{driver as external_driver, refusal as external_refusal};
-pub(super) use own::program as own_program;
-pub(super) use probe::probe;
-pub(super) use transport::is_marker;
 
 pub(super) static CLAUDE: AcpDriver = AcpDriver {
     provider: Provider::ClaudeCode,
-    own: false,
 };
 pub(super) static CODEX: AcpDriver = AcpDriver {
     provider: Provider::Codex,
-    own: false,
-};
-/// The same client with our own agent as the adapter (`RAP_DRIVER_<PROVIDER>=rap`, see `own`).
-pub(super) static OWN_CLAUDE: AcpDriver = AcpDriver {
-    provider: Provider::ClaudeCode,
-    own: true,
-};
-pub(super) static OWN_CODEX: AcpDriver = AcpDriver {
-    provider: Provider::Codex,
-    own: true,
 };
 
 pub(super) struct AcpDriver {
     pub(super) provider: Provider,
-    /// Whether the adapter is our own agent, the board's binary started again.
-    pub(super) own: bool,
 }
 
 impl AcpDriver {
-    /// The adapter to start: the one `locate` finds, else its default name (which then fails
-    /// to start, with the name in the error).
+    /// The adapter to start: the board's own binary (`rap` by name when it cannot be found,
+    /// which then fails to start with the name in the error).
     fn program(&self) -> String {
-        if self.own {
-            return own::program().map_or_else(
-                || "rap".to_owned(),
-                |path| path.to_string_lossy().into_owned(),
-            );
-        }
-        let name = match self.provider {
-            Provider::Codex => "codex-acp",
-            Provider::ClaudeCode => "claude-agent-acp",
-            Provider::External(_) => return String::new(),
-        };
-        super::driver::locate(self.provider).map_or_else(
-            || name.to_owned(),
+        own::program().map_or_else(
+            || "rap".to_owned(),
             |path| path.to_string_lossy().into_owned(),
         )
     }
@@ -103,7 +75,7 @@ impl AcpDriver {
     /// other adapter, a planning session, and a Claude run that fell back to the allow-list are
     /// held to the table's allow-list instead.
     fn sandboxed(&self, request: &LaunchRequest) -> bool {
-        if !self.own || request.claim.phase != SessionPhase::Execution {
+        if request.claim.phase != SessionPhase::Execution {
             return false;
         }
         match self.provider {
@@ -128,56 +100,24 @@ impl AcpDriver {
 }
 
 impl LiveDriver for AcpDriver {
-    fn command(&self, request: &LaunchRequest, mode: &LaunchMode<'_>) -> ProviderCommand {
-        // An external provider runs every launch over ACP, with the command it was registered with.
+    fn command(&self, request: &LaunchRequest) -> ProviderCommand {
+        // An external provider runs the command it was registered with.
         if matches!(self.provider, Provider::External(_)) {
             return external::command(self.provider, request);
         }
         // Our own agent runs every launch as an ACP session, one-shot and planning included.
-        if self.own {
-            return ProviderCommand {
-                program: self.program(),
-                args: own::args(self.provider),
-            };
-        }
-        match mode {
-            LaunchMode::Live => ProviderCommand {
-                program: self.program(),
-                args: Vec::new(),
-            },
-            // The adapter drives live sessions only; the other launches are the provider's own.
-            LaunchMode::OneShot { prompt } => build_provider_command(request, prompt),
-            LaunchMode::RequestPlan { brief, data_dir } => build_request_plan_command(
-                self.provider,
-                request.claim.native_id.as_deref(),
-                &request.claim.workspace,
-                data_dir,
-                brief,
-            ),
+        ProviderCommand {
+            program: self.program(),
+            args: own::args(self.provider),
         }
     }
 
     fn env(&self, request: &LaunchRequest) -> Vec<(String, String)> {
-        if self.own {
+        match self.provider {
             // The agent chooses the sandbox itself, from the mode and the workspace.
-            return own::env(request);
+            Provider::Codex | Provider::ClaudeCode => own::env(request),
+            Provider::External(_) => external::env(self.provider),
         }
-        match (self.provider, request.claim.phase) {
-            (Provider::Codex, SessionPhase::Execution) => {
-                let mut env = vec![("INITIAL_AGENT_MODE".into(), "workspace-write".into())];
-                env.extend(codex_config(&request.claim.workspace));
-                env
-            }
-            (Provider::Codex, SessionPhase::Planning) => {
-                vec![("INITIAL_AGENT_MODE".into(), "read-only".into())]
-            }
-            (Provider::ClaudeCode, _) => Vec::new(),
-            (Provider::External(_), _) => external::env(self.provider),
-        }
-    }
-
-    fn owns_stdout(&self) -> bool {
-        true
     }
 
     fn attach(&self, attach: Attach<'_>) -> Option<JoinHandle<()>> {
@@ -254,19 +194,6 @@ impl LiveDriver for AcpDriver {
         None
     }
 
-    /// The client records turns itself, as it sends the prompts and reads their replies.
-    fn track_turns(&self, _observed: &Observed, _line: &str) {}
-
-    /// The client records the tools it denied itself, as it answers the requests.
-    fn permission_denials(&self, _line: &str) -> Vec<String> {
-        Vec::new()
-    }
-
-    /// The client records a usage limit itself, from the reply of the turn that hit it.
-    fn rate_limit_until(&self, _line: &str, _fallback_until: i64) -> Option<i64> {
-        None
-    }
-
     fn exited_clean(&self, live: bool, success: bool, observed: &Observed) -> bool {
         (success
             || observed
@@ -274,21 +201,6 @@ impl LiveDriver for AcpDriver {
                 .load(std::sync::atomic::Ordering::SeqCst))
             && (!live || observed.turns_ended() > 0)
     }
-}
-
-/// `CODEX_CONFIG` for a Codex run in `workspace`: a JSON object the adapter merges into the
-/// session's Codex config. In a linked worktree the sandbox must also be allowed to write the
-/// git folders the worktree keeps its index and objects in, or a commit fails; see
-/// `worktree::sandbox`. A normal checkout needs none.
-fn codex_config(workspace: &std::path::Path) -> Option<(String, String)> {
-    let roots = git_writable_roots(workspace);
-    if roots.is_empty() {
-        return None;
-    }
-    let config = serde_json::json!({
-        "sandbox_workspace_write": { "writable_roots": roots },
-    });
-    Some(("CODEX_CONFIG".into(), config.to_string()))
 }
 
 #[cfg(test)]

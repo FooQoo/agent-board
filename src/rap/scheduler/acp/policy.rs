@@ -19,66 +19,7 @@ use crate::rap::scheduler::claude_policy::{
     UserPolicy, allowed_tools, bash_rule_matches, current_user_policy, deny_rules,
 };
 
-/// What the policy says about one permission request.
-#[derive(Debug, PartialEq, Eq)]
-pub(super) enum Verdict {
-    Allow,
-    Deny(Denial),
-}
-
-/// A denied request: the name the run records as a denied tool, what was asked (the command,
-/// else the tool call's title), and why.
-#[derive(Debug, PartialEq, Eq)]
-pub(super) struct Denial {
-    pub(super) tool: String,
-    pub(super) subject: String,
-    pub(super) reason: Reason,
-}
-
-/// Why a request was denied.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Reason {
-    /// The command chains, pipes, redirects or substitutes another outside quotes.
-    Chained,
-    /// One of the deny rules matches the command.
-    DenyRule,
-    /// The command is not one of the allowed commands.
-    NotListed,
-    /// A planning session does not edit files.
-    Planning,
-    /// The edit asks to write outside the workspace.
-    NewRoot,
-    /// The board cannot tell what the tool does.
-    UnknownTool,
-}
-
-impl Reason {
-    pub(super) fn english(self) -> &'static str {
-        match self {
-            Self::Chained => {
-                "it chains, pipes, redirects or substitutes another command outside quotes"
-            }
-            Self::DenyRule => "the board's policy forbids it",
-            Self::NotListed => "it is not one of the allowed commands",
-            Self::Planning => "a planning session does not edit files",
-            Self::NewRoot => "it writes outside the workspace",
-            Self::UnknownTool => "the board cannot approve this tool",
-        }
-    }
-
-    pub(super) fn japanese(self) -> &'static str {
-        match self {
-            Self::Chained => {
-                "引用符の外で、連結、パイプ、リダイレクト、コマンドの置き換えをしている"
-            }
-            Self::DenyRule => "ボードの方針で禁止されている",
-            Self::NotListed => "許可されたコマンドではない",
-            Self::Planning => "計画のセッションでは、ファイルを編集しない",
-            Self::NewRoot => "作業場所の外に書き込む",
-            Self::UnknownTool => "ボードが許可できないツール",
-        }
-    }
-}
+pub(super) use super::verdict::{Denial, Reason, Verdict};
 
 /// The kind of tool a request is for, as ACP names it (`kind` of the tool call).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -140,6 +81,10 @@ const TOOL_KINDS: &[(&str, Kind)] = &[
     ("LS", Kind::Search),
 ];
 
+/// What a planning session may run besides the read-only commands: the board commands that
+/// register the plan, and read-only looks at the repository.
+const PLANNING_PREFIXES: &[&str] = &["rap", "git status", "git log", "git diff", "git show"];
+
 /// The command prefixes of the allow-list: `Bash(cargo:*)` allows `cargo`, `Bash(git status:*)`
 /// allows `git status`.
 fn allowed_prefixes(user: &UserPolicy) -> Vec<String> {
@@ -181,7 +126,21 @@ fn command_of(raw_input: &Value) -> Option<String> {
 /// substitutes another outside quotes is never allowed: the lists name single commands. The
 /// rules are matched against the command as written and with its quotes taken off, so quoting
 /// a word does not slip past a deny rule.
-fn command_allowed(command: &str, sandboxed: bool) -> Result<(), Reason> {
+fn command_allowed(
+    command: &str,
+    sandboxed: bool,
+    phase: SessionPhase,
+    escalated: bool,
+) -> Result<(), Reason> {
+    // A command that asks to leave the sandbox is held to the allow-list, and only when the
+    // policy lets a session publish at all (the network and the credentials are outside it).
+    if escalated {
+        let user = current_user_policy();
+        if !(user.publish && user.codex_publish) {
+            return Err(Reason::Escalated);
+        }
+    }
+    let sandboxed = sandboxed && !escalated;
     if sandboxed {
         return if deny::denied(&current_user_policy(), command) {
             Err(Reason::DenyRule)
@@ -198,7 +157,12 @@ fn command_allowed(command: &str, sandboxed: bool) -> Result<(), Reason> {
     {
         return Err(Reason::DenyRule);
     }
-    let listed = allowed_prefixes(&user).iter().any(|prefix| {
+    let prefixes = if phase == SessionPhase::Planning {
+        PLANNING_PREFIXES.iter().map(|p| (*p).to_owned()).collect()
+    } else {
+        allowed_prefixes(&user)
+    };
+    let listed = prefixes.iter().any(|prefix| {
         plain == *prefix
             || plain
                 .strip_prefix(prefix.as_str())
@@ -252,6 +216,10 @@ pub(super) fn decide(
                 .or_else(|| title.map(str::to_owned))
         })
         .flatten();
+    let escalated = raw_input
+        .and_then(|input| input.get("escalated"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
     let allowed = match kind {
         Kind::Read | Kind::Search | Kind::Think => Ok(()),
         Kind::Edit if phase != SessionPhase::Execution => Err(Reason::Planning),
@@ -267,7 +235,7 @@ pub(super) fn decide(
         Kind::Execute => command
             .as_deref()
             .map_or(Err(Reason::NotListed), |command| {
-                command_allowed(command, sandboxed)
+                command_allowed(command, sandboxed, phase, escalated)
             }),
         Kind::Other => Err(Reason::UnknownTool),
     };

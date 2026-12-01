@@ -44,7 +44,7 @@ fn the_session_id_is_read_from_the_reply_to_new_or_from_an_update() {
 }
 
 #[test]
-fn a_saved_log_is_read_by_the_driver_that_wrote_it() {
+fn a_saved_log_gives_its_session_id_and_a_log_of_an_older_format_gives_none() {
     let dir = tempfile::tempdir().unwrap();
     let acp = dir.path().join("acp.jsonl");
     std::fs::write(
@@ -59,102 +59,43 @@ fn a_saved_log_is_read_by_the_driver_that_wrote_it() {
         session_id_in(&acp, Provider::Codex).as_deref(),
         Some("acp-9")
     );
-    // A log without the marker is the provider's own: the same reply is no session id there.
-    let native = dir.path().join("native.jsonl");
+    // A log of the older format has no ACP reply: its id was saved with the run already.
+    let older = dir.path().join("older.jsonl");
     std::fs::write(
-        &native,
-        "{\"type\":\"thread.started\",\"thread_id\":\"t-1\"}\n{\"jsonrpc\":\"2.0\",\"id\":\"a\",\"result\":{\"sessionId\":\"acp-9\"}}\n",
+        &older,
+        "{\"type\":\"thread.started\",\"thread_id\":\"t-1\"}\n",
     )
     .unwrap();
-    assert_eq!(
-        session_id_in(&native, Provider::Codex).as_deref(),
-        Some("t-1")
-    );
+    assert_eq!(session_id_in(&older, Provider::Codex), None);
 }
 
 #[test]
-fn the_launch_is_the_adapter_with_the_mode_of_its_phase() {
+fn the_launch_is_our_own_agent_with_the_mode_of_its_phase() {
     let exec = request(Provider::Codex, SessionPhase::Execution);
-    let command = CODEX.command(&exec, &LaunchMode::Live);
-    assert!(command.program.ends_with("codex-acp") || std::env::var("RAP_ACP_CODEX_PATH").is_ok());
-    assert!(command.args.is_empty());
-    assert_eq!(
-        CODEX.env(&exec),
-        [(
-            "INITIAL_AGENT_MODE".to_owned(),
-            "workspace-write".to_owned()
-        )]
-    );
+    let command = CODEX.command(&exec);
+    assert_eq!(command.args, ["acp", "codex"]);
+    let env = CODEX.env(&exec);
+    assert!(env.contains(&(
+        "INITIAL_AGENT_MODE".to_owned(),
+        "workspace-write".to_owned()
+    )));
     let plan = request(Provider::Codex, SessionPhase::Planning);
     assert_eq!(CODEX.env(&plan)[0].1, "read-only");
+    let claude = request(Provider::ClaudeCode, SessionPhase::Execution);
+    assert_eq!(CLAUDE.command(&claude).args, ["acp", "claude"]);
     assert_eq!(CLAUDE.mode(SessionPhase::Execution), Some("acceptEdits"));
     assert_eq!(CLAUDE.mode(SessionPhase::Planning), Some("plan"));
-    assert!(
-        CLAUDE
-            .env(&request(Provider::ClaudeCode, SessionPhase::Execution))
-            .is_empty()
-    );
 }
 
 #[test]
-fn a_forced_adapter_serves_live_execution_only() {
+fn every_launch_of_a_built_in_provider_is_a_session_of_our_own_agent() {
     use crate::rap::scheduler::driver::select;
-    // SAFETY: the variable is read only by this process's selection, in this test.
-    unsafe { std::env::set_var("RAP_DRIVER_CODEX", "acp") };
-    let program = |phase, mode: &LaunchMode<'_>| {
-        select(Provider::Codex, phase, mode, None)
-            .driver
-            .command(&request(Provider::Codex, phase), mode)
-            .program
-    };
-    let live = LaunchMode::Live;
-    let one_shot = LaunchMode::OneShot { prompt: "go" };
-    assert_eq!(program(SessionPhase::Execution, &one_shot), "codex");
-    assert_eq!(program(SessionPhase::Planning, &live), "codex");
-    assert_ne!(program(SessionPhase::Execution, &live), "codex");
-}
-
-#[test]
-fn a_codex_run_in_a_linked_worktree_may_write_its_git_folders() {
-    use std::process::Command;
-    let dir = tempfile::tempdir().unwrap();
-    let repo = dir.path().join("repo");
-    let work = dir.path().join("work");
-    let git = |args: &[&str], cwd: &std::path::Path| {
-        let ok = Command::new("git")
-            .args(["-c", "user.name=t", "-c", "user.email=t@t"])
-            .args(args)
-            .current_dir(cwd)
-            .status()
-            .unwrap()
-            .success();
-        assert!(ok, "git {args:?}");
-    };
-    std::fs::create_dir(&repo).unwrap();
-    git(&["init", "-q"], &repo);
-    git(&["commit", "-q", "--allow-empty", "-m", "first"], &repo);
-    git(&["worktree", "add", "-q", work.to_str().unwrap()], &repo);
-
-    let mut exec = request(Provider::Codex, SessionPhase::Execution);
-    exec.claim.workspace = work.clone();
-    let env = CODEX.env(&exec);
-    let (name, value) = env.iter().find(|(n, _)| n == "CODEX_CONFIG").unwrap();
-    assert_eq!(name, "CODEX_CONFIG");
-    let config: serde_json::Value = serde_json::from_str(value).unwrap();
-    let roots = config["sandbox_workspace_write"]["writable_roots"]
-        .as_array()
-        .unwrap();
-    let texts: Vec<&str> = roots.iter().filter_map(|r| r.as_str()).collect();
-    assert!(texts.iter().any(|r| r.ends_with("objects")), "{texts:?}");
-    assert!(texts.iter().any(|r| r.contains("worktrees")), "{texts:?}");
-
-    // A normal checkout keeps its git folder inside the workspace: nothing to add.
-    exec.claim.workspace = repo;
-    assert!(CODEX.env(&exec).iter().all(|(n, _)| n != "CODEX_CONFIG"));
-    // Planning runs read-only and takes no config.
-    let mut plan = request(Provider::Codex, SessionPhase::Planning);
-    plan.claim.workspace = work;
-    assert!(CODEX.env(&plan).iter().all(|(n, _)| n != "CODEX_CONFIG"));
+    for (provider, name) in [(Provider::Codex, "codex"), (Provider::ClaudeCode, "claude")] {
+        for phase in [SessionPhase::Execution, SessionPhase::Planning] {
+            let command = select(provider).command(&request(provider, phase));
+            assert_eq!(command.args, ["acp", name], "{provider:?} {phase:?}");
+        }
+    }
 }
 
 #[test]
@@ -170,7 +111,7 @@ fn a_session_that_ran_no_turn_did_not_finish() {
 
 /// The `-c` settings in the flags our own Codex agent is given.
 fn codex_flags_of(request: &LaunchRequest) -> Vec<String> {
-    let env = OWN_CODEX.env(request);
+    let env = CODEX.env(request);
     let (_, value) = env
         .iter()
         .find(|(name, _)| name == crate::rap::acp_agent::CODEX_FLAGS)
@@ -211,7 +152,7 @@ fn our_codex_agent_gets_the_network_and_the_subagent_setting_the_hand_written_dr
     assert!(codex_flags_of(&card).is_empty());
     set_user_policy(None);
     // Claude's agent takes no such flags.
-    let claude = OWN_CLAUDE.env(&request(Provider::ClaudeCode, SessionPhase::Execution));
+    let claude = CLAUDE.env(&request(Provider::ClaudeCode, SessionPhase::Execution));
     assert!(
         claude
             .iter()

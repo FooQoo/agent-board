@@ -37,7 +37,8 @@ fn a_planning_session_is_read_only_and_set_mode_changes_the_next_turn() {
     assert_eq!(thread["params"]["sandbox"], "read-only");
     codex.on_line(&json!({"id": 2, "result": {"thread": {"id": "t"}}}));
     let turn: Value = serde_json::from_str(&codex.prompt("x")[0]).unwrap();
-    assert_eq!(turn["params"]["sandboxPolicy"], json!({"type": "readOnly"}));
+    // No override on the turn: it would drop the thread's network and writable roots.
+    assert!(turn["params"].get("sandboxPolicy").is_none(), "{turn}");
     codex.set_mode("acceptEdits").unwrap();
     let turn: Value = serde_json::from_str(&codex.prompt("x")[0]).unwrap();
     assert_eq!(turn["params"]["sandboxPolicy"]["type"], "workspaceWrite");
@@ -83,6 +84,12 @@ fn approval_requests_are_forwarded_and_answered_as_the_client_decided() {
     );
     // An answer for a request that is gone writes nothing.
     assert!(codex.answer(&ask.id, true).is_empty());
+
+    // A request for more permissions is answered with nothing granted.
+    let more = json!({"jsonrpc": "2.0", "id": 4, "method": "item/permissions/requestApproval", "params": {}});
+    let granted: Value = serde_json::from_str(&codex.on_line(&more).write[0]).unwrap();
+    assert_eq!(granted["result"]["permissions"], json!({}));
+    assert_eq!(granted["id"], 4);
 
     // A request this agent does not take part in is refused, not left waiting.
     let other =

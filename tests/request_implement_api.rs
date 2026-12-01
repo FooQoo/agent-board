@@ -57,12 +57,13 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
         &script,
         format!(
             "#!/bin/sh\n\
+             IFS= read -r first\n\
              echo '{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"s1\"}}'\n\
              case \"$*\" in\n\
              *'permission-mode plan'*)\n\
                export RAP_HOME=\"{home}\" RAP_AUTOSTART=0 RAP_WATCH=poll\n\
                A=\"{rap} --project Demo\"\n\
-               printf 'PLAN %s\\n' \"$*\" >> \"{out}/plan.txt\"\n\
+               printf 'PLAN %s %s\\n' \"$*\" \"$first\" >> \"{out}/plan.txt\"\n\
                if [ \"$(cat {out}/mode)\" = one ]; then\n\
                  $A add 'Write hello' --assignee ai --actor ai --desc-file \"{out}/desc.md\" >> \"{out}/cmd.txt\" 2>&1\n\
                else\n\
@@ -103,6 +104,8 @@ fn a_small_request_goes_on_to_implementation_and_a_big_one_stops_in_the_backlog(
     let path = std::env::var("PATH").unwrap_or_default();
     // SAFETY: this binary holds one test, so nothing else reads the environment meanwhile.
     unsafe { std::env::set_var("PATH", format!("{}:{path}", bin.display())) };
+    // Our own agent is the board's binary started again.
+    unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
     let server = Running::start(&home);
 
     // `implement` needs `plan`: it is refused alone, and nothing is saved.

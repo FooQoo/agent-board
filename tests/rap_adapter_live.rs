@@ -1,4 +1,5 @@
-//! A card whose provider is driven by our own ACP agent (`RAP_DRIVER_<PROVIDER>=rap`): the
+//! A card whose provider is driven by our own ACP agent, which is the only way a built-in
+//! provider runs: the
 //! board starts its own binary as `rap acp codex` or `rap acp claude`, which drives a fake of
 //! the provider's CLI (`tests/fixtures/fake_codex_app_server.py`, `fake_claude.py`). The
 //! agent forwards the CLI's approval request to the board's ACP client, whose policy table
@@ -30,19 +31,17 @@ impl Provider {
         }
     }
 
-    /// The variable that selects the driver, the one that names the CLI, the fake, the
-    /// variable that scripts its turn, and the one that makes it log what it reads.
-    fn settings(self) -> [&'static str; 5] {
+    /// The variable that names the CLI, the fake, the variable that scripts its turn, and the
+    /// one that makes it log what it reads.
+    fn settings(self) -> [&'static str; 4] {
         match self {
             Self::Codex => [
-                "RAP_DRIVER_CODEX",
                 "RAP_CODEX_PATH",
                 "fake_codex_app_server.py",
                 "FAKE_CODEX_TURN",
                 "FAKE_CODEX_LOG",
             ],
             Self::Claude => [
-                "RAP_DRIVER_CLAUDE",
                 "RAP_CLAUDE_PATH",
                 "fake_claude.py",
                 "FAKE_CLAUDE_TURN",
@@ -69,7 +68,7 @@ fn human() -> ChangeContext {
 
 impl Board {
     /// A card in Doing for `provider`, whose CLI does `turn` (see the fakes).
-    fn start(provider: Provider, driver: &str, turn: &str) -> Board {
+    fn start(provider: Provider, turn: &str) -> Board {
         let home = tempfile::tempdir().unwrap();
         let store = FileStore::open(&home.path().join("shared"));
         let project = store.create_project("Alpha", Utc::now()).unwrap().id;
@@ -108,13 +107,12 @@ impl Board {
             .move_work_task_for_user(&project, card, Column::Doing, human(), Utc::now())
             .unwrap();
         let log = home.path().join("cli.log");
-        let [driver_var, path_var, fake, turn_var, log_var] = provider.settings();
+        let [path_var, fake, turn_var, log_var] = provider.settings();
         let fake = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("tests/fixtures")
             .join(fake);
         // SAFETY: nextest runs each test in its own process.
         unsafe {
-            std::env::set_var(driver_var, driver);
             std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap"));
             std::env::set_var(path_var, fake);
             std::env::set_var(turn_var, turn);
@@ -164,7 +162,7 @@ impl Board {
 }
 
 fn the_clients_table_decides_what_the_cli_asked(provider: Provider, command: &str, allowed: bool) {
-    let board = Board::start(provider, "rap", &format!("run:{command}"));
+    let board = Board::start(provider, &format!("run:{command}"));
     assert_eq!(board.start_run(), 202);
     board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
     let run = board.run_state();
@@ -197,7 +195,7 @@ fn the_clients_table_decides_what_the_cli_asked(provider: Provider, command: &st
         (Provider::Claude, false) => "deny",
     };
     assert_eq!(answer.as_deref(), Some(expected), "{log}");
-    // A denied tool is recorded on the run, as for any other driver.
+    // A denied tool is recorded on the run, as for any other provider.
     assert_eq!(run.to_string().contains("Bash"), !allowed, "{run}");
     // The raw conversation is kept in the attempt's log, marked as ACP.
     let attempt = board.home.path().join("rap-logs/attempt-1.jsonl");
@@ -210,49 +208,12 @@ fn the_clients_table_decides_what_the_cli_asked(provider: Provider, command: &st
 }
 
 fn a_usage_limit_is_a_rate_limit_not_a_failure(provider: Provider) {
-    let board = Board::start(provider, "rap", "limit");
+    let board = Board::start(provider, "limit");
     assert_eq!(board.start_run(), 202);
     board.wait_for("the run to be limited", |b| {
         let run = b.run_state();
         run["state"] == "queued" && run["endedAt"].is_i64()
     });
-}
-
-fn the_legacy_driver_starts_the_cli_itself(provider: Provider) {
-    // The CLI is found on PATH by its own name, as the hand-written driver starts it; the
-    // fake stands in for it there. Nothing of ours (no agent) is started.
-    let bin = tempfile::tempdir().unwrap();
-    let [_, _, fake, ..] = provider.settings();
-    let (name, flag) = match provider {
-        Provider::Codex => ("codex", "app-server"),
-        Provider::Claude => ("claude", "--input-format"),
-    };
-    let script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures")
-        .join(fake);
-    std::os::unix::fs::symlink(&script, bin.path().join(name)).unwrap();
-    let path = std::env::var("PATH").unwrap_or_default();
-    // SAFETY: nextest runs each test in its own process.
-    unsafe { std::env::set_var("PATH", format!("{}:{path}", bin.path().display())) };
-    let board = Board::start(provider, "legacy", "echo");
-    assert_eq!(board.start_run(), 202);
-    board.wait_for("the CLI to be started", |b| !b.cli_log().is_empty());
-    let first = board
-        .cli_log()
-        .lines()
-        .next()
-        .unwrap_or_default()
-        .to_owned();
-    match provider {
-        // The fake Claude logs its arguments first: the legacy driver's, not the agent's.
-        Provider::Claude => assert!(!first.contains("--permission-prompt-tool"), "{first}"),
-        // The fake app-server logs what it reads: the legacy client names itself `rap`.
-        Provider::Codex => assert!(!first.contains("rap-acp-codex"), "{first}"),
-    }
-    assert!(
-        first.contains(flag) || first.contains("initialize"),
-        "{first}"
-    );
 }
 
 macro_rules! scenarios {
@@ -267,11 +228,9 @@ scenarios! {
     codex_a_command_outside_the_table_is_declined:
         the_clients_table_decides_what_the_cli_asked(Provider::Codex, "git push --force origin x", false);
     codex_usage_limit_is_a_rate_limit: a_usage_limit_is_a_rate_limit_not_a_failure(Provider::Codex);
-    codex_legacy_starts_the_cli_itself: the_legacy_driver_starts_the_cli_itself(Provider::Codex);
     claude_an_allowed_command_is_accepted:
         the_clients_table_decides_what_the_cli_asked(Provider::Claude, "cargo test", true);
     claude_a_command_outside_the_table_is_denied:
         the_clients_table_decides_what_the_cli_asked(Provider::Claude, "git push --force origin x", false);
     claude_usage_limit_is_a_rate_limit: a_usage_limit_is_a_rate_limit_not_a_failure(Provider::Claude);
-    claude_legacy_starts_the_cli_itself: the_legacy_driver_starts_the_cli_itself(Provider::Claude);
 }

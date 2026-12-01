@@ -55,6 +55,8 @@ OUT="{out}"
 IFS= read -r first
 printf '%s' "$first" > "$OUT/claude-stdin.txt"
 echo '{{"type":"system","subtype":"init","session_id":"claude-session"}}'
+echo '{{"type":"result","subtype":"success","session_id":"claude-session","result":"ok","permission_denials":[]}}'
+cat > /dev/null
 "#,
         out = out.display(),
     );
@@ -130,6 +132,8 @@ impl Board {
             std::env::var("PATH").unwrap_or_default()
         );
         unsafe { std::env::set_var("PATH", path) };
+        // Our own agent is the board's binary started again.
+        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
         let board = Board {
             server: Running::start(home.path()),
             home,

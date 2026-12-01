@@ -15,7 +15,8 @@ use remote_agent_project::file_store::FileStore;
 use serde_json::Value;
 
 /// The stand-in provider: it records its arguments as `args-<n>.txt`, prints the init event of
-/// a session, and the second start waits for `go`.
+/// the session it was given (`--session-id`, or `--resume`), and the second start waits for `go`
+/// before it ends its turn. Our own agent ends the session once the turn is over.
 fn write_fake_claude(bin: &Path, out: &Path) {
     let script = format!(
         r#"#!/bin/sh
@@ -23,13 +24,21 @@ OUT="{out}"
 n=$(ls "$OUT" | grep -c '^args-')
 n=$((n+1))
 printf '%s\n' "$@" > "$OUT/args-$n.txt"
+sid=x
+prev=
+for a in "$@"; do
+  case "$prev" in --session-id|--resume) sid="$a" ;; esac
+  prev="$a"
+done
 IFS= read -r first
 printf '%s' "$first" > "$OUT/stdin-$n.txt"
-echo '{{"type":"system","subtype":"init","session_id":"stand-in-session"}}'
+echo '{{"type":"system","subtype":"init","session_id":"'"$sid"'"}}'
 if [ "$n" = 2 ]; then
   i=0
   while [ ! -f "$OUT/go" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done
 fi
+echo '{{"type":"result","subtype":"success","session_id":"'"$sid"'","result":"ok","permission_denials":[]}}'
+cat > /dev/null
 "#,
         out = out.display(),
     );
@@ -107,6 +116,8 @@ impl Board {
             std::env::var("PATH").unwrap_or_default()
         );
         unsafe { std::env::set_var("PATH", path) };
+        // Our own agent is the board's binary started again.
+        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
         let server = Running::start(home.path());
         Board {
             home,
@@ -228,7 +239,14 @@ fn a_note_for_a_stopped_card_resumes_its_saved_session_and_is_delivered_by_resum
         .iter()
         .position(|l| *l == "--resume")
         .expect("--resume");
-    assert_eq!(lines[at + 1], "stand-in-session");
+    // The session the first run opened, which our own agent chose with `--session-id`.
+    let first_args = board.args(1);
+    let first_lines: Vec<&str> = first_args.lines().collect();
+    let opened = first_lines
+        .iter()
+        .position(|l| *l == "--session-id")
+        .expect("--session-id");
+    assert_eq!(lines[at + 1], first_lines[opened + 1]);
     // The resumed session is asked to continue, with the card as it is now and the note.
     let first = board.stdin(2);
     assert!(first.contains("Continue the work of board task"), "{first}");

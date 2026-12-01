@@ -31,8 +31,8 @@ pub struct UserPolicy {
     /// Whether the session may push its branch and use `gh` for its pull request.
     pub publish: bool,
     /// Whether a Codex execution session may publish too: push its branch and open the pull
-    /// request, never merge it. On by default; Codex has no domain list and no per-session deny
-    /// list, so `"codexPublish": false` keeps its network closed.
+    /// request, never merge it. On by default; Codex has no domain list and runs commands inside its sandbox without asking the board,
+    /// so `"codexPublish": false` keeps its network closed.
     pub codex_publish: bool,
     /// Whether a Codex session outside an epic's parent session may use subagents. Off by
     /// default: a user's global skills would otherwise start them on their own.

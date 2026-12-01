@@ -5,19 +5,15 @@ mod board_session;
 mod capacity;
 mod claim;
 pub mod claude_policy;
-mod codex_live;
 mod codex_network;
 pub(super) mod driver;
 mod finished;
 #[cfg(test)]
 mod finished_tests;
-#[cfg(test)]
-mod golden_tests;
 mod idle;
 mod lifecycle;
 mod live;
 mod output;
-pub mod plan_command;
 pub mod process;
 pub mod providers;
 mod queued;
@@ -41,12 +37,11 @@ pub use finished::OpenCardWork;
 pub use lifecycle::{InFlight, ProcessIdentity};
 pub use live::{LiveError, LiveHub};
 pub use output::output_path;
-pub use plan_command::build_request_plan_command;
-pub use providers::{ProviderCommand, build_provider_command, extract_session_id};
+pub use providers::ProviderCommand;
 pub use record::hide_secrets;
 pub use runner::{
     AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter, RapRunner,
-    ReconcileReport, parse_permission_denials, parse_rate_limit_until,
+    ReconcileReport,
 };
 pub use stop::stop_run;
 pub use subagents::SUBAGENTS_MARKER;
