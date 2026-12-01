@@ -22,6 +22,8 @@ pub(crate) struct RequestForm {
     pub images: Vec<RequestImage>,
     /// Start the planning session of a request that has no card.
     pub plan: bool,
+    /// Override the planning default for this request.
+    pub agent_id: Option<String>,
     /// With `plan`: the planning session makes one small card in Todo and the board starts it.
     pub implement: bool,
     /// What to do when the card waits for an answer: `answer` (the default) or `withdraw`.
@@ -43,7 +45,8 @@ pub(crate) enum IfAwaiting {
 
 /// Read the multipart body of `POST …/messages/requests`: a `text` part, an optional
 /// `targetTaskId` part (the card the request is a note for), an optional `plan` part (`true`
-/// starts the planning session of a request without a card), an optional `implement` part
+/// starts the planning session of a request without a card), an optional `agentId` part
+/// (with `plan`, selects the agent for that session), an optional `implement` part
 /// (`true`, with `plan`: the session makes one small Todo card and the board starts it), an optional `ifAwaiting` part
 /// (`answer` or `withdraw`), an optional `stop` part (`true` stops the run of the target card
 /// first), and any number of image parts (`images`), each stored as
@@ -58,6 +61,7 @@ pub(crate) async fn read_request_form(
     let mut target = None;
     let mut if_awaiting = None;
     let mut plan = false;
+    let mut agent_id = None;
     let mut implement = false;
     let mut stop = false;
     let mut images = Vec::new();
@@ -100,6 +104,12 @@ pub(crate) async fn read_request_form(
                 Ok("false") => {}
                 _ => return Err(invalid_body("plan is true or false.")),
             },
+            ("agentId", None) => match std::str::from_utf8(&bytes) {
+                Ok(id) if !id.trim().is_empty() && agent_id.is_none() => {
+                    agent_id = Some(id.trim().to_owned())
+                }
+                _ => return Err(invalid_body("agentId is sent once, as an agent ID.")),
+            },
             ("implement", None) => match std::str::from_utf8(&bytes).map(str::trim) {
                 Ok("true") => implement = true,
                 Ok("false") => {}
@@ -116,7 +126,7 @@ pub(crate) async fn read_request_form(
             }),
             _ => {
                 return Err(invalid_body(
-                    "Parts are text, targetTaskId, plan, implement, ifAwaiting, stop, and images.",
+                    "Parts are text, targetTaskId, plan, agentId, implement, ifAwaiting, stop, and images.",
                 ));
             }
         }
@@ -133,11 +143,15 @@ pub(crate) async fn read_request_form(
     if implement && !plan {
         return Err(invalid_body("implement needs plan."));
     }
+    if agent_id.is_some() && !plan {
+        return Err(invalid_body("agentId needs plan."));
+    }
     Ok(RequestForm {
         text,
         target,
         images,
         plan,
+        agent_id,
         implement,
         if_awaiting: if_awaiting.unwrap_or_default(),
         stop,
@@ -156,12 +170,15 @@ pub(crate) async fn store_request(
         Err(error) => return rap_error_response(&error),
     };
     // Check the planning agent and its tool before saving the request.
-    if form.plan
-        && let Err(response) = request_plan::plan_agent(&state, &project).await
-    {
-        return response;
-    }
-    let (plan, implement) = (form.plan, form.implement);
+    let agent = if form.plan {
+        match request_plan::plan_agent(&state, &project, form.agent_id).await {
+            Ok(agent) => Some(agent),
+            Err(response) => return response,
+        }
+    } else {
+        None
+    };
+    let implement = form.implement;
     let project_for_plan = project.clone();
     let result = with_request_files(&state, &headers, move |store| {
         store.send_request(
@@ -176,18 +193,21 @@ pub(crate) async fn store_request(
     })
     .await;
     match result {
-        Ok(request) if plan => {
+        Ok(request) if let Some(agent) = agent => {
             refresh_index(&state);
-            let started =
-                request_plan::start_request_plan(&state, &project_for_plan, &request.id, implement)
-                    .await;
-            if started.status() != StatusCode::ACCEPTED {
-                return started;
+            match request_plan::start_request_plan(
+                &state,
+                &project_for_plan,
+                &request,
+                &agent,
+                implement,
+            ) {
+                Ok((_, accepted)) => json_response(
+                    StatusCode::CREATED,
+                    &serde_json::json!({ "request": accepted, "planStarted": true }),
+                ),
+                Err(response) => *response,
             }
-            json_response(
-                StatusCode::CREATED,
-                &serde_json::json!({ "request": request, "planStarted": true }),
-            )
         }
         Ok(request) => {
             refresh_index(&state);

@@ -55,6 +55,7 @@ The data area is `.rap/` in the home directory on every OS, or a non-empty `RAP_
         .internal/batches/<batch-id>.json
   bindings.json
   serve.json
+  cli-secret
   serve.log
   rap-logs/attempt-<attempt-id>.{jsonl,err}
   lifecycle.lock
@@ -73,6 +74,7 @@ The data area is `.rap/` in the home directory on every OS, or a non-empty `RAP_
 - Images live in the owner's `assets/`. Bodies reference images as `assets/<attachment-id>.<ext>` (or the older `attachment:<id>`). Images are PNG, JPEG, WebP, or GIF; at most 10 MiB each, 20 per owner, and 50 MiB in total.
 - `<data folder>/hook-sessions/<session key>.json` is `{version, reminders, nextTaskSent}`: what the agent hook delivered to one session (the last board `version`, the keys of the reminders shown, and the tasks the Stop hook asked to start). a file that is not used for a long time is pruned, and it is machine-local.
 - `bindings.json` and `serve.json` are machine-local. `serve.json` tells the CLI where to notify and where the question wait connects; it never holds a token. `rap stop` finds the server through it.
+- `cli-secret` holds the running server's secret for the `rap` command, mode 0600. The server writes it at start and removes it when it stops; `message send --plan` sends it in `X-Rap-Cli` (see [Writes from the rap command](../concepts/security.md#writes-from-the-rap-command)). It is machine-local.
 - `<data folder>/rap-logs/attempt-<attempt-id>.jsonl` and `.err` are the standard output and the standard error of one provider process the board started with **Run now**. The child writes to these files, not to a pipe, so it can outlive the server (a pipe breaks when the server exits, and Codex loses its answer at the next write). The server follows the `.jsonl` file while the child runs to read the session id, rate-limit notices, and denied tools, and reads it again after a restart. The files are plain provider output and never hold the connection secret, which travels in the child's environment only. They are machine-local and are not removed automatically.
 
   ```json

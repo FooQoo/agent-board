@@ -465,6 +465,66 @@ fn a_person_sends_a_request_and_one_agent_accepts_it() {
 }
 
 #[test]
+fn sending_without_a_plan_warns_and_saves_the_open_request() {
+    const WARNING: &str = "This request will not be planned. Send it from the board or add --plan.";
+    let home = tempfile::tempdir().unwrap();
+    demo_project(home.path());
+
+    let (code, out, err) = msg(
+        home.path(),
+        &[
+            "send",
+            "--actor",
+            "human",
+            "--text",
+            "Add an export feature.",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains(WARNING), "{out}");
+    let shown = msg_json(home.path(), &["show", "Q-1"]);
+    assert_eq!(shown["request"]["status"], "open");
+    assert_eq!(shown["request"]["body"], "Add an export feature.");
+
+    let sent = msg_json(
+        home.path(),
+        &["send", "--actor", "human", "--text", "Fix the typo."],
+    );
+    assert_eq!(sent["request"]["status"], "open");
+    assert_eq!(sent["warning"], WARNING);
+}
+
+#[test]
+fn a_note_cannot_start_planning_and_an_agent_needs_plan() {
+    let home = tempfile::tempdir().unwrap();
+    demo_project(home.path());
+    let send = [
+        "send",
+        "--actor",
+        "human",
+        "--text",
+        "Check the screenshots.",
+    ];
+
+    for flags in [["--plan", "--task", "1"].as_slice(), &["--agent", "A-1"]] {
+        let (code, _, err) = msg(home.path(), &[send.as_slice(), flags].concat());
+        assert_ne!(code, 0);
+        for flag in flags.iter().filter(|flag| flag.starts_with("--")) {
+            assert!(err.contains(flag), "{err}");
+        }
+        assert!(err.contains("--plan"), "{err}");
+    }
+    assert_eq!(
+        msg_json(home.path(), &["ls", "--status", "all"])["messages"],
+        json!([])
+    );
+
+    let note = msg_json(home.path(), &[send.as_slice(), &["--task", "1"]].concat());
+    assert_eq!(note["request"]["targetTaskId"], 1);
+    assert!(note.get("warning").is_none(), "{note}");
+}
+
+#[test]
 fn link_and_unlink_change_what_a_task_waits_for() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());

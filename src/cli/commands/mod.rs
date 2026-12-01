@@ -11,6 +11,7 @@ pub mod epic;
 pub mod epic_assign;
 pub mod epic_plan;
 pub mod init;
+pub(crate) mod local_http;
 pub mod ls;
 pub mod message;
 pub mod mode;

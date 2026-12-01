@@ -24,6 +24,9 @@ fn read_image(path: &std::path::Path) -> Result<RequestImage, CliError> {
 }
 
 pub(super) fn send(ctx: &Context, args: &MessageSendArgs) -> Result<Printed, CliError> {
+    if args.agent.is_some() && !args.plan {
+        return Err(invalid("agent", "--agent needs --plan."));
+    }
     let text = read_reason(args.text.as_deref(), args.text_file.as_deref())?
         .ok_or_else(|| invalid("send", "Give the request with --text or --text-file."))?;
     let images = args
@@ -31,6 +34,9 @@ pub(super) fn send(ctx: &Context, args: &MessageSendArgs) -> Result<Printed, Cli
         .iter()
         .map(|path| read_image(path))
         .collect::<Result<Vec<_>, _>>()?;
+    if args.plan {
+        return super::plan::send(ctx, &text, &images, args.agent.as_deref());
+    }
     let request = ctx.files.send_request(
         ctx.project_id()?,
         SendRequestInput {
@@ -40,10 +46,19 @@ pub(super) fn send(ctx: &Context, args: &MessageSendArgs) -> Result<Printed, Cli
         },
         ctx.clock.now(),
     )?;
+    let mut human = format!("Sent request {}.\n", request.id);
+    let mut json = json!({"request": request});
+    // Untargeted requests stay open for an agent to pick up through progress.
+    if args.task.is_none() {
+        let warning = "This request will not be planned. Send it from the board or add --plan.";
+        human.push_str(warning);
+        human.push('\n');
+        json["warning"] = json!(warning);
+    }
     Ok(Printed {
         changed: true,
-        human: format!("Sent request {}.\n", request.id),
-        json: json!({"request": request}),
+        human,
+        json,
     })
 }
 

@@ -1,5 +1,5 @@
-//! Planning a request that names no card: the board starts a session of the project's default
-//! agent, which asks its questions with `message ask` and registers the epic and tasks in the
+//! Planning a request that names no card: the board starts a session of the selected agent
+//! or the planning default, which asks its questions and registers the epic and tasks in the
 //! Backlog itself. The run is linked to the request, and the request's detail shows what the
 //! run created.
 
@@ -36,15 +36,44 @@ fn conflict(reason: &str) -> Response {
 /// Serializes the checks and the start of planning runs, like "Run now" does for cards.
 static PLAN_START_LOCK: Mutex<()> = Mutex::new(());
 
-/// The project's planning default and the provider of its tool. The error is
+/// The chosen agent or the project's planning default and the provider of its tool. The error is
 /// the response that refuses the start, with the reason.
 pub(crate) async fn plan_agent(
     state: &AppState,
     project: &ProjectId,
+    agent_id: Option<String>,
 ) -> Result<(String, Provider), Response> {
+    let explicit = agent_id.is_some();
     let project = project.clone();
     let shared = state.shared.clone();
-    match with_files(state, move |store| store.planning_agent(&project)).await {
+    let agent = with_files(state, move |store| match agent_id {
+        Some(id) => {
+            let agent = store
+                .registered_agent(&project, &id)?
+                .ok_or(crate::error::CliError::AgentNotFound { agent: id })?;
+            Ok(match agent.tool {
+                Some(tool) => PlanningAgent::Ready {
+                    agent_id: agent.id,
+                    tool,
+                },
+                None => PlanningAgent::NoTool { agent_id: agent.id },
+            })
+        }
+        None => store.planning_agent(&project),
+    })
+    .await;
+    let no_tool = || {
+        if explicit {
+            conflict(
+                "The selected agent has no runnable tool; choose a tool for it in settings, then send the request again.",
+            )
+        } else {
+            conflict(
+                "The project's planning default has no tool set; choose a tool for it in settings, then send the request again.",
+            )
+        }
+    };
+    match agent {
         Ok(PlanningAgent::Ready { agent_id, tool }) => {
             let provider = provider_for_tool(&shared, Some(&tool)).ok_or_else(no_tool)?;
             Ok((agent_id, provider))
@@ -57,12 +86,6 @@ pub(crate) async fn plan_agent(
     }
 }
 
-fn no_tool() -> Response {
-    conflict(
-        "The project's planning default has no tool set; choose a tool for it in settings, then send the request again.",
-    )
-}
-
 /// `POST …/messages/{id}/plan`: start the planning session of a request that has no target
 /// card, and accept the request for it.
 pub(super) async fn plan_request(
@@ -73,18 +96,13 @@ pub(super) async fn plan_request(
         Ok(project) => project,
         Err(error) => return rap_error_response(&error),
     };
-    start_request_plan(&state, &project, &id, false).await
+    start_existing_plan(&state, &project, &id).await
 }
 
 /// Starts the planning run of the open request `id`. Refused with 409 when the request has a
 /// target card or is not open, when it already started a plan, when there is no planning default
 /// or its tool cannot run. A busy agent leaves the request queued.
-pub(crate) async fn start_request_plan(
-    state: &AppState,
-    project: &ProjectId,
-    id: &str,
-    implement: bool,
-) -> Response {
+async fn start_existing_plan(state: &AppState, project: &ProjectId, id: &str) -> Response {
     let (pid, rid) = (project.clone(), id.to_owned());
     let request = match with_files(state, move |store| store.message(&pid, &rid)).await {
         Ok(MessageView::Request(request)) => request,
@@ -97,49 +115,61 @@ pub(crate) async fn start_request_plan(
     if request.status != RequestStatus::Open {
         return conflict("Only an open request can be planned.");
     }
-    let agent = match plan_agent(state, project).await {
+    let agent = match plan_agent(state, project, None).await {
         Ok(provider) => provider,
         Err(response) => return response,
     };
+    match start_request_plan(state, project, &request, &agent, false) {
+        Ok((work_id, _)) => (
+            StatusCode::ACCEPTED,
+            Json(serde_json::json!({
+                "workId": work_id,
+                "requestId": id,
+                "queued": true,
+            })),
+        )
+            .into_response(),
+        Err(response) => *response,
+    }
+}
+
+/// Start planning with an agent resolved before the request was saved.
+pub(crate) fn start_request_plan(
+    state: &AppState,
+    project: &ProjectId,
+    request: &RequestView,
+    agent: &(String, Provider),
+    implement: bool,
+) -> Result<(i64, RequestView), Box<Response>> {
     let files = FileStore::open(&state.shared);
-    let (name, workspace) = match resolve_project(&files, project) {
-        Ok(pair) => pair,
-        Err(error) => return rap_error_response(&error),
-    };
+    let (name, workspace) =
+        resolve_project(&files, project).map_err(|error| Box::new(rap_error_response(&error)))?;
     let _guard = PLAN_START_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    match state.rap.store.request_plan_run(project.as_str(), id) {
-        Ok(Some(_)) => return conflict("This request already started a plan."),
+    match state
+        .rap
+        .store
+        .request_plan_run(project.as_str(), &request.id)
+    {
+        Ok(Some(_)) => return Err(Box::new(conflict("This request already started a plan."))),
         Ok(None) => {}
-        Err(error) => return rap_error(error),
+        Err(error) => return Err(Box::new(rap_error(error))),
     }
     if let Some(RunBlock::Refused(reason)) =
         run_blocker(state, &workspace, agent.1, (project, &agent.0), now_secs())
     {
-        return conflict(&reason);
+        return Err(Box::new(conflict(&reason)));
     }
-    match begin(
+    let started = begin(
         state,
         project,
         &name,
-        &request,
+        request,
         &workspace,
         (&agent.0, agent.1),
         implement,
-    ) {
-        Ok(work_id) => {
-            refresh_index(state);
-            (
-                StatusCode::ACCEPTED,
-                Json(serde_json::json!({
-                    "workId": work_id,
-                    "requestId": id,
-                    "queued": true,
-                })),
-            )
-                .into_response()
-        }
-        Err(response) => *response,
-    }
+    )?;
+    refresh_index(state);
+    Ok(started)
 }
 
 /// Creates the planning work item, links it to the request, accepts the request, and queues
@@ -153,7 +183,7 @@ fn begin(
     workspace: &std::path::Path,
     agent: (&str, Provider),
     implement: bool,
-) -> Result<i64, Box<Response>> {
+) -> Result<(i64, RequestView), Box<Response>> {
     let files = &FileStore::open(&state.shared);
     let title = format!("Plan request {}", request.id);
     let item = state
@@ -188,7 +218,7 @@ fn begin(
             .mark_request_implement(item.id)
             .map_err(|e| Box::new(rap_error(e)))?;
     }
-    files
+    let accepted = files
         .accept_request_for_plan(project, &request.id, Actor::Ai, crate::clock::now())
         .map_err(|error| Box::new(rap_error_response(&error)))?;
     // Only make the work claimable after its request is accepted.
@@ -201,5 +231,5 @@ fn begin(
     state
         .rap
         .notify("planning_started", Some(item.id), Some(item.version));
-    Ok(item.id.0)
+    Ok((item.id.0, accepted))
 }

@@ -6,6 +6,7 @@ mod archive_page;
 pub(crate) mod board_run_start;
 pub(crate) mod card_session;
 pub(crate) mod card_workspace;
+mod cli_scope;
 mod detail;
 mod docs;
 mod draft_wire;
@@ -86,6 +87,7 @@ pub(crate) fn router(state: Arc<AppState>) -> Router {
     let guard_context = GuardContext {
         port: state.port,
         token: state.token.clone(),
+        cli_secret: state.cli_secret.clone(),
         shared: state.shared.clone(),
     };
     routes(get(index), ApprovedVia::Local)

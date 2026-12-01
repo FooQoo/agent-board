@@ -6,7 +6,8 @@ use axum::http::{Method, header};
 use axum::middleware::Next;
 use axum::response::Response;
 
-use super::orchestrator_scope;
+use super::{cli_scope, orchestrator_scope};
+use crate::server::cli_secret;
 use crate::server::guard::{self, header_text};
 use crate::server::response::{forbidden, page_out_of_date};
 
@@ -15,6 +16,8 @@ use crate::server::response::{forbidden, page_out_of_date};
 pub(super) struct GuardContext {
     pub(super) port: u16,
     pub(super) token: String,
+    /// The secret of the `rap` command (`server::cli_secret`).
+    pub(super) cli_secret: String,
     /// The shared folder, where an orchestrator's secret is checked.
     pub(super) shared: std::path::PathBuf,
 }
@@ -100,6 +103,16 @@ pub(super) async fn write_guard(
                 BY_ORCHESTRATOR.scope(true, next.run(request)).await
             }
             Err(response) => response,
+        }
+    } else if request.headers().contains_key(cli_secret::HEADER) {
+        // Only when the page-token check failed: the `rap` command, on a route of its own table.
+        let provided = header_text(request.headers(), cli_secret::HEADER);
+        if guard::token_matches(provided, &context.cli_secret)
+            && cli_scope::allowed(request.method(), request.uri().path())
+        {
+            cli_scope::scope(next.run(request)).await
+        } else {
+            forbidden(cli_scope::REFUSAL)
         }
     } else if request.headers().contains_key("x-rap-token")
         && matches!(

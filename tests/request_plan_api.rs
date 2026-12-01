@@ -1,8 +1,6 @@
-//! A request without a target card starts a planning session of the project's planning default:
-//! it is refused with a reason while that agent has no tool, otherwise the request is accepted
-//! for the session, the session (a stand-in `claude` script on `PATH`) asks and registers an
-//! epic and Backlog tasks with `rap`, and the request's detail shows what it created. The
-//! stand-in changes the process environment, so this test lives in its own binary.
+//! Sending a request with planning from the board or CLI preflights the chosen agent. An
+//! accepted request starts a session that can ask and register an epic and Backlog tasks with
+//! `rap`. The stand-in `claude` changes the process environment, so this test is isolated.
 
 mod common;
 
@@ -11,8 +9,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use common::{Running, demo_project};
-use remote_agent_project::file_store::FileStore;
+use common::{Running, demo_project, json_ok, png, rap};
+use remote_agent_project::file_store::{AgentRoles, FileStore};
 use serde_json::Value;
 
 fn send_plan(server: &Running, project: &str, text: &str) -> common::Reply {
@@ -23,6 +21,23 @@ fn send_plan(server: &Running, project: &str, text: &str) -> common::Reply {
         body,
         "b0und",
     )
+}
+
+fn cli_plan_args<'a>(project: &'a str, text: &'a str, extra: &[&'a str]) -> Vec<&'a str> {
+    let mut args = vec![
+        "--project",
+        project,
+        "message",
+        "send",
+        "--actor",
+        "human",
+        "--text",
+        text,
+        "--plan",
+        "--json",
+    ];
+    args.extend_from_slice(extra);
+    args
 }
 
 fn wait_for_end(server: &Running, project: &str, id: &str) -> Value {
@@ -48,12 +63,14 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
              echo \"secret=${{RAP_CONNECTION_SECRET:+set}} cwd=$(pwd)\" >> \"{out}/env.txt\"\n\
              echo '{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"plan-session\"}}'\n\
              export RAP_HOME=\"{home}\" RAP_AUTOSTART=0 RAP_WATCH=poll\n\
+             if [ ! -f \"{out}/cmd.txt\" ]; then\n\
              A=\"{rap} --project Demo\"\n\
              $A message ask --actor ai --no-wait --questions-json '{{\"questions\":[{{\"body\":\"Which scope?\"}}]}}' >> \"{out}/ask.txt\" 2>&1\n\
              $A epic add PLAN-E --name 'Planned epic' --actor ai >> \"{out}/cmd.txt\" 2>&1\n\
              $A add First --assignee ai --actor ai --backlog --epic PLAN-E >> \"{out}/cmd.txt\" 2>&1\n\
              $A add Second --assignee ai --actor ai --backlog --epic PLAN-E >> \"{out}/cmd.txt\" 2>&1\n\
              $A epic edit PLAN-E --waves 2 3 >> \"{out}/cmd.txt\" 2>&1\n\
+             fi\n\
              echo '{{\"type\":\"result\",\"subtype\":\"success\"}}'\n",
             out = out.display(),
             home = home.display(),
@@ -74,6 +91,8 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
         fs::create_dir(dir).unwrap();
     }
     demo_project(&home);
+    let (code, _, err) = rap(&home, &["project", "create", "No planner"]);
+    assert_eq!(code, 0, "{err}");
     let store = FileStore::open(&home.join("shared"));
     let project = store.project_by_name("Demo").unwrap().id;
     let pid = project.to_string();
@@ -92,6 +111,29 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     unsafe { std::env::set_var("PATH", format!("{}:{path}", bin.display())) };
     let server = Running::start(&home);
 
+    let (code, _, err) = rap(
+        &home,
+        &cli_plan_args("No planner", "Add an export feature.", &[]),
+    );
+    assert_ne!(code, 0);
+    assert!(err.contains("no planning default"), "{err}");
+    let no_plan = json_ok(
+        &home,
+        &[
+            "--project",
+            "No planner",
+            "message",
+            "ls",
+            "--status",
+            "all",
+            "--json",
+        ],
+    );
+    assert!(
+        no_plan["messages"].as_array().unwrap().is_empty(),
+        "{no_plan}"
+    );
+
     // 1. No tool on the planning default: refused with a reason, and nothing is saved.
     let refused = send_plan(&server, &pid, "Add an export feature.");
     assert_eq!(refused.status, 409, "{}", refused.body);
@@ -106,15 +148,29 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     ));
     assert_eq!(listed.json()["messages"].as_array().unwrap().len(), 0);
 
-    // 2. With a tool: the request is accepted for the plan session, which ends on its own.
+    // 2. The CLI starts the plan using the planning default and saves the request's image.
     let agent = store.list_agents(&project).unwrap().remove(0);
     store
         .update_agent(&project, &agent.id, None, None, Some("claude-code"), None)
         .unwrap();
-    let started = send_plan(&server, &pid, "Add an export feature.");
-    assert_eq!(started.status, 201, "{}", started.body);
-    assert_eq!(started.json()["planStarted"], true);
-    let id = started.json()["request"]["id"].as_str().unwrap().to_owned();
+    let image = root.path().join("screen.png");
+    fs::write(&image, png()).unwrap();
+    let started = json_ok(
+        &home,
+        &cli_plan_args(
+            "Demo",
+            "Add an export feature.\n\n![Screen](attachments/screen.png)",
+            &["--image", image.to_str().unwrap()],
+        ),
+    );
+    assert_eq!(started["planStarted"], true);
+    assert_eq!(started["request"]["status"], "accepted");
+    let id = started["request"]["id"].as_str().unwrap().to_owned();
+    let attachment = server.get(&format!(
+        "/api/projects/{pid}/messages/{id}/attachments/screen.png"
+    ));
+    assert_eq!(attachment.status, 200, "{}", attachment.body);
+    assert_eq!(attachment.bytes, png());
 
     let shown = wait_for_end(&server, &pid, &id);
     assert_eq!(shown["request"]["status"], "accepted");
@@ -200,5 +256,32 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
             .count(),
         1
     );
+
+    // 5. An explicit agent can run a plan even when the planning default has no tool.
+    let other = store
+        .register_agent(
+            &project,
+            "Other planner",
+            AgentRoles::BOTH,
+            None,
+            chrono::Utc::now(),
+        )
+        .unwrap();
+    store
+        .set_default_agents(&project, Some(&other.id), None)
+        .unwrap();
+    let started = json_ok(
+        &home,
+        &cli_plan_args(
+            "Demo",
+            "Update the export feature.",
+            &["--agent", &agent.id],
+        ),
+    );
+    assert_eq!(started["planStarted"], true);
+    assert_eq!(started["request"]["status"], "accepted");
+    let id = started["request"]["id"].as_str().unwrap();
+    let shown = wait_for_end(&server, &pid, id);
+    assert_eq!(shown["plan"]["exitCode"], 0);
     server.stop();
 }
