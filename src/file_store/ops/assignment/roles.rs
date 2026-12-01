@@ -67,3 +67,18 @@ impl AgentsFile {
             })
     }
 }
+
+impl crate::file_store::FileStore {
+    /// The first live agent with `role` ([`AgentsFile::first_with_role`]), read without preparing
+    /// one. `None` when no agent has the role or the registry cannot be read.
+    pub(crate) fn first_agent_with_role(
+        &self,
+        project: &crate::domain::ProjectId,
+        role: AgentRole,
+    ) -> Option<String> {
+        let dir = crate::file_store::layout::project_dir(self.shared_dir(), project);
+        super::registered_agents(self.shared_dir(), &dir)
+            .first_with_role(role)
+            .map(|agent| agent.id.clone())
+    }
+}

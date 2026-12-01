@@ -117,6 +117,17 @@ impl Board {
                 Utc::now(),
             )
             .unwrap();
+        // The agent an epic runs with while none is chosen: the first with the execution role,
+        // still without a tool.
+        store
+            .register_agent(
+                &project,
+                "Runner",
+                remote_agent_project::file_store::AgentRoles::BOTH,
+                None,
+                Utc::now(),
+            )
+            .unwrap();
         let epic = EpicId::normalize("RUN").unwrap();
         store
             .create_epic(
@@ -263,7 +274,7 @@ fn an_epic_that_no_agent_can_run_cannot_start_and_says_why() {
 #[test]
 fn an_epic_without_an_agent_runs_with_the_first_agent_of_the_execution_role() {
     let board = Board::start();
-    // The agent made with the first AI task has the execution role; give it a tool to run with.
+    // The first agent with the execution role has no tool yet; give it one to run with.
     let runner = board
         .store
         .list_agents(&board.project)

@@ -63,9 +63,9 @@ pub(crate) fn epic_agent(
             .iter()
             .find(|agent| agent.id == id && agent.archived_at.is_none()),
         None => {
-            let first = agents
-                .iter()
-                .find(|agent| agent.roles.execution && agent.archived_at.is_none());
+            let first = files
+                .first_agent_with_role(project, crate::file_store::AgentRole::Execution)
+                .and_then(|first| agents.iter().find(|agent| agent.id == first));
             let Some(first) = first else {
                 return Ok(EpicAgent {
                     agent: Agent::None,
