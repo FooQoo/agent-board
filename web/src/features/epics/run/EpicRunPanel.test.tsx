@@ -24,9 +24,7 @@ function stub(handler: (path: string, init?: RequestInit) => Response) {
 
 describe('EpicRunPanel', () => {
   it('has no button that starts or stops the run and no agent of its own', async () => {
-    const calls = stub(() =>
-      Response.json({ ...NO_RUN, mode: 'sequential', modeReason: 'no subagents' }),
-    );
+    const calls = stub(() => Response.json(running));
     render(<EpicRunPanel projectId="p1" epicId="ORDER" />);
     await screen.findByRole('status');
     expect(screen.queryByRole('button')).toBeNull();

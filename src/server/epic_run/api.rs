@@ -13,16 +13,14 @@ use axum::response::Response;
 use axum::routing::{get, post};
 use serde_json::json;
 
-use super::brief::Mode;
 use super::facts::{Run, View, gather, judge};
-use super::start::{Ask, EpicAgent, StartFail, Started, epic_agent, mode_for, start};
+use super::start::{Ask, EpicAgent, StartFail, Started, epic_agent, start};
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::validate::EpicId;
 use crate::rap::RunOwner;
 use crate::server::AppState;
-use crate::server::api::rap_bridge::provider_for_tool;
 use crate::server::api::request_run::stop_owner_run;
 use crate::server::response::{json_response, rap_error_response};
 use crate::server::store::parse_project_id;
@@ -66,27 +64,26 @@ fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, Cl
         .store
         .epic_run(project.as_str(), epic.as_str())
         .map_err(rap_failure)?;
-    let EpicAgent { agent, tool, .. } = epic_agent(&files, project, &facts, None)?;
-    let mode = tool
-        .and_then(|tool| provider_for_tool(files.shared_dir(), Some(&tool)))
-        .map(mode_for);
-    let run = match &row {
+    let EpicAgent { agent, .. } = epic_agent(&files, project, &facts, None)?;
+    // A key given to an epic whose start was refused is not a run: `has_run` says a run exists.
+    let (run, has_run) = match &row {
         Some(row) => {
             let run = state
                 .rap
                 .store
                 .board_run_state_of(project.as_str(), &RunOwner::Epic(row.run_key))
                 .map_err(rap_failure)?;
-            match run.state {
+            let judged = match run.state {
                 "queued" | "running" => Run::Active,
                 "ended" => Run::Ended {
                     exit_code: run.exit_code,
                     stopped: run.stopped,
                 },
                 _ => Run::None,
-            }
+            };
+            (judged, run.work_id.is_some())
         }
-        None => Run::None,
+        None => (Run::None, false),
     };
     let (state_name, stop) = judge(&facts, agent, run);
     let remaining = facts.remaining();
@@ -97,15 +94,7 @@ fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, Cl
             .then(|| remaining.first().copied())
             .flatten(),
         remaining_task_ids: remaining,
-        has_run: row.is_some(),
-        mode: mode.as_ref().map(|mode| match mode {
-            Mode::Subagents { .. } => "subagents",
-            Mode::Sequential { .. } => "sequential",
-        }),
-        mode_reason: match mode {
-            Some(Mode::Sequential { reason }) => Some(reason),
-            _ => None,
-        },
+        has_run,
     })
 }
 
@@ -170,7 +159,7 @@ async fn start_run(
         state.rap.notify("epic_run", None, None);
         let status = match started {
             Started::Live => StatusCode::OK,
-            Started::Run(_) => StatusCode::ACCEPTED,
+            Started::Run => StatusCode::ACCEPTED,
         };
         view(state, &project, &epic).map(|body| Ok((status, body)))
     })

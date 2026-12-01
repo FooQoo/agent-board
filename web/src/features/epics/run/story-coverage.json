@@ -44,11 +44,6 @@
               "interaction": false
             },
             {
-              "id": "epic-run-epicruncontrol--sequential",
-              "states": ["idle", "simple version", "reason"],
-              "interaction": false
-            },
-            {
               "id": "epic-run-epicruncontrol--nothing-left",
               "states": ["nothing left"],
               "interaction": false
@@ -69,6 +64,16 @@
               "interaction": false
             }
           ]
+        }
+      ]
+    },
+    {
+      "file": "features/epics/run/EpicRunLog.tsx",
+      "exports": [
+        {
+          "name": "EpicRunLog",
+          "stories": [],
+          "exclusion": "Only connects the run log dialog to the routes of an epic's run through hooks; the dialog is covered by the RunLogDialog Stories, and the way to it by the RunTaskButton and EpicRunControl Stories."
         }
       ]
     }

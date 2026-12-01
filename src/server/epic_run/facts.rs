@@ -220,10 +220,6 @@ pub(crate) struct View {
     pub remaining_task_ids: Vec<i64>,
     /// Whether the epic has run: its log can be opened.
     pub has_run: bool,
-    /// `subagents` or `sequential`, once the agent of the cards has a tool that is known.
-    pub mode: Option<&'static str>,
-    /// Why the epic runs card by card in one session instead of with subagents.
-    pub mode_reason: Option<String>,
 }
 
 /// The state of the run and the reason it is not going on, when there is one.

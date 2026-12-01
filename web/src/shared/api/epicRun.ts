@@ -17,10 +17,6 @@ export interface EpicRun {
   remainingTaskIds: number[];
   /** Whether the epic has run: its log can be opened, and a stopped run continues in it. */
   hasRun: boolean;
-  /** How the cards get done: one subagent for each card, or the simple version in one session. */
-  mode: 'subagents' | 'sequential' | null;
-  /** Why the epic runs card by card in one session instead of with subagents. */
-  modeReason: string | null;
 }
 
 export const NO_RUN: EpicRun = {
@@ -29,8 +25,6 @@ export const NO_RUN: EpicRun = {
   currentTaskId: null,
   remainingTaskIds: [],
   hasRun: false,
-  mode: null,
-  modeReason: null,
 };
 
 /** The one line that says where the run stands, or why it is not going on. */
@@ -41,11 +35,7 @@ export function runNote(run: EpicRun, t: TFunction): string | null {
       : t('epic.runRunning', { id: run.currentTaskId });
   }
   const stop = run.stop;
-  if (stop === null) {
-    return run.mode === 'sequential'
-      ? t('epic.runSequential', { reason: run.modeReason ?? '' })
-      : null;
-  }
+  if (stop === null) return null;
   return t(`epic.runStopped.${stop.kind}`, {
     id: stop.taskId ?? '',
     defaultValue: stop.message,

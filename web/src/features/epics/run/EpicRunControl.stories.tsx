@@ -94,22 +94,6 @@ export const StoppedEarly: Story = {
   },
 };
 
-/** A tool that cannot start subagents does the cards one after another in one session, and says why. */
-export const Sequential: Story = {
-  args: {
-    run: {
-      ...NO_RUN,
-      mode: 'sequential',
-      modeReason: 'the agent’s tool cannot start subagents.',
-    },
-  },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole('status')).toHaveTextContent(
-      'one after another in one session',
-    );
-  },
-};
-
 /** After the last card there is nothing to run. */
 export const NothingLeft: Story = {
   args: { run: { ...NO_RUN, stop: { kind: 'nothing_left', taskId: null, message: 'none' } } },

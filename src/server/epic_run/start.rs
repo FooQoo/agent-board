@@ -3,7 +3,7 @@
 //! epic: it goes by the epic's run key, so a card that is done or moved does not touch it, and a
 //! stopped run continues in the same worktree and the same saved session whichever cards are left.
 
-use super::brief::{CardLine, Mode, Plan, brief};
+use super::brief::{CardLine, Plan, brief};
 use super::collect::collect;
 use super::facts::{Agent, Facts, gather};
 use super::progress::render;
@@ -13,14 +13,13 @@ use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
 use crate::file_store::validate::EpicId;
 use crate::rap::scheduler::Provider;
-use crate::rap::{RapError, RunOwner, WorkId};
+use crate::rap::{RapError, RunOwner};
 use crate::server::AppState;
 use crate::server::api::card_session::{CardRun, SessionChoice, choose_session, enqueue_card_run};
 use crate::server::api::card_workspace::card_workspace;
 use crate::server::api::rap_bridge::{
     RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, provider_for_tool, run_blocker,
 };
-use crate::server::api::resume_note::ResumeNote;
 
 /// Why the epic's run did not start.
 #[derive(Debug)]
@@ -58,12 +57,12 @@ pub(crate) struct Ask<'a> {
 }
 
 /// What a start did.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub(crate) enum Started {
     /// The note was typed into the live session.
     Live,
-    /// A run was queued: its work item.
-    Run(WorkId),
+    /// A run was queued.
+    Run,
 }
 
 /// The agent that runs the epic. The epic has none of its own: its open cards share one (a
@@ -129,30 +128,6 @@ pub(crate) fn epic_agent(
             tool: None,
         },
     })
-}
-
-/// How a session of this provider gets the epic's cards done. Claude Code and Codex start one
-/// subagent for each card (Codex needs `multi_agent_v2`, which the board turns on when the
-/// session starts); any other tool does the cards itself, one after another, and says why.
-pub(crate) fn mode_for(provider: Provider) -> Mode {
-    match provider {
-        Provider::ClaudeCode => Mode::Subagents { codex: false },
-        Provider::Codex => Mode::Subagents { codex: true },
-        Provider::External(_) => Mode::Sequential {
-            reason: "the agent's tool cannot start subagents, which only Claude Code and Codex do."
-                .to_owned(),
-        },
-    }
-}
-
-/// The message a person's note becomes at the head of the next run.
-fn note_of(text: &str) -> ResumeNote {
-    ResumeNote {
-        agent: format!("## A note from the user\n\n{}\n", text.trim()),
-        english: "A note from the user went with the run.".to_owned(),
-        japanese: "利用者のメモを添えて実行しました。".to_owned(),
-        replaces_fresh: false,
-    }
 }
 
 /// Start the run of the epic, or continue its saved session, or hand a note to the live one.
@@ -269,13 +244,13 @@ pub(crate) fn start(
         epic_body: &facts.body,
         cards: &lines,
         progress: &progress,
-        mode: mode_for(provider),
+        note: ask.note,
+        codex: provider == Provider::Codex,
     };
     let build = |input: &crate::server::api::card_session::BriefInput<'_>| brief(&plan, input);
     let title = format!("Epic {}: {}", epic.as_str(), facts.name);
     let rank = files.task(project, first)?.position;
-    let note = ask.note.map(note_of);
-    Ok(Started::Run(enqueue_card_run(
+    enqueue_card_run(
         state,
         &CardRun {
             project,
@@ -288,36 +263,9 @@ pub(crate) fn start(
             provider,
             agent_id: &agent_id,
             brief: Some(&build),
-            note: note.as_ref(),
+            note: None,
         },
         &choice,
-    )?))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::rap::scheduler::ExternalId;
-
-    #[test]
-    fn claude_code_and_codex_use_subagents_and_any_other_tool_falls_back_with_a_reason() {
-        assert_eq!(
-            mode_for(Provider::ClaudeCode),
-            Mode::Subagents { codex: false }
-        );
-        assert_eq!(mode_for(Provider::Codex), Mode::Subagents { codex: true });
-        let Mode::Sequential { reason } = mode_for(Provider::External(ExternalId::new("x"))) else {
-            panic!("an external tool starts no subagents");
-        };
-        assert!(reason.contains("cannot start subagents"), "{reason}");
-    }
-
-    #[test]
-    fn a_note_goes_before_the_first_message_in_the_users_words() {
-        let note = note_of("  Use the new API.  ");
-        assert!(
-            note.agent
-                .starts_with("## A note from the user\n\nUse the new API.")
-        );
-    }
+    )?;
+    Ok(Started::Run)
 }

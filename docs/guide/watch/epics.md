@@ -88,7 +88,7 @@ The epic editor shows the outline on the left, the name and the "Epic details (M
 
 ## Run an epic {#run-in-order}
 
-An epic runs in one session that works through its cards, and the run belongs to the epic. With Claude Code and Codex it starts one subagent for each card, and the whole epic ends up on one branch and in one pull request. You start the run from the **Run epic** button of any of the epic's cards (see the next section). There is no confirmation: the press is your go-ahead.
+An epic runs in one session that works through its cards, and the run belongs to the epic. The agent gets the plan (the cards, their acceptance conditions, their planned results, and their order) and where the run stands, and chooses how to work: it may do the cards itself or hand some to subagents. The whole epic is worked on one branch. The agent pushes the branch and merges the latest main into it at each checkpoint, when a card's acceptance conditions are checked or a result is registered, and opens a pull request only when a planned result says so. You start the run from the **Run epic** button of any of the epic's cards (see the next section). There is no confirmation: the press is your go-ahead.
 
 The epic has no agent of its own. Its cards share one: change the agent of any card that is not done, and every card of the epic that is not done or archived gets the same agent (see [When a card changes hands](../delegate/agents#when-a-card-changes-hands)). The run goes with that agent. If a card has no agent yet, the first agent with the execution role runs the epic, and the run gives it every card.
 

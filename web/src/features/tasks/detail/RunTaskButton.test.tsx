@@ -41,8 +41,6 @@ const epicRun = (run: Record<string, unknown>) => ({
   remainingTaskIds: [7, 8],
   agentId: 'A-2',
   hasRun: false,
-  mode: 'subagents',
-  modeReason: null,
   ...run,
 });
 

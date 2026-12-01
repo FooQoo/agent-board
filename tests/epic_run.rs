@@ -347,7 +347,17 @@ fn one_press_starts_one_session_in_one_worktree_with_every_card_in_order() {
     assert!(brief.contains("Goal: ship the three cards."));
     let at = |text: &str| brief.find(text).unwrap();
     assert!(at("Card 1") < at("Card 2") && at("Card 2") < at("Card 3"));
-    assert!(brief.contains("one commit for each card"));
+    // The agent chooses the method: nothing forces a subagent, a commit for each card, or the
+    // order beyond the plan; the checkpoints and the end follow the planned results.
+    assert!(brief.contains("The method is yours"), "{brief}");
+    assert!(!brief.contains("one commit for each card"), "{brief}");
+    assert!(
+        !brief.contains("Do not do a card's work yourself"),
+        "{brief}"
+    );
+    assert!(!brief.contains("do not skip ahead"), "{brief}");
+    assert!(brief.contains("## At each checkpoint"), "{brief}");
+    assert!(brief.contains("## How the run ends"), "{brief}");
     // Where the run stands comes from the recorded facts: the cards with their conditions, and the
     // epic's own branch, which has no commits yet.
     assert!(brief.contains("## Where the run stands"), "{brief}");
@@ -364,10 +374,6 @@ fn one_press_starts_one_session_in_one_worktree_with_every_card_in_order() {
     assert!(brief.contains("- Uncommitted changes: none"), "{brief}");
     // A first run has no earlier runs to describe.
     assert!(!brief.contains("### The earlier runs"), "{brief}");
-    assert!(
-        brief.contains("Do not do a card's work yourself."),
-        "{brief}"
-    );
 
     // The epic's agent took the cards over, and the session runs in the epic's one worktree.
     for id in &board.cards {
@@ -381,8 +387,6 @@ fn one_press_starts_one_session_in_one_worktree_with_every_card_in_order() {
 
     // The run belongs to the epic, not to a card; pressing again starts nothing.
     assert_eq!(board.view()["hasRun"], true);
-    assert_eq!(board.view()["mode"], "subagents");
-    assert_eq!(board.view()["modeReason"], Value::Null);
     let (status, _) = board.send("POST", "/run", json!({}));
     assert_eq!(status, 409);
     std::thread::sleep(Duration::from_secs(2));
@@ -488,7 +492,7 @@ fn the_epic_has_no_agent_of_its_own_and_one_card_sets_it_for_all() {
     }
     let view = board.view();
     assert_eq!(view["stop"], Value::Null, "{view}");
-    assert_eq!(view["mode"], "subagents");
+    assert!(view.get("mode").is_none(), "{view}");
 }
 
 #[test]

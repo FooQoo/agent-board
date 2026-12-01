@@ -439,8 +439,6 @@ function answerEpicRun(run: Record<string, unknown>) {
       remainingTaskIds: [9, 10],
       agentId: 'A-2',
       hasRun: false,
-      mode: 'subagents',
-      modeReason: null,
       ...run,
     },
   });

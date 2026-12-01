@@ -1,22 +1,13 @@
-//! The first message of an epic's parent session: the epic, its cards in order, and the rules of
-//! the run. One agent, one worktree, one branch, and one pull request carry the whole epic; each
-//! card ends with one commit, and the pull request comes after the last commit.
+//! The first message of an epic's run: the epic, the plan (its cards, their acceptance conditions,
+//! their planned results, and the order), where the run stands, and the few rules that hold
+//! whatever the method. The agent chooses the method: it may do the cards itself or hand some to
+//! subagents, and the board asks for neither a commit for each card nor a fixed order beyond the
+//! plan. A run that continues gets the same plan and the progress as it is then.
 
 use crate::agent::turn_context::EXECUTION_COMMANDS;
 use crate::rap::scheduler::SUBAGENTS_MARKER;
 use crate::server::api::card_session::BriefInput;
 use crate::server::api::run_publish::{CODEX_PUSH, Publish, READ_CI_LOG};
-
-/// How the parent session gets the cards done.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Mode {
-    /// One subagent for each card; the parent keeps only each card's summary. `codex` marks a
-    /// Codex session, which needs `multi_agent_v2` turned on when it starts.
-    Subagents { codex: bool },
-    /// The simple version: the session does the cards itself, one after another, because the
-    /// agent's tool cannot start subagents (the reason is shown to the person).
-    Sequential { reason: String },
-}
 
 /// One card of the run, as the brief lists it.
 pub(crate) struct CardLine {
@@ -34,7 +25,11 @@ pub(crate) struct Plan<'a> {
     pub cards: &'a [CardLine],
     /// Where the run stands, as `progress::render` wrote it from the recorded facts.
     pub progress: &'a str,
-    pub mode: Mode,
+    /// A message a person sent along with this start.
+    pub note: Option<&'a str>,
+    /// A Codex session, which turns its subagents on when the message starts with their marker;
+    /// whether it uses them is its own decision.
+    pub codex: bool,
 }
 
 pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
@@ -44,36 +39,42 @@ pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
         epic_name,
         ..
     } = plan;
-    let mut text = match plan.mode {
-        Mode::Subagents { codex: true } => format!("{SUBAGENTS_MARKER}\n"),
-        _ => String::new(),
-    };
-    text.push_str(&if input.resume {
-        format!(
-            "Continue the run of epic {epic_id} from where you left off. Check what is already \
-             done before you repeat any of it: `git log` on this branch shows the commits, and the \
-             cards below that are Done are finished. The epic and the cards as they are now \
-             follow; where they differ from what you remember, they win.\n\n"
-        )
+    let mut text = if plan.codex {
+        format!("{SUBAGENTS_MARKER}\n")
     } else {
         String::new()
-    });
+    };
+    if input.resume {
+        text.push_str(&format!(
+            "Continue the run of epic {epic_id} from where you left off. The plan and where the \
+             run stands follow as they are now; where they differ from what you remember, they \
+             win.\n\n"
+        ));
+    }
     text.push_str(&format!(
         "# Epic {epic_id}: {epic_name}\n\n{}\n\n",
         plan.epic_body.trim()
     ));
-    if !input.notes.is_empty() {
+    let notes: Vec<&str> = plan
+        .note
+        .into_iter()
+        .chain(input.notes.iter().map(String::as_str))
+        .collect();
+    if !notes.is_empty() {
         text.push_str("## Notes from the user\n\nFollow them.\n\n");
-        for (index, note) in input.notes.iter().enumerate() {
+        for (index, note) in notes.iter().enumerate() {
             text.push_str(&format!("### Note {}\n\n{}\n\n", index + 1, note.trim()));
         }
     }
     text.push_str(&format!(
-        "---\n\n## The run\n\n\
-         You carry this epic alone: one worktree, one branch, one pull request, and one commit \
-         for each card. Take the cards below in this order, one at a time; do not skip ahead and \
-         do not run two at once. Read a card in full with `rap --project \"{project}\" show \
-         <id>` when you reach it.\n\n\
+        "---\n\n## The plan\n\n\
+         You carry this epic in this one session, in its own worktree and branch, which stay \
+         with the epic until it is done. The cards still to do follow, in the order the epic \
+         sets. Follow the plan; when you have to leave its order (a card is blocked, or two \
+         cards go better together), do it and tell the user with a notice \
+         (`rap --project \"{project}\" message ask --no-wait`). Read a card in full with \
+         `rap --project \"{project}\" show <id>` when you reach it, and follow the repository's \
+         own rules (AGENTS.md or CONTRIBUTING).\n\n\
          {EXECUTION_COMMANDS}\n\n"
     ));
     for (index, card) in plan.cards.iter().enumerate() {
@@ -81,155 +82,132 @@ pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
     }
     text.push('\n');
     text.push_str(plan.progress.trim_end());
-    text.push('\n');
-    text.push_str(&match &plan.mode {
-        Mode::Subagents { .. } => with_subagents(project, epic_id),
-        Mode::Sequential { reason } => each_card(project, reason),
-    });
-    if input.publish.is_on() {
-        // The pull request waits on the last card of the run; its URL goes into that card.
-        let last = plan.cards.last().map_or(0, |card| card.id);
-        text.push_str(&publish(
-            project,
-            epic_id,
-            last,
-            input.publish == Publish::Merge,
-        ));
-    } else {
-        text.push_str(
-            "\n## When every card is committed\n\nDo not push or open a pull request; the board \
-             does not publish this run. Say in one line that every card is committed, then \
-             stop.\n",
-        );
+    text.push_str("\n\n");
+    text.push_str(&method(project));
+    text.push_str(&checkpoints(input.publish));
+    text.push_str(&ending(input.publish, project, epic_id));
+    text
+}
+
+/// What the run leaves to the agent, and how each card ends.
+fn method(project: &str) -> String {
+    format!(
+        "## The method is yours\n\n\
+         Do the cards yourself, one after another, or hand some to subagents when that keeps \
+         your own context small; commit as the work calls for. The board asks for no subagent, \
+         no commit for each card, and no order beyond the plan.\n\n\
+         ## Each card ends by its planned results\n\n\
+         Every card lists the results it plans to deliver (`resultPlans`) and its acceptance \
+         conditions. A card is done when they are, not at a commit.\n\n\
+         1. Deliver each planned result when its condition is reached, with \
+         `rap --project \"{project}\" result add <id> --plan RP-<n> --summary \"<what was made, \
+         in the user's words>\"`.\n\
+         2. Check each acceptance condition you have met and verified with \
+         `rap --project \"{project}\" acceptance check <id> <AC-n>`.\n\
+         3. Register the card's final result with `rap --project \"{project}\" result add <id> \
+         --final --summary \"<1 to 3 lines: what was made, in the user's words>\"`. If an \
+         acceptance condition is still unmet, the board holds the final result and asks the \
+         person; do not work around it.\n\
+         4. The card completes by itself once its final result is recorded and every planned \
+         result is delivered. Do not move it to Done yourself.\n\
+         5. When a card needs a decision only the user can make, ask with `rap --project \
+         \"{project}\" message ask` and wait for the answer. When a card cannot be finished, \
+         record why with `rap --project \"{project}\" history add <id> --reason \"<why>\" \
+         --actor ai`, and end the turn with one line; the user continues this same run from the \
+         board.\n\n"
+    )
+}
+
+/// What to do at each checkpoint: a card's acceptance conditions checked, or a result registered.
+fn checkpoints(publish: Publish) -> String {
+    let mut text = String::from(
+        "## At each checkpoint\n\n\
+         A checkpoint is a point where you have checked a card's acceptance conditions or \
+         registered one of its results. At each one:\n\n\
+         1. Commit what is done, with a conventional commit message and without any \
+         `#<number>` reference.\n",
+    );
+    match publish {
+        Publish::Off => text.push_str(
+            "2. Do not push or open a pull request: the board does not publish this run.\n\n",
+        ),
+        Publish::Merge => text.push_str(
+            "2. Push the branch. Never push to `main` or `master`, and never force-push.\n\
+             3. Merge the latest `main` into the branch (`git fetch origin`, then `git merge \
+             origin/main`), resolve any conflict, run the repository's own checks, and push \
+             again. Merge; do not rebase.\n\n",
+        ),
+        Publish::PullRequest => text.push_str(&format!(
+            "2. {CODEX_PUSH}\n\
+             3. Merge the latest `main` into the branch (`git fetch origin`, then `git merge \
+             origin/main`), resolve any conflict, run the repository's own checks, and push \
+             again the same way. Merge; do not rebase.\n\n"
+        )),
     }
     text
 }
 
-/// The rules of a session that starts one subagent for each card. The subagent's prompt is given
-/// whole, so the parent has nothing to improvise and none of the work stays in its context.
-fn with_subagents(project: &str, epic_id: &str) -> String {
-    format!(
-        "\n## For each card\n\n\
-         Do not do a card's work yourself. For each card, in order, start one subagent (the \
-         `Agent` tool in Claude Code, a spawned subagent in Codex) with the description \
-         `Card #<id>: <title>` and the prompt below, with `<id>` filled in, and wait for its \
-         reply before you start the next.\n\n\
-         ```\n\
-         You do board card #<id> of epic {epic_id} alone, in this worktree (your current \
-         directory). Other cards are not yours.\n\
-         1. Put the card in Doing and running: `rap --project \"{project}\" mv <id> doing \
-         --actor ai` and `rap --project \"{project}\" state <id> running --actor ai`.\n\
-         2. Read the card with `rap --project \"{project}\" show <id>` and do its work. Follow \
-         the repository's own rules (AGENTS.md or CONTRIBUTING). {EXECUTION_COMMANDS}\n\
-         3. Make one commit for the card, with a conventional commit message and without any \
-         `#<number>` reference. Never push, open a pull request, merge, or change branches; the \
-         parent session does that after every card.\n\
-         4. The card is done when its commit exists. Check the acceptance conditions the work \
-         meets with `rap --project \"{project}\" acceptance check <id> <AC-n>`, record the \
-         commit in the card's history with `rap --project \"{project}\" history add <id> \
-         --reason \"<commit and one line>\" --actor ai`, and move it to Done with `rap \
-         --project \"{project}\" mv <id> done --actor ai`.\n\
-         5. If you need a decision only the user can make, ask with `rap --project \"{project}\" \
-         message ask` and wait for the answer.\n\
-         6. Reply with at most five lines: `DONE <short commit id>` and what changed in one or two \
-         sentences, or `FAILED: <reason>` when you could not finish the card.\n\
-         ```\n\n\
-         Keep only each subagent's short reply, one line per card, in your own notes. Do not \
-         read back or repeat its work.\n\n\
-         ## When a card cannot be finished\n\n\
-         When a subagent replies `FAILED`, or a card needs a decision, stop there: do not start \
-         the later cards. Record the reason in that card's history with `rap --project \"{project}\" \
-         history add <id> --reason \"<why>\" --actor ai`, and end the turn with one line. The \
-         user resumes this same session from the board.\n"
-    )
-}
-
-fn each_card(project: &str, reason: &str) -> String {
-    format!(
-        "\n## For each card\n\n\
-         This run does the cards itself, one after another in this one session, without \
-         subagents: {reason}\n\n\
-         1. Put the card in Doing and running: `rap --project \"{project}\" mv <id> doing \
-         --actor ai` and `rap --project \"{project}\" state <id> running --actor ai`.\n\
-         2. Do the work of this card only, in this worktree. Follow the repository's own rules \
-         (AGENTS.md or CONTRIBUTING).\n\
-         3. Make one commit for the card, with a conventional commit message and without any \
-         `#<number>` reference. Do not push yet.\n\
-         4. The card is done when its commit exists. Do not wait for CI or a merge. Check the \
-         acceptance conditions that the work meets with `rap --project \"{project}\" acceptance \
-         check <id> <AC-n>`, record the commit in the card's history with `rap --project \
-         \"{project}\" history add <id> --reason \"<commit and one line>\" --actor ai`, and \
-         move it to Done with `rap --project \"{project}\" mv <id> done --actor ai`.\n\
-         5. Go on to the next card.\n\n\
-         ## When a card cannot be finished\n\n\
-         When a card fails, or needs a decision only the user can make, stop there: do not go on \
-         to the later cards. For a decision, ask with `rap --project \"{project}\" message ask` \
-         and wait for the answer. For a failure, record the reason in that card's history with \
-         `rap --project \"{project}\" history add <id> --reason \"<why>\" --actor ai`, leave the \
-         card where it is, and end the turn with one line. The user resumes this same session \
-         from the board.\n"
-    )
-}
-
-/// The publishing block. With `merge` the session merges the pull request once its checks pass
-/// (Claude Code); without it (Codex) it pushes the worktree's own branch the way its sandbox
-/// allows, opens the pull request, and leaves the merge to a person or the board, without
-/// naming the merge command at all.
-fn publish(project: &str, epic_id: &str, anchor: i64, merge: bool) -> String {
-    let (push, head) = if merge {
+/// How the run ends: by the planned results, with a pull request only when a plan names one.
+fn ending(publish: Publish, project: &str, epic_id: &str) -> String {
+    let mut text = format!(
+        "## How the run ends\n\n\
+         Epic {epic_id} is finished when every card is. Like a single card, it ends by its \
+         planned results: whether a pull request is part of the work is in them, and the board \
+         does not look for one. After the last card's final result, stop.\n\n"
+    );
+    if !publish.is_on() {
+        return text;
+    }
+    let (head, merge, rule, refused) = if publish == Publish::Merge {
         (
-            "Push the branch. Never push to `main` or `master`, and never force-push.",
             "",
-        )
-    } else {
-        (CODEX_PUSH, " --head <branch>")
-    };
-    let (finish, refused, finished) = if merge {
-        (
-            "4. When every required check passes, merge with a merge commit: `gh pr merge <number> \
-             --merge`, or `--auto --merge` when it cannot merge yet. Never use `--admin` and never \
-             skip a failing check."
-                .to_owned(),
-            "a `gh` command or the merge",
-            "the pull request is merged",
+            "5. When every required check passes, merge with a merge commit: `gh pr merge \
+             <number> --merge`, or `--auto --merge` when it cannot merge yet. Never use `--admin` \
+             and never skip a failing check. Keep watching until the pull request is MERGED \
+             (`gh pr view <number> --json state`).",
+            "Only when a planned result says a pull request is opened or merged, open one for the \
+             epic's branch, once for the whole epic, and register that result after you have \
+             confirmed it.",
+            "a push, a `gh` command, or the merge is refused",
         )
     } else {
         (
-            format!(
-                "4. Never merge the pull request, and never approve it; a person or the board \
-                 merges it. When every required check passes, record that in the history of card \
-                 #{anchor} with the pull request URL and finish."
-            ),
-            "or a `gh` command",
-            "its pull request is open and every required check passes",
+            " --head <branch>",
+            "5. Never merge the pull request, and never approve it; a person or the board merges \
+             it. When every required check passes, register the result that says it is open.",
+            "Only when a planned result says a pull request is opened, open one for the epic's \
+             branch, once for the whole epic, and register that result after you have confirmed \
+             it.",
+            "a push or a `gh` command is refused",
         )
     };
-    format!(
-        "\n## When every card is committed\n\n\
-         Only now publish the branch, once for the whole epic.\n\n\
-         1. {push}\n\
-         2. Open one pull request with `gh pr create{head}` (not a draft, unless the repository's \
+    text.push_str(&format!(
+        "## If a planned result is a pull request\n\n\
+         {rule}\n\n\
+         1. Push the branch as at a checkpoint.\n\
+         2. Open the pull request with `gh pr create{head}` (not a draft, unless the repository's \
          rules say otherwise), titled and described as the repository's AGENTS.md or CONTRIBUTING \
          asks, with no `#<number>` references. Record its URL with `rap --project \"{project}\" \
-         history add {anchor} --reason \"<PR URL>\" --actor ai`.\n\
+         history add <id> --reason \"<PR URL>\" --actor ai` on the card whose plan it is.\n\
          3. Wait for CI in the foreground of this turn: run `gh pr checks <number> --watch` as an \
          ordinary command (never in the background, and never end your turn while you wait; your \
-         session closes when the turn ends). If it times out, run it again. {READ_CI_LOG} Make the \
-         fix in a new commit on a card's behalf, push, and wait again. Rerun a plainly flaky job once with `gh run rerun \
-         --failed`.\n\
-         {finish}\n\
-         5. If a push, {refused} is refused, or you cannot fix a failure after \
-         5 rounds, or you have waited more than 3 hours, record the reason in the history of card \
-         #{anchor} and stop. Do not loop.\n\n\
-         Epic {epic_id} is finished when {finished}.\n"
-    )
+         session closes when the turn ends). If it times out, run it again. {READ_CI_LOG} Make \
+         the fix in a new commit, push, and wait again. Rerun a plainly flaky job once with `gh \
+         run rerun --failed`.\n\
+         4. If the pull request conflicts because other work was merged, merge `origin/main` into \
+         the branch, push, and wait for CI again.\n\
+         {merge}\n\
+         6. If {refused}, or you cannot fix a failure after 5 rounds, or you have waited more than \
+         3 hours, record the reason in the history of that card and stop. Do not loop.\n"
+    ));
+    text
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn plan<'a>(cards: &'a [CardLine], mode: Mode) -> Plan<'a> {
+    fn plan<'a>(cards: &'a [CardLine], codex: bool, note: Option<&'a str>) -> Plan<'a> {
         Plan {
             project: "Demo",
             epic_id: "RUN",
@@ -237,13 +215,8 @@ mod tests {
             epic_body: "Goal: do it.\n",
             cards,
             progress: "## Where the run stands\n\nProgress as recorded.\n",
-            mode,
-        }
-    }
-
-    fn sequential() -> Mode {
-        Mode::Sequential {
-            reason: "the tool cannot start subagents.".into(),
+            note,
+            codex,
         }
     }
 
@@ -260,132 +233,129 @@ mod tests {
         ]
     }
 
-    fn input(resume: bool, publish: bool, notes: &[String]) -> BriefInput<'_> {
+    fn input(resume: bool, publish: Publish, notes: &[String]) -> BriefInput<'_> {
         BriefInput {
             resume,
             notes,
-            publish: if publish {
-                Publish::Merge
-            } else {
-                Publish::Off
-            },
+            publish,
         }
     }
 
     #[test]
-    fn a_codex_epic_run_opens_the_pull_request_but_never_merges() {
+    fn the_brief_gives_the_plan_and_the_progress_and_leaves_the_method_to_the_agent() {
         let cards = cards();
         let text = brief(
-            &plan(&cards, Mode::Subagents { codex: true }),
-            &BriefInput {
-                resume: false,
-                notes: &[],
-                publish: Publish::PullRequest,
-            },
+            &plan(&cards, false, None),
+            &input(false, Publish::Merge, &[]),
         );
-        assert!(text.contains("git push origin HEAD:<branch>"));
-        assert!(text.contains("gh pr create --head <branch>"));
-        assert!(text.contains("Do not use `-u` or `--set-upstream`"));
-        assert!(text.contains("Never merge the pull request"));
-        assert!(text.contains("record that in the history of card #12"));
-        assert!(!text.contains("gh pr merge"));
-        assert!(!text.contains("--merge"));
-        assert!(text.contains("Epic RUN is finished when its pull request is open"));
-    }
-
-    #[test]
-    fn the_brief_lists_the_cards_in_order_with_one_commit_each() {
-        let cards = cards();
-        let text = brief(&plan(&cards, sequential()), &input(false, true, &[]));
         assert!(text.starts_with("# Epic RUN: Run it\n\nGoal: do it."));
-        assert!(text.contains("1. #10 First\n2. #12 Last\n"));
-        assert!(text.contains("one commit for each card"));
-        assert!(text.contains("The card is done when its commit exists. Do not wait for CI"));
-        assert!(text.contains("without subagents: the tool cannot start subagents."));
+        let list = text.find("1. #10 First\n2. #12 Last\n").unwrap();
+        let progress = text
+            .find("## Where the run stands\n\nProgress as recorded.")
+            .unwrap();
+        assert!(list < progress);
+        assert!(text.contains("## The method is yours"));
+        assert!(text.contains("The board asks for no subagent, no commit for each card"));
+        // Nothing forces a subagent, a commit for a card, or the order.
+        for forced in [
+            "Do not do a card's work yourself",
+            "one commit for each card",
+            "do not skip ahead",
+            "Do not wait for CI",
+        ] {
+            assert!(!text.contains(forced), "{forced}");
+        }
+        assert!(text.contains("Follow the plan; when you have to leave its order"));
+        assert!(text.contains("message ask --no-wait"));
     }
 
     #[test]
-    fn a_subagent_does_each_card_and_the_parent_keeps_only_its_summary() {
+    fn each_card_ends_by_its_planned_results_and_the_board_completes_it() {
+        let cards = cards();
+        let text = brief(&plan(&cards, false, None), &input(false, Publish::Off, &[]));
+        assert!(text.contains("result add <id> --plan RP-<n>"));
+        assert!(text.contains("acceptance check <id> <AC-n>"));
+        assert!(text.contains("result add <id> --final"));
+        assert!(text.contains("Do not move it to Done yourself."));
+        assert!(!text.contains("mv <id> done"));
+        assert!(text.contains("## How the run ends"));
+        assert!(text.contains("it ends by its planned results"));
+    }
+
+    #[test]
+    fn the_branch_is_pushed_and_main_merged_in_at_each_checkpoint() {
         let cards = cards();
         let text = brief(
-            &plan(&cards, Mode::Subagents { codex: false }),
-            &input(false, true, &[]),
+            &plan(&cards, false, None),
+            &input(false, Publish::Merge, &[]),
         );
-        assert!(text.contains("Do not do a card's work yourself."));
-        assert!(text.contains("`Card #<id>: <title>`"));
-        assert!(text.contains("Keep only each subagent's short reply, one line per card"));
-        assert!(text.contains("Do not read back or repeat its work."));
-        assert!(text.contains("Reply with at most five lines"));
-        assert!(text.contains("the later cards. Record the reason"));
-        assert!(!text.contains("without subagents"));
-        // Only the parent publishes: the subagent's prompt forbids it and holds no such command.
-        let prompt = text.split("```").nth(1).unwrap();
-        assert!(prompt.contains("Never push, open a pull request, merge, or change branches"));
-        assert!(!prompt.contains("gh pr") && !prompt.contains("push origin"));
-        assert!(!prompt.contains("--merge"));
-        let publishing = text.find("## When every card is committed").unwrap();
-        assert!(text.find("gh pr merge").unwrap() > publishing);
+        let at = text.find("## At each checkpoint").unwrap();
+        let checkpoint = &text[at..];
+        assert!(checkpoint.contains("1. Commit what is done"));
+        assert!(checkpoint.contains("2. Push the branch."));
+        assert!(checkpoint.contains("git merge origin/main"));
+        assert!(checkpoint.contains("do not rebase"));
+        let codex = brief(
+            &plan(&cards, true, None),
+            &input(false, Publish::PullRequest, &[]),
+        );
+        assert!(codex.contains("git push origin HEAD:<branch>"));
+        assert!(codex.contains("git merge origin/main"));
+        let local = brief(&plan(&cards, false, None), &input(false, Publish::Off, &[]));
+        assert!(local.contains("the board does not publish this run"));
+        assert!(!local.contains("git merge origin/main"));
+    }
+
+    #[test]
+    fn a_pull_request_is_part_of_the_run_only_when_a_planned_result_says_so() {
+        let cards = cards();
+        let merging = brief(
+            &plan(&cards, false, None),
+            &input(false, Publish::Merge, &[]),
+        );
+        assert!(merging.contains("## If a planned result is a pull request"));
+        assert!(
+            merging.contains("Only when a planned result says a pull request is opened or merged")
+        );
+        assert!(merging.contains("gh pr checks <number> --watch"));
+        assert!(merging.contains(READ_CI_LOG));
+        assert!(merging.contains("gh pr merge <number> --merge"));
+        assert!(merging.contains("`.rap-scratch/`"));
+        let codex = brief(
+            &plan(&cards, true, None),
+            &input(false, Publish::PullRequest, &[]),
+        );
+        assert!(codex.contains("gh pr create --head <branch>"));
+        assert!(codex.contains("Never merge the pull request"));
+        assert!(!codex.contains("gh pr merge"));
+        let local = brief(&plan(&cards, false, None), &input(false, Publish::Off, &[]));
+        assert!(!local.contains("gh pr create"));
     }
 
     #[test]
     fn only_a_codex_session_asks_the_scheduler_for_subagents() {
         let cards = cards();
-        let codex = brief(
-            &plan(&cards, Mode::Subagents { codex: true }),
-            &input(false, false, &[]),
-        );
+        let codex = brief(&plan(&cards, true, None), &input(false, Publish::Off, &[]));
         assert!(codex.starts_with(&format!("{SUBAGENTS_MARKER}\n# Epic RUN")));
-        let claude = brief(
-            &plan(&cards, Mode::Subagents { codex: false }),
-            &input(false, false, &[]),
-        );
+        let claude = brief(&plan(&cards, false, None), &input(false, Publish::Off, &[]));
         assert!(!claude.contains(SUBAGENTS_MARKER));
-        let resumed = brief(
-            &plan(&cards, Mode::Subagents { codex: true }),
-            &input(true, false, &[]),
-        );
+        let resumed = brief(&plan(&cards, true, None), &input(true, Publish::Off, &[]));
         assert!(resumed.starts_with(SUBAGENTS_MARKER));
-        let simple = brief(&plan(&cards, sequential()), &input(false, false, &[]));
-        assert!(!simple.contains(SUBAGENTS_MARKER));
     }
 
     #[test]
-    fn the_pull_request_comes_only_after_every_commit_and_only_when_publishing() {
-        let cards = cards();
-        let publishing = brief(&plan(&cards, sequential()), &input(false, true, &[]));
-        let commit = publishing.find("Do not push yet.").unwrap();
-        let pr = publishing.find("Open one pull request").unwrap();
-        assert!(commit < pr);
-        assert!(publishing.contains("gh pr checks <number> --watch"));
-        assert!(publishing.contains(READ_CI_LOG));
-        assert!(publishing.contains("`.rap-scratch/`"));
-        assert!(publishing.contains("history add 12 --reason \"<PR URL>\""));
-        let local = brief(&plan(&cards, sequential()), &input(false, false, &[]));
-        assert!(!local.contains("gh pr create"));
-        assert!(local.contains("Do not push or open a pull request"));
-    }
-
-    #[test]
-    fn the_brief_carries_the_progress_it_was_given_after_the_cards() {
-        let cards = cards();
-        let text = brief(&plan(&cards, sequential()), &input(false, false, &[]));
-        let list = text.find("2. #12 Last").unwrap();
-        let progress = text
-            .find("## Where the run stands\n\nProgress as recorded.")
-            .unwrap();
-        assert!(list < progress);
-        let resumed = brief(&plan(&cards, sequential()), &input(true, false, &[]));
-        assert!(resumed.contains("## Where the run stands"));
-    }
-
-    #[test]
-    fn a_stop_names_what_to_do_and_a_resume_continues_the_same_run() {
+    fn a_continued_run_gets_the_same_plan_and_the_notes_in_order() {
         let cards = cards();
         let notes = vec!["Use the new API.".to_owned()];
-        let text = brief(&plan(&cards, sequential()), &input(true, true, &notes));
+        let text = brief(
+            &plan(&cards, false, Some("Mind the budget.")),
+            &input(true, Publish::Merge, &notes),
+        );
         assert!(text.starts_with("Continue the run of epic RUN"));
-        assert!(text.contains("### Note 1\n\nUse the new API."));
-        assert!(text.contains("stop there: do not go on to the later cards"));
+        assert!(text.contains("### Note 1\n\nMind the budget."));
+        assert!(text.contains("### Note 2\n\nUse the new API."));
+        assert!(text.contains("1. #10 First\n2. #12 Last\n"));
+        assert!(text.contains("## Where the run stands"));
         assert!(text.contains("message ask"));
     }
 }

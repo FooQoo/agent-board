@@ -73,27 +73,6 @@ impl RapStore {
         })
     }
 
-    /// Every epic that has run, with its project.
-    pub fn epic_runs(&self) -> Result<Vec<(String, EpicRunRow)>, RapError> {
-        self.read(|conn| {
-            let mut statement = conn.prepare(
-                "SELECT project_id, epic_id, run_key, updated_at FROM epic_runs
-                 ORDER BY project_id, epic_id",
-            )?;
-            let rows = statement.query_map([], |row| {
-                Ok((
-                    row.get(0)?,
-                    EpicRunRow {
-                        epic_id: row.get(1)?,
-                        run_key: row.get(2)?,
-                        updated_at: row.get(3)?,
-                    },
-                ))
-            })?;
-            Ok(rows.collect::<Result<_, _>>()?)
-        })
-    }
-
     /// Gives up a run that failed and waits to be retried: the work item is canceled and its
     /// workspace reservation released, so the failure is final and the card can be started
     /// again. A work item that is done or already canceled is left as it is.
@@ -136,6 +115,5 @@ mod tests {
             Some("F")
         );
         assert_eq!(store.epic_of_run_key("p", 5).unwrap(), None);
-        assert_eq!(store.epic_runs().unwrap().len(), 2);
     }
 }
