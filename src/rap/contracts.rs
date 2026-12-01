@@ -278,7 +278,7 @@ mod tests {
     #[test]
     fn approves_current_revision_rejects_stale_and_forbids_overwrites() {
         let root = tempfile::tempdir().unwrap();
-        let db = root.path().join("rap.db");
+        let db = root.path().join(crate::brand::DB_FILE);
         let store = RapStore::open(&db).unwrap();
         let work = create_task(&store, root.path(), "Ship RAP");
 
@@ -331,7 +331,7 @@ mod tests {
     #[test]
     fn direct_execution_authorizes_without_plan_and_checks_integrity() {
         let root = tempfile::tempdir().unwrap();
-        let db = root.path().join("rap.db");
+        let db = root.path().join(crate::brand::DB_FILE);
         let store = RapStore::open(&db).unwrap();
         let work = create_task(&store, root.path(), "Quick fix");
 

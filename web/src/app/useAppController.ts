@@ -21,6 +21,7 @@ import { preloadBoardCode } from './dialogs/lazyDialogs';
 import type { AppControllerModel, AppInitial, AppView } from './contracts';
 import type { DialogAction, Epic, ProjectId, Task, TaskSummary } from '../shared/api/contracts';
 import type { ResourceKey } from '../shared/data/core';
+import { BRAND } from '../shared/brand';
 
 const BOARD_MESSAGE: Partial<Record<AppView, AppControllerModel['message']>> = {
   'projects-loading': 'loading',
@@ -117,8 +118,7 @@ export function useAppController(initial: AppInitial | undefined): AppController
   }, [archive.data, archive.status, session.archiveSelectedId, dispatch]);
 
   useLayoutEffect(() => {
-    document.title =
-      activeName !== null ? `${activeName} - Remote Agent Project` : 'Remote Agent Project';
+    document.title = activeName !== null ? `${activeName} - ${BRAND.name}` : BRAND.name;
   }, [activeName]);
 
   const activeRef = useRef(activeId);

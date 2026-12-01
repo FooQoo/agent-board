@@ -48,7 +48,7 @@ use crate::error::CliError;
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "rap",
+    name = crate::brand::COMMAND,
     version,
     disable_help_subcommand = true,
     override_help = TOP_HELP

@@ -39,9 +39,18 @@ fn run_build_script(manifest_dir: &Path) -> std::process::Output {
 
 fn fake_manifest(files: &[&str]) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
-    // The build script also hashes the plugin folder.
-    std::fs::create_dir_all(dir.path().join("plugins/rap")).unwrap();
-    std::fs::write(dir.path().join("plugins/rap/plugin.json"), "{}").unwrap();
+    // The build script also reads the brand and hashes the plugin folder.
+    std::fs::copy(
+        concat!(env!("CARGO_MANIFEST_DIR"), "/brand.toml"),
+        dir.path().join("brand.toml"),
+    )
+    .unwrap();
+    let plugin = dir
+        .path()
+        .join("plugins")
+        .join(remote_agent_project::brand::PLUGIN);
+    std::fs::create_dir_all(&plugin).unwrap();
+    std::fs::write(plugin.join("plugin.json"), "{}").unwrap();
     for rel in files {
         let path = dir.path().join("web/dist").join(rel);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();

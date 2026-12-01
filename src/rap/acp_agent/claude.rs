@@ -79,7 +79,7 @@ fn prepare(open: &Open) -> Result<Prepared, String> {
     }
     args.extend(["--permission-mode".to_owned(), open.mode.clone()]);
     let launch = Launch {
-        program: std::env::var("RAP_CLAUDE_PATH")
+        program: std::env::var(crate::env_name!("CLAUDE_PATH"))
             .ok()
             .filter(|p| !p.is_empty())
             .unwrap_or_else(|| "claude".to_owned()),

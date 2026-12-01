@@ -261,7 +261,7 @@ mod tests {
         let ws_b = root.path().join("ws-b");
         fs::create_dir(&ws_a).unwrap();
         fs::create_dir(&ws_b).unwrap();
-        let store = RapStore::open(&root.path().join("rap.db")).unwrap();
+        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
         // Slot limit = 1 to verify no deadlock while awaiting delegated judgment.
 

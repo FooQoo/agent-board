@@ -291,7 +291,7 @@ mod tests {
         let ws2 = root.path().join("ws2");
         fs::create_dir(&ws1).unwrap();
         fs::create_dir(&ws2).unwrap();
-        let db = root.path().join("rap.db");
+        let db = root.path().join(crate::brand::DB_FILE);
         let store = RapStore::open(&db).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
 
@@ -380,7 +380,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let ws = root.path().join("ws");
         fs::create_dir(&ws).unwrap();
-        let store = RapStore::open(&root.path().join("rap.db")).unwrap();
+        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
 
         let work = store

@@ -312,7 +312,7 @@ mod tests {
     #[test]
     fn work_membership_and_separate_session_attempt_states_survive_reopen() {
         let root = tempfile::tempdir().unwrap();
-        let db = root.path().join("rap.db");
+        let db = root.path().join(crate::brand::DB_FILE);
         let (epic, child, standalone, session_id) = {
             let store = RapStore::open(&db).unwrap();
             let item = |kind, parent_epic_id, title, rank| {

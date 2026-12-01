@@ -1,3 +1,4 @@
+import { storageKey } from '../../shared/brand';
 /** What this browser can do about Web Push, read once from the page. */
 export interface PushSupport {
   /** The page is on HTTPS (or localhost), which a service worker and push require. */
@@ -82,7 +83,7 @@ export function shouldPromptForPush(
   return support.standalone && permission === 'default' && view === 'off' && !dismissed;
 }
 
-const PROMPT_DISMISSED_KEY = 'rap.pushPromptDismissed';
+const PROMPT_DISMISSED_KEY = storageKey('pushPromptDismissed');
 
 /** Whether this device already saw the prompt. Blocked storage reads as seen, so it never nags. */
 export function readPromptDismissed(): boolean {

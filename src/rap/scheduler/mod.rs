@@ -330,7 +330,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let ws = root.path().join("repo");
         fs::create_dir(&ws).unwrap();
-        let store = RapStore::open(&root.path().join("rap.db")).unwrap();
+        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
 
         let t1 = create_item(&store, &ws, WorkKind::Task, None, "First", 1);
@@ -401,7 +401,7 @@ mod tests {
         let ws_b = root.path().join("ws-b");
         fs::create_dir(&ws_a).unwrap();
         fs::create_dir(&ws_b).unwrap();
-        let store = RapStore::open(&root.path().join("rap.db")).unwrap();
+        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
 
         let a1 = create_item(&store, &ws_a, WorkKind::Task, None, "A1", 1);

@@ -74,7 +74,7 @@ pub(super) async fn run(
     let log = session.log.clone();
     Client
         .v1()
-        .name("rap")
+        .name(crate::brand::ID)
         .on_receive_notification(
             async move |update: SessionNotification, _cx| {
                 keep_text(&said, &update);

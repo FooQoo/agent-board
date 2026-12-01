@@ -17,7 +17,7 @@ impl Clock for SystemClock {
 pub fn fixed_now() -> Option<DateTime<Utc>> {
     static FIXED: std::sync::OnceLock<Option<DateTime<Utc>>> = std::sync::OnceLock::new();
     *FIXED.get_or_init(|| {
-        std::env::var("RAP_FIXED_NOW")
+        std::env::var(crate::env_name!("FIXED_NOW"))
             .ok()
             .and_then(|value| parse_utc(&value).ok())
     })

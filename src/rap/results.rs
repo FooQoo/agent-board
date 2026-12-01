@@ -247,7 +247,7 @@ mod tests {
     #[test]
     fn preserves_old_revision_results_couples_final_result_to_completion_and_requests_revision() {
         let root = tempfile::tempdir().unwrap();
-        let store = RapStore::open(&root.path().join("rap.db")).unwrap();
+        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let work = store
             .create_work(NewWork {
                 project_id: "demo",

@@ -127,7 +127,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             }),
         )?;
         let activity = Activity::new();
-        let rap = crate::rap::RapRuntime::open(&data_dir.join("rap.db"), &shared)
+        let rap = crate::rap::RapRuntime::open(&data_dir.join(crate::brand::DB_FILE), &shared)
             .map_err(|e| internal(format!("Cannot open the RAP database: {e}")))?;
         let state = Arc::new(AppState {
             port: addr.port(),
@@ -170,7 +170,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
         let _rap_worker = crate::rap::scheduler::spawn_rap_worker(
             state.rap.clone(),
             state.shared.clone(),
-            data_dir.join("rap-logs"),
+            data_dir.join(crate::id_name!("-logs")),
             rap_rx,
         );
         let pid = std::process::id();

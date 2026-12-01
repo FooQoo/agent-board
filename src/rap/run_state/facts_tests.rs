@@ -17,7 +17,7 @@ struct Db {
 impl Db {
     fn new() -> Self {
         let root = tempfile::tempdir().unwrap();
-        let path = root.path().join("rap.db");
+        let path = root.path().join(crate::brand::DB_FILE);
         RapStore::open(&path).unwrap();
         let conn = Connection::open(&path).unwrap();
         Self {

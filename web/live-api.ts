@@ -1,14 +1,14 @@
 import type { Plugin, ProxyOptions } from 'vite';
+import { brand, TOKEN_PLACEHOLDER } from './brand.ts';
 
-const TOKEN_PLACEHOLDER = '{{RAP_TOKEN}}';
-const TOKEN_PATTERN = /<meta name="rap-token" content="([0-9a-f]{64})"/;
+const TOKEN_PATTERN = new RegExp(`<meta name="${brand.id}-token" content="([0-9a-f]{64})"`);
 
 /** Get the current delete token from the Rust server's rendered index. */
 async function fetchToken(backendOrigin: string): Promise<string> {
   const response = await fetch(backendOrigin, { signal: AbortSignal.timeout(2_000) });
-  if (!response.ok) throw new Error(`rap serve returned ${response.status}`);
+  if (!response.ok) throw new Error(`${brand.command} serve returned ${response.status}`);
   const token = (await response.text()).match(TOKEN_PATTERN)?.[1];
-  if (!token) throw new Error('rap serve did not return a delete token');
+  if (!token) throw new Error(`${brand.command} serve did not return a delete token`);
   return token;
 }
 
@@ -17,7 +17,7 @@ export function liveApi(backendOrigin: string): Plugin {
   let currentToken: string | undefined;
 
   return {
-    name: 'rap-live-api',
+    name: 'live-api',
     apply: 'serve',
     async transformIndexHtml(html) {
       const token = await fetchToken(backendOrigin);

@@ -10,7 +10,7 @@
 use axum::http::Method;
 
 /// The header an orchestrator's secret travels in.
-pub(crate) const HEADER: &str = "x-rap-orchestrator";
+pub(crate) const HEADER: &str = crate::header_name!("orchestrator");
 
 /// What the guard says to a route that is not in the table.
 pub(crate) const REFUSAL: &str = "This route is not available to an orchestrator.";

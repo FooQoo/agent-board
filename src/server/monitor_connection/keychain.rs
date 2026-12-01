@@ -6,7 +6,7 @@
 
 use super::types::Secret;
 
-const SERVICE: &str = "remote-agent-project";
+const SERVICE: &str = crate::brand::KEYCHAIN_SERVICE;
 const ACCOUNT: &str = "ngrok-authtoken";
 
 /// Why a keychain operation did not happen. Carries no detail.

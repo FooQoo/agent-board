@@ -116,7 +116,7 @@ fn earlier_work(state: &AppState, files: &FileStore, run: &CardRun<'_>) -> Optio
         .task(run.project, run.task_id)
         .map(|task| task.history)
         .unwrap_or_default();
-    let log_dir = crate::mode::data_dir_of(&state.shared).join("rap-logs");
+    let log_dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
     super::run_log::handoff::handoff(&super::run_log::handoff::HandoffSource {
         store: &state.rap.store,
         log_dir: &log_dir,

@@ -272,7 +272,7 @@ mod tests {
     #[test]
     fn batches_non_safety_during_sleep_sends_safety_and_preserves_board_on_failure() {
         let root = tempfile::tempdir().unwrap();
-        let store = RapStore::open(&root.path().join("rap.db")).unwrap();
+        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let work = store
             .create_work(NewWork {
                 project_id: "demo",

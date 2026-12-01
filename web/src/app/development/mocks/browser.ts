@@ -1,9 +1,10 @@
 import { setupWorker } from 'msw/browser';
 import type { MockServer } from '../mock-server/server.ts';
 import { mockHandlers } from './handlers.ts';
+import { storageKey } from '../../../shared/brand';
 
 /** Set while a page that the worker does not control yet has reloaded once to be controlled. */
-const RELOADED_FLAG = 'rap.mockWorkerReloaded';
+const RELOADED_FLAG = storageKey('mockWorkerReloaded');
 
 /** What `startMockWorker` did: the page can render, it is reloading, or it cannot run. */
 export type MockWorkerState = 'ready' | 'reloading' | 'unsupported';

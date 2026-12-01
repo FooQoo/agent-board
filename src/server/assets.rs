@@ -32,7 +32,7 @@ pub const HOME_ICON_512_PNG: &[u8] = include_bytes!(concat!(
 ));
 
 /// What the web build leaves in `index.html` for the server to fill in.
-pub const TOKEN_PLACEHOLDER: &str = "{{RAP_TOKEN}}";
+pub const TOKEN_PLACEHOLDER: &str = concat!("{{", env!("BRAND_ENV_PREFIX"), "TOKEN}}");
 
 /// Number of random bytes behind a session token (64 hex characters).
 const TOKEN_BYTES: usize = 32;
@@ -71,10 +71,10 @@ mod tests {
 
     #[test]
     fn render_index_replaces_the_placeholder() {
-        let html = r#"<meta name="rap-token" content="{{RAP_TOKEN}}" />"#;
+        let html = format!(r#"<meta name="token" content="{TOKEN_PLACEHOLDER}" />"#);
         assert_eq!(
-            render_index(html, "abc123"),
-            r#"<meta name="rap-token" content="abc123" />"#
+            render_index(&html, "abc123"),
+            r#"<meta name="token" content="abc123" />"#
         );
     }
 
@@ -85,10 +85,10 @@ mod tests {
 
     #[test]
     fn render_index_fills_in_the_build_id() {
-        let html = r#"<meta name="rap-build" content="{{RAP_BUILD_ID}}" />"#;
+        let html = format!(r#"<meta name="build" content="{BUILD_ID_PLACEHOLDER}" />"#);
         assert_eq!(
-            render_index(html, "abc"),
-            format!(r#"<meta name="rap-build" content="{APP_BUILD_ID}" />"#)
+            render_index(&html, "abc"),
+            format!(r#"<meta name="build" content="{APP_BUILD_ID}" />"#)
         );
     }
 

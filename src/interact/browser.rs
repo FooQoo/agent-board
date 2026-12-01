@@ -92,11 +92,13 @@ fn opener_for(
     env: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Opener, NotOpened> {
     let set = |name: &str| env(name).is_some_and(|value| !value.trim().is_empty());
-    if env("RAP_OPEN_BROWSER").is_some_and(|value| value.trim() == "0") {
+    if env(crate::env_name!("OPEN_BROWSER")).is_some_and(|value| value.trim() == "0") {
         return Err(NotOpened::TurnedOff);
     }
     // A program of the user's own decides for itself where it shows the page.
-    if let Some(program) = env("RAP_BROWSER_OPENER").filter(|value| !value.trim().is_empty()) {
+    if let Some(program) =
+        env(crate::env_name!("BROWSER_OPENER")).filter(|value| !value.trim().is_empty())
+    {
         return Ok(Opener {
             program: program.into(),
         });
@@ -170,7 +172,10 @@ mod tests {
 
     #[test]
     fn nothing_opens_when_turned_off_over_ssh_or_without_a_display() {
-        let off = env_of(&[("RAP_OPEN_BROWSER", "0"), ("RAP_BROWSER_OPENER", "x")]);
+        let off = env_of(&[
+            (crate::env_name!("OPEN_BROWSER"), "0"),
+            (crate::env_name!("BROWSER_OPENER"), "x"),
+        ]);
         assert_eq!(opener_for(Platform::MacOs, &off), Err(NotOpened::TurnedOff));
         let ssh = env_of(&[("SSH_CONNECTION", "10.0.0.2 51000 10.0.0.1 22")]);
         assert_eq!(opener_for(Platform::MacOs, &ssh), Err(NotOpened::Ssh));
@@ -182,14 +187,14 @@ mod tests {
             Err(NotOpened::NoDisplay)
         );
         // Any other value leaves opening on.
-        let on = env_of(&[("RAP_OPEN_BROWSER", "1")]);
+        let on = env_of(&[(crate::env_name!("OPEN_BROWSER"), "1")]);
         assert!(opener_for(Platform::MacOs, &on).is_ok());
     }
 
     #[test]
     fn a_program_of_ones_own_replaces_the_system_opener() {
         let own = env_of(&[
-            ("RAP_BROWSER_OPENER", "record-url"),
+            (crate::env_name!("BROWSER_OPENER"), "record-url"),
             ("SSH_TTY", "/dev/ttys001"),
         ]);
         assert_eq!(

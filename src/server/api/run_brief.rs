@@ -279,7 +279,7 @@ mod tests {
         assert!(brief.contains("The board moved this card to Doing and set it running"));
         assert!(brief.contains("do not run `mv 7 doing` or `state 7 running`"));
         assert!(brief.contains("Work on this card only"));
-        assert!(!brief.contains("RAP_PROGRESS"));
+        assert!(!brief.contains(crate::env_name!("PROGRESS")));
         assert!(!brief.contains("Notes from the user"));
     }
 

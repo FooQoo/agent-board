@@ -72,7 +72,7 @@ pub(super) fn data_dir(shared: &std::path::Path) -> std::path::PathBuf {
 /// Whether the chat, or one of the processes between it and the system, is the process of work
 /// the board has not released: a session the board started never becomes an orchestrator.
 fn runs_board_work(shared: &std::path::Path, approval: &qa::Approval) -> Result<bool, CliError> {
-    let database = data_dir(shared).join("rap.db");
+    let database = data_dir(shared).join(crate::brand::DB_FILE);
     if !database.is_file() {
         return Ok(false);
     }

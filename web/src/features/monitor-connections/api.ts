@@ -1,6 +1,7 @@
 import { i18n } from '../../shared/i18n';
 import { readToken } from '../../shared/api/http';
 import type { ConnectionStatus } from './ui/connectionProgress';
+import { headerName } from '../../shared/brand';
 
 /** The fixed reasons a start can fail; the server never sends anything else. */
 export type FailureCode =
@@ -90,8 +91,8 @@ async function request<T = ConnectionSnapshot>(
           ? {}
           : {
               'Content-Type': 'application/json',
-              'X-Rap-Token': readToken(),
-              'X-Rap-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
+              [headerName('token')]: readToken(),
+              [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
             }),
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),

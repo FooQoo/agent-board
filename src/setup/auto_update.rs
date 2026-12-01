@@ -29,7 +29,7 @@ mod embedded {
 pub use embedded::{PLUGIN_FILES, PLUGIN_HASH};
 
 /// Set to anything but `0` or empty to turn the automatic update off.
-pub const OPT_OUT: &str = "RAP_NO_PLUGIN_AUTO_UPDATE";
+pub const OPT_OUT: &str = crate::env_name!("NO_PLUGIN_AUTO_UPDATE");
 
 /// How long a failed (or unfinished) attempt is not repeated.
 const RETRY_AFTER_FAILURE: Duration = Duration::from_secs(6 * 60 * 60);
@@ -72,7 +72,11 @@ pub fn installed_from_marketplace(root: &Path) -> bool {
 }
 
 /// The Codex hook definition this rap ships.
-const SHIPPED_CODEX_HOOKS: &str = include_str!("../../plugins/rap/hooks/codex.json");
+const SHIPPED_CODEX_HOOKS: &str = include_str!(concat!(
+    "../../plugins/",
+    env!("BRAND_PLUGIN"),
+    "/hooks/codex.json"
+));
 
 /// Whether the Codex hook definition in `root` differs from the shipped one.
 /// Codex keys its trust on the definition, so only then must the user trust
@@ -277,7 +281,9 @@ mod tests {
 
     #[test]
     fn the_embedded_hash_matches_the_plugin_folder() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/rap");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("plugins")
+            .join(crate::brand::PLUGIN);
         assert!(installed_matches(&root));
         assert!(PLUGIN_FILES.contains(&"hooks/claude.json"));
     }

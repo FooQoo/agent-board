@@ -104,7 +104,7 @@ pub(crate) fn write_refusal(headers: &HeaderMap, port: u16, token: &str) -> Opti
         host: header_text(headers, "host"),
         origin: header_text(headers, "origin"),
         sec_fetch_site: header_text(headers, "sec-fetch-site"),
-        token: header_text(headers, "x-rap-token"),
+        token: header_text(headers, crate::header_name!("token")),
     };
     check_delete(&request, port, token).err()
 }

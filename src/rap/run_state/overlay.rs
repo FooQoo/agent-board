@@ -14,7 +14,7 @@ use crate::file_store::model::TaskView;
 /// How long a running card may record nothing before it counts as stalled.
 const DEFAULT_STALL_MINUTES: i64 = 30;
 /// The environment variable that sets the stall time, in minutes.
-pub const STALL_MINUTES_VAR: &str = "RAP_STALL_MINUTES";
+pub const STALL_MINUTES_VAR: &str = crate::env_name!("STALL_MINUTES");
 
 /// The stall time in seconds: `RAP_STALL_MINUTES`, or 30 minutes.
 pub fn stall_secs() -> i64 {
@@ -86,7 +86,7 @@ fn latest_commit_secs(folder: &Path) -> Option<i64> {
 /// Put the run state on the views of one project's cards. A database that cannot be read leaves
 /// the views as they are, with the stored state.
 pub fn overlay_tasks(shared: &Path, project: &ProjectId, tasks: &mut [TaskView]) {
-    let database = crate::mode::data_dir_of(shared).join("rap.db");
+    let database = crate::mode::data_dir_of(shared).join(crate::brand::DB_FILE);
     let Some(connection) = open_read_only(&database) else {
         return;
     };
@@ -125,7 +125,7 @@ pub fn apply(task: &mut TaskView, info: RunStateInfo) {
 /// derived from the scheduler and nothing a session reports changes it. A card the database
 /// cannot be read for counts as not managed.
 pub fn is_board_managed(shared: &Path, project: &ProjectId, task_id: i64) -> bool {
-    let database = crate::mode::data_dir_of(shared).join("rap.db");
+    let database = crate::mode::data_dir_of(shared).join(crate::brand::DB_FILE);
     open_read_only(&database)
         .and_then(|connection| {
             connection

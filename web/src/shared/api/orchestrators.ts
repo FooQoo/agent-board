@@ -2,6 +2,7 @@ import { i18n } from '../i18n';
 import { authHeaders, getJson, projectPath } from './http';
 import { writeFailure } from './writeErrors';
 import { postTask } from './write';
+import { headerName } from '../brand';
 
 /** An approved chat that works the board as an orchestrator. */
 export interface Orchestrator {
@@ -35,7 +36,7 @@ export async function revokeOrchestrator(projectId: string, id: string): Promise
     method: 'DELETE',
     headers: {
       ...authHeaders(),
-      'X-Rap-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
+      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
     },
   });
   if (!response.ok) {

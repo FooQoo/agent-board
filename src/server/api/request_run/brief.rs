@@ -11,7 +11,7 @@ pub(super) fn earlier_work(
     owner: &RunOwner,
     workspace: &std::path::Path,
 ) -> Option<String> {
-    let log_dir = crate::mode::data_dir_of(&state.shared).join("rap-logs");
+    let log_dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
     crate::server::api::run_log::handoff::handoff(
         &crate::server::api::run_log::handoff::HandoffSource {
             store: &state.rap.store,

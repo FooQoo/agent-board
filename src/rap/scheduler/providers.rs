@@ -48,7 +48,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let ws = root.path().join("repo");
         fs::create_dir(&ws).unwrap();
-        let db = root.path().join("rap.db");
+        let db = root.path().join(crate::brand::DB_FILE);
         let store = RapStore::open(&db).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
 

@@ -5,6 +5,7 @@ import { Button, type ButtonSize } from '@/shared/ui/button';
 import { IconLabel } from '@/shared/ui/icon-label';
 import { HeaderMenu } from './headermenu';
 import type { Project, ProjectId } from '../../api/contracts';
+import { BRAND } from '../../brand';
 
 export type ViewMode = 'board' | 'archive' | 'epics';
 
@@ -98,7 +99,7 @@ export function Header({
         <span className="header__logo">
           <img src={logoSrc} alt="" width="24" height="24" />
         </span>
-        <span className={logoOnly ? 'visually-hidden' : undefined}>Remote Agent Project</span>
+        <span className={logoOnly ? 'visually-hidden' : undefined}>{BRAND.name}</span>
       </h1>
       {projects !== null && (
         <>

@@ -14,9 +14,9 @@ use super::model::{HistoryRecord, TaskView};
 use crate::domain::{Column, TaskResult};
 
 /// The line that opens the generated block. Text outside the block is never touched.
-pub const START_MARKER: &str = "<!-- rap:generated:start -->";
+pub const START_MARKER: &str = concat!("<!-- ", env!("BRAND_MARKER"), ":start -->");
 /// The line that closes the generated block.
-pub const END_MARKER: &str = "<!-- rap:generated:end -->";
+pub const END_MARKER: &str = concat!("<!-- ", env!("BRAND_MARKER"), ":end -->");
 
 /// A planned-version change read from a task's history.
 #[derive(Debug, Clone, PartialEq, Eq)]

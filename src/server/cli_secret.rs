@@ -10,7 +10,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 /// The header the secret travels in.
-pub(crate) const HEADER: &str = "x-rap-cli";
+pub(crate) const HEADER: &str = crate::header_name!("cli");
 
 /// The file in the data area that holds the running server's secret.
 const FILE: &str = "cli-secret";

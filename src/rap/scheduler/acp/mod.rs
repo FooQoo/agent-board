@@ -66,7 +66,7 @@ impl AcpDriver {
     /// which then fails to start with the name in the error).
     fn program(&self) -> String {
         own::program().map_or_else(
-            || "rap".to_owned(),
+            || crate::brand::COMMAND.to_owned(),
             |path| path.to_string_lossy().into_owned(),
         )
     }

@@ -116,7 +116,7 @@ mod tests {
         assert!(verify_irreversible_approval(true, true).is_err());
 
         // 4. Attempt owner token + latest epoch check.
-        let store = RapStore::open(&root.path().join("rap.db")).unwrap();
+        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let work = store
             .create_work(NewWork {
                 project_id: "demo",

@@ -76,8 +76,8 @@ pub(super) async fn adapter(
     action: Action,
 ) -> Outcome {
     let (variable, flavor) = match provider {
-        Provider::Codex => ("RAP_CODEX_PATH", "codex"),
-        Provider::ClaudeCode => ("RAP_CLAUDE_PATH", "claude"),
+        Provider::Codex => (crate::env_name!("CODEX_PATH"), "codex"),
+        Provider::ClaudeCode => (crate::env_name!("CLAUDE_PATH"), "claude"),
         Provider::External(_) => panic!("the parity suite covers our own agents"),
     };
     let replay = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/replay_cli.py");

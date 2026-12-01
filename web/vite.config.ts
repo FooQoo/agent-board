@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { brandHtml } from './brand.ts';
 import { chunkGraph } from './chunk-graph.ts';
 import { DEMO_BASE, DEMO_OUT_DIR } from './demo-build.ts';
 import { liveApi, liveProxy } from './live-api.ts';
@@ -31,6 +32,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      brandHtml(),
       chunkGraph(),
       ...(mode === 'live' ? [liveApi(backendOrigin)] : []),
       ...(mode === 'mock' ? [mockBrowser({ token: 'mock-token' })] : []),

@@ -51,7 +51,7 @@ impl MonitorEnv {
         let get = |name: &str| std::env::var(name).ok().filter(|v| !v.is_empty());
         Self {
             token: get("NGROK_AUTHTOKEN").map(Secret::new),
-            domain: get("RAP_NGROK_DOMAIN").and_then(|v| parse_domain(&v)),
+            domain: get(crate::env_name!("NGROK_DOMAIN")).and_then(|v| parse_domain(&v)),
         }
     }
 }

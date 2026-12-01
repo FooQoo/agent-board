@@ -3,15 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="rap-token" content="{{RAP_TOKEN}}" />
-    <meta name="rap-build" content="{{RAP_BUILD_ID}}" />
+    <meta name="%BRAND_ID%-token" content="{{%BRAND_ENV_PREFIX%TOKEN}}" />
+    <meta name="%BRAND_ID%-build" content="{{%BRAND_ENV_PREFIX%BUILD_ID}}" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="/home-icon-180.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="RAP" />
-    <title>Remote Agent Project</title>
+    <meta name="apple-mobile-web-app-title" content="%BRAND_SHORT_NAME%" />
+    <title>%BRAND_NAME%</title>
   </head>
   <body>
     <div id="root"></div>

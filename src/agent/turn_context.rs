@@ -73,21 +73,21 @@ mod tests {
             .create_project("Alpha", chrono::Utc::now())
             .unwrap();
         let message = turn(&shared, "Alpha", Some(7)).wrap("Do the work.");
-        let table = message.find("RAP_PROGRESS").unwrap();
+        let table = message.find(crate::env_name!("PROGRESS")).unwrap();
         let usage = message.find("board task #7").unwrap();
         let text = message.find("Do the work.").unwrap();
         assert!(table < usage && usage < text, "{message}");
         assert!(message.contains(r#"rap --project "Alpha" history add 7"#));
         // A request's planning run has no card, so it gets the table alone.
         let plan = turn(&shared, "Alpha", None).wrap("Plan it.");
-        assert!(plan.starts_with("RAP_PROGRESS") && !plan.contains("board task #"));
+        assert!(plan.starts_with(crate::env_name!("PROGRESS")) && !plan.contains("board task #"));
     }
 
     #[test]
     fn a_board_that_cannot_be_read_says_so_instead_of_dropping_the_message() {
         let root = tempfile::tempdir().unwrap();
         let message = turn(&root.path().join("shared"), "Missing", Some(1)).wrap("Hello.");
-        assert!(message.contains("RAP_ERROR"), "{message}");
+        assert!(message.contains(crate::env_name!("ERROR")), "{message}");
         assert!(message.ends_with("Hello."));
     }
 }

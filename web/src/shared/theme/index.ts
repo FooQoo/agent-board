@@ -1,4 +1,6 @@
-export const THEME_STORAGE_KEY = 'rap.theme';
+import { storageKey } from '../brand';
+
+export const THEME_STORAGE_KEY = storageKey('theme');
 export const MODES = ['light', 'dark'] as const;
 export const ACCENTS = [
   'blue',

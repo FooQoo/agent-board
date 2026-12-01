@@ -4,7 +4,7 @@
 //! printed and never written to a shared file.
 
 /// The environment variable that carries the secret of a session the board launched.
-pub(crate) const SECRET_ENV: &str = "RAP_CONNECTION_SECRET";
+pub(crate) const SECRET_ENV: &str = crate::env_name!("CONNECTION_SECRET");
 
 /// The secret of this process's session, if the board gave it one.
 pub(crate) fn load_secret() -> Option<String> {

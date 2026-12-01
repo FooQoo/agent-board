@@ -32,7 +32,7 @@ fn exchange(server: &mut Server, cwd: &Path) -> Result<usize, String> {
     server.request(
         0,
         "initialize",
-        json!({"clientInfo": {"name": "rap", "version": env!("CARGO_PKG_VERSION")}}),
+        json!({"clientInfo": {"name": crate::brand::COMMAND, "version": env!("CARGO_PKG_VERSION")}}),
     )?;
     server.notify("initialized")?;
     let hooks = list(server, 1, cwd)?;

@@ -36,7 +36,7 @@ pub(crate) async fn with_request_files<T: Send + 'static>(
     headers: &HeaderMap,
     work: impl FnOnce(FileStore) -> Result<T, CliError> + Send + 'static,
 ) -> Result<T, CliError> {
-    let language = header_text(headers, "x-rap-language")
+    let language = header_text(headers, crate::header_name!("language"))
         .and_then(crate::file_store::history_language::HistoryLanguage::from_setting);
     with_files(state, move |store| {
         work(store.with_history_language(language))

@@ -2,6 +2,7 @@ import { i18n } from '../../../shared/i18n';
 import type { ApiError, ProjectId, Task } from '../../../shared/api/contracts';
 import { authHeaders, projectPath } from '../../../shared/api/http';
 import { WriteError, writeFailure } from '../../../shared/api/writeErrors';
+import { headerName } from '../../../shared/brand';
 
 /** The project's versions and the release version: `GET .../versions`. */
 export interface ProjectVersions {
@@ -47,7 +48,7 @@ async function send<T>(method: 'POST' | 'PUT', path: string, value: unknown): Pr
     headers: {
       'Content-Type': 'application/json',
       ...authHeaders(),
-      'X-Rap-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
+      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
     },
     body: JSON.stringify(value),
   });

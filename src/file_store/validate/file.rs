@@ -53,7 +53,10 @@ pub fn check_workspace(file: &WorkspaceFile) -> Vec<Defect> {
     if file.format == FORMAT_NAME {
         Vec::new()
     } else {
-        vec![defect("format", "The format must be rap-files.")]
+        vec![defect(
+            "format",
+            format!("The format must be {FORMAT_NAME}."),
+        )]
     }
 }
 

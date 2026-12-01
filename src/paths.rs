@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::CliError;
 
 /// Name of the data directory directly under the home directory.
-pub const DEFAULT_DATA_DIR_NAME: &str = ".rap";
+pub const DEFAULT_DATA_DIR_NAME: &str = crate::brand::DATA_DIR;
 
 /// How a running server was started: by a person (`serve`, `serve -d`) or by
 /// the CLI when a command needed one. Only an automatic server stops by itself.
@@ -40,7 +40,7 @@ pub struct ServeInfo {
 /// `.rap` directly under the home directory. When neither can be found
 /// this is an error; the working directory is never used instead.
 pub fn data_dir() -> Result<PathBuf, CliError> {
-    data_dir_from(std::env::var_os("RAP_HOME"), dirs::home_dir())
+    data_dir_from(std::env::var_os(crate::env_name!("HOME")), dirs::home_dir())
 }
 
 /// [`data_dir`] with its inputs given, so the rule needs no process environment.
@@ -119,20 +119,20 @@ mod tests {
 
     fn with_home<T>(home: Option<&std::path::Path>, f: impl FnOnce() -> T) -> T {
         let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let previous = std::env::var_os("RAP_HOME");
+        let previous = std::env::var_os(crate::env_name!("HOME"));
         // SAFETY: access to the environment is serialized by ENV_LOCK.
         unsafe {
             match home {
-                Some(path) => std::env::set_var("RAP_HOME", path),
-                None => std::env::remove_var("RAP_HOME"),
+                Some(path) => std::env::set_var(crate::env_name!("HOME"), path),
+                None => std::env::remove_var(crate::env_name!("HOME")),
             }
         }
         let result = f();
         // SAFETY: as above.
         unsafe {
             match previous {
-                Some(value) => std::env::set_var("RAP_HOME", value),
-                None => std::env::remove_var("RAP_HOME"),
+                Some(value) => std::env::set_var(crate::env_name!("HOME"), value),
+                None => std::env::remove_var(crate::env_name!("HOME")),
             }
         }
         result

@@ -13,7 +13,7 @@ use crate::rap::acp_agent::tests::{
 
 fn use_fake_claude() {
     // SAFETY: nextest runs each test in its own process.
-    unsafe { std::env::set_var("RAP_CLAUDE_PATH", fixture("fake_claude.py")) };
+    unsafe { std::env::set_var(crate::env_name!("CLAUDE_PATH"), fixture("fake_claude.py")) };
 }
 
 /// The client's policy of these tests: commands that start with `cargo` are allowed.
@@ -224,7 +224,7 @@ async fn a_saved_session_is_resumed_and_the_mode_reaches_the_cli() {
 #[tokio::test]
 async fn a_missing_claude_is_a_clear_error() {
     // SAFETY: as above.
-    unsafe { std::env::set_var("RAP_CLAUDE_PATH", "/nonexistent/claude") };
+    unsafe { std::env::set_var(crate::env_name!("CLAUDE_PATH"), "/nonexistent/claude") };
     let dir = tempfile::tempdir().unwrap();
     let cwd = dir.path().to_owned();
     with_agent(

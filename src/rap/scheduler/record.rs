@@ -26,7 +26,7 @@ use redact::Redactor;
 fn dir() -> Option<&'static Path> {
     static DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
     DIR.get_or_init(|| {
-        std::env::var_os("RAP_RECORD_PROVIDER_IO")
+        std::env::var_os(crate::env_name!("RECORD_PROVIDER_IO"))
             .filter(|v| !v.is_empty())
             .map(PathBuf::from)
     })

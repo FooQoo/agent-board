@@ -17,7 +17,7 @@ use crate::rap::scheduler::{Provider, SessionPhase, codex_network, subagents};
 /// The binary to start as the agent: the path in `RAP_ACP_SELF` (for tests and for a binary
 /// that was moved), else the running binary. `None` when it cannot be found.
 pub(in crate::rap::scheduler) fn program() -> Option<PathBuf> {
-    match std::env::var_os("RAP_ACP_SELF").filter(|p| !p.is_empty()) {
+    match std::env::var_os(crate::env_name!("ACP_SELF")).filter(|p| !p.is_empty()) {
         Some(path) => Some(PathBuf::from(path)).filter(|p| p.is_file()),
         None => std::env::current_exe().ok().filter(|p| p.is_file()),
     }

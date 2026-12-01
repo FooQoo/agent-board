@@ -16,13 +16,13 @@ pub(super) const CAP_WINDOW_SECS: i64 = 24 * 3600;
 /// How old a stop may be and still be recovered, in minutes, unless `RAP_RECOVERY_WINDOW_MINUTES`
 /// says otherwise.
 const DEFAULT_MAX_AGE_MINUTES: i64 = 120;
-pub(super) const MAX_AGE_VAR: &str = "RAP_RECOVERY_WINDOW_MINUTES";
+pub(super) const MAX_AGE_VAR: &str = crate::env_name!("RECOVERY_WINDOW_MINUTES");
 /// The wait before a hand-over to another agent, in seconds, unless
 /// `RAP_RECOVERY_SWITCH_DELAY_SECS` says otherwise.
 const DEFAULT_SWITCH_DELAY_SECS: i64 = 30;
-pub(super) const SWITCH_DELAY_VAR: &str = "RAP_RECOVERY_SWITCH_DELAY_SECS";
+pub(super) const SWITCH_DELAY_VAR: &str = crate::env_name!("RECOVERY_SWITCH_DELAY_SECS");
 /// `0`, `off`, or `false` here turns the automatic recovery off, whatever the policy file says.
-pub(super) const SWITCH_VAR: &str = "RAP_AUTO_RECOVERY";
+pub(super) const SWITCH_VAR: &str = crate::env_name!("AUTO_RECOVERY");
 
 /// How many times a card may be handed to another agent before progress is made.
 pub(super) const MAX_SWITCHES: u32 = 2;
@@ -31,7 +31,7 @@ pub(super) const MAX_SWITCHES: u32 = 2;
 const BASE_DELAY_SECS: i64 = 30;
 const MAX_DELAY_FACTOR: i64 = 8;
 /// The environment variable that sets the wait before the first retry, in seconds.
-pub(super) const DELAY_VAR: &str = "RAP_RECOVERY_DELAY_SECS";
+pub(super) const DELAY_VAR: &str = crate::env_name!("RECOVERY_DELAY_SECS");
 
 /// The wait before the first retry: `RAP_RECOVERY_DELAY_SECS`, or 30 seconds.
 pub(super) fn base_delay() -> i64 {

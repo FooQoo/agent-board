@@ -77,7 +77,7 @@ fn started_by_board(data: &Path, ancestors: &[Ancestor]) -> Result<bool, CliErro
     if crate::agent::connection_store::load_secret().is_some() {
         return Ok(true);
     }
-    let database = data.join("rap.db");
+    let database = data.join(crate::brand::DB_FILE);
     if !database.is_file() {
         return Ok(false);
     }

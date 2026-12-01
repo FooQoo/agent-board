@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
+import { BUILD_ID_PLACEHOLDER, TOKEN_PLACEHOLDER } from './brand.ts';
 
 const SEED_ID = 'virtual:rap-mock-seed';
 const RESOLVED_SEED_ID = `\0${SEED_ID}`;
@@ -31,7 +32,7 @@ export interface MockBrowserOptions {
  */
 export function mockBrowser(options: MockBrowserOptions): Plugin {
   return {
-    name: 'rap-mock-browser',
+    name: 'mock-browser',
     resolveId: (id) => (id === SEED_ID ? RESOLVED_SEED_ID : null),
     load(id) {
       if (id !== RESOLVED_SEED_ID) return null;
@@ -50,8 +51,8 @@ export function mockBrowser(options: MockBrowserOptions): Plugin {
       this.emitFile({ type: 'asset', fileName: WORKER_FILE, source: workerSource() });
     },
     transformIndexHtml(html) {
-      const page = html.replace('{{RAP_TOKEN}}', options.token);
-      return options.noBuildId ? page.replace('{{RAP_BUILD_ID}}', '') : page;
+      const page = html.replace(TOKEN_PLACEHOLDER, options.token);
+      return options.noBuildId ? page.replace(BUILD_ID_PLACEHOLDER, '') : page;
     },
   };
 }

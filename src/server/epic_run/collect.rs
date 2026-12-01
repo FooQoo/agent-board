@@ -33,7 +33,7 @@ pub(crate) fn collect(
         .unwrap_or(false);
     let log_wanted = new_session && ran_before;
     let log = if log_wanted {
-        let log_dir = crate::mode::data_dir_of(&state.shared).join("rap-logs");
+        let log_dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
         let source = HandoffSource {
             store: &state.rap.store,
             log_dir: &log_dir,

@@ -44,7 +44,7 @@ fn fixture() -> Fixture {
     let base = tmp.path().canonicalize().unwrap();
     let repo = base.join("repo");
     init_repo(&repo);
-    let store = RapStore::open(&base.join("rap.db")).unwrap();
+    let store = RapStore::open(&base.join(crate::brand::DB_FILE)).unwrap();
     let manager = WorktreeManager::new(store, &base).unwrap();
     Fixture {
         _tmp: tmp,

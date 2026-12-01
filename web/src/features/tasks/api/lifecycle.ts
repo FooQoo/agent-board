@@ -4,6 +4,7 @@ import type { ColumnName, ProjectId, Task } from '../../../shared/api/contracts'
 import { projectPath, authHeaders } from '../../../shared/api/http';
 import { postEmpty, postTask } from '../../../shared/api/write';
 import { WriteError } from '../../../shared/api/writeErrors';
+import { headerName } from '../../../shared/brand';
 
 export function archiveTask(projectId: ProjectId, id: number) {
   return postEmpty(`${projectPath(projectId)}/tasks/${id}/archive`);
@@ -33,7 +34,7 @@ export async function deleteTask(projectId: ProjectId, id: number): Promise<Dele
       method: 'DELETE',
       headers: {
         ...authHeaders(),
-        'X-Rap-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
+        [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
       },
     });
     if (response.status === 204) return 'deleted';

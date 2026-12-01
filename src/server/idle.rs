@@ -39,11 +39,11 @@ impl IdleStop {
     /// `RAP_IDLE_CHECK_MS`. A value that is not a whole number in range is
     /// ignored and the default is used.
     pub fn from_env(env: &dyn Fn(&str) -> Option<String>) -> IdleStop {
-        let timeout = env("RAP_IDLE_TIMEOUT")
+        let timeout = env(crate::env_name!("IDLE_TIMEOUT"))
             .and_then(|value| value.trim().parse::<u64>().ok())
             .filter(|seconds| IDLE_TIMEOUT_RANGE.contains(seconds))
             .map_or(DEFAULT_IDLE_TIMEOUT, Duration::from_secs);
-        let check_every = env("RAP_IDLE_CHECK_MS")
+        let check_every = env(crate::env_name!("IDLE_CHECK_MS"))
             .and_then(|value| value.trim().parse::<u64>().ok())
             .filter(|ms| *ms > 0)
             .map_or(DEFAULT_CHECK_EVERY, Duration::from_millis)
@@ -241,7 +241,9 @@ mod tests {
     #[test]
     fn the_idle_time_comes_from_the_environment_within_its_range() {
         let with = |value: &'static str| {
-            IdleStop::from_env(&move |name| (name == "RAP_IDLE_TIMEOUT").then(|| value.into()))
+            IdleStop::from_env(&move |name| {
+                (name == crate::env_name!("IDLE_TIMEOUT")).then(|| value.into())
+            })
         };
         assert_eq!(IdleStop::from_env(&|_| None).timeout, DEFAULT_IDLE_TIMEOUT);
         assert_eq!(with("60").timeout, Duration::from_secs(60));
@@ -253,7 +255,9 @@ mod tests {
             IdleStop::from_env(&|_| None).check_every,
             DEFAULT_CHECK_EVERY
         );
-        let quick = IdleStop::from_env(&|name| (name == "RAP_IDLE_CHECK_MS").then(|| "200".into()));
+        let quick = IdleStop::from_env(&|name| {
+            (name == crate::env_name!("IDLE_CHECK_MS")).then(|| "200".into())
+        });
         assert_eq!(quick.check_every, Duration::from_millis(200));
     }
 

@@ -12,6 +12,7 @@ import {
   type Mode,
   type Theme,
 } from '../theme';
+import { headerName } from '../brand';
 
 export interface Preferences {
   locale: Locale;
@@ -177,7 +178,7 @@ async function putPreferences(
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
-        ...(token ? { 'X-Rap-Token': token } : {}),
+        ...(token ? { [headerName('token')]: token } : {}),
         ...extra,
       },
       body: JSON.stringify(patch),

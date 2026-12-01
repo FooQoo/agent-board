@@ -246,7 +246,7 @@ mod tests {
     #[test]
     fn goal_finish_without_evidence_or_with_pending_change_does_not_complete() {
         let root = tempfile::tempdir().unwrap();
-        let db = root.path().join("rap.db");
+        let db = root.path().join(crate::brand::DB_FILE);
         let store = RapStore::open(&db).unwrap();
         let work = create_task(&store, root.path(), "Build verifier");
 

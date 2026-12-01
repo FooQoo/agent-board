@@ -6,8 +6,8 @@ use std::path::Path;
 
 use super::{Git, WorktreeError};
 
-const DIRECTORY: &str = ".rap-scratch";
-const EXCLUDE: &str = "/.rap-scratch/";
+const DIRECTORY: &str = concat!(".", env!("BRAND_ID"), "-scratch");
+const EXCLUDE: &str = concat!("/.", env!("BRAND_ID"), "-scratch/");
 
 pub(super) fn prepare(worktree: &Path) -> Result<(), WorktreeError> {
     let exclude = Git::new(worktree).run(&[
@@ -21,7 +21,9 @@ pub(super) fn prepare(worktree: &Path) -> Result<(), WorktreeError> {
     let scratch = worktree.join(DIRECTORY);
     fs::create_dir_all(&scratch)?;
     if !fs::symlink_metadata(&scratch)?.is_dir() {
-        return Err(io::Error::other("the worktree's .rap-scratch must be a directory").into());
+        return Err(
+            io::Error::other(format!("the worktree's {DIRECTORY} must be a directory")).into(),
+        );
     }
     Ok(())
 }

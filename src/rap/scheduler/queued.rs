@@ -186,7 +186,7 @@ mod tests {
                     fs::canonicalize(dir).unwrap()
                 })
                 .to_vec();
-            let store = RapStore::open(&root.path().join("rap.db")).unwrap();
+            let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
             let shared = root.path().join("shared");
             let files = FileStore::open(&shared);
             let now = crate::clock::now();

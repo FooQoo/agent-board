@@ -150,7 +150,7 @@ mod tests {
     #[test]
     fn an_epic_keeps_one_negative_key_and_each_epic_has_its_own() {
         let dir = tempfile::tempdir().unwrap();
-        let store = RapStore::open(&dir.path().join("rap.db")).unwrap();
+        let store = RapStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
         assert_eq!(store.epic_run("p", "E").unwrap(), None);
         let first = store.epic_run_key("p", "E", 11).unwrap();
         assert!(is_run_key(first));
@@ -171,7 +171,7 @@ mod tests {
     #[test]
     fn a_released_key_is_never_given_to_a_new_epic_and_its_ledger_goes() {
         let dir = tempfile::tempdir().unwrap();
-        let store = RapStore::open(&dir.path().join("rap.db")).unwrap();
+        let store = RapStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
         let first = store.epic_run_key("p", "E", 1).unwrap();
         let owner = crate::rap::RunOwner::Epic(first);
         store

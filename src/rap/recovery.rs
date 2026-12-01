@@ -212,7 +212,7 @@ mod tests {
 
     fn store() -> (tempfile::TempDir, RapStore) {
         let dir = tempfile::tempdir().unwrap();
-        let store = RapStore::open(&dir.path().join("rap.db")).unwrap();
+        let store = RapStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
         (dir, store)
     }
 

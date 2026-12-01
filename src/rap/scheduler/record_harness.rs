@@ -116,13 +116,14 @@ struct Rig {
 impl Rig {
     fn new(provider: Provider) -> Self {
         let out = PathBuf::from(
-            std::env::var_os("RAP_RECORD_PROVIDER_IO").expect("set RAP_RECORD_PROVIDER_IO"),
+            std::env::var_os(crate::env_name!("RECORD_PROVIDER_IO"))
+                .expect("set RAP_RECORD_PROVIDER_IO"),
         );
         let root = tempfile::tempdir().unwrap();
         // SAFETY: set before any thread of this test starts a child.
         unsafe {
-            std::env::set_var("RAP_HOME", root.path().join("rap-home"));
-            std::env::set_var("RAP_AUTOSTART", "0");
+            std::env::set_var(crate::env_name!("HOME"), root.path().join("rap-home"));
+            std::env::set_var(crate::env_name!("AUTOSTART"), "0");
             if provider == Provider::ClaudeCode {
                 std::env::set_var("ANTHROPIC_MODEL", "haiku");
             }

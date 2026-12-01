@@ -276,7 +276,7 @@ mod tests {
     #[test]
     fn publication_survives_reopen_and_recovery_removes_only_unreferenced_objects() {
         let root = tempfile::tempdir().unwrap();
-        let db = root.path().join("rap.db");
+        let db = root.path().join(crate::brand::DB_FILE);
         let store = RapStore::open(&db).unwrap();
         let create_work = |title| {
             store

@@ -230,7 +230,7 @@ mod tests {
     #[test]
     fn a_run_without_a_worktree_has_no_branch_to_read() {
         let dir = tempfile::tempdir().unwrap();
-        let store = RapStore::open(&dir.path().join("rap.db")).unwrap();
+        let store = RapStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
         let Fact::Unknown(reason) = read(&store, "p", -1) else {
             panic!("there is no worktree");
         };

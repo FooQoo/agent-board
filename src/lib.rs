@@ -1,5 +1,7 @@
 pub mod agent;
 pub mod autostart;
+pub mod brand;
+pub mod brand_file;
 pub mod cli;
 pub mod clock;
 pub mod docs;

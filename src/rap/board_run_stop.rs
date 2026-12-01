@@ -41,7 +41,7 @@ mod tests {
     #[test]
     fn a_stop_request_is_kept_for_the_work_item_only() {
         let dir = tempfile::tempdir().unwrap();
-        let store = RapStore::open(&dir.path().join("rap.db")).unwrap();
+        let store = RapStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
         let workspace = dir.path().join("ws");
         std::fs::create_dir(&workspace).unwrap();
         let make = |title: &str| {

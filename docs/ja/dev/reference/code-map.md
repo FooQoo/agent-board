@@ -150,6 +150,20 @@
 - `web/src/app/development/mock-server/versions.ts`: サンプルデータサーバーのバージョンのルート。
 - `e2e/tests/release-plan.spec.ts`: エンドツーエンドのテスト。
 
+## ブランド
+
+製品が名乗る名前は、リポジトリ直下の`brand.toml`に1か所だけ書きます。製品名、コマンド、crate、データ領域、環境変数の接頭辞、データベースのファイル、保存形式、HTTPヘッダーの接頭辞、生成ブロックの目印、プラグインとマーケットプレイス、リポジトリ、Homebrewのformula、署名の識別子、キーチェーンのサービス名です。ほかの場所では名前を決めず、ここから読みます。
+
+| 読む側 | 読み方 |
+| --- | --- |
+| `build.rs` | 各値を`BRAND_<KEY>`としてコンパイラーに渡す。`src/brand.rs`が、それを定数とマクロ`env_name!`・`header_name!`・`id_name!`にする。 |
+| `web/index.html`と`web/vite.config.ts` | `web/brand.ts`が、ページの`%BRAND_NAME%`・`%BRAND_SHORT_NAME%`・`%BRAND_ID%`・`%BRAND_ENV_PREFIX%`を埋め、サーバーが埋める目印の名前を決める。 |
+| Webのコード | `web/src/shared/brand.ts`が`BRAND`と、補助関数`storageKey`・`metaName`・`headerName`を出す。`i18n`が、製品名を含む文言の`{{brand}}`を埋める。 |
+| プラグイン、マーケットプレイス、`Cargo.toml`、`justfile`、文書サイトの設定 | `python3 scripts/brand/generate.py`が`brand.toml`から書き出す。`--check`は、合わないファイルがあると失敗し、CIで実行する。 |
+| 文章、テスト、文書 | `python3 scripts/brand/check.py`は、以前のブランドの名前を含むtrackedファイルがあると失敗する。`python3 scripts/brand/rename.py`は、定義を変えたあとに、その名前を一度に書き換える。 |
+
+ブランドを変えるときは、`brand.toml`の値を変え、`generate.py`と`rename.py`を実行し、差分を読みます。型やモジュールなどのコードの名前は製品名を含まないので、そのままです。
+
 ## 採用技術
 
 <div class="technology-table">

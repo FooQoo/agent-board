@@ -368,7 +368,7 @@ mod tests {
         // Backup legacy store before migration.
         let expected_digests = copy_and_digest_tree(&shared, &backup).unwrap();
 
-        let store = RapStore::open(&root.path().join("rap.db")).unwrap();
+        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         // Refuses while legacy sessions are active.
         assert!(matches!(
             store.migrate_from_file_store(&shared, &ws, 1, 100),

@@ -59,7 +59,7 @@ type WorkRow = (i64, String, i64, Option<String>, Option<i64>, i64);
 #[test]
 fn an_old_database_keeps_its_rows_and_takes_an_external_provider() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("rap.db");
+    let path = dir.path().join(crate::brand::DB_FILE);
     write_old_database(&path);
 
     let store = RapStore::open(&path).unwrap();

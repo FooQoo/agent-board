@@ -56,13 +56,14 @@ pub fn in_command_line() -> bool {
 /// Whether a command may start a server: only in the `rap` command line,
 /// and not with `RAP_AUTOSTART=0`.
 pub fn enabled() -> bool {
-    in_command_line() && std::env::var("RAP_AUTOSTART").map_or(true, |value| value.trim() != "0")
+    in_command_line()
+        && std::env::var(crate::env_name!("AUTOSTART")).map_or(true, |value| value.trim() != "0")
 }
 
 /// The port an automatic server tries first: `RAP_AUTOSTART_PORT`, or 7420.
 /// Port 0 lets the OS choose, which is what the tests use.
 pub fn preferred_port(env: &dyn Fn(&str) -> Option<String>) -> u16 {
-    env("RAP_AUTOSTART_PORT")
+    env(crate::env_name!("AUTOSTART_PORT"))
         .and_then(|value| value.trim().parse::<u16>().ok())
         .unwrap_or(DEFAULT_PORT)
 }
@@ -234,7 +235,9 @@ mod tests {
     fn the_preferred_port_comes_from_the_environment() {
         assert_eq!(preferred_port(&|_| None), 7420);
         let with = |value: &'static str| {
-            preferred_port(&move |name| (name == "RAP_AUTOSTART_PORT").then(|| value.into()))
+            preferred_port(&move |name| {
+                (name == crate::env_name!("AUTOSTART_PORT")).then(|| value.into())
+            })
         };
         assert_eq!(with("0"), 0);
         assert_eq!(with("7661"), 7661);

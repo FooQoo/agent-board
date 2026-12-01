@@ -3,13 +3,14 @@ import type { ApiError, Task } from './contracts';
 import type { EditorAttachment } from '../ui/editor/attachmentTypes';
 import { authHeaders } from './http';
 import { writeFailure } from './writeErrors';
+import { headerName } from '../brand';
 
 export async function postEmpty(path: string): Promise<{ task: Task }> {
   const response = await fetch(path, {
     method: 'POST',
     headers: {
       ...authHeaders(),
-      'X-Rap-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
+      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
     },
   });
   const body = (await response.json()) as { task?: Task; error?: ApiError['error'] };
@@ -37,7 +38,7 @@ export async function writeJson<T>(
     headers: {
       'Content-Type': 'application/json',
       ...authHeaders(),
-      'X-Rap-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
+      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
     },
     body: JSON.stringify(value),
   });
@@ -64,7 +65,7 @@ export async function postForm<T>(path: string, form: FormData): Promise<T> {
     method: 'POST',
     headers: {
       ...authHeaders(),
-      'X-Rap-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
+      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
     },
     body: form,
   });
@@ -107,7 +108,7 @@ export async function sendMultipart(path: string, body: FormData, method: 'POST'
     method,
     headers: {
       ...authHeaders(),
-      'X-Rap-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
+      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
     },
     body,
   });
@@ -133,7 +134,7 @@ export async function sendTask(
     headers: {
       'Content-Type': 'application/json',
       ...authHeaders(),
-      'X-Rap-Language': i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
+      [headerName('language')]: i18n.resolvedLanguage === 'ja' ? 'ja' : 'en',
     },
     body: JSON.stringify(value),
   });

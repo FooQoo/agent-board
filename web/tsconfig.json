@@ -22,6 +22,7 @@
     "src",
     "test",
     "vite.config.ts",
+    "brand.ts",
     "chunk-graph.ts",
     "mock-browser.ts",
     "live-api.ts",

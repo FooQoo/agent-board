@@ -1,0 +1,46 @@
+# The brand: every name the product goes by, in one place.
+#
+# The Rust build (build.rs), the web build (web/vite.config.ts), and the scripts in
+# scripts/brand/ read this file. Static files that cannot read it while running
+# (the plugin, the marketplaces, Cargo.toml, the Homebrew formula) are written from
+# it by `python3 scripts/brand/generate.py`, and CI refuses a file that disagrees.
+# To rebrand, change the values here, run the generator, and run
+# `python3 scripts/brand/rename.py` for the prose and tests that name the product.
+#
+# The file is flat `key = "value"` lines: every reader parses it without a library.
+
+# The product name as people read it.
+name = "Remote Agent Project"
+# The short name under the app icon on a phone's Home Screen.
+short_name = "RAP"
+# The command and the binary.
+command = "rap"
+# The Cargo package.
+crate = "remote-agent-project"
+# A lowercase identifier for names inside the product: browser storage keys, meta tags,
+# cookies, branch names, and the folder of notes in a worktree.
+id = "rap"
+# The prefix of every environment variable.
+env_prefix = "RAP_"
+# The data folder under the home folder.
+data_dir = ".rap"
+# The database file in the data folder.
+db_file = "rap.db"
+# The `format` of workspace.json.
+storage_format = "rap-files"
+# The prefix of every HTTP header the product defines, in lower case.
+header_prefix = "x-rap-"
+# The mark of generated blocks in release documents: `<!-- MARK:start -->`.
+marker = "rap:generated"
+# The agent plugin, its marketplace, and the Skill the plugin is named after.
+plugin = "rap"
+marketplace = "rap"
+skill = "rap"
+# The GitHub repository, as owner/name.
+repository = "FooQoo/remote-agent-project"
+# The Homebrew formula in the tap fooqoo/homebrew-tap.
+formula = "rap"
+# The identifier the macOS code signature carries.
+signing_identifier = "io.github.FooQoo.remote-agent-project.rap"
+# The service name of the OS keychain entry.
+keychain_service = "remote-agent-project"

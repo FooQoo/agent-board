@@ -188,7 +188,10 @@ async fn set_mode_and_resume_reach_the_cli() {
     let log = tempfile::NamedTempFile::new().unwrap();
     // SAFETY: nextest runs each test in its own process.
     unsafe {
-        std::env::set_var("RAP_CODEX_PATH", fixture("fake_codex_app_server.py"));
+        std::env::set_var(
+            crate::env_name!("CODEX_PATH"),
+            fixture("fake_codex_app_server.py"),
+        );
         std::env::set_var("FAKE_CODEX_LOG", log.path());
     }
     let dir = tempfile::tempdir().unwrap();
@@ -229,7 +232,7 @@ async fn set_mode_and_resume_reach_the_cli() {
 #[tokio::test]
 async fn an_agent_whose_cli_is_missing_says_so() {
     // SAFETY: as above.
-    unsafe { std::env::set_var("RAP_CODEX_PATH", "/nonexistent/codex") };
+    unsafe { std::env::set_var(crate::env_name!("CODEX_PATH"), "/nonexistent/codex") };
     let dir = tempfile::tempdir().unwrap();
     let cwd = dir.path().to_owned();
     with_agent(

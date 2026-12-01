@@ -65,7 +65,7 @@ pub fn run(open: Option<ProjectId>) -> Result<(), CliError> {
 /// The wait before opening: `RAP_OPEN_GRACE_MS` for the tests, up to a
 /// minute, or three seconds.
 fn open_grace(env: &dyn Fn(&str) -> Option<String>) -> Duration {
-    env("RAP_OPEN_GRACE_MS")
+    env(crate::env_name!("OPEN_GRACE_MS"))
         .and_then(|value| value.trim().parse::<u64>().ok())
         .filter(|ms| *ms <= 60_000)
         .map_or(OPEN_GRACE, Duration::from_millis)
@@ -147,7 +147,9 @@ mod tests {
     #[test]
     fn the_wait_before_opening_comes_from_the_environment() {
         let with = |value: &'static str| {
-            open_grace(&move |name| (name == "RAP_OPEN_GRACE_MS").then(|| value.into()))
+            open_grace(&move |name| {
+                (name == crate::env_name!("OPEN_GRACE_MS")).then(|| value.into())
+            })
         };
         assert_eq!(open_grace(&|_| None), Duration::from_secs(3));
         assert_eq!(with("200"), Duration::from_millis(200));

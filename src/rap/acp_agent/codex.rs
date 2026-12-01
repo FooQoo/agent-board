@@ -39,7 +39,7 @@ pub static ADAPTER: Adapter = Adapter {
 /// The variable that carries the `codex -c` flags the board decided for the launch, a JSON
 /// array of strings: the network of an execution session and the subagent setting. The agent
 /// puts them before `app-server`, as the hand-written driver put them on its own command line.
-pub(crate) const FLAGS_VARIABLE: &str = "RAP_ACP_CODEX_FLAGS";
+pub(crate) const FLAGS_VARIABLE: &str = crate::env_name!("ACP_CODEX_FLAGS");
 
 /// The flags in `value` (the variable's content); none when it is unset or not a list of strings.
 fn flags_of(value: Option<&str>) -> Vec<String> {
@@ -63,7 +63,7 @@ fn arguments(open: &Open, flags: Option<&str>) -> Vec<String> {
 fn prepare(open: &Open) -> Result<Prepared, String> {
     let args = arguments(open, std::env::var(FLAGS_VARIABLE).ok().as_deref());
     let launch = Launch {
-        program: std::env::var("RAP_CODEX_PATH")
+        program: std::env::var(crate::env_name!("CODEX_PATH"))
             .ok()
             .filter(|p| !p.is_empty())
             .unwrap_or_else(|| "codex".to_owned()),

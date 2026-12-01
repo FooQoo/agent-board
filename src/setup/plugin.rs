@@ -12,11 +12,11 @@ use super::Agent;
 use super::agent_cli::{self, CliOutput};
 
 /// The marketplace name in both catalogs.
-pub const MARKETPLACE: &str = "rap";
+pub const MARKETPLACE: &str = crate::brand::MARKETPLACE;
 /// The plugin as both agents name it.
-pub const PLUGIN_ID: &str = "rap@rap";
+pub const PLUGIN_ID: &str = crate::brand::PLUGIN_ID;
 /// The repository that holds the marketplace. HTTPS, so no SSH key is needed.
-pub const REPOSITORY: &str = "https://github.com/FooQoo/remote-agent-project.git";
+pub const REPOSITORY: &str = concat!("https://github.com/", env!("BRAND_REPOSITORY"), ".git");
 
 /// Where the plugin comes from: a Git repository at a tag, or a folder.
 #[derive(Debug, Clone, PartialEq, Eq)]

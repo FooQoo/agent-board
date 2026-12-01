@@ -125,7 +125,7 @@ pub(super) async fn write_guard(
         } else {
             forbidden(cli_scope::REFUSAL)
         }
-    } else if request.headers().contains_key("x-rap-token")
+    } else if request.headers().contains_key(crate::header_name!("token"))
         && matches!(
             guard::write_refusal(request.headers(), context.port, &context.token),
             Some(guard::Denial::Token)

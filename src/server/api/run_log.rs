@@ -147,7 +147,7 @@ async fn owner_log(
         store: state.rap.store.clone(),
         project: project.as_str().to_owned(),
         owner,
-        dir: crate::mode::data_dir_of(&state.shared).join("rap-logs"),
+        dir: crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs")),
     };
     if let Some(before) = before {
         let body = tokio::task::spawn_blocking(move || card::earlier(&ctx, before))
@@ -184,7 +184,7 @@ pub(super) async fn run_log(
         return rap_error_response(&error);
     }
     let store = state.rap.store.clone(); // RapStore is a cheap handle
-    let dir = crate::mode::data_dir_of(&state.shared).join("rap-logs");
+    let dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
     let Some(work) = query.work_id else {
         let ctx = Ctx {
             store,

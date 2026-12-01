@@ -31,7 +31,7 @@ const FILE: &str = ".internal/monitor-connection.json";
 /// makes the keychain unavailable, so a test or a locked-down machine never
 /// touches it.
 pub fn vault_from_process() -> Arc<dyn TokenVault> {
-    if std::env::var("RAP_KEYCHAIN").is_ok_and(|v| v == "none") {
+    if std::env::var(crate::env_name!("KEYCHAIN")).is_ok_and(|v| v == "none") {
         Arc::new(NoKeychain)
     } else {
         Arc::new(OsKeychain)

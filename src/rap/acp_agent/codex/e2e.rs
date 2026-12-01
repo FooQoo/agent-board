@@ -11,7 +11,12 @@ use crate::rap::acp_agent::tests::{
 
 fn use_fake_codex() {
     // SAFETY: nextest runs each test in its own process.
-    unsafe { std::env::set_var("RAP_CODEX_PATH", fixture("fake_codex_app_server.py")) };
+    unsafe {
+        std::env::set_var(
+            crate::env_name!("CODEX_PATH"),
+            fixture("fake_codex_app_server.py"),
+        )
+    };
 }
 
 /// The client's policy of these tests: commands that start with `cargo` are allowed.

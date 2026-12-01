@@ -25,12 +25,12 @@ pub struct SetupEnv {
 impl SetupEnv {
     pub fn from_process() -> Self {
         SetupEnv {
-            rap_home: std::env::var_os("RAP_HOME"),
+            rap_home: std::env::var_os(crate::env_name!("HOME")),
             home: dirs::home_dir(),
             codex_home: std::env::var_os("CODEX_HOME"),
             claude_config_dir: std::env::var_os("CLAUDE_CONFIG_DIR"),
             path_var: std::env::var_os("PATH"),
-            marketplace: std::env::var_os("RAP_PLUGIN_MARKETPLACE"),
+            marketplace: std::env::var_os(crate::env_name!("PLUGIN_MARKETPLACE")),
         }
     }
 
@@ -57,7 +57,10 @@ impl SetupEnv {
 
     /// The rule file setup writes for Codex: `$CODEX_HOME/rules/rap.rules`.
     pub fn codex_rules(&self) -> Result<PathBuf, CliError> {
-        Ok(self.codex_dir()?.join("rules").join("rap.rules"))
+        Ok(self
+            .codex_dir()?
+            .join("rules")
+            .join(concat!(env!("BRAND_COMMAND"), ".rules")))
     }
 
     /// The marketplace override, when `RAP_PLUGIN_MARKETPLACE` is set and
