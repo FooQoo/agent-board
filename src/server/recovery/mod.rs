@@ -1,0 +1,145 @@
+//! Automatic recovery of the runs of cards that stopped.
+//!
+//! The run-state sweep (`run_state_sweep`) derives why each card stopped (`RunReason`). A stop
+//! that a second try can undo is retried here, within bounds (see `policy`):
+//!
+//! - `failed`, `stalled`, `denied`, and `ended_unmet`: the same agent resumes the saved session,
+//!   with a note that says why the run stopped (see `resume_note`). A stalled run is stopped
+//!   first.
+//! - `rate_limited` and `auth_required`: the card is handed to another live agent that has the
+//!   execution role and a tool and whose provider is not at its own limit, in ID order, in the
+//!   same worktree and branch and with the run logs in its first message. With no such agent a
+//!   usage limit is waited out. No other stop ever changes the agent.
+//!
+//! Each automatic recovery is one line in the card's history and never a notification. What the
+//! recovery has done is counted in `board_recovery`; the count is forgotten when the card makes
+//! progress and when it is older than the recovery window. A card of an epic is left to the
+//! epic's own run.
+//!
+//! Three limits keep it from running away. Only a stop that happened while this server ran, and
+//! that is not older than `RAP_RECOVERY_WINDOW_MINUTES` (two hours), is recovered, so an install
+//! does not wake every old stop at once. `autoRecovery: false` in `agent-policy.json`, or
+//! `RAP_AUTO_RECOVERY=0`, turns the whole recovery off, retries and hand-overs alike. And an owner
+//! gets at most eight automatic recoveries in 24 hours, whatever progress it makes.
+
+pub(super) mod answers;
+mod ask;
+mod policy;
+mod stalled;
+mod step;
+mod target;
+
+use std::sync::{Arc, OnceLock};
+
+use crate::domain::{ProjectId, RunReason, RunStateInfo};
+use crate::file_store::FileStore;
+use crate::file_store::model::TaskView;
+use crate::rap::RunOwner;
+use crate::server::AppState;
+use step::Step;
+
+/// When this server first looked for stops: what stopped before is left alone.
+static BOOT: OnceLock<i64> = OnceLock::new();
+/// A card that stopped, as the run-state sweep saw it.
+#[derive(Clone)]
+pub(super) struct Stopped {
+    pub project: ProjectId,
+    pub task: TaskView,
+    pub info: RunStateInfo,
+}
+
+/// Whether the recovery looks at a card in this state at all.
+pub(super) fn wants(task: &TaskView, info: &RunStateInfo) -> bool {
+    task.epic_id.is_none()
+        && !task.awaiting_answer
+        && matches!(
+            info.reason,
+            Some(
+                RunReason::Failed
+                    | RunReason::Stalled
+                    | RunReason::Denied
+                    | RunReason::EndedUnmet
+                    | RunReason::RateLimited
+                    | RunReason::AuthRequired
+            )
+        )
+}
+
+/// Whether the question of the `raised` row is still open: asked, or held until sleep ends.
+pub(super) fn question_open(files: &FileStore, project: &ProjectId, id: &str) -> bool {
+    use crate::file_store::qa::QuestionStatus;
+    files
+        .question(project, id)
+        .is_ok_and(|q| matches!(q.status, QuestionStatus::Open | QuestionStatus::Held))
+}
+
+/// A person acted on the card (ran it, stopped it, answered): what the board counted against it
+/// starts again, and the question it raised is forgotten unless it is still open.
+pub(in crate::server) fn person_acted(state: &AppState, project: &ProjectId, task_id: i64) {
+    let owner = RunOwner::Card(task_id);
+    let store = &state.rap.store;
+    let _ = store.clear_recovery(project.as_str(), &owner);
+    let files = FileStore::open(&state.shared);
+    let raised = store
+        .recovery_rows(project.as_str(), &owner)
+        .unwrap_or_default()
+        .into_iter()
+        .find(|row| row.kind == "raised");
+    if raised.is_some_and(|row| !question_open(&files, project, &row.question_id)) {
+        let _ = store.clear_raised(project.as_str(), &owner);
+    }
+}
+
+/// Recovers what can be recovered, once. It runs on the sweep's blocking thread.
+pub(super) fn recover(state: &Arc<AppState>, stopped: &[Stopped]) {
+    let now = chrono::Utc::now().timestamp();
+    let boot = *BOOT.get_or_init(|| now);
+    let data_dir = crate::mode::data_dir_of(&state.shared);
+    let on = crate::rap::scheduler::claude_policy::user_policy_in(&data_dir).auto_recovery;
+    if !policy::enabled(on) || stopped.is_empty() {
+        return;
+    }
+    let _ = state.rap.store.expire_recovery(now - policy::WINDOW_SECS);
+    for card in stopped {
+        let Some(reason) = card.info.reason else {
+            continue;
+        };
+        let since = card.info.since.map(|at| at.timestamp());
+        if !policy::fresh(reason, since, boot, now, policy::max_age()) {
+            continue;
+        }
+        let owner = RunOwner::Card(card.task.id);
+        let progress = step::progress_of(&card.task);
+        let mut rows = state
+            .rap
+            .store
+            .recovery_rows(card.project.as_str(), &owner)
+            .unwrap_or_default();
+        if rows
+            .iter()
+            .any(|row| row.kind != "cap" && row.kind != "raised" && progress > row.progress)
+        {
+            let _ = state
+                .rap
+                .store
+                .clear_recovery(card.project.as_str(), &owner);
+            rows.retain(|row| row.kind == "cap" || row.kind == "raised");
+        }
+        let step = Step {
+            state,
+            card,
+            reason,
+            owner,
+            rows: &rows,
+            progress,
+            now,
+        };
+        if step.capped() {
+            continue;
+        }
+        match reason {
+            RunReason::RateLimited | RunReason::AuthRequired => step.hand_over(),
+            _ => step.retry(),
+        }
+    }
+}

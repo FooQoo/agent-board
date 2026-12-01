@@ -8,9 +8,9 @@
 use chrono::{DateTime, SecondsFormat};
 
 use super::read::{Follower, Out, Ring, SNAPSHOT_LIMIT, send, setup_event};
-use crate::rap::RapStore;
 use crate::rap::card_runs::CardRun;
 use crate::rap::runlog::{LogEvent, LogKind, LogStatus, RunBoundary};
+use crate::rap::{RapStore, RunOwner};
 
 /// Bits of a number kept for the position inside a run; the rest is the run's work id.
 const SEQ_SHIFT: u32 = 24;
@@ -56,8 +56,11 @@ fn read_run(
         ring.push(boundary);
     }
     let mut next_seq = base + 1;
+    // What the project's setup command printed belongs to a card's first run; a request's
+    // planning run has none.
     if run.ordinal == 1
-        && let Some(mut event) = setup_event(&ctx.store, &ctx.project, ctx.task)
+        && let RunOwner::Card(task) = &ctx.owner
+        && let Some(mut event) = setup_event(&ctx.store, &ctx.project, *task)
     {
         event.seq = next_seq;
         next_seq += 1;
@@ -77,7 +80,7 @@ fn read_run(
 pub(super) struct Ctx {
     pub(super) store: RapStore,
     pub(super) project: String,
-    pub(super) task: i64,
+    pub(super) owner: RunOwner,
     pub(super) dir: std::path::PathBuf,
 }
 
@@ -129,13 +132,13 @@ pub(super) fn runs_before(runs: Vec<CardRun>, upto: u64) -> Vec<CardRun> {
 }
 
 fn state_of(ctx: &Ctx, work_id: i64) -> Option<CardRun> {
-    let runs = ctx.store.card_runs(&ctx.project, ctx.task).ok()?;
+    let runs = ctx.store.owner_runs(&ctx.project, &ctx.owner).ok()?;
     runs.into_iter().find(|run| run.work_id == work_id)
 }
 
 /// Sends the snapshot of a card's whole log, then follows its newest run while it is live.
 pub(super) fn follow_card(ctx: &Ctx, after: Option<u64>, tx: &Out) {
-    let Ok(runs) = ctx.store.card_runs(&ctx.project, ctx.task) else {
+    let Ok(runs) = ctx.store.owner_runs(&ctx.project, &ctx.owner) else {
         return;
     };
     let Some(last) = runs.last().cloned() else {
@@ -221,7 +224,7 @@ pub(super) fn follow_card(ctx: &Ctx, after: Option<u64>, tx: &Out) {
 pub(super) fn earlier(ctx: &Ctx, before: u64) -> serde_json::Value {
     let runs = ctx
         .store
-        .card_runs(&ctx.project, ctx.task)
+        .owner_runs(&ctx.project, &ctx.owner)
         .map(|runs| runs_before(runs, before))
         .unwrap_or_default();
     let page = read_back(ctx, &runs, Some(before));

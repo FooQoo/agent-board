@@ -70,6 +70,8 @@ export class RunLogError extends Error {
 export interface RunLogRequest {
   projectId: ProjectId;
   taskId: number;
+  /** The request whose planning run this is: the log is then the request's, and `taskId` is unused. */
+  requestId?: string;
   /** Only the events after this number. */
   after?: number;
   workId?: number;
@@ -81,6 +83,16 @@ export interface RunLogRequest {
  * and not `EventSource`, so the page's token goes with the request. Resolves when the server
  * closes the stream; rejects with a `RunLogError` when it cannot be opened or breaks.
  */
+/** The route of a run log's owner: a card, or the request whose planning run it is. */
+export function ownerPath(
+  projectId: ProjectId,
+  owner: { taskId: number; requestId?: string },
+): string {
+  return owner.requestId === undefined
+    ? `${projectPath(projectId)}/tasks/${owner.taskId}`
+    : `${projectPath(projectId)}/messages/${encodeURIComponent(owner.requestId)}`;
+}
+
 export async function readRunLog(
   request: RunLogRequest,
   onFrame: (frame: SseFrame) => void,
@@ -91,14 +103,11 @@ export async function readRunLog(
   const suffix = query.size > 0 ? `?${query.toString()}` : '';
   let response: Response;
   try {
-    response = await fetch(
-      `${projectPath(request.projectId)}/tasks/${request.taskId}/run/log${suffix}`,
-      {
-        cache: 'no-store',
-        signal: request.signal,
-        headers: { Accept: 'text/event-stream', ...authHeaders() },
-      },
-    );
+    response = await fetch(`${ownerPath(request.projectId, request)}/run/log${suffix}`, {
+      cache: 'no-store',
+      signal: request.signal,
+      headers: { Accept: 'text/event-stream', ...authHeaders() },
+    });
   } catch (cause) {
     if (request.signal?.aborted) return;
     throw new RunLogError(cause instanceof Error ? cause.message : 'Network error', 0);
@@ -131,13 +140,14 @@ export async function readRunLog(
 export async function readEarlierRuns(request: {
   projectId: ProjectId;
   taskId: number;
+  requestId?: string;
   before: number;
   signal?: AbortSignal;
 }): Promise<EarlierPage> {
   let response: Response;
   try {
     response = await fetch(
-      `${projectPath(request.projectId)}/tasks/${request.taskId}/run/log?before=${request.before}`,
+      `${ownerPath(request.projectId, request)}/run/log?before=${request.before}`,
       {
         cache: 'no-store',
         signal: request.signal,

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ProjectId } from '../../../shared/api/contracts';
 import { RunLogDialog } from './RunLogDialog';
 import { useNoteSender } from './useNoteSender';
+import { useRunAgents } from './useRunAgents';
 import { useRunSummary } from './useRunSummary';
 import { useRunLog } from './useRunLog';
 import { useTaskNotes } from './useTaskNotes';
@@ -27,8 +28,11 @@ export function RunLogModal({
   onClose: () => void;
   /** Stops the run; resolves to `null` when it stopped, else the reason it did not. */
   onStop?: () => Promise<string | null>;
-  /** Starts the card's run; resolves to `null` when it was accepted, else the reason it was not. */
-  onStart?: () => Promise<string | null>;
+  /**
+   * Starts the card's run; resolves to `null` when it was accepted, else the reason it was not. It
+   * gets the agent a person chose, when it is not the card's own.
+   */
+  onStart?: (agentId?: string) => Promise<string | null>;
   /** Starts the run although a card before it in its epic is not done (a person's choice). */
   onStartOutOfOrder?: () => Promise<string | null>;
 }) {
@@ -44,6 +48,7 @@ export function RunLogModal({
     refreshKey: `${delivered}:${log.live}`,
   });
   const { run, refresh: refreshRun } = useRunSummary(projectId, taskId, `${log.live}:${followKey}`);
+  const agents = useRunAgents(projectId);
   // A queued run becomes a running one without the log changing, so it is looked at again.
   const queued = run?.state === 'queued';
   useEffect(() => {
@@ -63,6 +68,7 @@ export function RunLogModal({
       projectId={projectId}
       taskId={taskId}
       run={run}
+      agents={agents}
       onStart={onStart}
       onStartOutOfOrder={onStartOutOfOrder}
       onStarted={() => {

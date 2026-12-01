@@ -31,7 +31,7 @@ mod read;
 use super::parse_task_id;
 use super::rap::rap_error;
 use crate::rap::run_log_source::RunLogState;
-use crate::rap::{RapStore, WorkId};
+use crate::rap::{RapStore, RunOwner, WorkId};
 use crate::server::AppState;
 use crate::server::response::{json_response, rap_error_response};
 use crate::server::store::{parse_project_id, with_files};
@@ -57,6 +57,61 @@ fn not_found(reason: &str) -> Response {
     )
 }
 
+/// The event number a stream goes on after: `after`, or else the `Last-Event-ID` a browser sends
+/// on reconnect. A header that is not a number is refused.
+fn after_of(headers: &HeaderMap, after: Option<u64>) -> Result<Option<u64>, Box<Response>> {
+    if after.is_some() {
+        return Ok(after);
+    }
+    let Some(value) = headers.get("last-event-id") else {
+        return Ok(None);
+    };
+    match value.to_str().ok().and_then(|v| v.trim().parse().ok()) {
+        Some(after) => Ok(Some(after)),
+        None => Err(Box::new(json_response(
+            StatusCode::BAD_REQUEST,
+            &serde_json::json!({ "error": "Last-Event-ID is not an event number." }),
+        ))),
+    }
+}
+
+/// `GET /api/projects/{project}/messages/{id}/run/log`: the log of a request's planning run,
+/// the events of all its runs in order, like a card's whole log.
+pub(super) async fn request_run_log(
+    headers: HeaderMap,
+    State(state): State<Arc<AppState>>,
+    Path((raw_project, id)): Path<(String, String)>,
+    Query(query): Query<LogQuery>,
+) -> Response {
+    let project = match parse_project_id(&raw_project) {
+        Ok(id) => id,
+        Err(error) => return rap_error_response(&error),
+    };
+    let after = match after_of(&headers, query.after) {
+        Ok(after) => after,
+        Err(response) => return *response,
+    };
+    let (check, request) = (project.clone(), id.clone());
+    if let Err(error) = with_files(&state, move |store| store.message(&check, &request)).await {
+        return rap_error_response(&error);
+    }
+    let ctx = Ctx {
+        store: state.rap.store.clone(),
+        project: project.as_str().to_owned(),
+        owner: RunOwner::Request(id),
+        dir: crate::mode::data_dir_of(&state.shared).join("rap-logs"),
+    };
+    if let Some(before) = query.before {
+        let body = tokio::task::spawn_blocking(move || card::earlier(&ctx, before))
+            .await
+            .unwrap_or_default();
+        return json_response(StatusCode::OK, &body);
+    }
+    let (tx, rx) = tokio::sync::mpsc::channel(256);
+    tokio::task::spawn_blocking(move || card::follow_card(&ctx, after, &tx));
+    stream(rx)
+}
+
 /// `GET /api/projects/{project}/tasks/{id}/run/log`.
 pub(super) async fn run_log(
     headers: HeaderMap,
@@ -72,20 +127,9 @@ pub(super) async fn run_log(
         Ok(id) => id,
         Err(response) => return *response,
     };
-    let after = match query.after {
-        Some(after) => Some(after),
-        None => match headers.get("last-event-id") {
-            None => None,
-            Some(value) => match value.to_str().ok().and_then(|v| v.trim().parse().ok()) {
-                Some(after) => Some(after),
-                None => {
-                    return json_response(
-                        StatusCode::BAD_REQUEST,
-                        &serde_json::json!({ "error": "Last-Event-ID is not an event number." }),
-                    );
-                }
-            },
-        },
+    let after = match after_of(&headers, query.after) {
+        Ok(after) => after,
+        Err(response) => return *response,
     };
     let check = project.clone();
     if let Err(error) = with_files(&state, move |store| store.task(&check, task_id)).await {
@@ -97,7 +141,7 @@ pub(super) async fn run_log(
         let ctx = Ctx {
             store,
             project: project.as_str().to_owned(),
-            task: task_id,
+            owner: RunOwner::Card(task_id),
             dir,
         };
         if let Some(before) = query.before {

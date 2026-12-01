@@ -35,7 +35,7 @@ pub(super) fn spawn(state: &Arc<AppState>) {
 }
 
 /// Derive every card's state once and announce the ones that changed.
-pub(super) fn refresh_run_states(state: &AppState) {
+pub(super) fn refresh_run_states(state: &Arc<AppState>) {
     // The runs of finished cards give back their slot and workspace before states are derived.
     super::finished_runs::release_finished_runs(state);
     let files = FileStore::open(&state.shared);
@@ -57,6 +57,8 @@ pub(super) fn refresh_run_states(state: &AppState) {
     };
     let now = chrono::Utc::now().timestamp();
     let mut next: HashMap<String, ProjectStates> = HashMap::new();
+    // The cards whose stop the recovery may undo (see `recovery`).
+    let mut stopped: Vec<super::recovery::Stopped> = Vec::new();
     {
         let index = state.index.read().unwrap_or_else(|e| e.into_inner());
         for (project, entry) in index.entries() {
@@ -68,6 +70,13 @@ pub(super) fn refresh_run_states(state: &AppState) {
                     continue;
                 };
                 let info = derive(&card_facts(task), Some(run), now);
+                if super::recovery::wants(task, &info) {
+                    stopped.push(super::recovery::Stopped {
+                        project: project.clone(),
+                        task: task.clone(),
+                        info: info.clone(),
+                    });
+                }
                 next.entry(project.to_string())
                     .or_default()
                     .cards
@@ -91,4 +100,5 @@ pub(super) fn refresh_run_states(state: &AppState) {
                 .collect(),
         });
     }
+    super::recovery::recover(state, &stopped);
 }

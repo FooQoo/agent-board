@@ -95,9 +95,11 @@ export function rapEnv(home: string, project?: string): NodeJS.ProcessEnv {
 /**
  * The environment of an `rap serve` the tests start. `RAP_WATCH=poll` makes the serve poll the shared
  * folder instead of registering a macOS FSEvents watch, which can take tens of seconds per start.
+ * `RAP_RECOVERY_DELAY_SECS` keeps the board from resuming the stopped runs of earlier tests by
+ * itself while a later test runs; the Rust tests cover automatic recovery.
  */
 export function serveEnv(home: string): NodeJS.ProcessEnv {
-  return { ...rapEnv(home), RAP_WATCH: 'poll' };
+  return { ...rapEnv(home), RAP_WATCH: 'poll', RAP_RECOVERY_DELAY_SECS: '86400' };
 }
 
 export interface CliResult {

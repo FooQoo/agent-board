@@ -82,6 +82,23 @@ impl crate::file_store::FileStore {
             .map(|agent| agent.id.clone())
     }
 
+    /// The live agents that can run a card (the execution role and a tool), in ID order. The
+    /// registry is read without preparing anything; one that cannot be read has none.
+    pub(crate) fn execution_agents(&self, project: &crate::domain::ProjectId) -> Vec<AgentRecord> {
+        let dir = crate::file_store::layout::project_dir(self.shared_dir(), project);
+        let mut agents: Vec<AgentRecord> = super::registered_agents(self.shared_dir(), &dir)
+            .agents
+            .into_iter()
+            .filter(|agent| {
+                agent.archived_at.is_none()
+                    && agent.roles.has(AgentRole::Execution)
+                    && agent.tool.is_some()
+            })
+            .collect();
+        agents.sort_by_key(|agent| id_number(&agent.id));
+        agents
+    }
+
     /// Resolve the live agent for a card: its assigned `agent_id`, or the first live agent with
     /// the execution role when `agent_id` is `None`. Returns `Ok(None)` when the card's assigned
     /// agent was deleted (archived) or is no longer registered, and `Err(CliError::NoAgentForRole)`

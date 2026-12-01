@@ -61,6 +61,17 @@ export const messagesEn = {
       },
       resend: 'Send again',
       resending: 'Sending...',
+      openLog: "Open the agent's log",
+      stoppedBecause: {
+        stopped_by_person: 'You stopped the planning session.',
+        retry_wait: 'The planning session failed to start and waits to be tried again.',
+        rate_limited: 'The planning agent reached its usage limit.',
+        auth_required: 'The planning agent needs to be signed in.',
+        failed: 'The planning session failed.',
+        ended_unmet: 'The planning session ended before the plan was made.',
+        denied: 'The planning session stopped after an operation was denied.',
+        stalled: 'The planning session has recorded nothing for a while.',
+      },
     },
     detail: {
       back: 'Back to list',

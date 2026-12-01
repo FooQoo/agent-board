@@ -19,8 +19,10 @@ mod model;
 mod notifications;
 #[cfg(test)]
 mod old_database_tests;
+mod recovery;
 mod results;
 pub mod run_log_source;
+mod run_owner;
 pub mod run_state;
 pub mod runlog;
 pub mod runtime;
@@ -42,7 +44,9 @@ pub use epic_runs::EpicRunRow;
 pub use migration::{LegacyMapping, MigrationReport, copy_and_digest_tree, digest_tree};
 pub use model::*;
 pub use notifications::*;
+pub use recovery::RecoveryRow;
 pub use results::*;
+pub use run_owner::RunOwner;
 pub use runtime::{RapEvent, RapRuntime};
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, TransactionBehavior, params};
 pub use security::{
@@ -75,6 +79,10 @@ const MIGRATIONS: &[&str] = &[
     include_str!("scheduler_providers.sql"),
     include_str!("epic_runs.sql"),
     include_str!("run_state.sql"),
+    include_str!("run_resume_fallback.sql"),
+    include_str!("run_recovery.sql"),
+    include_str!("run_recovery_question.sql"),
+    include_str!("request_reruns.sql"),
 ];
 const APPLICATION_ID: i64 = 0x0052_4150;
 

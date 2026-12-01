@@ -233,6 +233,8 @@ pub(super) async fn record_answers(
             }
             // "Redo" and "Stop" of a notice run now that the answer is recorded.
             super::notice_actions::run(&state, &headers, &stop_project, &questions).await;
+            // The questions the board raised when automatic recovery gave up act likewise.
+            super::recovery::answers::run(&state, &stop_project, &questions).await;
             json_response(
                 StatusCode::OK,
                 &serde_json::json!({ "questions": questions }),

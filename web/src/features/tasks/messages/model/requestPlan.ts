@@ -49,8 +49,12 @@ export function parseRequestPlan(value: unknown): RequestPlan | null {
   };
 }
 
-/** Reads the `plan` of the request itself (what the planning of a request with no card made); null when it has none. */
-export function planningOf(value: unknown): MessagePlan | null {
+/**
+ * Reads the `plan` of the request itself (what the planning of a request with no card made); null
+ * when it has none. `run` is the `plan` of the detail, the planning run: it tells that a log can be
+ * opened, and why the run stopped.
+ */
+export function planningOf(value: unknown, run?: unknown): MessagePlan | null {
   const plan = record(value);
   if (!plan) return null;
   const { state, failure } = plan;
@@ -63,5 +67,9 @@ export function planningOf(value: unknown): MessagePlan | null {
       : [],
     epicId: typeof plan.epicId === 'string' ? plan.epicId : null,
     failure: failure === 'error' || failure === 'stopped' || failure === 'empty' ? failure : null,
+    ...(record(run) && {
+      hasRun: true,
+      reason: typeof record(run)?.reason === 'string' ? (record(run)?.reason as string) : null,
+    }),
   };
 }

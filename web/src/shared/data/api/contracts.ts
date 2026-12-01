@@ -136,6 +136,10 @@ export interface MessagePlan {
   /** The epic the plan made, when it made one. */
   epicId: string | null;
   failure: MessagePlanFailure | null;
+  /** The planning started a run, whose log can be opened. */
+  hasRun?: boolean;
+  /** Why the planning run stopped, as the run state's reason code; null while it has not. */
+  reason?: string | null;
 }
 
 /**

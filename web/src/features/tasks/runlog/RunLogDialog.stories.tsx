@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { modalDocsParameters } from '../../../../.storybook/support/modal-docs';
+import type { Agent } from '../../../shared/api/agents';
 import { RunLogDialog } from './RunLogDialog';
 import { HISTORY_LOG, HISTORY_LOG_WITH_EARLIER, NEVER_RAN_LOG } from './runLogHistory';
 import {
@@ -350,6 +351,89 @@ export const PhoneQueuedRun: Story = {
     log: { ...LIVE_LOG, events: [], nextSeq: 0 },
     run: { state: 'queued', savedSession: true },
     onStop: fn(async () => null),
+  },
+};
+
+const AGENTS: Agent[] = [
+  {
+    id: 'A-1',
+    name: 'Claude coder',
+    roles: { planning: true, execution: true },
+    maxSessions: 3,
+    tool: 'claude-code',
+    archivedAt: null,
+    connection: null,
+  },
+  {
+    id: 'A-2',
+    name: 'Codex coder',
+    roles: { planning: false, execution: true },
+    maxSessions: 3,
+    tool: 'codex',
+    archivedAt: null,
+    connection: null,
+  },
+];
+const LIMITED_RUN = { ...ENDED_RUN, agentId: 'A-1', reason: 'rate_limited' };
+const choosing = () => ({
+  log: ENDED_LOG,
+  status: 'ended' as const,
+  run: LIMITED_RUN,
+  agents: AGENTS,
+  onStart: fn(async (_agentId?: string) => null),
+});
+
+/** A stopped run: the reason, the agent choice on the current agent, and Resume. */
+export const ResumeWithTheCurrentAgent: Story = {
+  args: choosing(),
+  play: async ({ args }) => {
+    const page = within(document.body);
+    await expect(await page.findByText('The agent reached its usage limit.')).toBeInTheDocument();
+    await expect(await page.findByRole('combobox', { name: 'Agent' })).toHaveValue('A-1');
+    await userEvent.click(page.getByRole('button', { name: 'Resume' }));
+    await expect(args.onStart).toHaveBeenCalledWith(undefined);
+  },
+};
+
+/** Another agent turns the button into "Change agent and resume" and says what it does. */
+export const ChangeAgentAndResume: Story = {
+  args: choosing(),
+  play: async ({ args }) => {
+    const page = within(document.body);
+    await userEvent.selectOptions(await page.findByRole('combobox', { name: 'Agent' }), 'A-2');
+    await expect(await page.findByText(/cannot take over the saved session/)).toBeInTheDocument();
+    await userEvent.click(page.getByRole('button', { name: 'Change agent and resume' }));
+    await expect(args.onStart).toHaveBeenCalledWith('A-2');
+  },
+};
+
+/** A run that waits for the end of a usage limit offers the same change. */
+export const WaitingForALimit: Story = {
+  args: {
+    ...choosing(),
+    log: { ...LIVE_LOG, events: [], nextSeq: 0 },
+    run: { state: 'queued', savedSession: true, agentId: 'A-1', reason: 'rate_limited' },
+  },
+  play: async () => {
+    const page = within(document.body);
+    await expect(await page.findByRole('combobox', { name: 'Agent' })).toBeInTheDocument();
+    await expect(await page.findByRole('button', { name: 'Resume' })).toBeEnabled();
+  },
+};
+
+export const PhoneChangeAgentJapaneseDark: Story = {
+  ...PHONE,
+  args: { ...PHONE.args, ...choosing() },
+  globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
+  play: async () => {
+    const page = within(document.body);
+    await userEvent.selectOptions(
+      await page.findByRole('combobox', { name: 'エージェント' }),
+      'A-2',
+    );
+    await expect(
+      await page.findByRole('button', { name: 'エージェントを変えて再開' }),
+    ).toBeEnabled();
   },
 };
 

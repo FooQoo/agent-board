@@ -118,6 +118,8 @@ impl ProviderAdapter for CliProviderAdapter {
                 .map(|bytes| String::from_utf8_lossy(bytes).into_owned())
                 .unwrap_or_else(|| "Execute the approved task.".to_owned()),
         };
+        let prompt = self.with_resume_fallback(&request.claim, prompt);
+        let new_session_prompt = self.new_session_prompt(&request.claim, &prompt);
         let attempt = request.claim.attempt_id.0;
         std::fs::create_dir_all(&self.log_dir).map_err(|e| AdapterError::Failed(e.to_string()))?;
         let out_path = output_path(&self.log_dir, attempt);
@@ -190,6 +192,7 @@ impl ProviderAdapter for CliProviderAdapter {
             child: &mut child,
             request,
             prompt: &prompt,
+            new_session_prompt: new_session_prompt.as_deref(),
             hub,
             observed: observed.clone(),
             done: done.clone(),

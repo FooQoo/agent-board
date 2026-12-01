@@ -24,7 +24,14 @@ const CALL_TIMEOUT: Duration = Duration::from_secs(90);
 fn route(project: &str, command: &OrchestrateCommand) -> (&'static str, String, Value) {
     let base = format!("/api/projects/{project}");
     match command {
-        OrchestrateCommand::Run(a) => ("POST", format!("{base}/tasks/{}/run", a.task), json!({})),
+        OrchestrateCommand::Run(a) => (
+            "POST",
+            format!("{base}/tasks/{}/run", a.task),
+            match &a.agent {
+                Some(agent) => json!({"agentId": agent}),
+                None => json!({}),
+            },
+        ),
         OrchestrateCommand::Stop(a) => (
             "POST",
             format!("{base}/tasks/{}/run/stop", a.task),

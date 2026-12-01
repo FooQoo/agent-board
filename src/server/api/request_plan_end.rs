@@ -78,6 +78,10 @@ async fn record(state: &Arc<AppState>, run: &EndedPlanRun) -> bool {
     else {
         return false;
     };
+    // A run the request has continued since is no longer what the request shows.
+    if plan_run.work_id != run.work_id {
+        return true;
+    }
     let ended = run
         .ended_at
         .and_then(|at| chrono::DateTime::from_timestamp(at, 0))

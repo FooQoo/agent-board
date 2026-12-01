@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { Agent } from '../../../shared/api/agents';
 import { Surface } from '../../../shared/ui/surface/Surface';
 import { ChatComposer, type ComposerMode } from './ChatComposer';
 import { RunLogView } from './RunLogView';
@@ -27,6 +28,20 @@ function stateText(
   return { text: t('runLog.ended'), live: false };
 }
 
+/** The reasons a run stops for, which the bar says in words (see `runLog.stopReason`). */
+const STOP_REASONS = new Set([
+  'stopped_by_person',
+  'retry_wait',
+  'rate_limited',
+  'auth_required',
+  'failed',
+  'ended_unmet',
+  'denied',
+  'stalled',
+]);
+/** A queued run that is not waiting for a slot: the agent can be changed to start it now. */
+const WAITING_REASONS = new Set(['retry_wait', 'rate_limited', 'auth_required']);
+
 /**
  * A card's run log as a modal on the board and a bottom sheet on a phone: a bar with the run's
  * state and any actions, the conversation, and the message field under it.
@@ -42,6 +57,7 @@ export function RunLogDialog({
   notes,
   locals,
   run = null,
+  agents,
   onStart,
   onStartOutOfOrder,
   onStarted,
@@ -58,7 +74,7 @@ export function RunLogDialog({
   kind?: 'dialog' | 'sheet';
   /** Where the card's draft is kept. */
   projectId: string;
-  taskId: number;
+  taskId: number | string;
   /** The card's title, shown beside the name of the screen. */
   title: string;
   log: RunLogState;
@@ -70,8 +86,13 @@ export function RunLogDialog({
   locals?: readonly LocalNote[];
   /** The card's run: queued or running, and whether a saved session can be resumed; `null` until read. */
   run?: RunSummary | null;
-  /** Starts the run (a new session, or the saved one); resolves to `null` when accepted, else the reason. */
-  onStart?: () => Promise<string | null>;
+  /** The agents the run can be resumed with (live, execution role, a tool), in ID order. */
+  agents?: readonly Agent[];
+  /**
+   * Starts the run (a new session, or the saved one); resolves to `null` when accepted, else the
+   * reason. It gets the chosen agent only when it is not the current one.
+   */
+  onStart?: (agentId?: string) => Promise<string | null>;
   /** Starts the run although a card before it in its epic is not done; offered after a confirmation. */
   onStartOutOfOrder?: () => Promise<string | null>;
   /** A start was accepted: the log reads on from the new run. */
@@ -109,8 +130,21 @@ export function RunLogDialog({
   );
   // Under the log: the message field while a run is going, else the one button that starts it.
   let bottom: ReactNode = composer;
+  const stopReason =
+    run?.reason && STOP_REASONS.has(run.reason) ? t(`runLog.stopReason.${run.reason}`) : null;
   if (log.loaded && run !== null) {
-    if (run.state === 'queued') {
+    if (run.state === 'queued' && run.reason && WAITING_REASONS.has(run.reason)) {
+      bottom = (
+        <RunStartBar
+          mode="resume"
+          agents={agents}
+          agentId={run.agentId}
+          stopReason={stopReason}
+          onStart={onStart}
+          onStarted={onStarted}
+        />
+      );
+    } else if (run.state === 'queued') {
       bottom = (
         <RunStartBar
           mode="queued"
@@ -125,6 +159,9 @@ export function RunLogDialog({
       bottom = (
         <RunStartBar
           mode={run.savedSession ? 'resume' : 'run'}
+          agents={agents}
+          agentId={run.agentId}
+          stopReason={stopReason}
           onStart={onStart}
           onStartOutOfOrder={onStartOutOfOrder}
           blockedBy={run.orderBlockedBy}

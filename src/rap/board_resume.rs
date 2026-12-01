@@ -3,7 +3,7 @@
 use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 
-use super::{ContractId, RapError, RapStore, WorkId};
+use super::{ContractId, RapError, RapStore, RunOwner, WorkId};
 
 /// The provider session a card's earlier run left behind, which can be resumed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -15,6 +15,8 @@ pub struct SavedSession {
     pub provider: String,
     /// The id the provider reported; the next attempt resumes it.
     pub native_id: String,
+    /// The agent that ran the session; `None` for a run that did not record one.
+    pub agent_id: Option<String>,
 }
 
 impl RapStore {
@@ -26,20 +28,35 @@ impl RapStore {
         project_id: &str,
         task_id: i64,
     ) -> Result<Option<SavedSession>, RapError> {
+        self.board_saved_session_of(project_id, &RunOwner::Card(task_id))
+    }
+
+    /// [`board_saved_session`](Self::board_saved_session) for any owner of runs: a request's
+    /// planning run leaves a `planning` session, a card's runs an `execution` one.
+    pub fn board_saved_session_of(
+        &self,
+        project_id: &str,
+        owner: &RunOwner,
+    ) -> Result<Option<SavedSession>, RapError> {
+        let (task_id, request_id) = owner.columns();
         self.read(|conn| {
             Ok(conn
                 .query_row(
-                    "SELECT s.work_id, s.provider, s.native_id
+                    "SELECT s.work_id, s.provider, s.native_id, sw.agent_id
                      FROM board_runs b JOIN sessions s ON s.work_id = b.work_id
-                     WHERE b.project_id = ?1 AND b.task_id = ?2
-                       AND s.phase = 'execution' AND s.native_id IS NOT NULL
+                     LEFT JOIN scheduler_work sw ON sw.work_id = s.work_id
+                     WHERE b.project_id = ?1
+                       AND ((?2 IS NOT NULL AND b.task_id = ?2)
+                            OR (?3 IS NOT NULL AND b.request_id = ?3))
+                       AND s.phase = ?4 AND s.native_id IS NOT NULL
                      ORDER BY s.id DESC LIMIT 1",
-                    params![project_id, task_id],
+                    params![project_id, task_id, request_id, owner.phase()],
                     |row| {
                         Ok(SavedSession {
                             work_id: row.get(0)?,
                             provider: row.get(1)?,
                             native_id: row.get(2)?,
+                            agent_id: row.get(3)?,
                         })
                     },
                 )
@@ -87,6 +104,82 @@ impl RapStore {
         })
     }
 
+    /// The agent that ran the latest run started from a board card, when the run recorded one.
+    pub fn latest_run_agent(
+        &self,
+        project_id: &str,
+        task_id: i64,
+    ) -> Result<Option<String>, RapError> {
+        self.latest_run_agent_of(project_id, &RunOwner::Card(task_id))
+    }
+
+    /// The agent that ran the latest run of any owner of runs.
+    pub fn latest_run_agent_of(
+        &self,
+        project_id: &str,
+        owner: &RunOwner,
+    ) -> Result<Option<String>, RapError> {
+        let (task_id, request_id) = owner.columns();
+        self.read(|conn| {
+            Ok(conn
+                .query_row(
+                    "SELECT sw.agent_id FROM board_runs b
+                     JOIN scheduler_work sw ON sw.work_id = b.work_id
+                     WHERE b.project_id = ?1
+                       AND ((?2 IS NOT NULL AND b.task_id = ?2)
+                            OR (?3 IS NOT NULL AND b.request_id = ?3))
+                     ORDER BY b.work_id DESC LIMIT 1",
+                    params![project_id, task_id, request_id],
+                    |row| row.get::<_, Option<String>>(0),
+                )
+                .optional()?
+                .flatten())
+        })
+    }
+
+    /// Keeps what the run of `work` starts a new session with if resuming its saved session
+    /// fails: the work of the earlier runs, as the caller wrote it.
+    pub fn set_resume_fallback(&self, work: WorkId, text: &str) -> Result<(), RapError> {
+        self.write(|tx| {
+            tx.execute(
+                "UPDATE board_runs SET resume_fallback = ?1 WHERE work_id = ?2",
+                params![text, work.0],
+            )?;
+            Ok(())
+        })
+    }
+
+    /// What the new session of `work` starts with because resuming its saved session failed:
+    /// `None` while the resume has not failed, or when nothing was kept.
+    pub fn resume_fallback(&self, work: WorkId) -> Result<Option<String>, RapError> {
+        self.read(|conn| {
+            Ok(conn
+                .query_row(
+                    "SELECT resume_fallback FROM board_runs
+                     WHERE work_id = ?1 AND resume_failed_at IS NOT NULL
+                       AND resume_fallback <> ''",
+                    [work.0],
+                    |row| row.get(0),
+                )
+                .optional()?)
+        })
+    }
+
+    /// What was kept for the run of `work` whether or not its resume failed, for a resume the
+    /// adapter silently turns into a new session.
+    pub fn saved_resume_fallback(&self, work: WorkId) -> Result<Option<String>, RapError> {
+        self.read(|conn| {
+            Ok(conn
+                .query_row(
+                    "SELECT resume_fallback FROM board_runs
+                     WHERE work_id = ?1 AND resume_fallback <> ''",
+                    [work.0],
+                    |row| row.get(0),
+                )
+                .optional()?)
+        })
+    }
+
     /// Whether a board card has run from the board before, so that a run without a saved
     /// session is a run whose earlier session was never saved.
     pub fn board_card_has_run(&self, project_id: &str, task_id: i64) -> Result<bool, RapError> {
@@ -96,6 +189,35 @@ impl RapStore {
                 params![project_id, task_id],
                 |row| row.get(0),
             )?)
+        })
+    }
+
+    /// Gives the planning run of a request a planning session to resume, as if an earlier
+    /// attempt of that session had stopped for a retry: the scheduler reuses the session, and the
+    /// next attempt is a resume of `native_id`. The work item must be a planning run (it has no
+    /// contract).
+    pub fn seed_planning_session(
+        &self,
+        work: WorkId,
+        provider: &str,
+        native_id: &str,
+    ) -> Result<(), RapError> {
+        if super::scheduler::Provider::parse(provider).is_err() || native_id.trim().is_empty() {
+            return Err(RapError::InvalidInput("a resumable session needs an id"));
+        }
+        self.write(|tx| {
+            tx.execute(
+                "INSERT INTO sessions (work_id, phase, provider, native_id)
+                 VALUES (?1, 'planning', ?2, ?3)",
+                params![work.0, provider, native_id],
+            )?;
+            let session = tx.last_insert_rowid();
+            tx.execute(
+                "INSERT INTO attempts (session_id, epoch, state, owner_token)
+                 VALUES (?1, 1, 'retry_wait', lower(hex(randomblob(32))))",
+                params![session],
+            )?;
+            Ok(())
         })
     }
 

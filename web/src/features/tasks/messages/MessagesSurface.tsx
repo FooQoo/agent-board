@@ -277,6 +277,7 @@ export function MessagesSurface({
       <RequestMessage
         detail={detail}
         back={back}
+        kind={kind}
         projectId={projectId}
         resolveAttachment={resolveAttachment}
         resolveImage={resolveImage}

@@ -5,7 +5,8 @@ export function isCoarsePointer(): boolean {
   );
 }
 
-const draftKey = (projectId: string, taskId: number) => `rap.runlog.draft.${projectId}.${taskId}`;
+const draftKey = (projectId: string, taskId: number | string) =>
+  `rap.runlog.draft.${projectId}.${taskId}`;
 
 function store(): Storage | null {
   try {
@@ -16,12 +17,12 @@ function store(): Storage | null {
 }
 
 /** The unsent text a person left in the card's composer, kept for the tab's session. */
-export function readDraft(projectId: string, taskId: number): string {
+export function readDraft(projectId: string, taskId: number | string): string {
   return store()?.getItem(draftKey(projectId, taskId)) ?? '';
 }
 
 /** Keeps the text, or forgets it when it is empty. */
-export function writeDraft(projectId: string, taskId: number, text: string): void {
+export function writeDraft(projectId: string, taskId: number | string, text: string): void {
   const s = store();
   if (!s) return;
   try {

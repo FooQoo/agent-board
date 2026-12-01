@@ -437,8 +437,33 @@
               "id": "task-messages-planoutcome--phone-failed-ja-dark",
               "states": ["phone", "dark", "japanese", "failed"],
               "interaction": true
+            },
+            {
+              "id": "task-messages-planoutcome--failed-reason-and-log",
+              "states": ["failed", "stop reason", "open the log", "english"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-planoutcome--phone-failed-reason-ja-dark",
+              "states": ["phone", "dark", "japanese", "stop reason", "log button"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-planoutcome--planning-opens-the-log",
+              "states": ["planning", "log button"],
+              "interaction": true
             }
           ]
+        }
+      ]
+    },
+    {
+      "file": "features/tasks/messages/RequestRunLog.tsx",
+      "exports": [
+        {
+          "name": "RequestRunLog",
+          "stories": [],
+          "exclusion": "Only connects the run log dialog to the routes of a request's planning run through hooks; the dialog is covered by the RunLogDialog Stories, and the way to it by the PlanOutcome Stories."
         }
       ]
     }

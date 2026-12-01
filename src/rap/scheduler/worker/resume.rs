@@ -33,10 +33,41 @@ impl CliProviderAdapter {
         if let Some(sessions) = &self.sessions {
             sessions.note_on_card(
                 claim,
-                "The saved session could not be resumed, so the next attempt starts a new session.",
-                "保存されたセッションを再開できなかったため、次の試行は新しいセッションで始めます。",
+                "The saved session could not be resumed, so the next attempt starts a new session with what the earlier runs did.",
+                "保存されたセッションを再開できなかったため、次の試行は、前回までの作業を含めて、新しいセッションで始めます。",
             );
         }
         None
+    }
+
+    /// The first message for the case that the saved session is not really reopened: the ACP
+    /// client then opens a new session without a word (an adapter with no resume support), so the
+    /// earlier runs' work, kept when the run started, goes before the message. `None` when the
+    /// attempt has no saved session or nothing was kept.
+    pub(super) fn new_session_prompt(&self, claim: &Claim, prompt: &str) -> Option<String> {
+        claim.native_id.as_ref()?;
+        let kept = self
+            .store
+            .as_ref()?
+            .saved_resume_fallback(claim.work_id)
+            .ok()??;
+        Some(format!("{}\n\n{prompt}", kept.trim_end()))
+    }
+
+    /// The first message of an attempt that opens a new session because resuming the saved one
+    /// failed: what the earlier runs did comes before the run's own message, when the board
+    /// kept it when it started the run.
+    pub(super) fn with_resume_fallback(&self, claim: &Claim, prompt: String) -> String {
+        if claim.native_id.is_some() {
+            return prompt;
+        }
+        let kept = self
+            .store
+            .as_ref()
+            .and_then(|store| store.resume_fallback(claim.work_id).ok().flatten());
+        match kept {
+            Some(text) => format!("{}\n\n{prompt}", text.trim_end()),
+            None => prompt,
+        }
     }
 }

@@ -363,6 +363,30 @@
               "id": "task-runlog-runlogdialog--run-blocked-by-order-japanese",
               "states": ["japanese locale", "phone sheet", "order reason"],
               "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--resume-with-the-current-agent",
+              "states": ["stop reason", "agent choice on the current agent", "Resume button"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--change-agent-and-resume",
+              "states": [
+                "another agent chosen",
+                "new session hint",
+                "Change agent and resume button"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--waiting-for-a-limit",
+              "states": ["queued behind a usage limit", "agent choice", "Resume button"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-change-agent-japanese-dark",
+              "states": ["sheet", "phone", "Japanese", "dark theme", "agent choice"],
+              "interaction": true
             }
           ]
         }
@@ -624,6 +648,26 @@
               "id": "task-runlog-runlogdialog--phone-resume-japanese-dark",
               "states": ["phone", "Japanese", "dark theme"],
               "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--resume-with-the-current-agent",
+              "states": ["agent choice", "stop reason"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--change-agent-and-resume",
+              "states": ["another agent", "hint", "changed button"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--waiting-for-a-limit",
+              "states": ["queued behind a limit"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-change-agent-japanese-dark",
+              "states": ["phone", "Japanese", "dark theme"],
+              "interaction": true
             }
           ]
         }

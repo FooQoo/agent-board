@@ -111,6 +111,36 @@ impl RapStore {
         })
     }
 
+    /// Links a work item to the request whose planning it continues: a run that resumes the
+    /// planning session, or starts a new one with the earlier runs' log. It keeps what the board
+    /// held when the first run was linked, so what the plan made counts across the runs, and the
+    /// request's wish to go on to implementation. `brief` is the new run's first instruction.
+    pub fn link_request_rerun(
+        &self,
+        work_id: WorkId,
+        project_id: &str,
+        request_id: &str,
+        brief: &str,
+    ) -> Result<(), RapError> {
+        self.write(|tx| {
+            let first: Option<(String, i64)> = tx
+                .query_row(
+                    "SELECT baseline, implement FROM board_runs
+                     WHERE project_id = ?1 AND request_id = ?2 ORDER BY work_id LIMIT 1",
+                    params![project_id, request_id],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .optional()?;
+            let (baseline, implement) = first.ok_or(RapError::NotFound("planning run"))?;
+            tx.execute(
+                "INSERT INTO board_runs (work_id, project_id, request_id, brief, baseline, implement)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![work_id.0, project_id, request_id, brief, baseline, implement],
+            )?;
+            Ok(())
+        })
+    }
+
     /// What a work item was started from, if it was started from the board.
     pub fn board_run_link_of(&self, work_id: WorkId) -> Result<Option<BoardRunLink>, RapError> {
         self.read(|conn| {
@@ -163,7 +193,8 @@ impl RapStore {
                 .query_row(
                     "SELECT work_id, linked_at, ended_at, exit_code, baseline, implement,
                             follow_up, follow_up_task FROM board_runs
-                     WHERE project_id = ?1 AND request_id = ?2",
+                     WHERE project_id = ?1 AND request_id = ?2
+                     ORDER BY work_id DESC LIMIT 1",
                     params![project_id, request_id],
                     |row| {
                         Ok(RequestPlanRun {

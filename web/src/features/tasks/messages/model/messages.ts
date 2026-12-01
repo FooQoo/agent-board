@@ -199,7 +199,7 @@ export function parseMessageDetail(value: unknown): MessageDetail {
       typeof limit.limit === 'number' && {
         planningAgentLimit: { name: limit.name, limit: limit.limit },
       }),
-    planning: planningOf(body.plan),
+    planning: planningOf(body.plan, wire.plan),
   };
 }
 

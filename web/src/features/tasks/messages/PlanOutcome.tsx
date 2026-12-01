@@ -37,6 +37,18 @@ function CardLinks({ projectId, cards }: { projectId: string; cards: readonly nu
   );
 }
 
+/** The reasons a planning run stops for that the section says in words. */
+const STOP_REASONS = new Set([
+  'stopped_by_person',
+  'retry_wait',
+  'rate_limited',
+  'auth_required',
+  'failed',
+  'ended_unmet',
+  'denied',
+  'stalled',
+]);
+
 /**
  * What became of a request that names no card: that its planning session is working, what the
  * plan made (the cards, or an epic and its cards), or why it failed, with a way to send the
@@ -46,11 +58,17 @@ export function PlanOutcome({
   plan,
   projectId,
   busy,
+  reason = null,
+  onOpenLog,
   onResend,
 }: {
   plan: MessagePlan;
   projectId: string;
   busy: boolean;
+  /** Why the planning run stopped, as the run state's reason code, when it did. */
+  reason?: string | null;
+  /** Opens the log of the planning run; without it the section offers no way to the log. */
+  onOpenLog?: () => void;
   /** Sends the request again; without it a failed plan offers no button. */
   onResend?: () => void;
 }) {
@@ -72,6 +90,18 @@ export function PlanOutcome({
       {plan.cards.length > 0 && <CardLinks projectId={projectId} cards={plan.cards} />}
       {plan.state === 'done' && several && (
         <p className="plan-outcome__text">{t('messages.plan.why')}</p>
+      )}
+      {onOpenLog && (
+        <div className="message-bar">
+          <Button type="button" variant="outline" onClick={onOpenLog}>
+            {t('messages.plan.openLog')}
+          </Button>
+        </div>
+      )}
+      {plan.state !== 'done' && reason && STOP_REASONS.has(reason) && (
+        <p className="plan-outcome__text" role="status">
+          {t(`messages.plan.stoppedBecause.${reason}`)}
+        </p>
       )}
       {plan.state === 'failed' && (
         <>

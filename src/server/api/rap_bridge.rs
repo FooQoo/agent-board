@@ -6,13 +6,13 @@ use axum::extract::{Path as AxumPath, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
-use super::board_run_start::{Order, Refusal, StartError, start_card_run};
+use super::board_run_start::{Order, Refusal, StartError, StartOptions, start_card_run_with};
 use super::parse_task_id;
 use super::rap::rap_error;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::rap::WorkId;
-use crate::rap::scheduler::{ExternalId, Hold, Provider};
+use crate::rap::scheduler::{ExternalId, Provider};
 use crate::server::AppState;
 use crate::server::response::rap_error_response;
 use crate::server::store::parse_project_id;
@@ -52,13 +52,29 @@ pub(super) async fn run_board_task(
     };
     // `{"ignoreOrder": true}` is a person's choice to run the card before the cards that come
     // first in its epic; it is recorded in the card's history.
-    let ignore = serde_json::from_slice::<serde_json::Value>(&body)
-        .ok()
-        .and_then(|v| v.get("ignoreOrder").and_then(serde_json::Value::as_bool))
+    let body: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+    let ignore = body
+        .get("ignoreOrder")
+        .and_then(serde_json::Value::as_bool)
         .unwrap_or(false);
     let order = if ignore { Order::Ignore } else { Order::Keep };
+    // `{"agentId": "A-2"}` is a person's choice of the agent that runs the card this time.
+    let agent = body
+        .get("agentId")
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_owned);
     let started = tokio::task::spawn_blocking(move || {
-        let started = start_card_run(&state, &project_id, task_id, true, order);
+        let options = StartOptions {
+            queue_when_busy: true,
+            order,
+            agent: agent.as_deref(),
+            recovery: None,
+        };
+        let started = start_card_run_with(&state, &project_id, task_id, &options);
+        if started.is_ok() {
+            // What the board counted against the card starts again: a person took it up.
+            crate::server::recovery::person_acted(&state, &project_id, task_id);
+        }
         if ignore && started.is_ok() {
             note_out_of_order(&state, &project_id, task_id);
         }
@@ -189,65 +205,29 @@ pub(super) async fn board_task_run_state(
                     .ok()
                     .flatten()
                     .into();
+            // The agent that runs the card now, and why its run stopped (the run state's
+            // reason), for the resume bar: it offers the agent first, and another to change to.
+            body["agentId"] = files
+                .task(&project_id, task_id)
+                .ok()
+                .and_then(|task| task.agent_id)
+                .into();
+            body["reason"] = state
+                .run_states
+                .project(project_id.as_str())
+                .cards
+                .get(&task_id)
+                .and_then(|info| info.reason)
+                .map(crate::domain::RunReason::as_str)
+                .into();
             Json(body).into_response()
         }
         Err(error) => rap_error(error),
     }
 }
 
-/// Why a run cannot start now: a running session holds the slot or workspace (`Busy`, so the
-/// run can wait its turn), or something else stops it and waiting would not help (`Refused`).
-pub(crate) enum RunBlock {
-    Busy(String),
-    Refused(String),
-}
-
-impl RunBlock {
-    pub(crate) fn into_reason(self) -> String {
-        match self {
-            RunBlock::Busy(reason) | RunBlock::Refused(reason) => reason,
-        }
-    }
-}
-
-/// The agent, workspace, and provider checks of a manual run.
-pub(crate) fn run_blocker(
-    state: &AppState,
-    workspace: &Path,
-    provider: Provider,
-    agent: (&ProjectId, &str),
-    now: i64,
-) -> Option<RunBlock> {
-    let canonical = std::fs::canonicalize(workspace).ok()?;
-    let provider_str = provider.as_str();
-    let retry_at: Option<i64> = state
-        .rap
-        .store
-        .read(|conn| {
-            use rusqlite::OptionalExtension;
-            Ok(conn
-                .query_row(
-                    "SELECT retry_at FROM scheduler_provider_wait WHERE provider = ?1",
-                    [provider_str],
-                    |row| row.get(0),
-                )
-                .optional()?)
-        })
-        .ok()
-        .flatten();
-    if let Some(until) = retry_at.filter(|until| *until > now) {
-        return Some(RunBlock::Refused(format!(
-            "Provider {provider_str} is rate-limited until unix {until}."
-        )));
-    }
-    match state.rap.scheduler.run_hold(agent.0, agent.1, &canonical) {
-        Ok(Some(Hold::Capacity(reason))) => return Some(RunBlock::Busy(reason)),
-        Ok(Some(Hold::Reserved(reason))) => return Some(RunBlock::Refused(reason)),
-        Ok(None) => {}
-        Err(_) => return None,
-    }
-    None
-}
+mod run_blocker;
+pub(crate) use run_blocker::{RunBlock, provider_limited_until, run_blocker, run_blocker_except};
 
 #[cfg(test)]
 mod tests {

@@ -316,6 +316,11 @@ fn fallback_without_data_dir() -> Launch {
     }
 }
 
+/// The user's policy file in `data_dir`; the defaults when it is missing or cannot be read.
+pub fn user_policy_in(data_dir: &Path) -> UserPolicy {
+    user::load(data_dir).policy
+}
+
 /// The user's policy file for the data directory in use, for the ACP permission answers.
 #[cfg(not(test))]
 pub fn current_user_policy() -> UserPolicy {

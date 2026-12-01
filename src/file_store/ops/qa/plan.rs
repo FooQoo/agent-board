@@ -62,6 +62,41 @@ impl FileStore {
         Ok(RequestView::of(&request))
     }
 
+    /// Put the planning of the request `id` back to planning, because its run is continued
+    /// (resumed, or started again with the earlier runs' log). The cards the earlier run made
+    /// stay; the end of the new run records the plan as it turns out then. A request that is
+    /// planning already is returned as it is, and one that never started a plan is refused.
+    pub fn restart_request_plan(
+        &self,
+        project: &ProjectId,
+        id: &str,
+    ) -> Result<RequestView, CliError> {
+        let (project_dir, _lock) = lock_project(self.shared_dir(), project)?;
+        let Message::Request(mut request) = read_message(self.shared_dir(), &project_dir, id)?
+        else {
+            return Err(not_a_request(id));
+        };
+        match &request.plan {
+            None => {
+                return Err(CliError::InvalidValue {
+                    field: "id".into(),
+                    reason: format!("{id} has not started a plan."),
+                });
+            }
+            Some(plan) if plan.state == PlanState::Planning => {
+                return Ok(RequestView::of(&request));
+            }
+            Some(_) => {}
+        }
+        request.plan = Some(Plan::started());
+        let message = Message::Request(request.clone());
+        save_batch_locked(
+            &project_dir,
+            vec![message_change(&project_dir, &message, false)?],
+        )?;
+        Ok(RequestView::of(&request))
+    }
+
     /// Record how the planning of the request `id` ended: `ended` is the plan as it turned out
     /// (not [`PlanState::Planning`]). A request that is not planning is returned as it is, so
     /// the end is recorded once.

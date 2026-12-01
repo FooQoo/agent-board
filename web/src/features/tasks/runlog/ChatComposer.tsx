@@ -35,7 +35,8 @@ export function ChatComposer({
   onStop,
 }: {
   projectId: string;
-  taskId: number;
+  /** The card, or `request-<id>` for the request whose planning run it is; keys the draft. */
+  taskId: number | string;
   /** What sending does; ignored while `disabledReason` is set. */
   mode: ComposerMode;
   /** Why a note cannot be sent now, or `null` when it can. */

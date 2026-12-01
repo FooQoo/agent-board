@@ -123,6 +123,7 @@ pub(super) async fn adapter(
         sandboxed: false,
         mode: (provider == Provider::ClaudeCode).then_some("acceptEdits"),
         prompt: "go".into(),
+        new_session_prompt: None,
         log: std::env::temp_dir().join("parity-notices.log"),
         resume: ResumeMode::Advertised,
         queue_notes: false,

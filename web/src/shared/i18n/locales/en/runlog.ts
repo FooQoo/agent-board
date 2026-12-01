@@ -81,6 +81,21 @@ export const runlogEn = {
     startFailed: 'The run could not be started.',
     startNewHint: 'There is no saved session, so this starts a new one.',
     startResumeHint: 'Resumes the saved session of the card.',
+    startChangeAgent: 'Change agent and resume',
+    startChangeHint:
+      'Another agent cannot take over the saved session, so it starts a new one in the same worktree with the earlier run logs.',
+    agentLabel: 'Agent',
+    agentCurrent: '{{name}} (current)',
+    stopReason: {
+      stopped_by_person: 'You stopped this run.',
+      retry_wait: 'The start failed and waits to be tried again.',
+      rate_limited: 'The agent reached its usage limit.',
+      auth_required: 'The agent needs to be signed in.',
+      failed: 'The run failed.',
+      ended_unmet: 'The run ended, but the acceptance conditions are not all met.',
+      denied: 'The run stopped after an operation was denied.',
+      stalled: 'The run has recorded nothing for a while.',
+    },
     log: 'Conversation log',
     noteStage: {
       sending: 'Sending',

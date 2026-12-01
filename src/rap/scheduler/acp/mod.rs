@@ -25,6 +25,7 @@ mod open;
 mod own;
 mod policy;
 mod said;
+mod session;
 mod shell;
 mod split;
 mod steer;
@@ -125,6 +126,7 @@ impl LiveDriver for AcpDriver {
             child,
             request,
             prompt,
+            new_session_prompt,
             hub,
             observed,
             done,
@@ -145,6 +147,7 @@ impl LiveDriver for AcpDriver {
             sandboxed: self.sandboxed(request),
             mode: self.mode(request.claim.phase),
             prompt: prompt.to_owned(),
+            new_session_prompt: new_session_prompt.map(str::to_owned),
             log: log.to_path_buf(),
             resume,
             queue_notes,

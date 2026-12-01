@@ -37,6 +37,9 @@ pub(super) struct Attach<'a> {
     pub(super) request: &'a LaunchRequest,
     /// The first message.
     pub(super) prompt: &'a str,
+    /// The first message of a new session that takes the place of the saved one when the adapter
+    /// cannot reopen it: the earlier runs' work comes first. `None` when nothing was kept.
+    pub(super) new_session_prompt: Option<&'a str>,
     pub(super) hub: &'a LiveHub,
     pub(super) observed: Observed,
     /// Set when the child has exited.

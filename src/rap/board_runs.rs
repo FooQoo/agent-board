@@ -1,7 +1,7 @@
 use rusqlite::params;
 use serde::Serialize;
 
-use super::{RapError, RapStore, SessionPhase, WorkId};
+use super::{RapError, RapStore, RunOwner, SessionPhase, WorkId};
 
 /// Where the latest run started from a board task stands.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -136,6 +136,17 @@ impl RapStore {
         project_id: &str,
         task_id: i64,
     ) -> Result<BoardRunState, RapError> {
+        self.board_run_state_of(project_id, &RunOwner::Card(task_id))
+    }
+
+    /// [`board_run_state`](Self::board_run_state) for any owner of runs: a card, or the request
+    /// whose planning run it is.
+    pub fn board_run_state_of(
+        &self,
+        project_id: &str,
+        owner: &RunOwner,
+    ) -> Result<BoardRunState, RapError> {
+        let (task_id, request_id) = owner.columns();
         self.read(|conn| {
             let mut statement = conn.prepare(
                 "SELECT w.id, w.lane, w.phase, b.ended_at, b.exit_code, b.denied_tools,
@@ -143,11 +154,13 @@ impl RapStore {
                         EXISTS(SELECT 1 FROM scheduler_dispatches d
                                WHERE d.work_id = w.id AND d.state != 'released')
                  FROM board_runs b JOIN work_items w ON w.id = b.work_id
-                 WHERE b.project_id = ?1 AND b.task_id = ?2
+                 WHERE b.project_id = ?1
+                   AND ((?2 IS NOT NULL AND b.task_id = ?2)
+                        OR (?3 IS NOT NULL AND b.request_id = ?3))
                  ORDER BY w.id DESC",
             )?;
             let rows = statement
-                .query_map(params![project_id, task_id], |row| {
+                .query_map(params![project_id, task_id, request_id], |row| {
                     Ok::<RunRow, _>((
                         row.get(0)?,
                         row.get(1)?,
@@ -165,7 +178,7 @@ impl RapStore {
                 let open = lane != "done" && lane != "canceled";
                 let active = if open && dispatched {
                     Some("running")
-                } else if open && phase == "ready" {
+                } else if open && (phase == "ready" || phase == "requested") {
                     Some("queued")
                 } else {
                     None
@@ -207,16 +220,31 @@ impl RapStore {
         task_id: i64,
         phase: Option<SessionPhase>,
     ) -> Result<Option<RunSession>, RapError> {
+        self.board_run_session_of(project_id, &RunOwner::Card(task_id), phase)
+    }
+
+    /// [`board_run_session`](Self::board_run_session) for any owner of runs.
+    pub fn board_run_session_of(
+        &self,
+        project_id: &str,
+        owner: &RunOwner,
+        phase: Option<SessionPhase>,
+    ) -> Result<Option<RunSession>, RapError> {
+        let (task_id, request_id) = owner.columns();
         self.read(|conn| {
             let mut statement = conn.prepare(
                 "SELECT w.id FROM board_runs b JOIN work_items w ON w.id = b.work_id
-                 WHERE b.project_id = ?1 AND b.task_id = ?2
+                 WHERE b.project_id = ?1
+                   AND ((?2 IS NOT NULL AND b.task_id = ?2)
+                        OR (?3 IS NOT NULL AND b.request_id = ?3))
                    AND w.lane NOT IN ('done', 'canceled')
                    AND EXISTS(SELECT 1 FROM scheduler_dispatches d
                               WHERE d.work_id = w.id AND d.state != 'released')",
             )?;
             let works = statement
-                .query_map(params![project_id, task_id], |row| row.get::<_, i64>(0))?
+                .query_map(params![project_id, task_id, request_id], |row| {
+                    row.get::<_, i64>(0)
+                })?
                 .collect::<rusqlite::Result<Vec<_>>>()?;
             match works.as_slice() {
                 [] => Ok(None),
