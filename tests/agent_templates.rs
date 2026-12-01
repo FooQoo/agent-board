@@ -13,11 +13,11 @@ fn full_skill() -> String {
 }
 
 fn claude() -> Value {
-    serde_json::from_str(include_str!("../plugins/rap/hooks/claude.json")).unwrap()
+    serde_json::from_str(include_str!("../plugins/agboard/hooks/claude.json")).unwrap()
 }
 
 fn codex() -> Value {
-    serde_json::from_str(include_str!("../plugins/rap/hooks/codex.json")).unwrap()
+    serde_json::from_str(include_str!("../plugins/agboard/hooks/codex.json")).unwrap()
 }
 
 /// Every `(event, handler)` of a template.
@@ -94,9 +94,9 @@ fn every_template_command_uses_cwd_resolution_and_is_fixed() {
 #[test]
 fn templates_hold_no_personal_or_machine_specific_paths() {
     for text in [
-        include_str!("../plugins/rap/hooks/claude.json"),
-        include_str!("../plugins/rap/hooks/codex.json"),
-        include_str!("../plugins/rap/README.md"),
+        include_str!("../plugins/agboard/hooks/claude.json"),
+        include_str!("../plugins/agboard/hooks/codex.json"),
+        include_str!("../plugins/agboard/README.md"),
     ] {
         for personal in [
             "/Users/",

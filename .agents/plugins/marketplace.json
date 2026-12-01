@@ -1,14 +1,14 @@
 {
-  "name": "rap",
+  "name": "agboard",
   "interface": {
     "displayName": "Remote Agent Project"
   },
   "plugins": [
     {
-      "name": "rap",
+      "name": "agboard",
       "source": {
         "source": "local",
-        "path": "./plugins/rap"
+        "path": "./plugins/agboard"
       },
       "policy": {
         "installation": "AVAILABLE",

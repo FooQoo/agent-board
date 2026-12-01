@@ -93,7 +93,7 @@ Registrations live separately in `bindings.json` in the data folder and contain 
 
 - creates the data folder and its `shared/` folder;
 - adds the data folder to `sandbox_workspace_write.writable_roots` in Codex's `config.toml`, in `$CODEX_HOME` or `~/.codex`;
-- writes `rules/rap.rules` in the same Codex folder, so that Codex runs `agboard` without asking, unless the file exists already;
+- writes `rules/agboard.rules` in the same Codex folder, so that Codex runs `agboard` without asking, unless the file exists already;
 - adds the data folder to `permissions.additionalDirectories` in Claude Code's `settings.json`, in `$CLAUDE_CONFIG_DIR` or `~/.claude`.
 
 ```sh
@@ -111,7 +111,7 @@ Codex: planned
   plugin: install version X.Y.Z from https://github.com/FooQoo/remote-agent-project.git at vX.Y.Z
   planned <home>/.codex/config.toml
     - add "<home>/.agent-board" to sandbox_workspace_write.writable_roots
-  planned <home>/.codex/rules/rap.rules
+  planned <home>/.codex/rules/agboard.rules
     - allow the agboard command (prefix_rule)
 Claude Code: planned
   plugin: install version X.Y.Z from https://github.com/FooQoo/remote-agent-project.git at vX.Y.Z

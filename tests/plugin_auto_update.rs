@@ -56,9 +56,11 @@ fn fixture(agent: &str, edited: bool) -> Fixture {
     fs::create_dir_all(&marketplace).unwrap();
     let fakes = FakeAgents::new(tmp.path(), &[agent]);
     fakes.preinstall(agent, "0.0.1", "elsewhere");
-    let plugin_root = tmp.path().join("home/.agent/plugins/cache/rap/rap/0.0.1");
+    let plugin_root = tmp
+        .path()
+        .join("home/.agent/plugins/cache/agboard/agboard/0.0.1");
     copy_dir(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/rap"),
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/agboard"),
         &plugin_root,
     );
     if edited {
@@ -223,7 +225,7 @@ fn codex_is_told_to_trust_hooks_only_when_the_hook_definition_changed() {
 #[test]
 fn a_plugin_that_was_not_installed_from_a_marketplace_is_left_alone() {
     let fx = fixture("claude", true);
-    let checkout = fx._tmp.path().join("checkout/plugins/rap");
+    let checkout = fx._tmp.path().join("checkout/plugins/agboard");
     copy_dir(&fx.plugin_root, &checkout);
     let mut fx = fx;
     fx.plugin_root = checkout;
@@ -439,7 +441,10 @@ fn a_confirmed_tag_lets_the_update_run() {
 /// `<codex home>/plugins/cache/<marketplace>/<plugin>/<version>`. Codex's
 /// plugin listing names no install folder.
 fn install_into_codex_cache(fx: &Fixture) {
-    let cache = fx.home.join(".codex/plugins/cache/rap/rap").join(VERSION);
+    let cache = fx
+        .home
+        .join(".codex/plugins/cache/agboard/agboard")
+        .join(VERSION);
     copy_dir(&fx.plugin_root, &cache);
 }
 

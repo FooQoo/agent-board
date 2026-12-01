@@ -99,9 +99,9 @@ IDENTITY = [
 
 # The plugin, the marketplace, and the Skills.
 PLUGIN = [
+    (r"(?<![A-Za-z0-9_])rap@rap\b", "agboard@agboard"),
     (r"(?<![A-Za-z0-9_])rap:rap\b", "agboard:agboard"),
     (r"(?<![A-Za-z0-9_])rap:(?=[a-z])", "agboard:"),
-    (r"(?<![A-Za-z0-9_])rap@rap\b", "agboard@agboard"),
     (r"(?<=plugins/)rap\b", "agboard"),
     (r"(?<=skills/)rap\b", "agboard"),
     (r"(?<=cache/)rap/rap\b", "agboard/agboard"),

@@ -522,7 +522,7 @@ CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。
 | ファイル | 変更 |
 | --- | --- |
 | `$CODEX_HOME/config.toml`（通常は`~/.codex/config.toml`） | `sandbox_workspace_write.writable_roots`にデータフォルダを加えます。`workspace-write`で、権限プロファイルがないときだけです。 |
-| `$CODEX_HOME/rules/rap.rules` | 存在しないときに、`prefix_rule(pattern=["board"], decision="allow")`を書いて作ります。フルアクセスでは書きません。 |
+| `$CODEX_HOME/rules/agboard.rules` | 存在しないときに、`prefix_rule(pattern=["board"], decision="allow")`を書いて作ります。フルアクセスでは書きません。 |
 | `$CLAUDE_CONFIG_DIR/settings.json`（通常は`~/.claude/settings.json`） | `permissions.additionalDirectories`にデータフォルダを加えます。 |
 
 - 変更するファイルは、先に同じ場所へ`<file>.agboard-backup…`として、元のファイルのアクセス権のままバックアップします。新しく作るファイルは所有者だけが読み書きできます。

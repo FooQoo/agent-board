@@ -55,7 +55,7 @@ impl SetupEnv {
         Ok(self.codex_dir()?.join("config.toml"))
     }
 
-    /// The rule file setup writes for Codex: `$CODEX_HOME/rules/rap.rules`.
+    /// The rule file setup writes for Codex: `$CODEX_HOME/rules/agboard.rules`.
     pub fn codex_rules(&self) -> Result<PathBuf, CliError> {
         Ok(self
             .codex_dir()?

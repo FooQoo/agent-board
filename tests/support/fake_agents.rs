@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-pub const PLUGIN: &str = "rap@rap";
+pub const PLUGIN: &str = "agboard@agboard";
 
 const SCRIPT: &str = r#"#!/bin/sh
 S='@STATE@'
@@ -30,9 +30,9 @@ case "$*" in
       ip=''
       if [ -f "$S/$A.path" ]; then ip=',"installPath":"'$(/bin/cat "$S/$A.path")'"'; fi
       if [ "$A" = codex ]; then
-        printf '{"installed":[{"pluginId":"rap@rap","name":"agboard","marketplaceName":"agboard","version":"%s","installed":true,"enabled":true,"source":{"source":"local","path":"/nonexistent/marketplaces/agent-board/plugins/rap"}}],"available":[]}\n' "$v"
+        printf '{"installed":[{"pluginId":"agboard@agboard","name":"agboard","marketplaceName":"agboard","version":"%s","installed":true,"enabled":true,"source":{"source":"local","path":"/nonexistent/marketplaces/agent-board/plugins/agboard"}}],"available":[]}\n' "$v"
       else
-        printf '[{"id":"rap@rap","version":"%s"%s,"scope":"user","enabled":true}]\n' "$v" "$ip"
+        printf '[{"id":"agboard@agboard","version":"%s"%s,"scope":"user","enabled":true}]\n' "$v" "$ip"
       fi
     elif [ "$A" = codex ]; then
       echo '{"installed":[],"available":[]}'
@@ -55,12 +55,12 @@ case "$*" in
   "plugin marketplace remove agboard --json")
     /bin/rm -f "$S/$A.market" "$S/$A.installed"
     echo '{}' ;;
-  "plugin add rap@rap --json"|"plugin install rap@rap --json")
+  "plugin add agboard@agboard --json"|"plugin install agboard@agboard --json")
     if [ ! -f "$S/$A.market" ]; then echo "no marketplace" >&2; exit 1; fi
     printf '%s' '@VERSION@' > "$S/$A.installed"
     /bin/rm -f "$S/$A.trusted"
     echo '{}' ;;
-  "plugin update rap@rap --json")
+  "plugin update agboard@agboard --json")
     echo '{}' ;;
   "app-server")
     while IFS= read -r line; do
@@ -71,7 +71,7 @@ case "$*" in
         *'"method":"hooks/list"'*)
           if [ -f "$S/$A.trusted" ]; then t=trusted; else t=untrusted; fi
           printf '{"method":"note","params":{}}\n'
-          printf '{"id":%s,"result":{"data":[{"cwd":"x","hooks":[{"key":"rap@rap:hooks/codex.json:session_start:0:0","currentHash":"sha256:aaa","trustStatus":"%s","pluginId":"rap@rap"},{"key":"rap@rap:hooks/codex.json:post_tool_use:0:0","currentHash":"sha256:bbb","trustStatus":"%s","pluginId":"rap@rap"},{"key":"other@elsewhere:hooks.json:stop:0:0","currentHash":"sha256:ccc","trustStatus":"untrusted","pluginId":"other@elsewhere"}]}]}}\n' "$id" "$t" "$t" ;;
+          printf '{"id":%s,"result":{"data":[{"cwd":"x","hooks":[{"key":"agboard@agboard:hooks/codex.json:session_start:0:0","currentHash":"sha256:aaa","trustStatus":"%s","pluginId":"agboard@agboard"},{"key":"agboard@agboard:hooks/codex.json:post_tool_use:0:0","currentHash":"sha256:bbb","trustStatus":"%s","pluginId":"agboard@agboard"},{"key":"other@elsewhere:hooks.json:stop:0:0","currentHash":"sha256:ccc","trustStatus":"untrusted","pluginId":"other@elsewhere"}]}]}}\n' "$id" "$t" "$t" ;;
         *'"method":"config/value/write"'*)
           printf '%s\n' "$line" >> "$S/trust-writes.log"
           : > "$S/$A.trusted"

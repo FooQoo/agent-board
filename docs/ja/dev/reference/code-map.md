@@ -81,7 +81,7 @@
 - `tests/`: Rustの結合テストとCLIのテストを置きます。
 - `e2e/`: Playwrightのテストと、スクリーンショット・動画の生成スクリプトを置きます。
 - `docs/`: このドキュメントサイトです。
-- `plugins/rap/`: Remote Agent Projectプラグインです。マニフェスト、`skills/rap/`の`agboard`スキルの薄い入口、`skills/remote/`の`remote`スキル、`hooks/`の各エージェントのHookを置きます。
+- `plugins/agboard/`: Remote Agent Projectプラグインです。マニフェスト、`skills/agboard/`の`agboard`スキルの薄い入口、`skills/remote/`の`remote`スキル、`hooks/`の各エージェントのHookを置きます。
 - `.agents/plugins/marketplace.json`と`.claude-plugin/marketplace.json`: CodexとClaude Codeのマーケットプレイスのカタログです。
 
 ### プラグインのsetupとupdate

@@ -56,7 +56,7 @@ fn fixture_root(manifest_version: &str, lock_version: &str) -> tempfile::TempDir
 
 /// The plugin files that check-version.py compares with the crate version.
 fn write_plugin(root: &Path, version: &str) {
-    let plugin = root.join("plugins/rap");
+    let plugin = root.join("plugins/agboard");
     for (path, text) in [
         (
             plugin.join(".codex-plugin/plugin.json"),
@@ -183,7 +183,7 @@ fn check_version_rejects_a_plugin_of_another_version() {
     let fixture = fixture_root("1.2.3", "1.2.3");
     let root = fixture.path();
     fs::write(
-        root.join("plugins/rap/.claude-plugin/plugin.json"),
+        root.join("plugins/agboard/.claude-plugin/plugin.json"),
         r#"{"name":"agboard","version":"1.2.2"}"#,
     )
     .unwrap();
@@ -202,7 +202,7 @@ fn check_version_rejects_a_plugin_of_another_version() {
     let root = fixture.path();
     write_plugin(root, "1.2.3");
     fs::write(
-        root.join("plugins/rap/hooks/codex.json"),
+        root.join("plugins/agboard/hooks/codex.json"),
         r#"{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"agboard hook --agent codex --plugin-version 1.2.3"}]}]}}"#,
     )
     .unwrap();

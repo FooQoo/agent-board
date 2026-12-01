@@ -416,7 +416,7 @@ Token: saved in the keychain
 
 アドレスはそのプロジェクトを開きます。`--json`では`{"status":"ready","url":"…","entrance":"…","passcode":"…","project":{"id":"…","name":"…"},"enabled":true,"domain":"…","tokenSaved":true,"keychainAvailable":true}`を出します。`entrance`はプロジェクトを含まないアドレスで、末尾の4項目は、次に説明する保存済みの設定です。
 
-プラグインには、このためのスキル`remote`（Claude Codeでは`/rap:remote`）が含まれます。エージェントに「リモートアクセスのURL」や「スマホで開きたい」と頼むと、フォルダのプロジェクトに対して`agboard --project "<名前>" show remote --json`を実行し、アドレスと合言葉を返します。サーバーやngrokは起動しません。
+プラグインには、このためのスキル`remote`（Claude Codeでは`/agboard:remote`）が含まれます。エージェントに「リモートアクセスのURL」や「スマホで開きたい」と頼むと、フォルダのプロジェクトに対して`agboard --project "<名前>" show remote --json`を実行し、アドレスと合言葉を返します。サーバーやngrokは起動しません。
 
 `--project`を付けた`show remote`は何も起動しません。サーバーが動いていないか、接続の準備ができていないときは、アドレスも合言葉も表示せず、理由を伝えて、`remote_unavailable`として終了コード1で終わります。存在しないプロジェクトは終了コード4です。
 

@@ -1,12 +1,12 @@
 {
-  "name": "rap",
+  "name": "agboard",
   "owner": {
     "name": "FooQoo"
   },
   "plugins": [
     {
-      "name": "rap",
-      "source": "./plugins/rap",
+      "name": "agboard",
+      "source": "./plugins/agboard",
       "description": "The Remote Agent Project Skill and the Hook that shows the progress table.",
       "version": "2.0.0"
     }

@@ -1,6 +1,6 @@
 # The Remote Agent Project plugin
 
-This folder is the Remote Agent Project plugin for Claude Code and Codex. It holds the `agboard` Skill, the `remote` Skill (the phone address and passcode, `/rap:remote` in Claude Code), and the Hook. Install it with:
+This folder is the Remote Agent Project plugin for Claude Code and Codex. It holds the `agboard` Skill, the `remote` Skill (the phone address and passcode, `/agboard:remote` in Claude Code), and the Hook. Install it with:
 
 ```sh
 agboard setup
@@ -27,11 +27,11 @@ To install the plugin by hand instead, run the same commands, with `X.Y.Z` repla
 ```sh
 # Codex
 codex plugin marketplace add https://github.com/FooQoo/remote-agent-project.git --ref vX.Y.Z
-codex plugin add rap@rap
+codex plugin add agboard@agboard
 
 # Claude Code
 claude plugin marketplace add https://github.com/FooQoo/remote-agent-project.git#vX.Y.Z
-claude plugin install rap@rap
+claude plugin install agboard@agboard
 ```
 
 The plugin is installed for your user, so it works in every folder. In a folder with no project, the Hook prints nothing and exits normally. Hooks and the Skill run `agboard` from `PATH`, so they use the installed version. The Skill's instructions are embedded in `agboard`, so they always match it.
@@ -40,11 +40,11 @@ The plugin is installed for your user, so it works in every folder. In a folder 
 | --- | --- |
 | `.agents/plugins/marketplace.json` | The Codex marketplace catalog, at the repository root |
 | `.claude-plugin/marketplace.json` | The Claude Code marketplace catalog, at the repository root |
-| `plugins/rap/.codex-plugin/plugin.json` | The Codex plugin manifest |
-| `plugins/rap/.claude-plugin/plugin.json` | The Claude Code plugin manifest |
-| `plugins/rap/skills/rap/SKILL.md` | A thin entry for the Skill, shared by both agents; the instructions themselves come from `agboard skills` |
-| `plugins/rap/skills/remote/` | The Skill that gives the phone address and passcode, shared by both agents |
-| `plugins/rap/hooks/codex.json`, `hooks/claude.json` | The Hook of each agent |
+| `plugins/agboard/.codex-plugin/plugin.json` | The Codex plugin manifest |
+| `plugins/agboard/.claude-plugin/plugin.json` | The Claude Code plugin manifest |
+| `plugins/agboard/skills/agboard/SKILL.md` | A thin entry for the Skill, shared by both agents; the instructions themselves come from `agboard skills` |
+| `plugins/agboard/skills/remote/` | The Skill that gives the phone address and passcode, shared by both agents |
+| `plugins/agboard/hooks/codex.json`, `hooks/claude.json` | The Hook of each agent |
 
 ## Trust hooks
 

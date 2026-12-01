@@ -8,7 +8,7 @@ use super::runner::LaunchRequest;
 
 /// The first line of the brief of a session that does an epic's cards with subagents. A Codex
 /// session reads it as the request to turn `multi_agent_v2` on.
-pub const SUBAGENTS_MARKER: &str = "<!-- rap:subagents -->";
+pub const SUBAGENTS_MARKER: &str = "<!-- agboard:subagents -->";
 
 /// The `-c` flag that turns on Codex's subagents.
 pub(super) const CODEX_SUBAGENTS: &str = "features.multi_agent_v2=true";

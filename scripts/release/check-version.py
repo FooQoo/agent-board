@@ -44,13 +44,13 @@ def lock_version(root, name):
 
 
 PLUGIN_FILES = (
-    ("plugins/rap/.codex-plugin/plugin.json", lambda d: [d["version"]]),
-    ("plugins/rap/.claude-plugin/plugin.json", lambda d: [d["version"]]),
+    ("plugins/agboard/.codex-plugin/plugin.json", lambda d: [d["version"]]),
+    ("plugins/agboard/.claude-plugin/plugin.json", lambda d: [d["version"]]),
     (".claude-plugin/marketplace.json", lambda d: [p["version"] for p in d["plugins"]]),
 )
 HOOK_FILES = (
-    ("plugins/rap/hooks/claude.json", "claude"),
-    ("plugins/rap/hooks/codex.json", "codex"),
+    ("plugins/agboard/hooks/claude.json", "claude"),
+    ("plugins/agboard/hooks/codex.json", "codex"),
 )
 
 

@@ -33,9 +33,9 @@ header_prefix = "x-agboard-"
 # The mark of generated blocks in release documents: `<!-- MARK:start -->`.
 marker = "agboard:generated"
 # The agent plugin, its marketplace, and the Skill the plugin is named after.
-plugin = "rap"
-marketplace = "rap"
-skill = "rap"
+plugin = "agboard"
+marketplace = "agboard"
+skill = "agboard"
 # The GitHub repository, as owner/name.
 repository = "FooQoo/remote-agent-project"
 # The Homebrew formula in the tap fooqoo/homebrew-tap.

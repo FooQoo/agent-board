@@ -93,7 +93,7 @@ agboard project bind "My project" --folder ./docs
 
 - データフォルダと、その中の`shared/`フォルダを作成します。
 - `$CODEX_HOME`または`~/.codex`にあるCodexの`config.toml`で、`sandbox_workspace_write.writable_roots`にデータフォルダを追加します。
-- 同じCodexのフォルダに`rules/rap.rules`を書き込み、Codexが確認なしで`agboard`を実行できるようにします。ファイルがすでにあるときは書き込みません。
+- 同じCodexのフォルダに`rules/agboard.rules`を書き込み、Codexが確認なしで`agboard`を実行できるようにします。ファイルがすでにあるときは書き込みません。
 - `$CLAUDE_CONFIG_DIR`または`~/.claude`にあるClaude Codeの`settings.json`で、`permissions.additionalDirectories`にデータフォルダを追加します。
 
 ```sh
@@ -111,7 +111,7 @@ Codex: planned
   plugin: install version X.Y.Z from https://github.com/FooQoo/remote-agent-project.git at vX.Y.Z
   planned <home>/.codex/config.toml
     - add "<home>/.agent-board" to sandbox_workspace_write.writable_roots
-  planned <home>/.codex/rules/rap.rules
+  planned <home>/.codex/rules/agboard.rules
     - allow the agboard command (prefix_rule)
 Claude Code: planned
   plugin: install version X.Y.Z from https://github.com/FooQoo/remote-agent-project.git at vX.Y.Z

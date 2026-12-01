@@ -60,8 +60,8 @@ fn fake_build(extra: &[(&str, &[u8])]) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     // The build script also hashes the plugin folder.
-    std::fs::create_dir_all(root.join("plugins/rap")).unwrap();
-    std::fs::write(root.join("plugins/rap/plugin.json"), "{}").unwrap();
+    std::fs::create_dir_all(root.join("plugins/agboard")).unwrap();
+    std::fs::write(root.join("plugins/agboard/plugin.json"), "{}").unwrap();
     write(
         root,
         "index.html",

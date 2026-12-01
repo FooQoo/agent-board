@@ -97,4 +97,4 @@ flowchart LR
 | ファイルの場所を知る、バックアップを取る | [データとバックアップ](./operations/data) |
 | うまくいかないことを直す | [トラブルシューティング](./operations/troubleshooting) |
 
-Remote Agent ProjectプラグインがClaude CodeとCodexに導入するものは、[プラグインのガイド（英語）](https://github.com/FooQoo/remote-agent-project/blob/main/plugins/rap/README.md)を参照してください。Remote Agent Project自体を変更したいときは、[開発者ガイド](../dev/)を読んでください。
+Remote Agent ProjectプラグインがClaude CodeとCodexに導入するものは、[プラグインのガイド（英語）](https://github.com/FooQoo/remote-agent-project/blob/main/plugins/agboard/README.md)を参照してください。Remote Agent Project自体を変更したいときは、[開発者ガイド](../dev/)を読んでください。
