@@ -30,6 +30,8 @@ async function dragToLane(
 ): Promise<void> {
   const sourceTask = lane(page, sourceLane).getByRole('button', { name: new RegExp(`^#${id}(?!\\d)`) });
   await expect(sourceTask).toBeVisible();
+  // A taller card (its condition chip) can sit below the fold of a short window.
+  await sourceTask.scrollIntoViewIfNeeded();
   const source = await sourceTask.boundingBox();
   const target = await lane(page, targetLane).boundingBox();
   if (!source || !target) throw new Error('Could not measure the drag source and target.');
