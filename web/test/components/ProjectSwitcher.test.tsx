@@ -16,15 +16,15 @@ describe('ProjectSwitcher', () => {
       <ProjectSwitcher projects={PROJECTS} activeProjectId={PROJECT_A.id} onSelect={() => {}} />,
     );
     expect(screen.getByRole('button', { name: 'agent-board' }).getAttribute('aria-haspopup')).toBe(
-      'menu',
+      'dialog',
     );
-    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: 'agent-board' }));
 
-    const menu = screen.getByRole('menu');
+    const menu = screen.getByRole('dialog');
     expect(within(menu).getByText('Projects')).toBeTruthy();
-    const items = within(menu).getAllByRole('menuitemradio');
+    const items = within(menu).getAllByRole('radio');
     expect(items.map((item) => item.textContent)).toEqual([
       'agent-board',
       'knowledge',
@@ -36,7 +36,7 @@ describe('ProjectSwitcher', () => {
     const twins: Project[] = [PROJECT_A, { ...PROJECT_B, name: PROJECT_A.name }];
     render(<ProjectSwitcher projects={twins} activeProjectId={PROJECT_B.id} onSelect={() => {}} />);
     await userEvent.click(trigger());
-    const [first, second] = screen.getAllByRole('menuitemradio');
+    const [first, second] = screen.getAllByRole('radio');
     expect(first?.getAttribute('aria-checked')).toBe('false');
     expect(second?.getAttribute('aria-checked')).toBe('true');
   });
@@ -47,9 +47,9 @@ describe('ProjectSwitcher', () => {
       <ProjectSwitcher projects={PROJECTS} activeProjectId={PROJECT_A.id} onSelect={onSelect} />,
     );
     await userEvent.click(trigger());
-    await userEvent.click(screen.getByRole('menuitemradio', { name: 'knowledge' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'knowledge' }));
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(PROJECT_B.id);
-    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('works from the keyboard: Enter opens, arrows move, Enter chooses', async () => {
@@ -59,7 +59,7 @@ describe('ProjectSwitcher', () => {
     );
     trigger().focus();
     await userEvent.keyboard('{Enter}');
-    expect(screen.getByRole('menu')).toBeTruthy();
+    expect(screen.getByRole('dialog')).toBeTruthy();
     await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(PROJECT_C.id);
   });
@@ -72,7 +72,7 @@ describe('ProjectSwitcher', () => {
     const button = trigger();
     await userEvent.click(button);
     await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(button);
     expect(onSelect).not.toHaveBeenCalled();
   });
@@ -100,7 +100,7 @@ describe('ProjectSwitcher', () => {
     const button = screen.getByRole('button', { name: 'agent-board' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     await userEvent.click(button);
-    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('is a disabled "No projects" entry when there are none', async () => {
@@ -114,7 +114,7 @@ describe('ProjectSwitcher', () => {
       <ProjectSwitcher projects={PROJECTS} activeProjectId={'f'.repeat(32)} onSelect={() => {}} />,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Choose a project' }));
-    for (const item of screen.getAllByRole('menuitemradio')) {
+    for (const item of screen.getAllByRole('radio')) {
       expect(item.getAttribute('aria-checked')).toBe('false');
     }
   });
@@ -123,7 +123,7 @@ describe('ProjectSwitcher', () => {
     selectLocale('ja');
     render(<ProjectSwitcher projects={PROJECTS} activeProjectId={null} onSelect={() => {}} />);
     await userEvent.click(screen.getByRole('button', { name: 'プロジェクトを選択' }));
-    expect(within(screen.getByRole('menu')).getByText('プロジェクト')).toBeTruthy();
+    expect(within(screen.getByRole('dialog')).getByText('プロジェクト')).toBeTruthy();
   });
 
   it('keeps the full name of a long project as the accessible name and tooltip', async () => {
@@ -138,7 +138,7 @@ describe('ProjectSwitcher', () => {
     const button = screen.getByRole('button', { name });
     expect(button.getAttribute('title')).toBe(name);
     await userEvent.click(button);
-    expect(screen.getByRole('menuitemradio', { name }).getAttribute('title')).toBe(name);
+    expect(screen.getByRole('radio', { name }).getAttribute('title')).toBe(name);
   });
 
   it('lists a hundred projects in one scrolling menu', async () => {
@@ -151,7 +151,7 @@ describe('ProjectSwitcher', () => {
       <ProjectSwitcher projects={many} activeProjectId={many[0]?.id ?? null} onSelect={() => {}} />,
     );
     await userEvent.click(trigger());
-    expect(screen.getAllByRole('menuitemradio')).toHaveLength(100);
-    expect(screen.getAllByRole('menu')).toHaveLength(1);
+    expect(screen.getAllByRole('radio')).toHaveLength(100);
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
   });
 });

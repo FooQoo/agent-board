@@ -1,0 +1,43 @@
+/* The drawer of ChoiceSurface: a column of equal rows. The rows take their height from the L button. */
+.modal.surface-modal.choice-surface {
+  width: 440px;
+}
+
+.modal.surface-modal.choice-surface .surface__body {
+  min-height: 0;
+}
+
+.choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* A row is as wide as the list and left aligned; a long label is cut, and the hint keeps its size. */
+.choice-list__row.choice-list__row {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 8px;
+  text-align: left;
+}
+
+.choice-list__check {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--r-accent);
+}
+
+.choice-list__label {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.choice-list__hint {
+  flex: none;
+  color: var(--r-muted);
+  font-size: 12px;
+}
