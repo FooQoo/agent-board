@@ -83,7 +83,7 @@ impl Board {
         fs::write(
             path,
             format!(
-                "---\nhistory: []\nquestions: [{}]\n---\nBody of #{task}\n",
+                "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\nhistory: []\nquestions: [{}]\n---\nBody of #{task}\n",
                 ids.join(", ")
             ),
         )

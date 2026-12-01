@@ -216,7 +216,7 @@ fn an_image_used_by_any_image_of_a_result_cannot_be_deleted() {
             NewTask {
                 title: "T".into(),
                 description:
-                    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n"
+                    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: true\n---\n"
                         .into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,

@@ -35,7 +35,7 @@ test('a task shows its ID, title, and update time', async ({ page }) => {
     lane(page, 'Todo').getByRole('button', { name: '#14 User Prepare the Windows build 10/02 10:08' }),
   ).toBeVisible();
   await expect(
-    lane(page, 'Todo').getByRole('button', { name: '#15 AI Write the setup guide 10/02 09:25' }),
+    lane(page, 'Todo').getByRole('button', { name: '#15 AI 0/1 Write the setup guide 10/02 09:25' }),
   ).toBeVisible();
   await expect(
     lane(page, 'Done').getByRole('button', { name: '#8 AI Initialize the board 10/02 09:48' }),
@@ -60,12 +60,12 @@ test('Doing tasks show Idle, Running, or Awaiting answer, and an awaiting-answer
 }) => {
   const doing = lane(page, 'Doing');
   await expect(
-    doing.getByRole('button', { name: '#11 AI Running Implement task moves 10/02 10:42' }),
+    doing.getByRole('button', { name: '#11 AI Running 0/1 Implement task moves 10/02 10:42' }),
   ).toBeVisible();
   await expect(
-    doing.getByRole('button', { name: '#13 AI Idle Check the board display 10/02 10:12' }),
+    doing.getByRole('button', { name: '#13 AI Idle 0/1 Check the board display 10/02 10:12' }),
   ).toBeVisible();
-  const pending = doing.getByRole('button', { name: /^#12 AI Awaiting answer Restore a board from JSON / });
+  const pending = doing.getByRole('button', { name: /^#12 AI Awaiting answer 0\/1 Restore a board from JSON / });
   await expect(pending).toBeVisible();
   // A pending question is answered in a dialog: its card holds only the button, not the question.
   await expect(pending.locator('..').getByRole('button', { name: 'Answer the question' })).toBeVisible();

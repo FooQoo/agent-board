@@ -330,7 +330,12 @@
             },
             {
               "id": "task-messages-messagenotice--notice-open",
-              "states": ["notice opened", "work continues note", "no blocked cards", "got it is the default"],
+              "states": [
+                "notice opened",
+                "work continues note",
+                "no blocked cards",
+                "got it is the default"
+              ],
               "interaction": true
             },
             {

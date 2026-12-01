@@ -90,9 +90,28 @@ fn a_task_can_have_only_a_final_plan_or_none_at_all() {
         json!([{"id": "RP-7", "content": "The report", "condition": "When done", "final": true, "deliveredResultVersion": null}]),
         "a given ID is kept"
     );
-    // A card that enters Todo always has a final plan: the store adds the default one.
+    // Creating the card keeps the plans as given; the store adds the default final plan when the
+    // card starts.
     let only_intermediate = "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\nresultPlans:\n  - content: A\n    condition: B\n---\n\nBody.\n";
     assert_eq!(add(home.path(), only_intermediate).0, 0);
+    assert_eq!(plans(&show(home.path(), "3")).as_array().unwrap().len(), 1);
+    let secret = connect_default_agent(home.path(), "Demo");
+    let (code, _, err) = rap_with_connection(
+        home.path(),
+        &secret,
+        &[
+            "--project",
+            "Demo",
+            "mv",
+            "3",
+            "doing",
+            "--actor",
+            "ai",
+            "--reason",
+            "Starting.",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
     let mixed = plans(&show(home.path(), "3"));
     assert_eq!(mixed.as_array().unwrap().len(), 2);
     assert_eq!(mixed[0]["final"], false);

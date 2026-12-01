@@ -37,7 +37,7 @@ function seed(project: string, cards: Seed[]): void {
     connectFixtureAgent(home, project);
     ids.set(`${project}:${title}`, added.task.id);
     if (lane === 'doing' || lane === 'done') cli(project, ['mv', String(added.task.id), 'doing', '--actor', 'ai', '--reason', 'Start']);
-    if (lane === 'done') cli(project, ['mv', String(added.task.id), 'done', '--actor', 'ai', '--reason', 'Finish']);
+    if (lane === 'done') cli(project, ['mv', String(added.task.id), 'done', '--actor', 'human', '--reason', 'Finish']);
   }
 }
 

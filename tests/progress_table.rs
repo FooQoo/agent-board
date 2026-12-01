@@ -80,8 +80,7 @@ fn add(home: &Path, title: &str, epic: Option<&str>) -> i64 {
         "ai",
         "--actor",
         "human",
-        "--desc",
-        CONDITION,
+        &format!("--desc={CONDITION}"),
         "--json",
     ];
     if let Some(epic) = epic {
@@ -375,7 +374,7 @@ fn the_json_has_paths_and_counts_but_no_body_or_history() {
     }
     let listed = &table["epics"][0]["tasks"][0];
     assert_eq!(listed["id"], task);
-    assert_eq!(listed["acceptance"], json!({"done": 0, "total": 0}));
+    assert_eq!(listed["acceptance"], json!({"done": 0, "total": 1}));
     for forbidden in ["body", "description", "history", "attachments", "evidence"] {
         assert!(listed.get(forbidden).is_none(), "task carries {forbidden}");
         assert!(

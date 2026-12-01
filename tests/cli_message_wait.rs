@@ -319,7 +319,10 @@ fn one_wait_follows_several_questions_to_the_last_answer() {
     let registered = waiter.next();
     assert_eq!(
         registered["questions"],
-        serde_json::json!([{"id": "Q-1"}, {"id": "Q-2"}])
+        serde_json::json!([
+            {"id": "Q-1", "kind": "decision"},
+            {"id": "Q-2", "kind": "decision"}
+        ])
     );
     let (code, _, err) = run(
         home.path(),

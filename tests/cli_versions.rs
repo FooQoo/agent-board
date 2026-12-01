@@ -60,8 +60,7 @@ fn add(home: &Path, title: &str, extra: &[&str]) -> i64 {
         "ai",
         "--actor",
         "human",
-        "--desc",
-        CONDITION,
+        &format!("--desc={CONDITION}"),
     ];
     args.extend(extra);
     run(home, &args)["task"]["id"].as_i64().unwrap()
@@ -190,8 +189,7 @@ fn add_stores_the_concrete_release_version_and_refuses_without_one() {
             "ai",
             "--actor",
             "human",
-            "--desc",
-            CONDITION,
+            &format!("--desc={CONDITION}"),
             "--release-version",
         ],
     );

@@ -23,11 +23,11 @@ use assert_cmd::Command;
 
 static SERIAL: Mutex<()> = Mutex::new(());
 
-/// Tests share the process table, so they run one at a time.
-/// A TASK.md body the file store accepts (the required headings and one completion condition).
-const BODY: &str =
-    "---\nacceptance:\n  - id: AC-1\n    text: Done.\n    done: false\n---\n\nDetails\n";
+/// A TASK.md body the file store accepts, as one `--desc=` argument because a separate value may not start with `-`.
+const DESC_ARG: &str =
+    "--desc=---\nacceptance:\n  - id: AC-1\n    text: Done.\n    done: false\n---\n\nDetails\n";
 
+/// Tests share the process table, so they run one at a time.
 fn serial() -> MutexGuard<'static, ()> {
     SERIAL.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -60,8 +60,8 @@ fn run(home: &Path, args: &[&str]) -> Output {
         Some("add") => {
             args.extend(["--assignee", "ai", "--actor", "human"]);
             // An AI card that leaves the Backlog needs an acceptance condition.
-            if !args.contains(&"--desc") {
-                args.extend(["--desc", BODY]);
+            if !args.iter().any(|arg| arg.starts_with("--desc")) {
+                args.push(DESC_ARG);
             }
         }
         Some("mv") => args.extend(["--actor", "ai", "--reason", "test change"]),
@@ -376,7 +376,7 @@ fn a_write_that_changes_the_board_notifies_the_running_serve() {
     let fake = FakeServe::start(home.path());
     let commands: &[&[&str]] = &[
         &["add", "First task"],
-        &["add", "Second task", "--desc", BODY],
+        &["add", "Second task", DESC_ARG],
         &["edit", "1", "--title", "Renamed"],
         &["mv", "1", "doing"],
         &["state", "1", "running"],

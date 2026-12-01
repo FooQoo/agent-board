@@ -63,7 +63,8 @@ const TASK: [&str; 5] = ["--assignee", "ai", "--actor", "human", "--json"];
 fn add_task(home: &Path, project: &str, title: &str) -> Value {
     let mut args = vec!["--project", project, "add", title];
     args.extend(TASK);
-    args.extend(["--desc", WITH_CONDITION]);
+    let desc_arg = format!("--desc={WITH_CONDITION}");
+    args.push(&desc_arg);
     stdout_json(rap(home, &args))
 }
 

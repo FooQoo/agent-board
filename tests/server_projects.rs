@@ -410,7 +410,7 @@ fn serve_reconciles_existing_completed_tasks_and_rechecks_external_task_edits() 
             &project,
             NewTask {
                 title: title.into(),
-                description: "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nWork.\n".into(),
+                description: "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: true\n---\n\nWork.\n".into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,
@@ -426,6 +426,13 @@ fn serve_reconciles_existing_completed_tasks_and_rechecks_external_task_edits() 
         .unwrap();
     for id in [existing.id, edited.id, pending_task.id] {
         record_final(&store, &project, id);
+    }
+    // A final result is held while a condition is open, so the two cards that a person finishes
+    // later have their condition unchecked after the result is saved.
+    for id in [edited.id, pending_task.id] {
+        store
+            .set_acceptance_done(&project, id, "AC-1", false, t(2))
+            .unwrap();
     }
     let request = qa::ask_choices(
         &store,
@@ -1118,8 +1125,7 @@ fn a_cli_change_reaches_an_open_event_stream_after_ready() {
             "ai",
             "--actor",
             "human",
-            "--desc",
-            "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nWork.\n",
+            "--desc=---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nWork.\n",
         ],
     );
     assert_eq!(code, 0, "{err}");
@@ -1263,8 +1269,7 @@ fn a_cli_change_notifies_the_server_of_the_same_data_area_only() {
             "ai",
             "--actor",
             "human",
-            "--desc",
-            "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nWork.\n",
+            "--desc=---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nWork.\n",
         ],
     );
     assert_eq!(code, 0, "{err}");

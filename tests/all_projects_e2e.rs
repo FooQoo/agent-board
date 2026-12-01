@@ -182,8 +182,7 @@ fn add(home: &Path, project: &str, title: &str, assignee: &str) {
             assignee,
             "--actor",
             "human",
-            "--desc",
-            &valid_body(&format!("about {title}")),
+            &format!("--desc={}", valid_body(&format!("about {title}"))),
         ],
     ));
 }

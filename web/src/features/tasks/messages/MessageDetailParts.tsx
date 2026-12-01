@@ -71,8 +71,10 @@ export function BackButton({ onBack }: { onBack: () => void }) {
 }
 
 /** The tasks an open message holds back. */
-export function BlocksNote({ tasks }: { tasks: readonly number[] }) {
+export function BlocksNote({ tasks, notice }: { tasks: readonly number[]; notice?: boolean }) {
   const { t } = useTranslation();
+  // A notice holds nothing back, so it does not say the cards stay blocked.
+  if (notice || tasks.length === 0) return null;
   const ids = tasks.map((id) => `#${id}`).join(' ');
   return <p className="message-detail__blocks">{t('messages.detail.blocks', { tasks: ids })}</p>;
 }

@@ -265,6 +265,9 @@ fn only_lane_changes_update_task_status_changed_at() {
         .unwrap()
         .value;
     assert_eq!(edited.task_status_changed_at, at(2));
+    store
+        .set_acceptance_done(&project, task.id, "AC-1", true, at(5))
+        .unwrap();
     let done = store
         .move_work_task(&project, task.id, Column::Done, ctx(), at(6))
         .unwrap()

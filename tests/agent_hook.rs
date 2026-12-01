@@ -36,8 +36,7 @@ fn hook_adds_the_progress_table_for_supported_events_without_mutating_data() {
                 "ai",
                 "--actor",
                 "human",
-                "--desc",
-                "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nDo it.\n",
+                "--desc=---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nDo it.\n",
             ])
             .output()
             .unwrap();

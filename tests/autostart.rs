@@ -229,8 +229,7 @@ fn commands_that_do_not_need_the_server_start_none() {
             "ai",
             "--actor",
             "human",
-            "--desc",
-            AC_BODY,
+            &format!("--desc={AC_BODY}"),
         ],
         vec!["--project", "Auto", "ls"],
         vec!["--project", "Auto", "progress"],
@@ -270,8 +269,7 @@ fn a_question_that_waits_starts_the_server_before_it_is_saved() {
         "ai",
         "--actor",
         "human",
-        "--desc",
-        AC_BODY,
+        &format!("--desc={AC_BODY}"),
     ]);
     assert!(added.status.success(), "{added:?}");
     let asked = board.run(&[

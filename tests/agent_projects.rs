@@ -73,8 +73,7 @@ fn add_task(home: &Path, project: &str, title: &str) {
             "ai",
             "--actor",
             "human",
-            "--desc",
-            "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n",
+            "--desc=---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n",
         ],
     ));
 }

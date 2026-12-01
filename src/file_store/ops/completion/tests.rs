@@ -96,8 +96,38 @@ impl Fixture {
             .map(drop)
     }
 
+    /// Record a final result on a card whose conditions may still be open. The final-result gate
+    /// holds such a result, so check every condition for the moment of recording and reopen the
+    /// ones that were open afterwards: the card ends up with a final result and its original
+    /// conditions, as it would after a person unchecked a condition.
     pub(super) fn final_result(&self, id: i64, when: chrono::DateTime<Utc>) {
+        let path = self.path(id);
+        let before = std::fs::read_to_string(&path).unwrap();
+        let open: Vec<usize> = before
+            .lines()
+            .enumerate()
+            .filter(|(_, line)| line.trim() == "done: false")
+            .map(|(index, _)| index)
+            .collect();
+        if open.is_empty() {
+            self.try_final_result(id, when).unwrap();
+            return;
+        }
+        std::fs::write(&path, before.replace("done: false", "done: true")).unwrap();
         self.try_final_result(id, when).unwrap();
+        let after = std::fs::read_to_string(&path).unwrap();
+        let reopened: Vec<String> = after
+            .lines()
+            .enumerate()
+            .map(|(index, line)| {
+                if open.contains(&index) {
+                    line.replace("done: true", "done: false")
+                } else {
+                    line.to_owned()
+                }
+            })
+            .collect();
+        std::fs::write(&path, reopened.join("\n") + "\n").unwrap();
     }
 
     fn path(&self, id: i64) -> PathBuf {

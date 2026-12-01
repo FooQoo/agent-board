@@ -33,8 +33,7 @@ fn add(home: &Path, title: &str, epic: Option<&str>) {
         "--actor",
         "ai",
         "--backlog",
-        "--desc",
-        WITH_CONDITION,
+        &format!("--desc={WITH_CONDITION}"),
     ];
     if let Some(epic) = epic {
         args.extend(["--epic", epic]);
@@ -68,8 +67,7 @@ fn fixture() -> tempfile::TempDir {
             "ai",
             "--epic",
             "HOTL",
-            "--desc",
-            WITH_CONDITION,
+            &format!("--desc={WITH_CONDITION}"),
         ],
     );
     add(home.path(), "E", Some("LATER"));

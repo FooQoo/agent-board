@@ -50,8 +50,7 @@ fn add_second_task(home: &Path) {
             "ai",
             "--actor",
             "human",
-            "--desc",
-            WITH_CONDITION,
+            &format!("--desc={WITH_CONDITION}"),
         ],
     );
     assert_eq!(code, 0, "{err}");
@@ -277,8 +276,7 @@ fn an_image_of_another_project_is_not_found_even_with_the_same_task_number() {
             "ai",
             "--actor",
             "human",
-            "--desc",
-            WITH_CONDITION,
+            &format!("--desc={WITH_CONDITION}"),
         ],
     );
     assert_eq!(code, 0, "{err}");

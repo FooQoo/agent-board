@@ -93,8 +93,7 @@ fn init_empties_the_named_project_and_keeps_its_id_name_and_task_number() {
             "ai",
             "--actor",
             "human",
-            "--desc",
-            body,
+            &format!("--desc={body}"),
         ])
         .assert()
         .success();

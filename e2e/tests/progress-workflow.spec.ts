@@ -106,7 +106,9 @@ test('project setup, progress hook, indefinite question, auto-Done, and AI write
     const taskFile = path.join(workspace(project, home).folder, 'tasks', String(publish), 'TASK.md');
     const taskBeforeAcceptance = readFileSync(taskFile, 'utf8');
     const taskWithAcceptance = taskBeforeAcceptance
-      .replace('Private task body for progress omission check.', 'Publish the approved release.');
+      .replace('Private task body for progress omission check.', 'Publish the approved release.')
+      // A final result is held while a condition is open, so the condition is done before it is recorded.
+      .replace('done: false', 'done: true');
     replaceFileAtomically(taskFile, taskWithAcceptance);
     rapOk(project, ['mv', String(publish), 'doing', '--actor', 'ai', '--reason', 'Preparing release'], home);
     // The card completes only once its final result is recorded and every planned result is delivered.
@@ -122,9 +124,7 @@ test('project setup, progress hook, indefinite question, auto-Done, and AI write
       return JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task.awaitingAnswer;
     }).toBe(true);
 
-    // Completing the condition cannot auto-Done a card while it is waiting for a human answer.
-    const taskWhilePending = readFileSync(taskFile, 'utf8');
-    replaceFileAtomically(taskFile, taskWhilePending.replace('done: false', 'done: true'));
+    // A card with its final result and every condition done is not moved to Done while it waits for a human answer.
     expect((await page.request.post(new URL('/api/notify', serve.url).toString())).status()).toBe(204);
     expect(JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task.acceptance)
       .toEqual([{ id: 'AC-1', text: 'Release plan confirmed', done: true }]);

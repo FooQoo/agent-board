@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use std::io::Cursor;
 use std::path::Path;
 
-const PLANS: &str = "---\nacceptance:\n  - id: AC-1\n    text: The report is complete\n    done: false\nresultPlans:\n  - content: A screenshot of the layout\n    condition: When the layout is fixed\n  - content: The working endpoint\n    condition: When the endpoint answers its first request\n  - content: The finished report\n    condition: When every condition is met\n    final: true\n---\n\nBody.\n";
+const PLANS: &str = "---\nacceptance:\n  - id: AC-1\n    text: The report is complete\n    done: true\nresultPlans:\n  - content: A screenshot of the layout\n    condition: When the layout is fixed\n  - content: The working endpoint\n    condition: When the endpoint answers its first request\n  - content: The finished report\n    condition: When every condition is met\n    final: true\n---\n\nBody.\n";
 
 /// Demo task #1 has only the default final plan; task #2 has three (RP-1, RP-2, and the final RP-3).
 fn board_with_plans(home: &Path) {

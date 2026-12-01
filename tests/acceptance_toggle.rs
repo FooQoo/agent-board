@@ -195,9 +195,11 @@ fn an_ai_task_moves_to_done_when_a_person_checks_the_last_condition() {
     let (home, pid, id) = setup("ai");
     let server = Running::start(home.path());
     assert_eq!(toggle(&server, &pid, id, "AC-1", true).status, 200);
+    assert_eq!(toggle(&server, &pid, id, "AC-2", true).status, 200);
     assert_eq!(status(home.path(), id), "doing");
     // The card completes when its final result is recorded, every planned result is delivered, and
-    // every condition is met: checking the last condition alone does not move it.
+    // every condition is met: checking the last condition alone does not move it, and a final
+    // result is held while a condition is open.
     let secret = common::connect_default_agent(home.path(), "Demo");
     let (code, _, err) = common::rap_with_connection(
         home.path(),
@@ -216,8 +218,6 @@ fn an_ai_task_moves_to_done_when_a_person_checks_the_last_condition() {
         ],
     );
     assert_eq!(code, 0, "{err}");
-    assert_eq!(status(home.path(), id), "doing");
-    assert_eq!(toggle(&server, &pid, id, "AC-2", true).status, 200);
     let deadline = Instant::now() + Duration::from_secs(20);
     while status(home.path(), id) != "done" {
         assert!(Instant::now() < deadline, "the task did not move to Done");

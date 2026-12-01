@@ -47,8 +47,7 @@ fn add(home: &Path, title: &str, epic: Option<&str>) -> i64 {
         "ai",
         "--actor",
         "human",
-        "--desc",
-        CONDITION,
+        &format!("--desc={CONDITION}"),
         "--json",
     ];
     if let Some(epic) = epic {

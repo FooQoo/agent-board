@@ -38,8 +38,8 @@ fn run_ok(home: &std::path::Path, args: &[&str]) {
 fn demo_project_connected(home: &std::path::Path) {
     let (code, _, err) = common::rap(home, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
-    assert!(try_connect_default_agent(home, "Demo").is_some());
     add_task(home, ALL_MET);
+    assert!(try_connect_default_agent(home, "Demo").is_some());
 }
 
 const UNMET: &str = "---\nacceptance:\n  - id: AC-1\n    text: The list is returned as JSON\n    done: true\n  - id: AC-2\n    text: Deletion asks for confirmation\n    done: false\n---\n\nBody.\n";

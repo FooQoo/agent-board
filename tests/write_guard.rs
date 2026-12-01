@@ -729,6 +729,10 @@ fn an_orchestrator_may_write_any_card_and_an_assigned_agent_still_may_not() {
     let _session_env = SESSION_ENV_LOCK.lock().unwrap();
     let fx = fx();
     let id = fx.task(Assignee::Ai);
+    // The card ends in Done by an agent below, which needs its condition met.
+    fx.store
+        .set_acceptance_done(&fx.project, id, "AC-1", true, t0())
+        .unwrap();
     let default_agent = fx.store.list_agents(&fx.project).unwrap()[0].id.clone();
     let other = fx
         .store

@@ -78,7 +78,7 @@ test('a waiting card opens its answer in a dialog; Later closes it without sendi
 
   // The card is Paused (the agent has not taken the answer in yet) without a button, and the answer is in the detail history.
   await expect(answerButton(page)).toHaveCount(0);
-  await expect(lane(page, 'Doing').getByRole('button', { name: /^#12 AI Paused Restore a board from JSON / })).toBeVisible();
+  await expect(lane(page, 'Doing').getByRole('button', { name: /^#12 AI Paused 0\/1 Restore a board from JSON / })).toBeVisible();
   await panel.getByRole('tab', { name: /^History/ }).click();
   const newest = panel.getByRole('tabpanel').getByRole('listitem').first();
   await expect(newest).toContainText('Do not migrate.');
