@@ -10,7 +10,7 @@
           "stories": [
             {
               "id": "epic-run-epicruncontrol--idle",
-              "states": ["enabled", "run now button", "no status line"],
+              "states": ["no start button", "no status line"],
               "interaction": true
             },
             {
@@ -19,13 +19,18 @@
               "interaction": true
             },
             {
+              "id": "epic-run-epicruncontrol--agent-not-set",
+              "states": ["agent not set", "first execution agent"],
+              "interaction": true
+            },
+            {
               "id": "epic-run-epicruncontrol--no-agent",
-              "states": ["disabled", "no agent reason"],
+              "states": ["no agent reason"],
               "interaction": true
             },
             {
               "id": "epic-run-epicruncontrol--running",
-              "states": ["running", "stop button", "current card line"],
+              "states": ["running", "current card line", "agent locked"],
               "interaction": true
             },
             {
@@ -35,7 +40,7 @@
             },
             {
               "id": "epic-run-epicruncontrol--stopped-for-question",
-              "states": ["stopped", "question reason", "continue button"],
+              "states": ["stopped", "question reason"],
               "interaction": false
             },
             {
@@ -55,7 +60,7 @@
             },
             {
               "id": "epic-run-epicruncontrol--nothing-left",
-              "states": ["nothing left", "disabled"],
+              "states": ["nothing left"],
               "interaction": false
             },
             {
@@ -64,7 +69,7 @@
               "interaction": false
             },
             {
-              "id": "epic-run-epicruncontrol--start-failed",
+              "id": "epic-run-epicruncontrol--agent-change-failed",
               "states": ["error", "server reason"],
               "interaction": false
             },
@@ -75,12 +80,12 @@
             },
             {
               "id": "epic-run-epicruncontrol--japanese",
-              "states": ["japanese locale", "continue button"],
+              "states": ["japanese locale", "dark"],
               "interaction": false
             },
             {
               "id": "epic-run-epicruncontrol--narrow",
-              "states": ["narrow width", "wrapping"],
+              "states": ["narrow width", "phone 320", "wrapping"],
               "interaction": false
             }
           ]
