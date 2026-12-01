@@ -34,7 +34,9 @@ mod own;
 mod policy;
 mod probe;
 mod said;
+mod shell;
 mod steer;
+mod told;
 mod transport;
 
 use std::sync::Arc;

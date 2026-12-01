@@ -20,6 +20,9 @@ pub(super) enum What {
     UsageLimitGap,
     /// A cancelled turn ends as a stop reason, not as the CLI's echo and an error.
     CancelledTurn,
+    /// After a turn with a denied request, the client starts one more turn that tells the
+    /// agent what was denied; the recording ends before that turn does.
+    DenialFollowUp,
 }
 
 pub(super) struct Rule {
@@ -73,6 +76,12 @@ pub(super) const RULES: &[Rule] = &[
         what: What::CancelledTurn,
         reason: "After an interrupt Claude prints the interruption as a note and a result that is an error; over ACP the turn ends with the stop reason cancelled, which the log shows as the end of the turn, not as an error.",
     },
+    Rule {
+        provider: Provider::ClaudeCode,
+        scenario: "denied-command",
+        what: What::DenialFollowUp,
+        reason: "The board's ACP client tells an agent what it denied and what it may run instead in one more turn, so an agent that ended its turn on the denial can carry on; the CLI driver has no such turn, and the recording ends as that turn starts.",
+    },
 ];
 
 fn allowed(provider: Provider, scenario: &str, what: What) -> bool {
@@ -107,7 +116,14 @@ pub(super) fn events(
     if allowed(provider, scenario, What::DuplicateFailure) {
         legacy.dedup_by(|a, b| a == "Status | Error" && b == "Status | Error");
     }
-    let _ = adapter;
+    if allowed(provider, scenario, What::DenialFollowUp)
+        && adapter
+            .last()
+            .is_some_and(|line| line == "Status | TurnStarted")
+        && adapter.len() > legacy.len()
+    {
+        adapter.pop();
+    }
 }
 
 pub(super) fn turns_differ(

@@ -17,6 +17,8 @@ use crate::agent::connection_store::SECRET_ENV;
 use crate::rap::{RapStore, SessionPhase};
 
 mod command;
+mod denial;
+mod end;
 mod orphan;
 mod resume;
 mod signals;
@@ -38,6 +40,8 @@ struct LiveAttempt {
     /// The driver the child was launched with, and whether it runs live.
     driver: &'static dyn LiveDriver,
     live: bool,
+    /// What the run could have left behind, as it was when it started.
+    progress: denial::Progress,
 }
 
 /// Real subprocess adapter that spawns `codex` or `claude` per RAP attempt. The child writes
@@ -96,19 +100,6 @@ impl CliProviderAdapter {
         self.stop_grace = grace;
         self
     }
-
-    fn close_connection(&self, claim: &Claim) {
-        if let Some(sessions) = &self.sessions {
-            sessions.close(claim);
-        }
-    }
-
-    fn record_end(&self, claim: &Claim, exit_code: Option<i32>, denied: &[String]) {
-        self.close_connection(claim);
-        if let Some(store) = &self.store {
-            let _ = store.record_board_run_end(claim.work_id, now_secs(), exit_code, denied);
-        }
-    }
 }
 
 impl ProviderAdapter for CliProviderAdapter {
@@ -144,6 +135,8 @@ impl ProviderAdapter for CliProviderAdapter {
         } = self.launch(request, &prompt);
         let prompt = first_message.unwrap_or(prompt);
         note_fallback(&mut out, fallback.as_deref());
+        // Before the child starts, so nothing it does is counted as already there.
+        let progress = self.progress(&request.claim);
         let mut command = Command::new(&cmd.program);
         command
             .args(&cmd.args)
@@ -215,6 +208,7 @@ impl ProviderAdapter for CliProviderAdapter {
                 closer,
                 driver,
                 live,
+                progress,
             },
         );
         Ok(LaunchHandle {
@@ -257,11 +251,14 @@ impl ProviderAdapter for CliProviderAdapter {
                 let output = entry.observed.plan_text();
                 let auth_required = entry.observed.auth_required.load(Ordering::SeqCst);
                 let denied = entry.observed.denied();
-                let exit_code = entry.observed.recorded_exit(status.code());
                 let clean =
                     entry
                         .driver
                         .exited_clean(entry.live, status.success(), &entry.observed);
+                if clean {
+                    self.check_denial_stop(claim, &entry.progress, &entry.observed);
+                }
+                let exit_code = entry.observed.recorded_exit(status.code());
                 let native_id = self.id_after_end(claim, clean, &entry.observed, native_id);
                 live.remove(&claim.attempt_id.0);
                 self.record_end(claim, exit_code, &denied);

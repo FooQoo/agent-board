@@ -349,10 +349,35 @@ fn permission_requests_are_answered_from_the_allowed_tools_table(provider: Provi
     assert!(lines[1].starts_with("git push --force =>") && lines[1].contains("\"reject\""));
     assert!(lines[2].starts_with("git status =>") && lines[2].contains("allow-once"));
     let run = board.run_state();
-    assert_eq!(run["exitCode"], 0, "{run}");
     assert!(
         run.to_string().contains("Bash"),
         "denied tool recorded: {run}"
+    );
+    // The agent is told once what was denied and what it may run instead, in a turn of its own.
+    let log = board.board_log();
+    let told = log
+        .lines()
+        .filter(|l| {
+            l.contains("session/prompt") && l.contains("The board denied some of your requests")
+        })
+        .count();
+    assert_eq!(told, 1, "{log}");
+    // The run did nothing but meet a denial: no commit and no progress record. It is not a
+    // finished run, and its log and the card's history say what was denied and why.
+    assert_eq!(run["exitCode"], 1, "{run}");
+    assert!(
+        log.contains("The run stopped because the board denied a request"),
+        "{log}"
+    );
+    let task = std::fs::read_to_string(board._home.path().join(format!(
+        "shared/projects/{}/tasks/{}/TASK.md",
+        board.project, board.card
+    )))
+    .unwrap();
+    assert!(
+        task.contains("The run stopped because the board denied a request")
+            && task.contains("git push --force"),
+        "{task}"
     );
 }
 

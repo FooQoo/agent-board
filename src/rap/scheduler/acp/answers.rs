@@ -1,5 +1,8 @@
 //! The reply to one `session/request_permission`: the policy's verdict, as the option of the
-//! kind the adapter offered, and a denied tool recorded on the run.
+//! kind the adapter offered, and a denied tool recorded on the run, in its log, and in the
+//! reply's `_meta.rap.denied` for an agent that reads it.
+
+use std::path::Path;
 
 use agent_client_protocol::v1::schema::{
     PermissionOptionKind, RequestPermissionOutcome, RequestPermissionRequest,
@@ -7,9 +10,37 @@ use agent_client_protocol::v1::schema::{
 };
 use serde_json::Value;
 
-use super::policy::{Kind, Verdict, decide};
+use super::policy::{Denial, Kind, Verdict, allowed_commands, decide};
+use super::transport::notice;
 use crate::rap::SessionPhase;
-use crate::rap::scheduler::output::Observed;
+use crate::rap::scheduler::output::{DeniedCall, Observed};
+
+/// The longest command a message quotes; a longer one is cut.
+const QUOTED_CHARS: usize = 200;
+
+/// `subject`, cut to `QUOTED_CHARS` characters.
+pub(super) fn quoted(subject: &str) -> String {
+    let mut chars = subject.chars();
+    let head: String = chars.by_ref().take(QUOTED_CHARS).collect();
+    if chars.next().is_some() {
+        format!("{head}…")
+    } else {
+        head
+    }
+}
+
+/// What the agent and the run log are told about a denial: what was denied, why, and what
+/// the session may run instead.
+pub(super) fn denial_text(call: &DeniedCall) -> String {
+    format!(
+        "This was not allowed: `{}` ({}). The board allows these commands, one at a time, \
+         without chaining, pipes or redirection outside quotes: {}. Reading and searching \
+         files with your own tools is always allowed.",
+        quoted(&call.subject),
+        call.english,
+        allowed_commands().join(", "),
+    )
+}
 
 /// The agent's own name for the tool (see `runlog::tool_name_in_meta`), when it gives one.
 fn tool_name(meta: Option<&serde_json::Map<String, Value>>) -> Option<String> {
@@ -17,11 +48,13 @@ fn tool_name(meta: Option<&serde_json::Map<String, Value>>) -> Option<String> {
 }
 
 /// Answer `request` for a session in `phase`. The adapter's options are chosen by kind, never
-/// by position or name; a request with no option of the wanted kind is cancelled.
+/// by position or name; a request with no option of the wanted kind is cancelled. A denial is
+/// written to `log` as a notice, when there is one.
 pub(super) fn answer(
     phase: SessionPhase,
     observed: &Observed,
     request: &RequestPermissionRequest,
+    log: Option<&Path>,
 ) -> RequestPermissionResponse {
     let fields = &request.tool_call.fields;
     let kind = serde_json::to_value(fields.kind)
@@ -45,15 +78,10 @@ pub(super) fn answer(
             PermissionOptionKind::RejectAlways,
         ],
     };
-    if let Verdict::Deny(name) = &verdict {
-        let mut tools = observed
-            .denied_tools
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        if !tools.contains(name) {
-            tools.push(name.clone());
-        }
-    }
+    let denied = match &verdict {
+        Verdict::Deny(denial) => Some(record(observed, denial, log)),
+        Verdict::Allow => None,
+    };
     let chosen = wanted.iter().find_map(|kind| {
         request
             .options
@@ -64,7 +92,42 @@ pub(super) fn answer(
     let outcome = chosen.map_or(RequestPermissionOutcome::Cancelled, |id| {
         RequestPermissionOutcome::Selected(SelectedPermissionOutcome::new(id))
     });
-    RequestPermissionResponse::new(outcome)
+    let response = RequestPermissionResponse::new(outcome);
+    match denied {
+        Some(text) => {
+            let mut meta = serde_json::Map::new();
+            meta.insert("rap".into(), serde_json::json!({ "denied": text }));
+            response.meta(meta)
+        }
+        None => response,
+    }
+}
+
+/// Record a denial on the run and in its log; the text the agent is told.
+fn record(observed: &Observed, denial: &Denial, log: Option<&Path>) -> String {
+    let mut tools = observed
+        .denied_tools
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if !tools.contains(&denial.tool) {
+        tools.push(denial.tool.clone());
+    }
+    drop(tools);
+    let call = DeniedCall {
+        subject: denial.subject.clone(),
+        english: denial.reason.english(),
+        japanese: denial.reason.japanese(),
+    };
+    let text = denial_text(&call);
+    if let Some(log) = log {
+        notice(log, "warning", &text);
+    }
+    observed
+        .denials
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .push(call);
+    text
 }
 
 #[cfg(test)]
@@ -156,7 +219,7 @@ mod tests {
         for (tool, phase, option, denied) in table {
             for provider in ["claude", "codex", "bare"] {
                 let observed = Observed::default();
-                let response = answer(phase, &observed, &request(provider, &tool));
+                let response = answer(phase, &observed, &request(provider, &tool), None);
                 assert_eq!(decision(&response), option, "{provider} {tool} {phase:?}");
                 let tools = observed.denied_tools.lock().unwrap().clone();
                 let expected: Vec<String> = denied.iter().map(|d| (*d).to_owned()).collect();
@@ -174,11 +237,61 @@ mod tests {
         }))
         .unwrap();
         let observed = Observed::default();
-        let response = answer(SessionPhase::Execution, &observed, &request);
+        let response = answer(SessionPhase::Execution, &observed, &request, None);
         assert_eq!(decision(&response), "reject");
         assert_eq!(
             *observed.denied_tools.lock().unwrap(),
             vec!["WebFetch".to_owned()]
         );
+    }
+
+    #[test]
+    fn a_denial_is_logged_and_told_to_the_agent_with_what_is_allowed() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("attempt.jsonl");
+        let observed = Observed::default();
+        // The search Antigravity ran is allowed now, so the denied one is a piped variant.
+        let allowed = json!({"kind": "execute",
+            "command": r#"rg -n "board_run_start|start_card_run" src/ tests/"#});
+        let response = answer(
+            SessionPhase::Execution,
+            &observed,
+            &request("bare", &allowed),
+            Some(&log),
+        );
+        assert_eq!(decision(&response), "allow");
+        assert!(response.meta.is_none());
+        assert!(observed.denials().is_empty());
+
+        let piped = json!({"kind": "execute", "command": "rg -n x src | head"});
+        let response = answer(
+            SessionPhase::Execution,
+            &observed,
+            &request("bare", &piped),
+            Some(&log),
+        );
+        assert_eq!(decision(&response), "reject");
+        let told = response.meta.as_ref().unwrap()["rap"]["denied"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert!(told.contains("`rg -n x src | head`"), "{told}");
+        assert!(told.contains("outside quotes"), "{told}");
+        assert!(told.contains("rg, grep"), "{told}");
+        let denials = observed.denials();
+        assert_eq!(denials.len(), 1);
+        assert_eq!(denials[0].subject, "rg -n x src | head");
+        let written = std::fs::read_to_string(&log).unwrap();
+        assert!(written.contains(r#""rap":"notice""#), "{written}");
+        assert!(written.contains("rg -n x src | head"), "{written}");
+    }
+
+    #[test]
+    fn a_long_command_is_cut_in_the_message() {
+        let long = "a".repeat(300);
+        let cut = quoted(&long);
+        assert_eq!(cut.chars().count(), 201);
+        assert!(cut.ends_with('…'));
+        assert_eq!(quoted("short"), "short");
     }
 }

@@ -35,6 +35,7 @@ use super::limit::usage_limit_until;
 use super::open::{Way, way};
 use super::said::keep_text;
 use super::steer::steer;
+use super::told::Told;
 use super::transport::notice;
 use crate::agent::turn_context::BoardTurn;
 use crate::providers::ResumeMode;
@@ -93,6 +94,7 @@ pub(super) async fn run(
     } = wiring;
     let denied = observed.clone();
     let said = observed.clone();
+    let log = session.log.clone();
     Client
         .v1()
         .name("rap")
@@ -105,7 +107,7 @@ pub(super) async fn run(
         )
         .on_receive_request(
             async move |request: RequestPermissionRequest, responder, _cx| {
-                responder.respond(answer(phase, &denied, &request))
+                responder.respond(answer(phase, &denied, &request, Some(&log)))
             },
             agent_client_protocol::on_receive_request!(),
         )
@@ -186,8 +188,10 @@ async fn drive(
     let mut turn: Fuse<BoxFuture<'static, agent_client_protocol::Result<PromptResponse>>> =
         idle_turn();
     let mut running = false;
+    let mut told = Told::new(session.phase);
     loop {
         if !running && let Some(text) = queue.pop_front() {
+            told.turn_starts(observed);
             observed.turn_active.store(true, Ordering::SeqCst);
             observed
                 .last_turn_event_ms
@@ -218,6 +222,7 @@ async fn drive(
                     .store(now_millis(), Ordering::SeqCst);
                 match response {
                     Ok(_) => {
+                        told.after_turn(observed, &session.log, &mut queue);
                         observed.turns_ended.fetch_add(1, Ordering::SeqCst);
                     }
                     Err(error) => {
