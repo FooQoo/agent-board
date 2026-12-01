@@ -194,6 +194,7 @@ impl FileStore {
             simple_request: None,
             onboarding_sample: None,
             planned_version: release_notes_version.clone(),
+            held_final: None,
             release_notes_version,
             agent_id: if new.assignee == crate::domain::Assignee::Ai {
                 super::super::assignment::new_task_agent_id_locked(

@@ -29,6 +29,9 @@ impl CliError {
                 "Pick a plan whose deliveredResultVersion is null, or record the result without --plan."
                     .into()
             }
+            CliError::FinalResultHeld { question_id, .. } => format!(
+                "Nothing was recorded. Wait for the answer with \"rap message wait {question_id}\", or meet the conditions and record the final result again. Do not retry in a loop."
+            ),
             CliError::TaskArchived { .. } => "Restore the task before editing it.".into(),
             CliError::TaskNotArchived { .. } => "Only an archived task can be deleted here.".into(),
             CliError::NoReleaseVersion => {

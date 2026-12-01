@@ -12,6 +12,7 @@ impl CliError {
             CliError::TaskNotFound { .. } => "task_not_found",
             CliError::ResultPlanNotFound { .. } => "result_plan_not_found",
             CliError::ResultPlanDelivered { .. } => "result_plan_delivered",
+            CliError::FinalResultHeld { .. } => "final_result_held",
             CliError::TaskArchived { .. } => "task_archived",
             CliError::TaskNotArchived { .. } => "task_not_archived",
             CliError::NoReleaseVersion => "no_release_version",
@@ -101,7 +102,7 @@ impl CliError {
             CliError::TaskNotFound { .. }
             | CliError::MessageNotFound { .. }
             | CliError::ResultPlanNotFound { .. } => 3,
-            CliError::ResultPlanDelivered { .. } => 1,
+            CliError::ResultPlanDelivered { .. } | CliError::FinalResultHeld { .. } => 1,
             CliError::InvalidArgument { .. } | CliError::InvalidValue { .. } => 2,
             CliError::NoteTargetClosed { .. } => 2,
             CliError::InvalidDomain => 2,

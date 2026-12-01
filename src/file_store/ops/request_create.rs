@@ -117,6 +117,7 @@ impl FileStore {
             release_notes_version: None,
             release_completed_at: None,
             planned_version: None,
+            held_final: None,
             agent_id: super::assignment::new_task_agent_id_locked(
                 shared,
                 &project_dir,

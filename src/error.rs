@@ -59,6 +59,13 @@ pub enum CliError {
         plan: String,
         version: u32,
     },
+    /// `result add --final` while the task has unmet acceptance conditions: the final result is
+    /// held, not saved, and `question_id` asks the person what to do with the conditions.
+    FinalResultHeld {
+        id: i64,
+        question_id: String,
+        unmet: Vec<String>,
+    },
     TaskArchived {
         id: i64,
     },

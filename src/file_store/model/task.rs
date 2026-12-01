@@ -4,7 +4,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use super::{HistoryRecord, RequestAnswer};
+use super::{HeldFinal, HistoryRecord, RequestAnswer};
 use crate::domain::{Assignee, Attachment, AttachmentInput, Column, Draft, RunState, TaskResult};
 use crate::file_store::onboarding_model::OnboardingSample;
 
@@ -60,6 +60,9 @@ pub struct TaskFile {
     /// `plannedVersion` key of TASK.md, not in `task.json`.
     #[serde(default)]
     pub planned_version: Option<String>,
+    /// The final result held back while acceptance conditions are unmet; see `HeldFinal`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_final: Option<HeldFinal>,
     /// The agent (`A-<n>`) that owns the task; `None` for an unassigned card and for every card
     /// of a person.
     pub agent_id: Option<String>,
@@ -153,6 +156,9 @@ pub struct TaskMetadata {
     /// The changes of that field. Read and ignored; never written again.
     #[serde(default, skip_serializing)]
     pub planned_version_changes: Option<serde_json::Value>,
+    /// See `TaskFile::held_final`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_final: Option<HeldFinal>,
     /// See `TaskFile::agent_id`. Always written, `null` when there is none.
     pub agent_id: Option<String>,
     /// See `TaskFile::assignment_generation`.
@@ -204,6 +210,7 @@ impl From<&TaskFile> for TaskMetadata {
             release_completed_at: task.release_completed_at,
             planned_version: None,
             planned_version_changes: None,
+            held_final: task.held_final.clone(),
             agent_id: task.agent_id.clone(),
             assignment_generation: task.assignment_generation,
             run_connection_id: task.run_connection_id.clone(),
@@ -241,6 +248,7 @@ impl TaskMetadata {
             release_notes_version: self.release_notes_version,
             release_completed_at: self.release_completed_at,
             planned_version: None,
+            held_final: self.held_final,
             agent_id: self.agent_id,
             assignment_generation: self.assignment_generation,
             run_connection_id: self.run_connection_id,

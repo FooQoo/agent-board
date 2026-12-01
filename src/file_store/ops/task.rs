@@ -8,7 +8,10 @@ mod delete;
 mod draft;
 mod edit;
 mod edit_images;
+mod final_gate;
+mod final_gate_answer;
 mod result;
+mod result_record;
 mod result_text;
 mod saved;
 

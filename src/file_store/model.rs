@@ -6,11 +6,13 @@
 
 mod attachment;
 mod epic;
+mod held_final;
 mod task;
 mod task_view;
 
 pub use self::attachment::*;
 pub use self::epic::*;
+pub use self::held_final::*;
 pub use self::task::*;
 pub use self::task_view::*;
 

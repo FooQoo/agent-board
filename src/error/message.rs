@@ -24,6 +24,14 @@ impl CliError {
                     "result plan {plan} of task #{id} is already delivered by result v{version}."
                 )
             }
+            CliError::FinalResultHeld {
+                id,
+                question_id,
+                unmet,
+            } => format!(
+                "the final result of task #{id} was held because acceptance conditions are not met ({}); question {question_id} asks the person what to do.",
+                unmet.join(", ")
+            ),
             CliError::TaskArchived { id } => format!("task #{id} is archived."),
             CliError::TaskNotArchived { id } => format!("task #{id} is not archived."),
             CliError::NoReleaseVersion => "the project has no release version.".into(),
