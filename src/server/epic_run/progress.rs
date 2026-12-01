@@ -66,6 +66,10 @@ pub(crate) fn build(
     }
 }
 
+/// The most cards whose conditions and results the instruction lists in full; a big epic's other
+/// cards are counted, so the instruction stays short.
+const CARDS_IN_FULL: usize = 40;
+
 fn lane_name(lane: Column) -> &'static str {
     match lane {
         Column::Backlog => "Backlog",
@@ -181,8 +185,16 @@ pub(crate) fn render(progress: &Progress) -> String {
          branch itself, not from anyone's memory; what could not be read says so. Where it differs \
          from what you remember, it wins.\n\n### The cards\n\n",
     );
-    for entry in &progress.cards {
+    for entry in progress.cards.iter().take(CARDS_IN_FULL) {
         card_lines(entry, &mut out);
+    }
+    if progress.cards.len() > CARDS_IN_FULL {
+        let rest = &progress.cards[CARDS_IN_FULL..];
+        let done = rest.iter().filter(|c| c.lane == Column::Done).count();
+        out.push_str(&format!(
+            "- {} more card(s), not listed here ({done} of them Done); read one with `rap show <id>`.\n",
+            rest.len()
+        ));
     }
     out.push_str("\n### The branch\n\n");
     match &progress.branch {
@@ -297,6 +309,26 @@ mod tests {
         assert!(text.contains("planned final result RP-1: registered; A short report"));
         assert!(text.contains("planned final result RP-1: not registered yet; A short report"));
         assert!(text.find("#10").unwrap() < text.find("#12").unwrap());
+    }
+
+    #[test]
+    fn a_big_epic_lists_its_first_cards_in_full_and_counts_the_rest() {
+        let mut big = facts();
+        for id in 100..160 {
+            big.order.push(id);
+            big.cards
+                .insert(id, card("More", Column::Todo, &[false], false));
+        }
+        let text = render(&build(
+            &big,
+            Fact::Known(branch()),
+            Fact::Known("log".into()),
+            false,
+        ));
+        // 2 cards of the plan and 38 more are in full; the other 22 are counted.
+        assert!(text.contains("- #137 More (Todo)"));
+        assert!(!text.contains("- #138 More (Todo)"));
+        assert!(text.contains("- 22 more card(s), not listed here (0 of them Done)"));
     }
 
     #[test]

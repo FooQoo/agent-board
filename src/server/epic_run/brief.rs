@@ -122,10 +122,14 @@ fn method(project: &str) -> String {
 fn checkpoints(publish: Publish) -> String {
     let mut text = String::from(
         "## At each checkpoint\n\n\
-         A checkpoint is a point where you have checked a card's acceptance conditions or \
-         registered one of its results. At each one:\n\n\
-         1. Commit what is done, with a conventional commit message and without any \
-         `#<number>` reference.\n",
+         A checkpoint is a point where a card's acceptance conditions are checked or one of its \
+         results is registered. Do it just before you check the last condition of a card or \
+         register its final result, and again after each other result you register. The final \
+         result of the last card completes the epic, and the board then ends this session \
+         within seconds, so for the last card the commit, the push, and the merge of `main` \
+         must be done before you register its final result. At each checkpoint:\n\n\
+         1. Commit what is done, with a conventional commit message and without any issue or \
+         pull request number.\n",
     );
     match publish {
         Publish::Off => text.push_str(
@@ -187,7 +191,7 @@ fn ending(publish: Publish, project: &str, epic_id: &str) -> String {
          1. Push the branch as at a checkpoint.\n\
          2. Open the pull request with `gh pr create{head}` (not a draft, unless the repository's \
          rules say otherwise), titled and described as the repository's AGENTS.md or CONTRIBUTING \
-         asks, with no `#<number>` references. Record its URL with `rap --project \"{project}\" \
+         asks, without issue or pull request numbers. Record its URL with `rap --project \"{project}\" \
          history add <id> --reason \"<PR URL>\" --actor ai` on the card whose plan it is.\n\
          3. Wait for CI in the foreground of this turn: run `gh pr checks <number> --watch` as an \
          ordinary command (never in the background, and never end your turn while you wait; your \
@@ -267,6 +271,17 @@ mod tests {
         }
         assert!(text.contains("Follow the plan; when you have to leave its order"));
         assert!(text.contains("message ask --no-wait"));
+    }
+
+    #[test]
+    fn the_last_commit_and_push_come_before_the_final_result_of_the_last_card() {
+        let cards = cards();
+        let text = brief(
+            &plan(&cards, false, None),
+            &input(false, Publish::Merge, &[]),
+        );
+        assert!(text.contains("must be done before you register its final result"));
+        assert!(!text.contains("#<number>"));
     }
 
     #[test]

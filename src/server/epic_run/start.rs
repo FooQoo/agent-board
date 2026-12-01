@@ -189,21 +189,22 @@ pub(crate) fn start(
             return Err(refused(format!("Card {id}: {reason}")));
         }
     }
-    // The agent does every card of the run, so the session's connection may write them. Giving
-    // one card the agent gives it every open card of the epic.
-    for id in &remaining {
-        if files.task(project, *id)?.agent_id.as_deref() != Some(agent_id.as_str()) {
-            files
-                .assign_task_agent(project, *id, Some(&agent_id), crate::clock::now())
-                .map_err(|error| match error {
-                    CliError::EpicCardRunning { id } => refused(format!("Card {id} is running.")),
-                    error => StartFail::Cli(error),
-                })?;
-        }
-    }
     let (project_name, repo) = resolve_project(&files, project)?;
     let workspace = card_workspace(state, &files, project, key, &facts.name, &repo)
         .map_err(|e| refused(e.reason))?;
+    // What the instruction says is read before the lock: git, `gh`, and the logs can be slow, and
+    // another start must not wait behind them.
+    let choice = choose_session(state, project, key, provider, &agent_id)?;
+    // A session that does not know the earlier runs is told what they did; a resumed one is not.
+    let new_session = !matches!(choice, SessionChoice::Resume(_));
+    let progress = render(&collect(
+        state,
+        project,
+        &facts,
+        key,
+        &workspace,
+        new_session,
+    ));
     let _guard = RUN_NOW_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(reason) = duplicate_run_blocker(state, project, key) {
         return Err(refused(reason));
@@ -219,7 +220,18 @@ pub(crate) fn start(
         Some(RunBlock::Busy(_)) | None => {}
         Some(RunBlock::Refused(reason)) => return Err(refused(reason)),
     }
-    let choice = choose_session(state, project, key, provider, &agent_id)?;
+    // Only a start that passed every check changes the cards. The agent does every card of the run, so the session's connection may write them. Giving
+    // one card the agent gives it every open card of the epic.
+    for id in &remaining {
+        if files.task(project, *id)?.agent_id.as_deref() != Some(agent_id.as_str()) {
+            files
+                .assign_task_agent(project, *id, Some(&agent_id), crate::clock::now())
+                .map_err(|error| match error {
+                    CliError::EpicCardRunning { id } => refused(format!("Card {id} is running.")),
+                    error => StartFail::Cli(error),
+                })?;
+        }
+    }
     let lines: Vec<CardLine> = remaining
         .iter()
         .map(|id| CardLine {
@@ -227,16 +239,6 @@ pub(crate) fn start(
             title: facts.cards[id].title.clone(),
         })
         .collect();
-    // A session that does not know the earlier runs is told what they did; a resumed one is not.
-    let new_session = !matches!(choice, SessionChoice::Resume(_));
-    let progress = render(&collect(
-        state,
-        project,
-        &facts,
-        key,
-        &workspace,
-        new_session,
-    ));
     let plan = Plan {
         project: &project_name,
         epic_id: epic.as_str(),

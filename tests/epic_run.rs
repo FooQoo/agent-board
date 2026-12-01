@@ -389,6 +389,14 @@ fn one_press_starts_one_session_in_one_worktree_with_every_card_in_order() {
     assert_eq!(board.view()["hasRun"], true);
     let (status, _) = board.send("POST", "/run", json!({}));
     assert_eq!(status, 409);
+    // A card of the epic cannot run on its own while the epic's run is going: that run does it.
+    let path = format!(
+        "/api/projects/{}/tasks/{}/run",
+        board.project, board.cards[0]
+    );
+    let alone = board.server.write("POST", &path, Some("{}"));
+    assert_eq!(alone.status, 409, "{}", alone.body);
+    assert!(alone.body.contains("epic"), "{}", alone.body);
     std::thread::sleep(Duration::from_secs(2));
     assert_eq!(board.runs_started(), 1);
 }

@@ -14,4 +14,4 @@ mod start;
 mod summary;
 
 pub(crate) use api::routes;
-pub(crate) use fate::{EpicFate, epic_fate};
+pub(crate) use fate::{EpicFate, epic_fate, run_settled};

@@ -28,10 +28,15 @@ fn card_finished(state: &AppState, index: &ProjectIndex, project: &str, task: i6
     };
     if crate::rap::is_run_key(task) {
         return match state.rap.store.epic_of_run_key(project, task) {
-            Ok(Some(epic)) => {
-                super::epic_run::epic_fate(shared, &id, view, &epic)
-                    != super::epic_run::EpicFate::Active
-            }
+            // The session is stopped only once the epic is done and its worktree holds nothing
+            // the agent has still to commit or push.
+            Ok(Some(epic)) => match super::epic_run::epic_fate(shared, &id, view, &epic) {
+                super::epic_run::EpicFate::Active => false,
+                super::epic_run::EpicFate::Gone => true,
+                super::epic_run::EpicFate::Done => {
+                    super::epic_run::run_settled(&state.rap.store, project, task)
+                }
+            },
             _ => false,
         };
     }
