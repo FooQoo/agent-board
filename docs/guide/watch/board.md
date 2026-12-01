@@ -88,9 +88,9 @@ The header keeps the product name, the project switcher, the **Version filter** 
 
 Drag a task to another column to move it. The move is made at once, with no confirmation: the card is in its new column before the server answers, and the history records a reason generated from the move.
 
-Moving a card never starts anything by itself. When you move one card from the Backlog to Todo, or from the Backlog, Todo, or Done to Doing, yourself, with a drag, a swipe, a plan's **Send to Todo** button, or the send bar for a single picked card, and its agent could run it right now, a question appears: **Start the assigned agent now?** with **Yes** and **No**. **Yes** starts the agent exactly as **Run now** does, with the same refusals, and a refusal shows as a short notice. **No**, or closing the question, leaves the card where you moved it and starts nothing. The question does not appear when the card is not an AI card or is a draft, when its agent has no tool, when work for the card is already waiting or running, when you send several cards or an epic's cards at once, or when you move a card back to Todo, from Doing or Done.
+Moving a card never starts anything by itself, and no question follows a move: the card is simply in its new column. To start the agent, use **Run now**, **Run epic**, or the resume button of the card.
 
-When **Run now**, **Yes** in that question, or an epic's **Run epic** launches the agent of a card, the board moves the card from Todo to Doing and shows it Running, with one history entry. A queued card stays in Todo until its agent is launched, and when the run ends the card stays in Doing as Paused. See [Choose the tool of an agent](../delegate/agents#choose-the-tool).
+When **Run now** or an epic's **Run epic** launches the agent of a card, the board moves the card from Todo to Doing and shows it Running, with one history entry. A queued card stays in Todo until its agent is launched, and when the run ends the card stays in Doing as Paused. See [Choose the tool of an agent](../delegate/agents#choose-the-tool).
 
 On a card of an epic, the button in the card's details reads **Run epic** until the epic has run, and starts the whole epic, and a card that waits for an earlier card can still run out of order from its log. See [Start from a card](./epics#start-from-a-card).
 

@@ -19,15 +19,12 @@ export function useLaneWrites({
   overlay,
   closePending,
   onWritten,
-  onMoved,
 }: {
   writes: MonitorWrites | undefined;
   projectId: string;
   overlay: ReturnType<typeof useLaneOverlay>;
   closePending: () => void;
   onWritten?: () => void;
-  /** The server accepted a move, for the question that follows a move to Todo or Doing. */
-  onMoved?: (id: number, to: ColumnName, from: ColumnName) => void;
 }) {
   const { t } = useTranslation();
   const [notice, setNotice] = useState<string | null>(null);
@@ -44,7 +41,6 @@ export function useLaneWrites({
     onDone: () => onWritten?.(),
     notify: setNotice,
     refusal: (cause) => moveFailureNotice(cause, t),
-    onMoved,
   });
   const moveNow = async (item: MonitorTask, target: ColumnName) => {
     if (!writes) return;

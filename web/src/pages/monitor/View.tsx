@@ -29,7 +29,6 @@ import { useLaneOverlay } from './hooks/useLaneOverlay';
 import { useReportOpen } from './hooks/useReportOpen';
 import { useSummaryLinkOpen } from './hooks/useSummaryLinkOpen';
 import { RunLogHost } from '../../features/tasks/detail/RunLogHost';
-import { StartConfirm } from '../../features/tasks/start/StartConfirm';
 import { useMonitorWrites } from './hooks/useMonitorWrites';
 import { unconnectedMonitorReadResolvers } from './contracts';
 import { preloadable } from '../../shared/lib/lazy/preloadable';
@@ -142,23 +141,15 @@ export function MonitorView(props: MonitorViewProps) {
     onWritten,
     overlay.unhide,
   );
-  const {
-    backlogSend,
-    backlogMove,
-    startAsk,
-    moveNow,
-    archiveOne,
-    archiveSelected,
-    notice,
-    dismissNotice,
-  } = useMonitorWrites({
-    writes,
-    projectId,
-    overlay,
-    closePending,
-    onWritten,
-    tasks: tasks.map((item) => item.task),
-  });
+  const { backlogSend, backlogMove, moveNow, archiveOne, archiveSelected, notice, dismissNotice } =
+    useMonitorWrites({
+      writes,
+      projectId,
+      overlay,
+      closePending,
+      onWritten,
+      tasks: tasks.map((item) => item.task),
+    });
   return (
     <main className="monitor-shell">
       <Header {...props.header} withSettings={false} logoOnly />
@@ -226,16 +217,6 @@ export function MonitorView(props: MonitorViewProps) {
       <TransientNotice message={archiveSelected.notice} onDismiss={archiveSelected.dismissNotice} />
       <BacklogSendLayer send={backlogSend} kind="sheet" />
       <BacklogSendLayer send={backlogMove} kind="sheet" />
-      <TransientNotice message={startAsk.notice} onDismiss={startAsk.dismissNotice} />
-      {startAsk.asking && (
-        <StartConfirm
-          kind="sheet"
-          task={startAsk.asking}
-          busy={startAsk.busy}
-          onYes={startAsk.yes}
-          onNo={startAsk.no}
-        />
-      )}
       {writes && (
         <MonitorLaneDialogs
           pending={pending}

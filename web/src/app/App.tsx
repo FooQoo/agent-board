@@ -12,7 +12,6 @@ import { createPhoneGuideLink } from '../features/onboarding/model/phoneGuideLin
 import { guideLayer } from './onboarding/lazyGuide';
 import { NotificationDialogHost } from './notificationSlot';
 import { isProjectId } from './model/projectSession';
-import { StartConfirm } from '../features/tasks/start/StartConfirm';
 import { SendConfirm } from '../features/backlog/SendConfirm';
 
 /** The phone layout loads when the window is first narrow, so the PC board's first load stays as it was. */
@@ -116,15 +115,6 @@ function AppScreen({ initial }: AppProps) {
           busy={actions.backlogMove.busy}
           onConfirm={actions.backlogMove.confirm}
           onCancel={actions.backlogMove.cancel}
-        />
-      ) : null}
-      {actions.startAsk.asking ? (
-        <StartConfirm
-          kind={narrow ? 'sheet' : 'dialog'}
-          task={actions.startAsk.asking}
-          busy={actions.startAsk.busy}
-          onYes={actions.startAsk.yes}
-          onNo={actions.startAsk.no}
         />
       ) : null}
       <AppDialogs
