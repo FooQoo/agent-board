@@ -14,7 +14,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 /** The repository root (the parent of e2e/). */
 export const repoRoot = path.resolve(here, '..', '..');
 export const seedFile = path.resolve(here, '..', 'fixtures', 'agent-board.json');
-const ptyAnswer = path.resolve(here, 'runtime_pty_answer.py');
+const ptyAnswer = path.resolve(here, 'cli_pty_answer.py');
 const serveCaughtUp = path.resolve(here, 'serve-caught-up.mjs');
 
 /**

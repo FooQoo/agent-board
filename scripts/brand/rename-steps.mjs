@@ -133,7 +133,7 @@ const CODE = [
     RS,
   ],
   [/(?<![A-Za-z0-9_])rap_home\b/g, 'data_home'],
-  [/(?<![A-Za-z0-9_])rap_(?!bridge\b|actions\b)(?=[a-z])/g, 'runtime_'],
+  [/(?<![A-Za-z0-9_])rap_(?!bridge\b|actions\b|pty_answer\b)(?=[a-z])/g, 'runtime_'],
   [/(?<![A-Za-z0-9])_rap_(?=[a-z])/g, '_runtime_'],
   [/(?<=_)rap(?=_)/g, 'runtime'],
   // Test helpers that run the command.
