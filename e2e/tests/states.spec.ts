@@ -79,5 +79,5 @@ test('stopping the serve shows Disconnected, and restarting it reconnects and fe
 
   // Live updates work again after the reconnect.
   rapOk('Empty Board', ['add', 'Added after reconnecting'], home);
-  await expect(page.getByRole('button', { name: /^#2 AI Added after reconnecting / })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^#2 AI 0\/1 Added after reconnecting / })).toBeVisible();
 });

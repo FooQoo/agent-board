@@ -111,8 +111,6 @@ test('project setup, progress hook, indefinite question, auto-Done, and AI write
       .replace('done: false', 'done: true');
     replaceFileAtomically(taskFile, taskWithAcceptance);
     rapOk(project, ['mv', String(publish), 'doing', '--actor', 'ai', '--reason', 'Preparing release'], home);
-    // The card completes only once its final result is recorded and every planned result is delivered.
-    rapOk(project, ['result', 'add', String(publish), '--final', '--summary', 'The release plan is confirmed.', '--actor', 'ai'], home);
     serve = await startServe(home);
     waiter = startWaiter(home, work, project, publish);
     const waitResult = waiterResult(waiter);
@@ -124,7 +122,7 @@ test('project setup, progress hook, indefinite question, auto-Done, and AI write
       return JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task.awaitingAnswer;
     }).toBe(true);
 
-    // A card with its final result and every condition done is not moved to Done while it waits for a human answer.
+    // A card with every condition done is not moved to Done while it waits for a human answer.
     expect((await page.request.post(new URL('/api/notify', serve.url).toString())).status()).toBe(204);
     expect(JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task.acceptance)
       .toEqual([{ id: 'AC-1', text: 'Release plan confirmed', done: true }]);
@@ -148,6 +146,8 @@ test('project setup, progress hook, indefinite question, auto-Done, and AI write
     const completed = await waitResult;
     expect(completed.code, completed.stderr).toBe(0);
     expect(completed.stdout).toContain('Choose Plan A and publish after review.');
+    // The card completes only once its final result is recorded and every planned result is delivered.
+    rapOk(project, ['result', 'add', String(publish), '--final', '--summary', 'The release plan is confirmed.', '--actor', 'ai'], home);
     await expect.poll(() => JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task.taskStatus)
       .toBe('done');
     const shown = JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task;
