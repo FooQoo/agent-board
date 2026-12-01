@@ -1,9 +1,7 @@
-//! Live input to a session the board started. A Claude Code child runs with
-//! `--input-format stream-json`; a Codex child is `codex app-server` spoken to in JSON-RPC
-//! (`codex_live.rs`). Either way its stdin stays open and the worker writes one JSON line per
-//! message, while its output still goes to a log file. A message sent while a turn runs joins
-//! that turn (one `result`, or one `turn/completed`, for both), so delivery is never counted
-//! by results.
+//! Live input to a session the board started. The child is an ACP agent whose stdin stays
+//! open: the client (`acp::client`) turns a message into a prompt or a steer and an interrupt
+//! into a cancel, and the worker only keeps the pipe. A message sent while a turn runs joins
+//! that turn, so delivery is never counted by turn ends.
 //!
 //! The process ends when its stdin closes and no background task runs, so a closer thread
 //! closes stdin once a turn has ended and nothing was written for a quiet period. A process
@@ -20,8 +18,6 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use super::output::Observed;
-use super::providers::{ProviderCommand, build_provider_command};
-use super::runner::LaunchRequest;
 
 pub(super) fn now_millis() -> i64 {
     std::time::SystemTime::now()
@@ -36,7 +32,7 @@ pub enum LiveError {
     NoSession,
     /// Its input is closed, or the write failed.
     Closed,
-    /// The session has not finished starting (a Codex thread is still being opened).
+    /// The session has not finished starting (the agent is still opening it).
     NotReady,
 }
 
@@ -54,19 +50,6 @@ impl std::fmt::Display for LiveError {
 pub(super) trait Dialect: Send + Sync {
     fn send_user(&self, input: &LiveInput, text: &str) -> Result<(), LiveError>;
     fn interrupt(&self, input: &LiveInput) -> Result<(), LiveError>;
-}
-
-/// Claude Code's stream-json input.
-pub(super) struct ClaudeDialect;
-
-impl Dialect for ClaudeDialect {
-    fn send_user(&self, input: &LiveInput, text: &str) -> Result<(), LiveError> {
-        input.write_line(&user_message(text))
-    }
-
-    fn interrupt(&self, input: &LiveInput) -> Result<(), LiveError> {
-        input.write_line(&interrupt_request(&format!("rap-{}", now_millis())))
-    }
 }
 
 /// The write end of a live child's stdin.
@@ -109,21 +92,6 @@ impl LiveInput {
     pub fn close(&self) {
         *self.writer.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
-}
-
-/// The JSON line that sends `text` as a user message.
-pub fn user_message(text: &str) -> String {
-    serde_json::json!({"type": "user", "message": {"role": "user", "content": text}}).to_string()
-}
-
-/// The JSON line that interrupts the running turn and keeps the session.
-pub fn interrupt_request(request_id: &str) -> String {
-    serde_json::json!({
-        "type": "control_request",
-        "request_id": request_id,
-        "request": {"subtype": "interrupt"},
-    })
-    .to_string()
 }
 
 /// The live sessions of the server, by work item. Shared between the worker that starts the
@@ -183,38 +151,6 @@ impl LiveHub {
     }
 }
 
-/// The command of a live Claude Code run: the usual one without the prompt argument, with
-/// stream-json input. The prompt is the first message on stdin.
-pub fn build_live_command(request: &LaunchRequest) -> ProviderCommand {
-    let mut command = build_provider_command(request, "");
-    command.args.pop();
-    let at = command
-        .args
-        .iter()
-        .position(|a| a == "--output-format")
-        .unwrap_or(command.args.len());
-    command.args.splice(
-        at..at,
-        ["--input-format".to_owned(), "stream-json".to_owned()],
-    );
-    command
-}
-
-/// Which protocol a live child speaks.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(super) enum Kind {
-    Claude,
-    Codex,
-}
-
-/// Whether the child's exit was a clean end of its work: it exited with success (or the board
-/// ended it after its last turn), and a live
-/// Codex session also finished a turn (an app-server that never ran one did not do the work).
-pub(super) fn exited_clean(success: bool, kind: Option<Kind>, observed: &Observed) -> bool {
-    (success || observed.idle_ended.load(Ordering::SeqCst))
-        && (kind != Some(Kind::Codex) || observed.turns_ended() > 0)
-}
-
 impl Observed {
     /// Whether a turn has ended, no turn runs, and neither an event nor a write happened for
     /// `quiet`: the moment stdin can close without cutting a message off.
@@ -228,25 +164,20 @@ impl Observed {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
-    use crate::rap::scheduler::Provider;
 
-    #[test]
-    fn a_user_message_and_an_interrupt_are_single_json_lines() {
-        let line = user_message("Use the new API.\nKeep it small.");
-        assert!(!line.contains('\n'));
-        let value: serde_json::Value = serde_json::from_str(&line).unwrap();
-        assert_eq!(value["type"], "user");
-        assert_eq!(value["message"]["role"], "user");
-        assert_eq!(
-            value["message"]["content"],
-            "Use the new API.\nKeep it small."
-        );
-        let value: serde_json::Value = serde_json::from_str(&interrupt_request("r1")).unwrap();
-        assert_eq!(value["type"], "control_request");
-        assert_eq!(value["request_id"], "r1");
-        assert_eq!(value["request"]["subtype"], "interrupt");
+    /// A dialect that writes the kind of the request as one line, so a test sees the order.
+    pub(crate) struct LineDialect;
+
+    impl Dialect for LineDialect {
+        fn send_user(&self, input: &LiveInput, text: &str) -> Result<(), LiveError> {
+            input.write_line(&format!("user {text}"))
+        }
+
+        fn interrupt(&self, input: &LiveInput) -> Result<(), LiveError> {
+            input.write_line("interrupt")
+        }
     }
 
     #[test]
@@ -260,7 +191,7 @@ mod tests {
             .spawn()
             .unwrap();
         let hub = LiveHub::default();
-        let input = LiveInput::new(child.stdin.take().unwrap(), Arc::new(ClaudeDialect));
+        let input = LiveInput::new(child.stdin.take().unwrap(), Arc::new(LineDialect));
         hub.register(7, input);
         assert!(hub.is_live(7));
         hub.send_user(7, "first").unwrap();
@@ -271,14 +202,10 @@ mod tests {
         assert_eq!(hub.send_user(7, "late"), Err(LiveError::Closed));
         assert!(child.wait().unwrap().success());
         let received = std::fs::read_to_string(&out).unwrap();
-        let kinds: Vec<String> = received
-            .lines()
-            .map(|l| {
-                let v: serde_json::Value = serde_json::from_str(l).unwrap();
-                v["type"].as_str().unwrap().to_owned()
-            })
-            .collect();
-        assert_eq!(kinds, ["user", "control_request", "user"]);
+        assert_eq!(
+            received.lines().collect::<Vec<_>>(),
+            ["user first", "interrupt", "user after the interrupt"]
+        );
         hub.remove(7);
         assert_eq!(hub.send_user(7, "x"), Err(LiveError::NoSession));
     }
@@ -291,27 +218,25 @@ mod tests {
             .stdout(std::process::Stdio::null())
             .spawn()
             .unwrap();
-        let input = LiveInput::new(child.stdin.take().unwrap(), Arc::new(ClaudeDialect));
+        let input = LiveInput::new(child.stdin.take().unwrap(), Arc::new(LineDialect));
         let quiet = Duration::from_millis(150);
-        let init = r#"{"type":"system","subtype":"init","session_id":"s"}"#;
-        let result = r#"{"type":"result","subtype":"success","session_id":"s"}"#;
         // No turn has ended yet.
         std::thread::sleep(quiet * 2);
         assert!(!observed.quiet_since_turn_end(&input, quiet));
-        observed.track_turns(Provider::ClaudeCode, init);
-        observed.track_turns(Provider::ClaudeCode, result);
+        observed.start_turn();
+        observed.end_turn();
         // A turn just ended: not quiet yet.
         assert!(!observed.quiet_since_turn_end(&input, quiet));
         std::thread::sleep(quiet * 2);
         assert!(observed.quiet_since_turn_end(&input, quiet));
         // A message starts another turn: the quiet period starts again, and a running turn
         // is never cut off.
-        input.write_line(&user_message("more")).unwrap();
+        input.write_line("more").unwrap();
         assert!(!observed.quiet_since_turn_end(&input, quiet));
-        observed.track_turns(Provider::ClaudeCode, init);
+        observed.start_turn();
         std::thread::sleep(quiet * 2);
         assert!(!observed.quiet_since_turn_end(&input, quiet));
-        observed.track_turns(Provider::ClaudeCode, result);
+        observed.end_turn();
         std::thread::sleep(quiet * 2);
         assert!(observed.quiet_since_turn_end(&input, quiet));
         input.close();

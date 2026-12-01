@@ -16,11 +16,6 @@ pub(crate) fn set_user_policy(policy: Option<UserPolicy>) {
     USER.with(|cell| *cell.borrow_mut() = policy);
 }
 
-/// Make the sandbox unavailable (or available again) for the launches of this test.
-pub(crate) fn set_support(support: Result<(), String>) {
-    SUPPORT.with(|cell| *cell.borrow_mut() = support);
-}
-
 /// A fixed machine: the same launch on every host, whatever is installed there.
 pub(crate) fn env_for(workspace: &Path) -> PolicyEnv {
     PolicyEnv {

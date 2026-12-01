@@ -59,6 +59,8 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
         &script,
         format!(
             "#!/bin/sh\n\
+             IFS= read -r first\n\
+             printf '%s\\n' \"$first\" >> \"{out}/stdin.txt\"\n\
              printf 'START %s\\n' \"$*\" >> \"{out}/args.txt\"\n\
              echo \"secret=${{RAP_CONNECTION_SECRET:+set}} cwd=$(pwd)\" >> \"{out}/env.txt\"\n\
              echo '{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"plan-session\"}}'\n\
@@ -111,6 +113,8 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     let path = std::env::var("PATH").unwrap_or_default();
     // SAFETY: this binary holds one test, so nothing else reads the environment meanwhile.
     unsafe { std::env::set_var("PATH", format!("{}:{path}", bin.display())) };
+    // Our own agent is the board's binary started again.
+    unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
     let server = Running::start(&home);
 
     let (code, _, err) = rap(
@@ -209,9 +213,13 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     let args = fs::read_to_string(out.join("args.txt")).unwrap();
     assert_eq!(args.matches("START ").count(), 1, "one start: {args}");
     assert!(args.contains("--permission-mode plan"), "{args}");
-    assert!(args.contains("--allowedTools Bash(rap:*)"), "{args}");
-    assert!(args.contains("-- # Plan the request"), "{args}");
-    assert!(args.contains("--project \"Demo\""), "{args}");
+    // The brief is the one prompt of the session, on its input and not in its arguments.
+    assert!(!args.contains("# Plan the request"), "{args}");
+    let first = fs::read_to_string(out.join("stdin.txt")).unwrap();
+    let message: Value = serde_json::from_str(first.lines().next().unwrap()).unwrap();
+    let brief = message["message"]["content"].as_str().unwrap();
+    assert!(brief.contains("# Plan the request"), "{brief}");
+    assert!(brief.contains("--project \"Demo\""), "{brief}");
     assert!(
         fs::read_to_string(out.join("env.txt"))
             .unwrap()

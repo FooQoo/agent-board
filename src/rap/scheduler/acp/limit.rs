@@ -56,7 +56,7 @@ const KIND_KEYS: &[&str] = &[
 ];
 
 /// Whether the error data marks a limit: a kind from [`LIMIT_KINDS`], an HTTP status of 429, or
-/// the rate-limit record of `claude-agent-acp`.
+/// the rate-limit record that an ACP adapter may send.
 fn data_marks_limit(data: &Value) -> bool {
     if data.get("rateLimit").is_some() {
         return true;

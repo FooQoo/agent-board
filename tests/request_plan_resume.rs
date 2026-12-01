@@ -22,14 +22,28 @@ fn write_stand_in(bin: &Path, out: &Path) {
         &script,
         format!(
             "#!/bin/sh\n\
+             IFS= read -r first\n\
+             printf '%s\\n' \"$first\" >> \"{out}/stdin.txt\"\n\
              printf 'START %s\\n' \"$*\" >> \"{out}/args.txt\"\n\
              echo '{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"plan-session\"}}'\n\
-             echo '{{\"type\":\"result\",\"subtype\":\"success\"}}'\n",
+             echo '{{\"type\":\"result\",\"subtype\":\"success\",\"session_id\":\"plan-session\",\"result\":\"ok\",\"permission_denials\":[]}}'\n\
+             cat > /dev/null\n",
             out = out.display(),
         ),
     )
     .unwrap();
     fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+/// The first message of the nth start, which the stand-in recorded as one line of JSON.
+fn first_message(out: &Path, n: usize) -> String {
+    let text = fs::read_to_string(out.join("stdin.txt")).unwrap_or_default();
+    let line = text.lines().nth(n).unwrap_or_default();
+    let message: Value = serde_json::from_str(line).unwrap_or(Value::Null);
+    message["message"]["content"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned()
 }
 
 fn starts(out: &Path) -> usize {
@@ -78,6 +92,8 @@ fn the_planning_run_of_a_request_can_be_read_steered_stopped_and_resumed() {
     let path = std::env::var("PATH").unwrap_or_default();
     // SAFETY: this binary holds one test, so nothing else reads the environment meanwhile.
     unsafe { std::env::set_var("PATH", format!("{}:{path}", bin.display())) };
+    // Our own agent is the binary started again.
+    unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
     let server = Running::start(&home);
 
     let started = json_ok(
@@ -128,9 +144,10 @@ fn the_planning_run_of_a_request_can_be_read_steered_stopped_and_resumed() {
     wait_for("the resumed plan to start", || starts(&out) == 2);
     let args = fs::read_to_string(out.join("args.txt")).unwrap();
     let second = args.split("START ").nth(2).unwrap();
-    assert!(second.contains("--resume plan-session"), "{second}");
-    assert!(second.contains("A note from the person"), "{second}");
-    assert!(second.contains("Use two cards at most."), "{second}");
+    assert!(second.contains("--resume"), "{second}");
+    let brief = first_message(&out, 1);
+    assert!(brief.contains("A note from the person"), "{brief}");
+    assert!(brief.contains("Use two cards at most."), "{brief}");
     wait_for("the resumed plan to end", || {
         server.get(&run_url).json()["state"] == "ended"
     });
@@ -167,9 +184,10 @@ fn the_planning_run_of_a_request_can_be_read_steered_stopped_and_resumed() {
     let args = fs::read_to_string(out.join("args.txt")).unwrap();
     let third = args.split("START ").nth(3).unwrap();
     assert!(!third.contains("--resume"), "a new session: {third}");
+    let brief = first_message(&out, 2);
     assert!(
-        third.contains("A new session continues the planning of request"),
-        "{third}"
+        brief.contains("A new session continues the planning of request"),
+        "{brief}"
     );
     wait_for("the third run to end", || {
         server.get(&run_url).json()["state"] == "ended"

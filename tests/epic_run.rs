@@ -28,9 +28,15 @@ n=$(ls "$OUT" | grep -c '^args-')
 n=$((n+1))
 printf '%s\n' "$@" > "$OUT/args-$n.txt"
 pwd > "$OUT/cwd-$n.txt"
+sid=x
+prev=
+for a in "$@"; do
+  case "$prev" in --session-id|--resume) sid="$a" ;; esac
+  prev="$a"
+done
 IFS= read -r first
 printf '%s' "$first" > "$OUT/stdin-$n.txt"
-echo '{{"type":"system","subtype":"init","session_id":"stand-in-'$n'"}}'
+echo '{{"type":"system","subtype":"init","session_id":"'"$sid"'"}}'
 if [ -f "$OUT/hold-$n" ]; then
   i=0
   while [ ! -f "$OUT/release-$n" ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done
@@ -50,6 +56,10 @@ if [ -f "$OUT/act" ]; then
 fi
 code=0
 [ -f "$OUT/exit-$n" ] && code=$(cat "$OUT/exit-$n")
+if [ "$code" = 0 ]; then
+echo '{{"type":"result","subtype":"success","session_id":"'"$sid"'","result":"ok","permission_denials":[]}}'
+cat > /dev/null
+fi
 exit "$code"
 "#,
         out = out.display(),
@@ -185,6 +195,8 @@ impl Board {
             std::env::var("PATH").unwrap_or_default()
         );
         unsafe { std::env::set_var("PATH", path) };
+        // Our own agent is the board's binary started again.
+        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
         let server = Running::start(home.path());
         Board {
             _home: home,
@@ -377,8 +389,15 @@ fn a_session_that_ends_early_stops_the_run_and_running_again_continues_it() {
     board.send("POST", "/run", json!({}));
     board.wait_for("the second run", |b| b.runs_started() == 2);
     let args = std::fs::read_to_string(board.out.join("args-2.txt")).unwrap();
+    // The session the first run opened, which our own agent chose with `--session-id`.
+    let first_args = std::fs::read_to_string(board.out.join("args-1.txt")).unwrap();
+    let first_lines: Vec<&str> = first_args.lines().collect();
+    let opened = first_lines
+        .iter()
+        .position(|l| *l == "--session-id")
+        .expect("--session-id");
     assert!(
-        args.contains("stand-in-1"),
+        args.contains(first_lines[opened + 1]),
         "resumes the saved session: {args}"
     );
     board.wait_for("its message", |b| {

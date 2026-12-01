@@ -1,10 +1,6 @@
-//! The two ways of running one recorded session, and what each leaves behind.
-//!
-//! The legacy way feeds the CLI's recorded output through the hand-written driver's own
-//! readers: the board's normalizer for the provider, and the driver's session id, denial,
-//! rate-limit, and turn readers. The adapter way starts the replay as the CLI of our own ACP
-//! agent, connects the board's ACP client to the agent over a tapped in-memory transport, and
-//! reads the tapped conversation the way the board reads an ACP log.
+//! Running one recorded session, and what it leaves behind: the replay starts as the CLI of
+//! our own ACP agent, the board's ACP client is connected to the agent over a tapped in-memory
+//! transport, and the tapped conversation is read the way the board reads an ACP log.
 
 use std::path::Path;
 use std::pin::Pin;
@@ -24,12 +20,11 @@ use crate::rap::acp_agent;
 use crate::rap::runlog::{ACP_LOG_MARKER, LogEvent, LogProvider, Normalizer};
 use crate::rap::scheduler::acp::channel::{AcpDialect, Command as Cmd};
 use crate::rap::scheduler::acp::client::{Session, Wiring, run};
-use crate::rap::scheduler::driver::default_driver;
 use crate::rap::scheduler::live::LiveInput;
 use crate::rap::scheduler::output::Observed;
 use crate::rap::scheduler::{Provider, SessionPhase};
 
-/// What a run left behind, in the terms both ways can be compared in.
+/// What a run left behind.
 #[derive(Debug, Default)]
 pub(super) struct Outcome {
     pub events: Vec<LogEvent>,
@@ -47,47 +42,6 @@ pub(super) enum Action {
     Nothing,
     Cancel,
     Note(&'static str),
-}
-
-/// The recorded output lines of a fixture.
-pub(super) fn recorded_out(path: &Path) -> Vec<String> {
-    std::fs::read_to_string(path)
-        .unwrap()
-        .lines()
-        .filter_map(|line| {
-            let entry: serde_json::Value = serde_json::from_str(line).unwrap();
-            (entry["dir"] == "out").then(|| entry["line"].as_str().unwrap().to_owned())
-        })
-        .collect()
-}
-
-pub(super) fn legacy(provider: Provider, path: &Path) -> Outcome {
-    let driver = default_driver(provider);
-    let observed = Observed::default();
-    let kind = match provider {
-        Provider::Codex => LogProvider::Codex,
-        Provider::ClaudeCode | Provider::External(_) => LogProvider::Claude,
-    };
-    let mut normalizer = Normalizer::for_provider(kind);
-    let mut outcome = Outcome::default();
-    for line in recorded_out(path) {
-        outcome.events.extend(normalizer.push_line(&line));
-        driver.track_turns(&observed, &line);
-        // The live Codex driver learns the thread from the reply to `thread/start`, not from a
-        // line (see `codex_live`); Claude's comes from its `init` line.
-        let thread = serde_json::from_str::<serde_json::Value>(&line)
-            .ok()
-            .and_then(|v| v["result"]["thread"]["id"].as_str().map(str::to_owned));
-        outcome.session = outcome
-            .session
-            .take()
-            .or_else(|| driver.session_id(&line))
-            .or(thread);
-        outcome.denied.extend(driver.permission_denials(&line));
-        outcome.rate_limited |= driver.rate_limit_until(&line, 1).is_some();
-    }
-    outcome.turns_ended = observed.turns_ended();
-    outcome
 }
 
 type Sink = Pin<Box<dyn futures_util::Sink<String, Error = std::io::Error> + Send>>;
@@ -169,6 +123,7 @@ pub(super) async fn adapter(
         sandboxed: false,
         mode: (provider == Provider::ClaudeCode).then_some("acceptEdits"),
         prompt: "go".into(),
+        new_session_prompt: None,
         log: std::env::temp_dir().join("parity-notices.log"),
         resume: ResumeMode::Advertised,
         queue_notes: false,

@@ -23,7 +23,7 @@ mod orphan;
 mod resume;
 mod signals;
 
-use command::{Launch, note_fallback};
+use command::Launch;
 pub(super) use signals::now_secs;
 
 struct LiveAttempt {
@@ -37,9 +37,8 @@ struct LiveAttempt {
     reader: Option<std::thread::JoinHandle<()>>,
     /// The thread that closes the stdin of a live session once its turns are over.
     closer: Option<std::thread::JoinHandle<()>>,
-    /// The driver the child was launched with, and whether it runs live.
+    /// The driver the child was launched with.
     driver: &'static dyn LiveDriver,
-    live: bool,
     /// What the run could have left behind, as it was when it started.
     progress: denial::Progress,
 }
@@ -120,39 +119,30 @@ impl ProviderAdapter for CliProviderAdapter {
                 .unwrap_or_else(|| "Execute the approved task.".to_owned()),
         };
         let prompt = self.with_resume_fallback(&request.claim, prompt);
+        let new_session_prompt = self.new_session_prompt(&request.claim, &prompt);
         let attempt = request.claim.attempt_id.0;
         std::fs::create_dir_all(&self.log_dir).map_err(|e| AdapterError::Failed(e.to_string()))?;
         let out_path = output_path(&self.log_dir, attempt);
-        let mut out = File::create(&out_path).map_err(|e| AdapterError::Failed(e.to_string()))?;
+        File::create(&out_path).map_err(|e| AdapterError::Failed(e.to_string()))?;
         let err = File::create(error_path(&self.log_dir, attempt))
             .map_err(|e| AdapterError::Failed(e.to_string()))?;
         let Launch {
             command: cmd,
             live,
-            session,
             env,
             driver,
-            fallback,
             prompt: first_message,
-        } = self.launch(request, &prompt);
+        } = self.launch(request);
         let prompt = first_message.unwrap_or(prompt);
-        note_fallback(&mut out, fallback.as_deref());
         // Before the child starts, so nothing it does is counted as already there.
         let progress = self.progress(&request.claim);
         let mut command = Command::new(&cmd.program);
         command
             .args(&cmd.args)
             .current_dir(&request.claim.workspace)
-            .stdin(if live || session {
-                Stdio::piped()
-            } else {
-                Stdio::null()
-            })
-            .stdout(if driver.owns_stdout() {
-                Stdio::piped()
-            } else {
-                Stdio::from(out)
-            })
+            // The ACP client owns the child's stdio and writes the attempt's log itself.
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
             .stderr(Stdio::from(err))
             // The child leads its own process group, so stopping it later reaches the tools it
             // started too, and a signal sent to the server does not reach it.
@@ -191,25 +181,23 @@ impl ProviderAdapter for CliProviderAdapter {
             done.clone(),
         ));
 
-        // A one-shot or planning session of our own agent registers in a hub of its own, not
-        // the server's: a note is not delivered into it, as it is not into any such run.
+        // A one-shot or planning session registers in a hub of its own, not the server's: a
+        // note is not delivered into it, as it is not into any such run.
         let private_hub = LiveHub::default();
-        let hub = match (&self.hub, live, session) {
-            (Some(hub), true, _) => Some(hub),
-            (_, _, true) => Some(&private_hub),
-            _ => None,
+        let hub = match &self.hub {
+            Some(hub) if live => hub,
+            _ => &private_hub,
         };
-        let closer = hub.and_then(|hub| {
-            driver.attach(Attach {
-                child: &mut child,
-                request,
-                prompt: &prompt,
-                hub,
-                observed: observed.clone(),
-                done: done.clone(),
-                log: &out_path,
-                board: self.board_turn(&request.claim),
-            })
+        let closer = driver.attach(Attach {
+            child: &mut child,
+            request,
+            prompt: &prompt,
+            new_session_prompt: new_session_prompt.as_deref(),
+            hub,
+            observed: observed.clone(),
+            done: done.clone(),
+            log: &out_path,
+            board: self.board_turn(&request.claim),
         });
         self.live.lock().unwrap_or_else(|e| e.into_inner()).insert(
             attempt,
@@ -221,7 +209,6 @@ impl ProviderAdapter for CliProviderAdapter {
                 reader,
                 closer,
                 driver,
-                live: live || session,
                 progress,
             },
         );
@@ -265,10 +252,9 @@ impl ProviderAdapter for CliProviderAdapter {
                 let output = entry.observed.plan_text();
                 let auth_required = entry.observed.auth_required.load(Ordering::SeqCst);
                 let denied = entry.observed.denied();
-                let clean =
-                    entry
-                        .driver
-                        .exited_clean(entry.live, status.success(), &entry.observed);
+                let clean = entry
+                    .driver
+                    .exited_clean(true, status.success(), &entry.observed);
                 if clean {
                     self.check_denial_stop(claim, &entry.progress, &entry.observed);
                 }

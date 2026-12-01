@@ -45,7 +45,13 @@ OUT="{out}"
 printf '%s\n' "$@" > "$OUT/args.txt"
 printf '%s' "${{RAP_CONNECTION_SECRET:+set}}" > "$OUT/envset.txt"
 case "$*" in *rapc_*) echo leaked > "$OUT/leak.txt";; esac
-echo '{{"type":"system","subtype":"init","session_id":"stand-in-session"}}'
+sid=x
+prev=
+for a in "$@"; do
+  case "$prev" in --session-id|--resume) sid="$a" ;; esac
+  prev="$a"
+done
+echo '{{"type":"system","subtype":"init","session_id":"'"$sid"'"}}'
 touch "$OUT/started"
 i=0
 while [ ! -f "$OUT/go" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done
@@ -55,6 +61,8 @@ RAP="{rap}"
 "$RAP" --project Alpha state {own} running --actor ai > "$OUT/own_state.txt" 2>&1; echo $? >> "$OUT/own_state.txt"
 "$RAP" --project Alpha history add {own} --reason "{NOTE}" > "$OUT/own_note.txt" 2>&1; echo $? >> "$OUT/own_note.txt"
 "$RAP" --project Alpha state {other} running --actor ai > "$OUT/other_state.txt" 2>&1; echo $? >> "$OUT/other_state.txt"
+echo '{{"type":"result","subtype":"success","session_id":"'"$sid"'","result":"ok","permission_denials":[]}}'
+cat > /dev/null
 "#,
         out = out.display(),
         home = home.display(),
@@ -137,6 +145,8 @@ impl Board {
         );
         // One test per process: nothing else reads the environment meanwhile.
         unsafe { std::env::set_var("PATH", path) };
+        // Our own agent is the board's binary started again.
+        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = oneshot::channel::<()>();
         let dir = home.path().to_path_buf();
@@ -290,7 +300,10 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
     board.wait_for("the session to start", |b| b.out.join("started").exists());
     // The card resolves to its live session: the provider's id, the pid, and a fingerprint.
     board.wait_for("the session id to be saved", |b| {
-        b.run_state()["session"]["nativeId"] == "stand-in-session"
+        // Our own agent chooses the id of a new Claude session itself.
+        b.run_state()["session"]["nativeId"]
+            .as_str()
+            .is_some_and(|id| !id.is_empty())
     });
     let session = board.run_state()["session"].clone();
     assert_eq!(session["phase"], "execution");

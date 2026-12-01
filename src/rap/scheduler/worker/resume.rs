@@ -21,7 +21,9 @@ impl CliProviderAdapter {
         let failed = claim.native_id.is_some()
             && !clean
             && !observed.native_id_reported()
-            && observed.rate_limit().is_none();
+            && observed.rate_limit().is_none()
+            // Not signed in is no fault of the session: its id stays.
+            && !observed.auth_required.load(std::sync::atomic::Ordering::SeqCst);
         if !failed || self.stop_requested(claim) {
             return native_id;
         }
@@ -36,6 +38,20 @@ impl CliProviderAdapter {
             );
         }
         None
+    }
+
+    /// The first message for the case that the saved session is not really reopened: the ACP
+    /// client then opens a new session without a word (an adapter with no resume support), so the
+    /// earlier runs' work, kept when the run started, goes before the message. `None` when the
+    /// attempt has no saved session or nothing was kept.
+    pub(super) fn new_session_prompt(&self, claim: &Claim, prompt: &str) -> Option<String> {
+        claim.native_id.as_ref()?;
+        let kept = self
+            .store
+            .as_ref()?
+            .saved_resume_fallback(claim.work_id)
+            .ok()??;
+        Some(format!("{}\n\n{prompt}", kept.trim_end()))
     }
 
     /// The first message of an attempt that opens a new session because resuming the saved one

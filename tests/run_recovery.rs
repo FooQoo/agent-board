@@ -27,6 +27,8 @@ n=$(ls "$OUT"/claude-stdin-*.txt 2>/dev/null | wc -l | tr -d ' ')
 IFS= read -r first
 printf '%s' "$first" > "$OUT/claude-stdin-$n.txt"
 echo '{{"type":"system","subtype":"init","session_id":"claude-session"}}'
+echo '{{"type":"result","subtype":"success","session_id":"claude-session","result":"ok","permission_denials":[]}}'
+cat > /dev/null
 "#,
         out = out.display(),
     )
@@ -131,6 +133,8 @@ impl Board {
             std::env::var("PATH").unwrap_or_default()
         );
         unsafe { std::env::set_var("PATH", search) };
+        // Our own agent is the binary started again.
+        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
         let register = |name: &str, tool: &str| {
             store
                 .register_agent(&project, name, AgentRoles::BOTH, Some(tool), Utc::now())

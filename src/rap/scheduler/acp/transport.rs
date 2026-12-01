@@ -20,7 +20,7 @@ use tokio_stream::wrappers::UnboundedReceiverStream;
 
 use crate::rap::scheduler::live::LiveInput;
 
-pub(crate) use crate::rap::runlog::{ACP_LOG_MARKER as LOG_MARKER, is_acp_marker as is_marker};
+pub(crate) use crate::rap::runlog::ACP_LOG_MARKER as LOG_MARKER;
 
 #[derive(Clone)]
 struct Log(Arc<Mutex<File>>);

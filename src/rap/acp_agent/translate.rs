@@ -128,6 +128,12 @@ pub trait Translator: Send {
     /// The decision for the request `ask`.
     fn answer(&mut self, ask: &str, allow: bool) -> Vec<String>;
 
+    /// Whether the session opens only once the CLI has found it: then a successful resume says
+    /// the saved id exists, and the reply to the resume names it for the board.
+    fn resume_confirms(&self) -> bool {
+        false
+    }
+
     /// Change the mode of the session (`plan` or `acceptEdits`).
     fn set_mode(&mut self, mode: &str) -> Result<Vec<String>, String>;
 }

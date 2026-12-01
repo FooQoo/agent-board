@@ -56,6 +56,8 @@ pub(super) struct Session {
     pub(super) mode: Option<&'static str>,
     /// The first message.
     pub(super) prompt: String,
+    /// The first message when the adapter cannot reopen the saved session and a new one opens.
+    pub(super) new_session_prompt: Option<String>,
     /// The attempt's log, which the client adds its own notices to.
     pub(super) log: PathBuf,
     /// How the saved session is reopened; the provider's own advertising when not set.
@@ -130,7 +132,7 @@ pub(super) async fn run(
 
 async fn drive(
     cx: &ConnectionTo<Agent>,
-    session: Session,
+    mut session: Session,
     commands: &mut UnboundedReceiver<Command>,
     ended: &mut oneshot::Receiver<()>,
     written: &AtomicUsize,
@@ -169,12 +171,19 @@ async fn drive(
             id.clone()
         }
         // The adapter cannot reopen the session: a fresh one carries on from the message.
-        _ => cx
-            .send_request(NewSessionRequest::new(&session.workspace))
-            .block_task()
-            .await?
-            .session_id
-            .to_string(),
+        _ => {
+            // The earlier runs' work goes with the first message of the session that replaces it.
+            if session.native_id.is_some()
+                && let Some(text) = session.new_session_prompt.take()
+            {
+                session.prompt = text;
+            }
+            cx.send_request(NewSessionRequest::new(&session.workspace))
+                .block_task()
+                .await?
+                .session_id
+                .to_string()
+        }
     };
     observed.set_native_id(Some(id.clone()));
     let session_id = agent_client_protocol::v1::schema::SessionId::new(id.clone());

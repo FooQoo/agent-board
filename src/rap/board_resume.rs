@@ -165,6 +165,21 @@ impl RapStore {
         })
     }
 
+    /// What was kept for the run of `work` whether or not its resume failed, for a resume the
+    /// adapter silently turns into a new session.
+    pub fn saved_resume_fallback(&self, work: WorkId) -> Result<Option<String>, RapError> {
+        self.read(|conn| {
+            Ok(conn
+                .query_row(
+                    "SELECT resume_fallback FROM board_runs
+                     WHERE work_id = ?1 AND resume_fallback <> ''",
+                    [work.0],
+                    |row| row.get(0),
+                )
+                .optional()?)
+        })
+    }
+
     /// Whether a board card has run from the board before, so that a run without a saved
     /// session is a run whose earlier session was never saved.
     pub fn board_card_has_run(&self, project_id: &str, task_id: i64) -> Result<bool, RapError> {

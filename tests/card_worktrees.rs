@@ -26,11 +26,18 @@ n=1
 while ! mkdir "$OUT/slot-$n" 2>/dev/null; do n=$((n+1)); done
 pwd -P > "$OUT/cwd-$n"
 printf '%s\n' "$@" > "$OUT/args-$n.txt"
+sid=x
+prev=
+for a in "$@"; do
+  case "$prev" in --session-id|--resume) sid="$a" ;; esac
+  prev="$a"
+done
 IFS= read -r first
-echo '{{"type":"system","subtype":"init","session_id":"stand-in-'$n'"}}'
+echo '{{"type":"system","subtype":"init","session_id":"'"$sid"'"}}'
 i=0
 while [ ! -f "$OUT/release-$n" ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done
-exit 0
+echo '{{"type":"result","subtype":"success","session_id":"'"$sid"'","result":"ok","permission_denials":[]}}'
+cat > /dev/null
 "#,
         out = out.display(),
     );
@@ -117,6 +124,8 @@ impl Board {
             std::env::var("PATH").unwrap_or_default()
         );
         unsafe { std::env::set_var("PATH", path) };
+        // Our own agent is the board's binary started again.
+        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
         store
             .update_agent(
                 &project,

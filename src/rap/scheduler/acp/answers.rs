@@ -139,7 +139,7 @@ mod tests {
     use super::*;
 
     /// One permission request, in the shape each provider's agent sends it. The Claude one is
-    /// what `claude-agent-acp` sends, the Codex one what our own `rap acp codex` sends, and
+    /// what an ACP adapter for Claude sends, the Codex one what our own `rap acp codex` sends, and
     /// the third a bare ACP agent that names no kind and only its own tool (Antigravity's
     /// `agy acp` is assumed to send one of these shapes).
     fn request(provider: &str, tool: &Value) -> RequestPermissionRequest {

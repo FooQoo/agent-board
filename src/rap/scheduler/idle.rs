@@ -66,7 +66,13 @@ pub(super) fn close_when_idle_with(
     let mut closed_ms: Option<i64> = None;
     while !done.load(Ordering::SeqCst) {
         match closed_ms {
-            None if observed.quiet_since_turn_end(input, quiet) => {
+            // Closing the input ends the agent, and the agent ends its CLI: a session that
+            // runs a background task (a CI watcher, a dev server) keeps its input open until
+            // the task ends, for `BACKGROUND_MAX` at most.
+            None if observed.quiet_since_turn_end(input, quiet)
+                && (observed.background_tasks() == 0
+                    || now_millis() - observed.last_turn_event_ms() >= background_ms) =>
+            {
                 input.close();
                 closed_ms = Some(now_millis());
             }
@@ -91,8 +97,8 @@ mod tests {
     use std::sync::Arc;
 
     use super::*;
-    use crate::rap::scheduler::Provider;
-    use crate::rap::scheduler::live::{ClaudeDialect, Kind, LiveError, exited_clean};
+    use crate::rap::scheduler::live::LiveError;
+    use crate::rap::scheduler::live::tests::LineDialect;
 
     fn spawn_sleeper() -> std::process::Child {
         use std::os::unix::process::CommandExt;
@@ -118,16 +124,13 @@ mod tests {
         })
     }
 
-    const INIT: &str = r#"{"type":"system","subtype":"init","session_id":"s"}"#;
-    const RESULT: &str = r#"{"type":"result","subtype":"success","session_id":"s"}"#;
-
     #[test]
     fn a_child_that_outlives_its_last_turn_is_ended_and_counts_as_finished() {
         let observed = Observed::default();
         let mut child = spawn_sleeper();
-        let input = LiveInput::new(child.stdin.take().unwrap(), Arc::new(ClaudeDialect));
-        observed.track_turns(Provider::ClaudeCode, INIT);
-        observed.track_turns(Provider::ClaudeCode, RESULT);
+        let input = LiveInput::new(child.stdin.take().unwrap(), Arc::new(LineDialect));
+        observed.start_turn();
+        observed.end_turn();
         let done = Arc::new(AtomicBool::new(false));
         let closer = run_closer(
             &input,
@@ -143,11 +146,6 @@ mod tests {
         closer.join().unwrap();
         assert!(!status.success());
         assert!(observed.idle_ended.load(Ordering::SeqCst));
-        assert!(exited_clean(
-            status.success(),
-            Some(Kind::Claude),
-            &observed
-        ));
         assert_eq!(input.write_line("late"), Err(LiveError::Closed));
     }
 
@@ -155,9 +153,9 @@ mod tests {
     fn a_child_in_a_running_turn_is_never_ended() {
         let observed = Observed::default();
         let mut child = spawn_sleeper();
-        let input = LiveInput::new(child.stdin.take().unwrap(), Arc::new(ClaudeDialect));
+        let input = LiveInput::new(child.stdin.take().unwrap(), Arc::new(LineDialect));
         // A question wait is a running tool call: the turn has not ended.
-        observed.track_turns(Provider::ClaudeCode, INIT);
+        observed.start_turn();
         let done = Arc::new(AtomicBool::new(false));
         let closer = run_closer(
             &input,
@@ -177,16 +175,41 @@ mod tests {
     }
 
     #[test]
+    fn a_child_with_a_background_task_keeps_its_input_open_until_the_task_ends() {
+        let observed = Observed::default();
+        let mut child = spawn_sleeper();
+        let input = LiveInput::new(child.stdin.take().unwrap(), Arc::new(LineDialect));
+        observed.start_turn();
+        observed.background_tasks.store(1, Ordering::SeqCst);
+        observed.end_turn();
+        let done = Arc::new(AtomicBool::new(false));
+        let closer = run_closer(
+            &input,
+            &observed,
+            &done,
+            Process::of(child.id()),
+            Duration::from_millis(50),
+            Duration::from_millis(100),
+        );
+        std::thread::sleep(Duration::from_millis(600));
+        // The turn is over and the input has been quiet, but the task still runs.
+        assert!(input.write_line("still open").is_ok());
+        observed.background_tasks.store(0, Ordering::SeqCst);
+        let status = child.wait().unwrap();
+        done.store(true, Ordering::SeqCst);
+        closer.join().unwrap();
+        assert!(!status.success());
+        assert_eq!(input.write_line("late"), Err(LiveError::Closed));
+    }
+
+    #[test]
     fn a_child_with_a_background_task_is_kept_until_the_task_ends() {
         let observed = Observed::default();
         let mut child = spawn_sleeper();
-        let input = LiveInput::new(child.stdin.take().unwrap(), Arc::new(ClaudeDialect));
-        observed.track_turns(Provider::ClaudeCode, INIT);
-        observed.track_turns(
-            Provider::ClaudeCode,
-            r#"{"type":"system","subtype":"background_tasks_changed","tasks":[{"id":"t"}]}"#,
-        );
-        observed.track_turns(Provider::ClaudeCode, RESULT);
+        let input = LiveInput::new(child.stdin.take().unwrap(), Arc::new(LineDialect));
+        observed.start_turn();
+        observed.background_tasks.store(1, Ordering::SeqCst);
+        observed.end_turn();
         assert_eq!(observed.background_tasks(), 1);
         let done = Arc::new(AtomicBool::new(false));
         let closer = run_closer(
@@ -201,10 +224,7 @@ mod tests {
         assert!(child.try_wait().unwrap().is_none());
         assert!(!observed.idle_ended.load(Ordering::SeqCst));
         // The task ends: now the closer ends the child as before.
-        observed.track_turns(
-            Provider::ClaudeCode,
-            r#"{"type":"system","subtype":"background_tasks_changed","tasks":[]}"#,
-        );
+        observed.background_tasks.store(0, Ordering::SeqCst);
         let status = child.wait().unwrap();
         done.store(true, Ordering::SeqCst);
         closer.join().unwrap();
