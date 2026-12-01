@@ -113,6 +113,15 @@ const MAX_FIX_ROUNDS: u32 = 5;
 /// How long a session waits for checks and the merge before it records why and stops.
 const MAX_WAIT_HOURS: u32 = 3;
 
+/// What a session does when a check fails: read the failed job's log before it changes anything.
+/// The Claude Code sandbox allows the host the log comes from (`ACTIONS_LOG_DOMAIN` in
+/// `rap::scheduler::claude_policy::rules`), so a log that still cannot be read is a reason to
+/// stop, never to fix by guessing.
+pub(crate) const READ_CI_LOG: &str = "When a check fails, first read why with `gh run view <run> \
+     --log-failed` (or `gh run view --job <id> --log` for one job), and fix the cause the log \
+     shows. If the log cannot be read, do not fix by guessing: record why in the card history and \
+     stop.";
+
 /// How a Codex session pushes. Its `workspace-write` sandbox keeps the files directly under
 /// `.git` (`config`, `packed-refs`) read-only, so setting an upstream or creating, renaming, or
 /// deleting a branch fails; pushing the worktree's own branch by an explicit refspec does not.
@@ -141,8 +150,7 @@ pub(crate) fn publish_rules(task_id: i64, project: &str) -> String {
          as an ordinary command (never in the background, and never end your turn while \
          you are waiting: your session closes when the turn ends and a background watcher \
          dies with it). If the command times out, run the same command again. Keep going until \
-         every required check passes. When one fails, read the \
-         log with `gh run view <run> --log-failed`, fix the cause, commit, and push. If a job \
+         every required check passes. {READ_CI_LOG} Then commit and push. If a job \
          failed for a plainly unrelated or flaky reason, rerun it once with \
          `gh run rerun --failed`. Record each change of CI status in the card history.\n\
          5. When every required check passes, merge with a merge commit: \
@@ -179,9 +187,8 @@ pub(crate) fn pull_request_rules(task_id: i64, project: &str) -> String {
          4. Wait for CI in the foreground of this turn: run `gh pr checks <number> --watch` \
          as an ordinary command (never in the background, and never end your turn while \
          you are waiting: your session closes when the turn ends and a background watcher \
-         dies with it). If the command times out, run the same command again. When a check \
-         fails, read the log with `gh run view <run> --log-failed`, fix the cause, commit, and \
-         push again the same way. If a job failed for a plainly unrelated or flaky reason, rerun \
+         dies with it). If the command times out, run the same command again. {READ_CI_LOG} \
+         Then commit and push again the same way. If a job failed for a plainly unrelated or flaky reason, rerun \
          it once with `gh run rerun --failed`. Record each change of CI status in the card \
          history.\n\
          5. Never merge the pull request, and never approve it. When every required check \
@@ -242,6 +249,15 @@ mod tests {
         assert!(!rules.contains("--merge"));
         assert!(!rules.contains("git push -u"));
         assert!(publish_rules(7, "Demo").contains("gh pr merge <number> --merge"));
+    }
+
+    #[test]
+    fn a_failed_check_is_read_from_its_log_before_any_fix() {
+        for rules in [publish_rules(7, "Demo"), pull_request_rules(7, "Demo")] {
+            assert!(rules.contains("first read why with `gh run view <run> --log-failed`"));
+            assert!(rules.contains("`gh run view --job <id> --log`"));
+            assert!(rules.contains("do not fix by guessing: record why in the card history"));
+        }
     }
 
     #[test]

@@ -146,19 +146,40 @@ fn write_roots(env: &PolicyEnv, user: &UserPolicy) -> Vec<String> {
     )
 }
 
-/// The settings of a sandboxed session, as the JSON `claude --settings` takes.
-fn sandbox_settings(env: &PolicyEnv, user: &UserPolicy) -> Value {
-    let domains = unique(
+/// The hosts a sandboxed session may reach: the built-in ones for what the policy allows, then
+/// the user's. An entry of the user's `allowedDomains` that starts with `!` adds nothing and
+/// removes that host from the list instead, so a built-in host can be turned off.
+fn allowed_domains(user: &UserPolicy) -> Vec<String> {
+    let publish = if user.publish {
+        rules::PUBLISH_DOMAINS
+    } else {
+        &[]
+    };
+    let removed: Vec<&str> = user
+        .allowed_domains
+        .iter()
+        .filter_map(|host| host.strip_prefix('!'))
+        .collect();
+    unique(
         rules::ALLOWED_DOMAINS
             .iter()
-            .chain(if user.publish {
-                rules::PUBLISH_DOMAINS
-            } else {
-                &[]
-            })
+            .chain(publish)
             .map(|host| (*host).to_owned())
-            .chain(user.allowed_domains.iter().cloned()),
-    );
+            .chain(
+                user.allowed_domains
+                    .iter()
+                    .filter(|host| !host.starts_with('!'))
+                    .cloned(),
+            ),
+    )
+    .into_iter()
+    .filter(|host| !removed.contains(&host.as_str()))
+    .collect()
+}
+
+/// The settings of a sandboxed session, as the JSON `claude --settings` takes.
+fn sandbox_settings(env: &PolicyEnv, user: &UserPolicy) -> Value {
+    let domains = allowed_domains(user);
     let mut network = json!({ "allowedDomains": domains, "allowLocalBinding": true });
     if let (true, Some(socket)) = (user.publish, &env.ssh_auth_sock) {
         network["allowUnixSockets"] = json!([socket]);

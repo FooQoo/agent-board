@@ -177,6 +177,8 @@ Serveは`Tailscale-User-Login`と`X-Forwarded-*`のヘッダーを付けます�
 - **Claude Code。** 実行セッションは`--permission-mode acceptEdits`とClaude CodeのOSサンドボックスを使います。RAPはサンドボックス内の実行に`python3`と`perl`の明示許可を追加し、拒否ルールも適用します。この2つの明示許可を外すには、RAPのデータディレクトリにある`agent-policy.json`で`"allowScriptRunners": false`を指定します。Claude Codeは引き続きサンドボックス内のコマンドを自動で許可することがあります。個別に拒否するには、同じファイルの`deny`に`Bash(python3:*)`または`Bash(perl:*)`を追加します。
   サンドボックスを利用できない場合は、RAP、プロジェクトの検証ツール、Git操作の明示的な許可リストを使います。計画セッションは`plan`モードで動きます。
 
+  サンドボックスから接続できるのは、決まったホストだけです。パッケージのレジストリと`github.com`に加え、公開するセッションでは、GitHubのAPIのホストと`*.blob.core.windows.net`です。GitHub Actionsはジョブのログを、ジョブごとに名前が変わるAzure Blobのストレージアカウントから配るため、`gh run view --log-failed`でチェックの失敗の理由を読むにはこのワイルドカードが要ります。ただし、どのAzureのストレージアカウントにも接続できるようになり、データを外へ出す経路にもなりえます。外すには、`agent-policy.json`の`allowedDomains`に`"!*.blob.core.windows.net"`を書きます。`!`で始まる項目は組み込みのホストを外し、それ以外の項目はホストを足します。
+
 - **Codex。** 実行セッションは、サンドボックス`workspace-write`、承認ポリシー`never`の`codex app-server`のスレッド、計画セッションは`read-only`の`codex exec`で動き、どちらも承認は求めません。制限するのは確認ではなくサンドボックスです。`rap`が進捗を記録するデータフォルダーなど、ワークスペース外への書き込みは、ユーザー自身のCodex設定でそのフォルダーを許可していない限り拒否されます（[エージェントのアクセス設定](#エージェントのアクセス設定)を参照）。
   実行セッションには、既定でネットワーク（`sandbox_workspace_write.network_access`）も開き、ブランチのpushとプルリクエストの作成ができます。Codexは接続先を絞れず、セッションごとの拒否リストもないため、セッションにはマージしないよう指示し、マージは人かボードが行います。ネットワークを閉じたままにするには、`agent-policy.json`に`"codexPublish": false`を書きます。そのときセッションはコミットで止まります。
 - **プロジェクトのスクリプト。** `Bash(cargo:*)`、`Bash(pnpm:*)`、`Bash(just:*)`は、プロジェクトのスクリプトとビルドファイルを、プロジェクトと同じ信頼レベルで実行します。`agent-policy.json`で特定のコマンドパターンを拒否できます。

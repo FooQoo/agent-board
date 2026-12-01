@@ -51,6 +51,8 @@ fn settings(launch: &Launch) -> Value {
     }
 }
 
+mod network;
+
 fn strings(value: &Value) -> Vec<&str> {
     value
         .as_array()
