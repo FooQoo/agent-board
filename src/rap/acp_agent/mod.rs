@@ -29,6 +29,7 @@ mod tests;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
+pub(crate) use self::codex::FLAGS_VARIABLE as CODEX_FLAGS;
 pub(crate) use self::server::{Adapter, serve};
 
 /// Run `rap acp <provider>` when `args` (the whole command line) ask for it; `None` for any

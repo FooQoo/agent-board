@@ -14,6 +14,8 @@ mod control_tests;
 mod e2e;
 mod items;
 #[cfg(test)]
+mod launch_tests;
+#[cfg(test)]
 mod subagent_tests;
 #[cfg(test)]
 mod tests;
@@ -32,13 +34,32 @@ pub static ADAPTER: Adapter = Adapter {
     prepare,
 };
 
-fn prepare(open: &Open) -> Result<Prepared, String> {
+/// The variable that carries the `codex -c` flags the board decided for the launch, a JSON
+/// array of strings: the network of an execution session and the subagent setting. The agent
+/// puts them before `app-server`, as the hand-written driver put them on its own command line.
+pub(crate) const FLAGS_VARIABLE: &str = "RAP_ACP_CODEX_FLAGS";
+
+/// The flags in `value` (the variable's content); none when it is unset or not a list of strings.
+fn flags_of(value: Option<&str>) -> Vec<String> {
+    value
+        .and_then(|text| serde_json::from_str(text).ok())
+        .unwrap_or_default()
+}
+
+/// The arguments of `codex` for a session: the board's flags, the git folders a linked worktree
+/// commits to (an execution session only), and the app-server on stdio.
+fn arguments(open: &Open, flags: Option<&str>) -> Vec<String> {
+    let mut args = flags_of(flags);
     let roots = git_writable_roots(&open.cwd);
-    let mut args = Vec::new();
-    if !roots.is_empty() {
+    if !roots.is_empty() && open.mode != "plan" {
         args.extend(["-c".to_owned(), writable_roots_override(&roots)]);
     }
     args.extend(["app-server".into(), "--listen".into(), "stdio://".into()]);
+    args
+}
+
+fn prepare(open: &Open) -> Result<Prepared, String> {
+    let args = arguments(open, std::env::var(FLAGS_VARIABLE).ok().as_deref());
     let launch = Launch {
         program: std::env::var("RAP_CODEX_PATH")
             .ok()

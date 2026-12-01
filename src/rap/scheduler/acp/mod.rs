@@ -166,7 +166,7 @@ impl LiveDriver for AcpDriver {
     fn env(&self, request: &LaunchRequest) -> Vec<(String, String)> {
         if self.own {
             // The agent chooses the sandbox itself, from the mode and the workspace.
-            return own::env(request.claim.phase);
+            return own::env(request);
         }
         match (self.provider, request.claim.phase) {
             (Provider::Codex, SessionPhase::Execution) => {

@@ -13,7 +13,9 @@
 
 use std::path::PathBuf;
 
-use crate::rap::scheduler::{Provider, SessionPhase};
+use crate::rap::acp_agent::CODEX_FLAGS;
+use crate::rap::scheduler::runner::LaunchRequest;
+use crate::rap::scheduler::{Provider, SessionPhase, codex_network, subagents};
 
 /// The binary to start as the agent: the path in `RAP_ACP_SELF` (for tests and for a binary
 /// that was moved), else the running binary. `None` when it cannot be found.
@@ -36,11 +38,20 @@ pub(super) fn args(provider: Provider) -> Vec<String> {
 }
 
 /// The mode the agent starts in: a planning session is read-only. Both agents read it
-/// (`INITIAL_AGENT_MODE`), so the first turn already runs in the right mode.
-pub(super) fn env(phase: SessionPhase) -> Vec<(String, String)> {
+/// (`INITIAL_AGENT_MODE`), so the first turn already runs in the right mode. A Codex agent
+/// also gets the flags the hand-written driver passed that the ACP client cannot: the network,
+/// when the policy opens it for an execution session, and the subagent setting.
+pub(super) fn env(request: &LaunchRequest) -> Vec<(String, String)> {
+    let phase = request.claim.phase;
     let mode = match phase {
         SessionPhase::Planning => "read-only",
         SessionPhase::Execution => "workspace-write",
     };
-    vec![("INITIAL_AGENT_MODE".to_owned(), mode.to_owned())]
+    let mut env = vec![("INITIAL_AGENT_MODE".to_owned(), mode.to_owned())];
+    if request.claim.provider == Provider::Codex {
+        let mut flags = codex_network::exec_flags(phase);
+        flags.extend(subagents::codex_flags(request));
+        env.push((CODEX_FLAGS.to_owned(), serde_json::json!(flags).to_string()));
+    }
+    env
 }
