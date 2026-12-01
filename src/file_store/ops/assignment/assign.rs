@@ -65,7 +65,8 @@ impl FileStore {
         let agents: AgentsFile = load(shared, &agents_path(&dir))?;
         let name_of = |stored: Option<&str>| -> String {
             agents
-                .execution_agent_id(stored)
+                .agent_for_role(AgentRole::Execution, stored)
+                .ok()
                 .and_then(|id| agents.agents.iter().find(|a| a.id == id))
                 .map_or_else(|| "(none)".to_string(), |a| a.name.clone())
         };

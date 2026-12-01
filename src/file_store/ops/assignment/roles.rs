@@ -1,0 +1,69 @@
+//! The two roles of an agent, and the one rule that picks the agent for a role: the chosen agent,
+//! or else the first live agent with the role. Nothing about the pick is stored.
+
+use super::model::{AgentRecord, AgentRoles, AgentsFile};
+use crate::error::CliError;
+
+/// One of the two roles an agent can take.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AgentRole {
+    Planning,
+    Execution,
+}
+
+impl AgentRole {
+    /// The role's name in messages: `planning` or `execution`.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Planning => "planning",
+            Self::Execution => "execution",
+        }
+    }
+}
+
+impl AgentRoles {
+    /// Whether these roles include `role`.
+    pub const fn has(self, role: AgentRole) -> bool {
+        match role {
+            AgentRole::Planning => self.planning,
+            AgentRole::Execution => self.execution,
+        }
+    }
+}
+
+/// The number of an agent ID (`A-<n>`), for ordering agents by ID.
+fn id_number(id: &str) -> u64 {
+    id.strip_prefix("A-")
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(u64::MAX)
+}
+
+impl AgentsFile {
+    /// The first live agent, by ID, that has `role`. Nothing is stored: the answer follows the
+    /// roles as they are now.
+    pub fn first_with_role(&self, role: AgentRole) -> Option<&AgentRecord> {
+        self.agents
+            .iter()
+            .filter(|agent| agent.archived_at.is_none() && agent.roles.has(role))
+            .min_by_key(|agent| id_number(&agent.id))
+    }
+
+    /// The agent that takes `role`: the chosen one when there is one, otherwise the first live
+    /// agent with the role, otherwise an error with the reason. This is the one place that rule
+    /// lives; planning a request, running a card that names no agent, and the agent an epic
+    /// starts with all use it.
+    pub fn agent_for_role(
+        &self,
+        role: AgentRole,
+        chosen: Option<&str>,
+    ) -> Result<String, CliError> {
+        if let Some(id) = chosen {
+            return Ok(id.to_owned());
+        }
+        self.first_with_role(role)
+            .map(|agent| agent.id.clone())
+            .ok_or_else(|| CliError::NoAgentForRole {
+                role: role.as_str().into(),
+            })
+    }
+}

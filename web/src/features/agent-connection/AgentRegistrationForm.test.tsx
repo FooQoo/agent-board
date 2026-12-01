@@ -21,8 +21,6 @@ const agent = (tool: Agent['tool']): Agent => ({
   roles: { planning: false, execution: true },
   tool,
   maxSessions: 3,
-  isPlanningDefault: false,
-  isExecutionDefault: false,
   archivedAt: null,
   connection: null,
 });
@@ -65,18 +63,18 @@ it('offers the four roles and saves the pair of roles the choice stands for', as
   });
 });
 
-it('shows the reason the server gives for refusing a role change', async () => {
+it('shows the reason the server gives for refusing a change', async () => {
   const onSave = vi
     .fn()
     .mockRejectedValue(
-      new WriteError('The execution default cannot lose the execution role.', 422, 'invalid_value'),
+      new WriteError('Another agent is already named Builder.', 409, 'agent_name_taken'),
     );
   const onClose = vi.fn();
   render(<AgentRegistrationForm agent={agent('codex')} onSave={onSave} onClose={onClose} />);
   fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'none' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   expect((await screen.findByRole('alert')).textContent).toBe(
-    'The execution default cannot lose the execution role.',
+    'Another agent is already named Builder.',
   );
   expect(onClose).not.toHaveBeenCalled();
 });

@@ -23,6 +23,7 @@ For causes and fixes of the common ones, see [Troubleshooting](../troubleshootin
 | `not_connected` | The session has no connection to an agent: the board did not start it, or its connection ended. Starting or changing an AI task from Doing onward needs one. | 1 | 403 |
 | `not_assignee` | The task belongs to another agent or to a person. | 1 | 403 |
 | `agent_in_use` | The agent still has a Doing task or an active connection, so it cannot be deleted. | 1 | 409 |
+| `no_agent_for_role` | No live agent has the role that the work needs: "No agent has the planning role." or "No agent has the execution role." Give an agent that role in settings. | 1 | 409 |
 | `agent_not_found` | No live agent has this ID. | 1 | 404 |
 | `agent_name_taken` | Another live agent of the project has this name. | 1 | 409 |
 | `task_not_draft` | A web edit targets a task that is not a draft. | 1 | 409 |

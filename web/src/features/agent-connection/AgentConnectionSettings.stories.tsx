@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { modalDocsParameters } from '../../../.storybook/support/modal-docs';
 import { AgentConnectionSettings } from './AgentConnectionSettings';
 
@@ -18,8 +18,6 @@ const agents = [
     roles: { planning: true, execution: true },
     tool: 'claude-code',
     maxSessions: 3,
-    isPlanningDefault: true,
-    isExecutionDefault: true,
     archivedAt: null,
     connection: null,
   },
@@ -29,8 +27,6 @@ const agents = [
     roles: { planning: false, execution: true },
     tool: 'codex',
     maxSessions: 3,
-    isPlanningDefault: false,
-    isExecutionDefault: false,
     archivedAt: null,
     connection: { id: 'C-1' },
   },
@@ -67,31 +63,11 @@ function serveList(list: readonly object[]) {
     if (request.method === 'GET' && pathname === '/api/projects/project-a/orchestrators') {
       return Response.json({ orchestrators: [] });
     }
-    if (request.method === 'PUT' && pathname === '/api/projects/project-a/agents/defaults') {
-      // The server's own refusal, so the dialog shows its reason.
-      return Response.json(
-        {
-          error: {
-            code: 'invalid_value',
-            message: 'execution is invalid.',
-            reason: 'Only an agent with the execution role can be the execution default.',
-          },
-        },
-        { status: 422 },
-      );
-    }
     if (request.method === 'PATCH' && pathname === '/api/projects/project-a/agents/A-1') {
-      return Response.json(
-        {
-          error: {
-            code: 'invalid_value',
-            message: 'roles is invalid.',
-            reason:
-              'The planning default cannot lose the planning role; make another agent the planning default first.',
-          },
-        },
-        { status: 422 },
-      );
+      // Any role can be taken from any agent: the change is saved as it is.
+      const body = (await request.json()) as { roles?: object };
+      const first = list[0] as { roles: object };
+      return Response.json({ agent: { ...first, ...body, roles: body.roles ?? first.roles } });
     }
     return original(input, init);
   };
@@ -143,8 +119,6 @@ export const ExternalProvider: StoryObj<typeof meta> = {
         roles: { planning: false, execution: true },
         tool: 'external:example-agent',
         maxSessions: 3,
-        isPlanningDefault: false,
-        isExecutionDefault: false,
         archivedAt: null,
         connection: null,
       },
@@ -167,10 +141,10 @@ export const ExternalProvider: StoryObj<typeof meta> = {
 };
 
 /**
- * The role of each agent beside its tool, and the default of each role chosen among the agents
- * that have it. A refused change shows the server's reason.
+ * The role of each agent beside its tool. No agent is marked as a default and there is no
+ * default picker: a role goes to the first agent that has it.
  */
-export const RolesAndDefaults: StoryObj<typeof meta> = {
+export const Roles: StoryObj<typeof meta> = {
   args: { kind: 'dialog' },
   beforeEach: serveAgents,
   play: async ({ canvasElement }) => {
@@ -179,23 +153,13 @@ export const RolesAndDefaults: StoryObj<typeof meta> = {
     expect(
       await dialog.findByText(/Claude Code · (Planning and execution|計画と実行)/),
     ).toBeInTheDocument();
-    const planning = dialog.getByLabelText(/^(Planning default|計画の既定)$/);
-    expect(Array.from((planning as HTMLSelectElement).options, (o) => o.text)).toEqual([
-      'Reviewer',
-    ]);
-    const execution = dialog.getByLabelText(/^(Execution default|実行の既定)$/);
-    await userEvent.selectOptions(execution, 'A-2');
-    expect(
-      await dialog.findByText(
-        'Only an agent with the execution role can be the execution default.',
-      ),
-    ).toBeInTheDocument();
+    expect(dialog.queryByLabelText(/default|既定/i)).toBeNull();
   },
 };
 
 /**
- * The phone sheet: the two defaults stack below 640px, and the role picker sits under the tool
- * picker. A refused role change shows the server's reason.
+ * The phone sheet: the role picker sits under the tool picker, and taking a role from the first
+ * agent is saved without a refusal.
  */
 export const RolesOnPhone: StoryObj<typeof meta> = {
   args: { kind: 'sheet' },
@@ -204,7 +168,6 @@ export const RolesOnPhone: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     const sheet = within(await body.findByRole('dialog'));
-    expect(await sheet.findByLabelText(/^(Planning default|計画の既定)$/)).toBeInTheDocument();
     const edits = await sheet.findAllByRole('button', { name: /^(Edit|編集)$/ });
     const edit = edits[0];
     if (!edit) throw new Error('the first agent has no Edit button');
@@ -218,6 +181,7 @@ export const RolesOnPhone: StoryObj<typeof meta> = {
     ]);
     await userEvent.selectOptions(role, 'execution');
     await userEvent.click(sheet.getByRole('button', { name: /^(Save|保存)$/ }));
-    expect(await sheet.findByText(/planning default cannot lose/)).toBeInTheDocument();
+    await waitFor(() => expect(sheet.queryByLabelText(/^(Role|役割)$/)).toBeNull());
+    expect(sheet.queryByRole('alert')).toBeNull();
   },
 };

@@ -47,7 +47,9 @@ pub(crate) fn rap_error_response(error: &CliError) -> Response {
         | CliError::OrchestratorRefused { .. }
         | CliError::NotConnected
         | CliError::NotAssignee { .. } => StatusCode::FORBIDDEN,
-        CliError::AgentInUse { .. } | CliError::AgentNameTaken { .. } => StatusCode::CONFLICT,
+        CliError::AgentInUse { .. }
+        | CliError::AgentNameTaken { .. }
+        | CliError::NoAgentForRole { .. } => StatusCode::CONFLICT,
         CliError::AgentNotFound { .. } => StatusCode::NOT_FOUND,
         CliError::NoteTargetClosed { .. } => StatusCode::BAD_REQUEST,
         CliError::QuestionsUnanswered { .. }

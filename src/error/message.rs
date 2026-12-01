@@ -74,6 +74,7 @@ impl CliError {
             CliError::AgentNameTaken { name } => {
                 format!("Another agent is already named {name}.")
             }
+            CliError::NoAgentForRole { role } => format!("No agent has the {role} role."),
             CliError::HumanOnly { action } => format!("{action} is for a person only."),
             CliError::AiOnly { action } => format!("{action} is for an agent only."),
             CliError::OrchestratorRefused { reason } => {

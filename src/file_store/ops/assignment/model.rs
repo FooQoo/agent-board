@@ -19,8 +19,8 @@ pub const IDLE_RUN_MINUTES: i64 = 60;
 pub(super) const TOUCH_INTERVAL_SECONDS: i64 = 30;
 pub(super) const SECRET_PREFIX: &str = "rapc_";
 
-/// The roles an agent can take. Both false means the agent has no role: it is never a default and
-/// works only where it is chosen by name.
+/// The roles an agent can take. Both false means the agent has no role: it is never picked on its
+/// own and works only where it is chosen by name.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub struct AgentRoles {
@@ -41,18 +41,6 @@ impl AgentRoles {
         planning: true,
         execution: true,
     };
-}
-
-/// The default agent of each role. Each names a live agent that has that role.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct DefaultAgents {
-    /// The agent that plans a request when none is chosen.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub planning: Option<String>,
-    /// The agent of a card that names none.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub execution: Option<String>,
 }
 
 pub(super) const fn default_session_limit() -> NonZeroU32 {
@@ -85,38 +73,6 @@ pub struct AgentsFile {
     /// The number the next agent gets; numbers are never reused.
     pub next_agent_id: u32,
     pub agents: Vec<AgentRecord>,
-    /// The default agent of each role. The first agent, created with the first AI task, is both.
-    #[serde(default)]
-    pub default_agents: DefaultAgents,
-}
-
-impl AgentsFile {
-    /// The live agent with this ID.
-    fn live(&self, id: Option<&str>) -> Option<&AgentRecord> {
-        let id = id?;
-        self.agents
-            .iter()
-            .find(|agent| agent.id == id && agent.archived_at.is_none())
-    }
-
-    /// The live default agent of the execution role.
-    pub fn execution_default(&self) -> Option<&AgentRecord> {
-        self.live(self.default_agents.execution.as_deref())
-    }
-
-    /// The live default agent of the planning role.
-    pub fn planning_default(&self) -> Option<&AgentRecord> {
-        self.live(self.default_agents.planning.as_deref())
-    }
-
-    /// The agent that runs a card: the card's own agent, or the execution default when the card
-    /// names none. This is the one place that rule lives.
-    pub fn execution_agent_id(&self, stored: Option<&str>) -> Option<String> {
-        match stored {
-            Some(id) => Some(id.to_owned()),
-            None => self.execution_default().map(|agent| agent.id.clone()),
-        }
-    }
 }
 
 impl Default for AgentsFile {
@@ -125,7 +81,6 @@ impl Default for AgentsFile {
             format_version: REGISTRY_FORMAT_VERSION,
             next_agent_id: 1,
             agents: Vec::new(),
-            default_agents: DefaultAgents::default(),
         }
     }
 }
@@ -247,10 +202,6 @@ pub struct AgentView {
     pub created_at: DateTime<Utc>,
     #[serde(with = "crate::clock::serde_opt_utc")]
     pub archived_at: Option<DateTime<Utc>>,
-    /// The agent plans a request when none is chosen.
-    pub is_planning_default: bool,
-    /// The agent runs a card that names none.
-    pub is_execution_default: bool,
     pub connection: Option<ConnectionView>,
 }
 
@@ -281,12 +232,12 @@ pub struct OrchestratorConnected {
     pub secret: String,
 }
 
-/// The agent a connected session works as, and the project's execution default. A task file that
-/// names no agent belongs to the execution default.
+/// The agent a connected session works as, and the first live agent with the execution role. A
+/// task file that names no agent belongs to that agent.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AgentScope {
     pub agent: String,
-    pub default_agent: Option<String>,
+    pub execution_agent: Option<String>,
 }
 
 impl AgentScope {
@@ -294,7 +245,7 @@ impl AgentScope {
     pub fn owns(&self, stored: Option<&str>) -> bool {
         match stored {
             Some(id) => id == self.agent,
-            None => self.default_agent.as_deref() == Some(self.agent.as_str()),
+            None => self.execution_agent.as_deref() == Some(self.agent.as_str()),
         }
     }
 }

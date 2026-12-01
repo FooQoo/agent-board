@@ -95,7 +95,7 @@ pub fn try_connect_default_agent(home: &Path, project_name: &str) -> Option<Stri
         .list_agents(&project_id)
         .unwrap()
         .into_iter()
-        .find(|agent| agent.is_execution_default)?;
+        .find(|agent| agent.archived_at.is_none() && agent.roles.execution)?;
     let now = Utc::now();
     let secret = store
         .open_board_connection(

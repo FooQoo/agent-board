@@ -629,7 +629,7 @@ export const TargetAwaitingWithdraw: Story = {
 
 const noTool = fn(async () => {
   throw new Error(
-    'The project’s default agent has no tool set; choose a tool for it in settings, then send the request again.',
+    'The agent that plans the request has no tool set; choose a tool for it in settings, then send the request again.',
   );
 });
 
@@ -638,7 +638,7 @@ export const TargetPlanRefused: Story = {
   args: { ...WITH_CARDS, onSubmit: noTool },
   play: async () => {
     await userEvent.click(await sendButton());
-    await shown(/default agent has no tool set/);
+    await shown(/plans the request has no tool set/);
     await expect(field()).toHaveValue(DRAFT);
   },
 };

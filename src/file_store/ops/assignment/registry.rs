@@ -10,15 +10,16 @@ pub(crate) fn registered_agents(shared: &Path, project_dir: &Path) -> AgentsFile
     load(shared, &agents_path(project_dir)).unwrap_or_default()
 }
 
-/// The live execution default's ID in a readable project registry.
-pub(crate) fn registered_default_agent_id(shared: &Path, project_dir: &Path) -> Option<String> {
+/// The first live agent with the execution role in a readable project registry: the agent that
+/// runs a card that names none.
+pub(crate) fn registered_execution_agent_id(shared: &Path, project_dir: &Path) -> Option<String> {
     resolve_agent_id_locked(shared, project_dir, None)
         .ok()
         .flatten()
 }
 
-/// The agent of a card: its own, or the execution default when it names none
-/// ([`AgentsFile::execution_agent_id`]).
+/// The agent of a card: its own, or the first live agent with the execution role when it names
+/// none ([`AgentsFile::first_with_role`]). `None` when it names none and no agent has the role.
 pub(in crate::file_store::ops) fn resolve_agent_id_locked(
     shared: &Path,
     project_dir: &Path,
@@ -28,7 +29,9 @@ pub(in crate::file_store::ops) fn resolve_agent_id_locked(
         return Ok(Some(stored.to_owned()));
     }
     let file: AgentsFile = load(shared, &agents_path(project_dir))?;
-    Ok(file.execution_agent_id(None))
+    Ok(file
+        .first_with_role(AgentRole::Execution)
+        .map(|agent| agent.id.clone()))
 }
 
 /// A card that enters Doing with an agent needs that agent to still be live: an archived agent
@@ -49,8 +52,9 @@ pub(in crate::file_store::ops) fn ensure_agent_live_locked(
 }
 
 impl FileStore {
-    /// Prepare the default agent for a board that does not have one yet.
-    pub fn prepare_default_agent(
+    /// Prepare the first agent, with both roles, for a board that has no live agent. A board that
+    /// has one keeps its agents and answers its first agent with the execution role.
+    pub fn prepare_first_agent(
         &self,
         project: &ProjectId,
         now: DateTime<Utc>,
@@ -60,10 +64,14 @@ impl FileStore {
         let language = self
             .history_language
             .unwrap_or(crate::file_store::history_language::HistoryLanguage::English);
-        default_agent_id_locked(shared, &dir, language, now)
+        new_task_agent_id_locked(shared, &dir, language, now)?.ok_or_else(|| {
+            CliError::NoAgentForRole {
+                role: AgentRole::Execution.as_str().into(),
+            }
+        })
     }
 
-    /// Reads a live agent without preparing a default or changing the registry.
+    /// Reads a live agent without preparing one or changing the registry.
     pub(crate) fn registered_agent(
         &self,
         project: &ProjectId,
@@ -80,7 +88,7 @@ impl FileStore {
 
     /// The tool (`codex` or `claude-code`) of the agent a task is assigned to. `None` when the
     /// task has no agent, the agent is not registered, or the agent has no tool. A legacy AI task
-    /// without an agent counts as assigned to the project's default agent.
+    /// without an agent counts as assigned to the first agent with the execution role.
     pub fn task_agent_tool(
         &self,
         project: &ProjectId,
@@ -104,9 +112,13 @@ impl FileStore {
         let (dir, _lock) = lock_project(shared, project)?;
         let mut agents: AgentsFile = load(shared, &agents_path(&dir))?;
         // Older projects can have AI cards from before the agent registry existed. The
-        // settings page lists the agents, so repair that legacy
-        // default here under the same project lock before returning the agent list.
-        if agents.execution_default().is_none() {
+        // settings page lists the agents, so give such a project its first agent here under the
+        // same project lock before returning the agent list.
+        if agents
+            .agents
+            .iter()
+            .all(|agent| agent.archived_at.is_some())
+        {
             for id in reader::task_ids(&dir)? {
                 let Ok(task) = reader::read_task_metadata_strict(shared, project, id) else {
                     continue;
@@ -119,7 +131,7 @@ impl FileStore {
                         "",
                         &task.title,
                     );
-                    default_agent_id_locked(shared, &dir, language, Utc::now())?;
+                    new_task_agent_id_locked(shared, &dir, language, Utc::now())?;
                     agents = load(shared, &agents_path(&dir))?;
                     break;
                 }
@@ -129,14 +141,14 @@ impl FileStore {
         let mut views: Vec<AgentView> = agents
             .agents
             .iter()
-            .map(|agent| view_of(agent, &agents.default_agents, &connections))
+            .map(|agent| view_of(agent, &connections))
             .collect();
         views.sort_by_key(|view| view.archived_at.is_some());
         Ok(views)
     }
 
     /// Register an agent: a name that no other live agent has, its roles, and optionally the
-    /// tool that runs its tasks. It becomes the default of each of its roles that has none.
+    /// tool that runs its tasks.
     pub fn register_agent(
         &self,
         project: &ProjectId,
@@ -162,18 +174,12 @@ impl FileStore {
         };
         file.next_agent_id += 1;
         file.agents.push(record.clone());
-        fill_defaults(&mut file, &record.id);
         save(shared, &agents_path(&dir), &file)?;
-        Ok(view_of(
-            &record,
-            &file.default_agents,
-            &ConnectionsFile::default(),
-        ))
+        Ok(view_of(&record, &ConnectionsFile::default()))
     }
 
-    /// Rename an agent or change its roles or tool. The ID, and so every card's agent, stays. A
-    /// default keeps its role; a role the agent gains makes it that role's default when the role
-    /// has none.
+    /// Rename an agent or change its roles or tool. The ID, and so every card's agent, stays. Any
+    /// role can be taken from any agent.
     pub fn update_agent(
         &self,
         project: &ProjectId,
@@ -194,9 +200,6 @@ impl FileStore {
         if let Some(name) = &name {
             ensure_name_free(&file, name, Some(id))?;
         }
-        if let Some(roles) = roles {
-            ensure_defaults_keep_roles(&file, id, roles)?;
-        }
         let record = file
             .agents
             .iter_mut()
@@ -215,11 +218,10 @@ impl FileStore {
             record.max_sessions = max_sessions;
         }
         let record = record.clone();
-        fill_defaults(&mut file, id);
         // Read the connections first so a malformed registry fails before the edit is saved.
         let connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
         save(shared, &agents_path(&dir), &file)?;
-        Ok(view_of(&record, &file.default_agents, &connections))
+        Ok(view_of(&record, &connections))
     }
 
     /// Delete (archive) an agent. It cannot have a Doing card or an active connection.
@@ -233,13 +235,6 @@ impl FileStore {
         let (dir, _lock) = lock_project(shared, project)?;
         let mut file: AgentsFile = load(shared, &agents_path(&dir))?;
         find_agent(&file, id)?;
-        let defaults = &file.default_agents;
-        if defaults.planning.as_deref() == Some(id) || defaults.execution.as_deref() == Some(id) {
-            return Err(CliError::InvalidValue {
-                field: "agentId".into(),
-                reason: "A default agent cannot be deleted; make another agent the default of its role first.".into(),
-            });
-        }
         let connections: ConnectionsFile = load(shared, &connections_path(&dir))?;
         let busy = connections
             .connections
@@ -266,7 +261,7 @@ impl FileStore {
         }
         let record = record.clone();
         save(shared, &agents_path(&dir), &file)?;
-        Ok(view_of(&record, &file.default_agents, &connections))
+        Ok(view_of(&record, &connections))
     }
 }
 
@@ -287,7 +282,7 @@ impl FileStore {
         let agent = verified.agent_id.ok_or(CliError::NotConnected)?;
         Ok(AgentScope {
             agent,
-            default_agent: resolve_agent_id_locked(shared, &dir, None)?,
+            execution_agent: resolve_agent_id_locked(shared, &dir, None)?,
         })
     }
 }

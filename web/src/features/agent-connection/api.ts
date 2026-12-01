@@ -17,24 +17,9 @@ export async function saveAgent(projectId: string, agent: AgentInput, id?: strin
   return result.agent;
 }
 
-/** The default agent to set for each role; a role left out keeps its default. */
-export interface DefaultsInput {
-  planning?: string;
-  execution?: string;
-}
-
-/** Sets the default of a role and answers the whole list, since the mark moves between agents. */
-export async function saveDefaults(projectId: string, defaults: DefaultsInput): Promise<Agent[]> {
-  const result = await writeJson<{ agents: Agent[] }>(
-    'PUT',
-    `${agentsPath(projectId)}/defaults`,
-    defaults,
-  );
-  return result.agents.filter((agent) => agent.archivedAt === null);
-}
-
-export async function prepareDefaultAgent(projectId: string): Promise<void> {
-  await postTask(`${agentsPath(projectId)}/default`, {});
+/** Creates the first agent, with both roles, for a project that has none. */
+export async function prepareFirstAgent(projectId: string): Promise<void> {
+  await postTask(`${agentsPath(projectId)}/first`, {});
 }
 
 /** The server's reason for a refused write, so the person sees why; `null` for anything else. */

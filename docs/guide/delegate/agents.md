@@ -94,15 +94,14 @@ A run started this way can run `rap`, the build and test tools, and local commit
 2. To set or change the tool of an agent, choose **Edit** on its row, pick **Codex** or **Claude Code** under **Tool**, and choose **Save**. An agent that has no tool shows **No tool** until you choose one.
 3. To register another agent, choose **Add agent**, enter a name, the tool, and the role, then choose **Save**. The tool can stay **No tool** and the role **None**.
 
-An agent can have two roles. An agent with the planning role can plan your requests, and an agent with the execution role can carry out cards. Each role has one default agent: a new AI card goes to the execution default, and a request that names no card is planned by the planning default. The first AI card you create also creates the first agent, with both roles and as the default of both.
+An agent can have two roles. An agent with the planning role can plan your requests, and an agent with the execution role can carry out cards. When a card or request does not name an agent, the board uses the first agent, in the order they were registered (A-1, A-2, and so on), that has the needed role: a new AI card goes to the first agent with the execution role, and a request that names no card is planned by the first agent with the planning role. If the project has no agent yet, the first AI card you create also creates one, with both roles. If agents exist but none has the execution role, the card is created with no agent, and starting it fails until you give an agent that role.
 
-### Choose roles and defaults {#choose-roles-and-defaults}
+### Choose roles {#choose-roles}
 
-- **Role.** Choose **Edit** on an agent, pick **None**, **Planning**, **Execution**, or **Planning and execution** under **Role**, and choose **Save**. An agent with no role is never a default; it works only on cards you give it.
-- **Defaults.** At the top of the dialog, **Planning default** and **Execution default** each offer the agents that have that role. Your choice is saved at once. A role that no agent has cannot be chosen. On a phone the two pickers are stacked.
-- **When a change is refused.** Taking a role away from the agent that is its default is refused, and the reason the board gives is shown in place. Make another agent the default first. An agent that gains a role with no default becomes its default.
+- **Role.** Choose **Edit** on an agent, pick **None**, **Planning**, **Execution**, or **Planning and execution** under **Role**, and choose **Save**. An agent with no role is never picked automatically; it works only on cards you give it.
+- **Which agent is used.** The role of each agent decides it, and nothing else is saved. If you take a role away from an agent or delete it, the next pick moves to the next agent that has the role. If no agent has the role, the board says so and asks you to give one in settings.
 
-`rap agent ls` shows the roles, the tool, and the defaults of each agent.
+`rap agent ls` shows the roles and the tool of each agent.
 
 ## The work loop {#the-work-loop}
 

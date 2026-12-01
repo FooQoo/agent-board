@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../shared/ui/button';
 import { Surface } from '../../shared/ui/surface/Surface';
 import { AgentIdentity } from '../../shared/ui/agent/AgentIdentity';
-import { AgentDefaults } from './AgentDefaults';
 import { AgentRegistrationForm } from './AgentRegistrationForm';
 import { ExternalProviders } from './ExternalProviders';
 import { loadAgents, type Agent } from '../../shared/api/agents';
@@ -12,7 +11,7 @@ import {
   loadProviders,
   type ExternalProvider,
 } from '../../shared/api/providers';
-import { prepareDefaultAgent, saveAgent, type AgentInput } from './api';
+import { prepareFirstAgent, saveAgent, type AgentInput } from './api';
 import './agent-connection.css';
 
 export function AgentConnectionSettings({
@@ -38,10 +37,6 @@ export function AgentConnectionSettings({
   const [prepareFailed, setPrepareFailed] = useState(false);
   /** Counts the writes, so a list read after one write cannot replace a later write's list. */
   const writes = useRef(0);
-  const showWritten = (list: Agent[]) => {
-    writes.current += 1;
-    setAgents(list);
-  };
 
   useEffect(() => {
     let active = true;
@@ -84,8 +79,8 @@ export function AgentConnectionSettings({
         ? (current ?? []).map((item) => (item.id === id ? saved : item))
         : [...(current ?? []), saved],
     );
-    // An agent that gains a role becomes its default when the role has none, so read the marks
-    // again; the saved agent is already shown if this read fails.
+    // Read the list again, so the order and every agent's state match the server; the saved
+    // agent is already shown if this read fails.
     void loadAgents(projectId).then(
       (list) => {
         if (writes.current === write) setAgents(list);
@@ -99,7 +94,7 @@ export function AgentConnectionSettings({
     setPreparing(true);
     setPrepareFailed(false);
     try {
-      await prepareDefaultAgent(projectId);
+      await prepareFirstAgent(projectId);
       setAgents(await loadAgents(projectId));
     } catch {
       setPrepareFailed(true);
@@ -120,21 +115,20 @@ export function AgentConnectionSettings({
       {!agents && !failed ? <p role="status">{t('agentConnection.loading')}</p> : null}
       {agents && (
         <>
-          {!agents.some((agent) => agent.isExecutionDefault) && (
-            <div className="agent-settings__default">
-              <p>{t('agentConnection.defaultHelp')}</p>
+          {agents.length === 0 && (
+            <div className="agent-settings__first">
+              <p>{t('agentConnection.firstHelp')}</p>
               <Button
                 type="button"
                 variant="outline"
                 disabled={preparing}
                 onClick={() => void prepare()}
               >
-                {t('agentConnection.prepareDefault')}
+                {t('agentConnection.prepareFirst')}
               </Button>
               {prepareFailed && <p role="alert">{t('agentConnection.saveFailed')}</p>}
             </div>
           )}
-          <AgentDefaults projectId={projectId} agents={agents} onSaved={showWritten} />
           {edit === 'new' ? (
             <AgentRegistrationForm
               providers={providers}

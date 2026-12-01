@@ -81,7 +81,7 @@ impl Fx {
         let snapshot = self.store.board(&self.project).unwrap();
         let scope = AgentScope {
             agent: agent.to_string(),
-            default_agent: Some(self.a.clone()),
+            execution_agent: Some(self.a.clone()),
         };
         progress::build_scoped(
             &snapshot,

@@ -116,7 +116,9 @@ pub(crate) fn read_snapshot_locked(
     // Read the registry once for the snapshot, then resolve legacy AI cards in memory. A
     // missing registry intentionally leaves legacy boards untouched.
     let agents = crate::file_store::ops::registered_agents(shared, &project_dir);
-    let legacy_default = agents.execution_agent_id(None);
+    let legacy_default = agents
+        .first_with_role(crate::file_store::AgentRole::Execution)
+        .map(|agent| agent.id.clone());
     let mut tasks = Vec::new();
     let (epics, mut problems) = read_epics(shared, &project_dir);
     for task_id in task_ids(&project_dir)? {
