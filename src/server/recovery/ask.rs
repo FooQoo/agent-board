@@ -103,6 +103,15 @@ impl Step<'_> {
     /// What cannot move on, and why, in words that need no knowledge of the board's insides.
     fn question_body(&self, agent: &str) -> String {
         let task = &self.card.task;
+        let unmet: Vec<(String, String)> = match &self.card.epic {
+            Some(epic) => epic.unmet.clone(),
+            None => task
+                .acceptance
+                .iter()
+                .filter(|item| !item.done)
+                .map(|item| (item.id.clone(), item.text.clone()))
+                .collect(),
+        };
         let why = match self.reason {
             RunReason::Failed => {
                 format!("the runs of {agent} kept failing, and trying again by itself did not help")
@@ -120,26 +129,26 @@ impl Step<'_> {
                 let mut text = format!(
                     "{agent} finished its work twice, but these acceptance conditions are still not met:\n"
                 );
-                for item in task.acceptance.iter().filter(|item| !item.done) {
-                    text.push_str(&format!("\n- {}: {}", item.id, item.text.trim()));
+                for (id, item) in &unmet {
+                    text.push_str(&format!("\n- {id}: {}", item.trim()));
                 }
                 text
             }
             RunReason::AuthRequired => {
-                format!("{agent} needs to be signed in, and no other agent can take the card over")
+                format!("{agent} needs to be signed in, and no other agent can take the run over")
             }
-            _ => format!(
-                "{agent} reached its usage limit, and no other agent can take the card over"
-            ),
+            _ => {
+                format!("{agent} reached its usage limit, and no other agent can take the run over")
+            }
         };
-        format!(
-            "Card #{} ({}) cannot move on by itself: {why}.\n\nHow should it continue?",
-            task.id,
-            task.title.trim()
-        )
-        .chars()
-        .take(4_900)
-        .collect()
+        let who = match &self.card.epic {
+            Some(epic) => format!("Epic {} ({})", epic.id.as_str(), epic.name.trim()),
+            None => format!("Card #{} ({})", task.id, task.title.trim()),
+        };
+        format!("{who} cannot move on by itself: {why}.\n\nHow should it continue?")
+            .chars()
+            .take(4_900)
+            .collect()
     }
 }
 

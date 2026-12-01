@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use super::policy::{self, Retry, Switch};
-use super::{Stopped, stalled, target};
+use super::{Stopped, epic, stalled, target};
 use crate::domain::RunReason;
 use crate::file_store::FileStore;
 use crate::file_store::model::TaskView;
@@ -16,7 +16,7 @@ use crate::server::api::board_run_start::{
     Order, StartOptions, resolve_card_agent, start_card_run_with,
 };
 use crate::server::api::rap_bridge::provider_for_tool;
-use crate::server::api::resume_note::Recovery;
+use crate::server::api::resume_note::{Recovery, Stop};
 
 /// The stalled runs being stopped and resumed off the sweep, by project and card.
 static IN_FLIGHT: Mutex<Option<HashSet<(String, i64)>>> = Mutex::new(None);
@@ -71,19 +71,34 @@ impl Step<'_> {
         true
     }
 
-    /// Starts the card's next run as a recovery; whether it was accepted.
+    /// Starts the next run of the card or the epic as a recovery; whether it was accepted.
     pub(super) fn start(&self, agent: Option<&str>, recovery: &Recovery) -> bool {
-        let options = StartOptions {
-            queue_when_busy: true,
-            order: Order::Ignore,
-            agent,
-            recovery: Some(recovery),
+        let project = &self.card.project;
+        let outcome = match &self.card.epic {
+            Some(run) => {
+                let stop = Stop {
+                    reason: Some(self.reason),
+                    detail: self.card.info.detail.as_deref(),
+                    unmet: &run.unmet,
+                };
+                epic::start(self.state, run, project, agent, recovery, &stop)
+            }
+            None => {
+                let options = StartOptions {
+                    queue_when_busy: true,
+                    order: Order::Ignore,
+                    agent,
+                    recovery: Some(recovery),
+                };
+                start_card_run_with(self.state, project, self.card.task.id, &options)
+                    .map(|_| ())
+                    .map_err(|error| format!("{error:?}"))
+            }
         };
-        let id = self.card.task.id;
-        match start_card_run_with(self.state, &self.card.project, id, &options) {
-            Ok(_) => {
+        match outcome {
+            Ok(()) => {
                 let _ = self.state.rap.store.record_cap(
-                    self.card.project.as_str(),
+                    project.as_str(),
                     &self.owner,
                     self.now,
                     policy::CAP_WINDOW_SECS,
@@ -93,7 +108,7 @@ impl Step<'_> {
             Err(error) => {
                 // The next sweep tries again; the server's log says why it could not start, and
                 // says it again only now and then.
-                let key = (self.card.project.as_str().to_owned(), id);
+                let key = (project.as_str().to_owned(), self.card.key());
                 let mut logged = LOGGED.lock().unwrap_or_else(|e| e.into_inner());
                 let last = logged.get_or_insert_with(HashMap::new);
                 if last
@@ -102,8 +117,9 @@ impl Step<'_> {
                 {
                     last.insert(key, self.now);
                     eprintln!(
-                        "recovery: the run of card #{id} of project {} was not started: {error:?}",
-                        self.card.project.as_str()
+                        "recovery: the run of {} of project {} was not started: {error}",
+                        self.card.subject(),
+                        project.as_str()
                     );
                 }
                 false
@@ -128,7 +144,7 @@ impl Step<'_> {
         self.state
             .rap
             .store
-            .latest_run_agent(self.card.project.as_str(), self.card.task.id)
+            .latest_run_agent_of(self.card.project.as_str(), &self.owner)
             .ok()
             .flatten()
             .filter(|latest| Some(latest.as_str()) != self.card.task.agent_id.as_deref())
@@ -163,7 +179,7 @@ impl Step<'_> {
     /// A stalled run is stopped and resumed off the sweep: stopping it can take a while, and the
     /// sweep must go on for every other card. One such recovery runs per card at a time.
     pub(super) fn retry_stalled(&self, recovery: Recovery) {
-        let key = (self.card.project.as_str().to_owned(), self.card.task.id);
+        let key = (self.card.project.as_str().to_owned(), self.card.key());
         if !IN_FLIGHT
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -177,9 +193,10 @@ impl Step<'_> {
             (self.reason, self.owner.clone(), self.progress, self.now);
         let rows = self.rows.to_vec();
         std::thread::spawn(move || {
-            let id = card.task.id;
+            let id = card.key();
+            let subject = card.subject();
             eprintln!(
-                "recovery: stopping the stalled run of card #{id} of project {}",
+                "recovery: stopping the stalled run of {subject} of project {}",
                 card.project.as_str()
             );
             if stalled::stop_stalled(&state, &card.project, id) {
@@ -197,9 +214,7 @@ impl Step<'_> {
                     step.record(reason.as_str(), None);
                 }
             } else {
-                eprintln!(
-                    "recovery: the stalled run of card #{id} did not stop; it is tried again"
-                );
+                eprintln!("recovery: the stalled run of {subject} did not stop; it is tried again");
             }
             if let Some(set) = IN_FLIGHT.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
                 set.remove(&key);
@@ -216,7 +231,7 @@ impl Step<'_> {
             .state
             .rap
             .store
-            .latest_run_agent(project.as_str(), self.card.task.id)
+            .latest_run_agent_of(project.as_str(), &self.owner)
             .ok()
             .flatten()
             .unwrap_or(own);

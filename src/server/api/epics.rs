@@ -183,12 +183,19 @@ pub(super) async fn delete_epic(
         Ok(id) => id,
         Err(error) => return rap_error_response(&error),
     };
+    let (project, epic) = (project_id.clone(), epic_id.clone());
     match with_files(&state, move |store| {
         store.delete_epic(&project_id, &epic_id)
     })
     .await
     {
         Ok(()) => {
+            // The epic's run goes with it: a new epic with the same ID starts with no saved
+            // session, log, or worktree of this one.
+            let _ = state
+                .rap
+                .store
+                .release_epic_run(project.as_str(), epic.as_str());
             refresh_index(&state);
             StatusCode::NO_CONTENT.into_response()
         }

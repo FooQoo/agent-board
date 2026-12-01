@@ -9,6 +9,7 @@ use serde::Serialize;
 use crate::domain::{Assignee, CardFacts, Column, ProjectId, RunState};
 use crate::error::CliError;
 use crate::file_store::FileStore;
+use crate::file_store::reader::ProjectSnapshot;
 use crate::file_store::validate::EpicId;
 use crate::server::epic_order::ordered_waves;
 
@@ -81,7 +82,11 @@ pub(crate) fn gather(
     project: &ProjectId,
     epic: &EpicId,
 ) -> Result<Facts, CliError> {
-    let snapshot = files.board(project)?;
+    gather_from(&files.board(project)?, epic)
+}
+
+/// The facts of `epic` in a read of its project.
+pub(crate) fn gather_from(snapshot: &ProjectSnapshot, epic: &EpicId) -> Result<Facts, CliError> {
     let view = snapshot
         .epics
         .iter()

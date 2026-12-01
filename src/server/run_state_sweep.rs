@@ -71,17 +71,19 @@ pub(super) fn refresh_run_states(state: &Arc<AppState>) {
                 };
                 let info = derive(&card_facts(task), Some(run), now);
                 if super::recovery::wants(task, &info) {
-                    stopped.push(super::recovery::Stopped {
-                        project: project.clone(),
-                        task: task.clone(),
-                        info: info.clone(),
-                    });
+                    stopped.push(super::recovery::Stopped::card(
+                        project.clone(),
+                        task.clone(),
+                        info.clone(),
+                    ));
                 }
                 next.entry(project.to_string())
                     .or_default()
                     .cards
                     .insert(task.id, info);
             }
+            // The runs of the epics are recovered like the runs of cards.
+            super::recovery::collect_epics(state, project, view, &facts, now, &mut stopped);
         }
     }
     for (project, ids) in state.run_states.replace(next) {

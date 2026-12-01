@@ -40,19 +40,35 @@ fn act(state: &AppState, project: &ProjectId, question: &str, choice: &str) {
     let Ok(Some(owner)) = store.recovery_owner_of(project.as_str(), question) else {
         return;
     };
-    let RunOwner::Card(task_id) = owner else {
-        return;
+    let (key, epic) = match owner {
+        RunOwner::Card(task_id) => (task_id, false),
+        RunOwner::Epic(key) => (key, true),
+        RunOwner::Request(_) => return,
     };
-    match choice {
-        STOP => stop(state, project, task_id),
-        RESUME_SAME => resume(state, project, task_id, None),
-        other => {
-            if let Some(agent) = other.strip_prefix(RESUME_PREFIX) {
-                resume(state, project, task_id, Some(agent));
+    let agent = match choice {
+        STOP => {
+            if epic {
+                super::epic::stop(state, project, key);
+            } else {
+                stop(state, project, key);
             }
+            None
+        }
+        RESUME_SAME => Some(None),
+        other => other.strip_prefix(RESUME_PREFIX).map(Some),
+    };
+    if let Some(agent) = agent {
+        if epic {
+            super::epic::resume(state, project, key, agent);
+        } else {
+            resume(state, project, key, agent);
         }
     }
-    let owner = RunOwner::Card(task_id);
+    let owner = if epic {
+        RunOwner::Epic(key)
+    } else {
+        RunOwner::Card(key)
+    };
     let _ = store.clear_recovery(project.as_str(), &owner);
     let _ = store.clear_raised(project.as_str(), &owner);
 }

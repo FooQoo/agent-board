@@ -121,8 +121,11 @@ pub(super) fn fate(state: &AppState, files: &FileStore, project: &str, task: i64
         return CardFate::Active;
     };
     if crate::rap::is_run_key(task) {
-        let Ok(Some(epic)) = state.rap.store.epic_of_run_key(project, task) else {
-            return CardFate::Active;
+        let epic = match state.rap.store.epic_of_run_key(project, task) {
+            Ok(Some(epic)) => epic,
+            // A released key belongs to a deleted epic.
+            Ok(None) => return CardFate::Gone,
+            Err(_) => return CardFate::Active,
         };
         let Ok(view) = files.board(&id) else {
             return CardFate::Active;

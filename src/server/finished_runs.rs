@@ -37,7 +37,9 @@ fn card_finished(state: &AppState, index: &ProjectIndex, project: &str, task: i6
                     super::epic_run::run_settled(&state.rap.store, project, task)
                 }
             },
-            _ => false,
+            // A released key (see `release_epic_run`) belongs to a deleted epic.
+            Ok(None) => true,
+            Err(_) => false,
         };
     }
     match view.tasks.iter().find(|card| card.id == task) {

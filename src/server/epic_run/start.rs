@@ -20,6 +20,7 @@ use crate::server::api::card_workspace::card_workspace;
 use crate::server::api::rap_bridge::{
     RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, provider_for_tool, run_blocker,
 };
+use crate::server::api::resume_note::{Recovery, Stop, build as resume_note};
 
 /// Why the epic's run did not start.
 #[derive(Debug)]
@@ -54,6 +55,9 @@ pub(crate) struct Ask<'a> {
     /// A message for the agent: typed into the live session, or put before the first message of
     /// the next run.
     pub note: Option<&'a str>,
+    /// Set when the board itself starts the run again (see `recovery`): why, and how the earlier
+    /// run stopped, which is told to the agent before the first message.
+    pub recovery: Option<(&'a Recovery, &'a Stop<'a>)>,
 }
 
 /// What a start did.
@@ -205,6 +209,9 @@ pub(crate) fn start(
         &workspace,
         new_session,
     ));
+    let resume = ask
+        .recovery
+        .and_then(|(recovery, stop)| resume_note(stop, provider, Some(recovery)));
     let _guard = RUN_NOW_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(reason) = duplicate_run_blocker(state, project, key) {
         return Err(refused(reason));
@@ -265,9 +272,19 @@ pub(crate) fn start(
             provider,
             agent_id: &agent_id,
             brief: Some(&build),
-            note: None,
+            note: resume.as_ref(),
         },
         &choice,
     )?;
+    if let Some(note) = &resume {
+        // The run is the epic's, which has no history of its own: its first open card says it.
+        let _ = files.add_localized_history(
+            project,
+            first,
+            &note.english,
+            &note.japanese,
+            crate::clock::now(),
+        );
+    }
     Ok(Started::Run)
 }

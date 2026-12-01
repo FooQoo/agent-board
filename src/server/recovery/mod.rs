@@ -24,6 +24,7 @@
 
 pub(super) mod answers;
 mod ask;
+mod epic;
 mod policy;
 mod stalled;
 mod step;
@@ -46,23 +47,76 @@ pub(super) struct Stopped {
     pub project: ProjectId,
     pub task: TaskView,
     pub info: RunStateInfo,
+    /// What the owner has achieved: its acceptance conditions met plus its results delivered.
+    pub progress: i64,
+    /// Set when the run is an epic's. `task` is then the first card the epic has left to do.
+    pub epic: Option<epic::EpicRun>,
+}
+
+impl Stopped {
+    /// A card that stopped.
+    pub(super) fn card(project: ProjectId, task: TaskView, info: RunStateInfo) -> Self {
+        let progress = step::progress_of(&task);
+        Stopped {
+            project,
+            task,
+            info,
+            progress,
+            epic: None,
+        }
+    }
+
+    /// The owner of the run, and the number its run goes by: the card's, or the epic's key.
+    pub(super) fn owner(&self) -> RunOwner {
+        match &self.epic {
+            Some(epic) => RunOwner::Epic(epic.key),
+            None => RunOwner::Card(self.task.id),
+        }
+    }
+
+    /// What the log calls the owner of the run.
+    pub(super) fn subject(&self) -> String {
+        match &self.epic {
+            Some(epic) => format!("epic {}", epic.id.as_str()),
+            None => format!("card #{}", self.task.id),
+        }
+    }
+
+    pub(super) fn key(&self) -> i64 {
+        self.epic.as_ref().map_or(self.task.id, |epic| epic.key)
+    }
+}
+
+/// Adds the epics of the project whose run stopped to what the sweep recovers.
+pub(super) fn collect_epics(
+    state: &AppState,
+    project: &ProjectId,
+    view: &crate::file_store::reader::ProjectSnapshot,
+    runs: &std::collections::HashMap<crate::rap::run_state::CardKey, crate::domain::RunFacts>,
+    now: i64,
+    out: &mut Vec<Stopped>,
+) {
+    epic::collect(state, project, view, runs, now, out);
+}
+
+/// Whether a stop is one the recovery may undo.
+fn reason_wanted(info: &RunStateInfo) -> bool {
+    matches!(
+        info.reason,
+        Some(
+            RunReason::Failed
+                | RunReason::Stalled
+                | RunReason::Denied
+                | RunReason::EndedUnmet
+                | RunReason::RateLimited
+                | RunReason::AuthRequired
+        )
+    )
 }
 
 /// Whether the recovery looks at a card in this state at all.
 pub(super) fn wants(task: &TaskView, info: &RunStateInfo) -> bool {
-    task.epic_id.is_none()
-        && !task.awaiting_answer
-        && matches!(
-            info.reason,
-            Some(
-                RunReason::Failed
-                    | RunReason::Stalled
-                    | RunReason::Denied
-                    | RunReason::EndedUnmet
-                    | RunReason::RateLimited
-                    | RunReason::AuthRequired
-            )
-        )
+    task.epic_id.is_none() && !task.awaiting_answer && reason_wanted(info)
 }
 
 /// Whether the question of the `raised` row is still open: asked, or held until sleep ends.
@@ -76,17 +130,21 @@ pub(super) fn question_open(files: &FileStore, project: &ProjectId, id: &str) ->
 /// A person acted on the card (ran it, stopped it, answered): what the board counted against it
 /// starts again, and the question it raised is forgotten unless it is still open.
 pub(in crate::server) fn person_acted(state: &AppState, project: &ProjectId, task_id: i64) {
-    let owner = RunOwner::Card(task_id);
+    person_acted_on(state, project, &RunOwner::Card(task_id));
+}
+
+/// [`person_acted`] for any owner: an epic's run too.
+pub(in crate::server) fn person_acted_on(state: &AppState, project: &ProjectId, owner: &RunOwner) {
     let store = &state.rap.store;
-    let _ = store.clear_recovery(project.as_str(), &owner);
+    let _ = store.clear_recovery(project.as_str(), owner);
     let files = FileStore::open(&state.shared);
     let raised = store
-        .recovery_rows(project.as_str(), &owner)
+        .recovery_rows(project.as_str(), owner)
         .unwrap_or_default()
         .into_iter()
         .find(|row| row.kind == "raised");
     if raised.is_some_and(|row| !question_open(&files, project, &row.question_id)) {
-        let _ = store.clear_raised(project.as_str(), &owner);
+        let _ = store.clear_raised(project.as_str(), owner);
     }
 }
 
@@ -108,8 +166,8 @@ pub(super) fn recover(state: &Arc<AppState>, stopped: &[Stopped]) {
         if !policy::fresh(reason, since, boot, now, policy::max_age()) {
             continue;
         }
-        let owner = RunOwner::Card(card.task.id);
-        let progress = step::progress_of(&card.task);
+        let owner = card.owner();
+        let progress = card.progress;
         let mut rows = state
             .rap
             .store
