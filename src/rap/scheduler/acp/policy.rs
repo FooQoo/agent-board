@@ -285,5 +285,8 @@ pub(super) fn decide(
 }
 
 #[cfg(test)]
+#[path = "policy_sandbox_tests.rs"]
+mod sandbox_tests;
+#[cfg(test)]
 #[path = "policy_tests.rs"]
 mod tests;

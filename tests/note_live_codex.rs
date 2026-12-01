@@ -214,7 +214,11 @@ fn a_note_for_a_running_codex_card_steers_its_turn_and_the_session_ends_when_idl
         b.out.join("started-1").exists()
     });
     // The child is the app-server, and the task text goes in as the first turn.
-    assert_eq!(board.read("args-1.txt"), "app-server\n--listen\nstdio://\n");
+    // Subagents are off for an ordinary card, under both names the feature has.
+    assert_eq!(
+        board.read("args-1.txt"),
+        "-c\nfeatures.multi_agent=false\n-c\nfeatures.multi_agent_v2=false\napp-server\n--listen\nstdio://\n"
+    );
     let rpc = board.rpc(1);
     assert_eq!(
         methods(&rpc),
