@@ -12,12 +12,11 @@ use crate::rap::scheduler::Provider;
 use crate::server::AppState;
 
 use super::brief::pending_notes;
+use crate::server::api::board_run_start::{Refusal, StartError, resolve_card_agent};
 use crate::server::api::card_session::{CardRun, choose_session, enqueue_card_run};
 use crate::server::api::card_workspace::card_workspace;
 use crate::server::api::rap::now_secs;
-use crate::server::api::rap_bridge::{
-    RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, provider_for_tool, run_blocker,
-};
+use crate::server::api::rap_bridge::{RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, run_blocker};
 
 /// What delivering by a new run needs, found before the note is stored.
 pub(super) struct ResumePlan {
@@ -25,17 +24,34 @@ pub(super) struct ResumePlan {
     agent_id: String,
 }
 
+/// Why a note-triggered resume could not start.
+pub(super) struct ResumeRefusal {
+    pub code: Option<&'static str>,
+    pub reason: String,
+}
+
+impl ResumeRefusal {
+    fn plain(reason: impl Into<String>) -> Self {
+        Self {
+            code: None,
+            reason: reason.into(),
+        }
+    }
+}
+
 /// Whether a note for the card is delivered by starting its next run, and if so whether that
 /// can happen now. `Ok(None)` means another way delivers it: the card is running (a live
 /// session or the hook), is a person's card, or has no saved session (the first instruction
-/// or the hook). `Err(reason)` means a run would start but cannot, and says why.
+/// or the hook). `Err(refusal)` means a run would start but cannot, and says why.
 pub(super) fn plan(
     state: &AppState,
     files: &FileStore,
     project: &ProjectId,
     task_id: i64,
-) -> Result<Option<ResumePlan>, String> {
-    let task = files.task(project, task_id).map_err(|e| e.to_string())?;
+) -> Result<Option<ResumePlan>, ResumeRefusal> {
+    let task = files
+        .task(project, task_id)
+        .map_err(|e| ResumeRefusal::plain(e.to_string()))?;
     if task.agent_status == RunState::Running || task.assignee != Assignee::Ai {
         return Ok(None);
     }
@@ -43,27 +59,33 @@ pub(super) fn plan(
         .rap
         .store
         .board_saved_session(project.as_str(), task_id)
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| ResumeRefusal::plain(e.to_string()))?;
     if saved.is_none() {
         return Ok(None);
     }
-    let no_tool = || {
-        "This task has no agent with a tool set; choose a tool for its agent in settings."
-            .to_owned()
+    let (agent_id, provider) = match resolve_card_agent(files, project, &task) {
+        Ok(resolved) => resolved,
+        Err(StartError::Refused {
+            kind: Refusal::NoAgentForRole,
+            reason,
+        }) => {
+            return Err(ResumeRefusal {
+                code: Some("no_agent_for_role"),
+                reason,
+            });
+        }
+        Err(StartError::Refused { reason, .. }) => return Err(ResumeRefusal::plain(reason)),
+        Err(StartError::Cli(error)) => return Err(ResumeRefusal::plain(error.to_string())),
+        Err(StartError::Rap(error)) => return Err(ResumeRefusal::plain(error.to_string())),
     };
-    let agent_id = task.agent_id.ok_or_else(no_tool)?;
-    let agent = files
-        .registered_agent(project, &agent_id)
-        .map_err(|e| e.to_string())?
-        .ok_or_else(no_tool)?;
-    let provider =
-        provider_for_tool(files.shared_dir(), agent.tool.as_deref()).ok_or_else(no_tool)?;
-    let (_, repo) = resolve_project(files, project).map_err(|e| e.to_string())?;
+    let (_, repo) =
+        resolve_project(files, project).map_err(|e| ResumeRefusal::plain(e.to_string()))?;
     if let Some(reason) = duplicate_run_blocker(state, project, task_id) {
-        return Err(reason);
+        return Err(ResumeRefusal::plain(reason));
     }
     // The saved session continues in the card's own worktree, the one it started in.
-    let workspace = card_workspace(state, files, project, task_id, &task.title, &repo)?;
+    let workspace = card_workspace(state, files, project, task_id, &task.title, &repo)
+        .map_err(ResumeRefusal::plain)?;
     if let Some(RunBlock::Refused(reason)) = run_blocker(
         state,
         &workspace,
@@ -71,7 +93,7 @@ pub(super) fn plan(
         (project, &agent_id),
         now_secs(),
     ) {
-        return Err(reason);
+        return Err(ResumeRefusal::plain(reason));
     }
     Ok(Some(ResumePlan { provider, agent_id }))
 }

@@ -1,10 +1,12 @@
 //! Starting a run from a board card: the one path behind "Run now", a queued run, the epic
 //! series, and a request's implementation. A card that ran before resumes its saved session.
 
-use crate::domain::ProjectId;
+use crate::domain::{Assignee, ProjectId};
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
+use crate::file_store::model::TaskView;
+use crate::rap::scheduler::Provider;
 use crate::rap::{RapError, WorkId};
 use crate::server::AppState;
 
@@ -30,7 +32,13 @@ pub(crate) enum StartError {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Refusal {
-    /// The card has no agent, or its agent has no tool.
+    /// The card is assigned to a person, not an agent.
+    NotAi,
+    /// The card has no agent and no live agent has the execution role (`no_agent_for_role`).
+    NoAgentForRole,
+    /// The card's assigned agent was deleted (archived) or is no longer registered.
+    AgentDeleted,
+    /// The card's live agent has no runnable tool set.
     NoTool,
     /// A run of the card, a session slot, or the workspace is taken; it can start later.
     Busy,
@@ -53,6 +61,47 @@ fn refused(kind: Refusal, reason: impl Into<String>) -> StartError {
         kind,
         reason: reason.into(),
     }
+}
+
+/// The live agent and provider that will run `task`, or why it cannot run.
+///
+/// Shared by card starts and note-triggered resumes so both distinguish a missing execution role,
+/// a deleted (archived) assignee, and a missing tool.
+pub(crate) fn resolve_card_agent(
+    files: &FileStore,
+    project: &ProjectId,
+    task: &TaskView,
+) -> Result<(String, Provider), StartError> {
+    if task.assignee != Assignee::Ai {
+        return Err(refused(
+            Refusal::NotAi,
+            "This task is assigned to a person; assign it to an agent to run it.",
+        ));
+    }
+    let agent = match files.execution_agent(project, task.agent_id.as_deref()) {
+        Ok(Some(agent)) => agent,
+        Ok(None) => {
+            return Err(refused(
+                Refusal::AgentDeleted,
+                "This task's assigned agent was deleted; choose another agent for this task.",
+            ));
+        }
+        Err(CliError::NoAgentForRole { .. }) => {
+            return Err(refused(
+                Refusal::NoAgentForRole,
+                "No agent has the execution role; give an agent the execution role in settings.",
+            ));
+        }
+        Err(error) => return Err(StartError::Cli(error)),
+    };
+    let provider =
+        provider_for_tool(files.shared_dir(), agent.tool.as_deref()).ok_or_else(|| {
+            refused(
+                Refusal::NoTool,
+                "This task has no agent with a tool set; choose a tool for its agent in settings.",
+            )
+        })?;
+    Ok((agent.id, provider))
 }
 
 /// Bridge a board card into `rap.db`, authorize its direct execution, and queue it. The checks
@@ -86,19 +135,7 @@ pub(crate) fn start_card_run(
         ));
     }
     let (project_name, repo) = resolve_project(&files, project).map_err(StartError::Cli)?;
-    let no_tool = || {
-        refused(
-            Refusal::NoTool,
-            "This task has no agent with a tool set; choose a tool for its agent in settings.",
-        )
-    };
-    let agent_id = task.agent_id.as_deref().ok_or_else(no_tool)?;
-    let agent = files
-        .registered_agent(project, agent_id)
-        .map_err(StartError::Cli)?
-        .ok_or_else(no_tool)?;
-    let provider =
-        provider_for_tool(files.shared_dir(), agent.tool.as_deref()).ok_or_else(no_tool)?;
+    let (agent_id, provider) = resolve_card_agent(&files, project, &task)?;
     // A card that is running is refused before it gets a worktree. The checks run
     // again under the lock below.
     if let Some(reason) = duplicate_run_blocker(state, project, task_id) {
@@ -119,7 +156,13 @@ pub(crate) fn start_card_run(
     if let Some(reason) = duplicate_run_blocker(state, project, task_id) {
         return Err(refused(Refusal::Busy, reason));
     }
-    match run_blocker(state, &workspace, provider, (project, agent_id), now_secs()) {
+    match run_blocker(
+        state,
+        &workspace,
+        provider,
+        (project, &agent_id),
+        now_secs(),
+    ) {
         Some(RunBlock::Busy(_)) if queue_when_busy => {}
         Some(block) => return Err(refused(Refusal::Busy, block.into_reason())),
         None => {}
@@ -137,7 +180,7 @@ pub(crate) fn start_card_run(
             description: &task.description,
             rank: task.position,
             provider,
-            agent_id,
+            agent_id: &agent_id,
             epic_id: task.epic_id.as_deref(),
             brief: None,
         },

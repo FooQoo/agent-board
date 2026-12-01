@@ -81,4 +81,23 @@ impl crate::file_store::FileStore {
             .first_with_role(role)
             .map(|agent| agent.id.clone())
     }
+
+    /// Resolve the live agent for a card: its assigned `agent_id`, or the first live agent with
+    /// the execution role when `agent_id` is `None`. Returns `Ok(None)` when the card's assigned
+    /// agent was deleted (archived) or is no longer registered, and `Err(CliError::NoAgentForRole)`
+    /// when the card has no agent and no live agent has the execution role.
+    pub(crate) fn execution_agent(
+        &self,
+        project: &crate::domain::ProjectId,
+        agent_id: Option<&str>,
+    ) -> Result<Option<AgentRecord>, CliError> {
+        let shared = self.shared_dir();
+        let dir = crate::file_store::layout::project_dir(shared, project);
+        let file: AgentsFile = super::load(shared, &super::agents_path(&dir))?;
+        let id = file.agent_for_role(AgentRole::Execution, agent_id)?;
+        Ok(file
+            .agents
+            .into_iter()
+            .find(|agent| agent.id == id && agent.archived_at.is_none()))
+    }
 }
