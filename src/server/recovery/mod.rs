@@ -16,6 +16,8 @@
 //! progress and when it is older than the recovery window. A card of an epic is left to the
 //! epic's own run.
 
+pub(super) mod answers;
+mod ask;
 mod policy;
 mod stalled;
 mod target;
@@ -23,6 +25,7 @@ mod target;
 use crate::domain::{ProjectId, RunReason, RunStateInfo};
 use crate::file_store::FileStore;
 use crate::file_store::model::TaskView;
+use crate::rap::scheduler::Provider;
 use crate::rap::{RecoveryRow, RunOwner};
 use crate::server::AppState;
 use crate::server::api::board_run_start::{
@@ -42,6 +45,7 @@ pub(super) struct Stopped {
 /// Whether the recovery looks at a card in this state at all.
 pub(super) fn wants(task: &TaskView, info: &RunStateInfo) -> bool {
     task.epic_id.is_none()
+        && !task.awaiting_answer
         && matches!(
             info.reason,
             Some(
@@ -165,17 +169,21 @@ impl Step<'_> {
                     self.record(self.reason.as_str(), None);
                 }
             }
-            Retry::Exhausted | Retry::Wait | Retry::Not => {}
+            Retry::Exhausted => {
+                let files = FileStore::open(&self.state.shared);
+                if let Some((from, _)) = self.last_agent(&files) {
+                    self.raise_question(&files, &from);
+                }
+            }
+            Retry::Wait | Retry::Not => {}
         }
     }
 
-    /// A usage limit or a missing sign-in: another agent takes the card over.
-    fn hand_over(&self) {
-        let files = FileStore::open(&self.state.shared);
+    /// The agent of the card's last run and the provider of its tool: the agent the card was
+    /// taken away from, or the one that gives up.
+    fn last_agent(&self, files: &FileStore) -> Option<(String, Provider)> {
         let project = &self.card.project;
-        let Ok((own, own_provider)) = resolve_card_agent(&files, project, &self.card.task) else {
-            return;
-        };
+        let (own, own_provider) = resolve_card_agent(files, project, &self.card.task).ok()?;
         let from = self
             .state
             .rap
@@ -184,12 +192,22 @@ impl Step<'_> {
             .ok()
             .flatten()
             .unwrap_or(own);
-        let from_provider = files
+        let provider = files
             .registered_agent(project, &from)
             .ok()
             .flatten()
             .and_then(|agent| provider_for_tool(files.shared_dir(), agent.tool.as_deref()))
             .unwrap_or(own_provider);
+        Some((from, provider))
+    }
+
+    /// A usage limit or a missing sign-in: another agent takes the card over.
+    fn hand_over(&self) {
+        let files = FileStore::open(&self.state.shared);
+        let project = &self.card.project;
+        let Some((from, from_provider)) = self.last_agent(&files) else {
+            return;
+        };
         let switched = self.row("switch");
         let left: Vec<String> = switched.map_or_else(Vec::new, |row| row.left_agents.clone());
         let targets = target::targets(
@@ -204,22 +222,28 @@ impl Step<'_> {
             },
         );
         let done = switched.map_or(0, |row| row.attempts);
-        if let Switch::Go(to) = policy::switch(self.reason, done, &targets) {
-            let name = |id: &str| {
-                files
-                    .registered_agent(project, id)
-                    .ok()
-                    .flatten()
-                    .map_or_else(|| id.to_owned(), |agent| agent.name)
-            };
-            let recovery = Recovery::Switch {
-                from: name(&from),
-                to: name(&to),
-                reason: self.reason,
-            };
-            if self.start(Some(&to), &recovery) {
-                self.record("switch", Some(&from));
+        match policy::switch(self.reason, done, &targets) {
+            Switch::Go(to) => {
+                let name = |id: &str| {
+                    files
+                        .registered_agent(project, id)
+                        .ok()
+                        .flatten()
+                        .map_or_else(|| id.to_owned(), |agent| agent.name)
+                };
+                let recovery = Recovery::Switch {
+                    from: name(&from),
+                    to: name(&to),
+                    reason: self.reason,
+                };
+                if self.start(Some(&to), &recovery) {
+                    self.record("switch", Some(&from));
+                }
             }
+            // A usage limit with nobody to take over is waited out; a missing sign-in is not.
+            Switch::NoTarget if self.reason == RunReason::RateLimited => {}
+            Switch::NoTarget | Switch::Exhausted => self.raise_question(&files, &from),
+            Switch::Not => {}
         }
     }
 }

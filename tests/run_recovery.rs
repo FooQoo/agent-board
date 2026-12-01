@@ -316,3 +316,87 @@ fn a_usage_limit_with_no_other_agent_is_waited_out() {
         board.history()
     );
 }
+
+impl Board {
+    /// Waits until the board raised its question for the card, and returns the question.
+    fn wait_for_question(&self) -> remote_agent_project::file_store::qa::QuestionView {
+        let mut found = None;
+        self.wait_for("the board to raise its question", |b| {
+            found = b.store.question(&b.project, "Q-1").ok();
+            found.is_some()
+        });
+        found.unwrap()
+    }
+
+    fn answer(&self, choice: &str) {
+        let body = serde_json::json!({
+            "answers": [{ "questionId": "Q-1", "choiceId": choice }]
+        })
+        .to_string();
+        let path = format!("/api/projects/{}/messages/answers", self.project);
+        let reply = self.server.write("POST", &path, Some(&body));
+        assert_eq!(reply.status, 200, "{}", reply.body);
+    }
+}
+
+#[test]
+fn a_run_that_keeps_ending_unmet_becomes_a_question_with_actions() {
+    let board = Board::start(true);
+    board.run();
+    let question = board.wait_for_question();
+    assert!(
+        question.body.contains("cannot move on by itself"),
+        "{}",
+        question.body
+    );
+    assert!(
+        question.body.contains("AC-1: It works."),
+        "{}",
+        question.body
+    );
+    let ids: Vec<&str> = question.choices.iter().map(|c| c.id.as_str()).collect();
+    let codex = board.codex.clone().unwrap();
+    assert_eq!(
+        ids,
+        vec![
+            "resume-same".to_owned(),
+            format!("resume-{codex}"),
+            "stop".to_owned()
+        ]
+    );
+    // No further automatic run starts while the question is open.
+    std::thread::sleep(Duration::from_secs(4));
+    assert!(board.brief(2).is_empty(), "no third run starts");
+}
+
+#[test]
+fn answering_resume_with_another_agent_starts_the_run_with_it() {
+    let board = Board::start(true);
+    board.run();
+    let question = board.wait_for_question();
+    let other = question
+        .choices
+        .iter()
+        .find(|c| c.id.starts_with("resume-A-"))
+        .unwrap()
+        .id
+        .clone();
+    board.answer(&other);
+    board.wait_for("the other agent to start", |b| {
+        b.out.join("codex-cwd.txt").exists()
+    });
+    let closed = board.store.question(&board.project, "Q-1").unwrap();
+    assert!(closed.reply.is_some(), "the question is answered");
+}
+
+#[test]
+fn answering_stop_leaves_the_run_stopped() {
+    let board = Board::start(true);
+    board.run();
+    board.wait_for_question();
+    board.answer("stop");
+    std::thread::sleep(Duration::from_secs(6));
+    assert!(board.brief(2).is_empty(), "nothing resumes the run");
+    assert!(!board.out.join("codex-cwd.txt").exists());
+    assert_eq!(board.state()["stopped"], true, "{}", board.state());
+}

@@ -38,7 +38,7 @@ pub(in crate::server) mod request_plan_end;
 pub(crate) mod resume_note;
 mod run_brief;
 pub(crate) mod run_log;
-mod run_options;
+pub(crate) mod run_options;
 pub(crate) mod run_publish;
 pub(crate) mod run_stop;
 mod send;

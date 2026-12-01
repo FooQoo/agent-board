@@ -249,7 +249,9 @@ Codexのセッションには、プルリクエストを作ったところで止
 - **台帳。** `board_recovery`（`src/rap/recovery.rs`、`run_recovery.sql`）は、プロジェクト、持ち主（`RunOwner`。いまはカード）、種類（理由、または`switch`）ごとに試行を数えます。カードの進捗は、満たした受け入れ条件と、届けた成果の数の合計で、前回の試行より増えたときは、持ち主の行を消します。6時間より古い行（`WINDOW_SECS`）は、スイープのたびに捨てます。
 - **再試行。** 試行は`Recovery::Retry`つきの`start_card_run_with`です。待っているだけの実行に代わり、直前の実行のエージェントの保存済みセッションを再開して、`resume_note`のメモと、履歴の「Retried automatically ... attempt n of m」を1行書きます。停滞した実行は先に止めます（`stalled.rs`。停止を記録し、プロセスを止めて、ワーカーの確認を最長10秒待ちます）。回数は、実行が受け付けられてから数えます。
 - **振替。** エージェントを替えるのは`rate_limited`と`auth_required`だけです。`target::targets`は、実行の役割とツールを持つ有効なエージェント（`FileStore::execution_agents`）をIDの小さい順に取り、カードが離れるエージェントと、以前に離れたエージェント（行ったり来たりしないため）、止まったプロバイダーと、自分も使用量の上限にかかっているプロバイダー（`provider_limited_until`）を除きます。先頭のエージェントが`Recovery::Switch`で実行します。同じworktreeの新しいセッションで、最初のメッセージに実行ログを入れ、履歴には「A reached its usage limit, so the run continues with B in a new session, in the same worktree.」を1行書きます。カード自身の担当は変えません。振替先がなければ、使用量の上限は待ちます。
-- **通知しない。** 復帰が書くのは履歴の1行だけで、質問を作ることも通知を送ることもありません。
+- **通知しない。** 自動の復帰が書くのは履歴の1行だけで、通知は送りません。
+- **あきらめるとき。** 使い切った再試行、使い切った振替、振替先のない、サインイン切れは、質問を1つ作ります（`ask.rs`）。AIの実行者として`FileStore::ask_questions`を呼び、カードにひもづけた判断で、選択肢は`resume-same`、カードを実行できるほかのエージェントごとの`resume-<A-n>`（最大7つ）、`stop`です。本文は、カードを名指しして、なぜ進めないかを言葉で書きます。スリープモードでの保留はCLIと同じ規則（`mode::current`が`Sleep`）です。台帳の`raised`の行が質問のIDを持つ（`run_recovery_question.sql`）ため、カードに開いた質問は1つだけで、開いた質問のあるカードは復帰しません。振替先のない使用量の上限は、質問を作らず、解除まで待ちます。
+- **答えたとき。** `src/server/messages.rs`の`record_answers`は、答えを保存したあとに`recovery::answers::run`を呼びます。`resume-same`と`resume-<A-n>`は、待っている実行を手放し（`release_waiting_run`）、`start_card_run_with`でカードの実行をもう一度始めます。後者は選んだエージェントで始め、人が担当を替えたときと同じく、カードはそのエージェントに渡ります。断られた開始は、カードの履歴に書きます。`stop`は最新の実行を人が止めたものとして記録するので（`request_board_run_stop`）、理由は`stopped_by_person`になり、どこからも再開されません。どの答えでも、カードの台帳の行は消します。
 
 ### エピックを実行する {#epic-series}
 

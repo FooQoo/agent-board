@@ -2,7 +2,7 @@
 //! of an owner for each kind of stop. The bounds themselves live with the server's recovery
 //! sweep; the store only counts, and forgets what is old or no longer true.
 
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 
 use super::{RapError, RapStore, RunOwner};
 
@@ -73,6 +73,42 @@ impl RapStore {
                 params![project_id, owner.key(), kind, now, progress, left],
                 |row| row.get(0),
             )?)
+        })
+    }
+
+    /// Keeps the question raised for the owner on its `raised` row.
+    pub fn set_recovery_question(
+        &self,
+        project_id: &str,
+        owner: &RunOwner,
+        question_id: &str,
+    ) -> Result<(), RapError> {
+        self.write(|tx| {
+            tx.execute(
+                "UPDATE board_recovery SET question_id = ?3
+                 WHERE project_id = ?1 AND owner = ?2 AND kind = 'raised'",
+                params![project_id, owner.key(), question_id],
+            )?;
+            Ok(())
+        })
+    }
+
+    /// The owner the question `question_id` was raised for, when the board raised it.
+    pub fn recovery_owner_of(
+        &self,
+        project_id: &str,
+        question_id: &str,
+    ) -> Result<Option<RunOwner>, RapError> {
+        self.read(|conn| {
+            let key: Option<String> = conn
+                .query_row(
+                    "SELECT owner FROM board_recovery
+                     WHERE project_id = ?1 AND kind = 'raised' AND question_id = ?2",
+                    params![project_id, question_id],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            Ok(key.and_then(|key| RunOwner::parse(&key)))
         })
     }
 
@@ -161,6 +197,19 @@ mod tests {
         assert_eq!(rows[0].left_agents, vec!["A-1", "A-2"]);
         store.clear_recovery("p", &card).unwrap();
         assert!(store.recovery_rows("p", &card).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_raised_question_leads_back_to_its_owner() {
+        let (_dir, store) = store();
+        let card = RunOwner::Card(7);
+        store
+            .record_recovery("p", &card, "raised", 10, 0, None)
+            .unwrap();
+        store.set_recovery_question("p", &card, "Q-4").unwrap();
+        assert_eq!(store.recovery_owner_of("p", "Q-4").unwrap(), Some(card));
+        assert_eq!(store.recovery_owner_of("p", "Q-5").unwrap(), None);
+        assert_eq!(store.recovery_owner_of("other", "Q-4").unwrap(), None);
     }
 
     #[test]

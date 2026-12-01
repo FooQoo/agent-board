@@ -27,6 +27,15 @@ impl RunOwner {
         self.to_string()
     }
 
+    /// The owner a [`key`](Self::key) names.
+    pub fn parse(key: &str) -> Option<RunOwner> {
+        match key.split_once(':')? {
+            ("card", id) => id.parse().ok().map(RunOwner::Card),
+            ("request", id) if !id.is_empty() => Some(RunOwner::Request(id.to_owned())),
+            _ => None,
+        }
+    }
+
     /// The phase of the provider session that belongs to the owner's runs: a card runs
     /// `execution` sessions, a request `planning` ones.
     pub fn phase(&self) -> &'static str {
@@ -60,5 +69,9 @@ mod tests {
         assert_eq!(request.columns(), (None, Some("Q-3")));
         assert_eq!(request.key(), "request:Q-3");
         assert_eq!(request.phase(), "planning");
+        assert_eq!(RunOwner::parse(&card.key()), Some(card));
+        assert_eq!(RunOwner::parse(&request.key()), Some(request));
+        assert_eq!(RunOwner::parse("card:x"), None);
+        assert_eq!(RunOwner::parse("epic:E-1"), None);
     }
 }

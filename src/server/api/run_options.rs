@@ -57,7 +57,7 @@ pub(super) fn start_blocker(
 }
 
 /// Gives up the run of the card that waits to start, so another run takes its place.
-pub(super) fn release_waiting_run(state: &AppState, project: &ProjectId, task_id: i64) {
+pub(crate) fn release_waiting_run(state: &AppState, project: &ProjectId, task_id: i64) {
     let Ok(run) = state.rap.store.board_run_state(project.as_str(), task_id) else {
         return;
     };

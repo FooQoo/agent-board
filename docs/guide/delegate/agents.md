@@ -229,6 +229,8 @@ The board resumes some stopped runs by itself, within bounds, so that a small tr
 
 A usage limit with no other agent to take the card is waited out; the run continues when the limit ends. No other stop ever changes the agent. A retry waits longer each time (30 seconds, then 60, then 120), and the counts start again when the card makes progress, meaning an acceptance condition is met or a result is delivered. Counts older than six hours are forgotten. `RAP_RECOVERY_DELAY_SECS` sets the first wait. A card of an epic is left to the epic's own run.
 
+When the bounds are used up, or only a person can go on (an agent needs to be signed in and no other agent can take over), the board raises a question for the card, in plain words: "Card #12 (title) cannot move on by itself: the agent reached its usage limit, and no other agent can take the card over." Its choices are the actions: **Resume with** the same agent, **Resume with** another agent (one choice for each agent that can run cards), or **Stop here**. Choosing one makes the board do it. The question is a decision like any other: it is notified, it is held while sleep mode is on, and it closes when you answer. After **Stop here**, nothing resumes the run again.
+
 ## When a card waits for an answer {#awaiting-answer}
 
 When a task the agent is working on in Todo or Doing is Awaiting answer, the agent waits for that answer before it continues that task, and goes on with other work in the meantime. An AI task in Backlog or Done with an open question is left alone. When the answer is taken in, a Paused task in Doing goes back to Running by itself, and a task that a person paused or moved to another column keeps its current state.
