@@ -13,12 +13,12 @@ pub(super) const WINDOW_SECS: i64 = 6 * 3600;
 /// progress it makes in between.
 pub(super) const CAP_PER_DAY: u32 = 8;
 pub(super) const CAP_WINDOW_SECS: i64 = 24 * 3600;
-/// How old a stop may be and still be recovered, in minutes, unless `RAP_RECOVERY_WINDOW_MINUTES`
+/// How old a stop may be and still be recovered, in minutes, unless `AGBOARD_RECOVERY_WINDOW_MINUTES`
 /// says otherwise.
 const DEFAULT_MAX_AGE_MINUTES: i64 = 120;
 pub(super) const MAX_AGE_VAR: &str = crate::env_name!("RECOVERY_WINDOW_MINUTES");
 /// The wait before a hand-over to another agent, in seconds, unless
-/// `RAP_RECOVERY_SWITCH_DELAY_SECS` says otherwise.
+/// `AGBOARD_RECOVERY_SWITCH_DELAY_SECS` says otherwise.
 const DEFAULT_SWITCH_DELAY_SECS: i64 = 30;
 pub(super) const SWITCH_DELAY_VAR: &str = crate::env_name!("RECOVERY_SWITCH_DELAY_SECS");
 /// `0`, `off`, or `false` here turns the automatic recovery off, whatever the policy file says.
@@ -33,7 +33,7 @@ const MAX_DELAY_FACTOR: i64 = 8;
 /// The environment variable that sets the wait before the first retry, in seconds.
 pub(super) const DELAY_VAR: &str = crate::env_name!("RECOVERY_DELAY_SECS");
 
-/// The wait before the first retry: `RAP_RECOVERY_DELAY_SECS`, or 30 seconds.
+/// The wait before the first retry: `AGBOARD_RECOVERY_DELAY_SECS`, or 30 seconds.
 pub(super) fn base_delay() -> i64 {
     std::env::var(DELAY_VAR)
         .ok()

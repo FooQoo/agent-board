@@ -12,8 +12,8 @@ import { binary, browserArgs, cli, connectSampleAgent, freezeClock, setFirstAgen
 // Records the English and Japanese demo videos from the real UI.
 // Build web/ and the CLI first. Needs ffmpeg and ffprobe. Only disposable data is used.
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-// RAP_MEDIA_OUT points the videos at another folder, so a check run does not touch the repository's files.
-const output = process.env.RAP_MEDIA_OUT ? path.resolve(process.env.RAP_MEDIA_OUT, 'videos') : path.join(repo, 'docs/public/videos');
+// AGBOARD_MEDIA_OUT points the videos at another folder, so a check run does not touch the repository's files.
+const output = process.env.AGBOARD_MEDIA_OUT ? path.resolve(process.env.AGBOARD_MEDIA_OUT, 'videos') : path.join(repo, 'docs/public/videos');
 const project = 'release-demo';
 // The board has three earlier cards; the agent's plan adds tasks 4 to 6, and the first is followed.
 const heroId = 4;
@@ -162,7 +162,7 @@ async function record(browser, locale, tmp) {
   let context;
   try {
     const projectId = seed(home, text);
-    const port = await freePort(Number(process.env.RAP_MEDIA_PORT ?? 0));
+    const port = await freePort(Number(process.env.AGBOARD_MEDIA_PORT ?? 0));
     const origin = `http://127.0.0.1:${port}`;
     let stderr = '';
     server = spawn(binary, ['serve', '--port', String(port)], {
@@ -170,7 +170,7 @@ async function record(browser, locale, tmp) {
       // The planning session of a request starts the tool of the first agent with the planning role. The stand-ins stay first on PATH, so
       // the capture never reaches a real agent, and a machine without one (a CI runner) records the same.
       env: {
-        ...process.env, RAP_HOME: home, TZ: 'UTC', RAP_WATCH: 'poll',
+        ...process.env, AGBOARD_HOME: home, TZ: 'UTC', AGBOARD_WATCH: 'poll',
         PATH: `${standInAgents(tmp)}${path.delimiter}${process.env.PATH}`,
       },
     });

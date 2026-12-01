@@ -35,7 +35,7 @@ Lengths are counted in Unicode scalar values. The `assignee` (who owns the task)
 
 ## Files on disk
 
-The data area is `.rap/` in the home directory on every OS, or a non-empty `RAP_HOME`. If the home directory cannot be resolved, the command fails instead of using the working folder.
+The data area is `.agent-board/` in the home directory on every OS, or a non-empty `AGBOARD_HOME`. If the home directory cannot be resolved, the command fails instead of using the working folder.
 
 ```text
 <data-root>/
@@ -57,7 +57,7 @@ The data area is `.rap/` in the home directory on every OS, or a non-empty `RAP_
   serve.json
   cli-secret
   serve.log
-  rap-logs/attempt-<attempt-id>.{jsonl,err}
+  agboard-logs/attempt-<attempt-id>.{jsonl,err}
   lifecycle.lock
   autostart.lock
   autostart.paused
@@ -69,13 +69,13 @@ The data area is `.rap/` in the home directory on every OS, or a non-empty `RAP_
 ```
 
 - JSON is UTF-8, camelCase, two-space indented, with one trailing newline. Unknown fields are rejected.
-- `workspace.json` is `{"format":"rap-files","formatVersion":1}`. `project.json` has `formatVersion: 1`. A `task.json` has `formatVersion: 3` (see [Agents and connections](#agents-and-connections)); an `epic.json` that uses the Backlog has `formatVersion: 2` and the files of other epics stay at `formatVersion: 1`, and both are read. Any other version is rejected with `format_unsupported`, reported, and left untouched. An earlier version of `agboard` cannot read a version-2 file. Old AI drafts are converted once, automatically (see [Saving and recovery](../concepts/saving-and-recovery.md#format-versions-and-the-draft-mark)).
+- `workspace.json` is `{"format":"agboard-files","formatVersion":1}`. `project.json` has `formatVersion: 1`. A `task.json` has `formatVersion: 3` (see [Agents and connections](#agents-and-connections)); an `epic.json` that uses the Backlog has `formatVersion: 2` and the files of other epics stay at `formatVersion: 1`, and both are read. Any other version is rejected with `format_unsupported`, reported, and left untouched. An earlier version of `agboard` cannot read a version-2 file. Old AI drafts are converted once, automatically (see [Saving and recovery](../concepts/saving-and-recovery.md#format-versions-and-the-draft-mark)).
 - Names starting with `.` are not source files. `README.md` describes the folder and its editing rules; the product writes it at creation.
 - Images live in the owner's `assets/`. Bodies reference images as `assets/<attachment-id>.<ext>` (or the older `attachment:<id>`). Images are PNG, JPEG, WebP, or GIF; at most 10 MiB each, 20 per owner, and 50 MiB in total.
 - `<data folder>/hook-sessions/<session key>.json` is `{version, reminders, nextTaskSent}`: what the agent hook delivered to one session (the last board `version`, the keys of the reminders shown, and the tasks the Stop hook asked to start). a file that is not used for a long time is pruned, and it is machine-local.
 - `bindings.json` and `serve.json` are machine-local. `serve.json` tells the CLI where to notify and where the question wait connects; it never holds a token. `agboard stop` finds the server through it.
 - `cli-secret` holds the running server's secret for the `agboard` command, mode 0600. The server writes it at start and removes it when it stops; `message send --plan` sends it in `X-Rap-Cli` (see [Writes from the agboard command](../concepts/security.md#writes-from-the-rap-command)). It is machine-local.
-- `<data folder>/rap-logs/attempt-<attempt-id>.jsonl` and `.err` are the standard output and the standard error of one provider process the board started with **Run now**. The child writes to these files, not to a pipe, so it can outlive the server (a pipe breaks when the server exits, and Codex loses its answer at the next write). The server follows the `.jsonl` file while the child runs to read the session id, rate-limit notices, and denied tools, and reads it again after a restart. The files are plain provider output and never hold the connection secret, which travels in the child's environment only. They are machine-local and are not removed automatically.
+- `<data folder>/agboard-logs/attempt-<attempt-id>.jsonl` and `.err` are the standard output and the standard error of one provider process the board started with **Run now**. The child writes to these files, not to a pipe, so it can outlive the server (a pipe breaks when the server exits, and Codex loses its answer at the next write). The server follows the `.jsonl` file while the child runs to read the session id, rate-limit notices, and denied tools, and reads it again after a restart. The files are plain provider output and never hold the connection secret, which travels in the child's environment only. They are machine-local and are not removed automatically.
 
   ```json
   {"pid":41235,"port":7420,"started_at":"2026-11-14T03:00:00Z","mode":"auto","idleTimeoutSeconds":1800}
@@ -241,7 +241,7 @@ Recording a result changes neither `taskStatus` nor `agentStatus`. Under one pro
 
 `maxSessions` is a positive integer and defaults to 3 when absent. The scheduler stores the agent ID selected when a run or plan was queued in `scheduler_work.agent_id`.
 
-`<project>/.internal/connections.json` is `{formatVersion: 1, connections}`. A connection holds `id` (`C-<hex>`), `role`, `agentId`, `secretDigest`, `tool`, `sessionLabel`, `sessionKey`, `workingFolder`, `processPid`, `processFingerprint`, `approvedAt`, `issuedAt`, `lastActivityAt`, `revokedAt`, `replacedBy`, and, on an agent connection the board opened for one of its runs, `run`. The secret itself is never written to a shared file. The board gives it to the session it starts in `RAP_CONNECTION_SECRET`.
+`<project>/.internal/connections.json` is `{formatVersion: 1, connections}`. A connection holds `id` (`C-<hex>`), `role`, `agentId`, `secretDigest`, `tool`, `sessionLabel`, `sessionKey`, `workingFolder`, `processPid`, `processFingerprint`, `approvedAt`, `issuedAt`, `lastActivityAt`, `revokedAt`, `replacedBy`, and, on an agent connection the board opened for one of its runs, `run`. The secret itself is never written to a shared file. The board gives it to the session it starts in `AGBOARD_CONNECTION_SECRET`.
 
 `role` is `agent` or `orchestrator`. An `agent` connection is the one the board opens for a session it starts: `agentId` is the agent it works as, and the orchestrator-only fields (`sessionKey`, `workingFolder`, `processPid`, `processFingerprint`, `approvedAt`) are `null`. An `orchestrator` connection is one the user approved for their own chat: `agentId` is `null`, `sessionKey` identifies the chat session, `workingFolder` is the folder it works in, `processPid` and `processFingerprint` (process id plus start time) identify its process, and `approvedAt` is when the user approved it. Opening an orchestrator connection revokes only the earlier active one of the same `sessionKey`; agent connections are never replaced by it, and an orchestrator is never counted as an agent's active connection.
 
@@ -350,7 +350,7 @@ The ngrok remote connection keeps its non-secret settings in `<data-root>/.inter
 | `revision` | Increases with each save, including a save from the command line that only changes the token. The settings API uses it to detect a change made on another screen, and a running server uses it to notice a change made by the command line. |
 | `enabled` | Whether the connection starts again with the next `serve`. A stop saves `false`. |
 | `provider` | Optional. `ngrok` (the default when left out) or `tailscale`: how the phone reaches the board. Any other value makes the file unreadable. |
-| `domain` | Optional. The ngrok domain the endpoint is requested on, a bare lower-case host name, so the public address is the same at every start. Left out when none is saved. A saved value that is not a bare host name is ignored when read. `RAP_NGROK_DOMAIN`, when set, is used instead of it and is never written to the file. |
+| `domain` | Optional. The ngrok domain the endpoint is requested on, a bare lower-case host name, so the public address is the same at every start. Left out when none is saved. A saved value that is not a bare host name is ignored when read. `AGBOARD_NGROK_DOMAIN`, when set, is used instead of it and is never written to the file. |
 
 The file never holds the ngrok token, the phone passcode, a session, or a CSRF token. A token the user chooses to save lives in the PC's secure storage (the OS credential store) instead (service `remote-agent-project`, account `ngrok-authtoken`). There is no `monitor/config.json`.
 
@@ -526,7 +526,7 @@ The CLI, web API, and hook share one camelCase task representation: the `task.js
 | `$CODEX_HOME/rules/rap.rules` | Created with `prefix_rule(pattern=["board"], decision="allow")` when it does not exist. Not written under full access. |
 | `$CLAUDE_CONFIG_DIR/settings.json` (normally `~/.claude/settings.json`) | The data folder is added to `permissions.additionalDirectories`. |
 
-- Each changed file is first backed up next to itself as `<file>.rap-backup…`, with the original file's access rights. A new file is created owner-only.
+- Each changed file is first backed up next to itself as `<file>.agboard-backup…`, with the original file's access rights. A new file is created owner-only.
 - Codex's hook trust is stored by Codex itself, under `hooks.state` in its configuration, through `codex app-server`.
 - The installed plugin lives where each agent keeps its plugins; agboard does not write there.
 - `agboard update` changes none of these files.

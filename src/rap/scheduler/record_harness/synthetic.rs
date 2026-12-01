@@ -10,7 +10,7 @@ use std::path::PathBuf;
 fn record_synthetic() {
     let out = PathBuf::from(
         std::env::var_os(crate::env_name!("RECORD_PROVIDER_IO"))
-            .expect("set RAP_RECORD_PROVIDER_IO"),
+            .expect("set AGBOARD_RECORD_PROVIDER_IO"),
     );
     let reset = r#"{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":0,"rateLimitType":"five_hour"},"uuid":"<ID-1>","session_id":"<SESSION-1>"}"#;
     let result = r#"{"type":"result","subtype":"success","is_error":true,"result":"You've hit your limit","session_id":"<SESSION-1>"}"#;

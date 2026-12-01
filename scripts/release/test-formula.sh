@@ -10,7 +10,7 @@
 # install byte-identical, LICENSE and THIRD_PARTY_NOTICES.txt must land in
 # pkgshare, and the version and temporary-data checks must pass.
 #
-# It never touches the network, the Tap, or a real Homebrew. Set RAP_BIN to
+# It never touches the network, the Tap, or a real Homebrew. Set AGBOARD_BIN to
 # replay the test block against a real binary instead of the stand-in script.
 # RUBY overrides the Ruby used for `ruby -c` (default: /usr/bin/ruby, then ruby).
 set -euo pipefail
@@ -61,15 +61,15 @@ other=x86_64-apple-darwin
 
 stage="$work/stage"
 mkdir -p "$stage" "$work/assets"
-if [ -n "${RAP_BIN:-}" ]; then
-  cp "$RAP_BIN" "$stage/agboard"
+if [ -n "${AGBOARD_BIN:-}" ]; then
+  cp "$AGBOARD_BIN" "$stage/agboard"
 else
   cat > "$stage/agboard" <<'STUB'
 #!/bin/sh
 # Stand-in for the real binary: answers what the Formula test block asks.
 case "$1" in
   --version) echo "agboard 1.0.0" ;;
-  project) [ "$2" = create ] && mkdir -p "${RAP_HOME:?}" && echo "Created project \"$3\" and bound it to this folder." ;;
+  project) [ "$2" = create ] && mkdir -p "${AGBOARD_HOME:?}" && echo "Created project \"$3\" and bound it to this folder." ;;
   progress) echo "No tasks to pick up." ;;
   *) exit 2 ;;
 esac
@@ -117,10 +117,10 @@ done
 mkdir -p "$work/testpath/work"
 (
   cd "$work/testpath/work"
-  RAP_HOME="$work/testpath/rap-home" "$prefix/bin/agboard" project create "Formula Test" >/dev/null
-  out=$(RAP_HOME="$work/testpath/rap-home" "$prefix/bin/agboard" progress)
+  AGBOARD_HOME="$work/testpath/rap-home" "$prefix/bin/agboard" project create "Formula Test" >/dev/null
+  out=$(AGBOARD_HOME="$work/testpath/rap-home" "$prefix/bin/agboard" progress)
   case "$out" in *"No tasks to pick up."*) ;; *) echo "test-formula: unexpected progress output: $out" >&2; exit 1 ;; esac
 )
-[ -d "$work/testpath/rap-home" ] || fail "the test did not use the temporary RAP_HOME"
+[ -d "$work/testpath/rap-home" ] || fail "the test did not use the temporary AGBOARD_HOME"
 
 echo "test-formula: ok ($target)"

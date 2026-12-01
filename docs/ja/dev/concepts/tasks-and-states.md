@@ -46,7 +46,7 @@
 
 ### 導き出した稼働状態
 
-ボードが走らせるカードの`agentStatus`は、カードのファイルからは読みません。scheduler が把握している、そのカードの最新の run の事実（`rap.db`の work item、attempt、待ち理由、dispatch、予約、run の`board_runs`行）から導きます。規則は`src/domain/run_state.rs`の`derive_run_state`で、`src/rap/run_state/`が1回のクエリで事実を読みます。ボードが走らせないカード（人のカード、下書き、アーカイブ済み、BacklogやDoneのカード、手動・外部のセッション）は保存値のままです。ただし、DoingでもTodoでもないカードは未稼働と読みます。
+ボードが走らせるカードの`agentStatus`は、カードのファイルからは読みません。scheduler が把握している、そのカードの最新の run の事実（`agboard.db`の work item、attempt、待ち理由、dispatch、予約、run の`board_runs`行）から導きます。規則は`src/domain/run_state.rs`の`derive_run_state`で、`src/rap/run_state/`が1回のクエリで事実を読みます。ボードが走らせないカード（人のカード、下書き、アーカイブ済み、BacklogやDoneのカード、手動・外部のセッション）は保存値のままです。ただし、DoingでもTodoでもないカードは未稼働と読みます。
 
 状態は3値のままで、理由を別に示します。理由のコードは安定した名前で、画面や自動復旧が当てにできます。ボードはこのカードの保存値を書きません。`agboard state`とWebのエンドポイントは何もしません（CLIは`managedByBoardRun: true`つきで成功し、エンドポイントは409`managed_by_board_run`を返します）。実行が終わっても止められても、カードに行は加わりません。`nextTasks`は、実行が待機中、再試行待ち、回答待ちのカードを配りません（`startable`が偽）。
 
@@ -67,7 +67,7 @@
 | 稼働待 | `ended_unmet` | run は正常に終わりましたが、カードは完了していません。 |
 | 稼働待 | `denied` | プロバイダが操作を拒否したあとで run が終わりました。`detail`にその操作の名前が入ります。 |
 
-停滞時間は30分で、サーバでは`RAP_STALL_MINUTES`で変えられます。サーバは、scheduler のワーカーが1周するたびに、少なくとも2秒ごとに、run を持つすべてのカードを掃き、結果をメモリに保ち、変化を`runState`ファセットで通知します。Summary はこのキャッシュを読むので、一覧の取得でクエリは走らず、`version`と`ETag`にも状態が含まれます。CLI は`rap.db`を読み取り専用で開いて同じ状態を導き、開けないときは保存値を表示します。`since`の時刻は`board_runs.started_at`と`state_changed_at`から取ります。
+停滞時間は30分で、サーバでは`AGBOARD_STALL_MINUTES`で変えられます。サーバは、scheduler のワーカーが1周するたびに、少なくとも2秒ごとに、run を持つすべてのカードを掃き、結果をメモリに保ち、変化を`runState`ファセットで通知します。Summary はこのキャッシュを読むので、一覧の取得でクエリは走らず、`version`と`ETag`にも状態が含まれます。CLI は`agboard.db`を読み取り専用で開いて同じ状態を導き、開けないときは保存値を表示します。`since`の時刻は`board_runs.started_at`と`state_changed_at`から取ります。
 
 Summary と`agboard`のタスクには`runState`（`state`、`reason`、名前を持つ理由のときの`detail`、`since`、`retryAt`、`startable`、`source`（`scheduler`か`stored`））が付きます。同じタスクの`agentStatus`と`agentStatusChangedAt`には、導き出した状態とその時刻が入ります。`startable`は、セッションがそのカードを引き受けてよいときに真です。走っている間、開始待ちの間、再試行や回答を待つ間は偽です。
 ## エピックとウェーブ

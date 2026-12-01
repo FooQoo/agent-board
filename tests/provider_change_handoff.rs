@@ -133,7 +133,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
+        unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let board = Board {
             server: Running::start(home.path()),
             home,
@@ -319,7 +319,7 @@ fn without_an_earlier_log_the_new_session_starts_from_the_card() {
     board.wait_for("the codex run to end", |b| {
         b.run_state()["state"] == "ended"
     });
-    let logs = board.home.path().join("rap-logs");
+    let logs = board.home.path().join("agboard-logs");
     assert!(logs.exists(), "the codex run wrote its log");
     std::fs::remove_dir_all(&logs).unwrap();
 

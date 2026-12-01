@@ -6,8 +6,8 @@ import { setPreferences } from '../helpers/preferences.mjs';
 import { browserArgs, cli, copy, freezeClock, project, repo, seed, seedProposal, settle, startServer, stop } from './lib/sample-board.mjs';
 
 // Build web/ and the CLI first. Only disposable sample data is used.
-// RAP_MEDIA_OUT points the images at another folder, so a check run does not touch the repository's files.
-const output = process.env.RAP_MEDIA_OUT ? path.resolve(process.env.RAP_MEDIA_OUT, 'readme') : path.join(repo, 'docs/images');
+// AGBOARD_MEDIA_OUT points the images at another folder, so a check run does not touch the repository's files.
+const output = process.env.AGBOARD_MEDIA_OUT ? path.resolve(process.env.AGBOARD_MEDIA_OUT, 'readme') : path.join(repo, 'docs/images');
 mkdirSync(output, { recursive: true });
 
 const browser = await chromium.launch({ args: browserArgs });

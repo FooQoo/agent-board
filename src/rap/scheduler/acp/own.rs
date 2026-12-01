@@ -14,7 +14,7 @@ use crate::rap::acp_agent::CODEX_FLAGS;
 use crate::rap::scheduler::runner::LaunchRequest;
 use crate::rap::scheduler::{Provider, SessionPhase, codex_network, subagents};
 
-/// The binary to start as the agent: the path in `RAP_ACP_SELF` (for tests and for a binary
+/// The binary to start as the agent: the path in `AGBOARD_ACP_SELF` (for tests and for a binary
 /// that was moved), else the running binary. `None` when it cannot be found.
 pub(in crate::rap::scheduler) fn program() -> Option<PathBuf> {
     match std::env::var_os(crate::env_name!("ACP_SELF")).filter(|p| !p.is_empty()) {

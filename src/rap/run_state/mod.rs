@@ -1,6 +1,6 @@
 //! The run state of a card, derived from the scheduler's facts.
 //!
-//! `crate::domain::derive_run_state` is the rule. This module reads the facts from `rap.db`
+//! `crate::domain::derive_run_state` is the rule. This module reads the facts from `agboard.db`
 //! (`facts`) and puts the derived state on the views callers read (`overlay`). The server keeps
 //! the result of a sweep; a command line process reads the database itself, read-only, and falls
 //! back to the stored state when it cannot.

@@ -511,15 +511,15 @@ fn run_tag(task_id: i64) -> String {
     }
 }
 
-/// `rap/t<task-id>-<slug>` (`rap/e<n>-<slug>` for an epic's run): the slug is the title in
+/// `agboard/t<task-id>-<slug>` (`agboard/e<n>-<slug>` for an epic's run): the slug is the title in
 /// lower-case ASCII, at most 40 characters.
 pub fn branch_name(task_id: i64, title: &str) -> String {
     let slug = slugify(title);
     let tag = run_tag(task_id);
     if slug.is_empty() {
-        format!("rap/{tag}")
+        format!("agboard/{tag}")
     } else {
-        format!("rap/{tag}-{slug}")
+        format!("agboard/{tag}-{slug}")
     }
 }
 

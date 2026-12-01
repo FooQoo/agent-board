@@ -57,16 +57,16 @@ impl Waiter {
     fn spawn(home: &Path, args: &[&str]) -> Waiter {
         let mut command = Command::new(env!("CARGO_BIN_EXE_agboard"));
         command
-            .env("RAP_AUTOSTART", "0")
-            .env("RAP_OPEN_BROWSER", "0")
-            .env("RAP_WATCH", "poll")
-            .env("RAP_HOME", home)
+            .env("AGBOARD_AUTOSTART", "0")
+            .env("AGBOARD_OPEN_BROWSER", "0")
+            .env("AGBOARD_WATCH", "poll")
+            .env("AGBOARD_HOME", home)
             .env("TZ", "UTC")
             .current_dir(home)
             .args(demo(args));
         if has_ai_actor(args) {
             let secret = connect_default_agent(home, "Demo");
-            command.env("RAP_CONNECTION_SECRET", secret);
+            command.env("AGBOARD_CONNECTION_SECRET", secret);
         }
         let mut child = command
             .stdin(Stdio::null())

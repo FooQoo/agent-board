@@ -35,7 +35,7 @@ const GIT_TEXT_LIMIT: usize = 3000;
 /// Where the parts of a hand-over are read from.
 pub(crate) struct HandoffSource<'a> {
     pub store: &'a RapStore,
-    /// The folder of the run logs (`<data area>/rap-logs`).
+    /// The folder of the run logs (`<data area>/agboard-logs`).
     pub log_dir: &'a Path,
     pub project: &'a str,
     /// Whose earlier runs are handed over: a card, or the request whose planning it is.

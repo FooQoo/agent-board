@@ -92,8 +92,8 @@ impl Board {
 
     /// As `start`, with `delay` seconds before the board retries a stopped run by itself.
     fn start_waiting(with_codex: bool, delay: &str) -> Board {
-        unsafe { std::env::set_var("RAP_RECOVERY_DELAY_SECS", delay) };
-        unsafe { std::env::set_var("RAP_RECOVERY_SWITCH_DELAY_SECS", "0") };
+        unsafe { std::env::set_var("AGBOARD_RECOVERY_DELAY_SECS", delay) };
+        unsafe { std::env::set_var("AGBOARD_RECOVERY_SWITCH_DELAY_SECS", "0") };
         let home = tempfile::tempdir().unwrap();
         let store = FileStore::open(&home.path().join("shared"));
         let project = store.create_project("Alpha", Utc::now()).unwrap().id;
@@ -135,7 +135,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", search) };
         // Our own agent is the binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
+        unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let register = |name: &str, tool: &str| {
             store
                 .register_agent(&project, name, AgentRoles::BOTH, Some(tool), Utc::now())
@@ -217,7 +217,7 @@ impl Board {
 
     /// Makes the latest run wait for the end of a usage limit, as a provider's refusal does.
     fn hit_the_usage_limit(&self) {
-        let conn = Connection::open(self.home.path().join("rap.db")).unwrap();
+        let conn = Connection::open(self.home.path().join("agboard.db")).unwrap();
         conn.busy_timeout(Duration::from_secs(10)).unwrap();
         conn.execute(
             "UPDATE work_items SET lane = 'doing', phase = 'ready'
@@ -316,7 +316,7 @@ fn a_usage_limit_hands_the_card_to_another_agent_in_one_history_line() {
 
 #[test]
 fn the_switch_turns_the_automatic_recovery_off() {
-    unsafe { std::env::set_var("RAP_AUTO_RECOVERY", "0") };
+    unsafe { std::env::set_var("AGBOARD_AUTO_RECOVERY", "0") };
     let board = Board::start(false);
     board.run();
     board.wait_for("the first run to end", |b| {
@@ -436,7 +436,7 @@ fn answering_stop_leaves_the_run_stopped() {
     board.wait_for_question();
     // The answer comes after the window the ledger keeps attempts for: a question held in sleep
     // mode is answered hours later, and "Stop here" still finds its card.
-    board_core::rap::RapStore::open(&board.home.path().join("rap.db"))
+    board_core::rap::RapStore::open(&board.home.path().join("agboard.db"))
         .unwrap()
         .expire_recovery(i64::MAX)
         .unwrap();

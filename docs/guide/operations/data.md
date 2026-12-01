@@ -8,14 +8,14 @@ Remote Agent Project keeps everything as plain files in one folder on your machi
 
 ## Where the data lives
 
-The default data folder is `.rap/` directly in your home directory:
+The default data folder is `.agent-board/` directly in your home directory:
 
 | OS | Default folder |
 | --- | --- |
-| macOS | `~/.rap/` |
-| Windows | `%USERPROFILE%\.rap\` |
+| macOS | `~/.agent-board/` |
+| Windows | `%USERPROFILE%\.agent-board\` |
 
-Set `RAP_HOME` to use another data folder. An empty value counts as unset. The CLI, server, hooks, and `agboard setup` must use the same folder to share a board.
+Set `AGBOARD_HOME` to use another data folder. An empty value counts as unset. The CLI, server, hooks, and `agboard setup` must use the same folder to share a board.
 
 ```text
 .rap/
@@ -105,21 +105,21 @@ agboard setup
 
 ```text
 Dry run: nothing was installed, created, or changed.
-Data directory: <home>/.rap
-Shared folder: <home>/.rap/shared
+Data directory: <home>/.agent-board
+Shared folder: <home>/.agent-board/shared
 Codex: planned
   plugin: install version X.Y.Z from https://github.com/FooQoo/remote-agent-project.git at vX.Y.Z
   planned <home>/.codex/config.toml
-    - add "<home>/.rap" to sandbox_workspace_write.writable_roots
+    - add "<home>/.agent-board" to sandbox_workspace_write.writable_roots
   planned <home>/.codex/rules/rap.rules
     - allow the agboard command (prefix_rule)
 Claude Code: planned
   plugin: install version X.Y.Z from https://github.com/FooQoo/remote-agent-project.git at vX.Y.Z
   planned <home>/.claude/settings.json
-    - add "<home>/.rap" to permissions.additionalDirectories
+    - add "<home>/.agent-board" to permissions.additionalDirectories
 ```
 
-Setup keeps every existing setting and changes only the arrays above. Before it changes an existing settings file, it writes a backup next to that file, named `<file>.rap-backup…`. The backup holds your original settings, so keep it out of shared folders. Running setup again changes nothing, and each file is reported as `unchanged`. If a settings file cannot be read or has the wrong shape, setup writes nothing at all and names the file.
+Setup keeps every existing setting and changes only the arrays above. Before it changes an existing settings file, it writes a backup next to that file, named `<file>.agboard-backup…`. The backup holds your original settings, so keep it out of shared folders. Running setup again changes nothing, and each file is reported as `unchanged`. If a settings file cannot be read or has the wrong shape, setup writes nothing at all and names the file.
 
 Setup changes Codex's `config.toml` only when `sandbox_mode` is `"workspace-write"` and no permission profile (`default_permissions`, `permissions`, `profile`, or `profiles`) is set. Otherwise it leaves the file as it is and shows the manual step; the plugin is still installed. Setup never changes `sandbox_mode` itself. With `sandbox_mode = "danger-full-access"`, Codex already reaches every folder, so setup writes neither the permission nor the rule file.
 

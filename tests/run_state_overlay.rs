@@ -43,7 +43,7 @@ fn fixture() -> Fixture {
 impl Fixture {
     /// The scheduler database next to `shared/`, with one run linked to card 1.
     fn run(&self, phase: &str) -> Connection {
-        let path = self.root.path().join("rap.db");
+        let path = self.root.path().join("agboard.db");
         RapStore::open(&path).unwrap();
         let conn = Connection::open(&path).unwrap();
         conn.execute(

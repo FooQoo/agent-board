@@ -36,8 +36,8 @@ fn setup(home: &Path, extra: &[(&str, &str)], args: &[&str]) -> (i32, String, St
     let fakes = fakes(home);
     let output = Command::new(env!("CARGO_BIN_EXE_agboard"))
         .env_clear()
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
         .env("HOME", home)
         .env("PATH", &fakes.bin)
         .env("TZ", "UTC")
@@ -110,7 +110,7 @@ fn home_with_settings(name: &str) -> (tempfile::TempDir, PathBuf) {
 }
 
 fn data_root(home: &Path) -> PathBuf {
-    home.join(".rap")
+    home.join(".agent-board")
 }
 
 #[test]
@@ -221,7 +221,7 @@ fn rap_home_overrides_the_default_and_an_empty_value_does_not() {
     let custom = tmp.path().join("custom data");
     let json = setup_json(
         &home,
-        &[("RAP_HOME", custom.to_str().unwrap())],
+        &[("AGBOARD_HOME", custom.to_str().unwrap())],
         &["--agent", "claude"],
     );
     assert_eq!(json["dataDir"], custom.display().to_string());
@@ -230,7 +230,7 @@ fn rap_home_overrides_the_default_and_an_empty_value_does_not() {
 
     let json = setup_json(
         &home,
-        &[("RAP_HOME", "")],
+        &[("AGBOARD_HOME", "")],
         &["--agent", "claude", "--dry-run"],
     );
     assert_eq!(json["dataDir"], data_root(&home).display().to_string());
@@ -241,7 +241,7 @@ fn a_relative_rap_home_is_resolved_to_an_absolute_path_once() {
     let (_tmp, home) = home_with_settings("home");
     let json = setup_json(
         &home,
-        &[("RAP_HOME", "relative-data")],
+        &[("AGBOARD_HOME", "relative-data")],
         &["--agent", "claude", "--dry-run"],
     );
     let data = json["dataDir"].as_str().unwrap();
@@ -432,14 +432,14 @@ fn codex_home_and_claude_config_dir_overrides_are_honored() {
     assert!(
         fs::read_to_string(codex_home.join("config.toml"))
             .unwrap()
-            .contains(".rap")
+            .contains(".agent-board")
     );
     assert!(codex_home.join("rules/rap.rules").is_file());
     assert!(!home.join(".codex/rules").exists());
     assert!(
         fs::read_to_string(claude_dir.join("settings.json"))
             .unwrap()
-            .contains(".rap")
+            .contains(".agent-board")
     );
     assert_eq!(
         fs::read(home.join(".codex/config.toml")).unwrap(),
@@ -650,7 +650,7 @@ fn a_symbolic_link_is_followed_and_kept_as_a_link() {
         "link must stay a link"
     );
     let target = fs::read_to_string(dotfiles.join("settings.json")).unwrap();
-    assert!(target.contains(".rap"));
+    assert!(target.contains(".agent-board"));
     // the backup sits next to the real file
     assert_eq!(backups_in(&dotfiles).len(), 1);
     assert!(backups_in(&home.join(".claude")).is_empty());
@@ -729,8 +729,8 @@ fn serve_and_the_cli_share_the_default_root_created_by_setup() {
     setup_json(&home, &[], &[]);
     let child = Command::new(env!("CARGO_BIN_EXE_agboard"))
         .env_clear()
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
         .env("HOME", &home)
         .env("TZ", "UTC")
         .current_dir(&home)

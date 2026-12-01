@@ -167,8 +167,8 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
         // SAFETY: only this test sets the variable, and it runs on one thread.
         unsafe {
             match secret {
-                Some(secret) => std::env::set_var("RAP_CONNECTION_SECRET", secret),
-                None => std::env::remove_var("RAP_CONNECTION_SECRET"),
+                Some(secret) => std::env::set_var("AGBOARD_CONNECTION_SECRET", secret),
+                None => std::env::remove_var("AGBOARD_CONNECTION_SECRET"),
             }
         }
     };
@@ -268,10 +268,10 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
                 "AC-1",
                 "--json",
             ])
-            .env("RAP_HOME", fx.root.path())
-            .env("RAP_CONNECTION_SECRET", secret)
-            .env("RAP_AUTOSTART", "0")
-            .env("RAP_OPEN_BROWSER", "0")
+            .env("AGBOARD_HOME", fx.root.path())
+            .env("AGBOARD_CONNECTION_SECRET", secret)
+            .env("AGBOARD_AUTOSTART", "0")
+            .env("AGBOARD_OPEN_BROWSER", "0")
             .output()
             .unwrap()
     };
@@ -655,7 +655,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
         .unwrap();
     let secret = fx.connect("A-1");
     // SAFETY: only this test sets the session secret; other tests do not mutate it.
-    unsafe { std::env::set_var("RAP_CONNECTION_SECRET", &secret) };
+    unsafe { std::env::set_var("AGBOARD_CONNECTION_SECRET", &secret) };
     let _session = enter_session_writes(fx.root.path().to_path_buf());
     let connections = fx
         .root
@@ -698,7 +698,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
     assert!(fx.store.questions(&fx.project).unwrap().is_empty());
     drop(_session);
     // SAFETY: restore the environment after this test's single-threaded session.
-    unsafe { std::env::remove_var("RAP_CONNECTION_SECRET") };
+    unsafe { std::env::remove_var("AGBOARD_CONNECTION_SECRET") };
 }
 
 fn orchestrator<'a>(key: &'a str) -> NewOrchestrator<'a> {
@@ -716,8 +716,8 @@ fn as_secret(secret: Option<&str>) {
     // SAFETY: the callers hold SESSION_ENV_LOCK and run on one thread.
     unsafe {
         match secret {
-            Some(secret) => std::env::set_var("RAP_CONNECTION_SECRET", secret),
-            None => std::env::remove_var("RAP_CONNECTION_SECRET"),
+            Some(secret) => std::env::set_var("AGBOARD_CONNECTION_SECRET", secret),
+            None => std::env::remove_var("AGBOARD_CONNECTION_SECRET"),
         }
     }
 }

@@ -120,7 +120,7 @@ pub(crate) fn plan(config: &Path, original: Option<&str>, root: &str) -> Result<
 mod tests {
     use super::*;
 
-    const ROOT: &str = "/srv/example/.rap";
+    const ROOT: &str = "/srv/example/.agent-board";
 
     fn planned(text: &str) -> Option<String> {
         plan(Path::new("/c/config.toml"), Some(text), ROOT)

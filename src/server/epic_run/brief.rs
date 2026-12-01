@@ -335,7 +335,7 @@ mod tests {
         assert!(merging.contains("gh pr checks <number> --watch"));
         assert!(merging.contains(READ_CI_LOG));
         assert!(merging.contains("gh pr merge <number> --merge"));
-        assert!(merging.contains("`.rap-scratch/`"));
+        assert!(merging.contains("`.agboard-scratch/`"));
         let codex = brief(
             &plan(&cards, true, None),
             &input(false, Publish::PullRequest, &[]),

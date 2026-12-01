@@ -117,7 +117,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
+        unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let server = Running::start(home.path());
         Board {
             home,

@@ -110,10 +110,10 @@ impl Fx {
     /// A real `agboard` process as one session.
     fn cli(&self, session: &str, secret: &str, args: &[&str]) -> (i32, String, String) {
         let output = std::process::Command::new(env!("CARGO_BIN_EXE_agboard"))
-            .env("RAP_AUTOSTART", "0")
-            .env("RAP_HOME", self.root.path())
+            .env("AGBOARD_AUTOSTART", "0")
+            .env("AGBOARD_HOME", self.root.path())
             .env("CLAUDE_CODE_SESSION_ID", session)
-            .env("RAP_CONNECTION_SECRET", secret)
+            .env("AGBOARD_CONNECTION_SECRET", secret)
             .current_dir(self.root.path())
             .args(["--project", "Alpha", "--json"])
             .args(args)
@@ -226,14 +226,14 @@ fn after_a_b_a_the_first_runs_connection_no_longer_holds_the_run() {
     // While B holds the card, the first A's writes are refused.
     {
         // SAFETY: serialized by SESSION_ENV_LOCK; restored below.
-        unsafe { std::env::set_var("RAP_CONNECTION_SECRET", &secret_a) };
+        unsafe { std::env::set_var("AGBOARD_CONNECTION_SECRET", &secret_a) };
         let _session = enter_session_writes(fx.root.path().to_path_buf());
         let err = fx
             .store
             .add_result(&fx.project, id, result_input(), t0())
             .unwrap_err();
         assert!(matches!(err, CliError::NotAssignee { .. }), "{err:?}");
-        unsafe { std::env::remove_var("RAP_CONNECTION_SECRET") };
+        unsafe { std::env::remove_var("AGBOARD_CONNECTION_SECRET") };
     }
     fx.give(id, &fx.a);
     let back = fx.view(id);
@@ -335,7 +335,7 @@ fn next_tasks_and_the_hook_hand_each_session_only_its_own_agents_work() {
 
     // The hook shows the session's own next tasks.
     // SAFETY: serialized by SESSION_ENV_LOCK; restored below.
-    unsafe { std::env::set_var("RAP_CONNECTION_SECRET", &secret_b) };
+    unsafe { std::env::set_var("AGBOARD_CONNECTION_SECRET", &secret_b) };
     let out = board_core::agent::hook::run(
         "claude",
         &mut std::io::Cursor::new(r#"{"hook_event_name":"SessionStart"}"#),
@@ -343,13 +343,13 @@ fn next_tasks_and_the_hook_hand_each_session_only_its_own_agents_work() {
         Some("Alpha"),
     )
     .unwrap();
-    unsafe { std::env::remove_var("RAP_CONNECTION_SECRET") };
+    unsafe { std::env::remove_var("AGBOARD_CONNECTION_SECRET") };
     let parsed: Value = serde_json::from_str(&out).unwrap();
     let context = parsed["hookSpecificOutput"]["additionalContext"]
         .as_str()
         .unwrap();
     let table: Value =
-        serde_json::from_str(context.strip_prefix("RAP_PROGRESS\n").unwrap()).unwrap();
+        serde_json::from_str(context.strip_prefix("AGBOARD_PROGRESS\n").unwrap()).unwrap();
     assert_eq!(next_ids(&table), vec![two]);
 }
 

@@ -96,7 +96,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", search) };
         // Our own agent is the binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
+        unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let register = |name: &str| {
             store
                 .register_agent(

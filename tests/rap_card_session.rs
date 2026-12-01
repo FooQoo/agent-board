@@ -49,7 +49,7 @@ fn card_work(root: &std::path::Path, store: &RapStore, name: &str, task: i64) ->
 #[test]
 fn a_card_resolves_to_the_one_session_of_its_active_run() {
     let root = tempfile::tempdir().unwrap();
-    let store = RapStore::open(&root.path().join("rap.db")).unwrap();
+    let store = RapStore::open(&root.path().join("agboard.db")).unwrap();
     let scheduler = SchedulerStore::new(store.clone());
     let first = card_work(root.path(), &store, "first", 7);
     scheduler

@@ -22,7 +22,7 @@ fn work(root: &std::path::Path, store: &RapStore, name: &str) -> WorkId {
 #[test]
 fn a_request_starts_one_planning_run_and_the_run_knows_its_request() {
     let root = tempfile::tempdir().unwrap();
-    let store = RapStore::open(&root.path().join("rap.db")).unwrap();
+    let store = RapStore::open(&root.path().join("agboard.db")).unwrap();
     let first = work(root.path(), &store, "first");
     let second = work(root.path(), &store, "second");
 
@@ -69,7 +69,7 @@ fn a_request_starts_one_planning_run_and_the_run_knows_its_request() {
 #[test]
 fn a_card_run_is_still_found_by_its_card() {
     let root = tempfile::tempdir().unwrap();
-    let store = RapStore::open(&root.path().join("rap.db")).unwrap();
+    let store = RapStore::open(&root.path().join("agboard.db")).unwrap();
     let card = work(root.path(), &store, "card");
     store.link_board_run(card, "demo", 7).unwrap();
     assert_eq!(

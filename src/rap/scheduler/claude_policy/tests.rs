@@ -153,16 +153,16 @@ fn the_deny_patterns_stop_the_unsafe_forms_and_let_the_safe_ones_through() {
     let deny = deny_rules(&UserPolicy::default());
     let denied = |command: &str| deny.iter().any(|rule| bash_rule_matches(rule, command));
     for command in [
-        "git push --force origin rap/x",
-        "git push --force-with-lease origin rap/x",
-        "git push origin rap/x -f",
-        "git push -f origin rap/x",
-        "git push -fu origin rap/x",
-        "git push origin +rap/x",
+        "git push --force origin agboard/x",
+        "git push --force-with-lease origin agboard/x",
+        "git push origin agboard/x -f",
+        "git push -f origin agboard/x",
+        "git push -fu origin agboard/x",
+        "git push origin +agboard/x",
         "git push origin main",
         "git push origin HEAD:main",
         "git push origin HEAD:refs/heads/master",
-        "git push --delete origin rap/x",
+        "git push --delete origin agboard/x",
         "git push origin :main",
         "gh pr merge 5 --admin --merge",
         "gh api -X POST repos/o/r/issues",
@@ -179,8 +179,8 @@ fn the_deny_patterns_stop_the_unsafe_forms_and_let_the_safe_ones_through() {
     }
     for command in [
         "git push -u origin feature/fix-foo",
-        "git push origin rap/main-menu",
-        "git push origin HEAD:rap/x",
+        "git push origin agboard/main-menu",
+        "git push origin HEAD:agboard/x",
         "gh pr merge 5 --merge",
         "gh pr merge 5 --auto --merge",
         "gh pr create --title x --body y",

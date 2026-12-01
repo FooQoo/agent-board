@@ -32,10 +32,10 @@ fn commands_of_the_table_are_allowed_and_others_denied() {
     assert_eq!(run(json!("git commit -m x")), Verdict::Allow);
     assert_eq!(run(json!("agboard message ask")), Verdict::Allow);
     assert_eq!(run(json!(["bash", "-lc", "pnpm install"])), Verdict::Allow);
-    assert_eq!(run(json!("git push origin rap/x")), Verdict::Allow);
+    assert_eq!(run(json!("git push origin agboard/x")), Verdict::Allow);
     assert_eq!(run(json!("gh pr merge 5 --merge")), Verdict::Allow);
     for command in [
-        "git push --force origin rap/x",
+        "git push --force origin agboard/x",
         "git push origin HEAD:main",
         "git push \"origin\" \"HEAD:main\"",
         "gh pr merge 5 --admin",
@@ -213,7 +213,7 @@ fn a_planning_session_runs_only_board_commands_and_read_only_looks() {
     for command in [
         "cargo test",
         "git commit -m x",
-        "git push origin rap/x",
+        "git push origin agboard/x",
         "gh pr merge 5 --merge",
         "pnpm install",
     ] {
@@ -257,14 +257,24 @@ fn a_request_to_leave_the_sandbox_is_denied_unless_the_policy_allows_publishing(
     assert!(matches!(denied, Verdict::Deny(_)), "{denied:?}");
     // With publishing on, an escalated command still has to be one of the listed commands.
     assert_eq!(
-        command_in(SessionPhase::Execution, true, true, "git push origin rap/x"),
+        command_in(
+            SessionPhase::Execution,
+            true,
+            true,
+            "git push origin agboard/x"
+        ),
         Verdict::Allow
     );
     set_user_policy(Some(UserPolicy {
         codex_publish: false,
         ..UserPolicy::default()
     }));
-    let denied = command_in(SessionPhase::Execution, true, true, "git push origin rap/x");
+    let denied = command_in(
+        SessionPhase::Execution,
+        true,
+        true,
+        "git push origin agboard/x",
+    );
     assert!(
         matches!(&denied, Verdict::Deny(d) if d.reason == Reason::Escalated),
         "{denied:?}"

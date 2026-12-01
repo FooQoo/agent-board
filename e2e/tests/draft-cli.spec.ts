@@ -222,7 +222,7 @@ test('a body of exactly 50,000 characters is accepted for add, edit, and --desc 
   rapOk(mainProject, ['add', 'Exact limit', '--desc-file', exactFile, '--assignee', 'human']);
   expect([...show(id).body].length).toBe(50_000);
   const stdin = spawnSync(rapBinary(), ['--project', mainProject, 'add', 'From stdin', '--desc', '-', '--assignee', 'human', '--actor', 'human'], {
-    env: { ...process.env, RAP_HOME: mainHome(), TZ: 'UTC' },
+    env: { ...process.env, AGBOARD_HOME: mainHome(), TZ: 'UTC' },
     input: exact,
     encoding: 'utf8',
   });
@@ -288,7 +288,7 @@ test('the hook hands over active progress metadata without task bodies, even whe
 
   const hook = () =>
     spawnSync(rapBinary(), ['--project', mainProject, 'hook', '--agent', 'claude'], {
-      env: { ...process.env, RAP_HOME: mainHome(), TZ: 'UTC' },
+      env: { ...process.env, AGBOARD_HOME: mainHome(), TZ: 'UTC' },
       encoding: 'utf8',
       input: JSON.stringify({ hook_event_name: 'PostToolUse' }),
     });
@@ -297,8 +297,8 @@ test('the hook hands over active progress metadata without task bodies, even whe
   const context = (JSON.parse(first.stdout) as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput
     .additionalContext;
   expect(Buffer.byteLength(context)).toBeLessThanOrEqual(256 * 1024);
-  expect(context.startsWith('RAP_PROGRESS\n')).toBe(true);
-  const progress = JSON.parse(context.slice('RAP_PROGRESS\n'.length)) as {
+  expect(context.startsWith('AGBOARD_PROGRESS\n')).toBe(true);
+  const progress = JSON.parse(context.slice('AGBOARD_PROGRESS\n'.length)) as {
     epics: { tasks: (TaskJson & { draft: 'human' | 'ai' | null })[] }[];
     unassigned: (TaskJson & { draft: 'human' | 'ai' | null })[];
   };
@@ -316,8 +316,8 @@ test('the hook hands over active progress metadata without task bodies, even whe
   expect(over.status).toBe(0);
   const overContext = (JSON.parse(over.stdout) as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput
     .additionalContext;
-  expect(overContext.startsWith('RAP_PROGRESS\n')).toBe(true);
-  expect(overContext).not.toContain('RAP_ERROR');
+  expect(overContext.startsWith('AGBOARD_PROGRESS\n')).toBe(true);
+  expect(overContext).not.toContain('AGBOARD_ERROR');
   expect(overContext).not.toContain('あ');
   expect(Buffer.byteLength(overContext)).toBeLessThanOrEqual(256 * 1024);
 });

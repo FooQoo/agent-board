@@ -1,6 +1,6 @@
 //! Where a session finds the secret of its connection.
 //!
-//! A session the board starts gets its secret in `RAP_CONNECTION_SECRET`. The secret is never
+//! A session the board starts gets its secret in `AGBOARD_CONNECTION_SECRET`. The secret is never
 //! printed and never written to a shared file.
 
 /// The environment variable that carries the secret of a session the board launched.

@@ -22,11 +22,11 @@ RAP ではスマホからのリモート接続を Tailscale に統一します�
 
 1. Agent Projectを使っているエージェントのセッションと `agboard serve` をすべて停止します。旧セッションが稼働中の場合、RAP は移行を拒否します。
 2. ロールバックに備え、`shared/` のバックアップを SHA-256 ダイジェスト付きで取得します（`copy_and_digest_tree`）。
-3. `rap.db` へ移行を実行します。移行では次を保持・照合します。
+3. `agboard.db` へ移行を実行します。移行では次を保持・照合します。
    - Epic・Task と親 Epic への所属関係
    - タスク履歴（`legacy_history`）
    - 質問と回答
-   - 公開済み成果・添付ファイル（`rap.db.objects` へハッシュ保存）および ID・SHA-256 対応表（`legacy_id_map`）
+   - 公開済み成果・添付ファイル（`agboard.db.objects` へハッシュ保存）および ID・SHA-256 対応表（`legacy_id_map`）
    - 既存の Markdown（`EPIC.md`, `TASK.md`, `docs/release/*.md`, プロジェクト `docs/`）は削除せず保全
 4. 人が「今すぐ実行」を押すまで何も実行されないので、先に取り込んだボードを確認してください。
 

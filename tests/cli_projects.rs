@@ -23,17 +23,17 @@ use tempfile::tempdir;
 
 fn rap(home: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
     let mut command = Command::cargo_bin("agboard").unwrap();
-    command.env_remove("RAP_CONNECTION_SECRET");
+    command.env_remove("AGBOARD_CONNECTION_SECRET");
     if let Some(secret) = common::fixture_project_arg(args)
         .and_then(|project| common::try_connect_default_agent(home, project))
     {
-        command.env("RAP_CONNECTION_SECRET", secret);
+        command.env("AGBOARD_CONNECTION_SECRET", secret);
     }
     command
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .args(folder_args(home, args))
         .assert()
@@ -258,10 +258,10 @@ fn every_project_command_refuses_a_missing_project() {
         }
         let output = Command::cargo_bin("agboard")
             .unwrap()
-            .env("RAP_AUTOSTART", "0")
-            .env("RAP_OPEN_BROWSER", "0")
-            .env("RAP_WATCH", "poll")
-            .env("RAP_HOME", home.path())
+            .env("AGBOARD_AUTOSTART", "0")
+            .env("AGBOARD_OPEN_BROWSER", "0")
+            .env("AGBOARD_WATCH", "poll")
+            .env("AGBOARD_HOME", home.path())
             .current_dir(home.path())
             .args(&command)
             .assert()
@@ -399,10 +399,10 @@ fn project_rm_and_task_rm_refuse_without_a_human_terminal() {
         // Even a "yes" on standard input is not a human at a terminal.
         let output = Command::cargo_bin("agboard")
             .unwrap()
-            .env("RAP_AUTOSTART", "0")
-            .env("RAP_OPEN_BROWSER", "0")
-            .env("RAP_WATCH", "poll")
-            .env("RAP_HOME", home.path())
+            .env("AGBOARD_AUTOSTART", "0")
+            .env("AGBOARD_OPEN_BROWSER", "0")
+            .env("AGBOARD_WATCH", "poll")
+            .env("AGBOARD_HOME", home.path())
             .args(&args)
             .write_stdin("y\n")
             .assert()
@@ -428,10 +428,10 @@ mod terminal {
         let mut command =
             std::process::Command::new(Command::cargo_bin("agboard").unwrap().get_program());
         command
-            .env("RAP_AUTOSTART", "0")
-            .env("RAP_OPEN_BROWSER", "0")
-            .env("RAP_WATCH", "poll")
-            .env("RAP_HOME", home)
+            .env("AGBOARD_AUTOSTART", "0")
+            .env("AGBOARD_OPEN_BROWSER", "0")
+            .env("AGBOARD_WATCH", "poll")
+            .env("AGBOARD_HOME", home)
             .env("TZ", "UTC")
             .args(args);
         let mut session = expectrl::Session::spawn(command).unwrap();

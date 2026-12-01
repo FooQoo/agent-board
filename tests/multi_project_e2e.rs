@@ -23,9 +23,9 @@ use tempfile::tempdir;
 fn bin() -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_agboard"));
     command
-        .env_remove("RAP_CONNECTION_SECRET")
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0");
+        .env_remove("AGBOARD_CONNECTION_SECRET")
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0");
     command
 }
 
@@ -40,13 +40,13 @@ fn fixture(name: &str) -> PathBuf {
 fn run(home: &Path, project: Option<&str>, args: &[&str]) -> Output {
     let mut command = bin();
     command
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC");
     if let Some(project) = project {
         command.args(["--project", project]);
         if let Some(secret) = common::try_connect_default_agent(home, project) {
-            command.env("RAP_CONNECTION_SECRET", secret);
+            command.env("AGBOARD_CONNECTION_SECRET", secret);
         }
     }
     command
@@ -237,8 +237,8 @@ impl Drop for Serve {
 
 fn serve(home: &Path) -> Serve {
     let mut child = bin()
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .args(["serve", "--port", "0"])
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -421,8 +421,8 @@ impl EventStream {
 
 fn hook(home: &Path, project: &str, agent: &str) -> String {
     let mut child = bin()
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .args(["--project", project, "hook", "--agent", agent])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -464,8 +464,8 @@ fn on_terminal(home: &Path, project: &str, answer: &str, args: &[&str]) -> (i32,
 
     let mut command = bin();
     command
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .args(["--project", project])
         .args(args);
@@ -571,9 +571,9 @@ fn every_command_that_works_on_a_project_refuses_to_guess_one() {
         // Not the environment, not a project the server shows, not the current directory.
         let mut command = bin();
         command
-            .env("RAP_WATCH", "poll")
-            .env("RAP_HOME", home.path())
-            .env("RAP_PROJECT", "Alpha")
+            .env("AGBOARD_WATCH", "poll")
+            .env("AGBOARD_HOME", home.path())
+            .env("AGBOARD_PROJECT", "Alpha")
             .current_dir(home.path())
             .arg("--json")
             .args(&args)
@@ -583,8 +583,8 @@ fn every_command_that_works_on_a_project_refuses_to_guess_one() {
             // A hook never fails the agent's turn: it reports the error in its output and hands over no board.
             ok(&output);
             let text = String::from_utf8_lossy(&output.stdout).into_owned();
-            assert!(text.contains("RAP_ERROR"), "{text}");
-            assert!(!text.contains("RAP_SNAPSHOT"), "{text}");
+            assert!(text.contains("AGBOARD_ERROR"), "{text}");
+            assert!(!text.contains("AGBOARD_SNAPSHOT"), "{text}");
             continue;
         }
         assert_error(&output, "invalid_argument", 2);
@@ -779,7 +779,7 @@ fn the_hook_follows_one_project_from_a_web_answer_to_the_resumed_agent() {
     // The hook hands over only Alpha's active progress metadata, for both agents.
     for agent in ["claude", "codex"] {
         let context = hook(home.path(), "Alpha", agent);
-        assert!(context.starts_with("RAP_PROGRESS\n"), "{agent}");
+        assert!(context.starts_with("AGBOARD_PROGRESS\n"), "{agent}");
         assert!(
             context.contains("Alpha: draft the release notes"),
             "{agent}"
@@ -855,7 +855,7 @@ fn the_hook_follows_one_project_from_a_web_answer_to_the_resumed_agent() {
         ],
     ));
     let context = hook(home.path(), "Alpha", "claude");
-    assert!(context.starts_with("RAP_PROGRESS\n"));
+    assert!(context.starts_with("AGBOARD_PROGRESS\n"));
     let progress: Value = serde_json::from_str(context.split_once('\n').unwrap().1).unwrap();
     let resumed = progress["unassigned"]
         .as_array()

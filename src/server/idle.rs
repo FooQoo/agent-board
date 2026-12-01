@@ -25,18 +25,18 @@ pub struct IdleStop {
     pub check_every: Duration,
 }
 
-/// The shortest and longest idle time `RAP_IDLE_TIMEOUT` may set, in seconds.
+/// The shortest and longest idle time `AGBOARD_IDLE_TIMEOUT` may set, in seconds.
 pub const IDLE_TIMEOUT_RANGE: std::ops::RangeInclusive<u64> = 60..=86_400;
 
-/// The idle time when `RAP_IDLE_TIMEOUT` is unset or not usable: 30 minutes.
+/// The idle time when `AGBOARD_IDLE_TIMEOUT` is unset or not usable: 30 minutes.
 pub const DEFAULT_IDLE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 
 /// How often an automatic server checks whether it is still used.
 pub const DEFAULT_CHECK_EVERY: Duration = Duration::from_secs(30);
 
 impl IdleStop {
-    /// The idle stop from `RAP_IDLE_TIMEOUT` (seconds) and, for tests,
-    /// `RAP_IDLE_CHECK_MS`. A value that is not a whole number in range is
+    /// The idle stop from `AGBOARD_IDLE_TIMEOUT` (seconds) and, for tests,
+    /// `AGBOARD_IDLE_CHECK_MS`. A value that is not a whole number in range is
     /// ignored and the default is used.
     pub fn from_env(env: &dyn Fn(&str) -> Option<String>) -> IdleStop {
         let timeout = env(crate::env_name!("IDLE_TIMEOUT"))

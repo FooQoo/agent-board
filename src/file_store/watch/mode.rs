@@ -17,7 +17,7 @@ pub enum WatchMode {
 }
 
 impl WatchMode {
-    /// The mode named by `RAP_WATCH`: `poll` selects [`WatchMode::Poll`]; anything else,
+    /// The mode named by `AGBOARD_WATCH`: `poll` selects [`WatchMode::Poll`]; anything else,
     /// or no value, is [`WatchMode::Native`].
     pub fn from_env() -> WatchMode {
         match std::env::var(crate::env_name!("WATCH")) {

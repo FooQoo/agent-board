@@ -1,6 +1,6 @@
 //! `agboard serve` and the automatic notification after a write.
 //!
-//! These tests run the real `agboard` binary with `RAP_HOME` in a temporary
+//! These tests run the real `agboard` binary with `AGBOARD_HOME` in a temporary
 //! directory and `TZ=UTC`. Every server listens on a port the OS picks (never
 //! 7420), and the tests run one at a time. Every `agboard serve` child is
 //! stopped when its handle is dropped, and the port is checked to be free again.
@@ -34,12 +34,12 @@ fn serial() -> MutexGuard<'static, ()> {
 
 fn rap(home: &Path) -> Command {
     let mut cmd = Command::cargo_bin("agboard").unwrap();
-    cmd.env("RAP_AUTOSTART", "0")
+    cmd.env("AGBOARD_AUTOSTART", "0")
         .env_remove("CLAUDE_CODE_SESSION_ID")
         .env_remove("CODEX_THREAD_ID")
-        .env("RAP_OPEN_BROWSER", "0");
-    cmd.env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_OPEN_BROWSER", "0");
+    cmd.env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .current_dir(home);
     cmd
@@ -75,7 +75,7 @@ fn run(home: &Path, args: &[&str]) -> Output {
     let mut cli = rap(home);
     if matches!(command, Some("mv" | "state")) {
         let secret = common::connect_default_agent(home, "demo");
-        cli.env("RAP_CONNECTION_SECRET", secret);
+        cli.env("AGBOARD_CONNECTION_SECRET", secret);
     }
     let output = cli.args(folder_args(home, &args)).output().unwrap();
     Output {
@@ -208,13 +208,13 @@ impl Serving {
 
     fn spawn(home: &Path, args: &[&str]) -> Serving {
         let mut child = StdCommand::new(assert_cmd::cargo::cargo_bin("agboard"))
-            .env("RAP_AUTOSTART", "0")
+            .env("AGBOARD_AUTOSTART", "0")
             .env_remove("CLAUDE_CODE_SESSION_ID")
             .env_remove("CODEX_THREAD_ID")
-            .env("RAP_OPEN_BROWSER", "0")
+            .env("AGBOARD_OPEN_BROWSER", "0")
             .args(args)
-            .env("RAP_WATCH", "poll")
-            .env("RAP_HOME", home)
+            .env("AGBOARD_WATCH", "poll")
+            .env("AGBOARD_HOME", home)
             .env("TZ", "UTC")
             .current_dir(home)
             .stdin(Stdio::null())

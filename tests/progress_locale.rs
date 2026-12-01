@@ -40,15 +40,15 @@ fn hook_table(shared: &Path) -> Value {
     let context = parsed["hookSpecificOutput"]["additionalContext"]
         .as_str()
         .unwrap();
-    serde_json::from_str(context.strip_prefix("RAP_PROGRESS\n").unwrap()).unwrap()
+    serde_json::from_str(context.strip_prefix("AGBOARD_PROGRESS\n").unwrap()).unwrap()
 }
 
 fn cli_table(home: &Path) -> Value {
     let out = Command::new(env!("CARGO_BIN_EXE_agboard"))
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .args(["--project", "Agent Board", "progress", "--json"])
         .output()
         .unwrap();

@@ -11,20 +11,20 @@ fn invoke(home: &std::path::Path, args: &[&str]) -> assert_cmd::assert::Assert {
 
 fn invoke_for(home: &std::path::Path, project: &str, args: &[&str]) -> assert_cmd::assert::Assert {
     let mut command = Command::cargo_bin("agboard").unwrap();
-    command.env_remove("RAP_CONNECTION_SECRET");
+    command.env_remove("AGBOARD_CONNECTION_SECRET");
     if let Some(secret) =
         Some(project).and_then(|project| common::try_connect_default_agent(home, project))
     {
-        command.env("RAP_CONNECTION_SECRET", secret);
+        command.env("AGBOARD_CONNECTION_SECRET", secret);
     }
     command
-        .env("RAP_AUTOSTART", "0")
+        .env("AGBOARD_AUTOSTART", "0")
         .env_remove("CLAUDE_CODE_SESSION_ID")
         .env_remove("CODEX_THREAD_ID")
-        .env("RAP_OPEN_BROWSER", "0");
+        .env("AGBOARD_OPEN_BROWSER", "0");
     command
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .args(["--project", project])
         .args(args)
@@ -246,12 +246,12 @@ fn a_command_needs_a_project_that_exists_and_never_guesses_one() {
     // No --project: refused even though exactly one project exists.
     Command::cargo_bin("agboard")
         .unwrap()
-        .env("RAP_AUTOSTART", "0")
+        .env("AGBOARD_AUTOSTART", "0")
         .env_remove("CLAUDE_CODE_SESSION_ID")
         .env_remove("CODEX_THREAD_ID")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home.path())
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home.path())
         .args(["ls"])
         .assert()
         .failure()
@@ -289,12 +289,12 @@ fn make_draft(home: &std::path::Path, project: &str, id: i64) {
 fn invoke_none(home: &std::path::Path, args: &[&str]) -> assert_cmd::assert::Assert {
     Command::cargo_bin("agboard")
         .unwrap()
-        .env("RAP_AUTOSTART", "0")
+        .env("AGBOARD_AUTOSTART", "0")
         .env_remove("CLAUDE_CODE_SESSION_ID")
         .env_remove("CODEX_THREAD_ID")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .args(args)
         .assert()
@@ -455,12 +455,12 @@ fn descriptions_up_to_the_limit_pass_through_every_input() {
     );
     let piped = Command::cargo_bin("agboard")
         .unwrap()
-        .env("RAP_AUTOSTART", "0")
+        .env("AGBOARD_AUTOSTART", "0")
         .env_remove("CLAUDE_CODE_SESSION_ID")
         .env_remove("CODEX_THREAD_ID")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home.path())
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home.path())
         .args([
             "--project",
             "Agent Board",
@@ -501,10 +501,10 @@ fn help_describes_markdown_limits_and_drafts() {
     let help = |args: &[&str]| {
         let out = Command::cargo_bin("agboard")
             .unwrap()
-            .env("RAP_AUTOSTART", "0")
+            .env("AGBOARD_AUTOSTART", "0")
             .env_remove("CLAUDE_CODE_SESSION_ID")
             .env_remove("CODEX_THREAD_ID")
-            .env("RAP_OPEN_BROWSER", "0")
+            .env("AGBOARD_OPEN_BROWSER", "0")
             .args(args)
             .assert()
             .success();

@@ -1,5 +1,5 @@
 //! An opt-in tee of the traffic between the board and a live provider child. With
-//! `RAP_RECORD_PROVIDER_IO=<dir>` set, every line the board writes to the child's stdin and
+//! `AGBOARD_RECORD_PROVIDER_IO=<dir>` set, every line the board writes to the child's stdin and
 //! every line it reads back from the child's output is appended to a JSONL file as
 //! `{"dir":"in"|"out","line":"..."}`, in the order the board handled them, after redaction
 //! (see `redact`). The files are replayable fixtures of the real provider protocols.

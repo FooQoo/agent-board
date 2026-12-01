@@ -62,9 +62,9 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
              IFS= read -r first\n\
              printf '%s\\n' \"$first\" >> \"{out}/stdin.txt\"\n\
              printf 'START %s\\n' \"$*\" >> \"{out}/args.txt\"\n\
-             echo \"secret=${{RAP_CONNECTION_SECRET:+set}} cwd=$(pwd)\" >> \"{out}/env.txt\"\n\
+             echo \"secret=${{AGBOARD_CONNECTION_SECRET:+set}} cwd=$(pwd)\" >> \"{out}/env.txt\"\n\
              echo '{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"plan-session\"}}'\n\
-             export RAP_HOME=\"{home}\" RAP_AUTOSTART=0 RAP_WATCH=poll\n\
+             export AGBOARD_HOME=\"{home}\" AGBOARD_AUTOSTART=0 AGBOARD_WATCH=poll\n\
              A=\"{agboard} --project Demo\"\n\
              if [ ! -f \"{out}/cmd.txt\" ]; then\n\
              $A message ask --actor ai --no-wait --kind decision --questions-json '{{\"questions\":[{{\"body\":\"Which scope?\"}}]}}' >> \"{out}/ask.txt\" 2>&1\n\
@@ -114,7 +114,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     // SAFETY: this binary holds one test, so nothing else reads the environment meanwhile.
     unsafe { std::env::set_var("PATH", format!("{}:{path}", bin.display())) };
     // Our own agent is the board's binary started again.
-    unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
+    unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
     let server = Running::start(&home);
 
     let (code, _, err) = rap(

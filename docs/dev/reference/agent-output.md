@@ -79,12 +79,12 @@ In brainstorm mode the table carries `"mode": "brainstorm"`, `"modeSource": "man
 `agboard hook --agent claude|codex` writes JSON for the agent:
 
 ```json
-{ "hookSpecificOutput": { "hookEventName": "PostToolUse", "additionalContext": "RAP_PROGRESS\n{…}" } }
+{ "hookSpecificOutput": { "hookEventName": "PostToolUse", "additionalContext": "AGBOARD_PROGRESS\n{…}" } }
 ```
 
-- `additionalContext` is `RAP_PROGRESS` followed by the table above, or `RAP_ERROR` followed by a body with a `code` and a reason, and a reminder not to make board-dependent changes.
-- **Notes.** When a person sent notes to cards that the session's agent is running and no live message reached the session, the hook adds `RAP_NOTES` and a JSON body after the table (or alone, when the table has nothing new): `{"notes": [{"id", "taskId", "text", "attachments"}], "instruction"}`, oldest first, with `attachments` holding the paths of the images sent with a note. Each note is marked delivered with way `hook` when it is added, so it is shown once; a note delivered another way, a note for a card that is not running, and a session with no connection add nothing. The agent acknowledges a note with `agboard message ack`.
-- `RAP_ERROR` codes: `bound_project_missing`, `project_not_found`, `board_unavailable`, `context_too_large`, `invalid_hook_input` (bad JSON, or a `cwd` that is not a string or not absolute), and `hook_cwd_unavailable` (the `cwd` does not exist or cannot be read). `folder_unbound` is no longer a hook output.
+- `additionalContext` is `AGBOARD_PROGRESS` followed by the table above, or `AGBOARD_ERROR` followed by a body with a `code` and a reason, and a reminder not to make board-dependent changes.
+- **Notes.** When a person sent notes to cards that the session's agent is running and no live message reached the session, the hook adds `AGBOARD_NOTES` and a JSON body after the table (or alone, when the table has nothing new): `{"notes": [{"id", "taskId", "text", "attachments"}], "instruction"}`, oldest first, with `attachments` holding the paths of the images sent with a note. Each note is marked delivered with way `hook` when it is added, so it is shown once; a note delivered another way, a note for a card that is not running, and a session with no connection add nothing. The agent acknowledges a note with `agboard message ack`.
+- `AGBOARD_ERROR` codes: `bound_project_missing`, `project_not_found`, `board_unavailable`, `context_too_large`, `invalid_hook_input` (bad JSON, or a `cwd` that is not a string or not absolute), and `hook_cwd_unavailable` (the `cwd` does not exist or cannot be read). `folder_unbound` is no longer a hook output.
 - **Silent skip.** When the bindings are valid, the `cwd` is readable, and no binding matches, the hook writes nothing to stdout or stderr and exits 0, so a Global Hook does not disturb work in folders with no project. See [Hook skip and errors](../concepts/agents.md#hook-skip-and-errors).
 - **Stop.** On the Stop event the hook writes nothing, or once `{ "decision": "block", "reason": "..." }` when a rule gives a checklist item at the end of the turn (a question not on the board, an unrecorded result). The reason is a checklist: confirmed violations under `Found:` as `- NG: ...`, and items for the agent to judge under `Check:` as `- [ ] ...`. See [Stop](../concepts/agents.md). The checklist and every item are written in the project's language (`locale`): Japanese with `"ja"`, English otherwise. In Japanese the two headings read `見つかったこと:` and `確認すること:`; the `NG:` and `[ ]` marks and every command stay as they are.
 - When it adds a table, the hook also starts the server in the background if none runs. Its output does not change, and failures are left in `serve.log`.
@@ -96,13 +96,13 @@ In brainstorm mode the table carries `"mode": "brainstorm"`, `"modeSource": "man
 
 ## Open
 
-`agboard open --json` starts the server when none runs (unless `RAP_AUTOSTART=0`), opens the board of the bound or named project, and prints one object:
+`agboard open --json` starts the server when none runs (unless `AGBOARD_AUTOSTART=0`), opens the board of the bound or named project, and prints one object:
 
 ```json
 {"url":"http://127.0.0.1:7420/?project=<id>","projectId":"<id>","opened":true}
 ```
 
-`opened` is `false` with `--print`, and when the browser may not be opened; then `notice` says why, for example `"RAP_OPEN_BROWSER=0 turns opening the browser off."`. A server that cannot be reached is `board_unavailable`, and a program that cannot be started is `browser_open_failed`. See [Error codes](./errors.md#server-and-waiting).
+`opened` is `false` with `--print`, and when the browser may not be opened; then `notice` says why, for example `"AGBOARD_OPEN_BROWSER=0 turns opening the browser off."`. A server that cannot be reached is `board_unavailable`, and a program that cannot be started is `browser_open_failed`. See [Error codes](./errors.md#server-and-waiting).
 
 ## Remote
 
@@ -186,7 +186,7 @@ A question has `id`, `type`, `from`, `to`, `body`, `tasks`, `choices`, `recommen
 The progress table and the hook output leave out the cards that carry an `onboardingSample` identity, whatever their lane or state. See [agent integration](../concepts/agents.md#sample-cards-of-the-first-run-guide).
 ## Run log events
 
-A run's conversation is shown from `LogEvent` values, a provider-neutral JSON model in `src/rap/runlog/`. `normalize_acp` turns one line of the ACP conversation in `rap-logs/attempt-N.jsonl` into events, and `normalize_claude` and the Codex reader keep turning the lines of older runs (Claude Code's stream-json, Codex's app-server and `exec --json` output) into the same events, so those runs still show, and a `Normalizer` numbers them so that `seq` depends only on the lines read so far, never on how the file was chunked. Lines that are malformed, partial, or not understood give no events.
+A run's conversation is shown from `LogEvent` values, a provider-neutral JSON model in `src/rap/runlog/`. `normalize_acp` turns one line of the ACP conversation in `agboard-logs/attempt-N.jsonl` into events, and `normalize_claude` and the Codex reader keep turning the lines of older runs (Claude Code's stream-json, Codex's app-server and `exec --json` output) into the same events, so those runs still show, and a `Normalizer` numbers them so that `seq` depends only on the lines read so far, never on how the file was chunked. Lines that are malformed, partial, or not understood give no events.
 
 ```json
 { "seq": 3, "ts": "2026-11-29T17:54:52.000Z", "kind": "tool_call",

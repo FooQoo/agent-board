@@ -3,7 +3,7 @@
 //! notifications that reach connected browsers.
 //!
 //! Servers listen on port 0 in a temporary data directory. The CLI is run as
-//! the real `agboard` binary against the same `RAP_HOME`.
+//! the real `agboard` binary against the same `AGBOARD_HOME`.
 
 #[path = "support/detail_lines.rs"]
 mod detail_lines;
@@ -162,7 +162,7 @@ struct Running {
 impl Running {
     fn start(home: &Path) -> Running {
         // The data area is passed in, so servers start in parallel without
-        // touching RAP_HOME, and the poll watch starts without FSEvents.
+        // touching AGBOARD_HOME, and the poll watch starts without FSEvents.
         let data_dir = home.to_path_buf();
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
@@ -357,10 +357,10 @@ impl EventStream {
 
 fn rap(home: &Path, args: &[&str]) -> (i32, String, String) {
     let output = Command::new(env!("CARGO_BIN_EXE_agboard"))
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .current_dir(home)
         .args(args)

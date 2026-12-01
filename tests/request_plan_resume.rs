@@ -93,7 +93,7 @@ fn the_planning_run_of_a_request_can_be_read_steered_stopped_and_resumed() {
     // SAFETY: this binary holds one test, so nothing else reads the environment meanwhile.
     unsafe { std::env::set_var("PATH", format!("{}:{path}", bin.display())) };
     // Our own agent is the binary started again.
-    unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
+    unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
     let server = Running::start(&home);
 
     let started = json_ok(
@@ -156,7 +156,7 @@ fn the_planning_run_of_a_request_can_be_read_steered_stopped_and_resumed() {
 
     // The plan waits for the end of a usage limit: the reason shows, and another agent can take
     // the plan over from the same bar.
-    let conn = Connection::open(home.join("rap.db")).unwrap();
+    let conn = Connection::open(home.join("agboard.db")).unwrap();
     conn.busy_timeout(Duration::from_secs(10)).unwrap();
     let latest = "(SELECT MAX(work_id) FROM board_runs WHERE request_id = ?1)";
     conn.execute(

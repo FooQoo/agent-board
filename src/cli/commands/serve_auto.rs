@@ -21,8 +21,8 @@ const SWITCH_TIMEOUT: Duration = Duration::from_secs(5);
 /// open to reconnect before it opens one.
 const OPEN_GRACE: Duration = Duration::from_secs(3);
 
-/// Serve as a server another command started: prefer `RAP_AUTOSTART_PORT`
-/// (7420), and stop after `RAP_IDLE_TIMEOUT` without use. The startup line
+/// Serve as a server another command started: prefer `AGBOARD_AUTOSTART_PORT`
+/// (7420), and stop after `AGBOARD_IDLE_TIMEOUT` without use. The startup line
 /// is JSON, for the command that waits for it; the command's lock is let go of
 /// once the server is ready. With `open`, the project's board is opened in the
 /// browser once, unless a board page connects within a short time.
@@ -62,7 +62,7 @@ pub fn run(open: Option<ProjectId>) -> Result<(), CliError> {
     Ok(())
 }
 
-/// The wait before opening: `RAP_OPEN_GRACE_MS` for the tests, up to a
+/// The wait before opening: `AGBOARD_OPEN_GRACE_MS` for the tests, up to a
 /// minute, or three seconds.
 fn open_grace(env: &dyn Fn(&str) -> Option<String>) -> Duration {
     env(crate::env_name!("OPEN_GRACE_MS"))

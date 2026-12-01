@@ -18,11 +18,11 @@ fn a_run_shorter_than_the_sweep_still_saves_its_session_id() {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake_codex_app_server.py");
     // SAFETY: this binary holds one test, so nothing else reads the environment meanwhile.
     unsafe {
-        std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard"));
-        std::env::set_var("RAP_CODEX_PATH", fake);
+        std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard"));
+        std::env::set_var("AGBOARD_CODEX_PATH", fake);
     }
 
-    let store = RapStore::open(&root.path().join("rap.db")).unwrap();
+    let store = RapStore::open(&root.path().join("agboard.db")).unwrap();
     let scheduler = SchedulerStore::new(store.clone());
     let work = store
         .create_work(NewWork {

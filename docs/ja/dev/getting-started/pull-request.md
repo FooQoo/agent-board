@@ -64,7 +64,7 @@ Webのフォーマットを適用するには`pnpm --dir web format`を実行し
 - ブランドのジョブは、`python3 scripts/brand/generate.py --check`（生成するファイル（プラグイン、マーケットプレイスのカタログ、`Cargo.toml`、Webのブランドのモジュール）が`brand.toml`と合わないと失敗）と、`python3 scripts/brand/check.py`（trackedファイルが以前のブランドの名前を含むと失敗）を実行します。[ブランド](../reference/code-map.md#ブランド)を参照してください。
 - Rustのジョブは、Linux（`ubuntu-latest`）で`cargo fmt`、`cargo clippy`、`cargo nextest run`を実行します。
 - Webのジョブは、型チェック、リンター、単体テスト、Storybookのテストとビルドを実行します。Chromiumとそのシステムライブラリがあらかじめ入っている公式Playwrightコンテナイメージの中で動くため、ブラウザのインストールはしません。
-- E2Eビルドのジョブは、WebのUIとCLI、およびスマホ向けのスペックが使うテスト用バイナリ`monitor_phone_serve`を一度だけビルドし、成果物としてアップロードします。続くE2Eのジョブは、LinuxでPlaywrightのアプリのスイート（`pnpm --dir e2e test`）を実行します。スイートは5つのシャードに分け、Playwrightのコンテナイメージの中で並行して実行します。各シャードは成果物をダウンロードして`RAP_E2E_PREBUILT=1`を設定するため、グローバルセットアップはビルドを省き、`RAP_E2E_BINARY`と`RAP_E2E_PHONE_BACKEND`が指すバイナリを使います（イメージにRustのツールチェーンはありません）。どちらのジョブも、すべてのプルリクエスト、`main`へのpush、手動実行で動きます。
+- E2Eビルドのジョブは、WebのUIとCLI、およびスマホ向けのスペックが使うテスト用バイナリ`monitor_phone_serve`を一度だけビルドし、成果物としてアップロードします。続くE2Eのジョブは、LinuxでPlaywrightのアプリのスイート（`pnpm --dir e2e test`）を実行します。スイートは5つのシャードに分け、Playwrightのコンテナイメージの中で並行して実行します。各シャードは成果物をダウンロードして`AGBOARD_E2E_PREBUILT=1`を設定するため、グローバルセットアップはビルドを省き、`AGBOARD_E2E_BINARY`と`AGBOARD_E2E_PHONE_BACKEND`が指すバイナリを使います（イメージにRustのツールチェーンはありません）。どちらのジョブも、すべてのプルリクエスト、`main`へのpush、手動実行で動きます。
 - イメージのタグ（`mcr.microsoft.com/playwright:v<バージョン>-noble`、ダイジェストで固定）は、`web/package.json`と`e2e/package.json`のPlaywrightのバージョンと一致させます。Playwrightを更新するときは、同じ変更で`ci.yml`の2つのコンテナのジョブのタグも更新します。
 - カバレッジのジョブは、Rustのテストを`cargo llvm-cov nextest`で、Webの単体テストを`pnpm --dir web test:coverage`で計測し、両方の結果を[Codecov](https://codecov.io/gh/FooQoo/remote-agent-project)に送ります。数値を報告するだけで、カバレッジが低くても実行は失敗しません。
 
@@ -77,9 +77,9 @@ Rustのテストは[cargo-nextest](https://nexte.st/)で実行します（`cargo
 テストの規則:
 
 - マシンのタイムゾーンに依存させないため、`TZ`を付ける必要はありません。Webのテストは UTC で動きます（`web/vite.config.ts`と`web/vitest.storybook.config.ts`で設定し、Storyではブラウザのタイムゾーンも UTC にします）。Rustのローカル時刻のテストは、タイムゾーンを引数に取る関数を通して確かめます。
-- 既定のデータ領域は使いません。各テストが`RAP_HOME`を一時ディレクトリに設定します。
-- `agboard`のバイナリを実行するテストは`RAP_AUTOSTART=0`を設定し、待つコマンドやHookが勝手にサーバーを起動しないようにします。あわせて`RAP_OPEN_BROWSER=0`を設定し、何もブラウザーを開かないようにします。Playwrightの設定は、スイート全体にこの二つを設定します。自動起動そのものの試験は`RAP_AUTOSTART`を設定せず、`RAP_AUTOSTART_PORT=0`を設定し、起動したサーバーをすべて止めます。`setup remote`や`show remote`を実行する試験は`RAP_KEYCHAIN=none`を設定し、OSのキーチェーンを読み書きしないようにします。カンバンを開く処理の試験は、`tests/open_board.rs`のように`RAP_BROWSER_OPENER`をアドレスを記録するスクリプトに向けます。本物のブラウザーを開く試験はありません。
-- `agboard serve`を起動するテストは`RAP_WATCH=poll`を設定します。テスト内で起動するサーバーは`server::run_until_in`と`WatchMode::Poll`で起動します。プラットフォームのファイルイベントを使うのは`tests/file_watch.rs`だけです。
+- 既定のデータ領域は使いません。各テストが`AGBOARD_HOME`を一時ディレクトリに設定します。
+- `agboard`のバイナリを実行するテストは`AGBOARD_AUTOSTART=0`を設定し、待つコマンドやHookが勝手にサーバーを起動しないようにします。あわせて`AGBOARD_OPEN_BROWSER=0`を設定し、何もブラウザーを開かないようにします。Playwrightの設定は、スイート全体にこの二つを設定します。自動起動そのものの試験は`AGBOARD_AUTOSTART`を設定せず、`AGBOARD_AUTOSTART_PORT=0`を設定し、起動したサーバーをすべて止めます。`setup remote`や`show remote`を実行する試験は`AGBOARD_KEYCHAIN=none`を設定し、OSのキーチェーンを読み書きしないようにします。カンバンを開く処理の試験は、`tests/open_board.rs`のように`AGBOARD_BROWSER_OPENER`をアドレスを記録するスクリプトに向けます。本物のブラウザーを開く試験はありません。
+- `agboard serve`を起動するテストは`AGBOARD_WATCH=poll`を設定します。テスト内で起動するサーバーは`server::run_until_in`と`WatchMode::Poll`で起動します。プラットフォームのファイルイベントを使うのは`tests/file_watch.rs`だけです。
 - `agboard serve`は`127.0.0.1`だけで待ち受けます。ポート7420は使わず、空いているポートかポート0を使い、接続先には`localhost`ではなく`http://127.0.0.1:<port>/`を使います。
 - テストは今の製品の振る舞いを確かめます。機能を削るときはそのテストも一緒に消し、削ったルート・項目・画面がなくなったことを確かめるテストは足しません。
 
@@ -90,8 +90,8 @@ Playwrightのテストは`e2e/`にあります。初回は`pnpm --dir e2e instal
 アプリのテストは、複数のPlaywrightワーカーでテストファイルを並行して実行します。
 
 - ワーカーごとに、一時的なデータ領域と、ポート0で起動した`agboard serve`を1つずつ持ちます。固定のポートは使わないため、2つのチェックアウトで同時に実行できます。
-- ワーカー数の既定値はCPU数の半分です。変えるときは`RAP_E2E_WORKERS`を設定するか、`--workers`を指定します。1つのファイルのテストは同じワーカーのカンバンを共有するため、1つのワーカーで順に実行されます。
-- 別の`agboard`バイナリを使うときは`RAP_E2E_BINARY`を指定します。`RAP_E2E_PREBUILT=1`（CIで使います）を設定すると、グローバルセットアップはビルドをせず、`RAP_E2E_BINARY`と`RAP_E2E_PHONE_BACKEND`が既存のファイルを指していることを求めます。`RAP_E2E_HOME`と`RAP_E2E_MAIN_URL`はワーカーのフィクスチャが設定するので、自分では設定しません。
+- ワーカー数の既定値はCPU数の半分です。変えるときは`AGBOARD_E2E_WORKERS`を設定するか、`--workers`を指定します。1つのファイルのテストは同じワーカーのカンバンを共有するため、1つのワーカーで順に実行されます。
+- 別の`agboard`バイナリを使うときは`AGBOARD_E2E_BINARY`を指定します。`AGBOARD_E2E_PREBUILT=1`（CIで使います）を設定すると、グローバルセットアップはビルドをせず、`AGBOARD_E2E_BINARY`と`AGBOARD_E2E_PHONE_BACKEND`が既存のファイルを指していることを求めます。`AGBOARD_E2E_HOME`と`AGBOARD_E2E_MAIN_URL`はワーカーのフィクスチャが設定するので、自分では設定しません。
 - 結果とトレースは、システムの一時ディレクトリにある`remote-agent-project-e2e-results-<チェックアウト>`に、チェックアウトごとに保存されます。
 
 アプリのテストを書くときは、次の点を守ります。

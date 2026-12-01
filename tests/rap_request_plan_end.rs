@@ -36,7 +36,7 @@ impl ProviderAdapter for Stand {
 }
 
 fn setup(root: &std::path::Path) -> (RapStore, SchedulerStore, WorkId) {
-    let store = RapStore::open(&root.join("rap.db")).unwrap();
+    let store = RapStore::open(&root.join("agboard.db")).unwrap();
     let scheduler = SchedulerStore::new(store.clone());
     let ws = root.join("ws");
     fs::create_dir(&ws).unwrap();

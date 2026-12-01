@@ -16,7 +16,7 @@ const DEFAULT_STALL_MINUTES: i64 = 30;
 /// The environment variable that sets the stall time, in minutes.
 pub const STALL_MINUTES_VAR: &str = crate::env_name!("STALL_MINUTES");
 
-/// The stall time in seconds: `RAP_STALL_MINUTES`, or 30 minutes.
+/// The stall time in seconds: `AGBOARD_STALL_MINUTES`, or 30 minutes.
 pub fn stall_secs() -> i64 {
     std::env::var(STALL_MINUTES_VAR)
         .ok()

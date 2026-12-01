@@ -11,7 +11,7 @@ use super::hook_progress::progress_context;
 use super::hook_state::{self, SessionState};
 use crate::{domain::ProjectId, progress::Include};
 
-/// Why no snapshot could be produced. Shown to the agent as `RAP_ERROR`.
+/// Why no snapshot could be produced. Shown to the agent as `AGBOARD_ERROR`.
 pub(super) struct Failure {
     pub(super) code: &'static str,
     pub(super) reason: String,

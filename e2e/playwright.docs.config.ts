@@ -6,8 +6,8 @@ import { siteBase } from './site-base';
 // Documentation site tests. They run against the built VitePress site served by
 // `vitepress preview`, so build it first: `pnpm --dir docs build`. This config
 // is independent of the app suite: no global setup, no Rust or web build, no
-// RAP_HOME. Runners can override the default documentation test port with their assigned port.
-const port = Number(process.env.RAP_DOCS_E2E_PORT ?? 8445);
+// AGBOARD_HOME. Runners can override the default documentation test port with their assigned port.
+const port = Number(process.env.AGBOARD_DOCS_E2E_PORT ?? 8445);
 
 export default defineConfig({
   testDir: './docs',

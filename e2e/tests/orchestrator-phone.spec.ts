@@ -29,13 +29,13 @@ let chat: ChildProcess | undefined;
  * the test asks, writing the result to a file.
  */
 const CHAT = `#!/bin/sh
-RAP="$1"
+AGBOARD="$1"
 DIR="$2"
-"$RAP" --project "${project}" orchestrate request --no-wait --json > "$DIR/request.json"
+"$AGBOARD" --project "${project}" orchestrate request --no-wait --json > "$DIR/request.json"
 while [ ! -f "$DIR/stop" ]; do
   if [ -f "$DIR/run" ]; then
     rm -f "$DIR/run"
-    "$RAP" --project "${project}" orchestrate rm 1 --json > "$DIR/out.json" 2> "$DIR/err.json"
+    "$AGBOARD" --project "${project}" orchestrate rm 1 --json > "$DIR/out.json" 2> "$DIR/err.json"
     echo $? > "$DIR/exit.txt"
   fi
   sleep 0.2
@@ -70,8 +70,8 @@ test('a chat is approved with one tap in its message on the phone, listed, revok
   const script = join(dir, 'claude');
   writeFileSync(script, CHAT);
   chmodSync(script, 0o755);
-  const env = { ...process.env, RAP_HOME: home, RAP_AUTOSTART: '0', RAP_OPEN_BROWSER: '0', RAP_WATCH: 'poll', TZ: 'UTC' };
-  delete env.RAP_CONNECTION_SECRET;
+  const env = { ...process.env, AGBOARD_HOME: home, AGBOARD_AUTOSTART: '0', AGBOARD_OPEN_BROWSER: '0', AGBOARD_WATCH: 'poll', TZ: 'UTC' };
+  delete env.AGBOARD_CONNECTION_SECRET;
   delete env.CLAUDE_CODE_SESSION_ID;
   chat = spawn('sh', [script, rapBinary(), dir], { cwd: home, env, stdio: 'ignore' });
   const request = JSON.parse((await waitFor(join(dir, 'request.json'))).split('\n')[0]) as { id: string; phrase: string };

@@ -1,7 +1,7 @@
 //! Shared harness for the epic, request, and shared-file HTTP and CLI tests.
 //!
 //! Servers listen on port 0 in a temporary data area. The CLI is the real
-//! `agboard` binary run against the same `RAP_HOME`.
+//! `agboard` binary run against the same `AGBOARD_HOME`.
 
 #![allow(dead_code)]
 
@@ -51,17 +51,17 @@ pub fn rap_with_connection(home: &Path, secret: &str, args: &[&str]) -> (i32, St
 fn rap_inner(home: &Path, args: &[&str], connection_secret: Option<&str>) -> (i32, String, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_agboard"));
     command
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
-        .env_remove("RAP_CONNECTION_SECRET")
+        .env_remove("AGBOARD_CONNECTION_SECRET")
         .current_dir(home)
         .args(folder_args(home, args))
         .stdin(std::process::Stdio::null());
     if let Some(secret) = connection_secret {
-        command.env("RAP_CONNECTION_SECRET", secret);
+        command.env("AGBOARD_CONNECTION_SECRET", secret);
     }
     let output = command.output().unwrap();
     (
@@ -210,7 +210,7 @@ pub struct Running {
 impl Running {
     pub fn start(home: &Path) -> Running {
         // The data area is passed in, so servers start in parallel without
-        // touching RAP_HOME, and the poll watch starts without FSEvents.
+        // touching AGBOARD_HOME, and the poll watch starts without FSEvents.
         let data_dir = home.to_path_buf();
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();

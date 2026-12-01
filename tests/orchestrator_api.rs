@@ -44,11 +44,11 @@ fn real_request(home: &Path) -> String {
     let mut child = Command::new("sh")
         .arg(&script)
         .arg(env!("CARGO_BIN_EXE_agboard"))
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
-        .env_remove("RAP_CONNECTION_SECRET")
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
+        .env_remove("AGBOARD_CONNECTION_SECRET")
         .env_remove("CLAUDE_CODE_SESSION_ID")
         .current_dir(home)
         .stdin(Stdio::null())
@@ -272,8 +272,8 @@ fn a_chat_that_became_board_work_after_it_asked_is_refused_at_approval() {
         .file_orchestrator_request(&project, made_up(20, "20:a", 4), t0())
         .unwrap();
     // A process of its chain is now the process of work the board has not released.
-    RapStore::open(&home.path().join("rap.db")).unwrap();
-    let connection = rusqlite::Connection::open(home.path().join("rap.db")).unwrap();
+    RapStore::open(&home.path().join("agboard.db")).unwrap();
+    let connection = rusqlite::Connection::open(home.path().join("agboard.db")).unwrap();
     connection
         .execute_batch("PRAGMA foreign_keys = OFF")
         .unwrap();

@@ -17,9 +17,9 @@ fn provider(home: &Path, env: &[(&str, &str)], args: &[&str]) -> assert_cmd::ass
     std::fs::create_dir_all(&out).unwrap();
     let mut command = Command::cargo_bin("agboard").unwrap();
     command
-        .env("RAP_HOME", home)
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
+        .env("AGBOARD_HOME", home)
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
         .env("FAKE_ACP_OUT", &out)
         .envs(env.iter().copied())
         .arg("--json")

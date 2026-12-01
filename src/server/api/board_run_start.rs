@@ -143,7 +143,7 @@ pub(crate) fn resolve_run_agent(
     Ok((agent.id, provider))
 }
 
-/// Bridge a board card into `rap.db`, authorize its direct execution, and queue it. The checks
+/// Bridge a board card into `agboard.db`, authorize its direct execution, and queue it. The checks
 /// and the enqueue hold one lock, so two starts of the same card cannot both pass.
 pub(crate) fn start_board_run(
     state: &AppState,

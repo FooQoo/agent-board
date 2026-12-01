@@ -80,7 +80,7 @@ class Rap < Formula
     assert_operator (pkgshare/"THIRD_PARTY_NOTICES.txt").size, :>, 0
 
     # Only temporary data: the board lives under testpath.
-    ENV["RAP_HOME"] = (testpath/"rap-home").to_s
+    ENV["AGBOARD_HOME"] = (testpath/"rap-home").to_s
     (testpath/"work").mkpath
     cd testpath/"work" do
       system bin/"agboard", "project", "create", "Formula Test"

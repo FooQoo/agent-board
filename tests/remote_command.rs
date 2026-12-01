@@ -18,11 +18,11 @@ use harness::*;
 
 fn rap(home: &Path, args: &[&str]) -> Output {
     let mut cmd = Command::cargo_bin("agboard").unwrap();
-    cmd.env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_KEYCHAIN", "none")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+    cmd.env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_KEYCHAIN", "none")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .env_remove("NGROK_AUTHTOKEN")
         .current_dir(home)

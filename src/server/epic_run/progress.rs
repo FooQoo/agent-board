@@ -274,7 +274,7 @@ mod tests {
 
     fn branch() -> Branch {
         Branch {
-            name: "rap/e1-run-it".into(),
+            name: "agboard/e1-run-it".into(),
             base: "origin/main".into(),
             commits: Fact::Known(vec!["abc1234 feat: first".into()]),
             uncommitted: Fact::Known(0),
@@ -339,7 +339,7 @@ mod tests {
             Fact::Known("log".into()),
             false,
         ));
-        assert!(text.contains("Branch `rap/e1-run-it`, cut from `origin/main`."));
+        assert!(text.contains("Branch `agboard/e1-run-it`, cut from `origin/main`."));
         assert!(text.contains("- Commits since the base: 1\n    abc1234 feat: first"));
         assert!(text.contains("- Uncommitted changes: none"));
         assert!(text.contains("- Pushed: 1 local commit(s) are not on the remote yet"));

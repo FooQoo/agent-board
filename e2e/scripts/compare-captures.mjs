@@ -3,9 +3,9 @@
 //
 //   node e2e/scripts/compare-captures.mjs --captured <dir> [--against <dir>] [--image-tolerance <n>] [--apply] [--json]
 //
-// <dir> is an RAP_MEDIA_OUT folder of the capture scripts (readme/, guide/, videos/). Each file is compared with
+// <dir> is an AGBOARD_MEDIA_OUT folder of the capture scripts (readme/, guide/, videos/). Each file is compared with
 // its committed counterpart: readme/ with docs/images/, guide/ with docs/images/guide/, videos/ with
-// docs/public/videos/. With --against, <dir> is compared with another RAP_MEDIA_OUT folder instead
+// docs/public/videos/. With --against, <dir> is compared with another AGBOARD_MEDIA_OUT folder instead
 // (to check that two captures match).
 //
 // A PNG is hashed over its decoded RGBA pixels, so encoder metadata and compression level do not count as a

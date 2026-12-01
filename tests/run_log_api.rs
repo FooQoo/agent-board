@@ -65,7 +65,7 @@ impl Board {
             .unwrap();
         });
         let base = ready_rx.recv().unwrap();
-        std::fs::create_dir_all(home.path().join("rap-logs")).unwrap();
+        std::fs::create_dir_all(home.path().join("agboard-logs")).unwrap();
         Board {
             home,
             base,
@@ -77,7 +77,7 @@ impl Board {
     }
 
     fn db(&self) -> Connection {
-        Connection::open(self.home.path().join("rap.db")).unwrap()
+        Connection::open(self.home.path().join("agboard.db")).unwrap()
     }
 
     /// A run of the card with one attempt per provider name; returns the work id and the
@@ -120,7 +120,7 @@ impl Board {
             files.push(
                 self.home
                     .path()
-                    .join("rap-logs")
+                    .join("agboard-logs")
                     .join(format!("attempt-{attempt}.jsonl")),
             );
         }
@@ -700,7 +700,7 @@ fn notes_and_acp_logs_keep_working_in_every_run() {
             |row| row.get(0),
         )
         .unwrap();
-    let dir = board.home.path().join("rap-logs");
+    let dir = board.home.path().join("agboard-logs");
     let output = dir.join(format!("attempt-{attempt}.jsonl"));
     board_core::rap::runlog::record_note(
         &dir,

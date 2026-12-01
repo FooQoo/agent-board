@@ -61,7 +61,7 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
              echo '{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"s1\"}}'\n\
              case \"$*\" in\n\
              *'permission-mode plan'*)\n\
-               export RAP_HOME=\"{home}\" RAP_AUTOSTART=0 RAP_WATCH=poll\n\
+               export AGBOARD_HOME=\"{home}\" AGBOARD_AUTOSTART=0 AGBOARD_WATCH=poll\n\
                A=\"{agboard} --project Demo\"\n\
                printf 'PLAN %s %s\\n' \"$*\" \"$first\" >> \"{out}/plan.txt\"\n\
                if [ \"$(cat {out}/mode)\" = one ]; then\n\
@@ -105,7 +105,7 @@ fn a_small_request_goes_on_to_implementation_and_a_big_one_stops_in_the_backlog(
     // SAFETY: this binary holds one test, so nothing else reads the environment meanwhile.
     unsafe { std::env::set_var("PATH", format!("{}:{path}", bin.display())) };
     // Our own agent is the board's binary started again.
-    unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
+    unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
     let server = Running::start(&home);
 
     // `implement` needs `plan`: it is refused alone, and nothing is saved.

@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 
 pub(crate) const EXECUTION_COMMANDS: &str = "In a card worktree, use the Write tool to save temporary scripts and notes in the Git-ignored \
-     `.rap-scratch/` directory. Do not write them to `/tmp`. Run one operation per shell command. \
+     `.agboard-scratch/` directory. Do not write them to `/tmp`. Run one operation per shell command. \
      Avoid long command chains, shell variables, and heredocs.";
 
 /// The working rules every message of a card's session ends with: the same bullets the first

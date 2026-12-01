@@ -354,7 +354,7 @@ mod tests {
                 assert!(brief.contains("only to your own cards"));
                 for instruction in [
                     "use the Write tool",
-                    "`.rap-scratch/`",
+                    "`.agboard-scratch/`",
                     "Do not write them to `/tmp`",
                     "one operation per shell command",
                     "shell variables, and heredocs",

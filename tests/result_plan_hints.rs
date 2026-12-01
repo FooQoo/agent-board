@@ -152,7 +152,7 @@ fn the_hook_carries_the_undelivered_plans() {
         .as_str()
         .unwrap();
     let table: Value =
-        serde_json::from_str(context.strip_prefix("RAP_PROGRESS\n").unwrap()).unwrap();
+        serde_json::from_str(context.strip_prefix("AGBOARD_PROGRESS\n").unwrap()).unwrap();
     let entry = task_entry(&table, 2);
     assert_eq!(plan_ids(&entry), ["RP-1", "RP-3"]);
     assert_eq!(entry["resultPlans"][1]["final"], true);

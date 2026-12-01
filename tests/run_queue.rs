@@ -112,7 +112,7 @@ impl Board {
         // One test per process: nothing else reads the environment meanwhile.
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
+        unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = oneshot::channel::<()>();
         let dir = home.path().to_path_buf();
@@ -194,7 +194,7 @@ impl Board {
     }
 
     fn set_provider_wait(&self, until: Option<i64>) {
-        let db = rusqlite::Connection::open(self.home.path().join("rap.db")).unwrap();
+        let db = rusqlite::Connection::open(self.home.path().join("agboard.db")).unwrap();
         match until {
             Some(until) => db
                 .execute(

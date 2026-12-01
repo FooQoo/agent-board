@@ -48,13 +48,14 @@ fn home() -> tempfile::TempDir {
 
 fn rap(home: &Path) -> Command {
     let mut cmd = Command::cargo_bin("agboard").unwrap();
-    cmd.env("RAP_AUTOSTART", "0").env("RAP_OPEN_BROWSER", "0");
-    cmd.env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+    cmd.env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0");
+    cmd.env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .env_remove("NGROK_AUTHTOKEN")
-        .env_remove("RAP_GOOGLE_CLIENT_ID")
-        .env_remove("RAP_GOOGLE_CLIENT_SECRET")
+        .env_remove("AGBOARD_GOOGLE_CLIENT_ID")
+        .env_remove("AGBOARD_GOOGLE_CLIENT_SECRET")
         .current_dir(home);
     cmd
 }
@@ -115,8 +116,8 @@ fn bad_command_lines_exit_with_2_and_never_print_the_token() {
     let (code, text) = exit_of(
         &["--monitor", "ngrok"],
         &[
-            ("RAP_GOOGLE_CLIENT_ID", "gid"),
-            ("RAP_GOOGLE_CLIENT_SECRET", "gsecret"),
+            ("AGBOARD_GOOGLE_CLIENT_ID", "gid"),
+            ("AGBOARD_GOOGLE_CLIENT_SECRET", "gsecret"),
         ],
     );
     assert_eq!(code, 2);

@@ -60,7 +60,7 @@ pub(super) fn is_orchestrator(record: &ConnectionRecord) -> bool {
     record.role == ConnectionRole::Orchestrator && is_active(record)
 }
 
-/// The data area, which holds `rap.db` and the secret files: the parent of the shared folder.
+/// The data area, which holds `agboard.db` and the secret files: the parent of the shared folder.
 pub(super) fn data_dir(shared: &std::path::Path) -> std::path::PathBuf {
     shared
         .parent()

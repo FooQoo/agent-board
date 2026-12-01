@@ -23,7 +23,7 @@ Remote Agent Project is built around a model of the work, not around a screen. T
 
 A task also has a **title** and a **body** in free Markdown for the plan, the results, and links. A task belongs to at most one epic, and the epic's order and the task's place in a column are separate things.
 
-Everything is stored as plain files in a folder on your machine (by default `~/.rap/`). The browser, the `agboard` command, and the agents read and write the same files. See [Data and backups](./operations/data).
+Everything is stored as plain files in a folder on your machine (by default `~/.agent-board/`). The browser, the `agboard` command, and the agents read and write the same files. See [Data and backups](./operations/data).
 
 ## States
 

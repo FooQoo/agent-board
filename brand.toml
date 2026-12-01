@@ -21,13 +21,13 @@ crate = "agent-board"
 # cookies, branch names, and the folder of notes in a worktree.
 id = "rap"
 # The prefix of every environment variable.
-env_prefix = "RAP_"
+env_prefix = "AGBOARD_"
 # The data folder under the home folder.
-data_dir = ".rap"
+data_dir = ".agent-board"
 # The database file in the data folder.
-db_file = "rap.db"
+db_file = "agboard.db"
 # The `format` of workspace.json.
-storage_format = "rap-files"
+storage_format = "agboard-files"
 # The prefix of every HTTP header the product defines, in lower case.
 header_prefix = "x-rap-"
 # The mark of generated blocks in release documents: `<!-- MARK:start -->`.

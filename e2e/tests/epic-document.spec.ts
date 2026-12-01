@@ -85,7 +85,7 @@ const json = (home: string, args: string[]) => JSON.parse(rapOk(PROJECT, args, h
 
 function runWith(home: string, args: string[], input = '') {
   return spawnSync(rapBinary(), ['--project', PROJECT, ...args], {
-    env: { ...process.env, RAP_HOME: home, TZ: 'UTC' },
+    env: { ...process.env, AGBOARD_HOME: home, TZ: 'UTC' },
     cwd: home,
     encoding: 'utf8',
     input,
@@ -180,8 +180,8 @@ test('the CLI, snapshot, progress, hook, wait, and API return document and docum
   const hook = runWith(fixture.home, ['hook', '--agent', 'claude'], JSON.stringify({ hook_event_name: 'PostToolUse' }));
   expect(hook.status).toBe(0);
   const context = JSON.parse(hook.stdout).hookSpecificOutput.additionalContext as string;
-  expect(context.startsWith('RAP_PROGRESS\n')).toBe(true);
-  const handed = JSON.parse(context.slice('RAP_PROGRESS\n'.length));
+  expect(context.startsWith('AGBOARD_PROGRESS\n')).toBe(true);
+  const handed = JSON.parse(context.slice('AGBOARD_PROGRESS\n'.length));
   expect(handed.epics.find((epic: { id: string }) => epic.id === 'ALPHA').documentPath).toBe(alphaPath);
 
   const base = `http://127.0.0.1:${port}/api/projects/${projectId(PROJECT, fixture.home)}`;

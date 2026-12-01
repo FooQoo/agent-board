@@ -109,7 +109,7 @@ impl Fx {
 
 fn as_secret(secret: &str) {
     // SAFETY: the callers hold SESSION_ENV_LOCK and run on one thread.
-    unsafe { std::env::set_var("RAP_CONNECTION_SECRET", secret) };
+    unsafe { std::env::set_var("AGBOARD_CONNECTION_SECRET", secret) };
 }
 
 fn result() -> ResultInput {
@@ -281,5 +281,5 @@ fn each_parallel_run_writes_its_own_card_to_the_end() {
         assert_ne!(task.task_status, Column::Todo);
     }
     // SAFETY: SESSION_ENV_LOCK is held.
-    unsafe { std::env::remove_var("RAP_CONNECTION_SECRET") };
+    unsafe { std::env::remove_var("AGBOARD_CONNECTION_SECRET") };
 }

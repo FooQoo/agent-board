@@ -64,6 +64,10 @@ COMMAND = [
 # Environment variables.
 ENVIRONMENT = [
     (r"(?<![A-Za-z0-9_])RAP_(?!SKILL\b)", "AGBOARD_"),
+    # Placeholders the server fills in a page, and a shell variable that holds the command.
+    (r'\{\{RAP(?=[_}"])', "{{AGBOARD"),
+    (r"\$RAP\b", "$AGBOARD"),
+    (r"(?<![A-Za-z0-9_$])RAP(?==\")", "AGBOARD"),
 ]
 
 # The data folder, the database, the storage format, and names derived from them.

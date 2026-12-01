@@ -24,7 +24,7 @@ use fresh_cause::FreshCause;
 
 mod fresh_cause;
 
-/// The name a provider has in `rap.db`.
+/// The name a provider has in `agboard.db`.
 pub(super) fn provider_name(provider: Provider) -> &'static str {
     provider.as_str()
 }
@@ -127,7 +127,7 @@ fn earlier_work(state: &AppState, files: &FileStore, run: &CardRun<'_>) -> Optio
     })
 }
 
-/// Register the card's run in `rap.db` as an authorized direct execution, with the session
+/// Register the card's run in `agboard.db` as an authorized direct execution, with the session
 /// `choice` picked, and queue it. Every note still waiting goes into the first message and is
 /// recorded delivered. A new session that was not expected to be new is explained in the
 /// card's history.

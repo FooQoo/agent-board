@@ -140,17 +140,17 @@ use board_core::file_store::watch::WatchMode;
 use board_core::server::{ServeConfig, run_until_in};
 use chrono::{DateTime, TimeZone, Utc};
 
-// RAP_HOME is process-global. It is only needed while a server starts (the
+// AGBOARD_HOME is process-global. It is only needed while a server starts (the
 // server captures its paths then), so the lock is released once it is ready.
 static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 fn with_home<T>(home: &Path, f: impl FnOnce() -> T) -> T {
     let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     // SAFETY: access to the environment is serialized by ENV_LOCK.
-    unsafe { std::env::set_var("RAP_HOME", home) };
+    unsafe { std::env::set_var("AGBOARD_HOME", home) };
     let result = f();
     // SAFETY: as above.
-    unsafe { std::env::remove_var("RAP_HOME") };
+    unsafe { std::env::remove_var("AGBOARD_HOME") };
     result
 }
 
@@ -246,7 +246,7 @@ impl Running {
     /// wait until it is ready, or return the error it stopped with.
     fn start(home: &Path, port: u16) -> Result<Running, CliError> {
         // The data area is passed in, so servers start in parallel without
-        // touching RAP_HOME, and the poll watch starts without FSEvents.
+        // touching AGBOARD_HOME, and the poll watch starts without FSEvents.
         let data_dir = home.to_path_buf();
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
@@ -491,7 +491,7 @@ fn index_is_html_with_a_fresh_64_hex_token() {
         Some("text/html; charset=utf-8")
     );
     assert_eq!(page.cache_control.as_deref(), Some("no-store"));
-    assert!(!page.body.contains("{{RAP_TOKEN}}"));
+    assert!(!page.body.contains("{{AGBOARD_TOKEN}}"));
     let token = server.token();
     assert_eq!(token.len(), 64);
     assert!(token.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f')));
@@ -1667,12 +1667,12 @@ use std::process::{Child, Stdio};
 /// Start `agboard serve` with `args`, serving the data area in `home`.
 fn spawn_serve(home: &Path, args: &[&str]) -> ServeProcess {
     let child = Command::new(env!("CARGO_BIN_EXE_agboard"))
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
         .arg("serve")
         .args(args)
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .stdout(Stdio::null())
         .stderr(Stdio::piped())

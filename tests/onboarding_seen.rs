@@ -262,10 +262,10 @@ struct Server {
 impl Server {
     fn start(home: &Path) -> Server {
         let mut child = Command::new(env!("CARGO_BIN_EXE_agboard"))
-            .env("RAP_AUTOSTART", "0")
-            .env("RAP_OPEN_BROWSER", "0")
-            .env("RAP_WATCH", "poll")
-            .env("RAP_HOME", home)
+            .env("AGBOARD_AUTOSTART", "0")
+            .env("AGBOARD_OPEN_BROWSER", "0")
+            .env("AGBOARD_WATCH", "poll")
+            .env("AGBOARD_HOME", home)
             .env("TZ", "UTC")
             .args(["serve", "--port", "0"])
             .stdout(Stdio::piped())

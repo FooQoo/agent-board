@@ -62,7 +62,7 @@ fn notify(ctx: &Context, env: &mut Env) {
 /// Whether the command runs in a session the board started: it carries a connection secret,
 /// or one of its ancestors is the process of work the board has not released.
 ///
-/// Check A fails closed: any non-empty `RAP_CONNECTION_SECRET` refuses, whether or not it is
+/// Check A fails closed: any non-empty `AGBOARD_CONNECTION_SECRET` refuses, whether or not it is
 /// valid, revoked, expired, or foreign. It is never verified, so a broken secret cannot be a
 /// way through.
 ///

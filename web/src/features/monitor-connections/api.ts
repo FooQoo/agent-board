@@ -39,7 +39,7 @@ export interface ConnectionSnapshot {
   /** The provider of the connection that is starting, ready or reconnecting; null when none runs.
    * It can differ from `settings.provider`, which is only what is saved. */
   activeProvider: Provider | null;
-  /** The domain from the RAP_NGROK_DOMAIN environment variable; when set, it is the one used. */
+  /** The domain from the AGBOARD_NGROK_DOMAIN environment variable; when set, it is the one used. */
   domainEnv: string | null;
   /** Whether a token is available: from the environment, this PC's secure storage or this run. */
   tokenConfigured: boolean;

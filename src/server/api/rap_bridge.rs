@@ -35,7 +35,7 @@ pub(crate) fn provider_for_tool(shared: &Path, tool: Option<&str>) -> Option<Pro
     }
 }
 
-/// Bridges an existing board task into `rap.db`, authorizes direct execution, and
+/// Bridges an existing board task into `agboard.db`, authorizes direct execution, and
 /// queues it for immediate single-item dispatch.
 pub(super) async fn run_board_task(
     State(state): State<Arc<AppState>>,

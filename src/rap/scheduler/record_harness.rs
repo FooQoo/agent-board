@@ -8,16 +8,16 @@
 //!
 //! 1. Sign in to both CLIs on this machine (`claude`, `codex`). Nothing is read from or
 //!    written to the board's data area: each scenario uses a throwaway git repository and a
-//!    temporary `RAP_HOME` under a temporary directory.
+//!    temporary `AGBOARD_HOME` under a temporary directory.
 //! 2. Pick an output directory that is not the repository, so a failed run leaves no file
 //!    behind: `out=$(mktemp -d)`.
 //! 3. Run one provider at a time (they set process-wide environment variables):
-//!    `RAP_RECORD_PROVIDER_IO=$out cargo test record_claude -- --ignored --nocapture` and
+//!    `AGBOARD_RECORD_PROVIDER_IO=$out cargo test record_claude -- --ignored --nocapture` and
 //!    the same with `record_codex`. Claude runs on the model alias `haiku`; Codex uses the
 //!    model of its own configuration, which the board does not choose. A run takes a few
 //!    minutes and costs a few dollars at most. A scenario that does not reach the state it
 //!    wants (the model finished before the note arrived) prints a warning: run it again.
-//! 4. Run `RAP_RECORD_PROVIDER_IO=$out cargo test record_synthetic -- --ignored` to write the
+//! 4. Run `AGBOARD_RECORD_PROVIDER_IO=$out cargo test record_synthetic -- --ignored` to write the
 //!    usage-limit fixtures, which a real account cannot produce on demand. They reuse the
 //!    start of the recorded `simple-edit` fixture and add the documented error shape.
 //! 5. Read every file in `$out` for anything personal that the redaction missed (the tool
@@ -117,7 +117,7 @@ impl Rig {
     fn new(provider: Provider) -> Self {
         let out = PathBuf::from(
             std::env::var_os(crate::env_name!("RECORD_PROVIDER_IO"))
-                .expect("set RAP_RECORD_PROVIDER_IO"),
+                .expect("set AGBOARD_RECORD_PROVIDER_IO"),
         );
         let root = tempfile::tempdir().unwrap();
         // SAFETY: set before any thread of this test starts a child.

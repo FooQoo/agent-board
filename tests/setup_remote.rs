@@ -1,7 +1,7 @@
 //! `agboard setup remote`: save the ngrok connection settings.
 //!
-//! Runs the real `agboard` binary with `RAP_HOME` in a temporary directory and
-//! `RAP_KEYCHAIN=none`, so the real keychain is never touched. No server is
+//! Runs the real `agboard` binary with `AGBOARD_HOME` in a temporary directory and
+//! `AGBOARD_KEYCHAIN=none`, so the real keychain is never touched. No server is
 //! started and port 7420 is never used.
 
 use std::path::Path;
@@ -14,10 +14,10 @@ const FILE: &str = ".internal/monitor-connection.json";
 
 fn rap(home: &Path) -> Command {
     let mut cmd = Command::cargo_bin("agboard").unwrap();
-    cmd.env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_KEYCHAIN", "none")
-        .env("RAP_HOME", home)
+    cmd.env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_KEYCHAIN", "none")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .env_remove("NGROK_AUTHTOKEN")
         .current_dir(home);

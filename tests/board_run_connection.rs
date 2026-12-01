@@ -41,7 +41,7 @@ fn write_fake_claude(bin: &Path, out: &Path, home: &Path, own: i64, other: i64) 
         r#"#!/bin/sh
 OUT="{out}"
 printf '%s\n' "$@" > "$OUT/args.txt"
-printf '%s' "${{RAP_CONNECTION_SECRET:+set}}" > "$OUT/envset.txt"
+printf '%s' "${{AGBOARD_CONNECTION_SECRET:+set}}" > "$OUT/envset.txt"
 case "$*" in *rapc_*) echo leaked > "$OUT/leak.txt";; esac
 sid=x
 prev=
@@ -53,12 +53,12 @@ echo '{{"type":"system","subtype":"init","session_id":"'"$sid"'"}}'
 touch "$OUT/started"
 i=0
 while [ ! -f "$OUT/go" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done
-export RAP_HOME="{home}" RAP_AUTOSTART=0 RAP_OPEN_BROWSER=0 RAP_WATCH=poll
-RAP="{agboard}"
-"$RAP" --project Alpha mv {own} doing --actor ai > "$OUT/own_move.txt" 2>&1; echo $? >> "$OUT/own_move.txt"
-"$RAP" --project Alpha state {own} running --actor ai > "$OUT/own_state.txt" 2>&1; echo $? >> "$OUT/own_state.txt"
-"$RAP" --project Alpha history add {own} --reason "{NOTE}" > "$OUT/own_note.txt" 2>&1; echo $? >> "$OUT/own_note.txt"
-"$RAP" --project Alpha state {other} running --actor ai > "$OUT/other_state.txt" 2>&1; echo $? >> "$OUT/other_state.txt"
+export AGBOARD_HOME="{home}" AGBOARD_AUTOSTART=0 AGBOARD_OPEN_BROWSER=0 AGBOARD_WATCH=poll
+AGBOARD="{agboard}"
+"$AGBOARD" --project Alpha mv {own} doing --actor ai > "$OUT/own_move.txt" 2>&1; echo $? >> "$OUT/own_move.txt"
+"$AGBOARD" --project Alpha state {own} running --actor ai > "$OUT/own_state.txt" 2>&1; echo $? >> "$OUT/own_state.txt"
+"$AGBOARD" --project Alpha history add {own} --reason "{NOTE}" > "$OUT/own_note.txt" 2>&1; echo $? >> "$OUT/own_note.txt"
+"$AGBOARD" --project Alpha state {other} running --actor ai > "$OUT/other_state.txt" 2>&1; echo $? >> "$OUT/other_state.txt"
 echo '{{"type":"result","subtype":"success","session_id":"'"$sid"'","result":"ok","permission_denials":[]}}'
 cat > /dev/null
 "#,
@@ -144,7 +144,7 @@ impl Board {
         // One test per process: nothing else reads the environment meanwhile.
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
+        unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = oneshot::channel::<()>();
         let dir = home.path().to_path_buf();

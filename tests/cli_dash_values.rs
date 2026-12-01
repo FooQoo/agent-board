@@ -38,13 +38,13 @@ fn rap_stdin(
 ) -> (i32, String, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_agboard"));
     if let Some(secret) = secret {
-        command.env("RAP_CONNECTION_SECRET", secret);
+        command.env("AGBOARD_CONNECTION_SECRET", secret);
     }
     let mut child = command
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .current_dir(home)
         .args(args)

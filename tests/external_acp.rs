@@ -80,7 +80,7 @@ impl Board {
         .unwrap();
         // SAFETY: each test is its own process, and nothing else reads these yet.
         unsafe {
-            std::env::set_var("RAP_HOME", home.path());
+            std::env::set_var("AGBOARD_HOME", home.path());
             std::env::set_var("FAKE_ACP_OUT", &out);
             std::env::set_var("FAKE_ACP_MODE", setup.mode);
             std::env::set_var("FAKE_ACP_STEERING", if setup.steering { "1" } else { "0" });
@@ -207,7 +207,7 @@ impl Board {
         let path = self
             .home
             .path()
-            .join(format!("rap-logs/attempt-{attempt}.jsonl"));
+            .join(format!("agboard-logs/attempt-{attempt}.jsonl"));
         std::fs::read_to_string(path).unwrap_or_default()
     }
 }
@@ -440,7 +440,7 @@ fn every_turn_carries_the_progress_table_and_the_usage_of_rap_and_nothing_else_i
     assert_eq!(board.run(), 202);
     board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
     let first = prompt_text(&board, 0, 1);
-    assert!(first.starts_with("RAP_PROGRESS\n"), "{first}");
+    assert!(first.starts_with("AGBOARD_PROGRESS\n"), "{first}");
     assert!(first.contains("do it"), "{first}");
     assert!(
         first.contains(r#"agboard --project "Alpha" history add"#),
@@ -472,7 +472,7 @@ fn every_turn_carries_the_progress_table_and_the_usage_of_rap_and_nothing_else_i
         b.rpc(2).iter().any(|l| l["method"] == "session/prompt")
     });
     let second = prompt_text(&board, 0, 2);
-    assert!(second.starts_with("RAP_PROGRESS\n"), "{second}");
+    assert!(second.starts_with("AGBOARD_PROGRESS\n"), "{second}");
     assert!(second.contains("Brand new card"), "{second}");
     assert!(second.contains("Mind the edge case."), "{second}");
     assert!(second.contains("message ack"), "{second}");
@@ -507,7 +507,7 @@ fn a_usage_limit_is_a_wait_with_a_retry_time_and_the_reason_stays_in_the_log() {
         b.run_state()["state"] == "queued" && b.run_state()["endedAt"].is_i64()
     });
     // The wait is the one of a rate limit, until the time the provider named (an hour away).
-    let store = RapStore::open(&board.home.path().join("rap.db")).unwrap();
+    let store = RapStore::open(&board.home.path().join("agboard.db")).unwrap();
     let wait = SchedulerStore::new(store)
         .waiting_reason(WorkId(1))
         .unwrap();

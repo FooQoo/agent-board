@@ -17,7 +17,7 @@ pub struct SetupEnv {
     pub claude_config_dir: Option<OsString>,
     /// `PATH`, where the `codex` and `claude` commands are looked up.
     pub path_var: Option<OsString>,
-    /// `RAP_PLUGIN_MARKETPLACE`: a marketplace to install the plugin from
+    /// `AGBOARD_PLUGIN_MARKETPLACE`: a marketplace to install the plugin from
     /// instead of the release tag on GitHub (a local checkout, for development).
     pub marketplace: Option<OsString>,
 }
@@ -63,7 +63,7 @@ impl SetupEnv {
             .join(concat!(env!("BRAND_COMMAND"), ".rules")))
     }
 
-    /// The marketplace override, when `RAP_PLUGIN_MARKETPLACE` is set and
+    /// The marketplace override, when `AGBOARD_PLUGIN_MARKETPLACE` is set and
     /// not empty.
     pub fn marketplace_override(&self) -> Option<String> {
         non_empty(&self.marketplace).map(|value| value.to_string_lossy().into_owned())

@@ -7,7 +7,7 @@ use crate::domain::{Column, ProjectId, RunState};
 use crate::file_store::FileStore;
 use crate::file_store::qa::{DeliveryWay, NoteState, RequestStatus};
 
-/// The `RAP_NOTES` context for the session's agent, or `None` when no note waits. Each note
+/// The `AGBOARD_NOTES` context for the session's agent, or `None` when no note waits. Each note
 /// is shown once: it is marked delivered with way `hook` before it is returned, and a note
 /// that was delivered another way (the first instruction, a resume, a live message) is never
 /// shown again. A session with no connection knows no agent, so it is handed no note.
@@ -60,7 +60,7 @@ pub(super) fn take(shared: &Path, project: &ProjectId) -> Option<String> {
         "instruction": "The user sent these notes to your cards while you work. Follow them, \
             and acknowledge each one with `agboard message ack <id> --actor ai` once you have read it.",
     });
-    Some(format!("RAP_NOTES\n{body}"))
+    Some(format!("AGBOARD_NOTES\n{body}"))
 }
 
 /// The image paths of a note, or an empty list.

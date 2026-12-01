@@ -24,15 +24,15 @@ use tempfile::tempdir;
 fn bin() -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_agboard"));
     command
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0");
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0");
     command
 }
 
 fn run(home: &Path, args: &[&str]) -> Output {
     bin()
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .args(folder_args(home, args))
         .stdin(Stdio::null())
@@ -49,9 +49,9 @@ fn rap(home: &Path, project: &str, args: &[&str]) -> Output {
 fn rap_as_default_agent(home: &Path, project: &str, args: &[&str]) -> Output {
     let secret = common::connect_default_agent(home, project);
     bin()
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
-        .env("RAP_CONNECTION_SECRET", secret)
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
+        .env("AGBOARD_CONNECTION_SECRET", secret)
         .env("TZ", "UTC")
         .args(["--project", project])
         .args(args)
@@ -262,8 +262,8 @@ impl Drop for Serve {
 
 fn serve(home: &Path) -> Serve {
     let mut child = bin()
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .args(["serve", "--port", "0"])
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -395,8 +395,8 @@ fn on_terminal(home: &Path, project: &str, answer: &str, args: &[&str]) -> i32 {
 
     let mut command = bin();
     command
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
         .env("TZ", "UTC")
         .args(["--project", project])
         .args(args);

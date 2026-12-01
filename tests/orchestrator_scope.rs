@@ -16,7 +16,7 @@ use common::{Running, connect_default_agent, demo_project, rap};
 /// The stand-in chat: each line is run as arguments of the real CLI; `WAIT` pauses until `$GO`
 /// appears.
 const CHAT: &str = r#"#!/bin/sh
-RAP_BIN="$1"
+AGBOARD_BIN="$1"
 LINES="$2"
 while IFS= read -r line; do
   if [ "$line" = "WAIT" ]; then
@@ -25,7 +25,7 @@ while IFS= read -r line; do
     rm -f "$GO"
     continue
   fi
-  eval "\"$RAP_BIN\" $line" 2>&1
+  eval "\"$AGBOARD_BIN\" $line" 2>&1
   echo "EXIT:$?"
 done < "$LINES"
 "#;
@@ -50,11 +50,11 @@ fn spawn_chat(home: &Path, lines: &[&str], go: &Path) -> Child {
         .arg(env!("CARGO_BIN_EXE_agboard"))
         .arg(&list)
         .env("GO", go)
-        .env("RAP_AUTOSTART", "0")
-        .env("RAP_OPEN_BROWSER", "0")
-        .env("RAP_WATCH", "poll")
-        .env("RAP_HOME", home)
-        .env_remove("RAP_CONNECTION_SECRET")
+        .env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_OPEN_BROWSER", "0")
+        .env("AGBOARD_WATCH", "poll")
+        .env("AGBOARD_HOME", home)
+        .env_remove("AGBOARD_CONNECTION_SECRET")
         .env_remove("CLAUDE_CODE_SESSION_ID")
         .current_dir(home)
         .stdin(Stdio::null())

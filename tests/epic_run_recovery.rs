@@ -88,8 +88,8 @@ impl Board {
     /// A project in a git repository with an epic of one card and one agent that runs it. The
     /// board waits `delay` seconds before it retries a stopped run by itself.
     fn start(delay: &str) -> Board {
-        unsafe { std::env::set_var("RAP_RECOVERY_DELAY_SECS", delay) };
-        unsafe { std::env::set_var("RAP_RECOVERY_SWITCH_DELAY_SECS", "0") };
+        unsafe { std::env::set_var("AGBOARD_RECOVERY_DELAY_SECS", delay) };
+        unsafe { std::env::set_var("AGBOARD_RECOVERY_SWITCH_DELAY_SECS", "0") };
         let home = tempfile::tempdir().unwrap();
         let store = FileStore::open(&home.path().join("shared"));
         let project = store.create_project("Alpha", Utc::now()).unwrap().id;
@@ -145,7 +145,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
+        unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         Board {
             server: Running::start(home.path()),
             _home: home,

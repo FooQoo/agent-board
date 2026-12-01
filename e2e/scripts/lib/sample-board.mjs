@@ -8,14 +8,14 @@ import { buildPhoneBackend, startPhoneEntrance } from '../../helpers/phone-entra
 
 // Shared disposable sample board for the screenshot scripts. Build web/ and the CLI first.
 export const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-export const binary = process.env.RAP_E2E_BINARY ?? path.join(repo, 'target/debug/agboard');
+export const binary = process.env.AGBOARD_E2E_BINARY ?? path.join(repo, 'target/debug/agboard');
 export const project = 'website-launch';
 
 // The one instant every capture treats as now, so two captures of the same commit show the same dates and times.
-// The CLI and the server read it from RAP_FIXED_NOW (they inherit this process's environment), and
+// The CLI and the server read it from AGBOARD_FIXED_NOW (they inherit this process's environment), and
 // `freezeClock` gives the browser the same time. Set it before any child process starts.
 export const FIXED_NOW = '2026-10-15T09:41:00Z';
-process.env.RAP_FIXED_NOW = FIXED_NOW;
+process.env.AGBOARD_FIXED_NOW = FIXED_NOW;
 
 // Chromium flags that keep the rasterizer from varying: software rendering, no LCD text, no font hinting.
 export const browserArgs = ['--disable-gpu', '--disable-lcd-text', '--font-render-hinting=none'];

@@ -57,19 +57,19 @@ fn fixture() -> Fixture {
 fn branch_names_are_ascii_slugs_of_at_most_forty_characters() {
     assert_eq!(
         branch_name(7, "Add a Worktree Manager!"),
-        "rap/t7-add-a-worktree-manager"
+        "agboard/t7-add-a-worktree-manager"
     );
-    assert_eq!(branch_name(7, "日本語のタイトル"), "rap/t7");
-    assert_eq!(branch_name(7, "  --Fix: a/b--  "), "rap/t7-fix-a-b");
+    assert_eq!(branch_name(7, "日本語のタイトル"), "agboard/t7");
+    assert_eq!(branch_name(7, "  --Fix: a/b--  "), "agboard/t7-fix-a-b");
     let long = branch_name(1, &"word ".repeat(30));
-    let slug = long.strip_prefix("rap/t1-").unwrap();
+    let slug = long.strip_prefix("agboard/t1-").unwrap();
     assert!(slug.len() <= 40 && !slug.ends_with('-'), "{slug}");
 }
 
 #[test]
 fn an_epics_run_key_names_its_own_worktree_and_branch() {
-    assert_eq!(branch_name(-3, "Run it"), "rap/e3-run-it");
-    assert_eq!(branch_name(-3, "日本語"), "rap/e3");
+    assert_eq!(branch_name(-3, "Run it"), "agboard/e3-run-it");
+    assert_eq!(branch_name(-3, "日本語"), "agboard/e3");
 }
 
 #[test]
@@ -81,7 +81,7 @@ fn ensure_is_idempotent_and_locks_the_worktree() {
         .unwrap();
     assert_eq!(first.mode, Mode::Worktree);
     assert_eq!(first.state, State::Ready);
-    assert_eq!(first.branch, "rap/t3-add-login");
+    assert_eq!(first.branch, "agboard/t3-add-login");
     assert_eq!(first.path, f.manager.root().join("p1").join("t3"));
     assert!(first.path.join("a.txt").is_file());
     assert_eq!(first.base_sha, sh(&f.repo, &["rev-parse", "HEAD"]));
@@ -91,7 +91,7 @@ fn ensure_is_idempotent_and_locks_the_worktree() {
         .find(|w| w.path == first.path)
         .expect("listed");
     assert!(mine.locked);
-    assert_eq!(mine.branch.as_deref(), Some("rap/t3-add-login"));
+    assert_eq!(mine.branch.as_deref(), Some("agboard/t3-add-login"));
     let second = f
         .manager
         .ensure_worktree("p1", 3, "Add login", &f.repo)
@@ -110,9 +110,9 @@ fn new_and_reused_worktrees_ignore_scratch_files_via_the_common_exclude() {
         .manager
         .ensure_worktree("p1", 3, "Scratch", &f.repo)
         .unwrap();
-    let scratch_dir = worktree.path.join(".rap-scratch");
+    let scratch_dir = worktree.path.join(".agboard-scratch");
     assert!(scratch_dir.is_dir());
-    let entry = "/.rap-scratch/";
+    let entry = "/.agboard-scratch/";
     let expected = format!("{original}\n{entry}\n");
     assert_eq!(std::fs::read_to_string(&exclude).unwrap(), expected);
 
@@ -130,8 +130,11 @@ fn new_and_reused_worktrees_ignore_scratch_files_via_the_common_exclude() {
     assert_eq!(std::fs::read_to_string(&exclude).unwrap(), expected);
     std::fs::write(scratch_dir.join("notes.md"), "Temporary notes").unwrap();
     assert_eq!(
-        sh(&worktree.path, &["check-ignore", ".rap-scratch/notes.md"]),
-        ".rap-scratch/notes.md"
+        sh(
+            &worktree.path,
+            &["check-ignore", ".agboard-scratch/notes.md"]
+        ),
+        ".agboard-scratch/notes.md"
     );
     sh(&worktree.path, &["add", "--all"]);
     assert!(sh(&worktree.path, &["diff", "--cached", "--name-only"]).is_empty());

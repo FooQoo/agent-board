@@ -139,7 +139,7 @@ pub(crate) fn publish_rules(task_id: i64, project: &str) -> String {
         "\n## Publish your work\n\n\
          Your work is not done at a local commit. Publish it and see it merged.\n\n\
          1. Commit your work on the card's branch (the board made a worktree branch \
-         `rap/t{task_id}-<slug>`). Read the repository's AGENTS.md or CONTRIBUTING first and \
+         `agboard/t{task_id}-<slug>`). Read the repository's AGENTS.md or CONTRIBUTING first and \
          follow its rules for branch names and for pull request titles and bodies. You may \
          push the branch under a better name.\n\
          2. Push the branch. Never push to `main` or `master`, and never force-push.\n\
@@ -178,7 +178,7 @@ pub(crate) fn pull_request_rules(task_id: i64, project: &str) -> String {
          Your work is not done at a local commit. Push it and open its pull request. Do not merge \
          it: a person or the board merges it.\n\n\
          1. Commit your work on the card's branch (the board made a worktree branch \
-         `rap/t{task_id}-<slug>`). Read the repository's AGENTS.md or CONTRIBUTING first and \
+         `agboard/t{task_id}-<slug>`). Read the repository's AGENTS.md or CONTRIBUTING first and \
          follow its rules for pull request titles and bodies.\n\
          2. {CODEX_PUSH}\n\
          3. Open a pull request with `gh pr create --head <branch>` (not a draft, unless the \

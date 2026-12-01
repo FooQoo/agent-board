@@ -36,13 +36,13 @@ impl Provider {
     fn settings(self) -> [&'static str; 4] {
         match self {
             Self::Codex => [
-                "RAP_CODEX_PATH",
+                "AGBOARD_CODEX_PATH",
                 "fake_codex_app_server.py",
                 "FAKE_CODEX_TURN",
                 "FAKE_CODEX_LOG",
             ],
             Self::Claude => [
-                "RAP_CLAUDE_PATH",
+                "AGBOARD_CLAUDE_PATH",
                 "fake_claude.py",
                 "FAKE_CLAUDE_TURN",
                 "FAKE_CLAUDE_LOG",
@@ -113,7 +113,7 @@ impl Board {
             .join(fake);
         // SAFETY: nextest runs each test in its own process.
         unsafe {
-            std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard"));
+            std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard"));
             std::env::set_var(path_var, fake);
             std::env::set_var(turn_var, turn);
             std::env::set_var(log_var, &log);
@@ -198,7 +198,7 @@ fn the_clients_table_decides_what_the_cli_asked(provider: Provider, command: &st
     // A denied tool is recorded on the run, as for any other provider.
     assert_eq!(run.to_string().contains("Bash"), !allowed, "{run}");
     // The raw conversation is kept in the attempt's log, marked as ACP.
-    let attempt = board.home.path().join("rap-logs/attempt-1.jsonl");
+    let attempt = board.home.path().join("agboard-logs/attempt-1.jsonl");
     let kept = std::fs::read_to_string(attempt).unwrap();
     assert!(
         kept.starts_with(r#"{"board":"acp-log","version":1}"#),

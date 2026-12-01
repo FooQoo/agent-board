@@ -49,8 +49,8 @@ impl Fixture {
             .env("HOME", &self.home)
             .env("PATH", &self.fakes.bin)
             .env("TZ", "UTC")
-            .env("RAP_AUTOSTART", "0")
-            .env("RAP_OPEN_BROWSER", "0")
+            .env("AGBOARD_AUTOSTART", "0")
+            .env("AGBOARD_OPEN_BROWSER", "0")
             .current_dir(&self.home)
             .args(args)
             .envs(extra.iter().copied())
@@ -162,7 +162,7 @@ fn the_marketplace_override_installs_from_another_place_without_a_tag() {
     let fx = fixture(&["claude"]);
     let local = fx.home.parent().unwrap().join("checkout");
     let (code, _json) = fx.json(
-        &[("RAP_PLUGIN_MARKETPLACE", local.to_str().unwrap())],
+        &[("AGBOARD_PLUGIN_MARKETPLACE", local.to_str().unwrap())],
         &["setup", "--agent", "claude", "--yes"],
     );
     assert_eq!(code, 0);
@@ -221,7 +221,7 @@ fn a_failing_agent_command_fails_that_agent_with_its_message() {
     assert!(
         fs::read_to_string(fx.home.join(".claude/settings.json"))
             .unwrap()
-            .contains(".rap")
+            .contains(".agent-board")
     );
 }
 
@@ -239,7 +239,7 @@ fn without_a_terminal_setup_needs_an_agent_and_a_yes_or_a_dry_run() {
         assert!(err.contains("terminal"), "{err}");
     }
     assert!(fx.fakes.log("codex").is_empty(), "nothing may run");
-    assert!(!fx.home.join(".rap").exists());
+    assert!(!fx.home.join(".agent-board").exists());
 }
 
 #[test]
@@ -261,7 +261,7 @@ fn dry_run_runs_only_the_read_only_plugin_list() {
         before
     );
     assert!(!fx.home.join(".codex/rules").exists());
-    assert!(!fx.home.join(".rap").exists());
+    assert!(!fx.home.join(".agent-board").exists());
 }
 
 fn old_install(fx: &Fixture) {

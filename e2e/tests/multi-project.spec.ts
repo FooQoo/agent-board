@@ -102,7 +102,7 @@ function requestsOf(project: string, home: string): string {
 /** The project's snapshot from the CLI, without the time it was fetched. */
 function snapshotOf(project: string, home: string): unknown {
   const result = spawnSync(rapBinary(), ['--project', project, 'snapshot', '--json'], {
-    env: { ...process.env, RAP_HOME: home, TZ: 'UTC' },
+    env: { ...process.env, AGBOARD_HOME: home, TZ: 'UTC' },
     encoding: 'utf8',
   });
   if (result.status !== 0) throw new Error(`snapshot of ${project} failed: ${result.stderr}`);
@@ -177,7 +177,7 @@ test.describe('a new data area', () => {
     const refused = rapCatalogOk(['project', 'ls', '--json'], home);
     expect(JSON.parse(refused.stdout).projects.map((p: { name: string }) => p.name)).toEqual(['Alpha', 'Beta']);
     const again = spawnSync(rapBinary(), ['project', 'create', 'Alpha'], {
-      env: { ...process.env, RAP_HOME: home },
+      env: { ...process.env, AGBOARD_HOME: home },
       encoding: 'utf8',
     });
     expect(again.status).toBe(2);
@@ -675,11 +675,11 @@ test.describe('two projects with the same task numbers', () => {
         .additionalContext;
     };
     const context = hookContext();
-    expect(context.startsWith('RAP_PROGRESS\n')).toBe(true);
+    expect(context.startsWith('AGBOARD_PROGRESS\n')).toBe(true);
     expect(context).toContain('Alpha: choose the license');
     expect(context).not.toContain('Beta');
     expect(context).not.toContain('Resuming with the MIT license.');
-    const progress = JSON.parse(context.slice('RAP_PROGRESS\n'.length).split('\n\n')[0]) as {
+    const progress = JSON.parse(context.slice('AGBOARD_PROGRESS\n'.length).split('\n\n')[0]) as {
       answers?: { id: string; tasks: number[]; text: string | null }[];
     };
     const answer = progress.answers?.find(({ tasks }) => tasks.includes(2));

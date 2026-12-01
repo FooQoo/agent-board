@@ -6,7 +6,7 @@
 //! alone and starts nothing. A server started this way stops by itself after it
 //! has gone unused (see `server::idle`).
 //!
-//! `RAP_AUTOSTART=0` turns all of this off. Only the real command line
+//! `AGBOARD_AUTOSTART=0` turns all of this off. Only the real command line
 //! allows it at all: the library embedded in a test never starts a server.
 
 mod spawn;
@@ -54,13 +54,13 @@ pub fn in_command_line() -> bool {
 }
 
 /// Whether a command may start a server: only in the `agboard` command line,
-/// and not with `RAP_AUTOSTART=0`.
+/// and not with `AGBOARD_AUTOSTART=0`.
 pub fn enabled() -> bool {
     in_command_line()
         && std::env::var(crate::env_name!("AUTOSTART")).map_or(true, |value| value.trim() != "0")
 }
 
-/// The port an automatic server tries first: `RAP_AUTOSTART_PORT`, or 7420.
+/// The port an automatic server tries first: `AGBOARD_AUTOSTART_PORT`, or 7420.
 /// Port 0 lets the OS choose, which is what the tests use.
 pub fn preferred_port(env: &dyn Fn(&str) -> Option<String>) -> u16 {
     env(crate::env_name!("AUTOSTART_PORT"))

@@ -44,7 +44,7 @@ fi
 if [ -f "$OUT/act" ]; then
   # Plays the parent and its subagents: one commit for each card, then the card is moved to Done
   # with the real CLI, under the connection the board opened for the epic's agent.
-  export RAP_HOME="{home}" RAP_AUTOSTART=0 RAP_OPEN_BROWSER=0 RAP_WATCH=poll
+  export AGBOARD_HOME="{home}" AGBOARD_AUTOSTART=0 AGBOARD_OPEN_BROWSER=0 AGBOARD_WATCH=poll
   for id in $(cat "$OUT/act"); do
     echo "$id" >> card-work.txt
     git add -A > /dev/null 2>&1
@@ -196,7 +196,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
+        unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let server = Running::start(home.path());
         Board {
             _home: home,
@@ -369,7 +369,7 @@ fn one_press_starts_one_session_in_one_worktree_with_every_card_in_order() {
         assert!(brief.contains(&line), "{line} not in {brief}");
     }
     assert!(brief.contains("  - [ ] AC-1: It is done."), "{brief}");
-    assert!(brief.contains("Branch `rap/e1-run-it`"), "{brief}");
+    assert!(brief.contains("Branch `agboard/e1-run-it`"), "{brief}");
     assert!(brief.contains("- Commits since the base: none"), "{brief}");
     assert!(brief.contains("- Uncommitted changes: none"), "{brief}");
     // A first run has no earlier runs to describe.
@@ -435,7 +435,7 @@ fn a_session_that_ends_early_stops_the_run_and_running_again_continues_it() {
     // holds its earlier runs, so their log is not repeated.
     let resumed = board.instruction(2);
     assert!(resumed.contains("## Where the run stands"), "{resumed}");
-    assert!(resumed.contains("Branch `rap/e1-run-it`"), "{resumed}");
+    assert!(resumed.contains("Branch `agboard/e1-run-it`"), "{resumed}");
     assert!(!resumed.contains("### The earlier runs"), "{resumed}");
 }
 
@@ -465,7 +465,7 @@ fn the_run_stays_the_epics_whatever_becomes_of_its_cards() {
         Path::new(worktree.trim()),
         &["rev-parse", "--abbrev-ref", "HEAD"],
     );
-    assert!(branch.trim().starts_with("rap/e1-"), "{branch}");
+    assert!(branch.trim().starts_with("agboard/e1-"), "{branch}");
 
     // Every card becomes Done while the run goes on: it is the same run, with a log of its own.
     board.touch("release-1");

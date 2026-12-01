@@ -2,8 +2,8 @@
 //!
 //! An automatic server opens its project's board once after it starts, and
 //! `agboard open` opens one on request. Neither opens anything with
-//! `RAP_OPEN_BROWSER=0`, or where no browser can be shown (an SSH session,
-//! or Linux without a display). `RAP_BROWSER_OPENER` names a program that
+//! `AGBOARD_OPEN_BROWSER=0`, or where no browser can be shown (an SSH session,
+//! or Linux without a display). `AGBOARD_BROWSER_OPENER` names a program that
 //! is started instead of the system's, with the address as its only argument;
 //! the tests use it to record the address. Only the real command line opens
 //! anything: the library embedded in a test never does.
@@ -49,7 +49,7 @@ pub fn board_url(port: u16, project: &ProjectId) -> String {
 /// Why no browser is opened.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NotOpened {
-    /// `RAP_OPEN_BROWSER=0`.
+    /// `AGBOARD_OPEN_BROWSER=0`.
     TurnedOff,
     /// The command runs in an SSH session, whose browser is elsewhere.
     Ssh,
@@ -63,7 +63,7 @@ impl NotOpened {
     /// The reason as a sentence for people.
     pub fn reason(self) -> &'static str {
         match self {
-            NotOpened::TurnedOff => "RAP_OPEN_BROWSER=0 turns opening the browser off.",
+            NotOpened::TurnedOff => "AGBOARD_OPEN_BROWSER=0 turns opening the browser off.",
             NotOpened::Ssh => "This is an SSH session, so the browser is on another computer.",
             NotOpened::NoDisplay => {
                 "No display is available (DISPLAY and WAYLAND_DISPLAY are unset)."

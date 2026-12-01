@@ -17,9 +17,9 @@
 //! epic's own run.
 //!
 //! Three limits keep it from running away. Only a stop that happened while this server ran, and
-//! that is not older than `RAP_RECOVERY_WINDOW_MINUTES` (two hours), is recovered, so an install
+//! that is not older than `AGBOARD_RECOVERY_WINDOW_MINUTES` (two hours), is recovered, so an install
 //! does not wake every old stop at once. `autoRecovery: false` in `agent-policy.json`, or
-//! `RAP_AUTO_RECOVERY=0`, turns the whole recovery off, retries and hand-overs alike. And an owner
+//! `AGBOARD_AUTO_RECOVERY=0`, turns the whole recovery off, retries and hand-overs alike. And an owner
 //! gets at most eight automatic recoveries in 24 hours, whatever progress it makes.
 
 pub(super) mod answers;

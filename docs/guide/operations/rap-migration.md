@@ -22,11 +22,11 @@ Before migrating a legacy `FileStore` (`shared/`):
 
 1. Stop all agent sessions that use the board and `agboard serve`. RAP refuses migration while any legacy session is active.
 2. Create a verified backup copy of `shared/` with SHA-256 digests (`copy_and_digest_tree`) so you can roll back cleanly.
-3. Run the migration into `rap.db`. Migration preserves:
+3. Run the migration into `agboard.db`. Migration preserves:
    - Epics, tasks, and parent-epic membership
    - Task history (`legacy_history`)
    - Questions and answers
-   - Published results, attachments (content-addressed in `rap.db.objects`), and ID/hash mappings (`legacy_id_map`)
+   - Published results, attachments (content-addressed in `agboard.db.objects`), and ID/hash mappings (`legacy_id_map`)
    - Existing Markdown (`EPIC.md`, `TASK.md`, `docs/release/*.md`, and project `docs/`) untouched on disk
 4. Nothing runs until a person presses Run now, so review the imported board first.
 

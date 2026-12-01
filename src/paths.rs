@@ -36,15 +36,15 @@ pub struct ServeInfo {
     pub idle_timeout_seconds: Option<u64>,
 }
 
-/// The data directory: `$RAP_HOME` when it is set and not empty, otherwise
-/// `.rap` directly under the home directory. When neither can be found
+/// The data directory: `$AGBOARD_HOME` when it is set and not empty, otherwise
+/// `.agent-board` directly under the home directory. When neither can be found
 /// this is an error; the working directory is never used instead.
 pub fn data_dir() -> Result<PathBuf, CliError> {
     data_dir_from(std::env::var_os(crate::env_name!("HOME")), dirs::home_dir())
 }
 
 /// [`data_dir`] with its inputs given, so the rule needs no process environment.
-/// An empty `RAP_HOME` counts as unset.
+/// An empty `AGBOARD_HOME` counts as unset.
 pub fn data_dir_from(
     rap_home: Option<OsString>,
     home: Option<PathBuf>,
@@ -55,7 +55,7 @@ pub fn data_dir_from(
     match home.filter(|dir| !dir.as_os_str().is_empty()) {
         Some(home) => Ok(home.join(DEFAULT_DATA_DIR_NAME)),
         None => Err(CliError::BoardUnavailable {
-            reason: "The home directory cannot be found. Set RAP_HOME to the data directory."
+            reason: "The home directory cannot be found. Set AGBOARD_HOME to the data directory."
                 .to_string(),
         }),
     }
@@ -114,7 +114,7 @@ mod tests {
 
     use super::*;
 
-    // RAP_HOME is process-global, so tests that change it must not overlap.
+    // AGBOARD_HOME is process-global, so tests that change it must not overlap.
     static ENV_LOCK: Mutex<()> = Mutex::new(());
 
     fn with_home<T>(home: Option<&std::path::Path>, f: impl FnOnce() -> T) -> T {
@@ -160,7 +160,7 @@ mod tests {
         let resolved = data_dir_from(None, Some(PathBuf::from("/srv/someone")));
         assert_eq!(
             resolved.unwrap(),
-            PathBuf::from("/srv/someone").join(".rap")
+            PathBuf::from("/srv/someone").join(".agent-board")
         );
     }
 
@@ -169,7 +169,7 @@ mod tests {
         let resolved = data_dir_from(Some(OsString::new()), Some(PathBuf::from("/srv/someone")));
         assert_eq!(
             resolved.unwrap(),
-            PathBuf::from("/srv/someone").join(".rap")
+            PathBuf::from("/srv/someone").join(".agent-board")
         );
     }
 
@@ -179,7 +179,7 @@ mod tests {
         assert_eq!(error.code(), "board_unavailable");
         let empty_home = data_dir_from(None, Some(PathBuf::new())).unwrap_err();
         assert_eq!(empty_home.code(), "board_unavailable");
-        // An explicit RAP_HOME still works without a home directory.
+        // An explicit AGBOARD_HOME still works without a home directory.
         assert!(data_dir_from(Some("/data".into()), None).is_ok());
     }
 
@@ -196,7 +196,10 @@ mod tests {
     #[test]
     fn data_dir_defaults_to_rap_in_the_home_directory() {
         with_home(None, || {
-            assert_eq!(data_dir().unwrap(), dirs::home_dir().unwrap().join(".rap"));
+            assert_eq!(
+                data_dir().unwrap(),
+                dirs::home_dir().unwrap().join(".agent-board")
+            );
         });
     }
 

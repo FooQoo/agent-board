@@ -125,7 +125,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
+        unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         store
             .update_agent(
                 &project,
@@ -196,12 +196,12 @@ fn two_cards_of_a_git_project_run_in_their_own_worktrees_at_once() {
     });
     let (first, second) = (board.cwd(1).unwrap(), board.cwd(2).unwrap());
     assert_ne!(first, second);
-    let rap = RapStore::open(&board.home.path().join("rap.db")).unwrap();
+    let rap = RapStore::open(&board.home.path().join("agboard.db")).unwrap();
     let project = board.project.as_str();
     for card in &board.cards {
         let row = rap.worktree_of(project, *card).unwrap().unwrap();
         assert_eq!(row.state, State::InUse);
-        assert_eq!(row.branch, format!("rap/t{card}-card-{}", card));
+        assert_eq!(row.branch, format!("agboard/t{card}-card-{}", card));
     }
     let root = board.home.path().canonicalize().unwrap().join("worktrees");
     for cwd in [&first, &second] {

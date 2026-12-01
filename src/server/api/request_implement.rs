@@ -28,7 +28,7 @@ enum Decision {
 }
 
 /// Every two seconds, decide the follow-up of the planning runs that ended. The decision is
-/// kept in `rap.db`, so a restart of the server neither loses it nor makes it twice.
+/// kept in `agboard.db`, so a restart of the server neither loses it nor makes it twice.
 pub(in crate::server) fn sweep_implementations(state: &Arc<AppState>) {
     let state = state.clone();
     tokio::spawn(async move {

@@ -104,7 +104,7 @@ export const monitorEn = {
     domainHint:
       'Optional. Without it, the address changes every time the connection starts, so a bookmark or a home-screen icon on your phone stops working. Use a domain your ngrok account owns, such as the free static domain on the ngrok dashboard.',
     domainFromEnv:
-      'Using the RAP_NGROK_DOMAIN environment variable. It is used instead of a saved domain.',
+      'Using the AGBOARD_NGROK_DOMAIN environment variable. It is used instead of a saved domain.',
     save: 'Save and connect',
     connecting: 'Connecting…',
     startingTitle: 'Connecting to ngrok…',

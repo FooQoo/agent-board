@@ -57,7 +57,7 @@ fn verify_provider_end_to_end(provider: Provider) {
     let ws2 = root.path().join("ws-2");
     fs::create_dir(&ws1).unwrap();
     fs::create_dir(&ws2).unwrap();
-    let db = root.path().join("rap.db");
+    let db = root.path().join("agboard.db");
     let store = RapStore::open(&db).unwrap();
     let scheduler = SchedulerStore::new(store.clone());
 

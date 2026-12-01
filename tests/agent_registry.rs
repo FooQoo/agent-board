@@ -428,10 +428,10 @@ fn a_run_state_without_a_connection_is_refused_for_the_default_agent() {
 
 fn session_cmd(home: &std::path::Path, session: &str, args: &[&str]) -> std::process::Command {
     let mut c = std::process::Command::new(env!("CARGO_BIN_EXE_agboard"));
-    c.env("RAP_AUTOSTART", "0")
-        .env("RAP_HOME", home)
+    c.env("AGBOARD_AUTOSTART", "0")
+        .env("AGBOARD_HOME", home)
         .env("CLAUDE_CODE_SESSION_ID", session)
-        .env_remove("RAP_CONNECTION_SECRET")
+        .env_remove("AGBOARD_CONNECTION_SECRET")
         .current_dir(home)
         .args(args)
         .stdin(std::process::Stdio::null());
@@ -449,7 +449,7 @@ fn cli_runs_and_resumes_the_default_agents_card_on_its_connection() {
         .unwrap();
     let run = |args: &[&str]| {
         let output = session_cmd(fx._root.path(), "session-1", args)
-            .env("RAP_CONNECTION_SECRET", &secret)
+            .env("AGBOARD_CONNECTION_SECRET", &secret)
             .output()
             .unwrap();
         assert!(output.status.success(), "{output:?}");

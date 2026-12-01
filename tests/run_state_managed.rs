@@ -23,7 +23,7 @@ fn board() -> Board {
         .unwrap()
         .id
         .to_string();
-    let path = home.path().join("rap.db");
+    let path = home.path().join("agboard.db");
     RapStore::open(&path).unwrap();
     let conn = Connection::open(&path).unwrap();
     conn.execute(
