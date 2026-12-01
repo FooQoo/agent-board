@@ -11,7 +11,6 @@ mod tests {
     use std::collections::HashMap;
     use std::fs;
 
-    use super::*;
     use crate::rap::scheduler::{
         AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
         ProviderAdapter, RapRunner, SchedulerStore, StoppedOutcome,

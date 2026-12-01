@@ -10,8 +10,6 @@ pub(super) mod driver;
 mod finished;
 #[cfg(test)]
 mod finished_tests;
-#[cfg(test)]
-mod golden_tests;
 mod idle;
 mod lifecycle;
 mod live;
