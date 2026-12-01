@@ -69,7 +69,7 @@ export const MarkdownReason: Story = {
           'Answered decision:',
           '## Which database?',
           '| Name | Size |\n| --- | --- |\n| `main` | 1 GB |',
-          '```sh\nrap show 12 --json\n```',
+          '```sh\nagboard show 12 --json\n```',
           '![Sample chart](attachment:0123456789abcdef0123456789abcdef)',
           'Selected: Keep it\nThe note keeps its line break.',
         ].join('\n\n'),

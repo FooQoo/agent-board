@@ -13,7 +13,7 @@ import {
   taskBody,
   withDefaultCondition,
   workspace,
-} from './agboard';
+} from './cli';
 
 // The phone monitor is reached through the ngrok entrance: the dedicated loopback
 // backend behind an Edge stand-in. See phone-entrance.mjs for what is and is not covered.

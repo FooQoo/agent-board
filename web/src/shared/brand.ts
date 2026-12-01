@@ -12,7 +12,8 @@ export function metaName(name: string): string {
   return `${BRAND.id}-${name}`;
 }
 
-/** The name of an HTTP header the product defines, such as `x-<id>-token`. */
+/** The name of an HTTP header the product defines, such as `X-<Id>-Token`. */
 export function headerName(name: string): string {
-  return `${BRAND.headerPrefix}${name}`;
+  const capitalized = (part: string) => part.charAt(0).toUpperCase() + part.slice(1);
+  return `${BRAND.headerPrefix}${name}`.split('-').map(capitalized).join('-');
 }

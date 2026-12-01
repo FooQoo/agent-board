@@ -196,10 +196,10 @@ fn two_cards_of_a_git_project_run_in_their_own_worktrees_at_once() {
     });
     let (first, second) = (board.cwd(1).unwrap(), board.cwd(2).unwrap());
     assert_ne!(first, second);
-    let run_cli = RuntimeStore::open(&board.home.path().join("agboard.db")).unwrap();
+    let runtime_store = RuntimeStore::open(&board.home.path().join("agboard.db")).unwrap();
     let project = board.project.as_str();
     for card in &board.cards {
-        let row = run_cli.worktree_of(project, *card).unwrap().unwrap();
+        let row = runtime_store.worktree_of(project, *card).unwrap().unwrap();
         assert_eq!(row.state, State::InUse);
         assert_eq!(row.branch, format!("agboard/t{card}-card-{}", card));
     }
@@ -226,7 +226,7 @@ fn two_cards_of_a_git_project_run_in_their_own_worktrees_at_once() {
         b.run_state(0) == "ended" && b.run_state(1) == "ended"
     });
     for card in &board.cards {
-        let row = run_cli.worktree_of(project, *card).unwrap().unwrap();
+        let row = runtime_store.worktree_of(project, *card).unwrap().unwrap();
         assert_eq!(row.state, State::Ready);
     }
     // A new run of the same card goes back to the same worktree.
