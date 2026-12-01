@@ -82,6 +82,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("run_resume_fallback.sql"),
     include_str!("run_recovery.sql"),
     include_str!("run_recovery_question.sql"),
+    include_str!("request_reruns.sql"),
 ];
 const APPLICATION_ID: i64 = 0x0052_4150;
 

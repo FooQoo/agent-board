@@ -1,10 +1,10 @@
 //! How a card's run starts, and what makes room for it: a run that only waits to start gives
 //! way when a person or the board hands the card to another agent.
 
-use super::board_run_start::Order;
-use super::rap_bridge::duplicate_run_blocker;
+use super::Order;
 use crate::domain::ProjectId;
 use crate::server::AppState;
+use crate::server::api::rap_bridge::duplicate_run_blocker;
 
 /// How a card's run starts: whether it may wait for a free slot, whether it keeps the order of
 /// the card's epic, which agent runs it, and what recovery says about it.
@@ -16,7 +16,7 @@ pub(crate) struct StartOptions<'a> {
     pub agent: Option<&'a str>,
     /// Why the run recovers an earlier one, so that its first message and the card's history
     /// say so.
-    pub recovery: Option<&'a super::resume_note::Recovery>,
+    pub recovery: Option<&'a crate::server::api::resume_note::Recovery>,
 }
 
 impl StartOptions<'static> {

@@ -13,7 +13,6 @@ mod draft_wire;
 mod epic_attachments;
 mod epics;
 mod finish;
-mod fresh_cause;
 mod guards;
 mod local;
 mod messages;
@@ -35,10 +34,10 @@ pub(in crate::server) mod request_implement;
 pub(in crate::server) mod request_plan;
 mod request_plan_detail;
 pub(in crate::server) mod request_plan_end;
+mod request_run;
 pub(crate) mod resume_note;
 mod run_brief;
 pub(crate) mod run_log;
-pub(crate) mod run_options;
 pub(crate) mod run_publish;
 pub(crate) mod run_stop;
 mod send;
@@ -262,6 +261,7 @@ fn routes(
             "/api/projects/{project_id}/messages/{message_id}/plan",
             post(request_plan::plan_request),
         )
+        .merge(request_run::routes())
         .route(
             "/api/projects/{project_id}/messages/{message_id}/attachments/{name}",
             get(message_attachment),

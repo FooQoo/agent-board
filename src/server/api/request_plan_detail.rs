@@ -152,6 +152,7 @@ pub(super) async fn message_detail(
                         "exitCode": run.exit_code,
                         "created": created,
                         "agentLimit": agent_limit,
+                        "reason": super::request_run::plan_reason(&state, &project, &id),
                         "implement": run.implement,
                         "followUp": follow_up,
                         "implementation": implementation,

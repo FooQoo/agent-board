@@ -13,11 +13,11 @@ use std::path::Path;
 
 use super::read::Follower;
 use crate::file_store::model::HistoryRecord;
-use crate::rap::RapStore;
 use crate::rap::runlog::{LogEvent, LogKind, LogStatus, cut};
 use crate::rap::scheduler::hide_secrets;
 use crate::rap::worktree::Mode;
 use crate::rap::worktree::git::Git;
+use crate::rap::{RapStore, RunOwner};
 
 /// The most bytes the earlier conversation takes; older entries are dropped first.
 pub(crate) const CONVERSATION_LIMIT: usize = 12 * 1024;
@@ -38,7 +38,8 @@ pub(crate) struct HandoffSource<'a> {
     /// The folder of the run logs (`<data area>/rap-logs`).
     pub log_dir: &'a Path,
     pub project: &'a str,
-    pub task_id: i64,
+    /// Whose earlier runs are handed over: a card, or the request whose planning it is.
+    pub owner: RunOwner,
     pub workspace: &'a Path,
     pub history: &'a [HistoryRecord],
 }
@@ -70,7 +71,7 @@ pub(crate) fn handoff(source: &HandoffSource<'_>) -> Option<String> {
 fn conversation(source: &HandoffSource<'_>) -> Option<String> {
     let runs = source
         .store
-        .card_runs(source.project, source.task_id)
+        .owner_runs(source.project, &source.owner)
         .ok()?;
     let mut lines = Lines::new(CONVERSATION_LIMIT);
     for run in &runs {
@@ -208,12 +209,17 @@ fn indent(text: &str) -> String {
 fn worktree_state(source: &HandoffSource<'_>) -> Option<String> {
     let git = Git::new(source.workspace);
     let branch = git.run(&["rev-parse", "--abbrev-ref", "HEAD"]).ok()?;
-    let row = source
-        .store
-        .worktree_of(source.project, source.task_id)
-        .ok()
-        .flatten()
-        .filter(|row| row.mode == Mode::Worktree && !row.base_sha.is_empty());
+    // Only a card has a worktree of its own, cut from a base; a request plans in the project's
+    // folder.
+    let row = match &source.owner {
+        RunOwner::Card(task_id) => source
+            .store
+            .worktree_of(source.project, *task_id)
+            .ok()
+            .flatten()
+            .filter(|row| row.mode == Mode::Worktree && !row.base_sha.is_empty()),
+        RunOwner::Request(_) => None,
+    };
     let mut out = format!("### The worktree\n\nBranch: `{}`", branch.trim());
     if let Some(row) = &row {
         out.push_str(&format!(", cut from `{}`", row.base_ref));

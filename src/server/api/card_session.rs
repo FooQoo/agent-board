@@ -18,9 +18,11 @@ use crate::rap::scheduler::Provider;
 use crate::rap::{NewWork, RapError, SavedSession, WorkId, WorkKind};
 use crate::server::AppState;
 
-use super::fresh_cause::FreshCause;
 use super::notes::pending_notes;
 use super::rap::now_secs;
+use fresh_cause::FreshCause;
+
+mod fresh_cause;
 
 /// The name a provider has in `rap.db`.
 pub(super) fn provider_name(provider: Provider) -> &'static str {
@@ -118,7 +120,7 @@ fn earlier_work(state: &AppState, files: &FileStore, run: &CardRun<'_>) -> Optio
         store: &state.rap.store,
         log_dir: &log_dir,
         project: run.project.as_str(),
-        task_id: run.task_id,
+        owner: crate::rap::RunOwner::Card(run.task_id),
         workspace: run.workspace,
         history: &history,
     })

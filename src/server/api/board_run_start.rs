@@ -14,9 +14,10 @@ use super::card_session::{CardRun, choose_session, enqueue_card_run};
 use super::card_workspace::card_workspace;
 use super::rap::now_secs;
 use super::rap_bridge::{RUN_NOW_LOCK, RunBlock, provider_for_tool, run_blocker};
-pub(crate) use super::run_options::StartOptions;
-use super::run_options::{release_waiting_run, start_blocker};
+pub(crate) mod options;
 use crate::server::epic_order::order_blocker;
+pub(crate) use options::StartOptions;
+use options::{release_waiting_run, start_blocker};
 
 /// Why a card's run was not started.
 #[derive(Debug)]

@@ -18,6 +18,7 @@ export function RequestMessage({
   busy,
   onWithdraw,
   onResend,
+  onOpenLog,
 }: {
   detail: MessageDetail;
   back: ReactNode;
@@ -30,13 +31,22 @@ export function RequestMessage({
   onWithdraw: () => void;
   /** Sends the request again; absent when the screen cannot. */
   onResend?: () => void;
+  /** Opens the log of the request's planning run; absent when the screen cannot. */
+  onOpenLog?: () => void;
 }) {
   const { t } = useTranslation();
   return (
     <div className="message-detail">
       {back}
       {detail.planning ? (
-        <PlanOutcome plan={detail.planning} projectId={projectId} busy={busy} onResend={onResend} />
+        <PlanOutcome
+          plan={detail.planning}
+          projectId={projectId}
+          busy={busy}
+          reason={detail.planReason}
+          onOpenLog={detail.hasPlanRun ? onOpenLog : undefined}
+          onResend={onResend}
+        />
       ) : (
         <p className="message-detail__blocks">{t('messages.detail.requestNote')}</p>
       )}

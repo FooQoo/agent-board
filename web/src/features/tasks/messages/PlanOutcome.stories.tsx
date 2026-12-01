@@ -10,7 +10,7 @@ import type { MessageDetail, MessagesApi } from './model/messages';
 import { useMessagesPanel } from './useMessagesPanel';
 
 /** The four requests that name no card, one in each state the planning can be in. */
-const REQUESTS: { id: string; en: string; ja: string; plan: MessagePlan }[] = [
+const REQUESTS: { id: string; en: string; ja: string; plan: MessagePlan; reason?: string }[] = [
   {
     id: 'Q-31',
     en: 'Add a way back to the login screen for people who forgot their password.',
@@ -52,6 +52,7 @@ const REQUESTS: { id: string; en: string; ja: string; plan: MessagePlan }[] = [
       epicId: null,
       failure: 'error',
     },
+    reason: 'rate_limited',
   },
 ];
 
@@ -99,6 +100,9 @@ function Harness({ variant, openId, tab = 'fromYou', resend }: HarnessProps) {
             status: 'accepted',
             referencedBy: [],
             planning: request.plan,
+            // Every sample plan has run, so its log can be opened and the reason it stopped shows.
+            hasPlanRun: true,
+            planReason: request.reason ?? null,
           };
         },
       }),
@@ -265,6 +269,48 @@ export const PhoneFailedJaDark: Story = {
     const sheet = await page().findByRole('dialog', { name: 'メッセージ' });
     await expect(
       await within(sheet).findByRole('button', { name: '依頼し直す' }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** A failed plan says why it stopped, and the log of its run opens from the request. */
+export const FailedReasonAndLog: Story = {
+  args: { openId: 'Q-34' },
+  globals: { locale: 'en' },
+  play: async () => {
+    const dialog = await page().findByRole('dialog', { name: 'Messages' });
+    await expect(
+      await within(dialog).findByText('The planning agent reached its usage limit.'),
+    ).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: "Open the agent's log" }));
+    await expect(await page().findByText('Run log')).toBeInTheDocument();
+  },
+};
+
+/** The same on a phone, in Japanese and dark: the reason, and the way to the log. */
+export const PhoneFailedReasonJaDark: Story = {
+  args: { variant: 'phone', openId: 'Q-34' },
+  parameters: phone,
+  globals: { locale: 'ja', mode: 'dark', width: 'phone-375' },
+  play: async () => {
+    const sheet = await page().findByRole('dialog', { name: 'メッセージ' });
+    await expect(
+      await within(sheet).findByText('計画のエージェントが使用量の上限に達しました。'),
+    ).toBeInTheDocument();
+    await expect(
+      within(sheet).getByRole('button', { name: 'エージェントのログを開く' }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** A plan that is still working offers its log too, to follow it and steer it. */
+export const PlanningOpensTheLog: Story = {
+  args: { openId: 'Q-31' },
+  globals: { locale: 'en' },
+  play: async () => {
+    const dialog = await page().findByRole('dialog', { name: 'Messages' });
+    await expect(
+      await within(dialog).findByRole('button', { name: "Open the agent's log" }),
     ).toBeInTheDocument();
   },
 };

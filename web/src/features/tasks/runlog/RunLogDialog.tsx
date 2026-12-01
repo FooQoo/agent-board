@@ -74,7 +74,7 @@ export function RunLogDialog({
   kind?: 'dialog' | 'sheet';
   /** Where the card's draft is kept. */
   projectId: string;
-  taskId: number;
+  taskId: number | string;
   /** The card's title, shown beside the name of the screen. */
   title: string;
   log: RunLogState;
