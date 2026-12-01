@@ -305,15 +305,12 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
     assert!(body.contains("already running"), "{body}");
     let first = board.connection().expect("the board's connection");
     assert_eq!(first.session_label, "board run");
-    // The board put the Todo card in Doing and running on its connection when the process
-    // started, with one history line.
+    // The board put the Todo card in Doing when the process started, with one history line. The
+    // run state is derived from the run, and the card file keeps its stored value.
     let started = board.store.task(&board.project, board.own).unwrap();
     assert_eq!(started.task_status, Column::Doing);
     assert_eq!(started.agent_status, RunState::Running);
-    assert_eq!(
-        started.run_connection_id.as_deref(),
-        Some(first.id.as_str())
-    );
+    assert_eq!(started.run_connection_id, None);
     let started_lines = started
         .history
         .iter()
@@ -365,10 +362,10 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
         own.history.iter().any(|e| format!("{e:?}").contains(NOTE)),
         "the work note is in the history"
     );
-    // Only the note and the pause at the end were added after the start.
+    // Only the note was added after the start: the end of the run writes no pause.
     assert_eq!(
         own.history.len(),
-        started.history.len() + 2,
+        started.history.len() + 1,
         "{:?}",
         own.history
     );
@@ -383,8 +380,8 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
     let other = board.store.task(&board.project, board.other).unwrap();
     assert_eq!(other.agent_status, RunState::Idle);
 
-    // The run ended: its connection is revoked and the card that was still running waits. The
-    // agent's earlier session connection is still the live one.
+    // The run ended: its connection is revoked and the card shows that the run ended with the
+    // conditions unmet. The agent's earlier session connection is still the live one.
     let only_existing = |b: &Board| b.connection().map(|c| c.id) == Some(existing.clone());
     assert!(only_existing(&board));
     assert_eq!(own.agent_status, RunState::Paused);

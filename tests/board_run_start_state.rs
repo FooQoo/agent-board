@@ -1,6 +1,5 @@
-//! When the board launches the session of a card, the card moves to Doing and runs on the
-//! connection the board opened for it, with one history line. A card that cannot take that
-//! change keeps its state.
+//! When the board launches the session of a card, a Todo card moves to Doing with one history
+//! line, and its run state is not written. A card that cannot take that change keeps its state.
 
 use chrono::{DateTime, TimeZone, Utc};
 use remote_agent_project::domain::{
@@ -103,7 +102,7 @@ fn started_lines(fx: &Fx, id: i64) -> usize {
 }
 
 #[test]
-fn a_todo_card_moves_to_doing_and_runs_on_the_board_connection_with_one_history_line() {
+fn a_todo_card_moves_to_doing_with_one_history_line_and_its_state_is_not_written() {
     let fx = fx();
     let id = fx.task_in(Column::Todo);
     let before = fx.history_len(id);
@@ -111,71 +110,49 @@ fn a_todo_card_moves_to_doing_and_runs_on_the_board_connection_with_one_history_
     assert!(fx.start(id, &connected));
     let task = fx.store.task(&fx.project, id).unwrap();
     assert_eq!(task.task_status, Column::Doing);
-    assert_eq!(task.agent_status, RunState::Running);
-    assert_eq!(
-        task.run_connection_id.as_deref(),
-        Some(connected.connection.id.as_str())
-    );
+    // The card file keeps its stored state: the board derives the state from the run.
+    assert_eq!(task.agent_status, RunState::Idle);
+    assert_eq!(task.run_connection_id, None);
     assert_eq!(task.history.len(), before + 1);
     assert_eq!(started_lines(&fx, id), 1);
 
-    // The agent's own `mv doing` and `state running` are no change and add no history.
+    // The agent's own `mv doing` is no change and adds no history.
     let moved = fx
         .store
         .move_work_task(&fx.project, id, Column::Doing, ctx(Actor::Ai), t0())
         .unwrap();
     assert!(!moved.changed);
-    let ran = fx
-        .store
-        .set_agent_status_connected(
-            &fx.project,
-            id,
-            RunState::Running,
-            ctx(Actor::Ai),
-            &connected.secret,
-            t0(),
-        )
-        .unwrap();
-    assert!(!ran.changed);
     assert_eq!(fx.history_len(id), before + 1);
-    // A second start on the same connection changes nothing.
+    // A second start changes nothing: the card is in Doing.
     assert!(!fx.start(id, &connected));
 
-    // The run ends: the card waits and stays in Doing.
+    // The end of the run writes nothing to the card.
     fx.store
         .revoke_board_connection(&fx.project, &connected.connection.id, t0())
         .unwrap();
     let task = fx.store.task(&fx.project, id).unwrap();
     assert_eq!(task.task_status, Column::Doing);
-    assert_eq!(task.agent_status, RunState::Paused);
-    assert_eq!(task.run_connection_id, None);
+    assert_eq!(task.agent_status, RunState::Idle);
+    assert_eq!(task.history.len(), before + 1);
 }
 
 #[test]
-fn a_waiting_card_in_doing_runs_again_when_the_board_starts_it() {
+fn a_card_in_doing_is_left_as_it_is_when_the_board_starts_it_again() {
     let fx = fx();
     let id = fx.task_in(Column::Doing);
-    // Idle in Doing runs.
+    let before = fx.history_len(id);
     let first = fx.open();
-    assert!(fx.start(id, &first));
-    // Paused in Doing runs again on the next connection.
+    assert!(!fx.start(id, &first));
     fx.store
         .revoke_board_connection(&fx.project, &first.connection.id, t0())
         .unwrap();
-    assert_eq!(
-        fx.store.task(&fx.project, id).unwrap().agent_status,
-        RunState::Paused
-    );
     let second = fx.open();
-    assert!(fx.start(id, &second));
+    assert!(!fx.start(id, &second));
     let task = fx.store.task(&fx.project, id).unwrap();
     assert_eq!(task.task_status, Column::Doing);
-    assert_eq!(task.agent_status, RunState::Running);
-    assert_eq!(
-        task.run_connection_id.as_deref(),
-        Some(second.connection.id.as_str())
-    );
-    assert_eq!(started_lines(&fx, id), 2);
+    assert_eq!(task.agent_status, RunState::Idle);
+    assert_eq!(fx.history_len(id), before);
+    assert_eq!(started_lines(&fx, id), 0);
 }
 
 #[test]

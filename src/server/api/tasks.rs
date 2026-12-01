@@ -243,6 +243,14 @@ pub(super) async fn set_agent_status(
             "Task ID is invalid.",
         );
     };
+    if crate::rap::run_state::is_board_managed(&state.shared, &project_id, id) {
+        return error_response(
+            StatusCode::CONFLICT,
+            "managed_by_board_run",
+            "the board runs this task.",
+            "The run state follows the board's run; stop the run to change it.",
+        );
+    }
     match with_request_files(&state, &headers, move |store| {
         store.set_agent_status(
             &project_id,

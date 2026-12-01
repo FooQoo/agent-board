@@ -23,16 +23,18 @@ pub(super) fn task_of(task: &TaskView, project_dir: &std::path::Path) -> Progres
         task_path: layout::task_md(&layout::task_dir(project_dir, task.id)),
         acceptance: count::count(&task.acceptance),
         acceptance_error: task.acceptance_error,
-        last_activity_at: (task.assignee == Assignee::Ai && task.agent_status == RunState::Running)
-            .then(|| {
-                task.history
-                    .iter()
-                    .map(|entry| entry.at)
-                    .max()
-                    .map_or(task.agent_status_changed_at, |at| {
-                        at.max(task.agent_status_changed_at)
-                    })
-            }),
+        last_activity_at: (task.assignee == Assignee::Ai
+            && task.agent_status == RunState::Running
+            && !task.runs_on_board())
+        .then(|| {
+            task.history
+                .iter()
+                .map(|entry| entry.at)
+                .max()
+                .map_or(task.agent_status_changed_at, |at| {
+                    at.max(task.agent_status_changed_at)
+                })
+        }),
         result_plans: undelivered_plans(task),
         last_history_at: task.history.iter().map(|entry| entry.at).max(),
         has_final_result: task.assignee == Assignee::Ai

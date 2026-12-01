@@ -117,3 +117,21 @@ pub fn apply(task: &mut TaskView, info: RunStateInfo) {
     }
     task.run_state = Some(info);
 }
+
+/// Whether the board runs this card: it has a run started from the board, so its run state is
+/// derived from the scheduler and nothing a session reports changes it. A card the database
+/// cannot be read for counts as not managed.
+pub fn is_board_managed(shared: &Path, project: &ProjectId, task_id: i64) -> bool {
+    let database = crate::mode::data_dir_of(shared).join("rap.db");
+    open_read_only(&database)
+        .and_then(|connection| {
+            connection
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM board_runs WHERE project_id = ?1 AND task_id = ?2)",
+                    rusqlite::params![project.as_str(), task_id],
+                    |row| row.get::<_, bool>(0),
+                )
+                .ok()
+        })
+        .unwrap_or(false)
+}
