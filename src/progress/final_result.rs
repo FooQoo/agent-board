@@ -1,5 +1,6 @@
 //! `finalResultMissing`: AI tasks whose acceptance conditions are all met but that have no
-//! final result. The agent records one with `result add --final`; that clears the entry.
+//! final result. The agent records one with `result add --final`; that clears the entry, and
+//! the card completes once every planned result is delivered too.
 
 use std::path::PathBuf;
 

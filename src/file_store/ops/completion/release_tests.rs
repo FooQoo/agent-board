@@ -39,6 +39,7 @@ fn automatic_done_of_a_release_work_card_advances_the_release_version() {
                 at(3),
             )
             .unwrap();
+        f.final_result(*id, at(3));
     }
     // The v1.1.0 card is not the release version's card: it completes and changes nothing.
     let other = f

@@ -110,6 +110,18 @@ fn add(ctx: &mut Context, args: &ResultAddArgs) -> Result<Outcome, CliError> {
             result.version, args.task_id
         )
     };
+    let mut human = human;
+    if result.kind == ResultKind::Final && !recorded.remaining_plans.is_empty() {
+        let ids: Vec<&str> = recorded
+            .remaining_plans
+            .iter()
+            .map(|plan| plan.id.as_str())
+            .collect();
+        human.push_str(&format!(
+            "The task completes when every planned result is delivered. Still to deliver: {}.\n",
+            ids.join(", ")
+        ));
+    }
     Ok(Outcome {
         changed: recorded.created,
         human,
@@ -117,6 +129,7 @@ fn add(ctx: &mut Context, args: &ResultAddArgs) -> Result<Outcome, CliError> {
             "taskId": args.task_id,
             "result": result,
             "created": recorded.created,
+            "remainingPlans": recorded.remaining_plans,
             "attachment": recorded.attachments.first(),
             "path": paths.first(),
             "attachments": recorded.attachments,

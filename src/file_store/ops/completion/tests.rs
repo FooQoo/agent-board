@@ -2,8 +2,10 @@ use std::path::PathBuf;
 
 use chrono::{TimeZone, Utc};
 
-use crate::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
-use crate::file_store::FileStore;
+use crate::domain::{
+    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, ResultKind, RunState,
+};
+use crate::file_store::{FileStore, ResultInput};
 
 pub(super) fn at(day: u32) -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, day, 0, 0, 0).unwrap()
@@ -11,6 +13,20 @@ pub(super) fn at(day: u32) -> chrono::DateTime<Utc> {
 
 pub(super) const OPEN: &str = "---\nacceptance:\n  - id: AC-1\n    text: First\n    done: true\n  - id: AC-2\n    text: Second\n    done: false\n---\n\nWork.\n";
 pub(super) const COMPLETE: &str = "---\nacceptance:\n  - id: AC-1\n    text: First\n    done: true\n  - id: AC-2\n    text: Second\n    done: true\n---\n\nWork.\n";
+
+/// A result as `rap result add` records it: no title, link, image, key, or publication.
+pub(super) fn result_input(kind: ResultKind, plan: Option<&str>, summary: &str) -> ResultInput {
+    ResultInput {
+        kind,
+        title: None,
+        summary: summary.into(),
+        link: None,
+        images: Vec::new(),
+        key: None,
+        published: None,
+        plan: plan.map(str::to_owned),
+    }
+}
 
 pub(super) struct Fixture {
     _root: tempfile::TempDir,
@@ -64,6 +80,26 @@ impl Fixture {
             .id
     }
 
+    /// Record a final result without a plan, as `rap result add <id> --final` does.
+    pub(super) fn try_final_result(
+        &self,
+        id: i64,
+        when: chrono::DateTime<Utc>,
+    ) -> Result<(), crate::error::CliError> {
+        self.store
+            .add_result(
+                &self.project,
+                id,
+                result_input(ResultKind::Final, None, "The work is finished."),
+                when,
+            )
+            .map(drop)
+    }
+
+    pub(super) fn final_result(&self, id: i64, when: chrono::DateTime<Utc>) {
+        self.try_final_result(id, when).unwrap();
+    }
+
     fn path(&self, id: i64) -> PathBuf {
         self.store
             .shared_dir()
@@ -105,6 +141,7 @@ fn automatic_completion_uses_the_body_language() {
         &format!("{COMPLETE}\n日本語の本文。"),
         false,
     );
+    f.final_result(id, at(1));
     assert!(f.store.auto_complete_all(at(2)).unwrap());
     assert_eq!(
         f.store
@@ -114,7 +151,7 @@ fn automatic_completion_uses_the_body_language() {
             .last()
             .unwrap()
             .reason,
-        "すべての完了条件を達成しました。"
+        "最終の成果を記録し、予約した成果がすべて届きました。"
     );
 }
 
@@ -122,6 +159,7 @@ fn automatic_completion_uses_the_body_language() {
 fn completed_ai_todo_moves_once_and_records_a_reasoned_lane_event() {
     let f = Fixture::new();
     let id = f.task("Complete", Assignee::Ai, COMPLETE, false);
+    f.final_result(id, at(1));
 
     assert!(f.store.auto_complete_all(at(2)).unwrap());
     assert!(!f.store.auto_complete_all(at(3)).unwrap());
@@ -139,14 +177,22 @@ fn completed_ai_todo_moves_once_and_records_a_reasoned_lane_event() {
 }
 
 #[test]
-fn only_valid_nonempty_fully_done_ai_conditions_are_eligible() {
+fn only_valid_fully_done_ai_cards_with_a_final_result_are_eligible() {
     let f = Fixture::new();
     let open = f.task("Open", Assignee::Ai, OPEN, false);
     let human = f.task("Human", Assignee::Human, COMPLETE, false);
     let draft = f.task("Draft", Assignee::Ai, COMPLETE, true);
     let ai_draft = f.ai_draft("AI draft", COMPLETE);
+    // A card that is not an AI card in Todo or Doing may refuse a result; the card must stay
+    // where it is whether or not the result was recorded.
+    for id in [human, draft, ai_draft] {
+        let _ = f.try_final_result(id, at(1));
+    }
+    f.final_result(open, at(1));
     // A card with no condition cannot be created in Todo, so empty its conditions in the file.
+    // It is still eligible: it needs only its final result.
     let none = f.task("None", Assignee::Ai, COMPLETE, false);
+    f.final_result(none, at(1));
     let stored = std::fs::read_to_string(f.path(none)).unwrap();
     let (_, history) = stored.split_once("history:").unwrap();
     std::fs::write(
@@ -155,6 +201,7 @@ fn only_valid_nonempty_fully_done_ai_conditions_are_eligible() {
     )
     .unwrap();
     let invalid = f.task("Invalid", Assignee::Ai, OPEN, false);
+    f.final_result(invalid, at(1));
     let valid = std::fs::read_to_string(f.path(invalid)).unwrap();
     let (_, history) = valid.split_once("history:").unwrap();
     std::fs::write(
@@ -165,12 +212,16 @@ fn only_valid_nonempty_fully_done_ai_conditions_are_eligible() {
 
     f.store.auto_complete_all(at(2)).unwrap();
 
-    for id in [open, human, draft, ai_draft, none, invalid] {
+    for id in [open, human, draft, ai_draft, invalid] {
         assert_ne!(
             f.store.task(&f.project, id).unwrap().task_status,
             Column::Done
         );
     }
+    assert_eq!(
+        f.store.task(&f.project, none).unwrap().task_status,
+        Column::Done
+    );
 }
 
 #[test]
@@ -189,12 +240,14 @@ fn pending_is_left_alone_then_answered_task_is_reconsidered() {
             at(2),
         )
         .unwrap();
+    f.final_result(id, at(2));
     f.store
         .ask_questions(
             &f.project,
             crate::file_store::AskInput {
                 held: false,
                 urgent: None,
+                kind: crate::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![crate::file_store::AskQuestion {
@@ -244,3 +297,4 @@ fn pending_is_left_alone_then_answered_task_is_reconsidered() {
 }
 
 mod external_edit;
+mod results;

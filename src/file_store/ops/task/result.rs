@@ -9,23 +9,27 @@
 //! bytes in order), so a retry of the same delivery finds the entry that exists and
 //! changes nothing. A save that fails writes no entry and leaves no image file.
 
-use std::fs;
+use std::path::Path;
 
 use chrono::{DateTime, Utc};
 
 use super::super::super::FileStore;
+use super::super::super::frontmatter::ResultPlan;
 use super::super::super::model::{HistoryRecord, TaskView};
 use super::super::super::reader;
-use super::super::attachment::write_image;
 use super::super::{ensure_ai_task_not_done, lock_project, save_task, stamp};
+use super::final_gate::{self, Candidate};
+use super::result_record::{
+    Source, bind_plan, history_text, published_summary, remove_files, store_images,
+};
 use super::result_text::{
-    clean_key, clean_link, clean_text, clean_title, content_key, excerpt, invalid, resolve_plan,
-    same_images,
+    clean_key, clean_link, clean_text, clean_title, content_key, invalid, same_images,
+    undelivered_plans,
 };
 use super::view;
-use crate::domain::validate_version_name;
 use crate::domain::{
-    Attachment, AttachmentInput, Draft, ProjectId, ResultKind, TaskResult, derive_result_title,
+    Actor, Attachment, AttachmentInput, Draft, ProjectId, ResultKind, TaskResult,
+    derive_result_title,
 };
 use crate::error::CliError;
 
@@ -70,6 +74,9 @@ pub struct RecordedResult {
     pub attachments: Vec<Attachment>,
     /// `false` when the key already existed and nothing was written.
     pub created: bool,
+    /// The planned results no saved result delivers yet, after this record. A final result does
+    /// not complete the task while this is not empty.
+    pub remaining_plans: Vec<ResultPlan>,
     pub task: TaskView,
 }
 
@@ -78,6 +85,10 @@ impl FileStore {
     /// archived, a draft, or Done refuses it, as for any agent change, except
     /// that a retry of a result that was already recorded succeeds quietly and
     /// the first final result and a publication record may be added to a Done task.
+    ///
+    /// A final result of an AI card that still has unmet acceptance conditions is held, not
+    /// recorded: the board files a question for the person and this returns
+    /// `FinalResultHeld` (see `final_gate`).
     pub fn add_result(
         &self,
         project: &ProjectId,
@@ -86,62 +97,62 @@ impl FileStore {
         now: DateTime<Utc>,
     ) -> Result<RecordedResult, CliError> {
         let shared = self.shared_dir();
-        let (project_dir, _lock) = lock_project(shared, project)?;
+        let (project_dir, lock) = lock_project(shared, project)?;
+        let stale = (input.kind == ResultKind::Final)
+            .then(|| final_gate::stale_question(shared, project, &project_dir, id))
+            .flatten();
+        match self.add_result_locked(project, &project_dir, id, input, now, Source::Agent) {
+            Err(CliError::FinalResultHeld {
+                id, question_id, ..
+            }) if question_id.is_empty() => {
+                drop(lock);
+                Err(self.held_after_filing(project, id, now))
+            }
+            Ok(recorded) => {
+                drop(lock);
+                if let Some(question) = stale {
+                    // The conditions were met after the question was filed: it is moot.
+                    let _ = self.withdraw_message(project, &question, Actor::Ai, now);
+                }
+                Ok(recorded)
+            }
+            other => other,
+        }
+    }
+
+    /// [`add_result`](Self::add_result) for a caller that holds the project lock.
+    pub(in crate::file_store::ops) fn add_result_locked(
+        &self,
+        project: &ProjectId,
+        project_dir: &Path,
+        id: i64,
+        input: ResultInput,
+        now: DateTime<Utc>,
+        source: Source<'_>,
+    ) -> Result<RecordedResult, CliError> {
+        let shared = self.shared_dir();
         let mut task = reader::read_task_strict(shared, project, id)?;
-        super::super::assignment::ensure_session_may_write(shared, &project_dir, &task)?;
-        let plan = match input.plan.as_deref() {
-            Some(plan_id) => Some(resolve_plan(
-                shared,
-                project,
-                id,
-                plan_id,
-                input.kind,
-                input.published.is_some(),
-            )?),
-            None => None,
-        };
-        let kind = match &plan {
-            Some(plan) if plan.is_final => ResultKind::Final,
-            _ => input.kind,
-        };
+        let _exempt = matches!(source, Source::Held(_)).then(super::super::assignment::exempt);
+        if matches!(source, Source::Agent) {
+            super::super::assignment::ensure_session_may_write(shared, project_dir, &task)?;
+        }
+        let (plan, kind) = bind_plan(shared, project, id, &task.results, &input)?;
         let plan_id = plan.as_ref().map(|p| p.id.clone());
 
         let given_summary = match (&plan, input.summary.trim().is_empty()) {
-            (Some(plan), true) => plan.content.as_str(),
+            (Some(plan), true) if input.plan.is_some() => plan.content.as_str(),
             _ => input.summary.as_str(),
         };
         let mut summary = clean_text("summary", given_summary)?;
         let link = input.link.as_deref().map(clean_link).transpose()?;
-        let published = match input.published.as_deref() {
-            Some(version) => {
-                let version = validate_version_name(version)?;
-                if link.is_none() {
-                    return Err(invalid(
-                        "link",
-                        "A publication record needs a link to what was published.",
-                    ));
-                }
-                if kind == ResultKind::Final {
-                    return Err(invalid(
-                        "final",
-                        "A publication record cannot be the final result.",
-                    ));
-                }
-                summary = format!("{PUBLISHED_PREFIX} {version}\n{summary}");
-                if summary.chars().count() > MAX_RESULT_TEXT_CHARS {
-                    return Err(invalid(
-                        "summary",
-                        &format!("A summary must be 1 to {MAX_RESULT_TEXT_CHARS} characters."),
-                    ));
-                }
-                true
-            }
-            None => false,
-        };
+        let published = input.published.is_some();
+        if let Some(version) = input.published.as_deref() {
+            summary = published_summary(version, link.as_deref(), kind, &summary)?;
+        }
         let title = match (input.title.as_deref(), &plan) {
             (Some(title), _) => clean_title(title)?,
-            (None, Some(plan)) => derive_result_title(&plan.content),
-            (None, None) => derive_result_title(&summary),
+            (None, Some(plan)) if input.plan.is_some() => derive_result_title(&plan.content),
+            (None, _) => derive_result_title(&summary),
         };
         if input.images.len() > MAX_RESULT_IMAGES {
             return Err(invalid(
@@ -151,23 +162,26 @@ impl FileStore {
         }
         let key = match input.key.as_deref() {
             Some(key) => clean_key(key)?,
+            // The key follows the plan the caller named, not one the store bound, so a retry of
+            // the same `--final` finds its record even after the plan is delivered.
             None => content_key(
                 kind,
                 &summary,
                 link.as_deref(),
                 &input.images,
-                plan_id.as_deref(),
+                input.plan.as_deref().and(plan_id.as_deref()),
             ),
         };
 
         if let Some(existing) = task.results.iter().find(|r| r.key == key) {
-            let same_image = same_images(&task, &project_dir, id, existing, &input.images);
+            let same_image = same_images(&task, project_dir, id, existing, &input.images);
+            let held_replay = matches!(source, Source::Held(_));
             if existing.kind != kind
-                || existing.plan_id != plan_id
+                || (input.plan.is_some() && existing.plan_id != plan_id)
                 || existing.summary != summary
                 || existing.link != link
                 || existing.title != title
-                || !same_image
+                || (!same_image && !held_replay)
             {
                 return Err(invalid("key", "This key was used for a different result."));
             }
@@ -181,6 +195,7 @@ impl FileStore {
                 result: existing.clone(),
                 attachments,
                 created: false,
+                remaining_plans: undelivered_plans(shared, project, id, &task.results),
                 task: view(shared, project, id)?,
             });
         }
@@ -205,7 +220,7 @@ impl FileStore {
         let late_final =
             kind == ResultKind::Final && !task.results.iter().any(|r| r.kind == ResultKind::Final);
         if !late_final && !published {
-            ensure_ai_task_not_done(&task, crate::domain::Actor::Ai)?;
+            ensure_ai_task_not_done(&task, Actor::Ai)?;
         }
         if task.draft == Some(Draft::Human) {
             return Err(CliError::TaskIsDraft { id });
@@ -218,25 +233,28 @@ impl FileStore {
         }
 
         let at = stamp(now);
-        let language = self.history_language(project, &task)?;
-        let mut written = Vec::new();
-        let mut attachments = Vec::new();
-        let owner = super::super::super::model::AttachmentOwner::Task(id);
-        for image in &input.images {
-            match write_image(shared, &project_dir, &owner, &task.attachments, image, at) {
-                Ok((metadata, path)) => {
-                    task.attachments.push(metadata.clone());
-                    attachments.push(metadata);
-                    written.push(path);
-                }
-                Err(error) => {
-                    for path in written {
-                        let _ = fs::remove_file(path);
-                    }
-                    return Err(error);
-                }
-            }
+        if kind == ResultKind::Final && !published && matches!(source, Source::Agent) {
+            let held = Candidate {
+                title: &title,
+                summary: &summary,
+                link: link.as_deref(),
+                key: &key,
+                plan: plan_id.as_deref(),
+            };
+            final_gate::hold_if_unmet(shared, project_dir, &mut task, held, &input.images, at)?;
         }
+        let language = self.history_language(project, &task)?;
+        let (attachments, written) = match source {
+            Source::Held(ids) => {
+                let kept = ids
+                    .iter()
+                    .filter_map(|a| task.attachments.iter().find(|x| x.id == *a))
+                    .cloned()
+                    .collect();
+                (kept, Vec::new())
+            }
+            Source::Agent => store_images(shared, project_dir, &mut task, &input.images, at)?,
+        };
 
         let version = task.results.iter().map(|r| r.version).max().unwrap_or(0) + 1;
         let result = TaskResult {
@@ -252,24 +270,7 @@ impl FileStore {
             at,
         }
         .with_images(attachments.iter().map(|a| a.id.clone()).collect());
-        let note = excerpt(&result.summary);
-        let (english_kind, japanese_kind) = match result.kind {
-            ResultKind::Progress => ("progress", "途中"),
-            ResultKind::Final => ("final", "最終"),
-        };
-        let (english, japanese) = match &plan_id {
-            Some(plan_id) => (
-                format!("Recorded {english_kind} result v{version} for plan {plan_id}: {note}"),
-                format!(
-                    "予定 {plan_id} の成果 v{version}（{japanese_kind}）を記録しました: {note}"
-                ),
-            ),
-            None => (
-                format!("Recorded {english_kind} result v{version}: {note}"),
-                format!("成果 v{version}（{japanese_kind}）を記録しました: {note}"),
-            ),
-        };
-        let reason = language.text(&english, &japanese).to_owned();
+        let reason = history_text(&result, plan_id.as_deref(), language);
         task.results.push(result.clone());
         task.history.push(HistoryRecord {
             at,
@@ -277,13 +278,12 @@ impl FileStore {
             by: crate::file_store::writer::by(),
         });
         task.updated_at = at;
-        if let Err(error) = save_task(shared, &project_dir, &task) {
-            for path in written {
-                let _ = fs::remove_file(path);
-            }
+        if let Err(error) = save_task(shared, project_dir, &task) {
+            remove_files(written);
             return Err(error);
         }
         Ok(RecordedResult {
+            remaining_plans: undelivered_plans(shared, project, id, &task.results),
             result,
             attachments,
             created: true,

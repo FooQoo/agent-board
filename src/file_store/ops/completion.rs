@@ -1,4 +1,5 @@
-//! Automatic completion when every valid acceptance condition is checked.
+//! Automatic completion of an AI card: its final result is recorded, every planned result is
+//! delivered, and every acceptance condition it still has is checked.
 
 use chrono::{DateTime, Utc};
 
@@ -8,10 +9,11 @@ use super::super::qa::QaIndex;
 use super::super::reader;
 use super::HistoryKind;
 use super::{Transition, lane_end, lock_project, stamp, transition_event};
-use crate::domain::{Column, ProjectId, RunState};
+use crate::domain::{Column, ProjectId, ResultKind, RunState, TaskResult};
 use crate::error::CliError;
 
-const AUTO_DONE_REASON: &str = "All acceptance conditions are complete.";
+const AUTO_DONE_REASON: &str =
+    "The final result was recorded and every planned result was delivered.";
 
 impl FileStore {
     /// Complete every eligible task in every project. Used before the serve
@@ -91,8 +93,12 @@ impl FileStore {
                 || !matches!(view.task_status, Column::Todo | Column::Doing)
                 || index.is_waiting(&view.question_ids, view.questions_error)
                 || view.acceptance_error
-                || view.acceptance.is_empty()
+                || view.result_plans_error
                 || view.acceptance.iter().any(|item| !item.done)
+                || !results_arrived(
+                    &view.results,
+                    view.result_plans.iter().map(|view| view.plan.id.as_str()),
+                )
             {
                 continue;
             }
@@ -106,12 +112,14 @@ impl FileStore {
                 Err(_) => continue,
             };
             let parsed = frontmatter::parse(&text);
+            let (plans, plans_defects) = frontmatter::result_plans_of(&text, true);
             if text.as_bytes() != markdown
                 || task.history != view.history
                 || task.planned_version != view.planned_version
                 || !parsed.defects.is_empty()
-                || parsed.acceptance.is_empty()
                 || parsed.acceptance.iter().any(|item| !item.done)
+                || !plans_defects.is_empty()
+                || !results_arrived(&task.results, plans.iter().map(|plan| plan.id.as_str()))
                 || task.assignee != crate::domain::Assignee::Ai
                 || task.external_edit
                 || task.draft.is_some()
@@ -127,10 +135,10 @@ impl FileStore {
             let event = transition_event(Transition {
                 language: self.history_language(project, &task)?,
                 kind: HistoryKind::Lane,
-                reason: Some(
-                    self.history_language(project, &task)?
-                        .text(AUTO_DONE_REASON, "すべての完了条件を達成しました。"),
-                ),
+                reason: Some(self.history_language(project, &task)?.text(
+                    AUTO_DONE_REASON,
+                    "最終の成果を記録し、予約した成果がすべて届きました。",
+                )),
                 from_task: Some(task.task_status),
                 to_task: Column::Done,
                 from_agent: Some(task.agent_status),
@@ -155,6 +163,18 @@ impl FileStore {
         }
         Ok(changed)
     }
+}
+
+/// Whether a final result is recorded and every plan in `plan_ids` is delivered by a result.
+/// A task with no plans needs only the final result.
+pub(crate) fn results_arrived<'a>(
+    results: &[TaskResult],
+    plan_ids: impl IntoIterator<Item = &'a str>,
+) -> bool {
+    results.iter().any(|r| r.kind == ResultKind::Final)
+        && plan_ids
+            .into_iter()
+            .all(|id| results.iter().any(|r| r.plan_id.as_deref() == Some(id)))
 }
 
 #[cfg(test)]

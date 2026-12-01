@@ -100,6 +100,7 @@ pub(super) async fn record_publication(
                     "task": recorded.task,
                     "result": recorded.result,
                     "created": recorded.created,
+                    "remainingPlans": recorded.remaining_plans,
                 }),
             )
         }

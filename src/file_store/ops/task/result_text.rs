@@ -159,6 +159,46 @@ pub(super) fn resolve_plan(
     Ok(plan)
 }
 
+/// The plans of the task no saved result delivers yet, in the order they are written. A task
+/// whose plans cannot be read has none to list.
+pub(super) fn undelivered_plans(
+    shared: &Path,
+    project: &ProjectId,
+    id: i64,
+    results: &[TaskResult],
+) -> Vec<ResultPlan> {
+    let Ok(text) = reader::read_body(shared, project, id) else {
+        return Vec::new();
+    };
+    let (plans, defects) = frontmatter::result_plans_of(&text, true);
+    if !defects.is_empty() {
+        return Vec::new();
+    }
+    plans
+        .into_iter()
+        .filter(|plan| {
+            !results
+                .iter()
+                .any(|r| r.plan_id.as_deref() == Some(plan.id.as_str()))
+        })
+        .collect()
+}
+
+/// The ID of the final plan a `--final` result without `--plan` delivers: the task's final plan
+/// while no saved result delivers it. `None` when the task has no final plan, or its final plan
+/// is delivered already (then the result stays without a plan, as before).
+pub(super) fn open_final_plan(
+    shared: &Path,
+    project: &ProjectId,
+    id: i64,
+    results: &[TaskResult],
+) -> Option<String> {
+    undelivered_plans(shared, project, id, results)
+        .into_iter()
+        .find(|plan| plan.is_final)
+        .map(|plan| plan.id)
+}
+
 /// Whether the images stored for `existing` are, byte for byte, the images of a new delivery.
 pub(super) fn same_images(
     task: &TaskFile,

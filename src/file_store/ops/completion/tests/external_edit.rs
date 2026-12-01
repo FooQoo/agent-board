@@ -14,6 +14,7 @@ fn start_task(f: &Fixture, title: &str) -> i64 {
             at(2),
         )
         .unwrap();
+    f.final_result(id, at(2));
     id
 }
 
@@ -21,6 +22,7 @@ fn start_task(f: &Fixture, title: &str) -> i64 {
 fn direct_task_file_updates_are_rechecked_and_existing_done_is_not_reopened() {
     let f = Fixture::new();
     let id = f.task("Edited externally", Assignee::Ai, OPEN, false);
+    f.final_result(id, at(1));
     f.replace_description(id, COMPLETE);
     assert!(f.store.auto_complete_all(at(2)).unwrap());
 
@@ -131,6 +133,7 @@ fn saving_before_the_watcher_flags_only_condition_changes() {
 fn direct_edit_in_todo_is_accepted_and_can_complete() {
     let f = Fixture::new();
     let id = f.task("Planning edit", Assignee::Ai, OPEN, false);
+    f.final_result(id, at(1));
     f.replace_description(id, &COMPLETE.replace("Second", "Revised condition"));
     assert!(f.store.auto_complete_all(at(2)).unwrap());
     assert_eq!(
