@@ -1,7 +1,8 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { resources } from './resources';
-import { BRAND, storageKey } from '../brand';
+import { storageKey } from '../brand';
+import { INTERPOLATION } from './interpolation';
 
 export const LOCALE_STORAGE_KEY = storageKey('locale');
 export type Locale = 'en' | 'ja';
@@ -34,7 +35,7 @@ void i18n.use(initReactI18next).init({
   supportedLngs: ['en', 'ja'],
   defaultNS: 'translation',
   initAsync: false,
-  interpolation: { escapeValue: false, defaultVariables: { brand: BRAND.name } },
+  interpolation: INTERPOLATION,
   returnNull: false,
 });
 

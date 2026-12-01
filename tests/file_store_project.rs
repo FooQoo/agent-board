@@ -129,7 +129,7 @@ fn a_workspace_with_the_former_format_name_is_refused_and_left_untouched() {
     let shared = root.path().join("shared");
     fs::create_dir_all(&shared).unwrap();
     let path = shared.join("workspace.json");
-    let former = concat!("agboard", "-files");
+    let former = concat!("agp", "j-files");
     let text = format!("{{\n  \"format\": \"{former}\",\n  \"formatVersion\": 1\n}}\n");
     fs::write(&path, &text).unwrap();
 

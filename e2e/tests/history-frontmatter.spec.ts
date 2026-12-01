@@ -7,7 +7,6 @@ import {
 	cliBinary,
 	cliEnv,
 	connectFixtureAgent,
-	cliOk,
 	askArgs,
 	makeHome,
 	replaceFileAtomically,

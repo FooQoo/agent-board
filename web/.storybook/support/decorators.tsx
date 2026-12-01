@@ -3,6 +3,7 @@ import { createInstance, type i18n as I18n } from 'i18next';
 import { type ReactNode, useLayoutEffect, useMemo } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
+import { INTERPOLATION } from '../../src/shared/i18n/interpolation';
 import { resources } from '../../src/shared/i18n/resources';
 import {
   selectTheme,
@@ -59,7 +60,7 @@ export function createStoryI18n(locale: StoryLocale): I18n {
     supportedLngs: ['en', 'ja'],
     defaultNS: 'translation',
     initAsync: false,
-    interpolation: { escapeValue: false },
+    interpolation: INTERPOLATION,
     returnNull: false,
   });
   return instance;
