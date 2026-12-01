@@ -27,7 +27,7 @@ test('starts in English in a Japanese browser, switches and persists without tra
   const home = mainHome();
   expect(path.isAbsolute(home)).toBe(true);
   expect(path.dirname(home)).toBe(os.tmpdir());
-  expect(home).toContain('remote-agent-project-e2e-main-');
+  expect(home).toContain('agent-board-e2e-main-');
   expect(home).not.toMatch(/Library\/Application Support\/agboard$/);
   expect(await page.evaluate(() => navigator.language)).toBe('ja-JP');
   // Nothing was saved, so the page is English whatever the browser's language is.

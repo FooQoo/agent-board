@@ -44,7 +44,7 @@ just serve        # saved board with Vite HMR and Rust watch (port 7420)
 ```
 
 - `just dev` serves sample data and updates the browser through HMR when web files change.
-- `just docs` serves the documentation site at `http://127.0.0.1:8662/remote-agent-project/`. Pass another port as an argument when needed, for example `just docs 8663`.
+- `just docs` serves the documentation site at `http://127.0.0.1:8662/agent-board/`. Pass another port as an argument when needed, for example `just docs 8663`.
 - `just storybook` serves the component and page Stories at `http://127.0.0.1:8610/`.
 - `just serve` uses the real API. It restarts the Rust server when Rust files change and serves the UI through Vite with HMR. Open `http://127.0.0.1:7420/`; the Rust API uses port 7421. The board comes from the normal location, or from `AGBOARD_HOME` if set. A Rust restart reloads the page to refresh its write token.
 - Pass other ports as arguments, for example `just dev 5174` or `just serve 7500 7501` (web port, then Rust API port).
@@ -70,16 +70,16 @@ The data area holds `shared/` (the projects as plain files), `serve.json` while 
 
 ## Demo build
 
-The demo build runs the board with the same sample data on a static site, with no server. It is the version published on the documentation site, at `/remote-agent-project/demo/`:
+The demo build runs the board with the same sample data on a static site, with no server. It is the version published on the documentation site, at `/agent-board/demo/`:
 
 ```sh
 pnpm --dir web build:demo     # writes web/dist-demo/
-pnpm --dir web preview:demo   # http://127.0.0.1:4174/remote-agent-project/demo/
+pnpm --dir web preview:demo   # http://127.0.0.1:4174/agent-board/demo/
 ```
 
 How it differs from the product build:
 
-- The pages are served from `/<repository name>/demo/`, taken from `GITHUB_REPOSITORY` and `/remote-agent-project/demo/` when it is unset. Set `AGBOARD_DEMO_BASE` (for example `AGBOARD_DEMO_BASE=/demo/`) when building to use another folder.
+- The pages are served from `/<repository name>/demo/`, taken from `GITHUB_REPOSITORY` and `/agent-board/demo/` when it is unset. Set `AGBOARD_DEMO_BASE` (for example `AGBOARD_DEMO_BASE=/demo/`) when building to use another folder.
 - The sample-data server runs in the page, behind a Service Worker (MSW) that answers `/api/` requests, the live stream, and attachment images. The worker script is emitted next to `index.html`. A browser with no Service Worker support shows a notice instead of the board.
 - The page has a fixed token and an empty build ID, so it never reloads for a new build. Reloading the page restores the sample data and opens the first-run guide again.
 - Features that need a computer are hidden: project Docs (with its buttons that open files and folders), the remote access connection, and saving pasted or dropped images.
@@ -152,13 +152,13 @@ A single command-line binary cannot carry a stapled ticket, so macOS checks the 
 
 ### Publish to Homebrew
 
-After the Release is published, `.github/workflows/homebrew-tap.yml` publishes the Formula by itself. `scripts/release/render-formula.py --tag vX.Y.Z --sums SHA256SUMS --assets <dir> --out Formula/rap.rb` renders the Formula from the published files and refuses a missing CPU, a wrong version, or a hash mismatch. The Formula selects the archive by CPU in `on_macos`, requires macOS 15 (`depends_on macos: :sequoia`), declares MIT, installs `agboard` into `bin` and the two license files into `pkgshare`, and has a `test do` block that checks `--version` and uses a temporary `AGBOARD_HOME`.
+After the Release is published, `.github/workflows/homebrew-tap.yml` publishes the Formula by itself. `scripts/release/render-formula.py --tag vX.Y.Z --sums SHA256SUMS --assets <dir> --out Formula/agboard.rb` renders the Formula from the published files and refuses a missing CPU, a wrong version, or a hash mismatch. The Formula selects the archive by CPU in `on_macos`, requires macOS 15 (`depends_on macos: :sequoia`), declares MIT, installs `agboard` into `bin` and the two license files into `pkgshare`, and has a `test do` block that checks `--version` and uses a temporary `AGBOARD_HOME`.
 
 The workflow runs when a Release is published, and skips drafts and prereleases. It does these steps in order:
 
 1. Downloads the two archives and `SHA256SUMS` of the tag with `gh release download`.
 2. Renders the Formula, then runs `scripts/release/test-formula.sh` and `ruby -c` on macOS 15.
-3. Clones `FooQoo/homebrew-tap` over SSH, copies `Formula/rap.rb`, and, only when the file changed, commits `agboard X.Y.Z` as `github-actions[bot]` and pushes it directly to the default branch.
+3. Clones `FooQoo/homebrew-tap` over SSH, copies `Formula/agboard.rb`, and, only when the file changed, commits `agboard X.Y.Z` as `github-actions[bot]` and pushes it directly to the default branch.
 
 The job runs in the `homebrew-tap` Environment, which accepts only `v*` tags and holds the secret `HOMEBREW_TAP_DEPLOY_KEY`. The secret is a read-write deploy key of the tap repository; it is written to a temporary file with mode 0600 for the push and removed at the end of the job. SSH accepts only the pinned GitHub host key. The job has `contents: read` only, and no secret appears on a command line. `release.yml` does not take part.
 

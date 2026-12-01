@@ -37,9 +37,9 @@ plugin = "agboard"
 marketplace = "agboard"
 skill = "agboard"
 # The GitHub repository, as owner/name.
-repository = "FooQoo/remote-agent-project"
+repository = "FooQoo/agent-board"
 # The Homebrew formula in the tap fooqoo/homebrew-tap.
-formula = "rap"
+formula = "agboard"
 # The identifier the macOS code signature carries.
 signing_identifier = "io.github.FooQoo.agent-board.agboard"
 # The service name of the OS keychain entry.

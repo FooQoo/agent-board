@@ -7,37 +7,38 @@ brew install fooqoo/tap/agboard
 brew upgrade fooqoo/tap/agboard
 ```
 
-`Formula/rap.rb` is generated, not edited by hand. It requires macOS 15 or
+`Formula/agboard.rb` is generated, not edited by hand. It requires macOS 15 or
 later and installs the prebuilt, signed binary from the Release of the same tag
-in FooQoo/remote-agent-project.
+in FooQoo/agent-board.
 
-## Agent Board (agboard)
+## Earlier names
 
-Agent Board was renamed to Agent Board in v2.0.0. `Formula/agboard.rb` keeps
-the last Agent Board, v1.7.0, as it was, and is no longer updated:
+`Formula/agpj.rb` keeps v2.0.0, the last release under the name Agent Project, as
+it was, and is no longer updated:
 
 ```sh
-brew install fooqoo/tap/agboard
+brew install fooqoo/tap/agpj
 ```
 
-The two formulas install different commands (`agboard` and `agboard`) and can be
-installed side by side.
+The two formulas install different commands (`agpj` and `agboard`) and can be
+installed side by side. They keep their data in different folders, so moving to
+`agboard` is a manual step; see the migration guide in the documentation.
 
 ## What this repository receives
 
 Only two files change:
 
-- `Formula/rap.rb`, rendered by `scripts/release/render-formula.py` in
-  FooQoo/remote-agent-project.
+- `Formula/agboard.rb`, rendered by `scripts/release/render-formula.py` in
+  FooQoo/agent-board.
 - This README, when the install or upgrade wording changes.
 
-Nothing else is copied from FooQoo/remote-agent-project: no archives, no scripts, no
+Nothing else is copied from FooQoo/agent-board: no archives, no scripts, no
 tokens.
 
-`Formula/rap.rb` is pushed to the default branch by the `homebrew-tap`
-workflow of FooQoo/remote-agent-project when a Release is published, using a deploy key
+`Formula/agboard.rb` is pushed to the default branch by the `homebrew-tap`
+workflow of FooQoo/agent-board when a Release is published, using a deploy key
 of this repository. Re-run it with
-`gh workflow run homebrew-tap.yml --repo FooQoo/remote-agent-project --ref vX.Y.Z`.
+`gh workflow run homebrew-tap.yml --repo FooQoo/agent-board --ref vX.Y.Z`.
 
 ## Update procedure (manual fallback)
 
@@ -52,7 +53,7 @@ The workflow normally does this. Update the Formula by hand only when all of the
 
    ```sh
    python3 scripts/release/render-formula.py --tag vX.Y.Z \
-     --sums <dir>/SHA256SUMS --assets <dir> --out Formula/rap.rb
+     --sums <dir>/SHA256SUMS --assets <dir> --out Formula/agboard.rb
    ```
 
    The command refuses a missing CPU, an archive of another version, an

@@ -21,10 +21,10 @@ name: Release build
 #    archive is never a fallback for a formal release.
 #
 # Candidate artifact contract (one artifact per target, same SHA and run):
-#   candidate-<target>/rap-<version>-<target>.tar.gz   unsigned, already stripped
+#   candidate-<target>/agboard-<version>-<target>.tar.gz   unsigned, already stripped
 #   candidate-<target>/candidate.json                       {version, target, sha, run_id, signed: false}
 # Signed artifact contract (one per target, formal path only):
-#   signed-<target>/rap-<version>-<target>.tar.gz   signed, notarized bytes
+#   signed-<target>/agboard-<version>-<target>.tar.gz   signed, notarized bytes
 #   signed-<target>/signature.json, notary.json          public facts only
 #   signed-<target>/notary-log.json                      redacted, failures only
 
@@ -189,23 +189,23 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: scripts/release/sign-macos.sh prepare
       - name: Sign
-        run: scripts/release/sign-macos.sh sign work/rap
+        run: scripts/release/sign-macos.sh sign work/agboard
       - name: Verify the signature
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: scripts/release/verify-signature.sh work/rap "${{ matrix.target }}" --json evidence/signature.json
+        run: scripts/release/verify-signature.sh work/agboard "${{ matrix.target }}" --json evidence/signature.json
       - name: Notarize and wait for Accepted
         env:
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-        run: scripts/release/notarize-macos.sh work/rap "${{ matrix.target }}" evidence
+        run: scripts/release/notarize-macos.sh work/agboard "${{ matrix.target }}" evidence
       - name: Pack the same bytes and check the archive
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           VERIFY_PORT: "9040"
         run: |
-          scripts/release/package.sh "${{ matrix.target }}" work/rap evidence
+          scripts/release/package.sh "${{ matrix.target }}" work/agboard evidence
           archive="evidence/agboard-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz"
           scripts/release/verify-artifact.sh "$archive" "${{ matrix.target }}"
           mkdir unpacked
@@ -251,7 +251,7 @@ jobs:
         run: |
           mkdir -p release/formula
           python3 scripts/release/render-formula.py --tag "v${{ needs.version.outputs.version }}" \
-            --sums release/assets/SHA256SUMS --assets release/assets --out release/formula/rap.rb
+            --sums release/assets/SHA256SUMS --assets release/assets --out release/formula/agboard.rb
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: release-assets

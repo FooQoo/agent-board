@@ -147,7 +147,7 @@ test.describe('removed documents (AC-10)', () => {
   });
 
   test('the READMEs link to the site', () => {
-    const site = 'https://fooqoo.github.io/remote-agent-project/';
+    const site = 'https://fooqoo.github.io/agent-board/';
     for (const file of ['README.md', 'README.ja.md']) {
       expect(readRepoFile(file), file).toContain(site);
     }
@@ -202,8 +202,8 @@ test.describe('contributor instructions (AC-10)', () => {
   }
 
   for (const [file, site] of [
-    ['CONTRIBUTING.md', 'https://fooqoo.github.io/remote-agent-project/dev/getting-started/setup'],
-    ['CONTRIBUTING.ja.md', 'https://fooqoo.github.io/remote-agent-project/ja/dev/getting-started/setup'],
+    ['CONTRIBUTING.md', 'https://fooqoo.github.io/agent-board/dev/getting-started/setup'],
+    ['CONTRIBUTING.ja.md', 'https://fooqoo.github.io/agent-board/ja/dev/getting-started/setup'],
   ]) {
     test(`${file} points to the contributor guide on the site`, () => {
       expect(readRepoFile(file)).toContain(site);

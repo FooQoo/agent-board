@@ -1,6 +1,6 @@
 # ブラウザのデモ
 
-ブラウザのデモは、`agboard serve`を置かずに静的サイトの上でカンバンを動かすものです。このドキュメントサイトと一緒に[`/remote-agent-project/demo/`（`remote-agent-project`はリポジトリ名）](https://fooqoo.github.io/remote-agent-project/demo/)で公開しています。画面は製品と同じもので、サーバーだけがページ内で動くサンプルデータのサーバーに置き換わっています。
+ブラウザのデモは、`agboard serve`を置かずに静的サイトの上でカンバンを動かすものです。このドキュメントサイトと一緒に[`/agent-board/demo/`（`agent-board`はリポジトリ名）](https://fooqoo.github.io/agent-board/demo/)で公開しています。画面は製品と同じもので、サーバーだけがページ内で動くサンプルデータのサーバーに置き換わっています。
 
 訪れた人には、まず[初回の案内](../../guide/quickstart.md#before-you-start-the-first-run-guide)が表示され、そのあと通常のカンバンを操作できます。このページでは、その仕組み、ビルドの方法、公開前に確かめる方法を説明します。
 
@@ -45,8 +45,8 @@ Agent Boardは、サーバーが起動するたび、つまりページを読み
 
 `web/src/app/development/mocks/browser.ts`は、最初の描画の前にワーカーを起動します。カンバンの最初のリクエストにも応答できるようにするためです。
 
-- スクリプトはMSW自身の`mockServiceWorker.js`です。`web/mock-browser.ts`が、インストール済みの`msw`パッケージから、開発サーバーでは配信し、デモのビルドでは書き出します。そのため、デモ自身のフォルダ（`/remote-agent-project/demo/mockServiceWorker.js`）に置かれ、コピーはコミットしません。ページは`import.meta.env.BASE_URL`でこれを登録するので、スコープはページのフォルダになり、GitHub Pagesに追加のヘッダーは要りません。
-- `/api/`はスコープの外のパスですが、ワーカーはページからのリクエストを横取りできます。スコープが決めるのは、ワーカーが制御するページであって、ワーカーが目にするリクエストのURLではないからです。`/remote-agent-project/demo/`の外にあるドキュメントのページは制御されないので、サイトのほかの部分にワーカーは影響しません。
+- スクリプトはMSW自身の`mockServiceWorker.js`です。`web/mock-browser.ts`が、インストール済みの`msw`パッケージから、開発サーバーでは配信し、デモのビルドでは書き出します。そのため、デモ自身のフォルダ（`/agent-board/demo/mockServiceWorker.js`）に置かれ、コピーはコミットしません。ページは`import.meta.env.BASE_URL`でこれを登録するので、スコープはページのフォルダになり、GitHub Pagesに追加のヘッダーは要りません。
+- `/api/`はスコープの外のパスですが、ワーカーはページからのリクエストを横取りできます。スコープが決めるのは、ワーカーが制御するページであって、ワーカーが目にするリクエストのURLではないからです。`/agent-board/demo/`の外にあるドキュメントのページは制御されないので、サイトのほかの部分にワーカーは影響しません。
 - ハードリロード（Shift+リロード）で読み込んだページは、次の読み込みまでワーカーに制御されません。ワーカーの起動後もページが制御されていなければ、1回だけ再読み込みします（`sessionStorage`のフラグでループを防ぎます）。
 - Service Workerに対応しないブラウザ（Firefoxのプライベートウィンドウや、安全でないオリジンのページなど）や、ワーカーへ`ReadableStream`を受け渡せないブラウザ（Safari 27より前。MSWが終わらないイベントストリームを溜め込んでしまいます）では、カンバンの代わりに短いお知らせを英語または日本語で表示します。デモに2つ目の通信路はありません。ワーカーの登録に失敗したとき（たとえばブラウザがスクリプトをブロックしたとき）は、別のお知らせ（「デモを開始できませんでした」）を表示し、カンバンは描画しません。
 
@@ -79,7 +79,7 @@ Agent Boardは、サーバーが起動するたび、つまりページを読み
 
 ## ビルドする
 
-コマンドとベースパスの指定は、[開発環境のセットアップのデモビルド](../getting-started/setup.md#demo-build)にあります。要点は、`pnpm --dir web build:demo`がベース`/remote-agent-project/demo/`向けに`web/dist-demo/`を書き出し、`AGBOARD_DEMO_BASE`でベースを変えられることです。
+コマンドとベースパスの指定は、[開発環境のセットアップのデモビルド](../getting-started/setup.md#demo-build)にあります。要点は、`pnpm --dir web build:demo`がベース`/agent-board/demo/`向けに`web/dist-demo/`を書き出し、`AGBOARD_DEMO_BASE`でベースを変えられることです。
 
 `.github/workflows/docs.yml`は、ドキュメントサイトをビルドし、デモをビルドし、`web/dist-demo/`を`docs/.vitepress/dist/demo/`にコピーします。VitePressはビルドのたびに出力フォルダーを空にするので、コピーはサイトのビルドのあとです。サイトのワークフローのそのほかの部分は[ドキュメントと画像](../docs-and-images.md#ドキュメントサイト)を参照してください。
 
@@ -97,7 +97,7 @@ cp -R web/dist-demo docs/.vitepress/dist/demo
 pnpm --dir e2e test:demo
 ```
 
-このスイート（`e2e/playwright.demo.config.ts`と`e2e/demo/`）は、`docs/.vitepress/dist/`を`vitepress preview`でポート8446（または`AGBOARD_DEMO_E2E_PORT`）から配信し、Chromiumで`/remote-agent-project/demo/`を開きます。ドキュメントサイトのスイートと同じく、カンバンがページの中にあるので、Rustのビルドも`AGBOARD_HOME`も要りません。PlaywrightはService Workerを既定で許可し、デモはワーカーがページを制御するまでカンバンを描画しないので、テストに追加の待機は要りません。Playwrightの設定に`serviceWorkers`を入れないでください。確かめる内容は次のとおりです。
+このスイート（`e2e/playwright.demo.config.ts`と`e2e/demo/`）は、`docs/.vitepress/dist/`を`vitepress preview`でポート8446（または`AGBOARD_DEMO_E2E_PORT`）から配信し、Chromiumで`/agent-board/demo/`を開きます。ドキュメントサイトのスイートと同じく、カンバンがページの中にあるので、Rustのビルドも`AGBOARD_HOME`も要りません。PlaywrightはService Workerを既定で許可し、デモはワーカーがページを制御するまでカンバンを描画しないので、テストに追加の待機は要りません。Playwrightの設定に`serviceWorkers`を入れないでください。確かめる内容は次のとおりです。
 
 - ページを開くと案内が始まり、「AI に依頼」でのサンプルの依頼の送信と質問への回答を含めて、PC幅でもスマホ幅でも最後まで進む
 - 案内のあと、カードを別のレーンにドラッグで移動できる

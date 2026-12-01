@@ -12,6 +12,11 @@ reason = "The rename rules name the earlier brands on purpose."
 paths = ["scripts/brand/"]
 
 [[allow]]
+reason = "The Homebrew formula agpj stays at v2.0.0, and the tap README and the publishing workflow say so."
+paths = [".github/workflows/homebrew-tap.yml", "tests/fixtures/release/tap-README.md"]
+names = ["agpj command", "agpj product name"]
+
+[[allow]]
 reason = "Moving: the pages and files below are moved to the new names by the documentation steps."
 paths = [
   ".github/workflows/ci.yml",

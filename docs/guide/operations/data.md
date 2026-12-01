@@ -108,13 +108,13 @@ Dry run: nothing was installed, created, or changed.
 Data directory: <home>/.agent-board
 Shared folder: <home>/.agent-board/shared
 Codex: planned
-  plugin: install version X.Y.Z from https://github.com/FooQoo/remote-agent-project.git at vX.Y.Z
+  plugin: install version X.Y.Z from https://github.com/FooQoo/agent-board.git at vX.Y.Z
   planned <home>/.codex/config.toml
     - add "<home>/.agent-board" to sandbox_workspace_write.writable_roots
   planned <home>/.codex/rules/agboard.rules
     - allow the agboard command (prefix_rule)
 Claude Code: planned
-  plugin: install version X.Y.Z from https://github.com/FooQoo/remote-agent-project.git at vX.Y.Z
+  plugin: install version X.Y.Z from https://github.com/FooQoo/agent-board.git at vX.Y.Z
   planned <home>/.claude/settings.json
     - add "<home>/.agent-board" to permissions.additionalDirectories
 ```

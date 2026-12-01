@@ -16,7 +16,7 @@ use serde_json::Value;
 use fake_agents::{FakeAgents, PLUGIN};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
-const REPOSITORY: &str = "https://github.com/FooQoo/remote-agent-project.git";
+const REPOSITORY: &str = "https://github.com/FooQoo/agent-board.git";
 
 struct Fixture {
     _tmp: tempfile::TempDir,

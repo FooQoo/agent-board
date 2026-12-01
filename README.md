@@ -4,7 +4,7 @@
 
 # Agent Board
 
-[![CI](https://github.com/FooQoo/remote-agent-project/actions/workflows/ci.yml/badge.svg)](https://github.com/FooQoo/remote-agent-project/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/FooQoo/remote-agent-project/graph/badge.svg)](https://codecov.io/gh/FooQoo/remote-agent-project)
+[![CI](https://github.com/FooQoo/agent-board/actions/workflows/ci.yml/badge.svg)](https://github.com/FooQoo/agent-board/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/FooQoo/agent-board/graph/badge.svg)](https://codecov.io/gh/FooQoo/agent-board)
 
 **Big work moves on without you driving it.**
 
@@ -16,7 +16,7 @@ Agent Board (Agent Board, the command `agboard`) was called Agent Project before
 brew install fooqoo/tap/agboard
 ```
 
-[日本語](README.ja.md) · [Try the demo](https://fooqoo.github.io/remote-agent-project/demo/) · [Usage guide](https://fooqoo.github.io/remote-agent-project/guide/) · [Contributing](CONTRIBUTING.md) · [GitHub repository](https://github.com/FooQoo/remote-agent-project)
+[日本語](README.ja.md) · [Try the demo](https://fooqoo.github.io/agent-board/demo/) · [Usage guide](https://fooqoo.github.io/agent-board/guide/) · [Contributing](CONTRIBUTING.md) · [GitHub repository](https://github.com/FooQoo/agent-board)
 
 ![Local only](https://img.shields.io/badge/data-local%20only-1f6feb)
 ![Plain files](https://img.shields.io/badge/storage-plain%20files-1f6feb)
@@ -45,7 +45,7 @@ flowchart LR
     U["You: board, phone, chat, CLI"] --> M
 ```
 
-To see it for yourself, [try the demo](https://fooqoo.github.io/remote-agent-project/demo/) in your browser, with nothing to install. It walks you through the first-run guide on sample data, and reloading the page starts it over.
+To see it for yourself, [try the demo](https://fooqoo.github.io/agent-board/demo/) in your browser, with nothing to install. It walks you through the first-run guide on sample data, and reloading the page starts it over.
 
 ## How delegation works
 
@@ -55,21 +55,21 @@ To see it for yourself, [try the demo](https://fooqoo.github.io/remote-agent-pro
 4. **You answer on the way.** The agent works through the tasks in order and stops for you only when your intent is unclear, your preference decides it, an action cannot be undone, or the work grows beyond what you asked.
 5. **You receive the result.** When the agent has verified every acceptance condition of a task and nothing is waiting on you, the task moves to Done by itself, and what was done and decided stays in its history and results.
 
-You take part in two ways. When the agent stops to ask, you answer wherever is easiest, and the answer is recorded once (human in the loop). While it works, you can watch, move a card back, check a condition, or rewrite a plan without stopping it, and the agent follows the change (human on the loop). See [The work model](https://fooqoo.github.io/remote-agent-project/guide/work-model) and the [Quickstart](https://fooqoo.github.io/remote-agent-project/guide/quickstart).
+You take part in two ways. When the agent stops to ask, you answer wherever is easiest, and the answer is recorded once (human in the loop). While it works, you can watch, move a card back, check a condition, or rewrite a plan without stopping it, and the agent follows the change (human on the loop). See [The work model](https://fooqoo.github.io/agent-board/guide/work-model) and the [Quickstart](https://fooqoo.github.io/agent-board/guide/quickstart).
 
 ## The Kanban board and Messages
 
 Agent Board has two main screens: the Kanban board and Messages. Watch the work on the Kanban board and answer the agent in Messages. With these two, the project moves on.
 
-- **The Kanban board.** The plan and the work sit in the Backlog, Todo, Doing, and Done lanes. You see at a glance how far it has come and which task is stuck, and you can step in on a card without stopping the agent. [Using the Kanban board](https://fooqoo.github.io/remote-agent-project/guide/watch/board)
-- **Messages.** The agent's questions and your requests gather in one place. Pick an option to answer, and the agent takes your answer and carries on. [Decisions](https://fooqoo.github.io/remote-agent-project/guide/delegate/decisions)
-- **Epics and progress.** An epic holds the plan and the order of its tasks, and the progress table returns the work that can move next to your agent. [Epics and progress](https://fooqoo.github.io/remote-agent-project/guide/watch/epics)
-- **Check from anywhere.** Away from your desk, open the Kanban board and Messages on your phone or tablet with remote access, watch the work, and answer the agent. [Remote access](https://fooqoo.github.io/remote-agent-project/guide/watch/remote-access)
-- **Project docs.** Open the design notes and specs in your project's `docs/` folder right from the Kanban board. In public preview. [Project docs](https://fooqoo.github.io/remote-agent-project/guide/watch/docs)
+- **The Kanban board.** The plan and the work sit in the Backlog, Todo, Doing, and Done lanes. You see at a glance how far it has come and which task is stuck, and you can step in on a card without stopping the agent. [Using the Kanban board](https://fooqoo.github.io/agent-board/guide/watch/board)
+- **Messages.** The agent's questions and your requests gather in one place. Pick an option to answer, and the agent takes your answer and carries on. [Decisions](https://fooqoo.github.io/agent-board/guide/delegate/decisions)
+- **Epics and progress.** An epic holds the plan and the order of its tasks, and the progress table returns the work that can move next to your agent. [Epics and progress](https://fooqoo.github.io/agent-board/guide/watch/epics)
+- **Check from anywhere.** Away from your desk, open the Kanban board and Messages on your phone or tablet with remote access, watch the work, and answer the agent. [Remote access](https://fooqoo.github.io/agent-board/guide/watch/remote-access)
+- **Project docs.** Open the design notes and specs in your project's `docs/` folder right from the Kanban board. In public preview. [Project docs](https://fooqoo.github.io/agent-board/guide/watch/docs)
 
 You can also answer in the chat with your agent, and the `agboard` command is what the agent and your scripts use. Plans and results are Markdown files on your machine (`EPIC.md` and `TASK.md`), with acceptance conditions and history in the frontmatter.
 
-See the [usage guide](https://fooqoo.github.io/remote-agent-project/guide/) for editing, attachments, archiving, and settings.
+See the [usage guide](https://fooqoo.github.io/agent-board/guide/) for editing, attachments, archiving, and settings.
 
 <details>
 <summary>Epic progress and mobile drawer screenshots</summary>
@@ -89,7 +89,7 @@ brew install fooqoo/tap/agboard
 agboard --version
 ```
 
-Homebrew has its own requirements, such as the Command Line Tools on some Macs; see its documentation. To build from source, see the [developer guide](https://fooqoo.github.io/remote-agent-project/dev/getting-started/setup).
+Homebrew has its own requirements, such as the Command Line Tools on some Macs; see its documentation. To build from source, see the [developer guide](https://fooqoo.github.io/agent-board/dev/getting-started/setup).
 
 ## Set up
 
@@ -101,7 +101,7 @@ cd my-project
 agboard project create "My project"
 ```
 
-`setup` creates the data folder and asks which agents you use (Codex, Claude Code, or both). It shows the plan, and after you answer `y` it installs the Agent Board plugin (the Skill and the Hook) with each agent's own plugin command, lets the agents use the shared folder, and, for Codex, trusts the plugin's hooks. It works in any folder and needs no project. `project create` binds the current folder to a project; for an existing project, run `agboard project bind "My project"`. See [Working with agents](https://fooqoo.github.io/remote-agent-project/guide/delegate/agents#set-up-your-agents).
+`setup` creates the data folder and asks which agents you use (Codex, Claude Code, or both). It shows the plan, and after you answer `y` it installs the Agent Board plugin (the Skill and the Hook) with each agent's own plugin command, lets the agents use the shared folder, and, for Codex, trusts the plugin's hooks. It works in any folder and needs no project. `project create` binds the current folder to a project; for an existing project, run `agboard project bind "My project"`. See [Working with agents](https://fooqoo.github.io/agent-board/guide/delegate/agents#set-up-your-agents).
 
 ## Start
 
@@ -111,7 +111,7 @@ agboard serve
 
 Open [http://127.0.0.1:7420/](http://127.0.0.1:7420/), select your project, and choose **Ask AI**. Agents do not need you to keep it running: a command that waits for you, and the agent hook, start the server in the background, and it stops by itself after 30 minutes without use. A server started this way opens the project's board in your browser unless a board tab is already open, and `agboard open` opens it at any time. Most board commands use `--project NAME`; `agboard progress` and hooks resolve the project from the current folder unless explicitly overridden.
 
-To check progress and answer questions from your phone, open **Settings** → **Remote connection** and connect with ngrok (your ngrok authtoken) or Tailscale (a private address on your own Tailscale network). The phone has to enter a 4-digit passcode that the board shows on your computer and that changes each time the connection starts; the full board stays on your computer. You can also start it with `NGROK_AUTHTOKEN` set and `agboard serve --monitor ngrok`, which prints the passcode. A 4-digit passcode is weaker than an account sign-in, so keep the address private; the [remote access guide](https://fooqoo.github.io/remote-agent-project/guide/watch/remote-access) explains the limits.
+To check progress and answer questions from your phone, open **Settings** → **Remote connection** and connect with ngrok (your ngrok authtoken) or Tailscale (a private address on your own Tailscale network). The phone has to enter a 4-digit passcode that the board shows on your computer and that changes each time the connection starts; the full board stays on your computer. You can also start it with `NGROK_AUTHTOKEN` set and `agboard serve --monitor ngrok`, which prints the passcode. A 4-digit passcode is weaker than an account sign-in, so keep the address private; the [remote access guide](https://fooqoo.github.io/agent-board/guide/watch/remote-access) explains the limits.
 
 ## Update
 
@@ -125,7 +125,7 @@ The plugin updates itself: when a new agent session starts and the plugin differ
 
 ## Feature stages
 
-Agent Board mixes generally available (GA) features and features in public preview. Docs, and questions and requests are in public preview and may change. GA is not a promise that nothing changes or that nothing is broken. See [Feature stages](https://fooqoo.github.io/remote-agent-project/guide/feature-stages).
+Agent Board mixes generally available (GA) features and features in public preview. Docs, and questions and requests are in public preview and may change. GA is not a promise that nothing changes or that nothing is broken. See [Feature stages](https://fooqoo.github.io/agent-board/guide/feature-stages).
 
 ## License
 
@@ -135,8 +135,8 @@ see [Third-party notices](THIRD_PARTY_NOTICES.txt).
 
 ## Documentation
 
-- [Usage guide](https://fooqoo.github.io/remote-agent-project/guide/) — browser operations, CLI examples, agent workflow, shared files, and backups.
-- [Remote access](https://fooqoo.github.io/remote-agent-project/guide/watch/remote-access) — connect a phone with ngrok or Tailscale and a passcode, what the monitor shows, and how to check it.
-- [Releases](https://github.com/FooQoo/remote-agent-project/releases) — what each published version changes.
+- [Usage guide](https://fooqoo.github.io/agent-board/guide/) — browser operations, CLI examples, agent workflow, shared files, and backups.
+- [Remote access](https://fooqoo.github.io/agent-board/guide/watch/remote-access) — connect a phone with ngrok or Tailscale and a passcode, what the monitor shows, and how to check it.
+- [Releases](https://github.com/FooQoo/agent-board/releases) — what each published version changes.
 - [The Agent Board plugin](plugins/agboard/README.md) — what `setup` installs for Claude Code and Codex, and how the hooks work.
 - [Contributing](CONTRIBUTING.md) — development and verification.

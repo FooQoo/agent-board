@@ -15,7 +15,7 @@ let work: string;
 
 test.beforeAll(async () => {
   images = await startImageServer();
-  work = mkdtempSync(path.join(os.tmpdir(), 'remote-agent-project-e2e-md-'));
+  work = mkdtempSync(path.join(os.tmpdir(), 'agent-board-e2e-md-'));
 });
 
 test.afterAll(async () => {

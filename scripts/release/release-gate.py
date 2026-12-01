@@ -6,7 +6,7 @@ Usage: release-gate.py --evidence DIR --version X.Y.Z --out DIR
 
 DIR holds one sub-directory per target (aarch64-apple-darwin and
 x86_64-apple-darwin) with signature.json, notary.json, and the final archive
-rap-<version>-<target>.tar.gz. The gate passes only when, for BOTH CPUs:
+agboard-<version>-<target>.tar.gz. The gate passes only when, for BOTH CPUs:
 
   * the signature record names the fixed identifier, a Developer ID
     Application authority, Hardened Runtime and a secure timestamp;

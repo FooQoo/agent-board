@@ -4,7 +4,7 @@
 # Usage: test-formula.sh
 #
 # Runs the generator self-test, renders the fixture SHA256SUMS and compares the
-# result byte for byte with tests/fixtures/release/rap.rb.expected, checks
+# result byte for byte with tests/fixtures/release/agboard.rb.expected, checks
 # the Ruby syntax, then builds throwaway archives and replays the Formula's
 # install and test steps on the host CPU: the binary must come out of the
 # install byte-identical, LICENSE and THIRD_PARTY_NOTICES.txt must land in
@@ -35,7 +35,7 @@ python3 -I "$render" --self-test
 
 # 2. Fixture render: exact output and Ruby syntax.
 python3 -I "$render" --tag v1.0.0 --sums "$fixtures/SHA256SUMS" --out "$work/fixture.rb"
-cmp "$work/fixture.rb" "$fixtures/rap.rb.expected" || fail "fixture render differs from rap.rb.expected"
+cmp "$work/fixture.rb" "$fixtures/agboard.rb.expected" || fail "fixture render differs from agboard.rb.expected"
 "$ruby_bin" -c "$work/fixture.rb" >/dev/null || fail "ruby -c rejected the rendered Formula"
 # `brew style` refuses a Formula that is not readable by everyone.
 mode=$(stat -c %a "$work/fixture.rb" 2>/dev/null || stat -f %Lp "$work/fixture.rb")

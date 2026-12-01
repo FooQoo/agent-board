@@ -12,7 +12,7 @@ import { withBase } from 'vitepress'
 
 Agent Board lets big work move on without you driving it. You ask AI to plan the work with **Ask AI**, move the plan to Todo so the agent starts, and answer the decisions it raises along the way. You then receive results that were checked against the acceptance conditions: when every condition of a task is verified, the task moves to Done on its own.
 
-Want to see it for yourself? [Try the demo](https://fooqoo.github.io/remote-agent-project/demo/) in your browser, with nothing to install. It opens the first-run guide on sample data, in Japanese when your browser prefers Japanese and in English otherwise. Reloading the page starts it over.
+Want to see it for yourself? [Try the demo](https://fooqoo.github.io/agent-board/demo/) in your browser, with nothing to install. It opens the first-run guide on sample data, in Japanese when your browser prefers Japanese and in English otherwise. Reloading the page starts it over.
 
 ## The problem: a long job needs someone to drive it
 
@@ -97,4 +97,4 @@ New here? Read the first four pages in order.
 | Know where files live, back them up | [Data and backups](./operations/data) |
 | Fix something that does not work | [Troubleshooting](./operations/troubleshooting) |
 
-For what the Agent Board plugin installs in Claude Code and Codex, see the [plugin guide](https://github.com/FooQoo/remote-agent-project/blob/main/plugins/agboard/README.md). If you want to change Agent Board itself, read the [developer guide](../dev/).
+For what the Agent Board plugin installs in Claude Code and Codex, see the [plugin guide](https://github.com/FooQoo/agent-board/blob/main/plugins/agboard/README.md). If you want to change Agent Board itself, read the [developer guide](../dev/).

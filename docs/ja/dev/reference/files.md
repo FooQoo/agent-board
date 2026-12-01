@@ -352,7 +352,7 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 | `provider` | 省略できる。`ngrok`（省略時の既定）か`tailscale`で、スマホがカンバンに届く方法。ほかの値はファイルを読めないものにする。 |
 | `domain` | 省略できる。エンドポイントを要求するngrokのドメインで、小文字のホスト名だけ。開始のたびに公開アドレスが同じになる。保存していないときは書かない。ホスト名でない値は、読み込み時に無視する。環境変数`AGBOARD_NGROK_DOMAIN`があるときはそちらを使い、ファイルには書かない。 |
 
-ファイルには、ngrokのトークン、スマホの合言葉、session、CSRFトークンを入れません。利用者が保存を選んだトークンは、代わりにこのPCの安全な保管場所（OSの資格情報ストア。service `remote-agent-project`、account `ngrok-authtoken`）に置きます。`monitor/config.json`はありません。
+ファイルには、ngrokのトークン、スマホの合言葉、session、CSRFトークンを入れません。利用者が保存を選んだトークンは、代わりにこのPCの安全な保管場所（OSの資格情報ストア。service `agent-board`、account `ngrok-authtoken`）に置きます。`monitor/config.json`はありません。
 
 ## 登録済みの端末
 

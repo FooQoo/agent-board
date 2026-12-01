@@ -1,5 +1,5 @@
 {
-  "name": "remote-agent-project-e2e",
+  "name": "agent-board-e2e",
   "private": true,
   "type": "module",
   "scripts": {

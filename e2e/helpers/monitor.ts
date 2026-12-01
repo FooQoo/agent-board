@@ -58,7 +58,7 @@ function writeJson(file: string, value: unknown): void {
 
 /** Build an isolated two-project file-store fixture using the real CLI and the documented shared files. */
 export function createMonitorHome(): string {
-  const home = mkdtempSync(path.join(os.tmpdir(), 'remote-agent-project-monitor-'));
+  const home = mkdtempSync(path.join(os.tmpdir(), 'agent-board-monitor-'));
   skipGuide(home);
   for (const name of ['Alpha', 'Beta', 'Empty', 'DeleteMe']) cliCatalogOk(['project', 'create', name], home);
 

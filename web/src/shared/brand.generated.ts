@@ -6,5 +6,5 @@ export const BRAND = {
   id: 'agboard',
   envPrefix: 'AGBOARD_',
   headerPrefix: 'x-agboard-',
-  repository: 'FooQoo/remote-agent-project',
+  repository: 'FooQoo/agent-board',
 } as const;

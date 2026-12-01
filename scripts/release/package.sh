@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pack a release binary into rap-<version>-<target>.tar.gz.
+# Pack a release binary into agboard-<version>-<target>.tar.gz.
 #
 # Usage: package.sh <target> <binary> <out-dir>
 #

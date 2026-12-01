@@ -8,7 +8,7 @@ Before you change behavior, read the [developer reference](../index.md) for the 
 
 - Keep source code, code comments, repository instructions, and the English README (`README.md`) in English. Localized UI resources, `README.ja.md`, `CONTRIBUTING.ja.md`, and the Japanese documentation site pages under `docs/ja/**` may use their target language; English is the source, so update the Japanese translation in the same change. All other documentation remains in English.
 - Keep implementation and tests in this repository.
-- Keep commit messages, pull request titles, descriptions, and comments free of `#<number>` references and local-only information. GitHub turns `#<number>` into a link to whatever pull request or issue has that number, which is usually unrelated, and other people cannot open files that exist only on your machine. The rule is in [AGENTS.md](https://github.com/FooQoo/remote-agent-project/blob/main/AGENTS.md#branches), and a pull request description follows the headings of the [pull request template](https://github.com/FooQoo/remote-agent-project/blob/main/.github/pull_request_template.md).
+- Keep commit messages, pull request titles, descriptions, and comments free of `#<number>` references and local-only information. GitHub turns `#<number>` into a link to whatever pull request or issue has that number, which is usually unrelated, and other people cannot open files that exist only on your machine. The rule is in [AGENTS.md](https://github.com/FooQoo/agent-board/blob/main/AGENTS.md#branches), and a pull request description follows the headings of the [pull request template](https://github.com/FooQoo/agent-board/blob/main/.github/pull_request_template.md).
 - Keep each production source file within 300 lines: `src/**/*.rs`, and `.ts` and `.tsx` under `web/src/`. Tests and styles have no limit.
   - Rust: `tests/file_size.rs` counts the lines before a file's `#[cfg(test)]` module.
   - Web UI: Biome's `noExcessiveLinesPerFile` rule in `web/biome.json` checks the files, so `pnpm --dir web check` reports them. The same command then checks the import layers and cycles of `web/src/` (see [Where the web code lives](../concepts/server-and-ui.md#where-the-web-code-lives)).
@@ -59,16 +59,16 @@ python3 scripts/brand/check.py
 
 Run `pnpm --dir web format` to apply the web formatter. To measure coverage locally, run `pnpm --dir web test:coverage` for the web UI (the report goes to `web/coverage/`) and `cargo llvm-cov nextest` for Rust ([cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) is installed with `cargo install cargo-llvm-cov --locked`).
 
-The [CI workflow](https://github.com/FooQoo/remote-agent-project/blob/main/.github/workflows/ci.yml) runs the same checks on every pull request and every push to `main`:
+The [CI workflow](https://github.com/FooQoo/agent-board/blob/main/.github/workflows/ci.yml) runs the same checks on every pull request and every push to `main`:
 
 - The brand job runs `python3 scripts/brand/generate.py --check`, which fails when a generated file (the plugin, the marketplace catalogs, `Cargo.toml`, the web brand module) disagrees with `brand.toml`, and `python3 scripts/brand/check.py`, which fails when a tracked file names an earlier brand. See [the brand](../reference/code-map.md#the-brand).
 - The Rust job runs `cargo fmt`, `cargo clippy`, and `cargo nextest run` on Linux (`ubuntu-latest`).
 - The web job runs the type checks, the linter, the unit tests, and the Storybook tests and build. It runs in the official Playwright container image, which already holds Chromium and its system libraries, so the job installs no browser.
 - The E2E build job builds the web UI and the CLI once, plus the `monitor_phone_serve` test binary the phone specs use, and uploads them as an artifact. The E2E job then runs the Playwright app suite (`pnpm --dir e2e test`) on Linux, split into five shards that run side by side in the Playwright container image. Each shard downloads the artifact and sets `AGBOARD_E2E_PREBUILT=1`, so the global setup skips the build and uses the binaries named by `AGBOARD_E2E_BINARY` and `AGBOARD_E2E_PHONE_BACKEND`; the image has no Rust toolchain. The jobs run on every pull request, on pushes to `main`, and on manual runs.
 - The image tag (`mcr.microsoft.com/playwright:v<version>-noble`, pinned by digest) must match the Playwright version in `web/package.json` and `e2e/package.json`. When you update Playwright, update the tag in both container jobs of `ci.yml` in the same change.
-- The coverage job measures the Rust tests with `cargo llvm-cov nextest` and the web unit tests with `pnpm --dir web test:coverage`, then sends both reports to [Codecov](https://codecov.io/gh/FooQoo/remote-agent-project). It reports the numbers and does not fail the run for a low coverage.
+- The coverage job measures the Rust tests with `cargo llvm-cov nextest` and the web unit tests with `pnpm --dir web test:coverage`, then sends both reports to [Codecov](https://codecov.io/gh/FooQoo/agent-board). It reports the numbers and does not fail the run for a low coverage.
 
-On a pull request, a newer commit cancels the run in progress. On `main`, a run is never cancelled; a newer push waits for it, so every merge gets a finished run. When a pull request is merged or closed, the [Cancel CI of a closed pull request](https://github.com/FooQoo/remote-agent-project/blob/main/.github/workflows/cancel-closed-pr.yml) workflow cancels its remaining CI and Release build runs, so they do not hold the runners that the run on `main` needs.
+On a pull request, a newer commit cancels the run in progress. On `main`, a run is never cancelled; a newer push waits for it, so every merge gets a finished run. When a pull request is merged or closed, the [Cancel CI of a closed pull request](https://github.com/FooQoo/agent-board/blob/main/.github/workflows/cancel-closed-pr.yml) workflow cancels its remaining CI and Release build runs, so they do not hold the runners that the run on `main` needs.
 
 Check that the Rust and web jobs pass before you merge, and run `pnpm --dir e2e test` locally when the change affects the app. When the E2E job fails, its traces are attached to the run as the `e2e-results-<shard>` artifact of the shard that failed.
 
@@ -90,7 +90,7 @@ The app suite runs its spec files on several Playwright workers at once:
 - Each worker has its own temporary data area and its own `agboard serve` on port 0. The suite uses no fixed port, so two checkouts can run it at the same time.
 - The number of workers defaults to half the CPUs. Set `AGBOARD_E2E_WORKERS`, or pass `--workers`, to change it. The tests in one file run in order on one worker, because they share that worker's board.
 - `AGBOARD_E2E_BINARY` selects a different `agboard` binary. With `AGBOARD_E2E_PREBUILT=1` (used by CI) the global setup builds nothing and requires `AGBOARD_E2E_BINARY` and `AGBOARD_E2E_PHONE_BACKEND` to name existing files. The worker fixture sets `AGBOARD_E2E_HOME` and `AGBOARD_E2E_MAIN_URL` itself; do not set them.
-- Results and traces go to `remote-agent-project-e2e-results-<checkout>` in the system's temporary directory, one folder for each checkout.
+- Results and traces go to `agent-board-e2e-results-<checkout>` in the system's temporary directory, one folder for each checkout.
 
 When you write an app spec:
 
