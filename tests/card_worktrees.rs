@@ -316,6 +316,14 @@ fn a_setup_command_runs_before_the_card_and_a_full_limit_makes_the_next_card_wai
     let settings = format!("/api/projects/{}/worktree-settings", board.project);
     let body = r#"{"setupCommand":"echo installed > installed.txt; echo setup says hi","setupTimeoutSeconds":60,"seedPaths":[]}"#;
     assert_eq!(board.server.write("PUT", &settings, Some(body)).status, 200);
+    // By default there is no limit.
+    let unset = board.server.get("/api/rap/worktree-settings");
+    assert!(unset.json()["maxWorktrees"].is_null(), "{}", unset.body);
+    assert!(
+        unset.json()["effectiveMaxWorktrees"].is_null(),
+        "{}",
+        unset.body
+    );
     let limit = board.server.write(
         "PUT",
         "/api/rap/worktree-settings",

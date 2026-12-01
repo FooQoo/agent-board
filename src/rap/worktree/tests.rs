@@ -441,11 +441,19 @@ fn unsafe_seed_paths_and_bad_settings_are_refused() {
 }
 
 #[test]
-fn the_worktree_limit_defaults_to_five_and_makes_a_card_wait() {
+fn by_default_there_is_no_worktree_limit_and_a_limit_a_person_sets_makes_a_card_wait() {
     let f = fixture();
-    assert_eq!(f.manager.store.worktree_limit().unwrap(), (None, 5));
+    assert_eq!(f.manager.store.worktree_limit().unwrap(), None);
+    for task in 20..28 {
+        f.manager
+            .ensure_worktree("p1", task, "Many", &f.repo)
+            .unwrap();
+    }
+    for task in 20..28 {
+        f.manager.remove("p1", task).unwrap();
+    }
     f.manager.store.set_worktree_limit(Some(1)).unwrap();
-    assert_eq!(f.manager.store.worktree_limit().unwrap(), (Some(1), 1));
+    assert_eq!(f.manager.store.worktree_limit().unwrap(), Some(1));
     let first = f.manager.ensure_worktree("p1", 30, "One", &f.repo).unwrap();
     let err = f
         .manager
@@ -466,6 +474,20 @@ fn the_worktree_limit_defaults_to_five_and_makes_a_card_wait() {
     assert!(!first.path.exists());
     // The card that already has its worktree is never made to wait.
     f.manager.ensure_worktree("p1", 31, "Two", &f.repo).unwrap();
+}
+
+/// Gives the fixture's repository an empty bare remote named `origin`.
+fn add_remote(f: &Fixture) -> PathBuf {
+    let remote = f.repo.parent().unwrap().join("remote.git");
+    sh(
+        f.repo.parent().unwrap(),
+        &["init", "-q", "--bare", remote.to_str().unwrap()],
+    );
+    sh(
+        &f.repo,
+        &["remote", "add", "origin", remote.to_str().unwrap()],
+    );
+    remote
 }
 
 fn commit_in(row: &Worktree, name: &str) {
@@ -546,19 +568,62 @@ fn a_restart_repairs_retries_and_reports_without_deleting() {
 }
 
 #[test]
-fn a_finished_cards_clean_worktree_is_kept_for_a_week_and_then_removed() {
-    use super::lifecycle::{CardFate, RETENTION_SECONDS};
+fn a_finished_cards_worktree_whose_branch_is_in_main_goes_at_the_next_sweep() {
+    use super::sweep::CardFate;
     let f = fixture();
+    // A card that made no commit, and one whose commit was merged into main but never pushed.
+    let empty = f
+        .manager
+        .ensure_worktree("p1", 46, "Empty", &f.repo)
+        .unwrap();
+    let merged = f
+        .manager
+        .ensure_worktree("p1", 47, "Merged", &f.repo)
+        .unwrap();
+    commit_in(&merged, "work.txt");
+    sh(
+        &f.repo,
+        &["merge", "-q", "--no-ff", "-m", "merge", &merged.branch],
+    );
+    // Its card is still running: nothing goes.
+    let busy = f
+        .manager
+        .ensure_worktree("p1", 48, "Busy", &f.repo)
+        .unwrap();
+    f.manager
+        .store
+        .set_worktree_state("p1", 48, State::InUse, None)
+        .unwrap();
+    let swept = f.manager.sweep(1000, |_, _| CardFate::Done).unwrap();
+    assert_eq!(swept.removed.len(), 2, "{swept:?}");
+    assert!(!empty.path.exists() && !merged.path.exists() && busy.path.is_dir());
+    let git = Git::new(&f.repo);
+    assert!(!git.branch_exists(&empty.branch) && !git.branch_exists(&merged.branch));
+    assert_eq!(state_of(&f, 48), State::InUse);
+}
+
+#[test]
+fn a_finished_cards_pushed_branch_that_is_not_in_main_is_kept_for_a_week_and_then_removed() {
+    use super::sweep::{CardFate, RETENTION_SECONDS};
+    let f = fixture();
+    let remote = add_remote(&f);
     let row = f
         .manager
         .ensure_worktree("p1", 50, "Done", &f.repo)
         .unwrap();
+    commit_in(&row, "work.txt");
+    sh(
+        &row.path,
+        &["push", "-q", remote.to_str().unwrap(), &row.branch],
+    );
+    sh(&f.repo, &["fetch", "-q", "origin"]);
     let done = |_: &str, _: i64| CardFate::Done;
     let first = f.manager.sweep(1000, done).unwrap();
     assert_eq!(first.retained, 1);
     let kept = f.manager.store.worktree_of("p1", 50).unwrap().unwrap();
     assert_eq!(kept.state, State::Retained);
     assert_eq!(kept.retained_until, Some(1000 + RETENTION_SECONDS));
+    assert!(kept.reason.contains("not in main"), "{}", kept.reason);
     assert!(f.manager.sweep(2000, done).unwrap().removed.is_empty());
     assert!(row.path.is_dir());
     // A card that is active again takes it back.
@@ -574,7 +639,7 @@ fn a_finished_cards_clean_worktree_is_kept_for_a_week_and_then_removed() {
 
 #[test]
 fn a_worktree_that_holds_unsaved_work_is_kept_with_its_reason_and_never_swept_away() {
-    use super::lifecycle::{CardFate, RETENTION_SECONDS};
+    use super::sweep::{CardFate, RETENTION_SECONDS};
     let f = fixture();
     let dirty = f
         .manager
@@ -602,7 +667,7 @@ fn a_worktree_that_holds_unsaved_work_is_kept_with_its_reason_and_never_swept_aw
 
 #[test]
 fn the_worktree_of_a_deleted_card_goes_only_when_it_holds_nothing() {
-    use super::lifecycle::CardFate;
+    use super::sweep::CardFate;
     let f = fixture();
     let clean = f
         .manager
@@ -619,6 +684,53 @@ fn the_worktree_of_a_deleted_card_goes_only_when_it_holds_nothing() {
     assert!(dirty.path.join("wip.txt").is_file());
     let row = f.manager.store.worktree_of("p1", 54).unwrap().unwrap();
     assert_eq!(row.state, State::Retained);
+}
+
+#[test]
+fn an_archived_cards_worktree_goes_even_with_unsaved_work_and_its_commits_stay_on_the_branch() {
+    use super::sweep::CardFate;
+    let f = fixture();
+    let dirty = f
+        .manager
+        .ensure_worktree("p1", 55, "Dirty", &f.repo)
+        .unwrap();
+    std::fs::write(dirty.path.join("wip.txt"), "x").unwrap();
+    let ahead = f
+        .manager
+        .ensure_worktree("p1", 56, "Ahead", &f.repo)
+        .unwrap();
+    commit_in(&ahead, "work.txt");
+    let report = f.manager.sweep(10, |_, _| CardFate::Archived).unwrap();
+    assert_eq!(report.removed.len(), 2, "{report:?}");
+    assert!(!dirty.path.exists() && !ahead.path.exists());
+    // The unpublished commit is not lost: its branch stays.
+    assert!(Git::new(&f.repo).branch_exists(&ahead.branch));
+    assert!(!Git::new(&f.repo).branch_exists(&dirty.branch));
+}
+
+#[test]
+fn a_worktree_locked_by_someone_else_is_kept_with_the_reason() {
+    use super::sweep::CardFate;
+    let f = fixture();
+    let row = f
+        .manager
+        .ensure_worktree("p1", 57, "Locked", &f.repo)
+        .unwrap();
+    let path = row.path.to_str().unwrap();
+    sh(&f.repo, &["worktree", "unlock", path]);
+    sh(&f.repo, &["worktree", "lock", "--reason", "mine", path]);
+    let report = f.manager.sweep(10, |_, _| CardFate::Archived).unwrap();
+    assert!(report.removed.is_empty());
+    assert!(row.path.is_dir());
+    let kept = f.manager.store.worktree_of("p1", 57).unwrap().unwrap();
+    assert_eq!(kept.state, State::Retained);
+    assert!(
+        kept.reason
+            .contains("locked by someone other than the board (mine)"),
+        "{}",
+        kept.reason
+    );
+    assert!(f.manager.remove("p1", 57).is_err());
 }
 
 #[test]

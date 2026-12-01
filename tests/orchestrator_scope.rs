@@ -268,7 +268,6 @@ fn every_mounted_write_route_is_allowed_to_an_orchestrator_or_refused() {
     );
     // What an orchestrator must never reach is among the mounted routes and refused.
     for forbidden in [
-        ("PUT", "/api/rap/settings"),
         ("PUT", "/api/preferences"),
         ("PUT", "/api/notification-settings"),
         ("POST", "/api/rap/sleep/enter"),

@@ -188,6 +188,7 @@ pub(crate) fn start(
             rank,
             provider,
             agent_id: &agent_id,
+            epic_id: Some(epic.as_str()),
             brief: Some(&build),
         },
         &choice,

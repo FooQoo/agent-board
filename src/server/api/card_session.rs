@@ -133,6 +133,8 @@ pub(crate) struct CardRun<'a> {
     pub rank: i64,
     pub provider: Provider,
     pub agent_id: &'a str,
+    /// The card's epic. A card of an epic ends at its commit: only the epic's run publishes.
+    pub epic_id: Option<&'a str>,
     /// The first message, when it is not the card's own brief (an epic's parent session).
     pub brief: Option<BriefFn<'a>>,
 }
@@ -199,37 +201,42 @@ pub(crate) fn enqueue_card_run(
                 DeliveryWay::Brief
             },
         ),
-        (None, choice) => match choice {
-            SessionChoice::Resume(_) => (
-                super::run_brief::continue_brief(
-                    run.task_id,
-                    run.title,
-                    run.description,
-                    &texts,
-                    run.project_name,
-                    publish,
-                ),
-                DeliveryWay::Resume,
-            ),
-            SessionChoice::Fresh(cause) => {
-                let handoff = match cause {
-                    Some(FreshCause::ProviderChanged { .. }) => earlier_work(state, &files, run),
-                    _ => None,
-                };
-                (
-                    super::run_brief::run_brief(
+        (None, choice) => {
+            let finish = super::run_brief::Finish::for_card(run.epic_id, publish);
+            match choice {
+                SessionChoice::Resume(_) => (
+                    super::run_brief::continue_brief(
                         run.task_id,
                         run.title,
                         run.description,
                         &texts,
-                        handoff.as_deref(),
                         run.project_name,
-                        publish,
+                        finish,
                     ),
-                    DeliveryWay::Brief,
-                )
+                    DeliveryWay::Resume,
+                ),
+                SessionChoice::Fresh(cause) => {
+                    let handoff = match cause {
+                        Some(FreshCause::ProviderChanged { .. }) => {
+                            earlier_work(state, &files, run)
+                        }
+                        _ => None,
+                    };
+                    (
+                        super::run_brief::run_brief(
+                            run.task_id,
+                            run.title,
+                            run.description,
+                            &texts,
+                            handoff.as_deref(),
+                            run.project_name,
+                            finish,
+                        ),
+                        DeliveryWay::Brief,
+                    )
+                }
             }
-        },
+        }
     };
     let contract = state.rap.store.authorize_direct_execution(
         item.id,

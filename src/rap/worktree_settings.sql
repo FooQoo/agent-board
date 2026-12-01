@@ -3,7 +3,7 @@
 ALTER TABLE board_worktrees ADD COLUMN setup_exit INTEGER;
 ALTER TABLE board_worktrees ADD COLUMN setup_log TEXT NOT NULL DEFAULT '';
 
--- One row. `max_worktrees` is NULL for the default: the execution limit plus two.
+-- One row. `max_worktrees` is NULL for the default: no limit.
 CREATE TABLE board_worktree_settings (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     max_worktrees INTEGER CHECK (max_worktrees IS NULL OR max_worktrees > 0)
