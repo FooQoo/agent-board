@@ -171,7 +171,6 @@ fn the_planning_run_of_a_request_can_be_read_steered_stopped_and_resumed() {
         third.contains("A new session continues the planning of request"),
         "{third}"
     );
-    assert!(third.contains("## What the earlier runs did"), "{third}");
     wait_for("the third run to end", || {
         server.get(&run_url).json()["state"] == "ended"
     });

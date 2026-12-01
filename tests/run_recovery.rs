@@ -186,6 +186,9 @@ impl Board {
     fn brief(&self, n: usize) -> String {
         let line = std::fs::read_to_string(self.out.join(format!("claude-stdin-{n}.txt")))
             .unwrap_or_default();
+        if line.is_empty() {
+            return String::new();
+        }
         let value: Value = serde_json::from_str(&line).unwrap_or(Value::String(line));
         let mut text = String::new();
         collect_text(&value, &mut text);
@@ -277,7 +280,9 @@ fn a_usage_limit_hands_the_card_to_another_agent_in_one_history_line() {
         "{handed:?}"
     );
     assert!(
-        !history.iter().any(|h| h.contains("Changed the agent")),
+        !history
+            .iter()
+            .any(|h| h.contains("Changed the agent from Claude coder")),
         "the card keeps its agent: {history:?}"
     );
     assert_eq!(

@@ -67,7 +67,9 @@ export function planningOf(value: unknown, run?: unknown): MessagePlan | null {
       : [],
     epicId: typeof plan.epicId === 'string' ? plan.epicId : null,
     failure: failure === 'error' || failure === 'stopped' || failure === 'empty' ? failure : null,
-    hasRun: record(run) !== null,
-    reason: typeof record(run)?.reason === 'string' ? (record(run)?.reason as string) : null,
+    ...(record(run) && {
+      hasRun: true,
+      reason: typeof record(run)?.reason === 'string' ? (record(run)?.reason as string) : null,
+    }),
   };
 }

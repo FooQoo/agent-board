@@ -164,6 +164,9 @@ impl Board {
     fn brief(&self, n: usize) -> String {
         let line = std::fs::read_to_string(self.out.join(format!("claude-stdin-{n}.txt")))
             .unwrap_or_default();
+        if line.is_empty() {
+            return String::new();
+        }
         let value: Value = serde_json::from_str(&line).unwrap_or(Value::String(line));
         let mut text = String::new();
         collect_text(&value, &mut text);
