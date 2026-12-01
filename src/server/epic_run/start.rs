@@ -4,7 +4,9 @@
 //! stopped run continues in the same worktree and the same saved session whichever cards are left.
 
 use super::brief::{CardLine, Mode, Plan, brief};
+use super::collect::collect;
 use super::facts::{Agent, Facts, gather};
+use super::progress::render;
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
@@ -13,7 +15,7 @@ use crate::file_store::validate::EpicId;
 use crate::rap::scheduler::Provider;
 use crate::rap::{RapError, RunOwner, WorkId};
 use crate::server::AppState;
-use crate::server::api::card_session::{CardRun, choose_session, enqueue_card_run};
+use crate::server::api::card_session::{CardRun, SessionChoice, choose_session, enqueue_card_run};
 use crate::server::api::card_workspace::card_workspace;
 use crate::server::api::rap_bridge::{
     RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, provider_for_tool, run_blocker,
@@ -250,12 +252,23 @@ pub(crate) fn start(
             title: facts.cards[id].title.clone(),
         })
         .collect();
+    // A session that does not know the earlier runs is told what they did; a resumed one is not.
+    let new_session = !matches!(choice, SessionChoice::Resume(_));
+    let progress = render(&collect(
+        state,
+        project,
+        &facts,
+        key,
+        &workspace,
+        new_session,
+    ));
     let plan = Plan {
         project: &project_name,
         epic_id: epic.as_str(),
         epic_name: &facts.name,
         epic_body: &facts.body,
         cards: &lines,
+        progress: &progress,
         mode: mode_for(provider),
     };
     let build = |input: &crate::server::api::card_session::BriefInput<'_>| brief(&plan, input);

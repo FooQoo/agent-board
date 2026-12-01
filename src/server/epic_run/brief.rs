@@ -32,6 +32,8 @@ pub(crate) struct Plan<'a> {
     pub epic_body: &'a str,
     /// The cards still to do, in order.
     pub cards: &'a [CardLine],
+    /// Where the run stands, as `progress::render` wrote it from the recorded facts.
+    pub progress: &'a str,
     pub mode: Mode,
 }
 
@@ -77,6 +79,9 @@ pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
     for (index, card) in plan.cards.iter().enumerate() {
         text.push_str(&format!("{}. #{} {}\n", index + 1, card.id, card.title));
     }
+    text.push('\n');
+    text.push_str(plan.progress.trim_end());
+    text.push('\n');
     text.push_str(&match &plan.mode {
         Mode::Subagents { .. } => with_subagents(project, epic_id),
         Mode::Sequential { reason } => each_card(project, reason),
@@ -231,6 +236,7 @@ mod tests {
             epic_name: "Run it",
             epic_body: "Goal: do it.\n",
             cards,
+            progress: "## Where the run stands\n\nProgress as recorded.\n",
             mode,
         }
     }
@@ -357,6 +363,19 @@ mod tests {
         let local = brief(&plan(&cards, sequential()), &input(false, false, &[]));
         assert!(!local.contains("gh pr create"));
         assert!(local.contains("Do not push or open a pull request"));
+    }
+
+    #[test]
+    fn the_brief_carries_the_progress_it_was_given_after_the_cards() {
+        let cards = cards();
+        let text = brief(&plan(&cards, sequential()), &input(false, false, &[]));
+        let list = text.find("2. #12 Last").unwrap();
+        let progress = text
+            .find("## Where the run stands\n\nProgress as recorded.")
+            .unwrap();
+        assert!(list < progress);
+        let resumed = brief(&plan(&cards, sequential()), &input(true, false, &[]));
+        assert!(resumed.contains("## Where the run stands"));
     }
 
     #[test]

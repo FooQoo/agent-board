@@ -25,6 +25,30 @@ pub(crate) struct Card {
     /// What the card's own file says to the run state rule: its acceptance conditions met, and
     /// when anything was last recorded on it.
     pub state: CardFacts,
+    /// The card's acceptance conditions as they are checked now.
+    pub conditions: Vec<Condition>,
+    /// The results the card planned, each with whether one was registered for it.
+    pub plans: Vec<PlanLine>,
+    /// How many results the card has registered, planned or not.
+    pub results: usize,
+}
+
+/// One acceptance condition of a card.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Condition {
+    pub id: String,
+    pub text: String,
+    pub done: bool,
+}
+
+/// One planned result of a card.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PlanLine {
+    pub id: String,
+    pub content: String,
+    pub condition: String,
+    pub is_final: bool,
+    pub delivered: bool,
 }
 
 pub(crate) struct Facts {
@@ -84,6 +108,27 @@ pub(crate) fn gather(
                     awaiting_answer: task.awaiting_answer,
                     agent_id: task.agent_id.clone(),
                     state: crate::rap::run_state::card_facts(task),
+                    conditions: task
+                        .acceptance
+                        .iter()
+                        .map(|item| Condition {
+                            id: item.id.clone(),
+                            text: item.text.clone(),
+                            done: item.done,
+                        })
+                        .collect(),
+                    plans: task
+                        .result_plans
+                        .iter()
+                        .map(|view| PlanLine {
+                            id: view.plan.id.clone(),
+                            content: view.plan.content.clone(),
+                            condition: view.plan.condition.clone(),
+                            is_final: view.plan.is_final,
+                            delivered: view.delivered_result_version.is_some(),
+                        })
+                        .collect(),
+                    results: task.results.len(),
                 },
             )
         })
@@ -273,6 +318,9 @@ mod tests {
                 stored: RunState::Idle,
                 last_activity: Some(100),
             },
+            conditions: Vec::new(),
+            plans: Vec::new(),
+            results: 0,
         }
     }
 

@@ -348,6 +348,22 @@ fn one_press_starts_one_session_in_one_worktree_with_every_card_in_order() {
     let at = |text: &str| brief.find(text).unwrap();
     assert!(at("Card 1") < at("Card 2") && at("Card 2") < at("Card 3"));
     assert!(brief.contains("one commit for each card"));
+    // Where the run stands comes from the recorded facts: the cards with their conditions, and the
+    // epic's own branch, which has no commits yet.
+    assert!(brief.contains("## Where the run stands"), "{brief}");
+    for (index, id) in board.cards.iter().enumerate() {
+        let line = format!(
+            "- #{id} Card {} (Todo): 0 of 1 acceptance conditions checked",
+            index + 1
+        );
+        assert!(brief.contains(&line), "{line} not in {brief}");
+    }
+    assert!(brief.contains("  - [ ] AC-1: It is done."), "{brief}");
+    assert!(brief.contains("Branch `rap/e1-run-it`"), "{brief}");
+    assert!(brief.contains("- Commits since the base: none"), "{brief}");
+    assert!(brief.contains("- Uncommitted changes: none"), "{brief}");
+    // A first run has no earlier runs to describe.
+    assert!(!brief.contains("### The earlier runs"), "{brief}");
     assert!(
         brief.contains("Do not do a card's work yourself."),
         "{brief}"
@@ -403,6 +419,12 @@ fn a_session_that_ends_early_stops_the_run_and_running_again_continues_it() {
     board.wait_for("its message", |b| {
         b.instruction(2).contains("Continue the run of epic RUN")
     });
+    // The resume carries the same plan and the progress as it is now; the saved session already
+    // holds its earlier runs, so their log is not repeated.
+    let resumed = board.instruction(2);
+    assert!(resumed.contains("## Where the run stands"), "{resumed}");
+    assert!(resumed.contains("Branch `rap/e1-run-it`"), "{resumed}");
+    assert!(!resumed.contains("### The earlier runs"), "{resumed}");
 }
 
 #[test]

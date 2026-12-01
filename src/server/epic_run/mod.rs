@@ -4,9 +4,12 @@
 //! worktree, or its log.
 
 mod api;
+mod branch;
 mod brief;
+mod collect;
 mod facts;
 mod fate;
+mod progress;
 mod start;
 mod summary;
 

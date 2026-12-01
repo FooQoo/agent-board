@@ -68,7 +68,7 @@ pub(crate) fn handoff(source: &HandoffSource<'_>) -> Option<String> {
 }
 
 /// The earlier conversation of every run of the card, newest entries kept.
-fn conversation(source: &HandoffSource<'_>) -> Option<String> {
+pub(crate) fn conversation(source: &HandoffSource<'_>) -> Option<String> {
     let runs = source
         .store
         .owner_runs(source.project, &source.owner)
