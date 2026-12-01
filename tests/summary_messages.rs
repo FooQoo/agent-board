@@ -171,6 +171,7 @@ fn a_request_is_the_agents_turn_until_it_is_accepted_or_withdrawn() {
                 &f.project,
                 SendRequestInput {
                     target: None,
+                    agent_id: None,
                     text: text.into(),
                     images: Vec::new(),
                 },

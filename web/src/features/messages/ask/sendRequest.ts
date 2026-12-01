@@ -15,7 +15,12 @@ export function buildRequestForm(
   text: string,
   attachments: readonly EditorAttachment[],
   targetTaskId?: number,
-  options: { ifAwaiting?: 'withdraw'; stop?: boolean; implement?: boolean } = {},
+  options: {
+    ifAwaiting?: 'withdraw';
+    stop?: boolean;
+    implement?: boolean;
+    agentId?: string;
+  } = {},
 ): FormData {
   const form = new FormData();
   const taken = new Set<string>();
@@ -25,6 +30,8 @@ export function buildRequestForm(
     form.append('plan', 'true');
     // Going on to implementation is only for a request with no card.
     if (options.implement) form.append('implement', 'true');
+    // The agent that plans it, only when the person chose one other than the default.
+    if (options.agentId) form.append('agentId', options.agentId);
   } else form.append('targetTaskId', String(targetTaskId));
   if (options.ifAwaiting) form.append('ifAwaiting', options.ifAwaiting);
   if (options.stop) form.append('stop', 'true');
@@ -47,6 +54,7 @@ export async function sendMessageRequest(
     ifAwaiting?: 'withdraw';
     stop?: boolean;
     implement?: boolean;
+    agentId?: string;
   },
 ): Promise<void> {
   const response = await fetch(`${projectPath(projectId)}/messages/requests`, {
@@ -59,6 +67,7 @@ export async function sendMessageRequest(
       ifAwaiting: input.ifAwaiting,
       stop: input.stop,
       implement: input.implement,
+      agentId: input.agentId,
     }),
   });
   if (response.ok) return;

@@ -102,6 +102,8 @@ struct RequestFront {
     acknowledged_at: Option<DateTime<Utc>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     plan: Option<super::plan::PlanFront>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    agent_id: Option<String>,
 }
 
 fn invalid(error: impl std::fmt::Display) -> Defect {
@@ -173,6 +175,7 @@ pub fn parse_message(id: &str, text: &str) -> Result<Message, Defect> {
                     acknowledged_at: f.acknowledged_at,
                 },
                 plan: f.plan.map(Into::into),
+                agent_id: f.agent_id,
             }))
         }
         _ => Err(defect(
@@ -222,6 +225,7 @@ pub fn render_message(message: &Message) -> Result<String, Defect> {
                 delivered_at: r.delivery.delivered_at,
                 acknowledged_at: r.delivery.acknowledged_at,
                 plan: r.plan.as_ref().map(Into::into),
+                agent_id: r.agent_id.clone(),
             }),
             &r.body,
         ),
@@ -325,11 +329,46 @@ mod tests {
             target: None,
             delivery: Delivery::default(),
             plan: None,
+            agent_id: None,
         };
         let written = render_message(&Message::Request(r.clone())).unwrap();
         assert!(!written.contains("target"));
         assert!(!written.contains("plan"));
-        assert_eq!(parse_message("Q-2", &written).unwrap(), Message::Request(r));
+        assert!(!written.contains("agentId"));
+        assert_eq!(
+            parse_message("Q-2", &written).unwrap(),
+            Message::Request(r.clone())
+        );
+
+        let chosen = Request {
+            agent_id: Some("A-2".into()),
+            ..r
+        };
+        let written = render_message(&Message::Request(chosen.clone())).unwrap();
+        assert!(written.contains("agentId: A-2"), "{written}");
+        assert_eq!(
+            parse_message("Q-2", &written).unwrap(),
+            Message::Request(chosen)
+        );
+    }
+
+    #[test]
+    fn a_note_names_no_agent() {
+        use crate::file_store::qa::check_message;
+        let at = parse_utc("2026-11-17T10:00:00Z").unwrap();
+        let note = Request {
+            id: "Q-5".into(),
+            body: "Use the new API.".into(),
+            accepted_at: None,
+            withdrawn_at: None,
+            created_at: at,
+            target: Some(3),
+            delivery: Delivery::default(),
+            plan: None,
+            agent_id: Some("A-2".into()),
+        };
+        let defect = check_message(&Message::Request(note), "Q-5").expect("a defect");
+        assert_eq!(defect.field, "agentId");
     }
 
     #[test]
@@ -378,6 +417,7 @@ mod tests {
             target: None,
             delivery: Delivery::default(),
             plan: Some(Plan::started()),
+            agent_id: None,
         };
         assert!(check_message(&Message::Request(r.clone()), "Q-4").is_none());
         let written = render_message(&Message::Request(r.clone())).unwrap();

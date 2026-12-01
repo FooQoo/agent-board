@@ -9,7 +9,10 @@ use std::time::Duration;
 use super::request_plan_detail::{CreatedByPlan, created_during};
 use crate::clock;
 use crate::domain::ProjectId;
-use crate::file_store::qa::{MessageView, Plan, PlanFailure, PlanState, RequestStatus};
+use crate::file_store::FileStore;
+use crate::file_store::qa::{
+    MessageView, Plan, PlanFailure, PlanState, RequestStatus, RequestView,
+};
 use crate::rap::EndedPlanRun;
 use crate::server::AppState;
 use crate::server::store::{refresh_index, with_files};
@@ -45,6 +48,23 @@ fn outcome(
     }
 }
 
+/// Gives the cards a plan made to the agent the request chose. A request that chose no agent
+/// leaves them with the agent they were made with. Done cards and cards a person took are left
+/// alone, and a card that cannot change keeps its agent: the plan's outcome is still recorded.
+pub(super) fn assign_plan_cards(
+    files: &FileStore,
+    project: &ProjectId,
+    request: &RequestView,
+    cards: impl IntoIterator<Item = i64>,
+) {
+    let Some(agent) = request.agent_id.as_deref() else {
+        return;
+    };
+    for id in cards {
+        let _ = files.assign_task_agent(project, id, Some(agent), clock::now());
+    }
+}
+
 /// Records the end of one run on its request. Returns whether the run is dealt with; `false`
 /// means it is looked at again at the next sweep.
 async fn record(state: &Arc<AppState>, run: &EndedPlanRun) -> bool {
@@ -76,6 +96,11 @@ async fn record(state: &Arc<AppState>, run: &EndedPlanRun) -> bool {
             return Ok(false);
         }
         let created = created_during(&files, &project, &plan_run)?;
+        let open = created
+            .tasks
+            .iter()
+            .filter(|task| task.task_status != "done");
+        assign_plan_cards(&files, &project, &request, open.map(|task| task.id));
         files.end_request_plan(&project, &id, outcome(&run, &created, ended))?;
         Ok(true)
     })

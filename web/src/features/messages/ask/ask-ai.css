@@ -137,7 +137,19 @@
   font-weight: 400;
 }
 
-.ask-ai__folded-images svg {
+/* The planning agent's name gives way after the card's title, before the choice. */
+.ask-ai__folded-agent {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ask-ai__folded-images svg,
+.ask-ai__folded-agent svg {
+  flex: none;
   width: 14px;
   height: 14px;
 }

@@ -10,6 +10,9 @@ import { useAttachmentState } from '../../../shared/ui/editor/useAttachmentState
 import { AskAiToolbar } from './AskAiToolbar';
 import { choiceKeyOf, FoldedSummary } from './FoldedSummary';
 import { ImplementChoice } from './ImplementChoice';
+import { PlanAgentChoice } from './PlanAgentChoice';
+import { usePlanAgent } from './usePlanAgent';
+import type { Agent } from '../../../shared/api/agents';
 import { PickTarget } from './PickTarget';
 import { TargetChoices } from './TargetChoices';
 import type { CardState, PickerTask } from './pickerTasks';
@@ -30,6 +33,8 @@ export interface AskAiInput {
   stop?: true;
   /** A request with no card: the planning session makes one small card and the board starts it. */
   implement?: true;
+  /** A request with no card: the agent that plans it, when the person chose one other than the default. */
+  agentId?: string;
 }
 
 /** The send button's label when it is not "Send request": a stop, or an answer to a question. */
@@ -63,6 +68,7 @@ export function AskAiDialog({
   closeGuard,
   tasks = [],
   loadQuestion,
+  loadAgents,
 }: {
   /** A modal on the board, a bottom sheet on a phone. */
   kind?: 'dialog' | 'sheet';
@@ -82,6 +88,11 @@ export function AskAiDialog({
   tasks?: readonly PickerTask[];
   /** Reads the text of an open question, shown with a card that waits on an answer. */
   loadQuestion?: (questionId: string) => Promise<string>;
+  /**
+   * Reads the project's agents, for the menu of the agent that plans a request with no card. Without
+   * it the menu is left out and the server plans with its default.
+   */
+  loadAgents?: () => Promise<Agent[]>;
 }) {
   const { t } = useTranslation();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -91,6 +102,9 @@ export function AskAiDialog({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [implement, setImplement] = useState(false);
   const card = useTarget(tasks, loadQuestion);
+  const planner = usePlanAgent(loadAgents);
+  // A request with no card waits for an agent that can plan it; a note goes to its card's agent.
+  const sendable = card.sendable && (card.target !== null || planner.ready);
   const images = useAttachmentState({ resolveStoredUrl: () => '' });
   const addImages = (files: File[]) => {
     if (!PICTURES_ALLOWED) return;
@@ -119,6 +133,7 @@ export function AskAiDialog({
     if (text.trim() === '') return t('askAi.required');
     if ([...text.trim()].length > REQUEST_LIMIT) return t('askAi.tooLong', { max: REQUEST_LIMIT });
     if (!card.sendable) return t('askAi.targetDone');
+    if (!sendable) return t('askAi.agentChoose');
     return null;
   };
   const submit = async () => {
@@ -141,6 +156,7 @@ export function AskAiDialog({
           : {}),
         ...(card.second && card.state === 'running' ? { stop: true as const } : {}),
         ...(!card.target && implement ? { implement: true as const } : {}),
+        ...(!card.target && planner.agentId ? { agentId: planner.agentId } : {}),
       });
       onClose();
     } catch (cause) {
@@ -186,7 +202,7 @@ export function AskAiDialog({
             images={images.attachments}
             error={error || notice}
             saving={saving}
-            canSend={dirty && card.sendable}
+            canSend={dirty && sendable}
             sendLabel={sendLabelOf(card.state, card.second, t)}
             folded={
               // On a phone the keyboard leaves little height: while it is up, this line stands in for
@@ -202,6 +218,7 @@ export function AskAiDialog({
                     card.target ? card.second : implement,
                   )}
                   imageCount={images.attachments.length}
+                  agentName={card.target ? null : planner.name}
                 />
               ) : undefined
             }
@@ -214,11 +231,19 @@ export function AskAiDialog({
                 onClear={card.clear}
               >
                 {!card.target && (
-                  <ImplementChoice
-                    implement={implement}
-                    disabled={saving}
-                    onChange={setImplement}
-                  />
+                  <>
+                    <ImplementChoice
+                      implement={implement}
+                      disabled={saving}
+                      onChange={setImplement}
+                    />
+                    <PlanAgentChoice
+                      state={planner.state}
+                      chosen={planner.chosen}
+                      disabled={saving}
+                      onChange={planner.setChosen}
+                    />
+                  </>
                 )}
                 <TargetChoices
                   state={card.state}

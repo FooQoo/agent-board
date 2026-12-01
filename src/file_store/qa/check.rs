@@ -127,6 +127,14 @@ fn request_defect(request: &Request) -> Option<Defect> {
     body_defect(&request.body, MAX_REQUEST_CHARS)
         .or_else(|| super::note::note_defect(request))
         .or_else(|| super::plan::plan_defect(request))
+        .or_else(|| {
+            (request.agent_id.is_some() && request.target.is_some()).then(|| {
+                defect(
+                    "agentId",
+                    "A request for a card goes to the card's agent and names no agent.",
+                )
+            })
+        })
 }
 
 /// The first defect of a message whose folder is `folder_id`.

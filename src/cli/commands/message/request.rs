@@ -43,6 +43,7 @@ pub(super) fn send(ctx: &Context, args: &MessageSendArgs) -> Result<Printed, Cli
             text,
             images,
             target: args.task,
+            agent_id: None,
         },
         ctx.clock.now(),
     )?;

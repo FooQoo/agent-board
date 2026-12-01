@@ -131,6 +131,7 @@ impl Fixture {
                 &self.project,
                 SendRequestInput {
                     target: None,
+                    agent_id: None,
                     text: text.into(),
                     images: Vec::new(),
                 },
@@ -522,6 +523,7 @@ fn a_request_keeps_its_images_next_to_it() {
             &f.project,
             SendRequestInput {
                 target: None,
+                agent_id: None,
                 text: "See ![](attachments/login.png)".into(),
                 images: vec![RequestImage {
                     name: "login.png".into(),
@@ -543,6 +545,7 @@ fn a_request_keeps_its_images_next_to_it() {
             &f.project,
             SendRequestInput {
                 target: None,
+                agent_id: None,
                 text: text.into(),
                 images,
             },

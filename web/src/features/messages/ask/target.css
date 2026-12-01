@@ -25,6 +25,58 @@
   gap: 6px;
 }
 
+/* The agent that plans a request with no card: a small menu on one row, and the reason when none can. */
+.ask-agent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ask-agent__row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--r-text2);
+  font-size: 13px;
+}
+
+.ask-agent__icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.ask-agent__label {
+  flex: none;
+}
+
+.ask-agent__select {
+  min-width: 0;
+  max-width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--r-border);
+  border-radius: 8px;
+  background: var(--r-input);
+  color: var(--r-text);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+/* A phone zooms into a field whose text is smaller than 16px when it takes the focus. */
+.ask-ai--sheet .ask-agent__select {
+  font-size: 16px;
+}
+
+.ask-agent__missing {
+  margin: 0;
+  color: var(--r-danger);
+  font-size: 13px;
+  line-height: 18px;
+}
+
 .ask-target__preview {
   margin: 0;
   font-size: 13px;

@@ -23,6 +23,8 @@ async function ownServe(): Promise<Serve> {
   if (!serve) {
     home = makeHome('stale');
     createEmptyProject(home, 'Stale Board');
+    // A request with no card needs an agent with the planning role; the first AI card registers one.
+    rapOk('Stale Board', ['add', 'Seed', '--assignee', 'ai', '--actor', 'human'], home);
     serve = await startServe(home);
   }
   return serve;

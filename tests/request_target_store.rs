@@ -66,6 +66,7 @@ impl Fixture {
                     text: text.into(),
                     images: Vec::new(),
                     target,
+                    agent_id: None,
                 },
                 Utc::now(),
             )

@@ -23,13 +23,16 @@ pub struct RequestImage {
     pub bytes: Vec<u8>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct SendRequestInput {
     /// The Markdown text of the request.
     pub text: String,
     pub images: Vec<RequestImage>,
     /// The card the request is a note for. It must exist and must not be Done.
     pub target: Option<i64>,
+    /// The agent chosen to plan a request with no target card. A request for a card goes to
+    /// the card's agent and cannot name one.
+    pub agent_id: Option<String>,
 }
 
 fn invalid(field: &str, reason: &str) -> CliError {
@@ -157,6 +160,12 @@ impl FileStore {
         if matches!(input.target, Some(id) if id < 1) {
             return Err(invalid("targetTaskId", "A card number is positive."));
         }
+        if input.agent_id.is_some() && input.target.is_some() {
+            return Err(invalid(
+                "agentId",
+                "A request for a card goes to the card's agent and names no agent.",
+            ));
+        }
 
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
@@ -185,6 +194,7 @@ impl FileStore {
             target: input.target,
             delivery: Delivery::default(),
             plan: None,
+            agent_id: input.agent_id,
         };
         let message = Message::Request(request.clone());
         if let Some(d) = check_message(&message, &id) {

@@ -95,6 +95,7 @@ async fn stop_then_note(
                 text: form.text,
                 images: form.images,
                 target: form.target,
+                agent_id: None,
             },
             crate::clock::now(),
         )
@@ -178,6 +179,7 @@ async fn note(
                 text: form.text,
                 images: form.images,
                 target: form.target,
+                agent_id: None,
             },
             crate::clock::now(),
         )?;

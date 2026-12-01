@@ -23,4 +23,6 @@ export interface ActionDialogData {
   ifAwaiting?: 'withdraw';
   stop?: boolean;
   implement?: boolean;
+  /** Ask AI, with no card: the agent that plans it, when one other than the default was chosen. */
+  agentId?: string;
 }
