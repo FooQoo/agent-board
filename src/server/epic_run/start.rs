@@ -43,22 +43,53 @@ fn refused(reason: impl Into<String>) -> StartFail {
     StartFail::Refused(reason.into())
 }
 
+/// The agent that runs the epic: the one chosen for it, or, while none is chosen, the first live
+/// agent with the execution role.
+pub(crate) struct EpicAgent {
+    pub(crate) agent: Agent,
+    pub(crate) id: Option<String>,
+    pub(crate) tool: Option<String>,
+}
+
 /// The epic's agent and the tool it runs with.
 pub(crate) fn epic_agent(
     files: &FileStore,
     project: &ProjectId,
     agent_id: Option<&str>,
-) -> Result<(Agent, Option<String>), CliError> {
-    let Some(agent_id) = agent_id else {
-        return Ok((Agent::None, None));
-    };
+) -> Result<EpicAgent, CliError> {
     let agents = files.list_agents(project)?;
-    let found = agents
-        .iter()
-        .find(|agent| agent.id == agent_id && agent.archived_at.is_none());
+    let found = match agent_id {
+        Some(id) => agents
+            .iter()
+            .find(|agent| agent.id == id && agent.archived_at.is_none()),
+        None => {
+            let first = files
+                .first_agent_with_role(project, crate::file_store::AgentRole::Execution)
+                .and_then(|first| agents.iter().find(|agent| agent.id == first));
+            let Some(first) = first else {
+                return Ok(EpicAgent {
+                    agent: Agent::None,
+                    id: None,
+                    tool: None,
+                });
+            };
+            Some(first)
+        }
+    };
+    let id = found
+        .map(|agent| agent.id.clone())
+        .or_else(|| agent_id.map(str::to_owned));
     Ok(match found.and_then(|agent| agent.tool.clone()) {
-        Some(tool) => (Agent::Ready, Some(tool)),
-        None => (Agent::Unusable, None),
+        Some(tool) => EpicAgent {
+            agent: Agent::Ready,
+            id,
+            tool: Some(tool),
+        },
+        None => EpicAgent {
+            agent: Agent::Unusable,
+            id,
+            tool: None,
+        },
     })
 }
 
@@ -94,11 +125,15 @@ pub(crate) fn start(
     let files = FileStore::open(&state.shared);
     let facts = gather(&files, project, epic)?;
     let row = state.rap.store.epic_run(project.as_str(), epic.as_str())?;
-    let agent_id = row.as_ref().and_then(|row| row.agent_id.clone());
-    let (agent, tool) = epic_agent(&files, project, agent_id.as_deref())?;
-    let (agent_id, tool) = match (agent, agent_id, tool) {
+    let stored = row.as_ref().and_then(|row| row.agent_id.clone());
+    let EpicAgent { agent, id, tool } = epic_agent(&files, project, stored.as_deref())?;
+    let (agent_id, tool) = match (agent, id, tool) {
         (Agent::Ready, Some(id), Some(tool)) => (id, tool),
-        (Agent::None, ..) => return Err(refused("This epic has no agent; choose one for it.")),
+        (Agent::None, ..) => {
+            return Err(refused(
+                "No agent can run this epic; choose one, or give an agent the execution role.",
+            ));
+        }
         _ => {
             return Err(refused(
                 "The epic's agent has no tool; choose a tool for it in settings.",
@@ -170,6 +205,15 @@ pub(crate) fn start(
     let build = |input: &crate::server::api::card_session::BriefInput<'_>| brief(&plan, input);
     let title = format!("Epic {}: {}", epic.as_str(), facts.name);
     let rank = files.task(project, anchor)?.position;
+    if stored.is_none() {
+        // The epic keeps the agent it ran with, so a later run and the epic screen show it.
+        state.rap.store.set_epic_agent(
+            project.as_str(),
+            epic.as_str(),
+            Some(&agent_id),
+            crate::clock::now().timestamp(),
+        )?;
+    }
     state.rap.store.set_epic_run_anchor(
         project.as_str(),
         epic.as_str(),

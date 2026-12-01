@@ -96,9 +96,12 @@ impl FileStore {
             id: target.id.clone(),
             name: target.name.clone(),
         };
-        let default_id = live()
-            .find(|a| a.is_execution_default)
-            .map(|a| a.id.clone());
+        let first_id = registered_agents(
+            self.shared_dir(),
+            &layout::project_dir(self.shared_dir(), project),
+        )
+        .first_with_role(AgentRole::Execution)
+        .map(|a| a.id.clone());
         let name_of = |id: &str| AgentRef {
             id: id.to_string(),
             name: agents
@@ -122,7 +125,7 @@ impl FileStore {
             let from = task
                 .agent_id
                 .clone()
-                .or_else(|| default_id.clone())
+                .or_else(|| first_id.clone())
                 .map(|id| name_of(&id));
             let mut row = EpicAssignRow {
                 id: task.id,

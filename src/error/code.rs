@@ -37,6 +37,7 @@ impl CliError {
             CliError::AgentInUse { .. } => "agent_in_use",
             CliError::AgentNotFound { .. } => "agent_not_found",
             CliError::AgentNameTaken { .. } => "agent_name_taken",
+            CliError::NoAgentForRole { .. } => "no_agent_for_role",
             CliError::HumanOnly { .. } => "human_only",
             CliError::AiOnly { .. } => "ai_only",
             CliError::OrchestratorRefused { .. } => "orchestrator_refused",

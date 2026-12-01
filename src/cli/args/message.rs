@@ -245,7 +245,7 @@ pub struct MessageSendArgs {
     /// Start a planning session for the request
     #[arg(long, conflicts_with = "task")]
     pub plan: bool,
-    /// With --plan: plan with this agent instead of the project's planning default
+    /// With --plan: plan with this agent instead of the first agent with the planning role
     #[arg(long, value_name = "A-n")]
     pub agent: Option<String>,
     /// Send the request as a note to this card's inbox (a card that is not Done)

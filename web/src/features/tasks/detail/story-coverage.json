@@ -118,13 +118,18 @@
               "interaction": true
             },
             {
-              "id": "task-detail-detailpanel--epic-first-card-run-now",
-              "states": ["first card of an epic that never ran", "Run now"],
+              "id": "task-detail-detailpanel--epic-card-run-epic",
+              "states": ["card of an epic that never ran", "Run epic"],
               "interaction": true
             },
             {
-              "id": "task-detail-detailpanel--epic-first-card-run-now-phone",
-              "states": ["Run now", "phone 320", "Japanese", "dark"],
+              "id": "task-detail-detailpanel--epic-card-run-epic-phone",
+              "states": ["Run epic", "phone 320", "Japanese", "dark"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--epic-later-card-run-epic",
+              "states": ["later card of the epic", "Run epic", "Japanese", "dark"],
               "interaction": true
             },
             {

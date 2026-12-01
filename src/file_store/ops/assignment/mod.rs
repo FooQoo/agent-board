@@ -9,8 +9,6 @@
 mod assign;
 mod board_connect;
 mod connect;
-mod default_tool;
-mod defaults;
 mod epic_assign;
 mod guard;
 mod idle;
@@ -18,7 +16,9 @@ mod model;
 mod orchestrator;
 mod orchestrator_approve;
 mod orchestrator_end;
+mod planning_agent;
 mod registry;
+mod roles;
 mod stop;
 mod store;
 
@@ -36,20 +36,20 @@ use crate::domain::{Assignee, Column, ProjectId, RunState};
 use crate::error::CliError;
 
 pub(in crate::file_store::ops) use connect::fresh_connection_locked;
-pub use default_tool::PlanningAgent;
-use defaults::{ensure_defaults_keep_roles, fill_defaults};
 pub use epic_assign::{AgentRef, EpicAssignReport, EpicAssignRow, EpicAssignState};
 pub use guard::{SessionWrites, enter_session_writes};
 pub(in crate::file_store::ops) use guard::{
-    check_session_write, check_session_write_without_touch, default_agent_id_locked,
-    ensure_session_may_write, exempt,
+    check_session_write, check_session_write_without_touch, ensure_session_may_write, exempt,
+    new_task_agent_id_locked,
 };
 pub use model::*;
 use model::{ConnectionRecord, ConnectionsFile};
 pub use orchestrator::NewOrchestrator;
 pub use orchestrator_approve::{ApprovedVia, ORCHESTRATOR_IDLE_HOURS, OrchestratorView};
+pub use planning_agent::PlanningAgent;
 pub(in crate::file_store::ops) use registry::{ensure_agent_live_locked, resolve_agent_id_locked};
-pub(crate) use registry::{registered_agents, registered_default_agent_id};
+pub(crate) use registry::{registered_agents, registered_execution_agent_id};
+pub use roles::AgentRole;
 pub(crate) use store::digest_of;
 use store::*;
 pub(in crate::file_store::ops) use store::{authorize_locked, authorize_locked_without_touch};

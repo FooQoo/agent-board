@@ -1,5 +1,6 @@
-//! Planning a request that names no card: the board starts a session of the selected agent
-//! or the planning default, which asks its questions and registers the epic and tasks in the
+//! Planning a request that names no card: the board starts a session of the selected agent, or
+//! of the first agent with the planning role, which asks its questions with `message ask` and
+//! registers the epic and tasks in the
 //! Backlog itself. The run is linked to the request, and the request's detail shows what the
 //! run created.
 
@@ -36,7 +37,8 @@ fn conflict(reason: &str) -> Response {
 /// Serializes the checks and the start of planning runs, like "Run now" does for cards.
 static PLAN_START_LOCK: Mutex<()> = Mutex::new(());
 
-/// The chosen agent or the project's planning default and the provider of its tool. The error is
+/// The agent that plans a request (the chosen one, or the first with the planning role) and the
+/// provider of its tool. The error is
 /// the response that refuses the start, with the reason.
 pub(crate) async fn plan_agent(
     state: &AppState,
@@ -69,7 +71,7 @@ pub(crate) async fn plan_agent(
             )
         } else {
             conflict(
-                "The project's planning default has no tool set; choose a tool for it in settings, then send the request again.",
+                "The agent that plans the request has no tool set; choose a tool for it in settings, then send the request again.",
             )
         }
     };
@@ -79,8 +81,8 @@ pub(crate) async fn plan_agent(
             Ok((agent_id, provider))
         }
         Ok(PlanningAgent::NoTool { .. }) => Err(no_tool()),
-        Ok(PlanningAgent::NoDefault) => Err(conflict(
-            "The project has no planning default; give an agent the planning role in settings, then send the request again.",
+        Err(crate::error::CliError::NoAgentForRole { .. }) => Err(conflict(
+            "No agent has the planning role; give an agent the planning role in settings, then send the request again.",
         )),
         Err(error) => Err(rap_error_response(&error)),
     }
@@ -100,7 +102,7 @@ pub(super) async fn plan_request(
 }
 
 /// Starts the planning run of the open request `id`. Refused with 409 when the request has a
-/// target card or is not open, when it already started a plan, when there is no planning default
+/// target card or is not open, when it already started a plan, when no agent has the planning role
 /// or its tool cannot run. A busy agent leaves the request queued.
 async fn start_existing_plan(state: &AppState, project: &ProjectId, id: &str) -> Response {
     let (pid, rid) = (project.clone(), id.to_owned());

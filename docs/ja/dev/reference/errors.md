@@ -23,6 +23,7 @@
 | `not_connected` | セッションがエージェントに接続していません。ボードが起動したセッションではないか、接続が終わっています。AIタスクへの着手とDoing以降の変更には接続が要ります。 | 1 | 403 |
 | `not_assignee` | タスクが別のエージェントまたは人のものです。 | 1 | 403 |
 | `agent_in_use` | エージェントにDoingのタスクか有効な接続が残っているため、削除できません。 | 1 | 409 |
+| `no_agent_for_role` | 作業に必要な役割を持つ有効なエージェントがいません（「No agent has the planning role.」または「No agent has the execution role.」）。設定でエージェントにその役割を付けてください。 | 1 | 409 |
 | `agent_not_found` | このIDの有効なエージェントがありません。 | 1 | 404 |
 | `agent_name_taken` | プロジェクトの別の有効なエージェントが同じ名前です。 | 1 | 409 |
 | `task_not_draft` | 下書きでないタスクへのWebの編集。 | 1 | 409 |

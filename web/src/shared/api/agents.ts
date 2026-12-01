@@ -36,10 +36,6 @@ export interface Agent {
   maxSessions: number;
   /** The tool that runs this agent's tasks; `null` while none is chosen. */
   tool: AgentTool | null;
-  /** The agent plans a request when none is chosen. */
-  isPlanningDefault: boolean;
-  /** The agent runs a card that names none. */
-  isExecutionDefault: boolean;
   archivedAt: string | null;
   connection: { id: string } | null;
 }

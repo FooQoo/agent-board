@@ -32,7 +32,7 @@ function addTask(project: string, title: string, ...flags: string[]): number {
   return added.task.id as number;
 }
 
-/** Gives the project's default agent a tool, as the Agents settings do. */
+/** Gives the project's agents a tool, as the Agents settings do. */
 function giveTool(project: string) {
   const file = path.join(workspace(project, home).folder, 'agents.json');
   const agents = JSON.parse(readFileSync(file, 'utf8'));

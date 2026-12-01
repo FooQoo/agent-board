@@ -97,13 +97,9 @@ async function call(
 export const fetchRun = (projectId: string, epicId: string) =>
   call('GET', `${epicPath(projectId, epicId)}/run`);
 
-/** One press of "Run now": starts the run, or continues the stopped one's saved session. */
+/** One press of "Run epic" on a card: starts the run of the card's epic. */
 export const startRun = (projectId: string, epicId: string) =>
   call('POST', `${epicPath(projectId, epicId)}/run`);
-
-/** Stops the parent session; pressing "Run now" again continues it. */
-export const stopRun = (projectId: string, epicId: string) =>
-  call('POST', `${epicPath(projectId, epicId)}/run/stop`);
 
 /** Assigns the epic's one agent, or takes it away with `null`. */
 export const setEpicAgent = (projectId: string, epicId: string, agentId: string | null) =>

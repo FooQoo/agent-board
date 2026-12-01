@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { saveAgent, saveDefaults } from './api';
+import { prepareFirstAgent, saveAgent } from './api';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -9,8 +9,6 @@ const agent = {
   roles: { planning: false, execution: true },
   tool: 'codex',
   maxSessions: 3,
-  isPlanningDefault: false,
-  isExecutionDefault: false,
   archivedAt: null,
   connection: null,
 };
@@ -63,15 +61,13 @@ it('fails a save that the server refuses', async () => {
   ).rejects.toThrow('bad tool');
 });
 
-it('sets a default with a PUT and keeps the live agents of the answer', async () => {
-  const archived = { ...agent, id: 'A-3', archivedAt: '2026-11-30T00:00:00Z' };
-  const fetcher = vi.fn().mockResolvedValue(Response.json({ agents: [agent, archived] }));
+it('prepares the first agent with a POST', async () => {
+  const fetcher = vi.fn().mockResolvedValue(Response.json({ agentId: 'A-1' }));
   vi.stubGlobal('fetch', fetcher);
 
-  await expect(saveDefaults('project-a', { execution: 'A-2' })).resolves.toEqual([agent]);
+  await prepareFirstAgent('project-a');
   expect(fetcher).toHaveBeenCalledWith(
-    '/api/projects/project-a/agents/defaults',
-    expect.objectContaining({ method: 'PUT' }),
+    '/api/projects/project-a/agents/first',
+    expect.objectContaining({ method: 'POST' }),
   );
-  expect(JSON.parse(fetcher.mock.calls[0]?.[1].body)).toEqual({ execution: 'A-2' });
 });

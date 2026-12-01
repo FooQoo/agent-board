@@ -116,7 +116,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
         &cli_plan_args("No planner", "Add an export feature.", &[]),
     );
     assert_ne!(code, 0);
-    assert!(err.contains("no planning default"), "{err}");
+    assert!(err.contains("planning role"), "{err}");
     let no_plan = json_ok(
         &home,
         &[
@@ -134,7 +134,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
         "{no_plan}"
     );
 
-    // 1. No tool on the planning default: refused with a reason, and nothing is saved.
+    // 1. No tool on the planning agent: refused with a reason, and nothing is saved.
     let refused = send_plan(&server, &pid, "Add an export feature.");
     assert_eq!(refused.status, 409, "{}", refused.body);
     assert!(
@@ -148,7 +148,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     ));
     assert_eq!(listed.json()["messages"].as_array().unwrap().len(), 0);
 
-    // 2. The CLI starts the plan using the planning default and saves the request's image.
+    // 2. The CLI starts the plan with the planning agent and saves the request's image.
     let agent = store.list_agents(&project).unwrap().remove(0);
     store
         .update_agent(&project, &agent.id, None, None, Some("claude-code"), None)
@@ -257,8 +257,8 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
         1
     );
 
-    // 5. An explicit agent can run a plan even when the planning default has no tool.
-    let other = store
+    // 5. An explicit agent can run a plan even when the agent with the planning role has no tool.
+    store
         .register_agent(
             &project,
             "Other planner",
@@ -268,8 +268,19 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
         )
         .unwrap();
     store
-        .set_default_agents(&project, Some(&other.id), None)
+        .update_agent(
+            &project,
+            &agent.id,
+            None,
+            Some(AgentRoles::NONE),
+            None,
+            None,
+        )
         .unwrap();
+    assert!(matches!(
+        store.planning_agent(&project).unwrap(),
+        remote_agent_project::file_store::PlanningAgent::NoTool { .. }
+    ));
     let started = json_ok(
         &home,
         &cli_plan_args(

@@ -26,8 +26,6 @@ const agent = (tool: 'codex' | null) => ({
   roles: { planning: false, execution: true },
   tool,
   maxSessions: 3,
-  isPlanningDefault: false,
-  isExecutionDefault: false,
   archivedAt: null,
   connection: null,
 });

@@ -12,7 +12,7 @@ Open **Settings → Agents** to register agents with a name and a tool. The list
 
 Each AI card shows the assigned agent's icon. Open the card and choose the agent's name to see the other agents. On a PC, the choices appear in a menu. On a phone, they appear in a bottom sheet. Choose the agent who should take over. The card stays in its lane. If it was running, it goes back to waiting for the new agent.
 
-If the project has no execution default agent yet, **Set up default agent** creates the first agent, with both the planning and execution roles. Existing AI cards without an explicit assignment then use it, because a card that names no agent goes to the execution default.
+If the project has no agent at all, **Set up an agent** creates the first agent, with both the planning and execution roles, so you can work on the project’s AI cards. Existing AI cards without an explicit assignment then use it, because a card that names no agent goes to the first agent with the execution role.
 
 ## Add work
 
@@ -90,9 +90,9 @@ Drag a task to another column to move it. The move is made at once, with no conf
 
 Moving a card never starts anything by itself. When you move one card from the Backlog to Todo, or from the Backlog, Todo, or Done to Doing, yourself, with a drag, a swipe, a plan's **Send to Todo** button, or the send bar for a single picked card, and its agent could run it right now, a question appears: **Start the assigned agent now?** with **Yes** and **No**. **Yes** starts the agent exactly as **Run now** does, with the same refusals, and a refusal shows as a short notice. **No**, or closing the question, leaves the card where you moved it and starts nothing. The question does not appear when the card is not an AI card or is a draft, when its agent has no tool, when work for the card is already waiting or running, when you send several cards or an epic's cards at once, or when you move a card back to Todo, from Doing or Done.
 
-When **Run now**, **Yes** in that question, or an epic's **Run in order** launches the agent of a card, the board moves the card from Todo to Doing and shows it Running, with one history entry. A queued card stays in Todo until its agent is launched, and when the run ends the card stays in Doing as Paused. See [Choose the tool of an agent](../delegate/agents#choose-the-tool).
+When **Run now**, **Yes** in that question, or an epic's **Run epic** launches the agent of a card, the board moves the card from Todo to Doing and shows it Running, with one history entry. A queued card stays in Todo until its agent is launched, and when the run ends the card stays in Doing as Paused. See [Choose the tool of an agent](../delegate/agents#choose-the-tool).
 
-On a card of an epic, the button in the card's details can read **Run now** and start the whole epic, and a card that waits for an earlier card can still run out of order from its log. See [Start from a card](./epics#start-from-a-card).
+On a card of an epic, the button in the card's details reads **Run epic** until the epic has run, and starts the whole epic, and a card that waits for an earlier card can still run out of order from its log. See [Start from a card](./epics#start-from-a-card).
 
 If an agent or another browser moved the task after the board last showed it, the move is not made. The card goes back to the column it was in (the one it is in now), and a short notice names that column. If the move fails for any other reason, the card also goes back and a notice says it stays where it was. Drag it again to move it from there.
 

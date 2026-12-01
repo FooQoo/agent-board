@@ -10,8 +10,6 @@ const agent = (id: string, name: string): Agent => ({
   roles: { planning: false, execution: true },
   tool: 'claude-code',
   maxSessions: 3,
-  isPlanningDefault: false,
-  isExecutionDefault: false,
   archivedAt: null,
   connection: null,
 });
@@ -24,8 +22,6 @@ const meta = {
     agents: [agent('A-1', 'Planner'), agent('A-2', 'Coder')],
     busy: false,
     error: null,
-    onStart: fn(),
-    onStop: fn(),
     onAgent: fn(),
   },
 } satisfies Meta<typeof EpicRunControl>;
@@ -40,17 +36,16 @@ const stopped = (kind: string, taskId: number | null) => ({
   stop: { kind, taskId, message: kind },
 });
 
-/** An epic with an agent that has not run: "Run now", pressed once, with no confirmation. */
+/** An epic that has not run: only its agent shows. The run starts from a card's Run epic button. */
 export const Idle: Story = {
-  play: async ({ canvasElement, args }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('button', { name: 'Run now' }));
-    await expect(args.onStart).toHaveBeenCalledTimes(1);
+    await expect(canvas.queryByRole('button')).not.toBeInTheDocument();
     await expect(canvas.queryByRole('status')).not.toBeInTheDocument();
   },
 };
 
-/** The epic's one agent is chosen beside the button; the cards of the epic take it over. */
+/** The epic's one agent is chosen here; the cards of the epic take it over. */
 export const ChooseAgent: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
@@ -59,27 +54,35 @@ export const ChooseAgent: Story = {
   },
 };
 
-/** An epic with no agent cannot run: the button is disabled and the line says why. */
+/** No agent is chosen: the first agent with the execution role runs the epic. */
+export const AgentNotSet: Story = {
+  args: { run: { ...NO_RUN } },
+  play: async ({ canvasElement }) => {
+    const select = within(canvasElement).getByRole('combobox', { name: 'Agent' });
+    await expect(select).toHaveDisplayValue('Not set (first execution agent)');
+  },
+};
+
+/** No agent can run the epic: the line says why. */
 export const NoAgent: Story = {
   args: {
     run: { ...NO_RUN, stop: { kind: 'no_agent', taskId: null, message: 'no agent' } },
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByRole('button', { name: 'Run now' })).toBeDisabled();
-    await expect(canvas.getByRole('status')).toHaveTextContent('Choose an agent for this epic');
+    await expect(within(canvasElement).getByRole('status')).toHaveTextContent(
+      'No agent can run this epic',
+    );
   },
 };
 
-/** While it goes, the same button stops the run and the line names the card being done. */
+/** While it goes, the line names the card being done and the agent cannot change. */
 export const Running: Story = {
   args: { run: { ...NO_RUN, agentId: 'A-2', state: 'running', currentTaskId: 12 } },
-  play: async ({ canvasElement, args }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('status')).toHaveTextContent('Working on card #12');
     await expect(canvas.getByRole('combobox', { name: 'Agent' })).toBeDisabled();
-    await userEvent.click(canvas.getByRole('button', { name: 'Stop the run' }));
-    await expect(args.onStop).toHaveBeenCalledTimes(1);
+    await expect(canvas.queryByRole('button', { name: /Stop/ })).not.toBeInTheDocument();
   },
 };
 
@@ -92,13 +95,13 @@ export const WithLog: Story = {
   },
 };
 
-/** A card waits for an answer: the run stopped, and the button continues the same session. */
+/** A card waits for an answer: the run stopped, and the line says where. */
 export const StoppedForQuestion: Story = {
   args: { run: stopped('question', 12) },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByRole('status')).toHaveTextContent('card #12 waits for an answer');
-    await expect(canvas.getByRole('button', { name: 'Continue the run' })).toBeEnabled();
+    await expect(within(canvasElement).getByRole('status')).toHaveTextContent(
+      'card #12 waits for an answer',
+    );
   },
 };
 
@@ -143,9 +146,9 @@ export const Sequential: Story = {
 export const NothingLeft: Story = {
   args: { run: { ...NO_RUN, stop: { kind: 'nothing_left', taskId: null, message: 'none' } } },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByRole('status')).toHaveTextContent('no card is left to run');
-    await expect(canvas.getByRole('button', { name: 'Run now' })).toBeDisabled();
+    await expect(within(canvasElement).getByRole('status')).toHaveTextContent(
+      'no card is left to run',
+    );
   },
 };
 
@@ -157,39 +160,39 @@ export const StoppedByPerson: Story = {
   },
 };
 
-/** A start the server refused shows its reason and leaves the button usable. */
-export const StartFailed: Story = {
-  args: { error: 'The epic was not found.' },
+/** A change of agent the server refused shows its reason. */
+export const AgentChangeFailed: Story = {
+  args: { error: 'Agent A-9 is not a live agent of this project.' },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole('status')).toHaveTextContent(
-      'The epic was not found.',
-    );
+    await expect(within(canvasElement).getByRole('status')).toHaveTextContent('not a live agent');
   },
 };
 
-/** The button is disabled while a press is being sent. */
+/** The agent cannot change while a choice is being sent. */
 export const Busy: Story = {
   args: { busy: true },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole('button', { name: 'Run now' })).toBeDisabled();
+    await expect(within(canvasElement).getByRole('combobox', { name: 'Agent' })).toBeDisabled();
   },
 };
 
-/** The Japanese labels and reasons. */
+/** The Japanese labels and reasons, in the dark theme. */
 export const Japanese: Story = {
-  globals: { locale: 'ja' },
-  args: { run: stopped('question', 12) },
+  globals: { locale: 'ja', mode: 'dark' },
+  args: { run: { ...stopped('question', 12), agentId: null } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole('button', { name: '実行を続ける' })).toBeVisible();
     await expect(canvas.getByRole('status')).toHaveTextContent('カード #12 が回答を待っています');
-    await expect(canvas.getByRole('combobox', { name: '担当エージェント' })).toBeVisible();
+    const select = canvas.getByRole('combobox', { name: '担当エージェント' });
+    await expect(select).toHaveDisplayValue('未設定(最初の実行エージェント)');
+    await expect(canvas.queryByRole('button')).not.toBeInTheDocument();
   },
 };
 
-/** A narrow column wraps the agent, the button, and the line. */
+/** A narrow column wraps the agent and the line. */
 export const Narrow: Story = {
   args: { run: stopped('failed', 13) },
+  globals: { width: 'phone-320' },
   decorators: [
     (Story) => (
       <div style={{ width: 240 }}>

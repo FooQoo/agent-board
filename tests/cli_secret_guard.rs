@@ -60,7 +60,7 @@ fn the_cli_secret_only_opens_planning_a_request() {
     let listed = server.get(&format!("/api/projects/{project}/messages?status=all"));
     assert_eq!(listed.json()["messages"].as_array().unwrap().len(), 0);
 
-    // Planning passes the guard; the demo project's planning default has no tool, so the route
+    // Planning passes the guard; the demo project's planning agent has no tool, so the route
     // itself refuses it with the reason.
     let planned = send(&secret, &[("text", "Plan it."), ("plan", "true")]);
     assert_eq!(planned.status, 409, "{}", planned.body);

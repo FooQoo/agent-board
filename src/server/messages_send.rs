@@ -21,7 +21,7 @@ pub(crate) struct RequestForm {
     pub images: Vec<RequestImage>,
     /// Start the planning session of a request that has no card.
     pub plan: bool,
-    /// Override the planning default for this request.
+    /// With `plan`: the agent that plans, instead of the first agent with the planning role.
     pub agent_id: Option<String>,
     /// With `plan`: the planning session makes one small card in Todo and the board starts it.
     pub implement: bool,

@@ -91,7 +91,7 @@ test('a person can register an agent and reassign a Doing card on PC and phone',
   expect(taskState.task).toMatchObject({ taskStatus: 'doing', agentId: 'A-1' });
 });
 
-test('an existing card can use a default agent set up in Settings', async ({ page }) => {
+test('an existing card can use the first agent set up in Settings', async ({ page }) => {
   const project = existingProject;
   const { task } = JSON.parse(
     cli(project, 'add', 'Existing AI card', '--assignee', 'ai', '--actor', 'human', '--json').stdout,
@@ -106,8 +106,8 @@ test('an existing card can use a default agent set up in Settings', async ({ pag
   await openHeaderItem(page, 'Settings');
   await page.getByRole('region', { name: 'Agents', exact: true }).getByRole('button', { name: 'Manage' }).click();
   const settings = page.getByRole('dialog', { name: 'Agents', exact: true });
-  // Reading the project gives a card without an agent the default agent, so nothing needs setting up.
-  await expect(settings.getByRole('button', { name: 'Set up default agent' })).toBeHidden();
+  // Reading the project gives a project without an agent its first agent, so nothing needs setting up.
+  await expect(settings.getByRole('button', { name: 'Set up an agent' })).toBeHidden();
   await expect(settings.getByRole('listitem').getByText('Agent', { exact: true })).toBeVisible();
   await expect(settings.getByRole('button', { name: 'Connect', exact: true })).toBeHidden();
   connectFixtureAgent(home, project);

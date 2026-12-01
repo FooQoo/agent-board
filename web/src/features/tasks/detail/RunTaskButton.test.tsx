@@ -24,8 +24,6 @@ const agent = (id: string, tool: 'codex' | 'claude-code' | null) => ({
   roles: { planning: false, execution: true },
   tool,
   maxSessions: 3,
-  isPlanningDefault: false,
-  isExecutionDefault: false,
   archivedAt: null,
   connection: null,
 });
@@ -54,7 +52,7 @@ function stubEpic(run: Record<string, unknown>, started?: Record<string, unknown
     if (path.endsWith('/epics/E-1/run')) {
       if (init?.method === 'POST') {
         return started === undefined
-          ? Response.json({ error: 'This epic has no agent; choose one for it.' }, { status: 409 })
+          ? Response.json({ error: 'No agent can run this epic.' }, { status: 409 })
           : Response.json(epicRun(started), { status: 202 });
       }
       return Response.json(epicRun(run));
@@ -80,10 +78,10 @@ const epicTask = {
 } as unknown as TaskSummary;
 
 describe('RunTaskButton on a card of an epic', () => {
-  it('is Run now on the first card of an epic that never ran, and starts the whole epic', async () => {
+  it('is Run epic on the first card of an epic that never ran, and starts the whole epic', async () => {
     const fetcher = stubEpic({}, { state: 'running', anchorTaskId: 8, currentTaskId: 7 });
     render(<RunTaskButton projectId="p1" task={epicTask} />);
-    const button = (await screen.findByRole('button', { name: 'Run now' })) as HTMLButtonElement;
+    const button = (await screen.findByRole('button', { name: 'Run epic' })) as HTMLButtonElement;
     expect(button.className).toContain('w-[8.5rem]');
     fireEvent.click(button);
     // The log of the epic's run opens: the log of its parent session's card (#8).
@@ -96,22 +94,37 @@ describe('RunTaskButton on a card of an epic', () => {
     expect(posts.map((c) => String(c[0]))).toEqual(['/api/projects/p1/epics/E-1/run']);
   });
 
-  it('says why the epic cannot start and keeps Run now disabled', async () => {
+  it('says why the epic cannot start and keeps Run epic disabled', async () => {
     stubEpic({
       agentId: null,
       stop: { kind: 'no_agent', taskId: null, message: 'This epic has no agent.' },
     });
     render(<RunTaskButton projectId="p1" task={epicTask} />);
-    const button = (await screen.findByRole('button', { name: 'Run now' })) as HTMLButtonElement;
+    const button = (await screen.findByRole('button', { name: 'Run epic' })) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     expect(screen.getByRole('status').textContent).not.toBe('');
   });
 
-  it('stays the log button while the epic runs, after it stopped, and on the other cards', async () => {
+  it('is Run epic on every card of the epic that is not done, not only the first', async () => {
+    const fetcher = stubEpic({}, { state: 'running', anchorTaskId: 8, currentTaskId: 7 });
+    render(<RunTaskButton projectId="p1" task={{ ...epicTask, id: 8 } as TaskSummary} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Run epic' }));
+    await waitFor(() =>
+      expect(
+        fetcher.mock.calls.some(
+          (c) =>
+            String(c[0]) === '/api/projects/p1/epics/E-1/run' &&
+            ((c as unknown[])[1] as RequestInit | undefined)?.method === 'POST',
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it('stays the log button while the epic runs, after it stopped, and on cards not in its list', async () => {
     for (const [run, card] of [
       [{ state: 'running', anchorTaskId: 8, currentTaskId: 7 }, epicTask],
       [{ state: 'stopped', anchorTaskId: 8 }, epicTask],
-      [{}, { ...epicTask, id: 8 }],
+      [{}, { ...epicTask, id: 9 }],
     ] as [Record<string, unknown>, TaskSummary][]) {
       const fetcher = stubEpic(run);
       const { unmount } = render(<RunTaskButton projectId="p1" task={card} />);
@@ -120,7 +133,7 @@ describe('RunTaskButton on a card of an epic', () => {
       );
       await new Promise((resolve) => setTimeout(resolve, 20));
       expect(screen.getByRole('button', { name: 'Execution log' })).toBeTruthy();
-      expect(screen.queryByRole('button', { name: 'Run now' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Run epic' })).toBeNull();
       unmount();
     }
   });

@@ -132,19 +132,34 @@ pub(in crate::file_store::ops) fn ensure_session_may_write(
     check_session_write(shared, dir, None, task)
 }
 
-/// The execution default's ID. When there is none, an agent with both roles is created and made
-/// the default of each role that has none: the first AI task creates the first agent, so every AI
-/// task has an agent.
-pub(in crate::file_store::ops) fn default_agent_id_locked(
+/// The agent a new AI task is given: the first live agent with the execution role. A project with
+/// no live agent at all gets its first agent, with both roles, so the first AI task creates the
+/// first agent. When agents exist but none has the execution role, the task gets no agent and
+/// the agent is chosen when it runs.
+pub(in crate::file_store::ops) fn new_task_agent_id_locked(
     shared: &Path,
     dir: &Path,
     language: crate::file_store::history_language::HistoryLanguage,
     now: DateTime<Utc>,
-) -> Result<String, CliError> {
-    let mut file: AgentsFile = load(shared, &agents_path(dir))?;
-    if let Some(agent) = file.execution_default() {
-        return Ok(agent.id.clone());
+) -> Result<Option<String>, CliError> {
+    let file: AgentsFile = load(shared, &agents_path(dir))?;
+    if let Some(agent) = file.first_with_role(AgentRole::Execution) {
+        return Ok(Some(agent.id.clone()));
     }
+    if file.agents.iter().any(|agent| agent.archived_at.is_none()) {
+        return Ok(None);
+    }
+    create_first_agent_locked(shared, dir, file, language, now).map(Some)
+}
+
+/// Create an agent with both roles, named after the language, and save the registry.
+pub(in crate::file_store::ops) fn create_first_agent_locked(
+    shared: &Path,
+    dir: &Path,
+    mut file: AgentsFile,
+    language: crate::file_store::history_language::HistoryLanguage,
+    now: DateTime<Utc>,
+) -> Result<String, CliError> {
     let base = match language {
         crate::file_store::history_language::HistoryLanguage::Japanese => "エージェント",
         crate::file_store::history_language::HistoryLanguage::English => "Agent",
@@ -166,7 +181,6 @@ pub(in crate::file_store::ops) fn default_agent_id_locked(
         created_at: stamp(now),
         archived_at: None,
     });
-    super::defaults::fill_defaults(&mut file, &id);
     save(shared, &agents_path(dir), &file)?;
     Ok(id)
 }

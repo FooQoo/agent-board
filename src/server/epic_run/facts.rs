@@ -202,7 +202,7 @@ pub(crate) fn judge(facts: &Facts, agent: Agent, run: Run) -> (&'static str, Opt
             Some(stop(
                 "no_agent",
                 None,
-                "This epic has no agent; choose one for it.",
+                "No agent can run this epic; choose one, or give an agent the execution role.",
             )),
         ),
         Agent::Unusable => (
