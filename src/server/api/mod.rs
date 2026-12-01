@@ -6,6 +6,7 @@ mod archive_page;
 pub(crate) mod board_run_start;
 pub(crate) mod card_session;
 pub(crate) mod card_workspace;
+mod cli_scope;
 mod detail;
 mod docs;
 mod draft_wire;
@@ -83,11 +84,7 @@ use {epic_attachments::*, epics::*};
 
 /// The board router of the local entrance: the Host guard, the write guard and the page token.
 pub(crate) fn router(state: Arc<AppState>) -> Router {
-    let guard_context = GuardContext {
-        port: state.port,
-        token: state.token.clone(),
-        shared: state.shared.clone(),
-    };
+    let guard_context = GuardContext::of(&state);
     routes(get(index), ApprovedVia::Local)
         .merge(local::routes())
         .layer(middleware::from_fn_with_state(

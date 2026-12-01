@@ -70,6 +70,7 @@ pub fn strip_untrusted(headers: &mut HeaderMap) {
                         | "x-original-host"
                         | "x-real-ip"
                         | "x-rap-token"
+                        | "x-rap-cli"
                         | "authorization"
                         | "proxy-authorization"
                 )
@@ -178,6 +179,7 @@ mod tests {
             ("x-forwarded-for", "1.2.3.4"),
             ("ngrok-auth-user-email", "me@example.com"),
             ("x-rap-token", "client"),
+            ("x-rap-cli", "client"),
             ("authorization", "Bearer x"),
             ("x-rap-language", "ja"),
             ("host", "a.ngrok.app"),

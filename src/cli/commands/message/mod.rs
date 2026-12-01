@@ -7,6 +7,7 @@ mod answer;
 mod brainstorm;
 mod events;
 mod input;
+mod plan;
 mod read;
 mod request;
 mod stream;

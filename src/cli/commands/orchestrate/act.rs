@@ -3,8 +3,6 @@
 //! The chat is found from the processes above the command; its secret is the private file the
 //! board approved. The route accepts it only on its own table (`orchestrator_scope`).
 
-use std::io::{Read, Write};
-use std::net::{Ipv4Addr, SocketAddr, TcpStream};
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -12,6 +10,7 @@ use serde_json::{Value, json};
 use super::started_by_board;
 use crate::agent::orchestrator_identity as identity;
 use crate::cli::args::OrchestrateCommand;
+use crate::cli::commands::local_http::{self, LocalRequest};
 use crate::cli::commands::message::{data_dir, ensure_serving};
 use crate::cli::run::{fail, write_text};
 use crate::cli::{Context, Env, output};
@@ -54,7 +53,7 @@ fn route(project: &str, command: &OrchestrateCommand) -> (&'static str, String, 
     }
 }
 
-/// One HTTP/1.1 call to the local board. The reply is read to the end of the connection.
+/// One call to the local board, as this chat's orchestrator.
 fn call(
     port: u16,
     method: &str,
@@ -62,53 +61,16 @@ fn call(
     secret: &str,
     body: &Value,
 ) -> std::io::Result<(u16, String)> {
-    let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
-    let mut stream = TcpStream::connect_timeout(&addr, Duration::from_secs(5))?;
-    stream.set_read_timeout(Some(CALL_TIMEOUT))?;
-    stream.set_write_timeout(Some(Duration::from_secs(5)))?;
     let text = body.to_string();
-    let request = format!(
-        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Rap-Orchestrator: {secret}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}",
-        text.len()
-    );
-    stream.write_all(request.as_bytes())?;
-    let mut raw = Vec::new();
-    stream.read_to_end(&mut raw)?;
-    let reply = String::from_utf8_lossy(&raw).into_owned();
-    let (head, rest) = reply.split_once("\r\n\r\n").unwrap_or((&reply, ""));
-    let status = head
-        .lines()
-        .next()
-        .and_then(|line| line.split_whitespace().nth(1))
-        .and_then(|code| code.parse().ok())
-        .unwrap_or(0);
-    let chunked = head
-        .to_ascii_lowercase()
-        .contains("transfer-encoding: chunked");
-    Ok((
-        status,
-        if chunked {
-            unchunk(rest)
-        } else {
-            rest.to_string()
-        },
-    ))
-}
-
-/// The body of a chunked reply.
-fn unchunk(mut rest: &str) -> String {
-    let mut out = String::new();
-    while let Some((size, after)) = rest.split_once("\r\n") {
-        let Ok(n) = usize::from_str_radix(size.trim(), 16) else {
-            break;
-        };
-        if n == 0 || after.len() < n {
-            break;
-        }
-        out.push_str(&after[..n]);
-        rest = after[n..].trim_start_matches("\r\n");
-    }
-    out
+    local_http::call(&LocalRequest {
+        port,
+        method,
+        path,
+        headers: &[("X-Rap-Orchestrator", secret)],
+        content_type: Some("application/json"),
+        body: text.as_bytes(),
+        timeout: CALL_TIMEOUT,
+    })
 }
 
 /// What the action needs before it calls: the project, this chat's secret, and the port.
@@ -195,13 +157,6 @@ fn refusal(status: u16, value: &Value) -> String {
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_chunked_body_is_joined() {
-        assert_eq!(
-            unchunk("5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n"),
-            "hello world"
-        );
-    }
     #[test]
     fn a_refused_run_says_why() {
         let reason = "Waiting for a worktree: 1 of 1 worktrees exist.";

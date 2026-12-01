@@ -8,11 +8,10 @@ use axum::response::Response;
 
 use super::AppState;
 use super::api::request_plan;
-use super::messages::{AnswersInput, record_answers};
 use super::response::{json_response, rap_error_response};
 use super::store::{parse_project_id, refresh_index, with_request_files};
 use crate::error::CliError;
-use crate::file_store::{AnswerItem, RequestImage, SendRequestInput};
+use crate::file_store::{RequestImage, SendRequestInput};
 
 /// A request as the form carries it.
 pub(crate) struct RequestForm {
@@ -22,6 +21,8 @@ pub(crate) struct RequestForm {
     pub images: Vec<RequestImage>,
     /// Start the planning session of a request that has no card.
     pub plan: bool,
+    /// With `plan`: the agent that plans, instead of the first agent with the planning role.
+    pub agent_id: Option<String>,
     /// With `plan`: the planning session makes one small card in Todo and the board starts it.
     pub implement: bool,
     /// What to do when the card waits for an answer: `answer` (the default) or `withdraw`.
@@ -43,7 +44,8 @@ pub(crate) enum IfAwaiting {
 
 /// Read the multipart body of `POST …/messages/requests`: a `text` part, an optional
 /// `targetTaskId` part (the card the request is a note for), an optional `plan` part (`true`
-/// starts the planning session of a request without a card), an optional `implement` part
+/// starts the planning session of a request without a card), an optional `agentId` part
+/// (with `plan`, selects the agent for that session), an optional `implement` part
 /// (`true`, with `plan`: the session makes one small Todo card and the board starts it), an optional `ifAwaiting` part
 /// (`answer` or `withdraw`), an optional `stop` part (`true` stops the run of the target card
 /// first), and any number of image parts (`images`), each stored as
@@ -58,6 +60,7 @@ pub(crate) async fn read_request_form(
     let mut target = None;
     let mut if_awaiting = None;
     let mut plan = false;
+    let mut agent_id = None;
     let mut implement = false;
     let mut stop = false;
     let mut images = Vec::new();
@@ -100,6 +103,12 @@ pub(crate) async fn read_request_form(
                 Ok("false") => {}
                 _ => return Err(invalid_body("plan is true or false.")),
             },
+            ("agentId", None) => match std::str::from_utf8(&bytes) {
+                Ok(id) if !id.trim().is_empty() && agent_id.is_none() => {
+                    agent_id = Some(id.trim().to_owned())
+                }
+                _ => return Err(invalid_body("agentId is sent once, as an agent ID.")),
+            },
             ("implement", None) => match std::str::from_utf8(&bytes).map(str::trim) {
                 Ok("true") => implement = true,
                 Ok("false") => {}
@@ -116,7 +125,7 @@ pub(crate) async fn read_request_form(
             }),
             _ => {
                 return Err(invalid_body(
-                    "Parts are text, targetTaskId, plan, implement, ifAwaiting, stop, and images.",
+                    "Parts are text, targetTaskId, plan, agentId, implement, ifAwaiting, stop, and images.",
                 ));
             }
         }
@@ -133,11 +142,15 @@ pub(crate) async fn read_request_form(
     if implement && !plan {
         return Err(invalid_body("implement needs plan."));
     }
+    if agent_id.is_some() && !plan {
+        return Err(invalid_body("agentId needs plan."));
+    }
     Ok(RequestForm {
         text,
         target,
         images,
         plan,
+        agent_id,
         implement,
         if_awaiting: if_awaiting.unwrap_or_default(),
         stop,
@@ -156,12 +169,15 @@ pub(crate) async fn store_request(
         Err(error) => return rap_error_response(&error),
     };
     // Check the planning agent and its tool before saving the request.
-    if form.plan
-        && let Err(response) = request_plan::plan_agent(&state, &project).await
-    {
-        return response;
-    }
-    let (plan, implement) = (form.plan, form.implement);
+    let agent = if form.plan {
+        match request_plan::plan_agent(&state, &project, form.agent_id).await {
+            Ok(agent) => Some(agent),
+            Err(response) => return response,
+        }
+    } else {
+        None
+    };
+    let implement = form.implement;
     let project_for_plan = project.clone();
     let result = with_request_files(&state, &headers, move |store| {
         store.send_request(
@@ -176,18 +192,21 @@ pub(crate) async fn store_request(
     })
     .await;
     match result {
-        Ok(request) if plan => {
+        Ok(request) if let Some(agent) = agent => {
             refresh_index(&state);
-            let started =
-                request_plan::start_request_plan(&state, &project_for_plan, &request.id, implement)
-                    .await;
-            if started.status() != StatusCode::ACCEPTED {
-                return started;
+            match request_plan::start_request_plan(
+                &state,
+                &project_for_plan,
+                &request,
+                &agent,
+                implement,
+            ) {
+                Ok((_, accepted)) => json_response(
+                    StatusCode::CREATED,
+                    &serde_json::json!({ "request": accepted, "planStarted": true }),
+                ),
+                Err(response) => *response,
             }
-            json_response(
-                StatusCode::CREATED,
-                &serde_json::json!({ "request": request, "planStarted": true }),
-            )
         }
         Ok(request) => {
             refresh_index(&state);
@@ -205,96 +224,4 @@ pub(crate) fn invalid_body(reason: &str) -> Response {
         field: "body".into(),
         reason: reason.into(),
     })
-}
-
-/// `POST …/messages/answers/multipart`: the same answers with images. The body has one
-/// `metadata` part (the JSON of `POST …/messages/answers`) and image parts named
-/// `images.<questionId>`, each stored under that question's `attachments/` folder.
-pub(crate) async fn answer_questions_multipart(
-    headers: HeaderMap,
-    state: Arc<AppState>,
-    raw_project: String,
-    multipart: Result<axum::extract::Multipart, axum::extract::multipart::MultipartRejection>,
-) -> Response {
-    let invalid_body = |reason: &str| {
-        rap_error_response(&CliError::InvalidValue {
-            field: "body".into(),
-            reason: reason.into(),
-        })
-    };
-    let Ok(mut multipart) = multipart else {
-        return invalid_body("The body must be multipart/form-data.");
-    };
-    let mut input: Option<AnswersInput> = None;
-    let mut images: Vec<(String, RequestImage)> = Vec::new();
-    loop {
-        let field = match multipart.next_field().await {
-            Ok(Some(field)) => field,
-            Ok(None) => break,
-            Err(_) => return invalid_body("The multipart body could not be read."),
-        };
-        let name = field.name().unwrap_or_default().to_owned();
-        let file_name = field.file_name().map(str::to_owned);
-        let Ok(bytes) = field.bytes().await else {
-            return invalid_body("A multipart part could not be read.");
-        };
-        match (name.as_str(), file_name) {
-            ("metadata", None) if input.is_none() => match serde_json::from_slice(&bytes) {
-                Ok(value) => input = Some(value),
-                Err(_) => return invalid_body("metadata is not the JSON of the answers."),
-            },
-            (part, Some(file_name)) if part.starts_with("images.") => images.push((
-                part["images.".len()..].to_owned(),
-                RequestImage {
-                    name: file_name,
-                    bytes: bytes.to_vec(),
-                },
-            )),
-            _ => return invalid_body("Parts are metadata once and images.<questionId>."),
-        }
-    }
-    let Some(input) = input else {
-        return invalid_body("metadata is required.");
-    };
-    if images
-        .iter()
-        .any(|(id, _)| !input.answers.iter().any(|a| &a.question_id == id))
-    {
-        return invalid_body("An image names a question that is not answered.");
-    }
-    // Each answer is built with the images of its question, so a repeated ID would copy the
-    // uploaded bytes once per repeat. The store refuses it in the same words, but only later.
-    if let Some(repeated) = repeated_answer(&input.answers) {
-        return rap_error_response(&CliError::InvalidValue {
-            field: "answers".into(),
-            reason: format!("{repeated} is answered twice."),
-        });
-    }
-    let items = input
-        .answers
-        .into_iter()
-        .map(|a| {
-            let mine = images
-                .iter()
-                .filter(|(id, _)| *id == a.question_id)
-                .map(|(_, image)| image.clone())
-                .collect();
-            AnswerItem {
-                question_id: a.question_id,
-                choice_id: a.choice_id,
-                text: a.text,
-                images: mine,
-            }
-        })
-        .collect();
-    record_answers(headers, state, raw_project, items).await
-}
-
-/// The first question ID that more than one answer names.
-fn repeated_answer(answers: &[super::messages::AnswerInputItem]) -> Option<&str> {
-    let mut seen = std::collections::HashSet::new();
-    answers
-        .iter()
-        .map(|a| a.question_id.as_str())
-        .find(|id| !seen.insert(*id))
 }

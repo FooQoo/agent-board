@@ -38,6 +38,11 @@ pub(in crate::server::api) async fn send_request_routed(
         Ok(form) => form,
         Err(response) => return response,
     };
+    // The command saves other requests itself; with its secret it may only start planning.
+    if crate::server::api::cli_scope::by_cli() && (!form.plan || form.target.is_some() || form.stop)
+    {
+        return crate::server::response::forbidden(crate::server::api::cli_scope::REFUSAL);
+    }
     let (Some(task_id), Ok(project)) = (form.target, parse_project_id(&raw_project)) else {
         return store_request(headers, state, raw_project, form).await;
     };

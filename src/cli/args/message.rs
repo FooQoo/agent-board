@@ -222,7 +222,7 @@ pub struct MessageLinkArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "The images are stored under the request's attachments/ folder; write ![](attachments/NAME) in the text to show one. With --task the request is a note in that card's inbox; a card that is Done or archived is refused with note_target_closed.\n\nExamples:\n  rap --project demo message send --actor human --text \"Add a reset link to the login page.\"\n  rap --project demo message send --actor human --text-file request.md --image login.png --json\n  rap --project demo message send --actor human --task 12 --text \"Use the new endpoint.\" --json"
+    after_help = "The images are stored under the request's attachments/ folder; write ![](attachments/NAME) in the text to show one. With --plan the board starts planning and accepts the request. With --task the request is a note in that card's inbox; a card that is Done or archived is refused with note_target_closed.\n\nExamples:\n  rap --project demo message send --actor human --plan --text \"Add a reset link to the login page.\"\n  rap --project demo message send --actor human --plan --agent A-2 --text-file request.md --image login.png --json\n  rap --project demo message send --actor human --task 12 --text \"Use the new endpoint.\" --json"
 )]
 pub struct MessageSendArgs {
     /// Who sends: only a person
@@ -242,6 +242,12 @@ pub struct MessageSendArgs {
     /// An image to attach (PNG, JPEG, WebP, or GIF); repeat for more
     #[arg(long = "image", value_name = "PATH")]
     pub images: Vec<PathBuf>,
+    /// Start a planning session for the request
+    #[arg(long, conflicts_with = "task")]
+    pub plan: bool,
+    /// With --plan: plan with this agent instead of the first agent with the planning role
+    #[arg(long, value_name = "A-n")]
+    pub agent: Option<String>,
     /// Send the request as a note to this card's inbox (a card that is not Done)
     #[arg(long = "task", value_name = "ID")]
     pub task: Option<i64>,

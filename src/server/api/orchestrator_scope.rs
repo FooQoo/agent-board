@@ -37,7 +37,7 @@ pub(crate) const ALLOWED: &[(&str, &str)] = &[
     ("POST", "/api/projects/{}/tasks/{}/agent-status"),
 ];
 
-fn matches(pattern: &str, path: &str) -> bool {
+pub(super) fn matches(pattern: &str, path: &str) -> bool {
     let mut want = pattern.split('/');
     let mut have = path.split('/');
     loop {

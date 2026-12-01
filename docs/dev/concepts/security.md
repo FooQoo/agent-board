@@ -81,6 +81,14 @@ The guard runs before the target is looked up, and the actor is always recorded 
 
 These checks prove that a request came from the page in a browser. They do not stop a local program that forges headers and scrapes the token from the HTML. That is why `rap --help` tells agents to ask a person for deletion and does not describe the API.
 
+### Writes from the rap command {#writes-from-the-rap-command}
+
+A few actions can only be taken by the running server, such as starting the planning of a request with `rap message send --plan`. The command does not use the page token for them. Each `serve` makes a second random secret (32 bytes in hexadecimal) and writes it to `cli-secret` in the data area with mode 0600, before it writes `serve.json`, and removes it when it stops.
+
+The command sends the secret in the `X-Rap-Cli` header. The write guard accepts it only after the page checks failed, and only on the routes of its own default-deny table (`src/server/api/cli_scope.rs`), which today holds `POST …/messages/requests`. On that route a request with the secret must ask for planning and may not name a card or stop a run; anything else is 403. The ngrok and Tailscale entrance removes the header.
+
+The secret proves only that the caller can read the user's data area. Every process of the user can, including agent sessions, so it is not a check that a person made the request.
+
 ## Deletion is for people
 
 - `rm`, `project rm`, `epic rm`, and `init` on a non-empty project require a human y/N confirmation in a terminal (see the [CLI guide](../../guide/reference/cli.md#output-and-confirmation)). Without a terminal, or with `--json`, they fail instead of asking. There is no option to skip confirmation.

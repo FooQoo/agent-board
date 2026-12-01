@@ -55,6 +55,7 @@ Remote Agent Projectが保存するすべてのファイルを、項目と例と
         .internal/batches/<batch-id>.json
   bindings.json
   serve.json
+  cli-secret
   serve.log
   rap-logs/attempt-<attempt-id>.{jsonl,err}
   lifecycle.lock
@@ -73,6 +74,7 @@ Remote Agent Projectが保存するすべてのファイルを、項目と例と
 - 画像は所有者の`assets/`に置きます。本文からは`assets/<attachment-id>.<ext>`（または旧形式の`attachment:<id>`）で画像を参照します。画像はPNG・JPEG・WebP・GIFで、1件10 MiBまで、所有者ごとに20件・合計50 MiBまでです。
 - `<データフォルダ>/hook-sessions/<セッションキー>.json`は`{version, reminders, nextTaskSent}`で、エージェントのHookが1つのセッションに渡した内容（最後のボードの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）です。長く使われないファイルは掃除されます。そのマシンだけで使うファイルです。
 - `bindings.json`と`serve.json`はそのマシンだけで使うファイルです。`serve.json`は、CLIに通知先を、質問の待機に接続先を教えます。トークンは含みません。`rap stop`もこのファイルからサーバーを見つけます。
+- `cli-secret`は、動いているサーバーが`rap`コマンドのために作る秘密値で、モードは0600です。サーバーが起動時に書き、止まるときに消します。`message send --plan`がこれを`X-Rap-Cli`で送ります（[rapコマンドからの書き込み](../concepts/security.md#writes-from-the-rap-command)を参照）。そのマシンだけで使うファイルです。
 - `<データフォルダ>/rap-logs/attempt-<attempt-id>.jsonl`と`.err`は、**今すぐ実行**でボードが起動したプロバイダーのプロセスの標準出力と標準エラー出力です。子プロセスはパイプではなくこのファイルに書くので、サーバーより長く生き残れます（パイプはサーバーの終了で壊れ、Codexは次の書き込みで答えを失います）。サーバーは子プロセスの実行中に`.jsonl`を追いかけて、セッションID、レート制限の通知、拒否されたツールを読み取り、再起動後にも読み直します。ファイルはプロバイダーの出力そのままで、接続の秘密値は含みません（秘密値は子プロセスの環境にだけ渡ります）。このマシンだけのファイルで、自動では削除しません。
 
   ```json

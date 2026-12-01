@@ -8,6 +8,7 @@ mod api;
 pub mod assets;
 pub(crate) mod bind;
 pub(crate) mod change_feed;
+pub(crate) mod cli_secret;
 pub mod contracts;
 pub mod dist;
 mod events;
@@ -16,6 +17,7 @@ pub mod idle;
 pub(crate) mod instance;
 mod launch;
 mod messages;
+mod messages_answer;
 mod messages_send;
 pub(crate) mod notification_settings;
 pub(crate) mod preferences;
@@ -69,6 +71,8 @@ pub(crate) struct AppState {
     pub port: u16,
     /// Session token for browser deletes. Only `GET /` reveals it.
     pub token: String,
+    /// The secret of the `rap` command on this computer, kept in the private `cli-secret` file.
+    pub cli_secret: String,
     /// The shared folder that holds every project's canonical files.
     pub shared: PathBuf,
     /// The index of the shared files, kept current by the watcher.
