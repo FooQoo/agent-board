@@ -2,7 +2,8 @@
 //!
 //! ```json
 //! { "deny": [], "allow": [], "allowWrite": [], "allowedDomains": [],
-//!   "sandbox": "auto", "allowScriptRunners": true, "publish": true, "codexPublish": true }
+//!   "sandbox": "auto", "allowScriptRunners": true, "publish": true, "codexPublish": true,
+//!   "codexSubagents": false }
 //! ```
 //!
 //! Every field is optional. A file that cannot be read as these fields never fails a run: an
@@ -33,6 +34,9 @@ pub struct UserPolicy {
     /// request, never merge it. On by default; Codex has no domain list and no per-session deny
     /// list, so `"codexPublish": false` keeps its network closed.
     pub codex_publish: bool,
+    /// Whether a Codex session outside an epic's parent session may use subagents. Off by
+    /// default: a user's global skills would otherwise start them on their own.
+    pub codex_subagents: bool,
 }
 
 impl Default for UserPolicy {
@@ -46,6 +50,7 @@ impl Default for UserPolicy {
             allow_script_runners: true,
             publish: true,
             codex_publish: true,
+            codex_subagents: false,
         }
     }
 }
@@ -109,6 +114,7 @@ pub fn parse(text: &str) -> Loaded {
                 .as_bool()
                 .map(|flag| policy.allow_script_runners = flag),
             "codexPublish" => value.as_bool().map(|flag| policy.codex_publish = flag),
+            "codexSubagents" => value.as_bool().map(|flag| policy.codex_subagents = flag),
             _ => {
                 loaded
                     .notes

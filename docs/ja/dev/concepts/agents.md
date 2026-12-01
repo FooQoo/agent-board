@@ -184,7 +184,7 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 
 最初のメッセージの最後には、セッションをどこで終えるかを書きます（`src/server/api/run_brief.rs`の`Finish`）。エピックに属さないカードには、ボードが公開する設定なら（`src/server/api/run_publish.rs`の`publish_mode`）、ブランチをpushしてプルリクエストを作り、CIを待ってマージするよう指示します。
 
-Codexのセッションには、プルリクエストを作ったところで止まるよう指示します。pushしてプルリクエストを作り、CIを待ちますが、マージは人かボードに任せます。Codexにはセッションごとの拒否リストがないため、最初のメッセージにはマージのコマンドを書きません。また、サンドボックスが`.git/config`と`packed-refs`を書き込み不可にするので、worktreeが持つブランチを`git push origin HEAD:<branch>`と`gh pr create --head <branch>`で送り、`-u`、`--set-upstream`、ブランチの作成を使わないよう伝えます。`agent-policy.json`に`"codexPublish": false`を書くと、Codexの公開をやめ、ネットワークも閉じたままにします（`src/rap/scheduler/codex_network.rs`）。
+Codexのセッションには、プルリクエストを作ったところで止まるよう指示します。pushしてプルリクエストを作り、CIを待ちますが、マージは人かボードに任せます。Codexにはセッションごとの拒否リストがないため、最初のメッセージにはマージのコマンドを書きません。また、サンドボックスが`.git/config`と`packed-refs`を書き込み不可にするので、worktreeが持つブランチを`git push origin HEAD:<branch>`と`gh pr create --head <branch>`で送り、`-u`、`--set-upstream`、ブランチの作成を使わないよう伝えます。`agent-policy.json`に`"codexPublish": false`を書くと、Codexの公開をやめ、ネットワークも閉じたままにします（`src/rap/scheduler/codex_network.rs`）。 Codexのサブエージェントを有効にするのは、エピックの実行の親セッションだけで、起動時に`features.multi_agent_v2=true`を渡します。それ以外のCodexの起動（`exec`、`exec resume`、ライブのapp-server、計画）は、ユーザーの`~/.codex/config.toml`やスキルの設定にかかわらず、`features.multi_agent=false`と`features.multi_agent_v2=false`を渡すので、グローバルのスキルが通常のカードの中でサブエージェントを起動することはありません。`agent-policy.json`に`"codexSubagents": true`を書くと、それらのセッションでもCodexの設定に任せます（`src/rap/scheduler/subagents.rs`）。
 
 エピックに属するカードには、コミットで終えるよう指示します。コミットを1つ作り、完了条件を確かめ、コミットを履歴に記録して完了へ移します。単体で実行しても、エピックの順次実行で動いても、pushもプルリクエストの作成もしません。pushと1つのプルリクエストは、全カードのコミットのあとに、エピックの実行（`src/server/epic_run/brief.rs`）だけが行います。
 
