@@ -3,9 +3,9 @@
 # The Rust build (build.rs), the web build (web/vite.config.ts), and the scripts in
 # scripts/brand/ read this file. Static files that cannot read it while running
 # (the plugin, the marketplaces, Cargo.toml, the Homebrew formula) are written from
-# it by `python3 scripts/brand/generate.py`, and CI refuses a file that disagrees.
+# it by `node scripts/brand/generate.mjs`, and CI refuses a file that disagrees.
 # To rebrand, change the values here, run the generator, and run
-# `python3 scripts/brand/rename.py` for the prose and tests that name the product.
+# `node scripts/brand/rename.mjs` for the prose and tests that name the product.
 #
 # The file is flat `key = "value"` lines: every reader parses it without a library.
 

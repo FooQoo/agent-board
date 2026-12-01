@@ -53,15 +53,15 @@ pnpm --dir web test
 pnpm --dir web typecheck:storybook
 pnpm --dir web test:storybook
 pnpm --dir web build-storybook
-python3 scripts/brand/generate.py --check
-python3 scripts/brand/check.py
+node scripts/brand/generate.mjs --check
+node scripts/brand/check.mjs
 ```
 
 Run `pnpm --dir web format` to apply the web formatter. To measure coverage locally, run `pnpm --dir web test:coverage` for the web UI (the report goes to `web/coverage/`) and `cargo llvm-cov nextest` for Rust ([cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) is installed with `cargo install cargo-llvm-cov --locked`).
 
 The [CI workflow](https://github.com/FooQoo/agent-board/blob/main/.github/workflows/ci.yml) runs the same checks on every pull request and every push to `main`:
 
-- The brand job runs `python3 scripts/brand/generate.py --check`, which fails when a generated file (the plugin, the marketplace catalogs, `Cargo.toml`, the web brand module) disagrees with `brand.toml`, and `python3 scripts/brand/check.py`, which fails when a tracked file names an earlier brand. See [the brand](../reference/code-map.md#the-brand).
+- The brand job runs `node scripts/brand/generate.mjs --check`, which fails when a generated file (the plugin, the marketplace catalogs, `Cargo.toml`, the web brand module) disagrees with `brand.toml`, and `node scripts/brand/check.mjs`, which fails when a tracked file names an earlier brand. See [the brand](../reference/code-map.md#the-brand).
 - The Rust job runs `cargo fmt`, `cargo clippy`, and `cargo nextest run` on Linux (`ubuntu-latest`).
 - The web job runs the type checks, the linter, the unit tests, and the Storybook tests and build. It runs in the official Playwright container image, which already holds Chromium and its system libraries, so the job installs no browser.
 - The E2E build job builds the web UI and the CLI once, plus the `monitor_phone_serve` test binary the phone specs use, and uploads them as an artifact. The E2E job then runs the Playwright app suite (`pnpm --dir e2e test`) on Linux, split into five shards that run side by side in the Playwright container image. Each shard downloads the artifact and sets `AGBOARD_E2E_PREBUILT=1`, so the global setup skips the build and uses the binaries named by `AGBOARD_E2E_BINARY` and `AGBOARD_E2E_PHONE_BACKEND`; the image has no Rust toolchain. The jobs run on every pull request, on pushes to `main`, and on manual runs.

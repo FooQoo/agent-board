@@ -159,8 +159,8 @@ Every name the product goes by is written once, in `brand.toml` at the repositor
 | `build.rs` | Passes each value to the compiler as `BRAND_<KEY>`. `src/brand.rs` turns them into constants and the macros `env_name!`, `header_name!`, and `id_name!`. |
 | `web/index.html` and `web/vite.config.ts` | `web/brand.ts` fills `%BRAND_NAME%`, `%BRAND_SHORT_NAME%`, `%BRAND_ID%`, and `%BRAND_ENV_PREFIX%` in the page, and gives the server's placeholders their names. |
 | Web code | `web/src/shared/brand.ts` exports `BRAND` and the helpers `storageKey`, `metaName`, and `headerName`. `i18n` fills `{{brand}}` in any text with the product name. |
-| Plugin, marketplaces, `Cargo.toml`, `justfile`, docs site settings | `python3 scripts/brand/generate.py` writes them from `brand.toml`. Its `--check` mode fails when a file disagrees, and CI runs it. |
-| Prose, tests, and docs | `python3 scripts/brand/check.py` fails when a tracked file holds a name of an earlier brand. `python3 scripts/brand/rename.py` rewrites those names in one pass after the definition changes. |
+| Plugin, marketplaces, `Cargo.toml`, `justfile`, docs site settings | `node scripts/brand/generate.mjs` writes them from `brand.toml`. Its `--check` mode fails when a file disagrees, and CI runs it. |
+| Prose, tests, and docs | `node scripts/brand/check.mjs` fails when a tracked file holds a name of an earlier brand. `node scripts/brand/rename.mjs` rewrites those names in one pass after the definition changes. |
 
 To rebrand, change the values in `brand.toml`, run `generate.py`, run `rename.py`, and read the diff. Code names, such as types and modules, carry no product name, so they stay as they are.
 

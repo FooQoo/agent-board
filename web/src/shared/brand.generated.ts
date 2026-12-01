@@ -1,4 +1,4 @@
-// Generated from brand.toml by scripts/brand/generate.py. Do not edit.
+// Generated from brand.toml by scripts/brand/generate.mjs. Do not edit.
 export const BRAND = {
   name: 'Agent Board',
   shortName: 'Agent Board',

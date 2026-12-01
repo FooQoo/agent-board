@@ -3,7 +3,7 @@
 //! `build.rs` hands each value to the compiler as `BRAND_<KEY>`, so these are
 //! compile-time constants. Production code takes a name from here instead of
 //! writing it out. Names inside prose, such as an example in a help text, are
-//! kept in step by the brand check (`python3 scripts/brand/check.py`).
+//! kept in step by the brand check (`node scripts/brand/check.mjs`).
 
 /// The product name as people read it.
 pub const NAME: &str = env!("BRAND_NAME");
