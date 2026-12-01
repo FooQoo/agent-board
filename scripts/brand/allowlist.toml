@@ -17,14 +17,15 @@ paths = [".github/workflows/homebrew-tap.yml", "tests/fixtures/release/tap-READM
 names = ["agpj command", "agpj product name"]
 
 [[allow]]
-reason = "Moving: the pages and files below are moved to the new names by the documentation steps."
-paths = [
-  ".github/workflows/ci.yml",
-  "AGENTS.md",
-  "README.md",
-  "README.ja.md",
-  "docs/dev/",
-  "docs/ja/dev/",
-  "docs/guide/",
-  "docs/ja/guide/",
-]
+reason = "The image bot is a GitHub App with its own name, which this repository does not control."
+paths = [".github/workflows/ci.yml", "AGENTS.md", "docs/dev/docs-and-images.md", "docs/ja/dev/docs-and-images.md"]
+names = ["agpj command"]
+
+[[allow]]
+reason = "Migration: the page that moves a person from agpj and from the earlier data names names them on purpose."
+paths = ["docs/guide/operations/migrate-from-agpj.md", "docs/ja/guide/operations/migrate-from-agpj.md", "docs/.vitepress/config.ts"]
+
+[[allow]]
+reason = "Migration: the first pages say what the product was called and point at the migration page."
+paths = ["README.md", "README.ja.md", "docs/guide/index.md", "docs/ja/guide/index.md", "docs/dev/concepts/overview.md", "docs/ja/dev/concepts/overview.md"]
+names = ["agpj command", "agpj product name"]

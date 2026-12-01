@@ -18,7 +18,7 @@ Agent Boardのデータは、すべて手元のマシンの一つのフォルダ
 別のデータフォルダを使うには`AGBOARD_HOME`を設定します。空の値は未設定として扱います。プロジェクトのデータを共有するには、CLI、サーバー、Hook、`agboard setup`が同じフォルダを使う必要があります。
 
 ```text
-.rap/
+.agent-board/
   bindings.json          フォルダの登録(マシン固有)
   serve.json             CLIが起動中のagboard serveを見つける情報
   serve.log              裏で起動したサーバーの出力

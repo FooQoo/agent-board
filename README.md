@@ -10,7 +10,7 @@
 
 Agent Board lets you hand off substantial work to Codex or Claude Code, from plan to verification, when you’re building a product on your own. The plan and its progress sit on the Kanban board, and the questions that need your decision arrive in Messages. With these two, the project moves without you watching over it.
 
-Agent Board (Agent Board, the command `agboard`) was called Agent Project before version 3.0.0.
+Agent Board, with the command `agboard`, was called Agent Project, with the command `agpj`, until version 2.0.0. To move your data, see [Moving from agpj](https://fooqoo.github.io/agent-board/guide/operations/migrate-from-agpj).
 
 ```sh
 brew install fooqoo/tap/agboard

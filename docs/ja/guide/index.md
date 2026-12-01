@@ -20,7 +20,7 @@ Agent Boardは、人が回さなくても大きな仕事が進むようにしま
 
 Agent Boardは、この回し役を減らすためのものです。エージェントを動かすのではなく、エージェントに足りないプロジェクトマネジメントを与えます。依頼を伝え、聞かれたときに答えれば、それ以外の時間は別のことに使えます。たとえば、プロダクトの機能や戦略を考える時間にできます。CodexやClaude Codeを使って一人でプロダクトを作っている人のためのものです。
 
-Agent Board（Agent Board、コマンドは`agboard`）は、バージョン3.0.0より前はAgent Projectという名前でした。
+Agent Board（コマンドは`agboard`）は、バージョン2.0.0まで、Agent Project（コマンドは`agpj`）という名前でした。データを移すには、[agpjからの移行](operations/migrate-from-agpj.md)を読んでください。
 
 ## Agent Boardとは: エージェントのためのプロジェクトマネジメント
 

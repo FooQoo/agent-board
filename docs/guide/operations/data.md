@@ -18,7 +18,7 @@ The default data folder is `.agent-board/` directly in your home directory:
 Set `AGBOARD_HOME` to use another data folder. An empty value counts as unset. The CLI, server, hooks, and `agboard setup` must use the same folder to share a board.
 
 ```text
-.rap/
+.agent-board/
   bindings.json          folder registrations (machine-specific)
   serve.json             how the CLI finds a running agboard serve
   serve.log              output of a server started in the background
