@@ -1,10 +1,10 @@
 //! A provider session id is saved however short the run, even one that ends before the
-//! scheduler's first sweep sees it running. A stand-in `codex` script on `PATH` plays the
-//! provider, so this test lives in its own binary and may set `PATH`.
+//! scheduler's first sweep sees it running. Our own Codex agent runs a fake `codex app-server`
+//! (`tests/fixtures/fake_codex_app_server.py`), so this test lives in its own binary and may
+//! set the environment.
 
-use std::fs;
-use std::os::unix::fs::PermissionsExt;
-use std::time::Duration;
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 use remote_agent_project::rap::scheduler::{
     CliProviderAdapter, Provider, RapRunner, SchedulerStore,
@@ -14,20 +14,15 @@ use remote_agent_project::rap::{NewWork, RapStore, WorkKind};
 #[test]
 fn a_run_shorter_than_the_sweep_still_saves_its_session_id() {
     let root = tempfile::tempdir().unwrap();
-    let bin = root.path().join("bin");
     let ws = root.path().join("ws");
-    fs::create_dir(&bin).unwrap();
-    fs::create_dir(&ws).unwrap();
-    let script = bin.join("codex");
-    fs::write(
-        &script,
-        "#!/bin/sh\necho '{\"type\":\"thread.started\",\"thread_id\":\"thread-from-init\"}'\nexit 0\n",
-    )
-    .unwrap();
-    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
-    let path = std::env::var("PATH").unwrap_or_default();
+    std::fs::create_dir(&ws).unwrap();
+    let fake =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake_codex_app_server.py");
     // SAFETY: this binary holds one test, so nothing else reads the environment meanwhile.
-    unsafe { std::env::set_var("PATH", format!("{}:{path}", bin.display())) };
+    unsafe {
+        std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap"));
+        std::env::set_var("RAP_CODEX_PATH", fake);
+    }
 
     let store = RapStore::open(&root.path().join("rap.db")).unwrap();
     let scheduler = SchedulerStore::new(store.clone());
@@ -52,11 +47,17 @@ fn a_run_shorter_than_the_sweep_still_saves_its_session_id() {
         .unwrap()
         .expect("the work is dispatched");
 
-    // The child is gone before the first sweep, so the sweep never sees it running.
-    std::thread::sleep(Duration::from_millis(800));
-    let report = runner.reconcile().unwrap();
-    assert_eq!(report.still_running, 0);
-    assert_eq!(report.confirmed_stopped, 1);
+    // The run ends by itself once its one turn is over; the sweep that sees it stopped saves
+    // the session id the agent reported.
+    let deadline = Instant::now() + Duration::from_secs(60);
+    loop {
+        let report = runner.reconcile().unwrap();
+        if report.confirmed_stopped == 1 {
+            break;
+        }
+        assert!(Instant::now() < deadline, "the run did not end");
+        std::thread::sleep(Duration::from_millis(200));
+    }
     let sessions = store.sessions(work).unwrap();
-    assert_eq!(sessions[0].native_id.as_deref(), Some("thread-from-init"));
+    assert_eq!(sessions[0].native_id.as_deref(), Some("T1"));
 }

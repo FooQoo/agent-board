@@ -220,8 +220,8 @@ fn a_note_for_a_running_card_is_typed_into_its_live_session_and_the_session_ends
             .contains("Use the new API.")
     );
 
-    // The turn ended and nothing more was sent: stdin closes and the run ends cleanly.
-    board.wait_for("stdin to close", |b| b.out.join("closed").exists());
+    // The turn ended and nothing more was sent: the board closes the input, our own agent
+    // ends the session, and the run ends cleanly.
     board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
     assert_eq!(board.run_state()["exitCode"], 0);
 

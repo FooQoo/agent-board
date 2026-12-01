@@ -39,13 +39,21 @@ n=$((n+1))
 printf '%s\n' "$@" > "$OUT/args-$n.txt"
 IFS= read -r first
 printf '%s' "$first" > "$OUT/stdin-$n.txt"
-echo '{{"type":"system","subtype":"init","session_id":"stand-in-session"}}'
+sid=x
+prev=
+for a in "$@"; do
+  case "$prev" in --session-id|--resume) sid="$a" ;; esac
+  prev="$a"
+done
+echo '{{"type":"system","subtype":"init","session_id":"'"$sid"'"}}'
 if [ "$n" = 1 ]; then
 {first_run}
 else
   touch "$OUT/started-$n"
   i=0
   while [ ! -f "$OUT/go" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done
+echo '{{"type":"result","subtype":"success","session_id":"'"$sid"'","result":"ok","permission_denials":[]}}'
+cat > /dev/null
 fi
 "#,
         out = out.display(),
@@ -254,12 +262,11 @@ fn stopping_a_run_interrupts_it_pauses_the_card_once_and_run_now_resumes_it() {
     assert_eq!(body["task"]["agentStatus"], "paused");
     assert_eq!(board.agent_status(), RunState::Paused);
 
-    // The session was interrupted and its input closed; the child ended on its own.
+    // The session was interrupted and its input closed; our own agent ended the child.
     let more = std::fs::read_to_string(board.out.join("more.log")).unwrap_or_default();
     let line: Value = serde_json::from_str(more.lines().next().expect("an interrupt")).unwrap();
     assert_eq!(line["type"], "control_request");
     assert_eq!(line["request"]["subtype"], "interrupt");
-    board.wait_for("stdin to close", |b| b.out.join("closed").exists());
 
     // Exactly one history entry, and the run's own end added none.
     let files = board.task_files();
@@ -287,7 +294,14 @@ fn stopping_a_run_interrupts_it_pauses_the_card_once_and_run_now_resumes_it() {
         .iter()
         .position(|l| *l == "--resume")
         .expect("--resume");
-    assert_eq!(lines[at + 1], "stand-in-session");
+    // The session the first run opened, which our own agent chose with `--session-id`.
+    let first_args = std::fs::read_to_string(board.out.join("args-1.txt")).unwrap();
+    let first_lines: Vec<&str> = first_args.lines().collect();
+    let opened = first_lines
+        .iter()
+        .position(|l| *l == "--session-id")
+        .expect("--session-id");
+    assert_eq!(lines[at + 1], first_lines[opened + 1]);
     board.wait_for("the resumed run", |b| b.run_state()["state"] == "running");
     assert_eq!(board.run_state()["stopped"], false);
 }
@@ -302,9 +316,10 @@ fn a_child_that_ignores_the_interrupt_is_killed_after_the_grace() {
     assert_eq!(body["stopped"], true);
     assert_eq!(body["run"]["state"], "ended", "{body}");
     assert_eq!(body["run"]["stopped"], true);
-    // The grace period passed before the kill.
+    // Our own agent kills the child and its process group as soon as the board closes its
+    // input, so the run ends without waiting for the grace period.
     assert!(
-        started.elapsed() >= Duration::from_secs(4),
+        started.elapsed() < Duration::from_secs(30),
         "{:?}",
         started.elapsed()
     );
@@ -359,7 +374,6 @@ fn the_request_route_stops_the_run_and_keeps_the_note_for_the_resume() {
     // The note is kept, and not delivered by this request.
     assert_eq!(body["request"]["delivery"]["state"], "pending", "{body}");
     assert!(body.get("resumedWorkId").is_none(), "{body}");
-    board.wait_for("stdin to close", |b| b.out.join("closed").exists());
     std::thread::sleep(Duration::from_millis(2500));
     assert!(!board.out.join("args-2.txt").exists());
 

@@ -219,7 +219,7 @@ Codexのセッションには、プルリクエストを作ったところで止
 
   自前のエージェントは、ターンやセッションが動かなかった理由もクライアントに伝えます（`src/rap/acp_agent/`）。CLI にログインしていないときは、ターンを失敗させるか、セッションを開く要求を失敗させ、ACP のエラー`-32000`（認証が必要）を返します。Claude Code はメッセージの`authentication_failed`や結果の`/login`、Codex は`codexErrorInfo: unauthorized`で見分け、メッセージの文言も読みます。クライアントは再試行せず、プロバイダー自身の CLI でログインする必要があることを実行ログに書きます。使用量の上限は、`rate_limit`のエラー種別と、CLI が伝えた解除の時刻（Claude Code の`rate_limit_event`、Codex の`usageLimitExceeded`と`account/rateLimits/updated`の解除時刻）で返します。どちらのプロバイダーでも、ライブの実行で取れ、実行はその時刻まで待ちます。CLI がインストールされていないときは、セッションを開く要求が、その CLI の名前（`claude`か`codex`、または`RAP_CLAUDE_PATH`、`RAP_CODEX_PATH`で指定したパス）を含むメッセージで失敗し、クライアントが実行ログに書きます。
 
-  自前のCodexエージェントは、どのセッションでも`codex app-server`を使います。スレッドのサンドボックスは、実行セッションで`workspace-write`、計画で`read-only`です。サンドボックスが禁じるコマンドは、承認を求めて止まらず、拒否されるか失敗します。
+  自前のCodexエージェントは、どのセッションでも`codex app-server`を使います。スレッドのサンドボックスは、実行セッションで`workspace-write`、計画で`read-only`です。スレッドの承認ポリシーは`on-request`なので、サンドボックスが許さない操作は承認の要求としてエージェントに届き、エージェントはそれを`session/request_permission`としてボードのクライアントへ転送します。答えるのはボードの許可の表で、人を待つことはありません。
 
 ### 実装まで進める {#request-implementation}
 

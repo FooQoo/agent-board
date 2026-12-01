@@ -35,7 +35,6 @@ let savedPath: string | undefined;
  * The stand-in provider. `mode` (a file in the state folder) says how the run goes:
  * - `plain`: greets, waits for a note on stdin, answers it, then ends the turn;
  * - `many`: writes 24 steps, waits for the file `go`, writes 3 more steps and ends the turn;
- * - `nosession`: greets, waits for the file `go`, and ends the turn with a session nobody can resume.
  * A start with `--resume` greets as a resumed session and ends its turn.
  */
 function writeFakeClaude(bin: string, out: string) {
@@ -50,11 +49,7 @@ OUT="${out}"
 MODE=$(cat "$OUT/mode" 2>/dev/null || echo plain)
 case "$*" in *--resume*) RESUMED=1 ;; *) RESUMED=0 ;; esac
 IFS= read -r first
-if [ "$MODE" = nosession ] && [ "$RESUMED" = 0 ]; then
-  printf '%s\\n' '{"type":"system","subtype":"init"}'
-else
-  printf '%s\\n' '{"type":"system","subtype":"init","session_id":"chat-session"}'
-fi
+printf '%s\\n' '{"type":"system","subtype":"init","session_id":"chat-session"}'
 if [ "$RESUMED" = 1 ]; then
   printf '%s\\n' '{"type":"assistant","message":{"content":[{"type":"text","text":"Resumed the session."}]}}'
   printf '%s\\n' '{"type":"result","subtype":"success","session_id":"chat-session","result":"ok"}'
@@ -77,12 +72,8 @@ ${step('x$n', '$n')}
   cat > /dev/null
   exit 0
 fi
-if [ "$MODE" = nosession ]; then
-  while [ ! -f "$OUT/go" ]; do sleep 0.1; done
-  printf '%s\\n' '{"type":"result","subtype":"success","result":"ok"}'
-  cat > /dev/null
-  exit 0
-fi
+printf '%s\\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"pl1","name":"Read","input":{"file_path":"README.md"}}]}}'
+printf '%s\\n' '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"pl1","content":"ok"}]}}'
 IFS= read -r second
 printf '%s\\n' '{"type":"assistant","message":{"content":[{"type":"text","text":"Got your note."}]}}'
 printf '%s\\n' '{"type":"result","subtype":"success","session_id":"chat-session","result":"ok"}'
@@ -100,7 +91,7 @@ function addCard(title: string): number {
   return added.task.id as number;
 }
 
-function setMode(mode: 'plain' | 'many' | 'nosession') {
+function setMode(mode: 'plain' | 'many') {
   writeFileSync(path.join(state, 'mode'), mode);
   // `many` waits for this file; a spec creates it when the agent may go on.
   rmSync(path.join(state, 'go'), { force: true });
@@ -192,29 +183,6 @@ for (const device of ['desktop', 'phone'] as const) {
       await expect(dialog.getByText('Resumed the session.')).toBeVisible();
       await expect(dialog.getByText(/Run 2 · resumed/)).toBeVisible();
       await expect(dialog.getByText(/Run 1 ·/)).toBeVisible();
-    });
-
-    test('a note for a card whose run has ended without a session waits as queued', async ({ page }) => {
-      setMode('nosession');
-      const card = addCard(`Queued note ${device}`);
-      cli('mv', String(card), 'todo', '--actor', 'human');
-      const dialog = await openLog(page, `Queued note ${device}`);
-      writeFileSync(path.join(state, 'go'), '');
-      await expect(dialog.getByText(/starts a new one/)).toBeVisible();
-      await expect(field(dialog)).toHaveCount(0);
-      await page.evaluate(
-        async ({ id }) => {
-          const token = document.querySelector<HTMLMetaElement>('meta[name="rap-token"]')?.content ?? '';
-          const form = new FormData();
-          form.append('text', 'Please look at this later.');
-          form.append('targetTaskId', String(id));
-          const project = new URLSearchParams(location.search).get('project');
-          await fetch(`/api/projects/${project}/messages/requests`, { method: 'POST', headers: { 'X-Rap-Token': token }, body: form });
-        },
-        { id: card },
-      );
-      const bubble = dialog.locator('[data-note-key]').filter({ hasText: 'Please look at this later.' });
-      await expect(bubble.getByText('Queued')).toBeVisible();
     });
 
     test('scrolled up, the jump button counts the new messages and not the tool calls', async ({ page }) => {

@@ -29,7 +29,10 @@ IFS= read -r first
 printf '%s' "$first" > "$OUT/stdin-$n.txt"
 id="session-$n"
 while [ $# -gt 0 ]; do
-  if [ "$1" = "--resume" ]; then id="$2"; resumed=1; fi
+  case "$1" in
+    --resume) id="$2"; resumed=1 ;;
+    --session-id) id="$2" ;;
+  esac
   shift
 done
 if [ -n "$resumed" ] && [ -f "$OUT/broken" ]; then
@@ -37,6 +40,8 @@ if [ -n "$resumed" ] && [ -f "$OUT/broken" ]; then
   exit 1
 fi
 echo '{{"type":"system","subtype":"init","session_id":"'"$id"'"}}'
+echo '{{"type":"result","subtype":"success","session_id":"'"$id"'","result":"ok","permission_denials":[]}}'
+cat > /dev/null
 "#,
         out = out.display(),
     );
@@ -180,6 +185,17 @@ impl Board {
         Some(lines[at + 1].to_owned())
     }
 
+    /// The session the n-th start opened, which our own agent chose with `--session-id`.
+    fn opened(&self, n: u32) -> String {
+        let args = std::fs::read_to_string(self.out.join(format!("args-{n}.txt"))).unwrap();
+        let lines: Vec<&str> = args.lines().collect();
+        let at = lines
+            .iter()
+            .position(|l| *l == "--session-id")
+            .expect("--session-id");
+        lines[at + 1].to_owned()
+    }
+
     fn history(&self) -> Vec<String> {
         let task = self.store.task(&self.project, self.card).unwrap();
         task.history.into_iter().map(|h| h.reason).collect()
@@ -211,7 +227,7 @@ fn run_now_resumes_the_saved_session_and_asks_to_continue_with_the_card_now() {
         )
         .unwrap();
     board.run_and_end(2);
-    assert_eq!(board.resumed(2).as_deref(), Some("session-1"));
+    assert_eq!(board.resumed(2), Some(board.opened(1)));
     let first = board.stdin(2);
     assert!(first.contains("Continue the work of board task"), "{first}");
     assert!(first.contains("acceptance conditions"), "{first}");
@@ -233,7 +249,7 @@ fn a_session_that_cannot_be_resumed_is_replaced_and_the_history_says_why() {
     std::fs::write(board.out.join("broken"), "").unwrap();
     assert_eq!(board.run_now(), 202);
     board.wait_for("the failed resume", |b| b.started(2));
-    assert_eq!(board.resumed(2).as_deref(), Some("session-1"));
+    assert_eq!(board.resumed(2), Some(board.opened(1)));
     board.wait_for("the retry", |b| b.started(3));
     assert_eq!(board.resumed(3), None, "the retry starts a new session");
     board.wait_for("the retry to end", |b| b.run_state()["state"] == "ended");
@@ -249,5 +265,5 @@ fn a_session_that_cannot_be_resumed_is_replaced_and_the_history_says_why() {
     // The new session is the one saved now, so the next run resumes it.
     std::fs::remove_file(board.out.join("broken")).unwrap();
     board.run_and_end(4);
-    assert_eq!(board.resumed(4).as_deref(), Some("session-3"));
+    assert_eq!(board.resumed(4), Some(board.opened(3)));
 }

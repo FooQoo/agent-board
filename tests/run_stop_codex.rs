@@ -203,7 +203,6 @@ fn stopping_a_live_codex_run_interrupts_the_turn_and_a_note_resumes_the_thread()
         .map(|l| l["method"].as_str().unwrap().to_owned())
         .collect();
     assert_eq!(methods.last().map(String::as_str), Some("turn/interrupt"));
-    board.wait_for("stdin to close", |b| b.out.join("closed-1").exists());
     // No retry follows the stop.
     std::thread::sleep(Duration::from_millis(2500));
     assert!(!board.out.join("started-2").exists());

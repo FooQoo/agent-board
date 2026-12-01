@@ -55,6 +55,8 @@ OUT="{out}"
 IFS= read -r first
 printf '%s' "$first" > "$OUT/claude-stdin.txt"
 echo '{{"type":"system","subtype":"init","session_id":"claude-session"}}'
+echo '{{"type":"result","subtype":"success","session_id":"claude-session","result":"ok","permission_denials":[]}}'
+cat > /dev/null
 "#,
         out = out.display(),
     );

@@ -103,6 +103,8 @@ fn a_small_request_goes_on_to_implementation_and_a_big_one_stops_in_the_backlog(
     let path = std::env::var("PATH").unwrap_or_default();
     // SAFETY: this binary holds one test, so nothing else reads the environment meanwhile.
     unsafe { std::env::set_var("PATH", format!("{}:{path}", bin.display())) };
+    // Our own agent is the board's binary started again.
+    unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
     let server = Running::start(&home);
 
     // `implement` needs `plan`: it is refused alone, and nothing is saved.
