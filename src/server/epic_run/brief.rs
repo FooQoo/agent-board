@@ -5,7 +5,7 @@
 use crate::agent::turn_context::EXECUTION_COMMANDS;
 use crate::rap::scheduler::SUBAGENTS_MARKER;
 use crate::server::api::card_session::BriefInput;
-use crate::server::api::run_publish::{CODEX_PUSH, Publish};
+use crate::server::api::run_publish::{CODEX_PUSH, Publish, READ_CI_LOG};
 
 /// How the parent session gets the cards done.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -212,9 +212,8 @@ fn publish(project: &str, epic_id: &str, anchor: i64, merge: bool) -> String {
          history add {anchor} --reason \"<PR URL>\" --actor ai`.\n\
          3. Wait for CI in the foreground of this turn: run `gh pr checks <number> --watch` as an \
          ordinary command (never in the background, and never end your turn while you wait; your \
-         session closes when the turn ends). If it times out, run it again. When a check fails, \
-         read the log with `gh run view <run> --log-failed`, fix the cause in a new commit on a \
-         card's behalf, push, and wait again. Rerun a plainly flaky job once with `gh run rerun \
+         session closes when the turn ends). If it times out, run it again. {READ_CI_LOG} Make the \
+         fix in a new commit on a card's behalf, push, and wait again. Rerun a plainly flaky job once with `gh run rerun \
          --failed`.\n\
          {finish}\n\
          5. If a push, {refused} is refused, or you cannot fix a failure after \
@@ -357,6 +356,7 @@ mod tests {
         let pr = publishing.find("Open one pull request").unwrap();
         assert!(commit < pr);
         assert!(publishing.contains("gh pr checks <number> --watch"));
+        assert!(publishing.contains(READ_CI_LOG));
         assert!(publishing.contains("`.rap-scratch/`"));
         assert!(publishing.contains("history add 12 --reason \"<PR URL>\""));
         let local = brief(&plan(&cards, sequential()), &input(false, false, &[]));

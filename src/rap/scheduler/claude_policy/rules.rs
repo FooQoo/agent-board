@@ -134,7 +134,16 @@ pub const PUBLISH_DOMAINS: &[&str] = &[
     "uploads.github.com",
     "codeload.github.com",
     "*.githubusercontent.com",
+    ACTIONS_LOG_DOMAIN,
 ];
+
+/// Where `gh run view --log-failed` and `gh run view --job <id> --log` download a GitHub
+/// Actions log from: Azure Blob storage accounts named `productionresultssa<N>`, where `<N>`
+/// changes from job to job, so only a leading wildcard covers them. Without it a session cannot
+/// read why its CI failed and fixes by guessing. The wildcard lets the session reach any Azure
+/// storage account, which could also carry data out, so it is the only such host and a user can
+/// drop it with `"!*.blob.core.windows.net"` in the `allowedDomains` of `agent-policy.json`.
+pub const ACTIONS_LOG_DOMAIN: &str = "*.blob.core.windows.net";
 
 /// Folders below the home directory that cargo, pnpm and npm write to: the first list is for
 /// every platform, the others add the platform's own pnpm folders.

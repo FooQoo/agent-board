@@ -21,6 +21,7 @@ pub struct UserPolicy {
     pub deny: Vec<String>,
     pub allow: Vec<String>,
     pub allow_write: Vec<String>,
+    /// Hosts to add; an entry `!<host>` removes that built-in host instead.
     pub allowed_domains: Vec<String>,
     /// `false` when the file says `"sandbox": "off"`: the session runs on the allow-list.
     pub sandbox: bool,
