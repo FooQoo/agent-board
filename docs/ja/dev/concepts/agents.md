@@ -244,7 +244,7 @@ Codexのセッションには、プルリクエストを作ったところで止
 
 ### 自動の復帰 {#automatic-recovery}
 
-復帰は「再試行(再開)」という1つの考え方で、止まった理由は、実行状態が導いたもの（`RunReason`。[タスクと状態](./tasks-and-states.md)を参照）を使い、そのために理由を足すことはしません。`src/server/recovery/`は、実行状態のスイープ（`refresh_run_states`）の終わりごとに動き、扱う理由（`wants`）のカードを集めます。扱うのは`failed`、`stalled`、`denied`、`ended_unmet`、`rate_limited`、`auth_required`です。エピックに属するカードはエピックの実行に任せ、`retry_wait`はスケジューラー自身の再試行（5秒、30秒、120秒）に任せます。
+復帰は「再試行(再開)」という1つの考え方で、止まった理由は、実行状態が導いたもの（`RunReason`。[タスクと状態](./tasks-and-states.md)を参照）を使い、そのために理由を足すことはしません。`src/server/recovery/`は、実行状態のスイープ（`refresh_run_states`）の終わりごとに動き、扱う理由（`wants`）のカードを集めます。扱うのは`failed`、`stalled`、`denied`、`ended_unmet`、`rate_limited`、`auth_required`です。エピックに属するカードはエピックの実行に任せます。エピックの実行は、同じスイープが自分の持ち主として復帰させます(`recovery/epic.rs`。`RunOwner::Epic`、実行キー、カードの代わりに立つエピックの最初の未完了カード、カードの進み具合の合計)。再開は、止まった理由を添えて`epic_run::start_run`が行い、エピックの質問への答えは、エピックの実行を再開するか止めます。エピックを削除すると実行キーを解放します(`release_epic_run`)。キーは二度と使われず、古いキーが残したものは後続のスイープが片付けます。`retry_wait`はスケジューラー自身の再試行（5秒、30秒、120秒）に任せます。
 
 - **上限**（`policy.rs`。純粋な規則で、単体テストがあります）。`failed`は3回、`stalled`は2回、`denied`と`ended_unmet`は1回まで再試行します。止まってからの待ち時間は回ごとに倍になり（`RAP_RECOVERY_DELAY_SECS`。既定は30秒で、最大でその8倍）、すぐに失敗する実行を繰り返し起動しないようにします。カードの別のエージェントへの振替は2回までです（`MAX_SWITCHES`）。
 - **台帳。** `board_recovery`（`src/rap/recovery.rs`、`run_recovery.sql`）は、プロジェクト、持ち主（`RunOwner`。いまはカード）、種類（理由、または`switch`）ごとに試行を数えます。カードの進捗は、満たした受け入れ条件と、届けた成果の数の合計で、前回の試行より増えたときは、持ち主の行を消します。6時間より古い行（`WINDOW_SECS`）は、スイープのたびに捨てます。

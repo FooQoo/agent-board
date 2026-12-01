@@ -55,6 +55,13 @@ pub(super) fn rap_failure(error: crate::rap::RapError) -> CliError {
     }
 }
 
+/// A person runs the epic: what the recovery counted for it starts again.
+fn person_acted(state: &AppState, project: &ProjectId, epic: &EpicId) {
+    if let Ok(Some(row)) = state.rap.store.epic_run(project.as_str(), epic.as_str()) {
+        crate::server::recovery::person_acted_on(state, project, &RunOwner::Epic(row.run_key));
+    }
+}
+
 /// The epic's run as the board shows it.
 fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, CliError> {
     let files = FileStore::open(&state.shared);
@@ -149,7 +156,10 @@ async fn start_run(
         let ask = Ask {
             agent: agent.as_deref(),
             note: note.as_deref(),
+            recovery: None,
         };
+        // A person started the run: what the board counted against it starts again.
+        person_acted(state, &project, &epic);
         let started = match start(state, &project, &epic, ask) {
             Ok(started) => started,
             Err(StartFail::Cli(error)) => return Err(error),
@@ -191,7 +201,9 @@ async fn stop_run(
         else {
             return Ok(Ok(false));
         };
-        Ok(stop_owner_run(state, &p, &RunOwner::Epic(row.run_key)))
+        let owner = RunOwner::Epic(row.run_key);
+        crate::server::recovery::person_acted_on(state, &p, &owner);
+        Ok(stop_owner_run(state, &p, &owner))
     })
     .await;
     match stopped {

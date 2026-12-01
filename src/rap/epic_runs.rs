@@ -48,7 +48,10 @@ impl RapStore {
         self.write(|tx| {
             tx.execute(
                 "INSERT INTO epic_runs (project_id, epic_id, run_key, updated_at)
-                 VALUES (?1, ?2, (SELECT COALESCE(MIN(run_key), 0) - 1 FROM epic_runs), ?3)
+                 VALUES (?1, ?2, (SELECT MIN(COALESCE(MIN(run_key), 0),
+                                              COALESCE((SELECT MIN(task_id) FROM board_runs), 0),
+                                              COALESCE((SELECT MIN(task_id) FROM board_worktrees), 0))
+                                  - 1 FROM epic_runs), ?3)
                  ON CONFLICT (project_id, epic_id) DO UPDATE SET updated_at = ?3",
                 params![project, epic, now],
             )?;
@@ -70,6 +73,53 @@ impl RapStore {
                     |row| row.get(0),
                 )
                 .optional()?)
+        })
+    }
+
+    /// The runs the epics of a project have, one row per epic that ever started one.
+    pub fn epic_runs_of(&self, project: &str) -> Result<Vec<EpicRunRow>, RapError> {
+        self.read(|conn| {
+            let mut statement = conn.prepare(
+                "SELECT epic_id, run_key, updated_at FROM epic_runs WHERE project_id = ?1",
+            )?;
+            let rows = statement
+                .query_map([project], |row| {
+                    Ok(EpicRunRow {
+                        epic_id: row.get(0)?,
+                        run_key: row.get(1)?,
+                        updated_at: row.get(2)?,
+                    })
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(rows)
+        })
+    }
+
+    /// Lets go of the key of a deleted epic and of what the recovery counted for it. The key is
+    /// never given again (a new key is below every key a run or a worktree still holds), so an
+    /// epic created later with the same ID starts clean; what the old key left in `board_runs`
+    /// and `board_worktrees` has no epic any more and is finished by the sweeps that follow.
+    pub fn release_epic_run(&self, project: &str, epic: &str) -> Result<(), RapError> {
+        self.write(|tx| {
+            let key: Option<i64> = tx
+                .query_row(
+                    "SELECT run_key FROM epic_runs WHERE project_id = ?1 AND epic_id = ?2",
+                    params![project, epic],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            let Some(key) = key else {
+                return Ok(());
+            };
+            tx.execute(
+                "DELETE FROM board_recovery WHERE project_id = ?1 AND owner = ?2",
+                params![project, format!("epic:{key}")],
+            )?;
+            tx.execute(
+                "DELETE FROM epic_runs WHERE project_id = ?1 AND epic_id = ?2",
+                params![project, epic],
+            )?;
+            Ok(())
         })
     }
 
@@ -115,5 +165,22 @@ mod tests {
             Some("F")
         );
         assert_eq!(store.epic_of_run_key("p", 5).unwrap(), None);
+        assert_eq!(store.epic_runs_of("p").unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_released_key_is_never_given_to_a_new_epic_and_its_ledger_goes() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = RapStore::open(&dir.path().join("rap.db")).unwrap();
+        let first = store.epic_run_key("p", "E", 1).unwrap();
+        let owner = crate::rap::RunOwner::Epic(first);
+        store
+            .record_recovery("p", &owner, "failed", 1, 0, None)
+            .unwrap();
+        store.release_epic_run("p", "E").unwrap();
+        assert_eq!(store.epic_run("p", "E").unwrap(), None);
+        assert_eq!(store.epic_of_run_key("p", first).unwrap(), None);
+        assert!(store.recovery_rows("p", &owner).unwrap().is_empty());
+        store.release_epic_run("p", "NOPE").unwrap();
     }
 }
