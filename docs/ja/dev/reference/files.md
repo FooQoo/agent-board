@@ -74,7 +74,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 - 画像は所有者の`assets/`に置きます。本文からは`assets/<attachment-id>.<ext>`（または旧形式の`attachment:<id>`）で画像を参照します。画像はPNG・JPEG・WebP・GIFで、1件10 MiBまで、所有者ごとに20件・合計50 MiBまでです。
 - `<データフォルダ>/hook-sessions/<セッションキー>.json`は`{version, reminders, nextTaskSent}`で、エージェントのHookが1つのセッションに渡した内容（最後のボードの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）です。長く使われないファイルは掃除されます。そのマシンだけで使うファイルです。
 - `bindings.json`と`serve.json`はそのマシンだけで使うファイルです。`serve.json`は、CLIに通知先を、質問の待機に接続先を教えます。トークンは含みません。`agboard stop`もこのファイルからサーバーを見つけます。
-- `cli-secret`は、動いているサーバーが`agboard`コマンドのために作る秘密値で、モードは0600です。サーバーが起動時に書き、止まるときに消します。`message send --plan`がこれを`X-Agboard-Cli`で送ります（[rapコマンドからの書き込み](../concepts/security.md#writes-from-the-agboard-command)を参照）。そのマシンだけで使うファイルです。
+- `cli-secret`は、動いているサーバーが`agboard`コマンドのために作る秘密値で、モードは0600です。サーバーが起動時に書き、止まるときに消します。`message send --plan`がこれを`X-Agboard-Cli`で送ります（[agboardコマンドからの書き込み](../concepts/security.md#writes-from-the-agboard-command)を参照）。そのマシンだけで使うファイルです。
 - `<データフォルダ>/agboard-logs/attempt-<attempt-id>.jsonl`と`.err`は、**今すぐ実行**でボードが起動したプロバイダーのプロセスの標準出力と標準エラー出力です。子プロセスはパイプではなくこのファイルに書くので、サーバーより長く生き残れます（パイプはサーバーの終了で壊れ、Codexは次の書き込みで答えを失います）。サーバーは子プロセスの実行中に`.jsonl`を追いかけて、セッションID、レート制限の通知、拒否されたツールを読み取り、再起動後にも読み直します。ファイルはプロバイダーの出力そのままで、接続の秘密値は含みません（秘密値は子プロセスの環境にだけ渡ります）。このマシンだけのファイルで、自動では削除しません。
 
   ```json
@@ -522,12 +522,12 @@ CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。
 | ファイル | 変更 |
 | --- | --- |
 | `$CODEX_HOME/config.toml`（通常は`~/.codex/config.toml`） | `sandbox_workspace_write.writable_roots`にデータフォルダを加えます。`workspace-write`で、権限プロファイルがないときだけです。 |
-| `$CODEX_HOME/rules/agboard.rules` | 存在しないときに、`prefix_rule(pattern=["board"], decision="allow")`を書いて作ります。フルアクセスでは書きません。 |
+| `$CODEX_HOME/rules/agboard.rules` | 存在しないときに、`prefix_rule(pattern=["agboard"], decision="allow")`を書いて作ります。フルアクセスでは書きません。 |
 | `$CLAUDE_CONFIG_DIR/settings.json`（通常は`~/.claude/settings.json`） | `permissions.additionalDirectories`にデータフォルダを加えます。 |
 
 - 変更するファイルは、先に同じ場所へ`<file>.agboard-backup…`として、元のファイルのアクセス権のままバックアップします。新しく作るファイルは所有者だけが読み書きできます。
 - Codexのhookの信頼は、`codex app-server`を通して、Codex自身が設定の`hooks.state`に保存します。
-- 導入したプラグインは、各エージェントがプラグインを置く場所にあり、rapはそこに書き込みません。
+- 導入したプラグインは、各エージェントがプラグインを置く場所にあり、agboardはそこに書き込みません。
 - `agboard update`は、これらのファイルを変更しません。
 
 ## フォルダの紐付け

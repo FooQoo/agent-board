@@ -523,7 +523,7 @@ The CLI, web API, and hook share one camelCase task representation: the `task.js
 | File | Change |
 | --- | --- |
 | `$CODEX_HOME/config.toml` (normally `~/.codex/config.toml`) | The data folder is added to `sandbox_workspace_write.writable_roots`, only with `workspace-write` and no permission profile. |
-| `$CODEX_HOME/rules/agboard.rules` | Created with `prefix_rule(pattern=["board"], decision="allow")` when it does not exist. Not written under full access. |
+| `$CODEX_HOME/rules/agboard.rules` | Created with `prefix_rule(pattern=["agboard"], decision="allow")` when it does not exist. Not written under full access. |
 | `$CLAUDE_CONFIG_DIR/settings.json` (normally `~/.claude/settings.json`) | The data folder is added to `permissions.additionalDirectories`. |
 
 - Each changed file is first backed up next to itself as `<file>.agboard-backup…`, with the original file's access rights. A new file is created owner-only.
