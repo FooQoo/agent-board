@@ -26,6 +26,7 @@
 mod answers;
 mod channel;
 mod client;
+mod deny;
 mod external;
 mod failure;
 mod limit;
@@ -35,6 +36,7 @@ mod policy;
 mod probe;
 mod said;
 mod shell;
+mod split;
 mod steer;
 mod told;
 mod transport;
@@ -45,6 +47,7 @@ use std::thread::JoinHandle;
 use serde_json::Value;
 
 use self::channel::AcpDialect;
+use super::claude_policy;
 use super::driver::{Attach, LaunchMode, LiveDriver};
 use super::idle::{Process, close_when_idle};
 use super::live::LiveInput;
@@ -102,6 +105,24 @@ impl AcpDriver {
             || name.to_owned(),
             |path| path.to_string_lossy().into_owned(),
         )
+    }
+
+    /// Whether the session runs inside an OS sandbox of the board's own making: our Codex agent
+    /// in `workspace-write`, or our Claude agent when Claude Code's sandbox is available. Any
+    /// other adapter, a planning session, and a Claude run that fell back to the allow-list are
+    /// held to the table's allow-list instead.
+    fn sandboxed(&self, request: &LaunchRequest) -> bool {
+        if !self.own || request.claim.phase != SessionPhase::Execution {
+            return false;
+        }
+        match self.provider {
+            Provider::Codex => true,
+            Provider::ClaudeCode => matches!(
+                claude_policy::launch_for(&request.claim.workspace),
+                claude_policy::Launch::Sandboxed { .. }
+            ),
+            Provider::External(_) => false,
+        }
     }
 
     /// The permission mode the session runs in. Claude's adapter takes it with
@@ -187,6 +208,7 @@ impl LiveDriver for AcpDriver {
             workspace: request.claim.workspace.clone(),
             native_id: request.claim.native_id.clone(),
             phase: request.claim.phase,
+            sandboxed: self.sandboxed(request),
             mode: self.mode(request.claim.phase),
             prompt: prompt.to_owned(),
             log: log.to_path_buf(),

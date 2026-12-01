@@ -50,6 +50,8 @@ pub(super) struct Session {
     /// The id of the session to resume, when the work item has one.
     pub(super) native_id: Option<String>,
     pub(super) phase: SessionPhase,
+    /// The agent runs in an OS sandbox the board set up (see `policy`).
+    pub(super) sandboxed: bool,
     /// The adapter's permission mode to select after the session is open, when it has one.
     pub(super) mode: Option<&'static str>,
     /// The first message.
@@ -86,7 +88,7 @@ pub(super) async fn run(
     observed: Observed,
     input: Arc<LiveInput>,
 ) -> agent_client_protocol::Result<()> {
-    let phase = session.phase;
+    let (phase, sandboxed) = (session.phase, session.sandboxed);
     let Wiring {
         mut commands,
         mut ended,
@@ -107,7 +109,7 @@ pub(super) async fn run(
         )
         .on_receive_request(
             async move |request: RequestPermissionRequest, responder, _cx| {
-                responder.respond(answer(phase, &denied, &request, Some(&log)))
+                responder.respond(answer(phase, sandboxed, &denied, &request, Some(&log)))
             },
             agent_client_protocol::on_receive_request!(),
         )
@@ -183,7 +185,6 @@ async fn drive(
             .block_task()
             .await;
     }
-
     let mut queue: VecDeque<String> = VecDeque::from([session.prompt]);
     let mut turn: Fuse<BoxFuture<'static, agent_client_protocol::Result<PromptResponse>>> =
         idle_turn();

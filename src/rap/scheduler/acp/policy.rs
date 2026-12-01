@@ -1,13 +1,18 @@
 //! Answering `session/request_permission`. Nobody can answer a prompt of a session the board
 //! started, so the board decides from the same policy the Claude Code launch uses (see
-//! `scheduler::claude_policy`): a shell command is denied when one of the deny rules matches,
-//! and otherwise allowed when it starts with one of the allow-list's commands or is one of the
-//! read-only commands (`shell::READ_ONLY_COMMANDS`). File edits are allowed in an execution
-//! session (`acceptEdits`), reads and searches always, and everything else is denied and
-//! reported as a denied tool, with the reason the agent is told.
+//! `scheduler::claude_policy`), in this one place. A shell command is denied when one of the
+//! deny rules matches. Inside the sandbox of our own Claude and Codex agents the OS contains
+//! the session, so every other command is allowed, chained, piped or redirected as it is, and
+//! the deny rules see each command it runs (`deny`). Outside it (Antigravity, a Claude run
+//! that fell back to the allow-list) a command is allowed only when it is one command that
+//! starts with one of the allow-list's commands or is one of the read-only commands
+//! (`shell::READ_ONLY_COMMANDS`). File edits are allowed in an execution session
+//! (`acceptEdits`), reads and searches always, and everything else is denied and reported as a
+//! denied tool, with the reason the agent is told.
 
 use serde_json::Value;
 
+use super::deny;
 use super::shell::{READ_ONLY_COMMANDS, read_only_allowed, words};
 use crate::rap::SessionPhase;
 use crate::rap::scheduler::claude_policy::{
@@ -176,7 +181,14 @@ fn command_of(raw_input: &Value) -> Option<String> {
 /// substitutes another outside quotes is never allowed: the lists name single commands. The
 /// rules are matched against the command as written and with its quotes taken off, so quoting
 /// a word does not slip past a deny rule.
-fn command_allowed(command: &str) -> Result<(), Reason> {
+fn command_allowed(command: &str, sandboxed: bool) -> Result<(), Reason> {
+    if sandboxed {
+        return if deny::denied(&current_user_policy(), command) {
+            Err(Reason::DenyRule)
+        } else {
+            Ok(())
+        };
+    }
     let words = words(command).ok_or(Reason::Chained)?;
     let plain = words.join(" ");
     let user = current_user_policy();
@@ -222,10 +234,12 @@ fn denied_name(kind: Kind, tool_name: Option<&str>, title: Option<&str>) -> Stri
     }
 }
 
-/// Decide a permission request. `tool_name` is the adapter's own name for the tool when it
-/// gives one (`_meta.claudeCode.toolName`).
+/// Decide a permission request. `sandboxed` says the session runs inside an OS sandbox that
+/// the board set up. `tool_name` is the adapter's own name for the tool when it gives one
+/// (`_meta.claudeCode.toolName`).
 pub(super) fn decide(
     phase: SessionPhase,
+    sandboxed: bool,
     kind: Kind,
     raw_input: Option<&Value>,
     title: Option<&str>,
@@ -252,7 +266,9 @@ pub(super) fn decide(
         }
         Kind::Execute => command
             .as_deref()
-            .map_or(Err(Reason::NotListed), command_allowed),
+            .map_or(Err(Reason::NotListed), |command| {
+                command_allowed(command, sandboxed)
+            }),
         Kind::Other => Err(Reason::UnknownTool),
     };
     match allowed {
