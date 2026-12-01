@@ -85,7 +85,12 @@ impl Board {
     /// A card assigned to a Claude Code agent, and with `with_codex` a second agent that runs
     /// Codex and could take the card over.
     fn start(with_codex: bool) -> Board {
-        unsafe { std::env::set_var("RAP_RECOVERY_DELAY_SECS", "0") };
+        Board::start_waiting(with_codex, "0")
+    }
+
+    /// As `start`, with `delay` seconds before the board retries a stopped run by itself.
+    fn start_waiting(with_codex: bool, delay: &str) -> Board {
+        unsafe { std::env::set_var("RAP_RECOVERY_DELAY_SECS", delay) };
         let home = tempfile::tempdir().unwrap();
         let store = FileStore::open(&home.path().join("shared"));
         let project = store.create_project("Alpha", Utc::now()).unwrap().id;
@@ -263,11 +268,12 @@ fn a_run_that_ended_with_unmet_conditions_is_resumed_once_by_the_board() {
 
 #[test]
 fn a_usage_limit_hands_the_card_to_another_agent_in_one_history_line() {
-    let board = Board::start(true);
+    // The board does not retry the run that ended unmet within the test, so the limit is the
+    // only thing it acts on.
+    let board = Board::start_waiting(true, "3600");
     board.run();
-    // The board resumes a run that ended unmet once, by itself; the limit comes after that.
-    board.wait_for("the retry of the unmet run to end", |b| {
-        !b.brief(1).is_empty() && b.state()["state"] == "ended"
+    board.wait_for("the first run to end", |b| {
+        !b.brief(0).is_empty() && b.state()["state"] == "ended"
     });
     let first_work = board.state()["workId"].as_i64().unwrap();
     board.hit_the_usage_limit();
@@ -305,10 +311,10 @@ fn a_usage_limit_hands_the_card_to_another_agent_in_one_history_line() {
 
 #[test]
 fn a_usage_limit_with_no_other_agent_is_waited_out() {
-    let board = Board::start(false);
+    let board = Board::start_waiting(false, "3600");
     board.run();
-    board.wait_for("the retry of the unmet run to end", |b| {
-        !b.brief(1).is_empty() && b.state()["state"] == "ended"
+    board.wait_for("the first run to end", |b| {
+        !b.brief(0).is_empty() && b.state()["state"] == "ended"
     });
     let work = board.state()["workId"].as_i64().unwrap();
     board.hit_the_usage_limit();
