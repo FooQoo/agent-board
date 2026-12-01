@@ -118,7 +118,7 @@ flowchart TD
     A --> RE["Answer accepted: task resumes, read the answer"]
     RE --> L
     Q -- no --> V["Verify and check conditions"]
-    V --> DN["All conditions done: moves to Done automatically"]
+    V --> DN["Final result recorded and planned results delivered: moves to Done automatically"]
     L -. nothing can proceed .-> W["snapshot, then wait"]
     W --> P
 ```
@@ -128,10 +128,12 @@ flowchart TD
 3. **Work and record.** Put the grounds for a move or state change in its `--reason`; that entry is the record. Add `history add` only for a decision that changes no state but matters later, such as keeping a card in Todo, with the grounds, the decision, and when known the condition for reconsidering. Reading the list needs no entry, and `result add` records itself. Keep the plan and concise verification results in the body; attach images when visual proof is useful.
 4. **Ask when blocked.** Ask with `message ask` when you need a decision; the task shows Awaiting answer until you answer, and a Running task in Doing is paused automatically when the question is attached (see [Decisions](./decisions)). An agent pauses a task itself only when the stale-running reminder flags it and it is not working on it (see below).
 5. **Resume.** When the agent takes in the answer, a Paused AI task in Doing goes back to Running by itself, provided every question it refers to is answered; while another referenced question is open, it stays Paused. The agent then re-reads the task and continues only if it is still its to run: a pause or a move to another column by a person is respected, and the agent follows the task's current state. It reads the task and history and reconsiders the plan.
-6. **Finish.** Mark acceptance conditions done only after verifying them. Eligible AI tasks move to Done automatically when all conditions are complete. An agent never moves a Doing task back to Todo.
+6. **Finish.** Mark acceptance conditions done only after verifying them. Eligible AI tasks move to Done automatically when the agent records the final result and every planned result has arrived. An agent never moves a Doing task back to Todo.
 7. **Wait.** If no work can proceed, wait for a change (see below).
 
 For the progress table, see [Epics and progress](../watch/epics).
+
+When an agent plans a card, it writes what the card must do as acceptance conditions (the finished behavior, never tests or CI) and what it will deliver as planned results, such as a report of what was made, or a merged pull request when the work needs one. Each card is sized to one pull request, and when the agent is unsure it plans one pull request for the whole epic in the last card. A card is complete when its planned results have arrived: the agent records the final result, a report of one to three lines in your words, and the card moves to Done by itself. If a condition is still unmet when the agent tries to finish, the board holds the result and asks you what to do (see [Decisions](./decisions)). When the agent leaves the plan or skips a card, it decides, goes on, and tells you with a notice that needs no answer.
 
 After reading an editable AI task, the agent shortens an unclear title to describe the affected area and requested change before starting work. The original request and images stay in the task body and attachments. An already clear title stays as it is. This happens in the agent session; the form still initially uses the request's first non-empty line. Completed tasks are not renamed by the agent.
 
@@ -171,7 +173,7 @@ The agent keeps `message ask` running until every question is answered, up to 10
 
 The agent writes its chat replies in the language you use with it. If you chose a language other than English in the board's settings, the progress table also carries it as a hint, so the agent keeps replying in your language even after long English tool output. What you write in the conversation still wins. When nobody is in the conversation, such as during a long unattended run, the agent asks only on the board.
 
-The agent uses `--no-wait` only when you explicitly ask it to register a question and return immediately. If the board is unavailable, it reports the problem and waits to ask there.
+The agent posts a [notice](./decisions#notices) with a plain `--no-wait` when it decided something and kept going, and uses `--no-wait --kind decision` only when you explicitly ask it to register a question and return immediately. If the board is unavailable, it reports the problem and waits to ask there.
 
 ### Sleep mode {#sleep-mode}
 

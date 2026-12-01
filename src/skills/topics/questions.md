@@ -29,6 +29,10 @@ cat <path> | rap --project "<name>" message ask --actor ai --task <id> --questio
 - The command prints one JSON line per event. The first line is `registered`, with the question IDs (`Q-<n>`); keep them. While it waits it prints a short `waiting` line every 60 seconds. The last line is `answered` with all answers (exit 0), `timeout` (exit 5), `withdrawn` (exit 6), or `error`.
 - The task must be an AI task in `todo` or `doing`. While it waits, `state <id> running` is refused with `questions_unanswered`.
 
+## Tell the user what you decided: a notice
+
+A question waits for an answer (a decision). When you decided yourself and kept going, tell the person with a notice instead: `rap --project "<name>" message ask --actor ai --task <id> --no-wait --questions-json '<json>'`. A plain `--no-wait` posts a notice (`--no-wait --kind decision` asks a decision without waiting). A notice is shown apart from decisions with "Work continues without an answer", no card waits on it, it does not pause the task, and it is not counted as unanswered. Its choices are `ok` ("Got it", always first and the default), and optionally `redo` ("Redo": the board sends a note to the card's agent to redo what you decided) and `stop` ("Stop": the board stops the card's run); give other ids and the command refuses them. Write the `body` as what you decided and why, in one or two sentences. An unanswered notice closes by itself after 7 days. Never wait for a notice and never ask for a decision that way: wait only for a decision.
+
 ## Ask about the reading, not only the details
 
 A short request often names a feeling or a gesture, not the change. Before you plan around your first reading, write the reading back in your own words and ask whether it is right. Cover:
@@ -59,7 +63,7 @@ Do not make the choices variations of your own first reading: include the readin
 
 ## Wait for the answers
 
-Keep the command running until its last line, with the default 600-second limit. Run it in the background where your agent can and is told when it ends (Claude Code); otherwise run it in the foreground (Codex reads a long command in chunks and does not cut it off). After `timeout`, the questions stay open: wait again with `rap --project "<name>" message wait <Q-id> [<Q-id>...] --json`, the same way, for as long as the answer is needed. Never ask the same questions a second time. `withdrawn` means no question is open any more and some were withdrawn. After an `error` such as `board_unavailable`, wait again with `message wait`. None of these is an answer, and dependent work waits for the actual answer. A command that waits starts the server itself; do not start `rap serve` first. Use `--no-wait` only when the user explicitly asks to register a question and return immediately.
+Keep the command running until its last line, with the default 600-second limit. Run it in the background where your agent can and is told when it ends (Claude Code); otherwise run it in the foreground (Codex reads a long command in chunks and does not cut it off). After `timeout`, the questions stay open: wait again with `rap --project "<name>" message wait <Q-id> [<Q-id>...] --json`, the same way, for as long as the answer is needed. Never ask the same questions a second time. `withdrawn` means no question is open any more and some were withdrawn. After an `error` such as `board_unavailable`, wait again with `message wait`. None of these is an answer, and dependent work waits for the actual answer. A command that waits starts the server itself; do not start `rap serve` first. To register a decision and return at once, use `--no-wait --kind decision`, then run `message wait` later.
 
 ## In a conversation, also show the question in the chat as plain text
 
