@@ -70,7 +70,7 @@ class Rap < Formula
   def install
     # The archive holds the signed binary as shipped. Install it untouched:
     # no strip, install_name_tool, lipo or re-signing here.
-    bin.install "rap"
+    bin.install "agboard"
     pkgshare.install "LICENSE", "THIRD_PARTY_NOTICES.txt"
   end
 
@@ -83,7 +83,7 @@ class Rap < Formula
     ENV["RAP_HOME"] = (testpath/"rap-home").to_s
     (testpath/"work").mkpath
     cd testpath/"work" do
-      system bin/"rap", "project", "create", "Formula Test"
+      system bin/"agboard", "project", "create", "Formula Test"
       assert_match "No tasks to pick up.", shell_output("#{{bin}}/rap progress")
     end
   end
@@ -202,7 +202,7 @@ def self_test():
     refused("bad tag", "1.0.0", sums, "not of the form")
     refused("prerelease tag", "v1.0.0-rc1", sums, "not of the form")
     refused("short hash", "v1.0.0", arm.replace(arm[:1], "", 1) + "\n" + intel + "\n", "not '<64 lowercase hex>")
-    refused("uppercase hash", "v1.0.0", arm.upper().replace("RAP", "rap").replace(".TAR.GZ", ".tar.gz").replace("APPLE-DARWIN", "apple-darwin") + "\n" + intel + "\n", "not '<64 lowercase hex>")
+    refused("uppercase hash", "v1.0.0", arm.upper().replace("RAP", "agboard").replace(".TAR.GZ", ".tar.gz").replace("APPLE-DARWIN", "apple-darwin") + "\n" + intel + "\n", "not '<64 lowercase hex>")
     refused("duplicate", "v1.0.0", arm + "\n" + arm + "\n" + intel + "\n", "twice")
     refused("unknown file", "v1.0.0", sums + f"{sha}  rap-1.0.0-x86_64-unknown-linux-gnu.tar.gz\n", "unexpected file")
     refused("extra target", "v1.0.0", sums + f"{sha}  rap-1.0.0-riscv64-apple-darwin.tar.gz\n", "unsupported targets")

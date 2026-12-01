@@ -3,11 +3,11 @@
 
 use std::fs;
 
-use remote_agent_project::rap::scheduler::{
+use board_core::rap::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
     ProviderAdapter, RapRunner, SchedulerStore,
 };
-use remote_agent_project::rap::{NewWork, RapError, RapStore, SessionPhase, WorkId, WorkKind};
+use board_core::rap::{NewWork, RapError, RapStore, SessionPhase, WorkId, WorkKind};
 
 struct Stand;
 

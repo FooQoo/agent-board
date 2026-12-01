@@ -3,13 +3,9 @@
 
 use std::sync::Mutex;
 
+use board_core::domain::{Actor, Assignee, Column, NewTask, ProjectId, ResultKind, RunState};
+use board_core::file_store::{Connected, FileStore, ResultInput, RunScope, enter_session_writes};
 use chrono::{DateTime, Duration, TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, Column, NewTask, ProjectId, ResultKind, RunState,
-};
-use remote_agent_project::file_store::{
-    Connected, FileStore, ResultInput, RunScope, enter_session_writes,
-};
 
 static SESSION_ENV_LOCK: Mutex<()> = Mutex::new(());
 
@@ -31,7 +27,7 @@ fn fx() -> Fx {
         .register_agent(
             &project,
             "Coder",
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             Some("claude-code"),
             t0(),
         )

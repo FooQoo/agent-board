@@ -160,7 +160,7 @@ impl ProviderAdapter for CliProviderAdapter {
 
         let pid = child.id();
         eprintln!(
-            "rap: rap started work={} attempt={} provider={:?} phase={:?} pid={}",
+            "agboard: agboard started work={} attempt={} provider={:?} phase={:?} pid={}",
             request.claim.work_id.0,
             request.claim.attempt_id.0,
             request.claim.provider,
@@ -263,7 +263,7 @@ impl ProviderAdapter for CliProviderAdapter {
                 live.remove(&claim.attempt_id.0);
                 self.record_end(claim, exit_code, &denied);
                 eprintln!(
-                    "rap: rap exited work={} attempt={} status={} rate_limited={}",
+                    "agboard: agboard exited work={} attempt={} status={} rate_limited={}",
                     claim.work_id.0,
                     claim.attempt_id.0,
                     status,

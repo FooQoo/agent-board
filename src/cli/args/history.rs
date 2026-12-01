@@ -1,4 +1,4 @@
-//! Arguments of `rap history`.
+//! Arguments of `agboard history`.
 
 use std::io::Read;
 use std::path::PathBuf;

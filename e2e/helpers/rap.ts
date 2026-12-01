@@ -29,7 +29,7 @@ export const betaFixture = path.resolve(here, '..', 'fixtures', 'multi-project-b
 export const mainProject = 'agent-board';
 
 export function rapBinary(): string {
-  return process.env.RAP_E2E_BINARY ?? path.join(repoRoot, 'target', 'debug', 'rap');
+  return process.env.RAP_E2E_BINARY ?? path.join(repoRoot, 'target', 'debug', 'agboard');
 }
 
 /*
@@ -93,7 +93,7 @@ export function rapEnv(home: string, project?: string): NodeJS.ProcessEnv {
 }
 
 /**
- * The environment of an `rap serve` the tests start. `RAP_WATCH=poll` makes the serve poll the shared
+ * The environment of an `agboard serve` the tests start. `RAP_WATCH=poll` makes the serve poll the shared
  * folder instead of registering a macOS FSEvents watch, which can take tens of seconds per start.
  * `RAP_RECOVERY_DELAY_SECS` keeps the board from resuming the stopped runs of earlier tests by
  * itself while a later test runs; the Rust tests cover automatic recovery.
@@ -109,7 +109,7 @@ export interface CliResult {
 }
 
 /**
- * Run a project command, `rap --project <project> <args>`, against `home` (the main home by default),
+ * Run a project command, `agboard --project <project> <args>`, against `home` (the main home by default),
  * without a terminal. The project is always named by the caller.
  */
 export function rap(project: string, args: string[], home: string = mainHome()): CliResult {
@@ -144,11 +144,11 @@ function run(args: string[], home: string, project?: string): CliResult {
   return { code: result.status ?? -1, stdout: result.stdout, stderr: result.stderr };
 }
 
-/** Like `rap`, but the command must succeed. */
+/** Like `agboard`, but the command must succeed. */
 export function rapOk(project: string, args: string[], home: string = mainHome()): CliResult {
   const result = rap(project, args, home);
   if (result.code !== 0) {
-    throw new Error(`rap --project ${project} ${args.join(' ')} exited ${result.code}: ${result.stderr}`);
+    throw new Error(`agboard --project ${project} ${args.join(' ')} exited ${result.code}: ${result.stderr}`);
   }
   return result;
 }
@@ -156,7 +156,7 @@ export function rapOk(project: string, args: string[], home: string = mainHome()
 /** Like `rapCatalog`, but the command must succeed. */
 export function rapCatalogOk(args: string[], home: string = mainHome()): CliResult {
   const result = rapCatalog(args, home);
-  if (result.code !== 0) throw new Error(`rap ${args.join(' ')} exited ${result.code}: ${result.stderr}`);
+  if (result.code !== 0) throw new Error(`agboard ${args.join(' ')} exited ${result.code}: ${result.stderr}`);
   return result;
 }
 
@@ -166,7 +166,7 @@ export interface ProjectJson {
   createdAt: string;
 }
 
-/** The projects from `rap project ls --json`. */
+/** The projects from `agboard project ls --json`. */
 export function listProjects(home: string = mainHome()): ProjectJson[] {
   return JSON.parse(rapCatalogOk(['project', 'ls', '--json'], home).stdout).projects;
 }
@@ -186,7 +186,7 @@ export interface WorkspaceJson {
   epics: string;
 }
 
-/** The shared folder of `project`, from `rap workspace --json`. */
+/** The shared folder of `project`, from `agboard workspace --json`. */
 export function workspace(project: string, home: string = mainHome()): WorkspaceJson {
   return JSON.parse(rapOk(project, ['workspace', '--json'], home).stdout);
 }
@@ -204,7 +204,7 @@ export interface TaskJson {
   pendingChoices?: { id: string; label: string }[];
 }
 
-/** The cards of `project` from `rap ls --json`. */
+/** The cards of `project` from `agboard ls --json`. */
 export function listTasks(project: string, home: string = mainHome()): TaskJson[] {
   return JSON.parse(rapOk(project, ['ls', '--json'], home).stdout).tasks;
 }
@@ -436,7 +436,7 @@ export function ensureProject(project: string, home: string = mainHome()): void 
 
 /**
  * Answer a "[y/N] " prompt of a human-only command (`rm`, `project rm`) the way a person at a terminal
- * would. Runs `rap` on a pseudo-terminal through a small Python helper, because Node cannot allocate one.
+ * would. Runs `agboard` on a pseudo-terminal through a small Python helper, because Node cannot allocate one.
  */
 export function rapOnTerminal(
   project: string,
@@ -578,7 +578,7 @@ export interface Serve {
 export const serveStartTimeout = 90_000;
 
 /**
- * The address on the startup line, `{"url":"http://127.0.0.1:<port>/"}`, which `rap --json serve` prints once
+ * The address on the startup line, `{"url":"http://127.0.0.1:<port>/"}`, which `agboard --json serve` prints once
  * it has bound its port.
  */
 function readStartupUrl(child: ChildProcess, stderr: () => string): Promise<string> {
@@ -594,9 +594,9 @@ function readStartupUrl(child: ChildProcess, stderr: () => string): Promise<stri
     };
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
-      finish(() => reject(new Error(`rap serve printed no address within ${serveStartTimeout} ms: ${stderr()}`)));
+      finish(() => reject(new Error(`agboard serve printed no address within ${serveStartTimeout} ms: ${stderr()}`)));
     }, serveStartTimeout);
-    const onExit = (code: number | null) => finish(() => reject(new Error(`rap serve exited with ${code}: ${stderr()}`)));
+    const onExit = (code: number | null) => finish(() => reject(new Error(`agboard serve exited with ${code}: ${stderr()}`)));
     const onData = (chunk: Buffer) => {
       buffer += chunk.toString('utf8');
       const newline = buffer.indexOf('\n');
@@ -606,7 +606,7 @@ function readStartupUrl(child: ChildProcess, stderr: () => string): Promise<stri
         try {
           resolve((JSON.parse(line) as { url: string }).url);
         } catch {
-          reject(new Error(`rap serve printed an unexpected startup line: ${line}`));
+          reject(new Error(`agboard serve printed an unexpected startup line: ${line}`));
         }
       });
     };
@@ -618,7 +618,7 @@ function readStartupUrl(child: ChildProcess, stderr: () => string): Promise<stri
 async function waitForHealth(url: string, child: ChildProcess): Promise<void> {
   const deadline = Date.now() + serveStartTimeout;
   while (Date.now() < deadline) {
-    if (child.exitCode !== null) throw new Error(`rap serve exited with ${child.exitCode}`);
+    if (child.exitCode !== null) throw new Error(`agboard serve exited with ${child.exitCode}`);
     try {
       const response = await fetch(`${url}api/health`);
       if (response.ok) return;
@@ -627,11 +627,11 @@ async function waitForHealth(url: string, child: ChildProcess): Promise<void> {
     }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  throw new Error(`rap serve did not answer at ${url}`);
+  throw new Error(`agboard serve did not answer at ${url}`);
 }
 
 /**
- * Start `rap serve` on `home` and wait until it answers. It listens on a port the system picks (`--port 0`),
+ * Start `agboard serve` on `home` and wait until it answers. It listens on a port the system picks (`--port 0`),
  * read back from its startup line. A spec that restarts a serve under an open page passes the earlier serve's
  * port, so the page reconnects to the same address.
  */

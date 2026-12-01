@@ -32,8 +32,8 @@ pub const REPOSITORY: &str = env!("BRAND_REPOSITORY");
 /// The service name of the OS keychain entry.
 pub const KEYCHAIN_SERVICE: &str = env!("BRAND_KEYCHAIN_SERVICE");
 
-/// The name of an environment variable: the brand's prefix and `$suffix`.
-/// `env_name!("HOME")` is `RAP_HOME` while the prefix is `RAP_`.
+/// The name of an environment variable: the brand's prefix followed by `$suffix`, so
+/// `env_name!("HOME")` is the prefix and `HOME`.
 #[macro_export]
 macro_rules! env_name {
     ($suffix:literal) => {
@@ -41,8 +41,8 @@ macro_rules! env_name {
     };
 }
 
-/// The name of an HTTP header the product defines, in lower case:
-/// `header_name!("token")` is `x-rap-token` while the prefix is `x-rap-`.
+/// The name of an HTTP header the product defines, in lower case: the brand's header prefix
+/// followed by `$suffix`.
 #[macro_export]
 macro_rules! header_name {
     ($suffix:literal) => {
@@ -50,8 +50,7 @@ macro_rules! header_name {
     };
 }
 
-/// A name built from the identifier: `id_name!("-token")` is `rap-token`
-/// while the identifier is `rap`.
+/// A name built from the identifier: the brand's identifier followed by `$suffix`.
 #[macro_export]
 macro_rules! id_name {
     ($suffix:literal) => {

@@ -1,4 +1,4 @@
-//! `rap acp codex`: Codex as an ACP agent. It speaks `codex app-server --listen stdio://` to
+//! `agboard acp codex`: Codex as an ACP agent. It speaks `codex app-server --listen stdio://` to
 //! Codex (JSON-RPC lines, the interface the CLI itself offers) and ACP to the board.
 //!
 //! The thread runs with the approval policy `on-request`: whatever the sandbox would not allow
@@ -322,7 +322,7 @@ impl Translator for Codex {
         self.mode = open.mode.clone();
         self.open = Some(open.clone());
         let params = json!({
-            "clientInfo": {"name": "rap-acp-codex", "title": "rap", "version": env!("CARGO_PKG_VERSION")},
+            "clientInfo": {"name": concat!(env!("BRAND_ID"), "-acp-codex"), "title": crate::brand::COMMAND, "version": env!("CARGO_PKG_VERSION")},
             "capabilities": {},
         });
         Step {

@@ -1,14 +1,14 @@
-//! `rap show remote`: the saved ngrok settings, the connection state, and, with a project,
+//! `agboard show remote`: the saved ngrok settings, the connection state, and, with a project,
 //! the public address of the board and the 4-digit passcode, so that an agent can hand the user
 //! a link to open the board on a phone.
 //!
 //! The running server is found through `serve.json` and asked on its loopback
-//! address, as `rap open` finds it. The server answers
+//! address, as `agboard open` finds it. The server answers
 //! `GET /api/monitor-connections` on the local router only, so the passcode
 //! goes to the person at this computer and never through the tunnel. Nothing
 //! is started here.
 //!
-//! - With a project, the command is what the old `rap remote` was: only a ready connection with
+//! - With a project, the command is what the old `agboard remote` was: only a ready connection with
 //!   an address and a passcode gives an outcome, anything else is `remote_unavailable`. The
 //!   outcome also carries the saved settings.
 //! - Without a project it reports the saved settings and whatever state the connection is
@@ -44,7 +44,7 @@ pub fn run(
     };
     let info = info.ok_or_else(|| {
         unavailable(
-            "No server is running, so there is no ngrok connection. Start one with \"rap serve\" and turn the connection on in the board's settings, or with \"NGROK_AUTHTOKEN=... rap serve --monitor ngrok\".",
+            "No server is running, so there is no ngrok connection. Start one with \"agboard serve\" and turn the connection on in the board's settings, or with \"NGROK_AUTHTOKEN=... agboard serve --monitor ngrok\".",
         )
     })?;
     let status = fetch_status(info.port)?;
@@ -135,7 +135,7 @@ fn not_ready_reason(status: &Value, state: &str) -> String {
         reason.push_str(&format!(" Failure: {failure}."));
     }
     reason.push_str(
-        " Start it with \"NGROK_AUTHTOKEN=... rap serve --monitor ngrok\" or from the board's connection settings, and run this again once it is ready. \"rap show remote\" without --project shows the saved settings.",
+        " Start it with \"NGROK_AUTHTOKEN=... agboard serve --monitor ngrok\" or from the board's connection settings, and run this again once it is ready. \"agboard show remote\" without --project shows the saved settings.",
     );
     reason
 }

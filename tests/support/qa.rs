@@ -1,10 +1,10 @@
 //! Asking and answering project questions in tests.
 #![allow(dead_code)]
 
-use remote_agent_project::domain::{Actor, ProjectId};
-use remote_agent_project::file_store::model::Choice;
-use remote_agent_project::file_store::qa::{AnswerVia, Question};
-use remote_agent_project::file_store::{AnswerItem, AskInput, AskQuestion, FileStore};
+use board_core::domain::{Actor, ProjectId};
+use board_core::file_store::model::Choice;
+use board_core::file_store::qa::{AnswerVia, Question};
+use board_core::file_store::{AnswerItem, AskInput, AskQuestion, FileStore};
 
 pub fn choices(pairs: &[(&str, &str)]) -> Vec<Choice> {
     pairs
@@ -30,7 +30,7 @@ pub fn ask(
             AskInput {
                 held: false,
                 urgent: None,
-                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
+                kind: board_core::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![AskQuestion {
@@ -85,7 +85,7 @@ pub fn ask_choices(
             AskInput {
                 held: false,
                 urgent: None,
-                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
+                kind: board_core::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![AskQuestion {

@@ -30,7 +30,7 @@ fn commands_of_the_table_are_allowed_and_others_denied() {
     assert_eq!(run(json!("cargo test --all")), Verdict::Allow);
     assert_eq!(run(json!("git status")), Verdict::Allow);
     assert_eq!(run(json!("git commit -m x")), Verdict::Allow);
-    assert_eq!(run(json!("rap message ask")), Verdict::Allow);
+    assert_eq!(run(json!("agboard message ask")), Verdict::Allow);
     assert_eq!(run(json!(["bash", "-lc", "pnpm install"])), Verdict::Allow);
     assert_eq!(run(json!("git push origin rap/x")), Verdict::Allow);
     assert_eq!(run(json!("gh pr merge 5 --merge")), Verdict::Allow);
@@ -198,7 +198,7 @@ fn command_in(phase: SessionPhase, sandboxed: bool, escalated: bool, command: &s
 #[test]
 fn a_planning_session_runs_only_board_commands_and_read_only_looks() {
     for command in [
-        "rap add x",
+        "agboard add x",
         "git status",
         "git log --oneline",
         "git diff HEAD",

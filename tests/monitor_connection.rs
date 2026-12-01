@@ -13,17 +13,15 @@ use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
 use assert_cmd::Command;
-use remote_agent_project::cli::args::{
-    Command as CliCommand, Parsed, parse, validate_monitor_args,
-};
-use remote_agent_project::server::monitor_connection::config::ConfigStore;
-use remote_agent_project::server::monitor_connection::contracts::ConnectionConfig;
+use board_core::cli::args::{Command as CliCommand, Parsed, parse, validate_monitor_args};
+use board_core::server::monitor_connection::config::ConfigStore;
+use board_core::server::monitor_connection::contracts::ConnectionConfig;
 use serde_json::{Value, json};
 
 /// A project with one AI card that already has an acceptance condition, so it may sit in Todo.
 fn home() -> tempfile::TempDir {
-    use remote_agent_project::domain::{Actor, Assignee, NewTask};
-    use remote_agent_project::file_store::FileStore;
+    use board_core::domain::{Actor, Assignee, NewTask};
+    use board_core::file_store::FileStore;
     let home = tempfile::tempdir().unwrap();
     let files = FileStore::open(&home.path().join("shared"));
     let id = files
@@ -49,7 +47,7 @@ fn home() -> tempfile::TempDir {
 // ------------------------------------------------------------- command line
 
 fn rap(home: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("rap").unwrap();
+    let mut cmd = Command::cargo_bin("agboard").unwrap();
     cmd.env("RAP_AUTOSTART", "0").env("RAP_OPEN_BROWSER", "0");
     cmd.env("RAP_WATCH", "poll")
         .env("RAP_HOME", home)
@@ -131,7 +129,8 @@ fn bad_command_lines_exit_with_2_and_never_print_the_token() {
 #[test]
 fn a_valid_ngrok_command_line_is_accepted() {
     let parse_serve = |extra: &[&str]| {
-        let mut argv: Vec<std::ffi::OsString> = ["rap", "serve"].iter().map(Into::into).collect();
+        let mut argv: Vec<std::ffi::OsString> =
+            ["agboard", "serve"].iter().map(Into::into).collect();
         argv.extend(extra.iter().map(Into::into));
         let Ok(Parsed::Run(cli)) = parse(&argv) else {
             panic!("the command line must parse: {extra:?}");
@@ -720,8 +719,8 @@ fn an_unreadable_settings_file_keeps_the_pc_entrance_and_can_be_replaced() {
 
 #[test]
 fn settings_saved_from_the_command_line_show_in_a_running_board_without_a_reload() {
-    use remote_agent_project::remote_settings::{Change, apply};
-    use remote_agent_project::server::monitor_connection::keychain::NoKeychain;
+    use board_core::remote_settings::{Change, apply};
+    use board_core::server::monitor_connection::keychain::NoKeychain;
 
     let home = home();
     let s = Server::start(home.path(), Opts::default());
@@ -752,8 +751,8 @@ fn settings_saved_from_the_command_line_show_in_a_running_board_without_a_reload
 
 #[test]
 fn a_stop_keeps_a_domain_saved_from_the_command_line_meanwhile() {
-    use remote_agent_project::remote_settings::{Change, apply};
-    use remote_agent_project::server::monitor_connection::keychain::NoKeychain;
+    use board_core::remote_settings::{Change, apply};
+    use board_core::server::monitor_connection::keychain::NoKeychain;
 
     let home = home();
     let s = Server::start(home.path(), Opts::default());

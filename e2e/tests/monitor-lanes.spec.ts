@@ -24,7 +24,7 @@ const ids = new Map<string, number>();
 
 function cli(project: string, args: string[]): string {
   const result = rap(project, args, home);
-  if (result.code !== 0) throw new Error(`rap ${args.join(' ')} failed: ${result.stderr}`);
+  if (result.code !== 0) throw new Error(`agboard ${args.join(' ')} failed: ${result.stderr}`);
   return result.stdout;
 }
 

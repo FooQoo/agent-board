@@ -40,7 +40,7 @@ pub(super) fn continue_brief(
     base: &str,
 ) -> String {
     let check = format!(
-        "Check what is on the board already (`rap --project \"{name}\" epic ls` and `rap --project \"{name}\" ls`) before you register anything, and never register an epic or a card twice."
+        "Check what is on the board already (`agboard --project \"{name}\" epic ls` and `agboard --project \"{name}\" ls`) before you register anything, and never register an epic or a card twice."
     );
     let mut brief = match saved {
         Some(_) => format!(

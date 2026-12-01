@@ -4,12 +4,10 @@ mod qa;
 use std::fs;
 use std::path::Path;
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
-};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
 
 struct Fixture {
     _root: tempfile::TempDir,
@@ -155,7 +153,7 @@ fn malformed_history_keeps_body_and_acceptance_but_blocks_updates() {
     );
     let before_json = fs::read(fx.task_dir(id).join("task.json")).unwrap();
     assert!(matches!(
-        fx.store.set_draft(&fx.project, id, Some(remote_agent_project::domain::Draft::Human), false, Utc::now()),
+        fx.store.set_draft(&fx.project, id, Some(board_core::domain::Draft::Human), false, Utc::now()),
         Err(CliError::FileInvalid { field, .. }) if field == "history"
     ));
     assert_eq!(
@@ -208,9 +206,9 @@ fn state_history_and_questions_survive_reopen() {
         json.get("requestAnswers")
             .is_none_or(|answers| answers == &serde_json::json!([]))
     );
-    let history = remote_agent_project::file_store::history::parse_task(
+    let history = board_core::file_store::history::parse_task(
         &fs::read_to_string(fx.task_dir(id).join("TASK.md")).unwrap(),
-        remote_agent_project::file_store::history::ParseMode::Stored,
+        board_core::file_store::history::ParseMode::Stored,
     );
     assert_eq!(history.history.len(), 4);
     assert_eq!(history.history[1].reason, "Start");

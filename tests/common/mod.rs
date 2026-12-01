@@ -1,7 +1,7 @@
 //! Shared harness for the epic, request, and shared-file HTTP and CLI tests.
 //!
 //! Servers listen on port 0 in a temporary data area. The CLI is the real
-//! `rap` binary run against the same `RAP_HOME`.
+//! `agboard` binary run against the same `RAP_HOME`.
 
 #![allow(dead_code)]
 
@@ -18,11 +18,11 @@ use std::time::Duration;
 #[path = "../support/server_thread.rs"]
 mod server_thread;
 
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
+use board_core::file_store::watch::WatchMode;
+use board_core::server::{ServeConfig, run_until_in};
 use chrono::Utc;
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::watch::WatchMode;
-use remote_agent_project::server::{ServeConfig, run_until_in};
 use serde_json::Value;
 
 /// A valid 1x1 PNG.
@@ -37,19 +37,19 @@ pub fn png() -> Vec<u8> {
 /// A TASK.md body that the file store accepts.
 pub const BODY: &str = "## 作業内容\n\nDetails\n\n## 完了条件と確認結果\n\n- [ ] AC-1. Done\n  - 確認結果: 未確認\n  - 根拠: 未記入\n  - 調整役の確認: 未確認\n\n## 実行記録\n\n";
 
-/// Run the `rap` binary in `home` with no terminal on standard input.
+/// Run the `agboard` binary in `home` with no terminal on standard input.
 /// Returns the exit code, standard output, and standard error.
 pub fn rap(home: &Path, args: &[&str]) -> (i32, String, String) {
     rap_inner(home, args, None)
 }
 
-/// Run `rap` as an explicitly connected test session.
+/// Run `agboard` as an explicitly connected test session.
 pub fn rap_with_connection(home: &Path, secret: &str, args: &[&str]) -> (i32, String, String) {
     rap_inner(home, args, Some(secret))
 }
 
 fn rap_inner(home: &Path, args: &[&str], connection_secret: Option<&str>) -> (i32, String, String) {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_agboard"));
     command
         .env("RAP_AUTOSTART", "0")
         .env("RAP_OPEN_BROWSER", "0")
@@ -160,15 +160,15 @@ pub fn demo_project(home: &Path) {
         ],
     );
     assert_eq!(code, 0, "{err}");
-    let store = remote_agent_project::file_store::FileStore::open(&home.join("shared"));
+    let store = board_core::file_store::FileStore::open(&home.join("shared"));
     let project = store.project_by_name("Demo").unwrap().id;
     store
         .move_work_task_for_user(
             &project,
             1,
-            remote_agent_project::domain::Column::Doing,
-            remote_agent_project::domain::ChangeContext {
-                actor: remote_agent_project::domain::Actor::Human,
+            board_core::domain::Column::Doing,
+            board_core::domain::ChangeContext {
+                actor: board_core::domain::Actor::Human,
                 reason: "Start.".into(),
             },
             chrono::Utc::now(),
@@ -200,7 +200,7 @@ impl Reply {
     }
 }
 
-/// A running `rap serve` on port 0, stopped on drop.
+/// A running `agboard serve` on port 0, stopped on drop.
 pub struct Running {
     pub addr: SocketAddr,
     stop: Option<tokio::sync::oneshot::Sender<()>>,

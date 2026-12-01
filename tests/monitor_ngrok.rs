@@ -18,8 +18,8 @@ use std::net::{SocketAddr, TcpStream};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use remote_agent_project::domain::{Actor, Assignee, NewTask};
-use remote_agent_project::file_store::FileStore;
+use board_core::domain::{Actor, Assignee, NewTask};
+use board_core::file_store::FileStore;
 use serde_json::{Value, json};
 use support::home;
 

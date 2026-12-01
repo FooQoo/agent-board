@@ -162,11 +162,11 @@ fn final_result(facts: &Facts) -> Vec<Finding> {
         .map(|task| {
             Finding::new(match facts.lang {
                 Lang::En => format!(
-                    "Task #{id} has all conditions met but no final result: record `rap result add {id} --final ...`. The card completes when the final result is recorded and every planned result is delivered.",
+                    "Task #{id} has all conditions met but no final result: record `agboard result add {id} --final ...`. The card completes when the final result is recorded and every planned result is delivered.",
                     id = task.id
                 ),
                 Lang::Ja => format!(
-                    "タスク #{id} は受け入れ条件がすべて満たされていますが、最終成果が記録されていません。`rap result add {id} --final ...` で記録してください。最終成果を記録し、予約した成果がすべて届くと、カードは完了します。",
+                    "タスク #{id} は受け入れ条件がすべて満たされていますが、最終成果が記録されていません。`agboard result add {id} --final ...` で記録してください。最終成果を記録し、予約した成果がすべて届くと、カードは完了します。",
                     id = task.id
                 ),
             })
@@ -197,8 +197,8 @@ fn result_artifact(facts: &Facts) -> Vec<Finding> {
         return Vec::new();
     }
     vec![Finding::new(facts.lang.pick(
-        "You pushed or produced an image. If it is something the requester can look at, record it with `rap result add`.",
-        "プッシュまたは画像の生成をしました。依頼者が見られるものなら、`rap result add` で記録してください。",
+        "You pushed or produced an image. If it is something the requester can look at, record it with `agboard result add`.",
+        "プッシュまたは画像の生成をしました。依頼者が見られるものなら、`agboard result add` で記録してください。",
     ))]
 }
 

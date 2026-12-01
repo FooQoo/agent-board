@@ -1,4 +1,4 @@
-//! `rap show remote`: the saved settings, the ngrok connection state, the public address with the
+//! `agboard show remote`: the saved settings, the ngrok connection state, the public address with the
 //! project, and the passcode, read from a real server on loopback.
 //!
 //! No test connects to ngrok: the tunnel is opened by a mock connector.
@@ -17,7 +17,7 @@ mod harness;
 use harness::*;
 
 fn rap(home: &Path, args: &[&str]) -> Output {
-    let mut cmd = Command::cargo_bin("rap").unwrap();
+    let mut cmd = Command::cargo_bin("agboard").unwrap();
     cmd.env("RAP_AUTOSTART", "0")
         .env("RAP_OPEN_BROWSER", "0")
         .env("RAP_KEYCHAIN", "none")
@@ -192,9 +192,9 @@ fn a_connection_that_is_not_ready_fails_and_prints_no_address_or_passcode() {
 
 /// The data area of the fixture: one project with one AI card that carries an acceptance condition.
 fn home() -> tempfile::TempDir {
-    use remote_agent_project::domain::{Actor, Assignee, NewTask};
+    use board_core::domain::{Actor, Assignee, NewTask};
     let home = tempfile::tempdir().unwrap();
-    let files = remote_agent_project::file_store::FileStore::open(&home.path().join("shared"));
+    let files = board_core::file_store::FileStore::open(&home.path().join("shared"));
     let id = files
         .create_project("monitor", chrono::Utc::now())
         .unwrap()

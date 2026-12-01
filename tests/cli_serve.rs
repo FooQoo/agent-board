@@ -1,8 +1,8 @@
-//! `rap serve` and the automatic notification after a write.
+//! `agboard serve` and the automatic notification after a write.
 //!
-//! These tests run the real `rap` binary with `RAP_HOME` in a temporary
+//! These tests run the real `agboard` binary with `RAP_HOME` in a temporary
 //! directory and `TZ=UTC`. Every server listens on a port the OS picks (never
-//! 7420), and the tests run one at a time. Every `rap serve` child is
+//! 7420), and the tests run one at a time. Every `agboard serve` child is
 //! stopped when its handle is dropped, and the port is checked to be free again.
 
 mod common;
@@ -33,7 +33,7 @@ fn serial() -> MutexGuard<'static, ()> {
 }
 
 fn rap(home: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("rap").unwrap();
+    let mut cmd = Command::cargo_bin("agboard").unwrap();
     cmd.env("RAP_AUTOSTART", "0")
         .env_remove("CLAUDE_CODE_SESSION_ID")
         .env_remove("CODEX_THREAD_ID")
@@ -88,7 +88,7 @@ fn run(home: &Path, args: &[&str]) -> Output {
 
 fn run_ok(home: &Path, args: &[&str]) -> Output {
     let o = run(home, args);
-    assert_eq!(o.code, 0, "rap {args:?} failed: {}", o.err);
+    assert_eq!(o.code, 0, "agboard {args:?} failed: {}", o.err);
     o
 }
 
@@ -122,7 +122,7 @@ fn port_in(text: &str) -> u16 {
     rest.split('/').next().unwrap().parse().unwrap()
 }
 
-/// A stand-in for `rap serve`: answers every request with 204 and reports the
+/// A stand-in for `agboard serve`: answers every request with 204 and reports the
 /// request line of each one.
 struct FakeServe {
     requests: Receiver<String>,
@@ -190,7 +190,7 @@ impl Drop for FakeServe {
     }
 }
 
-/// A running `rap serve`. Dropping it stops the child (SIGTERM, then kill)
+/// A running `agboard serve`. Dropping it stops the child (SIGTERM, then kill)
 /// and checks that its port is free again.
 struct Serving {
     child: Child,
@@ -207,7 +207,7 @@ impl Serving {
     }
 
     fn spawn(home: &Path, args: &[&str]) -> Serving {
-        let mut child = StdCommand::new(assert_cmd::cargo::cargo_bin("rap"))
+        let mut child = StdCommand::new(assert_cmd::cargo::cargo_bin("agboard"))
             .env("RAP_AUTOSTART", "0")
             .env_remove("CLAUDE_CODE_SESSION_ID")
             .env_remove("CODEX_THREAD_ID")
@@ -238,7 +238,7 @@ impl Serving {
         }
     }
 
-    /// `rap serve --port 0`, waiting until it prints its first line.
+    /// `agboard serve --port 0`, waiting until it prints its first line.
     fn start(home: &Path) -> (Serving, String) {
         Serving::start_with(home, &["serve", "--port", "0"])
     }
@@ -246,7 +246,7 @@ impl Serving {
     fn first_line(&mut self) -> String {
         self.lines
             .recv_timeout(Duration::from_secs(10))
-            .expect("rap serve printed nothing within 10 s")
+            .expect("agboard serve printed nothing within 10 s")
     }
 
     fn addr(&self) -> SocketAddr {
@@ -386,7 +386,7 @@ fn a_write_that_changes_the_board_notifies_the_running_serve() {
         assert_eq!(
             fake.next(QUICK).as_deref(),
             Some(NOTIFY_LINE),
-            "rap {args:?} sent no notification"
+            "agboard {args:?} sent no notification"
         );
     }
     assert_eq!(fake.next(SILENCE), None, "more notifications than writes");
@@ -552,7 +552,7 @@ fn a_subscriber_receives_changed_after_add_mv_and_state() {
         run_ok(home.path(), args);
         assert!(
             events.wait_for_changed(i + 1, QUICK),
-            "no changed event within 2 s after rap {args:?}; got {:?}",
+            "no changed event within 2 s after agboard {args:?}; got {:?}",
             events.received
         );
         assert!(start.elapsed() < QUICK + Duration::from_secs(1));

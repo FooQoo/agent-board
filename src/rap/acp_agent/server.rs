@@ -1,4 +1,4 @@
-//! The ACP connection of `rap acp <provider>`: the agent side of the protocol, built on the
+//! The ACP connection of `agboard acp <provider>`: the agent side of the protocol, built on the
 //! `agent-client-protocol` crate. It answers `initialize`, opens the one session the process
 //! serves (`session/new`, `session/resume`, `session/load`), and hands every other request to
 //! the session's task (`actor`). The client owns the policy: this side only forwards.

@@ -179,13 +179,13 @@ impl Observed {
 }
 
 /// How many background tasks the agent says the session runs now: our agents note it in the
-/// `_meta` of an empty thought chunk, `{"rap": {"backgroundTasks": 2}}`.
+/// `_meta` of an empty thought chunk, `{"board": {"backgroundTasks": 2}}`.
 pub(super) fn background_tasks_in(line: &str) -> Option<usize> {
     if !line.contains("\"backgroundTasks\"") {
         return None;
     }
     let value: serde_json::Value = serde_json::from_str(line).ok()?;
-    let count = value["params"]["update"]["_meta"]["rap"]["backgroundTasks"].as_u64()?;
+    let count = value["params"]["update"]["_meta"]["board"]["backgroundTasks"].as_u64()?;
     usize::try_from(count).ok()
 }
 
@@ -274,7 +274,7 @@ mod tests {
 
     #[test]
     fn the_agent_reports_background_tasks_in_a_thought_chunk() {
-        let line = r#"{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"agent_thought_chunk","content":{"type":"text","text":""},"_meta":{"rap":{"backgroundTasks":2}}}}}"#;
+        let line = r#"{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"agent_thought_chunk","content":{"type":"text","text":""},"_meta":{"board":{"backgroundTasks":2}}}}}"#;
         assert_eq!(background_tasks_in(line), Some(2));
         assert_eq!(background_tasks_in(r#"{"method":"session/update"}"#), None);
         assert_eq!(background_tasks_in("not json backgroundTasks"), None);

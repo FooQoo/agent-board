@@ -5,8 +5,8 @@ use serde_json::Value;
 
 /// The main text and every topic: the whole Skill.
 fn full_skill() -> String {
-    let mut text = remote_agent_project::skills::RAP_SKILL.to_string();
-    for (_, topic) in remote_agent_project::skills::TOPICS {
+    let mut text = board_core::skills::RAP_SKILL.to_string();
+    for (_, topic) in board_core::skills::TOPICS {
         text.push_str(topic);
     }
     text
@@ -56,7 +56,7 @@ fn every_template_command_uses_cwd_resolution_and_is_fixed() {
         for (event, hook) in handlers(&template) {
             assert_eq!(
                 command(&hook),
-                format!("rap hook --agent {agent}"),
+                format!("agboard hook --agent {agent}"),
                 "{agent} {event}"
             );
             assert_eq!(hook["type"], "command");
@@ -112,14 +112,14 @@ fn templates_hold_no_personal_or_machine_specific_paths() {
 
 #[test]
 fn the_skill_sends_an_unbound_folder_to_the_users_own_setup_run() {
-    let text = remote_agent_project::skills::RAP_SKILL;
+    let text = board_core::skills::RAP_SKILL;
     assert!(
         text.contains("folder_unbound"),
         "the Skill omits folder_unbound"
     );
-    assert!(text.contains("rap setup"), "the Skill omits setup");
-    assert!(!text.contains("rap connect"), "the Skill names connect");
-    let skill = remote_agent_project::skills::RAP_SKILL;
+    assert!(text.contains("agboard setup"), "the Skill omits setup");
+    assert!(!text.contains("agboard connect"), "the Skill names connect");
+    let skill = board_core::skills::RAP_SKILL;
     assert!(
         skill.contains("never run it"),
         "the Skill must not run setup itself"

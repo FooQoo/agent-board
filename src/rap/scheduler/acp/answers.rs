@@ -1,6 +1,6 @@
 //! The reply to one `session/request_permission`: the policy's verdict, as the option of the
 //! kind the adapter offered, and a denied tool recorded on the run, in its log, and in the
-//! reply's `_meta.rap.denied` for an agent that reads it.
+//! reply's `_meta.board.denied` for an agent that reads it.
 
 use std::path::Path;
 
@@ -98,7 +98,7 @@ pub(super) fn answer(
     match denied {
         Some(text) => {
             let mut meta = serde_json::Map::new();
-            meta.insert("rap".into(), serde_json::json!({ "denied": text }));
+            meta.insert("board".into(), serde_json::json!({ "denied": text }));
             response.meta(meta)
         }
         None => response,
@@ -139,7 +139,7 @@ mod tests {
     use super::*;
 
     /// One permission request, in the shape each provider's agent sends it. The Claude one is
-    /// what an ACP adapter for Claude sends, the Codex one what our own `rap acp codex` sends, and
+    /// what an ACP adapter for Claude sends, the Codex one what our own `agboard acp codex` sends, and
     /// the third a bare ACP agent that names no kind and only its own tool (Antigravity's
     /// `agy acp` is assumed to send one of these shapes).
     fn request(provider: &str, tool: &Value) -> RequestPermissionRequest {
@@ -275,7 +275,7 @@ mod tests {
             Some(&log),
         );
         assert_eq!(decision(&response), "reject");
-        let told = response.meta.as_ref().unwrap()["rap"]["denied"]
+        let told = response.meta.as_ref().unwrap()["board"]["denied"]
             .as_str()
             .unwrap()
             .to_owned();
@@ -286,7 +286,7 @@ mod tests {
         assert_eq!(denials.len(), 1);
         assert_eq!(denials[0].subject, "rg -n x src | head");
         let written = std::fs::read_to_string(&log).unwrap();
-        assert!(written.contains(r#""rap":"notice""#), "{written}");
+        assert!(written.contains(r#""board":"notice""#), "{written}");
         assert!(written.contains("rg -n x src | head"), "{written}");
     }
 

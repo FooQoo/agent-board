@@ -1,4 +1,4 @@
-//! `rap acp claude`: Claude Code as an ACP agent. It runs `claude -p --input-format
+//! `agboard acp claude`: Claude Code as an ACP agent. It runs `claude -p --input-format
 //! stream-json --output-format stream-json` (JSON lines, the interface the CLI itself offers)
 //! and speaks ACP to the board.
 //!
@@ -182,7 +182,7 @@ impl Translator for Claude {
                 step.events.push(Event::Update(json!({
                     "sessionUpdate": "agent_thought_chunk",
                     "content": {"type": "text", "text": ""},
-                    "_meta": {"rap": {"backgroundTasks": count}},
+                    "_meta": {"board": {"backgroundTasks": count}},
                 })));
             }
             Some("rate_limit_event") => {

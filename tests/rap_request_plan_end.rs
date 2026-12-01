@@ -4,13 +4,11 @@
 use std::cell::RefCell;
 use std::fs;
 
-use remote_agent_project::rap::scheduler::{
+use board_core::rap::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
     ProviderAdapter, RapRunner, SchedulerStore, StoppedOutcome,
 };
-use remote_agent_project::rap::{
-    BoardLane, NewWork, RapStore, SessionPhase, WorkId, WorkKind, WorkPhase,
-};
+use board_core::rap::{BoardLane, NewWork, RapStore, SessionPhase, WorkId, WorkKind, WorkPhase};
 
 struct Stand {
     outcome: RefCell<StoppedOutcome>,

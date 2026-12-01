@@ -1,6 +1,6 @@
 //! The folders of a card's git worktree, bound to the card's project while the worktree exists.
 //! They live in `bindings.json` beside the project's own folders, flagged as worktrees, so the
-//! hook and the `rap` command resolve the project from inside a worktree but a run never takes
+//! hook and the `agboard` command resolve the project from inside a worktree but a run never takes
 //! one for the project's workspace (see `resolve_project`).
 
 use std::path::Path;

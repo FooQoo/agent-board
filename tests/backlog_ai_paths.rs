@@ -9,11 +9,9 @@ mod qa;
 
 use std::path::PathBuf;
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::file_store::FileStore;
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
-};
-use remote_agent_project::file_store::FileStore;
 
 fn now() -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 11, 21, 0, 0, 0).unwrap()
@@ -67,14 +65,14 @@ impl Fx {
 
     fn next(&self) -> Vec<i64> {
         let snapshot = self.store.board(&self.project).unwrap();
-        let table = remote_agent_project::progress::build(&snapshot, &self.shared, now());
+        let table = board_core::progress::build(&snapshot, &self.shared, now());
         table.next_tasks.iter().map(|t| t.id).collect()
     }
 
     fn start_reminders(&self) -> Vec<Option<i64>> {
         let snapshot = self.store.board(&self.project).unwrap();
-        let table = remote_agent_project::progress::build(&snapshot, &self.shared, now());
-        remote_agent_project::nudge::state_reminders(&table, now(), false)
+        let table = board_core::progress::build(&snapshot, &self.shared, now());
+        board_core::nudge::state_reminders(&table, now(), false)
             .into_iter()
             .filter(|r| r.rule == "next-task")
             .map(|r| r.task_id)

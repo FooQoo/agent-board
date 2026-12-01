@@ -6,7 +6,7 @@ mod common;
 use common::{fixture_project_arg, rap_with_connection, try_connect_default_agent};
 use serde_json::Value;
 
-/// Run `rap` as the project's board-connected agent session, once the project has an AI task.
+/// Run `agboard` as the project's board-connected agent session, once the project has an AI task.
 fn rap(home: &std::path::Path, args: &[&str]) -> (i32, String, String) {
     match fixture_project_arg(args).and_then(|project| try_connect_default_agent(home, project)) {
         Some(secret) => rap_with_connection(home, &secret, args),

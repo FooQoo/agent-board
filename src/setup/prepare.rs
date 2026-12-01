@@ -116,7 +116,7 @@ fn plan_agent(env: &SetupEnv, mode: Mode, agent: Agent, root: &str) -> Result<Ag
     };
     let Some(program) = planned.program.clone() else {
         planned.skipped = Some(format!(
-            "The {} command was not found on PATH. Install {}, then run rap {} again.",
+            "The {} command was not found on PATH. Install {}, then run agboard {} again.",
             agent.key(),
             agent.label(),
             mode.command()
@@ -139,7 +139,7 @@ fn plan_agent(env: &SetupEnv, mode: Mode, agent: Agent, root: &str) -> Result<Ag
     match mode {
         Mode::Update if planned.installed.is_none() => {
             planned.skipped = Some(format!(
-                "The Remote Agent Project plugin is not installed in {}. Run rap setup to install it.",
+                "The Remote Agent Project plugin is not installed in {}. Run agboard setup to install it.",
                 agent.label()
             ));
             return Ok(planned);

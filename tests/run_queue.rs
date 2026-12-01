@@ -8,11 +8,11 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::file_store::watch::WatchMode;
+use board_core::server::{self, ServeConfig};
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::watch::WatchMode;
-use remote_agent_project::server::{self, ServeConfig};
 use serde_json::{Value, json};
 use tokio::sync::oneshot;
 
@@ -67,7 +67,7 @@ impl Board {
                 .register_agent(
                     &project,
                     name,
-                    remote_agent_project::file_store::AgentRoles::NONE,
+                    board_core::file_store::AgentRoles::NONE,
                     Some("claude-code"),
                     now(),
                 )
@@ -112,7 +112,7 @@ impl Board {
         // One test per process: nothing else reads the environment meanwhile.
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
+        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = oneshot::channel::<()>();
         let dir = home.path().to_path_buf();

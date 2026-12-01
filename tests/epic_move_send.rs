@@ -5,12 +5,12 @@ mod common;
 
 use std::path::Path;
 
+use board_core::domain::{Actor, Assignee, Draft, NewTask, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::file_store::model::NewEpic;
+use board_core::file_store::validate::EpicId;
 use chrono::{TimeZone, Utc};
 use common::{Running, json_ok, rap};
-use remote_agent_project::domain::{Actor, Assignee, Draft, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::model::NewEpic;
-use remote_agent_project::file_store::validate::EpicId;
 use serde_json::{Value, json};
 
 /// A body with one open acceptance condition: an AI card needs one to leave the Backlog.

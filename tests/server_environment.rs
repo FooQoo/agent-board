@@ -9,9 +9,9 @@ use std::ffi::OsString;
 use std::sync::{Mutex, mpsc};
 use std::time::{Duration, Instant};
 
-use remote_agent_project::file_store::{FileStore, layout, lock::WriteLock};
-use remote_agent_project::lifecycle::LifecycleGuard;
-use remote_agent_project::server::{ServeConfig, run_until};
+use board_core::file_store::{FileStore, layout, lock::WriteLock};
+use board_core::lifecycle::LifecycleGuard;
+use board_core::server::{ServeConfig, run_until};
 
 static ENV_LOCK: Mutex<()> = Mutex::new(());
 
@@ -83,7 +83,7 @@ fn server_startup_keeps_its_captured_directory_when_environment_changes() {
     drop(write_lock);
     let started = server_thread::wait_ready(&ready_rx, stop_tx, worker)
         .unwrap_or_else(|result| panic!("server did not start: {result:?}"));
-    let captured_info = remote_agent_project::paths::read_serve_info_in(home.path());
+    let captured_info = board_core::paths::read_serve_info_in(home.path());
     let sentinel_bytes = std::fs::read(sentinel.path().join("serve.json")).unwrap();
     server_thread::finish(Some(started.stop), started.handle)
         .expect("the server stops")
@@ -151,8 +151,8 @@ fn failed_monitor_fixture_start_restores_parent_environment() {
 
 /// A project with one AI card that already has an acceptance condition, so it may sit in Todo.
 fn home() -> tempfile::TempDir {
-    use remote_agent_project::domain::{Actor, Assignee, NewTask};
-    use remote_agent_project::file_store::FileStore;
+    use board_core::domain::{Actor, Assignee, NewTask};
+    use board_core::file_store::FileStore;
     let home = tempfile::tempdir().unwrap();
     let files = FileStore::open(&home.path().join("shared"));
     let id = files

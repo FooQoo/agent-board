@@ -6,12 +6,12 @@ mod common;
 
 use std::path::PathBuf;
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use board_core::file_store::model::Choice;
+use board_core::file_store::qa::{AnswerVia, NOTICE_OK, QuestionKind};
+use board_core::file_store::{AnswerItem, AskInput, AskQuestion, FileStore};
 use chrono::{Duration, Utc};
 use common::{Running, connect_default_agent, demo_project, json_ok, rap_with_connection};
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use remote_agent_project::file_store::model::Choice;
-use remote_agent_project::file_store::qa::{AnswerVia, NOTICE_OK, QuestionKind};
-use remote_agent_project::file_store::{AnswerItem, AskInput, AskQuestion, FileStore};
 use serde_json::json;
 
 struct Fixture {
@@ -74,7 +74,7 @@ impl Fixture {
         choices: Vec<Choice>,
         task: i64,
         at: chrono::DateTime<Utc>,
-    ) -> Result<String, remote_agent_project::error::CliError> {
+    ) -> Result<String, board_core::error::CliError> {
         self.store
             .ask_questions(
                 &self.project,

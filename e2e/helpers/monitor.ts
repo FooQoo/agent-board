@@ -13,7 +13,7 @@ import {
   taskBody,
   withDefaultCondition,
   workspace,
-} from './rap';
+} from './agboard';
 
 // The phone monitor is reached through the ngrok entrance: the dedicated loopback
 // backend behind an Edge stand-in. See phone-entrance.mjs for what is and is not covered.
@@ -25,9 +25,9 @@ function run(home: string, args: string[]): string {
     env: rapEnv(home, args[1]),
     encoding: 'utf8',
   });
-  if (result.error) throw new Error(`rap ${args.join(' ')} did not run: ${result.error.message}`, { cause: result.error });
+  if (result.error) throw new Error(`agboard ${args.join(' ')} did not run: ${result.error.message}`, { cause: result.error });
   if (result.status !== 0) {
-    throw new Error(`rap ${args.join(' ')} failed (${result.signal ?? `exit ${result.status}`}): ${result.stderr}`);
+    throw new Error(`agboard ${args.join(' ')} failed (${result.signal ?? `exit ${result.status}`}): ${result.stderr}`);
   }
   return result.stdout;
 }

@@ -58,7 +58,7 @@ pub(super) fn take(shared: &Path, project: &ProjectId) -> Option<String> {
     let body = serde_json::json!({
         "notes": shown,
         "instruction": "The user sent these notes to your cards while you work. Follow them, \
-            and acknowledge each one with `rap message ack <id> --actor ai` once you have read it.",
+            and acknowledge each one with `agboard message ack <id> --actor ai` once you have read it.",
     });
     Some(format!("RAP_NOTES\n{body}"))
 }

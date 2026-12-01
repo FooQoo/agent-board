@@ -377,7 +377,7 @@ impl WorktreeManager {
             }
         }
         if !registered.is_some_and(|w| w.locked) {
-            git.lock(&row.path, &format!("rap {}", run_tag(row.task_id)))?;
+            git.lock(&row.path, &format!("agboard {}", run_tag(row.task_id)))?;
         }
         Ok(())
     }
@@ -432,7 +432,7 @@ impl WorktreeManager {
     }
 
     /// Why a card's worktree is locked by someone other than the board, if it is. The board
-    /// unlocks only its own lock (`rap t<task-id>`) before a removal; a lock a person set stays.
+    /// unlocks only its own lock (`agboard t<task-id>`) before a removal; a lock a person set stays.
     pub(super) fn foreign_lock(&self, row: &Worktree) -> Result<Option<String>, WorktreeError> {
         if row.mode != Mode::Worktree || !row.path.is_dir() {
             return Ok(None);
@@ -441,7 +441,7 @@ impl WorktreeManager {
         Ok(listed
             .into_iter()
             .find(|w| same_path(&w.path, &row.path))
-            .filter(|w| w.locked && !w.lock_reason.starts_with("rap t"))
+            .filter(|w| w.locked && !w.lock_reason.starts_with("agboard t"))
             .map(|w| {
                 let reason = w.lock_reason.trim();
                 if reason.is_empty() {

@@ -9,7 +9,7 @@
     {
       "id": 8,
       "title": "Initialize the board",
-      "description": "Create the storage for the board with rap init.",
+      "description": "Create the storage for the board with agboard init.",
       "position": 1,
       "assignee": "ai",
       "taskStatus": "done",
@@ -37,7 +37,7 @@
       ],
       "pendingChoices": [],
       "epic": null,
-      "body": "Create the storage for the board with rap init.",
+      "body": "Create the storage for the board with agboard init.",
       "acceptance": [],
       "acceptanceError": false,
       "taskStatusChangedAt": "2026-10-02T09:48:00Z"

@@ -1,9 +1,9 @@
-//! The multi-project HTTP surface of `rap serve`: the project list, the
+//! The multi-project HTTP surface of `agboard serve`: the project list, the
 //! per-project board and task routes, guard ordering, and the change
 //! notifications that reach connected browsers.
 //!
 //! Servers listen on port 0 in a temporary data directory. The CLI is run as
-//! the real `rap` binary against the same `RAP_HOME`.
+//! the real `agboard` binary against the same `RAP_HOME`.
 
 #[path = "support/detail_lines.rs"]
 mod detail_lines;
@@ -20,14 +20,12 @@ use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
+use board_core::file_store::watch::WatchMode;
+use board_core::server::{ServeConfig, run_until_in};
 use chrono::{DateTime, TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
-};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::watch::WatchMode;
-use remote_agent_project::server::{ServeConfig, run_until_in};
 use serde_json::{Value, json};
 
 // ---------------------------------------------------------------- harness
@@ -54,8 +52,8 @@ fn record_final(store: &FileStore, project: &ProjectId, id: i64) {
         .add_result(
             project,
             id,
-            remote_agent_project::file_store::ResultInput {
-                kind: remote_agent_project::domain::ResultKind::Final,
+            board_core::file_store::ResultInput {
+                kind: board_core::domain::ResultKind::Final,
                 title: None,
                 summary: "The work is finished.".into(),
                 link: None,
@@ -86,15 +84,15 @@ fn body_of(count: usize) -> String {
 
 fn replace_task_body_preserving_history(path: &Path, description: &str) {
     let current = std::fs::read_to_string(path).unwrap();
-    let stored = remote_agent_project::file_store::history::parse_task(
+    let stored = board_core::file_store::history::parse_task(
         &current,
-        remote_agent_project::file_store::history::ParseMode::Stored,
+        board_core::file_store::history::ParseMode::Stored,
     );
-    let input = remote_agent_project::file_store::history::parse_task(
+    let input = board_core::file_store::history::parse_task(
         description,
-        remote_agent_project::file_store::history::ParseMode::NewInput,
+        board_core::file_store::history::ParseMode::NewInput,
     );
-    let next = remote_agent_project::file_store::history::compose_task(
+    let next = board_core::file_store::history::compose_task(
         description,
         &input.body,
         Some(&input.acceptance),
@@ -358,7 +356,7 @@ impl EventStream {
 }
 
 fn rap(home: &Path, args: &[&str]) -> (i32, String, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_rap"))
+    let output = Command::new(env!("CARGO_BIN_EXE_agboard"))
         .env("RAP_AUTOSTART", "0")
         .env("RAP_OPEN_BROWSER", "0")
         .env("RAP_WATCH", "poll")
@@ -1092,8 +1090,8 @@ fn a_busy_database_is_503() {
     let (home, a, _) = two_projects();
     let server = Running::start(home.path());
     let project_dir = home.path().join("shared/projects").join(a.as_str());
-    let _held = remote_agent_project::file_store::lock::WriteLock::acquire(
-        &remote_agent_project::file_store::layout::write_lock(&project_dir),
+    let _held = board_core::file_store::lock::WriteLock::acquire(
+        &board_core::file_store::layout::write_lock(&project_dir),
     )
     .unwrap();
     let reply = server.write(
@@ -1297,7 +1295,7 @@ fn draft_task(home: &Path, project: &ProjectId, id: i64) {
         .set_draft(
             project,
             id,
-            Some(remote_agent_project::domain::Draft::Human),
+            Some(board_core::domain::Draft::Human),
             false,
             t(9),
         )
@@ -1729,13 +1727,13 @@ fn the_page_carries_a_content_security_policy_and_no_referrer() {
     }
 }
 
-fn two_choices() -> Vec<remote_agent_project::file_store::model::Choice> {
+fn two_choices() -> Vec<board_core::file_store::model::Choice> {
     vec![
-        remote_agent_project::file_store::model::Choice {
+        board_core::file_store::model::Choice {
             id: "a".into(),
             label: "Plan A".into(),
         },
-        remote_agent_project::file_store::model::Choice {
+        board_core::file_store::model::Choice {
             id: "b".into(),
             label: "Plan B".into(),
         },

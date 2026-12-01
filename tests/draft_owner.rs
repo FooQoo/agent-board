@@ -3,12 +3,12 @@
 
 mod common;
 
+use board_core::domain::{Actor, Assignee, Draft, NewTask, ProjectId};
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
+use board_core::file_store::model::NewEpic;
+use board_core::file_store::validate::EpicId;
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{Actor, Assignee, Draft, NewTask, ProjectId};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::model::NewEpic;
-use remote_agent_project::file_store::validate::EpicId;
 use serde_json::{Value, json};
 use std::fs;
 

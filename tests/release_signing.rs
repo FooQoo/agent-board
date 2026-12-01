@@ -213,7 +213,7 @@ exit 0"#,
     }
 
     fn binary(&self) -> PathBuf {
-        let p = self.path("rap");
+        let p = self.path("agboard");
         fs::write(&p, b"unsigned-bytes").unwrap();
         p
     }
@@ -729,7 +729,7 @@ impl Evidence {
         fs::create_dir_all(&dir).unwrap();
         let stage = self.dir.path().join(format!("stage-{target}"));
         fs::create_dir_all(&stage).unwrap();
-        fs::write(stage.join("rap"), binary).unwrap();
+        fs::write(stage.join("agboard"), binary).unwrap();
         fs::write(stage.join("LICENSE"), "license").unwrap();
         fs::write(stage.join("THIRD_PARTY_NOTICES.txt"), "notices").unwrap();
         let status = Command::new("tar")
@@ -738,7 +738,7 @@ impl Evidence {
             .arg(dir.join(format!("rap-1.0.0-{target}.tar.gz")))
             .arg("-C")
             .arg(&stage)
-            .args(["rap", "LICENSE", "THIRD_PARTY_NOTICES.txt"])
+            .args(["agboard", "LICENSE", "THIRD_PARTY_NOTICES.txt"])
             .status()
             .unwrap();
         assert!(status.success());
@@ -908,7 +908,7 @@ fn gate_rejects_an_archive_with_unexpected_members() {
     let dir = e.target(T_ARM);
     let stage = e.dir.path().join("extra");
     fs::create_dir_all(&stage).unwrap();
-    fs::write(stage.join("rap"), format!("signed-bytes-{T_ARM}")).unwrap();
+    fs::write(stage.join("agboard"), format!("signed-bytes-{T_ARM}")).unwrap();
     fs::write(stage.join("stray"), "x").unwrap();
     let status = Command::new("tar")
         .env("COPYFILE_DISABLE", "1")
@@ -916,7 +916,7 @@ fn gate_rejects_an_archive_with_unexpected_members() {
         .arg(dir.join(format!("rap-1.0.0-{T_ARM}.tar.gz")))
         .arg("-C")
         .arg(&stage)
-        .args(["rap", "stray"])
+        .args(["agboard", "stray"])
         .status()
         .unwrap();
     assert!(status.success());

@@ -1,11 +1,9 @@
 //! Awaiting an answer is a derived flag, not a run state: it follows the open questions a task
 //! refers to, for any assignee, lane, and run state, and never changes the stored run state.
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::file_store::FileStore;
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
-};
-use remote_agent_project::file_store::FileStore;
 use std::cell::OnceCell;
 
 #[path = "support/qa.rs"]
@@ -102,7 +100,7 @@ impl Fx {
         );
     }
 
-    fn view(&self, id: i64) -> remote_agent_project::file_store::model::TaskView {
+    fn view(&self, id: i64) -> board_core::file_store::model::TaskView {
         self.store.task(&self.project, id).unwrap()
     }
 }
@@ -169,9 +167,9 @@ fn a_waiting_task_is_never_a_next_task() {
     let free = fx.task(Assignee::Ai);
     let table = |fx: &Fx| {
         let snapshot = fx.store.board(&fx.project).unwrap();
-        remote_agent_project::progress::build(&snapshot, &fx.root.path().join("shared"), now())
+        board_core::progress::build(&snapshot, &fx.root.path().join("shared"), now())
     };
-    let ids = |table: &remote_agent_project::progress::Progress| -> Vec<i64> {
+    let ids = |table: &board_core::progress::Progress| -> Vec<i64> {
         table.next_tasks.iter().map(|t| t.id).collect()
     };
     assert!(ids(&table(&fx)).contains(&waiting));
@@ -300,7 +298,7 @@ fn an_agent_cannot_move_doing_back_to_todo_but_a_person_can() {
         .move_work_task(&fx.project, id, Column::Todo, ctx(Actor::Ai), now())
         .unwrap_err();
     assert!(
-        matches!(err, remote_agent_project::error::CliError::HumanOnly { .. }),
+        matches!(err, board_core::error::CliError::HumanOnly { .. }),
         "{err:?}"
     );
     assert_eq!(fx.view(id).task_status, Column::Doing);
@@ -397,7 +395,7 @@ fn next_tasks_carry_the_run_state_and_list_a_stalled_task_first() {
     let shared = fx.root.path().join("shared");
     let table = |minutes: i64| {
         let snapshot = fx.store.board(&fx.project).unwrap();
-        remote_agent_project::progress::build(
+        board_core::progress::build(
             &snapshot,
             &shared,
             now() + chrono::Duration::minutes(minutes),
@@ -405,7 +403,7 @@ fn next_tasks_carry_the_run_state_and_list_a_stalled_task_first() {
     };
 
     let fresh = table(5);
-    let why = |t: &remote_agent_project::progress::Progress, id: i64| {
+    let why = |t: &board_core::progress::Progress, id: i64| {
         t.next_tasks
             .iter()
             .find(|n| n.id == id)
@@ -414,26 +412,17 @@ fn next_tasks_carry_the_run_state_and_list_a_stalled_task_first() {
     assert_eq!(why(&fresh, running), None);
     assert_eq!(
         why(&fresh, idle_doing),
-        Some((
-            remote_agent_project::progress::NextReason::Resume,
-            RunState::Idle
-        ))
+        Some((board_core::progress::NextReason::Resume, RunState::Idle))
     );
     assert_eq!(
         why(&fresh, todo),
-        Some((
-            remote_agent_project::progress::NextReason::NextInEpic,
-            RunState::Idle
-        ))
+        Some((board_core::progress::NextReason::NextInEpic, RunState::Idle))
     );
 
     let stale = table(45);
     let first = &stale.next_tasks[0];
     assert_eq!(first.id, running);
-    assert_eq!(
-        first.why,
-        remote_agent_project::progress::NextReason::Stalled
-    );
+    assert_eq!(first.why, board_core::progress::NextReason::Stalled);
     assert_eq!(first.agent_status, RunState::Running);
     let json = serde_json::to_value(first).unwrap();
     assert_eq!(json["why"], "stalled");
@@ -510,7 +499,7 @@ fn a_replayed_acceptance_leaves_a_pause_a_person_made_after_the_resume() {
         .accept_message(&fx.project, "Q-1", Actor::Ai, now());
     assert!(matches!(
         again,
-        Err(remote_agent_project::error::CliError::AnswerAccepted { .. })
+        Err(board_core::error::CliError::AnswerAccepted { .. })
     ));
     let written = fx
         .store

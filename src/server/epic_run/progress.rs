@@ -192,7 +192,7 @@ pub(crate) fn render(progress: &Progress) -> String {
         let rest = &progress.cards[CARDS_IN_FULL..];
         let done = rest.iter().filter(|c| c.lane == Column::Done).count();
         out.push_str(&format!(
-            "- {} more card(s), not listed here ({done} of them Done); read one with `rap show <id>`.\n",
+            "- {} more card(s), not listed here ({done} of them Done); read one with `agboard show <id>`.\n",
             rest.len()
         ));
     }

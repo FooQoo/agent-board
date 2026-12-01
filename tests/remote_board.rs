@@ -615,7 +615,7 @@ fn the_old_monitor_addresses_are_not_found_on_the_local_entrance_too() {
 #[test]
 fn projects_are_listed_and_switched_through_the_entrance_as_on_the_pc() {
     let home = home();
-    let store = remote_agent_project::file_store::FileStore::open(&home.path().join("shared"));
+    let store = board_core::file_store::FileStore::open(&home.path().join("shared"));
     let second = store
         .create_project("second", chrono::Utc::now())
         .unwrap()
@@ -623,11 +623,11 @@ fn projects_are_listed_and_switched_through_the_entrance_as_on_the_pc() {
     store
         .create_task(
             &second,
-            remote_agent_project::domain::NewTask {
+            board_core::domain::NewTask {
                 title: "Only in the second project".into(),
                 description: String::new(),
-                assignee: remote_agent_project::domain::Assignee::Human,
-                actor: remote_agent_project::domain::Actor::Human,
+                assignee: board_core::domain::Assignee::Human,
+                actor: board_core::domain::Actor::Human,
                 draft: None,
             },
             chrono::Utc::now(),
@@ -704,9 +704,9 @@ fn projects_are_listed_and_switched_through_the_entrance_as_on_the_pc() {
 
 /// The data area of the fixture: one project with one AI card that carries an acceptance condition.
 fn home() -> tempfile::TempDir {
-    use remote_agent_project::domain::{Actor, Assignee, NewTask};
+    use board_core::domain::{Actor, Assignee, NewTask};
     let home = tempfile::tempdir().unwrap();
-    let files = remote_agent_project::file_store::FileStore::open(&home.path().join("shared"));
+    let files = board_core::file_store::FileStore::open(&home.path().join("shared"));
     let id = files
         .create_project("monitor", chrono::Utc::now())
         .unwrap()

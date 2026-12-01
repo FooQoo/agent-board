@@ -81,7 +81,7 @@ export const MarkdownReason: Story = {
     await expect(await canvas.findByRole('heading', { name: 'Which database?' })).toBeVisible();
     await expect(canvas.getByRole('table')).toBeVisible();
     await expect(canvas.getByRole('img', { name: 'Sample chart' })).toBeVisible();
-    await expect(canvas.getByText('rap show 12 --json')).toBeVisible();
+    await expect(canvas.getByText('agboard show 12 --json')).toBeVisible();
     await expect(canvasElement.textContent).not.toContain('##');
     await expect(canvasElement.querySelector('.history__reason br')).not.toBeNull();
   },

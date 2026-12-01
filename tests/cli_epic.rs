@@ -6,11 +6,11 @@ mod common;
 
 use std::path::Path;
 
+use board_core::domain::ProjectId;
+use board_core::file_store::FileStore;
 use common::{
     connect_default_agent, demo_project, json_error, json_ok, png, rap, rap_with_connection,
 };
-use remote_agent_project::domain::ProjectId;
-use remote_agent_project::file_store::FileStore;
 use serde_json::Value;
 
 fn project_id(home: &Path) -> ProjectId {
@@ -326,13 +326,13 @@ fn a_draft_epic_refuses_cli_edit_but_reads_and_member_work_still_work() {
     epic_add(home.path(), "FILE-SHARE", "File share", Some("#111111"));
     let store = FileStore::open(&home.path().join("shared"));
     let project = project_id(home.path());
-    let epic = remote_agent_project::file_store::validate::EpicId::normalize("FILE-SHARE").unwrap();
+    let epic = board_core::file_store::validate::EpicId::normalize("FILE-SHARE").unwrap();
     store
         .update_epic(
             &project,
             &epic,
-            remote_agent_project::file_store::model::EpicUpdate {
-                draft: Some(Some(remote_agent_project::domain::Draft::Human)),
+            board_core::file_store::model::EpicUpdate {
+                draft: Some(Some(board_core::domain::Draft::Human)),
                 ..Default::default()
             },
             chrono::Utc::now(),
@@ -378,7 +378,7 @@ fn a_draft_task_refuses_cli_image_and_epic_changes_but_reads_still_work() {
         .set_draft(
             &project_id(home.path()),
             1,
-            Some(remote_agent_project::domain::Draft::Human),
+            Some(board_core::domain::Draft::Human),
             false,
             chrono::Utc::now(),
         )

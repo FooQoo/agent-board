@@ -260,6 +260,9 @@ async fn an_agent_whose_cli_is_missing_says_so() {
 
 #[test]
 fn the_command_line_is_read_before_anything_starts() {
-    assert_eq!(super::run_from_args(&["rap".into(), "acp".into()]), Some(2));
-    assert_eq!(super::run_from_args(&["rap".into(), "ls".into()]), None);
+    assert_eq!(
+        super::run_from_args(&["agboard".into(), "acp".into()]),
+        Some(2)
+    );
+    assert_eq!(super::run_from_args(&["agboard".into(), "ls".into()]), None);
 }

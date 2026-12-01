@@ -1,13 +1,13 @@
-//! `rap message ack`: the agent that works the card acknowledges a note sent to it. The note
+//! `agboard message ack`: the agent that works the card acknowledges a note sent to it. The note
 //! becomes acknowledged, the card gets one history line, and any other session is refused.
 
 mod common;
 
 use std::path::Path;
 
+use board_core::file_store::FileStore;
 use chrono::Utc;
 use common::{connect_default_agent, demo_project, json_ok, rap, rap_with_connection};
-use remote_agent_project::file_store::FileStore;
 use serde_json::Value;
 
 fn store(home: &Path) -> FileStore {
@@ -29,7 +29,7 @@ fn other_agent_secret(home: &Path) -> String {
         .register_agent(
             &project,
             "Screen",
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             None,
             now,
         )

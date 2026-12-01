@@ -96,7 +96,7 @@ fn brainstorm_on_an_epic_shows_in_mode_and_progress_and_sends_a_request() {
     );
     assert_eq!(code, 0);
     assert!(out.contains("Mode: brainstorm on task #1."), "{out}");
-    assert!(out.contains("rap skills brainstorm"), "{out}");
+    assert!(out.contains("agboard skills brainstorm"), "{out}");
 
     let progress = json_ok(home.path(), &["--project", "Demo", "progress", "--json"]);
     assert_eq!(progress["mode"], "brainstorm");

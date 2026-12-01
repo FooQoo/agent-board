@@ -1,9 +1,9 @@
 use std::ffi::OsString;
 
-use remote_agent_project::cli::args::{Command, Parsed, parse};
+use board_core::cli::args::{Command, Parsed, parse};
 
-fn parse_args(args: &[&str]) -> Result<Parsed, remote_agent_project::error::CliError> {
-    let mut full = vec![OsString::from("rap")];
+fn parse_args(args: &[&str]) -> Result<Parsed, board_core::error::CliError> {
+    let mut full = vec![OsString::from("agboard")];
     full.extend(args.iter().map(OsString::from));
     parse(&full)
 }

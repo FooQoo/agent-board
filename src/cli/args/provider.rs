@@ -4,7 +4,7 @@ use clap::{Args, Subcommand};
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "An external provider is any CLI that speaks the Agent Client Protocol over stdio. The registry is providers.json in the data directory; an agent runs with a registered provider when its tool is external:<id>.\n\nExamples:\n  rap provider ls\n  rap provider add -- example-agent acp\n  rap provider add --id example --label \"Example Agent\" -- example-agent acp\n  rap provider test example\n  rap provider rm example"
+    after_help = "An external provider is any CLI that speaks the Agent Client Protocol over stdio. The registry is providers.json in the data directory; an agent runs with a registered provider when its tool is external:<id>.\n\nExamples:\n  agboard provider ls\n  agboard provider add -- example-agent acp\n  agboard provider add --id example --label \"Example Agent\" -- example-agent acp\n  agboard provider test example\n  agboard provider rm example"
 )]
 pub struct ProviderArgs {
     #[command(subcommand)]
@@ -25,7 +25,7 @@ pub enum ProviderCommand {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "The command is started once to read its ACP initialize answer; no session is opened and nobody is signed in. The id and the label come from the answer (agentInfo), else from the command's file name. A taken id gets a number (-2, -3).\n\nExamples:\n  rap provider add -- example-agent acp\n  rap provider add --id example --label \"Example Agent\" --env EXAMPLE_HOME=/tmp/x -- example-agent acp"
+    after_help = "The command is started once to read its ACP initialize answer; no session is opened and nobody is signed in. The id and the label come from the answer (agentInfo), else from the command's file name. A taken id gets a number (-2, -3).\n\nExamples:\n  agboard provider add -- example-agent acp\n  agboard provider add --id example --label \"Example Agent\" --env EXAMPLE_HOME=/tmp/x -- example-agent acp"
 )]
 pub struct ProviderAddArgs {
     /// The id (a-z, 0-9, -, _); given explicitly, it must be free

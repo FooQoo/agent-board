@@ -8,12 +8,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use assert_cmd::Command;
-use remote_agent_project::file_store::frontmatter;
+use board_core::file_store::frontmatter;
 use serde_json::{Value, json};
 use tempfile::{TempDir, tempdir};
 
 fn rap(home: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
-    let mut command = Command::cargo_bin("rap").unwrap();
+    let mut command = Command::cargo_bin("agboard").unwrap();
     command.env_remove("RAP_CONNECTION_SECRET");
     if let Some(secret) = common::fixture_project_arg(args)
         .and_then(|project| common::try_connect_default_agent(home, project))
@@ -475,7 +475,7 @@ fn the_human_table_lists_each_epic_and_the_unassigned_tasks() {
 
 #[test]
 fn an_archived_task_is_never_listed() {
-    use remote_agent_project::file_store::FileStore;
+    use board_core::file_store::FileStore;
     let home = demo();
     let task = add(home.path(), "to archive", Some("ALPHA"));
     let kept = add(home.path(), "still open", Some("ALPHA"));

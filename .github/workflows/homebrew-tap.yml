@@ -90,7 +90,7 @@ jobs:
             exit 0
           fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "rap ${TAG#v}"
+            commit -m "agboard ${TAG#v}"
           git push origin HEAD
       - name: Remove the deploy key
         if: always()

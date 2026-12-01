@@ -1,11 +1,11 @@
-//! A card the board runs: `rap ls` and `rap show` derive its state from the scheduler's database,
+//! A card the board runs: `agboard ls` and `agboard show` derive its state from the scheduler's database,
 //! and a state report from a session changes nothing and is not an error.
 
 mod common;
 
+use board_core::file_store::FileStore;
+use board_core::rap::RapStore;
 use common::{connect_default_agent, demo_project, json_ok, rap, rap_with_connection};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::rap::RapStore;
 use rusqlite::Connection;
 
 struct Board {

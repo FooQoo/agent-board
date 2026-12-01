@@ -1,9 +1,9 @@
 //! Shape checks for shared files: the TASK.md frontmatter and its acceptance
 //! conditions, the answer inputs, and the formatVersion gate.
 
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::model::Choice;
-use remote_agent_project::file_store::validate::{
+use board_core::error::CliError;
+use board_core::file_store::model::Choice;
+use board_core::file_store::validate::{
     check_format_version, check_task_body, ensure_task_body, normalize_answer_text,
     normalize_choices, normalize_question, task_template,
 };

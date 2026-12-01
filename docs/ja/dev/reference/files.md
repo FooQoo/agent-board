@@ -69,12 +69,12 @@ Remote Agent Projectが保存するすべてのファイルを、項目と例と
 ```
 
 - JSONはUTF-8・camelCase・2スペースのインデントで、末尾に改行を一つ付けます。未知の項目は拒否します。
-- `workspace.json`は`{"format":"rap-files","formatVersion":1}`です。`project.json`は`formatVersion: 1`です。`task.json`は`formatVersion: 3`です（[エージェントと接続](#agents-and-connections)を参照）。バックログを使う`epic.json`は`formatVersion: 2`、ほかのエピックのファイルは`formatVersion: 1`のままで、どちらも読めます。それ以外のバージョンは`format_unsupported`を報告し、変更せずに残します。以前のバージョンの`rap`はバージョン2のファイルを読めません。古いAI下書きは一度だけ自動で変換します（[保存と復旧](../concepts/saving-and-recovery.md#形式のバージョンとdraftの値)を参照）。
+- `workspace.json`は`{"format":"rap-files","formatVersion":1}`です。`project.json`は`formatVersion: 1`です。`task.json`は`formatVersion: 3`です（[エージェントと接続](#agents-and-connections)を参照）。バックログを使う`epic.json`は`formatVersion: 2`、ほかのエピックのファイルは`formatVersion: 1`のままで、どちらも読めます。それ以外のバージョンは`format_unsupported`を報告し、変更せずに残します。以前のバージョンの`agboard`はバージョン2のファイルを読めません。古いAI下書きは一度だけ自動で変換します（[保存と復旧](../concepts/saving-and-recovery.md#形式のバージョンとdraftの値)を参照）。
 - `.`で始まる名前は正本ではありません。`README.md`はフォルダと編集の規則の案内で、製品が作成時に書きます。
 - 画像は所有者の`assets/`に置きます。本文からは`assets/<attachment-id>.<ext>`（または旧形式の`attachment:<id>`）で画像を参照します。画像はPNG・JPEG・WebP・GIFで、1件10 MiBまで、所有者ごとに20件・合計50 MiBまでです。
 - `<データフォルダ>/hook-sessions/<セッションキー>.json`は`{version, reminders, nextTaskSent}`で、エージェントのHookが1つのセッションに渡した内容（最後のボードの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）です。長く使われないファイルは掃除されます。そのマシンだけで使うファイルです。
-- `bindings.json`と`serve.json`はそのマシンだけで使うファイルです。`serve.json`は、CLIに通知先を、質問の待機に接続先を教えます。トークンは含みません。`rap stop`もこのファイルからサーバーを見つけます。
-- `cli-secret`は、動いているサーバーが`rap`コマンドのために作る秘密値で、モードは0600です。サーバーが起動時に書き、止まるときに消します。`message send --plan`がこれを`X-Rap-Cli`で送ります（[rapコマンドからの書き込み](../concepts/security.md#writes-from-the-rap-command)を参照）。そのマシンだけで使うファイルです。
+- `bindings.json`と`serve.json`はそのマシンだけで使うファイルです。`serve.json`は、CLIに通知先を、質問の待機に接続先を教えます。トークンは含みません。`agboard stop`もこのファイルからサーバーを見つけます。
+- `cli-secret`は、動いているサーバーが`agboard`コマンドのために作る秘密値で、モードは0600です。サーバーが起動時に書き、止まるときに消します。`message send --plan`がこれを`X-Rap-Cli`で送ります（[rapコマンドからの書き込み](../concepts/security.md#writes-from-the-rap-command)を参照）。そのマシンだけで使うファイルです。
 - `<データフォルダ>/rap-logs/attempt-<attempt-id>.jsonl`と`.err`は、**今すぐ実行**でボードが起動したプロバイダーのプロセスの標準出力と標準エラー出力です。子プロセスはパイプではなくこのファイルに書くので、サーバーより長く生き残れます（パイプはサーバーの終了で壊れ、Codexは次の書き込みで答えを失います）。サーバーは子プロセスの実行中に`.jsonl`を追いかけて、セッションID、レート制限の通知、拒否されたツールを読み取り、再起動後にも読み直します。ファイルはプロバイダーの出力そのままで、接続の秘密値は含みません（秘密値は子プロセスの環境にだけ渡ります）。このマシンだけのファイルで、自動では削除しません。
 
   ```json
@@ -83,7 +83,7 @@ Remote Agent Projectが保存するすべてのファイルを、項目と例と
 
   `mode`は、コマンドが起動したサーバーなら`auto`、`serve`と`serve -d`なら`manual`です。この項目がないファイルは`manual`として読みます。`idleTimeoutSeconds`は自動のサーバーだけが持ちます。
 - `serve.log`は、`serve -d`かコマンドが裏で起動したサーバーの出力です（所有者のみ読み取り可、起動のたびに作り直し）。自動のサーバーは、別のポートを使った理由と止まったことをここに書きます。
-- `autostart.lock`は、同時にサーバーを起動しようとしたコマンドの順番を決めます。`autostart.paused`は`rap stop`が残すファイルで、Hookがまたサーバーを起動しないようにします。待つコマンド、`serve`、`serve -d`がこれを消します。[サーバーと画面](../concepts/server-and-ui.md#serveの起動と停止)を参照してください。
+- `autostart.lock`は、同時にサーバーを起動しようとしたコマンドの順番を決めます。`autostart.paused`は`agboard stop`が残すファイルで、Hookがまたサーバーを起動しないようにします。待つコマンド、`serve`、`serve -d`がこれを消します。[サーバーと画面](../concepts/server-and-ui.md#serveの起動と停止)を参照してください。
 
 `docs/`には、プロジェクトのMarkdown文書を置きます。ドキュメントのダイアログがこれを読みます（[プロジェクトのドキュメント](#プロジェクトのドキュメント)を参照）。
 
@@ -213,7 +213,7 @@ history:
 
 ### 成果 {#results}
 
-成果は、依頼者が見られるものとしてエージェントが`rap result add`で届けるものです（[成果を届ける](../../guide/reference/cli.md#deliver-a-result)を参照）。成果は`TASK.md`ではなく`task.json`に保存します。クライアントがバージョンを指定して読む構造化データだからです。`TASK.md`で時系列のテキストを持つのは、これまでどおり履歴だけです。`results`の各項目は次のとおりです。
+成果は、依頼者が見られるものとしてエージェントが`agboard result add`で届けるものです（[成果を届ける](../../guide/reference/cli.md#deliver-a-result)を参照）。成果は`TASK.md`ではなく`task.json`に保存します。クライアントがバージョンを指定して読む構造化データだからです。`TASK.md`で時系列のテキストを持つのは、これまでどおり履歴だけです。`results`の各項目は次のとおりです。
 
 | フィールド | 意味 |
 | --- | --- |
@@ -332,7 +332,7 @@ createdAt: 2026-11-14T03:00:00Z
 
 ## モニター接続の設定
 
-ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.internal/monitor-connection.json`に保存します。このファイルはアプリのもので、PCの設定画面、`serve`、[`rap setup remote`](../../guide/reference/cli.md#save-the-remote-access-settings)だけが書き、手で編集するものではありません。共有領域には含まれないため、プロジェクトのバックアップには入りません。所有者だけが読み書きできる権限（OSにある場合は`0600`）でatomicに置き換えます。
+ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.internal/monitor-connection.json`に保存します。このファイルはアプリのもので、PCの設定画面、`serve`、[`agboard setup remote`](../../guide/reference/cli.md#save-the-remote-access-settings)だけが書き、手で編集するものではありません。共有領域には含まれないため、プロジェクトのバックアップには入りません。所有者だけが読み書きできる権限（OSにある場合は`0600`）でatomicに置き換えます。
 
 ```json
 {
@@ -495,7 +495,7 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 | `theme.mode` | `light`か`dark`。既定は`light`。 |
 | `theme.accent` | 12色のいずれか: `blue`・`sky`・`cyan`・`teal`・`green`・`lime`・`yellow`・`orange`・`red`・`pink`・`purple`・`gray`。既定は`blue`。 |
 
-進行表もこのファイルを読みます。`rap progress --json`とHookは、保存した言語が英語以外のとき、表に`locale`を加え、エージェントがユーザーの言語で返答し続ける手がかりにします（[Hook・進捗・waitの出力](./agent-output.md#進行表)を参照）。READMEの言語と同じく、ファイルだけを読むのでサーバーが動いていなくても読め、ファイルがないか不正なときはフィールドを省くだけです。
+進行表もこのファイルを読みます。`agboard progress --json`とHookは、保存した言語が英語以外のとき、表に`locale`を加え、エージェントがユーザーの言語で返答し続ける手がかりにします（[Hook・進捗・waitの出力](./agent-output.md#進行表)を参照）。READMEの言語と同じく、ファイルだけを読むのでサーバーが動いていなくても読め、ファイルがないか不正なときはフィールドを省くだけです。
 
 保存では、送った項目だけを変えます。ほかの項目は保存済みの値を保ちます。後から保存した内容が優先され、競合の確認はありません。このファイルには秘密の値を含みません。トークン、合言葉、sessionは入りません。
 
@@ -517,22 +517,22 @@ CLI・Web API・Hookは、camelCaseの同じタスクの表現を使います。
 
 ## setupが書き込むファイル {#agent-settings}
 
-`rap setup`は独自の記録を持ちません。何が導入されているかは各エージェントのプラグインの一覧が示し、データ領域の外で変更するのは次のファイルだけです。
+`agboard setup`は独自の記録を持ちません。何が導入されているかは各エージェントのプラグインの一覧が示し、データ領域の外で変更するのは次のファイルだけです。
 
 | ファイル | 変更 |
 | --- | --- |
 | `$CODEX_HOME/config.toml`（通常は`~/.codex/config.toml`） | `sandbox_workspace_write.writable_roots`にデータフォルダを加えます。`workspace-write`で、権限プロファイルがないときだけです。 |
-| `$CODEX_HOME/rules/rap.rules` | 存在しないときに、`prefix_rule(pattern=["rap"], decision="allow")`を書いて作ります。フルアクセスでは書きません。 |
+| `$CODEX_HOME/rules/rap.rules` | 存在しないときに、`prefix_rule(pattern=["board"], decision="allow")`を書いて作ります。フルアクセスでは書きません。 |
 | `$CLAUDE_CONFIG_DIR/settings.json`（通常は`~/.claude/settings.json`） | `permissions.additionalDirectories`にデータフォルダを加えます。 |
 
 - 変更するファイルは、先に同じ場所へ`<file>.rap-backup…`として、元のファイルのアクセス権のままバックアップします。新しく作るファイルは所有者だけが読み書きできます。
 - Codexのhookの信頼は、`codex app-server`を通して、Codex自身が設定の`hooks.state`に保存します。
 - 導入したプラグインは、各エージェントがプラグインを置く場所にあり、rapはそこに書き込みません。
-- `rap update`は、これらのファイルを変更しません。
+- `agboard update`は、これらのファイルを変更しません。
 
 ## フォルダの紐付け
 
-フォルダの紐付けは、実フォルダとProjectIdを対応づけ、Hookと`rap progress`が作業フォルダが属するプロジェクトを識別できるようにします。端末ローカルのデータ領域にだけ保存し、共有領域や追跡ファイルには保存しません。ProjectIdを保存するので、名前変更に追従し、同じ名前で作り直したプロジェクトへは移りません。最も近い紐付け済みの祖先フォルダを使います。存在しないフォルダ・壊れた紐付け・削除済みのProjectIdは、説明つきのエラーにします。
+フォルダの紐付けは、実フォルダとProjectIdを対応づけ、Hookと`agboard progress`が作業フォルダが属するプロジェクトを識別できるようにします。端末ローカルのデータ領域にだけ保存し、共有領域や追跡ファイルには保存しません。ProjectIdを保存するので、名前変更に追従し、同じ名前で作り直したプロジェクトへは移りません。最も近い紐付け済みの祖先フォルダを使います。存在しないフォルダ・壊れた紐付け・削除済みのProjectIdは、説明つきのエラーにします。
 
 ## プロジェクトのドキュメント
 

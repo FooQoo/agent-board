@@ -3,13 +3,11 @@
 //! `final_result_held`. The person's answer removes the conditions and records the result,
 //! lets the agent continue, or stops the run.
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, ResultKind};
+use board_core::error::CliError;
+use board_core::file_store::qa::{AnswerVia, QuestionStatus};
+use board_core::file_store::{AnswerItem, FileStore, ResultInput};
 use chrono::{DateTime, TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, ResultKind,
-};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::qa::{AnswerVia, QuestionStatus};
-use remote_agent_project::file_store::{AnswerItem, FileStore, ResultInput};
 
 const TWO_CONDITIONS: &str = "---\nacceptance:\n  - id: AC-1\n    text: First\n    done: false\n  - id: AC-2\n    text: Second\n    done: false\n---\n\nBody\n";
 
@@ -134,7 +132,7 @@ fn a_final_result_with_unmet_conditions_is_held_and_a_question_is_filed() {
     assert!(error.message().contains("AC-2"), "{}", error.message());
     assert!(error.message().contains("Q-1"), "{}", error.message());
     assert!(
-        error.reason().contains("rap message wait Q-1"),
+        error.reason().contains("agboard message wait Q-1"),
         "{}",
         error.reason()
     );

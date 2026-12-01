@@ -1,4 +1,4 @@
-//! `rap acp codex` end to end over the in-memory channel, against the fake app-server.
+//! `agboard acp codex` end to end over the in-memory channel, against the fake app-server.
 
 use agent_client_protocol::UntypedMessage;
 use agent_client_protocol::v1::schema::CancelNotification;

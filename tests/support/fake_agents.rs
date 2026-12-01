@@ -30,7 +30,7 @@ case "$*" in
       ip=''
       if [ -f "$S/$A.path" ]; then ip=',"installPath":"'$(/bin/cat "$S/$A.path")'"'; fi
       if [ "$A" = codex ]; then
-        printf '{"installed":[{"pluginId":"rap@rap","name":"rap","marketplaceName":"rap","version":"%s","installed":true,"enabled":true,"source":{"source":"local","path":"/nonexistent/marketplaces/agent-board/plugins/rap"}}],"available":[]}\n' "$v"
+        printf '{"installed":[{"pluginId":"rap@rap","name":"agboard","marketplaceName":"agboard","version":"%s","installed":true,"enabled":true,"source":{"source":"local","path":"/nonexistent/marketplaces/agent-board/plugins/rap"}}],"available":[]}\n' "$v"
       else
         printf '[{"id":"rap@rap","version":"%s"%s,"scope":"user","enabled":true}]\n' "$v" "$ip"
       fi
@@ -44,7 +44,7 @@ case "$*" in
     src="${all#plugin marketplace add }"
     if [ -f "$S/$A.market" ] && [ "$(/bin/cat "$S/$A.market")" != "$src" ]; then
       if [ "$A" = codex ]; then
-        echo "Error: marketplace 'rap' is already added from a different source; remove it before adding this source" >&2
+        echo "Error: marketplace 'agboard' is already added from a different source; remove it before adding this source" >&2
       else
         echo '{"outcome":"failed","failureCode":"declared","error":"source does not match"}'
       fi
@@ -52,7 +52,7 @@ case "$*" in
     fi
     printf '%s' "$src" > "$S/$A.market"
     echo '{"outcome":"ok"}' ;;
-  "plugin marketplace remove rap --json")
+  "plugin marketplace remove agboard --json")
     /bin/rm -f "$S/$A.market" "$S/$A.installed"
     echo '{}' ;;
   "plugin add rap@rap --json"|"plugin install rap@rap --json")

@@ -9,14 +9,14 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use board_core::domain::{Actor, ProjectId};
+use board_core::error::CliError;
+use board_core::file_store::qa::{Approval, ApprovalKind, MessageState};
+use board_core::file_store::{ApprovedVia, FileStore};
+use board_core::rap::RapStore;
+use board_core::rap::scheduler::process::fingerprint_of;
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use common::{Running, connect_default_agent, demo_project, rap, rap_with_connection};
-use remote_agent_project::domain::{Actor, ProjectId};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::qa::{Approval, ApprovalKind, MessageState};
-use remote_agent_project::file_store::{ApprovedVia, FileStore};
-use remote_agent_project::rap::RapStore;
-use remote_agent_project::rap::scheduler::process::fingerprint_of;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -43,7 +43,7 @@ fn real_request(home: &Path) -> String {
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
     let mut child = Command::new("sh")
         .arg(&script)
-        .arg(env!("CARGO_BIN_EXE_rap"))
+        .arg(env!("CARGO_BIN_EXE_agboard"))
         .env("RAP_AUTOSTART", "0")
         .env("RAP_OPEN_BROWSER", "0")
         .env("RAP_WATCH", "poll")

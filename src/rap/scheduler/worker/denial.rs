@@ -125,7 +125,7 @@ pub(super) fn notes(denials: &[DeniedCall]) -> (String, String) {
 
 /// Append a warning to the run log, in the shape the ACP client writes its own notices.
 fn notice(log: &Path, text: &str) {
-    let line = serde_json::json!({"rap": "notice", "level": "warning", "text": text});
+    let line = serde_json::json!({"board": "notice", "level": "warning", "text": text});
     if let Ok(mut file) = std::fs::OpenOptions::new().append(true).open(log) {
         let _ = writeln!(file, "{line}");
     }

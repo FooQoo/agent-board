@@ -2,12 +2,12 @@
 //! makes of the state, that a task that has run never goes back to idle, and that a person's
 //! task stays idle.
 
-use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{
+use board_core::domain::{
     Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState, check_state_change,
 };
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
+use chrono::{TimeZone, Utc};
 
 fn now() -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, 4, 0, 0, 0).unwrap()

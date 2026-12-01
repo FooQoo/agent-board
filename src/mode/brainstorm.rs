@@ -13,7 +13,7 @@ use crate::file_store::SendRequestInput;
 
 fn request_text(target: &Target) -> String {
     format!(
-        "Start brainstorming on {}. Read its body and what is already decided, then ask one deepening question with `rap message ask --brainstorm`. Follow `rap skills brainstorm`. If the mode is no longer brainstorm, just accept this request.",
+        "Start brainstorming on {}. Read its body and what is already decided, then ask one deepening question with `agboard message ask --brainstorm`. Follow `agboard skills brainstorm`. If the mode is no longer brainstorm, just accept this request.",
         target.label()
     )
 }

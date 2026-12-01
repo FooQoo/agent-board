@@ -11,7 +11,7 @@ use serde_json::Value;
 use tempfile::tempdir;
 
 fn bin() -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_agboard"));
     command
         .env("RAP_AUTOSTART", "0")
         .env("RAP_OPEN_BROWSER", "0");
@@ -105,7 +105,7 @@ fn snapshot(home: &Path, project: &str) -> Value {
     serde_json::from_slice(&output.stdout).unwrap()
 }
 
-/// Runs `rap [--project NAME] hook --agent AGENT` with `input` on stdin.
+/// Runs `agboard [--project NAME] hook --agent AGENT` with `input` on stdin.
 fn hook(home: &Path, project: Option<&str>, agent: &str, input: &str) -> Output {
     hook_in(home, project, agent, input, None)
 }

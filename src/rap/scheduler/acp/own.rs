@@ -1,12 +1,12 @@
 //! Our own ACP agents as the adapter of every Claude and Codex launch. The adapter is the
-//! board's own binary started again as `rap acp codex` or `rap acp claude` (see `acp_agent`),
+//! board's own binary started again as `agboard acp codex` or `agboard acp claude` (see `acp_agent`),
 //! so there is nothing to install and no Node: the child speaks the provider's own CLI
 //! interface to the official CLI and ACP to the board's client, which is the client of every
 //! ACP launch.
 //!
 //! A session saved before the ACP client took over resumes on it as it is: the Claude session
 //! id and the Codex thread id are the ACP session ids. Where the board cannot find its own
-//! binary the launch fails to start with the name `rap` in the error.
+//! binary the launch fails to start with the name `agboard` in the error.
 
 use std::path::PathBuf;
 

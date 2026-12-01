@@ -4,12 +4,12 @@
 use std::fs;
 use std::path::PathBuf;
 
+use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
+use board_core::file_store::model::{EpicUpdate, EpicView, NewEpic, TaskView};
+use board_core::file_store::validate::EpicId;
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::model::{EpicUpdate, EpicView, NewEpic, TaskView};
-use remote_agent_project::file_store::validate::EpicId;
 
 fn at(day: u32) -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, day, 0, 0, 0).unwrap()
@@ -369,7 +369,7 @@ fn an_agent_cannot_change_the_epic_of_an_archived_or_draft_task_but_a_human_can(
         .set_draft(
             &f.project,
             draft.id,
-            Some(remote_agent_project::domain::Draft::Human),
+            Some(board_core::domain::Draft::Human),
             false,
             at(5),
         )
@@ -400,7 +400,7 @@ fn a_draft_epic_is_refused_when_asked_and_a_draft_toggle_keeps_the_update_time()
             &f.project,
             &id,
             EpicUpdate {
-                draft: Some(Some(remote_agent_project::domain::Draft::Human)),
+                draft: Some(Some(board_core::domain::Draft::Human)),
                 ..EpicUpdate::default()
             },
             at(20),
@@ -487,7 +487,7 @@ fn update_changes_name_color_draft_and_document_and_refuses_a_broken_document() 
             EpicUpdate {
                 name: Some("Renamed".into()),
                 color: Some("#ff0000".into()),
-                draft: Some(Some(remote_agent_project::domain::Draft::Human)),
+                draft: Some(Some(board_core::domain::Draft::Human)),
                 document: Some(valid_document("Updated goal")),
                 refuse_if_draft: false,
             },
@@ -610,8 +610,8 @@ fn an_ai_cannot_change_epic_membership_after_a_task_is_done() {
         .move_work_task(
             &f.project,
             task.id,
-            remote_agent_project::domain::Column::Done,
-            remote_agent_project::domain::ChangeContext {
+            board_core::domain::Column::Done,
+            board_core::domain::ChangeContext {
                 actor: Actor::Ai,
                 reason: "Finished".into(),
             },

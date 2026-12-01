@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { mainHome, mainOrigin, mainProject, projectId, workspace } from './rap';
+import { mainHome, mainOrigin, mainProject, projectId, workspace } from './agboard';
 
 /** The write token the server puts in the page it serves. */
 async function pageToken(origin: string): Promise<string> {

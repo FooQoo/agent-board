@@ -12,7 +12,7 @@ use std::path::Path;
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
-use remote_agent_project::file_store::FileStore;
+use board_core::file_store::FileStore;
 use serde_json::{Value, json};
 use support::home;
 

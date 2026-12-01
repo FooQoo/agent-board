@@ -1,6 +1,6 @@
 //! Installing and updating the Remote Agent Project plugin with the agents' own
 //! commands. The repository is the marketplace of both agents; it is added
-//! at the tag of this rap's version, so the plugin matches the binary.
+//! at the tag of this agboard's version, so the plugin matches the binary.
 //! A marketplace added at another tag is removed and added again, which is how
 //! both agents move a marketplace to a new tag.
 
@@ -61,7 +61,7 @@ pub struct Installed {
 }
 
 impl Installed {
-    /// Whether the installed plugin is the one this rap ships: the same
+    /// Whether the installed plugin is the one this agboard ships: the same
     /// files when the folder is known, else the same version.
     pub fn is_current(&self) -> bool {
         match &self.path {
@@ -114,7 +114,7 @@ pub fn installed(
                 let dir = codex_dir?
                     .join("plugins/cache")
                     .join(text("marketplaceName").unwrap_or(MARKETPLACE))
-                    .join(text("name").unwrap_or("rap"))
+                    .join(text("name").unwrap_or(crate::brand::PLUGIN))
                     .join(&version);
                 dir.is_dir().then_some(dir)
             };
@@ -242,7 +242,9 @@ mod tests {
         };
         assert!(added_elsewhere(
             Agent::Codex,
-            &out("Error: marketplace 'rap' is already added from a different source; remove it")
+            &out(
+                "Error: marketplace 'agboard' is already added from a different source; remove it"
+            )
         ));
         assert!(!added_elsewhere(Agent::Codex, &out("network unreachable")));
         let claude = CliOutput {

@@ -1,11 +1,11 @@
 //! A request that names a card is a note in that card's inbox: its state, delivery way, and
 //! times are stored with the request, and a card that is Done takes none.
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use board_core::error::CliError;
+use board_core::file_store::qa::{DeliveryWay, NoteState, RequestStatus, notes_of};
+use board_core::file_store::{FileStore, SendRequestInput};
 use chrono::Utc;
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::qa::{DeliveryWay, NoteState, RequestStatus, notes_of};
-use remote_agent_project::file_store::{FileStore, SendRequestInput};
 
 struct Fixture {
     _root: tempfile::TempDir,
@@ -73,7 +73,7 @@ impl Fixture {
             .map(|r| r.id)
     }
 
-    fn requests(&self) -> Vec<remote_agent_project::file_store::qa::RequestView> {
+    fn requests(&self) -> Vec<board_core::file_store::qa::RequestView> {
         self.store.snapshot(&self.project).unwrap().requests.clone()
     }
 }

@@ -15,7 +15,7 @@ use tempfile::{TempDir, tempdir};
 fn rap(home: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
     let mut full = vec!["--project", "Demo"];
     full.extend(args);
-    Command::cargo_bin("rap")
+    Command::cargo_bin("agboard")
         .unwrap()
         .env("RAP_AUTOSTART", "0")
         .env("RAP_OPEN_BROWSER", "0")
@@ -78,7 +78,7 @@ fn board() -> Board {
     let folder = home.path().join("work");
     fs::create_dir_all(&folder).unwrap();
     let folder = folder.display().to_string();
-    Command::cargo_bin("rap")
+    Command::cargo_bin("agboard")
         .unwrap()
         .env("RAP_AUTOSTART", "0")
         .env("RAP_OPEN_BROWSER", "0")
@@ -198,7 +198,7 @@ fn include_flags_add_the_waiting_question_and_the_newest_done_tasks() {
 fn the_hook_passes_the_flags_through() {
     let b = board();
     let input = br#"{"hook_event_name":"SessionStart"}"#;
-    let default = remote_agent_project::agent::hook::run(
+    let default = board_core::agent::hook::run(
         "claude",
         &mut Cursor::new(input),
         &b.home.path().join("shared"),
@@ -206,12 +206,12 @@ fn the_hook_passes_the_flags_through() {
     )
     .unwrap();
     assert!(!default.contains("Proceed?"));
-    let with = remote_agent_project::agent::hook::run_with(
+    let with = board_core::agent::hook::run_with(
         "claude",
         &mut Cursor::new(input),
         &b.home.path().join("shared"),
         Some("Demo"),
-        remote_agent_project::progress::Include {
+        board_core::progress::Include {
             awaiting_answer: true,
             done: 1,
         },

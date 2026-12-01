@@ -107,7 +107,7 @@ fn an_unaccepted_answer_is_in_progress_and_leaves_when_accepted() {
 fn the_hook_carries_the_unaccepted_answers() {
     let home = tempfile::tempdir().unwrap();
     let id = answered(home.path());
-    let out = remote_agent_project::agent::hook::run(
+    let out = board_core::agent::hook::run(
         "claude",
         &mut Cursor::new(r#"{"hook_event_name":"SessionStart"}"#),
         &home.path().join("shared"),

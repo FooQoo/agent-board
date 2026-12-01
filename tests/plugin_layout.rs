@@ -2,7 +2,7 @@
 //! catalogs name one shared plugin folder, every version in them is the crate
 //! version (setup installs the plugin from the tag `v<version>`), the Hook
 //! commands carry no version, and the Skill is a thin entry that runs
-//! `rap skills`.
+//! `agboard skills`.
 
 use std::path::{Path, PathBuf};
 
@@ -23,16 +23,16 @@ fn json(path: &str) -> Value {
 fn both_catalogs_name_the_shared_plugin_folder() {
     let codex = json(".agents/plugins/marketplace.json");
     let claude = json(".claude-plugin/marketplace.json");
-    assert_eq!(codex["name"], "rap");
-    assert_eq!(claude["name"], "rap");
+    assert_eq!(codex["name"], "agboard");
+    assert_eq!(claude["name"], "agboard");
     let codex_plugins = codex["plugins"].as_array().unwrap();
     let claude_plugins = claude["plugins"].as_array().unwrap();
     assert_eq!(codex_plugins.len(), 1);
     assert_eq!(claude_plugins.len(), 1);
-    assert_eq!(codex_plugins[0]["name"], "rap");
+    assert_eq!(codex_plugins[0]["name"], "agboard");
     assert_eq!(codex_plugins[0]["source"]["source"], "local");
     assert_eq!(codex_plugins[0]["source"]["path"], "./plugins/rap");
-    assert_eq!(claude_plugins[0]["name"], "rap");
+    assert_eq!(claude_plugins[0]["name"], "agboard");
     assert_eq!(claude_plugins[0]["source"], "./plugins/rap");
 
     let codex_manifest = json("plugins/rap/.codex-plugin/plugin.json");
@@ -41,7 +41,7 @@ fn both_catalogs_name_the_shared_plugin_folder() {
     let claude_manifest = json("plugins/rap/.claude-plugin/plugin.json");
     assert_eq!(claude_manifest["hooks"], "./hooks/claude.json");
     for manifest in [codex_manifest, claude_manifest] {
-        assert_eq!(manifest["name"], "rap");
+        assert_eq!(manifest["name"], "agboard");
     }
     assert!(repo("plugins/rap/skills/rap/SKILL.md").is_file());
 }
@@ -59,7 +59,7 @@ fn every_plugin_version_is_the_crate_version() {
             "{path}: set the version to {VERSION} when the crate version changes"
         );
     }
-    let expected = |agent: &str| format!("rap hook --agent {agent}");
+    let expected = |agent: &str| format!("agboard hook --agent {agent}");
     for (path, agent) in [
         ("plugins/rap/hooks/claude.json", "claude"),
         ("plugins/rap/hooks/codex.json", "codex"),
@@ -88,13 +88,13 @@ fn the_skill_is_a_thin_entry_that_runs_rap_skills() {
         .strip_prefix("---\n")
         .and_then(|rest| rest.split_once("\n---\n"))
         .expect("SKILL.md has frontmatter");
-    for key in ["name: rap\n", "description: ", "compatibility: "] {
+    for key in ["name: agboard\n", "description: ", "compatibility: "] {
         assert!(frontmatter.contains(key), "the frontmatter omits {key}");
     }
-    assert!(frontmatter.contains("\nallowed-tools: Bash(rap *)"));
+    assert!(frontmatter.contains("\nallowed-tools: Bash(agboard *)"));
     // The one line Claude Code replaces with the command's output.
-    assert!(body.lines().any(|line| line == "!`rap skills`"));
-    assert!(body.contains("run `rap skills` and follow its output"));
+    assert!(body.lines().any(|line| line == "!`agboard skills`"));
+    assert!(body.contains("run `agboard skills` and follow its output"));
     assert!(
         body.len() < 400,
         "the entry holds instructions; they belong in the binary"
@@ -144,13 +144,13 @@ fn the_remote_skill_hands_out_the_address_without_starting_anything() {
     let skill = std::fs::read_to_string(path).unwrap();
     assert!(skill.starts_with("---\nname: remote\n"));
     for needed in [
-        "rap progress --json",
-        "rap --project \"<name>\" show remote --json",
+        "agboard progress --json",
+        "agboard --project \"<name>\" show remote --json",
         "`ready`",
         "anyone who can read this chat",
         "remote_unavailable",
         "Never ask for, print, or store the ngrok token",
-        "Never start `rap serve`",
+        "Never start `agboard serve`",
     ] {
         assert!(skill.contains(needed), "the remote Skill omits {needed}");
     }

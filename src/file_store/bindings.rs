@@ -54,7 +54,7 @@ const BINDINGS_LOCK: &str = ".bindings.lock";
 pub struct Binding {
     pub project_id: ProjectId,
     pub folder: PathBuf,
-    /// A card's git worktree. It lets the hook and the `rap` command find the project from
+    /// A card's git worktree. It lets the hook and the `agboard` command find the project from
     /// inside it, and is never the project's own folder.
     pub worktree: bool,
 }

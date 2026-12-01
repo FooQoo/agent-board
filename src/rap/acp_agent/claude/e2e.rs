@@ -1,4 +1,4 @@
-//! `rap acp claude` end to end over the in-memory channel, against the fake `claude`.
+//! `agboard acp claude` end to end over the in-memory channel, against the fake `claude`.
 
 use agent_client_protocol::UntypedMessage;
 use agent_client_protocol::v1::schema::{

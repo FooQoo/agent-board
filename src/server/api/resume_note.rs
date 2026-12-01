@@ -145,7 +145,7 @@ fn because(stop: &Stop<'_>, provider: Provider) -> Option<(String, String, Strin
             let allowed = allowed(provider);
             Some((
                 format!(
-                    "## Why the last run stopped\n\nThe last run stopped after the provider denied these operations: {denied}.\nDo not try them again: reach the goal another way, or ask the person with `rap message ask` if it cannot be done without them.\n\nThis session may run: {allowed}.\n"
+                    "## Why the last run stopped\n\nThe last run stopped after the provider denied these operations: {denied}.\nDo not try them again: reach the goal another way, or ask the person with `agboard message ask` if it cannot be done without them.\n\nThis session may run: {allowed}.\n"
                 ),
                 format!(
                     "The run stopped after these operations were denied: {denied}. The resume tells the agent what is allowed."
@@ -164,14 +164,14 @@ fn because(stop: &Stop<'_>, provider: Provider) -> Option<(String, String, Strin
             let ids = ids.join(", ");
             Some((
                 format!(
-                    "## Why the last run stopped\n\nThe last run ended, but these acceptance conditions are not met yet:\n\n{list}\nMeet each one and check it with `rap acceptance check`. If a remaining condition needs a person (a merge, a review, a decision), do not do it yourself: ask the person with `rap message ask`.\n"
+                    "## Why the last run stopped\n\nThe last run ended, but these acceptance conditions are not met yet:\n\n{list}\nMeet each one and check it with `agboard acceptance check`. If a remaining condition needs a person (a merge, a review, a decision), do not do it yourself: ask the person with `agboard message ask`.\n"
                 ),
                 format!("The run ended with acceptance conditions unmet ({ids}). The resume names them."),
                 format!("受け入れ条件({ids})が未達のまま終わったため、未達の条件を伝えて再開します。"),
             ))
         }
         RunReason::Stalled => Some((
-            "## Why the last run stopped\n\nThe last run recorded nothing for a while. Report your progress first: write what you have confirmed so far, or what blocks you, with `rap history add`. Then continue.\n".to_owned(),
+            "## Why the last run stopped\n\nThe last run recorded nothing for a while. Report your progress first: write what you have confirmed so far, or what blocks you, with `agboard history add`. Then continue.\n".to_owned(),
             "The run recorded nothing for a while. The resume asks the agent to report its progress.".to_owned(),
             "しばらく何も記録されなかったため、進み具合を報告するよう伝えて再開します。".to_owned(),
         )),
@@ -187,7 +187,9 @@ fn allowed(provider: Provider) -> String {
             .map(|tool| format!("`{tool}`"))
             .collect::<Vec<_>>()
             .join(", "),
-        _ => "the `rap` commands, the project's verification tools, and local commits".to_owned(),
+        _ => {
+            "the `agboard` commands, the project's verification tools, and local commits".to_owned()
+        }
     }
 }
 
@@ -250,7 +252,7 @@ mod tests {
         assert!(note.agent.contains("- AC-2: It is documented."));
         assert!(note.agent.contains("not met yet"));
         assert!(note.agent.contains("needs a person"));
-        assert!(note.agent.contains("`rap message ask`"));
+        assert!(note.agent.contains("`agboard message ask`"));
         assert!(note.english.contains("AC-2"));
         // Nothing is unmet, so there is nothing to name.
         let none = Stop {

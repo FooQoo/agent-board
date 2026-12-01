@@ -54,7 +54,7 @@ impl Board {
     }
 
     fn command(&self) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_agboard"));
         command
             .env_remove("RAP_AUTOSTART")
             .env_remove("RAP_IDLE_TIMEOUT")
@@ -379,7 +379,7 @@ fn serve_d_keeps_an_automatic_server_and_a_foreground_serve_points_to_it() {
         error["error"]["reason"]
             .as_str()
             .unwrap()
-            .contains("rap serve -d"),
+            .contains("agboard serve -d"),
         "{error}"
     );
 
@@ -443,7 +443,7 @@ fn autostart_off_keeps_the_old_error() {
         error["error"]["reason"]
             .as_str()
             .unwrap()
-            .contains("rap serve -d"),
+            .contains("agboard serve -d"),
         "{error}"
     );
     let hooked = board.hook();

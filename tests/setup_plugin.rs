@@ -1,4 +1,4 @@
-//! `rap setup` and `rap update`: installing the Remote Agent Project plugin with
+//! `agboard setup` and `agboard update`: installing the Remote Agent Project plugin with
 //! the agents' own commands, trusting the Codex hooks, and what happens when
 //! an agent is missing or a command fails. The agents are the fakes of
 //! `support/fake_agents.rs`, the only commands on PATH, so nothing reaches a
@@ -44,7 +44,7 @@ fn fixture(agents: &[&str]) -> Fixture {
 
 impl Fixture {
     fn run(&self, extra: &[(&str, &str)], args: &[&str]) -> (i32, String, String) {
-        let output = Command::new(env!("CARGO_BIN_EXE_rap"))
+        let output = Command::new(env!("CARGO_BIN_EXE_agboard"))
             .env_clear()
             .env("HOME", &self.home)
             .env("PATH", &self.fakes.bin)
@@ -287,7 +287,7 @@ fn update_moves_the_marketplace_to_this_tag_and_trusts_the_hooks_again() {
         [
             "plugin list --json".to_string(),
             format!("plugin marketplace add {REPOSITORY} --ref {tag} --json"),
-            "plugin marketplace remove rap --json".to_string(),
+            "plugin marketplace remove agboard --json".to_string(),
             format!("plugin marketplace add {REPOSITORY} --ref {tag} --json"),
             format!("plugin add {PLUGIN} --json"),
             "app-server".to_string(),
@@ -296,7 +296,7 @@ fn update_moves_the_marketplace_to_this_tag_and_trusts_the_hooks_again() {
     assert_eq!(
         fx.fakes.log("claude")[2..4],
         [
-            "plugin marketplace remove rap --json".to_string(),
+            "plugin marketplace remove agboard --json".to_string(),
             format!("plugin marketplace add {REPOSITORY}#{tag} --json"),
         ]
     );
@@ -321,7 +321,7 @@ fn update_skips_an_agent_without_the_plugin() {
     assert_eq!(code, 0, "{json}");
     let codex = fx.agent(&json, "codex");
     assert_eq!(codex["status"], "skipped");
-    assert!(codex["reason"].as_str().unwrap().contains("rap setup"));
+    assert!(codex["reason"].as_str().unwrap().contains("agboard setup"));
     assert_eq!(fx.fakes.log("codex"), ["plugin list --json"]);
     assert_eq!(fx.agent(&json, "claude")["status"], "updated");
 }

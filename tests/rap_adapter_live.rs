@@ -1,6 +1,6 @@
 //! A card whose provider is driven by our own ACP agent, which is the only way a built-in
 //! provider runs: the
-//! board starts its own binary as `rap acp codex` or `rap acp claude`, which drives a fake of
+//! board starts its own binary as `agboard acp codex` or `agboard acp claude`, which drives a fake of
 //! the provider's CLI (`tests/fixtures/fake_codex_app_server.py`, `fake_claude.py`). The
 //! agent forwards the CLI's approval request to the board's ACP client, whose policy table
 //! decides; the fake logs the answer it got. Each test runs in its own process, so the
@@ -11,10 +11,10 @@ mod common;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use board_core::file_store::FileStore;
 use chrono::Utc;
 use common::Running;
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
 use serde_json::Value;
 
 #[derive(Clone, Copy)]
@@ -81,7 +81,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Coder",
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 Some(provider.tool()),
                 Utc::now(),
             )
@@ -113,7 +113,7 @@ impl Board {
             .join(fake);
         // SAFETY: nextest runs each test in its own process.
         unsafe {
-            std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap"));
+            std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard"));
             std::env::set_var(path_var, fake);
             std::env::set_var(turn_var, turn);
             std::env::set_var(log_var, &log);
@@ -201,7 +201,7 @@ fn the_clients_table_decides_what_the_cli_asked(provider: Provider, command: &st
     let attempt = board.home.path().join("rap-logs/attempt-1.jsonl");
     let kept = std::fs::read_to_string(attempt).unwrap();
     assert!(
-        kept.starts_with(r#"{"rap":"acp-log","version":1}"#),
+        kept.starts_with(r#"{"board":"acp-log","version":1}"#),
         "{kept}"
     );
     assert!(kept.contains("session/request_permission"), "{kept}");

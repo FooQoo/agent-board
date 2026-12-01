@@ -6,10 +6,10 @@ mod common;
 
 use std::path::Path;
 
+use board_core::domain::{Actor, ChangeContext, Column};
+use board_core::file_store::FileStore;
 use chrono::Utc;
 use common::{Running, demo_project, json_error, json_ok, multipart};
-use remote_agent_project::domain::{Actor, ChangeContext, Column};
-use remote_agent_project::file_store::FileStore;
 use serde_json::Value;
 
 /// A project with card 1 in Doing and card 2 in Done.

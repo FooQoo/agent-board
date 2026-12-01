@@ -72,8 +72,8 @@ pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
          with the epic until it is done. The cards still to do follow, in the order the epic \
          sets. Follow the plan; when you have to leave its order (a card is blocked, or two \
          cards go better together), do it and tell the user with a notice \
-         (`rap --project \"{project}\" message ask --no-wait`). Read a card in full with \
-         `rap --project \"{project}\" show <id>` when you reach it, and follow the repository's \
+         (`agboard --project \"{project}\" message ask --no-wait`). Read a card in full with \
+         `agboard --project \"{project}\" show <id>` when you reach it, and follow the repository's \
          own rules (AGENTS.md or CONTRIBUTING).\n\n\
          {EXECUTION_COMMANDS}\n\n"
     ));
@@ -100,19 +100,19 @@ fn method(project: &str) -> String {
          Every card lists the results it plans to deliver (`resultPlans`) and its acceptance \
          conditions. A card is done when they are, not at a commit.\n\n\
          1. Deliver each planned result when its condition is reached, with \
-         `rap --project \"{project}\" result add <id> --plan RP-<n> --summary \"<what was made, \
+         `agboard --project \"{project}\" result add <id> --plan RP-<n> --summary \"<what was made, \
          in the user's words>\"`.\n\
          2. Check each acceptance condition you have met and verified with \
-         `rap --project \"{project}\" acceptance check <id> <AC-n>`.\n\
-         3. Register the card's final result with `rap --project \"{project}\" result add <id> \
+         `agboard --project \"{project}\" acceptance check <id> <AC-n>`.\n\
+         3. Register the card's final result with `agboard --project \"{project}\" result add <id> \
          --final --summary \"<1 to 3 lines: what was made, in the user's words>\"`. If an \
          acceptance condition is still unmet, the board holds the final result and asks the \
          person; do not work around it.\n\
          4. The card completes by itself once its final result is recorded and every planned \
          result is delivered. Do not move it to Done yourself.\n\
-         5. When a card needs a decision only the user can make, ask with `rap --project \
+         5. When a card needs a decision only the user can make, ask with `agboard --project \
          \"{project}\" message ask` and wait for the answer. When a card cannot be finished, \
-         record why with `rap --project \"{project}\" history add <id> --reason \"<why>\" \
+         record why with `agboard --project \"{project}\" history add <id> --reason \"<why>\" \
          --actor ai`, and end the turn with one line; the user continues this same run from the \
          board.\n\n"
     )
@@ -191,7 +191,7 @@ fn ending(publish: Publish, project: &str, epic_id: &str) -> String {
          1. Push the branch as at a checkpoint.\n\
          2. Open the pull request with `gh pr create{head}` (not a draft, unless the repository's \
          rules say otherwise), titled and described as the repository's AGENTS.md or CONTRIBUTING \
-         asks, without issue or pull request numbers. Record its URL with `rap --project \"{project}\" \
+         asks, without issue or pull request numbers. Record its URL with `agboard --project \"{project}\" \
          history add <id> --reason \"<PR URL>\" --actor ai` on the card whose plan it is.\n\
          3. Wait for CI in the foreground of this turn: run `gh pr checks <number> --watch` as an \
          ordinary command (never in the background, and never end your turn while you wait; your \

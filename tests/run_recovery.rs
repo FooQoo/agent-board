@@ -11,10 +11,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use board_core::file_store::{AgentRoles, FileStore};
 use chrono::Utc;
 use common::Running;
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use remote_agent_project::file_store::{AgentRoles, FileStore};
 use rusqlite::Connection;
 use serde_json::Value;
 
@@ -135,7 +135,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", search) };
         // Our own agent is the binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
+        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let register = |name: &str, tool: &str| {
             store
                 .register_agent(&project, name, AgentRoles::BOTH, Some(tool), Utc::now())
@@ -361,7 +361,7 @@ fn a_usage_limit_with_no_other_agent_is_waited_out() {
 
 impl Board {
     /// Waits until the board raised its question for the card, and returns the question.
-    fn wait_for_question(&self) -> remote_agent_project::file_store::qa::QuestionView {
+    fn wait_for_question(&self) -> board_core::file_store::qa::QuestionView {
         self.wait_for("the board to raise its question", |b| {
             b.store.question(&b.project, "Q-1").is_ok()
         });
@@ -436,7 +436,7 @@ fn answering_stop_leaves_the_run_stopped() {
     board.wait_for_question();
     // The answer comes after the window the ledger keeps attempts for: a question held in sleep
     // mode is answered hours later, and "Stop here" still finds its card.
-    remote_agent_project::rap::RapStore::open(&board.home.path().join("rap.db"))
+    board_core::rap::RapStore::open(&board.home.path().join("rap.db"))
         .unwrap()
         .expire_recovery(i64::MAX)
         .unwrap();

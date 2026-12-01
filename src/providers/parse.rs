@@ -46,7 +46,7 @@ fn log_once(notes: &[String]) {
         .unwrap_or_else(|e| e.into_inner());
     for note in notes {
         if seen.insert(note.clone()) {
-            eprintln!("rap: {note}");
+            eprintln!("agboard: {note}");
         }
     }
 }

@@ -1,4 +1,4 @@
-//! `rap message ...`: asking, answering, withdrawing, sending and accepting, and the JSON
+//! `agboard message ...`: asking, answering, withdrawing, sending and accepting, and the JSON
 //! each command prints.
 
 mod common;

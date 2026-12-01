@@ -11,10 +11,10 @@ use std::net::{SocketAddr, TcpStream};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use board_core::domain::ProjectId;
+use board_core::file_store::FileStore;
+use board_core::server::contracts::{ChangeId, ChangeResource, Changed, Facet};
 use chrono::Utc;
-use remote_agent_project::domain::ProjectId;
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::server::contracts::{ChangeId, ChangeResource, Changed, Facet};
 
 static SERIAL: Mutex<()> = Mutex::new(());
 
@@ -202,8 +202,8 @@ fn events_a_version_change_announces_the_project_and_a_planned_version_the_task(
         .set_task_planned_version(
             &project,
             1,
-            &remote_agent_project::file_store::VersionChoice::Release,
-            remote_agent_project::domain::Actor::Human,
+            &board_core::file_store::VersionChoice::Release,
+            board_core::domain::Actor::Human,
             Utc::now(),
         )
         .unwrap();

@@ -1,5 +1,5 @@
 //! Opening the board in the browser: once when a server starts automatically,
-//! and on request with `rap open`.
+//! and on request with `agboard open`.
 //!
 //! These tests run the real binary with `RAP_HOME` in a temporary
 //! directory. No real browser is opened: `RAP_BROWSER_OPENER` names a
@@ -64,7 +64,7 @@ impl Board {
     }
 
     fn command(&self) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_agboard"));
         command
             .env_remove("RAP_AUTOSTART")
             .env_remove("RAP_IDLE_TIMEOUT")
@@ -386,7 +386,7 @@ fn open_without_autostart_needs_a_running_server() {
         error["error"]["reason"]
             .as_str()
             .unwrap()
-            .contains("rap serve -d"),
+            .contains("agboard serve -d"),
         "{error}"
     );
     assert!(board.serve_info().is_none());

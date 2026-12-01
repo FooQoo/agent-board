@@ -8,10 +8,10 @@ This is how you hand work to an agent. You ask in the chat; the agent turns the 
 
 ## Set up your agents {#set-up-your-agents}
 
-Run `rap setup` once on your computer. It installs the **Remote Agent Project plugin** for Claude Code, Codex, or both. The plugin holds the **Skill** (`rap`, which tells the agent how to work) and the **Hook** (which hands the agent the progress table).
+Run `agboard setup` once on your computer. It installs the **Remote Agent Project plugin** for Claude Code, Codex, or both. The plugin holds the **Skill** (`agboard`, which tells the agent how to work) and the **Hook** (which hands the agent the progress table).
 
 ```sh
-rap setup
+agboard setup
 ```
 
 `setup` works in any folder and needs no project. On a terminal it goes like this:
@@ -20,7 +20,7 @@ rap setup
 2. **Plan.** It shows, for each agent, how the plugin will be installed or updated, every settings file it will change, whether the Codex hooks will be trusted, and any step you have to take yourself.
 3. **Confirmation.** It asks **Apply these changes?** When Codex is in the plan, the question also says that the Remote Agent Project hooks will be marked as trusted in Codex. Press `y` to go on. Any other answer, Esc, or Ctrl+C changes nothing.
 
-4. **Remote access (optional).** After the plugin is installed, it asks whether to set up the remote connection for your phone now; the default is no. If you answer yes, it shows what is saved and asks whether the phone connects through ngrok or Tailscale. For ngrok it then asks for the fixed domain and the ngrok token, which you type hidden; for Tailscale it checks that Tailscale is ready and says what to do next if it is not. Each question can be skipped. This is the same step as [`rap setup remote`](../reference/cli#save-the-remote-access-settings), which you can also run later.
+4. **Remote access (optional).** After the plugin is installed, it asks whether to set up the remote connection for your phone now; the default is no. If you answer yes, it shows what is saved and asks whether the phone connects through ngrok or Tailscale. For ngrok it then asks for the fixed domain and the ngrok token, which you type hidden; for Tailscale it checks that Tailscale is ready and says what to do next if it is not. Each question can be skipped. This is the same step as [`agboard setup remote`](../reference/cli#save-the-remote-access-settings), which you can also run later.
 
 After the run, start a new agent session to load the plugin. Then create or bind a project in your working folder (see [Install and start](../getting-started#create-or-bind-a-project)).
 
@@ -29,9 +29,9 @@ Without a terminal, or with `--json`, `setup` asks nothing. Name the agent with 
 ### What setup changes
 
 - **The data folder.** It creates the data folder and its `shared` folder (see [Data and backups](../operations/data)).
-- **The plugin.** It installs the plugin with the agent's own plugin command. The marketplace is the Remote Agent Project repository at the tag of your `rap` version, so the plugin always matches the command. Codex runs `codex plugin marketplace add https://github.com/FooQoo/remote-agent-project.git --ref vX.Y.Z` and `codex plugin add rap@rap`. Claude Code runs `claude plugin marketplace add https://github.com/FooQoo/remote-agent-project.git#vX.Y.Z` and `claude plugin install rap@rap`. When the plugin of this version is installed already, nothing is installed.
+- **The plugin.** It installs the plugin with the agent's own plugin command. The marketplace is the Remote Agent Project repository at the tag of your `agboard` version, so the plugin always matches the command. Codex runs `codex plugin marketplace add https://github.com/FooQoo/remote-agent-project.git --ref vX.Y.Z` and `codex plugin add rap@rap`. Claude Code runs `claude plugin marketplace add https://github.com/FooQoo/remote-agent-project.git#vX.Y.Z` and `claude plugin install rap@rap`. When the plugin of this version is installed already, nothing is installed.
 - **Access to the shared folder.** For Claude Code it adds the data folder to `permissions.additionalDirectories` in `~/.claude/settings.json`. For Codex it adds it to `sandbox_workspace_write.writable_roots` in `~/.codex/config.toml`. This works only with `sandbox_mode = "workspace-write"`. With any other mode, or a permission profile, setup leaves the file as it is and shows the step to take yourself; it never changes the sandbox mode. With `danger-full-access` nothing is needed, so nothing is written.
-- **The rap command in Codex.** It writes `~/.codex/rules/rap.rules`, which lets Codex run `rap` without asking each time: `prefix_rule(pattern=["rap"], decision="allow")`. A file you already have is kept as it is. It is not written for `danger-full-access`.
+- **The agboard command in Codex.** It writes `~/.codex/rules/rap.rules`, which lets Codex run `agboard` without asking each time: `prefix_rule(pattern=["board"], decision="allow")`. A file you already have is kept as it is. It is not written for `danger-full-access`.
 - **Codex hook trust.** Codex runs a plugin's hook only after you trust it. With your consent, setup trusts the Remote Agent Project hooks through Codex itself. Other hooks are not touched.
 
 `CLAUDE_CONFIG_DIR` and `CODEX_HOME` move the Claude Code and Codex paths. Before it changes a settings file, setup copies it next to the original as `<name>.rap-backup…`. It keeps your other settings and comments. If a settings file cannot be read, nothing is written and the file is named.
@@ -44,28 +44,28 @@ Writing the files does not mean the agent has loaded them. Start a new Claude Co
 
 ### Update the plugin {#update-the-plugin}
 
-After `brew upgrade fooqoo/tap/rap`, the plugin updates itself. When a new agent session starts, the Hook compares the plugin the agent runs with the one your `rap` ships. If they differ, it reinstalls the plugin from the tag of your `rap` version in the background, and the agent tells you so; the new plugin applies from the next session. Nothing is asked. For Codex, the update also marks the Remote Agent Project hooks as trusted, but only when the hook definition it installed is exactly the one your `rap` ships; your consent in `rap setup` covers trusting Remote Agent Project's own hook. A changed or unknown definition is never trusted. This is the same reinstall that `rap update` does, so you can also run it yourself, which is needed in these cases:
+After `brew upgrade fooqoo/tap/agboard`, the plugin updates itself. When a new agent session starts, the Hook compares the plugin the agent runs with the one your `agboard` ships. If they differ, it reinstalls the plugin from the tag of your `agboard` version in the background, and the agent tells you so; the new plugin applies from the next session. Nothing is asked. For Codex, the update also marks the Remote Agent Project hooks as trusted, but only when the hook definition it installed is exactly the one your `agboard` ships; your consent in `agboard setup` covers trusting Remote Agent Project's own hook. A changed or unknown definition is never trusted. This is the same reinstall that `agboard update` does, so you can also run it yourself, which is needed in these cases:
 
-- **Codex, when the hook definition is not the one `rap` ships.** Codex runs a plugin's hooks only after they are trusted, and the trust is tied to the hook definition. The definition rarely changes, and the automatic update trusts only the definition `rap` ships. If the installed one differs, nothing is trusted and the agent tells you: run `rap update` once (it asks the same question as `setup`).
-- **The automatic update could not finish.** The agent then tells you that it did not complete (for example, no network to GitHub). The update is not tried again for six hours; run `rap update` to try now.
-- **The plugin is broken or was changed by hand.** `rap update` always reinstalls it.
+- **Codex, when the hook definition is not the one `agboard` ships.** Codex runs a plugin's hooks only after they are trusted, and the trust is tied to the hook definition. The definition rarely changes, and the automatic update trusts only the definition `agboard` ships. If the installed one differs, nothing is trusted and the agent tells you: run `agboard update` once (it asks the same question as `setup`).
+- **The automatic update could not finish.** The agent then tells you that it did not complete (for example, no network to GitHub). The update is not tried again for six hours; run `agboard update` to try now.
+- **The plugin is broken or was changed by hand.** `agboard update` always reinstalls it.
 
 To turn the automatic update off, set `RAP_NO_PLUGIN_AUTO_UPDATE=1` in the environment of the agent.
 
 ```sh
-rap update
-rap update --yes
+agboard update
+agboard update --yes
 ```
 
-`update` handles every agent that has the plugin; `--agent` limits it to one. It moves the marketplace to the tag of the new version, installs the new plugin, and trusts the new Codex hooks again. It shows the plan and asks the same way `setup` does; `--yes` answers in advance and `--dry-run` shows the plan only. It changes no settings file. An agent without the plugin is skipped with a note to run `rap setup`.
+`update` handles every agent that has the plugin; `--agent` limits it to one. It moves the marketplace to the tag of the new version, installs the new plugin, and trusts the new Codex hooks again. It shows the plan and asks the same way `setup` does; `--yes` answers in advance and `--dry-run` shows the plan only. It changes no settings file. An agent without the plugin is skipped with a note to run `agboard setup`.
 
 
 ### What the hook does
 
-- **Folder resolution.** The hook command is fixed, `rap hook --agent claude`, with no project name or session ID. It reads `cwd` from its input and uses the nearest registered ancestor folder; an explicit `--project NAME` overrides the binding. A folder with no binding at all is not an error: the hook prints nothing and exits normally, so the Hook does not disturb work in other folders. A broken binding, a bound project that was deleted, or an unreadable `cwd` returns `RAP_ERROR`; the hook never guesses another project.
-- **When it adds context.** At the start of a session the hook adds the whole progress table and the working rules. While the agent works, it adds the table again only when the board changed since the last one it gave that session, or when a new reminder appeared; otherwise it adds nothing. A session you start with **Run now** gets the table at its start like any other, and its first message adds the task and the short rules: the card is already in Doing and Running, so the agent does not start it again and works on that card only; write only to your own cards, record progress with `rap history add` about every 30 minutes, and ask with `rap message ask`.
-- **Progress table.** The hook supplies the same concise table as `rap progress`. Done, archived, and Awaiting answer tasks are left out unless you add `--include-awaiting-answer` or `--include-done COUNT` to the hook command (see [Epics and progress](../watch/epics)). If the table exceeds 256 KiB or cannot be read, the agent gets `RAP_ERROR` and must not make board-dependent changes.
-- **Turn-end checklist.** When an agent ends a turn, the hook checks a short list of rules and, if any gives an item, returns a checklist once before the agent stops. Items under `Found` (`NG:`) are confirmed by the hook; items under `Check` (`[ ]`) are triggered by the turn and the agent decides whether they apply. The rules cover a question that was put only in the chat instead of on the board, and a result that was not recorded (the turn opened a pull request, pushed, or wrote an image while a task was running, or a finished task has no final result). It reminds at most once per turn, and does nothing in a folder with no project. It does not ask an agent to start a task it paused with a recorded reason, and it asks to start the same task at most once per session. In a session started with **Run now**, it never asks the agent to start or pick up a task, or to review the board, because that session works on its own card only. Codex needs this hook trusted: run `rap update` after upgrading.
+- **Folder resolution.** The hook command is fixed, `agboard hook --agent claude`, with no project name or session ID. It reads `cwd` from its input and uses the nearest registered ancestor folder; an explicit `--project NAME` overrides the binding. A folder with no binding at all is not an error: the hook prints nothing and exits normally, so the Hook does not disturb work in other folders. A broken binding, a bound project that was deleted, or an unreadable `cwd` returns `RAP_ERROR`; the hook never guesses another project.
+- **When it adds context.** At the start of a session the hook adds the whole progress table and the working rules. While the agent works, it adds the table again only when the board changed since the last one it gave that session, or when a new reminder appeared; otherwise it adds nothing. A session you start with **Run now** gets the table at its start like any other, and its first message adds the task and the short rules: the card is already in Doing and Running, so the agent does not start it again and works on that card only; write only to your own cards, record progress with `agboard history add` about every 30 minutes, and ask with `agboard message ask`.
+- **Progress table.** The hook supplies the same concise table as `agboard progress`. Done, archived, and Awaiting answer tasks are left out unless you add `--include-awaiting-answer` or `--include-done COUNT` to the hook command (see [Epics and progress](../watch/epics)). If the table exceeds 256 KiB or cannot be read, the agent gets `RAP_ERROR` and must not make board-dependent changes.
+- **Turn-end checklist.** When an agent ends a turn, the hook checks a short list of rules and, if any gives an item, returns a checklist once before the agent stops. Items under `Found` (`NG:`) are confirmed by the hook; items under `Check` (`[ ]`) are triggered by the turn and the agent decides whether they apply. The rules cover a question that was put only in the chat instead of on the board, and a result that was not recorded (the turn opened a pull request, pushed, or wrote an image while a task was running, or a finished task has no final result). It reminds at most once per turn, and does nothing in a folder with no project. It does not ask an agent to start a task it paused with a recorded reason, and it asks to start the same task at most once per session. In a session started with **Run now**, it never asks the agent to start or pick up a task, or to review the board, because that session works on its own card only. Codex needs this hook trusted: run `agboard update` after upgrading.
 
 ### What agents may edit
 
@@ -90,7 +90,7 @@ An agent that runs over ACP, such as Antigravity, can search and read the reposi
 
 When the board launches the agent, the card moves from Todo to Doing and shows Running, with one history entry saying that the board started the agent. A card already in Doing goes to Running. This happens when the agent is launched, not while the run is queued, so a queued card stays in Todo. When the run ends, the card goes to Paused and stays in Doing. A card the board cannot change, such as a draft or a card that waits for an answer, keeps its state, and the run still starts. A session you start yourself in a terminal does not change the card; the agent starts its task as described in [The work loop](#the-work-loop).
 
-A run started this way can run `rap`, the build and test tools, and local commits without asking, and nothing else; see [Sessions the board starts](../../dev/concepts/security.md#sessions-the-board-starts).
+A run started this way can run `agboard`, the build and test tools, and local commits without asking, and nothing else; see [Sessions the board starts](../../dev/concepts/security.md#sessions-the-board-starts).
 
 1. Open **Settings** and choose **Manage** in the **Agents** row. The **Agents** dialog lists the project's agents with their tools and roles.
 2. To set or change the tool of an agent, choose **Edit** on its row, pick **Codex** or **Claude Code** under **Tool**, and choose **Save**. An agent that has no tool shows **No tool** until you choose one.
@@ -103,7 +103,7 @@ An agent can have two roles. An agent with the planning role can plan your reque
 - **Role.** Choose **Edit** on an agent, pick **None**, **Planning**, **Execution**, or **Planning and execution** under **Role**, and choose **Save**. An agent with no role is never picked automatically; it works only on cards you give it.
 - **Which agent is used.** The role of each agent decides it, and nothing else is saved. If you take a role away from an agent or delete it, the next pick moves to the next agent that has the role. If no agent has the role, the board says so and asks you to give one in settings.
 
-`rap agent ls` shows the roles and the tool of each agent.
+`agboard agent ls` shows the roles and the tool of each agent.
 
 ## The work loop {#the-work-loop}
 
@@ -123,7 +123,7 @@ flowchart TD
     W --> P
 ```
 
-1. **Choose.** Read `rap progress --json` and select a ready AI-owned task, following its epic's saved task order. Read only the selected epic's `EPIC.md` and the task's `TASK.md`; use `show` when you need its history or an open question.
+1. **Choose.** Read `agboard progress --json` and select a ready AI-owned task, following its epic's saved task order. Read only the selected epic's `EPIC.md` and the task's `TASK.md`; use `show` when you need its history or an open question.
 2. **Start.** Move the task to Doing with a reason, then report Running. Review a user-owned task only when it affects the work. A session started with **Run now** skips this step, because the board already moved its card to Doing and set it Running when it launched the agent.
 3. **Work and record.** Put the grounds for a move or state change in its `--reason`; that entry is the record. Add `history add` only for a decision that changes no state but matters later, such as keeping a card in Todo, with the grounds, the decision, and when known the condition for reconsidering. Reading the list needs no entry, and `result add` records itself. Keep the plan and concise verification results in the body; attach images when visual proof is useful.
 4. **Ask when blocked.** Ask with `message ask` when you need a decision; the task shows Awaiting answer until you answer, and a Running task in Doing is paused automatically when the question is attached (see [Decisions](./decisions)). An agent pauses a task itself only when the stale-running reminder flags it and it is not working on it (see below).
@@ -143,7 +143,7 @@ When you ask an agent for work that is more than one task, it decides what you a
 
 1. **Questions about the plan.** The agent asks what it cannot settle itself, as ordinary questions with choices and a recommendation. A task that refers to an open question shows **Awaiting answer** until you answer.
 2. **Revisions.** The agent changes the epic and the tasks as your answers say, and asks more questions if something is still open.
-3. **Send.** A Backlog plan starts only when you say so. Tell the agent in the chat ("start it"), and it sends the plan with `rap epic send <EPIC-ID> --actor ai` or `rap mv <id> todo --actor ai`, recording in the reason that you told it to. The agent never sends on its own judgment, even when the plan looks ready. You can also send it yourself, from the board or with `--actor human`. If a question on one of the tasks is still open, the send is refused (`send_with_open_questions`) until you confirm it with `--force`; an agent cannot confirm it (`human_only`). The history records "A person sent the task to Todo." or "An agent sent the task to Todo." with the agent's reason.
+3. **Send.** A Backlog plan starts only when you say so. Tell the agent in the chat ("start it"), and it sends the plan with `agboard epic send <EPIC-ID> --actor ai` or `agboard mv <id> todo --actor ai`, recording in the reason that you told it to. The agent never sends on its own judgment, even when the plan looks ready. You can also send it yourself, from the board or with `--actor human`. If a question on one of the tasks is still open, the send is refused (`send_with_open_questions`) until you confirm it with `--force`; an agent cannot confirm it (`human_only`). The history records "A person sent the task to Todo." or "An agent sent the task to Todo." with the agent's reason.
 4. **Work.** After the send, the agent works through the tasks in the epic's order without asking each time.
 
 After the start, the agent calls you only when:
@@ -179,15 +179,15 @@ The agent posts a [notice](./decisions#notices) with a plain `--no-wait` when it
 
 For daily sleep, set a [sleep schedule](../watch/board#mode) on the board.
 
-When you go away on purpose, switch the project to sleep mode (`rap mode sleep`). In sleep mode the agent does not bother you: the questions it would ask are decided by a subagent. The agent holds a question only when it truly needs you. A held question is not shown on the board, not notified, and not sent to the chat, and the task it belongs to does not wait for it. The board shows how many questions are held in the **Sleep** indicator. When sleep ends, whether you switch the mode or the daily window ends, all held questions reach you at once, in the order they were held, and behave like ordinary questions. The agent can withdraw a held question it no longer needs, and a withdrawn one is never delivered. The agent has a subagent decide, based on the existing code, the project's docs, and the answers you gave to earlier questions, and then continues with the conclusion without waiting. Work that only you can do, such as a check on a real device, is left undone; the agent notes in the task history that you need to complete it and why, and moves on to other work. The one exception is an urgent question (`message ask --urgent --reason`): it is not held. It reaches you at once with a mark and the reason, and the agent uses it only before an irreversible action, before an action with external effects, or when its work is truly blocked.
+When you go away on purpose, switch the project to sleep mode (`agboard mode sleep`). In sleep mode the agent does not bother you: the questions it would ask are decided by a subagent. The agent holds a question only when it truly needs you. A held question is not shown on the board, not notified, and not sent to the chat, and the task it belongs to does not wait for it. The board shows how many questions are held in the **Sleep** indicator. When sleep ends, whether you switch the mode or the daily window ends, all held questions reach you at once, in the order they were held, and behave like ordinary questions. The agent can withdraw a held question it no longer needs, and a withdrawn one is never delivered. The agent has a subagent decide, based on the existing code, the project's docs, and the answers you gave to earlier questions, and then continues with the conclusion without waiting. Work that only you can do, such as a check on a real device, is left undone; the agent notes in the task history that you need to complete it and why, and moves on to other work. The one exception is an urgent question (`message ask --urgent --reason`): it is not held. It reaches you at once with a mark and the reason, and the agent uses it only before an irreversible action, before an action with external effects, or when its work is truly blocked.
 
-When you come back, the task's history shows each decision: what the question was, what was chosen, who decided (`subagent:NAME`), why, and what it rests on (code, documents, or past questions such as `Q-12`). If you disagree, tell the agent and it changes course. `rap mode sparring` returns to the default, where the agent asks you again. The commands are in [Sleep mode](../reference/cli#sleep-mode).
+When you come back, the task's history shows each decision: what the question was, what was chosen, who decided (`subagent:NAME`), why, and what it rests on (code, documents, or past questions such as `Q-12`). If you disagree, tell the agent and it changes course. `agboard mode sparring` returns to the default, where the agent asks you again. The commands are in [Sleep mode](../reference/cli#sleep-mode).
 
 ### Brainstorm mode {#brainstorm-mode}
 
-When you want to think an epic or a task through, switch the project to brainstorm mode with a target (`rap mode brainstorm --target <epic-id|task-number>`). The agent reads the epic or the task and what is already decided, and asks you one question at a time about the biggest gap: the purpose, the reader, the constraints, the alternatives, or the risks. The questions arrive on the board like any other question, and the task you chose keeps running, because a brainstorm question does not pause it. The agent follows up on each answer and records a decision you reach in the task's history or the epic's document.
+When you want to think an epic or a task through, switch the project to brainstorm mode with a target (`agboard mode brainstorm --target <epic-id|task-number>`). The agent reads the epic or the task and what is already decided, and asks you one question at a time about the biggest gap: the purpose, the reader, the constraints, the alternatives, or the risks. The questions arrive on the board like any other question, and the task you chose keeps running, because a brainstorm question does not pause it. The agent follows up on each answer and records a decision you reach in the task's history or the epic's document.
 
-End the brainstorm with `rap mode sparring`, and the agent stops asking brainstorm questions. Questions about ordinary work are still accepted while you brainstorm. If the project goes to sleep, for example when a sleep window starts, the brainstorm ends and the agent stops asking. The commands are in [Brainstorm mode](../reference/cli#brainstorm-mode).
+End the brainstorm with `agboard mode sparring`, and the agent stops asking brainstorm questions. Questions about ordinary work are still accepted while you brainstorm. If the project goes to sleep, for example when a sleep window starts, the brainstorm ends and the agent stops asking. The commands are in [Brainstorm mode](../reference/cli#brainstorm-mode).
 
 ### When a card changes hands {#when-a-card-changes-hands}
 
@@ -195,7 +195,7 @@ When you give a card to another agent, the card stays in its lane and the histor
 
 The cards of an epic share one agent, because one session runs the whole epic. When you change the agent of a card of an epic that is not done, every AI card of the epic that is not done or archived gets the same agent in the same change. Each card that followed gets one history entry: "A card of the epic changed its agent, so the agent is now (agent name)." Done and archived cards and your own cards keep their agent. While a card of the epic is running, nothing changes, and the board tells you which card is running; stop that run first. A card outside an epic changes alone.
 
-To give all the open cards of an epic to another agent at once, run `rap epic assign <EPIC-ID> --agent <agent>` yourself in a terminal; add `--dry-run` first to see the list. Done and archived cards are left alone, and a card that changed meanwhile is skipped without stopping the rest. An agent cannot run this command, so ask it in the chat and it will tell you to run the command. See [Give an epic's cards to another agent](../reference/cli#epic-assign).
+To give all the open cards of an epic to another agent at once, run `agboard epic assign <EPIC-ID> --agent <agent>` yourself in a terminal; add `--dry-run` first to see the list. Done and archived cards are left alone, and a card that changed meanwhile is skipped without stopping the rest. An agent cannot run this command, so ask it in the chat and it will tell you to run the command. See [Give an epic's cards to another agent](../reference/cli#epic-assign).
 
 ### Stop a run {#stop-a-run}
 
@@ -213,7 +213,7 @@ So that a resumed run does not stop at the same place again, the board puts a sh
 - **The run ended with acceptance conditions unmet.** The note lists the conditions that are not met.
 - **The run recorded nothing for a while.** The note asks the agent to report its progress first.
 
-The board starts a new session with the run logs by itself when it cannot resume the saved one, and one history entry says why. From a chat you approved as an orchestrator, `rap orchestrate run <task> --agent <A-n>` does what the button does; the board refuses an agent without the execution role or without a tool, and says which.
+The board starts a new session with the run logs by itself when it cannot resume the saved one, and one history entry says why. From a chat you approved as an orchestrator, `agboard orchestrate run <task> --agent <A-n>` does what the button does; the board refuses an agent without the execution role or without a tool, and says which.
 
 ### Automatic recovery {#automatic-recovery}
 

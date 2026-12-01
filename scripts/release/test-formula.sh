@@ -62,24 +62,24 @@ other=x86_64-apple-darwin
 stage="$work/stage"
 mkdir -p "$stage" "$work/assets"
 if [ -n "${RAP_BIN:-}" ]; then
-  cp "$RAP_BIN" "$stage/rap"
+  cp "$RAP_BIN" "$stage/agboard"
 else
-  cat > "$stage/rap" <<'STUB'
+  cat > "$stage/agboard" <<'STUB'
 #!/bin/sh
 # Stand-in for the real binary: answers what the Formula test block asks.
 case "$1" in
-  --version) echo "rap 1.0.0" ;;
+  --version) echo "agboard 1.0.0" ;;
   project) [ "$2" = create ] && mkdir -p "${RAP_HOME:?}" && echo "Created project \"$3\" and bound it to this folder." ;;
   progress) echo "No tasks to pick up." ;;
   *) exit 2 ;;
 esac
 STUB
 fi
-chmod 755 "$stage/rap"
+chmod 755 "$stage/agboard"
 printf 'fixture licence text\n' > "$stage/LICENSE"
 printf 'fixture notices text\n' > "$stage/THIRD_PARTY_NOTICES.txt"
 for t in "$target" "$other"; do
-  tar -cf - -C "$stage" rap LICENSE THIRD_PARTY_NOTICES.txt | gzip -n -9 > "$work/assets/rap-1.0.0-$t.tar.gz"
+  tar -cf - -C "$stage" agboard LICENSE THIRD_PARTY_NOTICES.txt | gzip -n -9 > "$work/assets/rap-1.0.0-$t.tar.gz"
 done
 (cd "$work/assets" && shasum -a 256 rap-1.0.0-*.tar.gz > "$work/SHA256SUMS")
 
@@ -98,27 +98,27 @@ grep -q 'does not match' "$work/err" || fail "tampered archive failed for the wr
 [ ! -e "$work/tampered.rb" ] || fail "a Formula was written for a tampered archive"
 mv "$work/keep.tar.gz" "$work/assets/rap-1.0.0-$other.tar.gz"
 
-# Install: bin.install rap; pkgshare.install LICENSE, THIRD_PARTY_NOTICES.txt.
+# Install: bin.install agboard; pkgshare.install LICENSE, THIRD_PARTY_NOTICES.txt.
 prefix="$work/prefix"
-mkdir -p "$prefix/bin" "$prefix/share/rap" "$work/x"
+mkdir -p "$prefix/bin" "$prefix/share/agboard" "$work/x"
 tar -xzf "$work/assets/rap-1.0.0-$target.tar.gz" -C "$work/x"
-sums_before=$(shasum -a 256 "$work/x/rap" | cut -d' ' -f1)
-install -m 755 "$work/x/rap" "$prefix/bin/rap"
-install -m 644 "$work/x/LICENSE" "$work/x/THIRD_PARTY_NOTICES.txt" "$prefix/share/rap/"
-sums_after=$(shasum -a 256 "$prefix/bin/rap" | cut -d' ' -f1)
+sums_before=$(shasum -a 256 "$work/x/agboard" | cut -d' ' -f1)
+install -m 755 "$work/x/agboard" "$prefix/bin/agboard"
+install -m 644 "$work/x/LICENSE" "$work/x/THIRD_PARTY_NOTICES.txt" "$prefix/share/agboard/"
+sums_after=$(shasum -a 256 "$prefix/bin/agboard" | cut -d' ' -f1)
 [ "$sums_before" = "$sums_after" ] || fail "the installed binary differs from the archive binary"
 for f in LICENSE THIRD_PARTY_NOTICES.txt; do
-  [ -s "$prefix/share/rap/$f" ] || fail "$f is missing or empty in pkgshare"
-  cmp -s "$prefix/share/rap/$f" "$work/x/$f" || fail "$f differs after install"
+  [ -s "$prefix/share/agboard/$f" ] || fail "$f is missing or empty in pkgshare"
+  cmp -s "$prefix/share/agboard/$f" "$work/x/$f" || fail "$f differs after install"
 done
 
 # Test block: version, then project create and progress with temporary data only.
-"$prefix/bin/rap" --version | grep -q '1\.0\.0' || fail "--version does not report 1.0.0"
+"$prefix/bin/agboard" --version | grep -q '1\.0\.0' || fail "--version does not report 1.0.0"
 mkdir -p "$work/testpath/work"
 (
   cd "$work/testpath/work"
-  RAP_HOME="$work/testpath/rap-home" "$prefix/bin/rap" project create "Formula Test" >/dev/null
-  out=$(RAP_HOME="$work/testpath/rap-home" "$prefix/bin/rap" progress)
+  RAP_HOME="$work/testpath/rap-home" "$prefix/bin/agboard" project create "Formula Test" >/dev/null
+  out=$(RAP_HOME="$work/testpath/rap-home" "$prefix/bin/agboard" progress)
   case "$out" in *"No tasks to pick up."*) ;; *) echo "test-formula: unexpected progress output: $out" >&2; exit 1 ;; esac
 )
 [ -d "$work/testpath/rap-home" ] || fail "the test did not use the temporary RAP_HOME"

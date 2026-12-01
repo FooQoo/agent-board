@@ -14,15 +14,15 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use assert_cmd::Command;
-use remote_agent_project::cli::{Context, Env, Target};
-use remote_agent_project::clock::SystemClock;
+use board_core::cli::{Context, Env, Target};
+use board_core::clock::SystemClock;
 use serde_json::{Value, json};
 use tempfile::tempdir;
 
 // ---- helpers --------------------------------------------------------------
 
 fn rap(home: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
-    let mut command = Command::cargo_bin("rap").unwrap();
+    let mut command = Command::cargo_bin("agboard").unwrap();
     command.env_remove("RAP_CONNECTION_SECRET");
     if let Some(secret) = common::fixture_project_arg(args)
         .and_then(|project| common::try_connect_default_agent(home, project))
@@ -256,7 +256,7 @@ fn every_project_command_refuses_a_missing_project() {
         if !command.contains(&"--json") {
             command.push("--json");
         }
-        let output = Command::cargo_bin("rap")
+        let output = Command::cargo_bin("agboard")
             .unwrap()
             .env("RAP_AUTOSTART", "0")
             .env("RAP_OPEN_BROWSER", "0")
@@ -397,7 +397,7 @@ fn project_rm_and_task_rm_refuse_without_a_human_terminal() {
         vec!["--project", "A", "rm", "1"],
     ] {
         // Even a "yes" on standard input is not a human at a terminal.
-        let output = Command::cargo_bin("rap")
+        let output = Command::cargo_bin("agboard")
             .unwrap()
             .env("RAP_AUTOSTART", "0")
             .env("RAP_OPEN_BROWSER", "0")
@@ -426,7 +426,7 @@ mod terminal {
 
     fn session(home: &Path, args: &[&str]) -> Session {
         let mut command =
-            std::process::Command::new(Command::cargo_bin("rap").unwrap().get_program());
+            std::process::Command::new(Command::cargo_bin("agboard").unwrap().get_program());
         command
             .env("RAP_AUTOSTART", "0")
             .env("RAP_OPEN_BROWSER", "0")
@@ -539,7 +539,7 @@ mod terminal {
 
 // ---- notification of a running serve --------------------------------------
 
-/// A stand-in for `rap serve`: counts `POST /api/notify` requests and
+/// A stand-in for `agboard serve`: counts `POST /api/notify` requests and
 /// answers 204. `serve.json` in `dir` points the CLI at it.
 struct NotifySpy {
     count: Arc<AtomicUsize>,
@@ -607,7 +607,7 @@ impl NotifySpy {
 
 /// Run the CLI in this process with a spy instead of a server notification.
 fn in_process(home: &Path, args: &[&str]) -> (i32, String, String, usize, Vec<PathBuf>) {
-    let args: Vec<OsString> = std::iter::once("rap")
+    let args: Vec<OsString> = std::iter::once("agboard")
         .chain(folder_args(home, args).iter().map(String::as_str))
         .map(OsString::from)
         .collect();
@@ -625,7 +625,7 @@ fn in_process(home: &Path, args: &[&str]) -> (i32, String, String, usize, Vec<Pa
         stderr: &mut err,
         after_commit: &mut spy,
     };
-    let code = remote_agent_project::cli::run_with(&args, &mut env);
+    let code = board_core::cli::run_with(&args, &mut env);
     (
         code,
         String::from_utf8(out).unwrap(),
@@ -726,7 +726,7 @@ fn only_a_confirmed_real_change_notifies_once_and_to_the_data_directory() {
 
 #[test]
 fn the_notification_goes_to_the_serve_of_the_same_data_directory_only() {
-    use remote_agent_project::interact::notify::notify_serve_in;
+    use board_core::interact::notify::notify_serve_in;
     let (mine, elsewhere) = (tempdir().unwrap(), tempdir().unwrap());
     let spy_mine = NotifySpy::start(mine.path());
     let spy_other = NotifySpy::start(elsewhere.path());
@@ -785,10 +785,10 @@ impl<F: FnMut()> BufRead for SlowAnswer<F> {
 
 mod races {
     use super::*;
-    use remote_agent_project::cli::args::ProjectRenameArgs;
-    use remote_agent_project::cli::commands::project;
-    use remote_agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
-    use remote_agent_project::file_store::FileStore;
+    use board_core::cli::args::ProjectRenameArgs;
+    use board_core::cli::commands::project;
+    use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
+    use board_core::file_store::FileStore;
 
     struct World {
         _dir: tempfile::TempDir,
@@ -939,7 +939,7 @@ fn help_lists_project_commands_and_every_example_names_its_project() {
     let top = rap(home.path(), &["--help"]).success();
     let top = String::from_utf8_lossy(&top.get_output().stdout).to_string();
     assert!(top.contains("project"));
-    assert!(top.contains("rap project ls --json"));
+    assert!(top.contains("agboard project ls --json"));
     assert!(top.contains("rename"));
     assert!(!top.contains("--name"));
 
@@ -972,7 +972,7 @@ fn help_lists_project_commands_and_every_example_names_its_project() {
         let help = String::from_utf8_lossy(&help.get_output().stdout).to_string();
         let examples: Vec<&str> = help
             .lines()
-            .filter(|line| line.trim_start().starts_with("rap "))
+            .filter(|line| line.trim_start().starts_with("agboard "))
             // `show remote` reads the settings of the data folder and names a project only to
             // give the phone address of that one; it has its own tests.
             .filter(|line| !line.contains("show remote") && !line.contains("<COMMAND>"))

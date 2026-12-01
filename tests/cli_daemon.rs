@@ -1,4 +1,4 @@
-//! `rap serve -d` and `rap stop`.
+//! `agboard serve -d` and `agboard stop`.
 //!
 //! These tests run the real binary with `RAP_HOME` in a temporary
 //! directory. Every server listens on a port the OS picks (never 7420), and
@@ -18,7 +18,7 @@ fn serial() -> MutexGuard<'static, ()> {
 }
 
 fn rap(home: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("rap").unwrap();
+    let mut cmd = Command::cargo_bin("agboard").unwrap();
     cmd.env("RAP_AUTOSTART", "0").env("RAP_OPEN_BROWSER", "0");
     cmd.env("RAP_WATCH", "poll")
         .env("RAP_HOME", home)
@@ -70,7 +70,7 @@ fn serve_d_returns_while_the_server_runs_and_stop_ends_it() {
         )),
         "{line}"
     );
-    assert!(line.contains("rap stop"), "{line}");
+    assert!(line.contains("agboard stop"), "{line}");
     assert!(!port_is_free(port), "the server should hold the port");
 
     let info: serde_json::Value =
@@ -99,7 +99,7 @@ fn serve_d_returns_while_the_server_runs_and_stop_ends_it() {
     assert!(port_is_free(port), "stop should release the port");
     assert!(!home.path().join("serve.json").exists());
     // The next `serve` can start at once: the old one has let go of its lock.
-    remote_agent_project::lifecycle::LifecycleGuard::acquire(home.path())
+    board_core::lifecycle::LifecycleGuard::acquire(home.path())
         .expect("stop should wait until the lifecycle lock is free");
 }
 

@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-/// How long `rap provider add` and `test` wait for the answer.
+/// How long `agboard provider add` and `test` wait for the answer.
 pub const INITIALIZE_WAIT: Duration = Duration::from_secs(15);
 
 const REQUEST: &str = r#"{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":1,"clientCapabilities":{}}}"#;

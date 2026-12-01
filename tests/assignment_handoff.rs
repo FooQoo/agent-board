@@ -3,12 +3,10 @@
 //! `nextTasks`, `wait`, and the hook never hand work to a different agent; and sessions of
 //! different tasks waiting at once each receive only their own questions and answers.
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::error::CliError;
+use board_core::file_store::{FileStore, enter_session_writes};
 use chrono::{DateTime, TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
-};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::{FileStore, enter_session_writes};
 use serde_json::Value;
 use std::sync::Mutex;
 
@@ -56,7 +54,7 @@ fn fx() -> Fx {
         .register_agent(
             &fx.project,
             "Other",
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             None,
             t0(),
         )
@@ -105,13 +103,13 @@ impl Fx {
             .unwrap();
     }
 
-    fn view(&self, id: i64) -> remote_agent_project::file_store::model::TaskView {
+    fn view(&self, id: i64) -> board_core::file_store::model::TaskView {
         self.store.task(&self.project, id).unwrap()
     }
 
-    /// A real `rap` process as one session.
+    /// A real `agboard` process as one session.
     fn cli(&self, session: &str, secret: &str, args: &[&str]) -> (i32, String, String) {
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_rap"))
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_agboard"))
             .env("RAP_AUTOSTART", "0")
             .env("RAP_HOME", self.root.path())
             .env("CLAUDE_CODE_SESSION_ID", session)
@@ -254,9 +252,9 @@ fn after_a_b_a_the_first_runs_connection_no_longer_holds_the_run() {
     assert_eq!(fx.view(id).agent_status, RunState::Running);
 }
 
-fn result_input() -> remote_agent_project::file_store::ResultInput {
-    remote_agent_project::file_store::ResultInput {
-        kind: remote_agent_project::domain::ResultKind::Progress,
+fn result_input() -> board_core::file_store::ResultInput {
+    board_core::file_store::ResultInput {
+        kind: board_core::domain::ResultKind::Progress,
         title: Some("part".into()),
         summary: "A part is done.".into(),
         link: None,
@@ -338,7 +336,7 @@ fn next_tasks_and_the_hook_hand_each_session_only_its_own_agents_work() {
     // The hook shows the session's own next tasks.
     // SAFETY: serialized by SESSION_ENV_LOCK; restored below.
     unsafe { std::env::set_var("RAP_CONNECTION_SECRET", &secret_b) };
-    let out = remote_agent_project::agent::hook::run(
+    let out = board_core::agent::hook::run(
         "claude",
         &mut std::io::Cursor::new(r#"{"hook_event_name":"SessionStart"}"#),
         &fx.root.path().join("shared"),

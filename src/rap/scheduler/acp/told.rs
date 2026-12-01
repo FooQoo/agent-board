@@ -62,7 +62,7 @@ fn follow_up(observed: &Observed, before: usize) -> Option<String> {
     let mut text = String::from(
         "The board denied some of your requests in the last turn, so they did not run. \
          Carry on with the task using what is allowed. If the task cannot be done without a \
-         denied command, ask the user with `rap message ask` and wait for the answer.\n",
+         denied command, ask the user with `agboard message ask` and wait for the answer.\n",
     );
     for call in new {
         text.push_str("\n- ");
@@ -103,7 +103,7 @@ mod tests {
         let text = queue.pop_front().unwrap();
         assert!(text.contains("`node build.js`"), "{text}");
         assert!(text.contains("not one of the allowed commands"), "{text}");
-        assert!(text.contains("rap message ask"), "{text}");
+        assert!(text.contains("agboard message ask"), "{text}");
         assert!(
             std::fs::read_to_string(&log)
                 .unwrap()

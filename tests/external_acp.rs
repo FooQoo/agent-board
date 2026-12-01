@@ -8,12 +8,12 @@ mod common;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::rap::scheduler::SchedulerStore;
+use board_core::rap::{RapStore, WorkId};
 use chrono::Utc;
 use common::{Running, multipart};
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::rap::scheduler::SchedulerStore;
-use remote_agent_project::rap::{RapStore, WorkId};
 use serde_json::{Value, json};
 
 /// What a test chooses: the fake provider's script and the entry of the registry.
@@ -103,7 +103,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Coder",
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 Some("external:example-agent"),
                 Utc::now(),
             )
@@ -245,7 +245,10 @@ fn a_session_runs_steers_ends_and_resumes_like_any_other_provider() {
     board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
     assert_eq!(board.run_state()["exitCode"], 0);
     let log = board.board_log(1);
-    assert!(log.starts_with(r#"{"rap":"acp-log","version":1}"#), "{log}");
+    assert!(
+        log.starts_with(r#"{"board":"acp-log","version":1}"#),
+        "{log}"
+    );
 
     // A note after the end resumes the saved session with session/resume.
     let (status, body) = board.send("After the end.");
@@ -300,7 +303,7 @@ fn an_argument_that_approves_everything_is_kept_as_written_and_warned_about() {
     let log = board.board_log(1);
     let warning = log
         .lines()
-        .find(|l| l.contains(r#""rap":"notice""#))
+        .find(|l| l.contains(r#""board":"notice""#))
         .unwrap_or_else(|| panic!("no warning in {log}"));
     let warning: Value = serde_json::from_str(warning).unwrap();
     assert_eq!(warning["level"], "warning");
@@ -440,7 +443,7 @@ fn every_turn_carries_the_progress_table_and_the_usage_of_rap_and_nothing_else_i
     assert!(first.starts_with("RAP_PROGRESS\n"), "{first}");
     assert!(first.contains("do it"), "{first}");
     assert!(
-        first.contains(r#"rap --project "Alpha" history add"#),
+        first.contains(r#"agboard --project "Alpha" history add"#),
         "{first}"
     );
     assert!(first.contains("message ask") && first.contains("message ack"));

@@ -1,7 +1,7 @@
 //! Trusting the plugin's hooks in Codex. Codex runs a plugin's hook only after
 //! the user trusts it, and the trust is tied to the plugin's content, so every
 //! install or update needs it again. With the user's consent on the
-//! confirmation screen, rap writes the trust through Codex's own
+//! confirmation screen, agboard writes the trust through Codex's own
 //! app-server: `hooks/list` gives each hook's current hash and
 //! `config/value/write` stores it under `hooks.state`. Only the Remote Agent Project
 //! plugin's hooks are touched.

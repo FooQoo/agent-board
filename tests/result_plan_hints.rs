@@ -140,7 +140,7 @@ fn the_hook_carries_the_undelivered_plans() {
     let home = tempfile::tempdir().unwrap();
     board_with_plans(home.path());
     deliver(home.path(), "RP-2");
-    let out = remote_agent_project::agent::hook::run(
+    let out = board_core::agent::hook::run(
         "claude",
         &mut Cursor::new(r#"{"hook_event_name":"SessionStart"}"#),
         &home.path().join("shared"),

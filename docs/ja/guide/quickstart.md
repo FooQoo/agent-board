@@ -6,7 +6,7 @@ title: クイックスタート
 
 約10分で、最初の仕事を任せます。**AI に依頼**で頼みたいことを伝えると、エージェントが計画をカンバンに置きます。計画の質問に答えると、エージェントが計画を開始し、作業が進んでタスクが完了に届くまでを見届けます。
 
-インストールとエージェントの設定が済んでいることが前提です。`rap`をインストールしていなければ、[インストールと起動](./getting-started)と[エージェントを設定する](./delegate/agents#set-up-your-agents)から始めてください。
+インストールとエージェントの設定が済んでいることが前提です。`agboard`をインストールしていなければ、[インストールと起動](./getting-started)と[エージェントを設定する](./delegate/agents#set-up-your-agents)から始めてください。
 
 ## 1. プロジェクトを作ってカンバンを開く {#_1-プロジェクトを作ってボードを開く}
 
@@ -14,8 +14,8 @@ title: クイックスタート
 
 ```sh
 cd path/to/your/project
-rap project create "My project"
-rap serve
+agboard project create "My project"
+agboard serve
 ```
 
 [http://127.0.0.1:7420/](http://127.0.0.1:7420/)を開き、ヘッダーで**My project**を選びます。カンバンはまだ空です。計画はエージェントが書くので、タスクを自分で用意する必要はありません。
@@ -40,7 +40,7 @@ rap serve
 
 ## 4. エージェントが計画を開始する
 
-質問への回答がそろい、計画に納得したら、チャットでエージェントに「計画を始めて」と伝えます。エージェントが`rap epic send <EPIC-ID> --actor ai`で計画を未着手へ送ります。エージェントが送るのはあなたが指示したときだけで、自分の判断では送りません。あなた自身がカンバンから、または`rap epic send <EPIC-ID> --actor human`で送ることもできます。質問が未回答のままだと、あなたが`--force`で確認するまで送信は断られます。履歴には、人とエージェントのどちらがタスクを未着手へ送ったかが記録され、エージェントの場合は理由にあなたの指示だったことが残ります。先に変えたいことがあれば、**AIに依頼**で依頼を送るか、チャットで伝えてください。
+質問への回答がそろい、計画に納得したら、チャットでエージェントに「計画を始めて」と伝えます。エージェントが`agboard epic send <EPIC-ID> --actor ai`で計画を未着手へ送ります。エージェントが送るのはあなたが指示したときだけで、自分の判断では送りません。あなた自身がカンバンから、または`agboard epic send <EPIC-ID> --actor human`で送ることもできます。質問が未回答のままだと、あなたが`--force`で確認するまで送信は断られます。履歴には、人とエージェントのどちらがタスクを未着手へ送ったかが記録され、エージェントの場合は理由にあなたの指示だったことが残ります。先に変えたいことがあれば、**AIに依頼**で依頼を送るか、チャットで伝えてください。
 
 ## 5. 作業を見守る
 
@@ -54,7 +54,7 @@ rap serve
 
 ## 手でループを試す
 
-エージェントなしでループを見たいときは、`rap`コマンドで、エージェントの役を自分で演じられます。普段のやり方ではなく、仕組みを知るための方法です。自分のカンバンに触れずに試すには、一時的なデータフォルダを1つだけ作ります。最初のターミナルで`export RAP_HOME="$(mktemp -d)"`と`echo "$RAP_HOME"`を実行し、以下で使うほかのターミナルでは、表示されたパスを使って`export RAP_HOME="<表示されたパス>"`を実行します。こうすると、すべてのターミナルが同じフォルダを使います。普段のカンバンで試す場合、この設定は不要です。
+エージェントなしでループを見たいときは、`agboard`コマンドで、エージェントの役を自分で演じられます。普段のやり方ではなく、仕組みを知るための方法です。自分のカンバンに触れずに試すには、一時的なデータフォルダを1つだけ作ります。最初のターミナルで`export RAP_HOME="$(mktemp -d)"`と`echo "$RAP_HOME"`を実行し、以下で使うほかのターミナルでは、表示されたパスを使って`export RAP_HOME="<表示されたパス>"`を実行します。こうすると、すべてのターミナルが同じフォルダを使います。普段のカンバンで試す場合、この設定は不要です。
 
 ### 初回の案内 {#before-you-start-the-first-run-guide}
 
@@ -68,8 +68,8 @@ rap serve
 ### 1. サーバーを手で起動する {#_1-ボードを手で起動する}
 
 ```sh
-rap project create "Quickstart"
-rap serve --port 7420
+agboard project create "Quickstart"
+agboard serve --port 7420
 ```
 
 サーバーを起動したまま、[http://127.0.0.1:7420/](http://127.0.0.1:7420/)を開きます。ヘッダーで**Quickstart**を選びます。作成直後のカンバンにはタスクがありません。ここからのコマンドは、別のターミナルで実行します。
@@ -83,8 +83,8 @@ rap serve --port 7420
 2つ目のターミナルでメッセージの一覧を見て、エージェントが依頼を受け取るときと同じように承認します。
 
 ```sh
-rap --project "Quickstart" message ls
-rap --project "Quickstart" message accept Q-1 --actor ai
+agboard --project "Quickstart" message ls
+agboard --project "Quickstart" message accept Q-1 --actor ai
 ```
 
 依頼は**あなたの依頼**から消えます。次に、作業をタスクにします。完了条件を一つ持つファイル`task.md`を作ります。
@@ -104,7 +104,7 @@ Walk through the install steps and note anything that is unclear.
 エージェントと同じように、AI担当のタスクとして追加します。
 
 ```sh
-rap --project "Quickstart" add "Check the install steps" --assignee ai --actor ai --desc-file task.md
+agboard --project "Quickstart" add "Check the install steps" --assignee ai --actor ai --desc-file task.md
 ```
 
 コマンドが新しいタスクのIDを表示します。ここではタスクIDを`#1`として説明します。未着手の列に、AIのアイコンと**下書き**バッジ、完了条件の達成数`0/1`が付いたタスクが追加されます。
@@ -114,9 +114,9 @@ rap --project "Quickstart" add "Check the install steps" --assignee ai --actor a
 エージェントは、タスクを進行中に移して、稼働中だと報告して作業を始めます。
 
 ```sh
-rap --project "Quickstart" mv 1 doing --actor ai --reason "Start checking the install steps"
-rap --project "Quickstart" state 1 running --actor ai --reason "Following the install page"
-rap --project "Quickstart" history add 1 --reason "Built the web UI and installed rap without errors"
+agboard --project "Quickstart" mv 1 doing --actor ai --reason "Start checking the install steps"
+agboard --project "Quickstart" state 1 running --actor ai --reason "Following the install page"
+agboard --project "Quickstart" history add 1 --reason "Built the web UI and installed agboard without errors"
 ```
 
 ブラウザでは、タスク#1が進行中に移り、**稼働中**と表示されます。選んで**履歴**タブを開くと、各操作が日時と理由とともに並んでいます。
@@ -126,7 +126,7 @@ rap --project "Quickstart" history add 1 --reason "Built the web UI and installe
 エージェントは、判断が必要になると、選択肢つきで質問します。
 
 ```sh
-rap --project "Quickstart" message ask --actor ai --task 1 --questions-json '{"questions":[{"body":"Should the guide also cover Windows?","choices":[{"id":"yes","label":"Yes, include Windows"},{"id":"no","label":"No, macOS only"}]}]}'
+agboard --project "Quickstart" message ask --actor ai --task 1 --questions-json '{"questions":[{"body":"Should the guide also cover Windows?","choices":[{"id":"yes","label":"Yes, include Windows"},{"id":"no","label":"No, macOS only"}]}]}'
 ```
 
 このコマンドは、起動したサーバーを通して回答まで待ちます（既定では最長10分。サーバーがなければ、裏で起動します）。タスク#1が**回答待**になり、質問と2つの選択肢が表示されます。ブラウザで選択肢を選び、必要ならメモを書いて、回答を送ります。コマンドは回答を表示して終わり、タスクの**回答待**の表示は消えます。
@@ -134,8 +134,8 @@ rap --project "Quickstart" message ask --actor ai --task 1 --questions-json '{"q
 エージェントは、タスクの履歴で回答を読んで、作業を再開します。
 
 ```sh
-rap --project "Quickstart" show 1
-rap --project "Quickstart" state 1 running --actor ai --reason "Windows is not needed; continuing with macOS"
+agboard --project "Quickstart" show 1
+agboard --project "Quickstart" state 1 running --actor ai --reason "Windows is not needed; continuing with macOS"
 ```
 
 ### 6. 完了条件を満たして完了する
@@ -143,9 +143,9 @@ rap --project "Quickstart" state 1 running --actor ai --reason "Windows is not n
 エージェントは完了条件を検証し、結果を記録してから達成済みにします。ここでは、元のファイルをコピーして`done: true`に書き換え、タスクへ反映します。
 
 ```sh
-rap --project "Quickstart" history add 1 --reason "Verified the install steps on a clean machine"
+agboard --project "Quickstart" history add 1 --reason "Verified the install steps on a clean machine"
 sed 's/done: false/done: true/' task.md > task-done.md
-rap --project "Quickstart" edit 1 --desc-file task-done.md
+agboard --project "Quickstart" edit 1 --desc-file task-done.md
 ```
 
 サーバーが動いていれば、タスク#1は自動で完了に移ります。完了の列へ手動で移す必要はありません。自動完了は、下書きではないAI担当のタスクが対象です。
@@ -155,7 +155,7 @@ rap --project "Quickstart" edit 1 --desc-file task-done.md
 サーバーのターミナルでCtrl+Cを押します。一時的な`RAP_HOME`を使ったなら、ほかにすることはありません。そうでなければ、練習用のプロジェクトを削除します（あなたの確認を求め、エージェントは実行できません）。
 
 ```sh
-rap --project "Quickstart" project rm
+agboard --project "Quickstart" project rm
 ```
 
 ## ここで確認したこと

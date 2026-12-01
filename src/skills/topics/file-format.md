@@ -4,7 +4,7 @@
 
 The completion conditions of a task (`TASK.md`) are in `acceptance` frontmatter and the board reads them. The body holds the task plan, acceptance verification results, and artifact references; no heading is required. Record decisions and their grounds in history, as the history rules describe. `EPIC.md` has no history. Its reference conditions remain ordinary Markdown in its body, without acceptance frontmatter or a separate conditions editor. It may use `waves` frontmatter for task order.
 
-Templates for a new task and a new epic: `rap skills task-template` and `rap skills epic-template`.
+Templates for a new task and a new epic: `agboard skills task-template` and `agboard skills epic-template`.
 
 ## The frontmatter
 
@@ -48,8 +48,8 @@ Remote Agent Project appends history automatically for task operations, includin
 A lane or state change takes its decision and grounds in the `--reason` of `mv` or `state`; that entry is the record. For a decision that changes no state but matters later (for example keeping a card in Todo), an agent adds one entry with the grounds, the decision, and when known the condition for reconsidering:
 
 ```sh
-rap --project "<name>" history add <id> --reason "<grounds, decision, and when to reconsider>"
-rap --project "<name>" history add <id> --reason-file <path>
+agboard --project "<name>" history add <id> --reason "<grounds, decision, and when to reconsider>"
+agboard --project "<name>" history add <id> --reason-file <path>
 ```
 
 Use `--reason-file` for a reason with several lines, such as one with a table or an image. The timestamp is automatic and AI write permissions apply. Omitting or blanking the reason generates state-aware wording. Do not manually duplicate the history already added by a lane or state change or by `result add`; reading the list needs no entry. AI history writes are forbidden for drafts, archived tasks, and Done tasks. Prefer the CLI for atomic appends and timestamps. Direct Markdown appends before Doing may add entries with only `at` and `reason` while preserving current history, the body, acceptance conditions, and unknown metadata; do not edit `TASK.md` directly from Doing onward; do not replace the whole file solely to append history.
@@ -64,7 +64,7 @@ If frontmatter cannot be read, the board reports the file, item, and reason as a
 
 ## Rules
 
-- After verification succeeds, use `rap acceptance check <id> <AC-n>` to mark a condition done. Keep the verification result in the task body, and save it before the final completed condition. Attach images when a visual result is useful.
+- After verification succeeds, use `agboard acceptance check <id> <AC-n>` to mark a condition done. Keep the verification result in the task body, and save it before the final completed condition. Attach images when a visual result is useful.
 - Add a condition with the next free number. Do not renumber items.
 - The board automatically moves an eligible AI-owned, non-draft Todo/Doing task to Done when its final result is recorded, every planned result is delivered, and every condition is `done: true`. A task that waits for an answer is skipped until the answer arrives. Do not manually move an AI task to Done in the normal work loop; people can still move tasks themselves.
 - Keep task plans, verified results, and references in the body; keep the history of operations and decisions only in the `history` frontmatter.

@@ -76,7 +76,7 @@ pub(crate) struct AppState {
     pub port: u16,
     /// Session token for browser deletes. Only `GET /` reveals it.
     pub token: String,
-    /// The secret of the `rap` command on this computer, kept in the private `cli-secret` file.
+    /// The secret of the `agboard` command on this computer, kept in the private `cli-secret` file.
     pub cli_secret: String,
     /// The shared folder that holds every project's canonical files.
     pub shared: PathBuf,

@@ -7,11 +7,11 @@ use std::path::PathBuf;
 use std::sync::{Arc, Barrier, mpsc};
 use std::time::Duration;
 
+use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
+use board_core::file_store::lock::WriteLock;
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::lock::WriteLock;
 
 fn now() -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, 4, 0, 0, 0).unwrap()

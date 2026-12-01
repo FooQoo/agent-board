@@ -8,12 +8,12 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, Column, NewTask, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::file_store::model::NewEpic;
+use board_core::file_store::validate::EpicId;
 use chrono::Utc;
 use common::Running;
-use remote_agent_project::domain::{Actor, Assignee, Column, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::model::NewEpic;
-use remote_agent_project::file_store::validate::EpicId;
 use serde_json::Value;
 
 /// Run number `n` (in the order the provider is started) holds while `hold-n` exists until
@@ -68,7 +68,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Coder",
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 Some("claude-code"),
                 Utc::now(),
             )
@@ -77,7 +77,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Toolless",
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 None,
                 Utc::now(),
             )
@@ -144,7 +144,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
+        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let server = Some(Running::start(home.path()));
         Board {
             _home: home,
@@ -225,7 +225,7 @@ fn a_card_runs_once_the_cards_before_it_are_done() {
             &board.project,
             board.cards[0],
             Column::Done,
-            remote_agent_project::domain::ChangeContext {
+            board_core::domain::ChangeContext {
                 actor: Actor::Human,
                 reason: String::new(),
             },

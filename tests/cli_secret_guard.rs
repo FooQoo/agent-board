@@ -1,4 +1,4 @@
-//! The `rap` command's secret (`cli-secret` in the data area) opens only the request route, and
+//! The `agboard` command's secret (`cli-secret` in the data area) opens only the request route, and
 //! there only a request that asks for planning: no plain request, no note, no stop, and no other
 //! route. A wrong secret is refused, and the file goes when the server stops.
 
@@ -6,8 +6,8 @@ mod common;
 
 use std::os::unix::fs::PermissionsExt;
 
+use board_core::file_store::FileStore;
 use common::{Running, demo_project, multipart};
-use remote_agent_project::file_store::FileStore;
 
 const BOUNDARY: &str = "rap-cli-guard";
 

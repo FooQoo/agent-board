@@ -10,14 +10,14 @@ Find what you see, read the cause, and do what the last column says. The command
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
-| A task is missing from the board | Its file is damaged, or it has an unsupported `formatVersion`. | Open `rap --project "My project" snapshot --json` and read `problems`: it names the file, the item, and the reason. Fix the file by hand; Remote Agent Project never rewrites it. See [When a file is invalid](../reference/file-format#when-a-file-is-invalid). |
+| A task is missing from the board | Its file is damaged, or it has an unsupported `formatVersion`. | Open `agboard --project "My project" snapshot --json` and read `problems`: it names the file, the item, and the reason. Fix the file by hand; Remote Agent Project never rewrites it. See [When a file is invalid](../reference/file-format#when-a-file-is-invalid). |
 | A task shows a warning and no conditions | The frontmatter of its `TASK.md` is not valid YAML. | Fix the frontmatter. The body stays visible meanwhile. |
-| The board does not update after an agent changed something | The server is not running, or the files are on a network drive. | Reload the page. The server starts when a question waits or the hook runs, or start it with `rap serve -d`. Network drives may not report file changes. |
+| The board does not update after an agent changed something | The server is not running, or the files are on a network drive. | Reload the page. The server starts when a question waits or the hook runs, or start it with `agboard serve -d`. Network drives may not report file changes. |
 | The board opened in the browser by itself | An agent's command or hook started the server in the background, and no board tab was connected. It opens once for each start. | Keep the tab open, or set `RAP_OPEN_BROWSER=0` to turn this off. See [Open the board in the browser](../reference/cli#open-the-board-in-the-browser). |
-| The board did not open when the server started | A board tab connected first, `RAP_OPEN_BROWSER=0` is set, the command ran over SSH, or Linux has no display. `serve.log` in the data folder says which. | Run `rap open`, or open the address that `rap open --print` shows. |
+| The board did not open when the server started | A board tab connected first, `RAP_OPEN_BROWSER=0` is set, the command ran over SSH, or Linux has no display. `serve.log` in the data folder says which. | Run `agboard open`, or open the address that `agboard open --print` shows. |
 | The board says it is disconnected | The connection to the local server dropped. | Wait a moment; the page reconnects by itself and reloads the board. If the server stopped, start it again. |
 | A task stays **Running** after the agent stopped | Running is what the agent last reported; it is not a live check. | Move the task, or ask the agent to report a new state. |
-| A question disappeared | It was answered elsewhere, for example in the chat, or the agent withdrew it. Moving a task does not withdraw its questions. | Open the task's History tab, or run `rap message ls --status all`, and answer the current question if there is one. |
+| A question disappeared | It was answered elsewhere, for example in the chat, or the agent withdrew it. Moving a task does not withdraw its questions. | Open the task's History tab, or run `agboard message ls --status all`, and answer the current question if there is one. |
 | A task or epic stays **Draft** after I closed its preview | A window closed with unsaved changes leaves the draft behind, and it stays until someone finalizes it. | Open the task's or epic's details and choose **Finalize**. Saving or discarding in a new preview keeps the draft. |
 
 ## An agent cannot do something
@@ -25,18 +25,18 @@ Find what you see, read the cause, and do what the last column says. The command
 | Error | Cause | What to do |
 | --- | --- | --- |
 | `task_is_draft` | The task is a person's draft; agents may not change it, and it cannot be sent. | Finalize the draft in the browser. The agent can work on other tasks meanwhile. |
-| `task_in_backlog` | The task is in the Backlog, which an agent may not move or run. | Send it to Todo yourself with `rap mv <id> todo --actor human`. |
+| `task_in_backlog` | The task is in the Backlog, which an agent may not move or run. | Send it to Todo yourself with `agboard mv <id> todo --actor human`. |
 | `send_with_open_questions` | You sent a plan that still has open questions. | Answer the questions, or send again with `--force`. |
 | `human_only` | An agent tried to withdraw a request. | A person withdraws a request. |
 | `epic_is_draft` | The epic is a draft; agents may not change its details or task order. | Wait for the person to save or discard the epic's draft, or ask them to finalize it. Attachments and task membership still work. |
 | `task_is_done` | The task is Done; agents may not change it. | Reopen the task in the browser if more work is needed. |
 | `acceptance_unmet` | The agent tried to move a task to Done while a condition is unmet. | Have the agent verify the conditions and mark them done; the task then finishes by itself. |
-| `question_answered` or `question_withdrawn` | The question was already answered, or it was withdrawn. The first recorded answer is kept. | Read the question again with `rap message show`, and answer the current question if there is one. |
-| `start_blocked_by_questions` | The task, or a task of the epic, has a question that nobody has answered, so it cannot start yet. | Answer the questions the message names (on the board or with `rap message answer`), then start again. |
-| `request_accepted`, `answer_accepted`, `question_open`, `request_withdrawn`, or `message_closed` | The request was already accepted or withdrawn, the answer was already taken in, the question has no answer yet, or the message already has its answer or acceptance and cannot be withdrawn. | Read the message with `rap message show`; nothing more is needed. |
+| `question_answered` or `question_withdrawn` | The question was already answered, or it was withdrawn. The first recorded answer is kept. | Read the question again with `agboard message show`, and answer the current question if there is one. |
+| `start_blocked_by_questions` | The task, or a task of the epic, has a question that nobody has answered, so it cannot start yet. | Answer the questions the message names (on the board or with `agboard message answer`), then start again. |
+| `request_accepted`, `answer_accepted`, `question_open`, `request_withdrawn`, or `message_closed` | The request was already accepted or withdrawn, the answer was already taken in, the question has no answer yet, or the message already has its answer or acceptance and cannot be withdrawn. | Read the message with `agboard message show`; nothing more is needed. |
 | `ai_only`, `message_type_mismatch`, or `choice_unknown` | A person tried to withdraw a question, the command does not fit the kind of message (for example, answering a request), or the choice is not one of the question's options. | Use the command for that kind of message, and a choice shown by `message show`. |
 | `questions_unanswered` | The task waits for an answer, so the agent cannot set it to Running or move it to Done. | Answer the question on the board, or have the agent withdraw it. |
-| `folder_unbound` or `bound_project_missing` | The agent's folder is not registered to a project, or the project was deleted. (The hook itself stays silent in a folder with no binding; this error comes from `rap progress` and from a deleted project.) | Register the folder: `rap project bind "My project"`. See [Data and backups](./data#register-a-folder). |
+| `folder_unbound` or `bound_project_missing` | The agent's folder is not registered to a project, or the project was deleted. (The hook itself stays silent in a folder with no binding; this error comes from `agboard progress` and from a deleted project.) | Register the folder: `agboard project bind "My project"`. See [Data and backups](./data#register-a-folder). |
 | `confirmation_required` | Deleting something needs a person's confirmation in a terminal. | Run the command yourself. |
 | The hook shows `RAP_ERROR` | The progress table cannot be built (no project, table larger than 256 KiB, or the server is unreachable). | Fix the cause named in the message. The agent must not change the board until the table works. |
 
@@ -44,11 +44,11 @@ Find what you see, read the cause, and do what the last column says. The command
 
 | Error | Cause | What to do |
 | --- | --- | --- |
-| `already_serving` | Another server already runs on this data folder. | Use that one, or stop it first with `rap stop`. If a command started it, `rap serve -d` keeps it running. Otherwise, in a terminal, `rap serve -d` offers to replace it. |
-| `port_in_use` | The port you gave `rap serve` is taken. The message says whether another Remote Agent Project server (with a different data folder) or another program uses it. | Choose another one: `rap serve --port 7421`. |
-| `local_network_denied` | The environment does not let `rap` use local network connections, so the server cannot start or be reached. | In Codex, run `rap setup` to allow `rap` to run outside the sandbox. |
+| `already_serving` | Another server already runs on this data folder. | Use that one, or stop it first with `agboard stop`. If a command started it, `agboard serve -d` keeps it running. Otherwise, in a terminal, `agboard serve -d` offers to replace it. |
+| `port_in_use` | The port you gave `agboard serve` is taken. The message says whether another Remote Agent Project server (with a different data folder) or another program uses it. | Choose another one: `agboard serve --port 7421`. |
+| `local_network_denied` | The environment does not let `agboard` use local network connections, so the server cannot start or be reached. | In Codex, run `agboard setup` to allow `agboard` to run outside the sandbox. |
 | `database_busy` | Another command held the project for more than 5 seconds. | Run the command again. |
-| `browser_open_failed` | `rap open` could not start the program that opens the browser (`open`, `xdg-open`, or `RAP_BROWSER_OPENER`). | Open the address in the message yourself, or install or fix that program. |
+| `browser_open_failed` | `agboard open` could not start the program that opens the browser (`open`, `xdg-open`, or `RAP_BROWSER_OPENER`). | Open the address in the message yourself, or install or fix that program. |
 
 ## The phone cannot reach the board
 
@@ -68,18 +68,18 @@ Find what you see, read the cause, and do what the last column says. The command
 | --- | --- | --- |
 | `setup asks which agent to set up and needs a terminal` or `asks for a confirmation and needs a terminal` (exit 2) | The command was started from a pipe, a script, or an agent, or with `--json`, without the options that replace the questions. | Run it yourself in a terminal, or add `--agent` and `--yes` (or `--dry-run`). |
 | `The codex command was not found on PATH` (or `claude`), and the agent is `skipped` | The agent is not installed, or its command is not on your `PATH`. | Install it or fix `PATH`, then run the command again. |
-| `The Remote Agent Project plugin is not installed` from `update` | `update` only moves a plugin that is installed. | Run `rap setup` for that agent. |
+| `The Remote Agent Project plugin is not installed` from `update` | `update` only moves a plugin that is installed. | Run `agboard setup` for that agent. |
 | An agent is `failed` with `codex plugin …` or `claude plugin …` in the reason | The agent's own plugin command failed, for example without a network connection to GitHub. The message ends with that command's output. | Fix the cause and run the command again. The settings files already written stay correct. |
-| A manual step about `sandbox_mode` or a permission profile | Codex's permission settings do not let the data folder be written, and setup never changes them. | Set `sandbox_mode = "workspace-write"` in Codex's `config.toml` yourself, or add the data folder to your permission profile, then run `rap setup` again. |
+| A manual step about `sandbox_mode` or a permission profile | Codex's permission settings do not let the data folder be written, and setup never changes them. | Set `sandbox_mode = "workspace-write"` in Codex's `config.toml` yourself, or add the data folder to your permission profile, then run `agboard setup` again. |
 | `Codex lists no hooks of the Remote Agent Project plugin` or `still does not trust the hook` | The plugin is not enabled in Codex, or Codex refused the trust. | Check the plugin with `codex plugin list`, then review the hooks with `/hooks` in Codex. |
 | The agent does not run the Hook | The agent was not restarted, or the Claude Code Hook is not reviewed. | Start a new session (Claude Code) or restart Codex, then review the Hook with `/hooks`. |
-| A new session says the plugin is being updated, or that the automatic update did not complete | `rap` was upgraded and the Hook found a different plugin. The update runs in the background; it did not finish, or Codex needs its hooks trusted. | Start a new session to use the update. If it did not complete or you use Codex, run `rap update`, then start a new session. |
+| A new session says the plugin is being updated, or that the automatic update did not complete | `agboard` was upgraded and the Hook found a different plugin. The update runs in the background; it did not finish, or Codex needs its hooks trusted. | Start a new session to use the update. If it did not complete or you use Codex, run `agboard update`, then start a new session. |
 
 Exit codes of both commands are in the [CLI reference](../reference/cli#setup-and-update).
 
-## macOS will not run rap
+## macOS will not run agboard
 
-The command from Homebrew is signed with a Developer ID certificate and notarized by Apple. If macOS blocks it, do not turn off Gatekeeper or remove the quarantine yourself. First check that `brew install fooqoo/tap/rap` finished without an error, that your Mac runs macOS 15 or later, and that `rap --version` runs. The first launch may need a network connection so that macOS can check the notarization. If it is still blocked, [open an issue](https://github.com/FooQoo/remote-agent-project/issues) with the macOS version and the message.
+The command from Homebrew is signed with a Developer ID certificate and notarized by Apple. If macOS blocks it, do not turn off Gatekeeper or remove the quarantine yourself. First check that `brew install fooqoo/tap/agboard` finished without an error, that your Mac runs macOS 15 or later, and that `agboard --version` runs. The first launch may need a network connection so that macOS can check the notarization. If it is still blocked, [open an issue](https://github.com/FooQoo/remote-agent-project/issues) with the macOS version and the message.
 
 ## Still stuck?
 

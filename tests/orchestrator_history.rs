@@ -3,13 +3,13 @@
 
 mod common;
 
+use board_core::domain::ProjectId;
+use board_core::file_store::history::{ParseMode, compose_task, parse_task};
+use board_core::file_store::qa::{Approval, ApprovalKind};
+use board_core::file_store::{ApprovedVia, FileStore};
+use board_core::rap::scheduler::process::fingerprint_of;
 use chrono::Utc;
 use common::{Running, demo_project, rap_with_connection};
-use remote_agent_project::domain::ProjectId;
-use remote_agent_project::file_store::history::{ParseMode, compose_task, parse_task};
-use remote_agent_project::file_store::qa::{Approval, ApprovalKind};
-use remote_agent_project::file_store::{ApprovedVia, FileStore};
-use remote_agent_project::rap::scheduler::process::fingerprint_of;
 use sha2::{Digest, Sha256};
 
 fn store_of(home: &std::path::Path) -> (FileStore, ProjectId) {

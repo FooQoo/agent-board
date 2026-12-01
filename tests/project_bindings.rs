@@ -7,9 +7,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use assert_cmd::Command;
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
 use chrono::{TimeZone, Utc};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
 use serde_json::Value;
 use tempfile::{TempDir, tempdir};
 
@@ -142,13 +142,13 @@ fn an_unknown_folder_cannot_be_canonicalized_and_a_file_is_not_a_folder() {
     let file = work.join("note.txt");
     fs::write(&file, "x").unwrap();
     assert_eq!(
-        remote_agent_project::file_store::bindings::canonical_folder(&root.path().join("missing"))
+        board_core::file_store::bindings::canonical_folder(&root.path().join("missing"))
             .unwrap_err()
             .code(),
         "invalid_value"
     );
     assert_eq!(
-        remote_agent_project::file_store::bindings::canonical_folder(&file)
+        board_core::file_store::bindings::canonical_folder(&file)
             .unwrap_err()
             .code(),
         "invalid_value"
@@ -158,7 +158,7 @@ fn an_unknown_folder_cannot_be_canonicalized_and_a_file_is_not_a_folder() {
 // ---- the command line -----------------------------------------------------
 
 fn rap(home: &Path, cwd: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
-    Command::cargo_bin("rap")
+    Command::cargo_bin("agboard")
         .unwrap()
         .env("RAP_AUTOSTART", "0")
         .env("RAP_OPEN_BROWSER", "0")

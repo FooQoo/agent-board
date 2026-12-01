@@ -15,15 +15,15 @@ The default data folder is `.rap/` directly in your home directory:
 | macOS | `~/.rap/` |
 | Windows | `%USERPROFILE%\.rap\` |
 
-Set `RAP_HOME` to use another data folder. An empty value counts as unset. The CLI, server, hooks, and `rap setup` must use the same folder to share a board.
+Set `RAP_HOME` to use another data folder. An empty value counts as unset. The CLI, server, hooks, and `agboard setup` must use the same folder to share a board.
 
 ```text
 .rap/
   bindings.json          folder registrations (machine-specific)
-  serve.json             how the CLI finds a running rap serve
+  serve.json             how the CLI finds a running agboard serve
   serve.log              output of a server started in the background
   autostart.lock         keeps commands from starting two servers
-  autostart.paused       left by rap stop; the hook does not start a server
+  autostart.paused       left by agboard stop; the hook does not start a server
   plugin-update/         lock and record of the automatic plugin update, per agent
   .internal/
     preferences.json     language and color theme (written by the app)
@@ -51,7 +51,7 @@ The files are plain Markdown and JSON. What each file must contain is described 
 
 The `.internal/` folder holds the app's own settings. `preferences.json` keeps the language and color theme you chose in **Settings**, and it applies to every browser on this PC and to remote access. The app writes this file, so do not edit it by hand. It is outside `shared/`, so it is not part of a project's files.
 
-Each project's `qa/` folder holds the messages: the questions agents asked, with the answers given, and the requests you sent to agents. Each message is one folder such as `qa/Q-12/`, with its text and status in `QA.md` and any images in `attachments/`. Questions and requests share one numbering, so an ID such as `Q-12` is either a question or a request. A task refers to questions from the `questions` list in its `TASK.md`. Read them with `rap message ls` and `rap message show`; do not edit `QA.md` by hand. See [Decisions](../delegate/decisions).
+Each project's `qa/` folder holds the messages: the questions agents asked, with the answers given, and the requests you sent to agents. Each message is one folder such as `qa/Q-12/`, with its text and status in `QA.md` and any images in `attachments/`. Questions and requests share one numbering, so an ID such as `Q-12` is either a question or a request. A task refers to questions from the `questions` list in its `TASK.md`. Read them with `agboard message ls` and `agboard message show`; do not edit `QA.md` by hand. See [Decisions](../delegate/decisions).
 
 Projects that were saved by an earlier build are converted once, the first time the project is read or written. Questions that were still unanswered and not withdrawn keep their numbers; answered and withdrawn ones are dropped. Unanswered start approvals are not carried over: the AI tasks that waited for one move to the Backlog, and a person sends them to Todo again. A folder that cannot be read is moved to `.internal/legacy-qa/`.
 
@@ -66,21 +66,21 @@ Remote Agent Project checks task ownership when supported CLI operations save a 
 Most commands name the project with `--project NAME`. A project keeps its ID when you rename it, so folder registrations, tasks, and history follow the new name.
 
 ```sh
-rap project create "My project"
-rap project ls --json
-rap --project "My project" project rename "Website launch"
+agboard project create "My project"
+agboard project ls --json
+agboard --project "My project" project rename "Website launch"
 ```
 
 Update the name in commands that pass `--project` explicitly; folder-based progress and hooks keep resolving the same project. `project rm` deletes the named project, its tasks, and its `docs/` folder, asks for a person's confirmation, and is unavailable to agents.
 
 ### Register a folder
 
-`rap progress` and hooks use the nearest registered project folder when you do not pass `--project`. `project create` also registers the current working folder. Use `--folder` for another existing folder, or `project bind` for an existing project:
+`agboard progress` and hooks use the nearest registered project folder when you do not pass `--project`. `project create` also registers the current working folder. Use `--folder` for another existing folder, or `project bind` for an existing project:
 
 ```sh
-rap project create "Website launch" --folder ./website
-rap project bind "My project"
-rap project bind "My project" --folder ./docs
+agboard project create "Website launch" --folder ./website
+agboard project bind "My project"
+agboard project bind "My project" --folder ./docs
 ```
 
 A folder belongs to one project; several folders can belong to the same project. Commands in subfolders use the nearest registered ancestor. A missing or broken registration returns an error instead of guessing another project; other commands never infer a project from the browser or from another agent.
@@ -89,16 +89,16 @@ Registrations live separately in `bindings.json` in the data folder and contain 
 
 ## Set up the shared folder
 
-`rap setup` prepares the data folder for Codex and Claude Code, and installs the Remote Agent Project plugin (see [Working with agents](../delegate/agents#set-up-your-agents)). It needs no project. For the data folder it does the following:
+`agboard setup` prepares the data folder for Codex and Claude Code, and installs the Remote Agent Project plugin (see [Working with agents](../delegate/agents#set-up-your-agents)). It needs no project. For the data folder it does the following:
 
 - creates the data folder and its `shared/` folder;
 - adds the data folder to `sandbox_workspace_write.writable_roots` in Codex's `config.toml`, in `$CODEX_HOME` or `~/.codex`;
-- writes `rules/rap.rules` in the same Codex folder, so that Codex runs `rap` without asking, unless the file exists already;
+- writes `rules/rap.rules` in the same Codex folder, so that Codex runs `agboard` without asking, unless the file exists already;
 - adds the data folder to `permissions.additionalDirectories` in Claude Code's `settings.json`, in `$CLAUDE_CONFIG_DIR` or `~/.claude`.
 
 ```sh
-rap setup --agent all --dry-run
-rap setup
+agboard setup --agent all --dry-run
+agboard setup
 ```
 
 `--dry-run` prints the planned changes and changes nothing. `--json` prints the same result as machine-readable JSON. A dry run prints output like this (`<home>` stands for your home directory, and `X.Y.Z` for the version):
@@ -112,7 +112,7 @@ Codex: planned
   planned <home>/.codex/config.toml
     - add "<home>/.rap" to sandbox_workspace_write.writable_roots
   planned <home>/.codex/rules/rap.rules
-    - allow the rap command (prefix_rule)
+    - allow the agboard command (prefix_rule)
 Claude Code: planned
   plugin: install version X.Y.Z from https://github.com/FooQoo/remote-agent-project.git at vX.Y.Z
   planned <home>/.claude/settings.json
@@ -127,7 +127,7 @@ Setup is a step that you run; do not ask an agent to run it during normal work. 
 
 ## Back up and restore
 
-Stop the server with `rap stop`, and stop agents and editors writing to the files, before backing up or restoring. Copy the whole `shared/` folder to preserve all projects and the workspace format. For one project, copy its entire folder, using the `folder` value from `workspace --json`. Restore the copy to the same location before restarting the server and agents.
+Stop the server with `agboard stop`, and stop agents and editors writing to the files, before backing up or restoring. Copy the whole `shared/` folder to preserve all projects and the workspace format. For one project, copy its entire folder, using the `folder` value from `workspace --json`. Restore the copy to the same location before restarting the server and agents.
 
 Copying `shared/` does not include `.internal/`, so a project backup does not carry the language and color theme. To keep them too, copy `preferences.json` as well.
 

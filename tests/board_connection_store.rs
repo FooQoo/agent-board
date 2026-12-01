@@ -1,12 +1,10 @@
 //! A connection the board opens for a session it launches: no code, origin `board`, replaces an
 //! earlier connection, and is revoked when the run ends.
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::error::CliError;
+use board_core::file_store::{ConnectionView, FileStore};
 use chrono::{DateTime, TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
-};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::{ConnectionView, FileStore};
 
 fn t0() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 11, 29, 9, 0, 0).unwrap()
@@ -33,7 +31,7 @@ fn fx() -> Fx {
         .register_agent(
             &project,
             "Screen",
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             Some("claude-code"),
             t0(),
         )
@@ -81,7 +79,7 @@ impl Fx {
             .connection
     }
 
-    fn open(&self) -> remote_agent_project::file_store::Connected {
+    fn open(&self) -> board_core::file_store::Connected {
         self.store
             .open_board_connection(&self.project, "A-1", "claude-code", "board run", t0())
             .unwrap()

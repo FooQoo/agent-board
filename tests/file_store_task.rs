@@ -4,11 +4,11 @@
 use std::fs;
 use std::path::PathBuf;
 
+use board_core::domain::{Actor, Assignee, Changed, Draft, NewTask, ProjectId};
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
+use board_core::file_store::model::TaskView;
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{Actor, Assignee, Changed, Draft, NewTask, ProjectId};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::model::TaskView;
 
 fn now() -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, 4, 0, 0, 0).unwrap()
@@ -66,9 +66,9 @@ impl Fixture {
 
     fn history(&self, id: i64) -> serde_json::Value {
         let markdown = fs::read_to_string(self.task_dir(id).join("TASK.md")).unwrap();
-        let parsed = remote_agent_project::file_store::history::parse_task(
+        let parsed = board_core::file_store::history::parse_task(
             &markdown,
-            remote_agent_project::file_store::history::ParseMode::Stored,
+            board_core::file_store::history::ParseMode::Stored,
         );
         serde_json::to_value(parsed.history).unwrap()
     }
@@ -604,9 +604,9 @@ fn a_half_written_body_reads_as_a_problem_and_recovers_when_it_is_finished() {
     let fx = fixture();
     fx.create("one");
     let markdown = fs::read_to_string(fx.task_dir(1).join("TASK.md")).unwrap();
-    let created = remote_agent_project::file_store::history::parse_task(
+    let created = board_core::file_store::history::parse_task(
         &markdown,
-        remote_agent_project::file_store::history::ParseMode::Stored,
+        board_core::file_store::history::ParseMode::Stored,
     );
     // What a reader sees while an agent is still writing the file.
     fs::write(
@@ -617,11 +617,11 @@ fn a_half_written_body_reads_as_a_problem_and_recovers_when_it_is_finished() {
     let during = fx.store.snapshot(&fx.project).unwrap();
     assert_eq!(during.tasks.len(), 1);
     assert!(!during.problems.is_empty());
-    let input = remote_agent_project::file_store::history::parse_task(
+    let input = board_core::file_store::history::parse_task(
         VALID_BODY,
-        remote_agent_project::file_store::history::ParseMode::NewInput,
+        board_core::file_store::history::ParseMode::NewInput,
     );
-    let finished = remote_agent_project::file_store::history::compose_task(
+    let finished = board_core::file_store::history::compose_task(
         VALID_BODY,
         &input.body,
         Some(&input.acceptance),

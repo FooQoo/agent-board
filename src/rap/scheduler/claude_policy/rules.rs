@@ -3,7 +3,7 @@
 
 /// The commands a Claude Code execution session may run without approval when the sandbox is
 /// not available. A non-interactive session cannot ask anyone, so anything outside this list
-/// and the `acceptEdits` file edits is denied. It lets the session report progress with `rap`,
+/// and the `acceptEdits` file edits is denied. It lets the session report progress with `agboard`,
 /// run the project's verification tools, and commit locally.
 pub const CLAUDE_EXECUTION_ALLOWED_TOOLS: &[&str] = &[
     "Bash(rap:*)",

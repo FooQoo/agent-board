@@ -8,7 +8,7 @@ use std::sync::Mutex;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use remote_agent_project::interact::notify::{NOTIFY_TIMEOUT, notify_port, notify_serve};
+use board_core::interact::notify::{NOTIFY_TIMEOUT, notify_port, notify_serve};
 
 // RAP_HOME is process-global; tests that call `notify_serve` hold this lock.
 static ENV_LOCK: Mutex<()> = Mutex::new(());

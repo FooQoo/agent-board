@@ -4,15 +4,15 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{
+use board_core::domain::{
     Actor, Assignee, AttachmentInput, ChangeContext, Column, NewTask, ProjectId,
 };
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::layout;
-use remote_agent_project::file_store::model::AttachmentOwner;
-use remote_agent_project::file_store::validate::EpicId;
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
+use board_core::file_store::layout;
+use board_core::file_store::model::AttachmentOwner;
+use board_core::file_store::validate::EpicId;
+use chrono::{TimeZone, Utc};
 
 const MIB: usize = 1024 * 1024;
 
@@ -154,7 +154,7 @@ impl Fixture {
         self.store
             .create_epic(
                 &self.project,
-                remote_agent_project::file_store::model::NewEpic {
+                board_core::file_store::model::NewEpic {
                     id: text.into(),
                     name: "Epic".into(),
                     color: Some("#7C3AED".into()),
@@ -525,7 +525,7 @@ fn archived_and_draft_tasks_refuse_image_changes() {
         .set_draft(
             &f.project,
             draft,
-            Some(remote_agent_project::domain::Draft::Human),
+            Some(board_core::domain::Draft::Human),
             false,
             at(5),
         )

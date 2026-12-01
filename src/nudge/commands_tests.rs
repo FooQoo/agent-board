@@ -16,12 +16,15 @@ fn detects_a_final_question() {
 #[test]
 fn rap_commands_are_recognized_by_tokens() {
     let ask: &[&[&str]] = &[&["message", "ask"], &["message", "answer"]];
-    assert!(runs_rap("rap --project \"x\" message ask --actor ai", ask));
-    assert!(runs_rap("/usr/bin/rap message answer Q-1", ask));
     assert!(runs_rap(
-        r#"tools.exec_command({cmd: "rap message ask"})"#,
+        "agboard --project \"x\" message ask --actor ai",
         ask
     ));
-    assert!(!runs_rap("rap message show Q-1", ask));
+    assert!(runs_rap("/usr/bin/agboard message answer Q-1", ask));
+    assert!(runs_rap(
+        r#"tools.exec_command({cmd: "agboard message ask"})"#,
+        ask
+    ));
+    assert!(!runs_rap("agboard message show Q-1", ask));
     assert!(!runs_rap("echo message ask", ask));
 }

@@ -1,6 +1,6 @@
 //! A session started with "Run now" works under a connection the board opens for its agent:
 //! the secret reaches the session in its environment only, the session can update its own
-//! card with the real `rap` CLI but no other agent's, and the connection is revoked when the
+//! card with the real `agboard` CLI but no other agent's, and the connection is revoked when the
 //! run ends. The provider is a stand-in `claude` script on `PATH` that runs the real CLI.
 
 use std::os::unix::fs::PermissionsExt;
@@ -8,13 +8,11 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
+use board_core::file_store::FileStore;
+use board_core::file_store::watch::WatchMode;
+use board_core::server::{self, ServeConfig};
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState,
-};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::watch::WatchMode;
-use remote_agent_project::server::{self, ServeConfig};
 use serde_json::{Value, json};
 use tokio::sync::oneshot;
 
@@ -56,7 +54,7 @@ touch "$OUT/started"
 i=0
 while [ ! -f "$OUT/go" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done
 export RAP_HOME="{home}" RAP_AUTOSTART=0 RAP_OPEN_BROWSER=0 RAP_WATCH=poll
-RAP="{rap}"
+RAP="{agboard}"
 "$RAP" --project Alpha mv {own} doing --actor ai > "$OUT/own_move.txt" 2>&1; echo $? >> "$OUT/own_move.txt"
 "$RAP" --project Alpha state {own} running --actor ai > "$OUT/own_state.txt" 2>&1; echo $? >> "$OUT/own_state.txt"
 "$RAP" --project Alpha history add {own} --reason "{NOTE}" > "$OUT/own_note.txt" 2>&1; echo $? >> "$OUT/own_note.txt"
@@ -66,7 +64,7 @@ cat > /dev/null
 "#,
         out = out.display(),
         home = home.display(),
-        rap = env!("CARGO_BIN_EXE_rap"),
+        rap = env!("CARGO_BIN_EXE_agboard"),
     );
     let path = bin.join("claude");
     std::fs::write(&path, script).unwrap();
@@ -101,7 +99,7 @@ impl Board {
                 .register_agent(
                     &project,
                     name,
-                    remote_agent_project::file_store::AgentRoles::NONE,
+                    board_core::file_store::AgentRoles::NONE,
                     Some("claude-code"),
                     now(),
                 )
@@ -146,7 +144,7 @@ impl Board {
         // One test per process: nothing else reads the environment meanwhile.
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
+        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = oneshot::channel::<()>();
         let dir = home.path().to_path_buf();
@@ -233,7 +231,7 @@ impl Board {
         }
     }
 
-    fn connection(&self) -> Option<remote_agent_project::file_store::ConnectionView> {
+    fn connection(&self) -> Option<board_core::file_store::ConnectionView> {
         let agent = self.store.task(&self.project, self.own).unwrap().agent_id;
         self.store
             .list_agents(&self.project)

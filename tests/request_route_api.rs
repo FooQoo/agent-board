@@ -62,7 +62,7 @@ fn fixture(home: &Path) -> String {
             ],
         );
     }
-    let store = remote_agent_project::file_store::FileStore::open(&home.join("shared"));
+    let store = board_core::file_store::FileStore::open(&home.join("shared"));
     store.project_by_name("Demo").unwrap().id.to_string()
 }
 

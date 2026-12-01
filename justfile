@@ -76,6 +76,6 @@ serve-ngrok port="7450": build
         export NGROK_AUTHTOKEN
     fi
     echo "Temporary data area: $RAP_HOME"
-    ./target/debug/rap project create dev
+    ./target/debug/agboard project create dev
     echo "The startup line shows the phone URL and its 4-digit passcode."
-    ./target/debug/rap serve --port "{{port}}" --monitor ngrok
+    ./target/debug/agboard serve --port "{{port}}" --monitor ngrok

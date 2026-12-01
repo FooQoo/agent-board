@@ -37,7 +37,7 @@ class Rap < Formula
   def install
     # The archive holds the signed binary as shipped. Install it untouched:
     # no strip, install_name_tool, lipo or re-signing here.
-    bin.install "rap"
+    bin.install "agboard"
     pkgshare.install "LICENSE", "THIRD_PARTY_NOTICES.txt"
   end
 
@@ -50,7 +50,7 @@ class Rap < Formula
     ENV["RAP_HOME"] = (testpath/"rap-home").to_s
     (testpath/"work").mkpath
     cd testpath/"work" do
-      system bin/"rap", "project", "create", "Formula Test"
+      system bin/"agboard", "project", "create", "Formula Test"
       assert_match "No tasks to pick up.", shell_output("#{bin}/rap progress")
     end
   end

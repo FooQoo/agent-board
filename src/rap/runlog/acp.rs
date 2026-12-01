@@ -15,7 +15,7 @@ use super::event::{
 
 /// The first line of an attempt log written by the ACP client. A reader that finds it first
 /// reads the rest of the file as ACP, whatever provider the attempt is for.
-pub const ACP_LOG_MARKER: &str = r#"{"rap":"acp-log","version":1}"#;
+pub const ACP_LOG_MARKER: &str = r#"{"board":"acp-log","version":1}"#;
 
 /// Whether `line` is the marker of an ACP attempt log.
 pub fn is_acp_marker(line: &str) -> bool {
@@ -51,7 +51,7 @@ pub fn normalize_acp(line: &str) -> Vec<LogEvent> {
     let Ok(value) = serde_json::from_str::<Value>(line.trim()) else {
         return Vec::new();
     };
-    if value.get("rap").and_then(Value::as_str) == Some("notice") {
+    if value.get("board").and_then(Value::as_str) == Some("notice") {
         return notice(&value);
     }
     match value.get("method").and_then(Value::as_str) {

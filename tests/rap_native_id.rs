@@ -6,10 +6,8 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use remote_agent_project::rap::scheduler::{
-    CliProviderAdapter, Provider, RapRunner, SchedulerStore,
-};
-use remote_agent_project::rap::{NewWork, RapStore, WorkKind};
+use board_core::rap::scheduler::{CliProviderAdapter, Provider, RapRunner, SchedulerStore};
+use board_core::rap::{NewWork, RapStore, WorkKind};
 
 #[test]
 fn a_run_shorter_than_the_sweep_still_saves_its_session_id() {
@@ -20,7 +18,7 @@ fn a_run_shorter_than_the_sweep_still_saves_its_session_id() {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake_codex_app_server.py");
     // SAFETY: this binary holds one test, so nothing else reads the environment meanwhile.
     unsafe {
-        std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap"));
+        std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard"));
         std::env::set_var("RAP_CODEX_PATH", fake);
     }
 

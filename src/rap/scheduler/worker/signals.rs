@@ -21,7 +21,7 @@ impl CliProviderAdapter {
             .flatten()
     }
 
-    /// The board an external provider's session works on, whose progress table and `rap` usage
+    /// The board an external provider's session works on, whose progress table and `agboard` usage
     /// the client adds to each message: the provider has no hook of its own. `None` for any
     /// other provider, and for a work item that was not started from the board.
     pub(super) fn board_turn(&self, claim: &Claim) -> Option<BoardTurn> {

@@ -4,11 +4,11 @@
 
 mod common;
 
+use board_core::file_store::FileStore;
 use chrono::Utc;
 use common::Running;
-use remote_agent_project::file_store::FileStore;
 
-fn board(home: &std::path::Path) -> (FileStore, remote_agent_project::domain::ProjectId) {
+fn board(home: &std::path::Path) -> (FileStore, board_core::domain::ProjectId) {
     let store = FileStore::open(&home.join("shared"));
     let project = store.create_project("Alpha", Utc::now()).unwrap().id;
     (store, project)
@@ -26,7 +26,7 @@ fn an_agent_may_use_a_registered_external_provider_as_its_tool() {
         store.register_agent(
             &project,
             tool,
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             Some(tool),
             Utc::now(),
         )
@@ -63,7 +63,7 @@ fn a_broken_registry_does_not_stop_the_built_in_tools() {
                 .register_agent(
                     &project,
                     &name,
-                    remote_agent_project::file_store::AgentRoles::NONE,
+                    board_core::file_store::AgentRoles::NONE,
                     Some("codex"),
                     Utc::now()
                 )
@@ -78,7 +78,7 @@ fn a_broken_registry_does_not_stop_the_built_in_tools() {
             .register_agent(
                 &project,
                 "Reserved",
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 Some("external:codex"),
                 Utc::now()
             )

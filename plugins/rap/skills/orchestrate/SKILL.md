@@ -1,8 +1,8 @@
 ---
 name: orchestrate
 description: Ask the user to approve this chat as an orchestrator of the Remote Agent Project board, wait for the approval, and then manage the board from the chat. Use when the user wants this chat to run, stop, delete, reassign, send cards of the board, for example "orchestrate", "manage the board from here", "ボードを操作して". In Claude Code this is /orchestrate; in Codex it is $orchestrate.
-compatibility: Requires the rap CLI on PATH and a Claude Code or Codex chat the user opened themselves. A chat the board started cannot become an orchestrator.
-allowed-tools: Bash(rap *)
+compatibility: Requires the agboard CLI on PATH and a Claude Code or Codex chat the user opened themselves. A chat the board started cannot become an orchestrator.
+allowed-tools: Bash(agboard *)
 ---
 
 # Remote Agent Project orchestrator
@@ -14,7 +14,7 @@ Work the board from this chat after the user approves it. The approval is a deci
 1. Find the project of the current folder from the progress table, and use `project.name`:
 
    ```sh
-   rap progress --json
+   agboard progress --json
    ```
 
    If the user named a project, use that name. If the folder is not bound (`folder_unbound`), ask which project to use. Do not create or bind a project yourself.
@@ -22,7 +22,7 @@ Work the board from this chat after the user approves it. The approval is a deci
 2. File the request and read the match code. This returns at once:
 
    ```sh
-   rap --project "<name>" orchestrate request --no-wait --json
+   agboard --project "<name>" orchestrate request --no-wait --json
    ```
 
    Tell the user in one or two sentences: "Please approve this chat on the board or on your phone. The match code is `<phrase>`." The `phrase` is in the `requested` event. The request lasts 10 minutes. If the command fails with `orchestrator_refused`, this chat was started by the board and cannot become an orchestrator; say so and stop.
@@ -30,7 +30,7 @@ Work the board from this chat after the user approves it. The approval is a deci
 3. Wait for the answer. Asking again from the same chat returns the same request:
 
    ```sh
-   rap --project "<name>" orchestrate request --json
+   agboard --project "<name>" orchestrate request --json
    ```
 
    The last event decides what to do:
@@ -43,11 +43,11 @@ Work the board from this chat after the user approves it. The approval is a deci
 With the approval you can use the board's commands as the screen does, and these actions of the chat:
 
 ```sh
-rap --project "<name>" orchestrate run <TASK>
-rap --project "<name>" orchestrate stop <TASK>
-rap --project "<name>" orchestrate rm <TASK>
-rap --project "<name>" orchestrate assign <TASK> <AGENT>
-rap --project "<name>" orchestrate send <TASK>
+agboard --project "<name>" orchestrate run <TASK>
+agboard --project "<name>" orchestrate stop <TASK>
+agboard --project "<name>" orchestrate rm <TASK>
+agboard --project "<name>" orchestrate assign <TASK> <AGENT>
+agboard --project "<name>" orchestrate send <TASK>
 ```
 
 Ask the user before you delete a card (`rm`) or stop a run (`stop`), and name the card in the question. The board applies its own rules to each action; when it refuses, report the reason and do not try another way around it.
@@ -55,7 +55,7 @@ Ask the user before you delete a card (`rm`) or stop a run (`stop`), and name th
 When the work is done, end the connection:
 
 ```sh
-rap --project "<name>" orchestrate end
+agboard --project "<name>" orchestrate end
 ```
 
 ## What you never do

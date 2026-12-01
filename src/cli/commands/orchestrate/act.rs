@@ -104,7 +104,7 @@ fn prepare(ctx: &Context) -> Result<(String, String, u16), CliError> {
     let port = crate::paths::read_serve_info_in(&data)
         .map(|info| info.port)
         .ok_or_else(|| CliError::BoardUnavailable {
-            reason: "No running server was found. Run \"rap serve\" first.".into(),
+            reason: "No running server was found. Run \"agboard serve\" first.".into(),
         })?;
     Ok((project, secret, port))
 }

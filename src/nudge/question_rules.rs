@@ -35,8 +35,8 @@ pub fn question_images(facts: &Facts) -> Vec<Finding> {
         return Vec::new();
     }
     vec![Finding::new(facts.lang.pick(
-        "You produced an image and asked a question with no image. If the question is about something visual, attach the images (`rap attachment add`, then `images` or `![](attachment:<id>)`).",
-        "画像を生成したのに、画像のない質問を起票しました。見た目についての質問なら、画像を添付してください(`rap attachment add` のあと、`images` または `![](attachment:<id>)` で指定します)。",
+        "You produced an image and asked a question with no image. If the question is about something visual, attach the images (`agboard attachment add`, then `images` or `![](attachment:<id>)`).",
+        "画像を生成したのに、画像のない質問を起票しました。見た目についての質問なら、画像を添付してください(`agboard attachment add` のあと、`images` または `![](attachment:<id>)` で指定します)。",
     ))]
 }
 
@@ -77,8 +77,8 @@ pub fn question_wait(facts: &Facts) -> Vec<Finding> {
         return Vec::new();
     }
     vec![Finding::new(facts.lang.pick(
-        "You asked a decision with `--no-wait --kind decision` and never waited. Wait for the answer with `rap message wait <Q-id>` in the background, or explain why you do not.",
-        "`--no-wait --kind decision` で質問しましたが、回答を待っていません。バックグラウンドで `rap message wait <Q-id>` を実行して回答を待つか、待たない理由を説明してください。",
+        "You asked a decision with `--no-wait --kind decision` and never waited. Wait for the answer with `agboard message wait <Q-id>` in the background, or explain why you do not.",
+        "`--no-wait --kind decision` で質問しましたが、回答を待っていません。バックグラウンドで `agboard message wait <Q-id>` を実行して回答を待つか、待たない理由を説明してください。",
     ))]
 }
 
@@ -110,8 +110,8 @@ pub fn question(facts: &Facts) -> Vec<Finding> {
     }
     vec![
         Finding::new(facts.lang.pick(
-            "Does your question wait on the user's answer? If so, put it on the board with `rap message ask` and show it in the chat too.",
-            "この質問はユーザーの回答を待つものですか。待つ場合は `rap message ask` でボードに起票し、チャットにも載せてください。",
+            "Does your question wait on the user's answer? If so, put it on the board with `agboard message ask` and show it in the chat too.",
+            "この質問はユーザーの回答を待つものですか。待つ場合は `agboard message ask` でボードに起票し、チャットにも載せてください。",
         )),
         Finding::new(facts.lang.pick(
             "Does it ask about something visual (a screen, a mock, a design)? Attach the images to the question.",

@@ -2,7 +2,7 @@
 export const BRAND = {
   name: 'Remote Agent Project',
   shortName: 'RAP',
-  command: 'rap',
+  command: 'agboard',
   id: 'rap',
   envPrefix: 'RAP_',
   headerPrefix: 'x-rap-',

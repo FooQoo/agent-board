@@ -75,7 +75,7 @@ def turn(text):
         assistant({"type": "text", "text": "working"})
         state["waiting"] = "interrupt"
     elif text == "ask":
-        assistant({"type": "tool_use", "id": "tu2", "name": "Bash", "input": {"command": "rap message ask"}})
+        assistant({"type": "tool_use", "id": "tu2", "name": "Bash", "input": {"command": "agboard message ask"}})
         state["waiting"] = "answer"
     elif text == "limit":
         out({"type": "rate_limit_event", "rate_limit_info": {"status": "rejected", "resetsAt": 4000000000}})

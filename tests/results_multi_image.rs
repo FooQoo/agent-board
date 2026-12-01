@@ -9,13 +9,11 @@ use connected_demo::ConnectedDemo;
 
 use std::path::{Path, PathBuf};
 
+use board_core::domain::{Actor, Assignee, AttachmentInput, NewTask, ResultKind, TaskResult};
+use board_core::error::CliError;
+use board_core::file_store::model::AttachmentOwner;
+use board_core::file_store::{FileStore, ResultInput};
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, AttachmentInput, NewTask, ResultKind, TaskResult,
-};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::model::AttachmentOwner;
-use remote_agent_project::file_store::{FileStore, ResultInput};
 use serde_json::Value;
 
 fn run(home: &ConnectedDemo, rest: &[&str]) -> Value {

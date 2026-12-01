@@ -144,7 +144,7 @@ pub(crate) fn publish_rules(task_id: i64, project: &str) -> String {
          push the branch under a better name.\n\
          2. Push the branch. Never push to `main` or `master`, and never force-push.\n\
          3. Open a pull request with `gh pr create` (not a draft, unless the repository's rules \
-         say otherwise). Record its URL with `rap --project \"{project}\" history add {task_id} \
+         say otherwise). Record its URL with `agboard --project \"{project}\" history add {task_id} \
          --reason \"<PR URL>\"`.\n\
          4. Wait for CI in the foreground of this turn: run `gh pr checks <number> --watch` \
          as an ordinary command (never in the background, and never end your turn while \
@@ -165,7 +165,7 @@ pub(crate) fn publish_rules(task_id: i64, project: &str) -> String {
          and finish.\n\
          7. If a push, a `gh` command or the merge is refused or denied, or you cannot fix a \
          failure after {MAX_FIX_ROUNDS} rounds, or you have waited more than {MAX_WAIT_HOURS} \
-         hours, record the reason with `rap --project \"{project}\" history add {task_id} \
+         hours, record the reason with `agboard --project \"{project}\" history add {task_id} \
          --reason \"<why>\"` and stop. Do not loop.\n"
     )
 }
@@ -182,7 +182,7 @@ pub(crate) fn pull_request_rules(task_id: i64, project: &str) -> String {
          follow its rules for pull request titles and bodies.\n\
          2. {CODEX_PUSH}\n\
          3. Open a pull request with `gh pr create --head <branch>` (not a draft, unless the \
-         repository's rules say otherwise). Record its URL with `rap --project \"{project}\" \
+         repository's rules say otherwise). Record its URL with `agboard --project \"{project}\" \
          history add {task_id} --reason \"<PR URL>\"`.\n\
          4. Wait for CI in the foreground of this turn: run `gh pr checks <number> --watch` \
          as an ordinary command (never in the background, and never end your turn while \
@@ -195,7 +195,7 @@ pub(crate) fn pull_request_rules(task_id: i64, project: &str) -> String {
          passes, record that in the card history with the pull request URL and finish.\n\
          6. If a push or a `gh` command is refused or denied, or you cannot fix a failure after \
          {MAX_FIX_ROUNDS} rounds, or you have waited more than {MAX_WAIT_HOURS} hours, record \
-         the reason with `rap --project \"{project}\" history add {task_id} --reason \"<why>\"` \
+         the reason with `agboard --project \"{project}\" history add {task_id} --reason \"<why>\"` \
          and stop. Do not loop.\n"
     )
 }

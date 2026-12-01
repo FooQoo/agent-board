@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::rap::RapStore;
+use board_core::rap::worktree::State;
 use chrono::Utc;
 use common::Running;
-use remote_agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::rap::RapStore;
-use remote_agent_project::rap::worktree::State;
 
 /// Run number `n` records its directory, then holds while `hold-n` exists until `release-n`
 /// appears.
@@ -87,7 +87,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Coder",
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 Some("claude-code"),
                 Utc::now(),
             )
@@ -125,7 +125,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
+        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         store
             .update_agent(
                 &project,
@@ -218,8 +218,7 @@ fn two_cards_of_a_git_project_run_in_their_own_worktrees_at_once() {
     let resolved = board.store.resolve_binding(&first).unwrap().unwrap();
     assert_eq!(resolved.project.id, board.project);
     let (_, workspace) =
-        remote_agent_project::file_store::bindings::resolve_project(&board.store, &board.project)
-            .unwrap();
+        board_core::file_store::bindings::resolve_project(&board.store, &board.project).unwrap();
     assert_eq!(workspace, board.repo);
     board.release(1);
     board.release(2);

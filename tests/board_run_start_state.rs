@@ -1,11 +1,11 @@
 //! When the board launches the session of a card, a Todo card moves to Doing with one history
 //! line, and its run state is not written. A card that cannot take that change keeps its state.
 
-use chrono::{DateTime, TimeZone, Utc};
-use remote_agent_project::domain::{
+use board_core::domain::{
     Actor, Assignee, ChangeContext, Column, Draft, NewTask, ProjectId, RunState,
 };
-use remote_agent_project::file_store::{Connected, FileStore};
+use board_core::file_store::{Connected, FileStore};
+use chrono::{DateTime, TimeZone, Utc};
 
 fn t0() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 11, 30, 9, 0, 0).unwrap()
@@ -32,7 +32,7 @@ fn fx() -> Fx {
         .register_agent(
             &project,
             "Coder",
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             Some("claude-code"),
             t0(),
         )

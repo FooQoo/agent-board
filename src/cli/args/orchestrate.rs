@@ -45,7 +45,7 @@ impl OrchestrateCommand {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Run it in a Claude Code or Codex chat you opened yourself. The request reaches the user's board as an urgent question that only the user can approve or deny; no code is typed anywhere. The command prints one event per line: requested first, then waiting every --heartbeat seconds, and last approved (exit 0), timeout or expired (exit 5), withdrawn (exit 6), denied (exit 7), or error. A request expires after 10 minutes. Asking again from the same chat returns the same request. A session the board started is refused with orchestrator_refused.\n\nExamples:\n  rap --project demo orchestrate request\n  rap --project demo orchestrate request --no-wait --json"
+    after_help = "Run it in a Claude Code or Codex chat you opened yourself. The request reaches the user's board as an urgent question that only the user can approve or deny; no code is typed anywhere. The command prints one event per line: requested first, then waiting every --heartbeat seconds, and last approved (exit 0), timeout or expired (exit 5), withdrawn (exit 6), denied (exit 7), or error. A request expires after 10 minutes. Asking again from the same chat returns the same request. A session the board started is refused with orchestrator_refused.\n\nExamples:\n  agboard --project demo orchestrate request\n  agboard --project demo orchestrate request --no-wait --json"
 )]
 pub struct OrchestrateRequestArgs {
     /// Seconds to wait, 1 to 600 (default 600); the request itself expires after 10 minutes
@@ -70,12 +70,12 @@ pub struct OrchestrateTaskArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Works only in a chat the user approved with orchestrate request. A card that ran before resumes its saved session when the same agent runs it again. With --agent, another agent takes the card over: it starts a new session in the same worktree, with the earlier run logs in its first message. The agent needs the execution role and a tool; the board refuses it with the reason otherwise.\n\nExamples:\n  rap --project demo orchestrate run 12\n  rap --project demo orchestrate run 12 --agent A-2"
+    after_help = "Works only in a chat the user approved with orchestrate request. A card that ran before resumes its saved session when the same agent runs it again. With --agent, another agent takes the card over: it starts a new session in the same worktree, with the earlier run logs in its first message. The agent needs the execution role and a tool; the board refuses it with the reason otherwise.\n\nExamples:\n  agboard --project demo orchestrate run 12\n  agboard --project demo orchestrate run 12 --agent A-2"
 )]
 pub struct OrchestrateRunArgs {
     /// The card's task ID
     pub task: i64,
-    /// Run the card with this agent (see rap agent ls); its own agent without it
+    /// Run the card with this agent (see agboard agent ls); its own agent without it
     #[arg(long, value_name = "AGENT")]
     pub agent: Option<String>,
 }
@@ -85,7 +85,7 @@ pub struct OrchestrateRunArgs {
 pub struct OrchestrateAssignArgs {
     /// The card's task ID
     pub task: i64,
-    /// The agent's ID (see rap agent ls)
+    /// The agent's ID (see agboard agent ls)
     #[arg(required_unless_present = "none", conflicts_with = "none")]
     pub agent: Option<String>,
     /// Take the agent away instead of giving one (not for a card in Doing)

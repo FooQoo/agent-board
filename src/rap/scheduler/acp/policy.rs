@@ -83,7 +83,13 @@ const TOOL_KINDS: &[(&str, Kind)] = &[
 
 /// What a planning session may run besides the read-only commands: the board commands that
 /// register the plan, and read-only looks at the repository.
-const PLANNING_PREFIXES: &[&str] = &["rap", "git status", "git log", "git diff", "git show"];
+const PLANNING_PREFIXES: &[&str] = &[
+    crate::brand::COMMAND,
+    "git status",
+    "git log",
+    "git diff",
+    "git show",
+];
 
 /// The command prefixes of the allow-list: `Bash(cargo:*)` allows `cargo`, `Bash(git status:*)`
 /// allows `git status`.

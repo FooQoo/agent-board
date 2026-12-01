@@ -1,12 +1,10 @@
 //! The run state a reader gets for a card: derived from the scheduler's database when the board
 //! runs the card, the stored value otherwise.
 
+use board_core::domain::{Actor, Assignee, NewTask, ProjectId, RunReason, RunState, StateSource};
+use board_core::file_store::FileStore;
+use board_core::rap::RapStore;
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{
-    Actor, Assignee, NewTask, ProjectId, RunReason, RunState, StateSource,
-};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::rap::RapStore;
 use rusqlite::Connection;
 
 struct Fixture {

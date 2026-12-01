@@ -3,8 +3,8 @@
 
 mod common;
 
+use board_core::file_store::FileStore;
 use common::{Running, demo_project, rap};
-use remote_agent_project::file_store::FileStore;
 
 fn project_id(home: &std::path::Path) -> String {
     FileStore::open(&home.join("shared"))

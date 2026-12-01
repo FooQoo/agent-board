@@ -1,6 +1,6 @@
-//! `rap setup remote`: save the ngrok connection settings.
+//! `agboard setup remote`: save the ngrok connection settings.
 //!
-//! Runs the real `rap` binary with `RAP_HOME` in a temporary directory and
+//! Runs the real `agboard` binary with `RAP_HOME` in a temporary directory and
 //! `RAP_KEYCHAIN=none`, so the real keychain is never touched. No server is
 //! started and port 7420 is never used.
 
@@ -13,7 +13,7 @@ const TOKEN: &str = "tok_secret_value_123";
 const FILE: &str = ".internal/monitor-connection.json";
 
 fn rap(home: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("rap").unwrap();
+    let mut cmd = Command::cargo_bin("agboard").unwrap();
     cmd.env("RAP_AUTOSTART", "0")
         .env("RAP_OPEN_BROWSER", "0")
         .env("RAP_KEYCHAIN", "none")

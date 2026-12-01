@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `database_busy` | ほかのコマンドかサーバーが、プロジェクトの書き込みロックを5秒を超えて保持した。 | コマンドをもう一度実行します。続くなら、ロックを保持しているプロセスを探します。[保存と復旧](./concepts/saving-and-recovery.md#ロック)を参照。 |
 | `task_is_draft` | タスクが人の下書きで、エージェントは変更できず、送信も断られる。 | 人にWeb画面で下書きを確定してもらい、その間はほかのタスクを進めます。`TASK.md`は編集しません。 |
-| `task_in_backlog` | タスクがバックログにあり、エージェントは動かすことも実行することもできない。 | そのままにします。着手は送信のあとです。送るのは人（`rap mv <id> todo --actor human`）か、ユーザーに指示されたエージェントです。ほかのタスクを進めます。 |
+| `task_in_backlog` | タスクがバックログにあり、エージェントは動かすことも実行することもできない。 | そのままにします。着手は送信のあとです。送るのは人（`agboard mv <id> todo --actor human`）か、ユーザーに指示されたエージェントです。ほかのタスクを進めます。 |
 | `send_with_open_questions` | 計画に未回答の質問があるため、人の送信を断った。 | 示された質問に答えるか、`--force`（CLI）または`ack: true`（API）で確認して送ります。 |
 | `epic_is_draft` | エピックが下書きで、CLIはその詳細や作業順序を変更できない。 | 人が保存か破棄をするまで待つか、確定を頼みます。`epic attachment`と所属の変更は使えます。`EPIC.md`は編集しません。 |
 | `task_is_done` | タスクがDoneで、エージェントは変更できない。 | 人に再開してもらいます。 |
@@ -33,12 +33,12 @@
 
 | 症状 | 原因 | 対処 |
 | --- | --- | --- |
-| `already_serving` | 同じデータ領域で別の`serve`が動いている。 | そちらを使うか、先に止めます。自動で起動したサーバーなら、`rap serve -d`で動かし続けられます。 |
+| `already_serving` | 同じデータ領域で別の`serve`が動いている。 | そちらを使うか、先に止めます。自動で起動したサーバーなら、`agboard serve -d`で動かし続けられます。 |
 | `port_in_use` | `serve`に指定したポートが使われている。理由に、別のRemote Agent Projectのサーバーか別のプログラムかが出る。 | `--port`でほかのポートを選びます。7420は通常の利用のために空けておき、テストでは別のポートかポート0を使います。 |
-| `local_network_denied` | OSやサンドボックスが、`rap`に`127.0.0.1`を使わせない。 | Codexでは`rap setup`を実行します。それ以外では、サンドボックスの外でコマンドを実行します。 |
-| `message ask`・`message wait`・Hookの`board_unavailable` | 自動起動が無効、サーバーを起動できない、`serve.json`のサーバーが応えない、接続に失敗した、のどれか。技術的な失敗で、回答ではない。 | 理由を読みます。`serve.log`が示されていればそのファイルを、pidが示されていれば`rap stop`を実行します。保存済みの質問は`message wait <question-id>`で待ち直します。 |
-| テストが7420でサーバーを起動する | テストが`RAP_AUTOSTART=0`を付けずに`rap`を実行している。 | `RAP_AUTOSTART=0`を付けます。自動起動そのものの試験では`RAP_AUTOSTART_PORT=0`を付けます。 |
-| テストがブラウザーのウィンドウを開く | 自動起動を有効にしたまま、`RAP_OPEN_BROWSER=0`を付けずに`rap`を実行している。 | `RAP_OPEN_BROWSER=0`を付けます。開く処理の試験では、代わりに`RAP_BROWSER_OPENER`をアドレスを記録するスクリプトに向けます。 |
+| `local_network_denied` | OSやサンドボックスが、`agboard`に`127.0.0.1`を使わせない。 | Codexでは`agboard setup`を実行します。それ以外では、サンドボックスの外でコマンドを実行します。 |
+| `message ask`・`message wait`・Hookの`board_unavailable` | 自動起動が無効、サーバーを起動できない、`serve.json`のサーバーが応えない、接続に失敗した、のどれか。技術的な失敗で、回答ではない。 | 理由を読みます。`serve.log`が示されていればそのファイルを、pidが示されていれば`agboard stop`を実行します。保存済みの質問は`message wait <question-id>`で待ち直します。 |
+| テストが7420でサーバーを起動する | テストが`RAP_AUTOSTART=0`を付けずに`agboard`を実行している。 | `RAP_AUTOSTART=0`を付けます。自動起動そのものの試験では`RAP_AUTOSTART_PORT=0`を付けます。 |
+| テストがブラウザーのウィンドウを開く | 自動起動を有効にしたまま、`RAP_OPEN_BROWSER=0`を付けずに`agboard`を実行している。 | `RAP_OPEN_BROWSER=0`を付けます。開く処理の試験では、代わりに`RAP_BROWSER_OPENER`をアドレスを記録するスクリプトに向けます。 |
 | 自動のサーバーがカンバンを開かなかった | 待つ時間のうちにカンバンのページがつながった、または開く処理が無効になっている。 | `serve.log`を読みます。`Opened …`、理由つきの`Did not open …`、`Could not open …`のどれかが書かれています。[カンバンを開く](./concepts/server-and-ui.md#opening-the-board)を参照。 |
 | `cursor_invalid` | cursorの形式が誤っている、または別のプロジェクトのもの。 | 同じプロジェクトの`snapshot`から新しい`cursor`を取ります。 |
 | `message ask`や`message wait`が終了コード5で終わる | すべての質問に回答が付く前に`--timeout`が過ぎた。質問は未回答のまま残る。 | `message wait <question-id>`をもう一度実行します。 |
@@ -49,14 +49,14 @@
 | --- | --- | --- |
 | `context_too_large`の`RAP_ERROR` | 進行表が256 KiBを超える。 | 完了したタスクを整理したり作業を分割したりして、進行表のサイズを減らします。有効な表を取得できるまで、カンバンに依存する変更はしません。 |
 | `folder_unbound`の`RAP_ERROR` | フォルダが紐付いていない。 | フォルダをプロジェクトに紐付けるか、プロジェクトを明示します。 |
-| Hookが動かない | Hookが登録されていない、または`rap`が`PATH`にない。 | [エージェントを設定する](../guide/delegate/agents.md#set-up-your-agents)を見て、`command -v rap`を確かめます。 |
+| Hookが動かない | Hookが登録されていない、または`agboard`が`PATH`にない。 | [エージェントを設定する](../guide/delegate/agents.md#set-up-your-agents)を見て、`command -v agboard`を確かめます。 |
 
 ## ビルドとテスト
 
 | 症状 | 原因 | 対処 |
 | --- | --- | --- |
 | `cargo build`が`Run "pnpm --dir web build" first.`で止まる | RustのビルドはWeb画面を埋め込むが、画面がビルドされていない。 | `pnpm --dir web install`と`pnpm --dir web build`を実行してから、もう一度ビルドします。 |
-| 変更がHook経由で反映されない | Hookは作業ツリーではなく、インストール済みの`rap`を実行する。 | `cargo install --path . --locked --force`で入れ直します。[開発環境のセットアップ](./getting-started/setup.md#ソースからインストール)を参照。 |
+| 変更がHook経由で反映されない | Hookは作業ツリーではなく、インストール済みの`agboard`を実行する。 | `cargo install --path . --locked --force`で入れ直します。[開発環境のセットアップ](./getting-started/setup.md#ソースからインストール)を参照。 |
 | テストがポート7420を使った、または自分のカンバンに触れた | テストが既定のポートやデータ領域を使った。 | テストは`RAP_HOME`を一時ディレクトリにし、空いているポートかポート0を使います。 |
 | テストの時刻がマシンごとに違う | テストがマシンのタイムゾーンを読んでいる。 | `src/clock.rs`のように、タイムゾーンを引数に取る関数を通して整形します。Webのテストはすでに UTC に固定されています。 |
 | `pnpm --dir docs build`がリンク切れを報告する | ページが移動した、または見出しが変わった。 | リンクを直します。リンク切れがあるとビルドは失敗します。 |

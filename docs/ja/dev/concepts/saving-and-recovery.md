@@ -51,7 +51,7 @@
 
 ## 形式のバージョンとdraftの値
 
-`task.json`は`formatVersion: 3`を宣言する必要があります。バックログを使う`epic.json`は`formatVersion: 2`で、ほかのエピックのファイルは`formatVersion: 1`のままです。どちらも読めます。ほかのバージョン（バージョン1・2の`task.json`を含む）は`format_unsupported`で、メッセージは「Only formatVersion 3 is supported」と伝えます。以前のバージョンの`rap`はバージョン2のファイルを読めません。
+`task.json`は`formatVersion: 3`を宣言する必要があります。バックログを使う`epic.json`は`formatVersion: 2`で、ほかのエピックのファイルは`formatVersion: 1`のままです。どちらも読めます。ほかのバージョン（バージョン1・2の`task.json`を含む）は`format_unsupported`で、メッセージは「Only formatVersion 3 is supported」と伝えます。以前のバージョンの`agboard`はバージョン2のファイルを読めません。
 
 `draft`は`null`または`"human"`です。`draft: "ai"`は有効な値ではなく、その`task.json`・`epic.json`は、ほかの不正なファイルと同じく解析に失敗します。`problems`に報告され、カンバンからは除かれ、書き換えられません。プロジェクトのほかの部分には影響しません。
 
@@ -106,7 +106,7 @@ Remote Agent Projectは、不正なファイルを自動修正しません。問
 | `serve`が動いていない、`serve.json`が古い、通知が失われた | CLIは成功し、保存を保つ。変更はOSのイベントか、サーバーの起動時に取り込まれる。 |
 | **今すぐ実行**で起動したプロバイダーのプロセスが動いているあいだに`serve`が再起動した | スケジューラーは子プロセスのpidとフィンガープリント（pidとプロセスの開始時刻。Linuxでは`/proc`、それ以外では`ps`から読みます）を記録しています。再起動後の最初の巡回で、まだ一致するプロセスは停止し（割り込み、5秒の猶予、そのあと強制終了。プロセスグループ全体が対象です）、試行をやり直します。ログファイルから保存したセッションIDにより、やり直しは同じセッションを再開します。フィンガープリントと一致しなくなったpidは別のプロセスのものなので、シグナルを送りません。古いプロセスが消えるまでカードは枠を持ち続けるので、2回起動されることはありません。止められないプロセスは試行を`unknown`のままにし、次の巡回で再試行します。 |
 | `serve`が異常終了して`serve.json`が残った | CLIの通知が接続に失敗して無視される。次の`serve`がファイルを上書きする。サーバーが要るコマンドは、pidがいないか`lifecycle.lock`が空いているので、新しく起動する。 |
-| `serve.json`のpidが生きていて`lifecycle.lock`を持つが応えない | サーバーが要るコマンドは最大10秒待ち、pidと`rap stop`を示した`board_unavailable`で失敗する。二つ目のサーバーは起動しない。 |
+| `serve.json`のpidが生きていて`lifecycle.lock`を持つが応えない | サーバーが要るコマンドは最大10秒待ち、pidと`agboard stop`を示した`board_unavailable`で失敗する。二つ目のサーバーは起動しない。 |
 | 自動のサーバーが起動できない | コマンドは`serve.log`を示した`board_unavailable`か、`local_network_denied`・`port_in_use`で失敗する。何も保存していない。 |
 | 監視を登録できない | `serve`がエラーで終了する。 |
 | 稼働中に監視がエラーを報告した | すべてのプロジェクトを読み直し、エラーをログに残す。 |

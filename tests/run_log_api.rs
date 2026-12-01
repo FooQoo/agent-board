@@ -5,12 +5,12 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::sync::mpsc;
 
+use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::file_store::watch::WatchMode;
+use board_core::rap::runlog::{LogEvent, LogProvider, LogTail};
+use board_core::server::{self, ServeConfig};
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::watch::WatchMode;
-use remote_agent_project::rap::runlog::{LogEvent, LogProvider, LogTail};
-use remote_agent_project::server::{self, ServeConfig};
 use rusqlite::Connection;
 use serde_json::Value;
 use tokio::sync::oneshot;
@@ -681,7 +681,7 @@ fn a_card_that_never_ran_has_an_empty_log() {
 fn notes_and_acp_logs_keep_working_in_every_run() {
     let board = Board::start();
     let acp = [
-        remote_agent_project::rap::runlog::ACP_LOG_MARKER,
+        board_core::rap::runlog::ACP_LOG_MARKER,
         r#"{"jsonrpc":"2.0","id":1,"method":"session/prompt","params":{}}"#,
         r#"{"jsonrpc":"2.0","method":"session/update","params":{"update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"done"}}}}"#,
         r#"{"jsonrpc":"2.0","id":1,"result":{"stopReason":"end_turn"}}"#,
@@ -702,7 +702,7 @@ fn notes_and_acp_logs_keep_working_in_every_run() {
         .unwrap();
     let dir = board.home.path().join("rap-logs");
     let output = dir.join(format!("attempt-{attempt}.jsonl"));
-    remote_agent_project::rap::runlog::record_note(
+    board_core::rap::runlog::record_note(
         &dir,
         attempt,
         &output,

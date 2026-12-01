@@ -39,7 +39,7 @@ pub fn auto_approve_args(provider: &ExternalProvider) -> Vec<String> {
         .collect()
 }
 
-/// The sentence that reports `args` for the run log, the settings screen, and `rap setup`.
+/// The sentence that reports `args` for the run log, the settings screen, and `agboard setup`.
 pub fn auto_approve_message(label: &str, args: &[String]) -> String {
     format!(
         "{label} is registered with {}, which approves every action without asking. The board does not add this and does not check it; it is your choice and your responsibility.",
@@ -48,7 +48,7 @@ pub fn auto_approve_message(label: &str, args: &[String]) -> String {
 }
 
 /// The warning of each registered provider of the data area `data_dir` that has an argument
-/// approving everything, as a sentence for `rap setup`.
+/// approving everything, as a sentence for `agboard setup`.
 pub fn warnings_in(data_dir: &std::path::Path) -> Vec<String> {
     super::registered(data_dir)
         .iter()

@@ -1,12 +1,12 @@
-//! `rap epic assign`: giving the open cards of an epic to another agent in one go. A person's
+//! `agboard epic assign`: giving the open cards of an epic to another agent in one go. A person's
 //! command: it needs a terminal, so a connected agent is refused and nothing changes. Every test
 //! runs the real binary against a temporary data area.
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::file_store::model::{NewEpic, TaskView};
+use board_core::file_store::validate::EpicId;
 use chrono::{DateTime, TimeZone, Utc};
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::model::{NewEpic, TaskView};
-use remote_agent_project::file_store::validate::EpicId;
 use serde_json::Value;
 
 fn t0() -> DateTime<Utc> {
@@ -57,7 +57,7 @@ fn fx() -> Fx {
         .register_agent(
             &fx.project,
             "Other",
-            remote_agent_project::file_store::AgentRoles::NONE,
+            board_core::file_store::AgentRoles::NONE,
             None,
             t0(),
         )
@@ -141,7 +141,7 @@ impl Fx {
     }
 
     fn command(&self, args: &[&str]) -> std::process::Command {
-        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_rap"));
+        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_agboard"));
         command
             .env("RAP_AUTOSTART", "0")
             .env("RAP_OPEN_BROWSER", "0")

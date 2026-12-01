@@ -2,13 +2,13 @@
 //!
 //! One window per project: `start` and `end` as `HH:MM` in the machine's local time, and it may
 //! cross midnight (23:00 to 08:00). The resolution is pure, takes the current time as an argument,
-//! and is used by every reader (the refusal, `rap mode`, the progress table, the board):
+//! and is used by every reader (the refusal, `agboard mode`, the progress table, the board):
 //!
 //! - A manual mode wins while it is set.
 //! - A manual change made while a window was active holds until that window ends; then the
 //!   schedule takes over again.
 //! - A manual change made outside a window holds until the next window starts; then the schedule
-//!   takes over (with no window it holds until changed). `rap mode auto` clears it at any time.
+//!   takes over (with no window it holds until changed). `agboard mode auto` clears it at any time.
 //! - With no manual mode, the window means sleep and everything else means sparring.
 
 use chrono::{DateTime, Duration, NaiveTime, TimeZone, Utc};

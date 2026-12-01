@@ -1,4 +1,4 @@
-import { mainOrigin } from './rap';
+import { mainOrigin } from './agboard';
 
 export type Locale = 'en' | 'ja';
 export type Mode = 'light' | 'dark';

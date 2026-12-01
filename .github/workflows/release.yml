@@ -105,9 +105,9 @@ jobs:
       - name: Build the binary
         run: cargo build --release --locked --target "${{ matrix.target }}"
       - name: Strip before any signing
-        run: strip -x "target/${{ matrix.target }}/release/rap"
+        run: strip -x "target/${{ matrix.target }}/release/agboard"
       - name: Package
-        run: scripts/release/package.sh "${{ matrix.target }}" "target/${{ matrix.target }}/release/rap" dist
+        run: scripts/release/package.sh "${{ matrix.target }}" "target/${{ matrix.target }}/release/agboard" dist
       - name: Verify the archive
         env:
           VERIFY_PORT: "9040"
@@ -181,7 +181,7 @@ jobs:
           PY
           scripts/release/verify-artifact.sh "candidate/rap-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz" "${{ matrix.target }}"
           mkdir -p work evidence
-          tar -xzf "candidate/rap-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz" -C work rap
+          tar -xzf "candidate/rap-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz" -C work agboard
       - name: Create the temporary signing keychain
         env:
           MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
@@ -209,8 +209,8 @@ jobs:
           archive="evidence/rap-${{ needs.version.outputs.version }}-${{ matrix.target }}.tar.gz"
           scripts/release/verify-artifact.sh "$archive" "${{ matrix.target }}"
           mkdir unpacked
-          tar -xzf "$archive" -C unpacked rap
-          scripts/release/verify-signature.sh unpacked/rap "${{ matrix.target }}"
+          tar -xzf "$archive" -C unpacked agboard
+          scripts/release/verify-signature.sh unpacked/agboard "${{ matrix.target }}"
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: signed-${{ matrix.target }}

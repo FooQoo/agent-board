@@ -4,7 +4,7 @@
 
 ## 進行表
 
-`rap progress --json`とHookは、同じ表を返します。
+`agboard progress --json`とHookは、同じ表を返します。
 
 ```json
 {
@@ -53,22 +53,22 @@
 - 各タスクには割り当て先のバージョンを示す`plannedVersion`が付きます。割り当てがなければ省かれます。`progress --version VERSION`、`--release-version`、`--unplanned`（hookには付きません）を付けると、`epics`・`unassigned`・`nextTasks`・`finalResultMissing`・`awaitingAnswer`・`done`を1つのバージョンのタスクに絞ります。絞り込みは隠すだけです。着手できるかどうかはカンバン全体で先に決めるため、前のタスクが隠れても`nextTasks`にタスクが加わることはなく、絞り込みに合う着手可能なタスクの先頭3件が入ります。タスクがなくなったエピックは省かれ、`requests`・`answers`・`epicsToClose`・`reminders`は絞り込みません。
 - `nextTasks`は常に含まれ、今すぐ着手できるAI担当のタスクを最大3件並べます。各要素は`{ "id", "title", "epicId", "taskPath", "agentStatus", "why" }`で、エピックのないタスクの`epicId`は`null`、`agentStatus`は`idle`・`running`・`paused`のどれかです。`why`は安定した値で、DoingのRunningのAI担当のタスクで30分（`STALE_RUNNING_MINUTES`）履歴が増えていないものは`stalled`、IdleまたはPausedのDoingのタスクで未回答の質問を待っていないものは`resume`（回答のあとの再開。自動再開があるのでまれです）、Idleの未着手タスクは`next_in_epic`です。`stalled`が先、次にそのほかのDoing、最後に未着手で、それぞれの中は進行表の順（エピックは表の順、エピック内は`waves`の順、エピックのないタスクは最後）です。バックログのタスク、人の下書き、回答待（`awaitingAnswer`が真）のタスクと、止まっていないRunningのタスク、人が担当のタスク、Doneやアーカイブのタスクも載らず、該当がなければ空配列です。同じエピックの前のウェーブに、アーカイブされておらずDoneでないタスクが残っている間は、その未着手のタスクは載りません。同じウェーブのタスクはまとめて載ります。それ以外の依存関係は`EPIC.md`の文章で書かれ、評価されないため、エージェントは着手前にエピックの文書を読みます。
 - `progress`と`hook`に`--include-awaiting-answer`と`--include-done COUNT`を付けると、表に`awaitingAnswer`配列と`done`配列が加わります。`awaitingAnswer`は、`awaitingAnswer`の印が真のAI担当の未着手・進行中のタスクをID順に並べ（待っているタスクはここだけに載り、エピックのグループにも`nextTasks`にも載りません）、それぞれに、IDが最も小さい未回答の質問を200文字までにした`question`が付きます。`done`は直近に完了したタスクを新しい順に`COUNT`件並べ、対象は未着手または進行中のタスクがまだあるエピックに限ります。オプションがなければどちらのフィールドもありません。
-- 進行表、`show`、`ls`、snapshot、hookのsnapshotのタスクはすべて、`openQuestionIds`と`pendingRequestId`・`pendingReason`・`pendingChoices`の隣に真偽値`awaitingAnswer`を持ちます。担当者やレーンを問わず、待っているタスクなら真で、`agentStatus`（`idle`・`running`・`paused`）を置き換えることはありません。`rap ls --awaiting-answer`は待っているタスクだけを一覧にし、`ls --state`が取るのは`idle`・`running`・`paused`です。
+- 進行表、`show`、`ls`、snapshot、hookのsnapshotのタスクはすべて、`openQuestionIds`と`pendingRequestId`・`pendingReason`・`pendingChoices`の隣に真偽値`awaitingAnswer`を持ちます。担当者やレーンを問わず、待っているタスクなら真で、`agentStatus`（`idle`・`running`・`paused`）を置き換えることはありません。`agboard ls --awaiting-answer`は待っているタスクだけを一覧にし、`ls --state`が取るのは`idle`・`running`・`paused`です。
 - 人が質問に回答し、まだどのエージェントも回答を受け取っていない（`reply`に`acceptedAt`がない）とき、表に`answers`配列がID順で加わります。各要素は`{"id":"Q-12","title":"…","tasks":[21,22],"choiceId":"keep","choiceLabel":"Keep","text":null,"answeredAt":"2026-11-17T09:00:00Z"}`に、人が添えた画像の絶対パス`imagePaths`（なければ省略）を加えた形で、`title`は依頼のタイトルと同じ規則、`tasks`はその質問を参照しているアーカイブされていないタスク、`choiceId`・`choiceLabel`・`text`は該当する部分がなければ`null`です。選択肢のある質問にメモだけで答えた場合は、`choiceId`と`choiceLabel`が`null`で`text`が設定されます。該当する回答がなければフィールドはありません。エージェントは`message show`で全文を読み、`message accept`で受け取ります。
 - 人からの依頼が未処理（受理も取り下げもされていない）のとき、表に`requests`配列がID順で加わります。各要素は`{"id":"Q-3","createdAt":"…","title":"…"}`で、`title`は依頼の最初の空でない行からMarkdownの記号（見出し・リスト・引用の記号、強調、コード、リンク）を除いたプレーンテキストの80文字までです（超える分は`…`で終わります）。未処理の依頼がなければフィールドはありません。エージェントは`message show`で全文を読み、`message accept`で依頼を引き受けます。
 - AIタスクに受け入れ条件が1件以上あり、そのすべてが完了していて、`--final`の成果がないとき、表に`finalResultMissing`配列がID順で加わります。最大5件で、各要素は`{"id":21,"title":"…","taskPath":"…/tasks/21/TASK.md"}`です。タスクが未着手または進行中にあるあいだと、レーンがDoneに変わってから24時間は一覧に残ります。エージェントが成果を書く前に自動Doneが起きても促せるようにするためです。バックログ、人の下書き、人のタスク、アーカイブ済み、条件が不正なタスクは含みません。エージェントは各要素について`result add --final`を記録し、記録すると要素は消えます。何かを止めたり遅らせたりはしません。自動Doneは成果を待ちません。該当するタスクがなければフィールドはありません。
 - `epicsToClose`は、未アーカイブのタスクがすべて Done で、`EPIC.md`の本文に未チェックの`- [ ]`が残るエピック（`BUG`と`ENHANCEMENT`を除く）をID順に並べます。`[{"id":"SPEC-MIGRATION","name":"…","documentPath":"…/epics/SPEC-MIGRATION/EPIC.md"}]`の形で、該当がなければ出力されません。
 - 実行中の AI タスクには`lastActivityAt`（最新の履歴の時刻。履歴がなければ最後の実行状態の変更の時刻）が付きます。`{"id":98,…,"agentStatus":"running","lastActivityAt":"2026-11-20T03:12:00Z"}`のような形です。`--final`の成果がある Doing の AI タスクには`"hasFinalResult": true`が付きます。どちらも該当しなければ出力されません。`stale-running`と`conditions`のルールが読みます。
-- ボードが走らせるタスクには、示す理由があるとき、`show`・`ls`・進捗の表に`runState`が付きます。`{"state": "paused", "reason": "rate_limited", "retryAt": "2026-12-01T14:05:00Z", "startable": false, "source": "scheduler"}`のような形です。同じタスクの`agentStatus`は導き出した状態です。理由の一覧は[導き出した稼働状態](../concepts/tasks-and-states.md#導き出した稼働状態)にあります。`rap ls`と`rap show`は状態のあとに理由を出します（例: `paused: rate_limited until 2026-12-01T14:05:00Z`）。
+- ボードが走らせるタスクには、示す理由があるとき、`show`・`ls`・進捗の表に`runState`が付きます。`{"state": "paused", "reason": "rate_limited", "retryAt": "2026-12-01T14:05:00Z", "startable": false, "source": "scheduler"}`のような形です。同じタスクの`agentStatus`は導き出した状態です。理由の一覧は[導き出した稼働状態](../concepts/tasks-and-states.md#導き出した稼働状態)にあります。`agboard ls`と`agboard show`は状態のあとに理由を出します（例: `paused: rate_limited until 2026-12-01T14:05:00Z`）。
 - Todo または Doing の AI タスクに、まだ届けていない[成果の予定](./files.md#result-plans)があるときは、タスクのエントリーに`resultPlans`が付きます。`[{"id":"RP-2","content":"The working endpoint","condition":"When the endpoint answers its first request","final":false}]`のように、保存済みの成果がない予定（`show`で`deliveredResultVersion`が`null`のもの）だけを予定の順に並べ、`content`と`condition`は300文字までに切ります。全文は`show`で読みます。`result add <id> --plan RP-<n>`で届けると、次の表からその予定が消え、残りが「まだ届けるもの」になります。別のセッションで再開するAIも、`progress`をもう一度呼ぶ（またはフックの出力を読む）だけで同じ一覧を得られ、専用のコマンドは要りません。未届けの予定がないとき、予定のないタスクや読めない予定のタスク、人のタスク、Backlog、Done、アーカイブ済みのタスクでは、このフィールドは出ません。`progress`のテキスト表示では、タスクの下に`undelivered RP-n: … - deliver when: …`の行が1件ずつ出ます。トップレベルではなくタスクエントリーのフィールドなので、nudgeルールは要りません。着手・再開時に読むことはスキル（`planning`、`results`、`work-loop`）が指示します。
-- `reminders`は、この表だけを読む[忘れごとのルール](../concepts/agents.md#nudge-rules)が見つけたことの一覧です。`[{"rule":"final-result","kind":"definite","text":"Task #21 has all conditions met but no final result: record rap result add 21 --final ...","taskId":21}]`のような形です。`rule`はルールのID、`kind`はルールが確かめた違反なら`definite`、エージェントが判断すべきことなら`check`、`text`はリマインダーの本文です。`taskId`、`messageId`、`epicId`は、リマインダーがそれらに関するときだけ付きます。並びは登録簿の順です。Hookは作業中に表を渡すので、コマンドを実行しなくてもリマインダーがエージェントに届きます。リマインダーがなければフィールドはありません。既存のフィールドは変わりません。
+- `reminders`は、この表だけを読む[忘れごとのルール](../concepts/agents.md#nudge-rules)が見つけたことの一覧です。`[{"rule":"final-result","kind":"definite","text":"Task #21 has all conditions met but no final result: record agboard result add 21 --final ...","taskId":21}]`のような形です。`rule`はルールのID、`kind`はルールが確かめた違反なら`definite`、エージェントが判断すべきことなら`check`、`text`はリマインダーの本文です。`taskId`、`messageId`、`epicId`は、リマインダーがそれらに関するときだけ付きます。並びは登録簿の順です。Hookは作業中に表を渡すので、コマンドを実行しなくてもリマインダーがエージェントに届きます。リマインダーがなければフィールドはありません。既存のフィールドは変わりません。
 - 本文も履歴もありません。エージェントは、必要な`documentPath`と`taskPath`のファイルを読みます。
 - `cursor`は、プロジェクトとその内容のversionを表す`f1:<ProjectId>:<version>`です。
-- `locale`は、設定画面で選んだ言語で、エージェントが返答する言語の短い手がかりです。サーバーを介さず`<データ領域>/.internal/preferences.json`から読み、保存した言語が英語以外のとき（現在は`"ja"`）だけ含まれます。英語のとき、言語が保存されていないとき、ファイルがないか不正なときはフィールドがないため、既存の読み手には影響しません。`rap progress`のテキスト形式には表示しません。
+- `locale`は、設定画面で選んだ言語で、エージェントが返答する言語の短い手がかりです。サーバーを介さず`<データ領域>/.internal/preferences.json`から読み、保存した言語が英語以外のとき（現在は`"ja"`）だけ含まれます。英語のとき、言語が保存されていないとき、ファイルがないか不正なときはフィールドがないため、既存の読み手には影響しません。`agboard progress`のテキスト形式には表示しません。
 - パスはローカルのCLIとHookの出力にだけ現れ、リモート向けのJSONには出ません。
 - 以前の`planPath`は出力されなくなりました。[データとバックアップ](../../guide/operations/data.md)のEPIC.mdへの移行の節を参照してください。
 
-プロジェクトがスリープモードや壁打ちモードのあいだ、進行表には`"mode": "sleep"`か`"mode": "brainstorm"`も入ります。既定の組手では、このキーはありません。エージェントは`mode`がなければ組手として読みます。モードはプロジェクトごとに、共有のプロジェクトファイルではなくデータ領域（`.internal/modes.json`）に保存され、`rap mode`と`rap progress`はサーバーなしで読みます。[スリープモード](../concepts/agents.md#sleep-mode)を参照してください。
+プロジェクトがスリープモードや壁打ちモードのあいだ、進行表には`"mode": "sleep"`か`"mode": "brainstorm"`も入ります。既定の組手では、このキーはありません。エージェントは`mode`がなければ組手として読みます。モードはプロジェクトごとに、共有のプロジェクトファイルではなくデータ領域（`.internal/modes.json`）に保存され、`agboard mode`と`agboard progress`はサーバーなしで読みます。[スリープモード](../concepts/agents.md#sleep-mode)を参照してください。
 
 スリープのあいだ、表は`modeSource`（`manual`か`schedule`）と、毎日の時間帯がスリープにしているときの`modeUntil`（時間帯の終わり、UTC）も持ちます。3つとも、組手では出ません。時間帯と、手動のモードによる上書きは[スリープモード](../concepts/agents.md#sleep-mode)にあります。
 
@@ -76,13 +76,13 @@
 
 ## Hookの出力
 
-`rap hook --agent claude|codex`は、エージェント向けにJSONを出力します。
+`agboard hook --agent claude|codex`は、エージェント向けにJSONを出力します。
 
 ```json
 { "hookSpecificOutput": { "hookEventName": "PostToolUse", "additionalContext": "RAP_PROGRESS\n{…}" } }
 ```
 
-- **ノート。** セッションの担当エージェントが実行しているカードに利用者がノートを送り、ライブのメッセージがセッションに届かなかったときは、Hookは進行表のあと（進行表に新しい内容がなければ`RAP_NOTES`だけ）に`RAP_NOTES`とJSON本文`{"notes": [{"id", "taskId", "text", "attachments"}], "instruction"}`を付けます。古い順で、`attachments`はノートに添えた画像のパスです。ノートは付けるときに方法`hook`で配達済みになるので、1回だけ表示されます。ほかの方法で配達済みのノート、実行中でないカードのノート、接続のないセッションには何も付きません。エージェントは`rap message ack`でノートを確認済みにします。
+- **ノート。** セッションの担当エージェントが実行しているカードに利用者がノートを送り、ライブのメッセージがセッションに届かなかったときは、Hookは進行表のあと（進行表に新しい内容がなければ`RAP_NOTES`だけ）に`RAP_NOTES`とJSON本文`{"notes": [{"id", "taskId", "text", "attachments"}], "instruction"}`を付けます。古い順で、`attachments`はノートに添えた画像のパスです。ノートは付けるときに方法`hook`で配達済みになるので、1回だけ表示されます。ほかの方法で配達済みのノート、実行中でないカードのノート、接続のないセッションには何も付きません。エージェントは`agboard message ack`でノートを確認済みにします。
 - `additionalContext`には、成功時は`RAP_PROGRESS`と進行表のJSONが入ります。失敗時は`RAP_ERROR`に続き、`code`と理由、カンバンに依存する変更を止めるよう促す注意文が入ります。
 - `RAP_ERROR`のコード: `bound_project_missing`・`project_not_found`・`board_unavailable`・`context_too_large`・`invalid_hook_input`（JSONが不正、または`cwd`が文字列でない、絶対パスでない）・`hook_cwd_unavailable`（`cwd`が存在しない、または読めない）。`folder_unbound`は、Hookの出力ではなくなりました。
 - **静かなスキップ。** フォルダの登録情報が正常で、`cwd`が読め、一致する登録がないとき、Hookはstdoutにもstderrにも出力せず、終了コード0で終わります。そのため、GlobalのHookが、プロジェクトのないフォルダでの作業を妨げることはありません。[Hookのスキップとエラー](../concepts/agents.md#hookのスキップとエラー)を参照してください。
@@ -92,11 +92,11 @@
 
 ## スナップショット
 
-`rap snapshot --json`は、プロジェクトのスナップショットを返します。`fetchedAt`・`project`・`version`・`cursor`・`epics`・`tasks`（それぞれ全履歴を持つ）・`nextTaskId`・`problems`です。
+`agboard snapshot --json`は、プロジェクトのスナップショットを返します。`fetchedAt`・`project`・`version`・`cursor`・`epics`・`tasks`（それぞれ全履歴を持つ）・`nextTaskId`・`problems`です。
 
 ## open
 
-`rap open --json`は、サーバーが動いていなければ起動し（`RAP_AUTOSTART=0`のときを除く）、登録されたプロジェクトか指定したプロジェクトのカンバンを開いて、オブジェクトを一つ出します。
+`agboard open --json`は、サーバーが動いていなければ起動し（`RAP_AUTOSTART=0`のときを除く）、登録されたプロジェクトか指定したプロジェクトのカンバンを開いて、オブジェクトを一つ出します。
 
 ```json
 {"url":"http://127.0.0.1:7420/?project=<id>","projectId":"<id>","opened":true}
@@ -106,7 +106,7 @@
 
 ## remote
 
-`rap --project <name> show remote --json`は、動いているサーバーにngrok接続を問い合わせ、`ready`のときにオブジェクトを一つ出します。保存済みの設定も同じオブジェクトに入ります。
+`agboard --project <name> show remote --json`は、動いているサーバーにngrok接続を問い合わせ、`ready`のときにオブジェクトを一つ出します。保存済みの設定も同じオブジェクトに入ります。
 
 ```json
 {"status":"ready","url":"https://<name>.ngrok-free.app/?project=<id>","entrance":"https://<name>.ngrok-free.app","passcode":"2418","project":{"id":"<id>","name":"<name>"},"enabled":true,"domain":"example.ngrok-free.dev","tokenSaved":true,"keychainAvailable":true}
@@ -116,7 +116,7 @@
 
 それ以外のときは、標準出力には何も出さず、終了コード1と`remote_unavailable`で終わります。サーバーが動いていないか、接続が`ready`ではない場合です。エラーにはアドレスも合言葉も含まれません。サーバーはこの情報をローカルのアドレスにだけ返すので、合言葉はこのコンピューターの前にいる人にだけ届き、トンネルは通りません。[エラーコード](./errors.md#サーバーと待機)を参照してください。
 
-`--project`を付けない`rap show remote --json`は、接続が止まっていても失敗せず、合言葉もプロジェクトのアドレスも出しません。
+`--project`を付けない`agboard show remote --json`は、接続が止まっていても失敗せず、合言葉もプロジェクトのアドレスも出しません。
 
 ```json
 {"enabled":true,"domain":"example.ngrok-free.dev","tokenSaved":false,"keychainAvailable":true,"status":"ready","entrance":"https://<name>.ngrok-free.dev"}
@@ -124,11 +124,11 @@
 
 `status`は、サーバーが動いていなければ`no_server`、サーバーが応えなければ`unknown`です。それ以外は接続の状態（`ready`、`disabled`、`starting`、`reconnecting`、`failed`など）です。`entrance`は接続が`ready`のときだけアドレスで、それ以外は`null`です。ngrokのトークンは出力に含まれません。`tokenSaved`は、OSのキーチェーンにトークンがあるかどうかを示します。
 
-`rap setup remote --domain … --enabled … --token-stdin --json`は、保存した設定を同じ4つのフィールド（`enabled`、`domain`、`tokenSaved`、`keychainAvailable`）で出力し、`saved: true`と、設定は次に接続を開始するときから使われることを伝える`note`を加えます。保存でproviderをTailscaleにしたときは、`tailscale`オブジェクト（`{ "status": "ready" | "not_installed" | "not_logged_in" | "https_disabled", "domain": string | null }`）も加わります。これは案内のための確認で、保存を失敗させることはありません。
+`agboard setup remote --domain … --enabled … --token-stdin --json`は、保存した設定を同じ4つのフィールド（`enabled`、`domain`、`tokenSaved`、`keychainAvailable`）で出力し、`saved: true`と、設定は次に接続を開始するときから使われることを伝える`note`を加えます。保存でproviderをTailscaleにしたときは、`tailscale`オブジェクト（`{ "status": "ready" | "not_installed" | "not_logged_in" | "https_disabled", "domain": string | null }`）も加わります。これは案内のための確認で、保存を失敗させることはありません。
 
 ## messageのイベント
 
-`rap message ask --actor ai --questions-json <json|-> [--task <id>]…`は、次の形を受け取ります。
+`agboard message ask --actor ai --questions-json <json|-> [--task <id>]…`は、次の形を受け取ります。
 
 ```json
 {

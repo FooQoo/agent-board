@@ -1,7 +1,7 @@
-use remote_agent_project::domain::{
+use board_core::domain::{
     normalize_and_validate_description, validate_board_name, validate_reason, validate_title,
 };
-use remote_agent_project::error::CliError;
+use board_core::error::CliError;
 
 fn invalid(field: &str, reason: &str) -> CliError {
     CliError::InvalidValue {

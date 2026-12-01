@@ -97,7 +97,7 @@ impl AutostartLock {
                 Err(TryLockError::WouldBlock) => {
                     return Err(CliError::BoardUnavailable {
                         reason: format!(
-                            "Another rap command was still starting the server after {} seconds. Try again.",
+                            "Another agboard command was still starting the server after {} seconds. Try again.",
                             wait.as_secs()
                         ),
                     });

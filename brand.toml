@@ -14,9 +14,9 @@ name = "Remote Agent Project"
 # The short name under the app icon on a phone's Home Screen.
 short_name = "RAP"
 # The command and the binary.
-command = "rap"
+command = "agboard"
 # The Cargo package.
-crate = "remote-agent-project"
+crate = "agent-board"
 # A lowercase identifier for names inside the product: browser storage keys, meta tags,
 # cookies, branch names, and the folder of notes in a worktree.
 id = "rap"

@@ -1,4 +1,4 @@
-//! Our own ACP agents: `rap acp codex` and `rap acp claude`, hidden subcommands of the `rap`
+//! Our own ACP agents: `agboard acp codex` and `agboard acp claude`, hidden subcommands of the `agboard`
 //! binary. Each speaks the Agent Client Protocol on its stdio, built on the
 //! `agent-client-protocol` crate's agent side, and drives the provider's own CLI through the
 //! interface that CLI already offers: `codex app-server --listen stdio://` (JSON-RPC) and
@@ -31,7 +31,7 @@ use std::ffi::OsString;
 pub(crate) use self::codex::FLAGS_VARIABLE as CODEX_FLAGS;
 pub(crate) use self::server::{Adapter, serve};
 
-/// Run `rap acp <provider>` when `args` (the whole command line) ask for it; `None` for any
+/// Run `agboard acp <provider>` when `args` (the whole command line) ask for it; `None` for any
 /// other command. It needs no data area: the agent never reads or writes the board. A CLI that
 /// is not installed is not found here: opening the session fails with a message that names it,
 /// which the board's client puts in the run log.
@@ -44,7 +44,7 @@ pub fn run_from_args(args: &[OsString]) -> Option<i32> {
         Some("codex") => (&codex::ADAPTER, "codex"),
         Some("claude") => (&claude::ADAPTER, "claude"),
         _ => {
-            eprintln!("usage: rap acp <codex|claude>");
+            eprintln!("usage: agboard acp <codex|claude>");
             return Some(2);
         }
     };
@@ -55,11 +55,11 @@ pub fn run_from_args(args: &[OsString]) -> Option<i32> {
     Some(match result {
         Ok(Ok(())) => 0,
         Ok(Err(error)) => {
-            eprintln!("rap acp {program}: {error}");
+            eprintln!("agboard acp {program}: {error}");
             1
         }
         Err(error) => {
-            eprintln!("rap acp {program}: {error}");
+            eprintln!("agboard acp {program}: {error}");
             1
         }
     })

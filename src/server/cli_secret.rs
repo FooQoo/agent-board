@@ -1,4 +1,4 @@
-//! The secret that lets the `rap` command on this computer make the few board writes only the
+//! The secret that lets the `agboard` command on this computer make the few board writes only the
 //! server can do, such as starting the planning of a request (`message send --plan`).
 //!
 //! Each `serve` makes a new secret, keeps it in memory, and writes it to `cli-secret` in the

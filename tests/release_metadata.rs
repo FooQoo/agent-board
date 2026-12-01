@@ -60,15 +60,15 @@ fn write_plugin(root: &Path, version: &str) {
     for (path, text) in [
         (
             plugin.join(".codex-plugin/plugin.json"),
-            format!(r#"{{"name":"rap","version":"{version}"}}"#),
+            format!(r#"{{"name":"agboard","version":"{version}"}}"#),
         ),
         (
             plugin.join(".claude-plugin/plugin.json"),
-            format!(r#"{{"name":"rap","version":"{version}"}}"#),
+            format!(r#"{{"name":"agboard","version":"{version}"}}"#),
         ),
         (
             root.join(".claude-plugin/marketplace.json"),
-            format!(r#"{{"plugins":[{{"name":"rap","version":"{version}"}}]}}"#),
+            format!(r#"{{"plugins":[{{"name":"agboard","version":"{version}"}}]}}"#),
         ),
     ] {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -79,7 +79,7 @@ fn write_plugin(root: &Path, version: &str) {
         fs::write(
             plugin.join(format!("hooks/{agent}.json")),
             format!(
-                r#"{{"hooks":{{"SessionStart":[{{"hooks":[{{"type":"command","command":"rap hook --agent {agent}"}}]}}]}}}}"#
+                r#"{{"hooks":{{"SessionStart":[{{"hooks":[{{"type":"command","command":"agboard hook --agent {agent}"}}]}}]}}}}"#
             ),
         )
         .unwrap();
@@ -184,7 +184,7 @@ fn check_version_rejects_a_plugin_of_another_version() {
     let root = fixture.path();
     fs::write(
         root.join("plugins/rap/.claude-plugin/plugin.json"),
-        r#"{"name":"rap","version":"1.2.2"}"#,
+        r#"{"name":"agboard","version":"1.2.2"}"#,
     )
     .unwrap();
     let out = python(
@@ -203,7 +203,7 @@ fn check_version_rejects_a_plugin_of_another_version() {
     write_plugin(root, "1.2.3");
     fs::write(
         root.join("plugins/rap/hooks/codex.json"),
-        r#"{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"rap hook --agent codex --plugin-version 1.2.3"}]}]}}"#,
+        r#"{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"agboard hook --agent codex --plugin-version 1.2.3"}]}]}}"#,
     )
     .unwrap();
     let out = python(
@@ -340,7 +340,7 @@ fn archive(dir: &Path, name: &str, files: &[(&str, &[u8])]) -> PathBuf {
     fs::create_dir_all(&stage).unwrap();
     for (file, content) in files {
         fs::write(stage.join(file), content).unwrap();
-        if *file == "rap" {
+        if *file == "agboard" {
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(stage.join(file), fs::Permissions::from_mode(0o755)).unwrap();
         }
@@ -371,7 +371,7 @@ fn verify(archive: &Path, target: &str) -> Output {
 
 #[test]
 fn verifier_accepts_the_three_files_in_a_case_insensitive_locale() {
-    // A UTF-8 locale, as on the GitHub runners, sorts `rap` before
+    // A UTF-8 locale, as on the GitHub runners, sorts `agboard` before
     // `LICENSE`; the check must not depend on that order.
     let dir = tempfile::tempdir().unwrap();
     let license = read("LICENSE");
@@ -380,7 +380,7 @@ fn verifier_accepts_the_three_files_in_a_case_insensitive_locale() {
         dir.path(),
         &arm_archive_name(),
         &[
-            ("rap", b"binary"),
+            ("agboard", b"binary"),
             ("LICENSE", license.as_bytes()),
             ("THIRD_PARTY_NOTICES.txt", notices.as_bytes()),
         ],
@@ -405,7 +405,7 @@ fn verifier_rejects_an_archive_without_the_license() {
         dir.path(),
         &arm_archive_name(),
         &[
-            ("rap", b"binary"),
+            ("agboard", b"binary"),
             ("THIRD_PARTY_NOTICES.txt", notices.as_bytes()),
         ],
     );
@@ -421,7 +421,7 @@ fn verifier_rejects_an_archive_without_the_notices() {
     let path = archive(
         dir.path(),
         &arm_archive_name(),
-        &[("rap", b"binary"), ("LICENSE", license.as_bytes())],
+        &[("agboard", b"binary"), ("LICENSE", license.as_bytes())],
     );
     let out = verify(&path, "aarch64-apple-darwin");
     assert!(!out.status.success());
@@ -440,7 +440,7 @@ fn verifier_rejects_a_license_that_differs_from_the_repository_file() {
         dir.path(),
         &arm_archive_name(),
         &[
-            ("rap", b"binary"),
+            ("agboard", b"binary"),
             ("LICENSE", b"changed"),
             ("THIRD_PARTY_NOTICES.txt", notices.as_bytes()),
         ],
@@ -456,7 +456,7 @@ fn verifier_rejects_an_archive_named_for_another_version_or_target() {
     let license = read("LICENSE");
     let notices = read("THIRD_PARTY_NOTICES.txt");
     let files: [(&str, &[u8]); 3] = [
-        ("rap", b"binary"),
+        ("agboard", b"binary"),
         ("LICENSE", license.as_bytes()),
         ("THIRD_PARTY_NOTICES.txt", notices.as_bytes()),
     ];
@@ -479,7 +479,7 @@ fn verifier_rejects_a_binary_that_is_not_a_macho_for_the_target() {
         dir.path(),
         &arm_archive_name(),
         &[
-            ("rap", b"#!/bin/sh\necho rap 1.0.0\n"),
+            ("agboard", b"#!/bin/sh\necho agboard 1.0.0\n"),
             ("LICENSE", license.as_bytes()),
             ("THIRD_PARTY_NOTICES.txt", notices.as_bytes()),
         ],

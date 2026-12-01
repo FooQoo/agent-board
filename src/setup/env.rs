@@ -1,4 +1,4 @@
-//! Environment and path resolution for `rap setup` and `rap update`.
+//! Environment and path resolution for `agboard setup` and `agboard update`.
 //! The paths are resolved once per run and used as absolute paths from then on.
 
 use std::ffi::OsString;

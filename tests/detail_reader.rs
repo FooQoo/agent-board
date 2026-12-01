@@ -4,17 +4,17 @@
 use std::io::Cursor;
 use std::path::Path;
 
-use chrono::{TimeZone, Utc};
-use image::{DynamicImage, ImageFormat, RgbaImage};
-use remote_agent_project::domain::{Actor, Assignee, AttachmentInput, NewTask, ProjectId};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::detail::{DetailSnapshot, epic_version, task_versions};
-use remote_agent_project::file_store::model::{AttachmentOwner, NewEpic};
-use remote_agent_project::file_store::validate::EpicId;
-use remote_agent_project::file_store::{FileStore, TaskTextParts};
-use remote_agent_project::server::contracts::{
+use board_core::domain::{Actor, Assignee, AttachmentInput, NewTask, ProjectId};
+use board_core::error::CliError;
+use board_core::file_store::detail::{DetailSnapshot, epic_version, task_versions};
+use board_core::file_store::model::{AttachmentOwner, NewEpic};
+use board_core::file_store::validate::EpicId;
+use board_core::file_store::{FileStore, TaskTextParts};
+use board_core::server::contracts::{
     BlockKind, DetailEvent, DetailResource, ResourceId, Section, StreamValidator,
 };
+use chrono::{TimeZone, Utc};
+use image::{DynamicImage, ImageFormat, RgbaImage};
 
 fn at(minute: u32) -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, 22, 9, minute, 0).unwrap()
@@ -76,7 +76,7 @@ impl World {
             .id
     }
 
-    fn snapshot(&self) -> remote_agent_project::file_store::reader::ProjectSnapshot {
+    fn snapshot(&self) -> board_core::file_store::reader::ProjectSnapshot {
         self.store.snapshot(&self.project).unwrap()
     }
 
@@ -416,7 +416,7 @@ fn a_block_lists_the_images_it_refers_to_with_their_size() {
 
 #[test]
 fn acceptance_conditions_follow_the_blocks_with_their_full_text() {
-    use remote_agent_project::file_store::frontmatter::AcceptanceItem;
+    use board_core::file_store::frontmatter::AcceptanceItem;
     let world = World::new();
     let id = world.task("Body text.\n");
     let items = vec![
@@ -488,7 +488,7 @@ fn acceptance_conditions_follow_the_blocks_with_their_full_text() {
 
 fn attachment_items(
     events: &[DetailEvent],
-) -> Vec<Vec<remote_agent_project::server::contracts::DetailAttachment>> {
+) -> Vec<Vec<board_core::server::contracts::DetailAttachment>> {
     events
         .iter()
         .filter_map(|e| match e {
@@ -525,7 +525,7 @@ fn a_task_document_lists_its_attachments_once_before_the_blocks() {
         assert_eq!(item.size, stored.size);
         assert_eq!(
             item.created_at,
-            remote_agent_project::clock::format_utc(stored.created_at)
+            board_core::clock::format_utc(stored.created_at)
         );
     }
     // The list is the document's header, not an item: the count is of blocks and conditions.

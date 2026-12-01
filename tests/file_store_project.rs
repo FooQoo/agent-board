@@ -4,10 +4,10 @@
 use std::fs;
 use std::path::Path;
 
+use board_core::domain::ProjectId;
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
 use chrono::{TimeZone, Utc};
-use remote_agent_project::domain::ProjectId;
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
 
 fn now() -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, 4, 0, 0, 0).unwrap()
@@ -45,7 +45,7 @@ fn an_empty_data_area_gets_workspace_project_and_readme() {
     // The guidance for people and agents who touch the files directly (U9-6).
     for rule in [
         "Do not edit TASK.md of a task that is a draft.",
-        "Do not edit it; use the `rap` CLI.",
+        "Do not edit it; use the `agboard` CLI.",
         "Do not delete a task folder or an epic folder.",
         "a task's metadata such as its current status and assignee.",
         "a task's body, acceptance conditions, and operation history.",

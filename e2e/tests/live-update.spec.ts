@@ -49,7 +49,7 @@ async function notReloaded(page: Page): Promise<void> {
   ).toBe(true);
 }
 
-test('rap add shows a new task without reloading', async ({ page }) => {
+test('agboard add shows a new task without reloading', async ({ page }) => {
   rapOk(mainProject, ['add', 'Added while open', `--desc=From the CLI`]);
   await expect(lane(page, 'Todo').getByRole('button', { name: new RegExp(`^#${fresh} AI 0/1 Added while open \\d\\d\\/\\d\\d \\d\\d:\\d\\d$`) })).toBeVisible();
   await expect(page.getByRole('contentinfo')).toContainText('9 tasks');
@@ -59,7 +59,7 @@ test('rap add shows a new task without reloading', async ({ page }) => {
   await notReloaded(page);
 });
 
-test('rap mv moves a task without reloading', async ({ page }) => {
+test('agboard mv moves a task without reloading', async ({ page }) => {
   rapOk(mainProject, ['mv', '16', 'doing']);
   await expect(lane(page, 'Doing').getByRole('button', { name: /^#16 AI Idle 0\/1 Refine the empty board / })).toBeVisible();
   await expect(lane(page, 'Todo').locator('.lane__cards .card')).toHaveCount(2);
@@ -158,7 +158,7 @@ test('a move after an external lane change is refused, the card returns to its l
   await notReloaded(page);
 });
 
-test('rap state and the question it waits on update the run state without reloading', async ({ page }) => {
+test('agboard state and the question it waits on update the run state without reloading', async ({ page }) => {
   const doing = lane(page, 'Doing');
   rapOk(mainProject, ['state', '13', 'running']);
   await expect(doing.getByRole('button', { name: /^#13 AI Running 0\/1 Check the board display / })).toBeVisible();

@@ -13,7 +13,7 @@ use std::net::{SocketAddr, TcpStream};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use remote_agent_project::file_store::FileStore;
+use board_core::file_store::FileStore;
 use serde_json::json;
 use support::home;
 

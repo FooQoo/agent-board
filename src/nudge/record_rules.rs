@@ -21,8 +21,8 @@ pub(super) fn history(facts: &Facts) -> Vec<Finding> {
         return Vec::new();
     }
     vec![Finding::new(facts.lang.pick(
-        "Record a decision that matters later once: this turn made a commit, ran tests, pushed, or opened a pull request and recorded nothing. A decision that changes state belongs in the `--reason` of `mv` or `state`; one that does not, such as keeping a card in Todo, goes in `rap history add` with the grounds, the decision, and when known the condition for reconsidering. Skip it when there is no such decision.",
-        "後で効いてくる判断は、そのとき一度だけ記録してください。このターンではコミット、テスト、プッシュ、プルリクエストの作成のいずれかを行いましたが、ボードには何も記録されていません。状態を変える判断は `mv` や `state` の `--reason` に書きます。状態を変えない判断(たとえばカードを Todo に留める)は、根拠、判断、見直す条件が分かればその条件を添えて、`rap history add` に書きます。そのような判断がなければ、記録は不要です。",
+        "Record a decision that matters later once: this turn made a commit, ran tests, pushed, or opened a pull request and recorded nothing. A decision that changes state belongs in the `--reason` of `mv` or `state`; one that does not, such as keeping a card in Todo, goes in `agboard history add` with the grounds, the decision, and when known the condition for reconsidering. Skip it when there is no such decision.",
+        "後で効いてくる判断は、そのとき一度だけ記録してください。このターンではコミット、テスト、プッシュ、プルリクエストの作成のいずれかを行いましたが、ボードには何も記録されていません。状態を変える判断は `mv` や `state` の `--reason` に書きます。状態を変えない判断(たとえばカードを Todo に留める)は、根拠、判断、見直す条件が分かればその条件を添えて、`agboard history add` に書きます。そのような判断がなければ、記録は不要です。",
     ))]
 }
 
@@ -65,8 +65,8 @@ pub(super) fn start_task(facts: &Facts) -> Vec<Finding> {
         return Vec::new();
     }
     vec![Finding::new(facts.lang.pick(
-        "You edited files but no AI task is in Doing and Running: start the task on the board (`rap mv <id> doing`, `rap state <id> running`) or create one.",
-        "ファイルを編集しましたが、Doing かつ Running の AI タスクがありません。ボードでタスクを着手するか(`rap mv <id> doing`、`rap state <id> running`)、新しく作成してください。",
+        "You edited files but no AI task is in Doing and Running: start the task on the board (`agboard mv <id> doing`, `agboard state <id> running`) or create one.",
+        "ファイルを編集しましたが、Doing かつ Running の AI タスクがありません。ボードでタスクを着手するか(`agboard mv <id> doing`、`agboard state <id> running`)、新しく作成してください。",
     ))]
 }
 

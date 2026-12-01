@@ -1,4 +1,4 @@
-//! `rap message ask` and `message wait`: the events of a wait and how it ends, and that
+//! `agboard message ask` and `message wait`: the events of a wait and how it ends, and that
 //! asking without waiting needs no server.
 
 mod common;
@@ -55,7 +55,7 @@ struct Waiter {
 
 impl Waiter {
     fn spawn(home: &Path, args: &[&str]) -> Waiter {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_agboard"));
         command
             .env("RAP_AUTOSTART", "0")
             .env("RAP_OPEN_BROWSER", "0")

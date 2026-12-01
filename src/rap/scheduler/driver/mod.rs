@@ -1,7 +1,7 @@
 //! What differs per provider when the board runs a session: the command line, the channel a
 //! live session takes messages on, and how the output is read. Every launch of every provider
-//! runs over ACP: Claude and Codex through our own agents (`rap acp claude`, `rap acp codex`),
-//! an external provider (Antigravity, or one registered with `rap provider`) through the
+//! runs over ACP: Claude and Codex through our own agents (`agboard acp claude`, `agboard acp codex`),
+//! an external provider (Antigravity, or one registered with `agboard provider`) through the
 //! command of its registry entry. `select` is the only place that picks the driver.
 //!
 //! A driver is stateless. The state of a running session lives in the `Observed` the output
@@ -47,7 +47,7 @@ pub(super) struct Attach<'a> {
     /// The attempt's output file, which the driver writes: it owns the child's stdout.
     pub(super) log: &'a Path,
     /// The board the session works on, when the client adds its progress table and the usage of
-    /// `rap` to each message itself (a provider with no hook).
+    /// `agboard` to each message itself (a provider with no hook).
     pub(super) board: Option<BoardTurn>,
 }
 

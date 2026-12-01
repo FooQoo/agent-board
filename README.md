@@ -10,10 +10,10 @@
 
 Remote Agent Project lets you hand off substantial work to Codex or Claude Code, from plan to verification, when you’re building a product on your own. The plan and its progress sit on the Kanban board, and the questions that need your decision arrive in Messages. With these two, the project moves without you watching over it.
 
-Remote Agent Project (RAP, the command `rap`) was called Agent Project before version 3.0.0.
+Remote Agent Project (RAP, the command `agboard`) was called Agent Project before version 3.0.0.
 
 ```sh
-brew install fooqoo/tap/rap
+brew install fooqoo/tap/agboard
 ```
 
 [日本語](README.ja.md) · [Try the demo](https://fooqoo.github.io/remote-agent-project/demo/) · [Usage guide](https://fooqoo.github.io/remote-agent-project/guide/) · [Contributing](CONTRIBUTING.md) · [GitHub repository](https://github.com/FooQoo/remote-agent-project)
@@ -41,7 +41,7 @@ It is built for people building a product alone with Codex or Claude Code. Every
 
 ```mermaid
 flowchart LR
-    A["AI agent"] -- "rap CLI + hooks" --> M[("Work model: plain files")]
+    A["AI agent"] -- "agboard CLI + hooks" --> M[("Work model: plain files")]
     U["You: board, phone, chat, CLI"] --> M
 ```
 
@@ -67,7 +67,7 @@ Remote Agent Project has two main screens: the Kanban board and Messages. Watch 
 - **Check from anywhere.** Away from your desk, open the Kanban board and Messages on your phone or tablet with remote access, watch the work, and answer the agent. [Remote access](https://fooqoo.github.io/remote-agent-project/guide/watch/remote-access)
 - **Project docs.** Open the design notes and specs in your project's `docs/` folder right from the Kanban board. In public preview. [Project docs](https://fooqoo.github.io/remote-agent-project/guide/watch/docs)
 
-You can also answer in the chat with your agent, and the `rap` command is what the agent and your scripts use. Plans and results are Markdown files on your machine (`EPIC.md` and `TASK.md`), with acceptance conditions and history in the frontmatter.
+You can also answer in the chat with your agent, and the `agboard` command is what the agent and your scripts use. Plans and results are Markdown files on your machine (`EPIC.md` and `TASK.md`), with acceptance conditions and history in the frontmatter.
 
 See the [usage guide](https://fooqoo.github.io/remote-agent-project/guide/) for editing, attachments, archiving, and settings.
 
@@ -85,8 +85,8 @@ See the [usage guide](https://fooqoo.github.io/remote-agent-project/guide/) for 
 Remote Agent Project runs on macOS 15 or later, on Apple Silicon and Intel. Install it with [Homebrew](https://brew.sh). You do not need Rust or Node.js, and you do not build anything.
 
 ```sh
-brew install fooqoo/tap/rap
-rap --version
+brew install fooqoo/tap/agboard
+agboard --version
 ```
 
 Homebrew has its own requirements, such as the Command Line Tools on some Macs; see its documentation. To build from source, see the [developer guide](https://fooqoo.github.io/remote-agent-project/dev/getting-started/setup).
@@ -96,32 +96,32 @@ Homebrew has its own requirements, such as the Command Line Tools on some Macs; 
 Set up your agents once, then create a project for your working folder:
 
 ```sh
-rap setup
+agboard setup
 cd my-project
-rap project create "My project"
+agboard project create "My project"
 ```
 
-`setup` creates the data folder and asks which agents you use (Codex, Claude Code, or both). It shows the plan, and after you answer `y` it installs the Remote Agent Project plugin (the Skill and the Hook) with each agent's own plugin command, lets the agents use the shared folder, and, for Codex, trusts the plugin's hooks. It works in any folder and needs no project. `project create` binds the current folder to a project; for an existing project, run `rap project bind "My project"`. See [Working with agents](https://fooqoo.github.io/remote-agent-project/guide/delegate/agents#set-up-your-agents).
+`setup` creates the data folder and asks which agents you use (Codex, Claude Code, or both). It shows the plan, and after you answer `y` it installs the Remote Agent Project plugin (the Skill and the Hook) with each agent's own plugin command, lets the agents use the shared folder, and, for Codex, trusts the plugin's hooks. It works in any folder and needs no project. `project create` binds the current folder to a project; for an existing project, run `agboard project bind "My project"`. See [Working with agents](https://fooqoo.github.io/remote-agent-project/guide/delegate/agents#set-up-your-agents).
 
 ## Start
 
 ```sh
-rap serve
+agboard serve
 ```
 
-Open [http://127.0.0.1:7420/](http://127.0.0.1:7420/), select your project, and choose **Ask AI**. Agents do not need you to keep it running: a command that waits for you, and the agent hook, start the server in the background, and it stops by itself after 30 minutes without use. A server started this way opens the project's board in your browser unless a board tab is already open, and `rap open` opens it at any time. Most board commands use `--project NAME`; `rap progress` and hooks resolve the project from the current folder unless explicitly overridden.
+Open [http://127.0.0.1:7420/](http://127.0.0.1:7420/), select your project, and choose **Ask AI**. Agents do not need you to keep it running: a command that waits for you, and the agent hook, start the server in the background, and it stops by itself after 30 minutes without use. A server started this way opens the project's board in your browser unless a board tab is already open, and `agboard open` opens it at any time. Most board commands use `--project NAME`; `agboard progress` and hooks resolve the project from the current folder unless explicitly overridden.
 
-To check progress and answer questions from your phone, open **Settings** → **Remote connection** and connect with ngrok (your ngrok authtoken) or Tailscale (a private address on your own Tailscale network). The phone has to enter a 4-digit passcode that the board shows on your computer and that changes each time the connection starts; the full board stays on your computer. You can also start it with `NGROK_AUTHTOKEN` set and `rap serve --monitor ngrok`, which prints the passcode. A 4-digit passcode is weaker than an account sign-in, so keep the address private; the [remote access guide](https://fooqoo.github.io/remote-agent-project/guide/watch/remote-access) explains the limits.
+To check progress and answer questions from your phone, open **Settings** → **Remote connection** and connect with ngrok (your ngrok authtoken) or Tailscale (a private address on your own Tailscale network). The phone has to enter a 4-digit passcode that the board shows on your computer and that changes each time the connection starts; the full board stays on your computer. You can also start it with `NGROK_AUTHTOKEN` set and `agboard serve --monitor ngrok`, which prints the passcode. A 4-digit passcode is weaker than an account sign-in, so keep the address private; the [remote access guide](https://fooqoo.github.io/remote-agent-project/guide/watch/remote-access) explains the limits.
 
 ## Update
 
 Update the command. The Remote Agent Project plugin follows it:
 
 ```sh
-brew upgrade fooqoo/tap/rap
+brew upgrade fooqoo/tap/agboard
 ```
 
-The plugin updates itself: when a new agent session starts and the plugin differs from the one your `rap` ships, it is reinstalled in the background and applies from the next session. Run `rap update` yourself only when the automatic update could not finish, for example when Codex has to trust a changed hook definition, or to repair the plugin. It shows what will change and asks before it runs; `rap update --yes` answers the question in advance. Restart `rap serve` after an upgrade.
+The plugin updates itself: when a new agent session starts and the plugin differs from the one your `agboard` ships, it is reinstalled in the background and applies from the next session. Run `agboard update` yourself only when the automatic update could not finish, for example when Codex has to trust a changed hook definition, or to repair the plugin. It shows what will change and asks before it runs; `agboard update --yes` answers the question in advance. Restart `agboard serve` after an upgrade.
 
 ## Feature stages
 

@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
+use board_core::domain::{Actor, Assignee, Column, NewTask, ProjectId};
+use board_core::file_store::FileStore;
+use board_core::file_store::model::NewEpic;
+use board_core::file_store::validate::EpicId;
 use chrono::Utc;
 use common::Running;
-use remote_agent_project::domain::{Actor, Assignee, Column, NewTask, ProjectId};
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::model::NewEpic;
-use remote_agent_project::file_store::validate::EpicId;
 use serde_json::{Value, json};
 
 /// Run number `n` (in the order the provider is started) holds while `hold-n` exists until
@@ -49,9 +49,9 @@ if [ -f "$OUT/act" ]; then
     echo "$id" >> card-work.txt
     git add -A > /dev/null 2>&1
     git commit -q -m "feat: card $id" > /dev/null 2>&1
-    "{rap}" --project Alpha mv $id doing --actor ai > "$OUT/mv-$id.txt" 2>&1
-    "{rap}" --project Alpha acceptance check $id AC-1 >> "$OUT/mv-$id.txt" 2>&1
-    "{rap}" --project Alpha mv $id done --actor ai >> "$OUT/mv-$id.txt" 2>&1
+    "{agboard}" --project Alpha mv $id doing --actor ai > "$OUT/mv-$id.txt" 2>&1
+    "{agboard}" --project Alpha acceptance check $id AC-1 >> "$OUT/mv-$id.txt" 2>&1
+    "{agboard}" --project Alpha mv $id done --actor ai >> "$OUT/mv-$id.txt" 2>&1
   done
 fi
 code=0
@@ -64,7 +64,7 @@ exit "$code"
 "#,
         out = out.display(),
         home = home.display(),
-        rap = env!("CARGO_BIN_EXE_rap"),
+        rap = env!("CARGO_BIN_EXE_agboard"),
     );
     let path = bin.join("claude");
     std::fs::write(&path, script).unwrap();
@@ -113,7 +113,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Coder",
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 Some("claude-code"),
                 Utc::now(),
             )
@@ -124,7 +124,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Other",
-                remote_agent_project::file_store::AgentRoles::NONE,
+                board_core::file_store::AgentRoles::NONE,
                 Some("claude-code"),
                 Utc::now(),
             )
@@ -135,7 +135,7 @@ impl Board {
             .register_agent(
                 &project,
                 "Runner",
-                remote_agent_project::file_store::AgentRoles::BOTH,
+                board_core::file_store::AgentRoles::BOTH,
                 None,
                 Utc::now(),
             )
@@ -196,7 +196,7 @@ impl Board {
         );
         unsafe { std::env::set_var("PATH", path) };
         // Our own agent is the board's binary started again.
-        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
+        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
         let server = Running::start(home.path());
         Board {
             _home: home,

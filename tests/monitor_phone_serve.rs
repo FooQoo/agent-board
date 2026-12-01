@@ -23,8 +23,8 @@ mod harness;
 
 use std::io::BufRead;
 
+use board_core::file_store::FileStore;
 use harness::*;
-use remote_agent_project::file_store::FileStore;
 use serde_json::json;
 use support::home;
 

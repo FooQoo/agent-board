@@ -6,15 +6,15 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use remote_agent_project::domain::{Actor, Assignee, NewTask};
-use remote_agent_project::error::CliError;
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::watch::WatchMode;
-use remote_agent_project::server::monitor_connection::contracts::PublicOrigin;
-use remote_agent_project::server::monitor_connection::lifecycle::{
+use board_core::domain::{Actor, Assignee, NewTask};
+use board_core::error::CliError;
+use board_core::file_store::FileStore;
+use board_core::file_store::watch::WatchMode;
+use board_core::server::monitor_connection::contracts::PublicOrigin;
+use board_core::server::monitor_connection::lifecycle::{
     Connector, MonitorEnv, OpenFuture, OpenRequest, OpenedTunnel, Secret,
 };
-use remote_agent_project::server::{MonitorOptions, ServeConfig, run_until_with_monitor_in};
+use board_core::server::{MonitorOptions, ServeConfig, run_until_with_monitor_in};
 use serde_json::Value;
 
 #[path = "server_thread.rs"]

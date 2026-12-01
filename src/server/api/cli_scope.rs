@@ -1,4 +1,4 @@
-//! What the `rap` command may do over HTTP with the server's CLI secret, as a default-deny table.
+//! What the `agboard` command may do over HTTP with the server's CLI secret, as a default-deny table.
 //!
 //! The command has no page token. The write guard lets its request through only when the
 //! `X-Rap-Cli` header carries the secret of this server (see `server::cli_secret`) and the
@@ -10,7 +10,7 @@ use axum::http::Method;
 use super::orchestrator_scope::matches;
 
 /// What the guard says to a route that is not in the table, or to a wrong secret.
-pub(crate) const REFUSAL: &str = "This route is not available to the rap command.";
+pub(crate) const REFUSAL: &str = "This route is not available to the agboard command.";
 
 /// The (method, route) pairs the command may use. `{}` matches one path segment.
 const ALLOWED: &[(&str, &str)] = &[

@@ -10,8 +10,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+use board_core::file_store::{AgentRoles, FileStore};
 use common::{Running, demo_project, json_ok};
-use remote_agent_project::file_store::{AgentRoles, FileStore};
 use rusqlite::Connection;
 use serde_json::Value;
 
@@ -93,7 +93,7 @@ fn the_planning_run_of_a_request_can_be_read_steered_stopped_and_resumed() {
     // SAFETY: this binary holds one test, so nothing else reads the environment meanwhile.
     unsafe { std::env::set_var("PATH", format!("{}:{path}", bin.display())) };
     // Our own agent is the binary started again.
-    unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
+    unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
     let server = Running::start(&home);
 
     let started = json_ok(

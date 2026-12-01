@@ -27,6 +27,6 @@ pub(super) struct Session {
     /// A note for a turn that runs now waits for the next turn when the provider cannot take
     /// it into the running one; otherwise the note is refused and stays for the hook.
     pub(super) queue_notes: bool,
-    /// The board whose progress table and `rap` usage go with every message.
+    /// The board whose progress table and `agboard` usage go with every message.
     pub(super) board: Option<BoardTurn>,
 }

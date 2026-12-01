@@ -15,15 +15,15 @@ Remote Agent Projectのデータは、すべて手元のマシンの一つのフ
 | macOS | `~/.rap/` |
 | Windows | `%USERPROFILE%\.rap\` |
 
-別のデータフォルダを使うには`RAP_HOME`を設定します。空の値は未設定として扱います。プロジェクトのデータを共有するには、CLI、サーバー、Hook、`rap setup`が同じフォルダを使う必要があります。
+別のデータフォルダを使うには`RAP_HOME`を設定します。空の値は未設定として扱います。プロジェクトのデータを共有するには、CLI、サーバー、Hook、`agboard setup`が同じフォルダを使う必要があります。
 
 ```text
 .rap/
   bindings.json          フォルダの登録(マシン固有)
-  serve.json             CLIが起動中のrap serveを見つける情報
+  serve.json             CLIが起動中のagboard serveを見つける情報
   serve.log              裏で起動したサーバーの出力
   autostart.lock         コマンドがサーバーを二つ起動しないためのロック
-  autostart.paused       rap stopが残す目印。Hookはサーバーを起動しない
+  autostart.paused       agboard stopが残す目印。Hookはサーバーを起動しない
   plugin-update/         プラグインの自動更新のロックと記録（エージェントごと）
   .internal/
     preferences.json     言語とカラーテーマ（アプリが書き込む）
@@ -51,7 +51,7 @@ Remote Agent Projectのデータは、すべて手元のマシンの一つのフ
 
 `.internal/`フォルダには、アプリ自身の設定が入ります。`preferences.json`には、**設定**で選んだ言語とカラーテーマを保存します。この設定は、このPCのすべてのブラウザとリモートアクセスに適用されます。ファイルはアプリが書き込むので、手で編集しないでください。`shared/`の外にあるため、プロジェクトのファイルには含まれません。
 
-各プロジェクトの`qa/`には、メッセージを置きます。エージェントが出した質問とその回答、あなたがエージェントに送った依頼です。メッセージは`qa/Q-12/`のように1件1フォルダで、本文と状態は`QA.md`、画像は`attachments/`に入ります。質問と依頼は同じ連番を使うので、`Q-12`のようなIDは質問か依頼のどちらかです。タスクは`TASK.md`の`questions`の一覧から質問を参照します。中身は`rap message ls`や`rap message show`で読み、`QA.md`は手で編集しないでください。[判断依頼](../delegate/decisions)を参照してください。
+各プロジェクトの`qa/`には、メッセージを置きます。エージェントが出した質問とその回答、あなたがエージェントに送った依頼です。メッセージは`qa/Q-12/`のように1件1フォルダで、本文と状態は`QA.md`、画像は`attachments/`に入ります。質問と依頼は同じ連番を使うので、`Q-12`のようなIDは質問か依頼のどちらかです。タスクは`TASK.md`の`questions`の一覧から質問を参照します。中身は`agboard message ls`や`agboard message show`で読み、`QA.md`は手で編集しないでください。[判断依頼](../delegate/decisions)を参照してください。
 
 以前のビルドで保存したプロジェクトは、最初に読み書きするときに一度だけ変換されます。未回答で取り下げられていない質問は、番号を保ったまま引き継がれ、回答済みの質問と取り下げられた質問は引き継がれません。未回答の開始の承認は引き継がず、それを待っていたAI担当タスクはバックログへ移ります。人があとで未着手へ送り直します。読み取れないフォルダは`.internal/legacy-qa/`に移します。
 
@@ -66,21 +66,21 @@ Remote Agent Projectは、対応するCLI操作でタスクを保存するとき
 ほとんどのコマンドは、`--project NAME`でプロジェクトを指定します。プロジェクトは、名前を変えてもIDを保つので、フォルダの登録・タスク・履歴は新しい名前に追従します。
 
 ```sh
-rap project create "My project"
-rap project ls --json
-rap --project "My project" project rename "Website launch"
+agboard project create "My project"
+agboard project ls --json
+agboard --project "My project" project rename "Website launch"
 ```
 
 `--project`を明示しているコマンドでは、名前を更新してください。フォルダに基づく進行表とHookは、同じプロジェクトを引き続き解決します。`project rm`は、指定したプロジェクトと、そのタスクと`docs/`を削除します。人の確認を求め、エージェントは使えません。
 
 ### フォルダを登録する
 
-`--project`を渡さないとき、`rap progress`とHookは、最も近い登録済みのプロジェクトのフォルダを使います。`project create`は、現在の作業フォルダも登録します。別の既存のフォルダには`--folder`を、既存のプロジェクトには`project bind`を使います。
+`--project`を渡さないとき、`agboard progress`とHookは、最も近い登録済みのプロジェクトのフォルダを使います。`project create`は、現在の作業フォルダも登録します。別の既存のフォルダには`--folder`を、既存のプロジェクトには`project bind`を使います。
 
 ```sh
-rap project create "Website launch" --folder ./website
-rap project bind "My project"
-rap project bind "My project" --folder ./docs
+agboard project create "Website launch" --folder ./website
+agboard project bind "My project"
+agboard project bind "My project" --folder ./docs
 ```
 
 一つのフォルダは一つのプロジェクトに属し、複数のフォルダが同じプロジェクトに属することもできます。サブフォルダでコマンドを実行した場合は、親フォルダをたどり、最も近い登録先のプロジェクトを選びます。登録がない、または壊れているときは、別のプロジェクトを推測せずにエラーを返します。ほかのコマンドも、ブラウザやほかのエージェントからプロジェクトを推測しません。
@@ -89,16 +89,16 @@ rap project bind "My project" --folder ./docs
 
 ## 共有フォルダをセットアップする
 
-`rap setup`は、CodexとClaude Codeのためにデータフォルダを準備し、Remote Agent Projectプラグインを導入します（[エージェントとの連携](../delegate/agents#set-up-your-agents)を参照）。プロジェクトは不要です。データフォルダについては、次のことを行います。
+`agboard setup`は、CodexとClaude Codeのためにデータフォルダを準備し、Remote Agent Projectプラグインを導入します（[エージェントとの連携](../delegate/agents#set-up-your-agents)を参照）。プロジェクトは不要です。データフォルダについては、次のことを行います。
 
 - データフォルダと、その中の`shared/`フォルダを作成します。
 - `$CODEX_HOME`または`~/.codex`にあるCodexの`config.toml`で、`sandbox_workspace_write.writable_roots`にデータフォルダを追加します。
-- 同じCodexのフォルダに`rules/rap.rules`を書き込み、Codexが確認なしで`rap`を実行できるようにします。ファイルがすでにあるときは書き込みません。
+- 同じCodexのフォルダに`rules/rap.rules`を書き込み、Codexが確認なしで`agboard`を実行できるようにします。ファイルがすでにあるときは書き込みません。
 - `$CLAUDE_CONFIG_DIR`または`~/.claude`にあるClaude Codeの`settings.json`で、`permissions.additionalDirectories`にデータフォルダを追加します。
 
 ```sh
-rap setup --agent all --dry-run
-rap setup
+agboard setup --agent all --dry-run
+agboard setup
 ```
 
 `--dry-run`は予定の変更を表示するだけで、何も変更しません。`--json`は同じ結果を機械可読のJSONで表示します。ドライランの出力は次のようになります（`<home>`はホームディレクトリ、`X.Y.Z`はバージョンを表します）。
@@ -112,7 +112,7 @@ Codex: planned
   planned <home>/.codex/config.toml
     - add "<home>/.rap" to sandbox_workspace_write.writable_roots
   planned <home>/.codex/rules/rap.rules
-    - allow the rap command (prefix_rule)
+    - allow the agboard command (prefix_rule)
 Claude Code: planned
   plugin: install version X.Y.Z from https://github.com/FooQoo/remote-agent-project.git at vX.Y.Z
   planned <home>/.claude/settings.json
@@ -127,7 +127,7 @@ setupはあなたが実行する手順です。通常の作業中にエージェ
 
 ## バックアップと復元
 
-バックアップや復元の前に、`rap stop`でサーバーを止め、エージェントとファイルへ書き込むエディターも止めてください。すべてのプロジェクトをワークスペースの管理情報とともに保存するには、`shared/`フォルダ全体をコピーします。1つのプロジェクトだけなら、`workspace --json`の`folder`の値を使って、そのフォルダ全体をコピーします。サーバーとエージェントを再起動する前に、コピーを同じ場所へ戻してください。
+バックアップや復元の前に、`agboard stop`でサーバーを止め、エージェントとファイルへ書き込むエディターも止めてください。すべてのプロジェクトをワークスペースの管理情報とともに保存するには、`shared/`フォルダ全体をコピーします。1つのプロジェクトだけなら、`workspace --json`の`folder`の値を使って、そのフォルダ全体をコピーします。サーバーとエージェントを再起動する前に、コピーを同じ場所へ戻してください。
 
 `shared/`をコピーしても`.internal/`は含まれないため、プロジェクトのバックアップには言語とカラーテーマが残りません。それらも残すには、`preferences.json`もあわせてコピーしてください。
 

@@ -6,12 +6,12 @@ mod common;
 use std::fs;
 use std::path::PathBuf;
 
+use board_core::domain::{Actor, Assignee, ChangeContext, Column, ProjectId};
+use board_core::file_store::frontmatter::AcceptanceItem;
+use board_core::file_store::history_language::HistoryLanguage;
+use board_core::file_store::{FileStore, TaskTextParts};
 use chrono::{DateTime, TimeZone, Utc};
 use common::{Running, rap};
-use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, ProjectId};
-use remote_agent_project::file_store::frontmatter::AcceptanceItem;
-use remote_agent_project::file_store::history_language::HistoryLanguage;
-use remote_agent_project::file_store::{FileStore, TaskTextParts};
 
 fn at(day: u32) -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, day, 3, 0, 0).unwrap()

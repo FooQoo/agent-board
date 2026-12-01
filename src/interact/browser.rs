@@ -1,7 +1,7 @@
 //! Opening a board page in the computer's web browser.
 //!
 //! An automatic server opens its project's board once after it starts, and
-//! `rap open` opens one on request. Neither opens anything with
+//! `agboard open` opens one on request. Neither opens anything with
 //! `RAP_OPEN_BROWSER=0`, or where no browser can be shown (an SSH session,
 //! or Linux without a display). `RAP_BROWSER_OPENER` names a program that
 //! is started instead of the system's, with the address as its only argument;
@@ -55,7 +55,7 @@ pub enum NotOpened {
     Ssh,
     /// Linux or another system without `DISPLAY` or `WAYLAND_DISPLAY`.
     NoDisplay,
-    /// The library embedded in a program other than `rap`.
+    /// The library embedded in a program other than `agboard`.
     NotCommandLine,
 }
 
@@ -68,7 +68,7 @@ impl NotOpened {
             NotOpened::NoDisplay => {
                 "No display is available (DISPLAY and WAYLAND_DISPLAY are unset)."
             }
-            NotOpened::NotCommandLine => "Only the rap command opens a browser.",
+            NotOpened::NotCommandLine => "Only the agboard command opens a browser.",
         }
     }
 }

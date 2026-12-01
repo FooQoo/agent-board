@@ -12,9 +12,9 @@ use std::time::{Duration, Instant};
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
-use remote_agent_project::domain::{Actor, ChangeContext, Column, ResultKind};
-use remote_agent_project::file_store::{FileStore, ResultInput};
-use remote_agent_project::server::push_delivery::Request;
+use board_core::domain::{Actor, ChangeContext, Column, ResultKind};
+use board_core::file_store::{FileStore, ResultInput};
+use board_core::server::push_delivery::Request;
 use ring::aead::{AES_128_GCM, Aad, LessSafeKey, Nonce, UnboundKey};
 use ring::agreement::{ECDH_P256, EphemeralPrivateKey, UnparsedPublicKey, agree_ephemeral};
 use ring::hkdf::{self, HKDF_SHA256, KeyType};

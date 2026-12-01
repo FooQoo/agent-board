@@ -29,14 +29,14 @@ fn all_task_text(home: &Path) -> String {
     out
 }
 
-/// Run `rap` with `input` on standard input.
+/// Run `agboard` with `input` on standard input.
 fn rap_stdin(
     home: &Path,
     secret: Option<&str>,
     args: &[&str],
     input: &str,
 ) -> (i32, String, String) {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_rap"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_agboard"));
     if let Some(secret) = secret {
         command.env("RAP_CONNECTION_SECRET", secret);
     }

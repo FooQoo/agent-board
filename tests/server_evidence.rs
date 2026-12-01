@@ -5,9 +5,9 @@ mod common;
 
 use std::path::Path;
 
+use board_core::domain::ProjectId;
+use board_core::file_store::FileStore;
 use common::{Running, demo_project, json_error, json_ok, multipart, png, rap};
-use remote_agent_project::domain::ProjectId;
-use remote_agent_project::file_store::FileStore;
 use serde_json::{Value, json};
 
 const BOUNDARY: &str = "rap-test-boundary";
@@ -189,7 +189,7 @@ fn a_person_may_add_images_to_a_draft_but_the_cli_may_not() {
         .set_draft(
             &pid.parse::<ProjectId>().unwrap(),
             1,
-            Some(remote_agent_project::domain::Draft::Human),
+            Some(board_core::domain::Draft::Human),
             false,
             chrono::Utc::now(),
         )

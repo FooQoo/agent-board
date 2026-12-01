@@ -110,7 +110,7 @@ pub(super) fn lines(
 /// Append a line of our own to the attempt's log: a warning, or the reason the client ended
 /// the session (`level` is `warning` or `error`). The run log shows it as a status line.
 pub(super) fn notice(log: &Path, level: &str, text: &str) {
-    let line = serde_json::json!({"rap": "notice", "level": level, "text": text});
+    let line = serde_json::json!({"board": "notice", "level": level, "text": text});
     if let Ok(mut file) = OpenOptions::new().append(true).create(true).open(log) {
         let _ = writeln!(file, "{line}");
     }

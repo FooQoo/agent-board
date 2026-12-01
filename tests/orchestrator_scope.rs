@@ -1,4 +1,4 @@
-//! What an approved orchestrator may do over HTTP and through `rap orchestrate`: a default-deny
+//! What an approved orchestrator may do over HTTP and through `agboard orchestrate`: a default-deny
 //! table, checked by listing every route the server mounts.
 
 mod common;
@@ -8,10 +8,10 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
+use board_core::domain::ProjectId;
+use board_core::file_store::{ApprovedVia, FileStore};
 use chrono::Utc;
 use common::{Running, connect_default_agent, demo_project, rap};
-use remote_agent_project::domain::ProjectId;
-use remote_agent_project::file_store::{ApprovedVia, FileStore};
 
 /// The stand-in chat: each line is run as arguments of the real CLI; `WAIT` pauses until `$GO`
 /// appears.
@@ -47,7 +47,7 @@ fn spawn_chat(home: &Path, lines: &[&str], go: &Path) -> Child {
     std::fs::write(&list, text).unwrap();
     Command::new("sh")
         .arg(&script)
-        .arg(env!("CARGO_BIN_EXE_rap"))
+        .arg(env!("CARGO_BIN_EXE_agboard"))
         .arg(&list)
         .env("GO", go)
         .env("RAP_AUTOSTART", "0")
@@ -89,8 +89,8 @@ fn store_of(home: &Path) -> (FileStore, ProjectId) {
 /// An orchestrator whose chat is this very test process, so the sweep that ends the connections
 /// of gone chats leaves it alone. Returns its secret.
 fn approved_live(home: &Path) -> String {
-    use remote_agent_project::file_store::qa::{Approval, ApprovalKind};
-    use remote_agent_project::rap::scheduler::process::fingerprint_of;
+    use board_core::file_store::qa::{Approval, ApprovalKind};
+    use board_core::rap::scheduler::process::fingerprint_of;
     use sha2::{Digest, Sha256};
     let secret = "rapo_0123456789abcdef0123456789abcdef0123456789abcdef";
     let digest: String = Sha256::digest(secret.as_bytes())

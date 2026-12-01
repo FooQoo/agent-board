@@ -1,5 +1,5 @@
 [package]
-name = "remote-agent-project"
+name = "agent-board"
 version = "2.0.0"
 license = "MIT"
 description = "A local, history-backed work board for users and AI agents."
@@ -8,8 +8,13 @@ homepage = "https://github.com/FooQoo/remote-agent-project"
 edition = "2024"
 autobins = false
 
+# The library has no product name in it, so that a rebrand leaves every `use` alone.
+[lib]
+name = "board_core"
+path = "src/lib.rs"
+
 [[bin]]
-name = "rap"
+name = "agboard"
 path = "src/main.rs"
 
 [dependencies]

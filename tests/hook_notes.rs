@@ -5,17 +5,17 @@ mod common;
 
 use std::io::Cursor;
 
+use board_core::agent::hook;
+use board_core::file_store::FileStore;
+use board_core::file_store::SendRequestInput;
+use board_core::file_store::qa::{DeliveryWay, NoteState};
 use chrono::Utc;
 use common::{connect_default_agent, demo_project, rap_with_connection};
-use remote_agent_project::agent::hook;
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::SendRequestInput;
-use remote_agent_project::file_store::qa::{DeliveryWay, NoteState};
 
 struct Fx {
     root: tempfile::TempDir,
     store: FileStore,
-    project: remote_agent_project::domain::ProjectId,
+    project: board_core::domain::ProjectId,
 }
 
 fn fx(running: bool) -> (Fx, String) {
@@ -110,7 +110,7 @@ fn the_hook_hands_over_each_note_of_a_running_card_once() {
     let notes = notes_of(&output);
     assert!(notes.contains("Use the new API."), "{output:?}");
     assert!(notes.contains("Keep it small."), "{output:?}");
-    assert!(notes.contains("rap message ack"), "{output:?}");
+    assert!(notes.contains("agboard message ack"), "{output:?}");
     assert!(
         notes.find("Q-1").unwrap_or(usize::MAX) < notes.find("Q-2").unwrap_or(0),
         "oldest first"

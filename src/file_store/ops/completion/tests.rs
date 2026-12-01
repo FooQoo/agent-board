@@ -14,7 +14,7 @@ pub(super) fn at(day: u32) -> chrono::DateTime<Utc> {
 pub(super) const OPEN: &str = "---\nacceptance:\n  - id: AC-1\n    text: First\n    done: true\n  - id: AC-2\n    text: Second\n    done: false\n---\n\nWork.\n";
 pub(super) const COMPLETE: &str = "---\nacceptance:\n  - id: AC-1\n    text: First\n    done: true\n  - id: AC-2\n    text: Second\n    done: true\n---\n\nWork.\n";
 
-/// A result as `rap result add` records it: no title, link, image, key, or publication.
+/// A result as `agboard result add` records it: no title, link, image, key, or publication.
 pub(super) fn result_input(kind: ResultKind, plan: Option<&str>, summary: &str) -> ResultInput {
     ResultInput {
         kind,
@@ -80,7 +80,7 @@ impl Fixture {
             .id
     }
 
-    /// Record a final result without a plan, as `rap result add <id> --final` does.
+    /// Record a final result without a plan, as `agboard result add <id> --final` does.
     pub(super) fn try_final_result(
         &self,
         id: i64,

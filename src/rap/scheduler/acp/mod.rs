@@ -1,9 +1,9 @@
 //! The Agent Client Protocol driver. Instead of a provider's own CLI, the board starts an ACP
 //! adapter and talks to it as an ACP client over the child's stdio, built on the
-//! `agent-client-protocol` crate. The adapter of Claude and Codex is our own agent (`rap acp
-//! claude`, `rap acp codex`, see `own`), the board's binary started again, which runs every
+//! `agent-client-protocol` crate. The adapter of Claude and Codex is our own agent (`agboard acp
+//! claude`, `agboard acp codex`, see `own`), the board's binary started again, which runs every
 //! launch as a session (live, one-shot, and planning) on the provider's official CLI. An
-//! external provider (Antigravity's `agy acp`, or one registered with `rap provider`) runs
+//! external provider (Antigravity's `agy acp`, or one registered with `agboard provider`) runs
 //! the command of its registry entry (see `external`). `driver::select` picks the driver.
 //!
 //! Who owns what. The server owns the child's stdio, so a server restart ends the session
@@ -62,7 +62,7 @@ pub(super) struct AcpDriver {
 }
 
 impl AcpDriver {
-    /// The adapter to start: the board's own binary (`rap` by name when it cannot be found,
+    /// The adapter to start: the board's own binary (`agboard` by name when it cannot be found,
     /// which then fails to start with the name in the error).
     fn program(&self) -> String {
         own::program().map_or_else(

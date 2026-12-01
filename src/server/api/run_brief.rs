@@ -99,11 +99,11 @@ fn finish_rules(task_id: i64, project: &str) -> String {
          The card lists the results it plans to deliver (`resultPlans`) and its acceptance \
          conditions. Your work ends when you have delivered them, not at a commit.\n\n\
          1. Deliver each planned result when its condition is reached, with \
-         `rap --project \"{project}\" result add {task_id} --plan RP-<n> --summary \"<what was \
+         `agboard --project \"{project}\" result add {task_id} --plan RP-<n> --summary \"<what was \
          made, in the user's words>\"`.\n\
          2. Check each acceptance condition you have met and verified with \
-         `rap --project \"{project}\" acceptance check {task_id} <AC-n>`.\n\
-         3. Register the final result with `rap --project \"{project}\" result add {task_id} \
+         `agboard --project \"{project}\" acceptance check {task_id} <AC-n>`.\n\
+         3. Register the final result with `agboard --project \"{project}\" result add {task_id} \
          --final --summary \"<1 to 3 lines: what was made, in the user's words>\"`. If an \
          acceptance condition is still unmet, the board holds the final result and asks the \
          person; do not work around it.\n\
@@ -157,7 +157,7 @@ pub(super) fn live_brief(task_id: i64, notes: &[String]) -> String {
     let mut message = format!(
         "The user just sent {} for board task #{task_id}. Follow {} as you continue. {} listed \
          under `requests` in your progress table; acknowledge each with \
-         `rap message ack <id> --actor ai` once you have read it.\n\n",
+         `agboard message ack <id> --actor ai` once you have read it.\n\n",
         if notes.len() == 1 { "a note" } else { "notes" },
         if notes.len() == 1 { "it" } else { "them" },
         if notes.len() == 1 {
@@ -192,14 +192,14 @@ pub(super) fn plan_brief(project: &str, request_id: &str, text: &str, implement:
          2. When the questions are settled, decide the size of the work. If one small card does \
          it all (a change one session can finish and check), create only that card, directly in \
          Todo, with everything the implementing session needs in its description, its acceptance \
-         conditions (finished behavior only) and its planned results (`rap skills task-template`): \
-         `rap --project \"{project}\" add \"<title>\" --assignee ai --actor ai --desc-file <file>`. \
+         conditions (finished behavior only) and its planned results (`agboard skills task-template`): \
+         `agboard --project \"{project}\" add \"<title>\" --assignee ai --actor ai --desc-file <file>`. \
          Do not pass `--backlog` and do not create an epic. The board starts that card by itself \
          when you finish; do not start it, and do not move it.\n\
          3. If the work needs more than one card, do not create the single Todo card. Register \
-         the plan in the Backlog instead: create the epic with `rap --project \"{project}\" epic \
+         the plan in the Backlog instead: create the epic with `agboard --project \"{project}\" epic \
          add <EPIC-ID> --name \"<name>\" --actor ai` and its document with `epic edit <EPIC-ID> \
-         --document-file <file>`, create each task with `rap --project \"{project}\" add \
+         --document-file <file>`, create each task with `agboard --project \"{project}\" add \
          \"<title>\" --assignee ai --actor ai --backlog --epic <EPIC-ID> --desc-file <file>`, and \
          set the order with `epic edit <EPIC-ID> --waves <task ids>`. Never send a task to Todo \
          in this case. A person decides that on the board. Your last message must say that the \
@@ -207,7 +207,7 @@ pub(super) fn plan_brief(project: &str, request_id: &str, text: &str, implement:
          4. This session plans only. Do not create, edit, or delete any file of the repository \
          (write the files named above outside it, for example under a temporary directory). The \
          card you create does the implementation.\n\
-         5. This session runs in plan mode, and plan mode does not stop the `rap` commands \
+         5. This session runs in plan mode, and plan mode does not stop the `agboard` commands \
          above: they write only to the board's data area, outside the repository, and they are \
          exactly what this request expects, so run them. Do not write a plan file, and do not \
          wait for plan mode to end.\n\
@@ -226,26 +226,26 @@ fn plan_brief_backlog(project: &str, request_id: &str, text: &str) -> String {
          ## What to do\n\n\
          The project's progress table is added to this session by the Remote Agent Project hook; read it \
          first, then the epics and tasks the request touches, so the plan reuses what exists.\n\n\
-         1. If anything is unclear, ask the person with `rap --project \"{project}\" message ask \
+         1. If anything is unclear, ask the person with `agboard --project \"{project}\" message ask \
          --actor ai --questions-json '<JSON>'` (choices and a recommendation where you can) and \
          wait for the answer. Do not guess. Ask again the same way if the answers leave something \
          open.\n\
          2. When the questions are settled, register the plan. Create the epic: \
-         `rap --project \"{project}\" epic add <EPIC-ID> --name \"<name>\" --actor ai`, then write \
-         its goal, scope, and completion conditions with `rap --project \"{project}\" epic edit \
+         `agboard --project \"{project}\" epic add <EPIC-ID> --name \"<name>\" --actor ai`, then write \
+         its goal, scope, and completion conditions with `agboard --project \"{project}\" epic edit \
          <EPIC-ID> --document-file <file>`. Create each task in the Backlog, in work order: \
-         `rap --project \"{project}\" add \"<title>\" --assignee ai --actor ai --backlog \
+         `agboard --project \"{project}\" add \"<title>\" --assignee ai --actor ai --backlog \
          --epic <EPIC-ID> --desc-file <file>` (a human task uses `--assignee human`). Size each card to one pull request. Give every AI \
          card acceptance conditions that state the finished behavior only (never tests or CI \
          results) and `resultPlans` that reserve what it delivers; reserve a pull request merge \
          in the plan of the card that needs it, and when unsure put one pull request for the epic \
-         in its last card's plan (`rap skills task-template`). Finally set \
-         the order as waves with `rap --project \"{project}\" epic edit <EPIC-ID> --waves <task ids>`.\n\
+         in its last card's plan (`agboard skills task-template`). Finally set \
+         the order as waves with `agboard --project \"{project}\" epic edit <EPIC-ID> --waves <task ids>`.\n\
          3. Register only in the Backlog. Never send a task to Todo, never start one, and never \
          move one to Doing; a person decides that on the board.\n\
          4. This session plans only. Do not create, edit, or delete any file of the repository \
          (write the files named above outside it, for example under a temporary directory).\n\
-         5. This session runs in plan mode, and plan mode does not stop the `rap` commands above: \
+         5. This session runs in plan mode, and plan mode does not stop the `agboard` commands above: \
          they write only to the board's data area, outside the repository, and they are exactly \
          what this request expects, so run them. The epic and tasks you register are the plan; do \
          not write a plan file, and do not wait for plan mode to end.\n\
@@ -272,9 +272,9 @@ mod tests {
         );
         assert!(brief.starts_with("# Fix it\n\nDetails here.\n"));
         assert!(brief.contains("board task #7"));
-        assert!(brief.contains("`rap --project \"Demo\" history add 7 --reason"));
+        assert!(brief.contains("`agboard --project \"Demo\" history add 7 --reason"));
         assert!(brief.contains("about every 30 minutes"));
-        assert!(brief.contains("`rap --project \"Demo\" message ask`"));
+        assert!(brief.contains("`agboard --project \"Demo\" message ask`"));
         assert!(brief.contains("only to your own cards"));
         assert!(brief.contains("The board moved this card to Doing and set it running"));
         assert!(brief.contains("do not run `mv 7 doing` or `state 7 running`"));
@@ -326,7 +326,7 @@ mod tests {
         let note = brief.find("### Note 1\n\nUse the new API.").unwrap();
         let rules = brief.find("---").unwrap();
         assert!(card < note && note < rules);
-        assert!(brief.contains("`rap --project \"Demo\" history add 7 --reason"));
+        assert!(brief.contains("`agboard --project \"Demo\" history add 7 --reason"));
 
         let without = continue_brief(7, "Fix it", "Details now.", &[], "Demo", Finish::Local);
         assert!(!without.contains("Notes from the user"));
@@ -445,7 +445,7 @@ mod tests {
         assert!(brief.contains("--project \"demo\""));
         assert!(brief.contains("Never send a task to Todo"));
         assert!(brief.contains("Do not create, edit, or delete any file of the repository"));
-        assert!(brief.contains("plan mode does not stop the `rap` commands"));
+        assert!(brief.contains("plan mode does not stop the `agboard` commands"));
         assert!(brief.contains("which epic and which tasks you created"));
     }
 

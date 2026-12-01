@@ -8,7 +8,7 @@ use tempfile::tempdir;
 fn hook_adds_the_progress_table_for_supported_events_without_mutating_data() {
     let home = tempdir().unwrap();
     for project in ["Agent Board", "Other"] {
-        let init = Command::new(env!("CARGO_BIN_EXE_rap"))
+        let init = Command::new(env!("CARGO_BIN_EXE_agboard"))
             .env("RAP_AUTOSTART", "0")
             .env("RAP_OPEN_BROWSER", "0")
             .env("RAP_WATCH", "poll")
@@ -22,7 +22,7 @@ fn hook_adds_the_progress_table_for_supported_events_without_mutating_data() {
         } else {
             "Question"
         };
-        let add = Command::new(env!("CARGO_BIN_EXE_rap"))
+        let add = Command::new(env!("CARGO_BIN_EXE_agboard"))
             .env("RAP_AUTOSTART", "0")
             .env("RAP_OPEN_BROWSER", "0")
             .env("RAP_WATCH", "poll")
@@ -46,13 +46,8 @@ fn hook_adds_the_progress_table_for_supported_events_without_mutating_data() {
     let before = tree_of(&db_path);
     let input = br#"{"hook_event_name":"PostToolUseFailure","tool_name":"Bash","tool_input":{"command":"ignored"}}"#;
     let mut cursor = Cursor::new(input);
-    let result = remote_agent_project::agent::hook::run(
-        "claude",
-        &mut cursor,
-        &db_path,
-        Some("Agent Board"),
-    )
-    .unwrap();
+    let result =
+        board_core::agent::hook::run("claude", &mut cursor, &db_path, Some("Agent Board")).unwrap();
     let parsed: Value = serde_json::from_str(&result).unwrap();
     assert_eq!(
         parsed["hookSpecificOutput"]["hookEventName"],
@@ -72,7 +67,7 @@ fn hook_adds_the_progress_table_for_supported_events_without_mutating_data() {
     assert_eq!(snapshot["epics"].as_array().unwrap().len(), 0);
     assert_eq!(before, tree_of(&db_path));
     assert!(
-        remote_agent_project::agent::hook::run(
+        board_core::agent::hook::run(
             "codex",
             &mut Cursor::new(br#"{"hook_event_name":"PostToolUseFailure"}"#),
             &db_path,
@@ -87,30 +82,21 @@ fn hook_failure_is_bounded_and_does_not_create_a_missing_database() {
     let home = tempdir().unwrap();
     let db_path = home.path().join("missing.db");
     let input = br#"{"hook_event_name":"SessionStart"}"#;
-    let output = remote_agent_project::agent::hook::run(
-        "codex",
-        &mut Cursor::new(input),
-        &db_path,
-        Some("demo"),
-    )
-    .unwrap();
+    let output =
+        board_core::agent::hook::run("codex", &mut Cursor::new(input), &db_path, Some("demo"))
+            .unwrap();
     assert!(output.contains("RAP_ERROR"));
     assert!(!db_path.exists());
     // A readable, unbound hook folder says nothing and creates nothing.
     assert!(
-        remote_agent_project::agent::hook::run("codex", &mut Cursor::new(input), &db_path, None)
-            .is_none()
+        board_core::agent::hook::run("codex", &mut Cursor::new(input), &db_path, None).is_none()
     );
     assert!(!db_path.exists());
     // Input that is not JSON is reported, whatever its size.
     let broken = vec![b'x'; 200_000];
-    let output = remote_agent_project::agent::hook::run(
-        "claude",
-        &mut Cursor::new(broken),
-        &db_path,
-        Some("demo"),
-    )
-    .unwrap();
+    let output =
+        board_core::agent::hook::run("claude", &mut Cursor::new(broken), &db_path, Some("demo"))
+            .unwrap();
     assert!(output.contains("invalid_hook_input"));
     assert!(!db_path.exists());
 }
@@ -145,8 +131,8 @@ fn task_body(text: &str) -> String {
 }
 
 fn board_with_descriptions(descriptions: &[String]) -> (tempfile::TempDir, std::path::PathBuf) {
-    use remote_agent_project::domain::{Actor, Assignee, NewTask};
-    use remote_agent_project::file_store::FileStore;
+    use board_core::domain::{Actor, Assignee, NewTask};
+    use board_core::file_store::FileStore;
     let home = tempdir().unwrap();
     let db_path = home.path().join("shared");
     let store = FileStore::open(&db_path);
@@ -175,7 +161,7 @@ fn board_with_descriptions(descriptions: &[String]) -> (tempfile::TempDir, std::
 
 fn hook_context(agent: &str, event: &str, db_path: &std::path::Path) -> String {
     let input = format!(r#"{{"hook_event_name":"{event}"}}"#);
-    let output = remote_agent_project::agent::hook::run(
+    let output = board_core::agent::hook::run(
         agent,
         &mut Cursor::new(input.into_bytes()),
         db_path,
@@ -250,7 +236,7 @@ fn hook_adds_the_progress_table_after_a_large_tool_result() {
     ] {
         let input = large_tool_result_input(event, None, 4 * 1024 * 1024);
         assert!(input.len() > 4 * 1024 * 1024);
-        let output = remote_agent_project::agent::hook::run(
+        let output = board_core::agent::hook::run(
             agent,
             &mut Cursor::new(input.into_bytes()),
             &db_path,
@@ -287,7 +273,7 @@ fn installed_binary_reads_a_large_hook_input_from_stdin_and_uses_its_cwd() {
 #[test]
 fn installed_binary_handles_hook_json_on_stdin() {
     let home = tempdir().unwrap();
-    let init = Command::new(env!("CARGO_BIN_EXE_rap"))
+    let init = Command::new(env!("CARGO_BIN_EXE_agboard"))
         .env("RAP_AUTOSTART", "0")
         .env("RAP_OPEN_BROWSER", "0")
         .env("RAP_WATCH", "poll")
@@ -296,7 +282,7 @@ fn installed_binary_handles_hook_json_on_stdin() {
         .output()
         .unwrap();
     assert!(init.status.success());
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rap"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_agboard"))
         .env("RAP_AUTOSTART", "0")
         .env("RAP_OPEN_BROWSER", "0")
         .env("RAP_WATCH", "poll")
@@ -341,7 +327,7 @@ fn hook_process(
     stdin: Option<&str>,
 ) -> HookRun {
     use std::io::Write;
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rap"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_agboard"))
         .env("RAP_AUTOSTART", "0")
         .env("RAP_OPEN_BROWSER", "0")
         .env("RAP_WATCH", "poll")
@@ -499,9 +485,9 @@ fn hook_reports_a_missing_nearest_project_and_never_uses_the_parent_bind() {
     create_project(home.path(), &root, "Alpha");
     create_project(home.path(), &nested, "Beta");
     std::fs::create_dir_all(nested.join("deeper")).unwrap();
-    let store = remote_agent_project::file_store::FileStore::open(&home.path().join("shared"));
+    let store = board_core::file_store::FileStore::open(&home.path().join("shared"));
     let beta = store
-        .project_by_name(&remote_agent_project::domain::validate_project_name("Beta").unwrap())
+        .project_by_name(&board_core::domain::validate_project_name("Beta").unwrap())
         .unwrap();
     store.delete_project(&beta.id).unwrap();
 

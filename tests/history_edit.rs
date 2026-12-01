@@ -4,10 +4,10 @@ mod common;
 
 use std::str::FromStr;
 
+use board_core::domain::{Actor, ChangeContext, Column, ProjectId};
+use board_core::file_store::{FileStore, TaskTextParts, frontmatter::AcceptanceItem};
 use chrono::{TimeZone, Utc};
 use common::{connect_default_agent, demo_project, json_ok, rap, rap_with_connection};
-use remote_agent_project::domain::{Actor, ChangeContext, Column, ProjectId};
-use remote_agent_project::file_store::{FileStore, TaskTextParts, frontmatter::AcceptanceItem};
 
 fn project_id(home: &std::path::Path) -> ProjectId {
     ProjectId::from_str(
@@ -47,7 +47,7 @@ fn body_only_draft_edit_uses_latest_markdown_acceptance_and_history() {
         .set_draft(
             &project,
             1,
-            Some(remote_agent_project::domain::Draft::Human),
+            Some(board_core::domain::Draft::Human),
             false,
             now,
         )
@@ -201,7 +201,7 @@ fn rejected_finalize_keeps_the_draft_body_and_history_unchanged() {
         .set_draft(
             &project,
             1,
-            Some(remote_agent_project::domain::Draft::Human),
+            Some(board_core::domain::Draft::Human),
             false,
             now,
         )
@@ -235,10 +235,7 @@ fn rejected_finalize_keeps_the_draft_body_and_history_unchanged() {
         )
         .unwrap_err();
     assert!(
-        matches!(
-            error,
-            remote_agent_project::error::CliError::FileInvalid { .. }
-        ),
+        matches!(error, board_core::error::CliError::FileInvalid { .. }),
         "{error:?}"
     );
     let after = files.task(&project, 1).unwrap();

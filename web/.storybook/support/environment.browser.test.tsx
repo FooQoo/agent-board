@@ -49,7 +49,7 @@ describe('story environment', () => {
         <span>content</span>
       </StoryEnvironment>,
     );
-    const stored = Object.keys(window.localStorage).filter((key) => key.startsWith('rap.'));
+    const stored = Object.keys(window.localStorage).filter((key) => key.startsWith('agboard.'));
     expect(stored).toEqual([]);
   });
 

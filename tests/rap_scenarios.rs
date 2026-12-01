@@ -6,11 +6,11 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fs;
 
-use remote_agent_project::rap::scheduler::{
+use board_core::rap::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
     ProviderAdapter, RapRunner, SchedulerStore, StoppedOutcome,
 };
-use remote_agent_project::rap::{
+use board_core::rap::{
     BoardLane, CompletionBlocker, DecisionRisk, DelegationStatus, DeliveryOutcome, NewNotification,
     NewResult, NewWork, NotificationKind, NotificationState, RapError, RapStore, ResultLink,
     ResultStage, SessionPhase, WorkKind, WorkPhase, verify_irreversible_approval,
@@ -64,7 +64,7 @@ fn verify_provider_end_to_end(provider: Provider) {
     // E02/E03: Epic + child task scoping + standalone task.
     let epic = store
         .create_work(NewWork {
-            project_id: "rap",
+            project_id: "agboard",
             workspace: &ws1,
             kind: WorkKind::Epic,
             parent_epic_id: None,
@@ -75,7 +75,7 @@ fn verify_provider_end_to_end(provider: Provider) {
         .id;
     let child = store
         .create_work(NewWork {
-            project_id: "rap",
+            project_id: "agboard",
             workspace: &ws1,
             kind: WorkKind::Task,
             parent_epic_id: Some(epic),
@@ -192,7 +192,7 @@ fn verify_provider_end_to_end(provider: Provider) {
     // E13/E14: Sleep delegation holds irreversible actions and batches non-safety notifications.
     let ws2_task = store
         .create_work(NewWork {
-            project_id: "rap",
+            project_id: "agboard",
             workspace: &ws2,
             kind: WorkKind::Task,
             parent_epic_id: None,

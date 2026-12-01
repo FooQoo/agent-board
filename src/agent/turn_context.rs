@@ -1,5 +1,5 @@
 //! What the board adds to each message it sends a provider that has no hook: the current
-//! progress table, as the hook would add it, and the few `rap` commands a session needs to
+//! progress table, as the hook would add it, and the few `agboard` commands a session needs to
 //! report to the board. The client of an external provider does this on its own side, for
 //! every turn, so the provider needs no plugin and no change of its configuration files.
 
@@ -14,9 +14,9 @@ pub(crate) const EXECUTION_COMMANDS: &str = "In a card worktree, use the Write t
 pub fn working_rules(task_id: i64, project: &str) -> String {
     format!(
         "- Write only to your own cards.\n\
-         - Record confirmed progress with `rap --project \"{project}\" history add {task_id} --reason \"<what you confirmed>\"` \
+         - Record confirmed progress with `agboard --project \"{project}\" history add {task_id} --reason \"<what you confirmed>\"` \
          about every 30 minutes.\n\
-         - Ask the user with `rap --project \"{project}\" message ask` and wait for the answer; do not guess.\n"
+         - Ask the user with `agboard --project \"{project}\" message ask` and wait for the answer; do not guess.\n"
     )
 }
 
@@ -42,7 +42,7 @@ impl BoardTurn {
         if let Some(task_id) = self.task_id {
             message.push_str(&format!(
                 "## Working with the board\n\nYou are working on board task #{task_id}. The progress table above is the board as it is now.\n\n{}\
-                 - Acknowledge each note of the user with `rap --project \"{}\" message ack <id> --actor ai` once you have read it.\n\n---\n\n",
+                 - Acknowledge each note of the user with `agboard --project \"{}\" message ack <id> --actor ai` once you have read it.\n\n---\n\n",
                 working_rules(task_id, &self.project),
                 self.project
             ));
@@ -77,7 +77,7 @@ mod tests {
         let usage = message.find("board task #7").unwrap();
         let text = message.find("Do the work.").unwrap();
         assert!(table < usage && usage < text, "{message}");
-        assert!(message.contains(r#"rap --project "Alpha" history add 7"#));
+        assert!(message.contains(r#"agboard --project "Alpha" history add 7"#));
         // A request's planning run has no card, so it gets the table alone.
         let plan = turn(&shared, "Alpha", None).wrap("Plan it.");
         assert!(plan.starts_with(crate::env_name!("PROGRESS")) && !plan.contains("board task #"));

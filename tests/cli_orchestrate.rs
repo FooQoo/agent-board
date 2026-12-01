@@ -1,4 +1,4 @@
-//! `rap orchestrate`: a chat the user opened by hand asks to be an orchestrator. The chat is
+//! `agboard orchestrate`: a chat the user opened by hand asks to be an orchestrator. The chat is
 //! a stand-in `claude` script run by `sh`, so the real CLI finds it among its ancestors; no
 //! environment variable names it. The secret stays in a private file, the board holds only its
 //! digest, and only a board-written urgent question reaches the user.
@@ -11,11 +11,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use remote_agent_project::domain::ProjectId;
-use remote_agent_project::file_store::FileStore;
-use remote_agent_project::file_store::qa::{MessageState, Question};
-use remote_agent_project::rap::RapStore;
-use remote_agent_project::rap::scheduler::process::fingerprint_of;
+use board_core::domain::ProjectId;
+use board_core::file_store::FileStore;
+use board_core::file_store::qa::{MessageState, Question};
+use board_core::rap::RapStore;
+use board_core::rap::scheduler::process::fingerprint_of;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tempfile::tempdir;
@@ -57,7 +57,7 @@ fn spawn_chat(home: &Path, lines: &[&str], extra: &[(&str, &str)]) -> Child {
     let mut command = Command::new("sh");
     command
         .arg(&script)
-        .arg(env!("CARGO_BIN_EXE_rap"))
+        .arg(env!("CARGO_BIN_EXE_agboard"))
         .arg(&list)
         .env("RAP_AUTOSTART", "0")
         .env("RAP_OPEN_BROWSER", "0")

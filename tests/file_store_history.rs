@@ -1,4 +1,4 @@
-use remote_agent_project::file_store::{
+use board_core::file_store::{
     history::{ParseMode, compose_task, parse_task},
     model::{HistoryRecord, TaskFile, TaskMetadata},
 };
