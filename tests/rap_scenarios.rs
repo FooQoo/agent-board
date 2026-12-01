@@ -8,8 +8,7 @@ use std::fs;
 
 use remote_agent_project::rap::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
-    ProviderAdapter, RapRunner, SchedulerStore, StoppedOutcome, build_provider_command,
-    parse_rate_limit_until,
+    ProviderAdapter, RapRunner, SchedulerStore, StoppedOutcome,
 };
 use remote_agent_project::rap::{
     BoardLane, CompletionBlocker, DecisionRisk, DelegationStatus, DeliveryOutcome, NewNotification,
@@ -21,7 +20,6 @@ use remote_agent_project::rap::{
 struct MatrixAdapter {
     next_start: RefCell<Result<LaunchHandle, AdapterError>>,
     probes: RefCell<HashMap<i64, ProbeState>>,
-    commands: RefCell<Vec<Vec<String>>>,
 }
 
 impl MatrixAdapter {
@@ -35,15 +33,12 @@ impl MatrixAdapter {
                 native_id: Some(native_id.to_owned()),
             })),
             probes: RefCell::new(HashMap::new()),
-            commands: RefCell::new(Vec::new()),
         }
     }
 }
 
 impl ProviderAdapter for MatrixAdapter {
-    fn start_session(&self, request: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
-        let cmd = build_provider_command(request, "execute");
-        self.commands.borrow_mut().push(cmd.args);
+    fn start_session(&self, _request: &LaunchRequest) -> Result<LaunchHandle, AdapterError> {
         self.next_start.borrow().clone()
     }
 
@@ -254,17 +249,7 @@ fn verify_provider_end_to_end(provider: Provider) {
     let wakeup = store.wake_from_sleep(40).unwrap();
     assert_eq!(wakeup.unanswered_questions.len(), 1);
 
-    // E15/E16/S-security: Rate limit parsing + remote session/workspace/irreversible guards.
-    let limit_line = match provider {
-        Provider::Codex => {
-            r#"{"type":"turn.failed","error":{"message":"You’ve hit your usage limit"}}"#
-        }
-        Provider::ClaudeCode => {
-            r#"{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":1800000000}}"#
-        }
-        Provider::External(_) => unreachable!("the scenarios run the two built-in providers"),
-    };
-    assert!(parse_rate_limit_until(provider, limit_line, 1800000000).is_some());
+    // E15/E16/S-security: remote session/workspace/irreversible guards.
     assert!(verify_remote_session(100, false, 100).is_err());
     assert!(verify_workspace_within_roots(&ws2, std::slice::from_ref(&ws1)).is_err());
     assert!(verify_irreversible_approval(true, true).is_err());

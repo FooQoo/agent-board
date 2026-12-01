@@ -11,8 +11,7 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use super::Provider;
-use super::driver::{LiveDriver, driver_for_log};
-use super::worker::now_secs;
+use super::driver::{LiveDriver, select};
 
 /// How many output lines are kept for the plan text of a planning session.
 const KEPT_LINES: usize = 200;
@@ -34,18 +33,13 @@ pub struct Observed {
     pub rate_limit_until: Arc<Mutex<Option<i64>>>,
     pub lines: Arc<Mutex<Vec<String>>>,
     pub denied_tools: Arc<Mutex<Vec<String>>>,
-    /// The turns of a live Claude Code session: whether one runs, how many have ended, and
-    /// when the last turn event (`init` or `result`) was seen.
+    /// The turns of a session: whether one runs, how many have ended, and when the last turn
+    /// event was seen.
     pub turn_active: Arc<AtomicBool>,
     pub turns_ended: Arc<AtomicUsize>,
     pub last_turn_event_ms: Arc<AtomicI64>,
-    /// How many background tasks (a CI watcher, a dev server) the live session runs now, from
-    /// its `background_tasks_changed` events.
+    /// How many background tasks (a CI watcher, a dev server) the live session runs now.
     pub background_tasks: Arc<AtomicUsize>,
-    /// What a live Codex app-server said: the replies to our requests by id, and the turn that
-    /// runs now.
-    pub rpc_replies: Arc<Mutex<std::collections::HashMap<i64, serde_json::Value>>>,
-    pub current_turn: Arc<Mutex<Option<String>>>,
     /// The board ended the child because it outlived its last turn: that end is a finished run.
     pub idle_ended: Arc<AtomicBool>,
     /// The provider reported a session id during this attempt. A resumed attempt starts with
@@ -152,35 +146,33 @@ impl Observed {
         self.last_turn_event_ms.load(Ordering::SeqCst)
     }
 
+    /// A turn starts, as the ACP client records it when it sends a prompt.
     #[cfg(test)]
-    pub(super) fn track_turns(&self, provider: Provider, line: &str) {
-        driver_of(provider).track_turns(self, line);
+    pub(super) fn start_turn(&self) {
+        self.turn_active.store(true, Ordering::SeqCst);
+        self.last_turn_event_ms
+            .store(super::live::now_millis(), Ordering::SeqCst);
+    }
+
+    /// A turn ends, as the ACP client records it when the prompt is answered.
+    #[cfg(test)]
+    pub(super) fn end_turn(&self) {
+        self.turn_active.store(false, Ordering::SeqCst);
+        self.turns_ended.fetch_add(1, Ordering::SeqCst);
+        self.last_turn_event_ms
+            .store(super::live::now_millis(), Ordering::SeqCst);
     }
 
     fn take_line(&self, driver: &'static dyn LiveDriver, line: String) {
         super::record::tee_out(&line);
-        driver.track_turns(self, &line);
-        let found = driver.permission_denials(&line);
-        if !found.is_empty() {
-            *lock(&self.denied_tools) = found;
-        }
         if let Some(found) = driver.session_id(&line) {
             self.report_native_id(found);
-        }
-        if let Some(until) = driver.rate_limit_until(&line, now_secs() + 300) {
-            *lock(&self.rate_limit_until) = Some(until);
         }
         let mut kept = lock(&self.lines);
         if kept.len() < KEPT_LINES {
             kept.push(line);
         }
     }
-}
-
-/// The provider's own driver, which reads a log the provider wrote.
-#[cfg(test)]
-fn driver_of(provider: Provider) -> &'static dyn LiveDriver {
-    driver_for_log(provider, None)
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -197,7 +189,7 @@ pub fn follow(
     observed: Observed,
     done: Arc<AtomicBool>,
 ) -> JoinHandle<()> {
-    follow_with(path, driver_of(provider), observed, done)
+    follow_with(path, select(provider), observed, done)
 }
 
 /// `follow`, reading the lines as `driver` does.
@@ -238,11 +230,8 @@ pub(super) fn follow_with(
 /// none. Used after a restart, when no thread followed the child.
 pub fn session_id_in(path: &Path, provider: Provider) -> Option<String> {
     let file = File::open(path).ok()?;
-    let mut lines = BufReader::new(file)
-        .lines()
-        .map_while(Result::ok)
-        .peekable();
-    let driver = driver_for_log(provider, lines.peek().map(String::as_str));
+    let lines = BufReader::new(file).lines().map_while(Result::ok);
+    let driver = select(provider);
     lines.filter_map(|line| driver.session_id(&line)).last()
 }
 
@@ -256,7 +245,7 @@ mod tests {
         let path = dir.path().join("log.jsonl");
         std::fs::write(
             &path,
-            "{\"type\":\"thread.started\",\"thread_id\":\"old\"}\nnot json\n{\"type\":\"thread.started\",\"thread_id\":\"new\"}\n",
+            "{\"id\":\"a\",\"result\":{\"sessionId\":\"old\"}}\nnot json\n{\"id\":\"b\",\"result\":{\"sessionId\":\"new\"}}\n",
         )
         .unwrap();
         assert_eq!(
@@ -284,7 +273,7 @@ mod tests {
         );
         std::fs::write(
             &path,
-            "{\"type\":\"thread.started\",\"thread_id\":\"t1\"}\nlast",
+            "{\"id\":\"a\",\"result\":{\"sessionId\":\"t1\"}}\nlast",
         )
         .unwrap();
         done.store(true, Ordering::SeqCst);

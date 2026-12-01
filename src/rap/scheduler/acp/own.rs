@@ -1,14 +1,12 @@
-//! Our own ACP agents as the adapter of a launch: `RAP_DRIVER_CLAUDE=rap` and
-//! `RAP_DRIVER_CODEX=rap`. The adapter is the board's own binary started again as
-//! `rap acp codex` or `rap acp claude` (see `acp_agent`), so there is nothing to install and
-//! no Node: the child speaks the provider's own CLI interface to the CLI and ACP to the
-//! board's client, which is the client of every ACP launch.
+//! Our own ACP agents as the adapter of every Claude and Codex launch. The adapter is the
+//! board's own binary started again as `rap acp codex` or `rap acp claude` (see `acp_agent`),
+//! so there is nothing to install and no Node: the child speaks the provider's own CLI
+//! interface to the official CLI and ACP to the board's client, which is the client of every
+//! ACP launch.
 //!
-//! This is the default of both providers. A session saved by the hand-written driver resumes
-//! on it as it is: the Claude session id and the Codex thread id are the ACP session ids.
-//! `RAP_DRIVER_<PROVIDER>=legacy` goes back to the hand-written driver while it exists. Where
-//! the board cannot find its own binary the launch falls back to it and the run log says why
-//! (see `driver::select`).
+//! A session saved before the ACP client took over resumes on it as it is: the Claude session
+//! id and the Codex thread id are the ACP session ids. Where the board cannot find its own
+//! binary the launch fails to start with the name `rap` in the error.
 
 use std::path::PathBuf;
 
@@ -38,8 +36,8 @@ pub(super) fn args(provider: Provider) -> Vec<String> {
 
 /// The mode the agent starts in: a planning session is read-only. Both agents read it
 /// (`INITIAL_AGENT_MODE`), so the first turn already runs in the right mode. A Codex agent
-/// also gets the flags the hand-written driver passed that the ACP client cannot: the network,
-/// when the policy opens it for an execution session, and the subagent setting.
+/// also gets the flags the ACP client cannot pass: the network, when the policy opens it for an
+/// execution session, and the subagent setting.
 pub(super) fn env(request: &LaunchRequest) -> Vec<(String, String)> {
     let phase = request.claim.phase;
     let mode = match phase {
