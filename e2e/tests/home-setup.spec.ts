@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from '../helpers/fixtures';
-import { cliBinary, replaceFileAtomically } from '../helpers/rap';
+import { cliBinary, replaceFileAtomically } from '../helpers/cli';
 import { fakeAgents } from '../helpers/fake-agents';
 
 // `agboard setup` and a CLI project that uses the shared folder it prepares, run with the real binary.

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '../helpers/fixtures';
-import { cliOk, cliOnTerminal, listTasks, mainProject, nextTaskId, resetBoard } from '../helpers/rap';
+import { cliOk, cliOnTerminal, listTasks, mainProject, nextTaskId, resetBoard } from '../helpers/cli';
 import { readBoardAfterReset } from '../helpers/ui';
 
 // Card IDs are never reused, so the disposable card gets whatever number is next after the reset.

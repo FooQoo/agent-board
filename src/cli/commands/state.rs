@@ -21,7 +21,7 @@ pub fn run(ctx: &mut Context, args: &StateArgs) -> Result<Outcome, CliError> {
     let project_id = ctx.project_id()?;
     // A card the board runs has its state derived from the run: nothing a session reports changes
     // it, and the report is not an error.
-    if crate::rap::run_state::is_board_managed(ctx.files.shared_dir(), project_id, args.id) {
+    if crate::runtime::run_state::is_board_managed(ctx.files.shared_dir(), project_id, args.id) {
         let task = ctx.files.task(project_id, args.id)?;
         let human = format!(
             "#{} is run by the board, so its agent status follows the run and was not changed.\n",

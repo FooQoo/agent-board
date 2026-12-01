@@ -9,14 +9,14 @@ use super::{Stopped, epic, stalled, target};
 use crate::domain::RunReason;
 use crate::file_store::FileStore;
 use crate::file_store::model::TaskView;
-use crate::rap::scheduler::Provider;
-use crate::rap::{RecoveryRow, RunOwner};
+use crate::runtime::scheduler::Provider;
+use crate::runtime::{RecoveryRow, RunOwner};
 use crate::server::AppState;
 use crate::server::api::board_run_start::{
     Order, StartOptions, resolve_card_agent, start_card_run_with,
 };
-use crate::server::api::rap_bridge::provider_for_tool;
 use crate::server::api::resume_note::{Recovery, Stop};
+use crate::server::api::runtime_bridge::provider_for_tool;
 
 /// The stalled runs being stopped and resumed off the sweep, by project and card.
 static IN_FLIGHT: Mutex<Option<HashSet<(String, i64)>>> = Mutex::new(None);
@@ -52,7 +52,7 @@ impl Step<'_> {
     pub(super) fn capped(&self) -> bool {
         let count = self
             .state
-            .rap
+            .runtime
             .store
             .cap_count(
                 self.card.project.as_str(),
@@ -97,7 +97,7 @@ impl Step<'_> {
         };
         match outcome {
             Ok(()) => {
-                let _ = self.state.rap.store.record_cap(
+                let _ = self.state.runtime.store.record_cap(
                     project.as_str(),
                     &self.owner,
                     self.now,
@@ -128,7 +128,7 @@ impl Step<'_> {
     }
 
     pub(super) fn record(&self, kind: &str, left: Option<&str>) {
-        let _ = self.state.rap.store.record_recovery(
+        let _ = self.state.runtime.store.record_recovery(
             self.card.project.as_str(),
             &self.owner,
             kind,
@@ -142,7 +142,7 @@ impl Step<'_> {
     /// first agent.
     pub(super) fn continuing_agent(&self) -> Option<String> {
         self.state
-            .rap
+            .runtime
             .store
             .latest_run_agent_of(self.card.project.as_str(), &self.owner)
             .ok()
@@ -229,7 +229,7 @@ impl Step<'_> {
         let (own, own_provider) = resolve_card_agent(files, project, &self.card.task).ok()?;
         let from = self
             .state
-            .rap
+            .runtime
             .store
             .latest_run_agent_of(project.as_str(), &self.owner)
             .ok()

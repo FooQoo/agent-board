@@ -23,7 +23,7 @@ flowchart LR
 - デモと[サンプルデータモード](../getting-started/setup.md#開発)（`pnpm --dir web dev --mode mock`）は、ページの中のService Workerを通します。
 - 単体テストは`setupServer()`、Storybookはブラウザ用のワーカーを通します。[モックハンドラ](../getting-started/setup.md#モックハンドラ)を参照してください。
 
-Remote Agent Projectは、サーバーが起動するたび、つまりページを読み込むたびに`web/test/fixtures/board.json`から作り直します。ページは、このフィクスチャを`virtual:rap-mock-seed`モジュールとして読み込みます。`web/mock-browser.ts`が、どちらのモードでもこのファイルからモジュールを作ります。デモは`demo: true`を渡すので、プロジェクトは`demo`という名前の1つだけで、カンバンの未回答の質問はカード#12の1件から始まります。サンプルデータモードは、開発とテストのためにプロジェクト3つと未回答の質問3件を保ちます。
+Remote Agent Projectは、サーバーが起動するたび、つまりページを読み込むたびに`web/test/fixtures/board.json`から作り直します。ページは、このフィクスチャを`virtual:mock-seed`モジュールとして読み込みます。`web/mock-browser.ts`が、どちらのモードでもこのファイルからモジュールを作ります。デモは`demo: true`を渡すので、プロジェクトは`demo`という名前の1つだけで、カンバンの未回答の質問はカード#12の1件から始まります。サンプルデータモードは、開発とテストのためにプロジェクト3つと未回答の質問3件を保ちます。
 
 読み取りに加えて、訪れた人ができる書き込みにも応答します。
 

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
-import { cli, cliCatalogOk, projectId, skipGuide, taskBody } from '../helpers/rap';
+import { cli, cliCatalogOk, projectId, skipGuide, taskBody } from '../helpers/cli';
 import { stubArchivePages } from '../helpers/archive-pages';
 import { startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
 

@@ -193,7 +193,7 @@ pub(super) async fn delete_epic(
             // The epic's run goes with it: a new epic with the same ID starts with no saved
             // session, log, or worktree of this one.
             let _ = state
-                .rap
+                .runtime
                 .store
                 .release_epic_run(project.as_str(), epic.as_str());
             refresh_index(&state);

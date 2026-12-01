@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
-import { cliOk, listTasks, mainProject, nextTaskId, resetBoard, taskBody, type TaskJson } from '../helpers/rap';
+import { cliOk, listTasks, mainProject, nextTaskId, resetBoard, taskBody, type TaskJson } from '../helpers/cli';
 import { putDraft } from '../helpers/drafts';
 import { editorValue, readBoardAfterReset, waitForSync } from '../helpers/ui';
 

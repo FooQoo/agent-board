@@ -19,7 +19,7 @@ use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::validate::EpicId;
-use crate::rap::RunOwner;
+use crate::runtime::RunOwner;
 use crate::server::AppState;
 use crate::server::api::request_run::stop_owner_run;
 use crate::server::response::{json_response, runtime_error_response};
@@ -49,7 +49,7 @@ pub(super) fn parse(raw_project: &str, raw_epic: &str) -> Result<(ProjectId, Epi
     Ok((parse_project_id(raw_project)?, EpicId::normalize(raw_epic)?))
 }
 
-pub(super) fn runtime_failure(error: crate::rap::RuntimeError) -> CliError {
+pub(super) fn runtime_failure(error: crate::runtime::RuntimeError) -> CliError {
     CliError::DatabaseError {
         reason: error.to_string(),
     }
@@ -57,7 +57,11 @@ pub(super) fn runtime_failure(error: crate::rap::RuntimeError) -> CliError {
 
 /// A person runs the epic: what the recovery counted for it starts again.
 fn person_acted(state: &AppState, project: &ProjectId, epic: &EpicId) {
-    if let Ok(Some(row)) = state.rap.store.epic_run(project.as_str(), epic.as_str()) {
+    if let Ok(Some(row)) = state
+        .runtime
+        .store
+        .epic_run(project.as_str(), epic.as_str())
+    {
         crate::server::recovery::person_acted_on(state, project, &RunOwner::Epic(row.run_key));
     }
 }
@@ -67,7 +71,7 @@ fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, Cl
     let files = FileStore::open(&state.shared);
     let facts = gather(&files, project, epic)?;
     let row = state
-        .rap
+        .runtime
         .store
         .epic_run(project.as_str(), epic.as_str())
         .map_err(runtime_failure)?;
@@ -76,7 +80,7 @@ fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, Cl
     let (run, has_run) = match &row {
         Some(row) => {
             let run = state
-                .rap
+                .runtime
                 .store
                 .board_run_state_of(project.as_str(), &RunOwner::Epic(row.run_key))
                 .map_err(runtime_failure)?;
@@ -166,7 +170,7 @@ async fn start_run(
             Err(StartFail::Runtime(error)) => return Err(runtime_failure(error)),
             Err(StartFail::Refused(reason)) => return Ok(Err(reason)),
         };
-        state.rap.notify("epic_run", None, None);
+        state.runtime.notify("epic_run", None, None);
         let status = match started {
             Started::Live => StatusCode::OK,
             Started::Run => StatusCode::ACCEPTED,
@@ -194,7 +198,7 @@ async fn stop_run(
     let (p, e) = (project.clone(), epic.clone());
     let stopped = blocking(&state, move |state| {
         let Some(row) = state
-            .rap
+            .runtime
             .store
             .epic_run(p.as_str(), e.as_str())
             .map_err(runtime_failure)?
@@ -211,7 +215,7 @@ async fn stop_run(
         Ok(Err(reason)) => return json_response(StatusCode::CONFLICT, &json!({ "error": reason })),
         Err(error) => return runtime_error_response(&error),
     }
-    state.rap.notify("epic_run", None, None);
+    state.runtime.notify("epic_run", None, None);
     match blocking(&state, move |state| view(state, &project, &epic)).await {
         Ok(body) => json_response(StatusCode::OK, &body),
         Err(error) => runtime_error_response(&error),

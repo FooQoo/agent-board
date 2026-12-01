@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
-import { resetBoard, cliOk, mainProject, projectId } from '../helpers/rap';
+import { resetBoard, cliOk, mainProject, projectId } from '../helpers/cli';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { readBoardAfterReset, waitForSync, openHeaderItem } from '../helpers/ui';
 

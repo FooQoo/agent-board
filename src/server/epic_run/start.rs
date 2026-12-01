@@ -12,15 +12,15 @@ use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
 use crate::file_store::validate::EpicId;
-use crate::rap::scheduler::Provider;
-use crate::rap::{RunOwner, RuntimeError};
+use crate::runtime::scheduler::Provider;
+use crate::runtime::{RunOwner, RuntimeError};
 use crate::server::AppState;
 use crate::server::api::card_session::{CardRun, SessionChoice, choose_session, enqueue_card_run};
 use crate::server::api::card_workspace::card_workspace;
-use crate::server::api::rap_bridge::{
+use crate::server::api::resume_note::{Recovery, Stop, build as resume_note};
+use crate::server::api::runtime_bridge::{
     RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, provider_for_tool, run_blocker,
 };
-use crate::server::api::resume_note::{Recovery, Stop, build as resume_note};
 
 /// Why the epic's run did not start.
 #[derive(Debug)]
@@ -163,7 +163,7 @@ pub(crate) fn start(
     let Some(&first) = remaining.first() else {
         return Err(refused("No card of this epic is left to run."));
     };
-    let store = &state.rap.store;
+    let store = &state.runtime.store;
     let key = store.epic_run_key(
         project.as_str(),
         epic.as_str(),
@@ -174,7 +174,7 @@ pub(crate) fn start(
     if run.state == "running"
         && let (Some(text), Some(session)) = (ask.note, &run.session)
         && ask.agent.is_none()
-        && state.rap.live.is_live(session.work_id)
+        && state.runtime.live.is_live(session.work_id)
     {
         let message = format!(
             "The user sent a note for epic {}. Follow it as you go on.\n\n{}",
@@ -182,7 +182,7 @@ pub(crate) fn start(
             text.trim()
         );
         state
-            .rap
+            .runtime
             .live
             .send_user(session.work_id, &message)
             .map_err(|e| refused(e.to_string()))?;

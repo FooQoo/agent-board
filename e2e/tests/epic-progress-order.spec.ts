@@ -2,7 +2,7 @@
 // CLI reads the same order from the progress table.
 
 import { expect, test, type Page, type Locator } from '../helpers/fixtures';
-import { cliOk, mainProject, projectId, resetBoard } from '../helpers/rap';
+import { cliOk, mainProject, projectId, resetBoard } from '../helpers/cli';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';
 
 const task = (page: Page | Locator, title: string) => page.locator('.epic-progress__row', { hasText: title });

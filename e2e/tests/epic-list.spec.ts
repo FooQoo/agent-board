@@ -1,5 +1,5 @@
 import { expect, test } from '../helpers/fixtures';
-import { cliOk, mainProject, nextTaskId, resetBoard } from '../helpers/rap';
+import { cliOk, mainProject, nextTaskId, resetBoard } from '../helpers/cli';
 import { waitForSync, openHeaderItem } from '../helpers/ui';
 
 // The epic list from the header: every epic with its task counts, the details beside it, the existing editor,

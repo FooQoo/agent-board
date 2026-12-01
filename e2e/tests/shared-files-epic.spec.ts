@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
-import { cliOk, mainProject, projectId, resetBoard, type TaskJson } from '../helpers/rap';
+import { cliOk, mainProject, projectId, resetBoard, type TaskJson } from '../helpers/cli';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { pasteMarkdown, waitForSync } from '../helpers/ui';
 

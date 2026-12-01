@@ -1,6 +1,6 @@
 import { expectHistoryNote } from '../helpers/history';
 import { expect, test, type Page } from '../helpers/fixtures';
-import { cliOk, mainProject, resetBoard, type TaskJson, askArgs, decisionJson } from '../helpers/rap';
+import { cliOk, mainProject, resetBoard, type TaskJson, askArgs, decisionJson } from '../helpers/cli';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';
 import { answerButton, answerDialog, answerNote, answerSend, fillAnswer, laterButton, openAnswer, pressSend, send } from '../helpers/answer';
 import { closeMessages } from '../helpers/answer-flow';

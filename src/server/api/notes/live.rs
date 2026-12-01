@@ -6,9 +6,9 @@
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::qa::DeliveryWay;
-use crate::rap::runlog::record_note;
-use crate::rap::scheduler::output_path;
-use crate::rap::{SessionPhase, WorkId};
+use crate::runtime::runlog::record_note;
+use crate::runtime::scheduler::output_path;
+use crate::runtime::{SessionPhase, WorkId};
 use crate::server::AppState;
 
 use super::brief::pending_notes;
@@ -16,12 +16,12 @@ use super::brief::pending_notes;
 /// The work item of the card's active run when that run takes live messages.
 pub(super) fn live_work(state: &AppState, project: &ProjectId, task_id: i64) -> Option<i64> {
     let session = state
-        .rap
+        .runtime
         .store
         .board_run_session(project.as_str(), task_id, Some(SessionPhase::Execution))
         .ok()??;
     state
-        .rap
+        .runtime
         .live
         .is_live(session.work_id)
         .then_some(session.work_id)
@@ -41,7 +41,7 @@ pub(super) fn deliver(
     }
     let texts: Vec<String> = notes.iter().map(|n| n.body.clone()).collect();
     state
-        .rap
+        .runtime
         .live
         .send_user(
             work_id,
@@ -61,7 +61,7 @@ pub(super) fn deliver(
 /// notes are written here, at the one place a note is delivered. A failure only leaves the log
 /// without the note; the delivery stands.
 fn record_in_log(state: &AppState, work_id: i64, texts: &[String], ids: &[&str]) {
-    let Ok(Some(run)) = state.rap.store.run_log_state(WorkId(work_id)) else {
+    let Ok(Some(run)) = state.runtime.store.run_log_state(WorkId(work_id)) else {
         return;
     };
     let Some(attempt) = run.attempts.last() else {

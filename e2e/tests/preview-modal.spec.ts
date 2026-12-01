@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
-import { cli, cliOk, defaultAcceptanceBody, mainProject, nextTaskId, resetBoard, taskBody, workspace } from '../helpers/rap';
+import { cli, cliOk, defaultAcceptanceBody, mainProject, nextTaskId, resetBoard, taskBody, workspace } from '../helpers/cli';
 import { archiveTask, putDraft } from '../helpers/drafts';
 import { readBoardAfterReset, waitForSync, openHeaderItem } from '../helpers/ui';
 

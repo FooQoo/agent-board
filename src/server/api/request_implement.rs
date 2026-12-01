@@ -6,12 +6,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use super::board_run_start::{Refusal, StartError, start_board_run};
-use super::rap::now_secs;
 use super::request_plan_detail::created_during;
 use super::request_plan_end::assign_plan_cards;
+use super::runtime::now_secs;
 use crate::domain::{Assignee, ProjectId};
 use crate::file_store::qa::MessageView;
-use crate::rap::{PendingImplementation, RuntimeStore};
+use crate::runtime::{PendingImplementation, RuntimeStore};
 use crate::server::AppState;
 use crate::server::store::with_files;
 
@@ -35,7 +35,7 @@ pub(in crate::server) fn sweep_implementations(state: &Arc<AppState>) {
         let mut tick = tokio::time::interval(Duration::from_secs(2));
         loop {
             tick.tick().await;
-            let Ok(pending) = state.rap.store.pending_implementations() else {
+            let Ok(pending) = state.runtime.store.pending_implementations() else {
                 continue;
             };
             for run in pending {
@@ -46,10 +46,10 @@ pub(in crate::server) fn sweep_implementations(state: &Arc<AppState>) {
 }
 
 async fn follow_up(state: &Arc<AppState>, run: &PendingImplementation) {
-    let store: &RuntimeStore = &state.rap.store;
+    let store: &RuntimeStore = &state.runtime.store;
     if let Decision::Done(reason, task) = decide(state, run).await {
         let _ = store.record_follow_up(run.work_id, now_secs(), &reason, task);
-        state.rap.notify("planning_followed_up", None, None);
+        state.runtime.notify("planning_followed_up", None, None);
     }
 }
 
@@ -64,7 +64,7 @@ async fn decide(state: &Arc<AppState>, run: &PendingImplementation) -> Decision 
         return Decision::Done("The project is not available.".to_owned(), None);
     };
     let Ok(Some(plan)) = state
-        .rap
+        .runtime
         .store
         .request_plan_run(&run.project_id, &run.request_id)
     else {

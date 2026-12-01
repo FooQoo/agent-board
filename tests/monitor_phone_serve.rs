@@ -109,7 +109,7 @@ fn serve_the_phone_backend_until_told_to_quit() {
 
 /// Provision a real connection in an isolated browser fixture before a CLI command runs.
 #[test]
-#[ignore = "started by e2e/helpers/rap.ts"]
+#[ignore = "started by e2e/helpers/cli.ts"]
 fn connect_fixture_agent() {
     let home = std::path::PathBuf::from(std::env::var_os("AGBOARD_HOME").unwrap());
     assert!(home.starts_with(std::env::temp_dir()));

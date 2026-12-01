@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../helpers/fixtures";
-import { cliOk, listTasks, mainProject, nextTaskId, resetBoard, defaultAcceptanceBody } from "../helpers/rap";
+import { cliOk, listTasks, mainProject, nextTaskId, resetBoard, defaultAcceptanceBody } from "../helpers/cli";
 import { resetPreferences, setPreferences } from "../helpers/preferences";
 
 // #634: the Backlog lane and the send-to-Todo operation, from the PC board and from the phone screen.

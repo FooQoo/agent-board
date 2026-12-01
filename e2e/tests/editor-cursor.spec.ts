@@ -1,5 +1,5 @@
 import { expect, test } from '../helpers/fixtures';
-import { cliOk, resetBoard, mainProject, nextTaskId } from '../helpers/rap';
+import { cliOk, resetBoard, mainProject, nextTaskId } from '../helpers/cli';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { putDraft } from '../helpers/drafts';
 import { waitForSync, editorValue } from '../helpers/ui';

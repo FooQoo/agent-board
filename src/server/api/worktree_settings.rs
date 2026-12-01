@@ -8,8 +8,8 @@ use axum::response::{IntoResponse, Response};
 use axum::{Json, Router};
 use serde::Deserialize;
 
-use super::rap::runtime_error;
-use crate::rap::worktree::ProjectWorktreeSettings;
+use super::runtime::runtime_error;
+use crate::runtime::worktree::ProjectWorktreeSettings;
 use crate::server::AppState;
 use crate::server::response::runtime_error_response;
 use crate::server::store::parse_project_id;
@@ -34,9 +34,9 @@ struct LimitBody {
     max_worktrees: Option<i64>,
 }
 
-fn limit_json(state: &AppState) -> Result<serde_json::Value, crate::rap::RuntimeError> {
+fn limit_json(state: &AppState) -> Result<serde_json::Value, crate::runtime::RuntimeError> {
     // With no limit set, the default, both are `null`.
-    let configured = state.rap.store.worktree_limit()?;
+    let configured = state.runtime.store.worktree_limit()?;
     Ok(serde_json::json!({ "maxWorktrees": configured, "effectiveMaxWorktrees": configured }))
 }
 
@@ -48,10 +48,10 @@ async fn limit(State(state): State<Arc<AppState>>) -> Response {
 }
 
 async fn update_limit(State(state): State<Arc<AppState>>, Json(body): Json<LimitBody>) -> Response {
-    if let Err(e) = state.rap.store.set_worktree_limit(body.max_worktrees) {
+    if let Err(e) = state.runtime.store.set_worktree_limit(body.max_worktrees) {
         return runtime_error(e);
     }
-    state.rap.notify("settings_updated", None, None);
+    state.runtime.notify("settings_updated", None, None);
     match limit_json(&state) {
         Ok(body) => Json(body).into_response(),
         Err(e) => runtime_error(e),
@@ -63,7 +63,11 @@ async fn project(State(state): State<Arc<AppState>>, Path(raw_project): Path<Str
         Ok(id) => id,
         Err(error) => return runtime_error_response(&error),
     };
-    match state.rap.store.worktree_project_settings(project.as_str()) {
+    match state
+        .runtime
+        .store
+        .worktree_project_settings(project.as_str())
+    {
         Ok(settings) => Json(settings).into_response(),
         Err(e) => runtime_error(e),
     }
@@ -79,7 +83,7 @@ async fn update_project(
         Err(error) => return runtime_error_response(&error),
     };
     match state
-        .rap
+        .runtime
         .store
         .set_worktree_project_settings(project.as_str(), &body)
     {

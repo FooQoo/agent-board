@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::rap::scheduler::Provider;
+use crate::runtime::scheduler::Provider;
 
 /// How far a session takes its work once it is committed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,7 +28,7 @@ impl Publish {
 /// pull request, a Codex session stops at the open pull request. It is off when
 /// `<data dir>/agent-policy.json` has `"publish": false` (or, for Codex, `"codexPublish":
 /// false`, which also keeps the board from opening its network, see
-/// `rap::scheduler::codex_network`), when the workspace has no `origin` remote on github.com,
+/// `runtime::scheduler::codex_network`), when the workspace has no `origin` remote on github.com,
 /// or when `gh` is not on `PATH`.
 pub(crate) fn publish_mode(data_dir: &Path, workspace: &Path, provider: Provider) -> Publish {
     let allowed = policy_allows(data_dir)
@@ -115,7 +115,7 @@ const MAX_WAIT_HOURS: u32 = 3;
 
 /// What a session does when a check fails: read the failed job's log before it changes anything.
 /// The Claude Code sandbox allows the host the log comes from (`ACTIONS_LOG_DOMAIN` in
-/// `rap::scheduler::claude_policy::rules`), so a log that still cannot be read is a reason to
+/// `runtime::scheduler::claude_policy::rules`), so a log that still cannot be read is a reason to
 /// stop, never to fix by guessing.
 pub(crate) const READ_CI_LOG: &str = "When a check fails, first read why with `gh run view <run> \
      --log-failed` (or `gh run view --job <id> --log` for one job), and fix the cause the log \

@@ -3,7 +3,7 @@ import { expect, test } from '../helpers/fixtures';
 import {
   cliBinary, cliCatalogOk, cliOk, decisionJson, makeHome, projectId, removeHome, startServe, stopServe,
   type Serve, type TaskJson,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { answerButton, send, openAnswer } from '../helpers/answer';
 import { closeMessages } from '../helpers/answer-flow';
 

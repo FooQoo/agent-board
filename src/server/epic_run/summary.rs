@@ -15,8 +15,8 @@ use crate::domain::{ProjectId, RunReason};
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::validate::EpicId;
-use crate::rap::run_state::{derive, read_facts};
-use crate::rap::{RunOwner, WorkId};
+use crate::runtime::run_state::{derive, read_facts};
+use crate::runtime::{RunOwner, WorkId};
 use crate::server::AppState;
 use crate::server::response::{json_response, runtime_error_response};
 
@@ -31,7 +31,7 @@ fn reason(
     let files = FileStore::open(&state.shared);
     let facts = gather(&files, project, epic).ok()?;
     let all = state
-        .rap
+        .runtime
         .store
         .read(|connection| {
             Ok(read_facts(connection, Some(project.as_str()), &|_, _| {
@@ -51,7 +51,7 @@ fn summary(
     project: &ProjectId,
     epic: &EpicId,
 ) -> Result<serde_json::Value, CliError> {
-    let store = &state.rap.store;
+    let store = &state.runtime.store;
     let Some(row) = store
         .epic_run(project.as_str(), epic.as_str())
         .map_err(runtime_failure)?
@@ -81,7 +81,7 @@ fn summary(
     body["reason"] = reason(state, project, epic, row.run_key).into();
     if run.state == "queued"
         && let Some(work) = run.work_id
-        && let Ok(Some(limit)) = state.rap.scheduler.queued_agent_limit(WorkId(work))
+        && let Ok(Some(limit)) = state.runtime.scheduler.queued_agent_limit(WorkId(work))
     {
         body["agentLimit"] = json!(limit);
     }

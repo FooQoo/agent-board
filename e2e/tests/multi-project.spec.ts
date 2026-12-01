@@ -16,7 +16,7 @@ import {
   cliEnv,
   defaultAcceptanceBody,
   type Serve,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { spawnSync } from 'node:child_process';
 import { resetPreferences, setPreferences, type Accent, type Mode } from '../helpers/preferences';
 import { fillRequest, openAskAi, requestField, sendRequest } from '../helpers/ask-ai';

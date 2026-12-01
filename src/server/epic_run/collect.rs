@@ -7,8 +7,8 @@ use super::branch;
 use super::facts::Facts;
 use super::progress::{Fact, Progress, build};
 use crate::domain::ProjectId;
-use crate::rap::scheduler::hide_secrets;
-use crate::rap::{RunOwner, is_run_key};
+use crate::runtime::scheduler::hide_secrets;
+use crate::runtime::{RunOwner, is_run_key};
 use crate::server::AppState;
 use crate::server::api::run_log::handoff::{HandoffSource, conversation};
 
@@ -26,7 +26,7 @@ pub(crate) fn collect(
     debug_assert!(is_run_key(key));
     let owner = RunOwner::Epic(key);
     let ran_before = state
-        .rap
+        .runtime
         .store
         .owner_runs(project.as_str(), &owner)
         .map(|runs| !runs.is_empty())
@@ -35,7 +35,7 @@ pub(crate) fn collect(
     let log = if log_wanted {
         let log_dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
         let source = HandoffSource {
-            store: &state.rap.store,
+            store: &state.runtime.store,
             log_dir: &log_dir,
             project: project.as_str(),
             owner,
@@ -49,6 +49,6 @@ pub(crate) fn collect(
     } else {
         Fact::Unknown("the run does not carry it".to_owned())
     };
-    let branch = branch::read(&state.rap.store, project.as_str(), key);
+    let branch = branch::read(&state.runtime.store, project.as_str(), key);
     build(facts, branch, log, log_wanted)
 }

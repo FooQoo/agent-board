@@ -5,7 +5,8 @@ Usage: check.py [--summary] [--brand FILE]
 
 The names of the earlier brands are listed below. A name stops being checked
 while brand.toml itself uses it, so the check always rejects the names the
-definition does not hold. Files that may keep earlier names are listed in
+definition does not hold. The database names that an existing file keeps (PROTECTED in
+rename_steps.py) are no hit. Files that may keep earlier names are listed in
 scripts/brand/allowlist.toml with the reason: history (past release notes) and
 names that are still moving to the new brand. The list shrinks as the move
 proceeds, and ends with history only.
@@ -20,6 +21,7 @@ import tomllib
 from collections import Counter
 
 from brandlib import ROOT, load_brand, read_text, tracked_files
+from rename_steps import PROTECTED
 
 # label -> pattern. A hit is a name of an earlier brand.
 EARLIER_NAMES = {
@@ -80,8 +82,10 @@ def main(argv):
         if text is None:
             continue
         for number, line in enumerate(text.splitlines(), start=1):
+            # Stored names (see PROTECTED) are no hit.
+            seen = re.sub(PROTECTED, "", line)
             for label, pattern in patterns.items():
-                if pattern.search(line) and not allowed(path, label, entries):
+                if pattern.search(seen) and not allowed(path, label, entries):
                     hits.append((path, number, label, line.strip()))
     if not hits:
         return 0

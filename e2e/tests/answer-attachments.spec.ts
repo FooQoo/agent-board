@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { expect, test, type Page } from '../helpers/fixtures';
-import { cliOk, mainProject, projectId as projectIdOf, resetBoard, type TaskJson } from '../helpers/rap';
+import { cliOk, mainProject, projectId as projectIdOf, resetBoard, type TaskJson } from '../helpers/cli';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';
 import { answerDialog, fillAnswer, openAnswer, send } from '../helpers/answer';
 

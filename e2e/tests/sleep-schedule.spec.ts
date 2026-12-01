@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '../helpers/fixtures';
-import { cliOk, mainProject, mainUrl, resetBoard } from '../helpers/rap';
+import { cliOk, mainProject, mainUrl, resetBoard } from '../helpers/cli';
 import { resetPreferences } from '../helpers/preferences';
 import { openHeaderItem } from '../helpers/ui';
 

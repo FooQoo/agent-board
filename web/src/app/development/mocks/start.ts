@@ -1,4 +1,4 @@
-import { fixture, longMarkdown } from 'virtual:rap-mock-seed';
+import { fixture, longMarkdown } from 'virtual:mock-seed';
 import { applyLocale } from '../../../shared/i18n';
 import { createMockServer } from '../mock-server/server.ts';
 import { startMockWorker } from './browser.ts';

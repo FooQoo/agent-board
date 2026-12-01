@@ -10,8 +10,8 @@ use crate::domain::{ProjectId, RunFacts};
 use crate::file_store::FileStore;
 use crate::file_store::reader::ProjectSnapshot;
 use crate::file_store::validate::EpicId;
-use crate::rap::run_state::{CardKey, derive};
-use crate::rap::{RunOwner, WorkId};
+use crate::runtime::run_state::{CardKey, derive};
+use crate::runtime::{RunOwner, WorkId};
 use crate::server::AppState;
 use crate::server::api::board_run_start::options::release_waiting_run;
 use crate::server::api::resume_note::{Recovery, Stop};
@@ -37,7 +37,7 @@ pub(super) fn collect(
     now: i64,
     out: &mut Vec<Stopped>,
 ) {
-    let Ok(rows) = state.rap.store.epic_runs_of(project.as_str()) else {
+    let Ok(rows) = state.runtime.store.epic_runs_of(project.as_str()) else {
         return;
     };
     for row in rows {
@@ -109,7 +109,7 @@ pub(super) fn start(
     };
     match start_run(state, project, &epic.id, ask) {
         Ok(_) => {
-            state.rap.notify("epic_run", None, None);
+            state.runtime.notify("epic_run", None, None);
             Ok(())
         }
         Err(StartFail::Refused(reason)) => Err(reason),
@@ -134,7 +134,7 @@ fn say(state: &AppState, project: &ProjectId, epic: &EpicId, english: &str, japa
 /// The epic whose run goes by `key`, while it exists.
 fn epic_of(state: &AppState, project: &ProjectId, key: i64) -> Option<EpicId> {
     let epic = state
-        .rap
+        .runtime
         .store
         .epic_of_run_key(project.as_str(), key)
         .ok()??;
@@ -155,7 +155,7 @@ pub(super) fn resume(state: &AppState, project: &ProjectId, key: i64, agent: Opt
     };
     let reason = match start_run(state, project, &epic, ask) {
         Ok(_) => {
-            state.rap.notify("epic_run", None, None);
+            state.runtime.notify("epic_run", None, None);
             return;
         }
         Err(StartFail::Refused(reason)) => reason,
@@ -177,7 +177,7 @@ pub(super) fn stop(state: &AppState, project: &ProjectId, key: i64) {
     let Some(epic) = epic_of(state, project, key) else {
         return;
     };
-    let store = &state.rap.store;
+    let store = &state.runtime.store;
     if let Ok(run) = store.board_run_state_of(project.as_str(), &RunOwner::Epic(key))
         && let Some(work) = run.work_id
     {

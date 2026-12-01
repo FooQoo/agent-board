@@ -7,7 +7,7 @@ use board_core::domain::ProjectId;
 use board_core::file_store::history::{ParseMode, compose_task, parse_task};
 use board_core::file_store::qa::{Approval, ApprovalKind};
 use board_core::file_store::{ApprovedVia, FileStore};
-use board_core::rap::scheduler::process::fingerprint_of;
+use board_core::runtime::scheduler::process::fingerprint_of;
 use chrono::Utc;
 use common::{Running, demo_project, run_cli_with_connection};
 use sha2::{Digest, Sha256};

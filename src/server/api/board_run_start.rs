@@ -6,14 +6,14 @@ use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
 use crate::file_store::model::TaskView;
-use crate::rap::scheduler::Provider;
-use crate::rap::{RuntimeError, WorkId};
+use crate::runtime::scheduler::Provider;
+use crate::runtime::{RuntimeError, WorkId};
 use crate::server::AppState;
 
 use super::card_session::{CardRun, choose_session, enqueue_card_run};
 use super::card_workspace::card_workspace;
-use super::rap::now_secs;
-use super::rap_bridge::{RUN_NOW_LOCK, RunBlock, provider_for_tool, run_blocker_except};
+use super::runtime::now_secs;
+use super::runtime_bridge::{RUN_NOW_LOCK, RunBlock, provider_for_tool, run_blocker_except};
 pub(crate) mod options;
 use crate::server::epic_order::order_blocker;
 pub(crate) use options::StartOptions;
@@ -249,7 +249,7 @@ pub(crate) fn start_card_run_with(
     // message and one line in the card's history (see `resume_note`).
     let note = super::resume_note::note_for(state, project, &task, provider, options.recovery);
     if let Some(work) = waiting {
-        let _ = state.rap.store.cancel_failed_board_run(work);
+        let _ = state.runtime.store.cancel_failed_board_run(work);
     }
     enqueue_card_run(
         state,

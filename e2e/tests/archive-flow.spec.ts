@@ -1,6 +1,6 @@
 import { expect, test } from '../helpers/fixtures';
 import { writeFileSync } from 'node:fs';
-import { cliOk, listTasks, mainProject, nextTaskId, resetBoard } from '../helpers/rap';
+import { cliOk, listTasks, mainProject, nextTaskId, resetBoard } from '../helpers/cli';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { waitForSync, openHeaderItem } from '../helpers/ui';
 

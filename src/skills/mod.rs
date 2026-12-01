@@ -1,6 +1,6 @@
 //! `agboard skills`: the text of the Remote Agent Project Skill, served by the binary.
 //!
-//! The authoritative text is embedded at build time: `rap.md` is the
+//! The authoritative text is embedded at build time: `main.md` is the
 //! Skill body, and `topics/` holds the references and templates it points to
 //! with `agboard skills <topic>`. The plugin's `SKILL.md` is only a thin entry
 //! that runs `agboard skills`, so the instructions always match the binary
@@ -10,7 +10,7 @@
 //! topic included, is Markdown printed with exit code 0.
 
 /// The Skill body, as Markdown without frontmatter.
-pub const MAIN_SKILL: &str = include_str!("rap.md");
+pub const MAIN_SKILL: &str = include_str!("main.md");
 
 /// The topics: name and text.
 pub const TOPICS: &[(&str, &str)] = &[

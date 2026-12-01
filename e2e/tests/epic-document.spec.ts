@@ -14,7 +14,7 @@ import {
   stopServe,
   workspace,
   type Serve,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { setPreferences } from '../helpers/preferences';
 import { waitForSync, openHeaderItem } from '../helpers/ui';
 

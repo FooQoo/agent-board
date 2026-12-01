@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../helpers/fixtures";
-import { cliOk, listTasks, mainProject, nextTaskId, resetBoard, defaultAcceptanceBody } from "../helpers/rap";
+import { cliOk, listTasks, mainProject, nextTaskId, resetBoard, defaultAcceptanceBody } from "../helpers/cli";
 import { resetPreferences } from "../helpers/preferences";
 
 // When a person sends a Backlog card to Todo, the other Backlog cards of its epic go with it in one request.

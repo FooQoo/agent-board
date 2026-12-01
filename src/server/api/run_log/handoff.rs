@@ -13,11 +13,11 @@ use std::path::Path;
 
 use super::read::Follower;
 use crate::file_store::model::HistoryRecord;
-use crate::rap::runlog::{LogEvent, LogKind, LogStatus, cut};
-use crate::rap::scheduler::hide_secrets;
-use crate::rap::worktree::Mode;
-use crate::rap::worktree::git::Git;
-use crate::rap::{RunOwner, RuntimeStore};
+use crate::runtime::runlog::{LogEvent, LogKind, LogStatus, cut};
+use crate::runtime::scheduler::hide_secrets;
+use crate::runtime::worktree::Mode;
+use crate::runtime::worktree::git::Git;
+use crate::runtime::{RunOwner, RuntimeStore};
 
 /// The most bytes the earlier conversation takes; older entries are dropped first.
 pub(crate) const CONVERSATION_LIMIT: usize = 12 * 1024;
@@ -276,7 +276,7 @@ fn recent_history(history: &[HistoryRecord]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::rap::runlog::{ToolCall, ToolOutput};
+    use crate::runtime::runlog::{ToolCall, ToolOutput};
 
     fn event(kind: LogKind) -> LogEvent {
         LogEvent::new(kind, None)

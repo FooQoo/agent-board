@@ -19,10 +19,10 @@ use axum::{Json, Router};
 use serde::Deserialize;
 
 use super::parse_task_id;
-use super::rap::runtime_error;
+use super::runtime::runtime_error;
 use crate::file_store::FileStore;
-use crate::rap::RuntimeError;
-use crate::rap::worktree::{Mode, State as WorktreeState, WorktreeError};
+use crate::runtime::RuntimeError;
+use crate::runtime::worktree::{Mode, State as WorktreeState, WorktreeError};
 use crate::server::AppState;
 use crate::server::response::runtime_error_response;
 use crate::server::store::parse_project_id;
@@ -47,9 +47,9 @@ fn blocking_failed(error: tokio::task::JoinError) -> Response {
 
 async fn list(State(state): State<Arc<AppState>>) -> Response {
     let found = tokio::task::spawn_blocking(move || {
-        let worktrees = state.rap.store.worktrees()?;
+        let worktrees = state.runtime.store.worktrees()?;
         let orphans = state
-            .rap
+            .runtime
             .worktrees
             .orphans()
             .map_err(|e| RuntimeError::Io(std::io::Error::other(e.to_string())))?;
@@ -76,11 +76,13 @@ async fn show(
         Err(response) => return *response,
     };
     let found = tokio::task::spawn_blocking(move || {
-        let row = state.rap.store.worktree_of(project.as_str(), task_id)?;
+        let row = state.runtime.store.worktree_of(project.as_str(), task_id)?;
         let inspection = match &row {
-            Some(row) if row.mode == Mode::Worktree && row.state != WorktreeState::Removed => {
-                state.rap.worktrees.inspect(project.as_str(), task_id).ok()
-            }
+            Some(row) if row.mode == Mode::Worktree && row.state != WorktreeState::Removed => state
+                .runtime
+                .worktrees
+                .inspect(project.as_str(), task_id)
+                .ok(),
             _ => None,
         };
         Ok::<_, RuntimeError>(serde_json::json!({ "worktree": row, "inspection": inspection }))
@@ -114,8 +116,8 @@ async fn remove(
     };
     let discard = body.is_some_and(|Json(body)| body.discard_changes);
     let done = tokio::task::spawn_blocking(move || {
-        let manager = &state.rap.worktrees;
-        let Some(row) = state.rap.store.worktree_of(project.as_str(), task_id)? else {
+        let manager = &state.runtime.worktrees;
+        let Some(row) = state.runtime.store.worktree_of(project.as_str(), task_id)? else {
             return Err(WorktreeError::Store(RuntimeError::NotFound("worktree")));
         };
         if row.state == WorktreeState::InUse {
@@ -128,7 +130,7 @@ async fn remove(
         }
         let files = FileStore::open(&state.shared);
         let _ = files.unbind_worktree(&row.path);
-        state.rap.notify("worktree_removed", None, None);
+        state.runtime.notify("worktree_removed", None, None);
         Ok(())
     })
     .await;

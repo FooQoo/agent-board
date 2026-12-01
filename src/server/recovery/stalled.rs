@@ -3,9 +3,9 @@
 use std::time::{Duration, Instant};
 
 use crate::domain::ProjectId;
-use crate::rap::WorkId;
-use crate::rap::scheduler::process::STOP_GRACE;
-use crate::rap::scheduler::stop_run;
+use crate::runtime::WorkId;
+use crate::runtime::scheduler::process::STOP_GRACE;
+use crate::runtime::scheduler::stop_run;
 use crate::server::AppState;
 
 /// How long the stop waits for the worker to confirm that the process left.
@@ -15,7 +15,7 @@ const CONFIRM_WAIT: Duration = Duration::from_secs(10);
 /// read as a stop and never retried by the scheduler; the card itself is left as it is, because
 /// the recovery starts its next run at once. Returns whether the run no longer holds a slot.
 pub(super) fn stop_stalled(state: &AppState, project: &ProjectId, task_id: i64) -> bool {
-    let store = &state.rap.store;
+    let store = &state.runtime.store;
     let Ok(session) = store.board_run_session(project.as_str(), task_id, None) else {
         return false;
     };
@@ -28,10 +28,10 @@ pub(super) fn stop_stalled(state: &AppState, project: &ProjectId, task_id: i64) 
     };
     let work = WorkId(session.work_id);
     let _ = store.request_board_run_stop(work, chrono::Utc::now().timestamp());
-    if !stop_run(&state.rap.live, work.0, pid, &fingerprint, STOP_GRACE) {
+    if !stop_run(&state.runtime.live, work.0, pid, &fingerprint, STOP_GRACE) {
         return false;
     }
-    state.rap.notify("run_stopped", Some(work), None);
+    state.runtime.notify("run_stopped", Some(work), None);
     let deadline = Instant::now() + CONFIRM_WAIT;
     while Instant::now() < deadline {
         match store.board_run_state(project.as_str(), task_id) {

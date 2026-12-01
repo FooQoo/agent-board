@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
-use crate::rap::worktree::{Mode, WorktreeError};
+use crate::runtime::worktree::{Mode, WorktreeError};
 use crate::server::AppState;
 
 /// Why a card has no workspace now.
@@ -35,7 +35,7 @@ pub(crate) fn card_workspace(
     repo: &Path,
 ) -> Result<PathBuf, WorkspaceError> {
     let row = state
-        .rap
+        .runtime
         .worktrees
         .ensure_worktree(project.as_str(), task_id, title, repo)
         .map_err(|e| WorkspaceError {

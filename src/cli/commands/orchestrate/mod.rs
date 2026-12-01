@@ -19,8 +19,8 @@ use crate::cli::{Context, Env, output};
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::qa::{Approval, Question};
-use crate::rap::RuntimeStore;
-use crate::rap::scheduler::process::Ancestor;
+use crate::runtime::RuntimeStore;
+use crate::runtime::scheduler::process::Ancestor;
 
 /// What a finished subcommand prints: the JSON, the text, and whether the board changed.
 type Printed = (Value, String, bool);

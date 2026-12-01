@@ -1,5 +1,5 @@
 import { expect, test } from '../helpers/fixtures';
-import { cliOk, mainProject, mainUrl, nextTaskId, questionJson, resetBoard } from '../helpers/rap';
+import { cliOk, mainProject, mainUrl, nextTaskId, questionJson, resetBoard } from '../helpers/cli';
 import { answerDialog, messageList, openMessageList } from '../helpers/answer';
 import { resetPreferences } from '../helpers/preferences';
 import { waitForSync } from '../helpers/ui';

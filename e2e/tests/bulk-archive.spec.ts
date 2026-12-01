@@ -1,5 +1,5 @@
 import { expect, test } from "../helpers/fixtures";
-import { listTasks, mainProject, resetBoard } from "../helpers/rap";
+import { listTasks, mainProject, resetBoard } from "../helpers/cli";
 import { resetPreferences } from "../helpers/preferences";
 
 // #686: the Done lane's archive is a selection with every done card picked. These specs press it through to

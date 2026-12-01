@@ -20,7 +20,7 @@ import {
   resetBoard,
   taskBody,
   workspace,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';
 
 // The shared folder as the product keeps it: created by the CLI, read by two working directories, and edited

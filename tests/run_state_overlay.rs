@@ -3,7 +3,7 @@
 
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId, RunReason, RunState, StateSource};
 use board_core::file_store::FileStore;
-use board_core::rap::RuntimeStore;
+use board_core::runtime::RuntimeStore;
 use chrono::{TimeZone, Utc};
 use rusqlite::Connection;
 

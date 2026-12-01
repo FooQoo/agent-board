@@ -10,8 +10,8 @@ use std::time::{Duration, Instant};
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::file_store::FileStore;
-use board_core::rap::scheduler::SchedulerStore;
-use board_core::rap::{RuntimeStore, WorkId};
+use board_core::runtime::scheduler::SchedulerStore;
+use board_core::runtime::{RuntimeStore, WorkId};
 use chrono::Utc;
 use common::{Running, multipart};
 use serde_json::{Value, json};

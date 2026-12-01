@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '../helpers/fixtures';
-import { cliOk, askArgs, decisionJson, mainProject, projectId, resetBoard, type TaskJson } from '../helpers/rap';
+import { cliOk, askArgs, decisionJson, mainProject, projectId, resetBoard, type TaskJson } from '../helpers/cli';
 import { answerButton, answerDialog, askItem, fillAnswer, messageBand, messageList, messagesItem, openAnswer, openListButton, openMessageList, openQuestionCount, phoneBar, send } from '../helpers/answer';
 import { closeMessages } from '../helpers/answer-flow';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';

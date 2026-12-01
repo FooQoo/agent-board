@@ -29,9 +29,9 @@ pub(crate) mod handoff;
 mod read;
 
 use super::parse_task_id;
-use super::rap::runtime_error;
-use crate::rap::run_log_source::RunLogState;
-use crate::rap::{RunOwner, RuntimeStore, WorkId};
+use super::runtime::runtime_error;
+use crate::runtime::run_log_source::RunLogState;
+use crate::runtime::{RunOwner, RuntimeStore, WorkId};
 use crate::server::AppState;
 use crate::server::response::{json_response, runtime_error_response};
 use crate::server::store::{parse_project_id, with_files};
@@ -119,7 +119,11 @@ pub(crate) async fn epic_run_log(
         Ok(after) => after,
         Err(response) => return *response,
     };
-    let row = match state.rap.store.epic_run(project.as_str(), epic.as_str()) {
+    let row = match state
+        .runtime
+        .store
+        .epic_run(project.as_str(), epic.as_str())
+    {
         Ok(Some(row)) => row,
         Ok(None) => return not_found("This epic has not run."),
         Err(error) => return runtime_error(error),
@@ -144,7 +148,7 @@ async fn owner_log(
     before: Option<u64>,
 ) -> Response {
     let ctx = Ctx {
-        store: state.rap.store.clone(),
+        store: state.runtime.store.clone(),
         project: project.as_str().to_owned(),
         owner,
         dir: crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs")),
@@ -183,7 +187,7 @@ pub(super) async fn run_log(
     if let Err(error) = with_files(&state, move |store| store.task(&check, task_id)).await {
         return runtime_error_response(&error);
     }
-    let store = state.rap.store.clone(); // RuntimeStore is a cheap handle
+    let store = state.runtime.store.clone(); // RuntimeStore is a cheap handle
     let dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
     let Some(work) = query.work_id else {
         let ctx = Ctx {
@@ -228,7 +232,8 @@ fn state_of(store: &RuntimeStore, work: WorkId) -> Option<RunLogState> {
 
 /// The log of one run, numbered from 0.
 fn follow(store: &RuntimeStore, work: WorkId, dir: &std::path::Path, after: Option<u64>, tx: &Out) {
-    let wanted = |event: &crate::rap::runlog::LogEvent| after.is_none_or(|after| event.seq > after);
+    let wanted =
+        |event: &crate::runtime::runlog::LogEvent| after.is_none_or(|after| event.seq > after);
     let mut follower = Follower::new(dir.to_path_buf(), 0);
     let Some(mut state) = state_of(store, work) else {
         return;

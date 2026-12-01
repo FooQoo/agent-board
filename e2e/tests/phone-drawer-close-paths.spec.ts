@@ -1,4 +1,4 @@
-import { cliOk, listTasks, mainProject, resetBoard } from '../helpers/rap';
+import { cliOk, listTasks, mainProject, resetBoard } from '../helpers/cli';
 import { expect, type Page, test } from '../helpers/fixtures';
 
 // Every way the phone's task drawer closes must release the hold on automatic updates: the card

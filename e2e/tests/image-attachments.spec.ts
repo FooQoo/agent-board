@@ -1,5 +1,5 @@
 import { expect, test } from '../helpers/fixtures';
-import { cliOk, mainProject, nextTaskId, resetBoard } from '../helpers/rap';
+import { cliOk, mainProject, nextTaskId, resetBoard } from '../helpers/cli';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';
 
 const png = Buffer.from(

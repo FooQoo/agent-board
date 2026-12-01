@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { cli, cliCatalogOk, defaultAcceptanceBody, projectId, skipGuide, taskBody } from '../helpers/rap';
+import { cli, cliCatalogOk, defaultAcceptanceBody, projectId, skipGuide, taskBody } from '../helpers/cli';
 import { expect, test } from '../helpers/fixtures';
 import { startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
 

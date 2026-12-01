@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '../helpers/fixtures';
-import { listTasks, mainHome, resetBoard, mainProject } from '../helpers/rap';
+import { listTasks, mainHome, resetBoard, mainProject } from '../helpers/cli';
 import { getPreferences, resetPreferences } from '../helpers/preferences';
 import { readBoardAfterReset, openHeaderItem } from '../helpers/ui';
 
@@ -28,7 +28,7 @@ test('starts in English in a Japanese browser, switches and persists without tra
   expect(path.isAbsolute(home)).toBe(true);
   expect(path.dirname(home)).toBe(os.tmpdir());
   expect(home).toContain('remote-agent-project-e2e-main-');
-  expect(home).not.toMatch(/Library\/Application Support\/rap$/);
+  expect(home).not.toMatch(/Library\/Application Support\/agboard$/);
   expect(await page.evaluate(() => navigator.language)).toBe('ja-JP');
   // Nothing was saved, so the page is English whatever the browser's language is.
   expect((await getPreferences()).locale).toBe('en');

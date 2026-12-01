@@ -12,7 +12,7 @@ import {
   resetBoard,
   workspace,
   type TaskJson,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { editorValue, readBoardAfterReset, waitForSync } from '../helpers/ui';
 import { putDraft } from '../helpers/drafts';
 

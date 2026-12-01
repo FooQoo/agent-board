@@ -21,7 +21,7 @@ import {
   workspace,
   type CliResult,
   type TaskJson,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { waitForSync } from '../helpers/ui';
 import { putDraft } from '../helpers/drafts';
 

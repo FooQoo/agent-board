@@ -11,13 +11,13 @@ use crate::error::CliError;
 use crate::file_store::bindings::resolve_project;
 use crate::file_store::qa::MessageView;
 use crate::file_store::{FileStore, PlanningAgent};
-use crate::rap::scheduler::process::STOP_GRACE;
-use crate::rap::scheduler::{Provider, stop_run};
-use crate::rap::{NewWork, RunOwner, RuntimeError, SavedSession, WorkId, WorkKind};
+use crate::runtime::scheduler::process::STOP_GRACE;
+use crate::runtime::scheduler::{Provider, stop_run};
+use crate::runtime::{NewWork, RunOwner, RuntimeError, SavedSession, WorkId, WorkKind};
 use crate::server::AppState;
-use crate::server::api::rap::now_secs;
-use crate::server::api::rap_bridge::{RunBlock, provider_for_tool, run_blocker};
 use crate::server::api::run_brief::plan_brief;
+use crate::server::api::runtime::now_secs;
+use crate::server::api::runtime_bridge::{RunBlock, provider_for_tool, run_blocker};
 
 use super::brief::{continue_brief, earlier_work};
 
@@ -68,7 +68,7 @@ fn plan_agent(
     owner: &RunOwner,
 ) -> Result<(String, Provider), ResumeError> {
     let last = state
-        .rap
+        .runtime
         .store
         .latest_run_agent_of(project.as_str(), owner)?;
     let (agent_id, tool) = match chosen.map(str::to_owned).or(last) {
@@ -107,7 +107,7 @@ fn resumable(
     provider: Provider,
 ) -> Result<Option<SavedSession>, RuntimeError> {
     let saved = state
-        .rap
+        .runtime
         .store
         .board_saved_session_of(project.as_str(), owner)?;
     Ok(saved.filter(|saved| {
@@ -119,7 +119,7 @@ fn resumable(
 /// Stops the live process of the owner's active planning run. The stop is recorded first, so its
 /// end is read as a stop; returns whether the run no longer holds a slot.
 pub(crate) fn stop_active(state: &AppState, project: &ProjectId, owner: &RunOwner) -> bool {
-    let store = &state.rap.store;
+    let store = &state.runtime.store;
     let Ok(session) = store.board_run_session_of(project.as_str(), owner, None) else {
         return false;
     };
@@ -131,10 +131,10 @@ pub(crate) fn stop_active(state: &AppState, project: &ProjectId, owner: &RunOwne
     };
     let work = WorkId(session.work_id);
     let _ = store.request_board_run_stop(work, now_secs());
-    if !stop_run(&state.rap.live, work.0, pid, &fingerprint, STOP_GRACE) {
+    if !stop_run(&state.runtime.live, work.0, pid, &fingerprint, STOP_GRACE) {
         return false;
     }
-    state.rap.notify("run_stopped", Some(work), None);
+    state.runtime.notify("run_stopped", Some(work), None);
     let deadline = Instant::now() + Duration::from_secs(10);
     while Instant::now() < deadline {
         match store.board_run_state_of(project.as_str(), owner) {
@@ -160,7 +160,7 @@ pub(crate) fn continue_plan(
         return refused("Only a request has a plan.");
     };
     let owner = RunOwner::Request(request_id.to_owned());
-    let store = &state.rap.store;
+    let store = &state.runtime.store;
     let Some(plan) = store.request_plan_run(project.as_str(), request_id)? else {
         return refused("This request has not started a plan.");
     };
@@ -169,14 +169,14 @@ pub(crate) fn continue_plan(
     match (run.state, note) {
         ("running", Some(text)) => {
             if let Some(session) = &run.session
-                && state.rap.live.is_live(session.work_id)
+                && state.runtime.live.is_live(session.work_id)
                 && agent.is_none()
             {
                 let message = format!(
                     "The person sent a note for the plan of request {request_id}. Follow it as you continue.\n\n{text}"
                 );
                 state
-                    .rap
+                    .runtime
                     .live
                     .send_user(session.work_id, &message)
                     .map_err(|e| ResumeError::Refused(e.to_string()))?;
@@ -229,7 +229,7 @@ pub(crate) fn continue_plan(
     store.link_request_rerun(item.id, project.as_str(), request_id, &brief)?;
     files.restart_request_plan(project, request_id)?;
     state
-        .rap
+        .runtime
         .scheduler
         .configure_agent_work(item.id, provider, true, Some(&agent_id))?;
     if let Some(saved) = &saved {
@@ -239,9 +239,9 @@ pub(crate) fn continue_plan(
             let _ = store.set_resume_fallback(item.id, &earlier);
         }
     }
-    state.rap.enqueue_manual_run(item.id);
+    state.runtime.enqueue_manual_run(item.id);
     state
-        .rap
+        .runtime
         .notify("planning_started", Some(item.id), Some(item.version));
     Ok(Continued::Run(item.id.0))
 }

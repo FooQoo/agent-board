@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Page } from '../helpers/fixtures';
-import { cliOk, mainOrigin, mainProject, nextTaskId, resetBoard, defaultAcceptanceBody } from '../helpers/rap';
+import { cliOk, mainOrigin, mainProject, nextTaskId, resetBoard, defaultAcceptanceBody } from '../helpers/cli';
 import { startImageServer, type ImageServer } from '../helpers/imageServer';
 import { longMarkdown } from '../helpers/markdown';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';

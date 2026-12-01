@@ -12,7 +12,7 @@ import {
   stopServe,
   workspace,
   type Serve,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { expect, test } from '../helpers/fixtures';
 import { openHeaderItem } from '../helpers/ui';
 

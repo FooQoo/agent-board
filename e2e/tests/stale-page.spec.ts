@@ -7,7 +7,7 @@ import {
   startServe,
   stopServe,
   type Serve,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { fillRequest, openAskAi, sendRequest } from '../helpers/ask-ai';
 import { waitForSync } from '../helpers/ui';
 

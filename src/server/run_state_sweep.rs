@@ -14,7 +14,7 @@ use super::run_state_cache::ProjectStates;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::projection::{ChangeSet, Facet, Resource, ResourceChange, ResourceId};
-use crate::rap::run_state::{card_facts, derive, read_facts};
+use crate::runtime::run_state::{card_facts, derive, read_facts};
 
 /// The longest wait between two sweeps.
 const INTERVAL: Duration = Duration::from_secs(2);
@@ -27,7 +27,7 @@ pub(super) fn spawn(state: &Arc<AppState>) {
             let sweeping = state.clone();
             let _ = tokio::task::spawn_blocking(move || refresh_run_states(&sweeping)).await;
             tokio::select! {
-                () = state.rap.swept() => {}
+                () = state.runtime.swept() => {}
                 () = tokio::time::sleep(INTERVAL) => {}
             }
         }
@@ -45,7 +45,7 @@ pub(super) fn refresh_run_states(state: &Arc<AppState>) {
         Some(agent.max_sessions.get())
     };
     let facts = match state
-        .rap
+        .runtime
         .store
         .read(|connection| Ok(read_facts(connection, None, &limit)?))
     {

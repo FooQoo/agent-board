@@ -1,4 +1,4 @@
-import { cliOk, listTasks, mainProject, resetBoard } from '../helpers/rap';
+import { cliOk, listTasks, mainProject, resetBoard } from '../helpers/cli';
 import { listRow, messagesItem, openMessageList } from '../helpers/answer';
 import { expect, test } from '../helpers/fixtures';
 import { resetPreferences, setPreferences } from '../helpers/preferences';

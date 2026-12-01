@@ -13,9 +13,9 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 
 use self::resume::{Continued, ResumeError, continue_plan, stop_active};
-use super::rap::runtime_error;
+use super::runtime::runtime_error;
 use crate::domain::ProjectId;
-use crate::rap::{RunOwner, WorkId};
+use crate::runtime::{RunOwner, WorkId};
 use crate::server::AppState;
 use crate::server::response::runtime_error_response;
 use crate::server::store::parse_project_id;
@@ -57,7 +57,7 @@ pub(crate) fn plan_reason(
 ) -> Option<&'static str> {
     let owner = RunOwner::Request(request_id.to_owned());
     let run = state
-        .rap
+        .runtime
         .store
         .board_run_state_of(project.as_str(), &owner)
         .ok()?;
@@ -69,11 +69,16 @@ pub(crate) fn plan_reason(
         return None;
     }
     let now = chrono::Utc::now().timestamp();
-    crate::rap::run_state::request_run_state(&state.rap.store, project.as_str(), request_id, now)
-        .ok()
-        .flatten()?
-        .reason
-        .map(crate::domain::RunReason::as_str)
+    crate::runtime::run_state::request_run_state(
+        &state.runtime.store,
+        project.as_str(),
+        request_id,
+        now,
+    )
+    .ok()
+    .flatten()?
+    .reason
+    .map(crate::domain::RunReason::as_str)
 }
 
 /// `GET …/messages/{id}/run`: the planning run of the request.
@@ -86,21 +91,25 @@ pub(super) async fn request_run(
         Err(error) => return runtime_error_response(&error),
     };
     let owner = RunOwner::Request(id.clone());
-    let run = match state.rap.store.board_run_state_of(project.as_str(), &owner) {
+    let run = match state
+        .runtime
+        .store
+        .board_run_state_of(project.as_str(), &owner)
+    {
         Ok(run) => run,
         Err(error) => return runtime_error(error),
     };
     let mut body = serde_json::to_value(&run).unwrap_or_default();
     body["savedSession"] = matches!(
         state
-            .rap
+            .runtime
             .store
             .board_saved_session_of(project.as_str(), &owner),
         Ok(Some(_))
     )
     .into();
     body["agentId"] = state
-        .rap
+        .runtime
         .store
         .latest_run_agent_of(project.as_str(), &owner)
         .ok()
@@ -109,7 +118,7 @@ pub(super) async fn request_run(
     body["reason"] = plan_reason(&state, &project, &id).into();
     if run.state == "queued"
         && let Some(work) = run.work_id
-        && let Ok(Some(limit)) = state.rap.scheduler.queued_agent_limit(WorkId(work))
+        && let Ok(Some(limit)) = state.runtime.scheduler.queued_agent_limit(WorkId(work))
     {
         body["agentLimit"] = serde_json::json!(limit);
     }
@@ -167,19 +176,19 @@ pub(crate) fn stop_owner_run(
     owner: &RunOwner,
 ) -> Result<bool, String> {
     let run = state
-        .rap
+        .runtime
         .store
         .board_run_state_of(project.as_str(), owner)
         .map_err(|e| e.to_string())?;
     match (run.state, run.work_id) {
         ("queued", Some(work)) => {
             state
-                .rap
+                .runtime
                 .store
                 .cancel_failed_board_run(work)
                 .map_err(|e| e.to_string())?;
             let _ = state
-                .rap
+                .runtime
                 .store
                 .request_board_run_stop(WorkId(work), chrono::Utc::now().timestamp());
             Ok(true)

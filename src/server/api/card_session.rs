@@ -14,12 +14,12 @@ use std::path::Path;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::qa::DeliveryWay;
-use crate::rap::scheduler::Provider;
-use crate::rap::{NewWork, RuntimeError, SavedSession, WorkId, WorkKind};
+use crate::runtime::scheduler::Provider;
+use crate::runtime::{NewWork, RuntimeError, SavedSession, WorkId, WorkKind};
 use crate::server::AppState;
 
 use super::notes::pending_notes;
-use super::rap::now_secs;
+use super::runtime::now_secs;
 use fresh_cause::FreshCause;
 
 mod fresh_cause;
@@ -47,7 +47,7 @@ pub(crate) fn choose_session(
     provider: Provider,
     agent_id: &str,
 ) -> Result<SessionChoice, RuntimeError> {
-    let store = &state.rap.store;
+    let store = &state.runtime.store;
     let Some(saved) = store.board_saved_session(project.as_str(), task_id)? else {
         let cause = store
             .board_card_has_run(project.as_str(), task_id)?
@@ -118,10 +118,10 @@ fn earlier_work(state: &AppState, files: &FileStore, run: &CardRun<'_>) -> Optio
         .unwrap_or_default();
     let log_dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
     super::run_log::handoff::handoff(&super::run_log::handoff::HandoffSource {
-        store: &state.rap.store,
+        store: &state.runtime.store,
         log_dir: &log_dir,
         project: run.project.as_str(),
-        owner: crate::rap::RunOwner::of_key(run.task_id),
+        owner: crate::runtime::RunOwner::of_key(run.task_id),
         workspace: run.workspace,
         history: &history,
     })
@@ -136,7 +136,7 @@ pub(crate) fn enqueue_card_run(
     run: &CardRun<'_>,
     choice: &SessionChoice,
 ) -> Result<WorkId, RuntimeError> {
-    let item = state.rap.store.create_work(NewWork {
+    let item = state.runtime.store.create_work(NewWork {
         project_id: run.project.as_str(),
         workspace: run.workspace,
         kind: WorkKind::Task,
@@ -144,10 +144,12 @@ pub(crate) fn enqueue_card_run(
         title: run.title,
         rank: run.rank,
     })?;
-    state
-        .rap
-        .scheduler
-        .configure_agent_work(item.id, run.provider, false, Some(run.agent_id))?;
+    state.runtime.scheduler.configure_agent_work(
+        item.id,
+        run.provider,
+        false,
+        Some(run.agent_id),
+    )?;
     let files = FileStore::open(&state.shared);
     let pending = pending_notes(&files, run.project, run.task_id);
     let texts: Vec<String> = pending.iter().map(|n| n.body.clone()).collect();
@@ -211,14 +213,14 @@ pub(crate) fn enqueue_card_run(
         Some(note) => format!("{}\n\n{brief}", note.agent.trim_end()),
         None => brief,
     };
-    let contract = state.rap.store.authorize_direct_execution(
+    let contract = state.runtime.store.authorize_direct_execution(
         item.id,
         brief.as_bytes(),
         "human",
         now_secs(),
     )?;
     if let SessionChoice::Resume(saved) = choice {
-        state.rap.store.seed_resume_session(
+        state.runtime.store.seed_resume_session(
             item.id,
             contract.id,
             &saved.provider,
@@ -226,13 +228,13 @@ pub(crate) fn enqueue_card_run(
         )?;
     }
     state
-        .rap
+        .runtime
         .store
         .link_board_run(item.id, run.project.as_str(), run.task_id)?;
     if resume && let Some(earlier) = earlier_work(state, &files, run) {
         // If the saved session cannot be resumed, the new session the retry opens starts with
         // the work of the earlier runs (see the scheduler's `with_resume_fallback`).
-        let _ = state.rap.store.set_resume_fallback(item.id, &earlier);
+        let _ = state.runtime.store.set_resume_fallback(item.id, &earlier);
     }
     for note in &pending {
         let _ = files.mark_note_delivered(run.project, &note.id, way, crate::clock::now());
@@ -258,9 +260,9 @@ pub(crate) fn enqueue_card_run(
             crate::clock::now(),
         );
     }
-    state.rap.enqueue_manual_run(item.id);
+    state.runtime.enqueue_manual_run(item.id);
     state
-        .rap
+        .runtime
         .notify("direct_authorized", Some(item.id), Some(item.version));
     Ok(item.id)
 }

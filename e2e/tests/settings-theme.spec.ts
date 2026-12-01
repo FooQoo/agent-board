@@ -3,7 +3,7 @@ import { openHeaderItem, openHeaderMenu, readBoardAfterReset, waitForDrop } from
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page, type TestInfo } from '../helpers/fixtures';
-import { cliOk, listTasks, defaultAcceptanceBody, mainProject, nextTaskId, resetBoard, taskBody, askArgs, decisionJson } from '../helpers/rap';
+import { cliOk, listTasks, defaultAcceptanceBody, mainProject, nextTaskId, resetBoard, taskBody, askArgs, decisionJson } from '../helpers/cli';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { closeMessages } from '../helpers/answer-flow';
 import { messageList, answerButton, fillAnswer, openAnswer, pressSend, send, sendAnswer } from '../helpers/answer';

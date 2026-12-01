@@ -8,10 +8,10 @@ use std::path::PathBuf;
 use axum::response::sse::Event;
 use tokio::sync::mpsc::Sender;
 
-use crate::rap::RuntimeStore;
-use crate::rap::run_log_source::LogAttempt;
-use crate::rap::runlog::{LogEvent, LogKind, LogProvider, LogStatus, LogTail, notes_path};
-use crate::rap::scheduler::output_path;
+use crate::runtime::RuntimeStore;
+use crate::runtime::run_log_source::LogAttempt;
+use crate::runtime::runlog::{LogEvent, LogKind, LogProvider, LogStatus, LogTail, notes_path};
+use crate::runtime::scheduler::output_path;
 
 /// The newest events a snapshot carries; older ones are counted in `omittedBefore`.
 pub(super) const SNAPSHOT_LIMIT: usize = 2000;

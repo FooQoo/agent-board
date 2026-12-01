@@ -15,7 +15,7 @@ import {
   startServe,
   stopServe,
   workspace,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { readBoardAfterReset } from '../helpers/ui';
 import { fillAnswer, send, openAnswer } from '../helpers/answer';
 import { closeMessages } from '../helpers/answer-flow';

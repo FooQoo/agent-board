@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../helpers/fixtures';
-import { cliOk, mainProject, nextTaskId, resetBoard } from '../helpers/rap';
+import { cliOk, mainProject, nextTaskId, resetBoard } from '../helpers/cli';
 import { resetPreferences } from '../helpers/preferences';
 import { clearVersions, releaseVersion, plannedVersions, planTask, seedVersions } from '../helpers/versions';
 import { waitForSync, openHeaderItem } from '../helpers/ui';

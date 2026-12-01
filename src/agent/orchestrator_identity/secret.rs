@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use super::{Identity, SECRET_PREFIX, digest_hex, new_secret};
 use crate::error::{CliError, FileAction};
-use crate::rap::scheduler::process::{self, Inspected};
+use crate::runtime::scheduler::process::{self, Inspected};
 
 /// Where the secrets of orchestrator chats are kept, under the data area.
 const SECRETS_DIR: &str = "orchestrator-secrets";

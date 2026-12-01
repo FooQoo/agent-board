@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { cliOk, makeHome, projectId, removeHome, resetAlphaBeta, startServe, stopServe, type Serve } from '../helpers/rap';
+import { cliOk, makeHome, projectId, removeHome, resetAlphaBeta, startServe, stopServe, type Serve } from '../helpers/cli';
 import { expect, test } from '../helpers/fixtures';
 
 // A result link opens the phone task detail on the delivered result: `/?project=<id>&task=<n>&result=<version>`.

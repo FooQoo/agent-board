@@ -46,7 +46,7 @@
 
 ### 導き出した稼働状態
 
-ボードが走らせるカードの`agentStatus`は、カードのファイルからは読みません。scheduler が把握している、そのカードの最新の run の事実（`agboard.db`の work item、attempt、待ち理由、dispatch、予約、run の`board_runs`行）から導きます。規則は`src/domain/run_state.rs`の`derive_run_state`で、`src/rap/run_state/`が1回のクエリで事実を読みます。ボードが走らせないカード（人のカード、下書き、アーカイブ済み、BacklogやDoneのカード、手動・外部のセッション）は保存値のままです。ただし、DoingでもTodoでもないカードは未稼働と読みます。
+ボードが走らせるカードの`agentStatus`は、カードのファイルからは読みません。scheduler が把握している、そのカードの最新の run の事実（`agboard.db`の work item、attempt、待ち理由、dispatch、予約、run の`board_runs`行）から導きます。規則は`src/domain/run_state.rs`の`derive_run_state`で、`src/runtime/run_state/`が1回のクエリで事実を読みます。ボードが走らせないカード（人のカード、下書き、アーカイブ済み、BacklogやDoneのカード、手動・外部のセッション）は保存値のままです。ただし、DoingでもTodoでもないカードは未稼働と読みます。
 
 状態は3値のままで、理由を別に示します。理由のコードは安定した名前で、画面や自動復旧が当てにできます。ボードはこのカードの保存値を書きません。`agboard state`とWebのエンドポイントは何もしません（CLIは`managedByBoardRun: true`つきで成功し、エンドポイントは409`managed_by_board_run`を返します）。実行が終わっても止められても、カードに行は加わりません。`nextTasks`は、実行が待機中、再試行待ち、回答待ちのカードを配りません（`startable`が偽）。
 

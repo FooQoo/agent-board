@@ -11,7 +11,7 @@ import {
   startServe,
   stopServe,
   type Serve,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { openListButton, openMessageList } from '../helpers/answer';
 import { expect, test } from '../helpers/fixtures';
 

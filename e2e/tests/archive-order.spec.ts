@@ -1,5 +1,5 @@
 import { expect, test } from "../helpers/fixtures";
-import { mainProject, resetBoard } from "../helpers/rap";
+import { mainProject, resetBoard } from "../helpers/cli";
 import { resetPreferences } from "../helpers/preferences";
 import { openHeaderItem } from '../helpers/ui';
 

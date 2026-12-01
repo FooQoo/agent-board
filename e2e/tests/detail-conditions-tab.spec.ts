@@ -1,6 +1,6 @@
 import { expect, test } from '../helpers/fixtures';
 import path from 'node:path';
-import { cliOk, mainProject, projectId, replaceFileAtomically, resetBoard, workspace } from '../helpers/rap';
+import { cliOk, mainProject, projectId, replaceFileAtomically, resetBoard, workspace } from '../helpers/cli';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';
 

@@ -1,5 +1,5 @@
 import { expect, test } from '../helpers/fixtures';
-import { mainProject, resetBoard } from '../helpers/rap';
+import { mainProject, resetBoard } from '../helpers/cli';
 import { openHeaderMenu } from '../helpers/ui';
 
 // The PC header keeps the product name, the project, the version and Ask AI; Docs, Epics, Archive and

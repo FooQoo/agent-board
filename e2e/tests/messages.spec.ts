@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { askArgs, cliOk, decisionJson, mainHome, mainProject, resetBoard, listTasks } from '../helpers/rap';
+import { askArgs, cliOk, decisionJson, mainHome, mainProject, resetBoard, listTasks } from '../helpers/cli';
 import { expect, test } from '../helpers/fixtures';
 import { answerDialog, listRow, messageBand, messageList, openMessageList, sendAnswer } from '../helpers/answer';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';

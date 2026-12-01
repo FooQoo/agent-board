@@ -12,16 +12,16 @@ use axum::extract::{Path as AxumPath, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
-use super::rap::{now_secs, runtime_error};
-use super::rap_bridge::{RunBlock, provider_for_tool, run_blocker};
 use super::request_plan_detail::Baseline;
 use super::run_brief::plan_brief;
+use super::runtime::{now_secs, runtime_error};
+use super::runtime_bridge::{RunBlock, provider_for_tool, run_blocker};
 use crate::domain::{Actor, ProjectId};
 use crate::file_store::bindings::resolve_project;
 use crate::file_store::qa::{MessageView, RequestStatus, RequestView};
 use crate::file_store::{FileStore, PlanningAgent};
-use crate::rap::scheduler::Provider;
-use crate::rap::{NewWork, WorkKind};
+use crate::runtime::scheduler::Provider;
+use crate::runtime::{NewWork, WorkKind};
 use crate::server::AppState;
 use crate::server::response::runtime_error_response;
 use crate::server::store::{parse_project_id, refresh_index, with_files};
@@ -149,7 +149,7 @@ pub(crate) fn start_request_plan(
         .map_err(|error| Box::new(runtime_error_response(&error)))?;
     let _guard = PLAN_START_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     match state
-        .rap
+        .runtime
         .store
         .request_plan_run(project.as_str(), &request.id)
     {
@@ -190,7 +190,7 @@ fn begin(
     let files = &FileStore::open(&state.shared);
     let title = format!("Plan request {}", request.id);
     let item = state
-        .rap
+        .runtime
         .store
         .create_work(NewWork {
             project_id: project.as_str(),
@@ -205,7 +205,7 @@ fn begin(
     let baseline =
         Baseline::of(files, project).map_err(|e| Box::new(runtime_error_response(&e)))?;
     state
-        .rap
+        .runtime
         .store
         .link_request_run(
             item.id,
@@ -217,7 +217,7 @@ fn begin(
         .map_err(|e| Box::new(runtime_error(e)))?;
     if implement {
         state
-            .rap
+            .runtime
             .store
             .mark_request_implement(item.id)
             .map_err(|e| Box::new(runtime_error(e)))?;
@@ -227,13 +227,13 @@ fn begin(
         .map_err(|error| Box::new(runtime_error_response(&error)))?;
     // Only make the work claimable after its request is accepted.
     state
-        .rap
+        .runtime
         .scheduler
         .configure_agent_work(item.id, agent.1, true, Some(agent.0))
         .map_err(|e| Box::new(runtime_error(e)))?;
-    state.rap.enqueue_manual_run(item.id);
+    state.runtime.enqueue_manual_run(item.id);
     state
-        .rap
+        .runtime
         .notify("planning_started", Some(item.id), Some(item.version));
     Ok((item.id.0, accepted))
 }

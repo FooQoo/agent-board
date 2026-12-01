@@ -14,7 +14,7 @@ import {
 	replaceTaskBodyPreservingFrontmatter,
 	withDefaultCondition,
 	workspace,
-} from '../helpers/rap';
+} from '../helpers/cli';
 import { removeMonitorHome, startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
 import { waitForSync, openHeaderItem } from '../helpers/ui';
 import { putDraft } from '../helpers/drafts';

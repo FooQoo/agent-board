@@ -14,12 +14,12 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 
 use super::parse_task_id;
-use super::rap::{now_secs, runtime_error};
+use super::runtime::{now_secs, runtime_error};
 use crate::domain::ProjectId;
 use crate::file_store::model::TaskView;
-use crate::rap::scheduler::process::STOP_GRACE;
-use crate::rap::scheduler::stop_run;
-use crate::rap::{BoardRunState, WorkId};
+use crate::runtime::scheduler::process::STOP_GRACE;
+use crate::runtime::scheduler::stop_run;
+use crate::runtime::{BoardRunState, WorkId};
 use crate::server::AppState;
 use crate::server::response::{json_response, runtime_error_response};
 use crate::server::store::{parse_project_id, refresh_index, with_files, with_request_files};
@@ -83,13 +83,13 @@ pub(crate) async fn stop_card_run(
         .await
         .map_err(|e| Box::new(runtime_error_response(&e)))?;
     let session = state
-        .rap
+        .runtime
         .store
         .board_run_session(project.as_str(), task_id, None)
         .map_err(|e| Box::new(runtime_error(e)))?;
     let run_of = || {
         state
-            .rap
+            .runtime
             .store
             .board_run_state(project.as_str(), task_id)
             .map_err(|e| Box::new(runtime_error(e)))
@@ -101,11 +101,13 @@ pub(crate) async fn stop_card_run(
             && let Some(work) = queued.work_id
         {
             state
-                .rap
+                .runtime
                 .store
                 .cancel_failed_board_run(work)
                 .map_err(|e| Box::new(runtime_error(e)))?;
-            state.rap.notify("run_stopped", Some(WorkId(work)), None);
+            state
+                .runtime
+                .notify("run_stopped", Some(WorkId(work)), None);
             return Ok(StopResult {
                 stopped: true,
                 task,
@@ -125,7 +127,7 @@ pub(crate) async fn stop_card_run(
     };
     let work = WorkId(session.work_id);
     state
-        .rap
+        .runtime
         .store
         .request_board_run_stop(work, now_secs())
         .map_err(|e| Box::new(runtime_error(e)))?;
@@ -140,9 +142,9 @@ pub(crate) async fn stop_card_run(
     if paused {
         refresh_index(state);
     }
-    let rap = state.rap.clone();
+    let runtime = state.runtime.clone();
     let gone = tokio::task::spawn_blocking(move || {
-        stop_run(&rap.live, work.0, pid, &fingerprint, STOP_GRACE)
+        stop_run(&runtime.live, work.0, pid, &fingerprint, STOP_GRACE)
     })
     .await
     .unwrap_or(false);
@@ -151,7 +153,7 @@ pub(crate) async fn stop_card_run(
             "The run did not leave after it was interrupted; stop it again.",
         )));
     }
-    state.rap.notify("run_stopped", Some(work), None);
+    state.runtime.notify("run_stopped", Some(work), None);
     // The worker confirms the end on its next turn; wait for it so the answer shows the run
     // as it stands.
     let deadline = Instant::now() + Duration::from_secs(10);

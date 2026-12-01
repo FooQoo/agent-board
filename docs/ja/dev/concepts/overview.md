@@ -4,7 +4,7 @@ Remote Agent Projectの役割、構成、データの保存先、エージェン
 
 ## 名前について
 
-**RAP**は、製品であるRemote Agent Projectの略称で、`agboard`がそのコマンドです。コードの中では、この名前は作業を実行する部分も指します。`src/rap/`のRAPコア（SQLiteデータベース`agboard.db`、`RuntimeStore`、スケジューラ、ワークスペースのリース）と、Webサーバーをそこへつなぐ`rap_bridge`です。ページに「RAPコア」や「RAPの作業」とあるときは、製品全体ではなく、この部分のことです。バージョン3.0.0より前は、製品名はAgent Project、コマンドは`agpj`でした。
+**RAP**は、製品であるRemote Agent Projectの略称で、`agboard`がそのコマンドです。コードの中では、この名前は作業を実行する部分も指します。`src/runtime/`のRAPコア（SQLiteデータベース`agboard.db`、`RuntimeStore`、スケジューラ、ワークスペースのリース）と、Webサーバーをそこへつなぐ`runtime_bridge`です。ページに「RAPコア」や「RAPの作業」とあるときは、製品全体ではなく、この部分のことです。バージョン3.0.0より前は、製品名はAgent Project、コマンドは`agpj`でした。
 
 ## エージェントの実行環境と、その周りのプロジェクト
 

@@ -7,7 +7,7 @@ import {
   startServe,
   stopServe,
   type Serve,
-} from '../helpers/rap';
+} from '../helpers/cli';
 
 // This spec stops and restarts its serve, so it starts its own serve with its own
 // data directory and shares nothing with the other specs.

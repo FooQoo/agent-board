@@ -6,11 +6,11 @@ use axum::extract::{Path as AxumPath, State};
 use axum::http::StatusCode;
 use axum::response::Response;
 
-use super::rap::runtime_error;
+use super::runtime::runtime_error;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::qa::MessageView;
-use crate::rap::RequestPlanRun;
+use crate::runtime::RequestPlanRun;
 use crate::server::AppState;
 use crate::server::response::runtime_error_response;
 use crate::server::store::{parse_project_id, with_files};
@@ -112,7 +112,7 @@ pub(super) async fn message_detail(
         Ok(project) => project,
         Err(error) => return runtime_error_response(&error),
     };
-    let run = match state.rap.store.request_plan_run(project.as_str(), &id) {
+    let run = match state.runtime.store.request_plan_run(project.as_str(), &id) {
         Ok(run) => run,
         Err(error) => return runtime_error(error),
     };
@@ -131,9 +131,9 @@ pub(super) async fn message_detail(
         Ok((MessageView::Request(request), created, run)) => {
             let agent_limit = if run.ended_at.is_none() {
                 state
-                    .rap
+                    .runtime
                     .scheduler
-                    .queued_agent_limit(crate::rap::WorkId(run.work_id))
+                    .queued_agent_limit(crate::runtime::WorkId(run.work_id))
                     .ok()
                     .flatten()
             } else {
@@ -178,7 +178,7 @@ fn chain(
     let follow_up = (!run.follow_up.is_empty()).then(|| run.follow_up.clone());
     let implementation = run.follow_up_task.and_then(|task| {
         let state = state
-            .rap
+            .runtime
             .store
             .board_run_state(project.as_str(), task)
             .ok()?;

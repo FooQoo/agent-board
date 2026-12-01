@@ -127,7 +127,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             }),
         )?;
         let activity = Activity::new();
-        let rap = crate::rap::RuntimeHost::open(&data_dir.join(crate::brand::DB_FILE), &shared)
+        let runtime = crate::runtime::RuntimeHost::open(&data_dir.join(crate::brand::DB_FILE), &shared)
             .map_err(|e| internal(format!("Cannot open the RAP database: {e}")))?;
         let state = Arc::new(AppState {
             port: addr.port(),
@@ -148,7 +148,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             preferences_changed: broadcast::channel(16).0,
             docs_changed,
             activity: activity.clone(),
-            rap,
+            runtime,
             run_states: Default::default(),
         });
         state.monitor.attach(&state);
@@ -167,8 +167,8 @@ pub(crate) fn run<F: Future<Output = ()>>(
             }
         };
         let (runtime_stop, runtime_rx) = tokio::sync::watch::channel(false);
-        let _runtime_worker = crate::rap::scheduler::spawn_runtime_worker(
-            state.rap.clone(),
+        let _runtime_worker = crate::runtime::scheduler::spawn_runtime_worker(
+            state.runtime.clone(),
             state.shared.clone(),
             data_dir.join(crate::id_name!("-logs")),
             runtime_rx,

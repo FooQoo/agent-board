@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '../helpers/fixtures';
-import { ensureProject, makeHome, projectId, removeHome, startServe, type Serve } from '../helpers/rap';
+import { ensureProject, makeHome, projectId, removeHome, startServe, type Serve } from '../helpers/cli';
 import { openHeaderItem } from '../helpers/ui';
 
 // The first-run guide runs in the browser: the request, the plan and the cards are drawn over the
