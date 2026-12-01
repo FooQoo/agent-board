@@ -61,7 +61,7 @@ pub(super) static CODEX: AcpDriver = AcpDriver {
     provider: Provider::Codex,
     own: false,
 };
-/// The same client with our own agent as the adapter (`RAP_DRIVER_<PROVIDER>=rap`, see `own`).
+/// The same client with our own agent as the adapter (the default, see `own`).
 pub(super) static OWN_CLAUDE: AcpDriver = AcpDriver {
     provider: Provider::ClaudeCode,
     own: true,

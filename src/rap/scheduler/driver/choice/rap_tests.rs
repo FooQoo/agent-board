@@ -1,4 +1,4 @@
-//! `RAP_DRIVER_<PROVIDER>=rap`: our own agents as the adapter, and the way back.
+//! Our own agents as the adapter (the default, or `RAP_DRIVER_<PROVIDER>=rap`), and the way back.
 
 use super::*;
 use crate::rap::scheduler::LaunchRequest;
@@ -100,8 +100,8 @@ fn rap_falls_back_to_legacy_when_the_binary_is_missing_and_legacy_goes_back() {
     let reason = picked.fallback.expect("the fallback is recorded");
     assert!(reason.contains("own binary"), "{reason}");
     assert!(!picked.driver.owns_stdout());
-    // `legacy` is the way back, and an unset variable is the same.
-    for value in [Some("legacy"), None] {
+    // `legacy` is the way back.
+    for value in [Some("legacy")] {
         unsafe {
             match value {
                 Some(value) => std::env::set_var("RAP_DRIVER_CODEX", value),
@@ -111,5 +111,17 @@ fn rap_falls_back_to_legacy_when_the_binary_is_missing_and_legacy_goes_back() {
         let back = pick(Provider::Codex);
         assert!(back.fallback.is_none());
         assert!(!back.driver.owns_stdout());
+    }
+}
+
+#[test]
+fn an_unset_variable_runs_our_own_agent() {
+    let exe = std::env::current_exe().unwrap();
+    // SAFETY: nextest runs each test in its own process.
+    unsafe { std::env::set_var("RAP_ACP_SELF", &exe) };
+    for provider in [Provider::Codex, Provider::ClaudeCode] {
+        let picked = pick(provider);
+        assert!(picked.fallback.is_none() && picked.session, "{provider:?}");
+        assert!(picked.driver.owns_stdout());
     }
 }

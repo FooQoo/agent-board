@@ -4,12 +4,11 @@
 //! no Node: the child speaks the provider's own CLI interface to the CLI and ACP to the
 //! board's client, which is the client of every ACP launch.
 //!
-//! This is stage 1 of the move to our own agents: an opt-in. Nothing is selected by default
-//! (an unset variable is `legacy`, the hand-written driver on the CLI's own interface), and
-//! `RAP_DRIVER_<PROVIDER>=legacy` goes back at any time; the next launch of a card uses it.
-//! Where the board cannot find its own binary the launch falls back to `legacy` and the run
-//! log says why (see `driver::select`). Later stages (the default, then the removal of the
-//! legacy drivers) wait for a release of opt-in use.
+//! This is the default of both providers. A session saved by the hand-written driver resumes
+//! on it as it is: the Claude session id and the Codex thread id are the ACP session ids.
+//! `RAP_DRIVER_<PROVIDER>=legacy` goes back to the hand-written driver while it exists. Where
+//! the board cannot find its own binary the launch falls back to it and the run log says why
+//! (see `driver::select`).
 
 use std::path::PathBuf;
 

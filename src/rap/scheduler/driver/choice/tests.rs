@@ -23,9 +23,9 @@ fn the_setting_is_read_from_the_value_or_the_providers_default() {
 }
 
 #[test]
-fn both_providers_default_to_the_driver_built_on_their_own_cli() {
-    assert_eq!(CLAUDE_DEFAULT, Setting::Legacy);
-    assert_eq!(CODEX_DEFAULT, Setting::Legacy);
+fn both_providers_default_to_our_own_acp_agent() {
+    assert_eq!(CLAUDE_DEFAULT, Setting::Rap);
+    assert_eq!(CODEX_DEFAULT, Setting::Rap);
 }
 
 #[test]
@@ -97,7 +97,9 @@ fn the_log_that_holds_the_session_id_says_which_driver_saved_it() {
 }
 
 #[test]
-fn only_live_execution_can_choose_the_adapter() {
+fn only_live_execution_can_choose_the_external_adapter() {
+    // SAFETY: nextest runs each test in its own process.
+    unsafe { std::env::set_var("RAP_DRIVER_CLAUDE", "legacy") };
     for (phase, mode) in [
         (SessionPhase::Planning, LaunchMode::Live),
         (

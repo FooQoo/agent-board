@@ -137,6 +137,8 @@ impl Board {
         );
         // One test per process: nothing else reads the environment meanwhile.
         unsafe { std::env::set_var("PATH", path) };
+        // Our own agent is the board's binary started again.
+        unsafe { std::env::set_var("RAP_ACP_SELF", env!("CARGO_BIN_EXE_rap")) };
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = oneshot::channel::<()>();
         let dir = home.path().to_path_buf();

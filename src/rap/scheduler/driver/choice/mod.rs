@@ -3,7 +3,7 @@
 //! The setting of a provider comes from `RAP_DRIVER_CLAUDE` / `RAP_DRIVER_CODEX`:
 //!
 //! - unset or empty: the provider's default, `CLAUDE_DEFAULT` / `CODEX_DEFAULT` below
-//!   (`legacy` for both);
+//!   (`rap` for both);
 //! - `legacy` (also `native`, `default`): the provider's own hand-written driver, on the
 //!   interface built into its CLI;
 //! - `acp-external` (also `acp`, kept as an alias): an external ACP adapter (`codex-acp`,
@@ -11,7 +11,7 @@
 //! - `auto`: the external adapter when it is found and passes the startup probe, else the
 //!   legacy driver for that launch, with the reason in the run log;
 //! - `rap`: our own ACP agent (`rap acp <provider>`, the same binary started as a child), see
-//!   `acp::own`. It is an opt-in that drives every launch (live, one-shot, and planning);
+//!   `acp::own`. It is the default and drives every launch (live, one-shot, and planning);
 //!   `legacy` goes back, and a binary that cannot be found falls back to `legacy` for that
 //!   launch, with the reason in the run log.
 //!
@@ -28,11 +28,11 @@ use super::acp;
 use super::{LaunchMode, LiveDriver, SessionPhase, acp_driver, default_driver, rap_driver};
 use crate::rap::scheduler::Provider;
 
-/// What a provider gets when its variable is not set. Both providers use the interface built
-/// into their own CLI (Claude's stream-json, Codex's app-server): the owner chose that over an
-/// ACP adapter in between until our own adapters have shown parity with it.
-pub(super) const CLAUDE_DEFAULT: Setting = Setting::Legacy;
-pub(super) const CODEX_DEFAULT: Setting = Setting::Legacy;
+/// What a provider gets when its variable is not set: our own ACP agent. A session saved by
+/// the hand-written driver resumes on it as it is, because its Claude session id and Codex
+/// thread id are the ACP session ids.
+pub(super) const CLAUDE_DEFAULT: Setting = Setting::Rap;
+pub(super) const CODEX_DEFAULT: Setting = Setting::Rap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Setting {
