@@ -57,6 +57,7 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
         &script,
         format!(
             "#!/bin/sh\n\
+             IFS= read -r first\n\
              echo '{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"s1\"}}'\n\
              case \"$*\" in\n\
              *'permission-mode plan'*)\n\
