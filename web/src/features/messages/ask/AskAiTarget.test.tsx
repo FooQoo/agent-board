@@ -258,14 +258,14 @@ describe('the card target of the Ask AI composer', () => {
   it('keeps the text and the card and shows the reason when the send is refused', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn(async () => {
-      throw new Error('The project’s default agent has no tool set.');
+      throw new Error('The agent that plans the request has no tool set.');
     });
     render(<AskAiDialog tasks={TASKS} onClose={vi.fn()} onSubmit={onSubmit} />);
     await user.type(field(), 'Plan the export');
     await user.click(screen.getByRole('button', { name: 'Send request' }));
     expect(await screen.findByRole('alert')).toHaveProperty(
       'textContent',
-      'The project’s default agent has no tool set.',
+      'The agent that plans the request has no tool set.',
     );
     expect(field()).toHaveProperty('value', 'Plan the export');
   });

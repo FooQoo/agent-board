@@ -190,12 +190,12 @@ impl FileStore {
             planned_version: release_notes_version.clone(),
             release_notes_version,
             agent_id: if new.assignee == crate::domain::Assignee::Ai {
-                Some(super::super::assignment::default_agent_id_locked(
+                super::super::assignment::new_task_agent_id_locked(
                     shared,
                     project_dir,
                     language,
                     now,
-                )?)
+                )?
             } else {
                 None
             },

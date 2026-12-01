@@ -47,10 +47,11 @@ pub use ops::{
     RequestImage, ResultInput, SendRequestInput, VersionChoice,
 };
 pub use ops::{
-    AgentRef, AgentRoles, AgentScope, AgentView, ApprovedVia, Connected, ConnectionRole,
-    ConnectionView, EpicAssignReport, EpicAssignRow, EpicAssignState, IDLE_RUN_MINUTES,
-    NewOrchestrator, ORCHESTRATOR_IDLE_HOURS, OrchestratorConnected, OrchestratorView,
-    PlanningAgent, RunScope, STALE_RUN_SECONDS, SessionWrites, Verified, enter_session_writes,
+    AgentRef, AgentRole, AgentRoles, AgentScope, AgentView, AgentsFile, ApprovedVia, Connected,
+    ConnectionRole, ConnectionView, EpicAssignReport, EpicAssignRow, EpicAssignState,
+    IDLE_RUN_MINUTES, NewOrchestrator, ORCHESTRATOR_IDLE_HOURS, OrchestratorConnected,
+    OrchestratorView, PlanningAgent, RunScope, STALE_RUN_SECONDS, SessionWrites, Verified,
+    enter_session_writes,
 };
 pub use ops::{EpicVersionPlan, EpicVersionScope, SkipReason};
 use reader::ProjectSnapshot;

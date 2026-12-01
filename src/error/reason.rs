@@ -82,6 +82,9 @@ impl CliError {
             }
             CliError::AgentNotFound { .. } => "List the agents with rap agent ls.".into(),
             CliError::AgentNameTaken { .. } => "Choose another name.".into(),
+            CliError::NoAgentForRole { role } => {
+                format!("Give an agent the {role} role in settings.")
+            }
             CliError::HumanOnly { action } if action.contains("approval request") => {
                 "Only the user can approve or deny it, on the board. Wait for the answer.".into()
             }

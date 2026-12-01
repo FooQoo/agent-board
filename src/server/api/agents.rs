@@ -28,12 +28,8 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
             get(list_agents).post(register_agent),
         )
         .route(
-            "/api/projects/{project_id}/agents/default",
-            post(prepare_default_agent),
-        )
-        .route(
-            "/api/projects/{project_id}/agents/defaults",
-            put(set_default_agents),
+            "/api/projects/{project_id}/agents/first",
+            post(prepare_first_agent),
         )
         .route(
             "/api/projects/{project_id}/agents/{agent_id}",
@@ -105,15 +101,15 @@ pub(super) async fn register_agent(
     }
 }
 
-/// `POST .../agents/default`: prepare the default agent for an existing board.
-pub(super) async fn prepare_default_agent(
+/// `POST .../agents/first`: prepare the first agent, with both roles, for a board with none.
+pub(super) async fn prepare_first_agent(
     headers: HeaderMap,
     State(state): State<Arc<AppState>>,
     Path(raw_project): Path<String>,
 ) -> Response {
     let project = project_of!(raw_project);
     let saved = with_request_files(&state, &headers, move |files| {
-        files.prepare_default_agent(&project, SystemClock.now())
+        files.prepare_first_agent(&project, SystemClock.now())
     })
     .await;
     match saved {
@@ -188,43 +184,6 @@ pub(super) async fn archive_agent(
         Ok(agent) => {
             refresh_index(&state);
             json_response(StatusCode::OK, &json!({"agent": agent}))
-        }
-        Err(error) => rap_error_response(&error),
-    }
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct DefaultsInput {
-    /// The agent to make the planning default; left as it is when absent.
-    #[serde(default)]
-    planning: Option<String>,
-    /// The agent to make the execution default; left as it is when absent.
-    #[serde(default)]
-    execution: Option<String>,
-}
-
-/// `PUT .../agents/defaults`: choose the default agent of either role. Each must be a live agent
-/// with that role.
-pub(super) async fn set_default_agents(
-    headers: HeaderMap,
-    State(state): State<Arc<AppState>>,
-    Path(raw_project): Path<String>,
-    StrictJson(input): StrictJson<DefaultsInput>,
-) -> Response {
-    let project = project_of!(raw_project);
-    let saved = with_request_files(&state, &headers, move |files| {
-        files.set_default_agents(
-            &project,
-            input.planning.as_deref(),
-            input.execution.as_deref(),
-        )
-    })
-    .await;
-    match saved {
-        Ok(agents) => {
-            refresh_index(&state);
-            json_response(StatusCode::OK, &json!({"agents": agents}))
         }
         Err(error) => rap_error_response(&error),
     }

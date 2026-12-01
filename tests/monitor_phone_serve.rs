@@ -120,7 +120,7 @@ fn connect_fixture_agent() {
         .list_agents(&project)
         .unwrap()
         .into_iter()
-        .find(|agent| agent.is_execution_default)
+        .find(|agent| agent.archived_at.is_none() && agent.roles.execution)
         .expect("fixture project has an AI task");
     let now = chrono::Utc::now();
     let connected = store

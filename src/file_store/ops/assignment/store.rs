@@ -133,11 +133,7 @@ pub(super) fn agent_connection<'a>(
         .rfind(|c| is_agent_connection(c, agent_id))
 }
 
-pub(super) fn view_of(
-    agent: &AgentRecord,
-    defaults: &DefaultAgents,
-    connections: &ConnectionsFile,
-) -> AgentView {
+pub(super) fn view_of(agent: &AgentRecord, connections: &ConnectionsFile) -> AgentView {
     AgentView {
         id: agent.id.clone(),
         name: agent.name.clone(),
@@ -146,8 +142,6 @@ pub(super) fn view_of(
         tool: agent.tool.clone(),
         created_at: agent.created_at,
         archived_at: agent.archived_at,
-        is_planning_default: defaults.planning.as_deref() == Some(agent.id.as_str()),
-        is_execution_default: defaults.execution.as_deref() == Some(agent.id.as_str()),
         connection: agent_connection(connections, &agent.id).map(ConnectionView::from),
     }
 }

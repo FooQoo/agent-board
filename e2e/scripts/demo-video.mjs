@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, expect } from '@playwright/test';
 import { forgetFixtureConnections } from '../helpers/fixture-agent.mjs';
 import { setPreferences } from '../helpers/preferences.mjs';
-import { binary, browserArgs, cli, connectSampleAgent, freezeClock, setDefaultAgentTool, standInAgents } from './lib/sample-board.mjs';
+import { binary, browserArgs, cli, connectSampleAgent, freezeClock, setFirstAgentTool, standInAgents } from './lib/sample-board.mjs';
 
 // Records the English and Japanese demo videos from the real UI.
 // Build web/ and the CLI first. Needs ffmpeg and ffprobe. Only disposable data is used.
@@ -167,7 +167,7 @@ async function record(browser, locale, tmp) {
     let stderr = '';
     server = spawn(binary, ['serve', '--port', String(port)], {
       cwd: home, stdio: ['ignore', 'ignore', 'pipe'],
-      // The planning session of a request starts the default agent's tool. The stand-ins stay first on PATH, so
+      // The planning session of a request starts the tool of the first agent with the planning role. The stand-ins stay first on PATH, so
       // the capture never reaches a real agent, and a machine without one (a CI runner) records the same.
       env: {
         ...process.env, RAP_HOME: home, TZ: 'UTC', RAP_WATCH: 'poll',
@@ -180,7 +180,7 @@ async function record(browser, locale, tmp) {
       return fetch(`${origin}/api/health`).then((r) => r.ok).catch(() => false);
     }).toBe(true);
     const run = (...args) => cli(home, ['--project', project, ...args]);
-    await setDefaultAgentTool(origin, home, project, projectId);
+    await setFirstAgentTool(origin, home, project, projectId);
     context = await freezeClock(await browser.newContext({
       viewport: size, timezoneId: 'UTC', recordVideo: { dir: videoDir, size },
     }));
@@ -222,7 +222,7 @@ async function record(browser, locale, tmp) {
     await page.waitForTimeout(250);
     await send.click();
     await expect(ask).toBeHidden();
-    // Sending starts the planning session of the stand-in agent. The session takes the default agent's connection
+    // Sending starts the planning session of the stand-in agent. The session takes the first agent's connection
     // while it runs and ends it with the session, so wait for the end and connect the sample agent again.
     await expect.poll(() => run('message', 'ls', '--status', 'all', '--type', 'request').messages.length).toBe(1);
     const requestId = run('message', 'ls', '--status', 'all', '--type', 'request').messages[0].id;

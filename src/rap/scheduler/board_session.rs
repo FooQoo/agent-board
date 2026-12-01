@@ -58,18 +58,18 @@ impl BoardSessions {
                 };
                 (project, agent_id, Some(task_id))
             }
-            // The planning run of a request has no card: it works as the planning default.
+            // The planning run of a request has no card: it works as the first agent with the
+            // planning role.
             BoardRunLink::Request { project_id, .. } => {
                 let project = project_id.parse::<ProjectId>().map_err(|e| failed(&e))?;
                 if let Some(agent_id) = configured {
                     (project, agent_id, None)
                 } else {
-                    let crate::file_store::PlanningAgent::Ready { agent_id, .. } = self
-                        .files
-                        .planning_agent(&project)
-                        .map_err(|e| failed(&e))?
-                    else {
-                        return Ok(None);
+                    let agent_id = match self.files.planning_agent(&project) {
+                        Ok(crate::file_store::PlanningAgent::Ready { agent_id, .. }) => agent_id,
+                        Ok(crate::file_store::PlanningAgent::NoTool { .. })
+                        | Err(crate::error::CliError::NoAgentForRole { .. }) => return Ok(None),
+                        Err(e) => return Err(failed(&e)),
                     };
                     (project, agent_id, None)
                 }

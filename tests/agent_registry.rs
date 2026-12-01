@@ -60,14 +60,15 @@ impl Fx {
             )
             .unwrap()
             .id;
-        // Every AI task starts with the default agent; these tests work with the first agent
-        // they registered, so the card is given to it before it starts.
+        // Every AI task starts with the first agent with the execution role; these tests work
+        // with the first agent they registered, so the card is given to it before it starts.
         if self
             .store
-            .list_agents(&self.project)
+            .task(&self.project, id)
             .unwrap()
-            .iter()
-            .any(|a| a.id == "A-1" && !a.is_execution_default)
+            .agent_id
+            .as_deref()
+            != Some("A-1")
         {
             self.store
                 .assign_task_agent(&self.project, id, Some("A-1"), t0())
@@ -156,8 +157,9 @@ fn a_rename_and_a_role_edit_keep_the_agent_id_on_cards() {
             .register_agent(&fx.project, "CLI", AgentRoles::NONE, None, t0())
             .unwrap()
             .id,
-        // A-2 went to the default agent, which the first AI task created.
-        "A-3"
+        // The AI task created no agent: an agent already existed, so the card waited for one
+        // with the execution role until it was given A-1.
+        "A-2"
     );
 }
 
@@ -1073,15 +1075,17 @@ fn ai_task(fx: &Fx) -> i64 {
         .id
 }
 
-fn defaults(fx: &Fx) -> (Option<String>, Option<String>) {
+/// The agents the roles pick now: the first live agent with the planning role and with the
+/// execution role.
+fn picked(fx: &Fx) -> (Option<String>, Option<String>) {
     let agents = fx.store.list_agents(&fx.project).unwrap();
-    let find = |pick: fn(&remote_agent_project::file_store::AgentView) -> bool| {
-        agents.iter().find(|a| pick(a)).map(|a| a.id.clone())
+    let first = |has: fn(AgentRoles) -> bool| {
+        agents
+            .iter()
+            .find(|a| a.archived_at.is_none() && has(a.roles))
+            .map(|a| a.id.clone())
     };
-    (
-        find(|a| a.is_planning_default),
-        find(|a| a.is_execution_default),
-    )
+    (first(|r| r.planning), first(|r| r.execution))
 }
 
 fn agents_json(fx: &Fx) -> std::path::PathBuf {
@@ -1093,45 +1097,62 @@ fn agents_json(fx: &Fx) -> std::path::PathBuf {
 }
 
 #[test]
-fn an_agent_with_a_role_becomes_its_default_only_when_the_role_has_none() {
+fn the_first_live_agent_with_a_role_takes_it_and_nothing_is_stored() {
+    use remote_agent_project::file_store::AgentRole;
     let fx = fx();
     let none = fx
         .store
         .register_agent(&fx.project, "Idle", AgentRoles::NONE, None, t0())
         .unwrap();
-    assert!(!none.is_planning_default && !none.is_execution_default);
     let planner = fx
         .store
         .register_agent(&fx.project, "Planner", PLANNING, None, t0())
         .unwrap();
-    assert!(planner.is_planning_default && !planner.is_execution_default);
-    let second = fx
+    let both = fx
         .store
-        .register_agent(&fx.project, "Planner 2", AgentRoles::BOTH, None, t0())
+        .register_agent(&fx.project, "Both", AgentRoles::BOTH, None, t0())
         .unwrap();
-    // The planning role already has a default; the execution role had none.
-    assert!(!second.is_planning_default && second.is_execution_default);
-    // Gaining a role whose default exists changes nothing.
-    let gained = fx
-        .store
+    // An agent without a role is never picked on its own.
+    assert_eq!(
+        picked(&fx),
+        (Some(planner.id.clone()), Some(both.id.clone()))
+    );
+    let file = || -> remote_agent_project::file_store::AgentsFile {
+        serde_json::from_str(&std::fs::read_to_string(agents_json(&fx)).unwrap()).unwrap()
+    };
+    assert_eq!(
+        file().agent_for_role(AgentRole::Planning, None).unwrap(),
+        planner.id
+    );
+    assert_eq!(
+        file().agent_for_role(AgentRole::Execution, None).unwrap(),
+        both.id
+    );
+    // A chosen agent wins, even one without the role.
+    assert_eq!(
+        file()
+            .agent_for_role(AgentRole::Planning, Some(&none.id))
+            .unwrap(),
+        none.id
+    );
+    // The pick follows the roles as they are now: an agent that gains a role ahead of the others
+    // by ID takes it.
+    fx.store
         .update_agent(&fx.project, &none.id, None, Some(EXECUTION), None, None)
         .unwrap();
-    assert!(!gained.is_execution_default);
     assert_eq!(
-        defaults(&fx),
-        (Some(planner.id.clone()), Some(second.id.clone()))
+        picked(&fx),
+        (Some(planner.id.clone()), Some(none.id.clone()))
     );
-    let json = serde_json::to_value(&gained).unwrap();
-    assert_eq!(json["roles"]["execution"], true);
-    assert_eq!(json["isPlanningDefault"], false);
-    assert!(json.get("role").is_none() && json.get("isDefault").is_none());
     let text = std::fs::read_to_string(agents_json(&fx)).unwrap();
-    assert!(text.contains("\"defaultAgents\""), "{text}");
-    assert!(!text.contains("\"role\"") && !text.contains("\"isDefault\""));
+    assert!(!text.contains("default"), "{text}");
+    let json = serde_json::to_value(&planner).unwrap();
+    assert!(json.get("isPlanningDefault").is_none() && json.get("isExecutionDefault").is_none());
 }
 
 #[test]
-fn a_default_keeps_its_role_and_cannot_be_deleted_until_another_takes_over() {
+fn any_role_can_be_taken_from_any_agent_and_any_agent_can_be_deleted() {
+    use remote_agent_project::file_store::AgentRole;
     let fx = fx();
     let first = fx
         .store
@@ -1139,68 +1160,16 @@ fn a_default_keeps_its_role_and_cannot_be_deleted_until_another_takes_over() {
         .unwrap();
     let other = fx
         .store
-        .register_agent(&fx.project, "Other", AgentRoles::NONE, None, t0())
+        .register_agent(&fx.project, "Other", AgentRoles::BOTH, None, t0())
         .unwrap();
-    let invalid = |result: Result<(), CliError>, want: &str| match result {
-        Err(CliError::InvalidValue { field, reason }) => {
-            assert_eq!(field, want, "{reason}");
-        }
-        other => panic!("expected a refusal of {want}, got {other:?}"),
-    };
-    invalid(
-        fx.store
-            .update_agent(&fx.project, &first.id, None, Some(EXECUTION), None, None)
-            .map(|_| ()),
-        "roles",
-    );
-    invalid(
-        fx.store
-            .update_agent(&fx.project, &first.id, None, Some(PLANNING), None, None)
-            .map(|_| ()),
-        "roles",
-    );
-    invalid(
-        fx.store
-            .archive_agent(&fx.project, &first.id, t0())
-            .map(|_| ()),
-        "agentId",
-    );
-    // An agent without the role cannot be its default.
-    invalid(
-        fx.store
-            .set_default_agents(&fx.project, Some(&other.id), None)
-            .map(|_| ()),
-        "planning",
-    );
-    invalid(
-        fx.store
-            .set_default_agents(&fx.project, None, Some(&other.id))
-            .map(|_| ()),
-        "execution",
-    );
-    assert_eq!(
-        defaults(&fx),
-        (Some(first.id.clone()), Some(first.id.clone()))
-    );
-    // Hand both roles to the other agent; the first can then drop them and be deleted.
+    // Taking the roles from the agent that has been picked is not refused; the next agent with
+    // the role takes over.
     fx.store
-        .update_agent(
-            &fx.project,
-            &other.id,
-            None,
-            Some(AgentRoles::BOTH),
-            None,
-            None,
-        )
+        .update_agent(&fx.project, &first.id, None, Some(EXECUTION), None, None)
         .unwrap();
-    let agents = fx
-        .store
-        .set_default_agents(&fx.project, Some(&other.id), Some(&other.id))
-        .unwrap();
-    assert!(
-        agents
-            .iter()
-            .any(|a| a.id == other.id && a.is_planning_default && a.is_execution_default)
+    assert_eq!(
+        picked(&fx),
+        (Some(other.id.clone()), Some(first.id.clone()))
     );
     fx.store
         .update_agent(
@@ -1212,19 +1181,39 @@ fn a_default_keeps_its_role_and_cannot_be_deleted_until_another_takes_over() {
             None,
         )
         .unwrap();
+    assert_eq!(
+        picked(&fx),
+        (Some(other.id.clone()), Some(other.id.clone()))
+    );
+    // Deleting the only agent with the roles is not refused either; then no agent has them.
+    fx.store
+        .update_agent(
+            &fx.project,
+            &first.id,
+            None,
+            Some(AgentRoles::BOTH),
+            None,
+            None,
+        )
+        .unwrap();
     fx.store
         .archive_agent(&fx.project, &first.id, t0())
         .unwrap();
-    // An archived agent cannot become a default.
+    fx.store
+        .archive_agent(&fx.project, &other.id, t0())
+        .unwrap();
+    assert_eq!(picked(&fx), (None, None));
+    let file: remote_agent_project::file_store::AgentsFile =
+        serde_json::from_str(&std::fs::read_to_string(agents_json(&fx)).unwrap()).unwrap();
     assert!(matches!(
-        fx.store
-            .set_default_agents(&fx.project, None, Some(&first.id)),
-        Err(CliError::AgentNotFound { .. })
+        file.agent_for_role(AgentRole::Planning, None),
+        Err(CliError::NoAgentForRole { role }) if role == "planning"
     ));
 }
 
 #[test]
-fn a_card_without_an_agent_follows_the_execution_default_and_an_assigned_card_keeps_its_own() {
+fn a_card_without_an_agent_runs_with_the_first_execution_agent_and_an_assigned_card_keeps_its_own()
+{
     let fx = fx();
     let loose = ai_task(&fx);
     let kept = ai_task(&fx);
@@ -1249,8 +1238,9 @@ fn a_card_without_an_agent_follows_the_execution_default_and_an_assigned_card_ke
 
     let agent_of = |id: i64| fx.store.task(&fx.project, id).unwrap().agent_id;
     assert_eq!(agent_of(loose), Some(first.id.clone()));
+    // The first agent loses the execution role, so the next one by ID runs the card.
     fx.store
-        .set_default_agents(&fx.project, None, Some(&other.id))
+        .update_agent(&fx.project, &first.id, None, Some(PLANNING), None, None)
         .unwrap();
     assert_eq!(agent_of(loose), Some(other.id.clone()));
     assert_eq!(agent_of(kept), Some(first.id.clone()));
@@ -1265,22 +1255,37 @@ fn a_card_without_an_agent_follows_the_execution_default_and_an_assigned_card_ke
             .clone()
     };
     assert_eq!(in_snapshot(loose), Some(other.id.clone()));
-    assert_eq!(in_snapshot(kept), Some(first.id));
-    // A new AI card starts with the execution default.
-    assert_eq!(agent_of(ai_task(&fx)), Some(other.id));
+    assert_eq!(in_snapshot(kept), Some(first.id.clone()));
+    // A new AI card starts with the first agent with the execution role.
+    assert_eq!(agent_of(ai_task(&fx)), Some(other.id.clone()));
+    // With agents but none with the execution role, a new AI card has no agent, and no agent is
+    // created for it.
+    fx.store
+        .update_agent(
+            &fx.project,
+            &other.id,
+            None,
+            Some(AgentRoles::NONE),
+            None,
+            None,
+        )
+        .unwrap();
+    let before = fx.store.list_agents(&fx.project).unwrap().len();
+    assert_eq!(agent_of(ai_task(&fx)), None);
+    assert_eq!(fx.store.list_agents(&fx.project).unwrap().len(), before);
 }
 
 #[test]
-fn a_project_without_a_planning_default_has_no_planner() {
+fn a_project_without_an_agent_with_the_planning_role_has_no_planner() {
     use remote_agent_project::file_store::PlanningAgent;
     let fx = fx();
     fx.store
         .register_agent(&fx.project, "Runner", EXECUTION, Some("codex"), t0())
         .unwrap();
-    assert_eq!(
-        fx.store.planning_agent(&fx.project).unwrap(),
-        PlanningAgent::NoDefault
-    );
+    assert!(matches!(
+        fx.store.planning_agent(&fx.project),
+        Err(CliError::NoAgentForRole { role }) if role == "planning"
+    ));
     let planner = fx
         .store
         .register_agent(&fx.project, "Planner", PLANNING, Some("claude-code"), t0())

@@ -112,15 +112,13 @@ fn input() -> ResultInput {
 }
 
 #[test]
-fn every_ai_task_gets_the_default_agent_and_a_person_task_gets_none() {
+fn every_ai_task_gets_the_first_agent_and_a_person_task_gets_none() {
     let fx = fx();
     let ai = fx.task(Assignee::Ai);
     let human = fx.task(Assignee::Human);
     let ai2 = fx.task(Assignee::Ai);
     let agents = fx.store.list_agents(&fx.project).unwrap();
     assert_eq!(agents.len(), 1);
-    assert!(agents[0].is_execution_default);
-    assert!(agents[0].is_planning_default);
     assert_eq!(
         agents[0].roles,
         remote_agent_project::file_store::AgentRoles::BOTH
@@ -132,13 +130,13 @@ fn every_ai_task_gets_the_default_agent_and_a_person_task_gets_none() {
         assert_eq!(view.agent_id.as_deref(), Some(id.as_str()));
     }
     assert_eq!(fx.store.task(&fx.project, human).unwrap().agent_id, None);
-    // The default agent cannot be deleted or taken away.
-    assert!(fx.store.archive_agent(&fx.project, &id, t0()).is_err());
+    // An AI card's agent cannot be taken away, but the agent itself can be deleted.
     assert!(
         fx.store
             .assign_task_agent(&fx.project, ai, None, t0())
             .is_err()
     );
+    fx.store.archive_agent(&fx.project, &id, t0()).unwrap();
 }
 
 // The connection secret comes from the process environment, so the session checks run in one
@@ -282,7 +280,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
     assert!(!check(id, &other_secret).status.success());
     assert!(check(id, &default_secret).status.success());
 
-    // Older cards can lack an explicit agentId; the default agent still owns them.
+    // Older cards can lack an explicit agentId; the first agent with the execution role owns them.
     let legacy = fx.task(Assignee::Ai);
     fx.store
         .edit_task(
@@ -547,12 +545,12 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
 }
 
 #[test]
-fn the_default_agent_cannot_start_without_a_connection() {
+fn the_first_agent_cannot_start_without_a_connection() {
     let fx = fx();
     let id = fx.task(Assignee::Ai);
     let agents = fx.store.list_agents(&fx.project).unwrap();
     assert_eq!(agents.len(), 1);
-    assert!(agents[0].is_execution_default);
+    assert!(agents[0].roles.execution);
     let before = fx.store.task(&fx.project, id).unwrap();
 
     let _session = enter_session_writes(fx.root.path().to_path_buf());
@@ -620,7 +618,7 @@ fn listing_agents_repairs_the_default_for_a_legacy_project_before_connection_cod
 
     let agents = fx.store.list_agents(&fx.project).unwrap();
     assert_eq!(agents.len(), 1);
-    assert!(agents[0].is_execution_default);
+    assert!(agents[0].roles.execution);
     let opened = fx
         .store
         .open_board_connection(&fx.project, &agents[0].id, "codex", "board run", t0())

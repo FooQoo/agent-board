@@ -1,5 +1,5 @@
-//! Agent roles over HTTP and the command line: registering with roles, choosing the default of
-//! each role, the reasons a default refuses to lose its role or be deleted, and `agent ls`.
+//! Agent roles over HTTP and the command line: registering with roles, taking a role from any
+//! agent, and `agent ls`. No agent is a stored default of a role.
 
 mod common;
 
@@ -15,20 +15,19 @@ fn project_id(home: &std::path::Path) -> String {
 }
 
 #[test]
-fn the_defaults_move_over_http_and_a_default_keeps_its_role() {
+fn roles_move_freely_over_http_and_no_agent_is_marked_as_a_default() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
     let pid = project_id(home.path());
     let server = Running::start(home.path());
     let agents = format!("/api/projects/{pid}/agents");
 
-    // The first agent came with the first AI card: both roles, the default of both.
+    // The first agent came with the first AI card, with both roles.
     let listed = server.get(&agents).json();
     let first = &listed["agents"][0];
     assert_eq!(first["roles"]["planning"], true, "{listed}");
     assert_eq!(first["roles"]["execution"], true);
-    assert_eq!(first["isPlanningDefault"], true);
-    assert_eq!(first["isExecutionDefault"], true);
+    assert!(first.get("isPlanningDefault").is_none() && first.get("isExecutionDefault").is_none());
     assert!(first.get("role").is_none() && first.get("isDefault").is_none());
     let first_id = first["id"].as_str().unwrap().to_owned();
 
@@ -40,52 +39,25 @@ fn the_defaults_move_over_http_and_a_default_keeps_its_role() {
     assert_eq!(created.status, 201, "{}", created.body);
     let planner = created.json()["agent"].clone();
     assert_eq!(planner["roles"]["execution"], false);
-    assert_eq!(planner["isPlanningDefault"], false);
     let planner_id = planner["id"].as_str().unwrap().to_owned();
 
-    // A default cannot lose its role or be deleted; an agent without the role cannot be one.
+    // The first agent drops the planning role; nothing refuses it.
     let first_path = format!("{agents}/{first_id}");
-    let refused = server.write(
-        "PATCH",
-        &first_path,
-        Some(r#"{"roles":{"planning":false,"execution":true}}"#),
-    );
-    assert_eq!(refused.status, 422, "{}", refused.body);
-    assert!(
-        refused.body.contains("planning default"),
-        "{}",
-        refused.body
-    );
-    let refused = server.write("DELETE", &first_path, None);
-    assert_eq!(refused.status, 422, "{}", refused.body);
-    let defaults = format!("{agents}/defaults");
-    let refused = server.write(
-        "PUT",
-        &defaults,
-        Some(&format!(r#"{{"execution":"{planner_id}"}}"#)),
-    );
-    assert_eq!(refused.status, 422, "{}", refused.body);
-
-    // Hand the planning default over; the first agent may then drop the role.
-    let moved = server.write(
-        "PUT",
-        &defaults,
-        Some(&format!(r#"{{"planning":"{planner_id}"}}"#)),
-    );
-    assert_eq!(moved.status, 200, "{}", moved.body);
-    let list = moved.json()["agents"].as_array().unwrap().clone();
-    let of = |id: &str| list.iter().find(|a| a["id"] == id).unwrap().clone();
-    assert_eq!(of(&planner_id)["isPlanningDefault"], true);
-    assert_eq!(of(&first_id)["isPlanningDefault"], false);
-    assert_eq!(of(&first_id)["isExecutionDefault"], true);
     let dropped = server.write(
         "PATCH",
         &first_path,
         Some(r#"{"roles":{"planning":false,"execution":true}}"#),
     );
     assert_eq!(dropped.status, 200, "{}", dropped.body);
+    // There is no route that stores a default.
+    let gone = server.write(
+        "PUT",
+        &format!("{agents}/defaults"),
+        Some(&format!(r#"{{"planning":"{planner_id}"}}"#)),
+    );
+    assert_ne!(gone.status, 200, "{}", gone.body);
 
-    // The command line shows the roles and the defaults.
+    // The command line shows the roles and no default.
     let (code, out, err) = rap(home.path(), &["--project", "Demo", "agent", "ls"]);
     assert_eq!(code, 0, "{err}");
     let line_of = |id: &str| {
@@ -95,12 +67,8 @@ fn the_defaults_move_over_http_and_a_default_keeps_its_role() {
             .to_owned()
     };
     assert!(line_of(&first_id).contains("  execution  "), "{out}");
-    assert!(line_of(&first_id).ends_with("(execution default)"), "{out}");
     assert!(line_of(&planner_id).contains("  planning  "), "{out}");
-    assert!(
-        line_of(&planner_id).ends_with("(planning default)"),
-        "{out}"
-    );
+    assert!(!out.contains("default"), "{out}");
     let (code, out, err) = rap(home.path(), &["--project", "Demo", "agent", "ls", "--json"]);
     assert_eq!(code, 0, "{err}");
     let json: serde_json::Value = serde_json::from_str(&out).unwrap();
@@ -111,10 +79,8 @@ fn the_defaults_move_over_http_and_a_default_keeps_its_role() {
         .find(|a| a["id"] == planner_id.as_str())
         .unwrap();
     assert_eq!(planner["roles"]["planning"], true);
-    assert_eq!(planner["isPlanningDefault"], true);
-    assert_eq!(planner["isExecutionDefault"], false);
     assert!(
-        !out.contains("\"role\"") && !out.contains("isDefault"),
+        !out.contains("\"role\"") && !out.contains("isDefault") && !out.contains("Default"),
         "{out}"
     );
     server.stop();

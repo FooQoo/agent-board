@@ -35,7 +35,7 @@ impl FileStore {
     }
 
     /// [`FileStore::set_agent_status`] for a command line without a connection. AI state changes
-    /// require a verified connection even when the default agent is the only registered agent.
+    /// require a verified connection even when the first agent is the only registered agent.
     pub fn set_agent_status_unconnected(
         &self,
         _project: &ProjectId,

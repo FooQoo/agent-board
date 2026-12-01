@@ -22,7 +22,7 @@ Accept a request before you plan it, and plan only requests you have accepted. B
 
 ## When the board starts a session for a request
 
-A request that names no card can also be planned by a session the board launches for it. Then you did not accept the request: the board already did, and your first instruction is headed `Plan the request Q-<n>` and holds the request text. You work as the project's default agent and you are not working on a card, so ignore the progress hook's prompts to pick up a task or to record edits.
+A request that names no card can also be planned by a session the board launches for it. Then you did not accept the request: the board already did, and your first instruction is headed `Plan the request Q-<n>` and holds the request text. You work as the first agent with the planning role and you are not working on a card, so ignore the progress hook's prompts to pick up a task or to record edits.
 
 1. Read the project's progress table and the relevant epics and tasks, so the plan reuses what exists.
 2. If something is unclear, ask with `message ask` (`rap skills questions`) and wait for the answer; do not guess.

@@ -144,6 +144,10 @@ pub enum CliError {
     AgentNameTaken {
         name: String,
     },
+    /// No agent was chosen and no live agent has the role (`planning` or `execution`) to take it.
+    NoAgentForRole {
+        role: String,
+    },
     /// An agent asked for something only a person may do.
     HumanOnly {
         action: String,
