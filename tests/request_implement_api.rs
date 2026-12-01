@@ -63,7 +63,7 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
              *'permission-mode plan'*)\n\
                export RAP_HOME=\"{home}\" RAP_AUTOSTART=0 RAP_WATCH=poll\n\
                A=\"{rap} --project Demo\"\n\
-               printf 'PLAN %s\\n' \"$*\" >> \"{out}/plan.txt\"\n\
+               printf 'PLAN %s %s\\n' \"$*\" \"$first\" >> \"{out}/plan.txt\"\n\
                if [ \"$(cat {out}/mode)\" = one ]; then\n\
                  $A add 'Write hello' --assignee ai --actor ai --desc-file \"{out}/desc.md\" >> \"{out}/cmd.txt\" 2>&1\n\
                else\n\
