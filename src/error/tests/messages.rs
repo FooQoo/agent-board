@@ -81,6 +81,10 @@ fn messages_and_reasons_follow_the_design_table() {
             "Mark each condition done once it is verified, or ask a person to move the task.",
         ),
         (
+            "task #5 has no acceptance conditions, so it cannot go to Todo or Doing.",
+            "Add at least one acceptance condition that states the finished behavior, then send or move the card again.",
+        ),
+        (
             "task #5 is not a draft.",
             "Only a draft can be saved or finalized this way. #5 is not a draft.",
         ),

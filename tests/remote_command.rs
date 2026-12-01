@@ -11,7 +11,6 @@ use std::process::Output;
 
 use assert_cmd::Command;
 use serde_json::{Value, json};
-use support::home;
 
 #[path = "support/ngrok_harness.rs"]
 mod harness;
@@ -189,4 +188,29 @@ fn a_connection_that_is_not_ready_fails_and_prints_no_address_or_passcode() {
     assert_eq!(out(&run), "");
     assert!(err(&run).contains("connect_failed"), "{}", err(&run));
     assert!(!err(&run).contains(TOKEN));
+}
+
+/// The data area of the fixture: one project with one AI card that carries an acceptance condition.
+fn home() -> tempfile::TempDir {
+    use remote_agent_project::domain::{Actor, Assignee, NewTask};
+    let home = tempfile::tempdir().unwrap();
+    let files = remote_agent_project::file_store::FileStore::open(&home.path().join("shared"));
+    let id = files
+        .create_project("monitor", chrono::Utc::now())
+        .unwrap()
+        .id;
+    files
+        .create_task(
+            &id,
+            NewTask {
+                title: "Sample".into(),
+                description: "---\nacceptance:\n  - id: AC-1\n    text: Verify\n    done: false\n---\n\nRead-only fixture\n".into(),
+                assignee: Assignee::Ai,
+                actor: Actor::Human,
+                draft: None,
+            },
+            chrono::Utc::now(),
+        )
+        .unwrap();
+    home
 }

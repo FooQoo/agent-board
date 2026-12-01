@@ -66,6 +66,10 @@ fn demo() -> TempDir {
     home
 }
 
+/// One open condition, which an AI card needs to enter Todo.
+const CONDITION: &str =
+    "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nWork.\n";
+
 fn add(home: &Path, title: &str, epic: Option<&str>) -> i64 {
     let mut args = vec![
         "--project",
@@ -76,6 +80,8 @@ fn add(home: &Path, title: &str, epic: Option<&str>) -> i64 {
         "ai",
         "--actor",
         "human",
+        "--desc",
+        CONDITION,
         "--json",
     ];
     if let Some(epic) = epic {
@@ -458,7 +464,7 @@ fn the_human_table_lists_each_epic_and_the_unassigned_tasks() {
     let text = ok(rap(home.path(), &["--project", "Demo", "progress"]));
     assert!(text.contains("ALPHA Alpha epic"));
     assert!(!text.contains("epic (acceptance"));
-    assert!(text.contains("#1 inside [ai, todo, idle] acceptance 0/0"));
+    assert!(text.contains("#1 inside [ai, todo, idle] acceptance 0/1"));
     assert!(text.contains("Unassigned"));
     assert!(text.contains("#2 outside"));
 }

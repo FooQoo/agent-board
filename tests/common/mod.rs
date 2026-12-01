@@ -152,6 +152,8 @@ pub fn demo_project(home: &Path) {
             "Demo",
             "add",
             "Implement sharing",
+            "--desc",
+            "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n",
             "--assignee",
             "ai",
             "--actor",

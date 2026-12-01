@@ -66,7 +66,16 @@ fn add_task(home: &Path, project: &str, title: &str) {
     ok(&rap(
         home,
         project,
-        &["add", title, "--assignee", "ai", "--actor", "human"],
+        &[
+            "add",
+            title,
+            "--assignee",
+            "ai",
+            "--actor",
+            "human",
+            "--desc",
+            "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n",
+        ],
     ));
 }
 

@@ -269,7 +269,7 @@ JSONとして読めない本文は400です。空の本文、未知の項目、�
 }
 ```
 
-`epicId`と`attachments`は任意です。エピックがない場合は省略するか`null`、画像がない場合は空配列にします。簡易依頼では`title`・`assignee`・`draft`・`finalize`を指定できません。サーバーはAI担当・未着手のタスクを作り、入力本文を`## 元の依頼`で囲み、最初の空でない行（Unicode文字数で最大100文字）からタイトルを作ります。プロジェクトロック内でタスクと画像を検証・ステージングし、完成したタスクフォルダを一度にrenameして公開します。受け付けた送信は毎回新しいタスクになり、`201 {"task": …}`を返します。本文などの一致による重複判定はしません。メタデータを指定して作るタスクは従来どおり`POST /tasks`か通常のmultipart形式を使い、簡易依頼用の契約へ切り替わりません。
+`epicId`と`attachments`は任意です。エピックがない場合は省略するか`null`、画像がない場合は空配列にします。簡易依頼では`title`・`assignee`・`draft`・`finalize`を指定できません。簡易依頼は完了条件を持たず、完了条件のないAI担当のカードは未着手で始められないため、サーバーは409 `acceptance_required`で断り、何も作りません。完了条件つきのカードは`POST /tasks`で作ってください。断らない場合のサーバーはAI担当・未着手のタスクを作り、入力本文を`## 元の依頼`で囲み、最初の空でない行（Unicode文字数で最大100文字）からタイトルを作ります。プロジェクトロック内でタスクと画像を検証・ステージングし、完成したタスクフォルダを一度にrenameして公開します。受け付けた送信は毎回新しいタスクになり、`201 {"task": …}`を返します。本文などの一致による重複判定はしません。メタデータを指定して作るタスクは従来どおり`POST /tasks`か通常のmultipart形式を使い、簡易依頼用の契約へ切り替わりません。
 
 ### 一覧APIの分割取得
 
@@ -309,7 +309,7 @@ Web UIは、PCの一覧とスマートフォンのシートの両方で、一つ
 | 400 | 壊れたJSON、不正な`sections`クエリ（`invalid_sections`）、または不正なドキュメントのパス（`docs_path_invalid`）。 |
 | 403 | 保護に失敗した。または`ai_only`（人が質問を取り下げようとした）。 |
 | 404 | プロジェクト・タスク・エピック・メッセージがない。またはドキュメントのファイルがない。 |
-| 409 | `question_answered`・`question_withdrawn`・`message_closed`・`request_accepted`・`answer_accepted`・`question_open`・`request_withdrawn`・`task_status_changed`・`planned_version_changed`・`task_not_draft`・`invalid_state_for_draft`・`task_in_backlog`・`send_with_open_questions`・`task_is_draft`・`epic_is_draft`・`epic_in_use`・`epic_id_taken`・`task_not_archived`・`archive_targets_changed`。 |
+| 409 | `question_answered`・`question_withdrawn`・`message_closed`・`request_accepted`・`answer_accepted`・`question_open`・`request_withdrawn`・`task_status_changed`・`planned_version_changed`・`task_not_draft`・`invalid_state_for_draft`・`task_in_backlog`・`acceptance_required`・`send_with_open_questions`・`task_is_draft`・`epic_is_draft`・`epic_in_use`・`epic_id_taken`・`task_not_archived`・`archive_targets_changed`。 |
 | 413 | 1 MiBを超える本文。または、上限を超えるドキュメントのファイル（`docs_too_large`）。 |
 | 415 | Markdownでないドキュメントのファイル、または提供しない形式の画像（`docs_not_markdown`・`docs_asset_type`）。 |
 | 422 | ID構文・入力・状態の規則の違反。UTF-8でないドキュメントのファイル（`docs_not_utf8`）。または、パス・項目・理由つきの正本ファイルの不備（`file_invalid`）。 |

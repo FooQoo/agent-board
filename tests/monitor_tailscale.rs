@@ -74,7 +74,7 @@ fn choose_tailscale(s: &Server) {
 #[test]
 fn it_serves_the_backend_on_the_tailnet_and_turns_serve_off_on_stop() {
     let tools = tempfile::tempdir().unwrap();
-    let home = support::home();
+    let home = home();
     let s = server(home.path(), Some(fake_cli(tools.path(), RUNNING)));
     choose_tailscale(&s);
     // No ngrok token is held or asked for.
@@ -161,7 +161,7 @@ fn it_serves_the_backend_on_the_tailnet_and_turns_serve_off_on_stop() {
 #[test]
 fn it_does_not_replace_a_handler_another_program_already_serves_on_443() {
     let tools = tempfile::tempdir().unwrap();
-    let home = support::home();
+    let home = home();
     let cli = fake_cli(tools.path(), RUNNING);
     std::fs::write(
         tools.path().join("serve.json"),
@@ -179,7 +179,7 @@ fn it_does_not_replace_a_handler_another_program_already_serves_on_443() {
 #[test]
 fn it_refuses_to_start_when_https_certificates_are_not_enabled() {
     let tools = tempfile::tempdir().unwrap();
-    let home = support::home();
+    let home = home();
     let status =
         r#"{"BackendState":"Running","Self":{"DNSName":"mac.tail1234.ts.net."},"CertDomains":[]}"#;
     let s = server(home.path(), Some(fake_cli(tools.path(), status)));
@@ -193,7 +193,7 @@ fn it_refuses_to_start_when_https_certificates_are_not_enabled() {
 #[test]
 fn it_refuses_to_start_when_tailscale_is_not_logged_in() {
     let tools = tempfile::tempdir().unwrap();
-    let home = support::home();
+    let home = home();
     let status = r#"{"BackendState":"NeedsLogin","Self":null,"CertDomains":null}"#;
     let s = server(home.path(), Some(fake_cli(tools.path(), status)));
     choose_tailscale(&s);
@@ -207,7 +207,7 @@ fn it_refuses_to_start_when_tailscale_is_not_logged_in() {
 
 #[test]
 fn it_reports_a_missing_tailscale_tool() {
-    let home = support::home();
+    let home = home();
     let s = server(home.path(), None);
     choose_tailscale(&s);
     assert_eq!(s.start_ngrok(json!({})).status, 202);
@@ -220,7 +220,7 @@ fn it_reports_a_missing_tailscale_tool() {
 #[test]
 fn a_saved_tailscale_setting_comes_back_up_at_startup_without_a_token() {
     let tools = tempfile::tempdir().unwrap();
-    let home = support::home();
+    let home = home();
     {
         let s = server(home.path(), Some(fake_cli(tools.path(), RUNNING)));
         choose_tailscale(&s);
@@ -233,7 +233,7 @@ fn a_saved_tailscale_setting_comes_back_up_at_startup_without_a_token() {
 
 #[test]
 fn the_provider_must_be_ngrok_or_tailscale() {
-    let home = support::home();
+    let home = home();
     let s = server(home.path(), None);
     let r = s.write(
         "PUT",
@@ -247,7 +247,7 @@ fn the_provider_must_be_ngrok_or_tailscale() {
 #[test]
 fn the_snapshot_names_the_provider_that_is_running_not_the_one_that_is_saved() {
     let tools = tempfile::tempdir().unwrap();
-    let home = support::home();
+    let home = home();
     let s = server(home.path(), Some(fake_cli(tools.path(), RUNNING)));
     // Nothing runs yet.
     assert_eq!(s.get()["activeProvider"], serde_json::Value::Null);
@@ -275,11 +275,36 @@ fn the_snapshot_names_the_provider_that_is_running_not_the_one_that_is_saved() {
 
 #[test]
 fn a_start_that_fails_leaves_no_active_provider_and_names_the_failure() {
-    let home = support::home();
+    let home = home();
     let s = server(home.path(), None);
     choose_tailscale(&s);
     assert_eq!(s.start_ngrok(json!({})).status, 202);
     let v = s.wait_status("failed");
     assert_eq!(v["failure"], "tailscale_not_installed");
     assert_eq!(v["activeProvider"], serde_json::Value::Null);
+}
+
+/// The data area of the fixture: one project with one AI card that carries an acceptance condition.
+fn home() -> tempfile::TempDir {
+    use remote_agent_project::domain::{Actor, Assignee, NewTask};
+    let home = tempfile::tempdir().unwrap();
+    let files = remote_agent_project::file_store::FileStore::open(&home.path().join("shared"));
+    let id = files
+        .create_project("monitor", chrono::Utc::now())
+        .unwrap()
+        .id;
+    files
+        .create_task(
+            &id,
+            NewTask {
+                title: "Sample".into(),
+                description: "---\nacceptance:\n  - id: AC-1\n    text: Verify\n    done: false\n---\n\nRead-only fixture\n".into(),
+                assignee: Assignee::Ai,
+                actor: Actor::Human,
+                draft: None,
+            },
+            chrono::Utc::now(),
+        )
+        .unwrap();
+    home
 }

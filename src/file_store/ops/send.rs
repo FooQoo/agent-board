@@ -22,7 +22,7 @@ use crate::file_store::transaction::save_batch_locked;
 use crate::file_store::validate::EpicId;
 
 use super::epic::{epic_view, read_epic_file};
-use super::save::{save_task, task_pair_changes};
+use super::save::{save_task_with_markdown, task_pair_changes};
 use super::{HistoryKind, Transition, lane_end, lock_project, stamp, transition_event};
 
 /// What sending an epic changed: the epic as it is now and the numbers of the
@@ -175,8 +175,9 @@ impl FileStore {
         check_sender(actor, ack, open_questions(shared, project, &[id])?)?;
         let language = self.history_language(project, &task)?;
         let position = lane_end(shared, project, Column::Todo)?;
+        let markdown = self.ensure_ready_to_work(shared, project, &task, language)?;
         move_to_todo(&mut task, position, actor, note, stamp(now), language)?;
-        save_task(shared, project_dir, &task)?;
+        save_task_with_markdown(shared, project_dir, &task, markdown.as_deref())?;
         Ok(Changed {
             value: reader::read_task_locked(shared, project, id)?,
             changed: true,
@@ -243,10 +244,20 @@ impl FileStore {
         let at = stamp(now);
         let first = lane_end(shared, project, Column::Todo)?;
         let mut changes = Vec::new();
-        for (position, task) in (first..).zip(chosen.iter_mut()) {
+        let mut texts = Vec::new();
+        for task in &chosen {
+            let language = self.history_language(project, task)?;
+            texts.push(self.ensure_ready_to_work(shared, project, task, language)?);
+        }
+        for ((position, task), markdown) in (first..).zip(chosen.iter_mut()).zip(texts) {
             let language = self.history_language(project, task)?;
             move_to_todo(task, position, actor, note, at, language)?;
-            changes.extend(task_pair_changes(shared, &project_dir, task, None)?);
+            changes.extend(task_pair_changes(
+                shared,
+                &project_dir,
+                task,
+                markdown.as_deref(),
+            )?);
         }
         save_batch_locked(&project_dir, changes)?;
         Ok(Changed {

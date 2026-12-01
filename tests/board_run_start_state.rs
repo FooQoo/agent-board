@@ -53,7 +53,7 @@ impl Fx {
                 &self.project,
                 NewTask {
                     title: "work".into(),
-                    description: String::new(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n".into(),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,

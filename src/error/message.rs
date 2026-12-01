@@ -90,6 +90,9 @@ impl CliError {
                 "task #{id} has unmet acceptance conditions: {}.",
                 unmet.join(", ")
             ),
+            CliError::AcceptanceRequired { id } => format!(
+                "task #{id} has no acceptance conditions, so it cannot go to Todo or Doing."
+            ),
             CliError::TaskNotDraft { id } => format!("task #{id} is not a draft."),
             CliError::InvalidStateForDraft { id, state } => {
                 format!("cannot make #{id} a draft while it is {}.", state.as_str())

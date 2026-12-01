@@ -219,6 +219,16 @@ impl FileStore {
             )
         };
         let language = self.history_language(project, &task)?;
+        // A Todo card without acceptance conditions is not moved to Doing; the run goes on.
+        let markdown = if lane == Column::Todo {
+            match self.ensure_ready_to_work(shared, project, &task, language) {
+                Ok(markdown) => markdown,
+                Err(CliError::AcceptanceRequired { .. }) => return Ok(false),
+                Err(error) => return Err(error),
+            }
+        } else {
+            None
+        };
         let event = transition_event(Transition {
             language,
             kind: HistoryKind::Agent,
@@ -239,7 +249,7 @@ impl FileStore {
         task.run_connection_id = Some(connection_id.to_owned());
         task.updated_at = at;
         task.history.push(event);
-        save_task(shared, &dir, &task)?;
+        save_task_with_markdown(shared, &dir, &task, markdown.as_deref())?;
         Ok(true)
     }
 

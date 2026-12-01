@@ -29,6 +29,7 @@ For causes and fixes of the common ones, see [Troubleshooting](../troubleshootin
 | `task_not_draft` | A web edit targets a task that is not a draft. | 1 | 409 |
 | `note_target_closed` | A request names a card as its target, and the card is Done or archived. | 2 | 400 |
 | `task_is_done` | An AI change targets a Done task. Two changes are allowed: the first `result add --final` on a Done task with no final result, and a publication record (`result add --published`). | 1 | 409 |
+| `acceptance_required` | An AI card with no acceptance condition is sent to Todo (`mv <id> todo`, `epic send`, a board send), is moved to Doing, or is created straight in Todo (`add` without `--backlog`, the board's create, a simple request). Nothing is saved; the `reason` says to add at least one condition. A person's card needs none, and a card in the Backlog can be saved and edited without one. | 1 | 409 |
 | `acceptance_unmet` | An AI moves a task to Done while a condition is unmet or the frontmatter is invalid. | 2 | n/a |
 | `invalid_state_for_column` | The run state is not valid in that lane (for example Running in Todo). | 1 | 422 |
 | `invalid_state_change` | A run-state change that is not allowed. In Doing only Idle to Running, Running to Paused, and Paused to Running are allowed (for example Running to Idle and Idle to Paused are refused). A value other than `idle`, `running`, or `paused`, such as `ran` or `awaiting_answer`, is refused as `invalid_value`. | 2 | 422 |

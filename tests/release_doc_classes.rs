@@ -54,7 +54,8 @@ fn add(home: &Path, title: &str, version: &str, conditions: &[(&str, bool)]) -> 
             "add",
             title,
             "--assignee",
-            "ai",
+            // An AI card in Todo needs a condition, so a card without any is a person's.
+            if conditions.is_empty() { "human" } else { "ai" },
             "--actor",
             "human",
             "--planned-version",

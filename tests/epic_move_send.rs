@@ -13,6 +13,10 @@ use remote_agent_project::file_store::model::NewEpic;
 use remote_agent_project::file_store::validate::EpicId;
 use serde_json::{Value, json};
 
+/// A body with one open acceptance condition: an AI card needs one to leave the Backlog.
+const WITH_CONDITION: &str =
+    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nDo it.\n";
+
 fn run(home: &Path, args: &[&str]) -> Value {
     let mut all = vec!["--project", "Demo"];
     all.extend(args);
@@ -29,6 +33,8 @@ fn add(home: &Path, title: &str, epic: Option<&str>) {
         "--actor",
         "ai",
         "--backlog",
+        "--desc",
+        WITH_CONDITION,
     ];
     if let Some(epic) = epic {
         args.extend(["--epic", epic]);
@@ -62,6 +68,8 @@ fn fixture() -> tempfile::TempDir {
             "ai",
             "--epic",
             "HOTL",
+            "--desc",
+            WITH_CONDITION,
         ],
     );
     add(home.path(), "E", Some("LATER"));
@@ -245,7 +253,7 @@ fn a_draft_epic_and_a_draft_card_do_not_come_along() {
                 &project,
                 NewTask {
                     title: "Work".into(),
-                    description: String::new(),
+                    description: WITH_CONDITION.into(),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft,

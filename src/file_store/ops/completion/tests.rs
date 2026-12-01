@@ -145,12 +145,15 @@ fn only_valid_nonempty_fully_done_ai_conditions_are_eligible() {
     let human = f.task("Human", Assignee::Human, COMPLETE, false);
     let draft = f.task("Draft", Assignee::Ai, COMPLETE, true);
     let ai_draft = f.ai_draft("AI draft", COMPLETE);
-    let none = f.task(
-        "None",
-        Assignee::Ai,
-        "---\nacceptance: []\n---\n\nWork.\n",
-        false,
-    );
+    // A card with no condition cannot be created in Todo, so empty its conditions in the file.
+    let none = f.task("None", Assignee::Ai, COMPLETE, false);
+    let stored = std::fs::read_to_string(f.path(none)).unwrap();
+    let (_, history) = stored.split_once("history:").unwrap();
+    std::fs::write(
+        f.path(none),
+        format!("---\nacceptance: []\nhistory:{history}"),
+    )
+    .unwrap();
     let invalid = f.task("Invalid", Assignee::Ai, OPEN, false);
     let valid = std::fs::read_to_string(f.path(invalid)).unwrap();
     let (_, history) = valid.split_once("history:").unwrap();

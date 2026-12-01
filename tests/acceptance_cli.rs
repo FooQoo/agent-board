@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{demo_project, fixture_project_arg, rap_with_connection, try_connect_default_agent};
+use common::{fixture_project_arg, rap_with_connection, try_connect_default_agent};
 use serde_json::Value;
 
 /// Run `rap` as the project's board-connected agent session, once the project has an AI task.
@@ -34,13 +34,17 @@ fn run_ok(home: &std::path::Path, args: &[&str]) {
     assert_eq!(code, 0, "{args:?} failed: {err}");
 }
 
+/// A project named "Demo" with one AI task (#1) whose only condition is met, and a connected agent.
 fn demo_project_connected(home: &std::path::Path) {
-    demo_project(home);
+    let (code, _, err) = common::rap(home, &["project", "create", "Demo"]);
+    assert_eq!(code, 0, "{err}");
     assert!(try_connect_default_agent(home, "Demo").is_some());
+    add_task(home, ALL_MET);
 }
 
 const UNMET: &str = "---\nacceptance:\n  - id: AC-1\n    text: The list is returned as JSON\n    done: true\n  - id: AC-2\n    text: Deletion asks for confirmation\n    done: false\n---\n\nBody.\n";
 const ALL_MET: &str = "---\nacceptance:\n  - id: AC-1\n    text: The list is returned as JSON\n    done: true\n---\n\nBody.\n";
+const NONE: &str = "---\nacceptance: []\n---\n\nBody.\n";
 const DEFECT: &str = "---\nacceptance:\n  - id: AC-1\n    text: No done key\n---\n\nBody.\n";
 
 fn write(home: &std::path::Path, name: &str, text: &str) -> std::path::PathBuf {
@@ -68,6 +72,25 @@ fn add_task(home: &std::path::Path, desc: &str) {
         ],
     );
     assert_eq!(code, 0, "{err}");
+}
+
+/// Replace the frontmatter of a stored task by hand, keeping its history. A card cannot start
+/// without a condition, so a card with none is made by editing the file after it started.
+fn rewrite_frontmatter(home: &std::path::Path, id: &str, text: &str) {
+    let project = json_ok(home, &["project", "ls", "--json"])["projects"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let file = home
+        .join("shared/projects")
+        .join(project)
+        .join("tasks")
+        .join(id)
+        .join("TASK.md");
+    let valid = std::fs::read_to_string(&file).unwrap();
+    let (_, history) = valid.split_once("history:").unwrap();
+    let rewritten = text.replace("---\n\nBody.\n", &format!("history:{history}"));
+    std::fs::write(&file, rewritten).unwrap();
 }
 
 fn task_status(home: &std::path::Path, id: &str) -> String {
@@ -155,6 +178,7 @@ fn an_agent_can_move_a_task_to_done_when_every_condition_is_met() {
 fn a_task_without_conditions_can_be_moved_to_done_by_an_agent() {
     let home = tempfile::tempdir().unwrap();
     demo_project_connected(home.path());
+    rewrite_frontmatter(home.path(), "1", NONE);
     run_ok(
         home.path(),
         &[
@@ -200,19 +224,7 @@ fn an_agent_is_refused_when_the_frontmatter_has_a_defect() {
     demo_project_connected(home.path());
     add_task(home.path(), ALL_MET);
     // The CLI refuses a defective file when it is written, so the defect is put in by hand.
-    let project = json_ok(home.path(), &["project", "ls", "--json"])["projects"][0]["id"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    let file = home
-        .path()
-        .join("shared/projects")
-        .join(project)
-        .join("tasks/2/TASK.md");
-    let valid = std::fs::read_to_string(&file).unwrap();
-    let (_, history) = valid.split_once("history:").unwrap();
-    let defective = DEFECT.replace("---\n\nBody.\n", &format!("history:{history}"));
-    std::fs::write(&file, defective).unwrap();
+    rewrite_frontmatter(home.path(), "2", DEFECT);
     let (code, error) = json_error(
         home.path(),
         &[

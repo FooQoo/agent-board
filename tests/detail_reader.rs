@@ -39,12 +39,16 @@ impl World {
     }
 
     fn task(&self, body: &str) -> i64 {
+        // An AI card in Todo needs one acceptance condition, kept open so nothing completes it.
+        let description = format!(
+            "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n{body}"
+        );
         self.store
             .create_task(
                 &self.project,
                 NewTask {
                     title: "Task".into(),
-                    description: body.into(),
+                    description,
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,

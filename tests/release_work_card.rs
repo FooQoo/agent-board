@@ -9,8 +9,9 @@ use std::path::PathBuf;
 use chrono::{DateTime, TimeZone, Utc};
 use common::{Running, rap};
 use remote_agent_project::domain::{Actor, Assignee, ChangeContext, Column, ProjectId};
-use remote_agent_project::file_store::FileStore;
+use remote_agent_project::file_store::frontmatter::AcceptanceItem;
 use remote_agent_project::file_store::history_language::HistoryLanguage;
+use remote_agent_project::file_store::{FileStore, TaskTextParts};
 
 fn at(day: u32) -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, day, 3, 0, 0).unwrap()
@@ -53,6 +54,27 @@ impl Fixture {
             .find(|t| t.title.contains(version))
             .unwrap()
             .id
+    }
+
+    /// Give the card a condition, which an AI card needs before it can enter Todo or Doing.
+    fn add_condition(&self, id: i64) {
+        let items = [AcceptanceItem {
+            id: "AC-1".into(),
+            text: "The release is published.".into(),
+            done: false,
+        }];
+        self.store
+            .edit_task_parts(
+                &self.project,
+                id,
+                None,
+                TaskTextParts {
+                    acceptance: Some(&items),
+                    ..Default::default()
+                },
+                at(6),
+            )
+            .unwrap();
     }
 
     fn done(&self, id: i64) {
@@ -168,6 +190,7 @@ fn ac3_nothing_changes_for_another_release_version_another_lane_or_a_second_done
     assert!(!f.reasons(id).iter().any(|r| r.contains("Release version")));
     // The card moves to a lane other than Done.
     let other = f.card("v1.9.0");
+    f.add_condition(other);
     f.store
         .move_work_task_for_user(&f.project, other, Column::Todo, human("Send."), at(7))
         .unwrap();
@@ -194,6 +217,7 @@ fn ac3_only_the_first_completion_can_move_the_release_version() {
         .set_release_version(&f.project, Some("v1.8.0"), at(6))
         .unwrap();
     let id = f.card("v1.8.0");
+    f.add_condition(id);
     // 1. Done with no newer version: the release version stays.
     f.done(id);
     assert_eq!(f.release().as_deref(), Some("v1.8.0"));

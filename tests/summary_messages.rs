@@ -42,7 +42,8 @@ impl Fx {
     fn task(&self, title: &str, actor: Actor, epic: Option<&str>, minute: u32) -> i64 {
         let new = NewTask {
             title: title.into(),
-            description: String::new(),
+            description:
+                "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n".into(),
             assignee: Assignee::Ai,
             actor,
             draft: None,
@@ -269,6 +270,8 @@ fn the_cli_and_the_api_name_the_unanswered_questions_and_the_summary_lists_messa
         "--actor",
         "ai",
         "--backlog",
+        "--desc",
+        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n",
     ]);
     run(&[
         "add",
@@ -278,6 +281,8 @@ fn the_cli_and_the_api_name_the_unanswered_questions_and_the_summary_lists_messa
         "--actor",
         "ai",
         "--backlog",
+        "--desc",
+        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n",
     ]);
     let (code, _, err) = rap(
         home.path(),

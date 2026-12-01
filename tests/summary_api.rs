@@ -50,7 +50,10 @@ fn home() -> (tempfile::TempDir, ProjectId) {
                 &project,
                 NewTask {
                     title: title.into(),
-                    description: common::BODY.into(),
+                    description: format!(
+                        "---\nacceptance:\n  - id: AC-1\n    text: Verify it\n    done: false\n---\n{}",
+                        common::BODY
+                    ),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,

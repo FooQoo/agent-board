@@ -31,6 +31,8 @@ export const backlogJa = {
     sending: '送信中…',
     partial: '{{total}} 枚のうち {{sent}} 枚を送りました。{{failed}} 枚は送れませんでした。',
     failed: '未着手へ送れませんでした。何も変更していません。',
+    acceptanceRequired:
+      '未着手へ送れませんでした。AI のカードには、完了条件が 1 つ以上必要です。カードに完了条件を足してから、もう一度送ってください。',
     move: {
       confirmTitle: '{{lane}} へ移す',
       confirmScope_one: '選んだ {{count}} 枚を {{lane}} へ移します。',
@@ -40,6 +42,8 @@ export const backlogJa = {
       confirm: '{{lane}} へ移す',
       partial: '{{total}} 枚のうち {{sent}} 枚を移しました。{{failed}} 枚は移せませんでした。',
       failed: '{{lane}} へ移せませんでした。何も変更していません。',
+      acceptanceRequired:
+        '{{lane}} へ移せませんでした。AI のカードには、完了条件が 1 つ以上必要です。カードに完了条件を足してから、もう一度移してください。',
     },
     detail: {
       heading: 'バックログ',

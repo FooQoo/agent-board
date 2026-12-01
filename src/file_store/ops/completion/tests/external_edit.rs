@@ -235,7 +235,7 @@ fn watcher_reconciliation_bootstraps_an_ordinary_task_once() {
     let f = Fixture::new();
     let id = f.task(
         "Ordinary task",
-        Assignee::Ai,
+        Assignee::Human,
         "No acceptance conditions.",
         false,
     );

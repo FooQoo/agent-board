@@ -62,7 +62,7 @@ impl Fixture {
                 &self.project,
                 NewTask {
                     title: title.into(),
-                    description: String::new(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n".into(),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,
@@ -785,7 +785,9 @@ fn a_refused_ask_writes_nothing_and_reserves_no_number() {
             &f.project,
             NewTask {
                 title: "Draft".into(),
-                description: String::new(),
+                description:
+                    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n"
+                        .into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: Some(remote_agent_project::domain::Draft::Human),

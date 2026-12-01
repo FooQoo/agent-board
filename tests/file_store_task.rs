@@ -22,7 +22,8 @@ fn new_task(title: &str, description: &str) -> NewTask {
     NewTask {
         title: title.into(),
         description: description.into(),
-        assignee: Assignee::Ai,
+        // A person's card needs no acceptance condition to be created in Todo.
+        assignee: Assignee::Human,
         actor: Actor::Human,
         draft: None,
     }
@@ -126,6 +127,25 @@ fn a_task_without_a_body_gets_the_template_headings_and_a_created_event() {
     assert_eq!(task.body, "");
     assert!(task.acceptance.is_empty());
     assert!(!task.acceptance_error);
+}
+
+#[test]
+fn an_ai_card_created_in_todo_without_a_condition_is_refused_and_creates_nothing() {
+    let fx = fixture();
+    let mut new = new_task("T", "");
+    new.assignee = Assignee::Ai;
+    let err = fx.store.create_task(&fx.project, new, now()).unwrap_err();
+    assert!(
+        matches!(err, CliError::AcceptanceRequired { id: 1 }),
+        "{err:?}"
+    );
+    assert_eq!(
+        fs::read_dir(fx.project_dir().join("tasks"))
+            .unwrap()
+            .count(),
+        0
+    );
+    assert_eq!(fx.next_task_id(), 1);
 }
 
 #[test]

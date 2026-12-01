@@ -108,6 +108,9 @@ impl CliError {
             CliError::AcceptanceUnmet { .. } => {
                 "Mark each condition done once it is verified, or ask a person to move the task.".into()
             }
+            CliError::AcceptanceRequired { .. } => {
+                "Add at least one acceptance condition that states the finished behavior, then send or move the card again.".into()
+            }
             CliError::TaskNotDraft { id } => {
                 format!("Only a draft can be saved or finalized this way. #{id} is not a draft.")
             }

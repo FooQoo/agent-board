@@ -19,7 +19,32 @@ use remote_agent_project::cli::args::{
 use remote_agent_project::server::monitor_connection::config::ConfigStore;
 use remote_agent_project::server::monitor_connection::contracts::ConnectionConfig;
 use serde_json::{Value, json};
-use support::home;
+
+/// A project with one AI card that already has an acceptance condition, so it may sit in Todo.
+fn home() -> tempfile::TempDir {
+    use remote_agent_project::domain::{Actor, Assignee, NewTask};
+    use remote_agent_project::file_store::FileStore;
+    let home = tempfile::tempdir().unwrap();
+    let files = FileStore::open(&home.path().join("shared"));
+    let id = files
+        .create_project("monitor", chrono::Utc::now())
+        .unwrap()
+        .id;
+    files
+        .create_task(
+            &id,
+            NewTask {
+                title: "Sample".into(),
+                description: "---\nacceptance:\n  - id: AC-1\n    text: Verify\n    done: false\n---\n\n## 作業内容\n\nRead-only fixture\n".into(),
+                assignee: Assignee::Ai,
+                actor: Actor::Human,
+                draft: None,
+            },
+            chrono::Utc::now(),
+        )
+        .unwrap();
+    home
+}
 
 // ------------------------------------------------------------- command line
 

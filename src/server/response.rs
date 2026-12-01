@@ -70,6 +70,7 @@ pub(crate) fn rap_error_response(error: &CliError) -> Response {
         | CliError::EpicIsDraft { .. }
         | CliError::SendWithOpenQuestions { .. }
         | CliError::TaskIsDone { .. }
+        | CliError::AcceptanceRequired { .. }
         | CliError::TaskNotDraft { .. }
         | CliError::InvalidStateForDraft { .. }
         | CliError::ProjectNameExists { .. }

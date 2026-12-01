@@ -25,7 +25,8 @@ static SERIAL: Mutex<()> = Mutex::new(());
 
 /// Tests share the process table, so they run one at a time.
 /// A TASK.md body the file store accepts (the required headings and one completion condition).
-const BODY: &str = "## 作業内容\n\nDetails\n\n## 完了条件と確認結果\n\n- [ ] AC-1. Done\n  - 確認結果: 未確認\n  - 根拠: 未記入\n  - 調整役の確認: 未確認\n\n## 実行記録\n\n";
+const BODY: &str =
+    "---\nacceptance:\n  - id: AC-1\n    text: Done.\n    done: false\n---\n\nDetails\n";
 
 fn serial() -> MutexGuard<'static, ()> {
     SERIAL.lock().unwrap_or_else(|e| e.into_inner())
@@ -56,7 +57,13 @@ fn run(home: &Path, args: &[&str]) -> Output {
     let mut args = args.to_vec();
     let command = args.first().copied();
     match command {
-        Some("add") => args.extend(["--assignee", "ai", "--actor", "human"]),
+        Some("add") => {
+            args.extend(["--assignee", "ai", "--actor", "human"]);
+            // An AI card that leaves the Backlog needs an acceptance condition.
+            if !args.contains(&"--desc") {
+                args.extend(["--desc", BODY]);
+            }
+        }
         Some("mv") => args.extend(["--actor", "ai", "--reason", "test change"]),
         Some("state") => args.extend(["--actor", "ai", "--reason", "test change"]),
         _ => {}

@@ -54,7 +54,9 @@ impl Board {
                 &self.project,
                 NewTask {
                     title: title.into(),
-                    description: String::new(),
+                    description:
+                        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n"
+                            .into(),
                     assignee,
                     actor: Actor::Human,
                     draft: None,

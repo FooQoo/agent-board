@@ -151,6 +151,7 @@ export const commonJa = {
     detailPrompt: 'エピックを選ぶと詳細が表示されます。',
     edit: 'エピックを編集',
     delete: 'エピックを削除',
+    complete: '完了',
     countsLabel: '状態別のタスク',
     counts: {
       backlog: 'バックログ',
@@ -225,6 +226,8 @@ export const commonJa = {
     statusChanged:
       'このタスクは別の操作で移動済みのため、移動しませんでした。今は「{{status}}」にあります。',
     failed: 'タスクを移動できませんでした。元の列のままです。',
+    acceptanceRequired:
+      'タスクを移動できませんでした。AI のカードには、完了条件が 1 つ以上必要です。カードに完了条件を足してから、もう一度移してください。',
   },
   transientNotice: {
     close: 'メッセージを閉じる',

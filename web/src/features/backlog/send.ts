@@ -1,6 +1,7 @@
 import type { ProjectId, Task, TaskSummary } from '../../shared/api/contracts';
 import { projectPath } from '../../shared/api/http';
 import { postTask } from '../../shared/api/write';
+import { WriteError } from '../../shared/api/writeErrors';
 import type { MovedEpics } from './epicSelection';
 
 /** The lanes a person can drop a Backlog card on. */
@@ -56,9 +57,16 @@ export function sendEpic(projectId: ProjectId, epicId: string, ack: boolean, tas
   );
 }
 
+/** The error code of a refused write, or `null` for a failure the server did not explain. */
+function refusalOf(cause: unknown) {
+  return cause instanceof WriteError ? cause.code : null;
+}
+
 export interface SendOutcome {
   sent: number[];
   failed: number[];
+  /** The error code of the refusal that stopped the cards, when the server gave one. */
+  refusal?: string | null;
   /** What moved to Todo by epic, for the toast; `null` when no epic took part or the send was not to Todo. */
   moved?: MovedEpics | null;
 }
@@ -83,8 +91,8 @@ export async function sendTasks(
         failed: [],
         moved: movedOf(answer),
       };
-    } catch {
-      return { sent: [], failed: [...ids] };
+    } catch (cause) {
+      return { sent: [], failed: [...ids], refusal: refusalOf(cause) };
     }
   }
   const outcome: SendOutcome = { sent: [], failed: [] };
@@ -92,8 +100,9 @@ export async function sendTasks(
     try {
       await sendTask(projectId, id, ack, to);
       outcome.sent.push(id);
-    } catch {
+    } catch (cause) {
       outcome.failed.push(id);
+      outcome.refusal ??= refusalOf(cause);
     }
   }
   return outcome;
@@ -109,8 +118,8 @@ export async function sendEpicTasks(
   try {
     const { sent } = await sendEpic(projectId, epicId, ack, [...ids]);
     return { sent, failed: ids.filter((id) => !sent.includes(id)) };
-  } catch {
-    return { sent: [], failed: [...ids] };
+  } catch (cause) {
+    return { sent: [], failed: [...ids], refusal: refusalOf(cause) };
   }
 }
 

@@ -115,8 +115,8 @@ fn import_fixture(home: &Path, project: &str, file: &str) {
                 assignee,
                 "--actor",
                 "human",
-                "--desc",
-                &body,
+                // `--desc=` because the text starts with `---`, which clap reads as a flag.
+                &format!("--desc={body}"),
             ],
         ));
         let id = task["id"].as_i64().unwrap().to_string();
@@ -153,10 +153,11 @@ fn import_fixture(home: &Path, project: &str, file: &str) {
     }
 }
 
-/// A TASK.md body with `text` in its work section, which the file store accepts.
+/// A TASK.md with one acceptance condition and `text` in its work section, which the file
+/// store accepts (an AI card needs a condition to be created in Todo).
 fn valid_body(text: &str) -> String {
     format!(
-        "## 作業内容\n\n{text}\n\n## 完了条件と確認結果\n\n- [ ] AC-1. Works\n  - 確認結果: 未確認\n  - 根拠: 未記入\n  - 調整役の確認: 未確認\n\n## 実行記録\n\n"
+        "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\n## 作業内容\n\n{text}\n\n## 完了条件と確認結果\n\n- [ ] AC-1. Works\n  - 確認結果: 未確認\n  - 根拠: 未記入\n  - 調整役の確認: 未確認\n\n## 実行記録\n\n"
     )
 }
 

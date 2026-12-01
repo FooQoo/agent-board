@@ -47,7 +47,8 @@ fn new_task(store: &FileStore, project: &ProjectId, title: &str) -> i64 {
             project,
             NewTask {
                 title: title.into(),
-                description: String::new(),
+                description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nDetails\n"
+                    .to_string(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,

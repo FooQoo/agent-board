@@ -82,13 +82,22 @@ impl Fx {
         lane: Column,
         in_epic: bool,
     ) -> i64 {
+        // An AI card needs an acceptance condition to leave the Backlog.
+        let description = if assignee == Assignee::Ai {
+            let prose = if body.is_empty() { "Do it." } else { body };
+            format!(
+                "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\n{prose}\n"
+            )
+        } else {
+            body.into()
+        };
         let id = self
             .store
             .create_task(
                 &self.project,
                 NewTask {
                     title: title.into(),
-                    description: body.into(),
+                    description,
                     assignee,
                     actor: Actor::Human,
                     draft: None,

@@ -12,8 +12,8 @@ use super::super::reader;
 use super::acceptance_check::ensure_acceptance_met;
 use super::send::{check_sender, open_questions};
 use super::{
-    HistoryKind, Transition, ensure_ai_task_not_done, lane_end, lock_project, save_task, stamp,
-    task_waits, transition_event,
+    HistoryKind, Transition, ensure_ai_task_not_done, lane_end, lock_project,
+    save_task_with_markdown, stamp, task_waits, transition_event,
 };
 use crate::domain::{Actor, ChangeContext, Changed, Column, Draft, ProjectId, RunState};
 use crate::error::CliError;
@@ -191,6 +191,12 @@ impl FileStore {
                 changed: false,
             });
         }
+        let markdown = if matches!(to, Column::Todo | Column::Doing) {
+            let language = self.history_language(project, &task)?;
+            self.ensure_ready_to_work(shared, project, &task, language)?
+        } else {
+            None
+        };
         let at = stamp(now);
         let position = lane_end(shared, project, to)?;
         // Running and paused exist only in Doing, so a task that enters or leaves it is idle.
@@ -218,7 +224,7 @@ impl FileStore {
         if to == Column::Done {
             self.save_done_task(project, &project_dir, &mut task, now, None)?;
         } else {
-            save_task(shared, &project_dir, &task)?;
+            save_task_with_markdown(shared, &project_dir, &task, markdown.as_deref())?;
         }
         Ok(Changed {
             value: reader::read_task_locked(shared, project, id)?,

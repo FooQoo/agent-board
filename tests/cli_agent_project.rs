@@ -40,6 +40,7 @@ fn rap_requires_assignee_actor_and_reason_and_records_the_exchange() {
     let home = tempdir().unwrap();
     invoke(home.path(), &["init"]).success();
     invoke(home.path(), &["add", "Work"]).failure();
+    let file = condition_file(home.path());
     let created = invoke(
         home.path(),
         &[
@@ -49,6 +50,8 @@ fn rap_requires_assignee_actor_and_reason_and_records_the_exchange() {
             "ai",
             "--actor",
             "human",
+            "--desc-file",
+            &file,
             "--json",
         ],
     )
@@ -166,7 +169,19 @@ fn snapshot_is_read_only_and_returns_full_history() {
     assert_eq!(snapshot["problems"].as_array().unwrap().len(), 0);
 }
 
+/// A description file with one open acceptance condition, which an AI card in Todo needs.
+fn condition_file(home: &std::path::Path) -> String {
+    let file = home.join("condition.md");
+    std::fs::write(
+        &file,
+        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n",
+    )
+    .unwrap();
+    file.display().to_string()
+}
+
 fn add_task(home: &std::path::Path, project: &str, title: &str) -> Value {
+    let file = condition_file(home);
     json_of(invoke_for(
         home,
         project,
@@ -177,6 +192,8 @@ fn add_task(home: &std::path::Path, project: &str, title: &str) -> Value {
             "ai",
             "--actor",
             "human",
+            "--desc-file",
+            &file,
             "--json",
         ],
     ))
@@ -405,7 +422,7 @@ fn descriptions_up_to_the_limit_pass_through_every_input() {
             "--desc",
             &text,
             "--assignee",
-            "ai",
+            "human",
             "--actor",
             "human",
             "--json",

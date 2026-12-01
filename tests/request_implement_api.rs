@@ -47,6 +47,12 @@ fn wait_until(server: &Running, project: &str, id: &str, done: impl Fn(&Value) -
 /// the implementation run and records that it started.
 fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
     let script = bin.join("claude");
+    // A card made straight in Todo needs at least one acceptance condition.
+    fs::write(
+        out.join("desc.md"),
+        "---\nacceptance:\n  - id: AC-1\n    text: The file exists.\n    done: false\n---\n",
+    )
+    .unwrap();
     fs::write(
         &script,
         format!(
@@ -58,7 +64,7 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
                A=\"{rap} --project Demo\"\n\
                printf 'PLAN %s\\n' \"$*\" >> \"{out}/plan.txt\"\n\
                if [ \"$(cat {out}/mode)\" = one ]; then\n\
-                 $A add 'Write hello' --assignee ai --actor ai >> \"{out}/cmd.txt\" 2>&1\n\
+                 $A add 'Write hello' --assignee ai --actor ai --desc-file \"{out}/desc.md\" >> \"{out}/cmd.txt\" 2>&1\n\
                else\n\
                  $A epic add BIG --name 'Big' --actor ai >> \"{out}/cmd.txt\" 2>&1\n\
                  $A add First --assignee ai --actor ai --backlog --epic BIG >> \"{out}/cmd.txt\" 2>&1\n\

@@ -141,7 +141,7 @@ mod next_task {
         let project = store.create_project("Demo", t0).unwrap().id;
         let new = NewTask {
             title: "work".into(),
-            description: String::new(),
+            description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nWork.\n".into(),
             assignee: Assignee::Ai,
             actor: Actor::Human,
             draft: None,

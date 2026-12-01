@@ -34,6 +34,10 @@ fn image_body(id: &str) -> Vec<u8> {
     )
 }
 
+/// A body with one open acceptance condition: an AI card needs one to be created in Todo.
+const WITH_CONDITION: &str =
+    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nDo it.\n";
+
 fn add_second_task(home: &Path) {
     let (code, _, err) = rap(
         home,
@@ -46,6 +50,8 @@ fn add_second_task(home: &Path) {
             "ai",
             "--actor",
             "human",
+            "--desc",
+            WITH_CONDITION,
         ],
     );
     assert_eq!(code, 0, "{err}");
@@ -271,6 +277,8 @@ fn an_image_of_another_project_is_not_found_even_with_the_same_task_number() {
             "ai",
             "--actor",
             "human",
+            "--desc",
+            WITH_CONDITION,
         ],
     );
     assert_eq!(code, 0, "{err}");

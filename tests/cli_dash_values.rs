@@ -9,6 +9,9 @@ use std::process::{Command, Stdio};
 
 use common::{connect_default_agent, demo_project, rap, rap_with_connection};
 
+/// One open acceptance condition, which an AI card needs to enter Todo.
+const CONDITION: &str = "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\n";
+
 /// The text of every `TASK.md` under `home`, joined.
 fn all_task_text(home: &Path) -> String {
     fn walk(dir: &Path, out: &mut String) {
@@ -235,7 +238,7 @@ fn a_lone_dash_still_reads_the_description_from_standard_input() {
             "--desc",
             "-",
         ],
-        "Details from stdin\n",
+        &format!("{CONDITION}Details from stdin\n"),
     );
     assert_eq!(code, 0, "{err}");
     assert!(all_task_text(home.path()).contains("Details from stdin"));

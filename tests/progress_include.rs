@@ -35,6 +35,10 @@ fn json(assert: assert_cmd::assert::Assert) -> Value {
     serde_json::from_str(&out(assert)).unwrap()
 }
 
+/// One open condition, which an AI card needs to enter Todo.
+const CONDITION: &str =
+    "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nWork.\n";
+
 fn add(home: &Path, title: &str, epic: Option<&str>) -> i64 {
     let mut args = vec![
         "add",
@@ -43,6 +47,8 @@ fn add(home: &Path, title: &str, epic: Option<&str>) -> i64 {
         "ai",
         "--actor",
         "human",
+        "--desc",
+        CONDITION,
         "--json",
     ];
     if let Some(epic) = epic {

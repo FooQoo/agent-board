@@ -44,6 +44,7 @@ if [ -f "$OUT/act" ]; then
     git add -A > /dev/null 2>&1
     git commit -q -m "feat: card $id" > /dev/null 2>&1
     "{rap}" --project Alpha mv $id doing --actor ai > "$OUT/mv-$id.txt" 2>&1
+    "{rap}" --project Alpha acceptance check $id AC-1 >> "$OUT/mv-$id.txt" 2>&1
     "{rap}" --project Alpha mv $id done --actor ai >> "$OUT/mv-$id.txt" 2>&1
   done
 fi
@@ -150,7 +151,7 @@ impl Board {
                     &project,
                     NewTask {
                         title: format!("Card {}", index + 1),
-                        description: "do it".into(),
+                        description: "---\nacceptance:\n  - id: AC-1\n    text: It is done.\n    done: false\n---\ndo it".into(),
                         assignee: Assignee::Ai,
                         actor: Actor::Human,
                         draft: None,

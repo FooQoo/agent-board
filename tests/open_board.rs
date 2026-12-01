@@ -270,6 +270,8 @@ fn a_manual_server_and_a_question_open_nothing() {
         "ai",
         "--actor",
         "human",
+        "--desc",
+        "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nAsk.\n",
     ]);
     assert!(added.status.success(), "{added:?}");
     let asked = board.run(&[

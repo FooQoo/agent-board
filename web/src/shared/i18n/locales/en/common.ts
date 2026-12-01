@@ -153,6 +153,7 @@ export const commonEn = {
     edit: 'Edit epic',
     delete: 'Delete epic',
     countsLabel: 'Tasks by state',
+    complete: 'Complete',
     counts: {
       backlog: 'Backlog',
       todo: 'Todo',
@@ -226,6 +227,8 @@ export const commonEn = {
     statusChanged:
       'This task was moved by another change, so it was not moved. It is now in {{status}}.',
     failed: 'Could not move the task. It stays where it was.',
+    acceptanceRequired:
+      'Could not move the task. An AI card needs at least one acceptance condition first. Add one in the card, then move it again.',
   },
   transientNotice: {
     close: 'Dismiss message',

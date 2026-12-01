@@ -11,7 +11,7 @@ use std::path::Path;
 
 const PLANS: &str = "---\nacceptance:\n  - id: AC-1\n    text: The report is complete\n    done: false\nresultPlans:\n  - content: A screenshot of the layout\n    condition: When the layout is fixed\n  - content: The working endpoint\n    condition: When the endpoint answers its first request\n  - content: The finished report\n    condition: When every condition is met\n    final: true\n---\n\nBody.\n";
 
-/// Demo task #1 has no plans; task #2 has three (RP-1, RP-2, and the final RP-3).
+/// Demo task #1 has only the default final plan; task #2 has three (RP-1, RP-2, and the final RP-3).
 fn board_with_plans(home: &Path) {
     demo_project(home);
     let file = home.join("desc.md");
@@ -116,7 +116,22 @@ fn progress_hides_a_delivered_plan_and_keeps_the_rest_across_calls() {
 fn the_field_is_absent_for_a_task_with_no_plans() {
     let home = tempfile::tempdir().unwrap();
     board_with_plans(home.path());
-    let entry = task_entry(&progress(home.path()), 1);
+    // An AI card that started always has a final plan, so a card with no plans is a person's.
+    let (code, _, err) = rap(
+        home.path(),
+        &[
+            "--project",
+            "Demo",
+            "add",
+            "Plain human task",
+            "--assignee",
+            "human",
+            "--actor",
+            "human",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+    let entry = task_entry(&progress(home.path()), 3);
     assert!(entry.get("resultPlans").is_none(), "{entry}");
 }
 
@@ -141,7 +156,8 @@ fn the_hook_carries_the_undelivered_plans() {
     let entry = task_entry(&table, 2);
     assert_eq!(plan_ids(&entry), ["RP-1", "RP-3"]);
     assert_eq!(entry["resultPlans"][1]["final"], true);
-    assert!(task_entry(&table, 1).get("resultPlans").is_none());
+    // The demo card has no plan of its own, so it carries only the default final plan.
+    assert_eq!(plan_ids(&task_entry(&table, 1)), ["RP-1"]);
 }
 
 #[test]

@@ -71,7 +71,7 @@ mod tests {
                 &project,
                 NewTask {
                     title: "Card".into(),
-                    description: String::new(),
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nWork.\n".into(),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,

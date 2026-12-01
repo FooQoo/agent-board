@@ -86,7 +86,9 @@ impl Fixture {
 #[test]
 fn task_json_is_metadata_only_and_task_md_is_the_history_source() {
     let fx = fixture();
-    let id = fx.create("---\nacceptance: []\n---\n\nBody");
+    let id = fx.create(
+        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nBody",
+    );
     let json: serde_json::Value =
         serde_json::from_slice(&fs::read(fx.task_dir(id).join("task.json")).unwrap()).unwrap();
     let markdown = fs::read_to_string(fx.task_dir(id).join("TASK.md")).unwrap();
@@ -100,7 +102,9 @@ fn task_json_is_metadata_only_and_task_md_is_the_history_source() {
 #[test]
 fn task_format_versions_other_than_one_are_reported_and_left_byte_for_byte_unchanged() {
     let fx = fixture();
-    let id = fx.create("");
+    let id = fx.create(
+        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nBody",
+    );
     let json_path = fx.task_dir(id).join("task.json");
     let mut json: serde_json::Value =
         serde_json::from_slice(&fs::read(&json_path).unwrap()).unwrap();
@@ -163,7 +167,9 @@ fn malformed_history_keeps_body_and_acceptance_but_blocks_updates() {
 #[test]
 fn state_history_and_questions_survive_reopen() {
     let fx = fixture();
-    let id = fx.create("");
+    let id = fx.create(
+        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nBody",
+    );
     let moved = fx
         .store
         .move_work_task(

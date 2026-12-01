@@ -44,7 +44,8 @@ impl Fx {
                 &self.project,
                 NewTask {
                     title: "t".into(),
-                    description: String::new(),
+                    // An AI card needs one acceptance condition before it can start.
+                    description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n".into(),
                     assignee,
                     actor: Actor::Human,
                     draft: None,

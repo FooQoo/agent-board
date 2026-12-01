@@ -13,7 +13,7 @@ use std::net::TcpStream;
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use support::{ORIGIN, Reply, Running, Session, home, token};
+use support::{ORIGIN, Reply, Running, Session, token};
 
 fn json_of(reply: &Reply) -> Value {
     serde_json::from_str(&reply.body).unwrap_or_else(|_| panic!("not JSON: {}", reply.body))
@@ -700,4 +700,29 @@ fn projects_are_listed_and_switched_through_the_entrance_as_on_the_pc() {
             .status,
         401
     );
+}
+
+/// The data area of the fixture: one project with one AI card that carries an acceptance condition.
+fn home() -> tempfile::TempDir {
+    use remote_agent_project::domain::{Actor, Assignee, NewTask};
+    let home = tempfile::tempdir().unwrap();
+    let files = remote_agent_project::file_store::FileStore::open(&home.path().join("shared"));
+    let id = files
+        .create_project("monitor", chrono::Utc::now())
+        .unwrap()
+        .id;
+    files
+        .create_task(
+            &id,
+            NewTask {
+                title: "Sample".into(),
+                description: "---\nacceptance:\n  - id: AC-1\n    text: Verify\n    done: false\n---\n\nRead-only fixture\n".into(),
+                assignee: Assignee::Ai,
+                actor: Actor::Human,
+                draft: None,
+            },
+            chrono::Utc::now(),
+        )
+        .unwrap();
+    home
 }

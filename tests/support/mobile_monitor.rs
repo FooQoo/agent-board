@@ -32,7 +32,7 @@ pub fn home() -> tempfile::TempDir {
         .id;
     files.create_task(&id, NewTask {
         title: "Sample".into(),
-        description: "## 作業内容\n\nRead-only fixture\n\n## 完了条件と確認結果\n\n- [ ] AC-1. Verify\n  - 確認結果: 未確認\n  - 根拠: 未記入\n  - 調整役の確認: 未確認\n\n## 実行記録\n\n".into(),
+        description: "---\nacceptance:\n  - id: AC-1\n    text: Verify\n    done: false\n---\n\n## 作業内容\n\nRead-only fixture\n\n## 実行記録\n\n".into(),
         assignee: Assignee::Ai,
         actor: Actor::Human,
         draft: None,

@@ -45,6 +45,7 @@ impl CliError {
             CliError::NoteTargetClosed { .. } => "note_target_closed",
             CliError::TaskIsDone { .. } => "task_is_done",
             CliError::AcceptanceUnmet { .. } => "acceptance_unmet",
+            CliError::AcceptanceRequired { .. } => "acceptance_required",
             CliError::TaskNotDraft { .. } => "task_not_draft",
             CliError::InvalidStateForDraft { .. } => "invalid_state_for_draft",
             CliError::QuestionsUnanswered { .. } => "questions_unanswered",

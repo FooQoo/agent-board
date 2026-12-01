@@ -54,11 +54,16 @@ fn error_code(assert: assert_cmd::assert::Assert, exit: i32) -> String {
         .to_string()
 }
 
+/// The description of an AI card that may go straight to Todo: one acceptance condition.
+const WITH_CONDITION: &str =
+    "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n";
+
 const TASK: [&str; 5] = ["--assignee", "ai", "--actor", "human", "--json"];
 
 fn add_task(home: &Path, project: &str, title: &str) -> Value {
     let mut args = vec!["--project", project, "add", title];
     args.extend(TASK);
+    args.extend(["--desc", WITH_CONDITION]);
     stdout_json(rap(home, &args))
 }
 
@@ -814,7 +819,7 @@ mod races {
                 &id,
                 NewTask {
                     title: task.into(),
-                    description: String::new(),
+                    description: WITH_CONDITION.into(),
                     assignee: Assignee::Ai,
                     actor: Actor::Human,
                     draft: None,

@@ -70,7 +70,7 @@ fn recording_continues_from_the_newest_stored_summary_and_skips_an_empty_window(
             &project,
             NewTask {
                 title: "T".into(),
-                description: String::new(),
+                description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nWork.\n".into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,
@@ -139,7 +139,7 @@ fn a_result_saved_just_before_the_end_of_a_window_is_in_its_summary() {
             &project,
             NewTask {
                 title: "T".into(),
-                description: String::new(),
+                description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nWork.\n".into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,
@@ -193,7 +193,7 @@ fn recording_a_summary_dismisses_the_oldest_beyond_ten_and_keeps_every_line() {
             &project,
             NewTask {
                 title: "T".into(),
-                description: String::new(),
+                description: "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n\nWork.\n".into(),
                 assignee: Assignee::Ai,
                 actor: Actor::Human,
                 draft: None,

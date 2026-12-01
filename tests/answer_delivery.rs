@@ -29,6 +29,8 @@ fn answered(home: &std::path::Path) -> String {
             "ai",
             "--actor",
             "human",
+            "--desc",
+            "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n",
             "--json",
         ],
     );

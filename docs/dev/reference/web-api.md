@@ -269,7 +269,7 @@ Failures use the usual error body. Their codes and statuses are in [Error codes]
 }
 ```
 
-`epicId` and `attachments` are optional; omit the epic or use `null`, and use an empty attachments array when there are no images. A simple request accepts no `title`, `assignee`, `draft`, or `finalize` metadata. The server creates an AI-owned Todo task, wraps the original text in `## 元の依頼`, and derives the title from the first non-empty line (up to 100 Unicode characters). It validates and stages the task and its images under the project lock, then publishes them together by renaming the completed task directory. Every accepted submission creates a new task and returns `201 {"task": …}`; the server does not compare content to detect duplicates. A task created with its own metadata continues to use `POST /tasks` or the regular multipart metadata; it does not become a simple request.
+`epicId` and `attachments` are optional; omit the epic or use `null`, and use an empty attachments array when there are no images. A simple request accepts no `title`, `assignee`, `draft`, or `finalize` metadata. A simple request carries no acceptance condition, and an AI card cannot start in Todo without one, so the server refuses it with 409 `acceptance_required` and creates nothing; create the card with `POST /tasks` and its `acceptance` instead. The server would otherwise create an AI-owned Todo task, wraps the original text in `## 元の依頼`, and derives the title from the first non-empty line (up to 100 Unicode characters). It validates and stages the task and its images under the project lock, then publishes them together by renaming the completed task directory. Every accepted submission creates a new task and returns `201 {"task": …}`; the server does not compare content to detect duplicates. A task created with its own metadata continues to use `POST /tasks` or the regular multipart metadata; it does not become a simple request.
 
 ### Paging list endpoints
 
@@ -309,7 +309,7 @@ The web UI joins the pages with one hook, `useArchivePages` (`web/src/features/t
 | 400 | Malformed JSON, an invalid `sections` query (`invalid_sections`), or an invalid docs path (`docs_path_invalid`). |
 | 403 | A guard failed, or `ai_only` (a person tried to withdraw a question). |
 | 404 | Project, task, epic, or message not found, or a docs file not found. |
-| 409 | `question_answered`, `question_withdrawn`, `message_closed`, `request_accepted`, `answer_accepted`, `question_open`, `request_withdrawn`, `task_status_changed`, `planned_version_changed`, `task_not_draft`, `invalid_state_for_draft`, `task_in_backlog`, `send_with_open_questions`, `task_is_draft`, `epic_is_draft`, `epic_in_use`, `epic_id_taken`, `task_not_archived`, `archive_targets_changed`. |
+| 409 | `question_answered`, `question_withdrawn`, `message_closed`, `request_accepted`, `answer_accepted`, `question_open`, `request_withdrawn`, `task_status_changed`, `planned_version_changed`, `task_not_draft`, `invalid_state_for_draft`, `task_in_backlog`, `acceptance_required`, `send_with_open_questions`, `task_is_draft`, `epic_is_draft`, `epic_in_use`, `epic_id_taken`, `task_not_archived`, `archive_targets_changed`. |
 | 413 | Body over 1 MiB, or a docs file over its limit (`docs_too_large`). |
 | 415 | A docs file that is not Markdown, or an image type the docs do not serve (`docs_not_markdown`, `docs_asset_type`). |
 | 422 | Invalid ID syntax, input, or state rule; a docs file that is not UTF-8 (`docs_not_utf8`); or an invalid source file (`file_invalid`) with path, field, and reason. |

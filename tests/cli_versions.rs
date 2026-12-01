@@ -47,8 +47,22 @@ fn plain_with_connection(home: &Path, secret: &str, args: &[&str]) -> String {
     out
 }
 
+/// The description of every AI card these tests create: one condition, which a card needs before
+/// it can enter Todo. It is met, so that an agent can move the card to Done.
+const CONDITION: &str =
+    "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: true\n---\n\nWork.\n";
+
 fn add(home: &Path, title: &str, extra: &[&str]) -> i64 {
-    let mut args = vec!["add", title, "--assignee", "ai", "--actor", "human"];
+    let mut args = vec![
+        "add",
+        title,
+        "--assignee",
+        "ai",
+        "--actor",
+        "human",
+        "--desc",
+        CONDITION,
+    ];
     args.extend(extra);
     run(home, &args)["task"]["id"].as_i64().unwrap()
 }
@@ -176,6 +190,8 @@ fn add_stores_the_concrete_release_version_and_refuses_without_one() {
             "ai",
             "--actor",
             "human",
+            "--desc",
+            CONDITION,
             "--release-version",
         ],
     );

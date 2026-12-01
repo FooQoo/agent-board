@@ -54,6 +54,7 @@ pub(super) fn all_errors() -> Vec<CliError> {
             id: 5,
             unmet: vec!["AC-2".into()],
         },
+        CliError::AcceptanceRequired { id: 5 },
         CliError::TaskNotDraft { id: 5 },
         CliError::InvalidStateForDraft {
             id: 6,
@@ -211,6 +212,7 @@ fn codes_and_exit_codes_follow_the_design_table() {
             ("note_target_closed", 2),
             ("task_is_done", 1),
             ("acceptance_unmet", 2),
+            ("acceptance_required", 1),
             ("task_not_draft", 1),
             ("invalid_state_for_draft", 1),
             ("questions_unanswered", 1),

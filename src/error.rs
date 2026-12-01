@@ -174,6 +174,10 @@ pub enum CliError {
         id: i64,
         unmet: Vec<String>,
     },
+    /// An AI card without acceptance conditions was sent to Todo or moved to Doing.
+    AcceptanceRequired {
+        id: i64,
+    },
     /// A draft operation was applied to a task that is not a draft.
     TaskNotDraft {
         id: i64,

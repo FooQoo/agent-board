@@ -197,9 +197,9 @@ fn an_unknown_plan_or_a_plan_of_another_task_is_refused() {
         error_code(h, "2", &["--plan", "RP-9", "--summary", "S"]),
         "result_plan_not_found"
     );
-    // Task 1 has no plans: RP-1 belongs to task 2.
+    // Task 1 has at most its default final plan RP-1: RP-2 belongs to task 2.
     assert_eq!(
-        error_code(h, "1", &["--plan", "RP-1", "--summary", "S"]),
+        error_code(h, "1", &["--plan", "RP-2", "--summary", "S"]),
         "result_plan_not_found"
     );
     assert_eq!(run(h, &["result", "ls", "1"])["results"], json!([]));

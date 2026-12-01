@@ -54,7 +54,12 @@ impl Fx {
                 &self.project,
                 NewTask {
                     title: "作業".into(),
-                    description: String::new(),
+                    description: if assignee == Assignee::Ai {
+                        "---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n"
+                            .into()
+                    } else {
+                        String::new()
+                    },
                     assignee,
                     actor: Actor::Human,
                     draft: None,

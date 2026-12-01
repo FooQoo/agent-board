@@ -97,7 +97,7 @@ fn a_saved_change_says_when_the_recorded_server_is_gone() {
             "add",
             "Saved anyway",
             "--assignee",
-            "ai",
+            "human",
             "--actor",
             "human",
         ])

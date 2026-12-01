@@ -78,13 +78,15 @@ export function useBacklogSend(
         : epicId
           ? sendEpicTasks(projectId, epicId, ids, ack)
           : sendTasks(projectId, ids, ack, to),
-    onSuccess: ({ sent, failed, moved }, { ids, to, epicId }) => {
+    onSuccess: ({ sent, failed, moved, refusal }, { ids, to, epicId }) => {
       // A single card the person chose, with or without the rest of its epic, asks to start the agent.
       if (!epicId && ids.length === 1 && sent.length > 0) onSentOne?.(ids[0] as number, to);
       if (moved) setMovedNotice(movedMessage(t, moved));
       const lane = t(`column.${to}`);
       const k = to === 'todo' ? 'backlog' : 'backlog.move';
-      if (sent.length === 0) setNotice(t(`${k}.failed`, { lane }));
+      if (sent.length === 0 && refusal === 'acceptance_required')
+        setNotice(t(`${k}.acceptanceRequired`, { lane }));
+      else if (sent.length === 0) setNotice(t(`${k}.failed`, { lane }));
       else if (failed.length > 0)
         setNotice(
           t(`${k}.partial`, { sent: sent.length, total: ids.length, failed: failed.length }),

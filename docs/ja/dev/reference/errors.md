@@ -29,6 +29,7 @@
 | `task_not_draft` | 下書きでないタスクへのWebの編集。 | 1 | 409 |
 | `note_target_closed` | 依頼が対象に指定したカードが、DoneまたはアーカイブされているAIのカードです。 | 2 | 400 |
 | `task_is_done` | DoneのタスクへのAIの変更。許可されるのは、最終の成果がまだないDoneのタスクへの最初の`result add --final`と、公開の記録（`result add --published`）です。 | 1 | 409 |
+| `acceptance_required` | 完了条件のないAI担当のカードを、未着手へ送る（`mv <id> todo`、`epic send`、カンバンからの送信）、進行中へ移す、または未着手に直接作る（`--backlog`なしの`add`、カンバンからの作成、簡易な依頼）。何も保存しません。`reason`は、完了条件を1つ以上足すよう案内します。人が担当のカードには要りません。バックログのカードは、完了条件がなくても保存・編集できます。 | 1 | 409 |
 | `acceptance_unmet` | 条件が未達成、またはfrontmatterが不正なタスクを、AIがDoneへ移そうとした。 | 2 | なし |
 | `invalid_state_for_column` | そのレーンで無効な稼働状態（例: 未着手でRunning）。 | 1 | 422 |
 | `invalid_state_change` | 許されない稼働状態の変更。Doingで許されるのは、IdleからRunning、RunningからPaused、PausedからRunningだけ（たとえばRunningからIdle、IdleからPausedは拒否します）。`idle`・`running`・`paused`以外の値（`ran`や`awaiting_answer`など）は`invalid_value`で拒否します。 | 2 | 422 |
