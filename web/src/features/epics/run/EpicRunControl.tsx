@@ -1,23 +1,20 @@
-import { PlayIcon, ScrollTextIcon, SquareIcon } from 'lucide-react';
+import { ScrollTextIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Agent } from '../../../shared/api/agents';
 import { Button } from '@/shared/ui/button';
-import { type EpicRun, cannotStart, runNote } from '../../../shared/api/epicRun';
+import { type EpicRun, runNote } from '../../../shared/api/epicRun';
 import './run.css';
 
 /**
- * The control of an epic's run: one "Run now" button that starts the epic's parent session (the
- * same button stops it while it goes, and continues it after a stop), the epic's one agent, and
- * one line with the card that is being done or the reason the run is not going on. It extends the
- * progress table instead of adding a screen.
+ * The state of an epic's run: the epic's one agent, the log of the run once it has one, and one
+ * line with the card that is being done or the reason the run is not going on. The run starts
+ * from the "Run epic" button of any of the epic's cards, so this control has no start button.
  */
 export function EpicRunControl({
   run,
   agents,
   busy,
   error,
-  onStart,
-  onStop,
   onAgent,
   onOpenLog,
 }: {
@@ -25,8 +22,6 @@ export function EpicRunControl({
   agents: readonly Agent[];
   busy: boolean;
   error: string | null;
-  onStart: () => void;
-  onStop: () => void;
   onAgent: (agentId: string | null) => void;
   /** Opens the one log of the run, with a section for each card; absent until the epic has run. */
   onOpenLog?: () => void;
@@ -34,12 +29,6 @@ export function EpicRunControl({
   const { t } = useTranslation();
   const running = run.state === 'running';
   const note = error !== null ? error || t('epic.runFailed') : runNote(run, t);
-  const label = running
-    ? t('epic.runStop')
-    : run.state === 'stopped'
-      ? t('epic.runContinue')
-      : t('epic.runStart');
-  const Icon = running ? SquareIcon : PlayIcon;
   return (
     <div className="epic-run" data-run-state={run.state}>
       <label className="epic-run__agent">
@@ -57,16 +46,6 @@ export function EpicRunControl({
           ))}
         </select>
       </label>
-      <Button
-        type="button"
-        size="s"
-        variant={running ? 'outline' : 'default'}
-        disabled={busy || (!running && cannotStart(run))}
-        onClick={running ? onStop : onStart}
-      >
-        <Icon aria-hidden="true" />
-        {label}
-      </Button>
       {onOpenLog && (
         <Button type="button" size="s" variant="outline" onClick={onOpenLog}>
           <ScrollTextIcon aria-hidden="true" />

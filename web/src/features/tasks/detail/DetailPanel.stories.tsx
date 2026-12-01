@@ -453,30 +453,42 @@ const EPIC_CARD = sampleCard({
   epic: { id: 'PARSER', name: 'Parser', color: '#6d5bd0' },
 });
 
-/** The first card of an epic that never ran: the button is Run now, as wide as the log button. */
-export const EpicFirstCardRunNow: Story = {
+/** A card of an epic that never ran: the button is Run epic, as wide as the log button. */
+export const EpicCardRunEpic: Story = {
   args: { task: EPIC_CARD },
   beforeEach: () => answerEpicRun({}),
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
-    const run = await view.findByRole('button', { name: 'Run now' });
+    const run = await view.findByRole('button', { name: 'Run epic' });
     await runStateRead();
     expect(run).toBeEnabled();
     expect(view.queryByRole('button', { name: 'Execution log' })).toBeNull();
   },
 };
 
-export const EpicFirstCardRunNowPhone: Story = {
-  ...EpicFirstCardRunNow,
+export const EpicCardRunEpicPhone: Story = {
+  ...EpicCardRunEpic,
   globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
-    expect(await view.findByRole('button', { name: /今すぐ実行/ })).toBeEnabled();
+    expect(await view.findByRole('button', { name: /エピック実行/ })).toBeEnabled();
     await runStateRead();
   },
 };
 
-/** While the epic runs, its first card shows the log button again. */
+/** A later card of the same epic also reads Run epic: any of its cards starts the whole epic. */
+export const EpicLaterCardRunEpic: Story = {
+  args: { task: { ...EPIC_CARD, id: 10 } },
+  beforeEach: () => answerEpicRun({}),
+  globals: { locale: 'ja', mode: 'dark' },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    expect(await view.findByRole('button', { name: /エピック実行/ })).toBeEnabled();
+    await runStateRead();
+  },
+};
+
+/** While the epic runs, its cards show the log button again. */
 export const EpicRunningShowsLog: Story = {
   args: { task: EPIC_CARD },
   beforeEach: () => answerEpicRun({ state: 'running', currentTaskId: 9, anchorTaskId: 10 }),
@@ -484,7 +496,7 @@ export const EpicRunningShowsLog: Story = {
     const view = within(canvasElement);
     expect(await view.findByRole('button', { name: 'Execution log' })).toBeEnabled();
     await runStateRead();
-    expect(view.queryByRole('button', { name: 'Run now' })).toBeNull();
+    expect(view.queryByRole('button', { name: 'Run epic' })).toBeNull();
   },
 };
 

@@ -1,4 +1,4 @@
-//! The run of an epic: one press of "Run now" starts one parent session for the epic's cards, in
+//! The run of an epic: one press of "Run epic" on a card starts one parent session for the epic's cards, in
 //! one worktree on one branch. The provider is a stand-in `claude` script on `PATH`. Each test
 //! runs in its own process, so the `PATH` change is private.
 
@@ -245,15 +245,55 @@ impl Drop for Board {
 }
 
 #[test]
-fn an_epic_without_an_agent_cannot_run_and_says_why() {
+fn an_epic_that_no_agent_can_run_cannot_start_and_says_why() {
+    // No agent is chosen, and the first agent with the execution role has no tool.
     let board = Board::start();
     let view = board.view();
     assert_eq!(view["state"], "idle");
     assert_eq!(view["stop"]["kind"], "no_agent");
     let (status, body) = board.send("POST", "/run", json!({}));
     assert_eq!(status, 409, "{body}");
-    assert!(body["error"].as_str().unwrap().contains("no agent"));
+    assert!(
+        body["error"].as_str().unwrap().contains("no tool"),
+        "{body}"
+    );
     assert_eq!(board.runs_started(), 0);
+}
+
+#[test]
+fn an_epic_without_an_agent_runs_with_the_first_agent_of_the_execution_role() {
+    let board = Board::start();
+    // The agent made with the first AI task has the execution role; give it a tool to run with.
+    let runner = board
+        .store
+        .list_agents(&board.project)
+        .unwrap()
+        .into_iter()
+        .find(|agent| agent.roles.execution && agent.archived_at.is_none())
+        .expect("an agent with the execution role");
+    board
+        .store
+        .update_agent(
+            &board.project,
+            &runner.id,
+            None,
+            None,
+            Some("claude-code"),
+            None,
+        )
+        .unwrap();
+    let view = board.view();
+    assert_eq!(view["stop"], Value::Null, "{view}");
+    assert_eq!(view["agentId"], Value::Null);
+    board.touch("hold-1");
+    let (status, body) = board.send("POST", "/run", json!({}));
+    assert_eq!(status, 202, "{body}");
+    // The epic keeps the agent it ran with, and that agent took the cards over.
+    assert_eq!(body["agentId"], runner.id);
+    for id in &board.cards {
+        let card = board.store.task(&board.project, *id).unwrap();
+        assert_eq!(card.agent_id.as_deref(), Some(runner.id.as_str()));
+    }
 }
 
 #[test]

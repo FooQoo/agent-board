@@ -15,7 +15,7 @@ use serde_json::json;
 
 use super::brief::Mode;
 use super::facts::{Run, View, gather, judge};
-use super::start::{StartFail, epic_agent, mode_for, start};
+use super::start::{EpicAgent, StartFail, epic_agent, mode_for, start};
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
@@ -64,7 +64,7 @@ fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, Cl
         .map_err(rap_failure)?;
     let agent_id = row.as_ref().and_then(|row| row.agent_id.clone());
     let anchor = row.as_ref().and_then(|row| row.anchor_task_id);
-    let (agent, tool) = epic_agent(&files, project, agent_id.as_deref())?;
+    let EpicAgent { agent, tool, .. } = epic_agent(&files, project, agent_id.as_deref())?;
     let mode = tool
         .and_then(|tool| provider_for_tool(files.shared_dir(), Some(&tool)))
         .map(mode_for);

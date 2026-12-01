@@ -23,7 +23,7 @@ export function EpicRunPanel({
   epicId: string;
   renderLog?: RunLogRenderer;
 }) {
-  const { run, busy, error, start, stop, chooseAgent } = useEpicRun(projectId, epicId);
+  const { run, busy, error, chooseAgent } = useEpicRun(projectId, epicId);
   const [logOpen, setLogOpen] = useState(false);
   const [agents, setAgents] = useState<Agent[]>([]);
   useEffect(() => {
@@ -46,8 +46,6 @@ export function EpicRunPanel({
         agents={agents}
         busy={busy}
         error={error}
-        onStart={() => void start()}
-        onStop={() => void stop()}
         onAgent={(id) => void chooseAgent(id)}
         onOpenLog={
           renderLog === undefined || run.anchorTaskId === null ? undefined : () => setLogOpen(true)

@@ -84,22 +84,22 @@ The epic editor shows the outline on the left, the name and the "Epic details (M
 - While a person has an epic in draft, `rap epic edit` refuses changes to its details and task order with `epic_is_draft`. Attachments and a task's membership in the epic still change.
 - If a draft is left behind, choose **Finalize** in the epic's details to release it.
 
-## Run an epic in order {#run-in-order}
+## Run an epic {#run-in-order}
 
-When an epic's cards are ready, press **Run in order** at the top of the progress list in the epic dialog. The board starts the first Todo card that has an AI assignee whose agent has a tool, in wave order, exactly as **Run now** would. There is no confirmation: the press is your go-ahead.
+An epic runs in one parent session that works through its cards in order. With Claude Code and Codex it starts one subagent for each card, and the whole epic ends up on one branch and in one pull request. You start the run from the **Run epic** button of any of the epic's cards (see the next section). There is no confirmation: the press is your go-ahead.
 
-- When a card's run ends well (the tool exits normally and the card has no open question), the board starts the next card by itself. Cards of the same wave start together as far as each agent’s session limit and the project's folder allow, and the next wave begins when the waves before it have finished.
-- When the next card is ready but every session slot is taken, the line reads **Waiting for a free session slot**; the card starts by itself when a slot frees up. A session whose card is done (its work finished and nothing is left to answer) is ended by the board about a minute after its last turn, so it does not hold the slot.
-- A line next to the button says which card is running or next. Cards that are done, in Backlog, drafts, a person's, or already being worked on are skipped.
-- The series stops, and the line says why, when a card waits for your answer, a card is paused or you stopped it, a run failed, a card has no agent with a tool, or no runnable card remains.
-- Press the button again to continue from where it stopped. While the series runs the same button reads **Stop the series**: it stops the running card and the whole series.
-- The state is kept with the board, so closing the page or restarting the server does not lose it and never starts a card twice. On a phone the same control sits at the top of the Epic tab of a card's details.
+The top of the progress list in the epic dialog (on a phone, the top of the Epic tab of a card's details) shows the state of the run. It has no button that starts the run.
+
+- **Agent** chooses the agent that runs the epic. Left at **Not set (first execution agent)**, the first agent with the execution role runs it, and that agent stays as the epic's agent. It cannot change while the run goes.
+- Once the epic has run, a **Run log** button opens the log of the run, with a section for each card. You stop the run from that log.
+- A line beside them names the card being worked on, or why the run stopped: a card waits for your answer, the run failed, the session ended before a card was done, you stopped it, no agent can run the epic, or no card is left to run.
+- The state is kept with the board, so closing the page or restarting the server does not lose it and never starts a card twice.
 
 ### Start from a card {#start-from-a-card}
 
 The button beside a card's agent in its details usually reads **Execution log** and opens the card's log. Two cases differ:
 
-- **The first card of an epic that has never run.** The button reads **Run now** instead, at the same size. Pressing it starts the whole epic, exactly as **Run now** in the progress list does, and opens the log of that run. When the epic cannot start yet, for example because it has no agent, the button is disabled and the line beside it says why. Once the epic has run, the button reads **Execution log** again, also after you stop the run. The other cards of the epic always show **Execution log**.
+- **A card of an epic that has never run.** On every card of the epic that is not done, the button reads **Run epic** instead, at the same size. Pressing it starts the run of the whole epic, not only that card, and opens the log of that run. When the epic cannot start yet, for example because no agent can run it, the button is disabled and the line beside it says why. Once the epic has run, the button reads **Execution log** again, also after you stop the run.
 - **A card whose earlier card is not done.** The card shows **Waiting for its turn**, but its **Execution log** still opens. The log says "Card #N is not done yet." and keeps its **Run** (or **Resume**) button. Pressing it asks "Run this card before card #N is done?"; choose **Run it now** to run the card out of order, or **Cancel** to leave it. The choice is recorded in the card's history.
 
 Cards outside an epic are not affected.
