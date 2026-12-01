@@ -127,9 +127,18 @@ impl Step<'_> {
             agent,
             recovery: Some(recovery),
         };
-        let started =
-            start_card_run_with(self.state, &self.card.project, self.card.task.id, &options);
-        started.is_ok()
+        match start_card_run_with(self.state, &self.card.project, self.card.task.id, &options) {
+            Ok(_) => true,
+            Err(error) => {
+                // The next sweep tries again; the server's log says why it could not start.
+                eprintln!(
+                    "recovery: the run of card #{} of project {} was not started: {error:?}",
+                    self.card.task.id,
+                    self.card.project.as_str()
+                );
+                false
+            }
+        }
     }
 
     fn record(&self, kind: &str, left: Option<&str>) {
