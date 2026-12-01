@@ -1,0 +1,25 @@
+# Files that may keep a name brand.toml does not define, and why.
+#
+# `paths` are globs or folder prefixes of tracked files. `names` (optional) are the labels
+# check.py prints; without it every earlier name is allowed. The list ends with history only.
+
+[[allow]]
+reason = "History: past release notes and the release list keep the names of their time."
+paths = ["releases/", "docs/releases.md", "docs/ja/releases.md"]
+
+[[allow]]
+reason = "The rename rules name the earlier brands on purpose."
+paths = ["scripts/brand/"]
+
+[[allow]]
+reason = "Moving: the pages and files below are moved to the new names by the documentation steps."
+paths = [
+  ".github/workflows/ci.yml",
+  "AGENTS.md",
+  "README.md",
+  "README.ja.md",
+  "docs/dev/",
+  "docs/ja/dev/",
+  "docs/guide/",
+  "docs/ja/guide/",
+]

@@ -1,0 +1,14 @@
+{
+  "name": "@@marketplace@@",
+  "owner": {
+    "name": "FooQoo"
+  },
+  "plugins": [
+    {
+      "name": "@@plugin@@",
+      "source": "./plugins/@@plugin@@",
+      "description": "The @@name@@ Skill and the Hook that shows the progress table.",
+      "version": "@@version@@"
+    }
+  ]
+}

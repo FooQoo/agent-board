@@ -12,3 +12,5 @@ docs/.vitepress/release.json
 graphify-out
 web/coverage/
 lcov.info
+
+__pycache__/

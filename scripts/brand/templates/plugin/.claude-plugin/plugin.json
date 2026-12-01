@@ -1,0 +1,6 @@
+{
+  "name": "@@plugin@@",
+  "version": "@@version@@",
+  "description": "The @@name@@ Skill and the Hook that shows the progress table.",
+  "hooks": "./hooks/claude.json"
+}
