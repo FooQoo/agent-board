@@ -17,6 +17,7 @@ pub mod idle;
 pub(crate) mod instance;
 mod launch;
 mod messages;
+mod messages_answer;
 mod messages_send;
 pub(crate) mod notification_settings;
 pub(crate) mod preferences;

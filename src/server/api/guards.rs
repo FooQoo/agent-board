@@ -22,6 +22,17 @@ pub(super) struct GuardContext {
     pub(super) shared: std::path::PathBuf,
 }
 
+impl GuardContext {
+    pub(super) fn of(state: &crate::server::AppState) -> Self {
+        Self {
+            port: state.port,
+            token: state.token.clone(),
+            cli_secret: state.cli_secret.clone(),
+            shared: state.shared.clone(),
+        }
+    }
+}
+
 tokio::task_local! {
     /// Set while an approved orchestrator's request is handled, so what it writes is marked.
     static BY_ORCHESTRATOR: bool;

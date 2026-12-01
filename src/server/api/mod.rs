@@ -84,12 +84,7 @@ use {epic_attachments::*, epics::*};
 
 /// The board router of the local entrance: the Host guard, the write guard and the page token.
 pub(crate) fn router(state: Arc<AppState>) -> Router {
-    let guard_context = GuardContext {
-        port: state.port,
-        token: state.token.clone(),
-        cli_secret: state.cli_secret.clone(),
-        shared: state.shared.clone(),
-    };
+    let guard_context = GuardContext::of(&state);
     routes(get(index), ApprovedVia::Local)
         .merge(local::routes())
         .layer(middleware::from_fn_with_state(
