@@ -203,10 +203,13 @@ pub(super) async fn record_answers(
         Err(error) => return rap_error_response(&error),
     };
     let ids: Vec<String> = items.iter().map(|a| a.question_id.clone()).collect();
+    let stop_project = project.clone();
     let result = with_request_files(&state, &headers, move |store| {
+        // The cards whose held final result the person stops; their runs end after the answer.
+        let stops = store.held_final_stops(&project, &items);
         Ok(
             match store.answer_questions(&project, items, AnswerVia::Ui, crate::clock::now()) {
-                Ok(questions) => Ok(questions),
+                Ok(questions) => Ok((questions, stops)),
                 Err(
                     error
                     @ (CliError::QuestionAnswered { .. } | CliError::QuestionWithdrawn { .. }),
@@ -217,8 +220,19 @@ pub(super) async fn record_answers(
     })
     .await;
     match result {
-        Ok(Ok(questions)) => {
+        Ok(Ok((questions, stops))) => {
             refresh_index(&state);
+            for card in stops {
+                let _ = crate::server::api::run_stop::stop_card_run(
+                    &state,
+                    &headers,
+                    &stop_project,
+                    card,
+                )
+                .await;
+            }
+            // "Redo" and "Stop" of a notice run now that the answer is recorded.
+            super::notice_actions::run(&state, &headers, &stop_project, &questions).await;
             json_response(
                 StatusCode::OK,
                 &serde_json::json!({ "questions": questions }),

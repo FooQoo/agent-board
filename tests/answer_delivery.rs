@@ -47,6 +47,8 @@ fn answered(home: &std::path::Path) -> String {
             "--questions-json",
             r##"{"questions":[{"body":"# Which colour?\nFor the header.","choices":[{"id":"blue","label":"Blue"},{"id":"red","label":"Red"}]}]}"##,
             "--no-wait",
+            "--kind",
+            "decision",
             "--json",
         ],
     );

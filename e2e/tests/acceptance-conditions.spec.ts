@@ -46,9 +46,10 @@ function taskFile(id: number): string {
 }
 
 /** A card the CLI writes with the given frontmatter and body; returns its ID. */
-function addTask(title: string, description: string): number {
+function addTask(title: string, description: string, assignee: 'ai' | 'human' = 'ai'): number {
   const id = nextTaskId(mainProject);
-  rapOk(mainProject, ['add', title, `--desc=${description}`]);
+  // An AI card in Todo needs a condition, so a card meant to have none is a person's card.
+  rapOk(mainProject, ['add', title, `--desc=${description}`, '--assignee', assignee]);
   return id;
 }
 
@@ -91,7 +92,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the board and the details show the number of conditions done, and nothing for a task without conditions', async ({ page }) => {
-  const none = addTask('No conditions', frontmatter([], 'Only a body.'));
+  const none = addTask('No conditions', frontmatter([], 'Only a body.'), 'human');
   const partial = addTask(
     'Partly done',
     frontmatter([
@@ -126,7 +127,7 @@ test('the board and the details show the number of conditions done, and nothing 
 });
 
 test('the focus ring of the first condition is not cut off by the scrolling list', async ({ page }) => {
-  const id = addTask('Focus ring', frontmatter([], 'Body text.'));
+  const id = addTask('Focus ring', frontmatter([], 'Body text.'), 'human');
   await page.reload();
   await waitForSync(page);
   await readBoardAfterReset(page);
@@ -191,7 +192,7 @@ test('cancelling the edit dialog discards the changes to the conditions', async 
 });
 
 test('a save of the body keeps the other frontmatter keys, which the page does not show', async ({ page }) => {
-  const id = addTask('Keep my keys', '---\ntags:\n  - plan\nacceptance: []\n---\n\nold\n');
+  const id = addTask('Keep my keys', '---\ntags:\n  - plan\nacceptance: []\n---\n\nold\n', 'human');
   await page.reload();
   await waitForSync(page);
   await readBoardAfterReset(page);
@@ -271,6 +272,7 @@ test('a task written in the earlier Japanese form is read as a body with no cond
   const id = addTask(
     'Old form',
     '## 作業内容\n\n作業。\n\n## 完了条件と確認結果\n\n- [ ] AC-1. 旧形式\n\n## 実行記録\n\n',
+    'human',
   );
   await page.reload();
   await waitForSync(page);
@@ -316,7 +318,7 @@ test('epic reference conditions stay in the Markdown body without a conditions d
   const stored = JSON.parse(rapOk(mainProject, ['epic', 'show', 'PLAN-CHK', '--json']).stdout).epic;
   expect(stored).not.toHaveProperty('acceptance');
   expect(stored.body).toBe(text.trimEnd());
-  const inPlan = addTask('In the checked plan', frontmatter([], 'Work for the plan.'));
+  const inPlan = addTask('In the checked plan', frontmatter([], 'Work for the plan.'), 'human');
   rapOk(mainProject, ['edit', String(inPlan), '--epic', 'PLAN-CHK']);
   await page.reload();
   await waitForSync(page);

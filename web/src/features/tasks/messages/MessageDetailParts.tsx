@@ -99,10 +99,21 @@ export function UrgentNote({ reason }: { reason: string }) {
   );
 }
 
-/** The marks above an opened question: its brainstorm target and the reason it is urgent. */
+/** A notice is shown apart from the decisions: the agent went on without waiting for an answer. */
+export function NoticeNote() {
+  const { t } = useTranslation();
+  return (
+    <p className="message-detail__brainstorm">
+      <Badge variant="outline">{t('messages.type.notice')}</Badge> {t('messages.detail.noticeNote')}
+    </p>
+  );
+}
+
+/** The marks above an opened question: a notice, its brainstorm target, and why it is urgent. */
 export function QuestionMarks({ detail }: { detail: MessageDetail }) {
   return (
     <>
+      {detail.notice && <NoticeNote />}
       {detail.brainstorm && <BrainstormBadge target={detail.brainstorm} />}
       {detail.urgent && <UrgentNote reason={detail.urgent} />}
     </>

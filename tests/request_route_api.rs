@@ -56,6 +56,8 @@ fn fixture(home: &Path) -> String {
                 "--questions-json",
                 &questions,
                 "--no-wait",
+                "--kind",
+                "decision",
                 "--json",
             ],
         );

@@ -30,6 +30,7 @@ pub fn ask(
             AskInput {
                 held: false,
                 urgent: None,
+                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![AskQuestion {
@@ -84,6 +85,7 @@ pub fn ask_choices(
             AskInput {
                 held: false,
                 urgent: None,
+                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![AskQuestion {

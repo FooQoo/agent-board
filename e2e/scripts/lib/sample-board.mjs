@@ -114,10 +114,12 @@ export function seed(home, text) {
   for (const id of [2, 3, 7]) run('mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Start sample work');
   run('state', '2', 'running', '--actor', 'ai', '--reason', 'Build the landing page');
   run('history', 'add', '3', `--reason=${text.workNote}`);
-  run('message', 'ask', '--actor', 'ai', '--task', '3', '--no-wait', '--questions-json', JSON.stringify({
+  run('message', 'ask', '--actor', 'ai', '--task', '3', '--no-wait', '--kind', 'decision', '--questions-json', JSON.stringify({
     questions: [{ body: text.question, choices: text.choices.map((label, i) => ({ id: `option-${i + 1}`, label })) }],
   }));
-  // This is a disposable human-owned sample; AI card #6 completes automatically at server startup.
+  // AI card #6 has every condition checked; its final result lets it complete automatically at server startup.
+  run('result', 'add', '6', '--final', `--summary=${text.workNote}`, '--actor', 'ai');
+  // This is a disposable human-owned sample.
   run('mv', '8', 'done', '--actor', 'human', '--reason', 'Sample mobile review completed');
   const plan = () => `${text.plan}\n\n## ${text === copy.ja ? '参考条件' : 'Reference conditions'}\n\n${text.epicChecks.map((check, i) => `- [${i === 0 ? 'x' : ' '}] ${check}`).join('\n')}\n`;
   run('epic', 'edit', 'LAUNCH', `--document=${plan()}`);
@@ -141,7 +143,7 @@ export function seedProposal(home, text) {
     `--desc=${markdown(text.body, text.checks, 0)}`);
   run('add', proposal.tasks[1], '--assignee', 'human', '--actor', 'ai', '--epic', 'SUPPORT',
     `--desc=${markdown(text.body, text.checks, 0)}`);
-  run('message', 'ask', '--actor', 'ai', '--task', String((first.task ?? first).id), '--no-wait', '--questions-json', JSON.stringify({
+  run('message', 'ask', '--actor', 'ai', '--task', String((first.task ?? first).id), '--no-wait', '--kind', 'decision', '--questions-json', JSON.stringify({
     questions: [{ body: proposal.question, choices: proposal.choices.map((label, i) => ({ id: `channel-${i + 1}`, label })) }],
   }));
   run('message', 'send', '--actor', 'human', `--text=${proposal.request}`);

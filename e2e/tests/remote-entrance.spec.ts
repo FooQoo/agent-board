@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, request as playwrightRequest, test } from '../helpers/fixtures';
-import { rap, askArgs, decisionJson } from '../helpers/rap';
+import { rap, askArgs, decisionJson, defaultAcceptanceBody } from '../helpers/rap';
 import { answerDialog, answerSend, askItem, fillAnswer, messageBand, openAnswer, openMessageList, openQuestionCount, phoneBar, send } from '../helpers/answer';
 import { closeMessages } from '../helpers/answer-flow';
 import {
@@ -203,7 +203,7 @@ test('the phone bar counts the open questions; a question picked in its list is 
   // Ask sits in the middle of the bar.
   await expect(askItem(page)).toBeVisible();
 
-  const id: number = json(['add', 'Alpha band question', `--desc=Asked for the band.`, '--assignee', 'ai', '--actor', 'human']).task.id;
+  const id: number = json(['add', 'Alpha band question', `--desc=${defaultAcceptanceBody}Asked for the band.`, '--assignee', 'ai', '--actor', 'human']).task.id;
   rap('Alpha', ['mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Start'], home);
   const asked = rap('Alpha', askArgs(String(id), decisionJson('Which plan for the band?')), home);
   expect(asked.code, asked.stderr).toBe(0);
@@ -231,7 +231,7 @@ test('the phone bar counts the open questions; a question picked in its list is 
 
 test('an image attached to the task shows in the sheet from the attachment route of the board', async ({ page }) => {
   const json = (args: string[]) => JSON.parse(rap('Alpha', [...args, '--json'], home).stdout);
-  const id: number = json(['add', 'Alpha image question', `--desc=A question with a picture.`, '--assignee', 'ai', '--actor', 'human']).task.id;
+  const id: number = json(['add', 'Alpha image question', `--desc=${defaultAcceptanceBody}A question with a picture.`, '--assignee', 'ai', '--actor', 'human']).task.id;
   rap('Alpha', ['mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Start review'], home);
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgaPj/HwAEggJ/59habAAAAABJRU5ErkJggg==',
@@ -256,7 +256,7 @@ test('an image attached to the task shows in the sheet from the attachment route
 
 test('an image in a history reason shows in the History tab from the attachment route of the board', async ({ page }) => {
   const json = (args: string[]) => JSON.parse(rap('Alpha', [...args, '--json'], home).stdout);
-  const id: number = json(['add', 'Alpha history evidence', `--desc=A task with evidence.`, '--assignee', 'ai', '--actor', 'human']).task.id;
+  const id: number = json(['add', 'Alpha history evidence', `--desc=${defaultAcceptanceBody}A task with evidence.`, '--assignee', 'ai', '--actor', 'human']).task.id;
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgaPj/HwAEggJ/59habAAAAABJRU5ErkJggg==',
     'base64',

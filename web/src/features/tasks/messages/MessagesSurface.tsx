@@ -125,11 +125,13 @@ export function MessagesSurface({
 
   const opened = listed?.type === 'question' || listed?.type === 'request' ? listed : null;
   const choices = detail?.choices ?? [];
+  // "Got it" is the default of a notice, so closing one takes a single press of Send.
+  const chosen = choiceId ?? (detail?.notice ? (detail.recommendedChoiceId ?? null) : null);
   const answering = opened?.type === 'question' && opened.turn === 'human';
   // A chat asking to manage the board is decided with one tap; no note or picture goes with it.
   const approving = answering && detail?.approval != null;
   const sendable =
-    answering && !approving && detail !== null && !busy && canSendAnswer(choices, choiceId, text);
+    answering && !approving && detail !== null && !busy && canSendAnswer(choices, chosen, text);
   const picturesAllowed = import.meta.env.MODE !== 'demo'; // the demo build has nowhere to save them
   const addImages = (files: File[]) => {
     const pictures = files.filter((file) => file.type.startsWith('image/'));
@@ -152,7 +154,7 @@ export function MessagesSurface({
     if (!opened || !sendable) return;
     const answer = {
       questionId: opened.id,
-      ...(choiceId !== null ? { choiceId } : {}),
+      ...(chosen !== null ? { choiceId: chosen } : {}),
       ...(text.trim() !== '' ? { text } : {}),
     };
     return settle(() => writes.answer([answer], images.attachments), failureKey);
@@ -172,7 +174,7 @@ export function MessagesSurface({
     );
 
   const view = answerView({
-    choiceId,
+    choiceId: chosen,
     text,
     busy,
     sendable: sendable === true,
@@ -188,7 +190,10 @@ export function MessagesSurface({
   // The way back is at the top of the body on the PC, and in a phone sheet's footer.
   const phoneBack = kind === 'sheet' && fromList && opened !== null;
   const back = fromList && kind === 'dialog' ? <BackButton onBack={() => show(null)} /> : null;
-  const blocks = opened && opened.tasks.length > 0 && <BlocksNote tasks={opened.tasks} />;
+  // A notice holds nothing back, so it does not say the cards stay blocked.
+  const blocks = opened && !opened.notice && opened.tasks.length > 0 && (
+    <BlocksNote tasks={opened.tasks} />
+  );
 
   let body: React.ReactNode;
   if (opened === null) {

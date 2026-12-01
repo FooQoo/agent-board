@@ -64,11 +64,20 @@ impl Events<'_> {
 
     pub(super) fn registered(&mut self, questions: &[Question], resumed: bool) {
         let ids = ids_of(questions);
-        let listed: Vec<Value> = ids.iter().map(|id| json!({"id": id})).collect();
+        let listed: Vec<Value> = questions
+            .iter()
+            .map(|q| json!({"id": q.id, "kind": q.kind.as_str()}))
+            .collect();
         let count = ids.len();
         let noun = if count == 1 { "question" } else { "questions" };
         let human = if resumed {
             format!("Waiting again for {}.", ids.join(", "))
+        } else if questions.iter().all(|q| q.is_notice()) {
+            let noun = if count == 1 { "notice" } else { "notices" };
+            format!(
+                "Posted {count} {noun}: {}. They need no answer; keep working.",
+                ids.join(", ")
+            )
         } else {
             format!("Asked {count} {noun}: {}.", ids.join(", "))
         };

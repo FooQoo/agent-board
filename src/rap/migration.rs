@@ -338,6 +338,7 @@ mod tests {
                     brainstorm: None,
                     held: false,
                     urgent: None,
+                    kind: crate::file_store::qa::QuestionKind::Decision,
                     questions: vec![AskQuestion {
                         body: "Ship now?".into(),
                         choices: vec![],

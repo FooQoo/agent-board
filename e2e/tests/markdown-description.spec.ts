@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Page } from '../helpers/fixtures';
-import { rapOk, mainOrigin, mainProject, nextTaskId, resetBoard } from '../helpers/rap';
+import { rapOk, mainOrigin, mainProject, nextTaskId, resetBoard, defaultAcceptanceBody } from '../helpers/rap';
 import { startImageServer, type ImageServer } from '../helpers/imageServer';
 import { longMarkdown } from '../helpers/markdown';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';
@@ -31,7 +31,7 @@ const body = (page: Page) => details(page).getByRole('tabpanel');
 async function addLongTask(title = 'Long markdown'): Promise<number> {
   const id = nextTaskId(mainProject);
   const file = path.join(work, 'long.md');
-  writeFileSync(file, longMarkdown(images.origin));
+  writeFileSync(file, `${defaultAcceptanceBody}${longMarkdown(images.origin)}`);
   rapOk(mainProject, ['add', title, '--desc-file', file]);
   return id;
 }

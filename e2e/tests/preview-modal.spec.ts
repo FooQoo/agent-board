@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
-import { rap, rapOk, mainProject, nextTaskId, resetBoard, taskBody, workspace } from '../helpers/rap';
+import { rap, rapOk, defaultAcceptanceBody, mainProject, nextTaskId, resetBoard, taskBody, workspace } from '../helpers/rap';
 import { archiveTask, putDraft } from '../helpers/drafts';
 import { readBoardAfterReset, waitForSync, openHeaderItem } from '../helpers/ui';
 
@@ -17,7 +17,7 @@ const titleField = (dialog: Locator) => dialog.getByRole('textbox', { name: 'Tit
 const saveButton = (dialog: Locator) => dialog.getByRole('button', { name: 'Save', exact: true });
 
 const LOCKED = "You have unsaved changes. Agents can't change this task until you save.";
-const BODY = taskBody('## Work\n\nOriginal text.\n\n## Notes\n\nKept.');
+const BODY = defaultAcceptanceBody + taskBody('## Work\n\nOriginal text.\n\n## Notes\n\nKept.');
 
 interface ShownTask {
   id: number;

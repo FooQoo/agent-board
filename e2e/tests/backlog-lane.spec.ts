@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../helpers/fixtures";
-import { rapOk, listTasks, mainProject, nextTaskId, resetBoard } from "../helpers/rap";
+import { rapOk, listTasks, mainProject, nextTaskId, resetBoard, defaultAcceptanceBody } from "../helpers/rap";
 import { resetPreferences, setPreferences } from "../helpers/preferences";
 
 // #634: the Backlog lane and the send-to-Todo operation, from the PC board and from the phone screen.
@@ -15,11 +15,11 @@ function seedBacklog() {
 	const first = nextTaskId(mainProject);
 	const ids = [first, first + 1, first + 2];
 	for (const [index, id] of ids.entries()) {
-		rapOk(mainProject, ["add", `Backlog plan ${index + 1}`, "--assignee", "ai", "--actor", "ai", "--backlog"]);
+		rapOk(mainProject, ["add", `Backlog plan ${index + 1}`, `--desc=${defaultAcceptanceBody}`, "--assignee", "ai", "--actor", "ai", "--backlog"]);
 		expect(laneOf(id)).toBe("backlog");
 	}
 	rapOk(mainProject, [
-		"message", "ask", "--actor", "ai", "--no-wait", "--task", String(ids[1]), "--questions-json",
+		"message", "ask", "--actor", "ai", "--no-wait", "--kind", "decision", "--task", String(ids[1]), "--questions-json",
 		JSON.stringify({ questions: [{ body: "Which release name should the plan use?" }] }),
 	]);
 	return ids;

@@ -216,7 +216,7 @@ pub fn project(shared: &Path, snapshot: &ProjectSnapshot) -> Projection {
     let questions: Vec<QuestionSummary> = snapshot
         .questions
         .iter()
-        .filter(|q| q.status == QuestionStatus::Open)
+        .filter(|q| q.status == QuestionStatus::Open && !q.notice)
         .map(question_summary)
         .collect();
     // Every message counts, so a reply or a withdrawal is a change of the QA.

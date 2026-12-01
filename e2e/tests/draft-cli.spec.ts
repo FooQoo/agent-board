@@ -17,6 +17,7 @@ import {
   removeHome,
   resetBoard,
   taskBody,
+  defaultAcceptanceBody,
   workspace,
   type CliResult,
   type TaskJson,
@@ -124,7 +125,8 @@ test('a draft is read-only for edit, mv, and state, and everything else still wo
   expect(show(13).draft).toBeNull();
   expect(rapOk(mainProject, ['edit', '13', '--title', 'Changed by an agent']).code).toBe(0);
   rapOk(mainProject, ['state', '13', 'running', '--actor', 'ai', '--reason', 'Resuming.']);
-  rapOk(mainProject, ['mv', '13', 'done', '--actor', 'ai', '--reason', 'Finished.']);
+  // Card #13 has an open condition, which only a person's move may pass over.
+  rapOk(mainProject, ['mv', '13', 'done', '--actor', 'human', '--reason', 'Finished.']);
   expect(show(13)).toMatchObject({ title: 'Changed by an agent', taskStatus: 'done' });
 });
 
@@ -133,6 +135,7 @@ test('a plan in the Backlog takes AI edits and history but not a move to Doing o
   rapOk(mainProject, [
     'add',
     'Proposed by the AI',
+    `--desc=${defaultAcceptanceBody}`,
     '--assignee',
     'ai',
     '--actor',
@@ -170,7 +173,7 @@ test('a plan in the Backlog takes AI edits and history but not a move to Doing o
 
   // A person can send a Backlog card to Todo too.
   const other = nextTaskId(mainProject);
-  rapOk(mainProject, ['add', 'Proposed later', '--assignee', 'ai', '--actor', 'ai', '--backlog']);
+  rapOk(mainProject, ['add', 'Proposed later', `--desc=${defaultAcceptanceBody}`, '--assignee', 'ai', '--actor', 'ai', '--backlog']);
   rapOk(mainProject, ['mv', String(other), 'todo', '--actor', 'human']);
   expect(show(other).taskStatus).toBe('todo');
 });
@@ -216,9 +219,9 @@ test('a body of exactly 50,000 characters is accepted for add, edit, and --desc 
   writeFileSync(overFile, over);
 
   const id = nextTaskId(mainProject);
-  rapOk(mainProject, ['add', 'Exact limit', '--desc-file', exactFile]);
+  rapOk(mainProject, ['add', 'Exact limit', '--desc-file', exactFile, '--assignee', 'human']);
   expect([...show(id).body].length).toBe(50_000);
-  const stdin = spawnSync(rapBinary(), ['--project', mainProject, 'add', 'From stdin', '--desc', '-', '--assignee', 'ai', '--actor', 'human'], {
+  const stdin = spawnSync(rapBinary(), ['--project', mainProject, 'add', 'From stdin', '--desc', '-', '--assignee', 'human', '--actor', 'human'], {
     env: { ...process.env, RAP_HOME: mainHome(), TZ: 'UTC' },
     input: exact,
     encoding: 'utf8',
@@ -229,7 +232,7 @@ test('a body of exactly 50,000 characters is accepted for add, edit, and --desc 
   // One more is refused with the count and the limit, and nothing is stored.
   const before = board();
   for (const args of [
-    ['add', 'Too long', '--desc-file', overFile],
+    ['add', 'Too long', '--desc-file', overFile, '--assignee', 'human'],
     ['edit', String(id), '--desc-file', overFile],
   ]) {
     const result = rap(mainProject, args);
@@ -279,7 +282,7 @@ test('a backup is a copy of the project folder; copying it back brings a draft b
 test('the hook hands over active progress metadata without task bodies, even when bodies are large', async () => {
   const body = taskBody(`## Section\n${'あいうえお'.repeat(8_000)}`);
   const bodyFile = path.join(work, 'hook.md');
-  writeFileSync(bodyFile, body);
+  writeFileSync(bodyFile, `${defaultAcceptanceBody}${body}`);
   const id = nextTaskId(mainProject);
   rapOk(mainProject, ['add', 'Long hook task', '--desc-file', bodyFile]);
 
@@ -306,7 +309,7 @@ test('the hook hands over active progress metadata without task bodies, even whe
 
   // Large task bodies do not inflate the progress context or cause the hook to truncate it.
   const huge = path.join(work, 'huge.md');
-  writeFileSync(huge, bodyOfLength(49_000));
+  writeFileSync(huge, `${defaultAcceptanceBody}${bodyOfLength(49_000)}`);
   rapOk(mainProject, ['add', 'Huge one', '--desc-file', huge]);
   rapOk(mainProject, ['add', 'Huge two', '--desc-file', huge]);
   const over = hook();

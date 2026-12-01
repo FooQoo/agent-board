@@ -6,6 +6,7 @@ import {
   rapOk,
   connectFixtureAgent,
   createEmptyProject,
+  defaultAcceptanceBody,
   makeHome,
   projectId,
   removeHome,
@@ -28,7 +29,7 @@ const laneOf = (project: string, id: number) =>
   (JSON.parse(cli(project, 'show', String(id), '--json').stdout) as { task: { taskStatus: string } }).task.taskStatus;
 
 function addTask(project: string, title: string, ...flags: string[]): number {
-  const added = JSON.parse(cli(project, 'add', title, '--assignee', 'ai', '--actor', 'ai', '--json', ...flags).stdout);
+  const added = JSON.parse(cli(project, 'add', title, '--assignee', 'ai', '--actor', 'ai', '--json', `--desc=${defaultAcceptanceBody}`, ...flags).stdout);
   return added.task.id as number;
 }
 

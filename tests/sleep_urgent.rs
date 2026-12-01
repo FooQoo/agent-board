@@ -24,6 +24,8 @@ fn ask_args<'a>(questions: &'a str, extra: &[&'a str]) -> Vec<&'a str> {
         "--task",
         "1",
         "--no-wait",
+        "--kind",
+        "decision",
         "--questions-json",
         questions,
     ];

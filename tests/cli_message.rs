@@ -76,13 +76,18 @@ fn ask(home: &Path) {
             "--questions-json",
             TWO,
             "--no-wait",
+            "--kind",
+            "decision",
             "--json",
         ],
     );
     assert_eq!(code, 0, "{err}");
     let first: Value = serde_json::from_str(out.lines().next().unwrap()).unwrap();
     assert_eq!(first["type"], "registered");
-    assert_eq!(first["questions"], json!([{"id": "Q-1"}, {"id": "Q-2"}]));
+    assert_eq!(
+        first["questions"],
+        json!([{"id": "Q-1", "kind": "decision"}, {"id": "Q-2", "kind": "decision"}])
+    );
     assert_eq!(first["resumed"], false);
 }
 
@@ -121,7 +126,16 @@ fn one_ask_makes_one_message_for_each_question() {
     assert_ne!(code, 0);
     let (code, _, _) = msg(
         home.path(),
-        &["ask", "--actor", "ai", "--request-json", TWO, "--no-wait"],
+        &[
+            "ask",
+            "--actor",
+            "ai",
+            "--request-json",
+            TWO,
+            "--no-wait",
+            "--kind",
+            "decision",
+        ],
     );
     assert_ne!(code, 0);
     // A person cannot ask.
@@ -137,6 +151,8 @@ fn one_ask_makes_one_message_for_each_question() {
             "--questions-json",
             TWO,
             "--no-wait",
+            "--kind",
+            "decision",
         ],
     );
     assert_eq!((code, error.as_str()), (1, "ai_only"));
@@ -530,7 +546,16 @@ fn link_and_unlink_change_what_a_task_waits_for() {
     demo_project(home.path());
     let (code, _, err) = msg(
         home.path(),
-        &["ask", "--actor", "ai", "--questions-json", TWO, "--no-wait"],
+        &[
+            "ask",
+            "--actor",
+            "ai",
+            "--questions-json",
+            TWO,
+            "--no-wait",
+            "--kind",
+            "decision",
+        ],
     );
     assert_eq!(code, 0, "{err}");
     let task =
@@ -586,6 +611,8 @@ fn a_question_carries_images_stored_under_its_own_folder() {
             "--questions-json",
             &questions,
             "--no-wait",
+            "--kind",
+            "decision",
             "--json",
         ],
     );
@@ -634,6 +661,8 @@ fn a_question_refuses_images_that_are_not_pictures_and_registers_nothing() {
                 "--questions-json",
                 &questions,
                 "--no-wait",
+                "--kind",
+                "decision",
             ],
         );
         assert_ne!(code, 0, "{file:?}");
@@ -649,6 +678,8 @@ fn a_question_refuses_images_that_are_not_pictures_and_registers_nothing() {
             "--questions-json",
             &missing,
             "--no-wait",
+            "--kind",
+            "decision",
         ],
     );
     assert_ne!(code, 0);
@@ -680,6 +711,8 @@ fn a_question_refuses_too_many_or_duplicate_images() {
                 "--questions-json",
                 &questions,
                 "--no-wait",
+                "--kind",
+                "decision",
             ],
         );
         assert_ne!(code, 0);

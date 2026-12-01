@@ -350,7 +350,12 @@ function taskFilesFor(item: FixtureTask, question?: string): { task: Record<stri
     assignmentGeneration: 1,
     runConnectionId: null,
   };
-  return { task: taskJson, markdown: taskMarkdown(item.description, history, question ? [question] : []) };
+  // An AI card in Todo or Doing needs an acceptance condition, so a fixture card that gives none gets one.
+  const needsCondition = item.assignee === 'ai' && (item.taskStatus === 'todo' || item.taskStatus === 'doing');
+  const description = needsCondition && !item.description.trimStart().startsWith('---')
+    ? `${defaultAcceptanceBody}${item.description}`
+    : item.description;
+  return { task: taskJson, markdown: taskMarkdown(description, history, question ? [question] : []) };
 }
 
 /** `qa/Q-<n>/QA.md` with one open question for a fixture card that awaits an answer: frontmatter, then the Markdown body. */
@@ -497,12 +502,47 @@ export function resetAlphaBeta(home: string, serveUrl?: string): void {
   restoreProject('Beta', betaFixture, home, serveUrl);
 }
 
+/** The TASK.md text of a card with one open acceptance condition and nothing else. */
+export const defaultAcceptanceBody =
+  '---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n';
+
+/** The text with one open acceptance condition added when its front matter has no `acceptance` key. */
+export function withDefaultCondition(text: string): string {
+  const frontmatter = text.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
+  if (!frontmatter) return `${defaultAcceptanceBody}${text}`;
+  if (/^acceptance:/m.test(frontmatter[1])) return text;
+  const condition = defaultAcceptanceBody.replace(/^---\n/, '').replace(/---\n$/, '');
+  return `---\n${condition}${text.slice(4)}`;
+}
+
 function withTestDefaults(args: string[]): string[] {
   const result = [...args];
   const command = result[0];
   // A card the tests add is the person's own, so it is not an AI draft and can move at once.
   if (command === 'add' && !result.includes('--assignee')) result.push('--assignee', 'ai');
   if (command === 'add' && !result.includes('--actor')) result.push('--actor', 'human');
+  // An AI card straight in Todo needs an acceptance condition, so a card added without a
+  // description gets the smallest valid one. A Backlog card and a person's card need none.
+  const hasDescription = result.some(
+    (arg) => arg === '--desc' || arg === '--desc-file' || arg.startsWith('--desc='),
+  );
+  const forPerson = result.some((arg, index) => arg === '--assignee' && result[index + 1] === 'human');
+  const needsCondition = command === 'add' && !forPerson && !result.includes('--backlog');
+  if (needsCondition && !hasDescription) {
+    result.push(`--desc=${defaultAcceptanceBody}`);
+  } else if (needsCondition) {
+    // A description given inline that states no conditions of its own keeps its text and gains one condition.
+    const index = result.findIndex((arg) => arg === '--desc' || arg.startsWith('--desc='));
+    if (index >= 0) {
+      const inline = result[index].startsWith('--desc=');
+      const value = inline ? result[index].slice('--desc='.length) : result[index + 1];
+      if (value !== undefined && value !== '-') {
+        const withCondition = withDefaultCondition(value);
+        if (inline) result[index] = `--desc=${withCondition}`;
+        else result[index + 1] = withCondition;
+      }
+    }
+  }
   if ((command === 'mv' || command === 'state') && !result.includes('--actor')) {
     result.push('--actor', command === 'state' ? 'ai' : 'human');
   }
@@ -642,5 +682,5 @@ export function questionJson(question: string, choices: { id: string; label: str
 
 /** `message ask` arguments that make task `id` wait on one question without waiting for its answer. */
 export function askArgs(id: number | string, request: string): string[] {
-  return ['message', 'ask', '--actor', 'ai', '--task', String(id), '--no-wait', '--questions-json', request];
+  return ['message', 'ask', '--actor', 'ai', '--task', String(id), '--no-wait', '--kind', 'decision', '--questions-json', request];
 }

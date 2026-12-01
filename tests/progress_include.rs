@@ -119,6 +119,8 @@ fn board() -> Board {
         "--questions-json",
         r#"{"questions":[{"body":"Proceed?","choices":[{"id":"y","label":"Yes"},{"id":"n","label":"No"}]}]}"#,
         "--no-wait",
+        "--kind",
+        "decision",
     ]);
     for id in [first, second, closed, stray] {
         agent_write(&[

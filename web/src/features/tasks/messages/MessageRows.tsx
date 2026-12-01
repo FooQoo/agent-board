@@ -29,6 +29,8 @@ function StateBadge({ message }: { message: Message }) {
   const { t } = useTranslation();
   // A request that names no card shows what its planning session is doing, not that it waits.
   if (message.plan) return <PlanBadge plan={message.plan} />;
+  // A notice waits for nobody: it is marked, not counted as unanswered.
+  if (message.notice) return <Badge variant="outline">{t('messages.type.notice')}</Badge>;
   if (message.turn === 'human')
     return <Badge variant="pending">{t('messages.state.unanswered')}</Badge>;
   return (
@@ -58,12 +60,15 @@ function MessageRow({ message, onOpen }: { message: Message; onOpen: () => void 
         </span>
         <span className="message-row__main">
           <span className="message-row__meta">
-            <span>{t(`messages.type.${message.type}`)}</span>
+            <span>
+              {t(message.notice ? 'messages.type.notice' : `messages.type.${message.type}`)}
+            </span>
             <span>
               {message.to === 'human' ? t('messages.list.toYou') : t('messages.list.toAi')}
             </span>
             <span className="message-row__id">{message.id}</span>
             <span>{formatShort(message.createdAt)}</span>
+            {message.notice && <span>{t('messages.state.noticeNote')}</span>}
           </span>
           <span className="message-row__title">{message.title}</span>
         </span>

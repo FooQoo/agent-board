@@ -96,6 +96,8 @@ pub struct QuestionView {
     pub brainstorm: Option<crate::mode::Target>,
     /// The reason the question was asked with `--urgent`, or null for an ordinary question.
     pub urgent: Option<String>,
+    /// A notice: the work goes on without an answer, and no card waits on it.
+    pub notice: bool,
     /// Set for the request of a chat to become an orchestrator: what the person decides on. The
     /// connection secret and the process details stay out of it.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -139,6 +141,7 @@ impl QuestionView {
             recommended_choice_id: question.recommended.clone(),
             brainstorm: question.brainstorm.clone(),
             urgent: question.urgent.clone(),
+            notice: question.is_notice(),
             approval: question.approval.as_ref().map(|a| ApprovalView {
                 tool: a.tool.clone(),
                 working_folder: a.working_folder.clone(),

@@ -95,6 +95,7 @@ impl Fx {
                 AskInput {
                     held: false,
                     urgent: None,
+                    kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
                     actor: Actor::Ai,
                     brainstorm: None,
                     questions: vec![AskQuestion {
@@ -298,6 +299,8 @@ fn the_cli_and_the_api_name_the_unanswered_questions_and_the_summary_lists_messa
             "--questions-json",
             r#"{"questions":[{"body":"Which?"}]}"#,
             "--no-wait",
+            "--kind",
+            "decision",
             "--json",
         ],
     );

@@ -44,6 +44,8 @@ fn ask(home: &Path) {
             "--questions-json",
             &json,
             "--no-wait",
+            "--kind",
+            "decision",
         ],
     );
     assert_eq!(code, 0, "{err}");

@@ -677,6 +677,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
                 brainstorm: None,
                 held: false,
                 urgent: None,
+                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
                 questions: vec![AskQuestion {
                     body: "Which approach?".into(),
                     choices: Vec::new(),

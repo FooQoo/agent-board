@@ -3,7 +3,7 @@ import { openHeaderItem, openHeaderMenu, readBoardAfterReset, waitForDrop } from
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page, type TestInfo } from '../helpers/fixtures';
-import { rapOk, listTasks, mainProject, nextTaskId, resetBoard, taskBody, askArgs, decisionJson } from '../helpers/rap';
+import { rapOk, listTasks, defaultAcceptanceBody, mainProject, nextTaskId, resetBoard, taskBody, askArgs, decisionJson } from '../helpers/rap';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { closeMessages } from '../helpers/answer-flow';
 import { messageList, answerButton, fillAnswer, openAnswer, pressSend, send, sendAnswer } from '../helpers/answer';
@@ -651,7 +651,7 @@ test('create, move with a reason, answer, archive, and live updates work with a 
   });
 
   // A task added from the CLI appears on the board.
-  rapOk(mainProject, ['add', 'Review the themes', '--assignee', 'ai', '--actor', 'human', `--desc=${taskBody('Check all 24 themes.')}`]);
+  rapOk(mainProject, ['add', 'Review the themes', '--assignee', 'ai', '--actor', 'human', `--desc=${defaultAcceptanceBody}${taskBody('Check all 24 themes.')}`]);
   const created = lane(page, 'Todo').getByRole('button', { name: new RegExp(`^#${fresh} AI Review the themes \\d\\d\\/\\d\\d \\d\\d:\\d\\d$`) });
   await expect(created).toBeVisible();
   await expect(lane(page, 'Todo').getByText('4', { exact: true })).toBeVisible();
@@ -695,7 +695,7 @@ test('create, move with a reason, answer, archive, and live updates work with a 
   expect(listTasks(mainProject).map(({ id }) => id)).not.toContain(fresh);
 
   // Changes made outside the page arrive without a reload (server-sent events).
-  rapOk(mainProject, ['add', 'Added by the CLI', `--desc=Live`]);
+  rapOk(mainProject, ['add', 'Added by the CLI', `--desc=${defaultAcceptanceBody}Live`]);
   await expect(lane(page, 'Todo').getByRole('button', { name: new RegExp(`^#${fresh + 1} AI Added by the CLI `) })).toBeVisible();
   rapOk(mainProject, ['mv', String(fresh + 1), 'doing']);
   await expect(lane(page, 'Doing').getByRole('button', { name: new RegExp(`^#${fresh + 1} AI Idle Added by the CLI `) })).toBeVisible();

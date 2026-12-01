@@ -3,9 +3,12 @@
 use super::cases::{ASK, Case, case};
 use super::test_support::{Scenario, call, write_call};
 
-const ASK_NO_WAIT: &str = "rap message ask --actor ai --no-wait --questions-json '{}'";
+const ASK_NO_WAIT: &str =
+    "rap message ask --actor ai --no-wait --kind decision --questions-json '{}'";
+const ASK_NOTICE: &str = "rap message ask --actor ai --no-wait --questions-json '{}'";
 const ASK_IMAGE: &str = "rap message ask --actor ai --questions-json '{\"images\":[\"att-1\"]}'";
-const CODEX_ASK: &str = "{\"cmd\":\"rap message ask --actor ai --no-wait --questions-json '{}'\"}";
+const CODEX_ASK: &str =
+    "{\"cmd\":\"rap message ask --actor ai --no-wait --kind decision --questions-json '{}'\"}";
 
 fn turn(message: &'static str, calls: Vec<super::Call>) -> Scenario {
     Scenario::turn(message, calls, None)
@@ -101,6 +104,12 @@ pub fn all() -> Vec<Case> {
                 "Q-3 asked.",
                 vec![call(ASK_NO_WAIT), call("rap message wait Q-3")],
             ),
+        ),
+        case(
+            "question-wait",
+            "a plain --no-wait is a notice and needs no wait",
+            false,
+            turn("Q-3 posted.", vec![call(ASK_NOTICE)]),
         ),
         case(
             "question-wait",

@@ -83,6 +83,8 @@ fn rap_requires_assignee_actor_and_reason_and_records_the_exchange() {
             "--questions-json",
             &common::decision_json("Need input"),
             "--no-wait",
+            "--kind",
+            "decision",
             "--json",
         ],
     )

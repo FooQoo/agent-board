@@ -42,7 +42,7 @@ for (const size of [
       });
       const id = listTasks(mainProject).find((task) => task.taskStatus === 'doing' && task.assignee === 'ai')!.id;
       rapOk(mainProject, [
-        'message', 'ask', '--actor', 'ai', '--no-wait', '--task', String(id), '--questions-json',
+        'message', 'ask', '--actor', 'ai', '--no-wait', '--kind', 'decision', '--task', String(id), '--questions-json',
         JSON.stringify({ questions: [{ body: question, choices: [{ id: 'a', label: 'メールとパスワードだけ' }, { id: 'b', label: '外部アカウントも足す' }] }] }),
       ]);
       await page.goto('/');

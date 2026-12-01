@@ -184,6 +184,7 @@ mod tests {
             urgent: Some(URGENT_REASON.into()),
             brainstorm: None,
             approval: Some(approval),
+            kind: Default::default(),
         }
     }
 

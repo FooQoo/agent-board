@@ -30,6 +30,16 @@ pub(super) fn asked_text(question: &Question, body: &str, options: &str) -> (Str
             ),
             format!("緊急の質問をしました（{}）。理由: {reason}", question.id),
         ),
+        None if question.is_notice() => (
+            format!(
+                "Posted a notice ({}); work goes on without an answer:",
+                question.id
+            ),
+            format!(
+                "通知を出しました（{}）。答えなくても作業は進みます:",
+                question.id
+            ),
+        ),
         None => (
             format!("Asked a question ({}):", question.id),
             format!("質問しました（{}）:", question.id),

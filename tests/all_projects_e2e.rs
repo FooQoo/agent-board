@@ -214,6 +214,8 @@ fn state(home: &Path, project: &str, id: &str, run_state: &str, reason: &str) {
                 "--questions-json",
                 &common::decision_json(reason),
                 "--no-wait",
+                "--kind",
+                "decision",
             ],
         ));
     } else {

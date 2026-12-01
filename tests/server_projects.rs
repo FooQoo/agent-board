@@ -47,6 +47,28 @@ const BODY: &str = "## 作業内容\n\nDetails\n\n## 完了条件と確認結果
 const ACCEPTANCE: &str =
     "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\n";
 
+/// Record a final result on a card: an AI card completes only when its final result is saved and
+/// every condition is met.
+fn record_final(store: &FileStore, project: &ProjectId, id: i64) {
+    store
+        .add_result(
+            project,
+            id,
+            remote_agent_project::file_store::ResultInput {
+                kind: remote_agent_project::domain::ResultKind::Final,
+                title: None,
+                summary: "The work is finished.".into(),
+                link: None,
+                images: Vec::new(),
+                key: None,
+                published: None,
+                plan: None,
+            },
+            t(2),
+        )
+        .unwrap();
+}
+
 /// A TASK.md body with `text` in its work section, which the file store accepts.
 fn body_with(text: &str) -> String {
     format!(
@@ -402,6 +424,9 @@ fn serve_reconciles_existing_completed_tasks_and_rechecks_external_task_edits() 
     store
         .move_work_task(&project, pending_task.id, Column::Doing, ctx("Start"), t(2))
         .unwrap();
+    for id in [existing.id, edited.id, pending_task.id] {
+        record_final(&store, &project, id);
+    }
     let request = qa::ask_choices(
         &store,
         &project,
@@ -432,7 +457,7 @@ fn serve_reconciles_existing_completed_tasks_and_rechecks_external_task_edits() 
         existing.id
     ));
     assert_eq!(detail.status, 200, "{}", detail.body);
-    assert_eq!(detail_lines::history(&detail.body).len(), 2);
+    assert_eq!(detail_lines::history(&detail.body).len(), 3);
 
     replace_task_body_preserving_history(&task_path(edited.id), complete);
     let notified = server.request("POST", "/api/notify", None, &[], None);
@@ -457,7 +482,7 @@ fn serve_reconciles_existing_completed_tasks_and_rechecks_external_task_edits() 
         edited.id
     ));
     assert_eq!(detail.status, 200, "{}", detail.body);
-    assert_eq!(detail_lines::history(&detail.body).len(), 2);
+    assert_eq!(detail_lines::history(&detail.body).len(), 3);
 
     let pending_path = task_path(pending_task.id);
     let pending_markdown = std::fs::read_to_string(&pending_path).unwrap();

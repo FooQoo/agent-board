@@ -254,6 +254,8 @@ fn an_answer_names_a_choice_or_a_note_and_an_unknown_choice_is_422() {
             "--questions-json",
             &std::fs::read_to_string(request_file).unwrap(),
             "--no-wait",
+            "--kind",
+            "decision",
         ],
     );
     assert_eq!(code, 0, "{err}");

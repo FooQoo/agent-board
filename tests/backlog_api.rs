@@ -120,6 +120,8 @@ fn mv_to_todo_warns_about_an_open_question_until_the_person_forces_it() {
             "message",
             "ask",
             "--no-wait",
+            "--kind",
+            "decision",
             "--actor",
             "ai",
             "--task",
@@ -223,6 +225,8 @@ fn the_api_sends_a_card_and_the_cards_of_an_epic_with_the_warning_for_open_quest
             "--questions-json",
             r#"{"questions":[{"body":"Which?"}]}"#,
             "--no-wait",
+            "--kind",
+            "decision",
             "--json",
         ],
     );

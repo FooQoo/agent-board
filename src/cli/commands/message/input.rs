@@ -5,9 +5,11 @@ use std::path::PathBuf;
 
 use serde::Deserialize;
 
+use crate::cli::args::QuestionKindArg;
 use crate::domain::Actor;
 use crate::error::{CliError, FileAction};
 use crate::file_store::model::Choice;
+use crate::file_store::qa::QuestionKind;
 use crate::file_store::{AskInput, AskQuestion, RequestImage};
 
 /// The default wait, in seconds.
@@ -82,6 +84,7 @@ pub(super) fn ask_input(value: &str, actor: Actor, tasks: &[i64]) -> Result<AskI
     Ok(AskInput {
         held: false,
         urgent: None,
+        kind: QuestionKind::Decision,
         actor,
         brainstorm: None,
         tasks: tasks.to_vec(),
@@ -103,6 +106,22 @@ pub(super) fn ask_input(value: &str, actor: Actor, tasks: &[i64]) -> Result<AskI
             })
             .collect::<Result<Vec<_>, CliError>>()?,
     })
+}
+
+/// `--kind`: a plain `--no-wait` posts a notice, a waiting ask is a decision, and
+/// `--no-wait --kind decision` asks now and waits later. A notice is never waited for.
+pub(super) fn question_kind(
+    kind: Option<QuestionKindArg>,
+    no_wait: bool,
+) -> Result<QuestionKind, CliError> {
+    match (kind, no_wait) {
+        (Some(QuestionKindArg::Notice), false) => Err(CliError::InvalidValue {
+            field: "kind".into(),
+            reason: "A notice is never waited for; add --no-wait.".into(),
+        }),
+        (Some(QuestionKindArg::Notice) | None, true) => Ok(QuestionKind::Notice),
+        (Some(QuestionKindArg::Decision), _) | (None, false) => Ok(QuestionKind::Decision),
+    }
 }
 
 /// `--urgent` and `--reason` go together: the reason is what the person reads.
@@ -144,6 +163,18 @@ pub(super) fn timeout(value: Option<&str>) -> Result<Option<u64>, CliError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn no_wait_posts_a_notice_unless_a_decision_is_asked_for() {
+        assert_eq!(question_kind(None, true).unwrap(), QuestionKind::Notice);
+        assert_eq!(question_kind(None, false).unwrap(), QuestionKind::Decision);
+        let decision = Some(QuestionKindArg::Decision);
+        assert_eq!(
+            question_kind(decision, true).unwrap(),
+            QuestionKind::Decision
+        );
+        assert!(question_kind(Some(QuestionKindArg::Notice), false).is_err());
+    }
 
     #[test]
     fn timeout_takes_seconds_or_none() {

@@ -269,6 +269,7 @@ fn the_conversion_runs_once_and_a_write_triggers_it_too() {
             remote_agent_project::file_store::AskInput {
                 held: false,
                 urgent: None,
+                kind: remote_agent_project::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
                 brainstorm: None,
                 questions: vec![remote_agent_project::file_store::AskQuestion {

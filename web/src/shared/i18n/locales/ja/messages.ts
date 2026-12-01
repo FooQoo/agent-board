@@ -29,11 +29,12 @@ export const messagesJa = {
       versionUnknown: '成果',
       dismissFailed: 'サマリーを削除できませんでした。もう一度お試しください。',
     },
-    type: { question: '質問', request: '依頼' },
+    type: { question: '質問', request: '依頼', notice: '通知' },
     state: {
       unanswered: '未回答',
       answerWaitingPickup: '回答済み・AI の受け取り待ち',
       waitingPickup: '受け取り待ち',
+      noticeNote: '答えなくても作業は進んでいます',
     },
     plan: {
       label: 'この依頼の計画',
@@ -63,6 +64,7 @@ export const messagesJa = {
     detail: {
       back: '一覧へ戻る',
       urgent: '緊急',
+      noticeNote: '答えなくても作業は進んでいます',
       blocks: '返事があるまで {{tasks}} は止まります',
       answerNote: 'AI があなたの回答を受け取ると、この質問は一覧から消えます。',
       yourAnswer: 'あなたの回答',

@@ -6,6 +6,7 @@ use super::super::{
     HistoryKind, Transition, ensure_ai_task_not_done, lock_project, save_project, stamp,
     transition_event,
 };
+use super::ask_kind::choices_for;
 use super::ask_text::{asked_text, urgent_reason};
 use super::history_images::qualify_attachment_refs;
 use super::send::{RequestImage, checked_images, stage_images};
@@ -16,7 +17,9 @@ use crate::file_store::FileStore;
 use crate::file_store::frontmatter::compose_questions;
 use crate::file_store::history::{ParseMode, parse_task};
 use crate::file_store::model::{Choice, HistoryRecord};
-use crate::file_store::qa::{self, MAX_QUESTIONS, Message, Question, question_defect};
+use crate::file_store::qa::{
+    self, MAX_QUESTIONS, Message, Question, QuestionKind, question_defect,
+};
 use crate::file_store::transaction::save_batch_locked;
 use crate::file_store::{io, layout, reader, validate};
 
@@ -47,6 +50,9 @@ pub struct AskInput {
     /// `message ask --urgent --reason`: the reason the question must reach the person even in
     /// sleep mode. The question is stored with it and shown with a mark.
     pub urgent: Option<String>,
+    /// Whether the questions wait for an answer (`Decision`) or only tell the person what the
+    /// agent decided and went on with (`Notice`). A notice pauses no task.
+    pub kind: QuestionKind,
     pub questions: Vec<AskQuestion>,
     /// Tasks that wait on every question.
     pub tasks: Vec<i64>,
@@ -74,17 +80,17 @@ fn normalize(input: &AskInput) -> Result<Vec<Question>, CliError> {
         let mut tasks: Vec<i64> = input.tasks.iter().chain(&asked.tasks).copied().collect();
         tasks.sort_unstable();
         tasks.dedup();
-        let choices = if asked.choices.is_empty() {
-            Vec::new()
-        } else {
-            validate::normalize_choices(asked.choices.clone())?
-        };
+        let (choices, recommended) = choices_for(
+            input.kind,
+            &asked.choices,
+            asked.recommended_choice_id.clone(),
+        )?;
         let question = Question {
             id: String::new(),
             body: validate::normalize_question(&asked.body)?,
             tasks,
             choices,
-            recommended: asked.recommended_choice_id.clone(),
+            recommended,
             reply: None,
             withdrawn_at: None,
             held_at: None,
@@ -92,6 +98,7 @@ fn normalize(input: &AskInput) -> Result<Vec<Question>, CliError> {
             brainstorm: input.brainstorm.clone(),
             urgent: urgent_reason(input.urgent.as_deref())?,
             approval: None,
+            kind: input.kind,
         };
         if let Some(d) = question_defect(&question) {
             return Err(invalid(format!("questions[{index}].{}", d.field), d.reason));
@@ -227,12 +234,14 @@ impl FileStore {
                     reason: language.text(&english, &japanese).to_owned(),
                 });
             }
-            if !input.held && task.agent_status == RunState::Running {
-                let listed = indices
-                    .iter()
-                    .map(|i| questions[*i].id.as_str())
-                    .collect::<Vec<_>>()
-                    .join(", ");
+            // A notice is linked to the card, but the card does not wait on it.
+            let waiting_on: Vec<&str> = indices
+                .iter()
+                .filter(|i| !questions[**i].is_notice())
+                .map(|i| questions[*i].id.as_str())
+                .collect();
+            if !input.held && task.agent_status == RunState::Running && !waiting_on.is_empty() {
+                let listed = waiting_on.join(", ");
                 let english = format!("Waiting for the answers to {listed}.");
                 let japanese = format!("{listed} の回答を待ちます。");
                 task.history.push(transition_event(Transition {

@@ -144,6 +144,8 @@ fn import_fixture(home: &Path, project: &str, file: &str) {
                     "--questions-json",
                     &request,
                     "--no-wait",
+                    "--kind",
+                    "decision",
                 ]
             } else {
                 vec!["state", &id, state, "--actor", "ai", "--reason", reason]
@@ -815,6 +817,8 @@ fn the_hook_follows_one_project_from_a_web_answer_to_the_resumed_agent() {
             "--questions-json",
             &common::decision_json("Beta asks as well"),
             "--no-wait",
+            "--kind",
+            "decision",
         ],
     ));
     let reply = server.write(

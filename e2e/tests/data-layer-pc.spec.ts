@@ -200,7 +200,8 @@ test('a 50,000-character document is shown with a bounded page, and is edited an
   expect(text.length).toBeGreaterThan(49_000);
   expect(text.length).toBeLessThanOrEqual(50_000);
   writeFileSync(file, text);
-  rapOk(mainProject, ['add', 'Big document', '--desc-file', file]);
+  // The document is close to the limit, so the card is a person's, which needs no condition in its front matter.
+  rapOk(mainProject, ['add', 'Big document', '--desc-file', file, '--assignee', 'human']);
   await readBoardAfterReset(page);
 
   await task(page, id).click();

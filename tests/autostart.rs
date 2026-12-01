@@ -244,6 +244,8 @@ fn commands_that_do_not_need_the_server_start_none() {
             "--task",
             "1",
             "--no-wait",
+            "--kind",
+            "decision",
             "--questions-json",
             QUESTION,
         ],

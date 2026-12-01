@@ -14,6 +14,7 @@ import {
   stopServe,
   rapBinary,
   rapEnv,
+  defaultAcceptanceBody,
   type Serve,
 } from '../helpers/rap';
 import { spawnSync } from 'node:child_process';
@@ -932,7 +933,7 @@ test.describe('long names and many projects', () => {
     home = makeHome('multi-many');
     rapCatalogOk(['project', 'create', longName], home);
     for (const name of many) rapCatalogOk(['project', 'create', name], home);
-    rapOk(longName, ['add', 'A task in the long project', `--desc=x`], home);
+    rapOk(longName, ['add', 'A task in the long project', `--desc=${defaultAcceptanceBody}x`], home);
     rapOk(many[41], ['add', 'A task in project 042'], home);
     return home;
   });

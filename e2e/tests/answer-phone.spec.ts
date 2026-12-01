@@ -55,7 +55,7 @@ test.beforeEach(async ({ page }) => {
   });
   const id = listTasks(mainProject).find((task) => task.taskStatus === 'doing' && task.assignee === 'ai')!.id;
   rapOk(mainProject, [
-    'message', 'ask', '--actor', 'ai', '--no-wait', '--task', String(id), '--questions-json',
+    'message', 'ask', '--actor', 'ai', '--no-wait', '--kind', 'decision', '--task', String(id), '--questions-json',
     JSON.stringify({
       questions: [{ body: question, choices: [{ id: 'mail', label: 'メールとパスワードだけ' }, { id: 'sso', label: '外部アカウントも足す' }] }],
     }),

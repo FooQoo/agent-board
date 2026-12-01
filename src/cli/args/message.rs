@@ -58,7 +58,7 @@ impl MessageCommand {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "Each question becomes its own message (Q-<n>). The command prints one event per line: registered first, then waiting every --heartbeat seconds, and last answered (exit 0), timeout (exit 5), withdrawn (exit 6), or error. With --json each line is JSON. A wait starts the local server in the background when none runs; --no-wait needs no server.\n\nExamples:\n  rap --project demo message ask --actor ai --task 12 --questions-json '{\"questions\":[{\"body\":\"Which plan?\",\"choices\":[{\"id\":\"a\",\"label\":\"Plan A\"},{\"id\":\"b\",\"label\":\"Plan B\"}]}]}' --json\n  cat questions.json | rap --project demo message ask --actor ai --questions-json - --timeout none --json\n  rap --project demo message ask --actor ai --task 12 --questions-json - --no-wait"
+    after_help = "Each question becomes its own message (Q-<n>). The command prints one event per line: registered first, then waiting every --heartbeat seconds, and last answered (exit 0), timeout (exit 5), withdrawn (exit 6), or error. With --json each line is JSON. A wait starts the local server in the background when none runs; --no-wait needs no server. A plain --no-wait posts a notice (kind notice): you decided and kept going, no card waits for it, its choices are ok (Got it, always first), and optionally redo and stop. Use --no-wait --kind decision to ask now and wait later with message wait.\n\nExamples:\n  rap --project demo message ask --actor ai --task 12 --questions-json '{\"questions\":[{\"body\":\"Which plan?\",\"choices\":[{\"id\":\"a\",\"label\":\"Plan A\"},{\"id\":\"b\",\"label\":\"Plan B\"}]}]}' --json\n  cat questions.json | rap --project demo message ask --actor ai --questions-json - --timeout none --json\n  rap --project demo message ask --actor ai --task 12 --questions-json - --no-wait"
 )]
 pub struct MessageAskArgs {
     /// Who asks: only an agent
@@ -76,9 +76,12 @@ pub struct MessageAskArgs {
     /// Seconds between waiting lines, 10 to 600
     #[arg(long, value_name = "SECONDS", default_value_t = 60, value_parser = clap::value_parser!(u64).range(10..=600))]
     pub heartbeat: u64,
-    /// Ask and return at once, without waiting
+    /// Ask and return at once, without waiting. Without --kind this posts a notice: you decided and kept going, so nothing waits for an answer
     #[arg(long)]
     pub no_wait: bool,
+    /// decision: the work waits for the answer (the default when you wait). notice: you decided and kept going; the person is told, no card waits, and it closes by itself after 7 days (the default with --no-wait, and needs it). Use --no-wait --kind decision to ask now and wait later with message wait
+    #[arg(long, value_enum)]
+    pub kind: Option<QuestionKindArg>,
     /// Mark the questions as brainstorm questions about the current brainstorm target (refused when the project is not in brainstorm mode)
     #[arg(long)]
     pub brainstorm: bool,
@@ -104,6 +107,13 @@ pub struct MessageWaitArgs {
     /// Seconds between waiting lines, 10 to 600
     #[arg(long, value_name = "SECONDS", default_value_t = 60, value_parser = clap::value_parser!(u64).range(10..=600))]
     pub heartbeat: u64,
+}
+
+/// Whether a question waits for an answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum QuestionKindArg {
+    Decision,
+    Notice,
 }
 
 /// Only a person acts.
@@ -222,7 +232,7 @@ pub struct MessageLinkArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "The images are stored under the request's attachments/ folder; write ![](attachments/NAME) in the text to show one. With --plan the board starts planning and accepts the request. With --task the request is a note in that card's inbox; a card that is Done or archived is refused with note_target_closed.\n\nExamples:\n  rap --project demo message send --actor human --plan --text \"Add a reset link to the login page.\"\n  rap --project demo message send --actor human --plan --agent A-2 --text-file request.md --image login.png --json\n  rap --project demo message send --actor human --task 12 --text \"Use the new endpoint.\" --json"
+    after_help = "The images are stored under the request's attachments/ folder; write ![](attachments/NAME) in the text to show one. With --plan the board starts planning and accepts the request. With --task the request is a note in that card's inbox; an archived card, or a Done card with no session running, is refused with note_target_closed.\n\nExamples:\n  rap --project demo message send --actor human --plan --text \"Add a reset link to the login page.\"\n  rap --project demo message send --actor human --plan --agent A-2 --text-file request.md --image login.png --json\n  rap --project demo message send --actor human --task 12 --text \"Use the new endpoint.\" --json"
 )]
 pub struct MessageSendArgs {
     /// Who sends: only a person

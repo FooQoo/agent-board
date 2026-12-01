@@ -100,7 +100,7 @@ test('the pictures sent with a request show in its detail from the message attac
 test('a question without choices is answered in words from its card', async ({ page }) => {
   const id = listTasks(mainProject).find((task) => task.taskStatus === 'doing' && task.assignee === 'ai')!.id;
   rapOk(mainProject, [
-    'message', 'ask', '--actor', 'ai', '--no-wait', '--task', String(id), '--questions-json',
+    'message', 'ask', '--actor', 'ai', '--no-wait', '--kind', 'decision', '--task', String(id), '--questions-json',
     JSON.stringify({ questions: [{ body: 'What should the page say?' }] }),
   ]);
   await readBoardAfterReset(page);

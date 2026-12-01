@@ -98,6 +98,7 @@ pub(super) fn ask(ctx: &mut Context, env: &mut Env, args: &MessageAskArgs) -> i3
         input.brainstorm = brainstorm;
         input.held = held;
         input.urgent = input::urgent_reason(args.urgent, args.reason.as_deref())?;
+        input.kind = input::question_kind(args.kind, args.no_wait)?;
         let timeout = input::timeout(args.timeout.as_deref())?;
         // A held question is never waited for, so no server is needed.
         if !args.no_wait && !held {

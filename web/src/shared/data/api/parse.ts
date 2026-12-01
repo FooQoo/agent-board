@@ -182,7 +182,7 @@ function parseMessage(value: unknown, path: string): Message {
     value,
     path,
     ['id', 'type', 'from', 'to', 'turn', 'title', 'createdAt', 'tasks', 'epicId'],
-    ['plan'],
+    ['plan', 'notice'],
   );
   return {
     id: str(o.id, `${path}.id`),
@@ -195,6 +195,7 @@ function parseMessage(value: unknown, path: string): Message {
     tasks: list(o.tasks, `${path}.tasks`, (v, q) => int(v, q, 1)),
     epicId: nullableStr(o.epicId, `${path}.epicId`),
     ...(o.plan === undefined ? {} : { plan: parsePlan(o.plan, `${path}.plan`) }),
+    ...(o.notice === undefined ? {} : { notice: bool(o.notice, `${path}.notice`) }),
   };
 }
 

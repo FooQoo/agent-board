@@ -225,6 +225,8 @@ fn the_hook_passes_only_the_named_projects_progress_table() {
                 "--questions-json",
                 &common::decision_json(&format!("{project} needs a decision")),
                 "--no-wait",
+                "--kind",
+                "decision",
             ],
         ));
     }

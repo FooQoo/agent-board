@@ -31,7 +31,8 @@ test('real archive detail preserves content, restores the lane, and permanently 
 	const imagePath = testInfo.outputPath('archive-attachment.png');
 	writeFileSync(imagePath, png);
 	rapOk(mainProject, ['attachment', 'add', String(keepId), '--file', imagePath, '--actor', 'ai']);
-	rapOk(mainProject, ['mv', String(keepId), 'done', '--actor', 'ai', '--reason', 'Prepare archive E2E']);
+	// The card has an open condition, which only a person's move may pass over.
+	rapOk(mainProject, ['mv', String(keepId), 'done', '--actor', 'human', '--reason', 'Prepare archive E2E']);
 
 	const deleteId = nextTaskId(mainProject);
 	const deleteTitle = 'Archive flow permanent delete';

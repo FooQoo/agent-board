@@ -23,11 +23,11 @@ test('an urgent question reaches the board in sleep mode with its reason', async
   const id = nextTaskId(mainProject);
   rapOk(mainProject, ['add', 'Urgent card', '--assignee', 'ai', '--actor', 'human']);
   rapOk(mainProject, [
-    'message', 'ask', '--actor', 'ai', '--task', String(id), '--no-wait',
+    'message', 'ask', '--actor', 'ai', '--task', String(id), '--no-wait', '--kind', 'decision',
     '--questions-json', questionJson('Held question about the card?', []),
   ]);
   rapOk(mainProject, [
-    'message', 'ask', '--actor', 'ai', '--task', String(id), '--no-wait',
+    'message', 'ask', '--actor', 'ai', '--task', String(id), '--no-wait', '--kind', 'decision',
     '--urgent', '--reason', 'Deletes the production data for good.',
     '--questions-json', questionJson('Delete the production data?', []),
   ]);

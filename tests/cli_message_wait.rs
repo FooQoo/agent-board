@@ -118,6 +118,8 @@ fn ask_without_waiting_needs_no_server_and_a_wait_without_autostart_needs_one() 
             "--questions-json",
             &request,
             "--no-wait",
+            "--kind",
+            "decision",
         ],
     );
     assert_eq!((code, err.as_str()), (1, "not_connected"));
@@ -156,6 +158,8 @@ fn ask_without_waiting_needs_no_server_and_a_wait_without_autostart_needs_one() 
             "--questions-json",
             &request,
             "--no-wait",
+            "--kind",
+            "decision",
             "--json",
         ],
     );
@@ -360,6 +364,8 @@ fn edit_with_desc_file_keeps_question_refs_and_the_task_stays_pending() {
             "--questions-json",
             &request,
             "--no-wait",
+            "--kind",
+            "decision",
             "--json",
         ],
     );

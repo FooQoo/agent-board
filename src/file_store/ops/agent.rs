@@ -179,6 +179,14 @@ impl FileStore {
                 action: "moving a task from Doing back to Todo".into(),
             });
         }
+        // An AI card needs a condition before it is in Todo or Doing; checked before the agent's
+        // connection, so the refusal names what the card lacks.
+        let markdown = if matches!(to, Column::Todo | Column::Doing) && task.task_status != to {
+            let language = self.history_language(project, &task)?;
+            self.ensure_ready_to_work(shared, project, &task, language)?
+        } else {
+            None
+        };
         if to == Column::Doing
             && task.task_status != Column::Doing
             && let Some(agent_id) = task.agent_id.as_deref()
@@ -191,12 +199,6 @@ impl FileStore {
                 changed: false,
             });
         }
-        let markdown = if matches!(to, Column::Todo | Column::Doing) {
-            let language = self.history_language(project, &task)?;
-            self.ensure_ready_to_work(shared, project, &task, language)?
-        } else {
-            None
-        };
         let at = stamp(now);
         let position = lane_end(shared, project, to)?;
         // Running and paused exist only in Doing, so a task that enters or leaves it is idle.

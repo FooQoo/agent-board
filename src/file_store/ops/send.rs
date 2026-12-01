@@ -16,7 +16,7 @@ use crate::file_store::FileStore;
 use crate::file_store::history_language::HistoryLanguage;
 use crate::file_store::layout;
 use crate::file_store::model::{EpicView, HistoryRecord, TaskFile, TaskView};
-use crate::file_store::qa::{MessageState, QaIndex, question_number};
+use crate::file_store::qa::{QaIndex, question_number};
 use crate::file_store::reader;
 use crate::file_store::transaction::save_batch_locked;
 use crate::file_store::validate::EpicId;
@@ -43,7 +43,7 @@ pub(super) fn open_questions(
     let index = QaIndex::load(shared, &project_dir)?;
     let mut open: Vec<_> = index
         .questions()
-        .filter(|q| q.state() == MessageState::Open && q.tasks.iter().any(|t| tasks.contains(t)))
+        .filter(|q| q.is_open_decision() && q.tasks.iter().any(|t| tasks.contains(t)))
         .map(|q| q.id.clone())
         .collect();
     open.sort_by_key(|id| question_number(id).unwrap_or(i64::MAX));
