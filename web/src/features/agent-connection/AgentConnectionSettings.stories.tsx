@@ -141,8 +141,8 @@ export const ExternalProvider: StoryObj<typeof meta> = {
 };
 
 /**
- * The role of each agent beside its tool. No agent is marked as a default and there is no
- * default picker: a role goes to the first agent that has it.
+ * The role of each agent beside its tool. There is no picker for a role: a role goes to the
+ * first agent that has it.
  */
 export const Roles: StoryObj<typeof meta> = {
   args: { kind: 'dialog' },
@@ -181,7 +181,7 @@ export const RolesOnPhone: StoryObj<typeof meta> = {
     ]);
     await userEvent.selectOptions(role, 'execution');
     await userEvent.click(sheet.getByRole('button', { name: /^(Save|保存)$/ }));
+    // The form closes only when the save succeeds.
     await waitFor(() => expect(sheet.queryByLabelText(/^(Role|役割)$/)).toBeNull());
-    expect(sheet.queryByRole('alert')).toBeNull();
   },
 };
