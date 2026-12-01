@@ -5,6 +5,7 @@ use super::*;
 fn run(command: Value) -> Verdict {
     decide(
         SessionPhase::Execution,
+        false,
         Kind::Execute,
         Some(&json!({ "command": command })),
         None,
@@ -113,7 +114,7 @@ fn a_chained_command_is_not_a_command_of_the_table() {
 
 #[test]
 fn edits_need_an_execution_session_and_unknown_tools_are_denied() {
-    let edit = |phase| decide(phase, Kind::Edit, None, Some("Edit a.rs"), None);
+    let edit = |phase| decide(phase, false, Kind::Edit, None, Some("Edit a.rs"), None);
     assert_eq!(edit(SessionPhase::Execution), Verdict::Allow);
     assert_eq!(
         edit(SessionPhase::Planning),
@@ -125,13 +126,14 @@ fn edits_need_an_execution_session_and_unknown_tools_are_denied() {
     );
     for kind in [Kind::Read, Kind::Search, Kind::Think] {
         assert_eq!(
-            decide(SessionPhase::Planning, kind, None, None, None),
+            decide(SessionPhase::Planning, false, kind, None, None, None),
             Verdict::Allow
         );
     }
     assert_eq!(
         decide(
             SessionPhase::Execution,
+            false,
             Kind::Other,
             None,
             Some("WebFetch"),
@@ -150,6 +152,7 @@ fn an_edit_that_asks_for_a_new_writable_root_is_denied() {
     let edit = |input| {
         decide(
             SessionPhase::Execution,
+            false,
             Kind::Edit,
             Some(&input),
             Some("Edit"),
@@ -170,6 +173,7 @@ fn an_edit_that_asks_for_a_new_writable_root_is_denied() {
 fn a_missing_command_falls_back_to_the_title() {
     let verdict = decide(
         SessionPhase::Execution,
+        false,
         Kind::Execute,
         None,
         Some("cargo build"),

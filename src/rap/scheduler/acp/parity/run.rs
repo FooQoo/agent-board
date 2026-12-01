@@ -166,6 +166,7 @@ pub(super) async fn adapter(
         workspace: std::env::temp_dir(),
         native_id: resume.map(str::to_owned),
         phase: SessionPhase::Execution,
+        sandboxed: false,
         mode: (provider == Provider::ClaudeCode).then_some("acceptEdits"),
         prompt: "go".into(),
         log: std::env::temp_dir().join("parity-notices.log"),

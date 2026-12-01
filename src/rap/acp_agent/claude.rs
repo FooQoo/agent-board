@@ -14,6 +14,8 @@
 //! its own only once the first message is in. A resumed session keeps its id.
 
 #[cfg(test)]
+mod auth_tests;
+#[cfg(test)]
 mod e2e;
 mod items;
 #[cfg(test)]
@@ -105,6 +107,8 @@ struct Claude {
     /// The CLI reported its usage limit as hit, and until when.
     limited: bool,
     reset: Option<i64>,
+    /// A message of the turn carried `authentication_failed`: the CLI is not signed in.
+    unauthenticated: bool,
     /// The input of each permission request that waits, by the id of the request.
     asks: HashMap<String, Value>,
     next_id: u64,
@@ -120,12 +124,14 @@ impl Claude {
         self.turn = false;
         self.asks.clear();
         let limited = std::mem::take(&mut self.limited);
+        let unauthenticated = std::mem::take(&mut self.unauthenticated);
         if std::mem::take(&mut self.cancelling) {
             return TurnEnd::Stopped("cancelled");
         }
         if line["is_error"].as_bool().unwrap_or(false) {
             let mut failure = Failure::new(line["result"].as_str().unwrap_or("the turn failed"));
             failure.rate_limit = limited;
+            failure.auth_required |= unauthenticated;
             failure.resets_at = self.reset.filter(|_| limited);
             return TurnEnd::Failed(failure);
         }
@@ -161,6 +167,7 @@ impl Translator for Claude {
         let mut step = Step::default();
         match line["type"].as_str() {
             Some("assistant" | "user") => {
+                self.unauthenticated |= line["error"] == "authentication_failed";
                 step.events = items::message_updates(line)
                     .into_iter()
                     .map(Event::Update)

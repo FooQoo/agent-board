@@ -52,6 +52,7 @@ fn tool_name(meta: Option<&serde_json::Map<String, Value>>) -> Option<String> {
 /// written to `log` as a notice, when there is one.
 pub(super) fn answer(
     phase: SessionPhase,
+    sandboxed: bool,
     observed: &Observed,
     request: &RequestPermissionRequest,
     log: Option<&Path>,
@@ -63,6 +64,7 @@ pub(super) fn answer(
     let name = tool_name(request.tool_call.meta.as_ref());
     let verdict = decide(
         phase,
+        sandboxed,
         Kind::of(kind.as_deref(), name.as_deref()),
         fields.raw_input.as_ref(),
         fields.title.as_deref(),
@@ -219,7 +221,7 @@ mod tests {
         for (tool, phase, option, denied) in table {
             for provider in ["claude", "codex", "bare"] {
                 let observed = Observed::default();
-                let response = answer(phase, &observed, &request(provider, &tool), None);
+                let response = answer(phase, false, &observed, &request(provider, &tool), None);
                 assert_eq!(decision(&response), option, "{provider} {tool} {phase:?}");
                 let tools = observed.denied_tools.lock().unwrap().clone();
                 let expected: Vec<String> = denied.iter().map(|d| (*d).to_owned()).collect();
@@ -237,7 +239,7 @@ mod tests {
         }))
         .unwrap();
         let observed = Observed::default();
-        let response = answer(SessionPhase::Execution, &observed, &request, None);
+        let response = answer(SessionPhase::Execution, false, &observed, &request, None);
         assert_eq!(decision(&response), "reject");
         assert_eq!(
             *observed.denied_tools.lock().unwrap(),
@@ -255,6 +257,7 @@ mod tests {
             "command": r#"rg -n "board_run_start|start_card_run" src/ tests/"#});
         let response = answer(
             SessionPhase::Execution,
+            false,
             &observed,
             &request("bare", &allowed),
             Some(&log),
@@ -266,6 +269,7 @@ mod tests {
         let piped = json!({"kind": "execute", "command": "rg -n x src | head"});
         let response = answer(
             SessionPhase::Execution,
+            false,
             &observed,
             &request("bare", &piped),
             Some(&log),

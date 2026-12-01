@@ -27,32 +27,27 @@ mod translate;
 mod tests;
 
 use std::ffi::OsString;
-use std::path::PathBuf;
 
+pub(crate) use self::codex::FLAGS_VARIABLE as CODEX_FLAGS;
 pub(crate) use self::server::{Adapter, serve};
 
 /// Run `rap acp <provider>` when `args` (the whole command line) ask for it; `None` for any
-/// other command. It needs no data area: the agent never reads or writes the board.
+/// other command. It needs no data area: the agent never reads or writes the board. A CLI that
+/// is not installed is not found here: opening the session fails with a message that names it,
+/// which the board's client puts in the run log.
 pub fn run_from_args(args: &[OsString]) -> Option<i32> {
     if args.get(1).is_none_or(|word| word != "acp") {
         return None;
     }
     let name = args.get(2).and_then(|word| word.to_str());
-    let (adapter, program, variable): (&'static Adapter, &str, &str) = match name {
-        Some("codex") => (&codex::ADAPTER, "codex", "RAP_CODEX_PATH"),
-        Some("claude") => (&claude::ADAPTER, "claude", "RAP_CLAUDE_PATH"),
+    let (adapter, program): (&'static Adapter, &str) = match name {
+        Some("codex") => (&codex::ADAPTER, "codex"),
+        Some("claude") => (&claude::ADAPTER, "claude"),
         _ => {
             eprintln!("usage: rap acp <codex|claude>");
             return Some(2);
         }
     };
-    if find_program(program, variable).is_none() {
-        eprintln!(
-            "rap acp {program}: `{program}` was not found on PATH. Install the {program} CLI, \
-             or set {variable} to its path."
-        );
-        return Some(1);
-    }
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build();
@@ -79,15 +74,4 @@ pub(crate) fn adapter(provider: crate::rap::scheduler::Provider) -> Option<&'sta
         Provider::ClaudeCode => Some(&claude::ADAPTER),
         Provider::External(_) => None,
     }
-}
-
-/// The program the agent will start: the path in `variable`, else `name` on `PATH`.
-fn find_program(name: &str, variable: &str) -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os(variable).filter(|p| !p.is_empty()) {
-        return Some(PathBuf::from(path));
-    }
-    let paths = std::env::var_os("PATH")?;
-    std::env::split_paths(&paths)
-        .map(|dir| dir.join(name))
-        .find(|candidate| candidate.is_file())
 }

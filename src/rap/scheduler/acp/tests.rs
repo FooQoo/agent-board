@@ -167,3 +167,54 @@ fn a_session_that_ran_no_turn_did_not_finish() {
     observed.idle_ended.store(true, Ordering::SeqCst);
     assert!(CODEX.exited_clean(true, false, &observed));
 }
+
+/// The `-c` settings in the flags our own Codex agent is given.
+fn codex_flags_of(request: &LaunchRequest) -> Vec<String> {
+    let env = OWN_CODEX.env(request);
+    let (_, value) = env
+        .iter()
+        .find(|(name, _)| name == crate::rap::acp_agent::CODEX_FLAGS)
+        .expect("the flags of the board");
+    let flags: Vec<String> = serde_json::from_str(value).unwrap();
+    flags.chunks(2).map(|pair| pair[1].clone()).collect()
+}
+
+#[test]
+fn our_codex_agent_gets_the_network_and_the_subagent_setting_the_hand_written_driver_gave() {
+    use crate::rap::scheduler::SUBAGENTS_MARKER;
+    use crate::rap::scheduler::claude_policy::tests::set_user_policy;
+    set_user_policy(None);
+    let network = "sandbox_workspace_write.network_access=true";
+    let off = [
+        "features.multi_agent=false",
+        "features.multi_agent_v2=false",
+    ];
+    // An ordinary card: the network, subagents off.
+    let card = request(Provider::Codex, SessionPhase::Execution);
+    assert_eq!(codex_flags_of(&card), [network, off[0], off[1]]);
+    // An epic's parent session: subagents on, the network too.
+    let mut epic = request(Provider::Codex, SessionPhase::Execution);
+    epic.contract_document = Some(format!("{SUBAGENTS_MARKER}\n# Epic").into_bytes());
+    assert_eq!(
+        codex_flags_of(&epic),
+        [network, "features.multi_agent_v2=true"]
+    );
+    // A planning session never gets the network, and has subagents off.
+    let plan = request(Provider::Codex, SessionPhase::Planning);
+    assert_eq!(codex_flags_of(&plan), off);
+    // The policy file closes the network, or lets ordinary cards keep Codex's own setting.
+    set_user_policy(Some(crate::rap::scheduler::claude_policy::UserPolicy {
+        codex_publish: false,
+        codex_subagents: true,
+        ..Default::default()
+    }));
+    assert!(codex_flags_of(&card).is_empty());
+    set_user_policy(None);
+    // Claude's agent takes no such flags.
+    let claude = OWN_CLAUDE.env(&request(Provider::ClaudeCode, SessionPhase::Execution));
+    assert!(
+        claude
+            .iter()
+            .all(|(name, _)| name != crate::rap::acp_agent::CODEX_FLAGS)
+    );
+}

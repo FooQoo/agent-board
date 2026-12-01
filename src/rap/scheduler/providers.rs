@@ -25,15 +25,6 @@ fn git_root_overrides(request: &LaunchRequest) -> Vec<String> {
     vec!["-c".into(), writable_roots_override(&roots)]
 }
 
-/// The flags that turn on Codex's subagents for a session whose brief asks for them.
-fn subagent_flags(request: &LaunchRequest) -> Vec<String> {
-    if request.wants_subagents() {
-        vec!["-c".into(), super::subagents::CODEX_SUBAGENTS.into()]
-    } else {
-        Vec::new()
-    }
-}
-
 /// Builds the non-interactive CLI invocation for Codex or Claude Code from a
 /// claimed RAP launch request, honoring planning vs. execution and resume.
 pub fn build_provider_command(request: &LaunchRequest, prompt: &str) -> ProviderCommand {
@@ -55,7 +46,7 @@ pub fn build_provider_command(request: &LaunchRequest, prompt: &str) -> Provider
                 ];
                 args.extend(git_root_overrides(request));
                 args.extend(codex_network::exec_flags(request.claim.phase));
-                args.extend(subagent_flags(request));
+                args.extend(super::subagents::codex_flags(request));
                 args.extend([native_id.clone(), "--json".into(), prompt.into()]);
                 ProviderCommand {
                     program: "codex".into(),
@@ -69,7 +60,7 @@ pub fn build_provider_command(request: &LaunchRequest, prompt: &str) -> Provider
                 let mut args = vec!["exec".into(), "--json".into(), "-s".into(), sandbox.into()];
                 args.extend(git_root_overrides(request));
                 args.extend(codex_network::exec_flags(request.claim.phase));
-                args.extend(subagent_flags(request));
+                args.extend(super::subagents::codex_flags(request));
                 args.extend(["-C".into(), ws, prompt.into()]);
                 ProviderCommand {
                     program: "codex".into(),
@@ -219,10 +210,28 @@ mod tests {
         };
         for native in [None, Some("abc")] {
             let mut request = request_in(ws.path(), SessionPhase::Execution, native);
+            let off = |args: &[String]| {
+                [
+                    "features.multi_agent=false",
+                    "features.multi_agent_v2=false",
+                ]
+                .iter()
+                .all(|flag| {
+                    args.windows(2)
+                        .any(|pair| pair[0] == "-c" && pair[1] == *flag)
+                })
+            };
             assert!(!has_flag(&build_provider_command(&request, "go").args));
             assert!(!has_flag(&super::super::codex_live::command(&request).args));
+            // Outside an epic's parent session both names of the feature are turned off, on
+            // the `exec`, `exec resume`, and app-server launches.
+            assert!(off(&build_provider_command(&request, "go").args));
+            assert!(off(&super::super::codex_live::command(&request).args));
+            let planning = request_in(ws.path(), SessionPhase::Planning, native);
+            assert!(off(&build_provider_command(&planning, "go").args));
             request.contract_document = Some(format!("{SUBAGENTS_MARKER}\n# Epic").into_bytes());
             assert!(has_flag(&build_provider_command(&request, "go").args));
+            assert!(!off(&build_provider_command(&request, "go").args));
             // The global flag comes before the subcommand of the live session.
             let live = super::super::codex_live::command(&request).args;
             assert!(has_flag(&live) && live[2] == "app-server", "{live:?}");

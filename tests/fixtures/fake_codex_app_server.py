@@ -18,7 +18,7 @@ import os
 import sys
 
 LOG = os.environ.get("FAKE_CODEX_LOG")
-state = {"waiting": None, "command": None}
+state = {"waiting": None, "command": None, "thread": "T1"}
 
 
 def out(obj):
@@ -32,7 +32,7 @@ def notify(method, params):
 
 def finish(status="completed", error=None):
     turn = {"id": "U1", "items": [], "status": status, "error": error}
-    notify("turn/completed", {"threadId": "T1", "turn": turn})
+    notify("turn/completed", {"threadId": state["thread"], "turn": turn})
     state["waiting"] = None
 
 
@@ -40,10 +40,10 @@ def say(text):
     """A message the way Codex prints it: started, streamed, completed with its whole text."""
     state["messages"] = state.get("messages", 0) + 1
     item = {"type": "agentMessage", "id": "m%d" % state["messages"], "text": ""}
-    notify("item/started", {"threadId": "T1", "turnId": "U1", "item": item})
-    notify("item/agentMessage/delta", {"threadId": "T1", "turnId": "U1", "itemId": item["id"], "delta": text})
+    notify("item/started", {"threadId": state["thread"], "turnId": "U1", "item": item})
+    notify("item/agentMessage/delta", {"threadId": state["thread"], "turnId": "U1", "itemId": item["id"], "delta": text})
     item = dict(item, text=text)
-    notify("item/completed", {"threadId": "T1", "turnId": "U1", "item": item})
+    notify("item/completed", {"threadId": state["thread"], "turnId": "U1", "item": item})
 
 
 def command_item(status, output=None, code=None):
@@ -55,12 +55,12 @@ def command_item(status, output=None, code=None):
 
 def start_turn(text):
     text = os.environ.get("FAKE_CODEX_TURN") or text
-    notify("turn/started", {"threadId": "T1", "turn": {"id": "U1", "status": "inProgress"}})
+    notify("turn/started", {"threadId": state["thread"], "turn": {"id": "U1", "status": "inProgress"}})
     if text.startswith("run:"):
         state["command"] = text[4:]
-        notify("item/started", {"threadId": "T1", "turnId": "U1", "item": command_item("inProgress")})
+        notify("item/started", {"threadId": state["thread"], "turnId": "U1", "item": command_item("inProgress")})
         out({"jsonrpc": "2.0", "id": 900, "method": "item/commandExecution/requestApproval",
-             "params": {"threadId": "T1", "turnId": "U1", "itemId": "c1", "cwd": os.getcwd(),
+             "params": {"threadId": state["thread"], "turnId": "U1", "itemId": "c1", "cwd": os.getcwd(),
                         "command": "/bin/sh -lc '%s'" % state["command"]}})
         state["waiting"] = "approval"
     elif text == "hang":
@@ -85,7 +85,8 @@ for raw in sys.stdin:
     if method == "initialize":
         out({"id": ident, "result": {"userAgent": "fake-codex"}})
     elif method in ("thread/start", "thread/resume"):
-        out({"id": ident, "result": {"thread": {"id": message["params"].get("threadId", "T1")}}})
+        state["thread"] = message["params"].get("threadId", "T1")
+        out({"id": ident, "result": {"thread": {"id": state["thread"]}}})
     elif method == "turn/start":
         out({"id": ident, "result": {"turn": {"id": "U1", "status": "inProgress"}}})
         start_turn(message["params"]["input"][0]["text"])
@@ -99,8 +100,8 @@ for raw in sys.stdin:
     elif method is None and ident == 900:
         accepted = message["result"]["decision"] == "accept"
         if accepted:
-            notify("item/completed", {"threadId": "T1", "turnId": "U1", "item": command_item("completed", "ran\n", 0)})
+            notify("item/completed", {"threadId": state["thread"], "turnId": "U1", "item": command_item("completed", "ran\n", 0)})
         else:
-            notify("item/completed", {"threadId": "T1", "turnId": "U1", "item": command_item("declined")})
+            notify("item/completed", {"threadId": state["thread"], "turnId": "U1", "item": command_item("declined")})
         say("decision: " + message["result"]["decision"])
         finish()

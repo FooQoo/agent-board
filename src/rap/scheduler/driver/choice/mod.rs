@@ -11,8 +11,9 @@
 //! - `auto`: the external adapter when it is found and passes the startup probe, else the
 //!   legacy driver for that launch, with the reason in the run log;
 //! - `rap`: our own ACP agent (`rap acp <provider>`, the same binary started as a child), see
-//!   `acp::own`. It is an opt-in; `legacy` goes back, and a binary that cannot be found falls
-//!   back to `legacy` for that launch, with the reason in the run log.
+//!   `acp::own`. It is an opt-in that drives every launch (live, one-shot, and planning);
+//!   `legacy` goes back, and a binary that cannot be found falls back to `legacy` for that
+//!   launch, with the reason in the run log.
 //!
 //! Resuming. An ACP session resumes over `session/resume` (or `session/load`) with the id the
 //! adapter reported, and both external adapters keep their sessions in the provider's own
@@ -101,11 +102,14 @@ pub(super) fn decide(
 pub(in crate::rap::scheduler) struct Selected {
     pub(in crate::rap::scheduler) driver: &'static dyn LiveDriver,
     pub(in crate::rap::scheduler) fallback: Option<String>,
+    /// The driver runs the launch as an ACP session whatever its mode: our own agent runs
+    /// one-shot and planning launches that way too, as a session of one prompt.
+    pub(in crate::rap::scheduler) session: bool,
 }
 
-/// The one place that chooses. ACP drives live execution sessions only; every other launch
-/// keeps the provider's own driver. `log_dir` and `native_id` find the log of a session that
-/// is being resumed.
+/// The one place that chooses. Our own agent (`rap`) drives every launch; the external adapters
+/// drive live execution sessions only, and every other launch keeps the provider's own driver.
+/// `log_dir` and `native_id` find the log of a session that is being resumed.
 pub(in crate::rap::scheduler) fn select(
     provider: Provider,
     phase: SessionPhase,
@@ -115,21 +119,21 @@ pub(in crate::rap::scheduler) fn select(
     let native = |fallback| Selected {
         driver: default_driver(provider),
         fallback,
+        session: false,
     };
     if provider.external().is_some() {
         return Selected {
             driver: acp_driver(provider),
             fallback: None,
+            session: false,
         };
-    }
-    if !mode.is_live() || phase != SessionPhase::Execution {
-        return native(None);
     }
     if Setting::of(provider) == Setting::Rap {
         return match acp::own_program() {
             Some(_) => Selected {
                 driver: rap_driver(provider),
                 fallback: None,
+                session: true,
             },
             None => {
                 let reason = "the board's own binary was not found, so it cannot start rap acp";
@@ -137,6 +141,9 @@ pub(in crate::rap::scheduler) fn select(
                 native(Some(reason.to_owned()))
             }
         };
+    }
+    if !mode.is_live() || phase != SessionPhase::Execution {
+        return native(None);
     }
     let saved_by_native = resumed.is_some_and(|(log_dir, id)| saved_by_native_driver(log_dir, id));
     let decision = decide(
@@ -149,6 +156,7 @@ pub(in crate::rap::scheduler) fn select(
         Decision::Acp => Selected {
             driver: acp_driver(provider),
             fallback: None,
+            session: false,
         },
         Decision::Native => native(None),
         Decision::Fallback(reason) => {

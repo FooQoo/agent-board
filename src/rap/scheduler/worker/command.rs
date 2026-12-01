@@ -11,6 +11,9 @@ use crate::rap::scheduler::providers::ProviderCommand;
 pub(super) struct Launch {
     pub(super) command: ProviderCommand,
     pub(super) live: bool,
+    /// The launch is an ACP session without being a live one (a one-shot or planning run of
+    /// our own agent): the child keeps its stdin for the session, which ends after its prompt.
+    pub(super) session: bool,
     pub(super) env: Vec<(String, String)>,
     pub(super) driver: &'static dyn LiveDriver,
     /// Why the provider's own driver runs although the ACP driver was the choice.
@@ -41,10 +44,11 @@ impl CliProviderAdapter {
         Launch {
             command: driver.command(request, &mode),
             live: mode.is_live(),
+            session: selected.session,
             env: driver.env(request),
             driver,
             fallback: selected.fallback,
-            prompt: brief.filter(|_| external),
+            prompt: brief.filter(|_| external || selected.session),
         }
     }
 }

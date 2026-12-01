@@ -30,11 +30,9 @@ const REPLY_WAIT: Duration = Duration::from_secs(20);
 const READY_WAIT: Duration = Duration::from_secs(30);
 
 pub(super) fn command(request: &LaunchRequest) -> ProviderCommand {
-    // The global `-c` goes before the subcommand; it turns on subagents for an epic's session.
-    let mut args = Vec::new();
-    if request.wants_subagents() {
-        args.extend(["-c".into(), super::subagents::CODEX_SUBAGENTS.into()]);
-    }
+    // The global `-c` goes before the subcommand; it sets subagents: on for an epic's session,
+    // off otherwise.
+    let mut args = super::subagents::codex_flags(request);
     args.extend(["app-server".into(), "--listen".into(), "stdio://".into()]);
     ProviderCommand {
         program: "codex".into(),
@@ -385,6 +383,17 @@ mod tests {
         };
         let c = command(&request);
         assert_eq!(c.program, "codex");
-        assert_eq!(c.args, ["app-server", "--listen", "stdio://"]);
+        assert_eq!(
+            c.args,
+            [
+                "-c",
+                "features.multi_agent=false",
+                "-c",
+                "features.multi_agent_v2=false",
+                "app-server",
+                "--listen",
+                "stdio://"
+            ]
+        );
     }
 }

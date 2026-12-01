@@ -20,6 +20,10 @@ fn codex_one_shot_launches() {
             "--json",
             "-s",
             "workspace-write",
+            "-c",
+            "features.multi_agent=false",
+            "-c",
+            "features.multi_agent_v2=false",
             "-C",
             "/ws",
             "go"
@@ -34,6 +38,10 @@ fn codex_one_shot_launches() {
             "--json",
             "-s",
             "read-only",
+            "-c",
+            "features.multi_agent=false",
+            "-c",
+            "features.multi_agent_v2=false",
             "-C",
             "/ws",
             "go"
@@ -48,6 +56,10 @@ fn codex_one_shot_launches() {
             "resume",
             "-c",
             "sandbox_mode=\"workspace-write\"",
+            "-c",
+            "features.multi_agent=false",
+            "-c",
+            "features.multi_agent_v2=false",
             "tid",
             "--json",
             "go"
@@ -62,6 +74,10 @@ fn codex_one_shot_launches() {
             "resume",
             "-c",
             "sandbox_mode=\"read-only\"",
+            "-c",
+            "features.multi_agent=false",
+            "-c",
+            "features.multi_agent_v2=false",
             "tid",
             "--json",
             "go"
@@ -80,7 +96,16 @@ fn codex_live_launch_is_the_app_server_for_fresh_and_resumed_runs() {
         ));
         assert_eq!(
             argv(&command),
-            ["codex", "app-server", "--listen", "stdio://"]
+            [
+                "codex",
+                "-c",
+                "features.multi_agent=false",
+                "-c",
+                "features.multi_agent_v2=false",
+                "app-server",
+                "--listen",
+                "stdio://"
+            ]
         );
     }
 }
@@ -132,6 +157,10 @@ fn codex_execution_gets_the_network_unless_the_policy_opts_out() {
             "workspace-write",
             "-c",
             flag,
+            "-c",
+            "features.multi_agent=false",
+            "-c",
+            "features.multi_agent_v2=false",
             "-C",
             "/ws",
             "go"
@@ -148,6 +177,10 @@ fn codex_execution_gets_the_network_unless_the_policy_opts_out() {
             "sandbox_mode=\"workspace-write\"",
             "-c",
             flag,
+            "-c",
+            "features.multi_agent=false",
+            "-c",
+            "features.multi_agent_v2=false",
             "tid",
             "--json",
             "go"
