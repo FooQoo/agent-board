@@ -44,6 +44,9 @@ pub(super) fn start_blocker(
     task_id: i64,
     takeover: bool,
 ) -> Option<String> {
+    if let Some(reason) = epic_run_blocker(state, project, task_id) {
+        return Some(reason);
+    }
     let waiting = takeover
         && state
             .rap
@@ -54,6 +57,21 @@ pub(super) fn start_blocker(
         return None;
     }
     duplicate_run_blocker(state, project, task_id)
+}
+
+/// Why a card cannot run on its own: its epic has a run that is queued or going, and that run
+/// does the card.
+fn epic_run_blocker(state: &AppState, project: &ProjectId, task_id: i64) -> Option<String> {
+    let files = crate::file_store::FileStore::open(&state.shared);
+    let epic = files.task(project, task_id).ok()?.epic_id?;
+    let row = state.rap.store.epic_run(project.as_str(), &epic).ok()??;
+    let run = state
+        .rap
+        .store
+        .board_run_state_of(project.as_str(), &crate::rap::RunOwner::Epic(row.run_key))
+        .ok()?;
+    matches!(run.state, "queued" | "running")
+        .then(|| format!("This card's epic {epic} is running; its run does this card."))
 }
 
 /// The work item of the card's run that only waits to start, if it has one.

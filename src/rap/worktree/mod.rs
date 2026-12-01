@@ -188,7 +188,7 @@ impl WorktreeManager {
                 }
             })
             .collect();
-        self.root.join(project).join(format!("t{task_id}"))
+        self.root.join(project).join(run_tag(task_id))
     }
 
     /// Gives a card its workspace, creating the worktree on the first call and returning the same
@@ -377,7 +377,7 @@ impl WorktreeManager {
             }
         }
         if !registered.is_some_and(|w| w.locked) {
-            git.lock(&row.path, &format!("rap t{}", row.task_id))?;
+            git.lock(&row.path, &format!("rap {}", run_tag(row.task_id)))?;
         }
         Ok(())
     }
@@ -501,13 +501,25 @@ fn same_path(a: &Path, b: &Path) -> bool {
     a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
 }
 
-/// `rap/t<task-id>-<slug>`: the slug is the title in lower-case ASCII, at most 40 characters.
+/// What names a run's worktree and branch: `t<task-id>` for a card, `e<n>` for the epic whose run
+/// key is `-n`.
+fn run_tag(task_id: i64) -> String {
+    if task_id < 0 {
+        format!("e{}", task_id.unsigned_abs())
+    } else {
+        format!("t{task_id}")
+    }
+}
+
+/// `rap/t<task-id>-<slug>` (`rap/e<n>-<slug>` for an epic's run): the slug is the title in
+/// lower-case ASCII, at most 40 characters.
 pub fn branch_name(task_id: i64, title: &str) -> String {
     let slug = slugify(title);
+    let tag = run_tag(task_id);
     if slug.is_empty() {
-        format!("rap/t{task_id}")
+        format!("rap/{tag}")
     } else {
-        format!("rap/t{task_id}-{slug}")
+        format!("rap/{tag}-{slug}")
     }
 }
 

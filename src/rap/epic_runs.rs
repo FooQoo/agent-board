@@ -1,4 +1,8 @@
-//! The stored state of an epic's run (see `epic_runs.sql`), and giving up a failed board run.
+//! The run of an epic (see `epic_session.sql`), and giving up a failed board run.
+//!
+//! An epic owns its run. The run goes by a key, a negative number allocated once per epic, in
+//! the tables that key a run by a card number, so no card's change (done, moved, archived)
+//! touches the run, its worktree, or its logs.
 
 use rusqlite::{OptionalExtension, params};
 
@@ -7,24 +11,31 @@ use super::{RapError, RapStore};
 /// What is stored of one epic's run.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EpicRunRow {
-    /// The card whose board run holds the epic's parent session, once the epic has run.
-    pub anchor_task_id: Option<i64>,
+    pub epic_id: String,
+    /// The number the epic's run goes by in `board_runs` and `board_worktrees`; always negative.
+    pub run_key: i64,
     pub updated_at: i64,
 }
 
+/// Whether a card number is the key of an epic's run.
+pub fn is_run_key(task_id: i64) -> bool {
+    task_id < 0
+}
+
 impl RapStore {
-    /// The stored run state of an epic; `None` when it never ran.
+    /// The stored run of an epic; `None` when it never ran.
     pub fn epic_run(&self, project: &str, epic: &str) -> Result<Option<EpicRunRow>, RapError> {
         self.read(|conn| {
             Ok(conn
                 .query_row(
-                    "SELECT anchor_task_id, updated_at FROM epic_runs
+                    "SELECT epic_id, run_key, updated_at FROM epic_runs
                      WHERE project_id = ?1 AND epic_id = ?2",
                     params![project, epic],
                     |row| {
                         Ok(EpicRunRow {
-                            anchor_task_id: row.get(0)?,
-                            updated_at: row.get(1)?,
+                            epic_id: row.get(0)?,
+                            run_key: row.get(1)?,
+                            updated_at: row.get(2)?,
                         })
                     },
                 )
@@ -32,23 +43,33 @@ impl RapStore {
         })
     }
 
-    /// Records the card whose board run holds the epic's parent session.
-    pub fn set_epic_run_anchor(
-        &self,
-        project: &str,
-        epic: &str,
-        anchor: i64,
-        now: i64,
-    ) -> Result<(), RapError> {
+    /// The key of an epic's run, given on the first call and the same afterwards.
+    pub fn epic_run_key(&self, project: &str, epic: &str, now: i64) -> Result<i64, RapError> {
         self.write(|tx| {
             tx.execute(
-                "INSERT INTO epic_runs (project_id, epic_id, anchor_task_id, updated_at)
-                 VALUES (?1, ?2, ?3, ?4)
-                 ON CONFLICT (project_id, epic_id) DO UPDATE SET
-                   anchor_task_id = ?3, updated_at = ?4",
-                params![project, epic, anchor, now],
+                "INSERT INTO epic_runs (project_id, epic_id, run_key, updated_at)
+                 VALUES (?1, ?2, (SELECT COALESCE(MIN(run_key), 0) - 1 FROM epic_runs), ?3)
+                 ON CONFLICT (project_id, epic_id) DO UPDATE SET updated_at = ?3",
+                params![project, epic, now],
             )?;
-            Ok(())
+            Ok(tx.query_row(
+                "SELECT run_key FROM epic_runs WHERE project_id = ?1 AND epic_id = ?2",
+                params![project, epic],
+                |row| row.get(0),
+            )?)
+        })
+    }
+
+    /// The epic whose run goes by `run_key`.
+    pub fn epic_of_run_key(&self, project: &str, run_key: i64) -> Result<Option<String>, RapError> {
+        self.read(|conn| {
+            Ok(conn
+                .query_row(
+                    "SELECT epic_id FROM epic_runs WHERE project_id = ?1 AND run_key = ?2",
+                    params![project, run_key],
+                    |row| row.get(0),
+                )
+                .optional()?)
         })
     }
 
@@ -77,15 +98,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_anchor_is_stored_and_replaced() {
+    fn an_epic_keeps_one_negative_key_and_each_epic_has_its_own() {
         let dir = tempfile::tempdir().unwrap();
         let store = RapStore::open(&dir.path().join("rap.db")).unwrap();
         assert_eq!(store.epic_run("p", "E").unwrap(), None);
-        store.set_epic_run_anchor("p", "E", 7, 11).unwrap();
+        let first = store.epic_run_key("p", "E", 11).unwrap();
+        assert!(is_run_key(first));
+        assert_eq!(store.epic_run_key("p", "E", 12).unwrap(), first);
         let row = store.epic_run("p", "E").unwrap().unwrap();
-        assert_eq!((row.anchor_task_id, row.updated_at), (Some(7), 11));
-        store.set_epic_run_anchor("p", "E", 9, 12).unwrap();
-        let row = store.epic_run("p", "E").unwrap().unwrap();
-        assert_eq!((row.anchor_task_id, row.updated_at), (Some(9), 12));
+        assert_eq!((row.run_key, row.updated_at), (first, 12));
+        let second = store.epic_run_key("p", "F", 13).unwrap();
+        assert_ne!(first, second);
+        assert!(is_run_key(second));
+        assert_eq!(
+            store.epic_of_run_key("p", second).unwrap().as_deref(),
+            Some("F")
+        );
+        assert_eq!(store.epic_of_run_key("p", 5).unwrap(), None);
     }
 }

@@ -68,7 +68,7 @@ pub(crate) fn handoff(source: &HandoffSource<'_>) -> Option<String> {
 }
 
 /// The earlier conversation of every run of the card, newest entries kept.
-fn conversation(source: &HandoffSource<'_>) -> Option<String> {
+pub(crate) fn conversation(source: &HandoffSource<'_>) -> Option<String> {
     let runs = source
         .store
         .owner_runs(source.project, &source.owner)
@@ -209,10 +209,10 @@ fn indent(text: &str) -> String {
 fn worktree_state(source: &HandoffSource<'_>) -> Option<String> {
     let git = Git::new(source.workspace);
     let branch = git.run(&["rev-parse", "--abbrev-ref", "HEAD"]).ok()?;
-    // Only a card has a worktree of its own, cut from a base; a request plans in the project's
-    // folder.
+    // Only a card or an epic has a worktree of its own, cut from a base; a request plans in the
+    // project's folder.
     let row = match &source.owner {
-        RunOwner::Card(task_id) => source
+        RunOwner::Card(task_id) | RunOwner::Epic(task_id) => source
             .store
             .worktree_of(source.project, *task_id)
             .ok()

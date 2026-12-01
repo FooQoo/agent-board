@@ -1,27 +1,27 @@
-//! `GET` and `POST /api/projects/{project}/epics/{epic}/run`, and `POST …/run/stop`. Pressing
-//! "Run epic" is the consent: nothing asks again. Only the board page may call the writes (the
-//! write guard refuses a call without the page's token). The epic has no agent of its own: the
-//! run takes the one its cards share.
+//! `GET` and `POST /api/projects/{project}/epics/{epic}/run`, `POST …/run/stop`, `GET …/run/log`,
+//! and `GET …/run/summary`. Pressing "Run epic" is the consent: nothing asks again. Only the board
+//! page may call the writes (the write guard refuses a call without the page's token). The epic
+//! has no agent of its own: the run takes the one its cards share, or the one a person chooses
+//! when the run continues. The run belongs to the epic, so all of these go by the epic.
 
 use std::sync::Arc;
 
 use axum::Router;
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::StatusCode;
 use axum::response::Response;
 use axum::routing::{get, post};
 use serde_json::json;
 
-use super::brief::Mode;
 use super::facts::{Run, View, gather, judge};
-use super::start::{EpicAgent, StartFail, epic_agent, mode_for, start};
+use super::start::{Ask, EpicAgent, StartFail, Started, epic_agent, start};
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::validate::EpicId;
+use crate::rap::RunOwner;
 use crate::server::AppState;
-use crate::server::api::rap_bridge::provider_for_tool;
-use crate::server::api::run_stop::stop_card_run;
+use crate::server::api::request_run::stop_owner_run;
 use crate::server::response::{json_response, rap_error_response};
 use crate::server::store::parse_project_id;
 
@@ -35,13 +35,21 @@ pub(crate) fn routes() -> Router<Arc<AppState>> {
             "/api/projects/{project_id}/epics/{epic_id}/run/stop",
             post(stop_run),
         )
+        .route(
+            "/api/projects/{project_id}/epics/{epic_id}/run/summary",
+            get(super::summary::get_summary),
+        )
+        .route(
+            "/api/projects/{project_id}/epics/{epic_id}/run/log",
+            get(crate::server::api::run_log::epic_run_log),
+        )
 }
 
-fn parse(raw_project: &str, raw_epic: &str) -> Result<(ProjectId, EpicId), CliError> {
+pub(super) fn parse(raw_project: &str, raw_epic: &str) -> Result<(ProjectId, EpicId), CliError> {
     Ok((parse_project_id(raw_project)?, EpicId::normalize(raw_epic)?))
 }
 
-fn rap_failure(error: crate::rap::RapError) -> CliError {
+pub(super) fn rap_failure(error: crate::rap::RapError) -> CliError {
     CliError::DatabaseError {
         reason: error.to_string(),
     }
@@ -56,28 +64,26 @@ fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, Cl
         .store
         .epic_run(project.as_str(), epic.as_str())
         .map_err(rap_failure)?;
-    let anchor = row.as_ref().and_then(|row| row.anchor_task_id);
-    let EpicAgent { agent, tool, .. } = epic_agent(&files, project, &facts)?;
-    let mode = tool
-        .and_then(|tool| provider_for_tool(files.shared_dir(), Some(&tool)))
-        .map(mode_for);
-    let run = match anchor {
-        Some(task) => {
+    let EpicAgent { agent, .. } = epic_agent(&files, project, &facts, None)?;
+    // A key given to an epic whose start was refused is not a run: `has_run` says a run exists.
+    let (run, has_run) = match &row {
+        Some(row) => {
             let run = state
                 .rap
                 .store
-                .board_run_state(project.as_str(), task)
+                .board_run_state_of(project.as_str(), &RunOwner::Epic(row.run_key))
                 .map_err(rap_failure)?;
-            match run.state {
+            let judged = match run.state {
                 "queued" | "running" => Run::Active,
                 "ended" => Run::Ended {
                     exit_code: run.exit_code,
                     stopped: run.stopped,
                 },
                 _ => Run::None,
-            }
+            };
+            (judged, run.work_id.is_some())
         }
-        None => Run::None,
+        None => (Run::None, false),
     };
     let (state_name, stop) = judge(&facts, agent, run);
     let remaining = facts.remaining();
@@ -88,19 +94,11 @@ fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, Cl
             .then(|| remaining.first().copied())
             .flatten(),
         remaining_task_ids: remaining,
-        anchor_task_id: anchor,
-        mode: mode.as_ref().map(|mode| match mode {
-            Mode::Subagents { .. } => "subagents",
-            Mode::Sequential { .. } => "sequential",
-        }),
-        mode_reason: match mode {
-            Some(Mode::Sequential { reason }) => Some(reason),
-            _ => None,
-        },
+        has_run,
     })
 }
 
-async fn blocking<T: Send + 'static>(
+pub(super) async fn blocking<T: Send + 'static>(
     state: &Arc<AppState>,
     work: impl FnOnce(&AppState) -> Result<T, CliError> + Send + 'static,
 ) -> Result<T, CliError> {
@@ -126,38 +124,56 @@ async fn get_run(
     }
 }
 
-/// Start the run, or continue the stopped one in its saved parent session. A run in progress is
-/// refused, so pressing twice starts nothing twice.
+/// Start the run, or continue the stopped one in its saved session, with the agent a person chose
+/// (`agentId`) and a message for it (`note`). A note for a run in progress is typed into its
+/// session; any other start of a run in progress is refused, so pressing twice starts nothing
+/// twice.
 async fn start_run(
     State(state): State<Arc<AppState>>,
     Path((raw_project, raw_epic)): Path<(String, String)>,
+    body: axum::body::Bytes,
 ) -> Response {
     let (project, epic) = match parse(&raw_project, &raw_epic) {
         Ok(pair) => pair,
         Err(error) => return rap_error_response(&error),
     };
+    let wanted: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+    let text = |key: &str| {
+        wanted
+            .get(key)
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned)
+    };
+    let (agent, note) = (text("agentId"), text("note"));
     let result = blocking(&state, move |state| {
-        match start(state, &project, &epic) {
-            Ok(_) => {}
+        let ask = Ask {
+            agent: agent.as_deref(),
+            note: note.as_deref(),
+        };
+        let started = match start(state, &project, &epic, ask) {
+            Ok(started) => started,
             Err(StartFail::Cli(error)) => return Err(error),
             Err(StartFail::Rap(error)) => return Err(rap_failure(error)),
             Err(StartFail::Refused(reason)) => return Ok(Err(reason)),
-        }
+        };
         state.rap.notify("epic_run", None, None);
-        view(state, &project, &epic).map(Ok)
+        let status = match started {
+            Started::Live => StatusCode::OK,
+            Started::Run => StatusCode::ACCEPTED,
+        };
+        view(state, &project, &epic).map(|body| Ok((status, body)))
     })
     .await;
     match result {
-        Ok(Ok(body)) => json_response(StatusCode::ACCEPTED, &body),
+        Ok(Ok((status, body))) => json_response(status, &body),
         Ok(Err(reason)) => json_response(StatusCode::CONFLICT, &json!({ "error": reason })),
         Err(error) => rap_error_response(&error),
     }
 }
 
-/// Stop the parent session. The epic's cards stay as they are; running again continues the
-/// same session.
+/// Stop the epic's session. The epic's cards stay as they are; running again continues the same
+/// session.
 async fn stop_run(
-    headers: HeaderMap,
     State(state): State<Arc<AppState>>,
     Path((raw_project, raw_epic)): Path<(String, String)>,
 ) -> Response {
@@ -166,20 +182,21 @@ async fn stop_run(
         Err(error) => return rap_error_response(&error),
     };
     let (p, e) = (project.clone(), epic.clone());
-    let anchor = blocking(&state, move |state| {
-        Ok(state
+    let stopped = blocking(&state, move |state| {
+        let Some(row) = state
             .rap
             .store
             .epic_run(p.as_str(), e.as_str())
             .map_err(rap_failure)?
-            .and_then(|row| row.anchor_task_id))
+        else {
+            return Ok(Ok(false));
+        };
+        Ok(stop_owner_run(state, &p, &RunOwner::Epic(row.run_key)))
     })
     .await;
-    match anchor {
-        Ok(Some(task)) => {
-            let _ = stop_card_run(&state, &headers, &project, task).await;
-        }
-        Ok(None) => {}
+    match stopped {
+        Ok(Ok(_)) => {}
+        Ok(Err(reason)) => return json_response(StatusCode::CONFLICT, &json!({ "error": reason })),
         Err(error) => return rap_error_response(&error),
     }
     state.rap.notify("epic_run", None, None);

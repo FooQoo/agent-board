@@ -6,8 +6,6 @@
 //! woken so a queued card can take the slot. What was done goes to the server's log, so a stale
 //! row that appears again can be seen.
 
-use std::path::Path;
-
 use super::AppState;
 use crate::domain::{Column, ProjectId};
 use crate::file_store::index::ProjectIndex;
@@ -18,14 +16,30 @@ use crate::rap::scheduler::{OpenCardWork, stop_run};
 /// Whether the card of a run is finished: done, archived, or deleted. A card that cannot be
 /// found in a project that was read is deleted only when its folder is gone, so a card whose
 /// file cannot be parsed is never taken for a deleted one. A project that was not read counts
-/// as not finished.
-fn card_finished(shared: &Path, index: &ProjectIndex, project: &str, task: i64) -> bool {
+/// as not finished. The run of an epic goes by a key, not a card: it is finished when the epic
+/// is done or gone, whatever happens to a single card.
+fn card_finished(state: &AppState, index: &ProjectIndex, project: &str, task: i64) -> bool {
+    let shared = &state.shared;
     let Ok(id) = project.parse::<ProjectId>() else {
         return false;
     };
     let Some(view) = index.entry(&id).and_then(|entry| entry.last_good()) else {
         return false;
     };
+    if crate::rap::is_run_key(task) {
+        return match state.rap.store.epic_of_run_key(project, task) {
+            // The session is stopped only once the epic is done and its worktree holds nothing
+            // the agent has still to commit or push.
+            Ok(Some(epic)) => match super::epic_run::epic_fate(shared, &id, view, &epic) {
+                super::epic_run::EpicFate::Active => false,
+                super::epic_run::EpicFate::Gone => true,
+                super::epic_run::EpicFate::Done => {
+                    super::epic_run::run_settled(&state.rap.store, project, task)
+                }
+            },
+            _ => false,
+        };
+    }
     match view.tasks.iter().find(|card| card.id == task) {
         Some(card) => card.archived_at.is_some() || card.task_status == Column::Done,
         None => !layout::task_dir(&layout::project_dir(shared, &id), task).exists(),
@@ -46,7 +60,7 @@ pub(super) fn release_finished_runs(state: &AppState) -> bool {
     let finished: Vec<OpenCardWork> = {
         let index = state.index.read().unwrap_or_else(|e| e.into_inner());
         open.into_iter()
-            .filter(|work| card_finished(&state.shared, &index, &work.project_id, work.task_id))
+            .filter(|work| card_finished(state, &index, &work.project_id, work.task_id))
             .collect()
     };
     let now = chrono::Utc::now().timestamp();

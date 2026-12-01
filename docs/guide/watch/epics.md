@@ -88,13 +88,13 @@ The epic editor shows the outline on the left, the name and the "Epic details (M
 
 ## Run an epic {#run-in-order}
 
-An epic runs in one parent session that works through its cards in order. With Claude Code and Codex it starts one subagent for each card, and the whole epic ends up on one branch and in one pull request. You start the run from the **Run epic** button of any of the epic's cards (see the next section). There is no confirmation: the press is your go-ahead.
+An epic runs in one session that works through its cards, and the run belongs to the epic. The agent gets the plan (the cards, their acceptance conditions, their planned results, and their order) and where the run stands, and chooses how to work: it may do the cards itself or hand some to subagents. The whole epic is worked on one branch. The agent pushes the branch and merges the latest main into it at each checkpoint, when a card's acceptance conditions are checked or a result is registered, and opens a pull request only when a planned result says so. You start the run from the **Run epic** button of any of the epic's cards (see the next section). There is no confirmation: the press is your go-ahead.
 
 The epic has no agent of its own. Its cards share one: change the agent of any card that is not done, and every card of the epic that is not done or archived gets the same agent (see [When a card changes hands](../delegate/agents#when-a-card-changes-hands)). The run goes with that agent. If a card has no agent yet, the first agent with the execution role runs the epic, and the run gives it every card.
 
 The top of the progress list in the epic dialog (on a phone, the top of the Epic tab of a card's details) shows the state of the run. It has no button that starts the run.
 
-- Once the epic has run, a **Run log** button opens the log of the run, with a section for each card. You stop the run from that log.
+- Once the epic has run, a **Run log** button opens the log of the run. The run is the epic's own, so it goes on when a card becomes done or moves, and the log and the branch stay the same until the epic is done. You stop the run, continue it, and send it a note from that log; when you continue it you can choose another agent.
 - A line beside them names the card being worked on, or why the run stopped: a card waits for your answer, the run failed, the session ended before a card was done, you stopped it, no agent can run the epic, or no card is left to run.
 - The state is kept with the board, so closing the page or restarting the server does not lose it and never starts a card twice.
 
@@ -102,7 +102,7 @@ The top of the progress list in the epic dialog (on a phone, the top of the Epic
 
 The button beside a card's agent in its details usually reads **Execution log** and opens the card's log. Two cases differ:
 
-- **A card of an epic that has never run.** On every card of the epic that is not done, the button reads **Run epic** instead, at the same size. Pressing it starts the run of the whole epic, not only that card, and opens the log of that run. When the epic cannot start yet, for example because no agent can run it, the button is disabled and the line beside it says why. Once the epic has run, the button reads **Execution log** again, also after you stop the run.
+- **A card of an epic that has never run.** On every card of the epic that is not done, the button reads **Run epic** instead, at the same size. Pressing it starts the run of the whole epic, not only that card, and opens the log of that run. When the epic cannot start yet, for example because no agent can run it, the button is disabled and the line beside it says why. Once the epic has run, the button reads **Execution log** again, also after you stop the run, and on a card of the epic it opens the log of the epic's run.
 - **A card whose earlier card is not done.** The card shows **Waiting for its turn**, but its **Execution log** still opens. The log says "Card #N is not done yet." and keeps its **Run** (or **Resume**) button. Pressing it asks "Run this card before card #N is done?"; choose **Run it now** to run the card out of order, or **Cancel** to leave it. The choice is recorded in the card's history.
 
 Cards outside an epic are not affected.

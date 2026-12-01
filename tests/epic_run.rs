@@ -347,11 +347,33 @@ fn one_press_starts_one_session_in_one_worktree_with_every_card_in_order() {
     assert!(brief.contains("Goal: ship the three cards."));
     let at = |text: &str| brief.find(text).unwrap();
     assert!(at("Card 1") < at("Card 2") && at("Card 2") < at("Card 3"));
-    assert!(brief.contains("one commit for each card"));
+    // The agent chooses the method: nothing forces a subagent, a commit for each card, or the
+    // order beyond the plan; the checkpoints and the end follow the planned results.
+    assert!(brief.contains("The method is yours"), "{brief}");
+    assert!(!brief.contains("one commit for each card"), "{brief}");
     assert!(
-        brief.contains("Do not do a card's work yourself."),
+        !brief.contains("Do not do a card's work yourself"),
         "{brief}"
     );
+    assert!(!brief.contains("do not skip ahead"), "{brief}");
+    assert!(brief.contains("## At each checkpoint"), "{brief}");
+    assert!(brief.contains("## How the run ends"), "{brief}");
+    // Where the run stands comes from the recorded facts: the cards with their conditions, and the
+    // epic's own branch, which has no commits yet.
+    assert!(brief.contains("## Where the run stands"), "{brief}");
+    for (index, id) in board.cards.iter().enumerate() {
+        let line = format!(
+            "- #{id} Card {} (Todo): 0 of 1 acceptance conditions checked",
+            index + 1
+        );
+        assert!(brief.contains(&line), "{line} not in {brief}");
+    }
+    assert!(brief.contains("  - [ ] AC-1: It is done."), "{brief}");
+    assert!(brief.contains("Branch `rap/e1-run-it`"), "{brief}");
+    assert!(brief.contains("- Commits since the base: none"), "{brief}");
+    assert!(brief.contains("- Uncommitted changes: none"), "{brief}");
+    // A first run has no earlier runs to describe.
+    assert!(!brief.contains("### The earlier runs"), "{brief}");
 
     // The epic's agent took the cards over, and the session runs in the epic's one worktree.
     for id in &board.cards {
@@ -363,12 +385,18 @@ fn one_press_starts_one_session_in_one_worktree_with_every_card_in_order() {
     assert_eq!(list.matches("worktree ").count(), 2, "{list}");
     assert!(list.contains(cwd.trim()), "{cwd} not in {list}");
 
-    // The board runs the last card's session; pressing again starts nothing.
-    assert_eq!(board.view()["anchorTaskId"], board.cards[2]);
-    assert_eq!(board.view()["mode"], "subagents");
-    assert_eq!(board.view()["modeReason"], Value::Null);
+    // The run belongs to the epic, not to a card; pressing again starts nothing.
+    assert_eq!(board.view()["hasRun"], true);
     let (status, _) = board.send("POST", "/run", json!({}));
     assert_eq!(status, 409);
+    // A card of the epic cannot run on its own while the epic's run is going: that run does it.
+    let path = format!(
+        "/api/projects/{}/tasks/{}/run",
+        board.project, board.cards[0]
+    );
+    let alone = board.server.write("POST", &path, Some("{}"));
+    assert_eq!(alone.status, 409, "{}", alone.body);
+    assert!(alone.body.contains("epic"), "{}", alone.body);
     std::thread::sleep(Duration::from_secs(2));
     assert_eq!(board.runs_started(), 1);
 }
@@ -403,6 +431,56 @@ fn a_session_that_ends_early_stops_the_run_and_running_again_continues_it() {
     board.wait_for("its message", |b| {
         b.instruction(2).contains("Continue the run of epic RUN")
     });
+    // The resume carries the same plan and the progress as it is now; the saved session already
+    // holds its earlier runs, so their log is not repeated.
+    let resumed = board.instruction(2);
+    assert!(resumed.contains("## Where the run stands"), "{resumed}");
+    assert!(resumed.contains("Branch `rap/e1-run-it`"), "{resumed}");
+    assert!(!resumed.contains("### The earlier runs"), "{resumed}");
+}
+
+#[test]
+fn the_run_stays_the_epics_whatever_becomes_of_its_cards() {
+    let board = Board::start();
+    board.assign();
+    // Before it runs, the epic has no run, no log, and nothing to resume.
+    assert_eq!(board.view()["hasRun"], false);
+    assert_eq!(board.server.get(&board.url("/run/log")).status, 404);
+    let before = board.server.get(&board.url("/run/summary"));
+    let summary: Value = serde_json::from_str(&before.body).unwrap();
+    assert_eq!((before.status, &summary["state"]), (200, &json!("none")));
+
+    let ids: Vec<String> = board.cards.iter().map(i64::to_string).collect();
+    std::fs::write(board.out.join("act"), ids.join(" ")).unwrap();
+    board.touch("hold-1");
+    board.send("POST", "/run", json!({}));
+    board.wait_for("the session", |b| b.runs_started() == 1);
+    board.wait_for("its folder", |b| {
+        std::fs::read_to_string(b.out.join("cwd-1.txt")).is_ok_and(|cwd| cwd.ends_with('\n'))
+    });
+    let worktree = std::fs::read_to_string(board.out.join("cwd-1.txt")).unwrap();
+    // The worktree has the epic's own name, not a card's.
+    assert!(worktree.contains("/e1"), "{worktree}");
+    let branch = git(
+        Path::new(worktree.trim()),
+        &["rev-parse", "--abbrev-ref", "HEAD"],
+    );
+    assert!(branch.trim().starts_with("rap/e1-"), "{branch}");
+
+    // Every card becomes Done while the run goes on: it is the same run, with a log of its own.
+    board.touch("release-1");
+    board.wait_for("every card to be done", |b| {
+        b.cards
+            .iter()
+            .all(|id| b.store.task(&b.project, *id).unwrap().task_status == Column::Done)
+    });
+    assert_eq!(board.view()["hasRun"], true);
+    let log = board.server.get(&board.url("/run/log?before=1000000"));
+    assert_eq!(log.status, 200, "{}", log.body);
+    let summary: Value =
+        serde_json::from_str(&board.server.get(&board.url("/run/summary")).body).unwrap();
+    assert_ne!(summary["state"], "none", "{summary}");
+    assert_eq!(board.runs_started(), 1);
 }
 
 #[test]
@@ -425,7 +503,7 @@ fn the_epic_has_no_agent_of_its_own_and_one_card_sets_it_for_all() {
     }
     let view = board.view();
     assert_eq!(view["stop"], Value::Null, "{view}");
-    assert_eq!(view["mode"], "subagents");
+    assert!(view.get("mode").is_none(), "{view}");
 }
 
 #[test]

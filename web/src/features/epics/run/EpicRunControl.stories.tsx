@@ -57,7 +57,7 @@ export const Running: Story = {
 
 /** Once the epic has run, its one log opens from the control; each card is a section of it. */
 export const WithLog: Story = {
-  args: { run: { ...NO_RUN, anchorTaskId: 14 }, onOpenLog: fn() },
+  args: { run: { ...NO_RUN, hasRun: true }, onOpenLog: fn() },
   play: async ({ canvasElement, args }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Run log' }));
     await expect(args.onOpenLog).toHaveBeenCalledTimes(1);
@@ -94,22 +94,6 @@ export const StoppedEarly: Story = {
   },
 };
 
-/** A tool that cannot start subagents does the cards one after another in one session, and says why. */
-export const Sequential: Story = {
-  args: {
-    run: {
-      ...NO_RUN,
-      mode: 'sequential',
-      modeReason: 'the agent’s tool cannot start subagents.',
-    },
-  },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole('status')).toHaveTextContent(
-      'one after another in one session',
-    );
-  },
-};
-
 /** After the last card there is nothing to run. */
 export const NothingLeft: Story = {
   args: { run: { ...NO_RUN, stop: { kind: 'nothing_left', taskId: null, message: 'none' } } },
@@ -131,7 +115,7 @@ export const StoppedByPerson: Story = {
 /** The Japanese labels and reasons, in the dark theme. */
 export const Japanese: Story = {
   globals: { locale: 'ja', mode: 'dark' },
-  args: { run: { ...stopped('question', 12), anchorTaskId: 12 }, onOpenLog: fn() },
+  args: { run: { ...stopped('question', 12), hasRun: true }, onOpenLog: fn() },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('status')).toHaveTextContent('カード #12 が回答を待っています');
@@ -142,7 +126,7 @@ export const Japanese: Story = {
 
 /** A narrow column wraps the log button and the line. */
 export const Narrow: Story = {
-  args: { run: { ...stopped('failed', 13), anchorTaskId: 13 }, onOpenLog: fn() },
+  args: { run: { ...stopped('failed', 13), hasRun: true }, onOpenLog: fn() },
   globals: { width: 'phone-320' },
   decorators: [
     (Story) => (

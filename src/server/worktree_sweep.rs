@@ -59,7 +59,7 @@ fn run_once(state: &AppState, startup: bool, kept: &mut KeptReasons) {
     }
     let files = FileStore::open(&state.shared);
     let now = SystemClock.now().timestamp();
-    match manager.sweep(now, |project, task| fate(&files, project, task)) {
+    match manager.sweep(now, |project, task| fate(state, &files, project, task)) {
         Ok(sweep) => {
             for row in &sweep.removed {
                 let _ = files.unbind_worktree(&row.path);
@@ -80,7 +80,13 @@ fn log_lines(sweep: &Sweep, kept: &mut KeptReasons) -> Vec<String> {
         let cards: Vec<String> = sweep
             .removed
             .iter()
-            .map(|w| format!("#{}", w.task_id))
+            .map(|w| {
+                if w.task_id < 0 {
+                    "an epic's run".to_owned()
+                } else {
+                    format!("#{}", w.task_id)
+                }
+            })
             .collect();
         lines.push(format!(
             "The worktree sweep removed {} worktree(s), of card(s) {}.",
@@ -92,8 +98,13 @@ fn log_lines(sweep: &Sweep, kept: &mut KeptReasons) -> Vec<String> {
     for (project, task, why) in &sweep.kept {
         let key = (project.clone(), *task);
         if kept.get(&key) != Some(why) {
+            let what = if *task < 0 {
+                "an epic's run".to_owned()
+            } else {
+                format!("card #{task}")
+            };
             lines.push(format!(
-                "The worktree sweep kept the worktree of card #{task} (project {project}): {why}."
+                "The worktree sweep kept the worktree of {what} (project {project}): {why}."
             ));
         }
         now_kept.insert(key, why.clone());
@@ -102,11 +113,26 @@ fn log_lines(sweep: &Sweep, kept: &mut KeptReasons) -> Vec<String> {
     lines
 }
 
-/// What the board says about a card: archived, finished, deleted, or still going.
-pub(super) fn fate(files: &FileStore, project: &str, task: i64) -> CardFate {
+/// What the board says about a card: archived, finished, deleted, or still going. The worktree of
+/// an epic's run (a negative key) follows the epic: it stays until every card of the epic is done
+/// or archived, whichever card that is.
+pub(super) fn fate(state: &AppState, files: &FileStore, project: &str, task: i64) -> CardFate {
     let Ok(id) = project.parse::<ProjectId>() else {
         return CardFate::Active;
     };
+    if crate::rap::is_run_key(task) {
+        let Ok(Some(epic)) = state.rap.store.epic_of_run_key(project, task) else {
+            return CardFate::Active;
+        };
+        let Ok(view) = files.board(&id) else {
+            return CardFate::Active;
+        };
+        return match super::epic_run::epic_fate(&state.shared, &id, &view, &epic) {
+            super::epic_run::EpicFate::Active => CardFate::Active,
+            super::epic_run::EpicFate::Done => CardFate::Done,
+            super::epic_run::EpicFate::Gone => CardFate::Gone,
+        };
+    }
     match files.task(&id, task) {
         Ok(view) if view.archived_at.is_some() => CardFate::Archived,
         Ok(view) if view.task_status == Column::Done => CardFate::Done,

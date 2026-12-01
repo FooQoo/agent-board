@@ -12,7 +12,7 @@ use super::Claim;
 use super::runner::AdapterError;
 use crate::domain::ProjectId;
 use crate::file_store::{FileStore, RunScope};
-use crate::rap::{BoardRunLink, RapStore};
+use crate::rap::{BoardRunLink, RapStore, is_run_key};
 
 /// Opens and revokes the connections of board-started sessions, one per attempt.
 pub struct BoardSessions {
@@ -47,6 +47,18 @@ impl BoardSessions {
             .run_agent(claim.work_id)
             .map_err(|e| failed(&e))?;
         let (project, agent_id, card) = match link {
+            // The run of an epic has no card: it works as the agent the board configured for it,
+            // and the cards it does are the agent's to move.
+            BoardRunLink::Task {
+                project_id,
+                task_id,
+            } if is_run_key(task_id) => {
+                let project = project_id.parse::<ProjectId>().map_err(|e| failed(&e))?;
+                let Some(agent_id) = configured else {
+                    return Ok(None);
+                };
+                (project, agent_id, Some(task_id))
+            }
             BoardRunLink::Task {
                 project_id,
                 task_id,
@@ -93,8 +105,9 @@ impl BoardSessions {
             )
             .map_err(|e| failed(&e))?;
         // The card of a task run is in Doing and running from the moment its process starts. A
-        // card that cannot take that change keeps its state, and the run goes on anyway.
-        if let Some(task_id) = card {
+        // card that cannot take that change keeps its state, and the run goes on anyway. An
+        // epic's run has no card to move.
+        if let Some(task_id) = card.filter(|id| !is_run_key(*id)) {
             let _ = self.files.mark_board_run_started(
                 &project,
                 task_id,
@@ -119,6 +132,9 @@ impl BoardSessions {
         else {
             return;
         };
+        if is_run_key(task_id) {
+            return;
+        }
         let Ok(project) = project_id.parse::<ProjectId>() else {
             return;
         };
@@ -142,6 +158,19 @@ impl BoardSessions {
             return None;
         };
         let project = project_id.parse::<ProjectId>().ok()?;
+        if is_run_key(task_id) {
+            // An epic's run records on its cards: the sum of theirs grows with its progress.
+            let epic = self.store.epic_of_run_key(&project_id, task_id).ok()??;
+            let board = self.files.board(&project).ok()?;
+            return Some(
+                board
+                    .tasks
+                    .iter()
+                    .filter(|task| task.epic_id.as_deref() == Some(epic.as_str()))
+                    .map(|task| task.history.len() + task.results.len())
+                    .sum(),
+            );
+        }
         let task = self.files.task(&project, task_id).ok()?;
         Some(task.history.len() + task.results.len())
     }

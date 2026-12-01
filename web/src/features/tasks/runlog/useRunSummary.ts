@@ -23,8 +23,11 @@ async function fetchRunSummary(
   projectId: ProjectId,
   taskId: number,
   requestId?: string,
+  epicId?: string,
 ): Promise<RunSummary> {
-  const response = await fetch(`${ownerPath(projectId, { taskId, requestId })}/run`, {
+  // An epic's `…/run` is the epic's run control; the footer of its log reads `…/run/summary`.
+  const suffix = epicId === undefined ? '/run' : '/run/summary';
+  const response = await fetch(`${ownerPath(projectId, { taskId, requestId, epicId })}${suffix}`, {
     cache: 'no-store',
     headers: { Accept: 'application/json', ...authHeaders() },
   });
@@ -50,18 +53,20 @@ export function useRunSummary(
   taskId: number,
   refreshKey: unknown,
   requestId?: string,
+  epicId?: string,
 ): { run: RunSummary | null; refresh: () => void } {
+  let queryKey: readonly unknown[] = queryKeys.taskRun(projectId, taskId);
+  if (epicId !== undefined) queryKey = queryKeys.epicRun(projectId, epicId);
+  else if (requestId !== undefined) queryKey = queryKeys.requestRun(projectId, requestId);
   const query = useReadQuery({
-    queryKey:
-      requestId === undefined
-        ? queryKeys.taskRun(projectId, taskId)
-        : queryKeys.requestRun(projectId, requestId),
-    queryFn: () => fetchRunSummary(projectId, taskId, requestId),
+    queryKey,
+    queryFn: () => fetchRunSummary(projectId, taskId, requestId, epicId),
     changedBy: (event) =>
       event.projectId === projectId &&
       // Any card's change can finish the card that comes first in the epic's order. A request's
-      // run is read again with its log and by `refresh`.
+      // or an epic's run is read again with its log and by `refresh`.
       requestId === undefined &&
+      epicId === undefined &&
       event.changes.some((change) => change.resource === 'task'),
   });
   const { refetch } = query;

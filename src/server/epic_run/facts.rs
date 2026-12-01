@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
-use crate::domain::{Assignee, Column, ProjectId};
+use crate::domain::{Assignee, CardFacts, Column, ProjectId, RunState};
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::validate::EpicId;
@@ -22,6 +22,33 @@ pub(crate) struct Card {
     pub awaiting_answer: bool,
     /// The agent the card is given to; `None` while it has the first execution agent.
     pub agent_id: Option<String>,
+    /// What the card's own file says to the run state rule: its acceptance conditions met, and
+    /// when anything was last recorded on it.
+    pub state: CardFacts,
+    /// The card's acceptance conditions as they are checked now.
+    pub conditions: Vec<Condition>,
+    /// The results the card planned, each with whether one was registered for it.
+    pub plans: Vec<PlanLine>,
+    /// How many results the card has registered, planned or not.
+    pub results: usize,
+}
+
+/// One acceptance condition of a card.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Condition {
+    pub id: String,
+    pub text: String,
+    pub done: bool,
+}
+
+/// One planned result of a card.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PlanLine {
+    pub id: String,
+    pub content: String,
+    pub condition: String,
+    pub is_final: bool,
+    pub delivered: bool,
 }
 
 pub(crate) struct Facts {
@@ -80,6 +107,28 @@ pub(crate) fn gather(
                     draft: task.draft.is_some(),
                     awaiting_answer: task.awaiting_answer,
                     agent_id: task.agent_id.clone(),
+                    state: crate::rap::run_state::card_facts(task),
+                    conditions: task
+                        .acceptance
+                        .iter()
+                        .map(|item| Condition {
+                            id: item.id.clone(),
+                            text: item.text.clone(),
+                            done: item.done,
+                        })
+                        .collect(),
+                    plans: task
+                        .result_plans
+                        .iter()
+                        .map(|view| PlanLine {
+                            id: view.plan.id.clone(),
+                            content: view.plan.content.clone(),
+                            condition: view.plan.condition.clone(),
+                            is_final: view.plan.is_final,
+                            delivered: view.delivered_result_version.is_some(),
+                        })
+                        .collect(),
+                    results: task.results.len(),
                 },
             )
         })
@@ -90,6 +139,33 @@ pub(crate) fn gather(
         order,
         cards,
     })
+}
+
+/// What the epic's own file says to the run state rule, from the cards the run still has to do:
+/// the epic stands in for a card that is in Doing while any of them is, and holds the sum of
+/// their conditions. With no card left it is done.
+pub(crate) fn epic_card_facts(facts: &Facts) -> CardFacts {
+    let remaining = facts.remaining();
+    let open: Vec<&Card> = remaining.iter().map(|id| &facts.cards[id]).collect();
+    CardFacts {
+        assignee: Assignee::Ai,
+        column: if open.is_empty() {
+            Column::Done
+        } else {
+            Column::Doing
+        },
+        draft: false,
+        archived: false,
+        awaiting_answer: open.iter().any(|card| card.awaiting_answer),
+        acceptance_done: open.iter().map(|card| card.state.acceptance_done).sum(),
+        acceptance_total: open.iter().map(|card| card.state.acceptance_total).sum(),
+        stored: RunState::Idle,
+        last_activity: facts
+            .cards
+            .values()
+            .filter_map(|card| card.state.last_activity)
+            .max(),
+    }
 }
 
 /// How the run of the parent session stands.
@@ -142,12 +218,8 @@ pub(crate) struct View {
     /// The first card that is not done, while the run goes.
     pub current_task_id: Option<i64>,
     pub remaining_task_ids: Vec<i64>,
-    /// The card whose run is the epic's parent session.
-    pub anchor_task_id: Option<i64>,
-    /// `subagents` or `sequential`, once the agent of the cards has a tool that is known.
-    pub mode: Option<&'static str>,
-    /// Why the epic runs card by card in one session instead of with subagents.
-    pub mode_reason: Option<String>,
+    /// Whether the epic has run: its log can be opened.
+    pub has_run: bool,
 }
 
 /// The state of the run and the reason it is not going on, when there is one.
@@ -231,6 +303,20 @@ mod tests {
             draft: false,
             awaiting_answer: false,
             agent_id: None,
+            state: CardFacts {
+                assignee: Assignee::Ai,
+                column: lane,
+                draft: false,
+                archived: false,
+                awaiting_answer: false,
+                acceptance_done: 1,
+                acceptance_total: 2,
+                stored: RunState::Idle,
+                last_activity: Some(100),
+            },
+            conditions: Vec::new(),
+            plans: Vec::new(),
+            results: 0,
         }
     }
 
@@ -292,6 +378,24 @@ mod tests {
             "ended"
         );
         assert_eq!(kind(&judge(&f, Agent::Ready, ended(None, true))), "person");
+    }
+
+    #[test]
+    fn the_epic_stands_in_for_a_card_in_doing_with_the_sum_of_its_open_cards() {
+        let mut asking = card(Column::Todo);
+        asking.awaiting_answer = true;
+        let f = facts(&[
+            (1, card(Column::Done)),
+            (2, card(Column::Doing)),
+            (3, asking),
+        ]);
+        let epic = epic_card_facts(&f);
+        assert_eq!(epic.column, Column::Doing);
+        assert!(epic.awaiting_answer);
+        assert_eq!((epic.acceptance_done, epic.acceptance_total), (2, 4));
+        assert_eq!(epic.last_activity, Some(100));
+        let done = facts(&[(1, card(Column::Done))]);
+        assert_eq!(epic_card_facts(&done).column, Column::Done);
     }
 
     #[test]

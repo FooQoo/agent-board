@@ -40,7 +40,7 @@ pub use collaboration::*;
 pub use completion::*;
 pub use contracts::*;
 pub use documents::DocumentHash;
-pub use epic_runs::EpicRunRow;
+pub use epic_runs::{EpicRunRow, is_run_key};
 pub use migration::{LegacyMapping, MigrationReport, copy_and_digest_tree, digest_tree};
 pub use model::*;
 pub use notifications::*;
@@ -83,6 +83,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("run_recovery.sql"),
     include_str!("run_recovery_question.sql"),
     include_str!("request_reruns.sql"),
+    include_str!("epic_session.sql"),
 ];
 const APPLICATION_ID: i64 = 0x0052_4150;
 

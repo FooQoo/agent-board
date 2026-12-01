@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { RunTaskLog } from '../../../features/tasks/detail/RunTaskLog';
+import { EpicRunLog } from '../../../features/tasks/runlog/EpicRunLog';
 import { EpicRunPanel } from '../../../features/epics/run/EpicRunPanel';
 import { useEpicDetail } from '../../../shared/data/react';
 import { httpStatusOf } from '../../../shared/api/httpStatus';
@@ -40,11 +40,11 @@ export function MonitorEpicContent({
       <EpicRunPanel
         projectId={projectId}
         epicId={epicId}
-        renderLog={({ taskId, title, onClose }) => (
-          <RunTaskLog
+        renderLog={({ epicId: runEpicId, title, onClose }) => (
+          <EpicRunLog
             kind="sheet"
             projectId={projectId}
-            taskId={taskId}
+            epicId={runEpicId}
             title={title}
             onClose={onClose}
           />
