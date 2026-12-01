@@ -147,4 +147,8 @@ pub(super) fn deliver(
         &choice,
     )
     .map_err(|e| e.to_string())
+    .inspect(|_| {
+        // A person's note took the card up again: what the board counted against it starts over.
+        crate::server::recovery::person_acted(state, project, task_id);
+    })
 }

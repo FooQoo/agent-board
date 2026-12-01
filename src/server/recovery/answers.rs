@@ -52,7 +52,9 @@ fn act(state: &AppState, project: &ProjectId, question: &str, choice: &str) {
             }
         }
     }
-    let _ = store.clear_recovery(project.as_str(), &RunOwner::Card(task_id));
+    let owner = RunOwner::Card(task_id);
+    let _ = store.clear_recovery(project.as_str(), &owner);
+    let _ = store.clear_raised(project.as_str(), &owner);
 }
 
 /// Starts the card's run again, with the agent the person chose when it is another one.

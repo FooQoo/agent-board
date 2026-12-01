@@ -93,6 +93,7 @@ impl Board {
     /// As `start`, with `delay` seconds before the board retries a stopped run by itself.
     fn start_waiting(with_codex: bool, delay: &str) -> Board {
         unsafe { std::env::set_var("RAP_RECOVERY_DELAY_SECS", delay) };
+        unsafe { std::env::set_var("RAP_RECOVERY_SWITCH_DELAY_SECS", "0") };
         let home = tempfile::tempdir().unwrap();
         let store = FileStore::open(&home.path().join("shared"));
         let project = store.create_project("Alpha", Utc::now()).unwrap().id;
@@ -314,6 +315,26 @@ fn a_usage_limit_hands_the_card_to_another_agent_in_one_history_line() {
 }
 
 #[test]
+fn the_switch_turns_the_automatic_recovery_off() {
+    unsafe { std::env::set_var("RAP_AUTO_RECOVERY", "0") };
+    let board = Board::start(false);
+    board.run();
+    board.wait_for("the first run to end", |b| {
+        !b.brief(0).is_empty() && b.state()["state"] == "ended"
+    });
+    std::thread::sleep(Duration::from_secs(6));
+    assert!(board.brief(1).is_empty(), "the board resumed nothing");
+    assert!(
+        !board
+            .history()
+            .iter()
+            .any(|h| h.contains("Retried automatically")),
+        "{:?}",
+        board.history()
+    );
+}
+
+#[test]
 fn a_usage_limit_with_no_other_agent_is_waited_out() {
     let board = Board::start_waiting(false, "3600");
     board.run();
@@ -413,6 +434,12 @@ fn answering_stop_leaves_the_run_stopped() {
     let board = Board::start(true);
     board.run();
     board.wait_for_question();
+    // The answer comes after the window the ledger keeps attempts for: a question held in sleep
+    // mode is answered hours later, and "Stop here" still finds its card.
+    remote_agent_project::rap::RapStore::open(&board.home.path().join("rap.db"))
+        .unwrap()
+        .expire_recovery(i64::MAX)
+        .unwrap();
     board.answer("stop");
     std::thread::sleep(Duration::from_secs(6));
     assert!(board.brief(2).is_empty(), "nothing resumes the run");

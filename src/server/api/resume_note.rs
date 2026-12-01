@@ -164,7 +164,7 @@ fn because(stop: &Stop<'_>, provider: Provider) -> Option<(String, String, Strin
             let ids = ids.join(", ");
             Some((
                 format!(
-                    "## Why the last run stopped\n\nThe last run ended, but these acceptance conditions are not met yet:\n\n{list}\nMeet each one and check it with `rap acceptance check`, or ask the person with `rap message ask` if one cannot be met.\n"
+                    "## Why the last run stopped\n\nThe last run ended, but these acceptance conditions are not met yet:\n\n{list}\nMeet each one and check it with `rap acceptance check`. If a remaining condition needs a person (a merge, a review, a decision), do not do it yourself: ask the person with `rap message ask`.\n"
                 ),
                 format!("The run ended with acceptance conditions unmet ({ids}). The resume names them."),
                 format!("受け入れ条件({ids})が未達のまま終わったため、未達の条件を伝えて再開します。"),
@@ -249,6 +249,8 @@ mod tests {
         let note = build(&stop, Provider::Codex, None).unwrap();
         assert!(note.agent.contains("- AC-2: It is documented."));
         assert!(note.agent.contains("not met yet"));
+        assert!(note.agent.contains("needs a person"));
+        assert!(note.agent.contains("`rap message ask`"));
         assert!(note.english.contains("AC-2"));
         // Nothing is unmet, so there is nothing to name.
         let none = Stop {

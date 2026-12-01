@@ -3,7 +3,7 @@
 //! ```json
 //! { "deny": [], "allow": [], "allowWrite": [], "allowedDomains": [],
 //!   "sandbox": "auto", "allowScriptRunners": true, "publish": true, "codexPublish": true,
-//!   "codexSubagents": false }
+//!   "codexSubagents": false, "autoRecovery": true }
 //! ```
 //!
 //! Every field is optional. A file that cannot be read as these fields never fails a run: an
@@ -37,6 +37,9 @@ pub struct UserPolicy {
     /// Whether a Codex session outside an epic's parent session may use subagents. Off by
     /// default: a user's global skills would otherwise start them on their own.
     pub codex_subagents: bool,
+    /// Whether the board resumes stopped runs by itself and hands a card to another agent at a
+    /// usage limit. On by default; `"autoRecovery": false` turns all of it off.
+    pub auto_recovery: bool,
 }
 
 impl Default for UserPolicy {
@@ -51,6 +54,7 @@ impl Default for UserPolicy {
             publish: true,
             codex_publish: true,
             codex_subagents: false,
+            auto_recovery: true,
         }
     }
 }
@@ -115,6 +119,7 @@ pub fn parse(text: &str) -> Loaded {
                 .map(|flag| policy.allow_script_runners = flag),
             "codexPublish" => value.as_bool().map(|flag| policy.codex_publish = flag),
             "codexSubagents" => value.as_bool().map(|flag| policy.codex_subagents = flag),
+            "autoRecovery" => value.as_bool().map(|flag| policy.auto_recovery = flag),
             _ => {
                 loaded
                     .notes

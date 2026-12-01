@@ -56,6 +56,16 @@ pub(super) fn start_blocker(
     duplicate_run_blocker(state, project, task_id)
 }
 
+/// The work item of the card's run that only waits to start, if it has one.
+pub(super) fn waiting_work(state: &AppState, project: &ProjectId, task_id: i64) -> Option<i64> {
+    let run = state
+        .rap
+        .store
+        .board_run_state(project.as_str(), task_id)
+        .ok()?;
+    run.work_id.filter(|_| run.state == "queued")
+}
+
 /// Gives up the run of the card that waits to start, so another run takes its place.
 pub(crate) fn release_waiting_run(state: &AppState, project: &ProjectId, task_id: i64) {
     let Ok(run) = state.rap.store.board_run_state(project.as_str(), task_id) else {

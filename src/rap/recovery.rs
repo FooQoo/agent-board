@@ -17,6 +17,8 @@ pub struct RecoveryRow {
     pub progress: i64,
     /// The agents the owner was taken away from.
     pub left_agents: Vec<String>,
+    /// The question the board raised, on the `raised` row.
+    pub question_id: String,
 }
 
 impl RapStore {
@@ -28,7 +30,7 @@ impl RapStore {
     ) -> Result<Vec<RecoveryRow>, RapError> {
         self.read(|conn| {
             let mut statement = conn.prepare(
-                "SELECT kind, attempts, first_at, last_at, progress, left_agents
+                "SELECT kind, attempts, first_at, last_at, progress, left_agents, question_id
                  FROM board_recovery WHERE project_id = ?1 AND owner = ?2 ORDER BY kind",
             )?;
             let rows = statement
@@ -41,6 +43,7 @@ impl RapStore {
                         last_at: row.get(3)?,
                         progress: row.get(4)?,
                         left_agents: left.split_whitespace().map(str::to_owned).collect(),
+                        question_id: row.get(6)?,
                     })
                 })?
                 .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -112,25 +115,93 @@ impl RapStore {
         })
     }
 
-    /// Forgets everything the ledger holds for the owner: it made progress, or a person took
-    /// it over.
+    /// Forgets the attempts the ledger holds for the owner: it made progress, or a person took
+    /// it over. The hard cap (`cap`) and the question the board raised (`raised`) stay: the
+    /// first bounds the recoveries whatever the progress, the second is how the answer finds its
+    /// owner (see `clear_raised`).
     pub fn clear_recovery(&self, project_id: &str, owner: &RunOwner) -> Result<(), RapError> {
         self.write(|tx| {
             tx.execute(
-                "DELETE FROM board_recovery WHERE project_id = ?1 AND owner = ?2",
+                "DELETE FROM board_recovery WHERE project_id = ?1 AND owner = ?2
+                 AND kind NOT IN ('cap', 'raised')",
                 params![project_id, owner.key()],
             )?;
             Ok(())
         })
     }
 
-    /// Drops the rows whose last attempt is before `before`; returns how many.
+    /// Forgets the question the board raised for the owner: it was answered, withdrawn, or
+    /// taken over.
+    pub fn clear_raised(&self, project_id: &str, owner: &RunOwner) -> Result<(), RapError> {
+        self.write(|tx| {
+            tx.execute(
+                "DELETE FROM board_recovery WHERE project_id = ?1 AND owner = ?2
+                 AND kind = 'raised'",
+                params![project_id, owner.key()],
+            )?;
+            Ok(())
+        })
+    }
+
+    /// Drops the attempt rows whose last attempt is before `before`; returns how many. The row
+    /// of a raised question is kept for as long as the question is open (a question held in sleep
+    /// mode is answered hours later), and the cap row ages by its own window.
     pub fn expire_recovery(&self, before: i64) -> Result<usize, RapError> {
         self.write(|tx| {
             Ok(tx.execute(
-                "DELETE FROM board_recovery WHERE last_at < ?1",
+                "DELETE FROM board_recovery WHERE last_at < ?1 AND kind NOT IN ('cap', 'raised')",
                 params![before],
             )?)
+        })
+    }
+
+    /// Counts one automatic recovery of the owner against its hard cap and returns how many
+    /// there are in the window that began at the first of them. A window older than `window`
+    /// seconds starts again.
+    pub fn record_cap(
+        &self,
+        project_id: &str,
+        owner: &RunOwner,
+        now: i64,
+        window: i64,
+    ) -> Result<u32, RapError> {
+        self.write(|tx| {
+            tx.execute(
+                "DELETE FROM board_recovery WHERE project_id = ?1 AND owner = ?2
+                 AND kind = 'cap' AND first_at < ?3",
+                params![project_id, owner.key(), now - window],
+            )?;
+            Ok(tx.query_row(
+                "INSERT INTO board_recovery
+                     (project_id, owner, kind, attempts, first_at, last_at)
+                 VALUES (?1, ?2, 'cap', 1, ?3, ?3)
+                 ON CONFLICT(project_id, owner, kind) DO UPDATE SET
+                     attempts = attempts + 1, last_at = ?3
+                 RETURNING attempts",
+                params![project_id, owner.key(), now],
+                |row| row.get(0),
+            )?)
+        })
+    }
+
+    /// How many automatic recoveries of the owner count against its hard cap now.
+    pub fn cap_count(
+        &self,
+        project_id: &str,
+        owner: &RunOwner,
+        now: i64,
+        window: i64,
+    ) -> Result<u32, RapError> {
+        self.read(|conn| {
+            Ok(conn
+                .query_row(
+                    "SELECT attempts FROM board_recovery WHERE project_id = ?1 AND owner = ?2
+                     AND kind = 'cap' AND first_at >= ?3",
+                    params![project_id, owner.key(), now - window],
+                    |row| row.get(0),
+                )
+                .optional()?
+                .unwrap_or(0))
         })
     }
 }
@@ -210,6 +281,40 @@ mod tests {
         assert_eq!(store.recovery_owner_of("p", "Q-4").unwrap(), Some(card));
         assert_eq!(store.recovery_owner_of("p", "Q-5").unwrap(), None);
         assert_eq!(store.recovery_owner_of("other", "Q-4").unwrap(), None);
+    }
+
+    #[test]
+    fn a_raised_question_and_the_cap_outlive_the_window_and_the_progress() {
+        let (_dir, store) = store();
+        let card = RunOwner::Card(7);
+        store
+            .record_recovery("p", &card, "raised", 10, 0, None)
+            .unwrap();
+        store.set_recovery_question("p", &card, "Q-4").unwrap();
+        store
+            .record_recovery("p", &card, "failed", 10, 0, None)
+            .unwrap();
+        assert_eq!(store.record_cap("p", &card, 10, 86_400).unwrap(), 1);
+        assert_eq!(store.record_cap("p", &card, 20, 86_400).unwrap(), 2);
+        store.expire_recovery(i64::MAX).unwrap();
+        store.clear_recovery("p", &card).unwrap();
+        let kinds: Vec<String> = store
+            .recovery_rows("p", &card)
+            .unwrap()
+            .into_iter()
+            .map(|row| row.kind)
+            .collect();
+        assert_eq!(kinds, vec!["cap", "raised"]);
+        assert_eq!(
+            store.recovery_owner_of("p", "Q-4").unwrap(),
+            Some(card.clone())
+        );
+        assert_eq!(store.cap_count("p", &card, 30, 86_400).unwrap(), 2);
+        // The window ends: the cap counts from the next recovery on.
+        assert_eq!(store.cap_count("p", &card, 100_000, 86_400).unwrap(), 0);
+        assert_eq!(store.record_cap("p", &card, 100_000, 86_400).unwrap(), 1);
+        store.clear_raised("p", &card).unwrap();
+        assert_eq!(store.recovery_owner_of("p", "Q-4").unwrap(), None);
     }
 
     #[test]

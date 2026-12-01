@@ -35,7 +35,7 @@ pub(super) fn spawn(state: &Arc<AppState>) {
 }
 
 /// Derive every card's state once and announce the ones that changed.
-pub(super) fn refresh_run_states(state: &AppState) {
+pub(super) fn refresh_run_states(state: &Arc<AppState>) {
     // The runs of finished cards give back their slot and workspace before states are derived.
     super::finished_runs::release_finished_runs(state);
     let files = FileStore::open(&state.shared);

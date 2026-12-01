@@ -12,7 +12,7 @@ use super::rap::rap_error;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::rap::WorkId;
-use crate::rap::scheduler::{ExternalId, Hold, Provider};
+use crate::rap::scheduler::{ExternalId, Provider};
 use crate::server::AppState;
 use crate::server::response::rap_error_response;
 use crate::server::store::parse_project_id;
@@ -71,6 +71,10 @@ pub(super) async fn run_board_task(
             recovery: None,
         };
         let started = start_card_run_with(&state, &project_id, task_id, &options);
+        if started.is_ok() {
+            // What the board counted against the card starts again: a person took it up.
+            crate::server::recovery::person_acted(&state, &project_id, task_id);
+        }
         if ignore && started.is_ok() {
             note_out_of_order(&state, &project_id, task_id);
         }
@@ -222,69 +226,8 @@ pub(super) async fn board_task_run_state(
     }
 }
 
-/// Why a run cannot start now: a running session holds the slot or workspace (`Busy`, so the
-/// run can wait its turn), or something else stops it and waiting would not help (`Refused`).
-pub(crate) enum RunBlock {
-    Busy(String),
-    Refused(String),
-}
-
-impl RunBlock {
-    pub(crate) fn into_reason(self) -> String {
-        match self {
-            RunBlock::Busy(reason) | RunBlock::Refused(reason) => reason,
-        }
-    }
-}
-
-/// When the usage limit of `provider` ends (Unix seconds), while it holds at `now`.
-pub(crate) fn provider_limited_until(
-    state: &AppState,
-    provider: Provider,
-    now: i64,
-) -> Option<i64> {
-    let provider = provider.as_str();
-    let retry_at: Option<i64> = state
-        .rap
-        .store
-        .read(|conn| {
-            use rusqlite::OptionalExtension;
-            Ok(conn
-                .query_row(
-                    "SELECT retry_at FROM scheduler_provider_wait WHERE provider = ?1",
-                    [provider],
-                    |row| row.get(0),
-                )
-                .optional()?)
-        })
-        .ok()
-        .flatten();
-    retry_at.filter(|until| *until > now)
-}
-
-/// The agent, workspace, and provider checks of a manual run.
-pub(crate) fn run_blocker(
-    state: &AppState,
-    workspace: &Path,
-    provider: Provider,
-    agent: (&ProjectId, &str),
-    now: i64,
-) -> Option<RunBlock> {
-    let canonical = std::fs::canonicalize(workspace).ok()?;
-    let provider_str = provider.as_str();
-    if let Some(until) = provider_limited_until(state, provider, now) {
-        return Some(RunBlock::Refused(format!(
-            "Provider {provider_str} is rate-limited until unix {until}."
-        )));
-    }
-    match state.rap.scheduler.run_hold(agent.0, agent.1, &canonical) {
-        Ok(Some(Hold::Capacity(reason))) => return Some(RunBlock::Busy(reason)),
-        Ok(Some(Hold::Reserved(reason))) => return Some(RunBlock::Refused(reason)),
-        Ok(None) => {}
-        Err(_) => return None,
-    }
-    None
-}
+mod run_blocker;
+pub(crate) use run_blocker::{RunBlock, provider_limited_until, run_blocker, run_blocker_except};
 
 #[cfg(test)]
 mod tests {

@@ -72,6 +72,8 @@ pub(crate) async fn stop_card_run(
     project: &ProjectId,
     task_id: i64,
 ) -> Result<StopResult, Box<Response>> {
+    // A person stopped the card: what the board counted against it starts over.
+    crate::server::recovery::person_acted(state, project, task_id);
     let read = |state: &Arc<AppState>, project: &ProjectId| {
         let project = project.clone();
         let state = state.clone();

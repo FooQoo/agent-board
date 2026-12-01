@@ -129,16 +129,29 @@ impl SchedulerStore {
         agent_id: &str,
         workspace: &Path,
     ) -> Result<Option<Hold>, RapError> {
+        self.run_hold_except(project, agent_id, workspace, None)
+    }
+
+    /// [`run_hold`](Self::run_hold) without the reservation of the work item `except`: the run
+    /// that waits to start and is about to give way to the one asked about.
+    pub fn run_hold_except(
+        &self,
+        project: &ProjectId,
+        agent_id: &str,
+        workspace: &Path,
+        except: Option<i64>,
+    ) -> Result<Option<Hold>, RapError> {
         let path = workspace.to_string_lossy().into_owned();
         self.store.read(|connection| {
             let mut statement = connection.prepare(&format!(
                 "SELECT r.work_id, EXISTS(SELECT 1 FROM scheduler_dispatches d
                         WHERE d.work_id = r.work_id AND d.state != 'released')
-                 FROM scheduler_workspaces r WHERE r.path = ?1 AND NOT {}",
+                 FROM scheduler_workspaces r WHERE r.path = ?1
+                   AND (?2 IS NULL OR r.work_id <> ?2) AND NOT {}",
                 PLANNING_ONLY.replace("{w}", "r.work_id")
             ))?;
             let held = statement
-                .query_map([&path], |row| {
+                .query_map(rusqlite::params![&path, except], |row| {
                     Ok((row.get::<_, i64>(0)?, row.get::<_, bool>(1)?))
                 })?
                 .collect::<Result<Vec<_>, _>>()?;

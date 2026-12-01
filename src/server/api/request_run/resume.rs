@@ -19,6 +19,8 @@ use crate::server::api::rap::now_secs;
 use crate::server::api::rap_bridge::{RunBlock, provider_for_tool, run_blocker};
 use crate::server::api::run_brief::plan_brief;
 
+use super::brief::{continue_brief, earlier_work};
+
 /// Serializes the checks and the start of the runs that continue a plan.
 static RESUME_LOCK: Mutex<()> = Mutex::new(());
 
@@ -232,61 +234,14 @@ pub(crate) fn continue_plan(
         .configure_agent_work(item.id, provider, true, Some(&agent_id))?;
     if let Some(saved) = &saved {
         store.seed_planning_session(item.id, &saved.provider, &saved.native_id)?;
+        // If the adapter cannot reopen the saved session, the new one starts with the earlier work.
+        if let Some(earlier) = earlier_work(state, project, &owner, &workspace) {
+            let _ = store.set_resume_fallback(item.id, &earlier);
+        }
     }
     state.rap.enqueue_manual_run(item.id);
     state
         .rap
         .notify("planning_started", Some(item.id), Some(item.version));
     Ok(Continued::Run(item.id.0))
-}
-
-/// The first instruction of the run that continues a plan: what to check before registering
-/// anything, the earlier runs' work when the session is new, the person's note, and the brief of
-/// the plan itself.
-#[allow(clippy::too_many_arguments)]
-fn continue_brief(
-    state: &AppState,
-    project: &ProjectId,
-    owner: &RunOwner,
-    workspace: &std::path::Path,
-    saved: &Option<SavedSession>,
-    request_id: &str,
-    name: &str,
-    note: Option<&str>,
-    base: &str,
-) -> String {
-    let check = format!(
-        "Check what is on the board already (`rap --project \"{name}\" epic ls` and `rap --project \"{name}\" ls`) before you register anything, and never register an epic or a card twice."
-    );
-    let mut brief = match saved {
-        Some(_) => format!(
-            "You are resuming the planning of request {request_id} from where you left off. {check}\n\n"
-        ),
-        None => {
-            let log_dir = crate::mode::data_dir_of(&state.shared).join("rap-logs");
-            let earlier = crate::server::api::run_log::handoff::handoff(
-                &crate::server::api::run_log::handoff::HandoffSource {
-                    store: &state.rap.store,
-                    log_dir: &log_dir,
-                    project: project.as_str(),
-                    owner: owner.clone(),
-                    workspace,
-                    history: &[],
-                },
-            );
-            let mut text = format!(
-                "A new session continues the planning of request {request_id}: the earlier session cannot be resumed. {check}\n\n"
-            );
-            if let Some(earlier) = earlier {
-                text.push_str(earlier.trim_end());
-                text.push_str("\n\n");
-            }
-            text
-        }
-    };
-    if let Some(note) = note.map(str::trim).filter(|note| !note.is_empty()) {
-        brief.push_str(&format!("## A note from the person\n\n{note}\n\n"));
-    }
-    brief.push_str(base);
-    brief
 }

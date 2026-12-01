@@ -5,7 +5,7 @@
 //! agent, resume with another agent, or stop. It is a decision like any other, so it notifies and
 //! is held while sleep mode is on, and the card waits on it until it is answered.
 
-use super::Step;
+use super::step::Step;
 use crate::domain::RunReason;
 use crate::file_store::model::Choice;
 use crate::file_store::qa::QuestionKind;
@@ -25,10 +25,22 @@ const MAX_OTHERS: usize = 7;
 impl Step<'_> {
     /// Raises the question once; a card that has one already, or that cannot take it, is left.
     pub(super) fn raise_question(&self, files: &FileStore, agent: &str) {
-        if self.row("raised").is_some() || self.card.task.awaiting_answer {
+        if self.card.task.awaiting_answer {
             return;
         }
         let project = &self.card.project;
+        if let Some(raised) = self.row("raised") {
+            // A question that is still open stands; one that was answered or withdrawn is
+            // forgotten, so this stop raises a new one.
+            if super::question_open(files, project, &raised.question_id) {
+                return;
+            }
+            let _ = self
+                .state
+                .rap
+                .store
+                .clear_raised(project.as_str(), &self.owner);
+        }
         let name_of = |id: &str| {
             files
                 .registered_agent(project, id)

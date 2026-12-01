@@ -9,6 +9,21 @@ use crate::domain::RunReason;
 
 /// How long an attempt counts: the ledger forgets rows older than this.
 pub(super) const WINDOW_SECS: i64 = 6 * 3600;
+/// How many automatic recoveries of one owner are allowed in [`CAP_WINDOW_SECS`], whatever
+/// progress it makes in between.
+pub(super) const CAP_PER_DAY: u32 = 8;
+pub(super) const CAP_WINDOW_SECS: i64 = 24 * 3600;
+/// How old a stop may be and still be recovered, in minutes, unless `RAP_RECOVERY_WINDOW_MINUTES`
+/// says otherwise.
+const DEFAULT_MAX_AGE_MINUTES: i64 = 120;
+pub(super) const MAX_AGE_VAR: &str = "RAP_RECOVERY_WINDOW_MINUTES";
+/// The wait before a hand-over to another agent, in seconds, unless
+/// `RAP_RECOVERY_SWITCH_DELAY_SECS` says otherwise.
+const DEFAULT_SWITCH_DELAY_SECS: i64 = 30;
+pub(super) const SWITCH_DELAY_VAR: &str = "RAP_RECOVERY_SWITCH_DELAY_SECS";
+/// `0`, `off`, or `false` here turns the automatic recovery off, whatever the policy file says.
+pub(super) const SWITCH_VAR: &str = "RAP_AUTO_RECOVERY";
+
 /// How many times a card may be handed to another agent before progress is made.
 pub(super) const MAX_SWITCHES: u32 = 2;
 /// The wait before the first retry, in seconds; each retry waits twice as long as the one
@@ -25,6 +40,58 @@ pub(super) fn base_delay() -> i64 {
         .and_then(|value| value.trim().parse::<i64>().ok())
         .filter(|secs| *secs >= 0)
         .unwrap_or(BASE_DELAY_SECS)
+}
+
+fn number(var: &str) -> Option<i64> {
+    std::env::var(var)
+        .ok()
+        .and_then(|value| value.trim().parse::<i64>().ok())
+        .filter(|value| *value >= 0)
+}
+
+/// How old a stop may be, in seconds, and still be recovered.
+pub(super) fn max_age() -> i64 {
+    number(MAX_AGE_VAR)
+        .unwrap_or(DEFAULT_MAX_AGE_MINUTES)
+        .saturating_mul(60)
+}
+
+/// The wait before a hand-over, in seconds.
+pub(super) fn switch_delay() -> i64 {
+    number(SWITCH_DELAY_VAR).unwrap_or(DEFAULT_SWITCH_DELAY_SECS)
+}
+
+/// Whether the automatic recovery is on: the policy file's `autoRecovery` (on by default), unless
+/// the environment turns it off.
+pub(super) fn enabled(policy_flag: bool) -> bool {
+    let off = std::env::var(SWITCH_VAR)
+        .map(|value| {
+            matches!(
+                value.trim().to_ascii_lowercase().as_str(),
+                "0" | "off" | "false"
+            )
+        })
+        .unwrap_or(false);
+    policy_flag && !off
+}
+
+/// Whether a stop is one the board may recover: it happened while this server ran (`boot`), and,
+/// but for a run that records nothing (which is only known to be stalled by waiting), it is not
+/// older than `max_age`. A stop with no known time is left alone.
+pub(super) fn fresh(
+    reason: RunReason,
+    since: Option<i64>,
+    boot: i64,
+    now: i64,
+    max_age: i64,
+) -> bool {
+    let Some(since) = since else {
+        return false;
+    };
+    if since < boot {
+        return false;
+    }
+    reason == RunReason::Stalled || now - since <= max_age
 }
 
 /// How many automatic retries a kind of stop gets; `None` for a stop that is not retried.
@@ -151,6 +218,33 @@ mod tests {
             retry(RunReason::RateLimited, 0, 0, 10_000, base),
             Retry::Not
         );
+    }
+
+    #[test]
+    fn only_a_stop_made_while_the_server_runs_and_not_too_old_is_recovered() {
+        let (boot, now, age) = (1_000, 5_000, 7_200);
+        let fresh = |reason, since| fresh(reason, since, boot, now, age);
+        assert!(fresh(RunReason::Failed, Some(4_000)));
+        assert!(
+            !fresh(RunReason::Failed, Some(999)),
+            "before the server started"
+        );
+        assert!(!fresh(RunReason::Failed, None));
+        let (boot, now) = (0, 100_000);
+        assert!(
+            !super::fresh(RunReason::Failed, Some(1), boot, now, age),
+            "older than the window"
+        );
+        assert!(
+            super::fresh(RunReason::Stalled, Some(1), boot, now, age),
+            "a stall is only known after the wait"
+        );
+    }
+
+    #[test]
+    fn the_switch_turns_the_recovery_off() {
+        assert!(enabled(true));
+        assert!(!enabled(false));
     }
 
     #[test]

@@ -37,6 +37,7 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
         )
 }
 
+mod brief;
 pub(crate) mod resume;
 
 fn conflict(reason: &str) -> Response {

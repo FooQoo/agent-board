@@ -13,13 +13,11 @@ use crate::server::AppState;
 use super::card_session::{CardRun, choose_session, enqueue_card_run};
 use super::card_workspace::card_workspace;
 use super::rap::now_secs;
-use super::rap_bridge::{
-    RUN_NOW_LOCK, RunBlock, provider_for_tool, provider_limited_until, run_blocker,
-};
+use super::rap_bridge::{RUN_NOW_LOCK, RunBlock, provider_for_tool, run_blocker_except};
 pub(crate) mod options;
 use crate::server::epic_order::order_blocker;
 pub(crate) use options::StartOptions;
-use options::{release_waiting_run, start_blocker};
+use options::{start_blocker, waiting_work};
 
 /// Why a card's run was not started.
 #[derive(Debug)]
@@ -214,24 +212,20 @@ pub(crate) fn start_card_run_with(
         return Err(refused(Refusal::Busy, reason));
     }
     // A run that only waits to start gives way to the run of another agent a person or the board
-    // chose. It goes first, because the workspace stays reserved for it, unless the agent could not
-    // start anyway.
-    if takeover {
-        if let Some(until) = provider_limited_until(state, provider, now_secs()) {
-            let reason = format!(
-                "Provider {} is rate-limited until unix {until}.",
-                provider.as_str()
-            );
-            return Err(refused(Refusal::Busy, reason));
-        }
-        release_waiting_run(state, project, task_id);
-    }
-    match run_blocker(
+    // chose. It keeps the workspace reserved, so the checks leave its reservation out, and it is
+    // given up only once everything else is ready to enqueue the new run.
+    let waiting = if takeover {
+        waiting_work(state, project, task_id)
+    } else {
+        None
+    };
+    match run_blocker_except(
         state,
         &workspace,
         provider,
         (project, &agent_id),
         now_secs(),
+        waiting,
     ) {
         Some(RunBlock::Busy(_)) if options.queue_when_busy => {}
         Some(block) => return Err(refused(Refusal::Busy, block.into_reason())),
@@ -254,6 +248,9 @@ pub(crate) fn start_card_run_with(
     // Why the run stopped, as the run state derived it, becomes a short note in the first
     // message and one line in the card's history (see `resume_note`).
     let note = super::resume_note::note_for(state, project, &task, provider, options.recovery);
+    if let Some(work) = waiting {
+        let _ = state.rap.store.cancel_failed_board_run(work);
+    }
     enqueue_card_run(
         state,
         &CardRun {

@@ -15,27 +15,33 @@
 //! recovery has done is counted in `board_recovery`; the count is forgotten when the card makes
 //! progress and when it is older than the recovery window. A card of an epic is left to the
 //! epic's own run.
+//!
+//! Three limits keep it from running away. Only a stop that happened while this server ran, and
+//! that is not older than `RAP_RECOVERY_WINDOW_MINUTES` (two hours), is recovered, so an install
+//! does not wake every old stop at once. `autoRecovery: false` in `agent-policy.json`, or
+//! `RAP_AUTO_RECOVERY=0`, turns the whole recovery off, retries and hand-overs alike. And an owner
+//! gets at most eight automatic recoveries in 24 hours, whatever progress it makes.
 
 pub(super) mod answers;
 mod ask;
 mod policy;
 mod stalled;
+mod step;
 mod target;
+
+use std::sync::{Arc, OnceLock};
 
 use crate::domain::{ProjectId, RunReason, RunStateInfo};
 use crate::file_store::FileStore;
 use crate::file_store::model::TaskView;
-use crate::rap::scheduler::Provider;
-use crate::rap::{RecoveryRow, RunOwner};
+use crate::rap::RunOwner;
 use crate::server::AppState;
-use crate::server::api::board_run_start::{
-    Order, StartOptions, resolve_card_agent, start_card_run_with,
-};
-use crate::server::api::rap_bridge::provider_for_tool;
-use crate::server::api::resume_note::Recovery;
-use policy::{Retry, Switch};
+use step::Step;
 
+/// When this server first looked for stops: what stopped before is left alone.
+static BOOT: OnceLock<i64> = OnceLock::new();
 /// A card that stopped, as the run-state sweep saw it.
+#[derive(Clone)]
 pub(super) struct Stopped {
     pub project: ProjectId,
     pub task: TaskView,
@@ -59,27 +65,65 @@ pub(super) fn wants(task: &TaskView, info: &RunStateInfo) -> bool {
         )
 }
 
+/// Whether the question of the `raised` row is still open: asked, or held until sleep ends.
+pub(super) fn question_open(files: &FileStore, project: &ProjectId, id: &str) -> bool {
+    use crate::file_store::qa::QuestionStatus;
+    files
+        .question(project, id)
+        .is_ok_and(|q| matches!(q.status, QuestionStatus::Open | QuestionStatus::Held))
+}
+
+/// A person acted on the card (ran it, stopped it, answered): what the board counted against it
+/// starts again, and the question it raised is forgotten unless it is still open.
+pub(in crate::server) fn person_acted(state: &AppState, project: &ProjectId, task_id: i64) {
+    let owner = RunOwner::Card(task_id);
+    let store = &state.rap.store;
+    let _ = store.clear_recovery(project.as_str(), &owner);
+    let files = FileStore::open(&state.shared);
+    let raised = store
+        .recovery_rows(project.as_str(), &owner)
+        .unwrap_or_default()
+        .into_iter()
+        .find(|row| row.kind == "raised");
+    if raised.is_some_and(|row| !question_open(&files, project, &row.question_id)) {
+        let _ = store.clear_raised(project.as_str(), &owner);
+    }
+}
+
 /// Recovers what can be recovered, once. It runs on the sweep's blocking thread.
-pub(super) fn recover(state: &AppState, stopped: &[Stopped]) {
+pub(super) fn recover(state: &Arc<AppState>, stopped: &[Stopped]) {
     let now = chrono::Utc::now().timestamp();
+    let boot = *BOOT.get_or_init(|| now);
+    let data_dir = crate::mode::data_dir_of(&state.shared);
+    let on = crate::rap::scheduler::claude_policy::user_policy_in(&data_dir).auto_recovery;
+    if !policy::enabled(on) || stopped.is_empty() {
+        return;
+    }
     let _ = state.rap.store.expire_recovery(now - policy::WINDOW_SECS);
     for card in stopped {
         let Some(reason) = card.info.reason else {
             continue;
         };
+        let since = card.info.since.map(|at| at.timestamp());
+        if !policy::fresh(reason, since, boot, now, policy::max_age()) {
+            continue;
+        }
         let owner = RunOwner::Card(card.task.id);
-        let progress = progress_of(&card.task);
+        let progress = step::progress_of(&card.task);
         let mut rows = state
             .rap
             .store
             .recovery_rows(card.project.as_str(), &owner)
             .unwrap_or_default();
-        if rows.iter().any(|row| progress > row.progress) {
+        if rows
+            .iter()
+            .any(|row| row.kind != "cap" && row.kind != "raised" && progress > row.progress)
+        {
             let _ = state
                 .rap
                 .store
                 .clear_recovery(card.project.as_str(), &owner);
-            rows.clear();
+            rows.retain(|row| row.kind == "cap" || row.kind == "raised");
         }
         let step = Step {
             state,
@@ -90,169 +134,12 @@ pub(super) fn recover(state: &AppState, stopped: &[Stopped]) {
             progress,
             now,
         };
+        if step.capped() {
+            continue;
+        }
         match reason {
             RunReason::RateLimited | RunReason::AuthRequired => step.hand_over(),
             _ => step.retry(),
-        }
-    }
-}
-
-/// What a card has achieved: acceptance conditions met plus results delivered.
-fn progress_of(task: &TaskView) -> i64 {
-    let met = task.acceptance.iter().filter(|item| item.done).count();
-    (met + task.results.len()) as i64
-}
-
-/// One card's turn in a sweep.
-struct Step<'a> {
-    state: &'a AppState,
-    card: &'a Stopped,
-    reason: RunReason,
-    owner: RunOwner,
-    rows: &'a [RecoveryRow],
-    progress: i64,
-    now: i64,
-}
-
-impl Step<'_> {
-    fn row(&self, kind: &str) -> Option<&RecoveryRow> {
-        self.rows.iter().find(|row| row.kind == kind)
-    }
-
-    /// Starts the card's next run as a recovery; whether it was accepted.
-    fn start(&self, agent: Option<&str>, recovery: &Recovery) -> bool {
-        let options = StartOptions {
-            queue_when_busy: true,
-            order: Order::Ignore,
-            agent,
-            recovery: Some(recovery),
-        };
-        match start_card_run_with(self.state, &self.card.project, self.card.task.id, &options) {
-            Ok(_) => true,
-            Err(error) => {
-                // The next sweep tries again; the server's log says why it could not start.
-                eprintln!(
-                    "recovery: the run of card #{} of project {} was not started: {error:?}",
-                    self.card.task.id,
-                    self.card.project.as_str()
-                );
-                false
-            }
-        }
-    }
-
-    fn record(&self, kind: &str, left: Option<&str>) {
-        let _ = self.state.rap.store.record_recovery(
-            self.card.project.as_str(),
-            &self.owner,
-            kind,
-            self.now,
-            self.progress,
-            left,
-        );
-    }
-
-    /// The same agent resumes the saved session, a bounded number of times.
-    fn retry(&self) {
-        let done = self.row(self.reason.as_str()).map_or(0, |row| row.attempts);
-        let since = self.card.info.since.map_or(self.now, |at| at.timestamp());
-        match policy::retry(self.reason, done, since, self.now, policy::base_delay()) {
-            Retry::Go { attempt, limit } => {
-                let id = self.card.task.id;
-                if self.reason == RunReason::Stalled
-                    && !stalled::stop_stalled(self.state, &self.card.project, id)
-                {
-                    return;
-                }
-                // The agent of the last run continues it, also after a hand-over left the card
-                // with its first agent.
-                let agent = self
-                    .state
-                    .rap
-                    .store
-                    .latest_run_agent(self.card.project.as_str(), id)
-                    .ok()
-                    .flatten()
-                    .filter(|latest| Some(latest.as_str()) != self.card.task.agent_id.as_deref());
-                if self.start(agent.as_deref(), &Recovery::Retry { attempt, limit }) {
-                    self.record(self.reason.as_str(), None);
-                }
-            }
-            Retry::Exhausted => {
-                let files = FileStore::open(&self.state.shared);
-                if let Some((from, _)) = self.last_agent(&files) {
-                    self.raise_question(&files, &from);
-                }
-            }
-            Retry::Wait | Retry::Not => {}
-        }
-    }
-
-    /// The agent of the card's last run and the provider of its tool: the agent the card was
-    /// taken away from, or the one that gives up.
-    fn last_agent(&self, files: &FileStore) -> Option<(String, Provider)> {
-        let project = &self.card.project;
-        let (own, own_provider) = resolve_card_agent(files, project, &self.card.task).ok()?;
-        let from = self
-            .state
-            .rap
-            .store
-            .latest_run_agent(project.as_str(), self.card.task.id)
-            .ok()
-            .flatten()
-            .unwrap_or(own);
-        let provider = files
-            .registered_agent(project, &from)
-            .ok()
-            .flatten()
-            .and_then(|agent| provider_for_tool(files.shared_dir(), agent.tool.as_deref()))
-            .unwrap_or(own_provider);
-        Some((from, provider))
-    }
-
-    /// A usage limit or a missing sign-in: another agent takes the card over.
-    fn hand_over(&self) {
-        let files = FileStore::open(&self.state.shared);
-        let project = &self.card.project;
-        let Some((from, from_provider)) = self.last_agent(&files) else {
-            return;
-        };
-        let switched = self.row("switch");
-        let left: Vec<String> = switched.map_or_else(Vec::new, |row| row.left_agents.clone());
-        let targets = target::targets(
-            self.state,
-            &files,
-            &target::Wanted {
-                project,
-                from: &from,
-                from_provider,
-                left: &left,
-                now: self.now,
-            },
-        );
-        let done = switched.map_or(0, |row| row.attempts);
-        match policy::switch(self.reason, done, &targets) {
-            Switch::Go(to) => {
-                let name = |id: &str| {
-                    files
-                        .registered_agent(project, id)
-                        .ok()
-                        .flatten()
-                        .map_or_else(|| id.to_owned(), |agent| agent.name)
-                };
-                let recovery = Recovery::Switch {
-                    from: name(&from),
-                    to: name(&to),
-                    reason: self.reason,
-                };
-                if self.start(Some(&to), &recovery) {
-                    self.record("switch", Some(&from));
-                }
-            }
-            // A usage limit with nobody to take over is waited out; a missing sign-in is not.
-            Switch::NoTarget if self.reason == RunReason::RateLimited => {}
-            Switch::NoTarget | Switch::Exhausted => self.raise_question(&files, &from),
-            Switch::Not => {}
         }
     }
 }
