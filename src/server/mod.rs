@@ -31,6 +31,7 @@ pub mod monitor_auth {
 }
 pub(crate) mod epic_order;
 mod epic_run;
+mod finished_runs;
 pub mod monitor_connection;
 mod request;
 mod response;

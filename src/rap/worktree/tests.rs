@@ -687,9 +687,13 @@ fn the_worktree_of_a_deleted_card_goes_only_when_it_holds_nothing() {
 }
 
 #[test]
-fn an_archived_cards_worktree_goes_even_with_unsaved_work_and_its_commits_stay_on_the_branch() {
+fn an_archived_cards_worktree_goes_only_when_it_holds_nothing() {
     use super::sweep::CardFate;
     let f = fixture();
+    let clean = f
+        .manager
+        .ensure_worktree("p1", 58, "Clean", &f.repo)
+        .unwrap();
     let dirty = f
         .manager
         .ensure_worktree("p1", 55, "Dirty", &f.repo)
@@ -701,11 +705,14 @@ fn an_archived_cards_worktree_goes_even_with_unsaved_work_and_its_commits_stay_o
         .unwrap();
     commit_in(&ahead, "work.txt");
     let report = f.manager.sweep(10, |_, _| CardFate::Archived).unwrap();
-    assert_eq!(report.removed.len(), 2, "{report:?}");
-    assert!(!dirty.path.exists() && !ahead.path.exists());
-    // The unpublished commit is not lost: its branch stays.
+    assert_eq!(report.removed.len(), 1, "{report:?}");
+    assert!(!clean.path.exists());
+    // Unsaved work is kept with the reason, and nothing is lost.
+    assert!(dirty.path.join("wip.txt").is_file() && ahead.path.is_dir());
+    let row = f.manager.store.worktree_of("p1", 55).unwrap().unwrap();
+    assert_eq!(row.state, State::Retained);
+    assert!(row.reason.contains("archived"), "{}", row.reason);
     assert!(Git::new(&f.repo).branch_exists(&ahead.branch));
-    assert!(!Git::new(&f.repo).branch_exists(&dirty.branch));
 }
 
 #[test]

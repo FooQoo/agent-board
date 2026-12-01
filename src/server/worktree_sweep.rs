@@ -1,8 +1,8 @@
 //! Keeps the cards' git worktrees in order while the server runs: once at start (repair, retry
 //! interrupted creations, report stray folders), then every few minutes it decides from each
 //! card whether its worktree stays. A finished card's worktree goes as soon as its branch is in
-//! main, and an archived card's goes in any case; a worktree that holds unsaved work of a card
-//! that is only done is kept with the reason (see `rap::worktree`). What a sweep removed, and
+//! main, and an archived or deleted card's goes when it holds nothing; a worktree that holds
+//! unsaved work is kept with the reason (see `rap::worktree`). What a sweep removed, and
 //! each new reason to keep one, goes to the server's log.
 
 use std::collections::HashMap;
