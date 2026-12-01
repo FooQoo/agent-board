@@ -301,16 +301,53 @@ fn run_now_distinguishes_missing_execution_role_archived_agent_and_person() {
     assert!(body["error"].as_str().unwrap().contains("person"), "{body}");
     assert_eq!(board.queued(), 0);
 
-    // Once an execution agent exists, the unassigned card can run; once reassigned, the orphaned
-    // card can run too.
+    // Once an execution agent exists, the unassigned card can run. A queued card reserves the
+    // workspace, so the reassigned orphaned card is run in its own test below.
     let (status, body) = board.run(unassigned);
     assert_eq!(status, 202, "{body}");
+    assert_eq!(board.queued(), 1);
+}
+
+#[test]
+fn run_now_accepts_a_card_whose_deleted_agent_was_replaced() {
+    let board = Board::start();
+    let store = &board.store;
+    let project = &board.project;
+    let doomed = store
+        .register_agent(
+            project,
+            "Temp",
+            remote_agent_project::file_store::AgentRoles::NONE,
+            Some("claude-code"),
+            now(),
+        )
+        .unwrap();
+    let orphaned = store
+        .create_task(project, new_task("orphaned"), now())
+        .unwrap()
+        .id;
     store
-        .assign_task_agent(project, orphaned, Some(&planner.id), now())
+        .assign_task_agent(project, orphaned, Some(&doomed.id), now())
+        .unwrap();
+    store.archive_agent(project, &doomed.id, now()).unwrap();
+    let executor = store
+        .register_agent(
+            project,
+            "Executor",
+            remote_agent_project::file_store::AgentRoles {
+                planning: false,
+                execution: true,
+            },
+            Some("claude-code"),
+            now(),
+        )
+        .unwrap();
+    store
+        .assign_task_agent(project, orphaned, Some(&executor.id), now())
         .unwrap();
     let (status, body) = board.run(orphaned);
     assert_eq!(status, 202, "{body}");
-    assert_eq!(board.queued(), 2);
+    assert_eq!(board.queued(), 1);
 }
 
 #[test]
