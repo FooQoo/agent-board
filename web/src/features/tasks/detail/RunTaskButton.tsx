@@ -89,15 +89,15 @@ function useCardEpicRun(projectId: string | null, epicId: string | null, enabled
 }
 
 /**
- * Whether the card is the first card of an epic that has never run: the epic's run is idle and has
- * no parent session yet, and the card is the first one that is not done.
+ * Whether the card belongs to an epic that has never run: the epic's run is idle and has no parent
+ * session yet, and the card is one of the epic's cards that are not done.
  */
-export function isFirstOfIdleEpic(run: EpicRun | null, taskId: number): boolean {
+export function isCardOfIdleEpic(run: EpicRun | null, taskId: number): boolean {
   return (
     run !== null &&
     run.state === 'idle' &&
     run.anchorTaskId === null &&
-    run.remainingTaskIds[0] === taskId
+    run.remainingTaskIds.includes(taskId)
   );
 }
 
@@ -168,8 +168,8 @@ export function RunTaskButton({
     else setLogOpen({ taskId, title });
   };
 
-  // The first card of an epic that never ran starts the whole epic, as the progress table does.
-  const runEpic = epicId !== null && epicRun !== null && isFirstOfIdleEpic(epicRun, task.id);
+  // Any card of an epic that never ran starts the whole epic: the one way to start an epic's run.
+  const runEpic = epicId !== null && epicRun !== null && isCardOfIdleEpic(epicRun, task.id);
   const blocked = runEpic && cannotStart(epicRun);
   const note = runEpic
     ? startError !== null
@@ -214,7 +214,7 @@ export function RunTaskButton({
           ) : (
             <PlayIcon aria-hidden="true" />
           )}
-          {t('epic.runStart')}
+          {t('epic.runEpic')}
         </Button>
       ) : (
         <Button
