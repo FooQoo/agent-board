@@ -168,7 +168,10 @@ fn the_clients_table_decides_what_the_cli_asked(provider: Provider, command: &st
     assert_eq!(board.start_run(), 202);
     board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
     let run = board.run_state();
-    assert_eq!(run["exitCode"], 0, "{run}");
+    // The fake CLI only runs the one command: a run that met a denial and left no commit or
+    // progress record is not finished.
+    let exit = if allowed { 0 } else { 1 };
+    assert_eq!(run["exitCode"], exit, "{run}");
     let log = board.cli_log();
     let answer = match provider {
         Provider::Codex => log

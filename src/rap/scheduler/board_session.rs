@@ -131,6 +131,21 @@ impl BoardSessions {
         );
     }
 
+    /// How many history entries and results the card this claim was started from has: it grows
+    /// when the run records progress. `None` for a work item without a card.
+    pub fn card_records(&self, claim: &Claim) -> Option<usize> {
+        let Ok(Some(BoardRunLink::Task {
+            project_id,
+            task_id,
+        })) = self.store.board_run_link_of(claim.work_id)
+        else {
+            return None;
+        };
+        let project = project_id.parse::<ProjectId>().ok()?;
+        let task = self.files.task(&project, task_id).ok()?;
+        Some(task.history.len() + task.results.len())
+    }
+
     /// Revoke the connection opened for this attempt, if any: its secret works no more and a
     /// card still running on it goes back to waiting.
     pub fn close(&self, claim: &Claim) {

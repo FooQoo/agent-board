@@ -1,12 +1,14 @@
 //! Answering `session/request_permission`. Nobody can answer a prompt of a session the board
 //! started, so the board decides from the same policy the Claude Code launch uses (see
 //! `scheduler::claude_policy`): a shell command is denied when one of the deny rules matches,
-//! and otherwise allowed when it starts with one of the allow-list's commands. File edits are
-//! allowed in an execution session (`acceptEdits`), reads and searches always, and everything
-//! else is denied and reported as a denied tool.
+//! and otherwise allowed when it starts with one of the allow-list's commands or is one of the
+//! read-only commands (`shell::READ_ONLY_COMMANDS`). File edits are allowed in an execution
+//! session (`acceptEdits`), reads and searches always, and everything else is denied and
+//! reported as a denied tool, with the reason the agent is told.
 
 use serde_json::Value;
 
+use super::shell::{READ_ONLY_COMMANDS, read_only_allowed, words};
 use crate::rap::SessionPhase;
 use crate::rap::scheduler::claude_policy::{
     UserPolicy, allowed_tools, bash_rule_matches, current_user_policy, deny_rules,
@@ -16,8 +18,61 @@ use crate::rap::scheduler::claude_policy::{
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Verdict {
     Allow,
-    /// Denied; the name is what the run records as a denied tool.
-    Deny(String),
+    Deny(Denial),
+}
+
+/// A denied request: the name the run records as a denied tool, what was asked (the command,
+/// else the tool call's title), and why.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Denial {
+    pub(super) tool: String,
+    pub(super) subject: String,
+    pub(super) reason: Reason,
+}
+
+/// Why a request was denied.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Reason {
+    /// The command chains, pipes, redirects or substitutes another outside quotes.
+    Chained,
+    /// One of the deny rules matches the command.
+    DenyRule,
+    /// The command is not one of the allowed commands.
+    NotListed,
+    /// A planning session does not edit files.
+    Planning,
+    /// The edit asks to write outside the workspace.
+    NewRoot,
+    /// The board cannot tell what the tool does.
+    UnknownTool,
+}
+
+impl Reason {
+    pub(super) fn english(self) -> &'static str {
+        match self {
+            Self::Chained => {
+                "it chains, pipes, redirects or substitutes another command outside quotes"
+            }
+            Self::DenyRule => "the board's policy forbids it",
+            Self::NotListed => "it is not one of the allowed commands",
+            Self::Planning => "a planning session does not edit files",
+            Self::NewRoot => "it writes outside the workspace",
+            Self::UnknownTool => "the board cannot approve this tool",
+        }
+    }
+
+    pub(super) fn japanese(self) -> &'static str {
+        match self {
+            Self::Chained => {
+                "引用符の外で、連結、パイプ、リダイレクト、コマンドの置き換えをしている"
+            }
+            Self::DenyRule => "ボードの方針で禁止されている",
+            Self::NotListed => "許可されたコマンドではない",
+            Self::Planning => "計画のセッションでは、ファイルを編集しない",
+            Self::NewRoot => "作業場所の外に書き込む",
+            Self::UnknownTool => "ボードが許可できないツール",
+        }
+    }
 }
 
 /// The kind of tool a request is for, as ACP names it (`kind` of the tool call).
@@ -116,26 +171,39 @@ fn command_of(raw_input: &Value) -> Option<String> {
     }
 }
 
-/// Whether a command is one command of the allow-list that no deny rule matches. A command
-/// that chains, pipes, redirects or substitutes another is never allowed: the list names
-/// single commands.
-fn command_allowed(command: &str) -> bool {
-    if command.contains([';', '|', '&', '>', '<', '`', '\n']) || command.contains("$(") {
-        return false;
-    }
+/// Whether a command is one command of the allow-list, or one of the read-only commands, that
+/// no deny rule matches; `Err` says why not. A command that chains, pipes, redirects or
+/// substitutes another outside quotes is never allowed: the lists name single commands. The
+/// rules are matched against the command as written and with its quotes taken off, so quoting
+/// a word does not slip past a deny rule.
+fn command_allowed(command: &str) -> Result<(), Reason> {
+    let words = words(command).ok_or(Reason::Chained)?;
+    let plain = words.join(" ");
     let user = current_user_policy();
     if deny_rules(&user)
         .iter()
-        .any(|rule| bash_rule_matches(rule, command))
+        .any(|rule| bash_rule_matches(rule, command) || bash_rule_matches(rule, &plain))
     {
-        return false;
+        return Err(Reason::DenyRule);
     }
-    allowed_prefixes(&user).iter().any(|prefix| {
-        command == prefix
-            || command
+    let listed = allowed_prefixes(&user).iter().any(|prefix| {
+        plain == *prefix
+            || plain
                 .strip_prefix(prefix.as_str())
                 .is_some_and(|rest| rest.starts_with(' '))
-    })
+    });
+    if listed || read_only_allowed(&words) {
+        Ok(())
+    } else {
+        Err(Reason::NotListed)
+    }
+}
+
+/// The commands a session may run, as the agent is told when one of its commands is denied.
+pub(super) fn allowed_commands() -> Vec<String> {
+    let mut commands = allowed_prefixes(&current_user_policy());
+    commands.extend(READ_ONLY_COMMANDS.iter().map(|c| (*c).to_owned()));
+    commands
 }
 
 /// The name a denied tool is recorded under. A shell command is `Bash` whichever agent ran
@@ -163,143 +231,43 @@ pub(super) fn decide(
     title: Option<&str>,
     tool_name: Option<&str>,
 ) -> Verdict {
+    let command = (kind == Kind::Execute)
+        .then(|| {
+            raw_input
+                .and_then(command_of)
+                .or_else(|| title.map(str::to_owned))
+        })
+        .flatten();
     let allowed = match kind {
-        Kind::Read | Kind::Search | Kind::Think => true,
+        Kind::Read | Kind::Search | Kind::Think => Ok(()),
+        Kind::Edit if phase != SessionPhase::Execution => Err(Reason::Planning),
         // An edit that asks for a new writable root (`grantRoot`, Codex's request to write
         // outside its sandbox) is an escalation, never part of an ordinary edit.
         Kind::Edit => {
-            phase == SessionPhase::Execution
-                && raw_input.is_none_or(|input| input.get("grantRoot").is_none_or(Value::is_null))
+            if raw_input.is_none_or(|input| input.get("grantRoot").is_none_or(Value::is_null)) {
+                Ok(())
+            } else {
+                Err(Reason::NewRoot)
+            }
         }
-        Kind::Execute => {
-            let command = raw_input
-                .and_then(command_of)
-                .or_else(|| title.map(str::to_owned));
-            command.is_some_and(|c| command_allowed(&c))
-        }
-        Kind::Other => false,
+        Kind::Execute => command
+            .as_deref()
+            .map_or(Err(Reason::NotListed), command_allowed),
+        Kind::Other => Err(Reason::UnknownTool),
     };
-    if allowed {
-        Verdict::Allow
-    } else {
-        Verdict::Deny(denied_name(kind, tool_name, title))
+    match allowed {
+        Ok(()) => Verdict::Allow,
+        Err(reason) => Verdict::Deny(Denial {
+            tool: denied_name(kind, tool_name, title),
+            subject: command
+                .or_else(|| title.map(str::to_owned))
+                .or_else(|| tool_name.map(str::to_owned))
+                .unwrap_or_default(),
+            reason,
+        }),
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use serde_json::json;
-
-    use super::*;
-
-    fn run(command: Value) -> Verdict {
-        decide(
-            SessionPhase::Execution,
-            Kind::Execute,
-            Some(&json!({ "command": command })),
-            None,
-            None,
-        )
-    }
-
-    #[test]
-    fn commands_of_the_table_are_allowed_and_others_denied() {
-        assert_eq!(run(json!("cargo test --all")), Verdict::Allow);
-        assert_eq!(run(json!("git status")), Verdict::Allow);
-        assert_eq!(run(json!("git commit -m x")), Verdict::Allow);
-        assert_eq!(run(json!("rap message ask")), Verdict::Allow);
-        assert_eq!(run(json!(["bash", "-lc", "pnpm install"])), Verdict::Allow);
-        assert_eq!(run(json!("git push origin rap/x")), Verdict::Allow);
-        assert_eq!(run(json!("gh pr merge 5 --merge")), Verdict::Allow);
-        assert_eq!(
-            run(json!("git push --force origin rap/x")),
-            Verdict::Deny("Bash".into())
-        );
-        assert_eq!(
-            run(json!("git push origin HEAD:main")),
-            Verdict::Deny("Bash".into())
-        );
-        assert_eq!(
-            run(json!("gh pr merge 5 --admin")),
-            Verdict::Deny("Bash".into())
-        );
-        assert_eq!(
-            run(json!("gh release create v1")),
-            Verdict::Deny("Bash".into())
-        );
-        assert_eq!(run(json!("sudo ls")), Verdict::Deny("Bash".into()));
-        assert_eq!(run(json!("git reset --hard")), Verdict::Deny("Bash".into()));
-        assert_eq!(run(json!("cargoo build")), Verdict::Deny("Bash".into()));
-        assert_eq!(run(json!("rm -rf /")), Verdict::Deny("Bash".into()));
-    }
-
-    #[test]
-    fn a_chained_command_is_not_a_command_of_the_table() {
-        for command in [
-            "cargo test; git push",
-            "cargo test && git push",
-            "cargo test | sh",
-            "cargo test > /etc/x",
-            "cargo $(git push)",
-        ] {
-            assert_eq!(
-                run(json!(command)),
-                Verdict::Deny("Bash".into()),
-                "{command}"
-            );
-        }
-    }
-
-    #[test]
-    fn edits_need_an_execution_session_and_unknown_tools_are_denied() {
-        let edit = |phase| decide(phase, Kind::Edit, None, Some("Edit a.rs"), None);
-        assert_eq!(edit(SessionPhase::Execution), Verdict::Allow);
-        assert_eq!(edit(SessionPhase::Planning), Verdict::Deny("Edit".into()));
-        for kind in [Kind::Read, Kind::Search, Kind::Think] {
-            assert_eq!(
-                decide(SessionPhase::Planning, kind, None, None, None),
-                Verdict::Allow
-            );
-        }
-        assert_eq!(
-            decide(
-                SessionPhase::Execution,
-                Kind::Other,
-                None,
-                Some("WebFetch"),
-                Some("WebFetch")
-            ),
-            Verdict::Deny("WebFetch".into())
-        );
-    }
-
-    #[test]
-    fn an_edit_that_asks_for_a_new_writable_root_is_denied() {
-        let edit = |input| {
-            decide(
-                SessionPhase::Execution,
-                Kind::Edit,
-                Some(&input),
-                Some("Edit"),
-                None,
-            )
-        };
-        assert_eq!(edit(json!({"grantRoot": null})), Verdict::Allow);
-        assert_eq!(
-            edit(json!({"grantRoot": "/etc"})),
-            Verdict::Deny("Edit".into())
-        );
-    }
-
-    #[test]
-    fn a_missing_command_falls_back_to_the_title() {
-        let verdict = decide(
-            SessionPhase::Execution,
-            Kind::Execute,
-            None,
-            Some("cargo build"),
-            None,
-        );
-        assert_eq!(verdict, Verdict::Allow);
-    }
-}
+#[path = "policy_tests.rs"]
+mod tests;
