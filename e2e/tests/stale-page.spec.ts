@@ -42,7 +42,7 @@ test.afterAll(async () => {
 
 const requests = (): string => rapOk('Stale Board', ['message', 'ls', '--type', 'request', '--status', 'all', '--json'], home).stdout;
 
-test('after a restart, a save from an open page asks for a reload, and the reload lets the same save go through', async ({ page }) => {
+for (let i = 0; i < 15; i++) test(`repeat ${i}: after a restart, a save from an open page asks for a reload, and the reload lets the same save go through`, async ({ page }) => {
   await page.goto('/');
   await waitForSync(page);
 
