@@ -1,6 +1,7 @@
 import type { TaskSummary, ColumnName } from '../../../shared/api/contracts';
 import type { TFunction } from 'i18next';
 import { pad } from '../../../shared/lib/time/formatTime';
+import { hasRunReason } from '../status/runReason';
 
 /** Local time as `MM/DD HH:mm` from an RFC 3339 timestamp. */
 export function formatShort(iso: string): string {
@@ -36,6 +37,10 @@ export function stateLabel(task: TaskSummary, t?: TFunction): string | null {
   // A question that waits for an answer is labelled on any card, whoever owns it and in any lane,
   // and that label takes precedence. Otherwise only an AI card in Doing shows its run state.
   if (task.awaitingAnswer) return t ? t('runState.awaitingAnswer') : AWAITING_ANSWER_LABEL;
-  if (task.assignee !== 'ai' || task.taskStatus !== 'doing') return null;
+  if (task.assignee !== 'ai') return null;
+  // A queued card in Todo shows why it waits; otherwise only a card in Doing shows its run state.
+  if (task.taskStatus !== 'doing' && !(task.taskStatus === 'todo' && hasRunReason(task.runState))) {
+    return null;
+  }
   return t ? t(`runState.${task.agentStatus}`) : STATE_LABELS[task.agentStatus];
 }

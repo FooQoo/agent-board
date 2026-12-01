@@ -79,6 +79,11 @@ pub struct TaskView {
     pub updated_at: DateTime<Utc>,
     #[serde(with = "crate::clock::serde_utc")]
     pub agent_status_changed_at: DateTime<Utc>,
+    /// The state the scheduler's facts give, with its reason. Set where a view is read for a
+    /// caller that shows the state (`FileStore::board`, `FileStore::task`); `agent_status` and
+    /// `agent_status_changed_at` then hold the derived state and its start. `None` until then.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub run_state: Option<crate::domain::RunStateInfo>,
     #[serde(with = "crate::clock::serde_utc")]
     pub task_status_changed_at: DateTime<Utc>,
     /// The guide's sample identity; absent for every ordinary card.
@@ -95,4 +100,28 @@ pub struct TaskView {
     pub run_connection_id: Option<String>,
     pub external_edit: bool,
     pub history: Vec<HistoryRecord>,
+}
+
+impl TaskView {
+    /// The board runs this card, so its run state is derived from the run and not stored.
+    pub fn runs_on_board(&self) -> bool {
+        self.run_state
+            .as_ref()
+            .is_some_and(|info| info.source == crate::domain::StateSource::Scheduler)
+    }
+
+    /// The run state readers see: derived for a card the board runs, stored otherwise.
+    pub fn effective_state(&self) -> RunState {
+        self.run_state
+            .as_ref()
+            .map_or(self.agent_status, |info| info.state)
+    }
+
+    /// Whether a session may take the card up now. A card the board has queued, or whose run waits
+    /// for a retry or an answer, is not offered to another session.
+    pub fn startable(&self) -> bool {
+        self.run_state
+            .as_ref()
+            .map_or_else(|| self.agent_status.can_start(), |info| info.startable)
+    }
 }

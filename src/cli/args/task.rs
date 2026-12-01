@@ -93,7 +93,7 @@ pub struct MvArgs {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "A draft task (draft: human or ai) is read-only for agents here: state fails with task_is_draft (exit code 1). Wait for the user to finalize or start it.\n\nRun states:\n  idle     not working on it\n  running  you are working on it now\n  paused   you stopped working on it (use only when the stalled-task reminder flags the task and you are not working on it; running to paused only)\n\nTo ask the user, use message ask. While a task waits for answers, state running by an agent fails with questions_unanswered (exit code 1).\n\nExamples:\n  rap --project demo state 12 running --actor ai --reason \"Working\"\n  rap --project demo state 12 paused --actor ai --reason \"Not working on it\""
+    after_help = "A draft task (draft: human or ai) is read-only for agents here: state fails with task_is_draft (exit code 1). Wait for the user to finalize or start it.\n\nRun states:\n  idle     not working on it\n  running  you are working on it now\n  paused   you stopped working on it (use only when the stalled-task reminder flags the task and you are not working on it; running to paused only)\n\nA card the board runs follows its run: state succeeds, changes nothing, and answers managedByBoardRun true.\n\nTo ask the user, use message ask. While a task waits for answers, state running by an agent fails with questions_unanswered (exit code 1).\n\nExamples:\n  rap --project demo state 12 running --actor ai --reason \"Working\"\n  rap --project demo state 12 paused --actor ai --reason \"Not working on it\""
 )]
 pub struct StateArgs {
     /// ID of the task

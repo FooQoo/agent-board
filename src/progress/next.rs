@@ -81,7 +81,9 @@ pub(super) fn next_tasks(
         .filter(|task| {
             task.assignee == Assignee::Ai
                 && task.task_status == Column::Doing
-                && task.agent_status == RunState::Running
+                && task.effective_state() == RunState::Running
+                // The board's own runs are not handed to another session.
+                && !task.runs_on_board()
                 && task.draft.is_none()
                 && task.archived_at.is_none()
         })
@@ -94,7 +96,7 @@ pub(super) fn next_tasks(
         .collect();
     let ready = |task: &&&TaskView| {
         task.assignee == Assignee::Ai
-            && task.agent_status.can_start()
+            && task.startable()
             && task.draft.is_none()
             && task.archived_at.is_none()
     };

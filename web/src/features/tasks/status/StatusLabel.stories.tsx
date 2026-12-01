@@ -1,6 +1,21 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
+import type { RunReason, RunStateInfo } from '../../../shared/api/contracts';
 import { StatusLabel } from './StatusLabel';
+
+const reason = (
+  state: 'idle' | 'running' | 'paused',
+  code: RunReason,
+  extra: Partial<RunStateInfo> = {},
+): RunStateInfo => ({
+  state,
+  reason: code,
+  since: null,
+  retryAt: null,
+  startable: false,
+  source: 'scheduler',
+  ...extra,
+});
 
 const meta = {
   title: 'Task/Status/StatusLabel',
@@ -34,6 +49,46 @@ export const AgentPaused: Story = { args: { kind: 'agent', status: 'paused' } };
 /** A task that waits for an answer shows that over its run state. */
 export const AgentAwaitingAnswer: Story = {
   args: { kind: 'agent', status: 'idle', awaitingAnswer: true },
+};
+
+/** A run that waits for a free session slot of its agent reads as idle, with the reason. */
+export const AgentIdleSlotWait: Story = {
+  args: { kind: 'agent', status: 'idle', runState: reason('idle', 'slot_wait') },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(/Waiting for a free slot/)).toBeInTheDocument();
+  },
+};
+
+/** A run held by the provider's usage limit names the time it ends. */
+export const AgentPausedLimit: Story = {
+  args: {
+    kind: 'agent',
+    status: 'paused',
+    runState: reason('paused', 'rate_limited', { retryAt: '2026-12-01T14:05:00Z' }),
+  },
+};
+
+/** A run a person stopped says it can resume. */
+export const AgentPausedStopped: Story = {
+  args: {
+    kind: 'agent',
+    status: 'paused',
+    runState: reason('paused', 'stopped_by_person', { startable: true }),
+  },
+};
+
+/** A run that stopped after an operation was denied names the operation. */
+export const AgentPausedDenied: Story = {
+  args: {
+    kind: 'agent',
+    status: 'paused',
+    runState: reason('paused', 'denied', { detail: 'Bash(delete)', startable: true }),
+  },
+};
+
+/** A running card that recorded nothing for the stall time says so. */
+export const AgentRunningStalled: Story = {
+  args: { kind: 'agent', status: 'running', runState: reason('running', 'stalled') },
 };
 
 /** The monitor shows the agent states with its own words. */

@@ -171,11 +171,11 @@ impl FileStore {
     }
 
     /// The board has just launched the session of an AI card on `connection_id`, the connection
-    /// it opened for the card's agent: a Todo card moves to Doing, and a card in Doing that is not
-    /// running yet runs on that connection, with one history line in the card's language. A card
-    /// that cannot take the change (a draft, archived, Backlog, Done, a person's card, another
-    /// agent's card, one that waits for answers, or a connection that is gone) is left as it is.
-    /// Returns whether the card changed.
+    /// it opened for the card's agent: a Todo card moves to Doing, with one history line in the
+    /// card's language. The card's run state is not written: the board derives it from the run.
+    /// A card in Doing, and a card that cannot take the change (a draft, archived, Backlog, Done,
+    /// a person's card, another agent's card, one that waits for answers, or a connection that is
+    /// gone), is left as it is. Returns whether the card changed.
     pub fn mark_board_run_started(
         &self,
         project: &ProjectId,
@@ -191,8 +191,7 @@ impl FileStore {
         if task.assignee != Assignee::Ai
             || task.archived_at.is_some()
             || task.draft.is_some()
-            || !matches!(lane, Column::Todo | Column::Doing)
-            || task.agent_status == RunState::Running
+            || lane != Column::Todo
         {
             return Ok(false);
         }
@@ -207,17 +206,6 @@ impl FileStore {
         if !on_connection || super::super::qa::task_waits(shared, project, task_id)? {
             return Ok(false);
         }
-        let (english, japanese) = if lane == Column::Todo {
-            (
-                "The board started the agent, so the task moved to Doing and is running.",
-                "ボードがエージェントを起動したため、進行中・稼働中にしました。",
-            )
-        } else {
-            (
-                "The board started the agent, so the task is running.",
-                "ボードがエージェントを起動したため、稼働中にしました。",
-            )
-        };
         let language = self.history_language(project, &task)?;
         // A Todo card without acceptance conditions is not moved to Doing; the run goes on.
         let markdown = if lane == Column::Todo {
@@ -232,21 +220,19 @@ impl FileStore {
         let event = transition_event(Transition {
             language,
             kind: HistoryKind::Agent,
-            reason: Some(language.text(english, japanese)),
+            reason: Some(language.text(
+                "The board started the agent, so the task moved to Doing.",
+                "ボードがエージェントを起動したため、進行中にしました。",
+            )),
             from_task: Some(lane),
             to_task: Column::Doing,
             from_agent: Some(task.agent_status),
-            to_agent: RunState::Running,
+            to_agent: task.agent_status,
             at,
         })?;
-        if lane == Column::Todo {
-            task.position = super::super::lane_end(shared, project, Column::Doing)?;
-            task.task_status = Column::Doing;
-            task.task_status_changed_at = at;
-        }
-        task.agent_status = RunState::Running;
-        task.agent_status_changed_at = at;
-        task.run_connection_id = Some(connection_id.to_owned());
+        task.position = super::super::lane_end(shared, project, Column::Doing)?;
+        task.task_status = Column::Doing;
+        task.task_status_changed_at = at;
         task.updated_at = at;
         task.history.push(event);
         save_task_with_markdown(shared, &dir, &task, markdown.as_deref())?;

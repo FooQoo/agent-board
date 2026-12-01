@@ -142,14 +142,12 @@ fn a_later_run_of_another_card_leaves_the_earlier_run_connected() {
         "the earlier run lost its connection"
     );
     assert!(fx.connected(&b.secret));
+    // The board writes no run state to the cards: it derives the state from the runs.
     for id in [first, second] {
-        assert_eq!(fx.state(id), RunState::Running);
+        assert_eq!(fx.state(id), RunState::Idle);
     }
     let task = fx.store.task(&fx.project, first).unwrap();
-    assert_eq!(
-        task.run_connection_id.as_deref(),
-        Some(a.connection.id.as_str())
-    );
+    assert_eq!(task.run_connection_id, None);
     assert!(
         !fx.last_reason(first).contains("switched"),
         "the earlier card was told it was switched to another session"
@@ -161,13 +159,15 @@ fn a_later_run_of_another_card_leaves_the_earlier_run_connected() {
             .unwrap()
             .is_empty()
     );
-    // The end of one run pauses only its own card.
+    // The end of one run revokes only its own connection and writes no card.
     let paused = fx
         .store
         .revoke_board_connection(&fx.project, &b.connection.id, t0())
         .unwrap();
-    assert_eq!(paused, vec![second]);
-    assert_eq!(fx.state(first), RunState::Running);
+    assert!(paused.is_empty());
+    assert!(!fx.connected(&b.secret));
+    assert_eq!(fx.state(first), RunState::Idle);
+    assert_eq!(fx.state(second), RunState::Idle);
     assert!(fx.connected(&a.secret));
 }
 
@@ -192,10 +192,10 @@ fn a_new_run_of_the_same_card_replaces_its_earlier_run_only() {
     assert!(!fx.connected(&old.secret));
     assert!(fx.connected(&new.secret));
     assert!(fx.connected(&neighbour.secret));
-    // The replaced run's card waits, with the reason in its history.
-    assert_eq!(fx.state(card), RunState::Paused);
-    assert!(fx.last_reason(card).contains("again in a new session"));
-    assert_eq!(fx.state(other), RunState::Running);
+    // The replaced run writes nothing to its card: the new run's state is derived.
+    assert_eq!(fx.state(card), RunState::Idle);
+    assert!(!fx.last_reason(card).contains("again in a new session"));
+    assert_eq!(fx.state(other), RunState::Idle);
 }
 
 #[test]
@@ -228,7 +228,7 @@ fn a_planning_run_cuts_off_no_card_run() {
     for secret in [&run.secret, &plan.secret, &again.secret] {
         assert!(fx.connected(secret));
     }
-    assert_eq!(fx.state(card), RunState::Running);
+    assert_eq!(fx.state(card), RunState::Idle);
 }
 
 #[test]
@@ -247,7 +247,7 @@ fn a_session_connection_replaces_only_the_agents_earlier_session_connection() {
     assert!(!fx.connected(&first.secret));
     assert!(fx.connected(&second.secret));
     assert!(fx.connected(&run.secret));
-    assert_eq!(fx.state(card), RunState::Running);
+    assert_eq!(fx.state(card), RunState::Idle);
     // The agent is shown with its session connection.
     assert_eq!(
         fx.store.active_connection_of(&fx.project, "A-1").unwrap(),

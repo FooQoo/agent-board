@@ -133,6 +133,8 @@ impl FileStore {
 
     /// One task, read strictly.
     pub fn task(&self, id: &ProjectId, task_id: i64) -> Result<TaskView, CliError> {
-        reader::read_task(&self.shared, id, task_id)
+        let mut task = reader::read_task(&self.shared, id, task_id)?;
+        crate::rap::run_state::overlay_tasks(&self.shared, id, std::slice::from_mut(&mut task));
+        Ok(task)
     }
 }

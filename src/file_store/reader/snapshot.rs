@@ -195,7 +195,9 @@ impl FileStore {
     /// One project's unarchived tasks, with its version, its cursor, and the
     /// defects of its files.
     pub fn board(&self, id: &ProjectId) -> Result<ProjectSnapshot, CliError> {
-        Ok(read_snapshot(self.shared_dir(), id)?.without_archived())
+        let mut snapshot = read_snapshot(self.shared_dir(), id)?.without_archived();
+        crate::rap::run_state::overlay_tasks(self.shared_dir(), id, &mut snapshot.tasks);
+        Ok(snapshot)
     }
 
     /// One project's archived tasks, read the same way as [`FileStore::board`].

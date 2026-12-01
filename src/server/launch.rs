@@ -149,6 +149,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             docs_changed,
             activity: activity.clone(),
             rap,
+            run_states: Default::default(),
         });
         state.monitor.attach(&state);
         super::push_delivery::start(&state, &data_dir, monitor.push_transport.clone());
@@ -178,6 +179,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             switch_to_manual_on_signal(auto.clone(), serve_path.clone(), pid);
             count_changes_as_use(&state);
         }
+        super::run_state_sweep::spawn(&state);
         super::stale_runs::release_stale_runs(&state);
         super::worktree_sweep::spawn(&state);
         super::api::request_implement::sweep_implementations(&state);

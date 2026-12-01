@@ -1,6 +1,6 @@
 //! The periodic sweep: deciding, from each card, whether its worktree stays. A finished card's
-//! worktree goes as soon as its branch is in main, an archived card's goes in any case, and one
-//! that holds unsaved work of a card that is only done is kept with the reason.
+//! worktree goes as soon as its branch is in main, the worktree of an archived or deleted card
+//! goes when it holds nothing, and one that holds unsaved work is kept with the reason.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -41,9 +41,8 @@ impl WorktreeManager {
     ///   the base, and otherwise retained for a week and then removed. A worktree that does hold
     ///   something is retained with the reason, with no end date, and is never removed by the
     ///   sweep.
-    /// - The worktree of an archived card is removed even with uncommitted changes; its branch
-    ///   stays when it has unpublished commits (see `discard`).
-    /// - The worktree of a deleted card is removed at once when it holds nothing, else kept.
+    /// - The worktree of an archived or a deleted card is removed at once when it holds nothing,
+    ///   else kept with the reason.
     /// - A worktree that a run uses, or that someone other than the board locked, is never
     ///   removed.
     /// - A card that is active again takes its retained worktree back.
@@ -82,7 +81,7 @@ impl WorktreeManager {
                     }
                 }
                 CardFate::Done => self.sweep_done(row, now, &mut fetched, &mut report)?,
-                CardFate::Archived => match self.discard(project, task) {
+                CardFate::Archived => match self.remove(project, task) {
                     Ok(()) => report.removed.push(row),
                     Err(e) => {
                         self.keep(row, &format!("its card was archived, but {e}"), &mut report)?

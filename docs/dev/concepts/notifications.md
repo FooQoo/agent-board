@@ -54,6 +54,7 @@ flowchart LR
 | `document` | The body and the acceptance condition text. |
 | `history` | The history. |
 | `deleted` | The resource is gone. A project has only `summary` or `deleted`. |
+| `runState` | The card's derived run state or its reason changed (see [Derived run state](./tasks-and-states.md#derived-run-state)). Only a task has it. It comes from the server's scheduler sweep, not from a file change, and clients read the Summary again. |
 
 Any change to a project's `qa/*/QA.md` files sends a `messages` change whose `id` is the project ID and whose only facet is `summary`; clients read the Summary again. A change in a project's `notify/` folder (the [periodic summaries](../reference/files.md#periodic-summaries)) sends the same `messages` change, without reloading the project: clients read the list of summaries again. When the platform loses events and every project is read again, the server compares each project's `notify/` folder (file names, sizes, and modification times) with what it last announced, and sends this change only for the folders that differ, so a summary change that an event already announced is not announced twice. Moving a task to the archive, or restoring it, is a `summary` change. A file that cannot be parsed changes `summary`, `document`, and `history` of its resource; `request` is added only when the request ID that can be read changed.
 
