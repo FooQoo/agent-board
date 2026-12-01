@@ -277,6 +277,8 @@ fn a_permission_outside_the_table_is_denied_and_recorded() {
     assert!(lines[2].starts_with("git status =>") && lines[2].contains("allow-once"));
     let run = board.run_state();
     assert!(run.to_string().contains("Bash"), "denied tool: {run}");
+    // A run that only met a denial, with no commit or progress record, is not finished.
+    assert_eq!(run["exitCode"], 1, "{run}");
     // The board adds no argument that approves anything on its own.
     assert_eq!(board.read("args-1.txt"), "acp");
 }

@@ -57,12 +57,29 @@ pub struct Observed {
     pub auth_required: Arc<AtomicBool>,
     /// What the agent said, joined: the plan of an ACP planning session.
     pub agent_text: Arc<Mutex<String>>,
+    /// The requests the ACP client denied, in order, with why.
+    pub denials: Arc<Mutex<Vec<DeniedCall>>>,
+    /// The run ended after a denial without leaving a commit or a progress record: it stopped
+    /// on the denial, and is not a finished run.
+    pub stopped_on_denial: Arc<AtomicBool>,
+}
+
+/// One request the ACP client denied: what was asked (a command, or a tool call's title) and
+/// why, in English and in Japanese.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DeniedCall {
+    pub subject: String,
+    pub english: &'static str,
+    pub japanese: &'static str,
 }
 
 impl Observed {
     /// The exit code to record: a run the board ended after its last turn finished cleanly.
     pub fn recorded_exit(&self, code: Option<i32>) -> Option<i32> {
-        if self.idle_ended.load(Ordering::SeqCst) {
+        if self.stopped_on_denial.load(Ordering::SeqCst) {
+            // The adapter left cleanly, but the run did not do its work.
+            Some(code.filter(|c| *c != 0).unwrap_or(1))
+        } else if self.idle_ended.load(Ordering::SeqCst) {
             Some(0)
         } else if self.client_failed.load(Ordering::SeqCst) {
             // The adapter may leave cleanly once its input is closed; the run still failed.
@@ -112,6 +129,10 @@ impl Observed {
 
     pub fn denied(&self) -> Vec<String> {
         lock(&self.denied_tools).clone()
+    }
+
+    pub fn denials(&self) -> Vec<DeniedCall> {
+        lock(&self.denials).clone()
     }
 
     /// A turn has ended and none runs now.
