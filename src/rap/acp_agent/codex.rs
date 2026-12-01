@@ -14,6 +14,8 @@ mod control_tests;
 mod e2e;
 mod items;
 #[cfg(test)]
+mod subagent_tests;
+#[cfg(test)]
 mod tests;
 
 use std::collections::HashMap;
@@ -197,8 +199,29 @@ impl Codex {
         }
     }
 
+    /// Whether an event belongs to the session's own thread and turn rather than to a
+    /// subagent's. A subagent runs on a thread of its own, and its turns carry the parent's
+    /// turn as their `rootTurnId`; only the parent's events are the session's: a subagent's
+    /// `turn/completed` must not end the prompt, and its messages are not the session's last
+    /// message.
+    fn of_parent(&self, params: &Value) -> bool {
+        let turn = &params["turn"];
+        if let (Some(id), Some(root)) = (turn["id"].as_str(), turn["rootTurnId"].as_str())
+            && id != root
+        {
+            return false;
+        }
+        match (params["threadId"].as_str(), self.thread.as_deref()) {
+            (Some(event), Some(parent)) => event == parent,
+            _ => true,
+        }
+    }
+
     fn notification(&mut self, method: &str, params: &Value) -> Step {
         let mut step = Step::default();
+        if (method.starts_with("item/") || method.starts_with("turn/")) && !self.of_parent(params) {
+            return step;
+        }
         let mut update = |u: Value| step.events.push(Event::Update(u));
         match method {
             "item/started" => {
