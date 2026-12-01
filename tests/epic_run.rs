@@ -455,6 +455,9 @@ fn the_run_stays_the_epics_whatever_becomes_of_its_cards() {
     board.touch("hold-1");
     board.send("POST", "/run", json!({}));
     board.wait_for("the session", |b| b.runs_started() == 1);
+    board.wait_for("its folder", |b| {
+        std::fs::read_to_string(b.out.join("cwd-1.txt")).is_ok_and(|cwd| cwd.ends_with('\n'))
+    });
     let worktree = std::fs::read_to_string(board.out.join("cwd-1.txt")).unwrap();
     // The worktree has the epic's own name, not a card's.
     assert!(worktree.contains("/e1"), "{worktree}");
