@@ -165,7 +165,7 @@ impl SchedulerStore {
                 StoppedOutcome::RateLimited { until } => set_rate_limit(tx, claim, until)?,
                 // Waits like a work item whose retries ran out: only a person's run clears it.
                 StoppedOutcome::AuthRequired => {
-                    set_wait(tx, claim.work_id, "retry_exhausted", None)?;
+                    set_wait(tx, claim.work_id, "auth_required", None)?;
                 }
                 StoppedOutcome::PlanReady
                 | StoppedOutcome::Planned
@@ -210,7 +210,7 @@ impl SchedulerStore {
         self.store.write(|tx| {
             tx.execute(
                 "UPDATE scheduler_work SET waiting_reason = NULL, retry_at = NULL, retry_count = 0
-                 WHERE work_id = ?1 AND waiting_reason IN ('awaiting_input', 'retry_exhausted')",
+                 WHERE work_id = ?1 AND waiting_reason IN ('awaiting_input', 'retry_exhausted', 'auth_required')",
                 [work_id.0],
             )?;
             Ok(())

@@ -80,6 +80,11 @@ pub struct SummaryTask {
     pub open_question_ids: Vec<String>,
     pub task_status_changed_at: String,
     pub agent_status_changed_at: String,
+    /// Why the card is in its run state, for a card the board runs: the state in `agentStatus`
+    /// is derived from the scheduler's facts, and this says the reason, the time, and whether a
+    /// session may take the card up. Absent for a card without a run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_state: Option<crate::domain::RunStateInfo>,
     /// The first-run guide's sample identity; absent for ordinary cards.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub onboarding_sample: Option<OnboardingSampleRef>,

@@ -21,6 +21,7 @@ mod notifications;
 mod old_database_tests;
 mod results;
 pub mod run_log_source;
+pub mod run_state;
 pub mod runlog;
 pub mod runtime;
 pub mod scheduler;
@@ -73,6 +74,7 @@ const MIGRATIONS: &[&str] = &[
     // Always append: a database records how many of these it has run.
     include_str!("scheduler_providers.sql"),
     include_str!("epic_runs.sql"),
+    include_str!("run_state.sql"),
 ];
 const APPLICATION_ID: i64 = 0x0052_4150;
 

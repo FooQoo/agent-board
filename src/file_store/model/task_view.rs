@@ -79,6 +79,11 @@ pub struct TaskView {
     pub updated_at: DateTime<Utc>,
     #[serde(with = "crate::clock::serde_utc")]
     pub agent_status_changed_at: DateTime<Utc>,
+    /// The state the scheduler's facts give, with its reason. Set where a view is read for a
+    /// caller that shows the state (`FileStore::board`, `FileStore::task`); `agent_status` and
+    /// `agent_status_changed_at` then hold the derived state and its start. `None` until then.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub run_state: Option<crate::domain::RunStateInfo>,
     #[serde(with = "crate::clock::serde_utc")]
     pub task_status_changed_at: DateTime<Utc>,
     /// The guide's sample identity; absent for every ordinary card.

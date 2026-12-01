@@ -89,6 +89,7 @@ pub fn spawn_rap_worker(
                 }
                 dispatch_due_retries(&rt.scheduler, &runner, now, &providers);
                 dispatch_queued(&rt.scheduler, &runner, now, &providers);
+                rt.announce_sweep();
             })
             .await;
 

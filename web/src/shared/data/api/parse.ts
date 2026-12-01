@@ -16,10 +16,26 @@ import { bool, exact, fail, int, list, nullableStr, oneOf, str } from './guards'
 
 const STATUSES = ['backlog', 'todo', 'doing', 'done'] as const;
 const RUN_STATES = ['idle', 'running', 'paused'] as const;
+const RUN_REASONS = [
+  'not_run',
+  'queued',
+  'slot_wait',
+  'workspace_wait',
+  'awaiting_answer',
+  'stopped_by_person',
+  'retry_wait',
+  'rate_limited',
+  'auth_required',
+  'failed',
+  'ended_unmet',
+  'denied',
+  'stalled',
+] as const;
+const RUN_SOURCES = ['stored', 'scheduler'] as const;
 const ASSIGNEES = ['ai', 'human'] as const;
 const RESOURCES = ['task', 'epic', 'project', 'messages'] as const;
 const DRAFTS = ['human'] as const;
-const FACETS = ['summary', 'request', 'document', 'history', 'deleted'] as const;
+const FACETS = ['summary', 'request', 'document', 'history', 'deleted', 'runState'] as const;
 
 const TASK_FIELDS = [
   'id',
@@ -51,6 +67,7 @@ function parseTask(value: unknown, path: string): SummaryTask {
     'openQuestionIds',
     'externalEdit',
     'assignedAgent',
+    'runState',
   ]);
   const acceptance = exact(o.acceptance, `${path}.acceptance`, ['done', 'total']);
   const versions = exact(o.detailVersions, `${path}.detailVersions`, ['document', 'history']);
@@ -92,6 +109,24 @@ function parseTask(value: unknown, path: string): SummaryTask {
       id: str(agent.id, `${field}.id`),
       name: str(agent.name, `${field}.name`),
     };
+  }
+  if (o.runState !== undefined) {
+    const field = `${path}.runState`;
+    const r = exact(
+      o.runState,
+      field,
+      ['state', 'reason', 'since', 'retryAt', 'startable', 'source'],
+      ['detail'],
+    );
+    task.runState = {
+      state: oneOf(r.state, `${field}.state`, RUN_STATES),
+      reason: r.reason === null ? null : oneOf(r.reason, `${field}.reason`, RUN_REASONS),
+      since: nullableStr(r.since, `${field}.since`),
+      retryAt: nullableStr(r.retryAt, `${field}.retryAt`),
+      startable: bool(r.startable, `${field}.startable`),
+      source: oneOf(r.source, `${field}.source`, RUN_SOURCES),
+    };
+    if (r.detail !== undefined) task.runState.detail = str(r.detail, `${field}.detail`);
   }
   if (o.externalEdit !== undefined) {
     task.externalEdit = bool(o.externalEdit, `${path}.externalEdit`);
@@ -251,6 +286,9 @@ function parseChange(value: unknown, path: string): Change {
   }
   if (resource === 'project' && facets.some((f) => f !== 'summary' && f !== 'deleted')) {
     fail(`${path}.facets`, 'only summary or deleted for a project');
+  }
+  if (facets.includes('runState') && resource !== 'task') {
+    fail(`${path}.facets`, 'runState only for a task');
   }
   if (facets.includes('request') && (resource !== 'task' || !facets.includes('summary'))) {
     fail(`${path}.facets`, 'request only for a task, with summary');

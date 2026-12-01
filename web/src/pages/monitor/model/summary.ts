@@ -40,6 +40,7 @@ function taskOf(task: SummaryTask, epics: ReadonlyMap<string, EpicRef>): Task {
     taskStatusChangedAt: task.taskStatusChangedAt,
     position: task.position,
     agentStatus: task.agentStatus,
+    runState: task.runState,
     awaitingAnswer: task.awaitingAnswer,
     pendingReason: task.pendingReason,
     pendingRequestId: task.pendingRequestId,

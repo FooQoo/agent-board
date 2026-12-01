@@ -27,6 +27,10 @@ pub struct ProgressTask {
     pub assignee: Assignee,
     pub task_status: Column,
     pub agent_status: RunState,
+    /// Why the card is in its run state, with the retry time of a wait and the operation of a
+    /// denial. Only on a card the board runs that has a reason to show.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub run_state: Option<crate::domain::RunStateInfo>,
     pub draft: Option<crate::domain::Draft>,
     /// The version the task is planned for; left out when it has none.
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -45,6 +45,31 @@
               "interaction": false
             },
             {
+              "id": "task-status-statuslabel--agent-idle-slot-wait",
+              "states": ["agent idle", "run reason"],
+              "interaction": true
+            },
+            {
+              "id": "task-status-statuslabel--agent-paused-limit",
+              "states": ["agent paused", "run reason"],
+              "interaction": false
+            },
+            {
+              "id": "task-status-statuslabel--agent-paused-stopped",
+              "states": ["agent paused", "run reason"],
+              "interaction": false
+            },
+            {
+              "id": "task-status-statuslabel--agent-paused-denied",
+              "states": ["agent paused", "run reason"],
+              "interaction": false
+            },
+            {
+              "id": "task-status-statuslabel--agent-running-stalled",
+              "states": ["agent running", "run reason"],
+              "interaction": false
+            },
+            {
               "id": "task-status-statuslabel--monitor-running",
               "states": ["monitor wording"],
               "interaction": false

@@ -220,6 +220,7 @@ export function TaskDetailView({
             kind="agent"
             status={task.agentStatus}
             awaitingAnswer={task.awaitingAnswer}
+            runState={task.runState}
             monitor={statusLabels === 'monitor'}
           />
         )}

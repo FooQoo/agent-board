@@ -35,6 +35,7 @@ export function TaskProgressRow({
           kind={task.taskStatus === 'done' ? 'card' : 'agent'}
           status={task.taskStatus === 'done' ? 'done' : task.agentStatus}
           awaitingAnswer={task.awaitingAnswer}
+          runState={task.runState}
         />
       </div>
       <TaskCardContent

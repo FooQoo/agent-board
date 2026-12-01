@@ -11,6 +11,7 @@ import type {
   Draft,
   ProjectId,
   RunState,
+  RunStateInfo,
 } from '../../api/contracts';
 
 /** An opaque content hash. Compare for equality; never read it. */
@@ -45,6 +46,8 @@ export interface SummaryTask {
   title: string;
   taskStatus: ColumnName;
   agentStatus: RunState;
+  /** Why the card is in its run state; absent for a card without a run. */
+  runState?: RunStateInfo;
   /** The task refers to an open question (or its questions cannot be read). */
   awaitingAnswer: boolean;
   assignee: Assignee;
@@ -212,9 +215,10 @@ export type DetailEvent =
 export type ChangeResource = 'task' | 'epic' | 'project' | 'messages';
 /**
  * `request`: a task's pending decision request was asked, answered, or withdrawn. It always comes
- * with `summary` and is applied even while a panel holds the other updates back.
+ * with `summary` and is applied even while a panel holds the other updates back. `runState`: the
+ * card's derived run state changed; only a task has it, and it asks for the Summary like `summary`.
  */
-export type Facet = 'summary' | 'request' | 'document' | 'history' | 'deleted';
+export type Facet = 'summary' | 'request' | 'document' | 'history' | 'deleted' | 'runState';
 
 export interface Change {
   resource: ChangeResource;

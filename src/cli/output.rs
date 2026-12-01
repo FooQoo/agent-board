@@ -93,8 +93,32 @@ pub fn state_text(task: &TaskView) -> String {
     match (task.awaiting_answer, task.pending_reason.as_deref()) {
         (true, Some(reason)) => format!("awaiting_answer: {reason}"),
         (true, None) => "awaiting_answer".to_string(),
-        _ => task.agent_status.as_str().to_string(),
+        _ => {
+            let state = task.agent_status.as_str();
+            match task.run_state.as_ref() {
+                Some(info) => match reason_text(info) {
+                    Some(reason) => format!("{state}: {reason}"),
+                    None => state.to_string(),
+                },
+                None => state.to_string(),
+            }
+        }
     }
+}
+
+/// The reason of a derived run state as a short phrase: the code, the operation a denial names,
+/// and the time a retry or a limit ends. Nothing for a card that has not run.
+pub fn reason_text(info: &crate::domain::RunStateInfo) -> Option<String> {
+    use crate::domain::RunReason;
+    let reason = info.reason.filter(|reason| *reason != RunReason::NotRun)?;
+    let mut text = reason.as_str().to_string();
+    if let Some(detail) = &info.detail {
+        text.push_str(&format!(" ({detail})"));
+    }
+    if let Some(at) = info.retry_at {
+        text.push_str(&format!(" until {}", crate::clock::format_utc(at)));
+    }
+    Some(text)
 }
 
 pub fn ls_text(tasks: &[TaskView], columns: &[Column]) -> String {
@@ -123,7 +147,13 @@ pub fn ls_text(tasks: &[TaskView], columns: &[Column]) -> String {
             if let Some(version) = &task.planned_version {
                 out.push_str(&format!(" [plan {version}]"));
             }
-            if task.assignee == crate::domain::Assignee::Ai && column == &Column::Doing {
+            let has_reason = task
+                .run_state
+                .as_ref()
+                .is_some_and(|info| reason_text(info).is_some());
+            if task.assignee == crate::domain::Assignee::Ai
+                && (column == &Column::Doing || has_reason)
+            {
                 out.push_str(&format!(" [{}]", state_text(task)));
             }
             out.push('\n');
@@ -143,7 +173,13 @@ pub fn show_text(task: &TaskView) -> String {
             crate::domain::Assignee::Human => "User",
         }
     );
-    if task.assignee == crate::domain::Assignee::Ai && task.task_status == Column::Doing {
+    let has_reason = task
+        .run_state
+        .as_ref()
+        .is_some_and(|info| reason_text(info).is_some());
+    if task.assignee == crate::domain::Assignee::Ai
+        && (task.task_status == Column::Doing || has_reason)
+    {
         out.push_str(&format!("Agent status: {}\n", state_text(task)));
     }
     if let Some(epic) = &task.epic_id {

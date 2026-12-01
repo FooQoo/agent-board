@@ -34,6 +34,9 @@ pub enum Facet {
     Document,
     History,
     Deleted,
+    /// The card's derived run state changed. Sent by the server's sweep of the scheduler's
+    /// facts, never by a reload of the files.
+    RunState,
 }
 
 /// One changed resource and the facets that changed.

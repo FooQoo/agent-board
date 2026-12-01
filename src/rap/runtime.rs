@@ -27,6 +27,7 @@ pub struct RapRuntime {
     pub worktrees: WorktreeManager,
     events: broadcast::Sender<RapEvent>,
     wake: Arc<Notify>,
+    swept: Notify,
     manual_runs: Mutex<VecDeque<WorkId>>,
 }
 
@@ -48,6 +49,7 @@ impl RapRuntime {
             worktrees,
             events,
             wake: Arc::new(Notify::new()),
+            swept: Notify::new(),
             manual_runs: Mutex::new(VecDeque::new()),
         }))
     }
@@ -78,6 +80,16 @@ impl RapRuntime {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .pop_front()
+    }
+
+    /// Tell the run-state sweep that a round of the scheduler's worker is over.
+    pub fn announce_sweep(&self) {
+        self.swept.notify_one();
+    }
+
+    /// Completes after the worker's next round ends.
+    pub async fn swept(&self) {
+        self.swept.notified().await;
     }
 
     pub async fn woken(&self) {

@@ -115,6 +115,14 @@ fn write_task(out: &mut String, task: &ProgressTask) {
         RunState::Running => "running",
         RunState::Paused => "paused",
     };
+    let state = match task
+        .run_state
+        .as_ref()
+        .and_then(crate::cli::output::reason_text)
+    {
+        Some(reason) => format!("{state}: {reason}"),
+        None => state.to_owned(),
+    };
     let draft = match task.draft {
         None => "",
         Some(crate::domain::Draft::Human) => ", draft",

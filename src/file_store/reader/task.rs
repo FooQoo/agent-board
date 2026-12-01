@@ -173,6 +173,7 @@ pub(crate) fn task_view(
         created_at: task.created_at,
         updated_at,
         agent_status_changed_at: task.agent_status_changed_at,
+        run_state: None,
         task_status_changed_at: task.task_status_changed_at,
         onboarding_sample: task.onboarding_sample,
         planned_version: task.planned_version,

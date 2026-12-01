@@ -12,6 +12,12 @@ pub(super) fn task_of(task: &TaskView, project_dir: &std::path::Path) -> Progres
         assignee: task.assignee,
         task_status: task.task_status,
         agent_status: task.agent_status,
+        run_state: task.run_state.clone().filter(|info| {
+            info.source == crate::domain::StateSource::Scheduler
+                && info
+                    .reason
+                    .is_some_and(|reason| reason != crate::domain::RunReason::NotRun)
+        }),
         draft: task.draft,
         planned_version: task.planned_version.clone(),
         task_path: layout::task_md(&layout::task_dir(project_dir, task.id)),
