@@ -234,6 +234,10 @@ pub enum CliError {
         id: i64,
         current: Column,
     },
+    /// A card of an epic is running, so the agent of the epic's cards cannot change now.
+    EpicCardRunning {
+        id: i64,
+    },
     /// A planned-version change expected the task to have a version it no longer has.
     PlannedVersionChanged {
         id: i64,

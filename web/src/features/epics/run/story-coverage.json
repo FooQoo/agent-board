@@ -10,17 +10,7 @@
           "stories": [
             {
               "id": "epic-run-epicruncontrol--idle",
-              "states": ["no start button", "no status line"],
-              "interaction": true
-            },
-            {
-              "id": "epic-run-epicruncontrol--choose-agent",
-              "states": ["agent select", "choice"],
-              "interaction": true
-            },
-            {
-              "id": "epic-run-epicruncontrol--agent-not-set",
-              "states": ["agent not set", "first execution agent"],
+              "states": ["no start button", "no agent select", "no status line"],
               "interaction": true
             },
             {
@@ -30,7 +20,7 @@
             },
             {
               "id": "epic-run-epicruncontrol--running",
-              "states": ["running", "current card line", "agent locked"],
+              "states": ["running", "current card line"],
               "interaction": true
             },
             {
@@ -69,18 +59,8 @@
               "interaction": false
             },
             {
-              "id": "epic-run-epicruncontrol--agent-change-failed",
-              "states": ["error", "server reason"],
-              "interaction": false
-            },
-            {
-              "id": "epic-run-epicruncontrol--busy",
-              "states": ["disabled", "busy"],
-              "interaction": false
-            },
-            {
               "id": "epic-run-epicruncontrol--japanese",
-              "states": ["japanese locale", "dark"],
+              "states": ["japanese locale", "dark", "log button"],
               "interaction": false
             },
             {

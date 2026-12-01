@@ -230,8 +230,8 @@ Codexのセッションには、プルリクエストを作ったところで止
 
 エピックの実行では、1 つの親セッションがエピックのカードを順に進めます(`src/server/epic_run/`)。Claude Code と Codex では、セッションがカードごとにサブエージェントを立てます。それ以外のツールは自分でカードを順に進め、その理由を示します(`start.rs`の`mode_for`)。エピック全体が、1 つの worktree、1 つのブランチ、1 本のプルリクエストになります。利用者から見た動きは[エピックを実行する](../../guide/watch/epics.md#run-in-order)を参照してください。
 
-- **入口は 1 つ。** Web UI が実行を始めるのは、カードの**エピック実行**ボタンからだけです(`web/src/features/tasks/detail/RunTaskButton.tsx`)。エピックの実行が idle で、まだ親セッションがないあいだ、エピックの完了していないすべてのカードにこのボタンが出て(`isCardOfIdleEpic`)、`POST …/epics/{epicId}/run`を送ります。エピックのコントロール(`web/src/features/epics/run/EpicRunControl.tsx`)には開始のボタンがなく、エピックの担当エージェント、実行のログ、状態の 1 行を示します。
-- **担当エージェント。** エピックの担当は`rap.db`の`epic_runs`テーブル(`src/rap/epic_runs.rs`)に保存します。選ばれていないあいだは、`start.rs`の`epic_agent`が、実行の役割を持つ最初の有効なエージェントを使い、そのエージェントで始めたときに、エピックの担当として保存します。実行は、始める前に残りのカードをすべてエピックの担当に渡します。
+- **入口は 1 つ。** Web UI が実行を始めるのは、カードの**エピック実行**ボタンからだけです(`web/src/features/tasks/detail/RunTaskButton.tsx`)。エピックの実行が idle で、まだ親セッションがないあいだ、エピックの完了していないすべてのカードにこのボタンが出て(`isCardOfIdleEpic`)、`POST …/epics/{epicId}/run`を送ります。エピックのコントロール(`web/src/features/epics/run/EpicRunControl.tsx`)には開始のボタンがなく、実行のログと状態の 1 行を示します。
+- **担当エージェント。** エピック自体には担当がなく、カードが同じ担当を共有します。カードの担当の選択、`orchestrate assign`、`PUT …/tasks/{id}/agent`が通る`assign_task_agent`(`src/file_store/ops/assignment/assign.rs`)は、1 つのプロジェクトロックの中で、エピックの未完了(Done でもアーカイブでもない)の AI のカードすべてに新しい担当を書きます。先にすべてのカードを確かめ、どれかが実行中なら`epic_card_running`で断り、途中の保存が失敗したら、保存済みのカードを元に戻します。`start.rs`の`cards_agent`は、実行が残しているカードから担当を読み、担当のないカードがあるあいだは、`epic_agent`が実行の役割を持つ最初の有効なエージェントを使います。実行は、始める前に残りのカードをすべてそのエージェントに渡します。`rap.db`の`epic_runs`(`src/rap/epic_runs.rs`)が持つのは、アンカーだけです。
 - **アンカー。** 親セッションは、1 枚のカード(アンカー)の実行です。以前の実行で使ったカードがまだ残っていればそのカード、なければ残っている最後のカードです(`pick_anchor`)。その worktree は、ほかのカードより長く残ります。もう一度始めるとアンカーの保存したセッションを続け、実行のログはアンカーのログです。
 - **状態。** `GET …/run`は、カードとアンカーの実行から状態を判断します(`facts.rs`の`judge`)。止めるのは`POST …/run/stop`で、カードの停止(`stop_card_run`)でアンカーの実行を止めます。
 

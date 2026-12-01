@@ -115,8 +115,12 @@ impl Fx {
     fn board(&self) -> [i64; 6] {
         let todo = self.task("todo", Column::Todo, true);
         let doing = self.task("doing", Column::Doing, true);
-        let already = self.task("already", Column::Todo, true);
+        // Given to "Other" before it joins the epic: a change of an epic card changes them all.
+        let already = self.task("already", Column::Todo, false);
         self.give(already, &self.b);
+        self.store
+            .set_task_epic(&self.project, already, Some(&self.epic), Actor::Human, t0())
+            .unwrap();
         let done = self.task("done", Column::Done, true);
         let archived = self.task("archived", Column::Done, true);
         self.store

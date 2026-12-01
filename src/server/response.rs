@@ -62,6 +62,7 @@ pub(crate) fn rap_error_response(error: &CliError) -> Response {
         | CliError::QuestionOpen { .. }
         | CliError::RequestWithdrawn { .. }
         | CliError::TaskStatusChanged { .. }
+        | CliError::EpicCardRunning { .. }
         | CliError::PlannedVersionChanged { .. }
         | CliError::ResultPlanDelivered { .. }
         | CliError::TaskIsDraft { .. }

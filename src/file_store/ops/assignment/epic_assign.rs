@@ -50,8 +50,8 @@ pub struct EpicAssignReport {
 }
 
 impl FileStore {
-    /// Give the open cards of an epic to one agent, each saved on its own by the same code as
-    /// [`FileStore::assign_task_agent`]: a card that fails is reported as skipped and the
+    /// Give the open cards of an epic to one agent, each saved on its own with the same
+    /// change as [`FileStore::assign_task_agent`] makes to one card: a card that fails is reported as skipped and the
     /// others go on. `agent` is an agent ID or the exact name of a live agent. Done, archived,
     /// and person cards are skipped. With `dry_run`, nothing is written. A person's action: the
     /// caller must have confirmed it with a person.
@@ -153,7 +153,7 @@ impl FileStore {
                 row.state = EpicAssignState::Reassigned;
                 row.to_agent = Some(to.clone());
             } else {
-                match self.assign_task_agent_inner(project, task.id, Some(&to.id), now, true) {
+                match self.assign_task_agent_inner(project, task.id, Some(&to.id), now) {
                     Ok(_) => {
                         row.state = EpicAssignState::Reassigned;
                         row.to_agent = Some(to.clone());

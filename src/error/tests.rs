@@ -89,6 +89,7 @@ pub(super) fn all_errors() -> Vec<CliError> {
             id: 5,
             current: Column::Done,
         },
+        CliError::EpicCardRunning { id: 5 },
         CliError::PlannedVersionChanged {
             id: 5,
             current: Some("v1".into()),
@@ -226,6 +227,7 @@ fn codes_and_exit_codes_follow_the_design_table() {
             ("ai_only", 1),
             ("orchestrator_refused", 1),
             ("task_status_changed", 1),
+            ("epic_card_running", 1),
             ("planned_version_changed", 1),
             ("confirmation_required", 1),
             ("file_error", 1),

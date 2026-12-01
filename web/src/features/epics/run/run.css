@@ -1,4 +1,4 @@
-/* The run control at the top of an epic's progress table: the agent, the button, then one line. */
+/* The run control at the top of an epic's progress table: the log button, then one line. */
 
 .epic-run {
   display: flex;
@@ -6,27 +6,6 @@
   align-items: center;
   gap: 8px 12px;
   margin-bottom: 12px;
-}
-
-.epic-run__agent {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-size: 12px;
-  color: var(--r-text-muted, var(--muted-foreground, inherit));
-}
-
-.epic-run__agent select {
-  min-width: 0;
-  max-width: 12rem;
-  height: 28px;
-  padding: 0 6px;
-  border: 1px solid var(--r-border);
-  border-radius: 6px;
-  background: var(--r-surface);
-  color: var(--r-text, inherit);
-  font: inherit;
 }
 
 .epic-run__note {

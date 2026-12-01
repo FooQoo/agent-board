@@ -1,28 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
-import type { Agent } from '../../../shared/api/agents';
 import { EpicRunControl } from './EpicRunControl';
 import { NO_RUN } from '../../../shared/api/epicRun';
-
-const agent = (id: string, name: string): Agent => ({
-  id,
-  name,
-  roles: { planning: false, execution: true },
-  tool: 'claude-code',
-  maxSessions: 3,
-  archivedAt: null,
-  connection: null,
-});
 
 const meta = {
   title: 'Epic/Run/EpicRunControl',
   component: EpicRunControl,
   args: {
-    run: { ...NO_RUN, agentId: 'A-2' },
-    agents: [agent('A-1', 'Planner'), agent('A-2', 'Coder')],
-    busy: false,
-    error: null,
-    onAgent: fn(),
+    run: { ...NO_RUN },
   },
 } satisfies Meta<typeof EpicRunControl>;
 
@@ -31,35 +16,20 @@ type Story = StoryObj<typeof meta>;
 
 const stopped = (kind: string, taskId: number | null) => ({
   ...NO_RUN,
-  agentId: 'A-2',
   state: 'stopped' as const,
   stop: { kind, taskId, message: kind },
 });
 
-/** An epic that has not run: only its agent shows. The run starts from a card's Run epic button. */
+/**
+ * An epic that has not run shows nothing: it has no agent of its own (the run takes the one its
+ * cards share), and the run starts from a card's Run epic button.
+ */
 export const Idle: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByRole('button')).not.toBeInTheDocument();
+    await expect(canvas.queryByRole('combobox')).not.toBeInTheDocument();
     await expect(canvas.queryByRole('status')).not.toBeInTheDocument();
-  },
-};
-
-/** The epic's one agent is chosen here; the cards of the epic take it over. */
-export const ChooseAgent: Story = {
-  play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement);
-    await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Agent' }), 'A-1');
-    await expect(args.onAgent).toHaveBeenCalledWith('A-1');
-  },
-};
-
-/** No agent is chosen: the first agent with the execution role runs the epic. */
-export const AgentNotSet: Story = {
-  args: { run: { ...NO_RUN } },
-  play: async ({ canvasElement }) => {
-    const select = within(canvasElement).getByRole('combobox', { name: 'Agent' });
-    await expect(select).toHaveDisplayValue('Not set (first execution agent)');
   },
 };
 
@@ -70,25 +40,24 @@ export const NoAgent: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('status')).toHaveTextContent(
-      'No agent can run this epic',
+      'No agent can run this epic: give its cards an agent',
     );
   },
 };
 
-/** While it goes, the line names the card being done and the agent cannot change. */
+/** While it goes, the line names the card being done. */
 export const Running: Story = {
-  args: { run: { ...NO_RUN, agentId: 'A-2', state: 'running', currentTaskId: 12 } },
+  args: { run: { ...NO_RUN, state: 'running', currentTaskId: 12 } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('status')).toHaveTextContent('Working on card #12');
-    await expect(canvas.getByRole('combobox', { name: 'Agent' })).toBeDisabled();
     await expect(canvas.queryByRole('button', { name: /Stop/ })).not.toBeInTheDocument();
   },
 };
 
 /** Once the epic has run, its one log opens from the control; each card is a section of it. */
 export const WithLog: Story = {
-  args: { run: { ...NO_RUN, agentId: 'A-2', anchorTaskId: 14 }, onOpenLog: fn() },
+  args: { run: { ...NO_RUN, anchorTaskId: 14 }, onOpenLog: fn() },
   play: async ({ canvasElement, args }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Run log' }));
     await expect(args.onOpenLog).toHaveBeenCalledTimes(1);
@@ -130,7 +99,6 @@ export const Sequential: Story = {
   args: {
     run: {
       ...NO_RUN,
-      agentId: 'A-2',
       mode: 'sequential',
       modeReason: 'the agent’s tool cannot start subagents.',
     },
@@ -160,38 +128,21 @@ export const StoppedByPerson: Story = {
   },
 };
 
-/** A change of agent the server refused shows its reason. */
-export const AgentChangeFailed: Story = {
-  args: { error: 'Agent A-9 is not a live agent of this project.' },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole('status')).toHaveTextContent('not a live agent');
-  },
-};
-
-/** The agent cannot change while a choice is being sent. */
-export const Busy: Story = {
-  args: { busy: true },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole('combobox', { name: 'Agent' })).toBeDisabled();
-  },
-};
-
 /** The Japanese labels and reasons, in the dark theme. */
 export const Japanese: Story = {
   globals: { locale: 'ja', mode: 'dark' },
-  args: { run: { ...stopped('question', 12), agentId: null } },
+  args: { run: { ...stopped('question', 12), anchorTaskId: 12 }, onOpenLog: fn() },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('status')).toHaveTextContent('カード #12 が回答を待っています');
-    const select = canvas.getByRole('combobox', { name: '担当エージェント' });
-    await expect(select).toHaveDisplayValue('未設定(最初の実行エージェント)');
-    await expect(canvas.queryByRole('button')).not.toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: '実行ログ' })).toBeInTheDocument();
+    await expect(canvas.queryByRole('combobox')).not.toBeInTheDocument();
   },
 };
 
-/** A narrow column wraps the agent and the line. */
+/** A narrow column wraps the log button and the line. */
 export const Narrow: Story = {
-  args: { run: stopped('failed', 13) },
+  args: { run: { ...stopped('failed', 13), anchorTaskId: 13 }, onOpenLog: fn() },
   globals: { width: 'phone-320' },
   decorators: [
     (Story) => (

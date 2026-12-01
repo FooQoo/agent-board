@@ -15,8 +15,6 @@ export interface EpicRun {
   /** The first card that is not done, while the run goes. */
   currentTaskId: number | null;
   remainingTaskIds: number[];
-  /** The one agent the epic is assigned to. */
-  agentId: string | null;
   /** The card whose run is the epic's parent session. */
   anchorTaskId: number | null;
   /** How the cards get done: one subagent for each card, or the simple version in one session. */
@@ -30,7 +28,6 @@ export const NO_RUN: EpicRun = {
   stop: null,
   currentTaskId: null,
   remainingTaskIds: [],
-  agentId: null,
   anchorTaskId: null,
   mode: null,
   modeReason: null,
@@ -66,7 +63,7 @@ const epicPath = (projectId: string, epicId: string) =>
   `/api/projects/${encodeURIComponent(projectId)}/epics/${encodeURIComponent(epicId)}`;
 
 async function call(
-  method: 'GET' | 'POST' | 'PUT',
+  method: 'GET' | 'POST',
   path: string,
   body?: unknown,
 ): Promise<{ run: EpicRun } | { error: string }> {
@@ -100,7 +97,3 @@ export const fetchRun = (projectId: string, epicId: string) =>
 /** One press of "Run epic" on a card: starts the run of the card's epic. */
 export const startRun = (projectId: string, epicId: string) =>
   call('POST', `${epicPath(projectId, epicId)}/run`);
-
-/** Assigns the epic's one agent, or takes it away with `null`. */
-export const setEpicAgent = (projectId: string, epicId: string, agentId: string | null) =>
-  call('PUT', `${epicPath(projectId, epicId)}/agent`, { agentId });

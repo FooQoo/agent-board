@@ -88,9 +88,10 @@ The epic editor shows the outline on the left, the name and the "Epic details (M
 
 An epic runs in one parent session that works through its cards in order. With Claude Code and Codex it starts one subagent for each card, and the whole epic ends up on one branch and in one pull request. You start the run from the **Run epic** button of any of the epic's cards (see the next section). There is no confirmation: the press is your go-ahead.
 
+The epic has no agent of its own. Its cards share one: change the agent of any card that is not done, and every card of the epic that is not done or archived gets the same agent (see [When a card changes hands](../delegate/agents#when-a-card-changes-hands)). The run goes with that agent. If a card has no agent yet, the first agent with the execution role runs the epic, and the run gives it every card.
+
 The top of the progress list in the epic dialog (on a phone, the top of the Epic tab of a card's details) shows the state of the run. It has no button that starts the run.
 
-- **Agent** chooses the agent that runs the epic. Left at **Not set (first execution agent)**, the first agent with the execution role runs it, and that agent stays as the epic's agent. It cannot change while the run goes.
 - Once the epic has run, a **Run log** button opens the log of the run, with a section for each card. You stop the run from that log.
 - A line beside them names the card being worked on, or why the run stopped: a card waits for your answer, the run failed, the session ended before a card was done, you stopped it, no agent can run the epic, or no card is left to run.
 - The state is kept with the board, so closing the page or restarting the server does not lose it and never starts a card twice.

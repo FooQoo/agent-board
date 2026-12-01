@@ -152,6 +152,10 @@ impl CliError {
                 "Another change moved the task first. Check its current status and move it again."
                     .into()
             }
+            CliError::EpicCardRunning { .. } => {
+                "The cards of an epic share one agent. Stop the running card, then change the agent again."
+                    .into()
+            }
             CliError::PlannedVersionChanged { .. } => {
                 "Another change set the planned version first. Read the task again and choose the version again."
                     .into()

@@ -20,6 +20,8 @@ pub(crate) struct Card {
     pub human: bool,
     pub draft: bool,
     pub awaiting_answer: bool,
+    /// The agent the card is given to; `None` while it has the first execution agent.
+    pub agent_id: Option<String>,
 }
 
 pub(crate) struct Facts {
@@ -77,6 +79,7 @@ pub(crate) fn gather(
                     human: task.assignee == Assignee::Human,
                     draft: task.draft.is_some(),
                     awaiting_answer: task.awaiting_answer,
+                    agent_id: task.agent_id.clone(),
                 },
             )
         })
@@ -139,10 +142,9 @@ pub(crate) struct View {
     /// The first card that is not done, while the run goes.
     pub current_task_id: Option<i64>,
     pub remaining_task_ids: Vec<i64>,
-    pub agent_id: Option<String>,
     /// The card whose run is the epic's parent session.
     pub anchor_task_id: Option<i64>,
-    /// `subagents` or `sequential`, once the epic has an agent whose tool is known.
+    /// `subagents` or `sequential`, once the agent of the cards has a tool that is known.
     pub mode: Option<&'static str>,
     /// Why the epic runs card by card in one session instead of with subagents.
     pub mode_reason: Option<String>,
@@ -202,7 +204,7 @@ pub(crate) fn judge(facts: &Facts, agent: Agent, run: Run) -> (&'static str, Opt
             Some(stop(
                 "no_agent",
                 None,
-                "No agent can run this epic; choose one, or give an agent the execution role.",
+                "No agent can run this epic; give its cards an agent, or give an agent the execution role.",
             )),
         ),
         Agent::Unusable => (
@@ -210,7 +212,7 @@ pub(crate) fn judge(facts: &Facts, agent: Agent, run: Run) -> (&'static str, Opt
             Some(stop(
                 "no_agent",
                 None,
-                "The epic's agent has no tool; choose a tool for it in settings.",
+                "The agent of the epic's cards has no tool; choose a tool for it in settings.",
             )),
         ),
         Agent::Ready => (state, None),
@@ -228,6 +230,7 @@ mod tests {
             human: false,
             draft: false,
             awaiting_answer: false,
+            agent_id: None,
         }
     }
 

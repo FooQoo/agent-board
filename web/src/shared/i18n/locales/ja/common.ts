@@ -90,6 +90,8 @@ export const commonJa = {
     reassign: '担当を変更',
     assigned: '{{name}}に担当を変更しました',
     assignFailed: '担当を変更できませんでした。もう一度お試しください。',
+    epicCardRunning:
+      'カード #{{id}} が実行中です。エピックのカードは担当が同じなので、実行を止めてから変えてください。',
   },
   column: {
     backlog: 'バックログ',

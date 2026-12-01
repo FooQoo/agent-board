@@ -91,6 +91,8 @@ export const commonEn = {
     reassign: 'Change agent',
     assigned: 'Assigned to {{name}}',
     assignFailed: 'Could not change the agent. Try again.',
+    epicCardRunning:
+      'Card #{{id}} is running. The cards of an epic share one agent, so stop the run before you change it.',
   },
   column: {
     backlog: 'Backlog',

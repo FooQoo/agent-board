@@ -1,5 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
-import { type Agent, loadAgents } from '../../../shared/api/agents';
+import { type ReactNode, useState } from 'react';
 import { EpicRunControl } from './EpicRunControl';
 import { useEpicRun } from './useEpicRun';
 
@@ -23,30 +22,12 @@ export function EpicRunPanel({
   epicId: string;
   renderLog?: RunLogRenderer;
 }) {
-  const { run, busy, error, chooseAgent } = useEpicRun(projectId, epicId);
+  const run = useEpicRun(projectId, epicId);
   const [logOpen, setLogOpen] = useState(false);
-  const [agents, setAgents] = useState<Agent[]>([]);
-  useEffect(() => {
-    if (!projectId) return;
-    let active = true;
-    void loadAgents(projectId).then(
-      (loaded) => {
-        if (active) setAgents(loaded);
-      },
-      () => {},
-    );
-    return () => {
-      active = false;
-    };
-  }, [projectId]);
   return (
     <>
       <EpicRunControl
         run={run}
-        agents={agents}
-        busy={busy}
-        error={error}
-        onAgent={(id) => void chooseAgent(id)}
         onOpenLog={
           renderLog === undefined || run.anchorTaskId === null ? undefined : () => setLogOpen(true)
         }

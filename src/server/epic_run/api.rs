@@ -1,16 +1,15 @@
-//! `GET` and `POST /api/projects/{project}/epics/{epic}/run`, `POST …/run/stop`, and
-//! `PUT …/agent`. Pressing "Run now" is the consent: nothing asks again. Only the board page may
-//! call the writes (the write guard refuses a call without the page's token).
+//! `GET` and `POST /api/projects/{project}/epics/{epic}/run`, and `POST …/run/stop`. Pressing
+//! "Run epic" is the consent: nothing asks again. Only the board page may call the writes (the
+//! write guard refuses a call without the page's token). The epic has no agent of its own: the
+//! run takes the one its cards share.
 
 use std::sync::Arc;
 
-use axum::Json;
 use axum::Router;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
-use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post, put};
-use serde::Deserialize;
+use axum::response::Response;
+use axum::routing::{get, post};
 use serde_json::json;
 
 use super::brief::Mode;
@@ -23,7 +22,6 @@ use crate::file_store::validate::EpicId;
 use crate::server::AppState;
 use crate::server::api::rap_bridge::provider_for_tool;
 use crate::server::api::run_stop::stop_card_run;
-use crate::server::request::StrictJson;
 use crate::server::response::{json_response, rap_error_response};
 use crate::server::store::parse_project_id;
 
@@ -36,10 +34,6 @@ pub(crate) fn routes() -> Router<Arc<AppState>> {
         .route(
             "/api/projects/{project_id}/epics/{epic_id}/run/stop",
             post(stop_run),
-        )
-        .route(
-            "/api/projects/{project_id}/epics/{epic_id}/agent",
-            put(set_agent),
         )
 }
 
@@ -62,9 +56,8 @@ fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, Cl
         .store
         .epic_run(project.as_str(), epic.as_str())
         .map_err(rap_failure)?;
-    let agent_id = row.as_ref().and_then(|row| row.agent_id.clone());
     let anchor = row.as_ref().and_then(|row| row.anchor_task_id);
-    let EpicAgent { agent, tool, .. } = epic_agent(&files, project, agent_id.as_deref())?;
+    let EpicAgent { agent, tool, .. } = epic_agent(&files, project, &facts)?;
     let mode = tool
         .and_then(|tool| provider_for_tool(files.shared_dir(), Some(&tool)))
         .map(mode_for);
@@ -95,7 +88,6 @@ fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, Cl
             .then(|| remaining.first().copied())
             .flatten(),
         remaining_task_ids: remaining,
-        agent_id,
         anchor_task_id: anchor,
         mode: mode.as_ref().map(|mode| match mode {
             Mode::Subagents { .. } => "subagents",
@@ -193,57 +185,6 @@ async fn stop_run(
     state.rap.notify("epic_run", None, None);
     match blocking(&state, move |state| view(state, &project, &epic)).await {
         Ok(body) => json_response(StatusCode::OK, &body),
-        Err(error) => rap_error_response(&error),
-    }
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct AgentInput {
-    agent_id: Option<String>,
-}
-
-/// Assign the epic's one agent, or take it away with `null`. The cards of the epic take the
-/// agent over when the run starts.
-async fn set_agent(
-    State(state): State<Arc<AppState>>,
-    Path((raw_project, raw_epic)): Path<(String, String)>,
-    StrictJson(input): StrictJson<AgentInput>,
-) -> Response {
-    let (project, epic) = match parse(&raw_project, &raw_epic) {
-        Ok(pair) => pair,
-        Err(error) => return rap_error_response(&error),
-    };
-    let result = blocking(&state, move |state| {
-        let files = FileStore::open(&state.shared);
-        gather(&files, &project, &epic)?;
-        if let Some(id) = input.agent_id.as_deref()
-            && !files
-                .list_agents(&project)?
-                .iter()
-                .any(|agent| agent.id == id && agent.archived_at.is_none())
-        {
-            return Ok(Err(format!(
-                "Agent {id} is not a live agent of this project."
-            )));
-        }
-        state
-            .rap
-            .store
-            .set_epic_agent(
-                project.as_str(),
-                epic.as_str(),
-                input.agent_id.as_deref(),
-                crate::clock::now().timestamp(),
-            )
-            .map_err(rap_failure)?;
-        state.rap.notify("epic_run", None, None);
-        view(state, &project, &epic).map(Ok)
-    })
-    .await;
-    match result {
-        Ok(Ok(body)) => json_response(StatusCode::OK, &body),
-        Ok(Err(reason)) => (StatusCode::CONFLICT, Json(json!({ "error": reason }))).into_response(),
         Err(error) => rap_error_response(&error),
     }
 }

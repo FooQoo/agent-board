@@ -15,6 +15,7 @@ import { Surface } from '../../../shared/ui/surface/Surface';
 import { TransientNotice } from '../../../shared/ui/transient-notice/TransientNotice';
 import { AgentAvatar, AgentIdentity } from '../../../shared/ui/agent/AgentIdentity';
 import { loadAgents, type Agent } from '../../../shared/api/agents';
+import { WriteError } from '../../../shared/api/writeErrors';
 import { assignAgent } from '../api/edit';
 import './task-agent.css';
 
@@ -75,8 +76,18 @@ export function TaskAgentPicker({
       await assignAgent(projectId, taskId, chosen.id);
       await core?.refreshSummary(projectId);
       setNotice({ message: t('agentConnection.assigned', { name: chosen.name }), tone: 'success' });
-    } catch {
-      setNotice({ message: t('agentConnection.assignFailed'), tone: 'error' });
+    } catch (error) {
+      // A change of an epic's card changes every open card of the epic, so a running one stops it.
+      const running =
+        error instanceof WriteError && error.code === 'epic_card_running'
+          ? /#(\d+)/.exec(error.detail ?? '')?.[1]
+          : undefined;
+      setNotice({
+        message: running
+          ? t('agentConnection.epicCardRunning', { id: running })
+          : t('agentConnection.assignFailed'),
+        tone: 'error',
+      });
     } finally {
       setSaving(false);
     }
