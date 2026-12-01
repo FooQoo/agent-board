@@ -7,7 +7,7 @@ import { loadAgents } from '../../shared/api/agents';
 import { EditDialog } from '../../features/tasks/editor/EditDialog';
 import { TaskPreviewDialog } from './TaskPreviewDialog';
 import { EpicDialog, type EpicApi } from '../../features/epics/editor/EpicDialog';
-import { EpicRunLog } from '../../features/epics/run/EpicRunLog';
+import { EpicRunLog } from '../../features/tasks/runlog/EpicRunLog';
 import { TaskProgressRow } from '../../features/tasks/card/TaskProgressRow';
 import { epicInk } from '../../features/epics/model/epic';
 import type { ProgressTaskRenderer } from '../../features/epics/editor/EpicProgressList';

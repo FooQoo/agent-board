@@ -11,7 +11,7 @@ import {
   runNote,
   startRun,
 } from '../../../shared/api/epicRun';
-import { EpicRunLog } from '../../epics/run/EpicRunLog';
+import { EpicRunLog } from '../runlog/EpicRunLog';
 import { useOpenRunLog } from './RunLogHost';
 import { RunTaskLog } from './RunTaskLog';
 import { type BoardRun, NO_RUN, fetchBoardRun } from './runApi';

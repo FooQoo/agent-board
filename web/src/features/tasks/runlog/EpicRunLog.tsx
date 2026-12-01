@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectId } from '../../../shared/api/contracts';
 import { startRun, stopRun } from '../../../shared/api/epicRun';
-import { RunLogDialog } from '../../tasks/runlog/RunLogDialog';
-import { useRunAgents } from '../../tasks/runlog/useRunAgents';
-import { useRunLog } from '../../tasks/runlog/useRunLog';
-import { useRunSummary } from '../../tasks/runlog/useRunSummary';
+import { RunLogDialog } from './RunLogDialog';
+import { useRunAgents } from './useRunAgents';
+import { useRunLog } from './useRunLog';
+import { useRunSummary } from './useRunSummary';
 
 /**
  * The run log of an epic's run, with the same bar under it as a card's: while the agent works, a

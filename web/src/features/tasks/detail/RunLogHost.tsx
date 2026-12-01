@@ -1,5 +1,5 @@
 import { type ReactNode, createContext, useContext, useState } from 'react';
-import { EpicRunLog } from '../../epics/run/EpicRunLog';
+import { EpicRunLog } from '../runlog/EpicRunLog';
 import { RunTaskLog } from './RunTaskLog';
 
 interface LogTarget {

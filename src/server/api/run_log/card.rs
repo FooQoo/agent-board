@@ -59,7 +59,7 @@ fn read_run(
     // What the project's setup command printed belongs to a card's first run; a request's
     // planning run has none.
     if run.ordinal == 1
-        && let (RunOwner::Card(task) | RunOwner::Epic(task)) = &ctx.owner
+        && let RunOwner::Card(task) | RunOwner::Epic(task) = &ctx.owner
         && let Some(mut event) = setup_event(&ctx.store, &ctx.project, *task)
     {
         event.seq = next_seq;

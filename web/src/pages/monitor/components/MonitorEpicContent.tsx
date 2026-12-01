@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { EpicRunLog } from '../../../features/epics/run/EpicRunLog';
+import { EpicRunLog } from '../../../features/tasks/runlog/EpicRunLog';
 import { EpicRunPanel } from '../../../features/epics/run/EpicRunPanel';
 import { useEpicDetail } from '../../../shared/data/react';
 import { httpStatusOf } from '../../../shared/api/httpStatus';
