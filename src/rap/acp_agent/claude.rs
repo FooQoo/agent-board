@@ -128,7 +128,8 @@ impl Claude {
         if std::mem::take(&mut self.cancelling) {
             return TurnEnd::Stopped("cancelled");
         }
-        if line["is_error"].as_bool().unwrap_or(false) {
+        // A rejected `rate_limit_event` is a usage limit whether or not the result says error.
+        if line["is_error"].as_bool().unwrap_or(false) || limited {
             let mut failure = Failure::new(line["result"].as_str().unwrap_or("the turn failed"));
             failure.rate_limit = limited;
             failure.auth_required |= unauthenticated;
@@ -174,6 +175,16 @@ impl Translator for Claude {
                     .collect();
             }
             Some("control_request") => step.events.extend(self.permission(line)),
+            Some("system") if line["subtype"] == "background_tasks_changed" => {
+                // The board keeps the session open while a task (a CI watcher, a dev server)
+                // runs; it reads the count from this note.
+                let count = line["tasks"].as_array().map_or(0, Vec::len);
+                step.events.push(Event::Update(json!({
+                    "sessionUpdate": "agent_thought_chunk",
+                    "content": {"type": "text", "text": ""},
+                    "_meta": {"rap": {"backgroundTasks": count}},
+                })));
+            }
             Some("rate_limit_event") => {
                 let info = &line["rate_limit_info"];
                 if info["status"] == "rejected" {

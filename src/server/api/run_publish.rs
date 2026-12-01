@@ -12,7 +12,7 @@ pub(crate) enum Publish {
     /// The board does not publish: the session stops at its commit.
     Off,
     /// Push the branch and open the pull request, but never merge it. A Codex session: its
-    /// sandbox has no per-session deny list, so the merge is left to a person or the board.
+    /// sandbox runs commands without asking the board, so the merge is left to a person or the board.
     PullRequest,
     /// Push, open the pull request, wait for CI, and merge it.
     Merge,

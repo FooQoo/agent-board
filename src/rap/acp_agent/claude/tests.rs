@@ -251,3 +251,27 @@ fn set_mode_changes_a_running_session_but_a_planning_one_stays_in_plan() {
     let mut planning = started("plan");
     assert!(planning.set_mode("acceptEdits").is_err());
 }
+
+#[test]
+fn the_background_tasks_of_the_cli_are_noted_for_the_board() {
+    let mut claude = started("acceptEdits");
+    let step = claude.on_line(&json!({
+        "type": "system",
+        "subtype": "background_tasks_changed",
+        "tasks": [{"id": "a"}, {"id": "b"}],
+    }));
+    let [Event::Update(update)] = step.events.as_slice() else {
+        panic!("one update: {:?}", step.events);
+    };
+    assert_eq!(update["_meta"]["rap"]["backgroundTasks"], 2);
+    assert_eq!(update["sessionUpdate"], "agent_thought_chunk");
+    let step = claude.on_line(&json!({
+        "type": "system",
+        "subtype": "background_tasks_changed",
+        "tasks": [],
+    }));
+    let [Event::Update(update)] = step.events.as_slice() else {
+        panic!("one update: {:?}", step.events);
+    };
+    assert_eq!(update["_meta"]["rap"]["backgroundTasks"], 0);
+}

@@ -92,6 +92,9 @@ struct Codex {
     turn: Option<String>,
     /// The mode of the next turns (`plan` is read-only).
     mode: String,
+    /// The client changed the mode after the thread was opened: the next turns say which
+    /// sandbox they run in. Until then the thread's own sandbox applies as it is.
+    mode_switched: bool,
     /// A cancel that arrived before the turn had an id.
     interrupt_wanted: bool,
     /// The CLI's own ids of the approval requests we forwarded, by the id we gave them.
@@ -204,6 +207,19 @@ impl Codex {
         let tool_call = match method {
             "item/commandExecution/requestApproval" => items::command_ask(params),
             "item/fileChange/requestApproval" => items::file_change_ask(params),
+            // A request for more permissions than the sandbox has (the network, a folder) is
+            // answered with nothing granted: the board does not widen a sandbox.
+            "item/permissions/requestApproval" => {
+                let line = json!({
+                    "jsonrpc": "2.0",
+                    "id": id,
+                    "result": {"permissions": {}, "scope": "turn"},
+                });
+                return Step {
+                    write: vec![line.to_string()],
+                    ..Step::default()
+                };
+            }
             _ => {
                 let error = json!({"code": -32601, "message": "not supported by this client"});
                 let line = json!({"jsonrpc": "2.0", "id": id, "error": error});
@@ -297,6 +313,11 @@ impl Codex {
 }
 
 impl Translator for Codex {
+    /// `thread/resume` answers only when Codex has found the thread.
+    fn resume_confirms(&self) -> bool {
+        true
+    }
+
     fn start(&mut self, open: &Open) -> Step {
         self.mode = open.mode.clone();
         self.open = Some(open.clone());
@@ -326,14 +347,18 @@ impl Translator for Codex {
         let Some(thread) = self.thread.clone() else {
             return Vec::new();
         };
+        // No `sandboxPolicy`: on `turn/start` it would replace the thread's own sandbox (the
+        // network, the writable roots of a linked worktree) for this turn and the later ones.
         let mut params = json!({
             "threadId": thread,
             "input": [{"type": "text", "text": text}],
         });
-        if self.mode == "plan" {
-            params["sandboxPolicy"] = json!({"type": "readOnly"});
-        } else {
-            params["sandboxPolicy"] = json!({"type": "workspaceWrite"});
+        if self.mode_switched {
+            params["sandboxPolicy"] = if self.mode == "plan" {
+                json!({"type": "readOnly"})
+            } else {
+                json!({"type": "workspaceWrite"})
+            };
         }
         vec![self.request("turn/start", params, Pending::Turn)]
     }
@@ -378,6 +403,7 @@ impl Translator for Codex {
         if !known_mode(mode) {
             return Err(format!("unknown mode `{mode}`"));
         }
+        self.mode_switched |= self.mode != mode;
         self.mode = mode.to_owned();
         Ok(Vec::new())
     }

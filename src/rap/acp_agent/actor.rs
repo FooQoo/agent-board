@@ -136,7 +136,7 @@ impl Actor {
                     state.session = id.clone();
                     if let Some(reply) = self.open_reply.take() {
                         let mut body = json!({ "modes": modes(&self.open.mode) });
-                        if self.is_new {
+                        if self.is_new || self.translator.resume_confirms() {
                             body["sessionId"] = json!(id);
                         }
                         let _ = reply.respond(body);

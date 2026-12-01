@@ -21,7 +21,9 @@ impl CliProviderAdapter {
         let failed = claim.native_id.is_some()
             && !clean
             && !observed.native_id_reported()
-            && observed.rate_limit().is_none();
+            && observed.rate_limit().is_none()
+            // Not signed in is no fault of the session: its id stays.
+            && !observed.auth_required.load(std::sync::atomic::Ordering::SeqCst);
         if !failed || self.stop_requested(claim) {
             return native_id;
         }

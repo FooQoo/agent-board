@@ -30,6 +30,7 @@ mod split;
 mod steer;
 mod told;
 mod transport;
+mod verdict;
 
 use std::sync::Arc;
 use std::thread::JoinHandle;

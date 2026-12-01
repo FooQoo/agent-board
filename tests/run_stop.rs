@@ -316,8 +316,8 @@ fn a_child_that_ignores_the_interrupt_is_killed_after_the_grace() {
     assert_eq!(body["stopped"], true);
     assert_eq!(body["run"]["state"], "ended", "{body}");
     assert_eq!(body["run"]["stopped"], true);
-    // Our own agent kills the child and its process group as soon as the board closes its
-    // input, so the run ends without waiting for the grace period.
+    // When the board closes its input, our own agent closes the CLI's input, asks its process
+    // group to stop, and kills what is left after a few seconds.
     assert!(
         started.elapsed() < Duration::from_secs(30),
         "{:?}",

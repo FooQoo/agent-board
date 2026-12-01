@@ -222,6 +222,7 @@ async fn set_mode_and_resume_reach_the_cli() {
         .unwrap();
     assert_eq!(resume["params"]["threadId"], "T9");
     let turn = lines.iter().find(|l| l["method"] == "turn/start").unwrap();
+    // The client switched the mode, so this turn says which sandbox it runs in.
     assert_eq!(turn["params"]["sandboxPolicy"], json!({"type": "readOnly"}));
 }
 

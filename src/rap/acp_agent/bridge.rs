@@ -91,18 +91,36 @@ impl Bridge {
         Ok(())
     }
 
-    /// End the child and what it started.
+    /// End the child and what it started. The CLI first gets the chance to leave by itself, so
+    /// that its transcript is flushed and the session resumes with its context: its input
+    /// closes, then its process group gets SIGTERM, and only after `LEAVE_GRACE` is it killed.
     pub fn kill(&self) {
         *self.stdin.lock().unwrap_or_else(|e| e.into_inner()) = None;
         let mut child = self.child.lock().unwrap_or_else(|e| e.into_inner());
-        if let Ok(pid) = i32::try_from(child.id()) {
+        let group = i32::try_from(child.id()).ok();
+        if let Some(pid) = group {
             // SAFETY: a signal to the process group the child leads.
+            unsafe { libc::killpg(pid, libc::SIGTERM) };
+        }
+        let deadline = std::time::Instant::now() + LEAVE_GRACE;
+        while std::time::Instant::now() < deadline {
+            if matches!(child.try_wait(), Ok(Some(_))) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        if let Some(pid) = group {
+            // What the child started may outlive it.
+            // SAFETY: as above.
             unsafe { libc::killpg(pid, libc::SIGKILL) };
         }
         let _ = child.kill();
         let _ = child.wait();
     }
 }
+
+/// How long the CLI gets to leave after its input closed and it was asked to stop.
+const LEAVE_GRACE: std::time::Duration = std::time::Duration::from_secs(3);
 
 impl Drop for Bridge {
     fn drop(&mut self) {

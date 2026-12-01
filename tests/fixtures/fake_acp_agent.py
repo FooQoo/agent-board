@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A scripted stand-in for an ACP adapter (codex-acp, claude-agent-acp), for tests.
+"""A scripted stand-in for an ACP adapter (an ACP adapter), for tests.
 
 It speaks JSON-RPC over stdio the way the adapters do and records what it receives:
 FAKE_ACP_OUT is a directory that gets args-N.txt, env-N.txt, rpc-N.log (every line received,
@@ -88,7 +88,7 @@ def ask_permission(command):
             "method": "session/request_permission",
             "params": {
                 "sessionId": "acp-sess-1",
-                # The shape claude-agent-acp 0.113 sends: the tool's name is a top-level
+                # The shape an ACP adapter for Claude sends: the tool's name is a top-level
                 # field of the tool call (there is no `_meta.claudeCode`), and the options
                 # carry their own ids and kinds.
                 "toolCall": {

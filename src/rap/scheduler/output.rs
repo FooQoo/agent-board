@@ -168,11 +168,25 @@ impl Observed {
         if let Some(found) = driver.session_id(&line) {
             self.report_native_id(found);
         }
+        if let Some(count) = background_tasks_in(&line) {
+            self.background_tasks.store(count, Ordering::SeqCst);
+        }
         let mut kept = lock(&self.lines);
         if kept.len() < KEPT_LINES {
             kept.push(line);
         }
     }
+}
+
+/// How many background tasks the agent says the session runs now: our agents note it in the
+/// `_meta` of an empty thought chunk, `{"rap": {"backgroundTasks": 2}}`.
+pub(super) fn background_tasks_in(line: &str) -> Option<usize> {
+    if !line.contains("\"backgroundTasks\"") {
+        return None;
+    }
+    let value: serde_json::Value = serde_json::from_str(line).ok()?;
+    let count = value["params"]["update"]["_meta"]["rap"]["backgroundTasks"].as_u64()?;
+    usize::try_from(count).ok()
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -256,6 +270,14 @@ mod tests {
             session_id_in(&dir.path().join("none"), Provider::Codex),
             None
         );
+    }
+
+    #[test]
+    fn the_agent_reports_background_tasks_in_a_thought_chunk() {
+        let line = r#"{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"agent_thought_chunk","content":{"type":"text","text":""},"_meta":{"rap":{"backgroundTasks":2}}}}}"#;
+        assert_eq!(background_tasks_in(line), Some(2));
+        assert_eq!(background_tasks_in(r#"{"method":"session/update"}"#), None);
+        assert_eq!(background_tasks_in("not json backgroundTasks"), None);
     }
 
     #[test]
