@@ -7,7 +7,7 @@ use super::transitions::{
     set_rate_limit, set_retry, set_wait,
 };
 use super::workspace::WorkspaceIdentity;
-use super::{Claim, RuntimeError, SchedulerStore};
+use super::{Claim, RuntimeError as Error, SchedulerStore};
 use crate::runtime::{AttemptState, WorkId};
 
 /// Evidence from the process supervisor, where a process still holding the
@@ -30,7 +30,7 @@ impl SchedulerStore {
     /// Durably records the point after which launch may have side effects.
     /// Callers must hold the runtime's singleton lease, start at most one
     /// child, and never retry a failed launch before reconciling.
-    pub fn begin_launch(&self, claim: &Claim) -> Result<bool, RuntimeError> {
+    pub fn begin_launch(&self, claim: &Claim) -> Result<bool, Error> {
         self.store.write(|tx| {
             let reservation = tx
                 .query_row(
@@ -65,7 +65,7 @@ impl SchedulerStore {
                     },
                 )
                 .optional()?
-                .ok_or(RuntimeError::Conflict("launching a stale reservation"))?;
+                .ok_or(Error::Conflict("launching a stale reservation"))?;
 
             let still_same =
                 WorkspaceIdentity::resolve(Path::new(&reservation.0)).is_ok_and(|identity| {
@@ -88,7 +88,7 @@ impl SchedulerStore {
         claim: &Claim,
         process: &ProcessIdentity,
         native_id: Option<&str>,
-    ) -> Result<(), RuntimeError> {
+    ) -> Result<(), Error> {
         self.store.write(|tx| {
             let n = tx.execute(
                 "UPDATE scheduler_dispatches SET state = 'running', pid = ?1, process_fingerprint = ?2
@@ -108,7 +108,7 @@ impl SchedulerStore {
                 ],
             )?;
             if n != 1 {
-                return Err(RuntimeError::Conflict("recording a stale running attempt"));
+                return Err(Error::Conflict("recording a stale running attempt"));
             }
             set_attempt(tx, claim, AttemptState::Running)?;
             if let Some(native_id) = native_id {
@@ -120,11 +120,11 @@ impl SchedulerStore {
 
     /// Saves the id the provider reported for the session. The latest id wins: a resume
     /// that yields a new id replaces the old one, so the next resume uses the new one.
-    pub fn record_native_id(&self, claim: &Claim, native_id: &str) -> Result<(), RuntimeError> {
+    pub fn record_native_id(&self, claim: &Claim, native_id: &str) -> Result<(), Error> {
         self.store.write(|tx| set_native_id(tx, claim, native_id))
     }
 
-    pub fn mark_unknown(&self, claim: &Claim) -> Result<(), RuntimeError> {
+    pub fn mark_unknown(&self, claim: &Claim) -> Result<(), Error> {
         self.store.write(|tx| {
             let n = tx.execute(
                 "UPDATE scheduler_dispatches SET state = 'unknown'
@@ -132,24 +132,20 @@ impl SchedulerStore {
                 params![claim.attempt_id.0, claim.work_id.0],
             )?;
             if n != 1 {
-                return Err(RuntimeError::Conflict("marking a stale attempt unknown"));
+                return Err(Error::Conflict("marking a stale attempt unknown"));
             }
             set_attempt(tx, claim, AttemptState::Unknown)
         })
     }
 
     /// Return a reservation from which no start was ever attempted.
-    pub fn release_unstarted(&self, claim: &Claim) -> Result<(), RuntimeError> {
+    pub fn release_unstarted(&self, claim: &Claim) -> Result<(), Error> {
         self.store.write(|tx| release_unstarted(tx, claim))
     }
 
     /// Release the session slot after the supervisor proves the process and
     /// its writers have stopped. Awaiting input retains workspace ownership.
-    pub fn confirm_stopped(
-        &self,
-        claim: &Claim,
-        outcome: StoppedOutcome,
-    ) -> Result<(), RuntimeError> {
+    pub fn confirm_stopped(&self, claim: &Claim, outcome: StoppedOutcome) -> Result<(), Error> {
         self.store.write(|tx| {
             let n = tx.execute(
                 "UPDATE scheduler_dispatches SET state = 'released'
@@ -157,10 +153,10 @@ impl SchedulerStore {
                 params![claim.attempt_id.0, claim.work_id.0],
             )?;
             if n != 1 {
-                return Err(RuntimeError::Conflict("releasing a stale attempt"));
+                return Err(Error::Conflict("releasing a stale attempt"));
             }
             let Some((phase, state)) = plan_exit(claim, outcome) else {
-                return Err(RuntimeError::InvalidInput("the stop outcome does not match the session"));
+                return Err(Error::InvalidInput("the stop outcome does not match the session"));
             };
             set_attempt(tx, claim, state)?;
             match outcome {
@@ -210,7 +206,7 @@ impl SchedulerStore {
 
     /// Clear a scheduler wait after the relevant input or explicit retry
     /// was authorized. The contract and other claim checks still apply.
-    pub fn resume_work(&self, work_id: WorkId) -> Result<(), RuntimeError> {
+    pub fn resume_work(&self, work_id: WorkId) -> Result<(), Error> {
         self.store.write(|tx| {
             tx.execute(
                 "UPDATE scheduler_work SET waiting_reason = NULL, retry_at = NULL, retry_count = 0
@@ -221,7 +217,7 @@ impl SchedulerStore {
         })
     }
 
-    pub fn in_flight(&self) -> Result<Vec<InFlight>, RuntimeError> {
+    pub fn in_flight(&self) -> Result<Vec<InFlight>, Error> {
         self.store.read(|connection| {
             let mut statement = connection.prepare(
                 "SELECT w.id, s.id, a.id, a.epoch, s.phase, s.provider, r.path,
@@ -295,7 +291,7 @@ fn set_native_id(
     tx: &rusqlite::Transaction<'_>,
     claim: &Claim,
     native_id: &str,
-) -> Result<(), RuntimeError> {
+) -> Result<(), Error> {
     tx.execute(
         "UPDATE sessions SET native_id = ?1 WHERE id = ?2",
         params![native_id, claim.session_id.0],
