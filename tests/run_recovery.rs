@@ -210,6 +210,12 @@ impl Board {
         let conn = Connection::open(self.home.path().join("rap.db")).unwrap();
         conn.busy_timeout(Duration::from_secs(10)).unwrap();
         conn.execute(
+            "UPDATE work_items SET lane = 'doing', phase = 'ready'
+             WHERE id = (SELECT MAX(work_id) FROM board_runs)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
             "UPDATE scheduler_work SET waiting_reason = 'rate_limited', retry_at = 4000000000
              WHERE work_id = (SELECT MAX(work_id) FROM board_runs)",
             [],

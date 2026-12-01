@@ -13,7 +13,9 @@ use crate::server::AppState;
 use super::card_session::{CardRun, choose_session, enqueue_card_run};
 use super::card_workspace::card_workspace;
 use super::rap::now_secs;
-use super::rap_bridge::{RUN_NOW_LOCK, RunBlock, provider_for_tool, run_blocker};
+use super::rap_bridge::{
+    RUN_NOW_LOCK, RunBlock, provider_for_tool, provider_limited_until, run_blocker,
+};
 pub(crate) mod options;
 use crate::server::epic_order::order_blocker;
 pub(crate) use options::StartOptions;
@@ -211,6 +213,19 @@ pub(crate) fn start_card_run_with(
     if let Some(reason) = start_blocker(state, project, task_id, takeover) {
         return Err(refused(Refusal::Busy, reason));
     }
+    // A run that only waits to start gives way to the run of another agent a person or the board
+    // chose. It goes first, because the workspace stays reserved for it, unless the agent could not
+    // start anyway.
+    if takeover {
+        if let Some(until) = provider_limited_until(state, provider, now_secs()) {
+            let reason = format!(
+                "Provider {} is rate-limited until unix {until}.",
+                provider.as_str()
+            );
+            return Err(refused(Refusal::Busy, reason));
+        }
+        release_waiting_run(state, project, task_id);
+    }
     match run_blocker(
         state,
         &workspace,
@@ -221,11 +236,6 @@ pub(crate) fn start_card_run_with(
         Some(RunBlock::Busy(_)) if options.queue_when_busy => {}
         Some(block) => return Err(refused(Refusal::Busy, block.into_reason())),
         None => {}
-    }
-    // A run that waits to start (for a free slot, a retry, or the end of a limit) gives way to
-    // the run of another agent a person or the board chose.
-    if takeover {
-        release_waiting_run(state, project, task_id);
     }
     // The card keeps the agent a person chose for this run, so the next run, and the epic it
     // belongs to, continue with it. A card that cannot change its agent now (a card of its epic

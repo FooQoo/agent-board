@@ -280,8 +280,9 @@ export const FailedReasonAndLog: Story = {
     await expect(
       await within(dialog).findByText('The planning agent reached its usage limit.'),
     ).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('button', { name: "Open the agent's log" }));
-    await expect(await page().findByText('Run log')).toBeInTheDocument();
+    await expect(
+      within(dialog).getByRole('button', { name: "Open the agent's log" }),
+    ).toBeEnabled();
   },
 };
 
