@@ -4,10 +4,11 @@ import '../../../shared/styles/backlog.css';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useEpicDetail } from '../../../shared/data/react';
 import { useTranslation } from 'react-i18next';
-import type { Epic, ProjectId } from '../../../shared/api/contracts';
+import type { Epic, EpicTaskCounts, ProjectId } from '../../../shared/api/contracts';
 import { WriteError } from '../../../shared/api/writeErrors';
 import { noOperations, type OperationControls } from '../../../shared/lib/operations/operations';
 import { EpicBadge } from '../../../features/epics/label/EpicBadge';
+import { EpicCompleteMark } from '../../../features/epics/summary/EpicCompleteMark';
 import { DraftBanner } from '../../../features/tasks/detail/DraftBanner';
 import { DetailAttachments } from '../../../features/tasks/detail/DetailAttachments';
 import { DocumentBlocks } from '../../../features/tasks/detail/BodyDocumentView';
@@ -30,6 +31,8 @@ export interface EpicDetailPanelProps {
   onClose: () => void;
   /** How many cards of the epic wait in the Backlog. */
   backlogCount?: number;
+  /** The epic's card counts; the epic shows a complete mark once every card is Done or archived. */
+  counts?: EpicTaskCounts;
   /** Sends them to Todo in one save; the app confirms a warning and shows the result. */
   onSendBacklog?: () => void;
   sendBusy?: boolean;
@@ -57,6 +60,7 @@ export function EpicDetailPanel({
   operations = noOperations,
   onClose,
   backlogCount = 0,
+  counts,
   onSendBacklog,
   sendBusy,
   toolbarExtra,
@@ -134,6 +138,7 @@ export function EpicDetailPanel({
           <>
             <EpicBadge epic={epic} className="epic-detail__badge" icon={false} />
             {epic.draft !== null && <span className="card__draft">{t('draft.label')}</span>}
+            <EpicCompleteMark counts={counts} />
           </>
         }
         onClose={onClose}

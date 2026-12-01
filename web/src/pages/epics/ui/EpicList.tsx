@@ -6,6 +6,7 @@ import type { Epic, EpicTaskCounts as Counts } from '../../../shared/api/contrac
 import { EpicBadge } from '../../../features/epics/label/EpicBadge';
 import { ListPane } from '../../../shared/ui/list-pane/ListPane';
 import { EpicTaskCounts } from '../../../features/epics/summary/EpicTaskCounts';
+import { EpicCompleteMark } from '../../../features/epics/summary/EpicCompleteMark';
 import '../epics.css';
 
 export interface EpicListProps {
@@ -78,6 +79,7 @@ export function EpicList({
               <span className="epic-row__tags">
                 <EpicBadge epic={epic} className="epic-row__badge" icon={false} />
                 {epic.draft !== null && <span className="card__draft">{t('draft.label')}</span>}
+                <EpicCompleteMark counts={counts[epic.id]} />
               </span>
               <span className="epic-row__total">
                 {counts[epic.id] === undefined
