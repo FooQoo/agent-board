@@ -19,7 +19,7 @@ use crate::server::epic_run::{Ask, StartFail, epic_card_facts, gather_from, star
 
 /// The epic of a stopped run.
 #[derive(Clone)]
-pub(super) struct EpicRun {
+pub(in crate::server) struct EpicRun {
     pub id: EpicId,
     pub name: String,
     /// The key the epic's run goes by; the owner of its recovery.
