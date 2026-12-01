@@ -63,8 +63,14 @@ pub(super) fn track(observed: &Observed, line: &str) {
             .insert(id, value);
         return;
     }
+    let method = value.get("method").and_then(Value::as_str);
+    if matches!(method, Some("turn/started" | "turn/completed"))
+        && !of_parent_thread(observed, &value["params"])
+    {
+        return;
+    }
     let turn_id = value["params"]["turn"]["id"].as_str().map(str::to_owned);
-    match value.get("method").and_then(Value::as_str) {
+    match method {
         Some("turn/started") => {
             *observed
                 .current_turn
@@ -81,6 +87,22 @@ pub(super) fn track(observed: &Observed, line: &str) {
     observed
         .last_turn_event_ms
         .store(now_millis(), Ordering::SeqCst);
+}
+
+/// Whether a turn event belongs to the session's own thread rather than to a subagent's.
+/// A subagent runs on a thread of its own, and its turns carry the parent's turn as their
+/// `rootTurnId`; only the parent's turns start and end the run.
+fn of_parent_thread(observed: &Observed, params: &Value) -> bool {
+    let turn = &params["turn"];
+    if let (Some(id), Some(root)) = (turn["id"].as_str(), turn["rootTurnId"].as_str())
+        && id != root
+    {
+        return false;
+    }
+    match (params["threadId"].as_str(), observed.native_id()) {
+        (Some(thread), Some(parent)) => thread == parent,
+        _ => true,
+    }
 }
 
 /// The JSON-RPC conversation with one app-server.
@@ -309,6 +331,37 @@ mod tests {
             observed.rpc_replies.lock().unwrap()[&4]["error"]["message"],
             "no active turn"
         );
+    }
+
+    #[test]
+    fn a_subagents_turns_do_not_start_or_end_the_run() {
+        // Lines cut from a real app-server log: the parent's turn, then a subagent's turn on a
+        // thread of its own, whose `rootTurnId` is the parent's turn.
+        let parent_started = r#"{"method":"turn/started","params":{"threadId":"01a22f10-a217-7451-9639-c14a2f8f06f1","turn":{"id":"01a22f10-a44c-7230-a61e-8ba366e8c016","rootTurnId":"01a22f10-a44c-7230-a61e-8ba366e8c016","items":[],"itemsView":"notLoaded","status":"inProgress","error":null,"startedAt":1796085949,"completedAt":null,"durationMs":null}},"emittedAtMs":1796085949863}"#;
+        let child_started = r#"{"method":"turn/started","params":{"threadId":"01a22f10-e45c-7a80-872e-aa5e4cded7b9","turn":{"id":"01a22f10-e4a1-7003-9be1-0416cabde683","rootTurnId":"01a22f10-a44c-7230-a61e-8ba366e8c016","items":[],"itemsView":"notLoaded","status":"inProgress","error":null,"startedAt":1796085965,"completedAt":null,"durationMs":null}},"emittedAtMs":1796085965992}"#;
+        let child_completed = r#"{"method":"turn/completed","params":{"threadId":"01a22f10-e45c-7a80-872e-aa5e4cded7b9","turn":{"id":"01a22f10-e4a1-7003-9be1-0416cabde683","rootTurnId":"01a22f10-a44c-7230-a61e-8ba366e8c016","items":[],"itemsView":"summary","status":"completed","error":null,"startedAt":1796085965,"completedAt":1796086155,"durationMs":189781}}}"#;
+        let parent_completed = r#"{"method":"turn/completed","params":{"threadId":"01a22f10-a217-7451-9639-c14a2f8f06f1","turn":{"id":"01a22f10-a44c-7230-a61e-8ba366e8c016","rootTurnId":"01a22f10-a44c-7230-a61e-8ba366e8c016","items":[],"itemsView":"summary","status":"completed","error":null}}}"#;
+        let parent_turn = "01a22f10-a44c-7230-a61e-8ba366e8c016";
+
+        // Told apart by the parent's thread id, and without it by the root turn.
+        for known_thread in [Some("01a22f10-a217-7451-9639-c14a2f8f06f1"), None] {
+            let observed = Observed::default();
+            if let Some(thread) = known_thread {
+                observed.report_native_id(thread.to_owned());
+            }
+            track(&observed, parent_started);
+            track(&observed, child_started);
+            assert_eq!(
+                observed.current_turn.lock().unwrap().as_deref(),
+                Some(parent_turn)
+            );
+            track(&observed, child_completed);
+            assert!(!observed.turn_finished());
+            assert_eq!(observed.turns_ended(), 0);
+            track(&observed, parent_completed);
+            assert!(observed.turn_finished());
+            assert_eq!(observed.turns_ended(), 1);
+        }
     }
 
     #[test]
