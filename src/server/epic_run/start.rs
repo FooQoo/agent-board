@@ -193,7 +193,7 @@ pub(crate) fn start(
         Some(RunBlock::Busy(_)) | None => {}
         Some(RunBlock::Refused(reason)) => return Err(refused(reason)),
     }
-    let choice = choose_session(state, project, anchor, provider)?;
+    let choice = choose_session(state, project, anchor, provider, &agent_id)?;
     if let (Mode::Sequential { reason }, SessionChoice::Fresh(_)) = (mode_for(provider), &choice) {
         // The person sees why the epic runs card by card in one session.
         let _ = files.add_localized_history(
@@ -242,6 +242,7 @@ pub(crate) fn start(
             provider,
             agent_id: &agent_id,
             brief: Some(&build),
+            note: None,
         },
         &choice,
     )?)

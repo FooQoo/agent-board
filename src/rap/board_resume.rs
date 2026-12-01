@@ -15,6 +15,8 @@ pub struct SavedSession {
     pub provider: String,
     /// The id the provider reported; the next attempt resumes it.
     pub native_id: String,
+    /// The agent that ran the session; `None` for a run that did not record one.
+    pub agent_id: Option<String>,
 }
 
 impl RapStore {
@@ -29,8 +31,9 @@ impl RapStore {
         self.read(|conn| {
             Ok(conn
                 .query_row(
-                    "SELECT s.work_id, s.provider, s.native_id
+                    "SELECT s.work_id, s.provider, s.native_id, sw.agent_id
                      FROM board_runs b JOIN sessions s ON s.work_id = b.work_id
+                     LEFT JOIN scheduler_work sw ON sw.work_id = s.work_id
                      WHERE b.project_id = ?1 AND b.task_id = ?2
                        AND s.phase = 'execution' AND s.native_id IS NOT NULL
                      ORDER BY s.id DESC LIMIT 1",
@@ -40,6 +43,7 @@ impl RapStore {
                             work_id: row.get(0)?,
                             provider: row.get(1)?,
                             native_id: row.get(2)?,
+                            agent_id: row.get(3)?,
                         })
                     },
                 )
@@ -84,6 +88,34 @@ impl RapStore {
                 params![project_id, task_id],
                 |row| row.get(0),
             )?)
+        })
+    }
+
+    /// Keeps what the run of `work` starts a new session with if resuming its saved session
+    /// fails: the work of the earlier runs, as the caller wrote it.
+    pub fn set_resume_fallback(&self, work: WorkId, text: &str) -> Result<(), RapError> {
+        self.write(|tx| {
+            tx.execute(
+                "UPDATE board_runs SET resume_fallback = ?1 WHERE work_id = ?2",
+                params![text, work.0],
+            )?;
+            Ok(())
+        })
+    }
+
+    /// What the new session of `work` starts with because resuming its saved session failed:
+    /// `None` while the resume has not failed, or when nothing was kept.
+    pub fn resume_fallback(&self, work: WorkId) -> Result<Option<String>, RapError> {
+        self.read(|conn| {
+            Ok(conn
+                .query_row(
+                    "SELECT resume_fallback FROM board_runs
+                     WHERE work_id = ?1 AND resume_failed_at IS NOT NULL
+                       AND resume_fallback <> ''",
+                    [work.0],
+                    |row| row.get(0),
+                )
+                .optional()?)
         })
     }
 

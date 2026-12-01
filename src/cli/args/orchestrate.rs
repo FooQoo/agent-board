@@ -16,8 +16,8 @@ pub enum OrchestrateCommand {
     Status,
     /// Withdraw this chat's request and end its orchestrator connection
     End,
-    /// Run a card now, as the Run button does
-    Run(OrchestrateTaskArgs),
+    /// Run a card now, as the Run button does, or resume it with another agent
+    Run(OrchestrateRunArgs),
     /// Stop the run of a card
     Stop(OrchestrateTaskArgs),
     /// Delete a card
@@ -66,6 +66,18 @@ const APPROVED_ONLY: &str = "Works only in a chat the user approved with orchest
 pub struct OrchestrateTaskArgs {
     /// The card's task ID
     pub task: i64,
+}
+
+#[derive(Args, Debug)]
+#[command(
+    after_help = "Works only in a chat the user approved with orchestrate request. A card that ran before resumes its saved session when the same agent runs it again. With --agent, another agent takes the card over: it starts a new session in the same worktree, with the earlier run logs in its first message. The agent needs the execution role and a tool; the board refuses it with the reason otherwise.\n\nExamples:\n  rap --project demo orchestrate run 12\n  rap --project demo orchestrate run 12 --agent A-2"
+)]
+pub struct OrchestrateRunArgs {
+    /// The card's task ID
+    pub task: i64,
+    /// Run the card with this agent (see rap agent ls); its own agent without it
+    #[arg(long, value_name = "AGENT")]
+    pub agent: Option<String>,
 }
 
 #[derive(Args, Debug)]

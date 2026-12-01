@@ -104,6 +104,66 @@ pub(crate) fn resolve_card_agent(
     Ok((agent.id, provider))
 }
 
+/// The live agent and provider that runs `task` when a person chose `chosen` for this run, or
+/// the card's own agent without a choice. The chosen agent must be live, have the execution
+/// role, and have a tool that can run; the reason of a refusal names what is missing.
+pub(crate) fn resolve_run_agent(
+    files: &FileStore,
+    project: &ProjectId,
+    task: &TaskView,
+    chosen: Option<&str>,
+) -> Result<(String, Provider), StartError> {
+    let Some(id) = chosen else {
+        return resolve_card_agent(files, project, task);
+    };
+    if task.assignee != Assignee::Ai {
+        return Err(refused(
+            Refusal::NotAi,
+            "This task is assigned to a person; assign it to an agent to run it.",
+        ));
+    }
+    let agent = files
+        .registered_agent(project, id)
+        .map_err(StartError::Cli)?
+        .ok_or_else(|| refused(Refusal::AgentDeleted, format!("Agent {id} does not exist.")))?;
+    if !agent.roles.has(crate::file_store::AgentRole::Execution) {
+        return Err(refused(
+            Refusal::NoAgentForRole,
+            format!("Agent {id} does not have the execution role."),
+        ));
+    }
+    let provider =
+        provider_for_tool(files.shared_dir(), agent.tool.as_deref()).ok_or_else(|| {
+            refused(
+                Refusal::NoTool,
+                format!("Agent {id} has no tool set; choose a tool for it in settings."),
+            )
+        })?;
+    Ok((agent.id, provider))
+}
+
+/// How a card's run starts: whether it may wait for a free slot, whether it keeps the order of
+/// the card's epic, which agent runs it, and what recovery says about it.
+#[derive(Clone, Copy)]
+pub(crate) struct StartOptions<'a> {
+    pub queue_when_busy: bool,
+    pub order: Order,
+    /// The agent a person chose for this run; the card's own agent without one.
+    pub agent: Option<&'a str>,
+    /// Why the run recovers an earlier one, so that its first message and the card's history
+    /// say so.
+    pub recovery: Option<&'a super::resume_note::Recovery>,
+}
+
+impl StartOptions<'static> {
+    pub(crate) const DEFAULT: StartOptions<'static> = StartOptions {
+        queue_when_busy: false,
+        order: Order::Keep,
+        agent: None,
+        recovery: None,
+    };
+}
+
 /// Bridge a board card into `rap.db`, authorize its direct execution, and queue it. The checks
 /// and the enqueue hold one lock, so two starts of the same card cannot both pass.
 pub(crate) fn start_board_run(
@@ -124,9 +184,24 @@ pub(crate) fn start_card_run(
     queue_when_busy: bool,
     order: Order,
 ) -> Result<WorkId, StartError> {
+    let options = StartOptions {
+        queue_when_busy,
+        order,
+        ..StartOptions::DEFAULT
+    };
+    start_card_run_with(state, project, task_id, &options)
+}
+
+/// Starts the run of a card as `options` say.
+pub(crate) fn start_card_run_with(
+    state: &AppState,
+    project: &ProjectId,
+    task_id: i64,
+    options: &StartOptions<'_>,
+) -> Result<WorkId, StartError> {
     let files = FileStore::open(&state.shared);
     let task = files.task(project, task_id).map_err(StartError::Cli)?;
-    if order == Order::Keep
+    if options.order == Order::Keep
         && let Some(blocker) = order_blocker(&files, project, task_id).map_err(StartError::Cli)?
     {
         return Err(refused(
@@ -135,10 +210,11 @@ pub(crate) fn start_card_run(
         ));
     }
     let (project_name, repo) = resolve_project(&files, project).map_err(StartError::Cli)?;
-    let (agent_id, provider) = resolve_card_agent(&files, project, &task)?;
+    let (agent_id, provider) = resolve_run_agent(&files, project, &task, options.agent)?;
+    let takeover = options.agent.is_some() || options.recovery.is_some();
     // A card that is running is refused before it gets a worktree. The checks run
     // again under the lock below.
-    if let Some(reason) = duplicate_run_blocker(state, project, task_id) {
+    if let Some(reason) = start_blocker(state, project, task_id, takeover) {
         return Err(refused(Refusal::Busy, reason));
     }
     // Git runs here, outside the lock: another start must not wait behind a fetch.
@@ -153,7 +229,7 @@ pub(crate) fn start_card_run(
             refused(kind, e.reason)
         })?;
     let _guard = RUN_NOW_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(reason) = duplicate_run_blocker(state, project, task_id) {
+    if let Some(reason) = start_blocker(state, project, task_id, takeover) {
         return Err(refused(Refusal::Busy, reason));
     }
     match run_blocker(
@@ -163,12 +239,28 @@ pub(crate) fn start_card_run(
         (project, &agent_id),
         now_secs(),
     ) {
-        Some(RunBlock::Busy(_)) if queue_when_busy => {}
+        Some(RunBlock::Busy(_)) if options.queue_when_busy => {}
         Some(block) => return Err(refused(Refusal::Busy, block.into_reason())),
         None => {}
     }
-    // A card that ran before, stopped or not, resumes its saved session (see `card_session`).
-    let choice = choose_session(state, project, task_id, provider).map_err(StartError::Rap)?;
+    // A run that waits to start (for a free slot, a retry, or the end of a limit) gives way to
+    // the run of another agent a person or the board chose.
+    if takeover {
+        release_waiting_run(state, project, task_id);
+    }
+    // The card keeps the agent a person chose for this run, so the next run, and the epic it
+    // belongs to, continue with it. A card that cannot change its agent now (a card of its epic
+    // is running) still runs with the chosen agent this once.
+    if options.agent.is_some() && task.agent_id.as_deref() != Some(agent_id.as_str()) {
+        let _ = files.assign_task_agent(project, task_id, Some(&agent_id), crate::clock::now());
+    }
+    // A card that ran before, stopped or not, resumes its saved session when the same agent
+    // runs it again (see `card_session`).
+    let choice =
+        choose_session(state, project, task_id, provider, &agent_id).map_err(StartError::Rap)?;
+    // Why the run stopped, as the run state derived it, becomes a short note in the first
+    // message and one line in the card's history (see `resume_note`).
+    let note = super::resume_note::note_for(state, project, &task, options.recovery);
     enqueue_card_run(
         state,
         &CardRun {
@@ -182,8 +274,39 @@ pub(crate) fn start_card_run(
             provider,
             agent_id: &agent_id,
             brief: None,
+            note: note.as_ref(),
         },
         &choice,
     )
     .map_err(StartError::Rap)
+}
+
+/// Why a run cannot start because the card has one already. A run that only waits to start
+/// does not count when `takeover` says another agent takes the card over.
+fn start_blocker(
+    state: &AppState,
+    project: &ProjectId,
+    task_id: i64,
+    takeover: bool,
+) -> Option<String> {
+    let waiting = takeover
+        && state
+            .rap
+            .store
+            .board_run_state(project.as_str(), task_id)
+            .is_ok_and(|run| run.state == "queued");
+    if waiting {
+        return None;
+    }
+    duplicate_run_blocker(state, project, task_id)
+}
+
+/// Gives up the run of the card that waits to start, so another run takes its place.
+fn release_waiting_run(state: &AppState, project: &ProjectId, task_id: i64) {
+    let Ok(run) = state.rap.store.board_run_state(project.as_str(), task_id) else {
+        return;
+    };
+    if let (true, Some(work)) = (run.state == "queued", run.work_id) {
+        let _ = state.rap.store.cancel_failed_board_run(work);
+    }
 }

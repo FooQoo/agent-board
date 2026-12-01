@@ -39,13 +39,14 @@ export async function fetchBoardRun(projectId: string, taskId: number): Promise<
 /**
  * Starts the task's agent now: the one start of the "Run now" button, also used by the question
  * that follows a move. With `ignoreOrder` a person runs the card before the cards that come first in
- * its epic; the server records it in the card's history. Resolves to `null` when the start was accepted, else the server's reason
- * (or an empty string when it gave none).
+ * its epic; the server records it in the card's history. With `agentId` another agent runs the
+ * card this time: it starts a new session with the earlier run logs. Resolves to `null` when the
+ * start was accepted, else the server's reason (or an empty string when it gave none).
  */
 export async function startBoardRun(
   projectId: string,
   taskId: number,
-  options: { ignoreOrder?: boolean } = {},
+  options: { ignoreOrder?: boolean; agentId?: string } = {},
 ): Promise<string | null> {
   try {
     const response = await fetch(runPath(projectId, taskId), {
@@ -56,7 +57,10 @@ export async function startBoardRun(
         'Content-Type': 'application/json',
         ...authHeaders(),
       },
-      body: JSON.stringify(options.ignoreOrder ? { ignoreOrder: true } : {}),
+      body: JSON.stringify({
+        ...(options.ignoreOrder ? { ignoreOrder: true } : {}),
+        ...(options.agentId ? { agentId: options.agentId } : {}),
+      }),
     });
     if (response.ok) return null;
     const body = (await response.json().catch(() => null)) as { error?: string } | null;

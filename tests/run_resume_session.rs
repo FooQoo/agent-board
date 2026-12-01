@@ -234,6 +234,9 @@ fn a_session_that_cannot_be_resumed_is_replaced_and_the_history_says_why() {
     assert_eq!(board.resumed(2).as_deref(), Some("session-1"));
     board.wait_for("the retry", |b| b.started(3));
     assert_eq!(board.resumed(3), None, "the retry starts a new session");
+    // The new session starts with what the earlier runs did, since it cannot continue them.
+    let retry = board.stdin(3);
+    assert!(retry.contains("## What the earlier runs did"), "{retry}");
     board.wait_for("the retry to end", |b| b.run_state()["state"] == "ended");
     assert!(
         board

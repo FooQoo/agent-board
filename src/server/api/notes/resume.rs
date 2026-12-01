@@ -127,8 +127,8 @@ pub(super) fn deliver(
     ) {
         return Err(reason);
     }
-    let choice =
-        choose_session(state, project, task_id, plan.provider).map_err(|e| e.to_string())?;
+    let choice = choose_session(state, project, task_id, plan.provider, &plan.agent_id)
+        .map_err(|e| e.to_string())?;
     enqueue_card_run(
         state,
         &CardRun {
@@ -142,6 +142,7 @@ pub(super) fn deliver(
             provider: plan.provider,
             agent_id: &plan.agent_id,
             brief: None,
+            note: None,
         },
         &choice,
     )

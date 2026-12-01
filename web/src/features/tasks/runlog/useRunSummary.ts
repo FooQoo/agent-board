@@ -12,6 +12,10 @@ export interface RunSummary {
   agentLimit?: AgentLimit;
   /** The card before this one in its epic that is not done, which keeps it from running yet. */
   orderBlockedBy?: number | null;
+  /** The agent that runs the card now. */
+  agentId?: string | null;
+  /** Why the run is in its state: a code of the run state's reasons. */
+  reason?: string | null;
 }
 
 async function fetchRunSummary(projectId: ProjectId, taskId: number): Promise<RunSummary> {
@@ -26,6 +30,8 @@ async function fetchRunSummary(projectId: ProjectId, taskId: number): Promise<Ru
     savedSession: body.savedSession === true,
     agentLimit: body.agentLimit,
     orderBlockedBy: typeof body.orderBlockedBy === 'number' ? body.orderBlockedBy : null,
+    agentId: typeof body.agentId === 'string' ? body.agentId : null,
+    reason: typeof body.reason === 'string' ? body.reason : null,
   };
 }
 

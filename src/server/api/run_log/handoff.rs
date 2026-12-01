@@ -1,6 +1,6 @@
 //! What the earlier runs of a card did, written into the first message of a new session that
-//! cannot resume the saved one because the card's agent now uses another provider. A provider
-//! cannot take over another provider's session, so the board hands over what it keeps itself:
+//! cannot resume the saved one: another agent runs now, or the saved session could not be
+//! opened. An agent cannot take over another's session, so the board hands over what it keeps itself:
 //! the provider-neutral log of every earlier run, the state of the card's worktree, and the
 //! recent entries of the card's history. The card itself is in the brief already.
 //!
@@ -53,8 +53,9 @@ pub(crate) fn handoff(source: &HandoffSource<'_>) -> Option<String> {
     }
     let mut out = String::from(
         "## What the earlier runs did\n\n\
-         The earlier runs of this card used another provider, whose session cannot be resumed \
-         here, so this session is new. Their work follows: continue from there toward the \
+         The earlier runs of this card were done in another session, which cannot be resumed \
+         here (another agent runs now, or the saved session could not be opened), so this \
+         session is new. Their work follows: continue from there toward the \
          acceptance conditions, and check what is already done before you repeat any of it. \
          This session works in the same worktree, so their commits and changes are in it.\n\n",
     );

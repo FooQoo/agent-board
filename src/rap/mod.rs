@@ -75,6 +75,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("scheduler_providers.sql"),
     include_str!("epic_runs.sql"),
     include_str!("run_state.sql"),
+    include_str!("run_resume_fallback.sql"),
 ];
 const APPLICATION_ID: i64 = 0x0052_4150;
 

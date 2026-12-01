@@ -6,7 +6,7 @@ use axum::extract::{Path as AxumPath, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
-use super::board_run_start::{Order, Refusal, StartError, start_card_run};
+use super::board_run_start::{Order, Refusal, StartError, StartOptions, start_card_run_with};
 use super::parse_task_id;
 use super::rap::rap_error;
 use crate::domain::ProjectId;
@@ -52,13 +52,25 @@ pub(super) async fn run_board_task(
     };
     // `{"ignoreOrder": true}` is a person's choice to run the card before the cards that come
     // first in its epic; it is recorded in the card's history.
-    let ignore = serde_json::from_slice::<serde_json::Value>(&body)
-        .ok()
-        .and_then(|v| v.get("ignoreOrder").and_then(serde_json::Value::as_bool))
+    let body: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+    let ignore = body
+        .get("ignoreOrder")
+        .and_then(serde_json::Value::as_bool)
         .unwrap_or(false);
     let order = if ignore { Order::Ignore } else { Order::Keep };
+    // `{"agentId": "A-2"}` is a person's choice of the agent that runs the card this time.
+    let agent = body
+        .get("agentId")
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_owned);
     let started = tokio::task::spawn_blocking(move || {
-        let started = start_card_run(&state, &project_id, task_id, true, order);
+        let options = StartOptions {
+            queue_when_busy: true,
+            order,
+            agent: agent.as_deref(),
+            recovery: None,
+        };
+        let started = start_card_run_with(&state, &project_id, task_id, &options);
         if ignore && started.is_ok() {
             note_out_of_order(&state, &project_id, task_id);
         }
@@ -189,6 +201,21 @@ pub(super) async fn board_task_run_state(
                     .ok()
                     .flatten()
                     .into();
+            // The agent that runs the card now, and why its run stopped (the run state's
+            // reason), for the resume bar: it offers the agent first, and another to change to.
+            body["agentId"] = files
+                .task(&project_id, task_id)
+                .ok()
+                .and_then(|task| task.agent_id)
+                .into();
+            body["reason"] = state
+                .run_states
+                .project(project_id.as_str())
+                .cards
+                .get(&task_id)
+                .and_then(|info| info.reason)
+                .map(crate::domain::RunReason::as_str)
+                .into();
             Json(body).into_response()
         }
         Err(error) => rap_error(error),

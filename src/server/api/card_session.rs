@@ -1,12 +1,13 @@
 //! The one rule for which provider session a card's run uses, whatever starts it: "Run now",
 //! a queued run, the epic series, a request's implementation, or a note to a stopped card.
 //!
-//! A card whose earlier run left a session of the same provider resumes it, and its first
+//! A card whose earlier run left a session of the same agent resumes it, and its first
 //! message asks the agent to continue toward the acceptance conditions, with the card as it
 //! is now and its unread notes. Otherwise the run starts a new session with the full brief,
 //! and when a session was expected the card's history says why it was not resumed. When the
-//! saved session belongs to another provider, the brief also carries what the earlier runs
-//! did (see `run_log/handoff.rs`), since no provider can take over another's session.
+//! agent changed, or the saved session could not be resumed, the brief also carries what the
+//! earlier runs did (see `run_log/handoff.rs`), since no session can be taken over by
+//! another agent.
 
 use std::path::Path;
 
@@ -39,8 +40,9 @@ pub(crate) enum SessionChoice {
 pub(crate) enum FreshCause {
     /// The earlier runs never reported a session id.
     NotSaved,
-    /// The saved session belongs to another provider than the card's agent uses now.
-    ProviderChanged { saved: String, now: String },
+    /// The saved session belongs to another agent (or provider) than the one that runs now;
+    /// `saved` and `now` name them for the card's history.
+    AgentChanged { saved: String, now: String },
     /// The last resume of the saved session failed.
     ResumeFailed,
 }
@@ -51,11 +53,11 @@ impl FreshCause {
             FreshCause::NotSaved => {
                 "The earlier run saved no session, so this run starts a new session.".to_owned()
             }
-            FreshCause::ProviderChanged { saved, now } => format!(
-                "The saved session belongs to {saved}, but the agent now uses {now}, so this run starts a new session in the same worktree, with what the earlier runs did in its first message."
+            FreshCause::AgentChanged { saved, now } => format!(
+                "The saved session belongs to {saved}, but this run uses {now}, so this run starts a new session in the same worktree, with what the earlier runs did in its first message."
             ),
             FreshCause::ResumeFailed => {
-                "The saved session could not be resumed, so this run starts a new session."
+                "The saved session could not be resumed, so this run starts a new session with what the earlier runs did in its first message."
                     .to_owned()
             }
         }
@@ -67,23 +69,25 @@ impl FreshCause {
                 "前の実行はセッションを保存していなかったため、新しいセッションで始めます。"
                     .to_owned()
             }
-            FreshCause::ProviderChanged { saved, now } => format!(
-                "保存されたセッションは {saved} のものですが、担当のエージェントはいま {now} を使うため、同じ worktree で新しいセッションを始め、前回までの作業を最初の指示に含めます。"
+            FreshCause::AgentChanged { saved, now } => format!(
+                "保存されたセッションは {saved} のものですが、今回の実行は {now} を使うため、同じ worktree で新しいセッションを始め、前回までの作業を最初の指示に含めます。"
             ),
             FreshCause::ResumeFailed => {
-                "保存されたセッションを再開できなかったため、新しいセッションで始めます。"
+                "保存されたセッションを再開できなかったため、前回までの作業を最初の指示に含めて、新しいセッションで始めます。"
                     .to_owned()
             }
         }
     }
 }
 
-/// The session the next run of the card uses with `provider`.
+/// The session the next run of the card uses when `agent_id`, with `provider`, runs it. The
+/// saved session is resumed only by the agent that ran it.
 pub(crate) fn choose_session(
     state: &AppState,
     project: &ProjectId,
     task_id: i64,
     provider: Provider,
+    agent_id: &str,
 ) -> Result<SessionChoice, RapError> {
     let store = &state.rap.store;
     let Some(saved) = store.board_saved_session(project.as_str(), task_id)? else {
@@ -93,9 +97,15 @@ pub(crate) fn choose_session(
         return Ok(SessionChoice::Fresh(cause));
     };
     if saved.provider != provider_name(provider) {
-        return Ok(SessionChoice::Fresh(Some(FreshCause::ProviderChanged {
+        return Ok(SessionChoice::Fresh(Some(FreshCause::AgentChanged {
             saved: saved.provider,
             now: provider_name(provider).to_owned(),
+        })));
+    }
+    if let Some(saved_agent) = saved.agent_id.as_deref().filter(|id| *id != agent_id) {
+        return Ok(SessionChoice::Fresh(Some(FreshCause::AgentChanged {
+            saved: saved_agent.to_owned(),
+            now: agent_id.to_owned(),
         })));
     }
     // A resume that failed forgets its own session's id, so a saved session older than the
@@ -135,6 +145,8 @@ pub(crate) struct CardRun<'a> {
     pub agent_id: &'a str,
     /// The first message, when it is not the card's own brief (an epic's parent session).
     pub brief: Option<BriefFn<'a>>,
+    /// Why the earlier run stopped, put before the first message and into the card's history.
+    pub note: Option<&'a super::resume_note::ResumeNote>,
 }
 
 /// What the card's earlier runs did, for a new session of another provider: their
@@ -215,7 +227,7 @@ pub(crate) fn enqueue_card_run(
                 ),
                 SessionChoice::Fresh(cause) => {
                     let handoff = match cause {
-                        Some(FreshCause::ProviderChanged { .. }) => {
+                        Some(FreshCause::AgentChanged { .. } | FreshCause::ResumeFailed) => {
                             earlier_work(state, &files, run)
                         }
                         _ => None,
@@ -236,6 +248,10 @@ pub(crate) fn enqueue_card_run(
             }
         }
     };
+    let brief = match run.note {
+        Some(note) => format!("{}\n\n{brief}", note.agent.trim_end()),
+        None => brief,
+    };
     let contract = state.rap.store.authorize_direct_execution(
         item.id,
         brief.as_bytes(),
@@ -254,6 +270,11 @@ pub(crate) fn enqueue_card_run(
         .rap
         .store
         .link_board_run(item.id, run.project.as_str(), run.task_id)?;
+    if resume && let Some(earlier) = earlier_work(state, &files, run) {
+        // If the saved session cannot be resumed, the new session the retry opens starts with
+        // the work of the earlier runs (see the scheduler's `with_resume_fallback`).
+        let _ = state.rap.store.set_resume_fallback(item.id, &earlier);
+    }
     for note in &pending {
         let _ = files.mark_note_delivered(run.project, &note.id, way, crate::clock::now());
     }
@@ -264,6 +285,15 @@ pub(crate) fn enqueue_card_run(
             run.task_id,
             &cause.english(),
             &cause.japanese(),
+            crate::clock::now(),
+        );
+    }
+    if let Some(note) = run.note {
+        let _ = files.add_localized_history(
+            run.project,
+            run.task_id,
+            &note.english,
+            &note.japanese,
             crate::clock::now(),
         );
     }

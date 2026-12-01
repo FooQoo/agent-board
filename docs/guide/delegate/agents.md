@@ -201,6 +201,14 @@ To give all the open cards of an epic to another agent at once, run `rap epic as
 
 You can stop a run the board started. The agent is asked to stop what it is doing, and a run that does not leave within a few seconds is ended. The card goes to Paused, and its history gets one entry, "A person stopped the run." The agent's session stays saved, so the next note you send to the card resumes it from where it stopped. While the card is stopped, **Run now** does not start another run; send a note instead. Only you can stop a run from the board: an agent cannot stop its own or another agent's run. Stopping a card that is not running changes nothing.
 
+### Resume a stopped run with another agent {#resume-with-another-agent}
+
+When a run has stopped, the bar under its log shows why it stopped and offers **Resume** with a choice of agent. The choice starts on the agent the card runs with now, and **Resume** continues its saved session, which is cheap and keeps what the agent already knows.
+
+Choose another agent and the button reads **Change agent and resume**. Another agent cannot take over a saved session, so it starts a new session in the same worktree and on the same branch, and its first message carries what the earlier runs did: the state of the worktree, the recent history of the card, and a summary of the run logs, with secrets hidden. Commits already made stay. The card is given to the new agent, as when you change its agent in the card. There is no other screen for this: the same bar, on a phone too, is the one place.
+
+The board starts a new session with the run logs by itself when it cannot resume the saved one, and one history entry says why. From a chat you approved as an orchestrator, `rap orchestrate run <task> --agent <A-n>` does what the button does; the board refuses an agent without the execution role or without a tool, and says which.
+
 ## When a card waits for an answer {#awaiting-answer}
 
 When a task the agent is working on in Todo or Doing is Awaiting answer, the agent waits for that answer before it continues that task, and goes on with other work in the meantime. An AI task in Backlog or Done with an open question is left alone. When the answer is taken in, a Paused task in Doing goes back to Running by itself, and a task that a person paused or moved to another column keeps its current state.
