@@ -19,7 +19,7 @@ use crate::server::api::rap_bridge::provider_for_tool;
 use crate::server::api::resume_note::Recovery;
 
 /// The stalled runs being stopped and resumed off the sweep, by project and card.
-static IN_FLIGHT: Mutex<HashSet<(String, i64)>> = Mutex::new(HashSet::new());
+static IN_FLIGHT: Mutex<Option<HashSet<(String, i64)>>> = Mutex::new(None);
 /// When the log last said that a card's run could not be started, so it says so now and then.
 static LOGGED: Mutex<Option<HashMap<(String, i64), i64>>> = Mutex::new(None);
 /// How often the same refusal is logged for one card, in seconds.
@@ -167,6 +167,7 @@ impl Step<'_> {
         if !IN_FLIGHT
             .lock()
             .unwrap_or_else(|e| e.into_inner())
+            .get_or_insert_with(HashSet::new)
             .insert(key.clone())
         {
             return;
@@ -200,10 +201,9 @@ impl Step<'_> {
                     "recovery: the stalled run of card #{id} did not stop; it is tried again"
                 );
             }
-            IN_FLIGHT
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .remove(&key);
+            if let Some(set) = IN_FLIGHT.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+                set.remove(&key);
+            }
         });
     }
 
