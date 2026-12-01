@@ -260,7 +260,7 @@ pub(crate) fn start_card_run_with(
         choose_session(state, project, task_id, provider, &agent_id).map_err(StartError::Rap)?;
     // Why the run stopped, as the run state derived it, becomes a short note in the first
     // message and one line in the card's history (see `resume_note`).
-    let note = super::resume_note::note_for(state, project, &task, options.recovery);
+    let note = super::resume_note::note_for(state, project, &task, provider, options.recovery);
     enqueue_card_run(
         state,
         &CardRun {

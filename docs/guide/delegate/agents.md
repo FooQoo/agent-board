@@ -207,6 +207,12 @@ When a run has stopped, the bar under its log shows why it stopped and offers **
 
 Choose another agent and the button reads **Change agent and resume**. Another agent cannot take over a saved session, so it starts a new session in the same worktree and on the same branch, and its first message carries what the earlier runs did: the state of the worktree, the recent history of the card, and a summary of the run logs, with secrets hidden. Commits already made stay. The card is given to the new agent, as when you change its agent in the card. There is no other screen for this: the same bar, on a phone too, is the one place.
 
+So that a resumed run does not stop at the same place again, the board puts a short note before its first message, and adds one line to the card's history that says the same:
+
+- **An operation was denied.** The note names the denied operations and lists what the session may run.
+- **The run ended with acceptance conditions unmet.** The note lists the conditions that are not met.
+- **The run recorded nothing for a while.** The note asks the agent to report its progress first.
+
 The board starts a new session with the run logs by itself when it cannot resume the saved one, and one history entry says why. From a chat you approved as an orchestrator, `rap orchestrate run <task> --agent <A-n>` does what the button does; the board refuses an agent without the execution role or without a tool, and says which.
 
 ## When a card waits for an answer {#awaiting-answer}

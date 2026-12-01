@@ -233,6 +233,29 @@ fn another_agent_starts_a_new_session_with_the_earlier_work() {
 }
 
 #[test]
+fn a_run_that_ended_with_unmet_conditions_is_resumed_with_them_named() {
+    let board = Board::start();
+    board.run_and_wait(0, None);
+    board.wait_for("the run state to name the unmet conditions", |b| {
+        b.state()["reason"] == "ended_unmet"
+    });
+    board.run_and_wait(1, None);
+    let brief = board.brief(1);
+    assert!(
+        brief.contains("these acceptance conditions are not met yet"),
+        "{brief}"
+    );
+    assert!(brief.contains("- AC-1: It works."), "{brief}");
+    let history = board.history();
+    assert!(
+        history
+            .iter()
+            .any(|h| h.contains("acceptance conditions unmet (AC-1)")),
+        "{history:?}"
+    );
+}
+
+#[test]
 fn an_agent_that_cannot_run_cards_is_refused_with_the_reason() {
     let board = Board::start();
     let register = |name: &str, roles: AgentRoles, tool: Option<&str>| {
