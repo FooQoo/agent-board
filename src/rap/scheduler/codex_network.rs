@@ -7,8 +7,9 @@
 //! keychain helper, the `gh` keyring, the ssh agent) with no further setting.
 //!
 //! Codex cannot limit the hosts, and its execpolicy rules, the only deny list, are read from
-//! the user's own Codex home, never per session. So publishing is opt-in for Codex: the policy
-//! file needs `"codexPublish": true` on top of `"publish"`. Planning sessions never get it.
+//! the user's own Codex home, never per session. So a Codex session's first message has it push
+//! and open the pull request but never merge, and the policy file can close the network with
+//! `"codexPublish": false` (or `"publish": false`). Planning sessions never get it.
 
 use std::path::PathBuf;
 
@@ -60,11 +61,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_an_execution_session_with_both_switches_gets_the_network() {
-        let on = UserPolicy {
-            codex_publish: true,
-            ..UserPolicy::default()
-        };
+    fn an_execution_session_gets_the_network_unless_a_switch_is_off() {
+        let on = UserPolicy::default();
         assert!(allowed(&on, SessionPhase::Execution));
         assert!(!allowed(&on, SessionPhase::Planning));
         let publish_off = UserPolicy {
@@ -72,22 +70,27 @@ mod tests {
             ..on.clone()
         };
         assert!(!allowed(&publish_off, SessionPhase::Execution));
-        assert!(!allowed(&UserPolicy::default(), SessionPhase::Execution));
+        let codex_off = UserPolicy {
+            codex_publish: false,
+            ..on.clone()
+        };
+        assert!(!allowed(&codex_off, SessionPhase::Execution));
     }
 
     #[test]
     fn the_live_config_carries_the_roots_and_the_network_only_when_set() {
         let roots = [PathBuf::from("/g/objects")];
+        crate::rap::scheduler::claude_policy::tests::set_user_policy(Some(UserPolicy {
+            codex_publish: false,
+            ..UserPolicy::default()
+        }));
         let off = live_config(SessionPhase::Execution, &roots);
         assert_eq!(
             off,
             json!({"sandbox_workspace_write": {"writable_roots": ["/g/objects"]}})
         );
         assert_eq!(live_config(SessionPhase::Execution, &[]), Value::Null);
-        crate::rap::scheduler::claude_policy::tests::set_user_policy(Some(UserPolicy {
-            codex_publish: true,
-            ..UserPolicy::default()
-        }));
+        crate::rap::scheduler::claude_policy::tests::set_user_policy(None);
         let on = live_config(SessionPhase::Execution, &roots);
         assert_eq!(on["sandbox_workspace_write"]["network_access"], true);
         assert_eq!(

@@ -2,7 +2,7 @@
 //!
 //! ```json
 //! { "deny": [], "allow": [], "allowWrite": [], "allowedDomains": [],
-//!   "sandbox": "auto", "allowScriptRunners": true, "publish": true, "codexPublish": false }
+//!   "sandbox": "auto", "allowScriptRunners": true, "publish": true, "codexPublish": true }
 //! ```
 //!
 //! Every field is optional. A file that cannot be read as these fields never fails a run: an
@@ -28,8 +28,9 @@ pub struct UserPolicy {
     pub allow_script_runners: bool,
     /// Whether the session may push its branch and use `gh` for its pull request.
     pub publish: bool,
-    /// Whether a Codex execution session may publish too. Off by default: Codex has no domain
-    /// list and no per-session deny list, so publishing opens its network without them.
+    /// Whether a Codex execution session may publish too: push its branch and open the pull
+    /// request, never merge it. On by default; Codex has no domain list and no per-session deny
+    /// list, so `"codexPublish": false` keeps its network closed.
     pub codex_publish: bool,
 }
 
@@ -43,7 +44,7 @@ impl Default for UserPolicy {
             sandbox: true,
             allow_script_runners: true,
             publish: true,
-            codex_publish: false,
+            codex_publish: true,
         }
     }
 }
