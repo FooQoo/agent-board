@@ -71,6 +71,7 @@ const CONDITION: &str =
     "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nWork.\n";
 
 fn add(home: &Path, title: &str, epic: Option<&str>) -> i64 {
+    let desc = format!("--desc={CONDITION}");
     let mut args = vec![
         "--project",
         "Demo",
@@ -80,7 +81,7 @@ fn add(home: &Path, title: &str, epic: Option<&str>) -> i64 {
         "ai",
         "--actor",
         "human",
-        &format!("--desc={CONDITION}"),
+        &desc,
         "--json",
     ];
     if let Some(epic) = epic {

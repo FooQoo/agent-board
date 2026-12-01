@@ -57,16 +57,16 @@ export function sendEpic(projectId: ProjectId, epicId: string, ack: boolean, tas
   );
 }
 
-/** The error code of a refused write, or `null` for a failure the server did not explain. */
-function refusalOf(cause: unknown) {
-  return cause instanceof WriteError ? cause.code : null;
+/** The refusal of a failed write as an outcome field; nothing for a failure the server did not explain. */
+function refusalOf(cause: unknown): { refusal?: string } {
+  return cause instanceof WriteError && cause.code ? { refusal: cause.code } : {};
 }
 
 export interface SendOutcome {
   sent: number[];
   failed: number[];
   /** The error code of the refusal that stopped the cards, when the server gave one. */
-  refusal?: string | null;
+  refusal?: string;
   /** What moved to Todo by epic, for the toast; `null` when no epic took part or the send was not to Todo. */
   moved?: MovedEpics | null;
 }
@@ -92,7 +92,7 @@ export async function sendTasks(
         moved: movedOf(answer),
       };
     } catch (cause) {
-      return { sent: [], failed: [...ids], refusal: refusalOf(cause) };
+      return { sent: [], failed: [...ids], ...refusalOf(cause) };
     }
   }
   const outcome: SendOutcome = { sent: [], failed: [] };
@@ -102,7 +102,7 @@ export async function sendTasks(
       outcome.sent.push(id);
     } catch (cause) {
       outcome.failed.push(id);
-      outcome.refusal ??= refusalOf(cause);
+      outcome.refusal ??= refusalOf(cause).refusal;
     }
   }
   return outcome;
@@ -119,7 +119,7 @@ export async function sendEpicTasks(
     const { sent } = await sendEpic(projectId, epicId, ack, [...ids]);
     return { sent, failed: ids.filter((id) => !sent.includes(id)) };
   } catch (cause) {
-    return { sent: [], failed: [...ids], refusal: refusalOf(cause) };
+    return { sent: [], failed: [...ids], ...refusalOf(cause) };
   }
 }
 

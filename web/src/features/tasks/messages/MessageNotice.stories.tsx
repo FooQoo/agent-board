@@ -12,6 +12,18 @@ import {
 import { MessagesSurface } from './MessagesSurface';
 import type { MessageDetail, MessagesApi } from './model/messages';
 
+// The Story ID check reads the first `title:` of this file, so the meta comes first.
+const meta = {
+  title: 'Task/Messages/MessageNotice',
+  component: Harness,
+  args: { answer: fn(async () => undefined) },
+  parameters: { layout: 'fullscreen', ...modalDocsParameters },
+  globals: { locale: 'ja' },
+} satisfies Meta<typeof Harness>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
 const NOTICE_ID = 'Q-20';
 
 const text = {
@@ -96,17 +108,6 @@ function Harness({ openId, answer }: HarnessProps) {
     />
   );
 }
-
-const meta = {
-  title: 'Task/Messages/MessageNotice',
-  component: Harness,
-  args: { answer: fn(async () => undefined) },
-  parameters: { layout: 'fullscreen', ...modalDocsParameters },
-  globals: { locale: 'ja' },
-} satisfies Meta<typeof Harness>;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
 
 const page = () => within(document.body);
 

@@ -53,15 +53,8 @@ const CONDITION: &str =
     "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: true\n---\n\nWork.\n";
 
 fn add(home: &Path, title: &str, extra: &[&str]) -> i64 {
-    let mut args = vec![
-        "add",
-        title,
-        "--assignee",
-        "ai",
-        "--actor",
-        "human",
-        &format!("--desc={CONDITION}"),
-    ];
+    let desc = format!("--desc={CONDITION}");
+    let mut args = vec!["add", title, "--assignee", "ai", "--actor", "human", &desc];
     args.extend(extra);
     run(home, &args)["task"]["id"].as_i64().unwrap()
 }

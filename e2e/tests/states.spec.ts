@@ -71,7 +71,7 @@ test('stopping the serve shows Disconnected, and restarting it reconnects and fe
   // The same port, so the open page reconnects.
   serve = await startServe(home, serve!.port);
   await expect(
-    page.getByRole('button', { name: /^#1 AI 0/1 Added while disconnected / }),
+    page.getByRole('button', { name: /^#1 AI 0\/1 Added while disconnected / }),
   ).toBeVisible({ timeout: 30_000 });
   await expect(status).toHaveText(/^Synced \d{2}:\d{2}$/);
   await expect(page.getByRole('contentinfo')).toContainText('1 task');

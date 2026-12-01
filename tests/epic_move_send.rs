@@ -25,6 +25,7 @@ fn run(home: &Path, args: &[&str]) -> Value {
 }
 
 fn add(home: &Path, title: &str, epic: Option<&str>) {
+    let desc = format!("--desc={WITH_CONDITION}");
     let mut args = vec![
         "add",
         title,
@@ -33,7 +34,7 @@ fn add(home: &Path, title: &str, epic: Option<&str>) {
         "--actor",
         "ai",
         "--backlog",
-        &format!("--desc={WITH_CONDITION}"),
+        &desc,
     ];
     if let Some(epic) = epic {
         args.extend(["--epic", epic]);
