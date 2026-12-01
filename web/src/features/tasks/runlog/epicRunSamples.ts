@@ -38,7 +38,12 @@ export const EPIC_EVENTS: LogEvent[] = [
     seq: 4,
     ts: '2026-12-01T01:00:06Z',
     kind: 'tool_call',
-    tool: { id: 'b1', name: 'Bash', input: 'agboard --project Demo show 12', inputTruncated: false },
+    tool: {
+      id: 'b1',
+      name: 'Bash',
+      input: 'agboard --project Demo show 12',
+      inputTruncated: false,
+    },
     parentToolId: 'a1',
   },
   {
