@@ -133,8 +133,6 @@ pub(crate) struct CardRun<'a> {
     pub rank: i64,
     pub provider: Provider,
     pub agent_id: &'a str,
-    /// The card's epic. A card of an epic ends at its commit: only the epic's run publishes.
-    pub epic_id: Option<&'a str>,
     /// The first message, when it is not the card's own brief (an epic's parent session).
     pub brief: Option<BriefFn<'a>>,
 }
@@ -202,7 +200,7 @@ pub(crate) fn enqueue_card_run(
             },
         ),
         (None, choice) => {
-            let finish = super::run_brief::Finish::for_card(run.epic_id, publish);
+            let finish = super::run_brief::Finish::for_publish(publish);
             match choice {
                 SessionChoice::Resume(_) => (
                     super::run_brief::continue_brief(

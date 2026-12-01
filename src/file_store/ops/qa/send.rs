@@ -172,7 +172,11 @@ impl FileStore {
         if let Some(id) = input.target {
             // Under the lock, so the card cannot move to Done between this check and the save.
             let card = reader::read_task_metadata_strict(shared, project, id)?;
-            if card.task_status == crate::domain::Column::Done || card.archived_at.is_some() {
+            // A Done card that still has a session running (the final result completed it while
+            // the session finishes) takes a note; an archived card never does.
+            let finished =
+                card.task_status == crate::domain::Column::Done && card.run_connection_id.is_none();
+            if finished || card.archived_at.is_some() {
                 return Err(CliError::NoteTargetClosed { id });
             }
         }
