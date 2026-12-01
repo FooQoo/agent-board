@@ -8,7 +8,6 @@ import { useAttachmentState } from '@/shared/ui/editor/useAttachmentState';
 import { Surface } from '@/shared/ui/surface/Surface';
 import { AnsweredMessage } from './AnsweredMessage';
 import { RequestMessage } from './RequestMessage';
-import { RequestRunLog } from './RequestRunLog';
 import { AnswerColumn } from './AnswerColumn';
 import { MessageFooter } from './MessageFooter';
 import { DecisionQuestion } from '../answer/DecisionQuestion';
@@ -165,8 +164,6 @@ export function MessagesSurface({
       (error) => (failureKey(error) === 'failed' ? 'decide' : failureKey(error)),
     );
   const resend = () => detail && settle(() => writes.resend(detail.body), failureKey);
-  // The log of the request's planning run opens over the request, which stays where it was.
-  const [logOpen, setLogOpen] = useState(false);
   const withdraw = () =>
     opened &&
     settle(
@@ -280,6 +277,7 @@ export function MessagesSurface({
       <RequestMessage
         detail={detail}
         back={back}
+        kind={kind}
         projectId={projectId}
         resolveAttachment={resolveAttachment}
         resolveImage={resolveImage}
@@ -288,49 +286,35 @@ export function MessagesSurface({
         busy={busy}
         onWithdraw={() => void withdraw()}
         onResend={writes.canResend ? () => void resend() : undefined}
-        onOpenLog={() => setLogOpen(true)}
       />
     );
   }
 
   return (
-    <>
-      <Surface
-        kind={kind}
-        title={t('messages.title')}
-        closeLabel={t('messages.list.close')}
-        onClose={onClose}
-        bodyRef={bodyRef}
-        className={
-          answering
-            ? 'message-surface message-surface--answering decision-dialog'
-            : 'message-surface'
-        }
-        footer={
-          (answering || phoneBack) && (
-            <MessageFooter
-              back={phoneBack ? () => show(null) : null}
-              sendable={answering && !approving}
-              canSend={sendable === true}
-              busy={busy}
-              onLater={onClose}
-              onSend={() => void send()}
-            />
-          )
-        }
-      >
-        {body}
-      </Surface>
-      {logOpen && opened?.type === 'request' && detail !== null && (
-        <RequestRunLog
-          kind={kind}
-          projectId={projectId}
-          requestId={opened.id}
-          title={detail.body.split('\n')[0]?.slice(0, 60) ?? opened.id}
-          onClose={() => setLogOpen(false)}
-        />
-      )}
-    </>
+    <Surface
+      kind={kind}
+      title={t('messages.title')}
+      closeLabel={t('messages.list.close')}
+      onClose={onClose}
+      bodyRef={bodyRef}
+      className={
+        answering ? 'message-surface message-surface--answering decision-dialog' : 'message-surface'
+      }
+      footer={
+        (answering || phoneBack) && (
+          <MessageFooter
+            back={phoneBack ? () => show(null) : null}
+            sendable={answering && !approving}
+            canSend={sendable === true}
+            busy={busy}
+            onLater={onClose}
+            onSend={() => void send()}
+          />
+        )
+      }
+    >
+      {body}
+    </Surface>
   );
 }
 

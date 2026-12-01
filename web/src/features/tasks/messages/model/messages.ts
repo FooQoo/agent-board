@@ -143,10 +143,6 @@ export interface MessageDetail {
   /** A request with no card: how its planning stands and what it made; null for any other message. */
   planning?: MessagePlan | null;
   planningAgentLimit?: { name: string; limit: number };
-  /** The request's planning started a run, whose log can be opened. */
-  hasPlanRun?: boolean;
-  /** Why the planning run stopped, as the run state's reason code; null when it has not stopped. */
-  planReason?: string | null;
 }
 
 function replyOf(value: unknown): MessageReply | null {
@@ -169,7 +165,7 @@ export function parseMessageDetail(value: unknown): MessageDetail {
   const wire = value as {
     question?: Record<string, unknown>;
     request?: Record<string, unknown>;
-    plan?: { agentLimit?: { name?: unknown; limit?: unknown }; reason?: unknown };
+    plan?: { agentLimit?: { name?: unknown; limit?: unknown } };
   };
   const body = wire?.question ?? wire?.request;
   if (!body || typeof body.id !== 'string' || typeof body.body !== 'string')
@@ -203,9 +199,7 @@ export function parseMessageDetail(value: unknown): MessageDetail {
       typeof limit.limit === 'number' && {
         planningAgentLimit: { name: limit.name, limit: limit.limit },
       }),
-    planning: planningOf(body.plan),
-    hasPlanRun: typeof wire.plan === 'object' && wire.plan !== null,
-    planReason: typeof wire.plan?.reason === 'string' ? wire.plan.reason : null,
+    planning: planningOf(body.plan, wire.plan),
   };
 }
 

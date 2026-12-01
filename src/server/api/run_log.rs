@@ -59,7 +59,7 @@ fn not_found(reason: &str) -> Response {
 
 /// The event number a stream goes on after: `after`, or else the `Last-Event-ID` a browser sends
 /// on reconnect. A header that is not a number is refused.
-fn after_of(headers: &HeaderMap, after: Option<u64>) -> Result<Option<u64>, Response> {
+fn after_of(headers: &HeaderMap, after: Option<u64>) -> Result<Option<u64>, Box<Response>> {
     if after.is_some() {
         return Ok(after);
     }
@@ -68,10 +68,10 @@ fn after_of(headers: &HeaderMap, after: Option<u64>) -> Result<Option<u64>, Resp
     };
     match value.to_str().ok().and_then(|v| v.trim().parse().ok()) {
         Some(after) => Ok(Some(after)),
-        None => Err(json_response(
+        None => Err(Box::new(json_response(
             StatusCode::BAD_REQUEST,
             &serde_json::json!({ "error": "Last-Event-ID is not an event number." }),
-        )),
+        ))),
     }
 }
 
@@ -89,7 +89,7 @@ pub(super) async fn request_run_log(
     };
     let after = match after_of(&headers, query.after) {
         Ok(after) => after,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let (check, request) = (project.clone(), id.clone());
     if let Err(error) = with_files(&state, move |store| store.message(&check, &request)).await {
@@ -129,7 +129,7 @@ pub(super) async fn run_log(
     };
     let after = match after_of(&headers, query.after) {
         Ok(after) => after,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let check = project.clone();
     if let Err(error) = with_files(&state, move |store| store.task(&check, task_id)).await {

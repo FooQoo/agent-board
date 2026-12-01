@@ -99,10 +99,8 @@ function Harness({ variant, openId, tab = 'fromYou', resend }: HarnessProps) {
             recommendedChoiceId: null,
             status: 'accepted',
             referencedBy: [],
-            planning: request.plan,
             // Every sample plan has run, so its log can be opened and the reason it stopped shows.
-            hasPlanRun: true,
-            planReason: request.reason ?? null,
+            planning: { ...request.plan, hasRun: true, reason: request.reason ?? null },
           };
         },
       }),

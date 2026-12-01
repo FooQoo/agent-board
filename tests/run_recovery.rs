@@ -320,12 +320,10 @@ fn a_usage_limit_with_no_other_agent_is_waited_out() {
 impl Board {
     /// Waits until the board raised its question for the card, and returns the question.
     fn wait_for_question(&self) -> remote_agent_project::file_store::qa::QuestionView {
-        let mut found = None;
         self.wait_for("the board to raise its question", |b| {
-            found = b.store.question(&b.project, "Q-1").ok();
-            found.is_some()
+            b.store.question(&b.project, "Q-1").is_ok()
         });
-        found.unwrap()
+        self.store.question(&self.project, "Q-1").unwrap()
     }
 
     fn answer(&self, choice: &str) {

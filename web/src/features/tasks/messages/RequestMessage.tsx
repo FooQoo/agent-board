@@ -1,15 +1,18 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ProjectId } from '@/shared/api/contracts';
 import { Button } from '@/shared/ui/button';
 import { DecisionQuestion } from '../answer/DecisionQuestion';
 import { RequestProgress } from './MessageDetailParts';
 import { PlanOutcome } from './PlanOutcome';
+import { RequestRunLog } from './RequestRunLog';
 import type { MessageDetail } from './model/messages';
 
 /** An opened request: its text, how far it has come, and a way to withdraw it before it is picked up. */
 export function RequestMessage({
   detail,
   back,
+  kind = 'dialog',
   projectId,
   resolveAttachment,
   resolveImage,
@@ -18,10 +21,11 @@ export function RequestMessage({
   busy,
   onWithdraw,
   onResend,
-  onOpenLog,
 }: {
   detail: MessageDetail;
   back: ReactNode;
+  /** A modal on the PC, a bottom sheet on a phone: the log opens the same way. */
+  kind?: 'dialog' | 'sheet';
   projectId: string;
   resolveAttachment?: (id: string) => string | null;
   resolveImage?: (src: string) => string | null;
@@ -31,10 +35,10 @@ export function RequestMessage({
   onWithdraw: () => void;
   /** Sends the request again; absent when the screen cannot. */
   onResend?: () => void;
-  /** Opens the log of the request's planning run; absent when the screen cannot. */
-  onOpenLog?: () => void;
 }) {
   const { t } = useTranslation();
+  // The log of the request's planning run opens over the request, which stays where it was.
+  const [logOpen, setLogOpen] = useState(false);
   return (
     <div className="message-detail">
       {back}
@@ -43,8 +47,8 @@ export function RequestMessage({
           plan={detail.planning}
           projectId={projectId}
           busy={busy}
-          reason={detail.planReason}
-          onOpenLog={detail.hasPlanRun ? onOpenLog : undefined}
+          reason={detail.planning.reason}
+          onOpenLog={detail.planning.hasRun ? () => setLogOpen(true) : undefined}
           onResend={onResend}
         />
       ) : (
@@ -72,6 +76,15 @@ export function RequestMessage({
             {busy ? t('messages.detail.withdrawing') : t('messages.detail.withdraw')}
           </Button>
         </div>
+      )}
+      {logOpen && (
+        <RequestRunLog
+          kind={kind}
+          projectId={projectId as ProjectId}
+          requestId={detail.id}
+          title={detail.body.split('\n')[0]?.slice(0, 60) ?? detail.id}
+          onClose={() => setLogOpen(false)}
+        />
       )}
     </div>
   );
