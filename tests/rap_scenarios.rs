@@ -8,12 +8,12 @@ use std::fs;
 
 use board_core::rap::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
-    ProviderAdapter, RapRunner, SchedulerStore, StoppedOutcome,
+    ProviderAdapter, RuntimeRunner, SchedulerStore, StoppedOutcome,
 };
 use board_core::rap::{
     BoardLane, CompletionBlocker, DecisionRisk, DelegationStatus, DeliveryOutcome, NewNotification,
-    NewResult, NewWork, NotificationKind, NotificationState, RapError, RapStore, ResultLink,
-    ResultStage, SessionPhase, WorkKind, WorkPhase, verify_irreversible_approval,
+    NewResult, NewWork, NotificationKind, NotificationState, ResultLink, ResultStage, RuntimeError,
+    RuntimeStore, SessionPhase, WorkKind, WorkPhase, verify_irreversible_approval,
     verify_remote_session, verify_workspace_within_roots,
 };
 
@@ -58,7 +58,7 @@ fn verify_provider_end_to_end(provider: Provider) {
     fs::create_dir(&ws1).unwrap();
     fs::create_dir(&ws2).unwrap();
     let db = root.path().join("agboard.db");
-    let store = RapStore::open(&db).unwrap();
+    let store = RuntimeStore::open(&db).unwrap();
     let scheduler = SchedulerStore::new(store.clone());
 
     // E02/E03: Epic + child task scoping + standalone task.
@@ -89,7 +89,7 @@ fn verify_provider_end_to_end(provider: Provider) {
 
     // E04/E05: Plan session -> stop confirmation -> plan revision -> stale approval rejected -> current approved.
     let adapter = MatrixAdapter::new(9001, "sess-plan");
-    let runner = RapRunner::new(&store, &scheduler, &adapter);
+    let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
     let plan_claim = runner
         .dispatch_work_now(epic, 10, &[provider])
         .unwrap()
@@ -111,7 +111,7 @@ fn verify_provider_end_to_end(provider: Provider) {
         .id;
     assert!(matches!(
         store.approve_plan_revision(epic, rev1, "human", 15),
-        Err(RapError::Conflict(_))
+        Err(RuntimeError::Conflict(_))
     ));
     let contract = store
         .approve_plan_revision(epic, rev2, "human", 16)
@@ -159,7 +159,7 @@ fn verify_provider_end_to_end(provider: Provider) {
         .unwrap();
     assert!(matches!(
         store.complete_work(epic),
-        Err(RapError::CompletionBlocked(ref b))
+        Err(RuntimeError::CompletionBlocked(ref b))
             if b.contains(&CompletionBlocker::MissingVerification)
                 && b.contains(&CompletionBlocker::MissingFinalResult)
                 && b.contains(&CompletionBlocker::PendingChangeRequests(1))

@@ -829,7 +829,7 @@ fn a_revoked_or_unknown_orchestrator_secret_is_not_connected() {
     };
     as_secret(Some(&first.secret));
     assert!(matches!(to_doing(), Err(CliError::NotConnected)));
-    as_secret(Some("rapc_unknown"));
+    as_secret(Some("conn_unknown"));
     assert!(matches!(to_doing(), Err(CliError::NotConnected)));
     // The agent's connection and another session's orchestrator are still live.
     as_secret(Some(&other_chat.secret));

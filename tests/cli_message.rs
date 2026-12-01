@@ -5,7 +5,7 @@ mod common;
 
 use std::path::Path;
 
-use common::{connect_default_agent, demo_project, json_ok, rap, rap_with_connection};
+use common::{connect_default_agent, demo_project, json_ok, run_cli, run_cli_with_connection};
 use serde_json::{Value, json};
 
 const TWO: &str = r#"{"questions":[
@@ -27,10 +27,10 @@ fn msg(home: &Path, args: &[&str]) -> (i32, String, String) {
     all.extend_from_slice(args);
     if uses_agent_connection(args) {
         let secret = connect_default_agent(home, "Demo");
-        let (code, out, err) = rap_with_connection(home, &secret, &all);
+        let (code, out, err) = run_cli_with_connection(home, &secret, &all);
         (code, out, err)
     } else {
-        rap(home, &all)
+        run_cli(home, &all)
     }
 }
 
@@ -39,7 +39,7 @@ fn msg_json(home: &Path, args: &[&str]) -> Value {
     all.extend_from_slice(args);
     if uses_agent_connection(args) {
         let secret = connect_default_agent(home, "Demo");
-        let (code, out, err) = rap_with_connection(home, &secret, &all);
+        let (code, out, err) = run_cli_with_connection(home, &secret, &all);
         assert_eq!(code, 0, "{args:?} failed: {err}");
         serde_json::from_str(&out).unwrap_or_else(|_| panic!("not JSON: {out}"))
     } else {
@@ -55,7 +55,8 @@ fn uses_agent_connection(args: &[&str]) -> bool {
 fn json_error(home: &Path, args: &[&str]) -> (i32, String) {
     if uses_agent_connection(args) {
         let secret = connect_default_agent(home, "Demo");
-        let (code, _out, err) = rap_with_connection(home, &secret, &[&["--json"], args].concat());
+        let (code, _out, err) =
+            run_cli_with_connection(home, &secret, &[&["--json"], args].concat());
         assert_ne!(code, 0, "{args:?} unexpectedly succeeded");
         let value: Value = serde_json::from_str(&err).unwrap();
         (code, value["error"]["code"].as_str().unwrap().to_string())
@@ -122,7 +123,7 @@ fn one_ask_makes_one_message_for_each_question() {
     assert_eq!(task["task"]["awaitingAnswer"], true);
 
     // The old command and its flags are gone.
-    let (code, _, _) = rap(home.path(), &["--project", "Demo", "qa", "ls"]);
+    let (code, _, _) = run_cli(home.path(), &["--project", "Demo", "qa", "ls"]);
     assert_ne!(code, 0);
     let (code, _, _) = msg(
         home.path(),

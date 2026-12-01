@@ -5,13 +5,13 @@ use tokio::sync::watch;
 
 use super::queued::{dispatch_queued, refresh_waiting};
 use super::worker::{CliProviderAdapter, now_secs};
-use super::{ExternalId, Provider, RapRunner, SchedulerStore};
-use crate::rap::{RapRuntime, WorkId};
+use super::{ExternalId, Provider, RuntimeRunner, SchedulerStore};
+use crate::rap::{RuntimeHost, WorkId};
 
 impl SchedulerStore {
     /// The work items whose failed start is waiting for a retry that is now due. A work item
     /// that is exhausted, rate limited, finished, or stopped by a person is not listed.
-    pub(super) fn due_retries(&self, now: i64) -> Result<Vec<WorkId>, crate::rap::RapError> {
+    pub(super) fn due_retries(&self, now: i64) -> Result<Vec<WorkId>, crate::rap::RuntimeError> {
         self.store.read(|connection| {
             let mut statement = connection.prepare(
                 "SELECT w.id FROM work_items w JOIN scheduler_work sw ON sw.work_id = w.id
@@ -27,7 +27,7 @@ impl SchedulerStore {
 /// Starts again the work items whose retry time has come, and reports failures to the server log.
 fn dispatch_due_retries(
     scheduler: &SchedulerStore,
-    runner: &RapRunner<'_>,
+    runner: &RuntimeRunner<'_>,
     now: i64,
     providers: &[Provider],
 ) {
@@ -59,8 +59,8 @@ fn available_providers(shared: &std::path::Path) -> Vec<Provider> {
 
 /// Runs the background RAP scheduler loop inside `agboard serve`, reconciling in-flight
 /// attempts and dispatching the work items a person started as separate CLI sessions.
-pub fn spawn_rap_worker(
-    runtime: Arc<RapRuntime>,
+pub fn spawn_runtime_worker(
+    runtime: Arc<RuntimeHost>,
     shared: std::path::PathBuf,
     log_dir: std::path::PathBuf,
     mut shutdown: watch::Receiver<bool>,
@@ -76,7 +76,7 @@ pub fn spawn_rap_worker(
             let shared = shared.clone();
             let _ = tokio::task::spawn_blocking(move || {
                 let providers = available_providers(&shared);
-                let runner = RapRunner::new(&rt.store, &rt.scheduler, ad.as_ref());
+                let runner = RuntimeRunner::new(&rt.store, &rt.scheduler, ad.as_ref());
                 if let Err(error) = runner.reconcile() {
                     eprintln!("scheduler: reconcile failed: {error}");
                 }
@@ -116,7 +116,7 @@ mod tests {
         AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter,
     };
     use crate::rap::scheduler::{Claim, ProcessIdentity};
-    use crate::rap::{NewWork, RapStore, WorkKind};
+    use crate::rap::{NewWork, RuntimeStore, WorkKind};
 
     /// Fails every start until told to succeed, and counts the starts.
     struct Flaky {
@@ -153,11 +153,11 @@ mod tests {
         }
     }
 
-    fn setup() -> (tempfile::TempDir, RapStore, SchedulerStore, WorkId) {
+    fn setup() -> (tempfile::TempDir, RuntimeStore, SchedulerStore, WorkId) {
         let root = tempfile::tempdir().unwrap();
         let ws = root.path().join("ws");
         fs::create_dir(&ws).unwrap();
-        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
         let work = store
             .create_work(NewWork {
@@ -185,7 +185,7 @@ mod tests {
     fn a_failed_start_is_retried_once_when_due_and_not_before() {
         let (_root, store, scheduler, work) = setup();
         let adapter = Flaky::failing();
-        let runner = RapRunner::new(&store, &scheduler, &adapter);
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
         runner.dispatch_work_now(work, 100, &P).unwrap();
         assert_eq!(adapter.starts.get(), 1);
         assert_eq!(
@@ -208,7 +208,7 @@ mod tests {
     fn an_exhausted_work_item_is_not_retried() {
         let (_root, store, scheduler, work) = setup();
         let adapter = Flaky::failing();
-        let runner = RapRunner::new(&store, &scheduler, &adapter);
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
         let mut now = 100;
         runner.dispatch_work_now(work, now, &P).unwrap();
         for _ in 0..3 {
@@ -228,7 +228,7 @@ mod tests {
     fn a_work_item_a_person_stopped_is_not_retried() {
         let (_root, store, scheduler, work) = setup();
         let adapter = Flaky::failing();
-        let runner = RapRunner::new(&store, &scheduler, &adapter);
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
         runner.dispatch_work_now(work, 100, &P).unwrap();
         store.cancel_failed_board_run(work.0).unwrap();
         dispatch_due_retries(&scheduler, &runner, 200, &P);

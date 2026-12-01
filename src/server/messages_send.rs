@@ -8,7 +8,7 @@ use axum::response::Response;
 
 use super::AppState;
 use super::api::request_plan;
-use super::response::{json_response, rap_error_response};
+use super::response::{json_response, runtime_error_response};
 use super::store::{parse_project_id, refresh_index, with_request_files};
 use crate::error::CliError;
 use crate::file_store::{RequestImage, SendRequestInput};
@@ -166,7 +166,7 @@ pub(crate) async fn store_request(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(project) => project,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     // Check the planning agent and its tool before saving the request.
     let agent = if form.plan {
@@ -217,12 +217,12 @@ pub(crate) async fn store_request(
                 &serde_json::json!({ "request": request }),
             )
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
 pub(crate) fn invalid_body(reason: &str) -> Response {
-    rap_error_response(&CliError::InvalidValue {
+    runtime_error_response(&CliError::InvalidValue {
         field: "body".into(),
         reason: reason.into(),
     })

@@ -15,7 +15,7 @@ use super::contracts::{
     AcceptanceCount, DetailVersions, EpicDetailVersions, PendingChoice, Summary, SummaryEpic,
     SummaryEpicProgress, SummaryProblem, SummaryProject, SummaryTask,
 };
-use super::response::{json_response, rap_error_response};
+use super::response::{json_response, runtime_error_response};
 use super::run_state_cache::{ProjectStates, RunStateCache};
 use super::store::{indexed_projection_in, parse_project_id};
 use crate::file_store::index::ProjectIndex;
@@ -33,7 +33,7 @@ pub(crate) fn respond(
         .and_then(|id| indexed_projection_in(shared, index, &id))
     {
         Ok(projection) => projection,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let states = run_states.project(&projection.project_id);
     let version = states.mixed_version(&projection.version);

@@ -3,12 +3,12 @@
 
 use rusqlite::{OptionalExtension, params};
 
-use super::{RapError, RapStore, WorkId};
+use super::{RuntimeError, RuntimeStore, WorkId};
 
-impl RapStore {
+impl RuntimeStore {
     /// Records that a person asked to stop the run of this work item. A work item that was
     /// not started from a board task has no row, so this does nothing for it.
-    pub fn request_board_run_stop(&self, work_id: WorkId, at: i64) -> Result<(), RapError> {
+    pub fn request_board_run_stop(&self, work_id: WorkId, at: i64) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "UPDATE board_runs SET stopped_at = COALESCE(stopped_at, ?1) WHERE work_id = ?2",
@@ -19,7 +19,7 @@ impl RapStore {
     }
 
     /// Whether a person asked to stop the run of this work item.
-    pub fn board_run_stop_requested(&self, work_id: WorkId) -> Result<bool, RapError> {
+    pub fn board_run_stop_requested(&self, work_id: WorkId) -> Result<bool, RuntimeError> {
         self.read(|conn| {
             Ok(conn
                 .query_row(
@@ -41,7 +41,7 @@ mod tests {
     #[test]
     fn a_stop_request_is_kept_for_the_work_item_only() {
         let dir = tempfile::tempdir().unwrap();
-        let store = RapStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
         let workspace = dir.path().join("ws");
         std::fs::create_dir(&workspace).unwrap();
         let make = |title: &str| {

@@ -2,7 +2,8 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    BoardLane, ChangeRequestId, RapError, RapStore, RevisionId, WorkId, WorkPhase, fetch_work,
+    BoardLane, ChangeRequestId, RevisionId, RuntimeError, RuntimeStore, WorkId, WorkPhase,
+    fetch_work,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -64,7 +65,7 @@ pub enum ChangeResolution<'a> {
     },
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// Durably accepts an interrupt or change request without immediately applying it.
     /// A request arriving after completion reopens the work item for a new revision.
     pub fn receive_change_request(
@@ -72,14 +73,18 @@ impl RapStore {
         work: WorkId,
         body: &str,
         now: i64,
-    ) -> Result<ChangeRequest, RapError> {
+    ) -> Result<ChangeRequest, RuntimeError> {
         if body.trim().is_empty() {
-            return Err(RapError::InvalidInput("change request body is required"));
+            return Err(RuntimeError::InvalidInput(
+                "change request body is required",
+            ));
         }
         self.write(|tx| {
             let item = fetch_work(tx, work)?;
             if item.lane == BoardLane::Canceled {
-                return Err(RapError::Conflict("requesting a change on canceled work"));
+                return Err(RuntimeError::Conflict(
+                    "requesting a change on canceled work",
+                ));
             }
             let id: i64 = tx.query_row(
                 "INSERT INTO change_requests (work_id, body, state, received_at)
@@ -105,7 +110,7 @@ impl RapStore {
         work: WorkId,
         request: ChangeRequestId,
         resolution: ChangeResolution<'_>,
-    ) -> Result<ChangeRequest, RapError> {
+    ) -> Result<ChangeRequest, RuntimeError> {
         let (state, reason, revision_id) = match resolution {
             ChangeResolution::Absorbed { reason } => (ChangeRequestState::Absorbed, reason, None),
             ChangeResolution::Replanned {
@@ -115,7 +120,7 @@ impl RapStore {
             ChangeResolution::Rejected { reason } => (ChangeRequestState::Rejected, reason, None),
         };
         if reason.trim().is_empty() {
-            return Err(RapError::InvalidInput("resolution reason is required"));
+            return Err(RuntimeError::InvalidInput("resolution reason is required"));
         }
         self.write(|tx| {
             let updated = tx.execute(
@@ -131,13 +136,16 @@ impl RapStore {
                 ],
             )?;
             if updated != 1 {
-                return Err(RapError::Conflict("change request is not pending"));
+                return Err(RuntimeError::Conflict("change request is not pending"));
             }
             fetch_change_request(tx, request)
         })
     }
 
-    pub fn pending_change_requests(&self, work: WorkId) -> Result<Vec<ChangeRequest>, RapError> {
+    pub fn pending_change_requests(
+        &self,
+        work: WorkId,
+    ) -> Result<Vec<ChangeRequest>, RuntimeError> {
         self.read(|connection| {
             let mut statement = connection.prepare(
                 "SELECT id, work_id, body, state, received_at, resolution_reason, resolved_revision_id
@@ -152,7 +160,7 @@ impl RapStore {
 fn fetch_change_request(
     connection: &Connection,
     id: ChangeRequestId,
-) -> Result<ChangeRequest, RapError> {
+) -> Result<ChangeRequest, RuntimeError> {
     connection
         .query_row(
             "SELECT id, work_id, body, state, received_at, resolution_reason, resolved_revision_id
@@ -161,7 +169,7 @@ fn fetch_change_request(
             read_change_request,
         )
         .optional()?
-        .ok_or(RapError::NotFound("change request"))
+        .ok_or(RuntimeError::NotFound("change request"))
 }
 
 fn read_change_request(row: &Row<'_>) -> rusqlite::Result<ChangeRequest> {

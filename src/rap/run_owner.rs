@@ -11,7 +11,7 @@ pub enum RunOwner {
     Card(i64),
     /// A request that has no card, by its ID (`Q-<n>`).
     Request(String),
-    /// An epic, by the key its run goes by (see `RapStore::epic_run_key`): a negative number
+    /// An epic, by the key its run goes by (see `RuntimeStore::epic_run_key`): a negative number
     /// that the tables keyed by a card number hold in place of one.
     Epic(i64),
 }

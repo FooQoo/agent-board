@@ -64,7 +64,7 @@ exit "$code"
 "#,
         out = out.display(),
         home = home.display(),
-        rap = env!("CARGO_BIN_EXE_agboard"),
+        run_cli = env!("CARGO_BIN_EXE_agboard"),
     );
     let path = bin.join("claude");
     std::fs::write(&path, script).unwrap();

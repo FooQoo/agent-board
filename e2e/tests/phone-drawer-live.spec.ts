@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { rap, rapCatalogOk, defaultAcceptanceBody, projectId, skipGuide, taskBody } from '../helpers/rap';
+import { cli, cliCatalogOk, defaultAcceptanceBody, projectId, skipGuide, taskBody } from '../helpers/rap';
 import { expect, test } from '../helpers/fixtures';
 import { startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
 
@@ -20,9 +20,9 @@ test.beforeAll(async () => {
   test.setTimeout(240_000);
   home = mkdtempSync(path.join(os.tmpdir(), 'remote-agent-project-phone-drawer-'));
   skipGuide(home);
-  rapCatalogOk(['project', 'create', 'Live'], home);
+  cliCatalogOk(['project', 'create', 'Live'], home);
   const added = JSON.parse(
-    rap('Live', ['add', 'Live card', `--desc=${defaultAcceptanceBody}${taskBody('Body.')}`, '--assignee', 'ai', '--actor', 'human', '--json'], home).stdout,
+    cli('Live', ['add', 'Live card', `--desc=${defaultAcceptanceBody}${taskBody('Body.')}`, '--assignee', 'ai', '--actor', 'human', '--json'], home).stdout,
   ) as { task: { id: number } };
   id = added.task.id;
   entrance = await startPhoneEntrance(home);
@@ -35,7 +35,7 @@ test.afterAll(async () => {
 
 test('the phone screen follows edits made before, during and after an open drawer', async ({ page }) => {
   const edit = (title: string) => {
-    const result = rap('Live', ['edit', String(id), '--title', title], home);
+    const result = cli('Live', ['edit', String(id), '--title', title], home);
     if (result.code !== 0) throw new Error(result.stderr);
   };
   await entrance.open(page, `${entrance.phoneOrigin}/?project=${projectId('Live', home)}`);

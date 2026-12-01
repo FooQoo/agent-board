@@ -1,7 +1,7 @@
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  rapOk,
+  cliOk,
   connectFixtureAgent,
   createEmptyProject,
   makeHome,
@@ -35,7 +35,7 @@ test.afterAll(async () => {
 });
 
 const boardUrl = (project: string) => new URL(`/?project=${projectId(project, home)}`, serve!.url).href;
-const cli = (project: string, ...args: string[]) => rapOk(project, args, home);
+const cli = (project: string, ...args: string[]) => cliOk(project, args, home);
 
 test('a person can register an agent and reassign a Doing card on PC and phone', async ({ page }) => {
   const project = assignmentProject;

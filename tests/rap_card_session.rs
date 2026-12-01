@@ -5,9 +5,9 @@ use std::fs;
 
 use board_core::rap::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
-    ProviderAdapter, RapRunner, SchedulerStore,
+    ProviderAdapter, RuntimeRunner, SchedulerStore,
 };
-use board_core::rap::{NewWork, RapError, RapStore, SessionPhase, WorkId, WorkKind};
+use board_core::rap::{NewWork, RuntimeError, RuntimeStore, SessionPhase, WorkId, WorkKind};
 
 struct Stand;
 
@@ -28,7 +28,7 @@ impl ProviderAdapter for Stand {
     }
 }
 
-fn card_work(root: &std::path::Path, store: &RapStore, name: &str, task: i64) -> WorkId {
+fn card_work(root: &std::path::Path, store: &RuntimeStore, name: &str, task: i64) -> WorkId {
     let ws = root.join(name);
     fs::create_dir(&ws).unwrap();
     let work = store
@@ -49,7 +49,7 @@ fn card_work(root: &std::path::Path, store: &RapStore, name: &str, task: i64) ->
 #[test]
 fn a_card_resolves_to_the_one_session_of_its_active_run() {
     let root = tempfile::tempdir().unwrap();
-    let store = RapStore::open(&root.path().join("agboard.db")).unwrap();
+    let store = RuntimeStore::open(&root.path().join("agboard.db")).unwrap();
     let scheduler = SchedulerStore::new(store.clone());
     let first = card_work(root.path(), &store, "first", 7);
     scheduler
@@ -59,7 +59,7 @@ fn a_card_resolves_to_the_one_session_of_its_active_run() {
     // Queued work has no session yet.
     assert_eq!(store.board_run_session("demo", 7, None).unwrap(), None);
 
-    let runner = RapRunner::new(&store, &scheduler, &Stand);
+    let runner = RuntimeRunner::new(&store, &scheduler, &Stand);
     runner
         .dispatch_work_now(first, 10, &[Provider::Codex])
         .unwrap()
@@ -111,6 +111,6 @@ fn a_card_resolves_to_the_one_session_of_its_active_run() {
         .expect("dispatched");
     assert!(matches!(
         store.board_run_session("demo", 7, None),
-        Err(RapError::Conflict(_))
+        Err(RuntimeError::Conflict(_))
     ));
 }

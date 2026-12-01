@@ -7,7 +7,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use super::progress::Fact;
-use crate::rap::RapStore;
+use crate::rap::RuntimeStore;
 use crate::rap::worktree::Mode;
 use crate::rap::worktree::git::Git;
 
@@ -58,7 +58,7 @@ fn unknown<T>(reason: &str) -> Fact<T> {
 
 /// The branch of the epic's run, or why it cannot be read: the run has no worktree yet, or it is
 /// not there any more.
-pub(crate) fn read(store: &RapStore, project: &str, key: i64) -> Fact<Branch> {
+pub(crate) fn read(store: &RuntimeStore, project: &str, key: i64) -> Fact<Branch> {
     let row = match store.worktree_of(project, key) {
         Ok(Some(row)) => row,
         Ok(None) => return unknown("the epic has no worktree yet"),
@@ -230,7 +230,7 @@ mod tests {
     #[test]
     fn a_run_without_a_worktree_has_no_branch_to_read() {
         let dir = tempfile::tempdir().unwrap();
-        let store = RapStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
         let Fact::Unknown(reason) = read(&store, "p", -1) else {
             panic!("there is no worktree");
         };

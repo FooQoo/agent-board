@@ -1,6 +1,6 @@
 use rusqlite::{Transaction, params};
 
-use super::{Claim, RapError};
+use super::{Claim, RuntimeError};
 use crate::rap::{AttemptState, SessionPhase, WorkId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,14 +23,14 @@ pub enum StoppedOutcome {
     Canceled,
 }
 
-pub(super) fn release_unstarted(tx: &Transaction<'_>, claim: &Claim) -> Result<(), RapError> {
+pub(super) fn release_unstarted(tx: &Transaction<'_>, claim: &Claim) -> Result<(), RuntimeError> {
     let n = tx.execute(
         "UPDATE scheduler_dispatches SET state = 'released'
          WHERE attempt_id = ?1 AND work_id = ?2 AND state = 'reserved'",
         params![claim.attempt_id.0, claim.work_id.0],
     )?;
     if n != 1 {
-        return Err(RapError::Conflict(
+        return Err(RuntimeError::Conflict(
             "releasing a started or stale reservation",
         ));
     }
@@ -39,7 +39,7 @@ pub(super) fn release_unstarted(tx: &Transaction<'_>, claim: &Claim) -> Result<(
     Ok(())
 }
 
-pub(super) fn restore_queue(tx: &Transaction<'_>, claim: &Claim) -> Result<(), RapError> {
+pub(super) fn restore_queue(tx: &Transaction<'_>, claim: &Claim) -> Result<(), RuntimeError> {
     let (previous, next) = match claim.phase {
         SessionPhase::Planning => ("planning", "requested"),
         SessionPhase::Execution => ("executing", "ready"),
@@ -64,7 +64,7 @@ pub(super) fn set_attempt(
     tx: &Transaction<'_>,
     claim: &Claim,
     state: AttemptState,
-) -> Result<(), RapError> {
+) -> Result<(), RuntimeError> {
     let n = tx.execute(
         "UPDATE attempts SET state = ?1
          WHERE id = ?2 AND session_id = ?3 AND epoch = ?4
@@ -72,7 +72,7 @@ pub(super) fn set_attempt(
         params![state, claim.attempt_id.0, claim.session_id.0, claim.epoch],
     )?;
     if n != 1 {
-        return Err(RapError::Conflict("updating a stale attempt"));
+        return Err(RuntimeError::Conflict("updating a stale attempt"));
     }
     Ok(())
 }
@@ -112,7 +112,10 @@ pub(super) fn plan_exit(
 }
 
 /// The planning run of a request is over: its work item is completed, with nothing to approve.
-pub(super) fn complete_plan_session(tx: &Transaction<'_>, claim: &Claim) -> Result<(), RapError> {
+pub(super) fn complete_plan_session(
+    tx: &Transaction<'_>,
+    claim: &Claim,
+) -> Result<(), RuntimeError> {
     tx.execute(
         "UPDATE work_items SET lane = 'done', phase = 'completed', version = version + 1
          WHERE id = ?1 AND phase IN ('requested', 'planning')",
@@ -126,7 +129,7 @@ pub(super) fn set_wait(
     work_id: WorkId,
     reason: &str,
     retry_at: Option<i64>,
-) -> Result<(), RapError> {
+) -> Result<(), RuntimeError> {
     tx.execute(
         "UPDATE scheduler_work SET waiting_reason = ?1, retry_at = ?2 WHERE work_id = ?3",
         params![reason, retry_at, work_id.0],
@@ -134,7 +137,11 @@ pub(super) fn set_wait(
     Ok(())
 }
 
-pub(super) fn set_retry(tx: &Transaction<'_>, work_id: WorkId, now: i64) -> Result<(), RapError> {
+pub(super) fn set_retry(
+    tx: &Transaction<'_>,
+    work_id: WorkId,
+    now: i64,
+) -> Result<(), RuntimeError> {
     const BACKOFF_SECS: [i64; 3] = [5, 30, 120];
     let failures: u32 = tx.query_row(
         "UPDATE scheduler_work SET retry_count = retry_count + 1 WHERE work_id = ?1
@@ -152,7 +159,7 @@ pub(super) fn set_rate_limit(
     tx: &Transaction<'_>,
     claim: &Claim,
     until: i64,
-) -> Result<(), RapError> {
+) -> Result<(), RuntimeError> {
     tx.execute(
         "INSERT INTO scheduler_provider_wait (provider, retry_at) VALUES (?1, ?2)
          ON CONFLICT(provider) DO UPDATE SET retry_at = MAX(retry_at, excluded.retry_at)",

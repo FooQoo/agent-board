@@ -46,7 +46,7 @@ fn home() -> tempfile::TempDir {
 
 // ------------------------------------------------------------- command line
 
-fn rap(home: &Path) -> Command {
+fn run_cli(home: &Path) -> Command {
     let mut cmd = Command::cargo_bin("agboard").unwrap();
     cmd.env("AGBOARD_AUTOSTART", "0")
         .env("AGBOARD_OPEN_BROWSER", "0");
@@ -62,7 +62,7 @@ fn rap(home: &Path) -> Command {
 
 fn exit_of(args: &[&str], envs: &[(&str, &str)]) -> (i32, String) {
     let home = tempfile::tempdir().unwrap();
-    let mut cmd = rap(home.path());
+    let mut cmd = run_cli(home.path());
     // The OS picks the port if parsing wrongly succeeds; never 7420.
     cmd.args(["serve", "--port", "0"]).args(args);
     for (k, v) in envs {

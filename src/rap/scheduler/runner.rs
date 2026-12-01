@@ -1,5 +1,5 @@
 use super::{Claim, ProcessIdentity, Provider, SchedulerStore, StoppedOutcome};
-use crate::rap::{ContractId, ContractKind, RapError, RapStore, SessionPhase};
+use crate::rap::{ContractId, ContractKind, RuntimeError, RuntimeStore, SessionPhase};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LaunchRequest {
@@ -62,15 +62,15 @@ pub struct ReconcileReport {
 }
 
 /// Coordinates atomic claims, provider launches, and crash/event-loss recovery.
-pub struct RapRunner<'a> {
-    store: &'a RapStore,
+pub struct RuntimeRunner<'a> {
+    store: &'a RuntimeStore,
     scheduler: &'a SchedulerStore,
     adapter: &'a dyn ProviderAdapter,
 }
 
-impl<'a> RapRunner<'a> {
+impl<'a> RuntimeRunner<'a> {
     pub fn new(
-        store: &'a RapStore,
+        store: &'a RuntimeStore,
         scheduler: &'a SchedulerStore,
         adapter: &'a dyn ProviderAdapter,
     ) -> Self {
@@ -88,7 +88,7 @@ impl<'a> RapRunner<'a> {
         &self,
         now: i64,
         available_providers: &[Provider],
-    ) -> Result<Option<Claim>, RapError> {
+    ) -> Result<Option<Claim>, RuntimeError> {
         let Some(claim) = self.scheduler.claim_next(now, available_providers)? else {
             return Ok(None);
         };
@@ -101,7 +101,7 @@ impl<'a> RapRunner<'a> {
         work_id: crate::rap::WorkId,
         now: i64,
         available_providers: &[Provider],
-    ) -> Result<Option<Claim>, RapError> {
+    ) -> Result<Option<Claim>, RuntimeError> {
         let Some(claim) = self
             .scheduler
             .claim_work_now(work_id, now, available_providers)?
@@ -111,19 +111,19 @@ impl<'a> RapRunner<'a> {
         self.launch_claimed(claim, now)
     }
 
-    fn launch_claimed(&self, claim: Claim, now: i64) -> Result<Option<Claim>, RapError> {
+    fn launch_claimed(&self, claim: Claim, now: i64) -> Result<Option<Claim>, RuntimeError> {
         let (contract_document, is_direct_execution) = match claim.phase {
             SessionPhase::Planning => (None, false),
             SessionPhase::Execution => {
                 let contract_id = claim
                     .contract_id
                     .map(ContractId)
-                    .ok_or(RapError::Conflict("execution claim lacks contract"))?;
+                    .ok_or(RuntimeError::Conflict("execution claim lacks contract"))?;
                 let contract = self
                     .store
                     .current_contract(claim.work_id)?
                     .filter(|c| c.id == contract_id)
-                    .ok_or(RapError::Conflict(
+                    .ok_or(RuntimeError::Conflict(
                         "execution contract is no longer current",
                     ))?;
                 let bytes = self
@@ -180,7 +180,7 @@ impl<'a> RapRunner<'a> {
 
     /// Reconciles every in-flight dispatch against the adapter to recover from
     /// crashes before/after launch and from missed exit events.
-    pub fn reconcile(&self) -> Result<ReconcileReport, RapError> {
+    pub fn reconcile(&self) -> Result<ReconcileReport, RuntimeError> {
         let mut report = ReconcileReport::default();
         for entry in self.scheduler.in_flight()? {
             if !entry.started {
@@ -274,11 +274,11 @@ mod tests {
         }
     }
 
-    fn setup() -> (tempfile::TempDir, RapStore, SchedulerStore, WorkId) {
+    fn setup() -> (tempfile::TempDir, RuntimeStore, SchedulerStore, WorkId) {
         let root = tempfile::tempdir().unwrap();
         let ws = root.path().join("ws");
         fs::create_dir(&ws).unwrap();
-        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
         let work = store
             .create_work(NewWork {
@@ -301,7 +301,7 @@ mod tests {
             .configure_work(work, Provider::Codex, true)
             .unwrap();
         let adapter = FakeAdapter::new();
-        let runner = RapRunner::new(&store, &scheduler, &adapter);
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
         let claim = runner
             .dispatch_next(10, &[Provider::Codex])
             .unwrap()
@@ -339,7 +339,7 @@ mod tests {
             .configure_work(work, Provider::Codex, true)
             .unwrap();
         let adapter = FakeAdapter::new();
-        let runner = RapRunner::new(&store, &scheduler, &adapter);
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
 
         // 1. Dispatch planning session.
         let plan_claim = runner
@@ -398,7 +398,7 @@ mod tests {
             .authorize_direct_execution(work, b"Direct brief", "human", 10)
             .unwrap();
         let adapter = FakeAdapter::new();
-        let runner = RapRunner::new(&store, &scheduler, &adapter);
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
 
         let claim = runner
             .dispatch_next(11, &[Provider::ClaudeCode])
@@ -419,7 +419,7 @@ mod tests {
             .authorize_direct_execution(work, b"Recoverable task", "human", 10)
             .unwrap();
         let adapter = FakeAdapter::new();
-        let runner = RapRunner::new(&store, &scheduler, &adapter);
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
 
         // Crash before begin_launch (reserved) -> reconcile releases without double launch.
         let unstarted = scheduler

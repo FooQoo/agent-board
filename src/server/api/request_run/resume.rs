@@ -13,7 +13,7 @@ use crate::file_store::qa::MessageView;
 use crate::file_store::{FileStore, PlanningAgent};
 use crate::rap::scheduler::process::STOP_GRACE;
 use crate::rap::scheduler::{Provider, stop_run};
-use crate::rap::{NewWork, RapError, RunOwner, SavedSession, WorkId, WorkKind};
+use crate::rap::{NewWork, RunOwner, RuntimeError, SavedSession, WorkId, WorkKind};
 use crate::server::AppState;
 use crate::server::api::rap::now_secs;
 use crate::server::api::rap_bridge::{RunBlock, provider_for_tool, run_blocker};
@@ -30,7 +30,7 @@ pub(crate) enum ResumeError {
     /// The plan cannot continue now; the reason is for the person.
     Refused(String),
     Cli(CliError),
-    Rap(RapError),
+    Runtime(RuntimeError),
 }
 
 impl From<CliError> for ResumeError {
@@ -39,9 +39,9 @@ impl From<CliError> for ResumeError {
     }
 }
 
-impl From<RapError> for ResumeError {
-    fn from(error: RapError) -> Self {
-        ResumeError::Rap(error)
+impl From<RuntimeError> for ResumeError {
+    fn from(error: RuntimeError) -> Self {
+        ResumeError::Runtime(error)
     }
 }
 
@@ -105,7 +105,7 @@ fn resumable(
     owner: &RunOwner,
     agent: &str,
     provider: Provider,
-) -> Result<Option<SavedSession>, RapError> {
+) -> Result<Option<SavedSession>, RuntimeError> {
     let saved = state
         .rap
         .store

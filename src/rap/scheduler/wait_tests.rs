@@ -2,14 +2,14 @@
 
 use super::{ExternalId, Provider, SchedulerStore};
 use super::{ProcessIdentity, StoppedOutcome};
-use crate::rap::{NewWork, RapStore, WorkKind};
+use crate::rap::{NewWork, RuntimeStore, WorkKind};
 
 #[test]
 fn a_session_that_needs_a_sign_in_waits_for_a_person_and_is_never_retried() {
     let root = tempfile::tempdir().unwrap();
     let workspace = root.path().join("ws");
     std::fs::create_dir(&workspace).unwrap();
-    let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
+    let store = RuntimeStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
     let scheduler = SchedulerStore::new(store.clone());
     let work = store
         .create_work(NewWork {

@@ -3,15 +3,15 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::{OptionalExtension, params};
 
-use super::{AttemptId, RapError, RapStore};
+use super::{AttemptId, RuntimeError, RuntimeStore};
 
 /// Validates that a remote handset session is neither revoked nor expired.
-pub fn verify_remote_session(expires_at: i64, revoked: bool, now: i64) -> Result<(), RapError> {
+pub fn verify_remote_session(expires_at: i64, revoked: bool, now: i64) -> Result<(), RuntimeError> {
     if revoked {
-        return Err(RapError::Conflict("remote session has been revoked"));
+        return Err(RuntimeError::Conflict("remote session has been revoked"));
     }
     if now >= expires_at {
-        return Err(RapError::Conflict("remote session has expired"));
+        return Err(RuntimeError::Conflict("remote session has expired"));
     }
     Ok(())
 }
@@ -20,13 +20,15 @@ pub fn verify_remote_session(expires_at: i64, revoked: bool, now: i64) -> Result
 pub fn verify_workspace_within_roots(
     workspace: &Path,
     allowed_roots: &[PathBuf],
-) -> Result<PathBuf, RapError> {
+) -> Result<PathBuf, RuntimeError> {
     if allowed_roots.is_empty() {
-        return Err(RapError::Conflict("no allowed workspace roots configured"));
+        return Err(RuntimeError::Conflict(
+            "no allowed workspace roots configured",
+        ));
     }
     let canonical = fs::canonicalize(workspace)?;
     if !canonical.is_dir() {
-        return Err(RapError::InvalidInput("workspace must be a directory"));
+        return Err(RuntimeError::InvalidInput("workspace must be a directory"));
     }
     for root in allowed_roots {
         if let Ok(allowed) = fs::canonicalize(root)
@@ -35,7 +37,7 @@ pub fn verify_workspace_within_roots(
             return Ok(canonical);
         }
     }
-    Err(RapError::Conflict(
+    Err(RuntimeError::Conflict(
         "workspace is outside allowed remote roots",
     ))
 }
@@ -44,22 +46,22 @@ pub fn verify_workspace_within_roots(
 pub fn verify_irreversible_approval(
     approved_by_human: bool,
     via_sleep_delegate: bool,
-) -> Result<(), RapError> {
+) -> Result<(), RuntimeError> {
     if !approved_by_human || via_sleep_delegate {
-        return Err(RapError::Conflict(
+        return Err(RuntimeError::Conflict(
             "irreversible operations require explicit human approval",
         ));
     }
     Ok(())
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// Verifies that an attempt update carries the matching `owner_token` of the latest epoch.
     pub fn verify_attempt_owner(
         &self,
         attempt: AttemptId,
         owner_token: &str,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         self.read(|connection| {
             let valid: Option<bool> = connection
                 .query_row(
@@ -72,8 +74,8 @@ impl RapStore {
                 .optional()?;
             match valid {
                 Some(true) => Ok(()),
-                Some(false) => Err(RapError::Conflict("attempt owner token is invalid or stale")),
-                None => Err(RapError::NotFound("attempt")),
+                Some(false) => Err(RuntimeError::Conflict("attempt owner token is invalid or stale")),
+                None => Err(RuntimeError::NotFound("attempt")),
             }
         })
     }
@@ -116,7 +118,7 @@ mod tests {
         assert!(verify_irreversible_approval(true, true).is_err());
 
         // 4. Attempt owner token + latest epoch check.
-        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let work = store
             .create_work(NewWork {
                 project_id: "demo",

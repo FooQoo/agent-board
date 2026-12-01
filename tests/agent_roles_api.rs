@@ -4,7 +4,7 @@
 mod common;
 
 use board_core::file_store::FileStore;
-use common::{Running, demo_project, rap};
+use common::{Running, demo_project, run_cli};
 
 fn project_id(home: &std::path::Path) -> String {
     FileStore::open(&home.join("shared"))
@@ -58,7 +58,7 @@ fn roles_move_freely_over_http_and_no_agent_is_marked_as_a_default() {
     assert_ne!(gone.status, 200, "{}", gone.body);
 
     // The command line shows the roles and no default.
-    let (code, out, err) = rap(home.path(), &["--project", "Demo", "agent", "ls"]);
+    let (code, out, err) = run_cli(home.path(), &["--project", "Demo", "agent", "ls"]);
     assert_eq!(code, 0, "{err}");
     let line_of = |id: &str| {
         out.lines()
@@ -69,7 +69,7 @@ fn roles_move_freely_over_http_and_no_agent_is_marked_as_a_default() {
     assert!(line_of(&first_id).contains("  execution  "), "{out}");
     assert!(line_of(&planner_id).contains("  planning  "), "{out}");
     assert!(!out.contains("default"), "{out}");
-    let (code, out, err) = rap(home.path(), &["--project", "Demo", "agent", "ls", "--json"]);
+    let (code, out, err) = run_cli(home.path(), &["--project", "Demo", "agent", "ls", "--json"]);
     assert_eq!(code, 0, "{err}");
     let json: serde_json::Value = serde_json::from_str(&out).unwrap();
     let planner = json["agents"]

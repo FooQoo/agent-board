@@ -5,7 +5,7 @@ use std::path::Path;
 use rusqlite::params;
 use serde::Serialize;
 
-use super::{DocumentHash, NewWork, RapError, RapStore, WorkId, WorkKind};
+use super::{DocumentHash, NewWork, RuntimeError, RuntimeStore, WorkId, WorkKind};
 use crate::file_store::{FileStore, layout};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize)]
@@ -28,7 +28,7 @@ pub struct LegacyMapping {
     pub content_hash: String,
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// Migrates projects, epics, tasks, history, Q&A, results, and attachments from a legacy
     /// `FileStore` into RAP SQLite. Refuses while any legacy session is active.
     pub fn migrate_from_file_store(
@@ -37,20 +37,22 @@ impl RapStore {
         workspace: &Path,
         active_legacy_sessions: usize,
         now: i64,
-    ) -> Result<MigrationReport, RapError> {
+    ) -> Result<MigrationReport, RuntimeError> {
         if active_legacy_sessions > 0 {
-            return Err(RapError::Conflict("stop legacy sessions before migrating"));
+            return Err(RuntimeError::Conflict(
+                "stop legacy sessions before migrating",
+            ));
         }
         let legacy = FileStore::open(shared_dir);
         let projects = legacy
             .projects()
-            .map_err(|_| RapError::InvalidInput("could not read legacy projects"))?;
+            .map_err(|_| RuntimeError::InvalidInput("could not read legacy projects"))?;
 
         let mut report = MigrationReport::default();
         for project in projects {
-            let snapshot = legacy
-                .snapshot(&project.id)
-                .map_err(|_| RapError::InvalidInput("could not read legacy project snapshot"))?;
+            let snapshot = legacy.snapshot(&project.id).map_err(|_| {
+                RuntimeError::InvalidInput("could not read legacy project snapshot")
+            })?;
             let project_key = project.id.as_str();
             let mut epic_map: HashMap<String, WorkId> = HashMap::new();
             let mut task_map: HashMap<i64, WorkId> = HashMap::new();
@@ -107,8 +109,9 @@ impl RapStore {
                 }
 
                 for result in &task.results {
-                    let payload = serde_json::to_vec(result)
-                        .map_err(|_| RapError::InvalidInput("cannot serialize legacy result"))?;
+                    let payload = serde_json::to_vec(result).map_err(|_| {
+                        RuntimeError::InvalidInput("cannot serialize legacy result")
+                    })?;
                     let hash = self.put_document(item.id, &payload)?;
                     self.record_legacy_map(
                         project_key,
@@ -178,7 +181,7 @@ impl RapStore {
         Ok(report)
     }
 
-    pub fn legacy_mappings(&self, project_id: &str) -> Result<Vec<LegacyMapping>, RapError> {
+    pub fn legacy_mappings(&self, project_id: &str) -> Result<Vec<LegacyMapping>, RuntimeError> {
         self.read(|connection| {
             let mut stmt = connection.prepare(
                 "SELECT project_id, entity_kind, legacy_id, rap_id, content_hash
@@ -204,7 +207,7 @@ impl RapStore {
         legacy_id: &str,
         rap_id: i64,
         hash: &DocumentHash,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "INSERT INTO legacy_id_map (project_id, entity_kind, legacy_id, rap_id, content_hash)
@@ -217,14 +220,17 @@ impl RapStore {
 }
 
 /// Copies a directory tree and returns every regular file's relative path and SHA-256 digest.
-pub fn copy_and_digest_tree(src: &Path, dst: &Path) -> Result<BTreeMap<String, String>, RapError> {
+pub fn copy_and_digest_tree(
+    src: &Path,
+    dst: &Path,
+) -> Result<BTreeMap<String, String>, RuntimeError> {
     let mut digests = BTreeMap::new();
     copy_dir_recursive(src, src, dst, &mut digests)?;
     Ok(digests)
 }
 
 /// Computes every regular file's relative path and SHA-256 digest for rollback verification.
-pub fn digest_tree(root: &Path) -> Result<BTreeMap<String, String>, RapError> {
+pub fn digest_tree(root: &Path) -> Result<BTreeMap<String, String>, RuntimeError> {
     let mut digests = BTreeMap::new();
     digest_dir_recursive(root, root, &mut digests)?;
     Ok(digests)
@@ -235,7 +241,7 @@ fn copy_dir_recursive(
     current: &Path,
     dst_root: &Path,
     digests: &mut BTreeMap<String, String>,
-) -> Result<(), RapError> {
+) -> Result<(), RuntimeError> {
     fs::create_dir_all(dst_root.join(current.strip_prefix(root).unwrap_or(Path::new(""))))?;
     for entry in fs::read_dir(current)? {
         let entry = entry?;
@@ -260,7 +266,7 @@ fn digest_dir_recursive(
     root: &Path,
     current: &Path,
     digests: &mut BTreeMap<String, String>,
-) -> Result<(), RapError> {
+) -> Result<(), RuntimeError> {
     for entry in fs::read_dir(current)? {
         let entry = entry?;
         let path = entry.path();
@@ -368,11 +374,11 @@ mod tests {
         // Backup legacy store before migration.
         let expected_digests = copy_and_digest_tree(&shared, &backup).unwrap();
 
-        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         // Refuses while legacy sessions are active.
         assert!(matches!(
             store.migrate_from_file_store(&shared, &ws, 1, 100),
-            Err(RapError::Conflict(_))
+            Err(RuntimeError::Conflict(_))
         ));
 
         // Migrates cleanly (project seeds BUG + ENHANCEMENT + EPIC-1).

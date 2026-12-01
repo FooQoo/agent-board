@@ -1,5 +1,5 @@
 import { expect, test } from '../helpers/fixtures';
-import { rapOk, mainProject, mainUrl, nextTaskId, questionJson, resetBoard } from '../helpers/rap';
+import { cliOk, mainProject, mainUrl, nextTaskId, questionJson, resetBoard } from '../helpers/rap';
 import { answerDialog, messageList, openMessageList } from '../helpers/answer';
 import { resetPreferences } from '../helpers/preferences';
 import { waitForSync } from '../helpers/ui';
@@ -10,23 +10,23 @@ import { waitForSync } from '../helpers/ui';
 test.beforeEach(async () => {
   resetBoard(mainProject);
   await resetPreferences();
-  rapOk(mainProject, ['mode', 'schedule', '--off']);
-  rapOk(mainProject, ['mode', 'sleep']);
+  cliOk(mainProject, ['mode', 'schedule', '--off']);
+  cliOk(mainProject, ['mode', 'sleep']);
 });
 
 test.afterEach(() => {
-  rapOk(mainProject, ['mode', 'auto']);
-  rapOk(mainProject, ['mode', 'sparring']);
+  cliOk(mainProject, ['mode', 'auto']);
+  cliOk(mainProject, ['mode', 'sparring']);
 });
 
 test('an urgent question reaches the board in sleep mode with its reason', async ({ page }) => {
   const id = nextTaskId(mainProject);
-  rapOk(mainProject, ['add', 'Urgent card', '--assignee', 'ai', '--actor', 'human']);
-  rapOk(mainProject, [
+  cliOk(mainProject, ['add', 'Urgent card', '--assignee', 'ai', '--actor', 'human']);
+  cliOk(mainProject, [
     'message', 'ask', '--actor', 'ai', '--task', String(id), '--no-wait', '--kind', 'decision',
     '--questions-json', questionJson('Held question about the card?', []),
   ]);
-  rapOk(mainProject, [
+  cliOk(mainProject, [
     'message', 'ask', '--actor', 'ai', '--task', String(id), '--no-wait', '--kind', 'decision',
     '--urgent', '--reason', 'Deletes the production data for good.',
     '--questions-json', questionJson('Delete the production data?', []),

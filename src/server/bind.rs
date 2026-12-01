@@ -181,7 +181,7 @@ mod tests {
     }
 
     #[test]
-    fn the_notice_names_another_rap_server() {
+    fn the_notice_names_another_runtime_server() {
         assert_eq!(
             another_port_notice(7420, PortHolder::AgentBoard { pid: 41235 }, 52114),
             "Port 7420 is used by another Remote Agent Project server (pid 41235) with a different data folder, so this server uses port 52114."

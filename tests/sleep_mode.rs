@@ -4,7 +4,7 @@ mod connected_demo;
 
 use connected_demo::ConnectedDemo;
 
-use common::{demo_project, json_ok, rap};
+use common::{demo_project, json_ok, run_cli};
 
 const QUESTION: &str = r#"{"questions":[{"body":"Keep or delete?"}]}"#;
 
@@ -86,7 +86,7 @@ fn sleep_mode_holds_questions_and_shows_in_progress_until_sparring_returns() {
 fn the_mode_is_per_project() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
-    let (code, _, err) = rap(home.path(), &["project", "create", "Other"]);
+    let (code, _, err) = run_cli(home.path(), &["project", "create", "Other"]);
     assert_eq!(code, 0, "{err}");
     json_ok(
         home.path(),

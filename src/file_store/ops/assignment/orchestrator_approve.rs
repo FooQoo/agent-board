@@ -83,7 +83,7 @@ fn runs_board_work(shared: &std::path::Path, approval: &qa::Approval) -> Result<
             processes.push((pid, entry.clone()));
         }
     }
-    crate::rap::RapStore::open(&database)
+    crate::rap::RuntimeStore::open(&database)
         .and_then(|store| store.runs_any_work_of(&processes))
         .map_err(|error| CliError::DatabaseError {
             reason: error.to_string(),

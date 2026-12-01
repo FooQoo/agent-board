@@ -3,7 +3,7 @@
 
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId, RunReason, RunState, StateSource};
 use board_core::file_store::FileStore;
-use board_core::rap::RapStore;
+use board_core::rap::RuntimeStore;
 use chrono::{TimeZone, Utc};
 use rusqlite::Connection;
 
@@ -44,7 +44,7 @@ impl Fixture {
     /// The scheduler database next to `shared/`, with one run linked to card 1.
     fn run(&self, phase: &str) -> Connection {
         let path = self.root.path().join("agboard.db");
-        RapStore::open(&path).unwrap();
+        RuntimeStore::open(&path).unwrap();
         let conn = Connection::open(&path).unwrap();
         conn.execute(
             "INSERT INTO work_items (project_id, workspace, kind, title, rank, lane, phase)

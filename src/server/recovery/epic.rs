@@ -114,7 +114,7 @@ pub(super) fn start(
         }
         Err(StartFail::Refused(reason)) => Err(reason),
         Err(StartFail::Cli(error)) => Err(error.to_string()),
-        Err(StartFail::Rap(error)) => Err(error.to_string()),
+        Err(StartFail::Runtime(error)) => Err(error.to_string()),
     }
 }
 
@@ -160,7 +160,7 @@ pub(super) fn resume(state: &AppState, project: &ProjectId, key: i64, agent: Opt
         }
         Err(StartFail::Refused(reason)) => reason,
         Err(StartFail::Cli(error)) => error.to_string(),
-        Err(StartFail::Rap(error)) => error.to_string(),
+        Err(StartFail::Runtime(error)) => error.to_string(),
     };
     let id = epic.as_str();
     say(

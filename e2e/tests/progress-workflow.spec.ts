@@ -3,12 +3,12 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '../helpers/fixtures';
 import {
-  rapBinary,
-  rapEnv,
+  cliBinary,
+  cliEnv,
   connectFixtureAgent,
   defaultAcceptanceBody,
-  rapCatalogOk,
-  rapOk,
+  cliCatalogOk,
+  cliOk,
   makeHome,
   removeHome,
   replaceFileAtomically,
@@ -21,9 +21,9 @@ import { fillAnswer, send, openAnswer } from '../helpers/answer';
 import { closeMessages } from '../helpers/answer-flow';
 
 function run(args: string[], home: string, cwd: string, input = ''): { code: number; stdout: string; stderr: string } {
-  const result = spawnSync(rapBinary(), args, {
+  const result = spawnSync(cliBinary(), args, {
     cwd,
-    env: rapEnv(home, 'Workflow E2E'),
+    env: cliEnv(home, 'Workflow E2E'),
     encoding: 'utf8',
     input,
   });
@@ -32,7 +32,7 @@ function run(args: string[], home: string, cwd: string, input = ''): { code: num
 }
 
 function startWaiter(home: string, cwd: string, project: string, id: number): ChildProcess {
-  const child = spawn(rapBinary(), [
+  const child = spawn(cliBinary(), [
     '--project', project,
     'message', 'ask', '--actor', 'ai', '--task', String(id),
     '--questions-json', JSON.stringify({
@@ -43,7 +43,7 @@ function startWaiter(home: string, cwd: string, project: string, id: number): Ch
     }),
   ], {
     cwd,
-    env: rapEnv(home, project),
+    env: cliEnv(home, project),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   return child;
@@ -69,21 +69,21 @@ test('project setup, progress hook, indefinite question, auto-Done, and AI write
   let serve: Awaited<ReturnType<typeof startServe>> | undefined;
   let waiter: ChildProcess | undefined;
   try {
-    rapCatalogOk(['project', 'create', 'Workflow E2E', '--folder', projectFolder], home);
-    rapCatalogOk(['project', 'bind', 'Workflow E2E', '--folder', nested], home);
+    cliCatalogOk(['project', 'create', 'Workflow E2E', '--folder', projectFolder], home);
+    cliCatalogOk(['project', 'bind', 'Workflow E2E', '--folder', nested], home);
     const project = 'Workflow E2E';
-    const projectId = JSON.parse(rapCatalogOk(['project', 'ls', '--json'], home).stdout)
+    const projectId = JSON.parse(cliCatalogOk(['project', 'ls', '--json'], home).stdout)
       .projects.find((item: { name: string }) => item.name === 'Workflow E2E').id as string;
 
     const projectArgs = (args: string[]) => ['--project', project, ...args];
-    rapOk(project, ['epic', 'add', 'RELEASE', '--name', 'Release work', '--actor', 'human'], home);
-    rapOk(project, ['add', 'Publish release', '--epic', 'RELEASE', '--assignee', 'ai', '--actor', 'human', `--desc=---\nacceptance:\n  - id: AC-1\n    text: Release plan confirmed\n    done: false\n---\nPrivate task body for progress omission check.`], home);
-    rapOk(project, ['add', 'Prepare release notes', '--epic', 'RELEASE', '--assignee', 'ai', '--actor', 'human', `--desc=${defaultAcceptanceBody}Another private task body.`], home);
+    cliOk(project, ['epic', 'add', 'RELEASE', '--name', 'Release work', '--actor', 'human'], home);
+    cliOk(project, ['add', 'Publish release', '--epic', 'RELEASE', '--assignee', 'ai', '--actor', 'human', `--desc=---\nacceptance:\n  - id: AC-1\n    text: Release plan confirmed\n    done: false\n---\nPrivate task body for progress omission check.`], home);
+    cliOk(project, ['add', 'Prepare release notes', '--epic', 'RELEASE', '--assignee', 'ai', '--actor', 'human', `--desc=${defaultAcceptanceBody}Another private task body.`], home);
     connectFixtureAgent(home, project);
-    const tasks = JSON.parse(rapOk(project, ['ls', '--json'], home).stdout).tasks as Array<{ id: number; title: string }>;
+    const tasks = JSON.parse(cliOk(project, ['ls', '--json'], home).stdout).tasks as Array<{ id: number; title: string }>;
     const publish = tasks.find((task) => task.title === 'Publish release')!.id;
     const notes = tasks.find((task) => task.title === 'Prepare release notes')!.id;
-    rapOk(project, ['epic', 'edit', 'RELEASE', '--waves', `${notes}`, `${publish}`], home);
+    cliOk(project, ['epic', 'edit', 'RELEASE', '--waves', `${notes}`, `${publish}`], home);
 
     const progress = run(['progress', '--json'], home, work);
     expect(progress.code, progress.stderr).toBe(0);
@@ -110,7 +110,7 @@ test('project setup, progress hook, indefinite question, auto-Done, and AI write
       // A final result is held while a condition is open, so the condition is done before it is recorded.
       .replace('done: false', 'done: true');
     replaceFileAtomically(taskFile, taskWithAcceptance);
-    rapOk(project, ['mv', String(publish), 'doing', '--actor', 'ai', '--reason', 'Preparing release'], home);
+    cliOk(project, ['mv', String(publish), 'doing', '--actor', 'ai', '--reason', 'Preparing release'], home);
     serve = await startServe(home);
     waiter = startWaiter(home, work, project, publish);
     const waitResult = waiterResult(waiter);
@@ -119,14 +119,14 @@ test('project setup, progress hook, indefinite question, auto-Done, and AI write
         const result = await waitResult;
         throw new Error(`wait command exited ${result.code}: ${result.stderr}${result.stdout}`);
       }
-      return JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task.awaitingAnswer;
+      return JSON.parse(cliOk(project, ['show', String(publish), '--json'], home).stdout).task.awaitingAnswer;
     }).toBe(true);
 
     // A card with every condition done is not moved to Done while it waits for a human answer.
     expect((await page.request.post(new URL('/api/notify', serve.url).toString())).status()).toBe(204);
-    expect(JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task.acceptance)
+    expect(JSON.parse(cliOk(project, ['show', String(publish), '--json'], home).stdout).task.acceptance)
       .toEqual([{ id: 'AC-1', text: 'Release plan confirmed', done: true }]);
-    expect(JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task)
+    expect(JSON.parse(cliOk(project, ['show', String(publish), '--json'], home).stdout).task)
       .toMatchObject({ taskStatus: 'doing', awaitingAnswer: true });
 
     await page.goto(`${serve.url}?project=${projectId}`);
@@ -147,17 +147,17 @@ test('project setup, progress hook, indefinite question, auto-Done, and AI write
     expect(completed.code, completed.stderr).toBe(0);
     expect(completed.stdout).toContain('Choose Plan A and publish after review.');
     // The card completes only once its final result is recorded and every planned result is delivered.
-    rapOk(project, ['result', 'add', String(publish), '--final', '--summary', 'The release plan is confirmed.', '--actor', 'ai'], home);
-    await expect.poll(() => JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task.taskStatus)
+    cliOk(project, ['result', 'add', String(publish), '--final', '--summary', 'The release plan is confirmed.', '--actor', 'ai'], home);
+    await expect.poll(() => JSON.parse(cliOk(project, ['show', String(publish), '--json'], home).stdout).task.taskStatus)
       .toBe('done');
-    const shown = JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task;
+    const shown = JSON.parse(cliOk(project, ['show', String(publish), '--json'], home).stdout).task;
     expect(shown).toMatchObject({ taskStatus: 'done', agentStatus: 'idle', pendingRequestId: null });
     expect(shown.acceptance).toEqual([{ id: 'AC-1', text: 'Release plan confirmed', done: true }]);
 
     const rejected = run(projectArgs(['edit', String(publish), '--title', 'AI changed Done']), home, work);
     expect(rejected.code).not.toBe(0);
     expect(rejected.stderr).toContain(`task #${publish} is done and read-only for agents`);
-    expect(JSON.parse(rapOk(project, ['show', String(publish), '--json'], home).stdout).task.title)
+    expect(JSON.parse(cliOk(project, ['show', String(publish), '--json'], home).stdout).task.title)
       .toBe('Publish release');
   } finally {
     if (waiter && waiter.exitCode === null && waiter.signalCode === null) waiter.kill('SIGTERM');

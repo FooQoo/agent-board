@@ -4,7 +4,7 @@ use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use super::setup::is_seed_path;
-use crate::rap::{RapError, RapStore};
+use crate::rap::{RuntimeError, RuntimeStore};
 
 /// The setup command's default time limit.
 pub const DEFAULT_SETUP_SECONDS: i64 = 600;
@@ -33,9 +33,9 @@ impl Default for ProjectWorktreeSettings {
     }
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// The worktree limit a person set; `None`, the default, means no limit.
-    pub fn worktree_limit(&self) -> Result<Option<i64>, RapError> {
+    pub fn worktree_limit(&self) -> Result<Option<i64>, RuntimeError> {
         self.read(|conn| {
             Ok(conn.query_row(
                 "SELECT max_worktrees FROM board_worktree_settings WHERE id = 1",
@@ -46,9 +46,9 @@ impl RapStore {
     }
 
     /// Sets the worktree limit; `None` removes it.
-    pub fn set_worktree_limit(&self, limit: Option<i64>) -> Result<(), RapError> {
+    pub fn set_worktree_limit(&self, limit: Option<i64>) -> Result<(), RuntimeError> {
         if limit.is_some_and(|n| n < 1) {
-            return Err(RapError::InvalidInput(
+            return Err(RuntimeError::InvalidInput(
                 "the worktree limit must be positive",
             ));
         }
@@ -63,7 +63,11 @@ impl RapStore {
 
     /// How many worktrees count against the limit, except the one of one card: those on disk or
     /// being made. A removal that is under way or done counts for none (see `removal`).
-    pub fn worktrees_in_use_except(&self, project_id: &str, task_id: i64) -> Result<i64, RapError> {
+    pub fn worktrees_in_use_except(
+        &self,
+        project_id: &str,
+        task_id: i64,
+    ) -> Result<i64, RuntimeError> {
         self.read(|conn| {
             Ok(conn.query_row(
                 "SELECT COUNT(*) FROM board_worktrees
@@ -79,7 +83,7 @@ impl RapStore {
     pub fn worktree_project_settings(
         &self,
         project_id: &str,
-    ) -> Result<ProjectWorktreeSettings, RapError> {
+    ) -> Result<ProjectWorktreeSettings, RuntimeError> {
         self.read(|conn| {
             let row = conn
                 .query_row(
@@ -110,14 +114,14 @@ impl RapStore {
         &self,
         project_id: &str,
         settings: &ProjectWorktreeSettings,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         if settings.setup_timeout_seconds < 1 {
-            return Err(RapError::InvalidInput(
+            return Err(RuntimeError::InvalidInput(
                 "the setup time limit must be positive",
             ));
         }
         if settings.setup_command.len() > 4000 {
-            return Err(RapError::InvalidInput("the setup command is too long"));
+            return Err(RuntimeError::InvalidInput("the setup command is too long"));
         }
         if !settings
             .seed_paths
@@ -125,7 +129,7 @@ impl RapStore {
             .flatten()
             .all(|p| is_seed_path(p))
         {
-            return Err(RapError::InvalidInput(
+            return Err(RuntimeError::InvalidInput(
                 "a seed folder must be a relative path inside the project",
             ));
         }
@@ -158,7 +162,7 @@ impl RapStore {
         task_id: i64,
         exit: Option<i32>,
         log: &str,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "UPDATE board_worktrees SET setup_exit = ?3, setup_log = ?4

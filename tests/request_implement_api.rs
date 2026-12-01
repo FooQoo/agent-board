@@ -76,7 +76,7 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
              echo '{{\"type\":\"result\",\"subtype\":\"success\"}}'\n",
             out = out.display(),
             home = home.display(),
-            rap = env!("CARGO_BIN_EXE_agboard"),
+            run_cli = env!("CARGO_BIN_EXE_agboard"),
         ),
     )
     .unwrap();

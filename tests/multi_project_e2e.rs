@@ -56,7 +56,7 @@ fn run(home: &Path, project: Option<&str>, args: &[&str]) -> Output {
         .unwrap()
 }
 
-fn rap(home: &Path, project: &str, args: &[&str]) -> Output {
+fn run_cli(home: &Path, project: &str, args: &[&str]) -> Output {
     run(home, Some(project), args)
 }
 
@@ -105,7 +105,7 @@ fn import_fixture(home: &Path, project: &str, file: &str) {
     for task in backup["tasks"].as_array().unwrap() {
         let body = valid_body(task["description"].as_str().unwrap());
         let assignee = task["assignee"].as_str().unwrap();
-        ok(&rap(
+        ok(&run_cli(
             home,
             project,
             &[
@@ -122,7 +122,7 @@ fn import_fixture(home: &Path, project: &str, file: &str) {
         let id = task["id"].as_i64().unwrap().to_string();
         let lane = task["taskStatus"].as_str().unwrap();
         if lane != "todo" {
-            ok(&rap(
+            ok(&run_cli(
                 home,
                 project,
                 &["mv", &id, lane, "--actor", "human", "--reason", "fixture"],
@@ -150,7 +150,7 @@ fn import_fixture(home: &Path, project: &str, file: &str) {
             } else {
                 vec!["state", &id, state, "--actor", "ai", "--reason", reason]
             };
-            ok(&rap(home, project, &args));
+            ok(&run_cli(home, project, &args));
         }
     }
 }
@@ -183,7 +183,7 @@ fn pending_request(home: &Path, project: &str, id: i64) -> String {
 }
 
 fn snapshot(home: &Path, project: &str) -> Value {
-    stdout_json(&rap(home, project, &["snapshot", "--json"]))
+    stdout_json(&run_cli(home, project, &["snapshot", "--json"]))
 }
 
 /// The snapshot without the time it was fetched, for comparing contents.
@@ -524,7 +524,7 @@ fn a_new_data_area_starts_with_no_projects_and_projects_are_managed_by_name() {
         2,
     );
     assert_error(
-        &rap(
+        &run_cli(
             home.path(),
             "Beta",
             &["--json", "project", "rename", "Alpha"],
@@ -536,10 +536,14 @@ fn a_new_data_area_starts_with_no_projects_and_projects_are_managed_by_name() {
 
     // A rename keeps the ID; the old name no longer finds the project.
     let beta_id = project_id(home.path(), "Beta");
-    ok(&rap(home.path(), "Beta", &["project", "rename", "Gamma"]));
+    ok(&run_cli(
+        home.path(),
+        "Beta",
+        &["project", "rename", "Gamma"],
+    ));
     assert_eq!(project_id(home.path(), "Gamma"), beta_id);
     assert_error(
-        &rap(home.path(), "Beta", &["--json", "snapshot"]),
+        &run_cli(home.path(), "Beta", &["--json", "snapshot"]),
         "project_not_found",
         4,
     );
@@ -598,23 +602,23 @@ fn every_command_that_works_on_a_project_refuses_to_guess_one() {
     }
     // The commands that are for the whole data area do not take a project.
     assert_error(
-        &rap(home.path(), "Alpha", &["--json", "project", "ls"]),
+        &run_cli(home.path(), "Alpha", &["--json", "project", "ls"]),
         "invalid_argument",
         2,
     );
     assert_error(
-        &rap(home.path(), "Alpha", &["--json", "project", "create", "Z"]),
+        &run_cli(home.path(), "Alpha", &["--json", "project", "create", "Z"]),
         "invalid_argument",
         2,
     );
     assert_error(
-        &rap(home.path(), "Alpha", &["--json", "serve", "--port", "0"]),
+        &run_cli(home.path(), "Alpha", &["--json", "serve", "--port", "0"]),
         "invalid_argument",
         2,
     );
     // An unknown name is not found either.
     assert_error(
-        &rap(home.path(), "Nope", &["--json", "snapshot"]),
+        &run_cli(home.path(), "Nope", &["--json", "snapshot"]),
         "project_not_found",
         4,
     );
@@ -653,7 +657,7 @@ fn the_server_writes_only_where_the_url_points_and_tells_browsers_what_changed()
 
     // The browser's connection hears about changes by the CLI, in either project.
     let mut events = server.events();
-    ok(&rap(
+    ok(&run_cli(
         home.path(),
         "Beta",
         &["edit", "1", "--title", "Beta: renamed task"],
@@ -714,7 +718,7 @@ fn the_server_writes_only_where_the_url_points_and_tells_browsers_what_changed()
     );
 
     // A renamed project keeps its ID, so a page that holds the ID keeps working.
-    ok(&rap(
+    ok(&run_cli(
         home.path(),
         "Alpha",
         &["project", "rename", "Alpha Renamed"],
@@ -799,12 +803,12 @@ fn the_hook_follows_one_project_from_a_web_answer_to_the_resumed_agent() {
     assert!(!hook(home.path(), "Beta", "claude").contains("Alpha"));
 
     // A change to Beta does not touch Alpha; the person's answer in the web does.
-    ok(&rap(
+    ok(&run_cli(
         home.path(),
         "Beta",
         &["edit", "1", "--title", "Beta changes meanwhile"],
     ));
-    ok(&rap(
+    ok(&run_cli(
         home.path(),
         "Beta",
         &[
@@ -841,7 +845,7 @@ fn the_hook_follows_one_project_from_a_web_answer_to_the_resumed_agent() {
     assert!(!received.to_string().contains("Beta"));
 
     // The agent resumes from the answer it was given, and the next hook shows active metadata only.
-    ok(&rap(
+    ok(&run_cli(
         home.path(),
         "Alpha",
         &[

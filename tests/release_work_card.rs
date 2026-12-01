@@ -11,7 +11,7 @@ use board_core::file_store::frontmatter::AcceptanceItem;
 use board_core::file_store::history_language::HistoryLanguage;
 use board_core::file_store::{FileStore, TaskTextParts};
 use chrono::{DateTime, TimeZone, Utc};
-use common::{Running, rap};
+use common::{Running, run_cli};
 
 fn at(day: u32) -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 10, day, 3, 0, 0).unwrap()
@@ -260,7 +260,7 @@ fn cli(home: &std::path::Path, args: &[&str]) -> serde_json::Value {
 fn ac2_the_cli_advances_the_release_version_when_the_card_is_done() {
     let home = tempfile::tempdir().unwrap();
     let h = home.path();
-    let (code, _, err) = rap(h, &["project", "create", "Demo"]);
+    let (code, _, err) = run_cli(h, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
     let added = cli(h, &["version", "add", "v1.8.0"]);
     assert_eq!(added["versions"][0], "v1.8.0");
@@ -301,7 +301,7 @@ fn ac2_the_cli_advances_the_release_version_when_the_card_is_done() {
 fn ac2_the_web_move_advances_the_release_version_when_the_card_is_done() {
     let home = tempfile::tempdir().unwrap();
     let h = home.path();
-    let (code, _, err) = rap(h, &["project", "create", "Demo"]);
+    let (code, _, err) = run_cli(h, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
     cli(h, &["version", "add", "v1.8.0"]);
     cli(h, &["version", "add", "v1.9.0"]);

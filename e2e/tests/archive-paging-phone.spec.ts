@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
-import { rap, rapCatalogOk, projectId, skipGuide, taskBody } from '../helpers/rap';
+import { cli, cliCatalogOk, projectId, skipGuide, taskBody } from '../helpers/rap';
 import { stubArchivePages } from '../helpers/archive-pages';
 import { startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
 
@@ -18,8 +18,8 @@ test.beforeAll(async () => {
   test.setTimeout(120_000);
   home = mkdtempSync(path.join(os.tmpdir(), 'remote-agent-project-archive-pages-'));
   skipGuide(home);
-  rapCatalogOk(['project', 'create', 'Pages'], home);
-  const added = rap('Pages', ['add', 'Template task', `--desc=${taskBody('Template.')}`, '--assignee', 'ai', '--actor', 'human'], home);
+  cliCatalogOk(['project', 'create', 'Pages'], home);
+  const added = cli('Pages', ['add', 'Template task', `--desc=${taskBody('Template.')}`, '--assignee', 'ai', '--actor', 'human'], home);
   if (added.code !== 0) throw new Error(added.stderr);
   entrance = await startPhoneEntrance(home);
 });

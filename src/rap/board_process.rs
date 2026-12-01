@@ -2,16 +2,16 @@
 
 use rusqlite::params;
 
-use super::{RapError, RapStore};
+use super::{RuntimeError, RuntimeStore};
 
-impl RapStore {
+impl RuntimeStore {
     /// Whether one of `processes` (a process id and its fingerprint) is the provider process of
     /// a work item the board has not released. A session the board started has such a process
     /// among its ancestors; a chat the user opened by hand never does. Every process of the
     /// chain is checked, not only the chat itself. Work recorded with the fingerprint
     /// `<pid>:unknown` (the board could not inspect the process when it started it) is matched
     /// by its process id alone, since the process is known to be alive.
-    pub fn runs_any_work_of(&self, processes: &[(u32, String)]) -> Result<bool, RapError> {
+    pub fn runs_any_work_of(&self, processes: &[(u32, String)]) -> Result<bool, RuntimeError> {
         self.read(|conn| {
             let mut statement = conn.prepare(
                 "SELECT 1 FROM scheduler_dispatches

@@ -12,7 +12,7 @@ use axum::extract::{Path as AxumPath, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
-use super::rap::{now_secs, rap_error};
+use super::rap::{now_secs, runtime_error};
 use super::rap_bridge::{RunBlock, provider_for_tool, run_blocker};
 use super::request_plan_detail::Baseline;
 use super::run_brief::plan_brief;
@@ -23,7 +23,7 @@ use crate::file_store::{FileStore, PlanningAgent};
 use crate::rap::scheduler::Provider;
 use crate::rap::{NewWork, WorkKind};
 use crate::server::AppState;
-use crate::server::response::rap_error_response;
+use crate::server::response::runtime_error_response;
 use crate::server::store::{parse_project_id, refresh_index, with_files};
 
 fn conflict(reason: &str) -> Response {
@@ -84,7 +84,7 @@ pub(crate) async fn plan_agent(
         Err(crate::error::CliError::NoAgentForRole { .. }) => Err(conflict(
             "No agent has the planning role; give an agent the planning role in settings, then send the request again.",
         )),
-        Err(error) => Err(rap_error_response(&error)),
+        Err(error) => Err(runtime_error_response(&error)),
     }
 }
 
@@ -96,7 +96,7 @@ pub(super) async fn plan_request(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(project) => project,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     start_existing_plan(&state, &project, &id).await
 }
@@ -109,7 +109,7 @@ async fn start_existing_plan(state: &AppState, project: &ProjectId, id: &str) ->
     let request = match with_files(state, move |store| store.message(&pid, &rid)).await {
         Ok(MessageView::Request(request)) => request,
         Ok(MessageView::Question(_)) => return conflict("Only a request can be planned."),
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     if request.target_task_id.is_some() {
         return conflict("A request for a card is a note for it and starts no plan.");
@@ -145,8 +145,8 @@ pub(crate) fn start_request_plan(
     implement: bool,
 ) -> Result<(i64, RequestView), Box<Response>> {
     let files = FileStore::open(&state.shared);
-    let (name, workspace) =
-        resolve_project(&files, project).map_err(|error| Box::new(rap_error_response(&error)))?;
+    let (name, workspace) = resolve_project(&files, project)
+        .map_err(|error| Box::new(runtime_error_response(&error)))?;
     let _guard = PLAN_START_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     match state
         .rap
@@ -155,7 +155,7 @@ pub(crate) fn start_request_plan(
     {
         Ok(Some(_)) => return Err(Box::new(conflict("This request already started a plan."))),
         Ok(None) => {}
-        Err(error) => return Err(Box::new(rap_error(error))),
+        Err(error) => return Err(Box::new(runtime_error(error))),
     }
     if let Some(RunBlock::Refused(reason)) =
         run_blocker(state, &workspace, agent.1, (project, &agent.0), now_secs())
@@ -200,9 +200,10 @@ fn begin(
             title: &title,
             rank: 0,
         })
-        .map_err(|e| Box::new(rap_error(e)))?;
+        .map_err(|e| Box::new(runtime_error(e)))?;
     let brief = plan_brief(name, &request.id, &request.body, implement);
-    let baseline = Baseline::of(files, project).map_err(|e| Box::new(rap_error_response(&e)))?;
+    let baseline =
+        Baseline::of(files, project).map_err(|e| Box::new(runtime_error_response(&e)))?;
     state
         .rap
         .store
@@ -213,23 +214,23 @@ fn begin(
             &brief,
             &baseline.encode(),
         )
-        .map_err(|e| Box::new(rap_error(e)))?;
+        .map_err(|e| Box::new(runtime_error(e)))?;
     if implement {
         state
             .rap
             .store
             .mark_request_implement(item.id)
-            .map_err(|e| Box::new(rap_error(e)))?;
+            .map_err(|e| Box::new(runtime_error(e)))?;
     }
     let accepted = files
         .accept_request_for_plan(project, &request.id, Actor::Ai, crate::clock::now())
-        .map_err(|error| Box::new(rap_error_response(&error)))?;
+        .map_err(|error| Box::new(runtime_error_response(&error)))?;
     // Only make the work claimable after its request is accepted.
     state
         .rap
         .scheduler
         .configure_agent_work(item.id, agent.1, true, Some(agent.0))
-        .map_err(|e| Box::new(rap_error(e)))?;
+        .map_err(|e| Box::new(runtime_error(e)))?;
     state.rap.enqueue_manual_run(item.id);
     state
         .rap

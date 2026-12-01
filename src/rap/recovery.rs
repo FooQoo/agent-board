@@ -4,7 +4,7 @@
 
 use rusqlite::{OptionalExtension, params};
 
-use super::{RapError, RapStore, RunOwner};
+use super::{RunOwner, RuntimeError, RuntimeStore};
 
 /// What the ledger holds for one kind of stop of an owner.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,13 +21,13 @@ pub struct RecoveryRow {
     pub question_id: String,
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// The ledger rows of an owner.
     pub fn recovery_rows(
         &self,
         project_id: &str,
         owner: &RunOwner,
-    ) -> Result<Vec<RecoveryRow>, RapError> {
+    ) -> Result<Vec<RecoveryRow>, RuntimeError> {
         self.read(|conn| {
             let mut statement = conn.prepare(
                 "SELECT kind, attempts, first_at, last_at, progress, left_agents, question_id
@@ -62,7 +62,7 @@ impl RapStore {
         now: i64,
         progress: i64,
         left: Option<&str>,
-    ) -> Result<u32, RapError> {
+    ) -> Result<u32, RuntimeError> {
         self.write(|tx| {
             Ok(tx.query_row(
                 "INSERT INTO board_recovery
@@ -85,7 +85,7 @@ impl RapStore {
         project_id: &str,
         owner: &RunOwner,
         question_id: &str,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "UPDATE board_recovery SET question_id = ?3
@@ -101,7 +101,7 @@ impl RapStore {
         &self,
         project_id: &str,
         question_id: &str,
-    ) -> Result<Option<RunOwner>, RapError> {
+    ) -> Result<Option<RunOwner>, RuntimeError> {
         self.read(|conn| {
             let key: Option<String> = conn
                 .query_row(
@@ -119,7 +119,7 @@ impl RapStore {
     /// it over. The hard cap (`cap`) and the question the board raised (`raised`) stay: the
     /// first bounds the recoveries whatever the progress, the second is how the answer finds its
     /// owner (see `clear_raised`).
-    pub fn clear_recovery(&self, project_id: &str, owner: &RunOwner) -> Result<(), RapError> {
+    pub fn clear_recovery(&self, project_id: &str, owner: &RunOwner) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "DELETE FROM board_recovery WHERE project_id = ?1 AND owner = ?2
@@ -132,7 +132,7 @@ impl RapStore {
 
     /// Forgets the question the board raised for the owner: it was answered, withdrawn, or
     /// taken over.
-    pub fn clear_raised(&self, project_id: &str, owner: &RunOwner) -> Result<(), RapError> {
+    pub fn clear_raised(&self, project_id: &str, owner: &RunOwner) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "DELETE FROM board_recovery WHERE project_id = ?1 AND owner = ?2
@@ -146,7 +146,7 @@ impl RapStore {
     /// Drops the attempt rows whose last attempt is before `before`; returns how many. The row
     /// of a raised question is kept for as long as the question is open (a question held in sleep
     /// mode is answered hours later), and the cap row ages by its own window.
-    pub fn expire_recovery(&self, before: i64) -> Result<usize, RapError> {
+    pub fn expire_recovery(&self, before: i64) -> Result<usize, RuntimeError> {
         self.write(|tx| {
             Ok(tx.execute(
                 "DELETE FROM board_recovery WHERE last_at < ?1 AND kind NOT IN ('cap', 'raised')",
@@ -164,7 +164,7 @@ impl RapStore {
         owner: &RunOwner,
         now: i64,
         window: i64,
-    ) -> Result<u32, RapError> {
+    ) -> Result<u32, RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "DELETE FROM board_recovery WHERE project_id = ?1 AND owner = ?2
@@ -191,7 +191,7 @@ impl RapStore {
         owner: &RunOwner,
         now: i64,
         window: i64,
-    ) -> Result<u32, RapError> {
+    ) -> Result<u32, RuntimeError> {
         self.read(|conn| {
             Ok(conn
                 .query_row(
@@ -210,9 +210,9 @@ impl RapStore {
 mod tests {
     use super::*;
 
-    fn store() -> (tempfile::TempDir, RapStore) {
+    fn store() -> (tempfile::TempDir, RuntimeStore) {
         let dir = tempfile::tempdir().unwrap();
-        let store = RapStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
         (dir, store)
     }
 

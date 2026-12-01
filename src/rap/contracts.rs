@@ -2,7 +2,7 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    BoardLane, ContractId, DocumentHash, RapError, RapStore, RevisionId, WorkId, WorkPhase,
+    BoardLane, ContractId, DocumentHash, RevisionId, RuntimeError, RuntimeStore, WorkId, WorkPhase,
     fetch_work,
 };
 
@@ -54,21 +54,23 @@ pub struct ExecutionContract {
     pub authorized_at: i64,
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// Stores an immutable plan revision and makes it the current revision awaiting approval.
     pub fn record_plan_revision(
         &self,
         work: WorkId,
         summary: &str,
         plan_bytes: &[u8],
-    ) -> Result<PlanRevision, RapError> {
+    ) -> Result<PlanRevision, RuntimeError> {
         if summary.trim().is_empty() {
-            return Err(RapError::InvalidInput("plan revision summary is required"));
+            return Err(RuntimeError::InvalidInput(
+                "plan revision summary is required",
+            ));
         }
         self.write(|tx| {
             let item = fetch_work(tx, work)?;
             if matches!(item.lane, BoardLane::Done | BoardLane::Canceled) {
-                return Err(RapError::Conflict("recording a plan for finished work"));
+                return Err(RuntimeError::Conflict("recording a plan for finished work"));
             }
             let hash = self.persist_document(tx, work, plan_bytes)?;
             let next_number: i64 = tx.query_row(
@@ -112,17 +114,17 @@ impl RapStore {
         revision: RevisionId,
         authorized_by: &str,
         now: i64,
-    ) -> Result<ExecutionContract, RapError> {
+    ) -> Result<ExecutionContract, RuntimeError> {
         if authorized_by.trim().is_empty() {
-            return Err(RapError::InvalidInput("approver identity is required"));
+            return Err(RuntimeError::InvalidInput("approver identity is required"));
         }
         self.write(|tx| {
             let item = fetch_work(tx, work)?;
             if matches!(item.lane, BoardLane::Done | BoardLane::Canceled) {
-                return Err(RapError::Conflict("approving finished work"));
+                return Err(RuntimeError::Conflict("approving finished work"));
             }
             if item.current_revision_id != Some(revision) {
-                return Err(RapError::Conflict(
+                return Err(RuntimeError::Conflict(
                     "only the current plan revision can be approved",
                 ));
             }
@@ -133,7 +135,7 @@ impl RapStore {
                     |row| row.get(0),
                 )
                 .optional()?
-                .ok_or(RapError::NotFound("plan revision"))?;
+                .ok_or(RuntimeError::NotFound("plan revision"))?;
             self.verify_work_documents_in(tx, work)?;
             let id: i64 = tx.query_row(
                 "INSERT INTO execution_contracts
@@ -170,14 +172,14 @@ impl RapStore {
         brief_bytes: &[u8],
         authorized_by: &str,
         now: i64,
-    ) -> Result<ExecutionContract, RapError> {
+    ) -> Result<ExecutionContract, RuntimeError> {
         if authorized_by.trim().is_empty() {
-            return Err(RapError::InvalidInput("approver identity is required"));
+            return Err(RuntimeError::InvalidInput("approver identity is required"));
         }
         self.write(|tx| {
             let item = fetch_work(tx, work)?;
             if matches!(item.lane, BoardLane::Done | BoardLane::Canceled) {
-                return Err(RapError::Conflict("authorizing finished work"));
+                return Err(RuntimeError::Conflict("authorizing finished work"));
             }
             let hash = self.persist_document(tx, work, brief_bytes)?;
             self.verify_work_documents_in(tx, work)?;
@@ -209,7 +211,10 @@ impl RapStore {
         })
     }
 
-    pub fn current_contract(&self, work: WorkId) -> Result<Option<ExecutionContract>, RapError> {
+    pub fn current_contract(
+        &self,
+        work: WorkId,
+    ) -> Result<Option<ExecutionContract>, RuntimeError> {
         self.read(|connection| {
             let item = fetch_work(connection, work)?;
             match item.current_contract_id {
@@ -223,7 +228,7 @@ impl RapStore {
 pub(crate) fn fetch_contract(
     connection: &Connection,
     id: ContractId,
-) -> Result<ExecutionContract, RapError> {
+) -> Result<ExecutionContract, RuntimeError> {
     connection
         .query_row(
             "SELECT id, work_id, kind, revision_id, document_hash, authorized_by, authorized_at
@@ -232,7 +237,7 @@ pub(crate) fn fetch_contract(
             read_contract,
         )
         .optional()?
-        .ok_or(RapError::NotFound("execution contract"))
+        .ok_or(RuntimeError::NotFound("execution contract"))
 }
 
 fn read_contract(row: &Row<'_>) -> rusqlite::Result<ExecutionContract> {
@@ -261,7 +266,7 @@ mod tests {
     use super::*;
     use crate::rap::{NewWork, WorkKind};
 
-    fn create_task(store: &RapStore, root: &std::path::Path, title: &str) -> WorkId {
+    fn create_task(store: &RuntimeStore, root: &std::path::Path, title: &str) -> WorkId {
         store
             .create_work(NewWork {
                 project_id: "demo",
@@ -279,7 +284,7 @@ mod tests {
     fn approves_current_revision_rejects_stale_and_forbids_overwrites() {
         let root = tempfile::tempdir().unwrap();
         let db = root.path().join(crate::brand::DB_FILE);
-        let store = RapStore::open(&db).unwrap();
+        let store = RuntimeStore::open(&db).unwrap();
         let work = create_task(&store, root.path(), "Ship RAP");
 
         let rev1 = store
@@ -294,7 +299,7 @@ mod tests {
         // Stale revision approval is rejected.
         assert!(matches!(
             store.approve_plan_revision(work, rev1.id, "human", 100),
-            Err(RapError::Conflict(_))
+            Err(RuntimeError::Conflict(_))
         ));
 
         // Current revision approval freezes an immutable contract.
@@ -317,7 +322,7 @@ mod tests {
             )?;
             Ok(())
         });
-        assert!(matches!(update_rev, Err(RapError::Database(_))));
+        assert!(matches!(update_rev, Err(RuntimeError::Database(_))));
         let update_contract = store.write(|tx| {
             tx.execute(
                 "UPDATE execution_contracts SET authorized_by = 'other' WHERE id = ?1",
@@ -325,14 +330,14 @@ mod tests {
             )?;
             Ok(())
         });
-        assert!(matches!(update_contract, Err(RapError::Database(_))));
+        assert!(matches!(update_contract, Err(RuntimeError::Database(_))));
     }
 
     #[test]
     fn direct_execution_authorizes_without_plan_and_checks_integrity() {
         let root = tempfile::tempdir().unwrap();
         let db = root.path().join(crate::brand::DB_FILE);
-        let store = RapStore::open(&db).unwrap();
+        let store = RuntimeStore::open(&db).unwrap();
         let work = create_task(&store, root.path(), "Quick fix");
 
         let contract = store
@@ -356,7 +361,7 @@ mod tests {
         let rev = store.record_plan_revision(work, "v1", b"# Replan").unwrap();
         assert!(matches!(
             store.approve_plan_revision(work, rev.id, "human", 201),
-            Err(RapError::DocumentIntegrity(_))
+            Err(RuntimeError::DocumentIntegrity(_))
         ));
     }
 }

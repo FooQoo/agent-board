@@ -280,7 +280,7 @@ fn a_claimed_name_a_made_up_secret_and_a_human_claim_grant_nothing() {
     ));
     // A secret nobody issued is not a connection, whatever the session says it is.
     assert!(matches!(
-        fx.run(id, "rapc_0000", t0()),
+        fx.run(id, "conn_0000", t0()),
         Err(CliError::NotConnected)
     ));
     assert!(matches!(fx.run(id, "", t0()), Err(CliError::NotConnected)));

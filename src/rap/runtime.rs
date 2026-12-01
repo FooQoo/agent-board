@@ -7,10 +7,10 @@ use tokio::sync::{Notify, broadcast};
 
 use super::scheduler::{LiveHub, SchedulerStore};
 use super::worktree::WorktreeManager;
-use super::{RapError, RapStore, WorkId};
+use super::{RuntimeError, RuntimeStore, WorkId};
 
 #[derive(Debug, Clone, Serialize)]
-pub struct RapEvent {
+pub struct RuntimeEvent {
     pub kind: &'static str,
     pub work_id: Option<WorkId>,
     pub version: Option<i64>,
@@ -18,29 +18,29 @@ pub struct RapEvent {
 
 /// Shared runtime surface for CLI and HTTP handlers: commits to SQLite first,
 /// then broadcasts a post-commit event to SSE subscribers and wakes the RAP worker.
-pub struct RapRuntime {
-    pub store: RapStore,
+pub struct RuntimeHost {
+    pub store: RuntimeStore,
     pub scheduler: SchedulerStore,
     /// The Claude Code sessions that take messages while they run.
     pub live: LiveHub,
     /// The git worktrees cards run in, under the data area beside the database.
     pub worktrees: WorktreeManager,
-    events: broadcast::Sender<RapEvent>,
+    events: broadcast::Sender<RuntimeEvent>,
     wake: Arc<Notify>,
     swept: Notify,
     manual_runs: Mutex<VecDeque<WorkId>>,
 }
 
-impl RapRuntime {
-    pub fn open(database: &Path, shared: &Path) -> Result<Arc<Self>, RapError> {
-        let store = RapStore::open(database)?;
+impl RuntimeHost {
+    pub fn open(database: &Path, shared: &Path) -> Result<Arc<Self>, RuntimeError> {
+        let store = RuntimeStore::open(database)?;
         let scheduler = SchedulerStore::with_board(store.clone(), shared);
         let data_dir = database
             .parent()
             .filter(|dir| !dir.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
         let worktrees = WorktreeManager::new(store.clone(), data_dir)
-            .map_err(|e| RapError::Io(std::io::Error::other(e.to_string())))?;
+            .map_err(|e| RuntimeError::Io(std::io::Error::other(e.to_string())))?;
         let (events, _) = broadcast::channel(128);
         Ok(Arc::new(Self {
             store,
@@ -54,12 +54,12 @@ impl RapRuntime {
         }))
     }
 
-    pub fn subscribe(&self) -> broadcast::Receiver<RapEvent> {
+    pub fn subscribe(&self) -> broadcast::Receiver<RuntimeEvent> {
         self.events.subscribe()
     }
 
     pub fn notify(&self, kind: &'static str, work_id: Option<WorkId>, version: Option<i64>) {
-        let _ = self.events.send(RapEvent {
+        let _ = self.events.send(RuntimeEvent {
             kind,
             work_id,
             version,

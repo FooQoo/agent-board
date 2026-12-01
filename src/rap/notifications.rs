@@ -1,7 +1,7 @@
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
 
-use super::{NotificationId, RapError, RapStore, WorkId, fetch_work};
+use super::{NotificationId, RuntimeError, RuntimeStore, WorkId, fetch_work};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -86,7 +86,7 @@ pub struct NewNotification<'a> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct RapNotification {
+pub struct RuntimeNotification {
     pub id: NotificationId,
     pub work_id: WorkId,
     pub kind: NotificationKind,
@@ -107,18 +107,18 @@ pub struct DispatchSummary {
     pub failed: usize,
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// Queues a post-commit notification pointing at a specific question, result, or recovery route.
     /// Non-safety notifications created during Sleep are batched rather than sent immediately.
     pub fn enqueue_notification(
         &self,
         input: NewNotification<'_>,
-    ) -> Result<RapNotification, RapError> {
+    ) -> Result<RuntimeNotification, RuntimeError> {
         if input.target_route.trim().is_empty()
             || input.title.trim().is_empty()
             || input.body.trim().is_empty()
         {
-            return Err(RapError::InvalidInput(
+            return Err(RuntimeError::InvalidInput(
                 "notification route, title, and body are required",
             ));
         }
@@ -159,8 +159,8 @@ impl RapStore {
     pub fn dispatch_pending_notifications(
         &self,
         now: i64,
-        sender: &dyn Fn(&RapNotification) -> Result<(), String>,
-    ) -> Result<DispatchSummary, RapError> {
+        sender: &dyn Fn(&RuntimeNotification) -> Result<(), String>,
+    ) -> Result<DispatchSummary, RuntimeError> {
         let pending = self.read(|connection| {
             let mut stmt = connection.prepare(
                 "SELECT id, work_id, kind, target_route, title, body, safety_critical,
@@ -205,7 +205,7 @@ impl RapStore {
     }
 
     /// Releases notifications batched during Sleep so they can be summarized or sent on wake.
-    pub fn flush_sleep_notifications(&self) -> Result<Vec<RapNotification>, RapError> {
+    pub fn flush_sleep_notifications(&self) -> Result<Vec<RuntimeNotification>, RuntimeError> {
         self.write(|tx| {
             let batched = {
                 let mut stmt = tx.prepare(
@@ -224,7 +224,7 @@ impl RapStore {
         })
     }
 
-    pub fn notification(&self, id: NotificationId) -> Result<RapNotification, RapError> {
+    pub fn notification(&self, id: NotificationId) -> Result<RuntimeNotification, RuntimeError> {
         self.read(|connection| fetch_notification(connection, id))
     }
 }
@@ -232,7 +232,7 @@ impl RapStore {
 fn fetch_notification(
     connection: &Connection,
     id: NotificationId,
-) -> Result<RapNotification, RapError> {
+) -> Result<RuntimeNotification, RuntimeError> {
     connection
         .query_row(
             "SELECT id, work_id, kind, target_route, title, body, safety_critical,
@@ -242,13 +242,13 @@ fn fetch_notification(
             read_notification,
         )
         .optional()?
-        .ok_or(RapError::NotFound("notification"))
+        .ok_or(RuntimeError::NotFound("notification"))
 }
 
-fn read_notification(row: &Row<'_>) -> rusqlite::Result<RapNotification> {
+fn read_notification(row: &Row<'_>) -> rusqlite::Result<RuntimeNotification> {
     let raw_kind: String = row.get(2)?;
     let raw_state: String = row.get(7)?;
-    Ok(RapNotification {
+    Ok(RuntimeNotification {
         id: NotificationId(row.get(0)?),
         work_id: WorkId(row.get(1)?),
         kind: NotificationKind::parse(&raw_kind)?,
@@ -272,7 +272,7 @@ mod tests {
     #[test]
     fn batches_non_safety_during_sleep_sends_safety_and_preserves_board_on_failure() {
         let root = tempfile::tempdir().unwrap();
-        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let work = store
             .create_work(NewWork {
                 project_id: "demo",

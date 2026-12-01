@@ -4,7 +4,7 @@ Start here. This page gives you the mental model: what Remote Agent Project is f
 
 ## Names
 
-**RAP** is short for Remote Agent Project, the product, and `agboard` is its command. Inside the code, the name also marks the part that runs work: the RAP core under `src/rap/` (the SQLite database `agboard.db`, `RapStore`, the scheduler, and the workspace leases) and the `rap_bridge` that connects the web server to it. When a page says "the RAP core" or "RAP work", it means that part, not the whole product. Before version 3.0.0 the product was called Agent Project and its command was `agpj`.
+**RAP** is short for Remote Agent Project, the product, and `agboard` is its command. Inside the code, the name also marks the part that runs work: the RAP core under `src/rap/` (the SQLite database `agboard.db`, `RuntimeStore`, the scheduler, and the workspace leases) and the `rap_bridge` that connects the web server to it. When a page says "the RAP core" or "RAP work", it means that part, not the whole product. Before version 3.0.0 the product was called Agent Project and its command was `agpj`.
 
 ## The agent's runtime and the project around it
 

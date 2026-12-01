@@ -10,7 +10,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use board_core::file_store::{AgentRoles, FileStore, SendRequestInput};
-use common::{Running, demo_project, json_ok, png, rap};
+use common::{Running, demo_project, json_ok, png, run_cli};
 use serde_json::Value;
 
 fn send_plan(server: &Running, project: &str, text: &str) -> common::Reply {
@@ -78,7 +78,7 @@ fn write_stand_in(bin: &Path, out: &Path, home: &Path) {
              echo '{{\"type\":\"result\",\"subtype\":\"success\"}}'\n",
             out = out.display(),
             home = home.display(),
-            rap = env!("CARGO_BIN_EXE_agboard"),
+            run_cli = env!("CARGO_BIN_EXE_agboard"),
         ),
     )
     .unwrap();
@@ -95,7 +95,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
         fs::create_dir(dir).unwrap();
     }
     demo_project(&home);
-    let (code, _, err) = rap(&home, &["project", "create", "No planner"]);
+    let (code, _, err) = run_cli(&home, &["project", "create", "No planner"]);
     assert_eq!(code, 0, "{err}");
     let store = FileStore::open(&home.join("shared"));
     let project = store.project_by_name("Demo").unwrap().id;
@@ -117,7 +117,7 @@ fn a_request_without_a_card_is_planned_by_the_default_agent_into_the_backlog() {
     unsafe { std::env::set_var("AGBOARD_ACP_SELF", env!("CARGO_BIN_EXE_agboard")) };
     let server = Running::start(&home);
 
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         &home,
         &cli_plan_args("No planner", "Add an export feature.", &[]),
     );

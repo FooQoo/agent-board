@@ -11,8 +11,8 @@ use serde_json::Value;
 use tempfile::tempdir;
 
 use common::{
-    Running, connect_default_agent, decision_json, demo_project, json_error, json_ok, rap,
-    rap_with_connection,
+    Running, connect_default_agent, decision_json, demo_project, json_error, json_ok, run_cli,
+    run_cli_with_connection,
 };
 
 fn demo(args: &[&str]) -> Vec<String> {
@@ -26,9 +26,9 @@ fn run(home: &Path, args: &[&str]) -> (i32, String, String) {
     let refs: Vec<&str> = all.iter().map(String::as_str).collect();
     if has_ai_actor(args) {
         let secret = connect_default_agent(home, "Demo");
-        rap_with_connection(home, &secret, &refs)
+        run_cli_with_connection(home, &secret, &refs)
     } else {
-        rap(home, &refs)
+        run_cli(home, &refs)
     }
 }
 
@@ -36,9 +36,9 @@ fn has_ai_actor(args: &[&str]) -> bool {
     args.windows(2).any(|pair| pair == ["--actor", "ai"])
 }
 
-fn connected_rap(home: &Path, args: &[&str]) -> (i32, String, String) {
+fn connected_runtime(home: &Path, args: &[&str]) -> (i32, String, String) {
     let secret = connect_default_agent(home, "Demo");
-    rap_with_connection(home, &secret, args)
+    run_cli_with_connection(home, &secret, args)
 }
 
 fn lines(out: &str) -> Vec<Value> {
@@ -381,7 +381,7 @@ fn edit_with_desc_file_keeps_question_refs_and_the_task_stays_pending() {
     let file = home.path().join("desc.md");
     std::fs::write(&file, "---\nquestions: [Q-9]\n---\nReplaced body\n").unwrap();
     let path = file.to_str().unwrap();
-    let (code, _, err) = connected_rap(
+    let (code, _, err) = connected_runtime(
         home.path(),
         &["--project", "Demo", "edit", "1", "--desc-file", path],
     );
@@ -393,7 +393,7 @@ fn edit_with_desc_file_keeps_question_refs_and_the_task_stays_pending() {
 
     // The same holds for a plain file without frontmatter.
     std::fs::write(&file, "Second body\n").unwrap();
-    let (code, _, err) = connected_rap(
+    let (code, _, err) = connected_runtime(
         home.path(),
         &["--project", "Demo", "edit", "1", "--desc-file", path],
     );

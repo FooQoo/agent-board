@@ -7,7 +7,7 @@ use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
 use crate::file_store::model::TaskView;
 use crate::rap::scheduler::Provider;
-use crate::rap::{RapError, WorkId};
+use crate::rap::{RuntimeError, WorkId};
 use crate::server::AppState;
 
 use super::card_session::{CardRun, choose_session, enqueue_card_run};
@@ -23,7 +23,7 @@ use options::{start_blocker, waiting_work};
 #[derive(Debug)]
 pub(crate) enum StartError {
     Cli(CliError),
-    Rap(RapError),
+    Runtime(RuntimeError),
     /// The card cannot run now. `kind` tells whether waiting helps.
     Refused {
         kind: Refusal,
@@ -243,8 +243,8 @@ pub(crate) fn start_card_run_with(
     }
     // A card that ran before, stopped or not, resumes its saved session when the same agent
     // runs it again (see `card_session`).
-    let choice =
-        choose_session(state, project, task_id, provider, &agent_id).map_err(StartError::Rap)?;
+    let choice = choose_session(state, project, task_id, provider, &agent_id)
+        .map_err(StartError::Runtime)?;
     // Why the run stopped, as the run state derived it, becomes a short note in the first
     // message and one line in the card's history (see `resume_note`).
     let note = super::resume_note::note_for(state, project, &task, provider, options.recovery);
@@ -268,5 +268,5 @@ pub(crate) fn start_card_run_with(
         },
         &choice,
     )
-    .map_err(StartError::Rap)
+    .map_err(StartError::Runtime)
 }

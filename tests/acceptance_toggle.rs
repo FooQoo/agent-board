@@ -36,7 +36,7 @@ fn status(home: &Path, id: i64) -> String {
 /// CLI so that each test starts the server once.
 fn setup(assignee: &str) -> (tempfile::TempDir, String, i64) {
     let home = tempfile::tempdir().unwrap();
-    let (code, _, err) = common::rap(home.path(), &["project", "create", "Demo"]);
+    let (code, _, err) = common::run_cli(home.path(), &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
     let pid = project_id(home.path());
     let desc = home.path().join("task.md");
@@ -75,9 +75,9 @@ fn setup(assignee: &str) -> (tempfile::TempDir, String, i64) {
     ];
     let (code, _, err) = if assignee == "ai" {
         let secret = common::connect_default_agent(home.path(), "Demo");
-        common::rap_with_connection(home.path(), &secret, &move_args)
+        common::run_cli_with_connection(home.path(), &secret, &move_args)
     } else {
-        common::rap(home.path(), &move_args)
+        common::run_cli(home.path(), &move_args)
     };
     assert_eq!(code, 0, "{err}");
     (home, pid, id)
@@ -201,7 +201,7 @@ fn an_ai_task_moves_to_done_when_a_person_checks_the_last_condition() {
     // every condition is met: checking the last condition alone does not move it, and a final
     // result is held while a condition is open.
     let secret = common::connect_default_agent(home.path(), "Demo");
-    let (code, _, err) = common::rap_with_connection(
+    let (code, _, err) = common::run_cli_with_connection(
         home.path(),
         &secret,
         &[

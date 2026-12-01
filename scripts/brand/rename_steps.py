@@ -114,6 +114,8 @@ CODE = [
     (r"\bRapRuntime\b", "RuntimeHost"),
     (r"\bRapDocsSandbox\b", "DocsSandbox"),
     (r"\bRAP_SKILL\b", "MAIN_SKILL"),
+    (r"(?<=::)Rap\b", "Runtime"),
+    (r"^(\s*)Rap\(", r"\1Runtime("),
     (r"(?<![A-Za-z0-9])Rap(?=[A-Z])", "Runtime"),
     (r"(?<=[a-z])Rap(?=[A-Z])", "Runtime"),
     (r"(?<![A-Za-z0-9_])rapo_", "orch_"),
@@ -167,6 +169,7 @@ REPOSITORY = [
     (r"fooqoo\.github\.io/remote-agent-project", "fooqoo.github.io/agent-board"),
     (r"(?<![A-Za-z0-9_])remote-agent-project(?![A-Za-z0-9_])", "agent-board"),
     (r"(?<![A-Za-z0-9_-])rap\.rb\b", "agboard.rb"),
+    (r"class Rap < Formula", "class Agboard < Formula"),
 ]
 
 STEPS = {

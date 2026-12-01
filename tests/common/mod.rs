@@ -39,16 +39,20 @@ pub const BODY: &str = "## 作業内容\n\nDetails\n\n## 完了条件と確認�
 
 /// Run the `agboard` binary in `home` with no terminal on standard input.
 /// Returns the exit code, standard output, and standard error.
-pub fn rap(home: &Path, args: &[&str]) -> (i32, String, String) {
-    rap_inner(home, args, None)
+pub fn run_cli(home: &Path, args: &[&str]) -> (i32, String, String) {
+    run_cli_inner(home, args, None)
 }
 
 /// Run `agboard` as an explicitly connected test session.
-pub fn rap_with_connection(home: &Path, secret: &str, args: &[&str]) -> (i32, String, String) {
-    rap_inner(home, args, Some(secret))
+pub fn run_cli_with_connection(home: &Path, secret: &str, args: &[&str]) -> (i32, String, String) {
+    run_cli_inner(home, args, Some(secret))
 }
 
-fn rap_inner(home: &Path, args: &[&str], connection_secret: Option<&str>) -> (i32, String, String) {
+fn run_cli_inner(
+    home: &Path,
+    args: &[&str],
+    connection_secret: Option<&str>,
+) -> (i32, String, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_agboard"));
     command
         .env("AGBOARD_AUTOSTART", "0")
@@ -120,21 +124,21 @@ pub fn fixture_project_arg<'a>(args: &[&'a str]) -> Option<&'a str> {
 pub fn json_ok_connected_fixture(home: &Path, args: &[&str]) -> Value {
     let secret =
         fixture_project_arg(args).and_then(|project| try_connect_default_agent(home, project));
-    let (code, out, err) = rap_inner(home, args, secret.as_deref());
+    let (code, out, err) = run_cli_inner(home, args, secret.as_deref());
     assert_eq!(code, 0, "{args:?} failed: {err}");
     serde_json::from_str(&out).unwrap_or_else(|_| panic!("not JSON: {out}"))
 }
 
 /// Run a command that must succeed and parse its JSON output.
 pub fn json_ok(home: &Path, args: &[&str]) -> Value {
-    let (code, out, err) = rap(home, args);
+    let (code, out, err) = run_cli(home, args);
     assert_eq!(code, 0, "{args:?} failed: {err}");
     serde_json::from_str(&out).unwrap_or_else(|_| panic!("not JSON: {out}"))
 }
 
 /// Run a command that must fail and return its JSON error code.
 pub fn json_error(home: &Path, args: &[&str]) -> (i32, String) {
-    let (code, _out, err) = rap(home, &[&["--json"], args].concat());
+    let (code, _out, err) = run_cli(home, &[&["--json"], args].concat());
     assert_ne!(code, 0, "{args:?} unexpectedly succeeded");
     let value: Value =
         serde_json::from_str(&err).unwrap_or_else(|_| panic!("stderr is not JSON: {err}"));
@@ -143,9 +147,9 @@ pub fn json_error(home: &Path, args: &[&str]) -> (i32, String) {
 
 /// A project named "Demo" with one task (#1, AI, Doing, idle).
 pub fn demo_project(home: &Path) {
-    let (code, _, err) = rap(home, &["project", "create", "Demo"]);
+    let (code, _, err) = run_cli(home, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home,
         &[
             "--project",

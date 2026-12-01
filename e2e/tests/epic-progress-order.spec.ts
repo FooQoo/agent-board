@@ -2,7 +2,7 @@
 // CLI reads the same order from the progress table.
 
 import { expect, test, type Page, type Locator } from '../helpers/fixtures';
-import { rapOk, mainProject, projectId, resetBoard } from '../helpers/rap';
+import { cliOk, mainProject, projectId, resetBoard } from '../helpers/rap';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';
 
 const task = (page: Page | Locator, title: string) => page.locator('.epic-progress__row', { hasText: title });
@@ -31,16 +31,16 @@ async function dragToNewWave(page: Page, dialog: Locator, title: string): Promis
 }
 
 function progressOrder(): number[] {
-  const table = JSON.parse(rapOk(mainProject, ['progress', '--json']).stdout);
+  const table = JSON.parse(cliOk(mainProject, ['progress', '--json']).stdout);
   return (table.epics as { tasks: { id: number }[] }[])[0]?.tasks.map((item) => item.id) ?? [];
 }
 
 test.beforeEach(() => {
   resetBoard(mainProject);
-  rapOk(mainProject, ['epic', 'add', 'ORDER', '--name', 'Ordered epic', '--color', '#7C3AED', '--actor', 'human']);
-  rapOk(mainProject, ['add', 'First step', '--assignee', 'ai', '--actor', 'human', '--epic', 'ORDER']);
-  rapOk(mainProject, ['add', 'Second step', '--assignee', 'ai', '--actor', 'human', '--epic', 'ORDER']);
-  rapOk(mainProject, ['add', 'Third step', '--assignee', 'ai', '--actor', 'human', '--epic', 'ORDER']);
+  cliOk(mainProject, ['epic', 'add', 'ORDER', '--name', 'Ordered epic', '--color', '#7C3AED', '--actor', 'human']);
+  cliOk(mainProject, ['add', 'First step', '--assignee', 'ai', '--actor', 'human', '--epic', 'ORDER']);
+  cliOk(mainProject, ['add', 'Second step', '--assignee', 'ai', '--actor', 'human', '--epic', 'ORDER']);
+  cliOk(mainProject, ['add', 'Third step', '--assignee', 'ai', '--actor', 'human', '--epic', 'ORDER']);
 });
 
 test('a task dragged into a new wave in the progress table is saved with the epic and read back by the CLI', async ({ page }) => {

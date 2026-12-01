@@ -5,7 +5,7 @@ use rusqlite::{OptionalExtension, Transaction, params};
 use super::capacity::PLANNING_ONLY;
 use super::workspace::WorkspaceIdentity;
 use super::{
-    AttemptId, Claim, Provider, RapError, SchedulerStore, SessionId, SessionPhase, WorkId,
+    AttemptId, Claim, Provider, RuntimeError, SchedulerStore, SessionId, SessionPhase, WorkId,
 };
 use crate::rap::{AttemptState, BoardLane, WorkPhase};
 
@@ -61,7 +61,7 @@ impl SchedulerStore {
         &self,
         now: i64,
         available_providers: &[Provider],
-    ) -> Result<Option<Claim>, RapError> {
+    ) -> Result<Option<Claim>, RuntimeError> {
         self.claim_matching(None, now, available_providers)
     }
 
@@ -73,7 +73,7 @@ impl SchedulerStore {
         work_id: WorkId,
         now: i64,
         available_providers: &[Provider],
-    ) -> Result<Option<Claim>, RapError> {
+    ) -> Result<Option<Claim>, RuntimeError> {
         self.claim_matching(Some(work_id), now, available_providers)
     }
 
@@ -82,7 +82,7 @@ impl SchedulerStore {
         target: Option<WorkId>,
         now: i64,
         available_providers: &[Provider],
-    ) -> Result<Option<Claim>, RapError> {
+    ) -> Result<Option<Claim>, RuntimeError> {
         self.store.write(|tx| {
             let reservations = reservations(tx)?;
             let mut statement = tx.prepare(CANDIDATES)?;
@@ -138,7 +138,7 @@ impl SchedulerStore {
     }
 }
 
-fn reservations(tx: &Transaction<'_>) -> Result<Vec<Reservation>, RapError> {
+fn reservations(tx: &Transaction<'_>) -> Result<Vec<Reservation>, RuntimeError> {
     let mut statement = tx.prepare(&format!(
         "SELECT r.work_id, r.path, r.fingerprint, {} FROM scheduler_workspaces r",
         PLANNING_ONLY.replace("{w}", "r.work_id")
@@ -156,9 +156,11 @@ fn reservations(tx: &Transaction<'_>) -> Result<Vec<Reservation>, RapError> {
         // If a reserved directory moved or was replaced, a child may still
         // write through its old cwd. Hold all new claims until reconciled.
         let identity = WorkspaceIdentity::resolve(Path::new(&path))
-            .map_err(|_| RapError::Conflict("workspace reservation could not be reconciled"))?;
+            .map_err(|_| RuntimeError::Conflict("workspace reservation could not be reconciled"))?;
         if identity.fingerprint() != expected {
-            return Err(RapError::Conflict("workspace reservation identity changed"));
+            return Err(RuntimeError::Conflict(
+                "workspace reservation identity changed",
+            ));
         }
         Ok(Reservation {
             work_id,
@@ -174,7 +176,7 @@ fn reserve(
     candidate: Candidate,
     provider: Provider,
     identity: WorkspaceIdentity,
-) -> Result<Claim, RapError> {
+) -> Result<Claim, RuntimeError> {
     let work_id = candidate.work_id;
     let phase = if candidate.phase == WorkPhase::Ready {
         SessionPhase::Execution
@@ -243,7 +245,7 @@ fn reserve_session(
     phase: SessionPhase,
     provider: Provider,
     contract_id: Option<i64>,
-) -> Result<(SessionId, Option<String>), RapError> {
+) -> Result<(SessionId, Option<String>), RuntimeError> {
     let reusable = tx
         .query_row(
             "SELECT s.id, s.native_id FROM sessions s JOIN attempts a ON a.session_id = s.id

@@ -9,7 +9,7 @@ mod connected_demo;
 
 use connected_demo::ConnectedDemo;
 
-use common::rap;
+use common::run_cli;
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -22,7 +22,7 @@ const WITH_INTERMEDIATE: &str = "---\nacceptance:\n  - id: AC-1\n    text: The r
 fn add_task(home: &Path, desc: &str) {
     let file = home.join("desc.md");
     std::fs::write(&file, desc).unwrap();
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home,
         &[
             "--project",

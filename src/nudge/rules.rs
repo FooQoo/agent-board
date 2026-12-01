@@ -2,7 +2,7 @@
 //! points to, then its cases in `cases.rs` and a row in the rule list of
 //! `docs/dev/concepts/agents.md` (and its Japanese copy).
 
-use super::commands::{contains_sequence, runs_rap, tokens};
+use super::commands::{contains_sequence, runs_cli, tokens};
 use super::question_rules;
 use super::record_rules;
 use super::state_rules;
@@ -207,7 +207,7 @@ fn result_expected(facts: &Facts) -> bool {
     !facts
         .calls()
         .iter()
-        .any(|c| runs_rap(&c.command, &[&["result", "add"]]))
+        .any(|c| runs_cli(&c.command, &[&["result", "add"]]))
         && has_running_ai_task(facts)
 }
 
@@ -258,7 +258,7 @@ pub(super) fn produced_image(call: &Call) -> bool {
     // produce one. Reading or listing one does not count.
     let lower = call.command.to_ascii_lowercase();
     tokens.iter().any(|t| is_image(t))
-        && !runs_rap(&call.command, &[&["result", "add"]])
+        && !runs_cli(&call.command, &[&["result", "add"]])
         && [
             "screenshot",
             "screencapture",

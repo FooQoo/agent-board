@@ -1,7 +1,7 @@
 use rusqlite::Connection;
 
 use super::SchedulerStore;
-use crate::rap::{RapStore, WorkId};
+use crate::rap::{RuntimeStore, WorkId};
 
 struct Db {
     _root: tempfile::TempDir,
@@ -13,7 +13,7 @@ impl Db {
     fn new() -> Self {
         let root = tempfile::tempdir().unwrap();
         let path = root.path().join(crate::brand::DB_FILE);
-        let store = RapStore::open(&path).unwrap();
+        let store = RuntimeStore::open(&path).unwrap();
         Self {
             _root: root,
             scheduler: SchedulerStore::new(store),

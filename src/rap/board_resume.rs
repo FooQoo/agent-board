@@ -3,7 +3,7 @@
 use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 
-use super::{ContractId, RapError, RapStore, RunOwner, WorkId};
+use super::{ContractId, RunOwner, RuntimeError, RuntimeStore, WorkId};
 
 /// The provider session a card's earlier run left behind, which can be resumed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -19,7 +19,7 @@ pub struct SavedSession {
     pub agent_id: Option<String>,
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// The latest execution session of a board card that has a provider id, whether or not
     /// its run is still going. `None` when the card never ran from the board, or its runs
     /// never printed an id.
@@ -27,7 +27,7 @@ impl RapStore {
         &self,
         project_id: &str,
         task_id: i64,
-    ) -> Result<Option<SavedSession>, RapError> {
+    ) -> Result<Option<SavedSession>, RuntimeError> {
         self.board_saved_session_of(project_id, &RunOwner::Card(task_id))
     }
 
@@ -37,7 +37,7 @@ impl RapStore {
         &self,
         project_id: &str,
         owner: &RunOwner,
-    ) -> Result<Option<SavedSession>, RapError> {
+    ) -> Result<Option<SavedSession>, RuntimeError> {
         let (task_id, request_id) = owner.columns();
         self.read(|conn| {
             Ok(conn
@@ -72,7 +72,7 @@ impl RapStore {
         work: WorkId,
         session: super::SessionId,
         at: i64,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "UPDATE sessions SET native_id = NULL WHERE id = ?1",
@@ -93,7 +93,7 @@ impl RapStore {
         &self,
         project_id: &str,
         task_id: i64,
-    ) -> Result<Option<i64>, RapError> {
+    ) -> Result<Option<i64>, RuntimeError> {
         self.read(|conn| {
             Ok(conn.query_row(
                 "SELECT MAX(work_id) FROM board_runs
@@ -109,7 +109,7 @@ impl RapStore {
         &self,
         project_id: &str,
         task_id: i64,
-    ) -> Result<Option<String>, RapError> {
+    ) -> Result<Option<String>, RuntimeError> {
         self.latest_run_agent_of(project_id, &RunOwner::Card(task_id))
     }
 
@@ -118,7 +118,7 @@ impl RapStore {
         &self,
         project_id: &str,
         owner: &RunOwner,
-    ) -> Result<Option<String>, RapError> {
+    ) -> Result<Option<String>, RuntimeError> {
         let (task_id, request_id) = owner.columns();
         self.read(|conn| {
             Ok(conn
@@ -139,7 +139,7 @@ impl RapStore {
 
     /// Keeps what the run of `work` starts a new session with if resuming its saved session
     /// fails: the work of the earlier runs, as the caller wrote it.
-    pub fn set_resume_fallback(&self, work: WorkId, text: &str) -> Result<(), RapError> {
+    pub fn set_resume_fallback(&self, work: WorkId, text: &str) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "UPDATE board_runs SET resume_fallback = ?1 WHERE work_id = ?2",
@@ -151,7 +151,7 @@ impl RapStore {
 
     /// What the new session of `work` starts with because resuming its saved session failed:
     /// `None` while the resume has not failed, or when nothing was kept.
-    pub fn resume_fallback(&self, work: WorkId) -> Result<Option<String>, RapError> {
+    pub fn resume_fallback(&self, work: WorkId) -> Result<Option<String>, RuntimeError> {
         self.read(|conn| {
             Ok(conn
                 .query_row(
@@ -167,7 +167,7 @@ impl RapStore {
 
     /// What was kept for the run of `work` whether or not its resume failed, for a resume the
     /// adapter silently turns into a new session.
-    pub fn saved_resume_fallback(&self, work: WorkId) -> Result<Option<String>, RapError> {
+    pub fn saved_resume_fallback(&self, work: WorkId) -> Result<Option<String>, RuntimeError> {
         self.read(|conn| {
             Ok(conn
                 .query_row(
@@ -182,7 +182,7 @@ impl RapStore {
 
     /// Whether a board card has run from the board before, so that a run without a saved
     /// session is a run whose earlier session was never saved.
-    pub fn board_card_has_run(&self, project_id: &str, task_id: i64) -> Result<bool, RapError> {
+    pub fn board_card_has_run(&self, project_id: &str, task_id: i64) -> Result<bool, RuntimeError> {
         self.read(|conn| {
             Ok(conn.query_row(
                 "SELECT EXISTS(SELECT 1 FROM board_runs WHERE project_id = ?1 AND task_id = ?2)",
@@ -201,9 +201,11 @@ impl RapStore {
         work: WorkId,
         provider: &str,
         native_id: &str,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         if super::scheduler::Provider::parse(provider).is_err() || native_id.trim().is_empty() {
-            return Err(RapError::InvalidInput("a resumable session needs an id"));
+            return Err(RuntimeError::InvalidInput(
+                "a resumable session needs an id",
+            ));
         }
         self.write(|tx| {
             tx.execute(
@@ -230,9 +232,11 @@ impl RapStore {
         contract: ContractId,
         provider: &str,
         native_id: &str,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         if super::scheduler::Provider::parse(provider).is_err() || native_id.trim().is_empty() {
-            return Err(RapError::InvalidInput("a resumable session needs an id"));
+            return Err(RuntimeError::InvalidInput(
+                "a resumable session needs an id",
+            ));
         }
         self.write(|tx| {
             tx.execute(

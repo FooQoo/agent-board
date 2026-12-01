@@ -6,8 +6,8 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use board_core::rap::scheduler::{CliProviderAdapter, Provider, RapRunner, SchedulerStore};
-use board_core::rap::{NewWork, RapStore, WorkKind};
+use board_core::rap::scheduler::{CliProviderAdapter, Provider, RuntimeRunner, SchedulerStore};
+use board_core::rap::{NewWork, RuntimeStore, WorkKind};
 
 #[test]
 fn a_run_shorter_than_the_sweep_still_saves_its_session_id() {
@@ -22,7 +22,7 @@ fn a_run_shorter_than_the_sweep_still_saves_its_session_id() {
         std::env::set_var("AGBOARD_CODEX_PATH", fake);
     }
 
-    let store = RapStore::open(&root.path().join("agboard.db")).unwrap();
+    let store = RuntimeStore::open(&root.path().join("agboard.db")).unwrap();
     let scheduler = SchedulerStore::new(store.clone());
     let work = store
         .create_work(NewWork {
@@ -39,7 +39,7 @@ fn a_run_shorter_than_the_sweep_still_saves_its_session_id() {
         .configure_work(work, Provider::Codex, true)
         .unwrap();
     let adapter = CliProviderAdapter::with_log_dir(&root.path().join("logs"));
-    let runner = RapRunner::new(&store, &scheduler, &adapter);
+    let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
     runner
         .dispatch_work_now(work, 10, &[Provider::Codex])
         .unwrap()

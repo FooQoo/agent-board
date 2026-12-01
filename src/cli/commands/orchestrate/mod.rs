@@ -19,7 +19,7 @@ use crate::cli::{Context, Env, output};
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::qa::{Approval, Question};
-use crate::rap::RapStore;
+use crate::rap::RuntimeStore;
 use crate::rap::scheduler::process::Ancestor;
 
 /// What a finished subcommand prints: the JSON, the text, and whether the board changed.
@@ -85,7 +85,7 @@ fn started_by_board(data: &Path, ancestors: &[Ancestor]) -> Result<bool, CliErro
         .iter()
         .map(|a| (a.pid, a.fingerprint.clone()))
         .collect();
-    RapStore::open(&database)
+    RuntimeStore::open(&database)
         .and_then(|store| store.runs_any_work_of(&processes))
         .map_err(|error| CliError::DatabaseError {
             reason: error.to_string(),

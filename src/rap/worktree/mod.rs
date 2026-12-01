@@ -30,7 +30,7 @@ pub use lifecycle::{Inspection, Reconcile};
 pub use settings::ProjectWorktreeSettings;
 pub use sweep::{CardFate, RETENTION_SECONDS, Sweep};
 
-use super::{RapError, RapStore};
+use super::{RuntimeError, RuntimeStore};
 
 const SLUG_MAX: usize = 40;
 
@@ -39,7 +39,7 @@ pub enum WorktreeError {
     #[error(transparent)]
     Git(#[from] GitError),
     #[error(transparent)]
-    Store(#[from] RapError),
+    Store(#[from] RuntimeError),
     #[error(transparent)]
     Io(#[from] std::io::Error),
     /// The worktree holds work that removing it would lose.
@@ -141,7 +141,7 @@ pub struct Worktree {
 /// Creates, finds, and removes the worktrees under `<data area>/worktrees`.
 #[derive(Clone)]
 pub struct WorktreeManager {
-    store: RapStore,
+    store: RuntimeStore,
     root: PathBuf,
     // Serializes `ensure_worktree`, so two callers do not both create one card's worktree.
     gate: Arc<Mutex<()>>,
@@ -154,7 +154,7 @@ pub struct WorktreeManager {
 
 impl WorktreeManager {
     /// A manager whose worktrees live under `<data_dir>/worktrees`.
-    pub fn new(store: RapStore, data_dir: &Path) -> Result<Self, WorktreeError> {
+    pub fn new(store: RuntimeStore, data_dir: &Path) -> Result<Self, WorktreeError> {
         let root = data_dir.join("worktrees");
         std::fs::create_dir_all(&root)?;
         Ok(Self {
@@ -389,7 +389,7 @@ impl WorktreeManager {
     pub fn remove(&self, project_id: &str, task_id: i64) -> Result<(), WorktreeError> {
         let _removal = self.removal.lock().unwrap_or_else(|e| e.into_inner());
         let Some(row) = self.store.worktree_of(project_id, task_id)? else {
-            return Err(RapError::NotFound("worktree").into());
+            return Err(RuntimeError::NotFound("worktree").into());
         };
         if row.mode == Mode::Shared || row.state == State::Removed {
             self.store

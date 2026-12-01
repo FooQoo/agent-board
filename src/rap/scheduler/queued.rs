@@ -4,14 +4,14 @@
 use std::path::Path;
 use std::str::FromStr;
 
-use super::{Provider, RapRunner, SchedulerStore};
+use super::{Provider, RuntimeRunner, SchedulerStore};
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::rap::{WorkId, is_run_key};
 
 impl SchedulerStore {
     /// The running sessions of board cards: work id, project, and card.
-    fn running_cards(&self) -> Result<Vec<(WorkId, String, i64)>, crate::rap::RapError> {
+    fn running_cards(&self) -> Result<Vec<(WorkId, String, i64)>, crate::rap::RuntimeError> {
         self.store.read(|connection| {
             let mut statement = connection.prepare(
                 "SELECT d.work_id, b.project_id, b.task_id FROM scheduler_dispatches d
@@ -27,7 +27,7 @@ impl SchedulerStore {
 
     /// The board runs that were accepted but hold no session yet, in board order. A run that
     /// ended, was stopped by a person, or waits for a retry is not listed.
-    fn queued_board_runs(&self) -> Result<Vec<WorkId>, crate::rap::RapError> {
+    fn queued_board_runs(&self) -> Result<Vec<WorkId>, crate::rap::RuntimeError> {
         self.store.read(|connection| {
             let mut statement = connection.prepare(
                 "SELECT w.id FROM work_items w
@@ -105,7 +105,7 @@ fn epic_awaits_answer(
 /// Starts queued board runs when their agent and workspace have room.
 pub(super) fn dispatch_queued(
     scheduler: &SchedulerStore,
-    runner: &RapRunner<'_>,
+    runner: &RuntimeRunner<'_>,
     now: i64,
     providers: &[Provider],
 ) {
@@ -138,7 +138,7 @@ mod tests {
         AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter,
     };
     use crate::rap::scheduler::{Claim, Hold, ProcessIdentity, StoppedOutcome};
-    use crate::rap::{NewWork, RapStore, WorkKind};
+    use crate::rap::{NewWork, RuntimeStore, WorkKind};
 
     /// Starts every session successfully and counts the starts.
     #[derive(Default)]
@@ -167,7 +167,7 @@ mod tests {
 
     struct Fixture {
         _root: tempfile::TempDir,
-        store: RapStore,
+        store: RuntimeStore,
         scheduler: SchedulerStore,
         dirs: Vec<PathBuf>,
         files: FileStore,
@@ -186,7 +186,7 @@ mod tests {
                     fs::canonicalize(dir).unwrap()
                 })
                 .to_vec();
-            let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
+            let store = RuntimeStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
             let shared = root.path().join("shared");
             let files = FileStore::open(&shared);
             let now = crate::clock::now();
@@ -277,7 +277,7 @@ mod tests {
     fn planning_and_execution_share_only_their_own_agent_limit() {
         let fx = Fixture::new();
         let adapter = Fake::default();
-        let runner = RapRunner::new(&fx.store, &fx.scheduler, &adapter);
+        let runner = RuntimeRunner::new(&fx.store, &fx.scheduler, &adapter);
         let providers = [Provider::ClaudeCode, Provider::Codex];
         let plan = fx.work(0, true, None);
         let card = fx.work(0, false, Some(1));
@@ -374,7 +374,7 @@ mod tests {
             )
             .unwrap();
         let adapter = Fake::default();
-        let runner = RapRunner::new(&fx.store, &fx.scheduler, &adapter);
+        let runner = RuntimeRunner::new(&fx.store, &fx.scheduler, &adapter);
         for dir in 0..3 {
             let plan = fx.agent_work(dir, true, None, Provider::ClaudeCode, &agent.id);
             assert!(runner.dispatch_work_now(plan, 10, &P).unwrap().is_some());
@@ -392,7 +392,7 @@ mod tests {
     fn a_session_waiting_for_an_answer_gives_back_its_slot_but_not_its_workspace() {
         let fx = Fixture::new();
         let adapter = Fake::default();
-        let runner = RapRunner::new(&fx.store, &fx.scheduler, &adapter);
+        let runner = RuntimeRunner::new(&fx.store, &fx.scheduler, &adapter);
         let first = fx.work(0, false, Some(1));
         runner.dispatch_work_now(first, 10, &P).unwrap().unwrap();
         let other = fx.work(1, false, Some(2));
@@ -410,7 +410,7 @@ mod tests {
     fn a_queued_run_starts_when_the_running_session_ends() {
         let fx = Fixture::new();
         let adapter = Fake::default();
-        let runner = RapRunner::new(&fx.store, &fx.scheduler, &adapter);
+        let runner = RuntimeRunner::new(&fx.store, &fx.scheduler, &adapter);
         let first = fx.work(0, false, Some(1));
         let claim = runner.dispatch_work_now(first, 10, &P).unwrap().unwrap();
         let queued = fx.work(0, false, Some(2));

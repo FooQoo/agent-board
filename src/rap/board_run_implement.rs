@@ -3,7 +3,7 @@
 
 use rusqlite::params;
 
-use super::{RapError, RapStore, WorkId};
+use super::{RuntimeError, RuntimeStore, WorkId};
 
 /// A planning run that asked for implementation and whose follow-up is not decided yet.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,9 +15,9 @@ pub struct PendingImplementation {
     pub exit_code: Option<i64>,
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// Marks the planning run of `work_id` as one that goes on to implementation.
-    pub fn mark_request_implement(&self, work_id: WorkId) -> Result<(), RapError> {
+    pub fn mark_request_implement(&self, work_id: WorkId) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "UPDATE board_runs SET implement = 1 WHERE work_id = ?1 AND request_id IS NOT NULL",
@@ -28,7 +28,7 @@ impl RapStore {
     }
 
     /// The ended planning runs that asked for implementation and have no follow-up yet.
-    pub fn pending_implementations(&self) -> Result<Vec<PendingImplementation>, RapError> {
+    pub fn pending_implementations(&self) -> Result<Vec<PendingImplementation>, RuntimeError> {
         self.read(|conn| {
             let mut statement = conn.prepare(
                 "SELECT work_id, project_id, request_id, ended_at, exit_code FROM board_runs
@@ -58,7 +58,7 @@ impl RapStore {
         at: i64,
         reason: &str,
         task: Option<i64>,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "UPDATE board_runs SET follow_up_at = ?1, follow_up = ?2, follow_up_task = ?3

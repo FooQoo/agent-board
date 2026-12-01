@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  answerRapQuestion,
-  approveRapPlan,
-  authorizeRapDirect,
-  createRapWork,
-  enterRapSleep,
-  loadRapResults,
-  loadRapSummary,
-  reviseRapResult,
-  submitRapChangeRequest,
-  subscribeRapEvents,
-  wakeRapSleep,
+  answerRuntimeQuestion,
+  approveRuntimePlan,
+  authorizeRuntimeDirect,
+  createRuntimeWork,
+  enterRuntimeSleep,
+  loadRuntimeResults,
+  loadRuntimeSummary,
+  reviseRuntimeResult,
+  submitRuntimeChangeRequest,
+  subscribeRuntimeEvents,
+  wakeRuntimeSleep,
 } from './api';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -50,28 +50,28 @@ describe('RAP web API client', () => {
       return jsonResponse({ id: 1, work_id: 1, state: 'pending' }, 201);
     }) as unknown as typeof fetch;
 
-    await expect(loadRapSummary('demo', fetcher)).resolves.toMatchObject({ sleeping: false });
-    await createRapWork('demo', { workspace: '/repo', kind: 'task', title: 'Ship' }, fetcher);
-    await approveRapPlan(1, 2, 'human', fetcher);
-    await authorizeRapDirect(1, 'Do it', 'human', fetcher);
-    await submitRapChangeRequest(1, 'Add check', fetcher);
-    await answerRapQuestion(5, 'Yes', 'human', fetcher);
-    await loadRapResults(1, fetcher);
-    await reviseRapResult(7, 'Fix typo', fetcher);
-    await enterRapSleep(fetcher);
-    await wakeRapSleep(fetcher);
+    await expect(loadRuntimeSummary('demo', fetcher)).resolves.toMatchObject({ sleeping: false });
+    await createRuntimeWork('demo', { workspace: '/repo', kind: 'task', title: 'Ship' }, fetcher);
+    await approveRuntimePlan(1, 2, 'human', fetcher);
+    await authorizeRuntimeDirect(1, 'Do it', 'human', fetcher);
+    await submitRuntimeChangeRequest(1, 'Add check', fetcher);
+    await answerRuntimeQuestion(5, 'Yes', 'human', fetcher);
+    await loadRuntimeResults(1, fetcher);
+    await reviseRuntimeResult(7, 'Fix typo', fetcher);
+    await enterRuntimeSleep(fetcher);
+    await wakeRuntimeSleep(fetcher);
 
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
-      'GET /api/rap/projects/demo/summary',
-      'POST /api/rap/projects/demo/work',
-      'POST /api/rap/work/1/approve-plan',
-      'POST /api/rap/work/1/authorize-direct',
-      'POST /api/rap/work/1/change-requests',
-      'POST /api/rap/questions/5/answer',
-      'GET /api/rap/work/1/results',
-      'POST /api/rap/results/7/revise',
-      'POST /api/rap/sleep/enter',
-      'POST /api/rap/sleep/wake',
+      'GET /api/runtime/projects/demo/summary',
+      'POST /api/runtime/projects/demo/work',
+      'POST /api/runtime/work/1/approve-plan',
+      'POST /api/runtime/work/1/authorize-direct',
+      'POST /api/runtime/work/1/change-requests',
+      'POST /api/runtime/questions/5/answer',
+      'GET /api/runtime/work/1/results',
+      'POST /api/runtime/results/7/revise',
+      'POST /api/runtime/sleep/enter',
+      'POST /api/runtime/sleep/wake',
     ]);
   });
 
@@ -87,7 +87,7 @@ describe('RAP web API client', () => {
 
     const received: unknown[] = [];
     const onResync = vi.fn();
-    const sub = subscribeRapEvents(
+    const sub = subscribeRuntimeEvents(
       (e) => received.push(e),
       onResync,
       () => fakeSource,

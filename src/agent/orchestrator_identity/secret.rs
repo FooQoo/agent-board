@@ -161,7 +161,7 @@ mod tests {
     fn secret_file(dir: &Path, pid: u32, start: &str) -> PathBuf {
         let hash = digest_hex(&format!("{pid}:{start}"));
         let path = dir.join(format!("{pid}-{}", &hash[..16]));
-        std::fs::write(&path, "rapo_x").unwrap();
+        std::fs::write(&path, "orch_x").unwrap();
         path
     }
 

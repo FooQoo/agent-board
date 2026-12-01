@@ -13,11 +13,11 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 
 use self::resume::{Continued, ResumeError, continue_plan, stop_active};
-use super::rap::rap_error;
+use super::rap::runtime_error;
 use crate::domain::ProjectId;
 use crate::rap::{RunOwner, WorkId};
 use crate::server::AppState;
-use crate::server::response::rap_error_response;
+use crate::server::response::runtime_error_response;
 use crate::server::store::parse_project_id;
 
 /// The routes of a request's planning run.
@@ -83,12 +83,12 @@ pub(super) async fn request_run(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(project) => project,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let owner = RunOwner::Request(id.clone());
     let run = match state.rap.store.board_run_state_of(project.as_str(), &owner) {
         Ok(run) => run,
-        Err(error) => return rap_error(error),
+        Err(error) => return runtime_error(error),
     };
     let mut body = serde_json::to_value(&run).unwrap_or_default();
     body["savedSession"] = matches!(
@@ -124,7 +124,7 @@ pub(super) async fn resume_request_run(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(project) => project,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let wanted: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
     let text = |key: &str| {
@@ -148,8 +148,8 @@ pub(super) async fn resume_request_run(
         )
             .into_response(),
         Ok(Err(ResumeError::Refused(reason))) => conflict(&reason),
-        Ok(Err(ResumeError::Cli(error))) => rap_error_response(&error),
-        Ok(Err(ResumeError::Rap(error))) => rap_error(error),
+        Ok(Err(ResumeError::Cli(error))) => runtime_error_response(&error),
+        Ok(Err(ResumeError::Runtime(error))) => runtime_error(error),
         Err(error) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(serde_json::json!({ "error": error.to_string() })),
@@ -203,7 +203,7 @@ pub(super) async fn stop_request_run(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(project) => project,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let owner = RunOwner::Request(id);
     let outcome =

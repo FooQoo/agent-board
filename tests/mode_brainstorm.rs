@@ -3,14 +3,14 @@
 
 mod common;
 
-use common::{demo_project, json_error, json_ok, rap};
+use common::{demo_project, json_error, json_ok, run_cli};
 use serde_json::{Value, json};
 
 const QUESTION: &str = r#"{"questions":[{"body":"Who is the reader?"}]}"#;
 
 fn demo(home: &std::path::Path) {
     demo_project(home);
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home,
         &[
             "--project",
@@ -52,7 +52,7 @@ fn ask(home: &std::path::Path, brainstorm: bool) -> (i32, String, String) {
     if brainstorm {
         args.push("--brainstorm");
     }
-    rap(home, &args)
+    run_cli(home, &args)
 }
 
 fn error_code(err: &str) -> String {
@@ -90,7 +90,7 @@ fn brainstorm_on_an_epic_shows_in_mode_and_progress_and_sends_a_request() {
         mode(home.path(), &[])["mode"]["target"],
         json!({"type": "epic", "id": "WALL"})
     );
-    let (code, out, _) = rap(
+    let (code, out, _) = run_cli(
         home.path(),
         &["--project", "Demo", "mode", "brainstorm", "--target", "1"],
     );
@@ -185,7 +185,7 @@ fn brainstorm_questions_are_stored_with_the_target_and_refused_outside_brainstor
 #[test]
 fn the_skill_topic_is_served() {
     let home = tempfile::tempdir().unwrap();
-    let (code, out, _) = rap(home.path(), &["skills", "brainstorm"]);
+    let (code, out, _) = run_cli(home.path(), &["skills", "brainstorm"]);
     assert_eq!(code, 0);
     assert!(out.contains("modeTarget"), "{out}");
 }

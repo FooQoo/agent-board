@@ -3,7 +3,9 @@ use serde::{Deserialize, Serialize};
 
 use super::collaboration::{fetch_question, read_question};
 use super::completion::read_evidence;
-use super::{DecisionId, Evidence, QuestionId, RapError, RapQuestion, RapStore, WorkId};
+use super::{
+    DecisionId, Evidence, QuestionId, RuntimeError, RuntimeQuestion, RuntimeStore, WorkId,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -81,12 +83,12 @@ pub struct WakeupReport {
     pub sleep_started_at: Option<i64>,
     pub sleep_ended_at: i64,
     pub delegated_decisions: Vec<DelegatedDecision>,
-    pub unanswered_questions: Vec<RapQuestion>,
+    pub unanswered_questions: Vec<RuntimeQuestion>,
     pub recorded_evidence: Vec<Evidence>,
 }
 
-impl RapStore {
-    pub fn enter_sleep(&self, now: i64) -> Result<(), RapError> {
+impl RuntimeStore {
+    pub fn enter_sleep(&self, now: i64) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "UPDATE sleep_mode SET active = 1, started_at = ?1, ended_at = NULL WHERE id = 1",
@@ -96,7 +98,7 @@ impl RapStore {
         })
     }
 
-    pub fn is_sleeping(&self) -> Result<bool, RapError> {
+    pub fn is_sleeping(&self) -> Result<bool, RuntimeError> {
         self.read(|connection| {
             Ok(
                 connection.query_row("SELECT active FROM sleep_mode WHERE id = 1", [], |row| {
@@ -117,14 +119,14 @@ impl RapStore {
         rationale: &str,
         risk_level: DecisionRisk,
         now: i64,
-    ) -> Result<DelegatedDecision, RapError> {
+    ) -> Result<DelegatedDecision, RuntimeError> {
         if delegate_actor.trim().is_empty() || rationale.trim().is_empty() {
-            return Err(RapError::InvalidInput(
+            return Err(RuntimeError::InvalidInput(
                 "delegate actor and rationale are required",
             ));
         }
         if risk_level == DecisionRisk::Routine && answer_body.trim().is_empty() {
-            return Err(RapError::InvalidInput(
+            return Err(RuntimeError::InvalidInput(
                 "answer body is required for routine delegation",
             ));
         }
@@ -133,11 +135,11 @@ impl RapStore {
             let active: bool =
                 tx.query_row("SELECT active FROM sleep_mode WHERE id = 1", [], |r| r.get(0))?;
             if !active {
-                return Err(RapError::Conflict("delegation requires Sleep mode"));
+                return Err(RuntimeError::Conflict("delegation requires Sleep mode"));
             }
             let q = fetch_question(tx, question)?;
             if q.answer_body.is_some() {
-                return Err(RapError::Conflict("question already answered"));
+                return Err(RuntimeError::Conflict("question already answered"));
             }
             let status = match risk_level {
                 DecisionRisk::Routine => DelegationStatus::Delegated,
@@ -182,7 +184,7 @@ impl RapStore {
 
     /// Exits Sleep mode and summarizes delegated decisions, unanswered questions,
     /// and evidence recorded while the human was away.
-    pub fn wake_from_sleep(&self, now: i64) -> Result<WakeupReport, RapError> {
+    pub fn wake_from_sleep(&self, now: i64) -> Result<WakeupReport, RuntimeError> {
         self.write(|tx| {
             let started_at: Option<i64> = tx.query_row(
                 "SELECT started_at FROM sleep_mode WHERE id = 1",
@@ -261,7 +263,7 @@ mod tests {
         let ws_b = root.path().join("ws-b");
         fs::create_dir(&ws_a).unwrap();
         fs::create_dir(&ws_b).unwrap();
-        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
         // Slot limit = 1 to verify no deadlock while awaiting delegated judgment.
 

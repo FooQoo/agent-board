@@ -40,12 +40,12 @@ pub use output::output_path;
 pub use providers::ProviderCommand;
 pub use record::hide_secrets;
 pub use runner::{
-    AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter, RapRunner,
-    ReconcileReport,
+    AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter, ReconcileReport,
+    RuntimeRunner,
 };
 pub use stop::stop_run;
 pub use subagents::SUBAGENTS_MARKER;
-pub use sweep::spawn_rap_worker;
+pub use sweep::spawn_runtime_worker;
 pub use transitions::StoppedOutcome;
 pub use worker::CliProviderAdapter;
 
@@ -54,7 +54,7 @@ use std::path::PathBuf;
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
-use super::{AttemptId, RapError, RapStore, SessionId, SessionPhase, WorkId};
+use super::{AttemptId, RuntimeError, RuntimeStore, SessionId, SessionPhase, WorkId};
 
 pub(crate) const MIGRATION: &str = include_str!("schema.sql");
 
@@ -104,7 +104,7 @@ impl Provider {
 
     /// The scheduler string back as a provider. An external id is not looked up in the
     /// registry: a provider that was removed after it ran still reads as itself.
-    pub(crate) fn parse(value: &str) -> Result<Self, RapError> {
+    pub(crate) fn parse(value: &str) -> Result<Self, RuntimeError> {
         match value {
             "codex" => Ok(Self::Codex),
             "claude_code" => Ok(Self::ClaudeCode),
@@ -112,7 +112,9 @@ impl Provider {
                 Some(slug) if crate::providers::is_slug(slug) => {
                     Ok(Self::External(ExternalId::new(slug)))
                 }
-                _ => Err(RapError::InvalidInput("unrecognized scheduler provider")),
+                _ => Err(RuntimeError::InvalidInput(
+                    "unrecognized scheduler provider",
+                )),
             },
         }
     }
@@ -155,12 +157,12 @@ pub struct Claim {
 /// Scheduler leases in the RAP database and the source of board agent settings.
 #[derive(Debug, Clone)]
 pub struct SchedulerStore {
-    store: RapStore,
+    store: RuntimeStore,
     shared: Option<PathBuf>,
 }
 
 impl SchedulerStore {
-    pub fn new(store: RapStore) -> Self {
+    pub fn new(store: RuntimeStore) -> Self {
         Self {
             store,
             shared: None,
@@ -168,7 +170,7 @@ impl SchedulerStore {
     }
 
     /// Use the board registry for session limits and agent names.
-    pub fn with_board(store: RapStore, shared: &std::path::Path) -> Self {
+    pub fn with_board(store: RuntimeStore, shared: &std::path::Path) -> Self {
         Self {
             store,
             shared: Some(shared.to_owned()),
@@ -179,7 +181,7 @@ impl SchedulerStore {
     pub fn waiting_reason(
         &self,
         work_id: WorkId,
-    ) -> Result<Option<(String, Option<i64>)>, RapError> {
+    ) -> Result<Option<(String, Option<i64>)>, RuntimeError> {
         self.store.read(|connection| {
             let row = connection
                 .query_row(
@@ -204,7 +206,7 @@ impl SchedulerStore {
         work_id: WorkId,
         provider: Provider,
         planning_authorized: bool,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         self.configure_agent_work(work_id, provider, planning_authorized, None)
     }
 
@@ -215,7 +217,7 @@ impl SchedulerStore {
         provider: Provider,
         planning_authorized: bool,
         agent_id: Option<&str>,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         self.store.write(|tx| {
             let parent = tx
                 .query_row(
@@ -224,9 +226,9 @@ impl SchedulerStore {
                     |row| row.get::<_, Option<i64>>(0),
                 )
                 .optional()?
-                .ok_or(RapError::NotFound("work item"))?;
+                .ok_or(RuntimeError::NotFound("work item"))?;
             if parent.is_some() {
-                return Err(RapError::InvalidInput(
+                return Err(RuntimeError::InvalidInput(
                     "configure the parent epic to schedule a child task",
                 ));
             }
@@ -238,7 +240,7 @@ impl SchedulerStore {
                 )
                 .optional()?;
             if original_provider.is_some_and(|original| original != provider.as_str()) {
-                return Err(RapError::Conflict("changing the provider of started work"));
+                return Err(RuntimeError::Conflict("changing the provider of started work"));
             }
             tx.execute(
                 "INSERT INTO scheduler_work (work_id, provider, planning_authorized, agent_id)
@@ -261,7 +263,7 @@ mod tests {
     use crate::rap::{BoardLane, ContractId, EvidenceKind, NewWork, WorkKind, WorkPhase};
 
     fn create_item(
-        store: &RapStore,
+        store: &RuntimeStore,
         workspace: &Path,
         kind: WorkKind,
         parent_epic_id: Option<WorkId>,
@@ -283,7 +285,7 @@ mod tests {
 
     /// Minimal fake adapter that runs a claimed attempt through launch -> process -> stop.
     fn run_fake_execution(
-        store: &RapStore,
+        store: &RuntimeStore,
         scheduler: &SchedulerStore,
         claim: &Claim,
         pid: u32,
@@ -330,7 +332,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let ws = root.path().join("repo");
         fs::create_dir(&ws).unwrap();
-        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
 
         let t1 = create_item(&store, &ws, WorkKind::Task, None, "First", 1);
@@ -341,7 +343,7 @@ mod tests {
         // Child tasks cannot be scheduled directly; they belong to the parent epic.
         assert!(matches!(
             scheduler.configure_work(child, Provider::Codex, true),
-            Err(RapError::InvalidInput(_))
+            Err(RuntimeError::InvalidInput(_))
         ));
         scheduler
             .configure_work(t1, Provider::Codex, false)
@@ -401,7 +403,7 @@ mod tests {
         let ws_b = root.path().join("ws-b");
         fs::create_dir(&ws_a).unwrap();
         fs::create_dir(&ws_b).unwrap();
-        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
 
         let a1 = create_item(&store, &ws_a, WorkKind::Task, None, "A1", 1);

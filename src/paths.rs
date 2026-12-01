@@ -46,10 +46,10 @@ pub fn data_dir() -> Result<PathBuf, CliError> {
 /// [`data_dir`] with its inputs given, so the rule needs no process environment.
 /// An empty `AGBOARD_HOME` counts as unset.
 pub fn data_dir_from(
-    rap_home: Option<OsString>,
+    data_home: Option<OsString>,
     home: Option<PathBuf>,
 ) -> Result<PathBuf, CliError> {
-    if let Some(dir) = rap_home.filter(|value| !value.is_empty()) {
+    if let Some(dir) = data_home.filter(|value| !value.is_empty()) {
         return Ok(PathBuf::from(dir));
     }
     match home.filter(|dir| !dir.as_os_str().is_empty()) {
@@ -149,7 +149,7 @@ mod tests {
     }
 
     #[test]
-    fn rap_home_takes_precedence_over_the_home_directory() {
+    fn runtime_home_takes_precedence_over_the_home_directory() {
         let tmp = tempfile::tempdir().unwrap();
         let resolved = data_dir_from(Some(tmp.path().into()), Some(PathBuf::from("/srv/someone")));
         assert_eq!(resolved.unwrap(), tmp.path());
@@ -165,7 +165,7 @@ mod tests {
     }
 
     #[test]
-    fn an_empty_rap_home_counts_as_unset() {
+    fn an_empty_runtime_home_counts_as_unset() {
         let resolved = data_dir_from(Some(OsString::new()), Some(PathBuf::from("/srv/someone")));
         assert_eq!(
             resolved.unwrap(),
@@ -184,7 +184,7 @@ mod tests {
     }
 
     #[test]
-    fn data_dir_prefers_rap_home() {
+    fn data_dir_prefers_runtime_home() {
         let tmp = tempfile::tempdir().unwrap();
         with_home(Some(tmp.path()), || {
             assert_eq!(data_dir().unwrap(), tmp.path());
@@ -194,7 +194,7 @@ mod tests {
     }
 
     #[test]
-    fn data_dir_defaults_to_rap_in_the_home_directory() {
+    fn data_dir_defaults_to_runtime_in_the_home_directory() {
         with_home(None, || {
             assert_eq!(
                 data_dir().unwrap(),

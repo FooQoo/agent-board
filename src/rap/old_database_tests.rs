@@ -6,7 +6,7 @@ use std::path::Path;
 use rusqlite::Connection;
 
 use super::scheduler::{ExternalId, Provider, SchedulerStore};
-use super::{APPLICATION_ID, MIGRATIONS, RapStore, WorkId};
+use super::{APPLICATION_ID, MIGRATIONS, RuntimeStore, WorkId};
 
 /// The schema as it was before the migration that lifted the fixed provider list: the database
 /// file of an older version.
@@ -62,7 +62,7 @@ fn an_old_database_keeps_its_rows_and_takes_an_external_provider() {
     let path = dir.path().join(crate::brand::DB_FILE);
     write_old_database(&path);
 
-    let store = RapStore::open(&path).unwrap();
+    let store = RuntimeStore::open(&path).unwrap();
     let rows: Vec<WorkRow> = store
         .read(|c| {
             let mut statement = c.prepare(
@@ -128,6 +128,6 @@ fn an_old_database_keeps_its_rows_and_takes_an_external_provider() {
 
     // Opening again runs no migration twice.
     drop(store);
-    let again = RapStore::open(&path).unwrap();
+    let again = RuntimeStore::open(&path).unwrap();
     assert!(again.work(WorkId(1)).is_ok());
 }

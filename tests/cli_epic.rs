@@ -9,7 +9,7 @@ use std::path::Path;
 use board_core::domain::ProjectId;
 use board_core::file_store::FileStore;
 use common::{
-    connect_default_agent, demo_project, json_error, json_ok, png, rap, rap_with_connection,
+    connect_default_agent, demo_project, json_error, json_ok, png, run_cli, run_cli_with_connection,
 };
 use serde_json::Value;
 
@@ -36,7 +36,7 @@ fn epic_add(home: &Path, id: &str, name: &str, color: Option<&str>) {
     if let Some(color) = color {
         args.extend(["--color", color]);
     }
-    let (code, _, err) = rap(home, &args);
+    let (code, _, err) = run_cli(home, &args);
     assert_eq!(code, 0, "epic add failed: {err}");
 }
 
@@ -130,7 +130,7 @@ fn epic_edit_changes_the_name_the_color_and_the_document_from_a_file() {
         "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\nShare files.\n\nThe board.\n\nStep one.\n",
     )
     .unwrap();
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",
@@ -167,7 +167,7 @@ fn edit_sets_and_clears_the_epic_of_a_task_and_ls_filters_by_it() {
     demo_project(home.path());
     epic_add(home.path(), "FILE-SHARE", "File share", Some("#111111"));
 
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &["--project", "Demo", "edit", "1", "--epic", "FILE-SHARE"],
     );
@@ -187,7 +187,7 @@ fn edit_sets_and_clears_the_epic_of_a_task_and_ls_filters_by_it() {
     );
     assert_eq!(other["tasks"].as_array().unwrap().len(), 0);
 
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &["--project", "Demo", "edit", "1", "--clear-epic"],
     );
@@ -202,11 +202,11 @@ fn the_human_list_shows_the_epic_id_of_a_task() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
     epic_add(home.path(), "FILE-SHARE", "File share", Some("#111111"));
-    rap(
+    run_cli(
         home.path(),
         &["--project", "Demo", "edit", "1", "--epic", "FILE-SHARE"],
     );
-    let (code, out, err) = rap(home.path(), &["--project", "Demo", "ls"]);
+    let (code, out, err) = run_cli(home.path(), &["--project", "Demo", "ls"]);
     assert_eq!(code, 0, "{err}");
     assert!(out.contains("FILE-SHARE"), "{out}");
 }
@@ -230,7 +230,7 @@ fn epic_ls_json_lists_each_epic_with_its_color_and_task_count() {
     demo_project(home.path());
     epic_add(home.path(), "FILE-SHARE", "File share", Some("#111111"));
     epic_add(home.path(), "ALPHA", "Alpha", Some("#222222"));
-    rap(
+    run_cli(
         home.path(),
         &["--project", "Demo", "edit", "1", "--epic", "FILE-SHARE"],
     );
@@ -274,7 +274,7 @@ fn an_image_added_from_the_cli_returns_its_asset_path_and_can_be_read_back() {
     std::fs::write(&file, png()).unwrap();
 
     let secret = connect_default_agent(home.path(), "Demo");
-    let (code, out, err) = rap_with_connection(
+    let (code, out, err) = run_cli_with_connection(
         home.path(),
         &secret,
         &[
@@ -302,7 +302,7 @@ fn an_image_added_from_the_cli_returns_its_asset_path_and_can_be_read_back() {
     assert_eq!(listed["attachments"][0]["id"], id.as_str());
 
     let out = home.path().join("back.png");
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",
@@ -357,7 +357,7 @@ fn a_draft_epic_refuses_cli_edit_but_reads_and_member_work_still_work() {
     assert_eq!(shown["epic"]["name"], "File share");
 
     // A task of the draft epic keeps working.
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &["--project", "Demo", "edit", "1", "--epic", "FILE-SHARE"],
     );
@@ -417,7 +417,7 @@ fn epic_document_accepts_100000_characters_and_refuses_one_more() {
     let document = home.path().join("document.md");
     let edit = |count: usize| {
         std::fs::write(&document, "あ".repeat(count)).unwrap();
-        rap(
+        run_cli(
             home.path(),
             &[
                 "--project",
@@ -441,7 +441,7 @@ fn epic_document_accepts_100000_characters_and_refuses_one_more() {
 fn epic_with_four_tasks(home: &Path) {
     epic_add(home, "FILE-SHARE", "File share", Some("#111111"));
     for title in ["Second", "Third", "Fourth"] {
-        let (code, _, err) = rap(
+        let (code, _, err) = run_cli(
             home,
             &[
                 "--project",
@@ -458,7 +458,7 @@ fn epic_with_four_tasks(home: &Path) {
         assert_eq!(code, 0, "{err}");
     }
     for id in ["1", "2", "3", "4"] {
-        let (code, _, err) = rap(
+        let (code, _, err) = run_cli(
             home,
             &["--project", "Demo", "edit", id, "--epic", "FILE-SHARE"],
         );
@@ -579,7 +579,7 @@ fn epic_edit_empty_waves_clears_the_order_with_or_without_later_flags() {
         "1",
         "2",
     ];
-    let (code, _, err) = rap(home.path(), &set);
+    let (code, _, err) = run_cli(home.path(), &set);
     assert_eq!(code, 0, "{err}");
     assert_eq!(waves_of(home.path()), serde_json::json!([[1], [2]]));
 
@@ -598,9 +598,9 @@ fn epic_edit_empty_waves_clears_the_order_with_or_without_later_flags() {
     );
     assert_eq!(cleared["epic"]["waves"], serde_json::json!([]));
 
-    let (code, _, err) = rap(home.path(), &set);
+    let (code, _, err) = run_cli(home.path(), &set);
     assert_eq!(code, 0, "{err}");
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",

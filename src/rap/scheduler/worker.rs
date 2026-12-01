@@ -14,7 +14,7 @@ use super::process::{STOP_GRACE, fingerprint_of, is_alive_as, stop_group};
 use super::runner::{AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter};
 use super::{BoardSessions, Claim, ProcessIdentity};
 use crate::agent::connection_store::SECRET_ENV;
-use crate::rap::{RapStore, SessionPhase};
+use crate::rap::{RuntimeStore, SessionPhase};
 
 mod command;
 mod denial;
@@ -52,7 +52,7 @@ pub struct CliProviderAdapter {
     log_dir: PathBuf,
     stop_grace: Duration,
     /// Where the end of a run started from a board task is recorded, when set.
-    store: Option<RapStore>,
+    store: Option<RuntimeStore>,
     /// Opens and revokes the connection of a session started from a board task, when set.
     sessions: Option<BoardSessions>,
     /// Where live sessions are registered; without it every child runs one-shot.
@@ -77,7 +77,7 @@ impl CliProviderAdapter {
 
     /// An adapter that records how each run ended in `store` and gives each session started
     /// from a board task the connection of its agent in the files under `shared`.
-    pub fn with_board(store: RapStore, shared: &Path, log_dir: &Path) -> Self {
+    pub fn with_board(store: RuntimeStore, shared: &Path, log_dir: &Path) -> Self {
         Self {
             sessions: Some(BoardSessions::new(shared, store.clone())),
             store: Some(store),

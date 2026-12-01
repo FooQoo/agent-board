@@ -6,7 +6,7 @@ mod common;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use common::{json_error, rap};
+use common::{json_error, run_cli};
 use serde_json::Value;
 
 const START: &str = "<!-- agboard:generated:start -->";
@@ -22,7 +22,7 @@ fn run(home: &Path, args: &[&str]) -> Value {
 fn demo() -> (tempfile::TempDir, PathBuf) {
     let root = tempfile::tempdir().unwrap();
     let home = root.path().to_path_buf();
-    let (code, _, err) = rap(&home, &["project", "create", "Demo"]);
+    let (code, _, err) = run_cli(&home, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
     (root, home)
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
-import { resetBoard, rapOk, mainProject, projectId } from '../helpers/rap';
+import { resetBoard, cliOk, mainProject, projectId } from '../helpers/rap';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 import { readBoardAfterReset, waitForSync, openHeaderItem } from '../helpers/ui';
 
@@ -64,9 +64,9 @@ const computed = (page: Page, selector: string, props: string[]) =>
   );
 
 function fillDone(extra = 14): void {
-  for (let i = 0; i < extra; i += 1) rapOk(mainProject, ['add', `Extra done task ${i + 1}`]);
-  const tasks = JSON.parse(rapOk(mainProject, ['ls', '--json']).stdout).tasks as { id: number; title: string }[];
-  for (const c of tasks.filter((x) => x.title.startsWith('Extra done task'))) rapOk(mainProject, ['mv', String(c.id), 'done']);
+  for (let i = 0; i < extra; i += 1) cliOk(mainProject, ['add', `Extra done task ${i + 1}`]);
+  const tasks = JSON.parse(cliOk(mainProject, ['ls', '--json']).stdout).tasks as { id: number; title: string }[];
+  for (const c of tasks.filter((x) => x.title.startsWith('Extra done task'))) cliOk(mainProject, ['mv', String(c.id), 'done']);
 }
 
 // ---------------------------------------------------------------- Desktop layout

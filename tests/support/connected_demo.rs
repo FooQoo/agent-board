@@ -5,7 +5,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use crate::common::{connect_default_agent, demo_project, rap_with_connection};
+use crate::common::{connect_default_agent, demo_project, run_cli_with_connection};
 
 pub struct ConnectedDemo {
     home: tempfile::TempDir,
@@ -25,7 +25,7 @@ impl ConnectedDemo {
     }
 
     pub fn raw(&self, args: &[&str]) -> (i32, String, String) {
-        rap_with_connection(self.path(), &self.secret, args)
+        run_cli_with_connection(self.path(), &self.secret, args)
     }
 
     pub fn json_ok(&self, args: &[&str]) -> Value {

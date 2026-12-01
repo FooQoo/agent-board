@@ -8,13 +8,13 @@ use axum::response::{IntoResponse, Response};
 
 use super::board_run_start::{Order, Refusal, StartError, StartOptions, start_card_run_with};
 use super::parse_task_id;
-use super::rap::rap_error;
+use super::rap::runtime_error;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::rap::WorkId;
 use crate::rap::scheduler::{ExternalId, Provider};
 use crate::server::AppState;
-use crate::server::response::rap_error_response;
+use crate::server::response::runtime_error_response;
 use crate::server::store::parse_project_id;
 
 /// Maps an agent's tool name to the RAP provider that runs it; `None` for no tool or an
@@ -44,7 +44,7 @@ pub(super) async fn run_board_task(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let task_id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -87,8 +87,8 @@ pub(super) async fn run_board_task(
             Json(serde_json::json!({ "workId": work_id.0, "queued": true })),
         )
             .into_response(),
-        Ok(Err(StartError::Cli(error))) => rap_error_response(&error),
-        Ok(Err(StartError::Rap(error))) => rap_error(error),
+        Ok(Err(StartError::Cli(error))) => runtime_error_response(&error),
+        Ok(Err(StartError::Runtime(error))) => runtime_error(error),
         Ok(Err(StartError::Refused {
             kind: Refusal::Order(blocker),
             reason,
@@ -166,7 +166,7 @@ pub(super) async fn board_task_run_state(
 ) -> Response {
     let project_id = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let task_id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -195,7 +195,7 @@ pub(super) async fn board_task_run_state(
                 match state.rap.scheduler.queued_agent_limit(WorkId(work)) {
                     Ok(Some(limit)) => body["agentLimit"] = serde_json::json!(limit),
                     Ok(None) => {}
-                    Err(error) => return rap_error(error),
+                    Err(error) => return runtime_error(error),
                 }
             }
             // The card of the epic's order that keeps this card from running yet, if any.
@@ -222,7 +222,7 @@ pub(super) async fn board_task_run_state(
                 .into();
             Json(body).into_response()
         }
-        Err(error) => rap_error(error),
+        Err(error) => runtime_error(error),
     }
 }
 

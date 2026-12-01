@@ -1,15 +1,15 @@
 import { authHeaders } from '../../shared/api/http';
 import type {
-  RapChangeRequest,
-  RapEvent,
-  RapSummary,
-  RapWakeupReport,
-  RapWorkItem,
-  RapWorkKind,
-  RapWorkResults,
+  RuntimeChangeRequest,
+  RuntimeEvent,
+  RuntimeSummary,
+  RuntimeWakeupReport,
+  RuntimeWorkItem,
+  RuntimeWorkKind,
+  RuntimeWorkResults,
 } from './model';
 
-export class RapApiError extends Error {
+export class RuntimeApiError extends Error {
   constructor(
     readonly status: number,
     message?: string,
@@ -27,7 +27,7 @@ async function requestJson<T>(
   try {
     response = await fetcher(url, { cache: 'no-store', ...init });
   } catch {
-    throw new RapApiError(0);
+    throw new RuntimeApiError(0);
   }
   const payload = await response.json().catch(() => null);
   if (!response.ok || payload === null) {
@@ -35,7 +35,7 @@ async function requestJson<T>(
       payload && typeof payload === 'object' && 'error' in payload
         ? String((payload as { error: unknown }).error)
         : undefined;
-    throw new RapApiError(response.status, detail);
+    throw new RuntimeApiError(response.status, detail);
   }
   return payload as T;
 }
@@ -52,128 +52,128 @@ function postInit(body: unknown): RequestInit {
   };
 }
 
-export function loadRapSummary(
+export function loadRuntimeSummary(
   projectId: string,
   fetcher: typeof fetch = fetch,
-): Promise<RapSummary> {
-  return requestJson<RapSummary>(
-    `/api/rap/projects/${encodeURIComponent(projectId)}/summary`,
+): Promise<RuntimeSummary> {
+  return requestJson<RuntimeSummary>(
+    `/api/runtime/projects/${encodeURIComponent(projectId)}/summary`,
     { headers: { Accept: 'application/json' } },
     fetcher,
   );
 }
 
-export function createRapWork(
+export function createRuntimeWork(
   projectId: string,
   input: {
     workspace: string;
-    kind: RapWorkKind;
+    kind: RuntimeWorkKind;
     parent_epic_id?: number | null;
     title: string;
     rank?: number;
   },
   fetcher: typeof fetch = fetch,
-): Promise<RapWorkItem> {
-  return requestJson<RapWorkItem>(
-    `/api/rap/projects/${encodeURIComponent(projectId)}/work`,
+): Promise<RuntimeWorkItem> {
+  return requestJson<RuntimeWorkItem>(
+    `/api/runtime/projects/${encodeURIComponent(projectId)}/work`,
     postInit(input),
     fetcher,
   );
 }
 
-export function approveRapPlan(
+export function approveRuntimePlan(
   workId: number,
   revisionId: number,
   authorizedBy: string,
   fetcher: typeof fetch = fetch,
 ): Promise<unknown> {
   return requestJson(
-    `/api/rap/work/${workId}/approve-plan`,
+    `/api/runtime/work/${workId}/approve-plan`,
     postInit({ revision_id: revisionId, authorized_by: authorizedBy }),
     fetcher,
   );
 }
 
-export function authorizeRapDirect(
+export function authorizeRuntimeDirect(
   workId: number,
   brief: string,
   authorizedBy: string,
   fetcher: typeof fetch = fetch,
 ): Promise<unknown> {
   return requestJson(
-    `/api/rap/work/${workId}/authorize-direct`,
+    `/api/runtime/work/${workId}/authorize-direct`,
     postInit({ brief, authorized_by: authorizedBy }),
     fetcher,
   );
 }
 
-export function submitRapChangeRequest(
+export function submitRuntimeChangeRequest(
   workId: number,
   body: string,
   fetcher: typeof fetch = fetch,
-): Promise<RapChangeRequest> {
-  return requestJson<RapChangeRequest>(
-    `/api/rap/work/${workId}/change-requests`,
+): Promise<RuntimeChangeRequest> {
+  return requestJson<RuntimeChangeRequest>(
+    `/api/runtime/work/${workId}/change-requests`,
     postInit({ body }),
     fetcher,
   );
 }
 
-export function answerRapQuestion(
+export function answerRuntimeQuestion(
   questionId: number,
   answer: string,
   answeredBy: string,
   fetcher: typeof fetch = fetch,
 ): Promise<unknown> {
   return requestJson(
-    `/api/rap/questions/${questionId}/answer`,
+    `/api/runtime/questions/${questionId}/answer`,
     postInit({ answer, answered_by: answeredBy }),
     fetcher,
   );
 }
 
-export function loadRapResults(
+export function loadRuntimeResults(
   workId: number,
   fetcher: typeof fetch = fetch,
-): Promise<RapWorkResults> {
-  return requestJson<RapWorkResults>(
-    `/api/rap/work/${workId}/results`,
+): Promise<RuntimeWorkResults> {
+  return requestJson<RuntimeWorkResults>(
+    `/api/runtime/work/${workId}/results`,
     { headers: { Accept: 'application/json' } },
     fetcher,
   );
 }
 
-export function reviseRapResult(
+export function reviseRuntimeResult(
   resultId: number,
   body: string,
   fetcher: typeof fetch = fetch,
-): Promise<RapChangeRequest> {
-  return requestJson<RapChangeRequest>(
-    `/api/rap/results/${resultId}/revise`,
+): Promise<RuntimeChangeRequest> {
+  return requestJson<RuntimeChangeRequest>(
+    `/api/runtime/results/${resultId}/revise`,
     postInit({ body }),
     fetcher,
   );
 }
 
-export function enterRapSleep(fetcher: typeof fetch = fetch): Promise<{ sleeping: boolean }> {
-  return requestJson('/api/rap/sleep/enter', postInit({}), fetcher);
+export function enterRuntimeSleep(fetcher: typeof fetch = fetch): Promise<{ sleeping: boolean }> {
+  return requestJson('/api/runtime/sleep/enter', postInit({}), fetcher);
 }
 
-export function wakeRapSleep(fetcher: typeof fetch = fetch): Promise<RapWakeupReport> {
-  return requestJson('/api/rap/sleep/wake', postInit({}), fetcher);
+export function wakeRuntimeSleep(fetcher: typeof fetch = fetch): Promise<RuntimeWakeupReport> {
+  return requestJson('/api/runtime/sleep/wake', postInit({}), fetcher);
 }
 
-export interface RapEventStream {
+export interface RuntimeEventStream {
   close(): void;
 }
 
 /** Subscribes to post-commit RAP SSE events and invokes `onResync` on reconnect/lag. */
-export function subscribeRapEvents(
-  onEvent: (event: RapEvent) => void,
+export function subscribeRuntimeEvents(
+  onEvent: (event: RuntimeEvent) => void,
   onResync: () => void,
   createSource: (url: string) => EventSource = (url) => new EventSource(url),
-): RapEventStream {
-  const source = createSource('/api/rap/events');
+): RuntimeEventStream {
+  const source = createSource('/api/runtime/events');
   const eventTypes = [
     'work_created',
     'plan_approved',
@@ -187,7 +187,7 @@ export function subscribeRapEvents(
     source.addEventListener(kind, (raw) => {
       const data = (raw as MessageEvent).data;
       try {
-        onEvent(JSON.parse(String(data)) as RapEvent);
+        onEvent(JSON.parse(String(data)) as RuntimeEvent);
       } catch {
         onResync();
       }

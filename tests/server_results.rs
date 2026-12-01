@@ -65,7 +65,7 @@ fn results_route_returns_the_plans_with_their_delivered_state() {
         "---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\nresultPlans:\n  - content: A screenshot\n    condition: When fixed\n  - content: The report\n    condition: When done\n    final: true\n---\n\nBody.\n",
     )
     .unwrap();
-    let (code, _, err) = common::rap(
+    let (code, _, err) = common::run_cli(
         home.path(),
         &[
             "--project",

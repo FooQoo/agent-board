@@ -30,7 +30,7 @@ fn start_server(
 }
 
 #[test]
-fn rap_http_routes_handle_work_authorization_interrupts_summary_and_sleep() {
+fn runtime_http_routes_handle_work_authorization_interrupts_summary_and_sleep() {
     let home = tempfile::tempdir().unwrap();
     let workspace = home.path().join("workspace");
     std::fs::create_dir(&workspace).unwrap();
@@ -64,7 +64,7 @@ fn rap_http_routes_handle_work_authorization_interrupts_summary_and_sleep() {
 
     // 1. Create a RAP work item via mobile/web API.
     let created = post_json(
-        "/api/rap/projects/demo/work",
+        "/api/runtime/projects/demo/work",
         json!({
             "workspace": workspace,
             "kind": "task",
@@ -77,20 +77,20 @@ fn rap_http_routes_handle_work_authorization_interrupts_summary_and_sleep() {
 
     // 2. Authorize direct execution -> moves to todo/ready.
     let contract = post_json(
-        &format!("/api/rap/work/{work_id}/authorize-direct"),
+        &format!("/api/runtime/work/{work_id}/authorize-direct"),
         json!({ "brief": "Execute directly", "authorized_by": "human" }),
     );
     assert_eq!(contract["kind"], "direct_execution");
 
     // 3. Submit an interrupt/change request.
     let req = post_json(
-        &format!("/api/rap/work/{work_id}/change-requests"),
+        &format!("/api/runtime/work/{work_id}/change-requests"),
         json!({ "body": "Also log latency" }),
     );
     assert_eq!(req["state"], "pending");
 
     // 4. Fetch summary (catch-up after disconnect) and verify pending change + blockers.
-    let summary_text = ureq::get(&format!("{base}/api/rap/projects/demo/summary"))
+    let summary_text = ureq::get(&format!("{base}/api/runtime/projects/demo/summary"))
         .call()
         .unwrap()
         .body_mut()
@@ -108,9 +108,9 @@ fn rap_http_routes_handle_work_authorization_interrupts_summary_and_sleep() {
     );
 
     // 5. Enter and wake from Sleep.
-    let slept = post_json("/api/rap/sleep/enter", json!({}));
+    let slept = post_json("/api/runtime/sleep/enter", json!({}));
     assert_eq!(slept["sleeping"], true);
-    let woken = post_json("/api/rap/sleep/wake", json!({}));
+    let woken = post_json("/api/runtime/sleep/wake", json!({}));
     assert!(woken["sleep_ended_at"].as_i64().is_some());
 
     let _ = stop_tx.send(());

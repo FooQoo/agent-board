@@ -14,7 +14,7 @@ use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 
 use super::SchedulerStore;
-use crate::rap::{RapError, WorkId};
+use crate::rap::{RuntimeError, WorkId};
 
 /// The agent whose session limit is currently full.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -55,21 +55,21 @@ impl SchedulerStore {
         connection: &Connection,
         project: &str,
         agent_id: Option<&str>,
-    ) -> Result<Option<AgentLimit>, RapError> {
+    ) -> Result<Option<AgentLimit>, RuntimeError> {
         let Some(agent_id) = agent_id else {
             return Ok(None);
         };
         let shared = self
             .shared
             .as_ref()
-            .ok_or(RapError::InvalidInput("board registry required"))?;
+            .ok_or(RuntimeError::InvalidInput("board registry required"))?;
         let project_id = project
             .parse::<ProjectId>()
-            .map_err(|_| RapError::InvalidInput("invalid board project id"))?;
+            .map_err(|_| RuntimeError::InvalidInput("invalid board project id"))?;
         let agent = FileStore::open(shared)
             .registered_agent(&project_id, agent_id)
-            .map_err(|error| RapError::Io(std::io::Error::other(error.to_string())))?
-            .ok_or(RapError::NotFound("agent"))?;
+            .map_err(|error| RuntimeError::Io(std::io::Error::other(error.to_string())))?
+            .ok_or(RuntimeError::NotFound("agent"))?;
         let busy: i64 = connection.query_row(
             "SELECT COUNT(*) FROM scheduler_dispatches d
              JOIN scheduler_work sw ON sw.work_id = d.work_id
@@ -87,7 +87,7 @@ impl SchedulerStore {
     }
 
     /// Current session limit preventing a queued run from starting.
-    pub fn queued_agent_limit(&self, work: WorkId) -> Result<Option<AgentLimit>, RapError> {
+    pub fn queued_agent_limit(&self, work: WorkId) -> Result<Option<AgentLimit>, RuntimeError> {
         self.store.read(|connection| {
             let target = connection
                 .query_row(
@@ -109,7 +109,7 @@ impl SchedulerStore {
         })
     }
     /// Replaces the set of dispatched work items whose session waits for a person's answer.
-    pub fn set_waiting(&self, work: &[WorkId]) -> Result<(), RapError> {
+    pub fn set_waiting(&self, work: &[WorkId]) -> Result<(), RuntimeError> {
         self.store.write(|tx| {
             tx.execute("DELETE FROM scheduler_waiting", [])?;
             for id in work {
@@ -128,7 +128,7 @@ impl SchedulerStore {
         project: &ProjectId,
         agent_id: &str,
         workspace: &Path,
-    ) -> Result<Option<Hold>, RapError> {
+    ) -> Result<Option<Hold>, RuntimeError> {
         self.run_hold_except(project, agent_id, workspace, None)
     }
 
@@ -140,7 +140,7 @@ impl SchedulerStore {
         agent_id: &str,
         workspace: &Path,
         except: Option<i64>,
-    ) -> Result<Option<Hold>, RapError> {
+    ) -> Result<Option<Hold>, RuntimeError> {
         let path = workspace.to_string_lossy().into_owned();
         self.store.read(|connection| {
             let mut statement = connection.prepare(&format!(
@@ -177,7 +177,7 @@ impl SchedulerStore {
     }
 
     /// The dispatched work items that wait for a person's answer.
-    pub fn waiting_work(&self) -> Result<HashSet<i64>, RapError> {
+    pub fn waiting_work(&self) -> Result<HashSet<i64>, RuntimeError> {
         self.store.read(|connection| {
             let mut statement = connection.prepare("SELECT work_id FROM scheduler_waiting")?;
             let ids = statement.query_map([], |row| row.get(0))?;
@@ -186,9 +186,9 @@ impl SchedulerStore {
     }
 }
 
-impl crate::rap::RapStore {
+impl crate::rap::RuntimeStore {
     /// The agent selected when the board queued this run. IDs are scoped to the project.
-    pub(super) fn run_agent(&self, work: WorkId) -> Result<Option<String>, RapError> {
+    pub(super) fn run_agent(&self, work: WorkId) -> Result<Option<String>, RuntimeError> {
         self.read(|connection| {
             Ok(connection
                 .query_row(

@@ -6,15 +6,15 @@ use rusqlite::OptionalExtension;
 
 use super::derive;
 use crate::domain::{Assignee, CardFacts, Column, RunFacts, RunState, RunStateInfo};
-use crate::rap::{RapError, RapStore};
+use crate::rap::{RuntimeError, RuntimeStore};
 
 /// The derived state of the latest planning run of `request_id`; `None` when it has none.
 pub fn request_run_state(
-    store: &RapStore,
+    store: &RuntimeStore,
     project_id: &str,
     request_id: &str,
     now: i64,
-) -> Result<Option<RunStateInfo>, RapError> {
+) -> Result<Option<RunStateInfo>, RuntimeError> {
     let facts = store.read(|conn| {
         Ok(conn
             .query_row(

@@ -17,7 +17,7 @@ use crate::clock::{Clock, SystemClock};
 use crate::file_store::AgentRoles;
 use crate::server::AppState;
 use crate::server::request::StrictJson;
-use crate::server::response::{json_response, rap_error_response};
+use crate::server::response::{json_response, runtime_error_response};
 use crate::server::store::{parse_project_id, refresh_index, with_request_files};
 
 /// The agent routes every entrance serves.
@@ -45,7 +45,7 @@ macro_rules! project_of {
     ($raw:expr) => {
         match parse_project_id(&$raw) {
             Ok(id) => id,
-            Err(error) => return rap_error_response(&error),
+            Err(error) => return runtime_error_response(&error),
         }
     };
 }
@@ -59,7 +59,7 @@ pub(super) async fn list_agents(
     let project = project_of!(raw_project);
     match with_request_files(&state, &headers, move |files| files.list_agents(&project)).await {
         Ok(agents) => json_response(StatusCode::OK, &json!({"agents": agents})),
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -97,7 +97,7 @@ pub(super) async fn register_agent(
             refresh_index(&state);
             json_response(StatusCode::CREATED, &json!({"agent": agent}))
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -117,7 +117,7 @@ pub(super) async fn prepare_first_agent(
             refresh_index(&state);
             json_response(StatusCode::OK, &json!({"agentId": agent_id}))
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -164,7 +164,7 @@ pub(super) async fn update_agent(
             refresh_index(&state);
             json_response(StatusCode::OK, &json!({"agent": agent}))
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -185,7 +185,7 @@ pub(super) async fn archive_agent(
             refresh_index(&state);
             json_response(StatusCode::OK, &json!({"agent": agent}))
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -218,6 +218,6 @@ pub(super) async fn assign_task_agent(
             refresh_index(&state);
             json_response(StatusCode::OK, &json!({"task": task}))
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }

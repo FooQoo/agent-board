@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from '../helpers/fixtures';
-import { rapBinary, replaceFileAtomically } from '../helpers/rap';
+import { cliBinary, replaceFileAtomically } from '../helpers/rap';
 import { fakeAgents } from '../helpers/fake-agents';
 
 // `agboard setup` and a CLI project that uses the shared folder it prepares, run with the real binary.
@@ -89,12 +89,12 @@ test.beforeEach(() => {
 	mkdirSync(path.dirname(claudeSettings), { recursive: true });
 	writeFileSync(codexConfig, CODEX_SENTINEL);
 	writeFileSync(claudeSettings, CLAUDE_SENTINEL);
-	fakeBin = fakeAgents(root, rapVersion());
+	fakeBin = fakeAgents(root, cliVersion());
 });
 
 /** The version of the binary, which the fake agents report as the installed plugin version. */
-function rapVersion(): string {
-	const result = spawnSync(rapBinary(), ['--version'], { env: {}, encoding: 'utf8' });
+function cliVersion(): string {
+	const result = spawnSync(cliBinary(), ['--version'], { env: {}, encoding: 'utf8' });
 	const version = /\d+\.\d+\.\d+\S*/.exec(result.stdout)?.[0];
 	if (!version) throw new Error(`agboard --version printed no version: ${result.stdout}${result.stderr}`);
 	return version;
@@ -110,7 +110,7 @@ test.afterEach(() => {
  * the run unless the test passes it.
  */
 function cli(args: string[], options: { cwd?: string; env?: Record<string, string> } = {}): CliResult {
-	const result = spawnSync(rapBinary(), args, {
+	const result = spawnSync(cliBinary(), args, {
 		cwd: options.cwd ?? home,
 		env: { HOME: home, TZ: 'UTC', PATH: fakeBin, AGBOARD_AUTOSTART: '0', AGBOARD_OPEN_BROWSER: '0', ...options.env },
 		encoding: 'utf8',

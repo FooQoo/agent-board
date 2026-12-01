@@ -10,7 +10,7 @@ use board_core::file_store::FileStore;
 use board_core::file_store::model::NewEpic;
 use board_core::file_store::validate::EpicId;
 use chrono::{TimeZone, Utc};
-use common::{Running, json_ok, rap};
+use common::{Running, json_ok, run_cli};
 use serde_json::{Value, json};
 
 /// A body with one open acceptance condition: an AI card needs one to leave the Backlog.
@@ -46,7 +46,7 @@ fn add(home: &Path, title: &str, epic: Option<&str>) {
 /// without an epic (6).
 fn fixture() -> tempfile::TempDir {
     let home = tempfile::tempdir().unwrap();
-    let (code, _, err) = rap(home.path(), &["project", "create", "Demo"]);
+    let (code, _, err) = run_cli(home.path(), &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
     for id in ["HOTL", "LATER"] {
         run(

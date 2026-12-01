@@ -127,7 +127,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             }),
         )?;
         let activity = Activity::new();
-        let rap = crate::rap::RapRuntime::open(&data_dir.join(crate::brand::DB_FILE), &shared)
+        let rap = crate::rap::RuntimeHost::open(&data_dir.join(crate::brand::DB_FILE), &shared)
             .map_err(|e| internal(format!("Cannot open the RAP database: {e}")))?;
         let state = Arc::new(AppState {
             port: addr.port(),
@@ -166,12 +166,12 @@ pub(crate) fn run<F: Future<Output = ()>>(
                 )));
             }
         };
-        let (rap_stop, rap_rx) = tokio::sync::watch::channel(false);
-        let _rap_worker = crate::rap::scheduler::spawn_rap_worker(
+        let (runtime_stop, runtime_rx) = tokio::sync::watch::channel(false);
+        let _runtime_worker = crate::rap::scheduler::spawn_runtime_worker(
             state.rap.clone(),
             state.shared.clone(),
             data_dir.join(crate::id_name!("-logs")),
-            rap_rx,
+            runtime_rx,
         );
         let pid = std::process::id();
         let auto = Arc::new(AtomicBool::new(launch.auto.is_some()));
@@ -215,7 +215,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             () = shutdown => Ok(Ended::Shutdown),
             () = idle_stop => Ok(Ended::Idle),
         };
-        let _ = rap_stop.send(true);
+        let _ = runtime_stop.send(true);
         state.monitor.shutdown();
         instance::remove_serve_info_of(&serve_path, pid);
         super::cli_secret::remove_of(&data_dir, &state.cli_secret);

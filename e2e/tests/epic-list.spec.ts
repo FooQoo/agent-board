@@ -1,5 +1,5 @@
 import { expect, test } from '../helpers/fixtures';
-import { rapOk, mainProject, nextTaskId, resetBoard } from '../helpers/rap';
+import { cliOk, mainProject, nextTaskId, resetBoard } from '../helpers/rap';
 import { waitForSync, openHeaderItem } from '../helpers/ui';
 
 // The epic list from the header: every epic with its task counts, the details beside it, the existing editor,
@@ -18,9 +18,9 @@ const actionGap = (page: import('@playwright/test').Page) =>
 
 test('epic details confirm deletion, retain refusals, and remove an unused epic', async ({ page }) => {
 	resetBoard(mainProject);
-	rapOk(mainProject, ['epic', 'add', 'EMPTYDEL', '--name', 'Empty epic sample', '--actor', 'ai']);
-	rapOk(mainProject, ['epic', 'add', 'USEDDEL', '--name', 'Occupied epic sample', '--actor', 'ai']);
-	rapOk(mainProject, ['add', 'Keep the used epic', '--assignee', 'ai', '--actor', 'human', '--epic', 'USEDDEL']);
+	cliOk(mainProject, ['epic', 'add', 'EMPTYDEL', '--name', 'Empty epic sample', '--actor', 'ai']);
+	cliOk(mainProject, ['epic', 'add', 'USEDDEL', '--name', 'Occupied epic sample', '--actor', 'ai']);
+	cliOk(mainProject, ['add', 'Keep the used epic', '--assignee', 'ai', '--actor', 'human', '--epic', 'USEDDEL']);
 	await page.goto('/');
 	await waitForSync(page);
 	await openHeaderItem(page, 'Epics');
@@ -45,11 +45,11 @@ test('the header lists the epics with their counts, and selecting one shows its 
 	page,
 }) => {
 	resetBoard(mainProject);
-	rapOk(mainProject, ['epic', 'add', 'LISTFLOW', '--name', 'Epic list flow', '--actor', 'ai']);
-	rapOk(mainProject, ['add', 'Flow todo', '--assignee', 'ai', '--actor', 'human', '--epic', 'LISTFLOW']);
+	cliOk(mainProject, ['epic', 'add', 'LISTFLOW', '--name', 'Epic list flow', '--actor', 'ai']);
+	cliOk(mainProject, ['add', 'Flow todo', '--assignee', 'ai', '--actor', 'human', '--epic', 'LISTFLOW']);
 	const doingId = nextTaskId(mainProject);
-	rapOk(mainProject, ['add', 'Flow doing', '--assignee', 'ai', '--actor', 'human', '--epic', 'LISTFLOW']);
-	rapOk(mainProject, ['mv', String(doingId), 'doing', '--actor', 'ai', '--reason', 'Start']);
+	cliOk(mainProject, ['add', 'Flow doing', '--assignee', 'ai', '--actor', 'human', '--epic', 'LISTFLOW']);
+	cliOk(mainProject, ['mv', String(doingId), 'doing', '--actor', 'ai', '--reason', 'Start']);
 
 	await page.goto('/');
 	await waitForSync(page);
@@ -93,7 +93,7 @@ test('the header lists the epics with their counts, and selecting one shows its 
 
 test('an epic with no tasks reads zero in every state', async ({ page }) => {
 	resetBoard(mainProject);
-	rapOk(mainProject, ['epic', 'add', 'NOTASKS', '--name', 'No tasks yet', '--actor', 'ai']);
+	cliOk(mainProject, ['epic', 'add', 'NOTASKS', '--name', 'No tasks yet', '--actor', 'ai']);
 
 	await page.goto('/');
 	await waitForSync(page);
@@ -109,8 +109,8 @@ test('an epic with no tasks reads zero in every state', async ({ page }) => {
 
 test('a task archived from the board is counted as archived in its epic, once', async ({ page }) => {
 	resetBoard(mainProject);
-	rapOk(mainProject, ['epic', 'add', 'ARCHCOUNT', '--name', 'Archive count', '--actor', 'ai']);
-	rapOk(mainProject, ['add', 'Counted once', '--assignee', 'ai', '--actor', 'human', '--epic', 'ARCHCOUNT']);
+	cliOk(mainProject, ['epic', 'add', 'ARCHCOUNT', '--name', 'Archive count', '--actor', 'ai']);
+	cliOk(mainProject, ['add', 'Counted once', '--assignee', 'ai', '--actor', 'human', '--epic', 'ARCHCOUNT']);
 
 	await page.goto('/');
 	await waitForSync(page);

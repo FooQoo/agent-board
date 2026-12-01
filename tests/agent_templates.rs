@@ -5,7 +5,7 @@ use serde_json::Value;
 
 /// The main text and every topic: the whole Skill.
 fn full_skill() -> String {
-    let mut text = board_core::skills::RAP_SKILL.to_string();
+    let mut text = board_core::skills::MAIN_SKILL.to_string();
     for (_, topic) in board_core::skills::TOPICS {
         text.push_str(topic);
     }
@@ -112,14 +112,14 @@ fn templates_hold_no_personal_or_machine_specific_paths() {
 
 #[test]
 fn the_skill_sends_an_unbound_folder_to_the_users_own_setup_run() {
-    let text = board_core::skills::RAP_SKILL;
+    let text = board_core::skills::MAIN_SKILL;
     assert!(
         text.contains("folder_unbound"),
         "the Skill omits folder_unbound"
     );
     assert!(text.contains("agboard setup"), "the Skill omits setup");
     assert!(!text.contains("agboard connect"), "the Skill names connect");
-    let skill = board_core::skills::RAP_SKILL;
+    let skill = board_core::skills::MAIN_SKILL;
     assert!(
         skill.contains("never run it"),
         "the Skill must not run setup itself"

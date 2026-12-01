@@ -76,7 +76,7 @@ pub(super) fn plan(
         }
         Err(StartError::Refused { reason, .. }) => return Err(ResumeRefusal::plain(reason)),
         Err(StartError::Cli(error)) => return Err(ResumeRefusal::plain(error.to_string())),
-        Err(StartError::Rap(error)) => return Err(ResumeRefusal::plain(error.to_string())),
+        Err(StartError::Runtime(error)) => return Err(ResumeRefusal::plain(error.to_string())),
     };
     let (_, repo) =
         resolve_project(files, project).map_err(|e| ResumeRefusal::plain(e.to_string()))?;

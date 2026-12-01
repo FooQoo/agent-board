@@ -3,10 +3,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  rapBinary,
-  rapEnv,
+  cliBinary,
+  cliEnv,
   connectFixtureAgent,
-  rapCatalogOk,
+  cliCatalogOk,
   decisionJson,
   projectId,
   skipGuide,
@@ -20,9 +20,9 @@ import {
 export { startPhoneEntrance, type PhoneEntrance } from './phone-entrance.mjs';
 
 function run(home: string, args: string[]): string {
-  const result = spawnSync(rapBinary(), args, {
+  const result = spawnSync(cliBinary(), args, {
     cwd: home,
-    env: rapEnv(home, args[1]),
+    env: cliEnv(home, args[1]),
     encoding: 'utf8',
   });
   if (result.error) throw new Error(`agboard ${args.join(' ')} did not run: ${result.error.message}`, { cause: result.error });
@@ -60,7 +60,7 @@ function writeJson(file: string, value: unknown): void {
 export function createMonitorHome(): string {
   const home = mkdtempSync(path.join(os.tmpdir(), 'remote-agent-project-monitor-'));
   skipGuide(home);
-  for (const name of ['Alpha', 'Beta', 'Empty', 'DeleteMe']) rapCatalogOk(['project', 'create', name], home);
+  for (const name of ['Alpha', 'Beta', 'Empty', 'DeleteMe']) cliCatalogOk(['project', 'create', name], home);
 
   const alphaPending = task(home, 'Alpha', 'Alpha pending review', 'Pending request body.');
   move(home, 'Alpha', alphaPending, 'doing', 'Start review');

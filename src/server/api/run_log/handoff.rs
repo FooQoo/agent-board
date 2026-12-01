@@ -17,7 +17,7 @@ use crate::rap::runlog::{LogEvent, LogKind, LogStatus, cut};
 use crate::rap::scheduler::hide_secrets;
 use crate::rap::worktree::Mode;
 use crate::rap::worktree::git::Git;
-use crate::rap::{RapStore, RunOwner};
+use crate::rap::{RunOwner, RuntimeStore};
 
 /// The most bytes the earlier conversation takes; older entries are dropped first.
 pub(crate) const CONVERSATION_LIMIT: usize = 12 * 1024;
@@ -34,7 +34,7 @@ const GIT_TEXT_LIMIT: usize = 3000;
 
 /// Where the parts of a hand-over are read from.
 pub(crate) struct HandoffSource<'a> {
-    pub store: &'a RapStore,
+    pub store: &'a RuntimeStore,
     /// The folder of the run logs (`<data area>/agboard-logs`).
     pub log_dir: &'a Path,
     pub project: &'a str,

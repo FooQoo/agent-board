@@ -10,7 +10,7 @@ use board_core::file_store::FileStore;
 use board_core::file_store::SendRequestInput;
 use board_core::file_store::qa::{DeliveryWay, NoteState};
 use chrono::Utc;
-use common::{connect_default_agent, demo_project, rap_with_connection};
+use common::{connect_default_agent, demo_project, run_cli_with_connection};
 
 struct Fx {
     root: tempfile::TempDir,
@@ -23,7 +23,7 @@ fn fx(running: bool) -> (Fx, String) {
     demo_project(root.path());
     let secret = connect_default_agent(root.path(), "Demo");
     if running {
-        let (code, _, err) = rap_with_connection(
+        let (code, _, err) = run_cli_with_connection(
             root.path(),
             &secret,
             &[
@@ -144,7 +144,7 @@ fn a_note_delivered_another_way_or_for_a_card_that_is_not_running_is_not_shown()
     );
 
     // The card goes back to waiting: its note stays pending for the first instruction.
-    let (code, _, err) = rap_with_connection(
+    let (code, _, err) = run_cli_with_connection(
         fx.root.path(),
         &secret,
         &[

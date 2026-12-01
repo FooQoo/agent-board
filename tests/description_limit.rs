@@ -4,14 +4,14 @@
 
 mod common;
 
-use common::{demo_project, rap};
+use common::{demo_project, run_cli};
 
 fn add_with_body(home: &std::path::Path, body: &str) -> (i32, String) {
     let text =
         format!("---\nacceptance:\n  - id: AC-1\n    text: Works\n    done: false\n---\n\n{body}");
     let file = home.join("desc.md");
     std::fs::write(&file, text).unwrap();
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home,
         &[
             "--project",

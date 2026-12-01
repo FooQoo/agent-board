@@ -17,7 +17,7 @@ fn serial() -> MutexGuard<'static, ()> {
     SERIAL.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-fn rap(home: &Path) -> Command {
+fn run_cli(home: &Path) -> Command {
     let mut cmd = Command::cargo_bin("agboard").unwrap();
     cmd.env("AGBOARD_AUTOSTART", "0")
         .env("AGBOARD_OPEN_BROWSER", "0");
@@ -32,7 +32,7 @@ struct Cleanup<'a>(&'a Path);
 
 impl Drop for Cleanup<'_> {
     fn drop(&mut self) {
-        let _ = rap(self.0).arg("stop").output();
+        let _ = run_cli(self.0).arg("stop").output();
     }
 }
 
@@ -58,7 +58,7 @@ fn serve_d_returns_while_the_server_runs_and_stop_ends_it() {
     let home = tempfile::tempdir().unwrap();
     let _cleanup = Cleanup(home.path());
 
-    let started = rap(home.path())
+    let started = run_cli(home.path())
         .args(["serve", "-d", "--port", "0"])
         .output()
         .unwrap();
@@ -79,7 +79,7 @@ fn serve_d_returns_while_the_server_runs_and_stop_ends_it() {
             .unwrap();
     assert_eq!(info["port"], port);
 
-    let again = rap(home.path())
+    let again = run_cli(home.path())
         .args(["serve", "-d", "--port", "0"])
         .output()
         .unwrap();
@@ -89,7 +89,7 @@ fn serve_d_returns_while_the_server_runs_and_stop_ends_it() {
         "{again:?}"
     );
 
-    let stopped = rap(home.path()).arg("stop").output().unwrap();
+    let stopped = run_cli(home.path()).arg("stop").output().unwrap();
     assert!(stopped.status.success(), "{stopped:?}");
     assert_eq!(
         stdout(&stopped),
@@ -110,7 +110,7 @@ fn serve_d_with_json_adds_the_process_and_the_log() {
     let home = tempfile::tempdir().unwrap();
     let _cleanup = Cleanup(home.path());
 
-    let started = rap(home.path())
+    let started = run_cli(home.path())
         .args(["--json", "serve", "-d", "--port", "0"])
         .output()
         .unwrap();
@@ -124,7 +124,10 @@ fn serve_d_with_json_adds_the_process_and_the_log() {
         home.path().join("serve.log").display().to_string()
     );
 
-    let stopped = rap(home.path()).args(["--json", "stop"]).output().unwrap();
+    let stopped = run_cli(home.path())
+        .args(["--json", "stop"])
+        .output()
+        .unwrap();
     let value: serde_json::Value = serde_json::from_str(stdout(&stopped).trim()).unwrap();
     assert_eq!(value["stopped"], true);
     assert_eq!(value["port"], port);
@@ -138,7 +141,7 @@ fn a_port_in_use_fails_serve_d_with_the_reason() {
     let held = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     let port = held.local_addr().unwrap().port().to_string();
 
-    let started = rap(home.path())
+    let started = run_cli(home.path())
         .args(["serve", "-d", "--port", &port])
         .output()
         .unwrap();
@@ -154,7 +157,7 @@ fn stop_without_a_server_reports_it_and_succeeds() {
     let _serial = serial();
     let home = tempfile::tempdir().unwrap();
 
-    let stopped = rap(home.path()).arg("stop").output().unwrap();
+    let stopped = run_cli(home.path()).arg("stop").output().unwrap();
     assert!(stopped.status.success(), "{stopped:?}");
     assert_eq!(stdout(&stopped), "No server is running.\n");
 
@@ -164,7 +167,10 @@ fn stop_without_a_server_reports_it_and_succeeds() {
         r#"{"pid":999999,"port":1,"started_at":"2026-01-01T00:00:00Z"}"#,
     )
     .unwrap();
-    let stopped = rap(home.path()).args(["--json", "stop"]).output().unwrap();
+    let stopped = run_cli(home.path())
+        .args(["--json", "stop"])
+        .output()
+        .unwrap();
     assert!(stopped.status.success(), "{stopped:?}");
     assert_eq!(stdout(&stopped), "{\"stopped\":false}\n");
 }
@@ -172,7 +178,7 @@ fn stop_without_a_server_reports_it_and_succeeds() {
 #[test]
 fn stop_takes_no_project() {
     let home = tempfile::tempdir().unwrap();
-    let output = rap(home.path())
+    let output = run_cli(home.path())
         .args(["--project", "demo", "stop"])
         .output()
         .unwrap();

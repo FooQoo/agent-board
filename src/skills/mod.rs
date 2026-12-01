@@ -10,7 +10,7 @@
 //! topic included, is Markdown printed with exit code 0.
 
 /// The Skill body, as Markdown without frontmatter.
-pub const RAP_SKILL: &str = include_str!("rap.md");
+pub const MAIN_SKILL: &str = include_str!("rap.md");
 
 /// The topics: name and text.
 pub const TOPICS: &[(&str, &str)] = &[
@@ -48,7 +48,7 @@ pub const TOPICS: &[(&str, &str)] = &[
 /// name that is no topic, the list of topics.
 pub fn render(topic: Option<&str>) -> String {
     let Some(topic) = topic else {
-        return RAP_SKILL.to_string();
+        return MAIN_SKILL.to_string();
     };
     match TOPICS.iter().find(|(name, _)| *name == topic) {
         Some((_, text)) => (*text).to_string(),
@@ -74,13 +74,13 @@ mod tests {
 
     #[test]
     fn the_main_text_has_no_frontmatter_and_names_no_file_the_plugin_lacks() {
-        assert!(RAP_SKILL.starts_with("# Remote Agent Project\n"));
+        assert!(MAIN_SKILL.starts_with("# Remote Agent Project\n"));
         for stale in ["references/", "SKILL.md"] {
-            assert!(!RAP_SKILL.contains(stale), "the text mentions {stale}");
+            assert!(!MAIN_SKILL.contains(stale), "the text mentions {stale}");
         }
         // `assets/<attachment-id>` is the image path of a task body.
         assert!(
-            !RAP_SKILL
+            !MAIN_SKILL
                 .replace("assets/<attachment-id>", "")
                 .contains("assets/")
         );
@@ -88,7 +88,7 @@ mod tests {
 
     #[test]
     fn every_topic_the_text_names_exists() {
-        let all = std::iter::once(RAP_SKILL).chain(TOPICS.iter().map(|(_, text)| *text));
+        let all = std::iter::once(MAIN_SKILL).chain(TOPICS.iter().map(|(_, text)| *text));
         for text in all {
             for (at, _) in text.match_indices("agboard skills ") {
                 let name: String = text[at + "agboard skills ".len()..]
@@ -113,7 +113,7 @@ mod tests {
 
     #[test]
     fn every_text_stays_under_the_claude_code_injection_limit() {
-        let all = std::iter::once(("the main text", RAP_SKILL))
+        let all = std::iter::once(("the main text", MAIN_SKILL))
             .chain(TOPICS.iter().map(|(name, text)| (*name, *text)));
         for (name, text) in all {
             let chars = text.chars().count();
@@ -129,7 +129,7 @@ mod tests {
         for (name, _) in TOPICS {
             let command = format!("agboard skills {name}");
             assert!(
-                RAP_SKILL.contains(&command)
+                MAIN_SKILL.contains(&command)
                     || TOPICS.iter().any(|(_, text)| text.contains(&command)),
                 "nothing points at the topic {name}"
             );

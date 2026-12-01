@@ -19,7 +19,8 @@ use super::rap_actions::{
 };
 use super::rap_bridge::{board_task_run_state, run_board_task};
 use crate::rap::{
-    ChangeRequest, CompletionCheck, NewWork, RapError, RapResult, WorkId, WorkItem, WorkKind,
+    ChangeRequest, CompletionCheck, NewWork, RuntimeError, RuntimeResult, WorkId, WorkItem,
+    WorkKind,
 };
 use crate::server::AppState;
 
@@ -28,19 +29,25 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
         .merge(crate::server::epic_run::routes())
         .merge(super::worktree_settings::routes())
         .merge(super::worktrees::routes())
-        .route("/api/rap/events", get(rap_events))
-        .route("/api/rap/projects/{project_id}/summary", get(rap_summary))
-        .route("/api/rap/projects/{project_id}/work", post(create_work))
-        .route("/api/rap/work/{work_id}/approve-plan", post(approve_plan))
+        .route("/api/runtime/events", get(runtime_events))
         .route(
-            "/api/rap/work/{work_id}/authorize-direct",
+            "/api/runtime/projects/{project_id}/summary",
+            get(runtime_summary),
+        )
+        .route("/api/runtime/projects/{project_id}/work", post(create_work))
+        .route(
+            "/api/runtime/work/{work_id}/approve-plan",
+            post(approve_plan),
+        )
+        .route(
+            "/api/runtime/work/{work_id}/authorize-direct",
             post(authorize_direct),
         )
         .route(
-            "/api/rap/work/{work_id}/change-requests",
+            "/api/runtime/work/{work_id}/change-requests",
             post(create_change_request),
         )
-        .route("/api/rap/work/{work_id}/run", post(run_work_now))
+        .route("/api/runtime/work/{work_id}/run", post(run_work_now))
         .route(
             "/api/projects/{project_id}/tasks/{id}/run",
             post(run_board_task).get(board_task_run_state),
@@ -53,29 +60,32 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
             "/api/projects/{project_id}/tasks/{id}/run/log",
             get(super::run_log::run_log),
         )
-        .route("/api/rap/work/{work_id}/results", get(list_results))
+        .route("/api/runtime/work/{work_id}/results", get(list_results))
         .route(
-            "/api/rap/questions/{question_id}/answer",
+            "/api/runtime/questions/{question_id}/answer",
             post(answer_question),
         )
-        .route("/api/rap/results/{result_id}/revise", post(revise_result))
-        .route("/api/rap/sleep/enter", post(enter_sleep))
-        .route("/api/rap/sleep/wake", post(wake_sleep))
+        .route(
+            "/api/runtime/results/{result_id}/revise",
+            post(revise_result),
+        )
+        .route("/api/runtime/sleep/enter", post(enter_sleep))
+        .route("/api/runtime/sleep/wake", post(wake_sleep))
 }
 
 #[derive(Serialize)]
-struct RapSummary {
+struct RuntimeSummary {
     sleeping: bool,
-    items: Vec<RapSummaryItem>,
+    items: Vec<RuntimeSummaryItem>,
 }
 
 #[derive(Serialize)]
-struct RapSummaryItem {
+struct RuntimeSummaryItem {
     work: WorkItem,
     waiting_reason: Option<String>,
     retry_at: Option<i64>,
     pending_change_requests: Vec<ChangeRequest>,
-    results: Vec<RapResult>,
+    results: Vec<RuntimeResult>,
     completion: CompletionCheck,
 }
 
@@ -94,13 +104,13 @@ pub(super) fn now_secs() -> i64 {
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }
 
-pub(super) fn rap_error(error: RapError) -> Response {
+pub(super) fn runtime_error(error: RuntimeError) -> Response {
     let status = match error {
-        RapError::NotFound(_) => StatusCode::NOT_FOUND,
-        RapError::InvalidInput(_) => StatusCode::BAD_REQUEST,
-        RapError::Conflict(_) | RapError::CompletionBlocked(_) | RapError::DocumentIntegrity(_) => {
-            StatusCode::CONFLICT
-        }
+        RuntimeError::NotFound(_) => StatusCode::NOT_FOUND,
+        RuntimeError::InvalidInput(_) => StatusCode::BAD_REQUEST,
+        RuntimeError::Conflict(_)
+        | RuntimeError::CompletionBlocked(_)
+        | RuntimeError::DocumentIntegrity(_) => StatusCode::CONFLICT,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };
     (
@@ -110,7 +120,7 @@ pub(super) fn rap_error(error: RapError) -> Response {
         .into_response()
 }
 
-async fn rap_events(
+async fn runtime_events(
     State(state): State<Arc<AppState>>,
 ) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
     let stream = BroadcastStream::new(state.rap.subscribe()).filter_map(|item| match item {
@@ -122,23 +132,23 @@ async fn rap_events(
     Sse::new(stream).keep_alive(KeepAlive::default())
 }
 
-async fn rap_summary(
+async fn runtime_summary(
     State(state): State<Arc<AppState>>,
     Path(project_id): Path<String>,
 ) -> Response {
     let sleeping = match state.rap.store.is_sleeping() {
         Ok(v) => v,
-        Err(e) => return rap_error(e),
+        Err(e) => return runtime_error(e),
     };
     let works = match state.rap.store.project_work(&project_id) {
         Ok(v) => v,
-        Err(e) => return rap_error(e),
+        Err(e) => return runtime_error(e),
     };
     let mut items = Vec::with_capacity(works.len());
     for work in works {
         let wait = match state.rap.scheduler.waiting_reason(work.id) {
             Ok(v) => v,
-            Err(e) => return rap_error(e),
+            Err(e) => return runtime_error(e),
         };
         let (waiting_reason, retry_at) = match wait {
             Some((r, t)) => (Some(r), t),
@@ -146,17 +156,17 @@ async fn rap_summary(
         };
         let pending_change_requests = match state.rap.store.pending_change_requests(work.id) {
             Ok(v) => v,
-            Err(e) => return rap_error(e),
+            Err(e) => return runtime_error(e),
         };
         let results = match state.rap.store.list_results(work.id) {
             Ok(v) => v,
-            Err(e) => return rap_error(e),
+            Err(e) => return runtime_error(e),
         };
         let completion = match state.rap.store.evaluate_completion(work.id) {
             Ok(v) => v,
-            Err(e) => return rap_error(e),
+            Err(e) => return runtime_error(e),
         };
-        items.push(RapSummaryItem {
+        items.push(RuntimeSummaryItem {
             work,
             waiting_reason,
             retry_at,
@@ -165,7 +175,7 @@ async fn rap_summary(
             completion,
         });
     }
-    Json(RapSummary { sleeping, items }).into_response()
+    Json(RuntimeSummary { sleeping, items }).into_response()
 }
 
 async fn create_work(
@@ -187,6 +197,6 @@ async fn create_work(
                 .notify("work_created", Some(item.id), Some(item.version));
             (StatusCode::CREATED, Json(item)).into_response()
         }
-        Err(e) => rap_error(e),
+        Err(e) => runtime_error(e),
     }
 }

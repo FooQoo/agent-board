@@ -6,7 +6,7 @@
 
 use rusqlite::{OptionalExtension, params};
 
-use super::{RapError, RapStore};
+use super::{RuntimeError, RuntimeStore};
 
 /// What is stored of one epic's run.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,9 +22,9 @@ pub fn is_run_key(task_id: i64) -> bool {
     task_id < 0
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// The stored run of an epic; `None` when it never ran.
-    pub fn epic_run(&self, project: &str, epic: &str) -> Result<Option<EpicRunRow>, RapError> {
+    pub fn epic_run(&self, project: &str, epic: &str) -> Result<Option<EpicRunRow>, RuntimeError> {
         self.read(|conn| {
             Ok(conn
                 .query_row(
@@ -44,7 +44,7 @@ impl RapStore {
     }
 
     /// The key of an epic's run, given on the first call and the same afterwards.
-    pub fn epic_run_key(&self, project: &str, epic: &str, now: i64) -> Result<i64, RapError> {
+    pub fn epic_run_key(&self, project: &str, epic: &str, now: i64) -> Result<i64, RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "INSERT INTO epic_runs (project_id, epic_id, run_key, updated_at)
@@ -64,7 +64,11 @@ impl RapStore {
     }
 
     /// The epic whose run goes by `run_key`.
-    pub fn epic_of_run_key(&self, project: &str, run_key: i64) -> Result<Option<String>, RapError> {
+    pub fn epic_of_run_key(
+        &self,
+        project: &str,
+        run_key: i64,
+    ) -> Result<Option<String>, RuntimeError> {
         self.read(|conn| {
             Ok(conn
                 .query_row(
@@ -77,7 +81,7 @@ impl RapStore {
     }
 
     /// The runs the epics of a project have, one row per epic that ever started one.
-    pub fn epic_runs_of(&self, project: &str) -> Result<Vec<EpicRunRow>, RapError> {
+    pub fn epic_runs_of(&self, project: &str) -> Result<Vec<EpicRunRow>, RuntimeError> {
         self.read(|conn| {
             let mut statement = conn.prepare(
                 "SELECT epic_id, run_key, updated_at FROM epic_runs WHERE project_id = ?1",
@@ -99,7 +103,7 @@ impl RapStore {
     /// never given again (a new key is below every key a run or a worktree still holds), so an
     /// epic created later with the same ID starts clean; what the old key left in `board_runs`
     /// and `board_worktrees` has no epic any more and is finished by the sweeps that follow.
-    pub fn release_epic_run(&self, project: &str, epic: &str) -> Result<(), RapError> {
+    pub fn release_epic_run(&self, project: &str, epic: &str) -> Result<(), RuntimeError> {
         self.write(|tx| {
             let key: Option<i64> = tx
                 .query_row(
@@ -126,7 +130,7 @@ impl RapStore {
     /// Gives up a run that failed and waits to be retried: the work item is canceled and its
     /// workspace reservation released, so the failure is final and the card can be started
     /// again. A work item that is done or already canceled is left as it is.
-    pub fn cancel_failed_board_run(&self, work_id: i64) -> Result<(), RapError> {
+    pub fn cancel_failed_board_run(&self, work_id: i64) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "UPDATE work_items SET lane = 'canceled', phase = 'canceled',
@@ -150,7 +154,7 @@ mod tests {
     #[test]
     fn an_epic_keeps_one_negative_key_and_each_epic_has_its_own() {
         let dir = tempfile::tempdir().unwrap();
-        let store = RapStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
         assert_eq!(store.epic_run("p", "E").unwrap(), None);
         let first = store.epic_run_key("p", "E", 11).unwrap();
         assert!(is_run_key(first));
@@ -171,7 +175,7 @@ mod tests {
     #[test]
     fn a_released_key_is_never_given_to_a_new_epic_and_its_ledger_goes() {
         let dir = tempfile::tempdir().unwrap();
-        let store = RapStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&dir.path().join(crate::brand::DB_FILE)).unwrap();
         let first = store.epic_run_key("p", "E", 1).unwrap();
         let owner = crate::rap::RunOwner::Epic(first);
         store

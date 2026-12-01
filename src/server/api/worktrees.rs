@@ -1,6 +1,6 @@
 //! A card's git worktree as the board shows it, and the person's way to remove it:
 //!
-//! - `GET /api/rap/worktrees`: every worktree row, and the folders under the worktrees root that
+//! - `GET /api/runtime/worktrees`: every worktree row, and the folders under the worktrees root that
 //!   no row names (reported, never deleted).
 //! - `GET /api/projects/{project}/tasks/{id}/worktree`: the card's worktree and what removing it
 //!   would lose.
@@ -19,17 +19,17 @@ use axum::{Json, Router};
 use serde::Deserialize;
 
 use super::parse_task_id;
-use super::rap::rap_error;
+use super::rap::runtime_error;
 use crate::file_store::FileStore;
-use crate::rap::RapError;
+use crate::rap::RuntimeError;
 use crate::rap::worktree::{Mode, State as WorktreeState, WorktreeError};
 use crate::server::AppState;
-use crate::server::response::rap_error_response;
+use crate::server::response::runtime_error_response;
 use crate::server::store::parse_project_id;
 
 pub(super) fn routes() -> Router<Arc<AppState>> {
     Router::new()
-        .route("/api/rap/worktrees", get(list))
+        .route("/api/runtime/worktrees", get(list))
         .route("/api/projects/{project_id}/tasks/{id}/worktree", get(show))
         .route(
             "/api/projects/{project_id}/tasks/{id}/worktree/remove",
@@ -52,13 +52,13 @@ async fn list(State(state): State<Arc<AppState>>) -> Response {
             .rap
             .worktrees
             .orphans()
-            .map_err(|e| RapError::Io(std::io::Error::other(e.to_string())))?;
-        Ok::<_, RapError>(serde_json::json!({ "worktrees": worktrees, "orphans": orphans }))
+            .map_err(|e| RuntimeError::Io(std::io::Error::other(e.to_string())))?;
+        Ok::<_, RuntimeError>(serde_json::json!({ "worktrees": worktrees, "orphans": orphans }))
     })
     .await;
     match found {
         Ok(Ok(body)) => Json(body).into_response(),
-        Ok(Err(e)) => rap_error(e),
+        Ok(Err(e)) => runtime_error(e),
         Err(e) => blocking_failed(e),
     }
 }
@@ -69,7 +69,7 @@ async fn show(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let task_id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -83,12 +83,12 @@ async fn show(
             }
             _ => None,
         };
-        Ok::<_, RapError>(serde_json::json!({ "worktree": row, "inspection": inspection }))
+        Ok::<_, RuntimeError>(serde_json::json!({ "worktree": row, "inspection": inspection }))
     })
     .await;
     match found {
         Ok(Ok(body)) => Json(body).into_response(),
-        Ok(Err(e)) => rap_error(e),
+        Ok(Err(e)) => runtime_error(e),
         Err(e) => blocking_failed(e),
     }
 }
@@ -106,7 +106,7 @@ async fn remove(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(id) => id,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let task_id = match parse_task_id(&raw_id) {
         Ok(id) => id,
@@ -116,7 +116,7 @@ async fn remove(
     let done = tokio::task::spawn_blocking(move || {
         let manager = &state.rap.worktrees;
         let Some(row) = state.rap.store.worktree_of(project.as_str(), task_id)? else {
-            return Err(WorktreeError::Store(RapError::NotFound("worktree")));
+            return Err(WorktreeError::Store(RuntimeError::NotFound("worktree")));
         };
         if row.state == WorktreeState::InUse {
             return Err(WorktreeError::Refused("a run is using it".to_owned()));
@@ -134,7 +134,7 @@ async fn remove(
     .await;
     match done {
         Ok(Ok(())) => Json(serde_json::json!({ "removed": true })).into_response(),
-        Ok(Err(WorktreeError::Store(e))) => rap_error(e),
+        Ok(Err(WorktreeError::Store(e))) => runtime_error(e),
         Ok(Err(e)) => {
             // The confirmation shows what a removal would lose from the card's worktree read.
             (

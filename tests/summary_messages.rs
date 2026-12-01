@@ -12,7 +12,7 @@ use board_core::file_store::qa::AnswerVia;
 use board_core::file_store::validate::EpicId;
 use board_core::file_store::{AnswerItem, AskInput, AskQuestion, FileStore, SendRequestInput};
 use chrono::{DateTime, TimeZone, Utc};
-use common::{Running, demo_project, json_error, json_ok, rap};
+use common::{Running, demo_project, json_error, json_ok, run_cli};
 use serde_json::json;
 
 fn at(minute: u32) -> DateTime<Utc> {
@@ -281,7 +281,7 @@ fn the_cli_and_the_api_name_the_unanswered_questions_and_the_summary_lists_messa
         "--backlog",
         "--desc=---\nacceptance:\n  - id: AC-1\n    text: It works.\n    done: false\n---\n",
     ]);
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",
@@ -317,7 +317,7 @@ fn the_cli_and_the_api_name_the_unanswered_questions_and_the_summary_lists_messa
         ],
     );
     assert_eq!((code, name.as_str()), (1, "send_with_open_questions"));
-    let (_, _, err_text) = rap(
+    let (_, _, err_text) = run_cli(
         home.path(),
         &["--project", "Demo", "mv", "2", "todo", "--actor", "human"],
     );
@@ -338,7 +338,7 @@ fn the_cli_and_the_api_name_the_unanswered_questions_and_the_summary_lists_messa
     server.stop();
 
     // Answer it, and the person sends the task without a warning.
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",

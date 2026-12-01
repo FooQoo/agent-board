@@ -11,7 +11,7 @@ use std::process::{Child, Command, Stdio};
 use board_core::domain::ProjectId;
 use board_core::file_store::{ApprovedVia, FileStore};
 use chrono::Utc;
-use common::{Running, connect_default_agent, demo_project, rap};
+use common::{Running, connect_default_agent, demo_project, run_cli};
 
 /// The stand-in chat: each line is run as arguments of the real CLI; `WAIT` pauses until `$GO`
 /// appears.
@@ -92,7 +92,7 @@ fn approved_live(home: &Path) -> String {
     use board_core::file_store::qa::{Approval, ApprovalKind};
     use board_core::rap::scheduler::process::fingerprint_of;
     use sha2::{Digest, Sha256};
-    let secret = "rapo_0123456789abcdef0123456789abcdef0123456789abcdef";
+    let secret = "orch_0123456789abcdef0123456789abcdef0123456789abcdef";
     let digest: String = Sha256::digest(secret.as_bytes())
         .iter()
         .map(|b| format!("{b:02x}"))
@@ -270,8 +270,8 @@ fn every_mounted_write_route_is_allowed_to_an_orchestrator_or_refused() {
     for forbidden in [
         ("PUT", "/api/preferences"),
         ("PUT", "/api/notification-settings"),
-        ("POST", "/api/rap/sleep/enter"),
-        ("POST", "/api/rap/sleep/wake"),
+        ("POST", "/api/runtime/sleep/enter"),
+        ("POST", "/api/runtime/sleep/wake"),
         ("POST", "/api/projects/{project_id}/agents"),
         ("PATCH", "/api/projects/{project_id}/agents/{agent_id}"),
         ("DELETE", "/api/projects/{project_id}/agents/{agent_id}"),
@@ -312,7 +312,7 @@ fn a_secret_that_is_not_an_active_orchestrators_does_nothing() {
         )
     };
     // An agent's own secret, an invented one, and none at all.
-    for value in [agent.as_str(), "rapo_invented", ""] {
+    for value in [agent.as_str(), "orch_invented", ""] {
         assert_eq!(delete(value).status, 403, "{value}");
     }
     assert_eq!(server.request("DELETE", &url, None, &[], None).status, 403);
@@ -388,7 +388,7 @@ fn an_approved_chat_acts_through_the_command_and_an_unapproved_one_cannot() {
     assert!(results[4].1.contains("task_not_found"), "{}", results[4].1);
     server.stop();
     // A chat that was never approved cannot use the command at all.
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &["--project", "Demo", "orchestrate", "rm", "1", "--json"],
     );

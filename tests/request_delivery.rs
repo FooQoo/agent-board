@@ -5,11 +5,11 @@ mod common;
 
 use std::io::Cursor;
 
-use common::{json_ok, rap};
+use common::{json_ok, run_cli};
 use serde_json::Value;
 
 fn project(home: &std::path::Path) {
-    let (code, _, err) = rap(home, &["project", "create", "Demo"]);
+    let (code, _, err) = run_cli(home, &["project", "create", "Demo"]);
     assert_eq!(code, 0, "{err}");
 }
 

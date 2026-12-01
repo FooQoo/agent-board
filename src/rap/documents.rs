@@ -6,7 +6,7 @@ use rusqlite::{Connection, Transaction, params};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
-use super::{RapError, RapStore, WorkId, fetch_work};
+use super::{RuntimeError, RuntimeStore, WorkId, fetch_work};
 use crate::file_store::io::sync_dir;
 
 const STAGING_PREFIX: &str = ".stage-";
@@ -27,20 +27,20 @@ impl DocumentHash {
 }
 
 impl TryFrom<&str> for DocumentHash {
-    type Error = RapError;
+    type Error = RuntimeError;
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
         if is_document_hash(value) {
             Ok(Self(value.to_owned()))
         } else {
-            Err(RapError::InvalidInput("invalid document hash"))
+            Err(RuntimeError::InvalidInput("invalid document hash"))
         }
     }
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// Stores a document or attachment and associates it with one work item.
-    pub fn put_document(&self, work: WorkId, bytes: &[u8]) -> Result<DocumentHash, RapError> {
+    pub fn put_document(&self, work: WorkId, bytes: &[u8]) -> Result<DocumentHash, RuntimeError> {
         self.write(|tx| {
             fetch_work(tx, work)?;
             self.persist_document(tx, work, bytes)
@@ -48,12 +48,16 @@ impl RapStore {
     }
 
     /// Reads an associated document and verifies the exact stored bytes.
-    pub fn read_document(&self, work: WorkId, hash: &DocumentHash) -> Result<Vec<u8>, RapError> {
+    pub fn read_document(
+        &self,
+        work: WorkId,
+        hash: &DocumentHash,
+    ) -> Result<Vec<u8>, RuntimeError> {
         self.read(|connection| self.read_work_document(connection, work, hash))
     }
 
     /// Verifies that every document referenced by a work item is present and intact.
-    pub fn verify_work_documents(&self, work: WorkId) -> Result<(), RapError> {
+    pub fn verify_work_documents(&self, work: WorkId) -> Result<(), RuntimeError> {
         self.read(|connection| {
             fetch_work(connection, work)?;
             self.verify_work_documents_in(connection, work)
@@ -64,7 +68,7 @@ impl RapStore {
         &self,
         connection: &Connection,
         work: WorkId,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         let mut statement = connection
             .prepare("SELECT hash FROM work_documents WHERE work_id = ?1 ORDER BY hash")?;
         let hashes: Vec<String> = statement
@@ -75,10 +79,10 @@ impl RapStore {
         }
         let directory = self.document_directory();
         require_directory(&directory)
-            .map_err(|_| RapError::DocumentIntegrity(hashes[0].clone()))?;
+            .map_err(|_| RuntimeError::DocumentIntegrity(hashes[0].clone()))?;
         for raw in hashes {
             let hash = DocumentHash::try_from(raw.as_str())
-                .map_err(|_| RapError::DocumentIntegrity(raw.clone()))?;
+                .map_err(|_| RuntimeError::DocumentIntegrity(raw.clone()))?;
             verify_object(&directory.join(hash.as_str()), &hash)?;
         }
         Ok(())
@@ -89,7 +93,7 @@ impl RapStore {
         tx: &Transaction<'_>,
         work: WorkId,
         bytes: &[u8],
-    ) -> Result<DocumentHash, RapError> {
+    ) -> Result<DocumentHash, RuntimeError> {
         let hash = DocumentHash::from_bytes(bytes);
         let directory = self.document_directory();
         ensure_document_directory(&directory)?;
@@ -126,22 +130,23 @@ impl RapStore {
         connection: &Connection,
         work: WorkId,
         hash: &DocumentHash,
-    ) -> Result<Vec<u8>, RapError> {
+    ) -> Result<Vec<u8>, RuntimeError> {
         let exists: bool = connection.query_row(
             "SELECT EXISTS(SELECT 1 FROM work_documents WHERE work_id = ?1 AND hash = ?2)",
             params![work.0, hash.as_str()],
             |row| row.get(0),
         )?;
         if !exists {
-            return Err(RapError::NotFound("document"));
+            return Err(RuntimeError::NotFound("document"));
         }
 
         let directory = self.document_directory();
-        require_directory(&directory).map_err(|_| RapError::DocumentIntegrity(hash.0.clone()))?;
+        require_directory(&directory)
+            .map_err(|_| RuntimeError::DocumentIntegrity(hash.0.clone()))?;
         read_object(&directory.join(hash.as_str()), hash)
     }
 
-    pub(super) fn recover_documents(&self, tx: &Transaction<'_>) -> Result<(), RapError> {
+    pub(super) fn recover_documents(&self, tx: &Transaction<'_>) -> Result<(), RuntimeError> {
         let directory = self.document_directory();
         match require_directory(&directory) {
             Ok(()) => {}
@@ -247,7 +252,7 @@ fn open_object(path: &Path) -> io::Result<File> {
     Ok(file)
 }
 
-fn verify_object(path: &Path, hash: &DocumentHash) -> Result<(), RapError> {
+fn verify_object(path: &Path, hash: &DocumentHash) -> Result<(), RuntimeError> {
     let actual = (|| -> io::Result<_> {
         let mut actual = Sha256::new();
         io::copy(&mut open_object(path)?, &mut actual)?;
@@ -256,16 +261,16 @@ fn verify_object(path: &Path, hash: &DocumentHash) -> Result<(), RapError> {
     if actual.is_ok_and(|actual| actual == hash.0) {
         return Ok(());
     }
-    Err(RapError::DocumentIntegrity(hash.0.clone()))
+    Err(RuntimeError::DocumentIntegrity(hash.0.clone()))
 }
 
-fn read_object(path: &Path, hash: &DocumentHash) -> Result<Vec<u8>, RapError> {
+fn read_object(path: &Path, hash: &DocumentHash) -> Result<Vec<u8>, RuntimeError> {
     let mut bytes = Vec::new();
     let read = open_object(path).and_then(|mut file| file.read_to_end(&mut bytes));
     if read.is_ok() && DocumentHash::from_bytes(&bytes) == *hash {
         return Ok(bytes);
     }
-    Err(RapError::DocumentIntegrity(hash.0.clone()))
+    Err(RuntimeError::DocumentIntegrity(hash.0.clone()))
 }
 
 #[cfg(test)]
@@ -277,7 +282,7 @@ mod tests {
     fn publication_survives_reopen_and_recovery_removes_only_unreferenced_objects() {
         let root = tempfile::tempdir().unwrap();
         let db = root.path().join(crate::brand::DB_FILE);
-        let store = RapStore::open(&db).unwrap();
+        let store = RuntimeStore::open(&db).unwrap();
         let create_work = |title| {
             store
                 .create_work(NewWork {
@@ -298,7 +303,7 @@ mod tests {
         assert_eq!(store.put_document(work, original).unwrap(), document);
         assert!(matches!(
             store.read_document(other, &document),
-            Err(RapError::NotFound("document"))
+            Err(RuntimeError::NotFound("document"))
         ));
         let directory = store.document_directory();
         let staged = directory.join(".stage-abandoned");
@@ -310,7 +315,7 @@ mod tests {
         )
         .unwrap();
 
-        let reopened = RapStore::open(&db).unwrap();
+        let reopened = RuntimeStore::open(&db).unwrap();
         assert!(!staged.exists());
         assert!(!directory.join(orphan.as_str()).exists());
         assert_eq!(reopened.read_document(work, &document).unwrap(), original);
@@ -319,15 +324,15 @@ mod tests {
         fs::write(directory.join(document.as_str()), b"wrong bytes").unwrap();
         assert!(matches!(
             reopened.read_document(work, &document),
-            Err(RapError::DocumentIntegrity(_))
+            Err(RuntimeError::DocumentIntegrity(_))
         ));
         assert!(matches!(
             reopened.verify_work_documents(work),
-            Err(RapError::DocumentIntegrity(_))
+            Err(RuntimeError::DocumentIntegrity(_))
         ));
         assert!(matches!(
             reopened.put_document(work, original),
-            Err(RapError::DocumentIntegrity(_))
+            Err(RuntimeError::DocumentIntegrity(_))
         ));
     }
 }

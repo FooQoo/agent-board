@@ -10,7 +10,7 @@ use chrono::{DateTime, SecondsFormat};
 use super::read::{Follower, Out, Ring, SNAPSHOT_LIMIT, send, setup_event};
 use crate::rap::card_runs::CardRun;
 use crate::rap::runlog::{LogEvent, LogKind, LogStatus, RunBoundary};
-use crate::rap::{RapStore, RunOwner};
+use crate::rap::{RunOwner, RuntimeStore};
 
 /// Bits of a number kept for the position inside a run; the rest is the run's work id.
 const SEQ_SHIFT: u32 = 24;
@@ -78,7 +78,7 @@ fn read_run(
 }
 
 pub(super) struct Ctx {
-    pub(super) store: RapStore,
+    pub(super) store: RuntimeStore,
     pub(super) project: String,
     pub(super) owner: RunOwner,
     pub(super) dir: std::path::PathBuf,

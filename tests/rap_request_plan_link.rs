@@ -1,9 +1,9 @@
 //! A planning run started from a request that has no target card: it is linked to the request,
 //! a request starts one run, and the run ends like any board run.
 
-use board_core::rap::{BoardRunLink, NewWork, RapError, RapStore, WorkId, WorkKind};
+use board_core::rap::{BoardRunLink, NewWork, RuntimeError, RuntimeStore, WorkId, WorkKind};
 
-fn work(root: &std::path::Path, store: &RapStore, name: &str) -> WorkId {
+fn work(root: &std::path::Path, store: &RuntimeStore, name: &str) -> WorkId {
     let ws = root.join(name);
     std::fs::create_dir(&ws).unwrap();
     store
@@ -22,7 +22,7 @@ fn work(root: &std::path::Path, store: &RapStore, name: &str) -> WorkId {
 #[test]
 fn a_request_starts_one_planning_run_and_the_run_knows_its_request() {
     let root = tempfile::tempdir().unwrap();
-    let store = RapStore::open(&root.path().join("agboard.db")).unwrap();
+    let store = RuntimeStore::open(&root.path().join("agboard.db")).unwrap();
     let first = work(root.path(), &store, "first");
     let second = work(root.path(), &store, "second");
 
@@ -52,7 +52,7 @@ fn a_request_starts_one_planning_run_and_the_run_knows_its_request() {
     // The same request cannot start a second run; another request can.
     assert!(matches!(
         store.link_request_run(second, "demo", "Q-1", "", ""),
-        Err(RapError::Conflict(_))
+        Err(RuntimeError::Conflict(_))
     ));
     store
         .link_request_run(second, "demo", "Q-2", "", "")
@@ -69,7 +69,7 @@ fn a_request_starts_one_planning_run_and_the_run_knows_its_request() {
 #[test]
 fn a_card_run_is_still_found_by_its_card() {
     let root = tempfile::tempdir().unwrap();
-    let store = RapStore::open(&root.path().join("agboard.db")).unwrap();
+    let store = RuntimeStore::open(&root.path().join("agboard.db")).unwrap();
     let card = work(root.path(), &store, "card");
     store.link_board_run(card, "demo", 7).unwrap();
     assert_eq!(

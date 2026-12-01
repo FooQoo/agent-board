@@ -6,7 +6,7 @@ mod common;
 
 use std::path::Path;
 
-use common::{Running, demo_project, json_ok, rap};
+use common::{Running, demo_project, json_ok, run_cli};
 use serde_json::{Value, json};
 
 /// The ID of the project named "Demo".
@@ -164,7 +164,7 @@ fn an_epic_is_created_listed_read_and_changed_over_http() {
 fn a_task_takes_and_leaves_an_epic_over_http_and_a_person_may_change_an_archived_task() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",
@@ -200,7 +200,7 @@ fn a_task_takes_and_leaves_an_epic_over_http_and_a_person_may_change_an_archived
     assert_eq!(cleared.json()["task"]["epicId"], Value::Null);
 
     // A task that is archived takes no AI change, but a person may change it.
-    let (code, _, err) = common::rap_with_connection(
+    let (code, _, err) = common::run_cli_with_connection(
         home.path(),
         &common::connect_default_agent(home.path(), "Demo"),
         &[
@@ -239,7 +239,7 @@ fn an_answer_names_a_choice_or_a_note_and_an_unknown_choice_is_422() {
             .to_string(),
     )
     .unwrap();
-    let (code, _, err) = common::rap_with_connection(
+    let (code, _, err) = common::run_cli_with_connection(
         home.path(),
         &common::connect_default_agent(home.path(), "Demo"),
         &[

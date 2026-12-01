@@ -7,7 +7,7 @@ mod common;
 use std::fs;
 use std::path::Path;
 
-use common::{Reply, Running, demo_project, multipart, png, rap};
+use common::{Reply, Running, demo_project, multipart, png, run_cli};
 use serde_json::{Value, json};
 
 const BOUNDARY: &str = "agboard-simple-request";
@@ -81,7 +81,7 @@ fn assert_refused(reply: &Reply) {
 fn a_simple_request_for_an_existing_epic_is_refused_without_conditions() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
-    let (code, _, err) = rap(
+    let (code, _, err) = run_cli(
         home.path(),
         &[
             "--project",

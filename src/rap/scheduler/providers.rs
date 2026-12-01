@@ -13,10 +13,11 @@ mod tests {
 
     use crate::rap::scheduler::{
         AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
-        ProviderAdapter, RapRunner, SchedulerStore, StoppedOutcome,
+        ProviderAdapter, RuntimeRunner, SchedulerStore, StoppedOutcome,
     };
     use crate::rap::{
-        BoardLane, ContractId, EvidenceKind, NewWork, RapStore, SessionPhase, WorkKind, WorkPhase,
+        BoardLane, ContractId, EvidenceKind, NewWork, RuntimeStore, SessionPhase, WorkKind,
+        WorkPhase,
     };
 
     struct ScriptedClaudeAdapter {
@@ -49,7 +50,7 @@ mod tests {
         let ws = root.path().join("repo");
         fs::create_dir(&ws).unwrap();
         let db = root.path().join(crate::brand::DB_FILE);
-        let store = RapStore::open(&db).unwrap();
+        let store = RuntimeStore::open(&db).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
 
         let work = store
@@ -78,7 +79,7 @@ mod tests {
             }),
             probes: RefCell::new(HashMap::new()),
         };
-        let runner = RapRunner::new(&store, &scheduler, &adapter);
+        let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
 
         // 1. Planning.
         let plan_claim = runner
@@ -122,14 +123,14 @@ mod tests {
         scheduler
             .confirm_stopped(&exec_claim, StoppedOutcome::AwaitingInput)
             .unwrap();
-        let reopened = RapStore::open(&db).unwrap();
+        let reopened = RuntimeStore::open(&db).unwrap();
         let reopened_sched = SchedulerStore::new(reopened.clone());
         reopened.answer_question(q.id, "Yes", "human", 18).unwrap();
         reopened
             .deliver_answer(q.id, exec_claim.session_id, 19)
             .unwrap();
 
-        let runner2 = RapRunner::new(&reopened, &reopened_sched, &adapter);
+        let runner2 = RuntimeRunner::new(&reopened, &reopened_sched, &adapter);
         let resumed = runner2
             .dispatch_next(20, &[Provider::ClaudeCode])
             .unwrap()

@@ -47,7 +47,7 @@ pub use notifications::*;
 pub use recovery::RecoveryRow;
 pub use results::*;
 pub use run_owner::RunOwner;
-pub use runtime::{RapEvent, RapRuntime};
+pub use runtime::{RuntimeEvent, RuntimeHost};
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, TransactionBehavior, params};
 pub use security::{
     verify_irreversible_approval, verify_remote_session, verify_workspace_within_roots,
@@ -88,7 +88,7 @@ const MIGRATIONS: &[&str] = &[
 const APPLICATION_ID: i64 = 0x0052_4150;
 
 #[derive(Debug, thiserror::Error)]
-pub enum RapError {
+pub enum RuntimeError {
     #[error(transparent)]
     Database(#[from] rusqlite::Error),
     #[error(transparent)]
@@ -111,16 +111,16 @@ pub enum RapError {
 
 /// A handle to one database shared by all RAP projects on this host.
 #[derive(Clone, Debug)]
-pub struct RapStore {
+pub struct RuntimeStore {
     database: PathBuf,
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// Opens and migrates a RAP database at the supplied file path.
     ///
     /// The caller must supply a trusted, user-private data directory. This path is
     /// local runtime configuration, never a path taken from a remote request.
-    pub fn open(database: &Path) -> Result<Self, RapError> {
+    pub fn open(database: &Path) -> Result<Self, RuntimeError> {
         let store = Self {
             database: database.to_owned(),
         };
@@ -135,17 +135,17 @@ impl RapStore {
                 |row| row.get(0),
             )?;
             if has_tables {
-                return Err(RapError::ForeignDatabase);
+                return Err(RuntimeError::ForeignDatabase);
             }
             tx.pragma_update(None, "application_id", APPLICATION_ID)?;
         } else if application_id != APPLICATION_ID {
-            return Err(RapError::ForeignDatabase);
+            return Err(RuntimeError::ForeignDatabase);
         }
 
         let version_index = usize::try_from(version)
             .ok()
             .filter(|index| *index <= MIGRATIONS.len())
-            .ok_or(RapError::NewerSchema(version))?;
+            .ok_or(RuntimeError::NewerSchema(version))?;
         for (migration, version) in MIGRATIONS.iter().zip(1_i64..).skip(version_index) {
             tx.execute_batch(migration)?;
             tx.pragma_update(None, "user_version", version)?;
@@ -156,22 +156,22 @@ impl RapStore {
     }
 
     /// Registers an epic, a standalone task, or an epic's child task.
-    pub fn create_work(&self, input: NewWork<'_>) -> Result<WorkItem, RapError> {
+    pub fn create_work(&self, input: NewWork<'_>) -> Result<WorkItem, RuntimeError> {
         let workspace = input.workspace.canonicalize()?;
         let workspace =
             workspace
                 .to_str()
                 .filter(|_| workspace.is_dir())
-                .ok_or(RapError::InvalidInput(
+                .ok_or(RuntimeError::InvalidInput(
                     "workspace must be a UTF-8 directory",
                 ))?;
         if input.project_id.trim().is_empty() || input.title.trim().is_empty() {
-            return Err(RapError::InvalidInput(
+            return Err(RuntimeError::InvalidInput(
                 "project and work title are required",
             ));
         }
         if input.kind == WorkKind::Epic && input.parent_epic_id.is_some() {
-            return Err(RapError::InvalidInput("an epic cannot have a parent"));
+            return Err(RuntimeError::InvalidInput("an epic cannot have a parent"));
         }
         self.write(|tx| {
             if let Some(parent_id) = input.parent_epic_id {
@@ -180,7 +180,7 @@ impl RapStore {
                     || parent.project_id != input.project_id
                     || parent.workspace != Path::new(workspace)
                 {
-                    return Err(RapError::InvalidInput(
+                    return Err(RuntimeError::InvalidInput(
                         "parent must be an epic in the same project and workspace",
                     ));
                 }
@@ -201,11 +201,11 @@ impl RapStore {
         })
     }
 
-    pub fn work(&self, id: WorkId) -> Result<WorkItem, RapError> {
+    pub fn work(&self, id: WorkId) -> Result<WorkItem, RuntimeError> {
         self.read(|connection| fetch_work(connection, id))
     }
 
-    pub fn project_work(&self, project_id: &str) -> Result<Vec<WorkItem>, RapError> {
+    pub fn project_work(&self, project_id: &str) -> Result<Vec<WorkItem>, RuntimeError> {
         self.read(|connection| {
             let sql = format!("{WORK_SELECT} WHERE project_id = ?1 ORDER BY rank, id");
             let mut statement = connection.prepare(&sql)?;
@@ -214,7 +214,7 @@ impl RapStore {
         })
     }
 
-    pub fn sessions(&self, work_id: WorkId) -> Result<Vec<Session>, RapError> {
+    pub fn sessions(&self, work_id: WorkId) -> Result<Vec<Session>, RuntimeError> {
         self.read(|connection| {
             let mut statement = connection.prepare(
                 "SELECT id, phase, provider, native_id
@@ -233,7 +233,7 @@ impl RapStore {
         })
     }
 
-    pub fn attempts(&self, session_id: SessionId) -> Result<Vec<Attempt>, RapError> {
+    pub fn attempts(&self, session_id: SessionId) -> Result<Vec<Attempt>, RuntimeError> {
         self.read(|connection| {
             let mut statement = connection.prepare(
                 "SELECT id, epoch, state FROM attempts WHERE session_id = ?1 ORDER BY epoch",
@@ -252,15 +252,15 @@ impl RapStore {
 
     pub(crate) fn read<T>(
         &self,
-        op: impl FnOnce(&Connection) -> Result<T, RapError>,
-    ) -> Result<T, RapError> {
+        op: impl FnOnce(&Connection) -> Result<T, RuntimeError>,
+    ) -> Result<T, RuntimeError> {
         op(&self.connect()?)
     }
 
     pub(crate) fn write<T>(
         &self,
-        op: impl FnOnce(&Transaction<'_>) -> Result<T, RapError>,
-    ) -> Result<T, RapError> {
+        op: impl FnOnce(&Transaction<'_>) -> Result<T, RuntimeError>,
+    ) -> Result<T, RuntimeError> {
         let mut connection = self.connect()?;
         let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let result = op(&tx)?;
@@ -268,7 +268,7 @@ impl RapStore {
         Ok(result)
     }
 
-    fn connect(&self) -> Result<Connection, RapError> {
+    fn connect(&self) -> Result<Connection, RuntimeError> {
         let connection = Connection::open(&self.database)?;
         connection.busy_timeout(Duration::from_secs(5))?;
         connection.pragma_update(None, "foreign_keys", true)?;
@@ -280,12 +280,12 @@ const WORK_SELECT: &str = "SELECT id, project_id, workspace, kind, parent_epic_i
                                   rank, lane, phase, version, current_revision_id,
                                   current_contract_id FROM work_items";
 
-fn fetch_work(connection: &Connection, id: WorkId) -> Result<WorkItem, RapError> {
+fn fetch_work(connection: &Connection, id: WorkId) -> Result<WorkItem, RuntimeError> {
     let sql = format!("{WORK_SELECT} WHERE id = ?1");
     connection
         .query_row(&sql, [id.0], read_work)
         .optional()?
-        .ok_or(RapError::NotFound("work item"))
+        .ok_or(RuntimeError::NotFound("work item"))
 }
 
 fn read_work(row: &Row<'_>) -> rusqlite::Result<WorkItem> {
@@ -314,7 +314,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let db = root.path().join(crate::brand::DB_FILE);
         let (epic, child, standalone, session_id) = {
-            let store = RapStore::open(&db).unwrap();
+            let store = RuntimeStore::open(&db).unwrap();
             let item = |kind, parent_epic_id, title, rank| {
                 store
                     .create_work(NewWork {
@@ -356,7 +356,7 @@ mod tests {
             (epic, child, standalone, session_id)
         };
 
-        let store = RapStore::open(&db).unwrap();
+        let store = RuntimeStore::open(&db).unwrap();
         let work = store.project_work("demo").unwrap();
         assert_eq!(
             work.iter().map(|item| item.id).collect::<Vec<_>>(),
@@ -387,8 +387,8 @@ mod tests {
             .execute("CREATE TABLE foreign_rows (value INTEGER)", [])
             .unwrap();
         assert!(matches!(
-            RapStore::open(&db),
-            Err(RapError::ForeignDatabase)
+            RuntimeStore::open(&db),
+            Err(RuntimeError::ForeignDatabase)
         ));
         let application_id: i64 = connection
             .pragma_query_value(None, "application_id", |row| row.get(0))

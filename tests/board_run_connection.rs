@@ -42,7 +42,7 @@ fn write_fake_claude(bin: &Path, out: &Path, home: &Path, own: i64, other: i64) 
 OUT="{out}"
 printf '%s\n' "$@" > "$OUT/args.txt"
 printf '%s' "${{AGBOARD_CONNECTION_SECRET:+set}}" > "$OUT/envset.txt"
-case "$*" in *rapc_*) echo leaked > "$OUT/leak.txt";; esac
+case "$*" in *conn_*) echo leaked > "$OUT/leak.txt";; esac
 sid=x
 prev=
 for a in "$@"; do
@@ -64,7 +64,7 @@ cat > /dev/null
 "#,
         out = out.display(),
         home = home.display(),
-        rap = env!("CARGO_BIN_EXE_agboard"),
+        run_cli = env!("CARGO_BIN_EXE_agboard"),
     );
     let path = bin.join("claude");
     std::fs::write(&path, script).unwrap();
@@ -349,7 +349,7 @@ fn a_run_now_session_updates_only_its_own_card_and_its_connection_ends_with_the_
     {
         let bytes = std::fs::read(&file).unwrap();
         assert!(
-            !String::from_utf8_lossy(&bytes).contains("rapc_"),
+            !String::from_utf8_lossy(&bytes).contains("conn_"),
             "a secret was written to {file:?}"
         );
     }

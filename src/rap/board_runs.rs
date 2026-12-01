@@ -1,7 +1,7 @@
 use rusqlite::params;
 use serde::Serialize;
 
-use super::{RapError, RapStore, RunOwner, SessionPhase, WorkId};
+use super::{RunOwner, RuntimeError, RuntimeStore, SessionPhase, WorkId};
 
 /// Where the latest run started from a board task stands.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -64,14 +64,14 @@ type RunRow = (
     bool,
 );
 
-impl RapStore {
+impl RuntimeStore {
     /// Links a work item to the board task it was started from.
     pub fn link_board_run(
         &self,
         work_id: WorkId,
         project_id: &str,
         task_id: i64,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "INSERT INTO board_runs (work_id, project_id, task_id) VALUES (?1, ?2, ?3)",
@@ -89,7 +89,7 @@ impl RapStore {
     }
 
     /// The project and board task a work item was started from, if it was started from one.
-    pub fn board_run_of(&self, work_id: WorkId) -> Result<Option<(String, i64)>, RapError> {
+    pub fn board_run_of(&self, work_id: WorkId) -> Result<Option<(String, i64)>, RuntimeError> {
         self.read(|conn| {
             use rusqlite::OptionalExtension;
             Ok(conn
@@ -111,7 +111,7 @@ impl RapStore {
         ended_at: i64,
         exit_code: Option<i32>,
         denied_tools: &[String],
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "UPDATE board_runs SET ended_at = ?1, exit_code = ?2, denied_tools = ?3
@@ -135,7 +135,7 @@ impl RapStore {
         &self,
         project_id: &str,
         task_id: i64,
-    ) -> Result<BoardRunState, RapError> {
+    ) -> Result<BoardRunState, RuntimeError> {
         self.board_run_state_of(project_id, &RunOwner::Card(task_id))
     }
 
@@ -145,7 +145,7 @@ impl RapStore {
         &self,
         project_id: &str,
         owner: &RunOwner,
-    ) -> Result<BoardRunState, RapError> {
+    ) -> Result<BoardRunState, RuntimeError> {
         let (task_id, request_id) = owner.columns();
         self.read(|conn| {
             let mut statement = conn.prepare(
@@ -219,7 +219,7 @@ impl RapStore {
         project_id: &str,
         task_id: i64,
         phase: Option<SessionPhase>,
-    ) -> Result<Option<RunSession>, RapError> {
+    ) -> Result<Option<RunSession>, RuntimeError> {
         self.board_run_session_of(project_id, &RunOwner::Card(task_id), phase)
     }
 
@@ -229,7 +229,7 @@ impl RapStore {
         project_id: &str,
         owner: &RunOwner,
         phase: Option<SessionPhase>,
-    ) -> Result<Option<RunSession>, RapError> {
+    ) -> Result<Option<RunSession>, RuntimeError> {
         let (task_id, request_id) = owner.columns();
         self.read(|conn| {
             let mut statement = conn.prepare(
@@ -249,7 +249,9 @@ impl RapStore {
             match works.as_slice() {
                 [] => Ok(None),
                 [work] => active_session(conn, phase, *work),
-                _ => Err(RapError::Conflict("more than one active run for a card")),
+                _ => Err(RuntimeError::Conflict(
+                    "more than one active run for a card",
+                )),
             }
         })
     }
@@ -260,7 +262,7 @@ fn active_session(
     conn: &rusqlite::Connection,
     phase: Option<SessionPhase>,
     work_id: i64,
-) -> Result<Option<RunSession>, RapError> {
+) -> Result<Option<RunSession>, RuntimeError> {
     use rusqlite::OptionalExtension;
     Ok(conn
         .query_row(

@@ -6,9 +6,11 @@ use std::fs;
 
 use board_core::rap::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
-    ProviderAdapter, RapRunner, SchedulerStore, StoppedOutcome,
+    ProviderAdapter, RuntimeRunner, SchedulerStore, StoppedOutcome,
 };
-use board_core::rap::{BoardLane, NewWork, RapStore, SessionPhase, WorkId, WorkKind, WorkPhase};
+use board_core::rap::{
+    BoardLane, NewWork, RuntimeStore, SessionPhase, WorkId, WorkKind, WorkPhase,
+};
 
 struct Stand {
     outcome: RefCell<StoppedOutcome>,
@@ -35,8 +37,8 @@ impl ProviderAdapter for Stand {
     }
 }
 
-fn setup(root: &std::path::Path) -> (RapStore, SchedulerStore, WorkId) {
-    let store = RapStore::open(&root.join("agboard.db")).unwrap();
+fn setup(root: &std::path::Path) -> (RuntimeStore, SchedulerStore, WorkId) {
+    let store = RuntimeStore::open(&root.join("agboard.db")).unwrap();
     let scheduler = SchedulerStore::new(store.clone());
     let ws = root.join("ws");
     fs::create_dir(&ws).unwrap();
@@ -67,7 +69,7 @@ fn a_finished_planning_run_completes_without_a_plan_to_approve() {
     let stand = Stand {
         outcome: RefCell::new(StoppedOutcome::Planned),
     };
-    let runner = RapRunner::new(&store, &scheduler, &stand);
+    let runner = RuntimeRunner::new(&store, &scheduler, &stand);
     runner
         .dispatch_work_now(work, 10, &[Provider::ClaudeCode])
         .unwrap()
@@ -88,7 +90,7 @@ fn a_failed_planning_run_goes_back_to_waiting_for_a_retry() {
     let stand = Stand {
         outcome: RefCell::new(StoppedOutcome::Retry { now: 10 }),
     };
-    let runner = RapRunner::new(&store, &scheduler, &stand);
+    let runner = RuntimeRunner::new(&store, &scheduler, &stand);
     runner
         .dispatch_work_now(work, 10, &[Provider::ClaudeCode])
         .unwrap()

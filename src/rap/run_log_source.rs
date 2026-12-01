@@ -3,7 +3,7 @@
 
 use rusqlite::{OptionalExtension, params};
 
-use super::{RapError, RapStore, WorkId};
+use super::{RuntimeError, RuntimeStore, WorkId};
 
 /// One attempt's output file: the attempt number and the provider that wrote it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,9 +25,9 @@ pub struct RunLogState {
 
 type Head = (String, String, Option<i64>, Option<i64>, bool);
 
-impl RapStore {
+impl RuntimeStore {
     /// The card a work item was started from, if any, and its log state.
-    pub fn run_log_state(&self, work: WorkId) -> Result<Option<RunLogState>, RapError> {
+    pub fn run_log_state(&self, work: WorkId) -> Result<Option<RunLogState>, RuntimeError> {
         self.read(|conn| {
             let head: Option<Head> = conn
                 .query_row(

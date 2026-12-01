@@ -7,7 +7,7 @@ use axum::response::Response;
 
 use super::AppState;
 use super::messages::{AnswersInput, record_answers};
-use super::response::rap_error_response;
+use super::response::runtime_error_response;
 use crate::error::CliError;
 use crate::file_store::{AnswerItem, RequestImage};
 
@@ -21,7 +21,7 @@ pub(crate) async fn answer_questions_multipart(
     multipart: Result<axum::extract::Multipart, axum::extract::multipart::MultipartRejection>,
 ) -> Response {
     let invalid_body = |reason: &str| {
-        rap_error_response(&CliError::InvalidValue {
+        runtime_error_response(&CliError::InvalidValue {
             field: "body".into(),
             reason: reason.into(),
         })
@@ -69,7 +69,7 @@ pub(crate) async fn answer_questions_multipart(
     // Each answer is built with the images of its question, so a repeated ID would copy the
     // uploaded bytes once per repeat. The store refuses it in the same words, but only later.
     if let Some(repeated) = repeated_answer(&input.answers) {
-        return rap_error_response(&CliError::InvalidValue {
+        return runtime_error_response(&CliError::InvalidValue {
             field: "answers".into(),
             reason: format!("{repeated} is answered twice."),
         });

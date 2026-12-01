@@ -4,7 +4,7 @@
 use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 
-use super::{RapError, RapStore, WorkId};
+use super::{RuntimeError, RuntimeStore, WorkId};
 
 /// What a work item started from the board was started from.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,11 +52,11 @@ pub struct EndedPlanRun {
     pub stopped: bool,
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// The planning runs linked since `since` (unix seconds) that have ended, or whose work item
     /// was closed (done or canceled) without a run. The caller records each one's outcome on its
     /// request once.
-    pub fn ended_plan_runs(&self, since: i64) -> Result<Vec<EndedPlanRun>, RapError> {
+    pub fn ended_plan_runs(&self, since: i64) -> Result<Vec<EndedPlanRun>, RuntimeError> {
         self.read(|conn| {
             let mut statement = conn.prepare(
                 "SELECT b.work_id, b.project_id, b.request_id, b.ended_at, b.exit_code,
@@ -92,7 +92,7 @@ impl RapStore {
         request_id: &str,
         brief: &str,
         baseline: &str,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         self.write(|tx| {
             let taken: bool = tx.query_row(
                 "SELECT EXISTS(SELECT 1 FROM board_runs WHERE project_id = ?1 AND request_id = ?2)",
@@ -100,7 +100,9 @@ impl RapStore {
                 |row| row.get(0),
             )?;
             if taken {
-                return Err(RapError::Conflict("a request that already started a plan"));
+                return Err(RuntimeError::Conflict(
+                    "a request that already started a plan",
+                ));
             }
             tx.execute(
                 "INSERT INTO board_runs (work_id, project_id, request_id, brief, baseline)
@@ -121,7 +123,7 @@ impl RapStore {
         project_id: &str,
         request_id: &str,
         brief: &str,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         self.write(|tx| {
             let first: Option<(String, i64)> = tx
                 .query_row(
@@ -131,7 +133,7 @@ impl RapStore {
                     |row| Ok((row.get(0)?, row.get(1)?)),
                 )
                 .optional()?;
-            let (baseline, implement) = first.ok_or(RapError::NotFound("planning run"))?;
+            let (baseline, implement) = first.ok_or(RuntimeError::NotFound("planning run"))?;
             tx.execute(
                 "INSERT INTO board_runs (work_id, project_id, request_id, brief, baseline, implement)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
@@ -142,7 +144,7 @@ impl RapStore {
     }
 
     /// What a work item was started from, if it was started from the board.
-    pub fn board_run_link_of(&self, work_id: WorkId) -> Result<Option<BoardRunLink>, RapError> {
+    pub fn board_run_link_of(&self, work_id: WorkId) -> Result<Option<BoardRunLink>, RuntimeError> {
         self.read(|conn| {
             Ok(conn
                 .query_row(
@@ -170,7 +172,7 @@ impl RapStore {
 
     /// The first instruction of the planning run of a work item; `None` when the work item is
     /// not the planning run of a request.
-    pub fn request_plan_brief(&self, work_id: WorkId) -> Result<Option<String>, RapError> {
+    pub fn request_plan_brief(&self, work_id: WorkId) -> Result<Option<String>, RuntimeError> {
         self.read(|conn| {
             Ok(conn
                 .query_row(
@@ -187,7 +189,7 @@ impl RapStore {
         &self,
         project_id: &str,
         request_id: &str,
-    ) -> Result<Option<RequestPlanRun>, RapError> {
+    ) -> Result<Option<RequestPlanRun>, RuntimeError> {
         self.read(|conn| {
             Ok(conn
                 .query_row(

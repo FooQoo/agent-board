@@ -40,13 +40,13 @@ fn run(home: &Path, args: &[&str]) -> Output {
         .unwrap()
 }
 
-fn rap(home: &Path, project: &str, args: &[&str]) -> Output {
+fn run_cli(home: &Path, project: &str, args: &[&str]) -> Output {
     let mut full = vec!["--project", project];
     full.extend(args);
     run(home, &full)
 }
 
-fn rap_as_default_agent(home: &Path, project: &str, args: &[&str]) -> Output {
+fn run_cli_as_default_agent(home: &Path, project: &str, args: &[&str]) -> Output {
     let secret = common::connect_default_agent(home, project);
     bin()
         .env("AGBOARD_WATCH", "poll")
@@ -120,13 +120,13 @@ fn all_text(home: &Path, extra: &[&str]) -> String {
 
 /// One project's snapshot without the time it was fetched.
 fn content(home: &Path, project: &str) -> Value {
-    let mut snapshot = stdout_json(&rap(home, project, &["snapshot", "--json"]));
+    let mut snapshot = stdout_json(&run_cli(home, project, &["snapshot", "--json"]));
     snapshot.as_object_mut().unwrap().remove("fetchedAt");
     snapshot
 }
 
 fn snapshot_of(home: &Path, project: &str) -> Value {
-    stdout_json(&rap(home, project, &["snapshot", "--json"]))
+    stdout_json(&run_cli(home, project, &["snapshot", "--json"]))
 }
 
 fn project_id(home: &Path, name: &str) -> String {
@@ -172,7 +172,7 @@ fn names_of(list: &Value) -> Vec<String> {
 }
 
 fn add(home: &Path, project: &str, title: &str, assignee: &str) {
-    ok(&rap(
+    ok(&run_cli(
         home,
         project,
         &[
@@ -192,15 +192,15 @@ fn mv(home: &Path, project: &str, id: &str, column: &str, actor: &str, reason: &
     let snapshot = snapshot_of(home, project);
     let current_assignee_is_ai = task(&snapshot, id.parse().unwrap())["assignee"] == "ai";
     if actor == "ai" || current_assignee_is_ai {
-        ok(&rap_as_default_agent(home, project, &args));
+        ok(&run_cli_as_default_agent(home, project, &args));
     } else {
-        ok(&rap(home, project, &args));
+        ok(&run_cli(home, project, &args));
     }
 }
 
 fn state(home: &Path, project: &str, id: &str, run_state: &str, reason: &str) {
     if run_state == "pending" {
-        ok(&rap_as_default_agent(
+        ok(&run_cli_as_default_agent(
             home,
             project,
             &[
@@ -218,7 +218,7 @@ fn state(home: &Path, project: &str, id: &str, run_state: &str, reason: &str) {
             ],
         ));
     } else {
-        ok(&rap_as_default_agent(
+        ok(&run_cli_as_default_agent(
             home,
             project,
             &["state", id, run_state, "--actor", "ai", "--reason", reason],
@@ -612,7 +612,7 @@ fn filters_apply_to_every_project_and_keep_the_projects_with_no_match() {
             // Each project agrees with its own filtered `ls`.
             let mut own_args = vec!["ls", "--json"];
             own_args.extend(&args);
-            let own = stdout_json(&rap(home.path(), name, &own_args));
+            let own = stdout_json(&run_cli(home.path(), name, &own_args));
             assert_eq!(got["tasks"], own["tasks"], "{name} {args:?} own ls");
         }
     }
@@ -884,7 +884,7 @@ fn only_a_list_may_ask_for_every_project_and_never_together_with_a_project() {
     // Every refusal left the data alone.
     assert_eq!(area(home.path()), before);
     // And the plain way of listing one project still works.
-    let own = stdout_json(&rap(home.path(), "Apple", &["ls", "--json"]));
+    let own = stdout_json(&run_cli(home.path(), "Apple", &["ls", "--json"]));
     assert_eq!(own["tasks"].as_array().unwrap().len(), 2);
 }
 
@@ -911,7 +911,7 @@ fn the_text_listing_shows_each_project_under_its_name_with_the_columns_of_ls() {
     // Under each heading is what `--project NAME ls` prints for that project.
     let mut expected = Vec::new();
     for name in ["Apple", "Kiwi", "Mango", "Zebra"] {
-        let own = stdout_text(&rap(home.path(), name, &["ls"]));
+        let own = stdout_text(&run_cli(home.path(), name, &["ls"]));
         expected.push(format!("Project: {name}\n{own}"));
     }
     assert_eq!(text.trim_end(), expected.join("\n").trim_end());

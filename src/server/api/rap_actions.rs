@@ -6,13 +6,13 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 
-use super::rap::{now_secs, rap_error};
-use crate::rap::{Evidence, QuestionId, RapResult, ResultId, RevisionId, WorkId};
+use super::rap::{now_secs, runtime_error};
+use crate::rap::{Evidence, QuestionId, ResultId, RevisionId, RuntimeResult, WorkId};
 use crate::server::AppState;
 
 #[derive(Serialize)]
 struct WorkResultsResponse {
-    results: Vec<RapResult>,
+    results: Vec<RuntimeResult>,
     evidence: Vec<Evidence>,
 }
 
@@ -56,7 +56,7 @@ pub(super) async fn approve_plan(
             state.rap.notify("plan_approved", Some(work), version);
             Json(contract).into_response()
         }
-        Err(e) => rap_error(e),
+        Err(e) => runtime_error(e),
     }
 }
 
@@ -77,7 +77,7 @@ pub(super) async fn authorize_direct(
             state.rap.notify("direct_authorized", Some(work), version);
             Json(contract).into_response()
         }
-        Err(e) => rap_error(e),
+        Err(e) => runtime_error(e),
     }
 }
 
@@ -99,7 +99,7 @@ pub(super) async fn create_change_request(
                 .notify("change_request_received", Some(work), version);
             (StatusCode::CREATED, Json(req)).into_response()
         }
-        Err(e) => rap_error(e),
+        Err(e) => runtime_error(e),
     }
 }
 
@@ -110,11 +110,11 @@ pub(super) async fn list_results(
     let work = WorkId(work_id);
     let results = match state.rap.store.list_results(work) {
         Ok(v) => v,
-        Err(e) => return rap_error(e),
+        Err(e) => return runtime_error(e),
     };
     let evidence = match state.rap.store.list_evidence(work) {
         Ok(v) => v,
-        Err(e) => return rap_error(e),
+        Err(e) => return runtime_error(e),
     };
     Json(WorkResultsResponse { results, evidence }).into_response()
 }
@@ -132,7 +132,7 @@ pub(super) async fn answer_question(
         .answer_question(qid, &body.answer, &body.answered_by, now)
     {
         Ok(q) => q,
-        Err(e) => return rap_error(e),
+        Err(e) => return runtime_error(e),
     };
     match state
         .rap
@@ -145,7 +145,7 @@ pub(super) async fn answer_question(
                 .notify("question_answered", Some(answered.work_id), None);
             Json(serde_json::json!({ "question": answered, "delivery": outcome })).into_response()
         }
-        Err(e) => rap_error(e),
+        Err(e) => runtime_error(e),
     }
 }
 
@@ -165,7 +165,7 @@ pub(super) async fn revise_result(
                 .notify("change_request_received", Some(req.work_id), None);
             (StatusCode::CREATED, Json(req)).into_response()
         }
-        Err(e) => rap_error(e),
+        Err(e) => runtime_error(e),
     }
 }
 
@@ -175,7 +175,7 @@ pub(super) async fn enter_sleep(State(state): State<Arc<AppState>>) -> Response 
             state.rap.notify("sleep_entered", None, None);
             Json(serde_json::json!({ "sleeping": true })).into_response()
         }
-        Err(e) => rap_error(e),
+        Err(e) => runtime_error(e),
     }
 }
 
@@ -185,7 +185,7 @@ pub(super) async fn wake_sleep(State(state): State<Arc<AppState>>) -> Response {
             state.rap.notify("sleep_woken", None, None);
             Json(report).into_response()
         }
-        Err(e) => rap_error(e),
+        Err(e) => runtime_error(e),
     }
 }
 
@@ -195,7 +195,7 @@ pub(super) async fn run_work_now(
 ) -> Response {
     let work = WorkId(work_id);
     if let Err(e) = state.rap.store.work(work) {
-        return rap_error(e);
+        return runtime_error(e);
     }
     state.rap.enqueue_manual_run(work);
     (

@@ -15,7 +15,7 @@ use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::qa::DeliveryWay;
 use crate::rap::scheduler::Provider;
-use crate::rap::{NewWork, RapError, SavedSession, WorkId, WorkKind};
+use crate::rap::{NewWork, RuntimeError, SavedSession, WorkId, WorkKind};
 use crate::server::AppState;
 
 use super::notes::pending_notes;
@@ -46,7 +46,7 @@ pub(crate) fn choose_session(
     task_id: i64,
     provider: Provider,
     agent_id: &str,
-) -> Result<SessionChoice, RapError> {
+) -> Result<SessionChoice, RuntimeError> {
     let store = &state.rap.store;
     let Some(saved) = store.board_saved_session(project.as_str(), task_id)? else {
         let cause = store
@@ -135,7 +135,7 @@ pub(crate) fn enqueue_card_run(
     state: &AppState,
     run: &CardRun<'_>,
     choice: &SessionChoice,
-) -> Result<WorkId, RapError> {
+) -> Result<WorkId, RuntimeError> {
     let item = state.rap.store.create_work(NewWork {
         project_id: run.project.as_str(),
         workspace: run.workspace,

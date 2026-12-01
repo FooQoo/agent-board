@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::file_store::FileStore;
 use board_core::rap::scheduler::SchedulerStore;
-use board_core::rap::{RapStore, WorkId};
+use board_core::rap::{RuntimeStore, WorkId};
 use chrono::Utc;
 use common::{Running, multipart};
 use serde_json::{Value, json};
@@ -431,7 +431,7 @@ fn prompt_text(board: &Board, nth: usize, attempt: u32) -> String {
 }
 
 #[test]
-fn every_turn_carries_the_progress_table_and_the_usage_of_rap_and_nothing_else_is_written() {
+fn every_turn_carries_the_progress_table_and_the_usage_of_runtime_and_nothing_else_is_written() {
     let board = Board::start(Setup {
         mode: "quick",
         ..Setup::default()
@@ -507,7 +507,7 @@ fn a_usage_limit_is_a_wait_with_a_retry_time_and_the_reason_stays_in_the_log() {
         b.run_state()["state"] == "queued" && b.run_state()["endedAt"].is_i64()
     });
     // The wait is the one of a rate limit, until the time the provider named (an hour away).
-    let store = RapStore::open(&board.home.path().join("agboard.db")).unwrap();
+    let store = RuntimeStore::open(&board.home.path().join("agboard.db")).unwrap();
     let wait = SchedulerStore::new(store)
         .waiting_reason(WorkId(1))
         .unwrap();

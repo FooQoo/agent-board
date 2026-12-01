@@ -32,7 +32,7 @@ fn serial() -> MutexGuard<'static, ()> {
     SERIAL.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-fn rap(home: &Path) -> Command {
+fn run_cli(home: &Path) -> Command {
     let mut cmd = Command::cargo_bin("agboard").unwrap();
     cmd.env("AGBOARD_AUTOSTART", "0")
         .env_remove("CLAUDE_CODE_SESSION_ID")
@@ -72,7 +72,7 @@ fn run(home: &Path, args: &[&str]) -> Output {
     if command != Some("serve") {
         args.splice(0..0, ["--project", "demo"]);
     }
-    let mut cli = rap(home);
+    let mut cli = run_cli(home);
     if matches!(command, Some("mv" | "state")) {
         let secret = common::connect_default_agent(home, "demo");
         cli.env("AGBOARD_CONNECTION_SECRET", secret);
@@ -625,7 +625,7 @@ fn serve_takes_no_project_and_changes_made_through_two_projects_are_notified() {
     let _lock = serial();
     let home = tempfile::tempdir().unwrap();
     let port = free_port();
-    let o = rap(home.path())
+    let o = run_cli(home.path())
         .args(["--project", "x", "serve", "--port", &port.to_string()])
         .output()
         .unwrap();
@@ -635,7 +635,7 @@ fn serve_takes_no_project_and_changes_made_through_two_projects_are_notified() {
 
     let (serving, _) = Serving::start(home.path());
     for name in ["alpha", "beta"] {
-        let o = rap(home.path())
+        let o = run_cli(home.path())
             .args(folder_args(home.path(), &["project", "create", name]))
             .output()
             .unwrap();

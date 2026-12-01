@@ -12,17 +12,17 @@ use super::Claim;
 use super::runner::AdapterError;
 use crate::domain::ProjectId;
 use crate::file_store::{FileStore, RunScope};
-use crate::rap::{BoardRunLink, RapStore, is_run_key};
+use crate::rap::{BoardRunLink, RuntimeStore, is_run_key};
 
 /// Opens and revokes the connections of board-started sessions, one per attempt.
 pub struct BoardSessions {
     files: FileStore,
-    store: RapStore,
+    store: RuntimeStore,
     open: Mutex<HashMap<i64, (ProjectId, String)>>,
 }
 
 impl BoardSessions {
-    pub fn new(shared: &Path, store: RapStore) -> Self {
+    pub fn new(shared: &Path, store: RuntimeStore) -> Self {
         Self {
             files: FileStore::open(shared),
             store,

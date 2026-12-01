@@ -51,7 +51,7 @@ pub(super) fn contains_sequence(tokens: &[&str], sequence: &[&str]) -> bool {
 
 /// Whether `command` runs `agboard` with any of the subcommand sequences,
 /// global flags in between allowed.
-pub fn runs_rap(command: &str, sequences: &[&[&str]]) -> bool {
+pub fn runs_cli(command: &str, sequences: &[&[&str]]) -> bool {
     let tokens = tokens(command);
     let Some(from) = tokens.iter().position(|t| {
         *t == crate::brand::COMMAND || t.ends_with(&format!("/{}", crate::brand::COMMAND))

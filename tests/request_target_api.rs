@@ -23,7 +23,7 @@ fn fixture(home: &Path) -> String {
     )
     .unwrap();
     let description = description.display().to_string();
-    let (code, _, err) = common::rap(
+    let (code, _, err) = common::run_cli(
         home,
         &[
             "--project",

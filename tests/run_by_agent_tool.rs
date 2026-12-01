@@ -104,7 +104,7 @@ impl Board {
 
     fn queued(&self) -> usize {
         let text = ureq::get(&format!(
-            "{}/api/rap/projects/{}/summary",
+            "{}/api/runtime/projects/{}/summary",
             self.base, self.project
         ))
         .call()

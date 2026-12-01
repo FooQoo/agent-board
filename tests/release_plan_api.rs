@@ -6,7 +6,7 @@ mod common;
 
 use std::path::Path;
 
-use common::{Running, json_ok, rap};
+use common::{Running, json_ok, run_cli};
 use serde_json::{Value, json};
 
 /// A description with one acceptance condition: a card created in Todo for the AI needs one.
@@ -30,7 +30,7 @@ impl Board {
     /// A project with the epic PLAN holding tasks 1 to 4, all Todo.
     fn new() -> Board {
         let home = tempfile::tempdir().unwrap();
-        let (code, _, err) = rap(home.path(), &["project", "create", "Demo"]);
+        let (code, _, err) = run_cli(home.path(), &["project", "create", "Demo"]);
         assert_eq!(code, 0, "{err}");
         run(
             home.path(),

@@ -14,7 +14,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 /** The repository root (the parent of e2e/). */
 export const repoRoot = path.resolve(here, '..', '..');
 export const seedFile = path.resolve(here, '..', 'fixtures', 'agent-board.json');
-const ptyAnswer = path.resolve(here, 'rap_pty_answer.py');
+const ptyAnswer = path.resolve(here, 'runtime_pty_answer.py');
 const serveCaughtUp = path.resolve(here, 'serve-caught-up.mjs');
 
 /**
@@ -28,7 +28,7 @@ export const betaFixture = path.resolve(here, '..', 'fixtures', 'multi-project-b
 /** The project the main serve shows. Every helper takes the project explicitly; none has a default. */
 export const mainProject = 'agent-board';
 
-export function rapBinary(): string {
+export function cliBinary(): string {
   return process.env.AGBOARD_E2E_BINARY ?? path.join(repoRoot, 'target', 'debug', 'agboard');
 }
 
@@ -88,7 +88,7 @@ export function removeHome(home: string): void {
   rmSync(home, { recursive: true, force: true });
 }
 
-export function rapEnv(home: string, project?: string): NodeJS.ProcessEnv {
+export function cliEnv(home: string, project?: string): NodeJS.ProcessEnv {
   return fixtureEnv(home, project);
 }
 
@@ -99,7 +99,7 @@ export function rapEnv(home: string, project?: string): NodeJS.ProcessEnv {
  * itself while a later test runs; the Rust tests cover automatic recovery.
  */
 export function serveEnv(home: string): NodeJS.ProcessEnv {
-  return { ...rapEnv(home), AGBOARD_WATCH: 'poll', AGBOARD_RECOVERY_DELAY_SECS: '86400' };
+  return { ...cliEnv(home), AGBOARD_WATCH: 'poll', AGBOARD_RECOVERY_DELAY_SECS: '86400' };
 }
 
 export interface CliResult {
@@ -112,12 +112,12 @@ export interface CliResult {
  * Run a project command, `agboard --project <project> <args>`, against `home` (the main home by default),
  * without a terminal. The project is always named by the caller.
  */
-export function rap(project: string, args: string[], home: string = mainHome()): CliResult {
+export function cli(project: string, args: string[], home: string = mainHome()): CliResult {
   return run(['--project', project, ...withTestDefaults(args)], home, project);
 }
 
 /** Run a whole-catalog command such as `project create NAME` or `project ls`, which takes no `--project`. */
-export function rapCatalog(args: string[], home: string = mainHome()): CliResult {
+export function cliCatalog(args: string[], home: string = mainHome()): CliResult {
   return run(withOwnFolder(args, home), home);
 }
 
@@ -134,8 +134,8 @@ function withOwnFolder(args: string[], home: string): string[] {
 }
 
 function run(args: string[], home: string, project?: string): CliResult {
-  const result = spawnSync(rapBinary(), args, {
-    env: rapEnv(home, project),
+  const result = spawnSync(cliBinary(), args, {
+    env: cliEnv(home, project),
     cwd: home,
     encoding: 'utf8',
     input: '',
@@ -145,17 +145,17 @@ function run(args: string[], home: string, project?: string): CliResult {
 }
 
 /** Like `agboard`, but the command must succeed. */
-export function rapOk(project: string, args: string[], home: string = mainHome()): CliResult {
-  const result = rap(project, args, home);
+export function cliOk(project: string, args: string[], home: string = mainHome()): CliResult {
+  const result = cli(project, args, home);
   if (result.code !== 0) {
     throw new Error(`agboard --project ${project} ${args.join(' ')} exited ${result.code}: ${result.stderr}`);
   }
   return result;
 }
 
-/** Like `rapCatalog`, but the command must succeed. */
-export function rapCatalogOk(args: string[], home: string = mainHome()): CliResult {
-  const result = rapCatalog(args, home);
+/** Like `cliCatalog`, but the command must succeed. */
+export function cliCatalogOk(args: string[], home: string = mainHome()): CliResult {
+  const result = cliCatalog(args, home);
   if (result.code !== 0) throw new Error(`agboard ${args.join(' ')} exited ${result.code}: ${result.stderr}`);
   return result;
 }
@@ -168,7 +168,7 @@ export interface ProjectJson {
 
 /** The projects from `agboard project ls --json`. */
 export function listProjects(home: string = mainHome()): ProjectJson[] {
-  return JSON.parse(rapCatalogOk(['project', 'ls', '--json'], home).stdout).projects;
+  return JSON.parse(cliCatalogOk(['project', 'ls', '--json'], home).stdout).projects;
 }
 
 /** The immutable ID of the project called `name`. */
@@ -188,7 +188,7 @@ export interface WorkspaceJson {
 
 /** The shared folder of `project`, from `agboard workspace --json`. */
 export function workspace(project: string, home: string = mainHome()): WorkspaceJson {
-  return JSON.parse(rapOk(project, ['workspace', '--json'], home).stdout);
+  return JSON.parse(cliOk(project, ['workspace', '--json'], home).stdout);
 }
 
 export interface TaskJson {
@@ -206,7 +206,7 @@ export interface TaskJson {
 
 /** The cards of `project` from `agboard ls --json`. */
 export function listTasks(project: string, home: string = mainHome()): TaskJson[] {
-  return JSON.parse(rapOk(project, ['ls', '--json'], home).stdout).tasks;
+  return JSON.parse(cliOk(project, ['ls', '--json'], home).stdout).tasks;
 }
 
 /**
@@ -382,12 +382,12 @@ export function seedProject(project: string, file: string, home: string = mainHo
   if (fixture.tasks.some((task) => task.assignee === 'ai') && !fixtureEnv(home, project).AGBOARD_CONNECTION_SECRET) {
     // This older data fixture writes tasks directly. Let the CLI register its first agent
     // before the fixture replaces the generated card and sets the fixture's task counter.
-    const agents = JSON.parse(rapOk(project, ['agent', 'ls', '--json'], home).stdout).agents as {
+    const agents = JSON.parse(cliOk(project, ['agent', 'ls', '--json'], home).stdout).agents as {
       roles: { execution: boolean };
       archivedAt: string | null;
     }[];
     if (!agents.some((agent) => agent.roles.execution && agent.archivedAt === null)) {
-      rapOk(project, ['add', 'Fixture agent setup'], home);
+      cliOk(project, ['add', 'Fixture agent setup'], home);
     }
     connectFixtureAgent(home, project);
   }
@@ -430,7 +430,7 @@ export function seedProject(project: string, file: string, home: string = mainHo
 /** Create `project` if it does not exist yet. */
 export function ensureProject(project: string, home: string = mainHome()): void {
   if (!listProjects(home).some((existing) => existing.name === project)) {
-    rapCatalogOk(['project', 'create', project], home);
+    cliCatalogOk(['project', 'create', project], home);
   }
 }
 
@@ -438,14 +438,14 @@ export function ensureProject(project: string, home: string = mainHome()): void 
  * Answer a "[y/N] " prompt of a human-only command (`rm`, `project rm`) the way a person at a terminal
  * would. Runs `agboard` on a pseudo-terminal through a small Python helper, because Node cannot allocate one.
  */
-export function rapOnTerminal(
+export function cliOnTerminal(
   project: string,
   answer: string,
   args: string[],
   home: string = mainHome(),
 ): CliResult {
-  const result = spawnSync('python3', [ptyAnswer, answer, rapBinary(), '--project', project, ...args], {
-    env: rapEnv(home),
+  const result = spawnSync('python3', [ptyAnswer, answer, cliBinary(), '--project', project, ...args], {
+    env: cliEnv(home),
     cwd: home,
     encoding: 'utf8',
   });
@@ -490,7 +490,7 @@ function waitForServeToShow(url: string, project: string, file: string, id: stri
 
 /** Delete `project` and its cards the way a person does: with a `y` on a terminal. */
 export function removeProject(project: string, home: string = mainHome()): void {
-  const result = rapOnTerminal(project, 'y', ['project', 'rm'], home);
+  const result = cliOnTerminal(project, 'y', ['project', 'rm'], home);
   if (result.code !== 0) throw new Error(`deleting ${project} failed: ${result.stdout}${result.stderr}`);
   forgetFixtureConnections(home, project);
 }
@@ -553,7 +553,7 @@ function withTestDefaults(args: string[]): string[] {
 
 /** A project with no cards. */
 export function createEmptyProject(home: string, name: string): void {
-  rapCatalogOk(['project', 'create', name], home);
+  cliCatalogOk(['project', 'create', name], home);
 }
 
 async function portIsFree(port: number): Promise<boolean> {
@@ -637,7 +637,7 @@ async function waitForHealth(url: string, child: ChildProcess): Promise<void> {
  */
 export async function startServe(home: string, port = 0): Promise<Serve> {
   if (port !== 0 && !(await portIsFree(port))) throw new Error(`port ${port} is already in use`);
-  const child = spawn(rapBinary(), ['--json', 'serve', '--port', String(port)], {
+  const child = spawn(cliBinary(), ['--json', 'serve', '--port', String(port)], {
     env: serveEnv(home),
     cwd: home,
     stdio: ['ignore', 'pipe', 'pipe'],

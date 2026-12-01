@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '../helpers/fixtures';
-import { rapOk, mainProject, nextTaskId, resetBoard, taskBody, askArgs, decisionJson } from '../helpers/rap';
+import { cliOk, mainProject, nextTaskId, resetBoard, taskBody, askArgs, decisionJson } from '../helpers/rap';
 import { readBoardAfterReset, waitForDrop } from '../helpers/ui';
 import { openAnswer, sendAnswer } from '../helpers/answer';
 import { closeMessages } from '../helpers/answer-flow';
@@ -50,7 +50,7 @@ async function notReloaded(page: Page): Promise<void> {
 }
 
 test('agboard add shows a new task without reloading', async ({ page }) => {
-  rapOk(mainProject, ['add', 'Added while open', `--desc=From the CLI`]);
+  cliOk(mainProject, ['add', 'Added while open', `--desc=From the CLI`]);
   await expect(lane(page, 'Todo').getByRole('button', { name: new RegExp(`^#${fresh} AI 0/1 Added while open \\d\\d\\/\\d\\d \\d\\d:\\d\\d$`) })).toBeVisible();
   await expect(page.getByRole('contentinfo')).toContainText('9 tasks');
   await expect(lane(page, 'Todo').getByText('4', { exact: true })).toBeVisible();
@@ -60,13 +60,13 @@ test('agboard add shows a new task without reloading', async ({ page }) => {
 });
 
 test('agboard mv moves a task without reloading', async ({ page }) => {
-  rapOk(mainProject, ['mv', '16', 'doing']);
+  cliOk(mainProject, ['mv', '16', 'doing']);
   await expect(lane(page, 'Doing').getByRole('button', { name: /^#16 AI Idle 0\/1 Refine the empty board / })).toBeVisible();
   await expect(lane(page, 'Todo').locator('.lane__cards .card')).toHaveCount(2);
   await expect(lane(page, 'Doing').locator('.lane__cards .card')).toHaveCount(4);
 
   // A card finished just now goes to the top of Done.
-  rapOk(mainProject, ['mv', '16', 'done']);
+  cliOk(mainProject, ['mv', '16', 'done']);
   await expect(lane(page, 'Done').locator('.lane__cards').getByRole('button').first()).toHaveText(/^#16(?!\d)/);
   await expect(lane(page, 'Done').locator('.lane__cards .card')).toHaveCount(3);
   await notReloaded(page);
@@ -104,9 +104,9 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 1100, height: 900
     // The request is held, and the card is already in Doing.
     await expect(lane(page, 'Doing').getByRole('button', { name: /^#16 / })).toBeVisible();
     await expect(lane(page, 'Todo').getByRole('button', { name: /^#16 / })).toHaveCount(0);
-    expect(JSON.parse(rapOk(mainProject, ['show', '16', '--json']).stdout).task.taskStatus).toBe('todo');
+    expect(JSON.parse(cliOk(mainProject, ['show', '16', '--json']).stdout).task.taskStatus).toBe('todo');
     release();
-    await expect.poll(() => JSON.parse(rapOk(mainProject, ['show', '16', '--json']).stdout).task.taskStatus).toBe('doing');
+    await expect.poll(() => JSON.parse(cliOk(mainProject, ['show', '16', '--json']).stdout).task.taskStatus).toBe('doing');
     await expect(lane(page, 'Doing').getByRole('button', { name: /^#16 / })).toBeVisible();
     await expect(page.locator('.transient-notice')).toHaveCount(0);
 
@@ -121,9 +121,9 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 1100, height: 900
     await dragToLane(page, 16, 'Done', 'Doing');
     await expect(lane(page, 'Done').getByRole('button', { name: /^#16 / })).toBeVisible();
     await expect(lane(page, 'Doing').getByRole('button', { name: /^#16 / })).toHaveCount(0);
-    expect(JSON.parse(rapOk(mainProject, ['show', '16', '--json']).stdout).task.taskStatus).toBe('doing');
+    expect(JSON.parse(cliOk(mainProject, ['show', '16', '--json']).stdout).task.taskStatus).toBe('doing');
     releaseDone();
-    await expect.poll(() => JSON.parse(rapOk(mainProject, ['show', '16', '--json']).stdout).task.taskStatus).toBe('done');
+    await expect.poll(() => JSON.parse(cliOk(mainProject, ['show', '16', '--json']).stdout).task.taskStatus).toBe('done');
     await expect(lane(page, 'Done').getByRole('button', { name: /^#16 / })).toBeVisible();
     await notReloaded(page);
   });
@@ -137,16 +137,16 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 1100, height: 900
     await expect(page.locator('.transient-notice')).toHaveText('Could not move the task. It stays where it was.');
     await expect(lane(page, 'Todo').getByRole('button', { name: /^#16 / })).toBeVisible();
     await expect(lane(page, 'Doing').getByRole('button', { name: /^#16 / })).toHaveCount(0);
-    expect(JSON.parse(rapOk(mainProject, ['show', '16', '--json']).stdout).task.taskStatus).toBe('todo');
+    expect(JSON.parse(cliOk(mainProject, ['show', '16', '--json']).stdout).task.taskStatus).toBe('todo');
   });
 }
 
 test('a move after an external lane change is refused, the card returns to its lane, and a notice says so', async ({ page }) => {
-  const before = JSON.parse(rapOk(mainProject, ['show', '16', '--json']).stdout).task.history.length;
+  const before = JSON.parse(cliOk(mainProject, ['show', '16', '--json']).stdout).task.history.length;
   // The page still shows #16 in Todo when the CLI moves it to Done. The page's move starts from Todo, so
   // the server refuses it, writes nothing, and names where the task is now.
   await page.route('**/api/projects/*/tasks/16/move', async (route) => {
-    rapOk(mainProject, ['mv', '16', 'done', '--actor', 'human']);
+    cliOk(mainProject, ['mv', '16', 'done', '--actor', 'human']);
     await route.continue();
   });
   await dragToLane(page, 16, 'Doing');
@@ -154,16 +154,16 @@ test('a move after an external lane change is refused, the card returns to its l
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(lane(page, 'Done').getByRole('button', { name: /^#16 / })).toBeVisible();
   await expect(lane(page, 'Doing').getByRole('button', { name: /^#16 / })).toHaveCount(0);
-  expect(JSON.parse(rapOk(mainProject, ['show', '16', '--json']).stdout).task.history).toHaveLength(before + 1);
+  expect(JSON.parse(cliOk(mainProject, ['show', '16', '--json']).stdout).task.history).toHaveLength(before + 1);
   await notReloaded(page);
 });
 
 test('agboard state and the question it waits on update the run state without reloading', async ({ page }) => {
   const doing = lane(page, 'Doing');
-  rapOk(mainProject, ['state', '13', 'running']);
+  cliOk(mainProject, ['state', '13', 'running']);
   await expect(doing.getByRole('button', { name: /^#13 AI Running 0\/1 Check the board display / })).toBeVisible();
 
-  const asked = JSON.parse(rapOk(mainProject, ['--json', ...askArgs('13', decisionJson('Waiting for a review'))]).stdout.split('\n')[0]);
+  const asked = JSON.parse(cliOk(mainProject, ['--json', ...askArgs('13', decisionJson('Waiting for a review'))]).stdout.split('\n')[0]);
   const pending = doing.getByRole('button', { name: /^#13 AI Awaiting answer 0\/1 Check the board display / });
   await expect(pending).toBeVisible();
   // The card offers the button only; the question is read in the dialog.
@@ -172,7 +172,7 @@ test('agboard state and the question it waits on update the run state without re
   await page.keyboard.press('Escape');
 
   // Pending comes from the open question, so the wait ends when the question is withdrawn.
-  rapOk(mainProject, ['message', 'withdraw', asked.questions[0].id, '--actor', 'ai']);
+  cliOk(mainProject, ['message', 'withdraw', asked.questions[0].id, '--actor', 'ai']);
   await expect(doing.getByRole('button', { name: /^#13 AI Paused 0\/1 Check the board display / })).toBeVisible();
   await expect(doing.getByText('Waiting for a review')).toHaveCount(0);
   await notReloaded(page);
@@ -185,7 +185,7 @@ test('an open task follows its move to another lane while its details stay open'
   await expect(panel).toContainText('Doing');
 
   // The details panel does not hold the stream's updates back: the card moves and stays selected.
-  rapOk(mainProject, ['mv', '11', 'done']);
+  cliOk(mainProject, ['mv', '11', 'done']);
   await expect(lane(page, 'Done').locator('.lane__cards').getByRole('button').first()).toHaveText(/^#11(?!\d)/, { timeout: 5_000 });
   await expect(task(page, 11)).toHaveAttribute('aria-current', 'true');
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Implement task moves');
@@ -198,7 +198,7 @@ test('an open task follows its move to another lane while its details stay open'
 });
 
 test('a task for the user added from the CLI appears live and moves with a generated reason', async ({ page }) => {
-  rapOk(mainProject, ['add', 'Review the release notes', '--assignee', 'human', '--actor', 'human', `--desc=${taskBody('Check the wording with the release owner.')}`]);
+  cliOk(mainProject, ['add', 'Review the release notes', '--assignee', 'human', '--actor', 'human', `--desc=${taskBody('Check the wording with the release owner.')}`]);
 
   const userTask = lane(page, 'Todo').getByRole('button', { name: new RegExp(`^#${fresh} User Review the release notes `) });
   await expect(userTask).toBeVisible();

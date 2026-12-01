@@ -13,7 +13,7 @@ use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
 use crate::file_store::validate::EpicId;
 use crate::rap::scheduler::Provider;
-use crate::rap::{RapError, RunOwner};
+use crate::rap::{RunOwner, RuntimeError};
 use crate::server::AppState;
 use crate::server::api::card_session::{CardRun, SessionChoice, choose_session, enqueue_card_run};
 use crate::server::api::card_workspace::card_workspace;
@@ -26,7 +26,7 @@ use crate::server::api::resume_note::{Recovery, Stop, build as resume_note};
 #[derive(Debug)]
 pub(crate) enum StartFail {
     Cli(CliError),
-    Rap(RapError),
+    Runtime(RuntimeError),
     /// The epic cannot run now; the reason is for the person.
     Refused(String),
 }
@@ -37,9 +37,9 @@ impl From<CliError> for StartFail {
     }
 }
 
-impl From<RapError> for StartFail {
-    fn from(error: RapError) -> Self {
-        StartFail::Rap(error)
+impl From<RuntimeError> for StartFail {
+    fn from(error: RuntimeError) -> Self {
+        StartFail::Runtime(error)
     }
 }
 

@@ -6,7 +6,7 @@ use super::facts::{CardKey, open_read_only, read_facts};
 use crate::domain::{
     Assignee, CardFacts, Column, Policy, RunFacts, RunReason, RunState, derive_run_state,
 };
-use crate::rap::RapStore;
+use crate::rap::RuntimeStore;
 
 struct Db {
     _root: tempfile::TempDir,
@@ -18,7 +18,7 @@ impl Db {
     fn new() -> Self {
         let root = tempfile::tempdir().unwrap();
         let path = root.path().join(crate::brand::DB_FILE);
-        RapStore::open(&path).unwrap();
+        RuntimeStore::open(&path).unwrap();
         let conn = Connection::open(&path).unwrap();
         Self {
             _root: root,

@@ -17,7 +17,7 @@ use crate::file_store::{AnswerItem, SendRequestInput};
 use crate::server::AppState;
 use crate::server::api::run_stop::stop_card_run;
 use crate::server::messages_send::{IfAwaiting, RequestForm, read_request_form, store_request};
-use crate::server::response::{json_response, rap_error_response};
+use crate::server::response::{json_response, runtime_error_response};
 use crate::server::store::{parse_project_id, refresh_index, with_files, with_request_files};
 
 /// `POST …/messages/requests`: a person sends a request, usually to a card. See the module
@@ -62,7 +62,7 @@ pub(in crate::server::api) async fn send_request_routed(
             IfAwaiting::Withdraw => note(headers, state, project, Some(question.id), form).await,
         },
         Ok(None) => note(headers, state, project, None, form).await,
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -107,7 +107,7 @@ async fn stop_then_note(
             body["request"] = serde_json::json!(request);
             json_response(StatusCode::CREATED, &body)
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -140,7 +140,7 @@ async fn answer(
                 &serde_json::json!({ "answered": questions.pop() }),
             )
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 
@@ -222,6 +222,6 @@ async fn note(
             }
             json_response(StatusCode::CONFLICT, &body)
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }

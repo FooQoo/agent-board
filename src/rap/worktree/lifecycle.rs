@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use super::git::Git;
 use super::{Mode, State, Worktree, WorktreeError, WorktreeManager};
-use crate::rap::RapError;
+use crate::rap::RuntimeError;
 
 /// What removing a worktree would lose, for a confirmation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -68,7 +68,7 @@ impl WorktreeManager {
     fn row(&self, project_id: &str, task_id: i64) -> Result<Worktree, WorktreeError> {
         self.store
             .worktree_of(project_id, task_id)?
-            .ok_or_else(|| RapError::NotFound("worktree").into())
+            .ok_or_else(|| RuntimeError::NotFound("worktree").into())
     }
 
     pub(super) fn inspect_row(&self, row: &Worktree) -> Result<Inspection, WorktreeError> {

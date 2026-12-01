@@ -2,8 +2,8 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    ChangeRequest, ContractId, DocumentHash, EvidenceKind, RapError, RapStore, ResultId,
-    RevisionId, WorkId,
+    ChangeRequest, ContractId, DocumentHash, EvidenceKind, ResultId, RevisionId, RuntimeError,
+    RuntimeStore, WorkId,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -53,7 +53,7 @@ pub struct NewResult<'a> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct RapResult {
+pub struct RuntimeResult {
     pub id: ResultId,
     pub work_id: WorkId,
     pub contract_id: ContractId,
@@ -67,18 +67,18 @@ pub struct RapResult {
     pub created_at: i64,
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// Records an interim or final result with optional document/image artifact and links.
     /// Final results also record `EvidenceKind::FinalResult` in the same transaction so
     /// completion verification sees the published final artifact atomically.
-    pub fn record_result(&self, input: NewResult<'_>) -> Result<RapResult, RapError> {
+    pub fn record_result(&self, input: NewResult<'_>) -> Result<RuntimeResult, RuntimeError> {
         if input.title.trim().is_empty() || input.summary.trim().is_empty() {
-            return Err(RapError::InvalidInput(
+            return Err(RuntimeError::InvalidInput(
                 "result title and summary are required",
             ));
         }
         let links_json = serde_json::to_string(input.links)
-            .map_err(|_| RapError::InvalidInput("invalid result links"))?;
+            .map_err(|_| RuntimeError::InvalidInput("invalid result links"))?;
         self.write(|tx| {
             let revision_id: Option<i64> = tx
                 .query_row(
@@ -87,12 +87,14 @@ impl RapStore {
                     |row| row.get(0),
                 )
                 .optional()?
-                .ok_or(RapError::NotFound("execution contract"))?;
+                .ok_or(RuntimeError::NotFound("execution contract"))?;
 
             let (hash, media_type) = match input.artifact {
                 Some((mime, bytes)) => {
                     if mime.trim().is_empty() {
-                        return Err(RapError::InvalidInput("artifact media type is required"));
+                        return Err(RuntimeError::InvalidInput(
+                            "artifact media type is required",
+                        ));
                     }
                     let hash = self.persist_document(tx, input.work_id, bytes)?;
                     (Some(hash), Some(mime.to_owned()))
@@ -140,7 +142,7 @@ impl RapStore {
     }
 
     /// Lists all results for a work item across every revision (oldest to newest).
-    pub fn list_results(&self, work: WorkId) -> Result<Vec<RapResult>, RapError> {
+    pub fn list_results(&self, work: WorkId) -> Result<Vec<RuntimeResult>, RuntimeError> {
         self.read(|connection| {
             let mut stmt = connection.prepare(
                 "SELECT id, work_id, contract_id, revision_id, stage, title, summary,
@@ -158,14 +160,14 @@ impl RapStore {
         result_id: ResultId,
         body: &str,
         now: i64,
-    ) -> Result<ChangeRequest, RapError> {
+    ) -> Result<ChangeRequest, RuntimeError> {
         let result = self.read(|connection| fetch_result(connection, result_id))?;
         let annotated = format!("[result #{}] {}", result.id.0, body);
         self.receive_change_request(result.work_id, &annotated, now)
     }
 
     /// Lists verification and final-result evidence recorded for a work item.
-    pub fn list_evidence(&self, work: WorkId) -> Result<Vec<super::Evidence>, RapError> {
+    pub fn list_evidence(&self, work: WorkId) -> Result<Vec<super::Evidence>, RuntimeError> {
         self.read(|connection| {
             let mut stmt = connection.prepare(
                 "SELECT id, work_id, contract_id, kind, summary, document_hash, recorded_at
@@ -183,7 +185,7 @@ impl RapStore {
         contract: ContractId,
         summary: &str,
         now: i64,
-    ) -> Result<super::Evidence, RapError> {
+    ) -> Result<super::Evidence, RuntimeError> {
         self.record_evidence(
             work,
             contract,
@@ -195,7 +197,7 @@ impl RapStore {
     }
 }
 
-fn fetch_result(connection: &Connection, id: ResultId) -> Result<RapResult, RapError> {
+fn fetch_result(connection: &Connection, id: ResultId) -> Result<RuntimeResult, RuntimeError> {
     connection
         .query_row(
             "SELECT id, work_id, contract_id, revision_id, stage, title, summary,
@@ -205,10 +207,10 @@ fn fetch_result(connection: &Connection, id: ResultId) -> Result<RapResult, RapE
             read_result,
         )
         .optional()?
-        .ok_or(RapError::NotFound("result"))
+        .ok_or(RuntimeError::NotFound("result"))
 }
 
-fn read_result(row: &Row<'_>) -> rusqlite::Result<RapResult> {
+fn read_result(row: &Row<'_>) -> rusqlite::Result<RuntimeResult> {
     let raw_stage: String = row.get(4)?;
     let links_json: String = row.get(7)?;
     let links: Vec<ResultLink> = serde_json::from_str(&links_json).map_err(|_| {
@@ -224,7 +226,7 @@ fn read_result(row: &Row<'_>) -> rusqlite::Result<RapResult> {
         })?),
         None => None,
     };
-    Ok(RapResult {
+    Ok(RuntimeResult {
         id: ResultId(row.get(0)?),
         work_id: WorkId(row.get(1)?),
         contract_id: ContractId(row.get(2)?),
@@ -247,7 +249,7 @@ mod tests {
     #[test]
     fn preserves_old_revision_results_couples_final_result_to_completion_and_requests_revision() {
         let root = tempfile::tempdir().unwrap();
-        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let work = store
             .create_work(NewWork {
                 project_id: "demo",

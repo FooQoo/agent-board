@@ -3,7 +3,7 @@
 use rusqlite::params;
 
 use super::run_log_source::LogAttempt;
-use super::{RapError, RapStore, RunOwner};
+use super::{RunOwner, RuntimeError, RuntimeStore};
 
 /// One run of a board card, as the card's whole log lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,15 +34,19 @@ struct Head {
     phase: String,
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// Every run of a board card in the order they started.
-    pub fn card_runs(&self, project_id: &str, task_id: i64) -> Result<Vec<CardRun>, RapError> {
+    pub fn card_runs(&self, project_id: &str, task_id: i64) -> Result<Vec<CardRun>, RuntimeError> {
         self.owner_runs(project_id, &RunOwner::Card(task_id))
     }
 
     /// Every run of an owner (a card, or the request whose planning run it is) in the order
     /// they started.
-    pub fn owner_runs(&self, project_id: &str, owner: &RunOwner) -> Result<Vec<CardRun>, RapError> {
+    pub fn owner_runs(
+        &self,
+        project_id: &str,
+        owner: &RunOwner,
+    ) -> Result<Vec<CardRun>, RuntimeError> {
         let (task_id, request_id) = owner.columns();
         self.read(|conn| {
             let mut heads = conn.prepare(

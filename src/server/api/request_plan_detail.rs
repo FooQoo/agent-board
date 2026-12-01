@@ -6,13 +6,13 @@ use axum::extract::{Path as AxumPath, State};
 use axum::http::StatusCode;
 use axum::response::Response;
 
-use super::rap::rap_error;
+use super::rap::runtime_error;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::qa::MessageView;
 use crate::rap::RequestPlanRun;
 use crate::server::AppState;
-use crate::server::response::rap_error_response;
+use crate::server::response::runtime_error_response;
 use crate::server::store::{parse_project_id, with_files};
 
 /// What a planning run created: the epics and tasks that appeared on the board while it ran.
@@ -110,11 +110,11 @@ pub(super) async fn message_detail(
 ) -> Response {
     let project = match parse_project_id(&raw_project) {
         Ok(project) => project,
-        Err(error) => return rap_error_response(&error),
+        Err(error) => return runtime_error_response(&error),
     };
     let run = match state.rap.store.request_plan_run(project.as_str(), &id) {
         Ok(run) => run,
-        Err(error) => return rap_error(error),
+        Err(error) => return runtime_error(error),
     };
     let Some(run) = run else {
         return crate::server::messages::message_response(state.shared.clone(), raw_project, id)
@@ -163,7 +163,7 @@ pub(super) async fn message_detail(
         Ok((MessageView::Question(_), _, _)) => {
             crate::server::messages::message_response(state.shared.clone(), raw_project, id).await
         }
-        Err(error) => rap_error_response(&error),
+        Err(error) => runtime_error_response(&error),
     }
 }
 

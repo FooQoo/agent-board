@@ -87,7 +87,7 @@ fn resume(state: &AppState, project: &ProjectId, task_id: i64, agent: Option<&st
         Ok(_) => return,
         Err(StartError::Refused { reason, .. }) => reason,
         Err(StartError::Cli(error)) => error.to_string(),
-        Err(StartError::Rap(error)) => error.to_string(),
+        Err(StartError::Runtime(error)) => error.to_string(),
     };
     let files = FileStore::open(&state.shared);
     let _ = files.add_localized_history(

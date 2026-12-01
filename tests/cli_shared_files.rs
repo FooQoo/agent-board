@@ -6,7 +6,7 @@ use std::path::Path;
 use assert_cmd::Command;
 use serde_json::Value;
 
-fn rap(home: &Path) -> Command {
+fn run_cli(home: &Path) -> Command {
     let mut cmd = Command::cargo_bin("agboard").unwrap();
     cmd.env("AGBOARD_AUTOSTART", "0")
         .env("AGBOARD_OPEN_BROWSER", "0");
@@ -18,13 +18,13 @@ fn rap(home: &Path) -> Command {
 }
 
 fn json(home: &Path, args: &[&str]) -> Value {
-    let out = rap(home).args(args).assert().success();
+    let out = run_cli(home).args(args).assert().success();
     serde_json::from_slice(&out.get_output().stdout).unwrap()
 }
 
 /// A data area with one project named "Demo"; returns its ID.
 fn demo(home: &Path) -> String {
-    rap(home)
+    run_cli(home)
         .args(["project", "create", "Demo"])
         .assert()
         .success();
@@ -84,7 +84,7 @@ fn init_empties_the_named_project_and_keeps_its_id_name_and_task_number() {
     let home = tempfile::tempdir().unwrap();
     let id = demo(home.path());
     let body = "---\nacceptance:\n  - id: AC-1\n    text: Works.\n    done: false\n---\n\nWork.\n";
-    rap(home.path())
+    run_cli(home.path())
         .args([
             "--project",
             "Demo",
@@ -100,7 +100,7 @@ fn init_empties_the_named_project_and_keeps_its_id_name_and_task_number() {
         .success();
     // An existing project is replaced only after a person says yes; with --json
     // the confirmation is refused and nothing changes.
-    rap(home.path())
+    run_cli(home.path())
         .args(["--project", "Demo", "--json", "init"])
         .assert()
         .code(1)

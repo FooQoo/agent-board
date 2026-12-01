@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     ChangeRequest, ChangeRequestId, ChangeResolution, DocumentHash, PlanRevision, QuestionId,
-    RapError, RapStore, RevisionId, SessionId, WorkId, fetch_work,
+    RevisionId, RuntimeError, RuntimeStore, SessionId, WorkId, fetch_work,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -30,7 +30,7 @@ impl DeliveryState {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct RapQuestion {
+pub struct RuntimeQuestion {
     pub id: QuestionId,
     pub work_id: WorkId,
     pub session_id: SessionId,
@@ -59,7 +59,7 @@ pub struct ReplanDiff {
     pub new_plan: Vec<u8>,
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// Persists a question raised by one specific session of a work item.
     pub fn ask_question(
         &self,
@@ -67,9 +67,9 @@ impl RapStore {
         session: SessionId,
         prompt: &str,
         now: i64,
-    ) -> Result<RapQuestion, RapError> {
+    ) -> Result<RuntimeQuestion, RuntimeError> {
         if prompt.trim().is_empty() {
-            return Err(RapError::InvalidInput("question prompt is required"));
+            return Err(RuntimeError::InvalidInput("question prompt is required"));
         }
         self.write(|tx| {
             let valid: bool = tx.query_row(
@@ -78,7 +78,7 @@ impl RapStore {
                 |row| row.get(0),
             )?;
             if !valid {
-                return Err(RapError::NotFound("session"));
+                return Err(RuntimeError::NotFound("session"));
             }
             let id: i64 = tx.query_row(
                 "INSERT INTO rap_questions (work_id, session_id, prompt, asked_at)
@@ -97,9 +97,9 @@ impl RapStore {
         answer_body: &str,
         answered_by: &str,
         now: i64,
-    ) -> Result<RapQuestion, RapError> {
+    ) -> Result<RuntimeQuestion, RuntimeError> {
         if answer_body.trim().is_empty() || answered_by.trim().is_empty() {
-            return Err(RapError::InvalidInput(
+            return Err(RuntimeError::InvalidInput(
                 "answer body and responder are required",
             ));
         }
@@ -109,7 +109,9 @@ impl RapStore {
                 if existing == answer_body {
                     return Ok(current);
                 }
-                return Err(RapError::Conflict("question already answered differently"));
+                return Err(RuntimeError::Conflict(
+                    "question already answered differently",
+                ));
             }
             tx.execute(
                 "UPDATE rap_questions
@@ -129,14 +131,14 @@ impl RapStore {
         question: QuestionId,
         target_session: SessionId,
         now: i64,
-    ) -> Result<DeliveryOutcome, RapError> {
+    ) -> Result<DeliveryOutcome, RuntimeError> {
         self.write(|tx| {
             let current = fetch_question(tx, question)?;
             if current.session_id != target_session {
-                return Err(RapError::Conflict("answer targets a different session"));
+                return Err(RuntimeError::Conflict("answer targets a different session"));
             }
             if current.delivery_state == DeliveryState::Open {
-                return Err(RapError::Conflict("question has not been answered yet"));
+                return Err(RuntimeError::Conflict("question has not been answered yet"));
             }
             if current.delivery_state == DeliveryState::Delivered {
                 return Ok(DeliveryOutcome::AlreadyDelivered);
@@ -168,7 +170,7 @@ impl RapStore {
         })
     }
 
-    pub fn question(&self, id: QuestionId) -> Result<RapQuestion, RapError> {
+    pub fn question(&self, id: QuestionId) -> Result<RuntimeQuestion, RuntimeError> {
         self.read(|connection| fetch_question(connection, id))
     }
 
@@ -178,7 +180,7 @@ impl RapStore {
         work: WorkId,
         request: ChangeRequestId,
         reason: &str,
-    ) -> Result<ChangeRequest, RapError> {
+    ) -> Result<ChangeRequest, RuntimeError> {
         self.resolve_change_request(work, request, ChangeResolution::Absorbed { reason })
     }
 
@@ -191,9 +193,9 @@ impl RapStore {
         summary: &str,
         new_plan_bytes: &[u8],
         reason: &str,
-    ) -> Result<ReplanDiff, RapError> {
+    ) -> Result<ReplanDiff, RuntimeError> {
         if reason.trim().is_empty() {
-            return Err(RapError::InvalidInput("replan reason is required"));
+            return Err(RuntimeError::InvalidInput("replan reason is required"));
         }
         let (previous_revision_id, previous_plan) = self.read(|connection| {
             let has_active: bool = connection.query_row(
@@ -205,7 +207,7 @@ impl RapStore {
                 |row| row.get(0),
             )?;
             if has_active {
-                return Err(RapError::Conflict(
+                return Err(RuntimeError::Conflict(
                     "old execution must be confirmed stopped before replanning",
                 ));
             }
@@ -246,7 +248,7 @@ impl RapStore {
 pub(crate) fn fetch_question(
     connection: &Connection,
     id: QuestionId,
-) -> Result<RapQuestion, RapError> {
+) -> Result<RuntimeQuestion, RuntimeError> {
     connection
         .query_row(
             "SELECT id, work_id, session_id, prompt, asked_at, answer_body, answered_by,
@@ -256,12 +258,12 @@ pub(crate) fn fetch_question(
             read_question,
         )
         .optional()?
-        .ok_or(RapError::NotFound("question"))
+        .ok_or(RuntimeError::NotFound("question"))
 }
 
-pub(crate) fn read_question(row: &Row<'_>) -> rusqlite::Result<RapQuestion> {
+pub(crate) fn read_question(row: &Row<'_>) -> rusqlite::Result<RuntimeQuestion> {
     let raw_state: String = row.get(8)?;
-    Ok(RapQuestion {
+    Ok(RuntimeQuestion {
         id: QuestionId(row.get(0)?),
         work_id: WorkId(row.get(1)?),
         session_id: SessionId(row.get(2)?),
@@ -292,7 +294,7 @@ mod tests {
         fs::create_dir(&ws1).unwrap();
         fs::create_dir(&ws2).unwrap();
         let db = root.path().join(crate::brand::DB_FILE);
-        let store = RapStore::open(&db).unwrap();
+        let store = RuntimeStore::open(&db).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
 
         let w1 = store
@@ -344,7 +346,7 @@ mod tests {
             .unwrap();
 
         // Reopen DB after restart and answer/deliver.
-        let reopened = RapStore::open(&db).unwrap();
+        let reopened = RuntimeStore::open(&db).unwrap();
         let reopened_sched = SchedulerStore::new(reopened.clone());
         let answered = reopened
             .answer_question(q1.id, "Yes, use SQLite.", "human", 10)
@@ -353,7 +355,7 @@ mod tests {
         // Wrong session is rejected.
         assert!(matches!(
             reopened.deliver_answer(q1.id, c2.session_id, 11),
-            Err(RapError::Conflict(_))
+            Err(RuntimeError::Conflict(_))
         ));
         // Delivering to target session succeeds and resumes ONLY w1.
         assert_eq!(
@@ -380,7 +382,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let ws = root.path().join("ws");
         fs::create_dir(&ws).unwrap();
-        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
 
         let work = store
@@ -445,7 +447,7 @@ mod tests {
                 b"# Plan v2\n- Login\n- OAuth2",
                 "Scope expanded to OAuth2",
             ),
-            Err(RapError::Conflict(_))
+            Err(RuntimeError::Conflict(_))
         ));
 
         // After confirming old execution stopped, replan returns diff and awaits re-approval.

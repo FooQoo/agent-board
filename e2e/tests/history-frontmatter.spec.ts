@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '../helpers/fixtures';
 import {
-	rapBinary,
-	rapEnv,
+	cliBinary,
+	cliEnv,
 	connectFixtureAgent,
-	rapOk,
+	cliOk,
 	askArgs,
 	makeHome,
 	replaceFileAtomically,
@@ -48,9 +48,9 @@ interface TaskView {
 }
 
 function cli(args: string[]): { code: number; stdout: string; stderr: string } {
-	const result = spawnSync(rapBinary(), ['--project', project, ...args], {
+	const result = spawnSync(cliBinary(), ['--project', project, ...args], {
 		cwd: home,
-		env: rapEnv(home, project),
+		env: cliEnv(home, project),
 		encoding: 'utf8',
 	});
 	if (result.error) throw result.error;
@@ -58,9 +58,9 @@ function cli(args: string[]): { code: number; stdout: string; stderr: string } {
 }
 
 function catalog(args: string[]): { code: number; stdout: string; stderr: string } {
-	const result = spawnSync(rapBinary(), args, {
+	const result = spawnSync(cliBinary(), args, {
 		cwd: home,
-		env: rapEnv(home, project),
+		env: cliEnv(home, project),
 		encoding: 'utf8',
 	});
 	if (result.error) throw result.error;

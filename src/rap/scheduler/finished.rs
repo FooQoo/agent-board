@@ -8,7 +8,7 @@
 use rusqlite::params;
 
 use super::SchedulerStore;
-use crate::rap::{RapError, WorkId};
+use crate::rap::{RuntimeError, WorkId};
 
 /// A work item started from a card that is not finished, with the process it still holds.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,7 +22,7 @@ pub struct OpenCardWork {
 
 impl SchedulerStore {
     /// Every work item started from a card whose work item is not finished.
-    pub fn open_card_works(&self) -> Result<Vec<OpenCardWork>, RapError> {
+    pub fn open_card_works(&self) -> Result<Vec<OpenCardWork>, RuntimeError> {
         self.store.read(|connection| {
             let mut statement = connection.prepare(
                 "SELECT w.id, b.project_id, b.task_id, d.pid, d.process_fingerprint
@@ -49,7 +49,7 @@ impl SchedulerStore {
     /// Finish the work item of a card that is done, archived, or deleted: its slot, its
     /// reservation, its wait, and the use of its worktree are released and its attempts end. The
     /// caller has stopped the process, if one was alive.
-    pub fn finish_card_work(&self, work: WorkId, now: i64) -> Result<(), RapError> {
+    pub fn finish_card_work(&self, work: WorkId, now: i64) -> Result<(), RuntimeError> {
         self.store.write(|tx| {
             tx.execute(
                 "UPDATE scheduler_dispatches SET state = 'released'
@@ -98,7 +98,7 @@ impl SchedulerStore {
     ///   attempt of its session exists, or its work item ran out of retries.
     /// - A workspace reservation or a wait of a finished work item is deleted, so it does not hold
     ///   the folder against the next run.
-    pub fn tidy_stale_rows(&self) -> Result<usize, RapError> {
+    pub fn tidy_stale_rows(&self) -> Result<usize, RuntimeError> {
         self.store.write(|tx| {
             let mut changed = tx.execute(
                 "UPDATE attempts SET state = 'failed'

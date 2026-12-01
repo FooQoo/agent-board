@@ -7,12 +7,12 @@
 //! scheduler drops such reservations each time it reconciles, at start and afterwards.
 
 use super::capacity::PLANNING_ONLY;
-use super::{RapError, SchedulerStore};
+use super::{RuntimeError, SchedulerStore};
 
 impl SchedulerStore {
     /// Drops the workspace reservation of every work item whose latest session plans and that
     /// no dispatch holds. Returns how many were dropped. The next claim reserves again.
-    pub fn release_idle_planning(&self) -> Result<usize, RapError> {
+    pub fn release_idle_planning(&self) -> Result<usize, RuntimeError> {
         let planning = PLANNING_ONLY.replace("{w}", "r.work_id");
         self.store.write(|tx| {
             Ok(tx.execute(
@@ -37,9 +37,9 @@ mod tests {
 
     use super::*;
     use crate::rap::scheduler::{Provider, StoppedOutcome};
-    use crate::rap::{NewWork, RapStore, WorkId, WorkKind};
+    use crate::rap::{NewWork, RuntimeStore, WorkId, WorkKind};
 
-    fn reserved(store: &RapStore, work: WorkId) -> bool {
+    fn reserved(store: &RuntimeStore, work: WorkId) -> bool {
         store
             .read(|conn| {
                 Ok(conn.query_row(
@@ -51,11 +51,17 @@ mod tests {
             .unwrap()
     }
 
-    fn setup() -> (tempfile::TempDir, RapStore, SchedulerStore, WorkId, WorkId) {
+    fn setup() -> (
+        tempfile::TempDir,
+        RuntimeStore,
+        SchedulerStore,
+        WorkId,
+        WorkId,
+    ) {
         let root = tempfile::tempdir().unwrap();
         let ws = root.path().join("ws");
         fs::create_dir(&ws).unwrap();
-        let store = RapStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
+        let store = RuntimeStore::open(&root.path().join(crate::brand::DB_FILE)).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
         let new = |title| {
             store

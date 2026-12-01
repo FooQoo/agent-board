@@ -17,7 +17,7 @@ pub const STALE_RUN_SECONDS: i64 = 30 * 60;
 pub const IDLE_RUN_MINUTES: i64 = 60;
 /// A connection's `lastActivityAt` is rewritten at most this often.
 pub(super) const TOUCH_INTERVAL_SECONDS: i64 = 30;
-pub(super) const SECRET_PREFIX: &str = "rapc_";
+pub(super) const SECRET_PREFIX: &str = "conn_";
 
 /// The roles an agent can take. Both false means the agent has no role: it is never picked on its
 /// own and works only where it is chosen by name.

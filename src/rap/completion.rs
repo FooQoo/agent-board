@@ -2,7 +2,7 @@ use rusqlite::{Connection, Row, params};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    BoardLane, ContractId, DocumentHash, EvidenceId, RapError, RapStore, WorkId, WorkItem,
+    BoardLane, ContractId, DocumentHash, EvidenceId, RuntimeError, RuntimeStore, WorkId, WorkItem,
     WorkPhase, fetch_work,
 };
 
@@ -50,7 +50,7 @@ pub struct CompletionCheck {
     pub blockers: Vec<CompletionBlocker>,
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// Records verification or final-result evidence tied to a specific execution contract.
     pub fn record_evidence(
         &self,
@@ -60,9 +60,9 @@ impl RapStore {
         summary: &str,
         artifact: Option<&[u8]>,
         now: i64,
-    ) -> Result<Evidence, RapError> {
+    ) -> Result<Evidence, RuntimeError> {
         if summary.trim().is_empty() {
-            return Err(RapError::InvalidInput("evidence summary is required"));
+            return Err(RuntimeError::InvalidInput("evidence summary is required"));
         }
         self.write(|tx| {
             let valid_contract: bool = tx.query_row(
@@ -71,7 +71,7 @@ impl RapStore {
                 |row| row.get(0),
             )?;
             if !valid_contract {
-                return Err(RapError::NotFound("execution contract"));
+                return Err(RuntimeError::NotFound("execution contract"));
             }
             let hash = match artifact {
                 Some(bytes) => Some(self.persist_document(tx, work, bytes)?),
@@ -104,17 +104,17 @@ impl RapStore {
     }
 
     /// Evaluates whether a work item meets every completion condition.
-    pub fn evaluate_completion(&self, work: WorkId) -> Result<CompletionCheck, RapError> {
+    pub fn evaluate_completion(&self, work: WorkId) -> Result<CompletionCheck, RuntimeError> {
         self.read(|connection| self.check_completion_in(connection, work))
     }
 
     /// Transitions a work item to Done only when contract, evidence, integrity, and
     /// pending change-request checks all pass in the same write transaction.
-    pub fn complete_work(&self, work: WorkId) -> Result<WorkItem, RapError> {
+    pub fn complete_work(&self, work: WorkId) -> Result<WorkItem, RuntimeError> {
         self.write(|tx| {
             let check = self.check_completion_in(tx, work)?;
             if !check.ready {
-                return Err(RapError::CompletionBlocked(check.blockers));
+                return Err(RuntimeError::CompletionBlocked(check.blockers));
             }
             tx.execute(
                 "UPDATE work_items SET lane = ?1, phase = ?2, version = version + 1 WHERE id = ?3",
@@ -128,7 +128,7 @@ impl RapStore {
         &self,
         connection: &Connection,
         work: WorkId,
-    ) -> Result<CompletionCheck, RapError> {
+    ) -> Result<CompletionCheck, RuntimeError> {
         let item = fetch_work(connection, work)?;
         let mut blockers = Vec::new();
         match item.current_contract_id {
@@ -154,7 +154,7 @@ impl RapStore {
                 }
             }
         }
-        if let Err(RapError::DocumentIntegrity(hash)) =
+        if let Err(RuntimeError::DocumentIntegrity(hash)) =
             self.verify_work_documents_in(connection, work)
         {
             blockers.push(CompletionBlocker::DocumentIntegrity(hash));
@@ -179,7 +179,7 @@ fn has_evidence(
     work: WorkId,
     contract: ContractId,
     kind: EvidenceKind,
-) -> Result<bool, RapError> {
+) -> Result<bool, RuntimeError> {
     Ok(connection.query_row(
         "SELECT EXISTS(
             SELECT 1 FROM completion_evidence
@@ -229,7 +229,7 @@ mod tests {
     use super::*;
     use crate::rap::{ChangeRequestState, ChangeResolution, NewWork, WorkKind};
 
-    fn create_task(store: &RapStore, root: &std::path::Path, title: &str) -> WorkId {
+    fn create_task(store: &RuntimeStore, root: &std::path::Path, title: &str) -> WorkId {
         store
             .create_work(NewWork {
                 project_id: "demo",
@@ -247,7 +247,7 @@ mod tests {
     fn goal_finish_without_evidence_or_with_pending_change_does_not_complete() {
         let root = tempfile::tempdir().unwrap();
         let db = root.path().join(crate::brand::DB_FILE);
-        let store = RapStore::open(&db).unwrap();
+        let store = RuntimeStore::open(&db).unwrap();
         let work = create_task(&store, root.path(), "Build verifier");
 
         let rev = store.record_plan_revision(work, "v1", b"# Plan").unwrap();
@@ -269,7 +269,7 @@ mod tests {
         let err = store.complete_work(work).unwrap_err();
         assert!(matches!(
             err,
-            RapError::CompletionBlocked(ref b)
+            RuntimeError::CompletionBlocked(ref b)
                 if b.contains(&CompletionBlocker::MissingVerification)
                     && b.contains(&CompletionBlocker::MissingFinalResult)
         ));
@@ -306,7 +306,7 @@ mod tests {
         let blocked = store.complete_work(work).unwrap_err();
         assert!(matches!(
             blocked,
-            RapError::CompletionBlocked(ref b)
+            RuntimeError::CompletionBlocked(ref b)
                 if b == &[CompletionBlocker::PendingChangeRequests(1)]
         ));
 

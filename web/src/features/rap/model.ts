@@ -1,8 +1,8 @@
-export type RapWorkKind = 'epic' | 'task';
+export type RuntimeWorkKind = 'epic' | 'task';
 
-export type RapBoardLane = 'backlog' | 'todo' | 'doing' | 'done' | 'canceled';
+export type RuntimeBoardLane = 'backlog' | 'todo' | 'doing' | 'done' | 'canceled';
 
-export type RapWorkPhase =
+export type RuntimeWorkPhase =
   | 'requested'
   | 'planning'
   | 'awaiting_approval'
@@ -13,22 +13,22 @@ export type RapWorkPhase =
   | 'completed'
   | 'canceled';
 
-export interface RapWorkItem {
+export interface RuntimeWorkItem {
   id: number;
   project_id: string;
   workspace: string;
-  kind: RapWorkKind;
+  kind: RuntimeWorkKind;
   parent_epic_id: number | null;
   title: string;
   rank: number;
-  lane: RapBoardLane;
-  phase: RapWorkPhase;
+  lane: RuntimeBoardLane;
+  phase: RuntimeWorkPhase;
   version: number;
   current_revision_id: number | null;
   current_contract_id: number | null;
 }
 
-export interface RapChangeRequest {
+export interface RuntimeChangeRequest {
   id: number;
   work_id: number;
   body: string;
@@ -38,12 +38,12 @@ export interface RapChangeRequest {
   resolved_revision_id: number | null;
 }
 
-export interface RapResultLink {
+export interface RuntimeResultLink {
   label: string;
   url: string;
 }
 
-export interface RapResult {
+export interface RuntimeResult {
   id: number;
   work_id: number;
   contract_id: number;
@@ -51,13 +51,13 @@ export interface RapResult {
   stage: 'interim' | 'final';
   title: string;
   summary: string;
-  links: RapResultLink[];
+  links: RuntimeResultLink[];
   document_hash: string | null;
   media_type: string | null;
   created_at: number;
 }
 
-export interface RapEvidence {
+export interface RuntimeEvidence {
   id: number;
   work_id: number;
   contract_id: number;
@@ -67,39 +67,39 @@ export interface RapEvidence {
   recorded_at: number;
 }
 
-export interface RapCompletionCheck {
+export interface RuntimeCompletionCheck {
   ready: boolean;
   blockers: unknown[];
 }
 
-export interface RapSummaryItem {
-  work: RapWorkItem;
+export interface RuntimeSummaryItem {
+  work: RuntimeWorkItem;
   waiting_reason: string | null;
   retry_at: number | null;
-  pending_change_requests: RapChangeRequest[];
-  results: RapResult[];
-  completion: RapCompletionCheck;
+  pending_change_requests: RuntimeChangeRequest[];
+  results: RuntimeResult[];
+  completion: RuntimeCompletionCheck;
 }
 
-export interface RapSummary {
+export interface RuntimeSummary {
   sleeping: boolean;
-  items: RapSummaryItem[];
+  items: RuntimeSummaryItem[];
 }
 
-export interface RapWorkResults {
-  results: RapResult[];
-  evidence: RapEvidence[];
+export interface RuntimeWorkResults {
+  results: RuntimeResult[];
+  evidence: RuntimeEvidence[];
 }
 
-export interface RapWakeupReport {
+export interface RuntimeWakeupReport {
   sleep_started_at: number | null;
   sleep_ended_at: number;
   delegated_decisions: unknown[];
   unanswered_questions: unknown[];
-  recorded_evidence: RapEvidence[];
+  recorded_evidence: RuntimeEvidence[];
 }
 
-export interface RapEvent {
+export interface RuntimeEvent {
   kind: string;
   work_id: number | null;
   version: number | null;

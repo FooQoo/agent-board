@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use rusqlite::{OptionalExtension, Row, params};
 
 use super::{Mode, State, Worktree};
-use crate::rap::{RapError, RapStore};
+use crate::rap::{RuntimeError, RuntimeStore};
 
 const SELECT: &str = "SELECT project_id, task_id, path, branch, base_ref, base_sha, repo_root,
                              mode, state, reason, created_at, retained_until,
@@ -33,13 +33,13 @@ fn read(row: &Row<'_>) -> rusqlite::Result<Worktree> {
     })
 }
 
-impl RapStore {
+impl RuntimeStore {
     /// The worktree row of one card.
     pub fn worktree_of(
         &self,
         project_id: &str,
         task_id: i64,
-    ) -> Result<Option<Worktree>, RapError> {
+    ) -> Result<Option<Worktree>, RuntimeError> {
         self.read(|conn| {
             Ok(conn
                 .query_row(
@@ -52,7 +52,7 @@ impl RapStore {
     }
 
     /// Every worktree row, in the order the cards were given a worktree.
-    pub fn worktrees(&self) -> Result<Vec<Worktree>, RapError> {
+    pub fn worktrees(&self) -> Result<Vec<Worktree>, RuntimeError> {
         self.read(|conn| {
             let mut statement = conn.prepare(&format!("{SELECT} ORDER BY created_at, task_id"))?;
             let rows = statement.query_map([], read)?;
@@ -61,7 +61,7 @@ impl RapStore {
     }
 
     /// Writes the row of a card, replacing a finished or failed earlier one.
-    pub(super) fn put_worktree(&self, row: &Worktree) -> Result<(), RapError> {
+    pub(super) fn put_worktree(&self, row: &Worktree) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "INSERT INTO board_worktrees (project_id, task_id, path, branch, base_ref,
@@ -101,7 +101,7 @@ impl RapStore {
         state: State,
         note: &str,
         retained_until: Option<i64>,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         self.write(|tx| {
             tx.execute(
                 "UPDATE board_worktrees SET state = ?3, reason = ?4, retained_until = ?5
@@ -119,7 +119,7 @@ impl RapStore {
         task_id: i64,
         state: State,
         retained_until: Option<i64>,
-    ) -> Result<(), RapError> {
+    ) -> Result<(), RuntimeError> {
         self.write(|tx| {
             let changed = tx.execute(
                 "UPDATE board_worktrees SET state = ?3, retained_until = ?4
@@ -127,7 +127,7 @@ impl RapStore {
                 params![project_id, task_id, state.as_str(), retained_until],
             )?;
             if changed == 0 {
-                return Err(RapError::NotFound("worktree"));
+                return Err(RuntimeError::NotFound("worktree"));
             }
             Ok(())
         })
