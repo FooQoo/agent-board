@@ -12,7 +12,7 @@ use super::live::LiveHub;
 use super::output::{Observed, error_path, follow_with, output_path, session_id_in};
 use super::process::{STOP_GRACE, fingerprint_of, is_alive_as, stop_group};
 use super::runner::{AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter};
-use super::{BoardSessions, Claim, ProcessIdentity, StoppedOutcome};
+use super::{BoardSessions, Claim, ProcessIdentity};
 use crate::agent::connection_store::SECRET_ENV;
 use crate::rap::{RapStore, SessionPhase};
 
@@ -128,6 +128,7 @@ impl ProviderAdapter for CliProviderAdapter {
         let Launch {
             command: cmd,
             live,
+            session,
             env,
             driver,
             fallback,
@@ -141,7 +142,11 @@ impl ProviderAdapter for CliProviderAdapter {
         command
             .args(&cmd.args)
             .current_dir(&request.claim.workspace)
-            .stdin(if live { Stdio::piped() } else { Stdio::null() })
+            .stdin(if live || session {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            })
             .stdout(if driver.owns_stdout() {
                 Stdio::piped()
             } else {
@@ -185,7 +190,15 @@ impl ProviderAdapter for CliProviderAdapter {
             done.clone(),
         ));
 
-        let closer = self.hub.as_ref().filter(|_| live).and_then(|hub| {
+        // A one-shot or planning session of our own agent registers in a hub of its own, not
+        // the server's: a note is not delivered into it, as it is not into any such run.
+        let private_hub = LiveHub::default();
+        let hub = match (&self.hub, live, session) {
+            (Some(hub), true, _) => Some(hub),
+            (_, _, true) => Some(&private_hub),
+            _ => None,
+        };
+        let closer = hub.and_then(|hub| {
             driver.attach(Attach {
                 child: &mut child,
                 request,
@@ -207,7 +220,7 @@ impl ProviderAdapter for CliProviderAdapter {
                 reader,
                 closer,
                 driver,
-                live,
+                live: live || session,
                 progress,
             },
         );
@@ -269,21 +282,8 @@ impl ProviderAdapter for CliProviderAdapter {
                     status,
                     rate_limit.is_some()
                 );
-                let (outcome, plan_bytes) = if self.stop_requested(claim) {
-                    (StoppedOutcome::Canceled, None)
-                } else if let Some(until) = rate_limit {
-                    (StoppedOutcome::RateLimited { until }, None)
-                } else if !clean && auth_required {
-                    (StoppedOutcome::AuthRequired, None)
-                } else if !clean {
-                    (StoppedOutcome::Retry { now: now_secs() }, None)
-                } else if self.request_plan_brief(claim).is_some() {
-                    (StoppedOutcome::Planned, None)
-                } else if claim.phase == SessionPhase::Planning {
-                    (StoppedOutcome::PlanReady, Some(output.into_bytes()))
-                } else {
-                    (StoppedOutcome::Verify, None)
-                };
+                let (outcome, plan_bytes) =
+                    self.stopped_outcome(claim, clean, rate_limit, auth_required, output);
                 ProbeState::Stopped {
                     outcome,
                     plan_bytes,

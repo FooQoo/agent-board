@@ -29,10 +29,7 @@ fn rap_runs_our_own_agent_as_the_boards_binary_started_again() {
     assert_eq!(command.program, exe.to_string_lossy());
     assert_eq!(command.args, ["acp", "codex"]);
     let env = picked.driver.env(&request);
-    assert_eq!(
-        env,
-        [("INITIAL_AGENT_MODE".into(), "workspace-write".into())]
-    );
+    assert!(env.contains(&("INITIAL_AGENT_MODE".into(), "workspace-write".into())));
 
     unsafe { std::env::set_var("RAP_DRIVER_CLAUDE", "rap") };
     let claude = pick(Provider::ClaudeCode);
@@ -40,14 +37,56 @@ fn rap_runs_our_own_agent_as_the_boards_binary_started_again() {
         .driver
         .command(&live_request(Provider::ClaudeCode), &LaunchMode::Live);
     assert_eq!(command.args, ["acp", "claude"]);
-    // Only live execution is ours; the other launches keep the provider's own driver.
-    let one_shot = select(
+}
+
+#[test]
+fn rap_runs_one_shot_and_planning_launches_as_sessions_of_our_own_agent() {
+    let exe = std::env::current_exe().unwrap();
+    // SAFETY: nextest runs each test in its own process.
+    unsafe {
+        std::env::set_var("RAP_DRIVER_CODEX", "rap");
+        std::env::set_var("RAP_DRIVER_CLAUDE", "rap");
+        std::env::set_var("RAP_ACP_SELF", &exe);
+    }
+    let data_dir = std::path::Path::new("/data");
+    for (provider, name) in [(Provider::Codex, "codex"), (Provider::ClaudeCode, "claude")] {
+        let modes = [
+            (
+                SessionPhase::Execution,
+                LaunchMode::OneShot { prompt: "go" },
+            ),
+            (SessionPhase::Planning, LaunchMode::OneShot { prompt: "go" }),
+            (
+                SessionPhase::Planning,
+                LaunchMode::RequestPlan {
+                    brief: "plan it",
+                    data_dir,
+                },
+            ),
+        ];
+        for (phase, mode) in modes {
+            let picked = select(provider, phase, &mode, None);
+            assert!(picked.fallback.is_none() && picked.session, "{provider:?}");
+            assert!(picked.driver.owns_stdout());
+            let request = request(provider, phase, None);
+            let command = picked.driver.command(&request, &mode);
+            assert_eq!(command.program, exe.to_string_lossy());
+            assert_eq!(command.args, ["acp", name], "{provider:?} {phase:?}");
+        }
+        // A planning run starts the agent in its planning mode, with `rap` allowed by the table.
+        let planning = request(provider, SessionPhase::Planning, None);
+        let env = rap_driver(provider).env(&planning);
+        assert!(env.contains(&("INITIAL_AGENT_MODE".into(), "read-only".into())));
+    }
+    // The provider's own driver leaves those launches alone.
+    unsafe { std::env::set_var("RAP_DRIVER_CODEX", "legacy") };
+    let legacy = select(
         Provider::Codex,
         SessionPhase::Execution,
         &LaunchMode::OneShot { prompt: "go" },
         None,
     );
-    assert!(!one_shot.driver.owns_stdout());
+    assert!(!legacy.session && !legacy.driver.owns_stdout());
 }
 
 #[test]

@@ -1,19 +1,10 @@
 //! The Agent Client Protocol driver. Instead of a provider's own CLI, the board starts an ACP
-//! adapter (`codex-acp`, `claude-agent-acp`) and talks to it as an ACP client over the child's
-//! stdio, built on the `agent-client-protocol` crate. It serves live execution sessions and is
-//! the default for a provider whose adapter has been checked (see `driver::select`): the
-//! provider's own driver stays as the fallback when the adapter is missing or fails its
-//! startup probe, and `RAP_DRIVER_CODEX` / `RAP_DRIVER_CLAUDE` force either one. Every other
-//! launch keeps the provider's own driver.
-//!
-//! Finding the adapter. See `driver::locate`: the path in `RAP_ACP_CODEX_PATH` or
-//! `RAP_ACP_CLAUDE_PATH`, else `codex-acp` or `claude-agent-acp` on `PATH`, else the
-//! `adapters` folder of the data area. The release binaries of `claude-agent-acp` are
-//! published on GitHub; `codex-acp` is published as an npm package
-//! (`@agentclientprotocol/codex-acp`). The board does not depend on Node, so it never falls
-//! back to `npx`. `codex-acp` runs the `codex` it bundles unless `CODEX_PATH` names another;
-//! `claude-agent-acp` runs the `claude` named by `CLAUDE_CODE_EXECUTABLE`, else the one next
-//! to it.
+//! adapter and talks to it as an ACP client over the child's stdio, built on the
+//! `agent-client-protocol` crate. The adapter is our own agent (`rap acp claude`, `rap acp
+//! codex`, see `own`), which runs every launch as a session (live, one-shot, and planning), or
+//! an external one (`codex-acp`, `claude-agent-acp` found by `driver::locate`, Antigravity's
+//! `agy acp`), which serves live sessions. `RAP_DRIVER_CODEX` / `RAP_DRIVER_CLAUDE` choose
+//! (see `driver::select`); the provider's own driver is the other choice.
 //!
 //! Who owns what. The server owns the child's stdio, so a server restart ends the session
 //! (stdin closes and the adapter exits at once, measured), and the usual recovery then
@@ -142,14 +133,17 @@ impl LiveDriver for AcpDriver {
         if matches!(self.provider, Provider::External(_)) {
             return external::command(self.provider, request);
         }
+        // Our own agent runs every launch as an ACP session, one-shot and planning included.
+        if self.own {
+            return ProviderCommand {
+                program: self.program(),
+                args: own::args(self.provider),
+            };
+        }
         match mode {
             LaunchMode::Live => ProviderCommand {
                 program: self.program(),
-                args: if self.own {
-                    own::args(self.provider)
-                } else {
-                    Vec::new()
-                },
+                args: Vec::new(),
             },
             // The adapter drives live sessions only; the other launches are the provider's own.
             LaunchMode::OneShot { prompt } => build_provider_command(request, prompt),
