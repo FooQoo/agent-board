@@ -48,7 +48,7 @@ Follow GitHub flow. `main` is always releasable, and every change reaches it thr
 - Never push commits directly to `main`, including small fixes to tests, CI, or documentation. The one exception is the image bot: after CI passes on `main`, the `agpj-images` GitHub App pushes retaken README and guide images and demo videos, and only files under `docs/images/` and `docs/public/videos/` (see [Automatic retake on main](docs/dev/docs-and-images.md#automatic-retake-on-main)).
 - Push the branch and open its pull request: to `main`, or in a stack to the branch it builds on. Merge after its CI passes. The branch does not have to hold the latest `main`: merge `main` into it only when the pull request conflicts with `main`, or when it was retargeted to `main` (a retarget starts no run), then push and wait for CI again. The CI run on `main` after the merge checks the combined result. A job that was cancelled, or that failed for a known flaky reason unrelated to the change, can be re-run; do not merge over a real failure.
 - Merge with a merge commit. Do not rewrite the history of `main` or force-push to it.
-- After the merge, watch the CI run on `main` until it passes, and fix any failure on a new branch.
+- Your part ends at the merged pull request. Do not watch the CI run on `main` after the merge; if it fails, the failure is picked up as a new task, and fixed on a new branch.
 - Delete the branch, and any worktree made for it, once it is merged.
 
 ## Release notes
