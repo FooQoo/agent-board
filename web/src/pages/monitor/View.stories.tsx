@@ -237,26 +237,22 @@ export const ConnectedProject: StoryObj<typeof ConnectedProjectStory> = {
 const body = () => within(document.body);
 
 /**
- * Checks that the top bar's four items, the logo with its slash, the project, the version and the
- * chip, sit together as one group in the middle of the bar, with the bar's tight gap between them and
- * room on the left and right.
+ * Checks that the top bar's items, the logo, the project, the version and the chip, are spaced
+ * evenly: the same gap between every pair, the same room at the left and the right edge, and the
+ * project taking what the others leave, so the group fills the bar.
  */
-async function expectCenteredGroup(header: HTMLElement, rest: HTMLElement[]) {
+async function expectEvenGroup(header: HTMLElement, rest: HTMLElement[]) {
   const bar = header.getBoundingClientRect();
   const style = getComputedStyle(header);
   const gap = Number.parseFloat(style.columnGap);
-  const slash = header.querySelector('.header__slash') as Element;
-  const boxes = [slash, ...rest].map((item) => item.getBoundingClientRect());
+  const logo = header.querySelector('.header__app') as Element;
+  const boxes = [logo, ...rest].map((item) => item.getBoundingClientRect());
   const gaps = boxes.slice(1).map((box, index) => box.left - (boxes[index] as DOMRect).right);
   for (const between of gaps) await expect(Math.abs(between - gap)).toBeLessThanOrEqual(1);
-  const left = (header.querySelector('.header__app') as Element).getBoundingClientRect().left;
-  const right = (boxes.at(-1) as DOMRect).right;
-  // The group is centered, and keeps at least the bar's side padding from its edges.
-  await expect(Math.abs(left - bar.left - (bar.right - right))).toBeLessThanOrEqual(1);
-  await expect(left - bar.left).toBeGreaterThanOrEqual(Number.parseFloat(style.paddingLeft) - 0.5);
-  await expect(bar.right - right).toBeGreaterThanOrEqual(
-    Number.parseFloat(style.paddingRight) - 0.5,
-  );
+  const left = (boxes[0] as DOMRect).left - bar.left;
+  const right = bar.right - (boxes.at(-1) as DOMRect).right;
+  await expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
+  await expect(left).toBeGreaterThanOrEqual(Number.parseFloat(style.paddingLeft) - 0.5);
   await expect(Number.parseFloat(style.paddingLeft)).toBeGreaterThan(0);
 }
 
@@ -283,7 +279,7 @@ async function expectRoomyHeader(canvasElement: HTMLElement, version: string) {
     const next = items[index + 1];
     if (next) await expect(box.right).toBeLessThanOrEqual(next.left);
   }
-  await expectCenteredGroup(header, [switcher, filter, chip]);
+  await expectEvenGroup(header, [switcher, filter, chip]);
   // The name gives way; the version and the chip do not.
   const name = switcher.querySelector<HTMLElement>('.project-switcher__name') as HTMLElement;
   await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
@@ -323,7 +319,7 @@ export const HeaderCrowdedWide: StoryObj<typeof CrowdedHeaderStory> = {
   },
 };
 
-/** A short project name leaves room in the bar, which stays on both sides of the centered group. */
+/** A short project name does not move the other items: the bar is still evenly spaced edge to edge. */
 export const HeaderShortName: StoryObj<typeof CrowdedHeaderStory> = {
   render: () => <CrowdedHeaderStory name="web" />,
   globals: { locale: 'en', width: 'phone-390' },
@@ -334,11 +330,9 @@ export const HeaderShortName: StoryObj<typeof CrowdedHeaderStory> = {
     const switcher = await canvas.findByRole('button', { name: 'web' });
     const filter = await canvas.findByRole('button', { name: 'Version filter: v2.10.0' });
     const chip = header.querySelector<HTMLElement>('.mode-indicator') as HTMLElement;
-    await expectCenteredGroup(header, [switcher, filter, chip]);
-    // The room is real: it lies outside the group, well beyond the bar's side padding.
-    await expect(
-      header.querySelector('.header__app')?.getBoundingClientRect().left as number,
-    ).toBeGreaterThan(header.getBoundingClientRect().left + 20);
+    await expectEvenGroup(header, [switcher, filter, chip]);
+    // A short name does not leave room around the group: the project is wider than its text.
+    await expect(switcher.getBoundingClientRect().width).toBeGreaterThan(100);
   },
 };
 
@@ -354,7 +348,7 @@ export const HeaderCrowdedJapaneseDark: StoryObj<typeof CrowdedHeaderStory> = {
     await expect(header.getBoundingClientRect().height).toBeLessThanOrEqual(53);
     const filter = header.querySelector<HTMLElement>('.ver-head') as HTMLElement;
     const chip = header.querySelector<HTMLElement>('.mode-indicator') as HTMLElement;
-    await expectCenteredGroup(header, [switcher, filter, chip]);
+    await expectEvenGroup(header, [switcher, filter, chip]);
   },
 };
 
