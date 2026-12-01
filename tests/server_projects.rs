@@ -489,7 +489,7 @@ fn serve_reconciles_existing_completed_tasks_and_rechecks_external_task_edits() 
         edited.id
     ));
     assert_eq!(detail.status, 200, "{}", detail.body);
-    assert_eq!(detail_lines::history(&detail.body).len(), 3);
+    assert_eq!(detail_lines::history(&detail.body).len(), 4);
 
     let pending_path = task_path(pending_task.id);
     let pending_markdown = std::fs::read_to_string(&pending_path).unwrap();

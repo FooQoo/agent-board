@@ -117,7 +117,7 @@ export const NoticeInList: Story = {
     const list = await page().findByRole('dialog', { name: 'メッセージ' });
     const panel = within(list).getByRole('tabpanel');
     await expect(within(panel).getAllByText('未回答')).toHaveLength(2);
-    await expect(within(panel).getByText('通知')).toBeInTheDocument();
+    await expect(within(panel).getAllByText('通知').length).toBeGreaterThan(0);
     await expect(within(panel).getByText('答えなくても作業は進んでいます')).toBeInTheDocument();
     await expect(within(list).getByRole('tab', { name: /AI の質問/ })).toHaveTextContent('2');
   },

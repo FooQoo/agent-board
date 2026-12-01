@@ -14,10 +14,10 @@ use serde_json::{Value, json};
 use std::path::Path;
 
 /// One condition and no plan: the card gets the default final plan when it enters Todo.
-const NO_PLAN: &str = "---\nacceptance:\n  - id: AC-1\n    text: The report is complete\n    done: false\n---\n\nBody.\n";
+const NO_PLAN: &str = "---\nacceptance:\n  - id: AC-1\n    text: The report is complete\n    done: true\n---\n\nBody.\n";
 
 /// The final plan comes first (RP-1), then one intermediate plan (RP-2).
-const WITH_INTERMEDIATE: &str = "---\nacceptance:\n  - id: AC-1\n    text: The report is complete\n    done: false\nresultPlans:\n  - content: The finished report\n    condition: When every condition is met\n    final: true\n  - content: A screenshot of the layout\n    condition: When the layout is fixed\n---\n\nBody.\n";
+const WITH_INTERMEDIATE: &str = "---\nacceptance:\n  - id: AC-1\n    text: The report is complete\n    done: true\nresultPlans:\n  - content: The finished report\n    condition: When every condition is met\n    final: true\n  - content: A screenshot of the layout\n    condition: When the layout is fixed\n---\n\nBody.\n";
 
 fn add_task(home: &Path, desc: &str) {
     let file = home.join("desc.md");
