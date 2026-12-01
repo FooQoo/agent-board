@@ -5,12 +5,11 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fs;
-use std::num::NonZeroU32;
 
 use remote_agent_project::rap::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
-    ProviderAdapter, RapRunner, SchedulerSettings, SchedulerStore, StoppedOutcome,
-    build_provider_command, parse_rate_limit_until,
+    ProviderAdapter, RapRunner, SchedulerStore, StoppedOutcome, build_provider_command,
+    parse_rate_limit_until,
 };
 use remote_agent_project::rap::{
     BoardLane, CompletionBlocker, DecisionRisk, DelegationStatus, DeliveryOutcome, NewNotification,
@@ -66,15 +65,6 @@ fn verify_provider_end_to_end(provider: Provider) {
     let db = root.path().join("rap.db");
     let store = RapStore::open(&db).unwrap();
     let scheduler = SchedulerStore::new(store.clone());
-
-    // E01/S01: Default max_sessions=3.
-    let defaults = scheduler.settings().unwrap();
-    assert_eq!(defaults.max_sessions.get(), 3);
-    scheduler
-        .set_settings(SchedulerSettings {
-            max_sessions: NonZeroU32::new(2).unwrap(),
-        })
-        .unwrap();
 
     // E02/E03: Epic + child task scoping + standalone task.
     let epic = store

@@ -82,7 +82,7 @@ The choice is only for a request with no card. Choosing a card replaces it, beca
 
 Open the request in **Your requests** to follow it. For a request that goes on to implementation, its detail lists the steps: whether the planning session is running or has ended, the card it made, and whether that card's run is queued, running, or finished, or ended with an error. When the board starts no card, the last line gives the reason, such as "The plan has several cards; sent to Backlog." The card appears on the board like any other, so its run can be followed and stopped there.
 
-A request with no card is planned by the project's planning default agent, which must have a tool. If no agent has the planning role as its default, give one the planning role in settings. When it has none, or no session can start now, the form stays open with the reason above the toolbar, and your text and picture are kept. Nothing is saved until the planning session can start.
+A request with no card is planned by the project's planning default agent, which must have a tool. If no agent has the planning role as its default, give one the planning role in settings. If there is no planning default or it has no tool, the form stays open and keeps your text and picture. If the planning agent is at its session limit, the board saves the request and queues the plan. Open the request to see the agent’s name and limit.
 
 Open a request you sent for a card in **Your requests** to see how far it has come: a line under it says whether the note was delivered to the card's session and whether the session acknowledged it.
 

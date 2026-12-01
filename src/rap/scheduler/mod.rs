@@ -33,7 +33,7 @@ pub mod worker;
 mod workspace;
 
 pub use board_session::BoardSessions;
-pub use capacity::Hold;
+pub use capacity::{AgentLimit, Hold};
 pub use lifecycle::{InFlight, ProcessIdentity};
 pub use live::{LiveError, LiveHub};
 pub use output::output_path;
@@ -50,7 +50,6 @@ pub use sweep::spawn_rap_worker;
 pub use transitions::StoppedOutcome;
 pub use worker::CliProviderAdapter;
 
-use std::num::NonZeroU32;
 use std::path::PathBuf;
 
 use rusqlite::{OptionalExtension, params};
@@ -141,11 +140,6 @@ impl<'de> Deserialize<'de> for Provider {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SchedulerSettings {
-    pub max_sessions: NonZeroU32,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Claim {
     pub work_id: WorkId,
@@ -159,39 +153,27 @@ pub struct Claim {
     pub native_id: Option<String>,
 }
 
-/// Scheduler settings and execution leases, stored in the RAP database.
+/// Scheduler leases in the RAP database and the source of board agent settings.
 #[derive(Debug, Clone)]
 pub struct SchedulerStore {
     store: RapStore,
+    shared: Option<PathBuf>,
 }
 
 impl SchedulerStore {
     pub fn new(store: RapStore) -> Self {
-        Self { store }
+        Self {
+            store,
+            shared: None,
+        }
     }
 
-    pub fn settings(&self) -> Result<SchedulerSettings, RapError> {
-        self.store.read(|connection| {
-            let settings = connection.query_row(
-                "SELECT max_sessions FROM scheduler_settings WHERE id = 1",
-                [],
-                |row| row.get::<_, u32>(0),
-            )?;
-            Ok(SchedulerSettings {
-                max_sessions: NonZeroU32::new(settings)
-                    .ok_or(RapError::InvalidInput("execution limit must be positive"))?,
-            })
-        })
-    }
-
-    pub fn set_settings(&self, settings: SchedulerSettings) -> Result<(), RapError> {
-        self.store.write(|tx| {
-            tx.execute(
-                "UPDATE scheduler_settings SET max_sessions = ?1 WHERE id = 1",
-                params![settings.max_sessions.get()],
-            )?;
-            Ok(())
-        })
+    /// Use the board registry for session limits and agent names.
+    pub fn with_board(store: RapStore, shared: &std::path::Path) -> Self {
+        Self {
+            store,
+            shared: Some(shared.to_owned()),
+        }
     }
 
     /// Returns the active wait reason and optional retry timestamp for a work item.
@@ -224,6 +206,17 @@ impl SchedulerStore {
         provider: Provider,
         planning_authorized: bool,
     ) -> Result<(), RapError> {
+        self.configure_agent_work(work_id, provider, planning_authorized, None)
+    }
+
+    /// Assigns the board agent that owns every dispatch of this work item.
+    pub(crate) fn configure_agent_work(
+        &self,
+        work_id: WorkId,
+        provider: Provider,
+        planning_authorized: bool,
+        agent_id: Option<&str>,
+    ) -> Result<(), RapError> {
         self.store.write(|tx| {
             let parent = tx
                 .query_row(
@@ -249,11 +242,11 @@ impl SchedulerStore {
                 return Err(RapError::Conflict("changing the provider of started work"));
             }
             tx.execute(
-                "INSERT INTO scheduler_work (work_id, provider, planning_authorized)
-                 VALUES (?1, ?2, ?3)
+                "INSERT INTO scheduler_work (work_id, provider, planning_authorized, agent_id)
+                 VALUES (?1, ?2, ?3, ?4)
                  ON CONFLICT(work_id) DO UPDATE
                  SET provider = excluded.provider, planning_authorized = excluded.planning_authorized",
-                params![work_id.0, provider.as_str(), planning_authorized],
+                params![work_id.0, provider.as_str(), planning_authorized, agent_id],
             )?;
             Ok(())
         })
@@ -263,7 +256,6 @@ impl SchedulerStore {
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::num::NonZeroU32;
     use std::path::Path;
 
     use super::*;
@@ -335,45 +327,12 @@ mod tests {
     }
 
     #[test]
-    fn opens_a_database_that_still_has_the_removed_auto_run_column() {
-        let root = tempfile::tempdir().unwrap();
-        let db = root.path().join("rap.db");
-        drop(RapStore::open(&db).unwrap());
-        {
-            let connection = rusqlite::Connection::open(&db).unwrap();
-            connection
-                .execute_batch(
-                    "DROP TABLE scheduler_settings;
-                     CREATE TABLE scheduler_settings (
-                         id INTEGER PRIMARY KEY CHECK (id = 1),
-                         auto_run INTEGER NOT NULL CHECK (auto_run IN (0, 1)),
-                         max_sessions INTEGER NOT NULL CHECK (max_sessions > 0)
-                     ) STRICT;
-                     INSERT INTO scheduler_settings VALUES (1, 1, 2);",
-                )
-                .unwrap();
-        }
-        let scheduler = SchedulerStore::new(RapStore::open(&db).unwrap());
-        assert_eq!(scheduler.settings().unwrap().max_sessions.get(), 2);
-        scheduler
-            .set_settings(SchedulerSettings {
-                max_sessions: NonZeroU32::new(3).unwrap(),
-            })
-            .unwrap();
-        assert_eq!(scheduler.settings().unwrap().max_sessions.get(), 3);
-    }
-
-    #[test]
     fn fake_adapter_runs_standalone_tasks_in_order_and_scopes_children_to_epic() {
         let root = tempfile::tempdir().unwrap();
         let ws = root.path().join("repo");
         fs::create_dir(&ws).unwrap();
         let store = RapStore::open(&root.path().join("rap.db")).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
-
-        // Default settings: max_sessions = 3 (each card runs in its own worktree).
-        let defaults = scheduler.settings().unwrap();
-        assert_eq!(defaults.max_sessions.get(), 3);
 
         let t1 = create_item(&store, &ws, WorkKind::Task, None, "First", 1);
         let t2 = create_item(&store, &ws, WorkKind::Task, None, "Second", 2);
@@ -396,11 +355,6 @@ mod tests {
             .unwrap();
 
         // Unauthorized work is never claimed.
-        scheduler
-            .set_settings(SchedulerSettings {
-                max_sessions: NonZeroU32::new(1).unwrap(),
-            })
-            .unwrap();
         assert_eq!(scheduler.claim_next(10, &[Provider::Codex]).unwrap(), None);
 
         // Authorize t1, t2, and epic.
@@ -450,11 +404,6 @@ mod tests {
         fs::create_dir(&ws_b).unwrap();
         let store = RapStore::open(&root.path().join("rap.db")).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
-        scheduler
-            .set_settings(SchedulerSettings {
-                max_sessions: NonZeroU32::new(2).unwrap(),
-            })
-            .unwrap();
 
         let a1 = create_item(&store, &ws_a, WorkKind::Task, None, "A1", 1);
         let a2 = create_item(&store, &ws_a, WorkKind::Task, None, "A2", 2);
@@ -468,7 +417,7 @@ mod tests {
                 .unwrap();
         }
 
-        // Independent workspaces A and B run concurrently up to max_sessions = 2.
+        // Independent workspaces A and B run concurrently when both are available.
         let ca1 = scheduler
             .claim_next(11, &[Provider::Codex])
             .unwrap()

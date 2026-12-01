@@ -34,19 +34,28 @@ export function AgentRegistrationForm({
   const nameId = useId();
   const toolId = useId();
   const roleId = useId();
+  const limitId = useId();
   const [name, setName] = useState(agent?.name ?? '');
   const [role, setRole] = useState<AgentRoleChoice>(agent ? roleChoiceOf(agent.roles) : 'none');
   const [tool, setTool] = useState<AgentTool | null>(agent?.tool ?? null);
+  const [maxSessions, setMaxSessions] = useState(String(agent?.maxSessions ?? 3));
+  const limit = Number(maxSessions);
+  const validLimit = Number.isInteger(limit) && limit >= 1 && limit <= 0xffffffff;
   const [saving, setSaving] = useState(false);
   /** `null` while nothing failed; otherwise the server's reason, or `''` when it gave none. */
   const [failure, setFailure] = useState<string | null>(null);
 
   const save = async () => {
-    if (saving || !name.trim()) return;
+    if (saving || !name.trim() || !validLimit) return;
     setSaving(true);
     setFailure(null);
     try {
-      await onSave({ name: name.trim(), roles: rolesOf(role), tool });
+      await onSave({
+        name: name.trim(),
+        roles: rolesOf(role),
+        tool,
+        ...(agent && { maxSessions: limit }),
+      });
       onClose();
     } catch (error) {
       setFailure(refusalReason(error) ?? '');
@@ -112,12 +121,27 @@ export function AgentRegistrationForm({
           </option>
         ))}
       </select>
+      {agent && (
+        <>
+          <label htmlFor={limitId}>{t('agentConnection.maxSessions')}</label>
+          <Input
+            id={limitId}
+            type="number"
+            min={1}
+            max={0xffffffff}
+            step={1}
+            required
+            value={maxSessions}
+            onChange={(event) => setMaxSessions(event.target.value)}
+          />
+        </>
+      )}
       {failure !== null && <p role="alert">{failure || t('agentConnection.saveFailed')}</p>}
       <div className="agent-settings__actions">
         <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
           {t('agentConnection.cancel')}
         </Button>
-        <Button type="submit" disabled={saving || !name.trim()}>
+        <Button type="submit" disabled={saving || !name.trim() || !validLimit}>
           {t('agentConnection.save')}
         </Button>
       </div>

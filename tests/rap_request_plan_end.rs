@@ -3,11 +3,10 @@
 
 use std::cell::RefCell;
 use std::fs;
-use std::num::NonZeroU32;
 
 use remote_agent_project::rap::scheduler::{
     AdapterError, Claim, LaunchHandle, LaunchRequest, ProbeState, ProcessIdentity, Provider,
-    ProviderAdapter, RapRunner, SchedulerSettings, SchedulerStore, StoppedOutcome,
+    ProviderAdapter, RapRunner, SchedulerStore, StoppedOutcome,
 };
 use remote_agent_project::rap::{
     BoardLane, NewWork, RapStore, SessionPhase, WorkId, WorkKind, WorkPhase,
@@ -41,11 +40,6 @@ impl ProviderAdapter for Stand {
 fn setup(root: &std::path::Path) -> (RapStore, SchedulerStore, WorkId) {
     let store = RapStore::open(&root.join("rap.db")).unwrap();
     let scheduler = SchedulerStore::new(store.clone());
-    scheduler
-        .set_settings(SchedulerSettings {
-            max_sessions: NonZeroU32::new(1).unwrap(),
-        })
-        .unwrap();
     let ws = root.join("ws");
     fs::create_dir(&ws).unwrap();
     let work = store

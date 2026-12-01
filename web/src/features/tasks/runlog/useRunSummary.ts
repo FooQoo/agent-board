@@ -1,3 +1,4 @@
+import type { AgentLimit } from '../detail/runApi';
 import { useCallback, useEffect } from 'react';
 import type { ProjectId } from '../../../shared/api/contracts';
 import { authHeaders, projectPath } from '../../../shared/api/http';
@@ -8,6 +9,7 @@ import { useReadQuery } from '../../../shared/data/react';
 export interface RunSummary {
   state: string;
   savedSession: boolean;
+  agentLimit?: AgentLimit;
   /** The card before this one in its epic that is not done, which keeps it from running yet. */
   orderBlockedBy?: number | null;
 }
@@ -22,6 +24,7 @@ async function fetchRunSummary(projectId: ProjectId, taskId: number): Promise<Ru
   return {
     state: body.state ?? 'none',
     savedSession: body.savedSession === true,
+    agentLimit: body.agentLimit,
     orderBlockedBy: typeof body.orderBlockedBy === 'number' ? body.orderBlockedBy : null,
   };
 }

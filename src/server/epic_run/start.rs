@@ -10,7 +10,7 @@ use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
 use crate::file_store::validate::EpicId;
 use crate::rap::scheduler::Provider;
-use crate::rap::{RapError, SessionPhase, WorkId};
+use crate::rap::{RapError, WorkId};
 use crate::server::AppState;
 use crate::server::api::card_session::{CardRun, SessionChoice, choose_session, enqueue_card_run};
 use crate::server::api::card_workspace::card_workspace;
@@ -133,7 +133,7 @@ pub(crate) fn start(
         state,
         &workspace,
         provider,
-        SessionPhase::Execution,
+        (project, &agent_id),
         crate::clock::now().timestamp(),
     ) {
         // A busy slot or workspace only delays the run: it shows as queued.
@@ -187,6 +187,7 @@ pub(crate) fn start(
             description: "",
             rank,
             provider,
+            agent_id: &agent_id,
             epic_id: Some(epic.as_str()),
             brief: Some(&build),
         },

@@ -383,6 +383,7 @@ function answerRunRequests() {
           name: 'Parser agent',
           roles: { planning: false, execution: true },
           tool: 'claude-code',
+          maxSessions: 3,
           isPlanningDefault: false,
           isExecutionDefault: false,
           archivedAt: null,

@@ -1,25 +1,37 @@
 //! What holds a session slot or a workspace, and which holds a new run may wait behind.
 //!
-//! Two kinds of session hold less than they look like they do:
-//!
-//! - A planning session is read-only ("Do not modify files"), so it never keeps a workspace
-//!   reservation against another session, and it is counted against its own small allowance
-//!   instead of the execution slots (`max_sessions`).
-//! - An execution session that waits for a person's answer gives its execution slot back,
-//!   because it runs nothing meanwhile. It keeps its workspace: the scheduler cannot tell
-//!   whether it has already edited files, and a second session writing into the same tree
-//!   could clash with those edits, so the workspace stays reserved for it.
+//! Planning sessions share their agent's slots with execution sessions and hold no exclusive
+//! workspace. An execution session waiting for a person's answer frees its slot and keeps
+//! its workspace reserved for any edits it may already have made.
 
 use std::collections::HashSet;
 use std::path::Path;
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::Serialize;
+
+use crate::domain::ProjectId;
+use crate::file_store::FileStore;
 
 use super::SchedulerStore;
-use crate::rap::{RapError, SessionPhase, WorkId};
+use crate::rap::{RapError, WorkId};
 
-/// How many read-only planning sessions may run at once, whatever `max_sessions` is.
-pub(crate) const PLANNING_SESSIONS: i64 = 2;
+/// The agent whose session limit is currently full.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AgentLimit {
+    pub name: String,
+    pub limit: u32,
+}
+
+impl std::fmt::Display for AgentLimit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "Agent {} has reached its limit of {}.",
+            self.name, self.limit
+        )
+    }
+}
 
 /// Why a run cannot start now.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,30 +48,66 @@ pub enum Hold {
 pub(super) const PLANNING_ONLY: &str = "(SELECT s.phase FROM sessions s WHERE s.work_id = {w}
         ORDER BY s.id DESC LIMIT 1) = 'planning'";
 
-/// The dispatched sessions that count against the execution slots and against the planning
-/// allowance. A session that waits for a person's answer is left out of the first count.
-pub(super) fn busy_counts(connection: &Connection) -> Result<(i64, i64), RapError> {
-    let count = |phase: &str, skip_waiting: bool| -> Result<i64, RapError> {
-        let waiting = if skip_waiting {
-            "AND d.work_id NOT IN (SELECT work_id FROM scheduler_waiting)"
-        } else {
-            ""
-        };
-        Ok(connection.query_row(
-            &format!(
-                "SELECT COUNT(*) FROM scheduler_dispatches d
-                 JOIN attempts a ON a.id = d.attempt_id
-                 JOIN sessions s ON s.id = a.session_id
-                 WHERE d.state != 'released' AND s.phase = ?1 {waiting}"
-            ),
-            [phase],
-            |row| row.get(0),
-        )?)
-    };
-    Ok((count("execution", true)?, count("planning", false)?))
-}
-
 impl SchedulerStore {
+    /// Full capacity is calculated inside the same transaction as a claim when dispatching.
+    pub(super) fn agent_limit_in(
+        &self,
+        connection: &Connection,
+        project: &str,
+        agent_id: Option<&str>,
+    ) -> Result<Option<AgentLimit>, RapError> {
+        let Some(agent_id) = agent_id else {
+            return Ok(None);
+        };
+        let shared = self
+            .shared
+            .as_ref()
+            .ok_or(RapError::InvalidInput("board registry required"))?;
+        let project_id = project
+            .parse::<ProjectId>()
+            .map_err(|_| RapError::InvalidInput("invalid board project id"))?;
+        let agent = FileStore::open(shared)
+            .registered_agent(&project_id, agent_id)
+            .map_err(|error| RapError::Io(std::io::Error::other(error.to_string())))?
+            .ok_or(RapError::NotFound("agent"))?;
+        let busy: i64 = connection.query_row(
+            "SELECT COUNT(*) FROM scheduler_dispatches d
+             JOIN scheduler_work sw ON sw.work_id = d.work_id
+             JOIN work_items w ON w.id = d.work_id
+             WHERE d.state != 'released' AND w.project_id = ?1 AND sw.agent_id = ?2
+                AND d.work_id NOT IN (SELECT work_id FROM scheduler_waiting)",
+            params![project, agent_id],
+            |row| row.get(0),
+        )?;
+        let limit = agent.max_sessions.get();
+        Ok((busy >= i64::from(limit)).then_some(AgentLimit {
+            name: agent.name,
+            limit,
+        }))
+    }
+
+    /// Current session limit preventing a queued run from starting.
+    pub fn queued_agent_limit(&self, work: WorkId) -> Result<Option<AgentLimit>, RapError> {
+        self.store.read(|connection| {
+            let target = connection
+                .query_row(
+                    "SELECT w.project_id, sw.agent_id FROM work_items w
+                 JOIN scheduler_work sw ON sw.work_id = w.id WHERE w.id = ?1
+                   AND w.phase IN ('ready', 'requested')
+                   AND NOT EXISTS (
+                       SELECT 1 FROM scheduler_dispatches d
+                       WHERE d.work_id = w.id AND d.state != 'released'
+                   )",
+                    [work.0],
+                    |row| Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?)),
+                )
+                .optional()?;
+            match target {
+                Some((project, id)) => self.agent_limit_in(connection, &project, id.as_deref()),
+                None => Ok(None),
+            }
+        })
+    }
     /// Replaces the set of dispatched work items whose session waits for a person's answer.
     pub fn set_waiting(&self, work: &[WorkId]) -> Result<(), RapError> {
         self.store.write(|tx| {
@@ -74,26 +122,15 @@ impl SchedulerStore {
         })
     }
 
-    /// Why a session of `phase` in `workspace` (already canonical) cannot start now, or `None`.
+    /// Why a session of this agent in `workspace` (already canonical) cannot start now, or `None`.
     pub fn run_hold(
         &self,
-        phase: SessionPhase,
+        project: &ProjectId,
+        agent_id: &str,
         workspace: &Path,
     ) -> Result<Option<Hold>, RapError> {
-        let max = i64::from(self.settings()?.max_sessions.get());
         let path = workspace.to_string_lossy().into_owned();
         self.store.read(|connection| {
-            let (execution, planning) = busy_counts(connection)?;
-            if phase == SessionPhase::Execution && execution >= max {
-                return Ok(Some(Hold::Capacity(
-                    "Another RAP session is already running.".to_owned(),
-                )));
-            }
-            if phase == SessionPhase::Planning && planning >= PLANNING_SESSIONS {
-                return Ok(Some(Hold::Capacity(
-                    "Planning sessions are already running.".to_owned(),
-                )));
-            }
             let mut statement = connection.prepare(&format!(
                 "SELECT r.work_id, EXISTS(SELECT 1 FROM scheduler_dispatches d
                         WHERE d.work_id = r.work_id AND d.state != 'released')
@@ -105,7 +142,7 @@ impl SchedulerStore {
                     Ok((row.get::<_, i64>(0)?, row.get::<_, bool>(1)?))
                 })?
                 .collect::<Result<Vec<_>, _>>()?;
-            Ok(held.into_iter().next().map(|(work, dispatched)| {
+            let workspace_hold = held.into_iter().next().map(|(work, dispatched)| {
                 if dispatched {
                     Hold::Capacity(
                         "This workspace is already in use by another RAP work item.".to_owned(),
@@ -115,7 +152,14 @@ impl SchedulerStore {
                         "This workspace is reserved by paused RAP work item {work}; finish or cancel it first."
                     ))
                 }
-            }))
+            });
+            if matches!(workspace_hold, Some(Hold::Reserved(_))) {
+                return Ok(workspace_hold);
+            }
+            if let Some(limit) = self.agent_limit_in(connection, project.as_str(), Some(agent_id))? {
+                return Ok(Some(Hold::Capacity(limit.to_string())));
+            }
+            Ok(workspace_hold)
         })
     }
 
@@ -125,6 +169,22 @@ impl SchedulerStore {
             let mut statement = connection.prepare("SELECT work_id FROM scheduler_waiting")?;
             let ids = statement.query_map([], |row| row.get(0))?;
             Ok(ids.collect::<Result<HashSet<i64>, _>>()?)
+        })
+    }
+}
+
+impl crate::rap::RapStore {
+    /// The agent selected when the board queued this run. IDs are scoped to the project.
+    pub(super) fn run_agent(&self, work: WorkId) -> Result<Option<String>, RapError> {
+        self.read(|connection| {
+            Ok(connection
+                .query_row(
+                    "SELECT agent_id FROM scheduler_work WHERE work_id = ?1",
+                    [work.0],
+                    |row| row.get(0),
+                )
+                .optional()?
+                .flatten())
         })
     }
 }

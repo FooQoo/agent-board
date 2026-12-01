@@ -20,6 +20,7 @@ const agent = (tool: Agent['tool']): Agent => ({
   name: 'Builder',
   roles: { planning: false, execution: true },
   tool,
+  maxSessions: 3,
   isPlanningDefault: false,
   isExecutionDefault: false,
   archivedAt: null,
@@ -60,6 +61,7 @@ it('offers the four roles and saves the pair of roles the choice stands for', as
     name: 'Builder',
     roles: { planning: true, execution: true },
     tool: 'codex',
+    maxSessions: 3,
   });
 });
 
@@ -90,4 +92,21 @@ it('keeps the tool of an agent whose provider was removed from the file', () => 
   );
   expect(options()).toContain('gone (not registered)');
   expect((screen.getByLabelText('Tool') as HTMLSelectElement).value).toBe('external:gone');
+});
+
+it('edits the session limit and rejects zero or a fraction', async () => {
+  const onSave = vi.fn().mockResolvedValue(undefined);
+  render(<AgentRegistrationForm agent={agent('codex')} onSave={onSave} onClose={() => {}} />);
+  const limit = screen.getByRole('spinbutton', { name: 'Concurrent sessions' }) as HTMLInputElement;
+  const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+  expect(limit.value).toBe('3');
+  for (const value of ['0', '2.5']) {
+    fireEvent.change(limit, { target: { value } });
+    expect(save.disabled).toBe(true);
+  }
+  fireEvent.change(limit, { target: { value: '2' } });
+  fireEvent.click(save);
+  await waitFor(() =>
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ maxSessions: 2 })),
+  );
 });

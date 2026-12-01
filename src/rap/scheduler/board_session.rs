@@ -42,34 +42,37 @@ impl BoardSessions {
         else {
             return Ok(None);
         };
-        let (project, agent_id, tool, card) = match link {
+        let configured = self
+            .store
+            .run_agent(claim.work_id)
+            .map_err(|e| failed(&e))?;
+        let (project, agent_id, card) = match link {
             BoardRunLink::Task {
                 project_id,
                 task_id,
             } => {
                 let project = project_id.parse::<ProjectId>().map_err(|e| failed(&e))?;
                 let task = self.files.task(&project, task_id).map_err(|e| failed(&e))?;
-                let Some(agent_id) = task.agent_id else {
+                let Some(agent_id) = configured.or(task.agent_id) else {
                     return Ok(None);
                 };
-                let tool = self
-                    .files
-                    .task_agent_tool(&project, task_id)
-                    .map_err(|e| failed(&e))?
-                    .unwrap_or_default();
-                (project, agent_id, tool, Some(task_id))
+                (project, agent_id, Some(task_id))
             }
             // The planning run of a request has no card: it works as the planning default.
             BoardRunLink::Request { project_id, .. } => {
                 let project = project_id.parse::<ProjectId>().map_err(|e| failed(&e))?;
-                let crate::file_store::PlanningAgent::Ready { agent_id, tool } = self
-                    .files
-                    .planning_agent(&project)
-                    .map_err(|e| failed(&e))?
-                else {
-                    return Ok(None);
-                };
-                (project, agent_id, tool, None)
+                if let Some(agent_id) = configured {
+                    (project, agent_id, None)
+                } else {
+                    let crate::file_store::PlanningAgent::Ready { agent_id, .. } = self
+                        .files
+                        .planning_agent(&project)
+                        .map_err(|e| failed(&e))?
+                    else {
+                        return Ok(None);
+                    };
+                    (project, agent_id, None)
+                }
             }
         };
         // Each run has its own connection: a run of another card of the same agent keeps its
@@ -83,7 +86,7 @@ impl BoardSessions {
             .open_board_run_connection(
                 &project,
                 &agent_id,
-                &tool,
+                provider_tool(claim),
                 "board run",
                 run,
                 crate::clock::now(),
@@ -141,5 +144,12 @@ impl BoardSessions {
                 .files
                 .revoke_board_connection(&project, &connection, crate::clock::now());
         }
+    }
+}
+
+fn provider_tool(claim: &Claim) -> &'static str {
+    match claim.provider {
+        super::Provider::ClaudeCode => "claude-code",
+        provider => provider.as_str(),
     }
 }

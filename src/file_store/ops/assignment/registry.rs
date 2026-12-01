@@ -1,6 +1,7 @@
 //! Registering, renaming, and deleting agents.
 
 use super::*;
+use std::num::NonZeroU32;
 use std::path::Path;
 
 /// A readable registry, including archived names that cards still reference. An unreadable one
@@ -60,6 +61,21 @@ impl FileStore {
             .history_language
             .unwrap_or(crate::file_store::history_language::HistoryLanguage::English);
         default_agent_id_locked(shared, &dir, language, now)
+    }
+
+    /// Reads a live agent without preparing a default or changing the registry.
+    pub(crate) fn registered_agent(
+        &self,
+        project: &ProjectId,
+        id: &str,
+    ) -> Result<Option<AgentRecord>, CliError> {
+        let shared = self.shared_dir();
+        let dir = layout::project_dir(shared, project);
+        let file: AgentsFile = load(shared, &agents_path(&dir))?;
+        Ok(file
+            .agents
+            .into_iter()
+            .find(|agent| agent.id == id && agent.archived_at.is_none()))
     }
 
     /// The tool (`codex` or `claude-code`) of the agent a task is assigned to. `None` when the
@@ -139,6 +155,7 @@ impl FileStore {
             id: format!("A-{}", file.next_agent_id),
             name,
             roles,
+            max_sessions: default_session_limit(),
             tool,
             created_at: stamp(now),
             archived_at: None,
@@ -164,6 +181,7 @@ impl FileStore {
         name: Option<&str>,
         roles: Option<AgentRoles>,
         tool: Option<&str>,
+        max_sessions: Option<NonZeroU32>,
     ) -> Result<AgentView, CliError> {
         let name = name
             .map(|n| check_text("name", n, MAX_AGENT_NAME_CHARS))
@@ -192,6 +210,9 @@ impl FileStore {
         }
         if let Some(tool) = tool {
             record.tool = Some(tool);
+        }
+        if let Some(max_sessions) = max_sessions {
+            record.max_sessions = max_sessions;
         }
         let record = record.clone();
         fill_defaults(&mut file, id);

@@ -34,10 +34,9 @@ impl SchedulerStore {
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::num::NonZeroU32;
 
     use super::*;
-    use crate::rap::scheduler::{Provider, SchedulerSettings, StoppedOutcome};
+    use crate::rap::scheduler::{Provider, StoppedOutcome};
     use crate::rap::{NewWork, RapStore, WorkId, WorkKind};
 
     fn reserved(store: &RapStore, work: WorkId) -> bool {
@@ -58,11 +57,6 @@ mod tests {
         fs::create_dir(&ws).unwrap();
         let store = RapStore::open(&root.path().join("rap.db")).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
-        scheduler
-            .set_settings(SchedulerSettings {
-                max_sessions: NonZeroU32::new(2).unwrap(),
-            })
-            .unwrap();
         let new = |title| {
             store
                 .create_work(NewWork {

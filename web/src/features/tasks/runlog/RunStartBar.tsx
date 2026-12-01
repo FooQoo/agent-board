@@ -12,6 +12,7 @@ import { ConfirmPanel } from '@/shared/ui/confirm-panel';
  */
 export function RunStartBar({
   mode,
+  waitingReason,
   hint = true,
   onStart,
   onStartOutOfOrder,
@@ -20,6 +21,7 @@ export function RunStartBar({
   onStop,
 }: {
   mode: 'run' | 'resume' | 'queued';
+  waitingReason?: string;
   /** Say what the button will do, under it. */
   hint?: boolean;
   /** Starts the run; resolves to `null` when it was accepted, else the reason it was not. */
@@ -68,6 +70,11 @@ export function RunStartBar({
       {error && (
         <p className="m-0 text-xs text-destructive" role="alert">
           {error}
+        </p>
+      )}
+      {queued && waitingReason && (
+        <p className="m-0 text-xs text-muted-foreground" role="status">
+          {waitingReason}
         </p>
       )}
       {blocked && (

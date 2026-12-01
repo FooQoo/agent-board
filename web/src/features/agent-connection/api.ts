@@ -6,7 +6,8 @@ const agentPath = (projectId: string, agentId: string) =>
   `${agentsPath(projectId)}/${encodeURIComponent(agentId)}`;
 
 /** The fields a person edits; a `null` tool is left out, so the stored tool stays as it is. */
-export type AgentInput = Pick<Agent, 'name' | 'roles' | 'tool'>;
+export type AgentInput = Pick<Agent, 'name' | 'roles' | 'tool'> &
+  Partial<Pick<Agent, 'maxSessions'>>;
 
 export async function saveAgent(projectId: string, agent: AgentInput, id?: string): Promise<Agent> {
   const path = id ? agentPath(projectId, id) : agentsPath(projectId);

@@ -249,10 +249,9 @@ fn read_decision(row: &Row<'_>) -> rusqlite::Result<DelegatedDecision> {
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::num::NonZeroU32;
 
     use super::*;
-    use crate::rap::scheduler::{Provider, SchedulerSettings, SchedulerStore, StoppedOutcome};
+    use crate::rap::scheduler::{Provider, SchedulerStore, StoppedOutcome};
     use crate::rap::{DeliveryState, EvidenceKind, NewWork, WorkKind};
 
     #[test]
@@ -265,11 +264,6 @@ mod tests {
         let store = RapStore::open(&root.path().join("rap.db")).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
         // Slot limit = 1 to verify no deadlock while awaiting delegated judgment.
-        scheduler
-            .set_settings(SchedulerSettings {
-                max_sessions: NonZeroU32::new(1).unwrap(),
-            })
-            .unwrap();
 
         let wa = store
             .create_work(NewWork {

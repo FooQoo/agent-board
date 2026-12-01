@@ -12,7 +12,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
 use super::rap::{now_secs, rap_error};
-use super::rap_bridge::{plan_run_blocker, provider_for_tool};
+use super::rap_bridge::{RunBlock, provider_for_tool, run_blocker};
 use super::request_plan_detail::Baseline;
 use super::run_brief::plan_brief;
 use crate::domain::{Actor, ProjectId};
@@ -36,17 +36,18 @@ fn conflict(reason: &str) -> Response {
 /// Serializes the checks and the start of planning runs, like "Run now" does for cards.
 static PLAN_START_LOCK: Mutex<()> = Mutex::new(());
 
-/// The provider that plans for a project: the one of its planning default's tool. The error is
+/// The project's planning default and the provider of its tool. The error is
 /// the response that refuses the start, with the reason.
-pub(crate) async fn plan_provider(
+pub(crate) async fn plan_agent(
     state: &AppState,
     project: &ProjectId,
-) -> Result<Provider, Response> {
+) -> Result<(String, Provider), Response> {
     let project = project.clone();
     let shared = state.shared.clone();
     match with_files(state, move |store| store.planning_agent(&project)).await {
-        Ok(PlanningAgent::Ready { tool, .. }) => {
-            provider_for_tool(&shared, Some(&tool)).ok_or_else(no_tool)
+        Ok(PlanningAgent::Ready { agent_id, tool }) => {
+            let provider = provider_for_tool(&shared, Some(&tool)).ok_or_else(no_tool)?;
+            Ok((agent_id, provider))
         }
         Ok(PlanningAgent::NoTool { .. }) => Err(no_tool()),
         Ok(PlanningAgent::NoDefault) => Err(conflict(
@@ -77,7 +78,7 @@ pub(super) async fn plan_request(
 
 /// Starts the planning run of the open request `id`. Refused with 409 when the request has a
 /// target card or is not open, when it already started a plan, when there is no planning default
-/// or it has no tool, or when no session can start now.
+/// or its tool cannot run. A busy agent leaves the request queued.
 pub(crate) async fn start_request_plan(
     state: &AppState,
     project: &ProjectId,
@@ -96,7 +97,7 @@ pub(crate) async fn start_request_plan(
     if request.status != RequestStatus::Open {
         return conflict("Only an open request can be planned.");
     }
-    let provider = match plan_provider(state, project).await {
+    let agent = match plan_agent(state, project).await {
         Ok(provider) => provider,
         Err(response) => return response,
     };
@@ -111,11 +112,19 @@ pub(crate) async fn start_request_plan(
         Ok(None) => {}
         Err(error) => return rap_error(error),
     }
-    if let Some(reason) = plan_run_blocker(state, &workspace, provider, now_secs()) {
+    if let Some(RunBlock::Refused(reason)) =
+        run_blocker(state, &workspace, agent.1, (project, &agent.0), now_secs())
+    {
         return conflict(&reason);
     }
     match begin(
-        state, project, &name, &request, &workspace, provider, implement,
+        state,
+        project,
+        &name,
+        &request,
+        &workspace,
+        (&agent.0, agent.1),
+        implement,
     ) {
         Ok(work_id) => {
             refresh_index(state);
@@ -142,7 +151,7 @@ fn begin(
     name: &str,
     request: &RequestView,
     workspace: &std::path::Path,
-    provider: Provider,
+    agent: (&str, Provider),
     implement: bool,
 ) -> Result<i64, Box<Response>> {
     let files = &FileStore::open(&state.shared);
@@ -158,13 +167,6 @@ fn begin(
             title: &title,
             rank: 0,
         })
-        .map_err(|e| Box::new(rap_error(e)))?;
-    // Planning is authorized so the scheduler may claim the work item as a planning session;
-    // the session registers the plan itself, so it never reaches the plan-approval flow.
-    state
-        .rap
-        .scheduler
-        .configure_work(item.id, provider, true)
         .map_err(|e| Box::new(rap_error(e)))?;
     let brief = plan_brief(name, &request.id, &request.body, implement);
     let baseline = Baseline::of(files, project).map_err(|e| Box::new(rap_error_response(&e)))?;
@@ -189,6 +191,12 @@ fn begin(
     files
         .accept_request_for_plan(project, &request.id, Actor::Ai, crate::clock::now())
         .map_err(|error| Box::new(rap_error_response(&error)))?;
+    // Only make the work claimable after its request is accepted.
+    state
+        .rap
+        .scheduler
+        .configure_agent_work(item.id, agent.1, true, Some(agent.0))
+        .map_err(|e| Box::new(rap_error(e)))?;
     state.rap.enqueue_manual_run(item.id);
     state
         .rap

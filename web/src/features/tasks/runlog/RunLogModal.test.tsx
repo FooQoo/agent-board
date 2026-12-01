@@ -134,10 +134,11 @@ describe('RunLogModal', () => {
     );
   });
 
-  it('shows a queued run as a disabled Queued button', async () => {
-    stub(true, { state: 'queued', savedSession: true });
+  it('shows that a queued run is waiting for its agent', async () => {
+    stub(true, { state: 'queued', savedSession: true, agentLimit: { name: 'Claude', limit: 2 } });
     render(<RunLogModal projectId="p1" taskId={7} title="Fix it" onClose={() => {}} />);
     const queued = (await screen.findByRole('button', { name: 'Queued' })) as HTMLButtonElement;
     expect(queued.disabled).toBe(true);
+    expect(screen.getByText('Agent Claude has reached its limit of 2.')).toBeTruthy();
   });
 });

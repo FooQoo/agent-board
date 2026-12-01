@@ -28,7 +28,7 @@ Before migrating a legacy `FileStore` (`shared/`):
    - Questions and answers
    - Published results, attachments (content-addressed in `rap.db.objects`), and ID/hash mappings (`legacy_id_map`)
    - Existing Markdown (`EPIC.md`, `TASK.md`, `docs/release/*.md`, and project `docs/`) untouched on disk
-4. The migrated RAP database starts with `max_sessions = 1`. Nothing runs until a person presses Run now, so review the imported board first.
+4. Nothing runs until a person presses Run now, so review the imported board first.
 
 ## Rolling back
 

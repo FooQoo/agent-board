@@ -142,6 +142,7 @@ pub(super) fn view_of(
         id: agent.id.clone(),
         name: agent.name.clone(),
         roles: agent.roles,
+        max_sessions: agent.max_sessions,
         tool: agent.tool.clone(),
         created_at: agent.created_at,
         archived_at: agent.archived_at,

@@ -119,3 +119,28 @@ fn the_defaults_move_over_http_and_a_default_keeps_its_role() {
     );
     server.stop();
 }
+
+#[test]
+fn the_session_limit_defaults_to_three_and_only_accepts_positive_integers() {
+    let home = tempfile::tempdir().unwrap();
+    demo_project(home.path());
+    let pid = project_id(home.path());
+    let server = Running::start(home.path());
+    let agents = format!("/api/projects/{pid}/agents");
+    let listed = server.get(&agents).json();
+    let first = &listed["agents"][0];
+    assert_eq!(first["maxSessions"], 3);
+    let path = format!("{agents}/{}", first["id"].as_str().unwrap());
+    for invalid in ["0", "-1", "2.5", "null"] {
+        let response = server.write(
+            "PATCH",
+            &path,
+            Some(&format!(r#"{{"maxSessions": {invalid}}}"#)),
+        );
+        assert_eq!(response.status, 422, "{}", response.body);
+    }
+    let response = server.write("PATCH", &path, Some(r#"{"maxSessions":1}"#));
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert_eq!(response.json()["agent"]["maxSessions"], 1);
+    assert_eq!(server.get(&agents).json()["agents"][0]["maxSessions"], 1);
+}

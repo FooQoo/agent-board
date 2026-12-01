@@ -2,7 +2,7 @@ use std::path::Path;
 
 use rusqlite::{OptionalExtension, Transaction, params};
 
-use super::capacity::{PLANNING_ONLY, PLANNING_SESSIONS, busy_counts};
+use super::capacity::PLANNING_ONLY;
 use super::workspace::WorkspaceIdentity;
 use super::{
     AttemptId, Claim, Provider, RapError, SchedulerStore, SessionId, SessionPhase, WorkId,
@@ -12,7 +12,7 @@ use crate::rap::{AttemptState, BoardLane, WorkPhase};
 /// Reads the top-level candidates directly from the board. A work item with an
 /// outstanding reservation comes before fresh work. Rank and id stabilize ties.
 const CANDIDATES: &str = "
-    SELECT w.id, w.phase, w.workspace, sw.provider, c.id
+    SELECT w.id, w.phase, w.workspace, sw.provider, c.id, w.project_id, sw.agent_id
     FROM work_items w JOIN scheduler_work sw ON sw.work_id = w.id
     LEFT JOIN execution_contracts c ON c.id = w.current_contract_id
         AND c.work_id = w.id AND c.revision_id IS w.current_revision_id
@@ -42,6 +42,8 @@ struct Candidate {
     workspace: String,
     provider: String,
     contract_id: Option<i64>,
+    project: String,
+    agent_id: Option<String>,
 }
 
 struct Reservation {
@@ -82,16 +84,6 @@ impl SchedulerStore {
         available_providers: &[Provider],
     ) -> Result<Option<Claim>, RapError> {
         self.store.write(|tx| {
-            let max: i64 = tx.query_row(
-                "SELECT max_sessions FROM scheduler_settings WHERE id = 1",
-                [],
-                |row| row.get(0),
-            )?;
-            let (execution_busy, planning_busy) = busy_counts(tx)?;
-            if execution_busy >= max && planning_busy >= PLANNING_SESSIONS {
-                return Ok(None);
-            }
-
             let reservations = reservations(tx)?;
             let mut statement = tx.prepare(CANDIDATES)?;
             let candidates = statement.query_map([now], |row| {
@@ -101,6 +93,8 @@ impl SchedulerStore {
                     workspace: row.get(2)?,
                     provider: row.get(3)?,
                     contract_id: row.get(4)?,
+                    project: row.get(5)?,
+                    agent_id: row.get(6)?,
                 })
             })?;
 
@@ -109,14 +103,12 @@ impl SchedulerStore {
                 if target.is_some_and(|id| candidate.work_id != id) {
                     continue;
                 }
-                let planning = candidate.phase != WorkPhase::Ready;
-                if (planning && planning_busy >= PLANNING_SESSIONS)
-                    || (!planning && execution_busy >= max)
-                {
-                    continue;
-                }
                 let provider = Provider::parse(&candidate.provider)?;
-                if !available_providers.contains(&provider) {
+                if !available_providers.contains(&provider)
+                    || self
+                        .agent_limit_in(tx, &candidate.project, candidate.agent_id.as_deref())?
+                        .is_some()
+                {
                     continue;
                 }
                 let Ok(identity) = WorkspaceIdentity::resolve(Path::new(&candidate.workspace))

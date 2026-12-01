@@ -7,7 +7,7 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post, put};
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 use tokio_stream::wrappers::BroadcastStream;
@@ -15,10 +15,9 @@ use tokio_stream::{Stream, StreamExt};
 
 use super::rap_actions::{
     answer_question, approve_plan, authorize_direct, create_change_request, enter_sleep,
-    list_results, revise_result, run_work_now, update_settings, wake_sleep,
+    list_results, revise_result, run_work_now, wake_sleep,
 };
 use super::rap_bridge::{board_task_run_state, run_board_task};
-use crate::rap::scheduler::SchedulerSettings;
 use crate::rap::{
     ChangeRequest, CompletionCheck, NewWork, RapError, RapResult, WorkId, WorkItem, WorkKind,
 };
@@ -30,7 +29,6 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
         .merge(super::worktree_settings::routes())
         .merge(super::worktrees::routes())
         .route("/api/rap/events", get(rap_events))
-        .route("/api/rap/settings", put(update_settings))
         .route("/api/rap/projects/{project_id}/summary", get(rap_summary))
         .route("/api/rap/projects/{project_id}/work", post(create_work))
         .route("/api/rap/work/{work_id}/approve-plan", post(approve_plan))
@@ -68,7 +66,6 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
 #[derive(Serialize)]
 struct RapSummary {
     sleeping: bool,
-    settings: SchedulerSettings,
     items: Vec<RapSummaryItem>,
 }
 
@@ -133,10 +130,6 @@ async fn rap_summary(
         Ok(v) => v,
         Err(e) => return rap_error(e),
     };
-    let settings = match state.rap.scheduler.settings() {
-        Ok(v) => v,
-        Err(e) => return rap_error(e),
-    };
     let works = match state.rap.store.project_work(&project_id) {
         Ok(v) => v,
         Err(e) => return rap_error(e),
@@ -172,12 +165,7 @@ async fn rap_summary(
             completion,
         });
     }
-    Json(RapSummary {
-        sleeping,
-        settings,
-        items,
-    })
-    .into_response()
+    Json(RapSummary { sleeping, items }).into_response()
 }
 
 async fn create_work(

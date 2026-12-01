@@ -149,12 +149,11 @@ mod tests {
     use std::cell::RefCell;
     use std::collections::HashMap;
     use std::fs;
-    use std::num::NonZeroU32;
 
     use super::*;
     use crate::rap::scheduler::{
         AdapterError, Claim, LaunchHandle, ProbeState, ProcessIdentity, ProviderAdapter, RapRunner,
-        SchedulerSettings, SchedulerStore, StoppedOutcome,
+        SchedulerStore, StoppedOutcome,
     };
     use crate::rap::{BoardLane, ContractId, EvidenceKind, NewWork, RapStore, WorkKind, WorkPhase};
 
@@ -289,11 +288,6 @@ mod tests {
         let db = root.path().join("rap.db");
         let store = RapStore::open(&db).unwrap();
         let scheduler = SchedulerStore::new(store.clone());
-        scheduler
-            .set_settings(SchedulerSettings {
-                max_sessions: NonZeroU32::new(1).unwrap(),
-            })
-            .unwrap();
 
         let work = store
             .create_work(NewWork {

@@ -14,7 +14,6 @@ use common::Running;
 use remote_agent_project::domain::{Actor, Assignee, NewTask, ProjectId};
 use remote_agent_project::file_store::FileStore;
 use remote_agent_project::rap::RapStore;
-use remote_agent_project::rap::scheduler::{SchedulerSettings, SchedulerStore};
 use remote_agent_project::rap::worktree::State;
 
 /// Run number `n` records its directory, then holds while `hold-n` exists until `release-n`
@@ -118,11 +117,16 @@ impl Board {
             std::env::var("PATH").unwrap_or_default()
         );
         unsafe { std::env::set_var("PATH", path) };
-        let rap = SchedulerStore::new(RapStore::open(&home.path().join("rap.db")).unwrap());
-        rap.set_settings(SchedulerSettings {
-            max_sessions: std::num::NonZeroU32::new(sessions).unwrap(),
-        })
-        .unwrap();
+        store
+            .update_agent(
+                &project,
+                &coder.id,
+                None,
+                None,
+                None,
+                std::num::NonZeroU32::new(sessions),
+            )
+            .unwrap();
         let server = Running::start(home.path());
         Board {
             home,
@@ -223,6 +227,30 @@ fn two_cards_of_a_git_project_run_in_their_own_worktrees_at_once() {
     let again = board.cwd(3).unwrap();
     assert!(again == first || again == second);
     board.release(3);
+}
+
+#[test]
+fn a_card_waits_for_its_agents_slot_and_shows_the_limit() {
+    let board = Board::start(true, 1);
+    assert_eq!(board.run(0).status, 202);
+    board.wait_for("the first run to start", |b| b.cwd(1).is_some());
+
+    assert_eq!(board.run(1).status, 202);
+    let url = format!(
+        "/api/projects/{}/tasks/{}/run",
+        board.project, board.cards[1]
+    );
+    let queued = board.server.get(&url).json();
+    assert_eq!(queued["state"], "queued");
+    assert_eq!(
+        queued["agentLimit"],
+        serde_json::json!({"name":"Coder","limit":1})
+    );
+
+    board.release(1);
+    board.wait_for("the next run to start", |b| b.cwd(2).is_some());
+    assert!(board.server.get(&url).json().get("agentLimit").is_none());
+    board.release(2);
 }
 
 #[test]

@@ -127,7 +127,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
             }),
         )?;
         let activity = Activity::new();
-        let rap = crate::rap::RapRuntime::open(&data_dir.join("rap.db"))
+        let rap = crate::rap::RapRuntime::open(&data_dir.join("rap.db"), &shared)
             .map_err(|e| internal(format!("Cannot open the RAP database: {e}")))?;
         let state = Arc::new(AppState {
             port: addr.port(),

@@ -1,6 +1,5 @@
-//! The sweep's two jobs for card runs a person started with "Run now": telling the
-//! scheduler which sessions wait for an answer, and starting the runs that were accepted
-//! while every execution slot was busy.
+//! The sweep releases the slots of card runs waiting for an answer and starts queued
+//! card and planning runs once their agent has room.
 
 use std::path::Path;
 use std::str::FromStr;
@@ -26,16 +25,18 @@ impl SchedulerStore {
         })
     }
 
-    /// The card runs that were accepted but hold no session yet, in board order. A run that
+    /// The board runs that were accepted but hold no session yet, in board order. A run that
     /// ended, was stopped by a person, or waits for a retry is not listed.
-    fn queued_card_runs(&self) -> Result<Vec<WorkId>, crate::rap::RapError> {
+    fn queued_board_runs(&self) -> Result<Vec<WorkId>, crate::rap::RapError> {
         self.store.read(|connection| {
             let mut statement = connection.prepare(
                 "SELECT w.id FROM work_items w
                  JOIN board_runs b ON b.work_id = w.id
                  JOIN scheduler_work sw ON sw.work_id = w.id
-                 WHERE b.task_id IS NOT NULL AND b.ended_at IS NULL AND b.stopped_at IS NULL
-                   AND w.lane IN ('todo', 'doing') AND w.phase = 'ready'
+                 WHERE b.ended_at IS NULL AND b.stopped_at IS NULL
+                   AND ((b.task_id IS NOT NULL AND w.lane IN ('todo', 'doing') AND w.phase = 'ready')
+                       OR (b.request_id IS NOT NULL AND w.lane = 'backlog' AND w.phase = 'requested'
+                           AND sw.planning_authorized = 1))
                    AND sw.waiting_reason IS NULL
                    AND NOT EXISTS (SELECT 1 FROM scheduler_dispatches d
                                    WHERE d.work_id = w.id AND d.state != 'released')
@@ -69,14 +70,14 @@ pub(super) fn refresh_waiting(scheduler: &SchedulerStore, shared: &Path) {
     }
 }
 
-/// Starts the accepted card runs that a free slot and workspace now allow.
+/// Starts queued board runs when their agent and workspace have room.
 pub(super) fn dispatch_queued(
     scheduler: &SchedulerStore,
     runner: &RapRunner<'_>,
     now: i64,
     providers: &[Provider],
 ) {
-    match scheduler.queued_card_runs() {
+    match scheduler.queued_board_runs() {
         Ok(queued) => {
             for work_id in queued {
                 if let Err(error) = runner.dispatch_work_now(work_id, now, providers) {
@@ -97,12 +98,15 @@ mod tests {
     use std::fs;
     use std::path::PathBuf;
 
+    use crate::file_store::AgentRoles;
+    use crate::rap::scheduler::AgentLimit;
+
     use super::*;
     use crate::rap::scheduler::runner::{
         AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter,
     };
     use crate::rap::scheduler::{Claim, Hold, ProcessIdentity, StoppedOutcome};
-    use crate::rap::{NewWork, RapStore, SessionPhase, WorkKind};
+    use crate::rap::{NewWork, RapStore, WorkKind};
 
     /// Starts every session successfully and counts the starts.
     #[derive(Default)]
@@ -134,13 +138,16 @@ mod tests {
         store: RapStore,
         scheduler: SchedulerStore,
         dirs: Vec<PathBuf>,
+        files: FileStore,
+        project: ProjectId,
+        agent: String,
         rank: Cell<i64>,
     }
 
     impl Fixture {
         fn new() -> Self {
             let root = tempfile::tempdir().unwrap();
-            let dirs = ["a", "b"]
+            let dirs = ["a", "b", "c", "d", "e"]
                 .map(|name| {
                     let dir = root.path().join(name);
                     fs::create_dir(&dir).unwrap();
@@ -148,28 +155,61 @@ mod tests {
                 })
                 .to_vec();
             let store = RapStore::open(&root.path().join("rap.db")).unwrap();
-            let scheduler = SchedulerStore::new(store.clone());
-            // These tests are about one execution slot, whatever the product default is.
-            scheduler
-                .set_settings(super::super::SchedulerSettings {
-                    max_sessions: std::num::NonZeroU32::new(1).unwrap(),
-                })
+            let shared = root.path().join("shared");
+            let files = FileStore::open(&shared);
+            let now = crate::clock::now();
+            let project = files.create_project("Demo", now).unwrap().id;
+            let agent = files
+                .register_agent(
+                    &project,
+                    "Claude",
+                    AgentRoles::BOTH,
+                    Some("claude-code"),
+                    now,
+                )
                 .unwrap();
+            assert_eq!(agent.max_sessions.get(), 3);
+            let agent = agent.id;
+            files
+                .update_agent(
+                    &project,
+                    &agent,
+                    None,
+                    None,
+                    None,
+                    std::num::NonZeroU32::new(1),
+                )
+                .unwrap();
+            let scheduler = SchedulerStore::with_board(store.clone(), &shared);
             Self {
                 _root: root,
                 store,
                 scheduler,
                 dirs,
+                files,
+                project,
+                agent,
                 rank: Cell::new(0),
             }
         }
 
         fn work(&self, dir: usize, planning: bool, card: Option<i64>) -> WorkId {
+            self.agent_work(dir, planning, card, Provider::ClaudeCode, &self.agent)
+        }
+
+        fn agent_work(
+            &self,
+            dir: usize,
+            planning: bool,
+            card: Option<i64>,
+            provider: Provider,
+            agent: &str,
+        ) -> WorkId {
             self.rank.set(self.rank.get() + 1);
             let work = self
                 .store
                 .create_work(NewWork {
-                    project_id: "demo",
+                    project_id: self.project.as_str(),
                     workspace: &self.dirs[dir],
                     kind: WorkKind::Task,
                     parent_epic_id: None,
@@ -179,7 +219,7 @@ mod tests {
                 .unwrap()
                 .id;
             self.scheduler
-                .configure_work(work, Provider::ClaudeCode, planning)
+                .configure_agent_work(work, provider, planning, Some(agent))
                 .unwrap();
             if !planning {
                 self.store
@@ -187,32 +227,133 @@ mod tests {
                     .unwrap();
             }
             if let Some(card) = card {
-                self.store.link_board_run(work, "demo", card).unwrap();
+                self.store
+                    .link_board_run(work, self.project.as_str(), card)
+                    .unwrap();
             }
             work
         }
 
         fn hold(&self, dir: usize) -> Option<Hold> {
             self.scheduler
-                .run_hold(SessionPhase::Execution, &self.dirs[dir])
+                .run_hold(&self.project, &self.agent, &self.dirs[dir])
                 .unwrap()
         }
     }
 
     #[test]
-    fn a_planning_session_blocks_no_execution_run() {
+    fn planning_and_execution_share_only_their_own_agent_limit() {
         let fx = Fixture::new();
         let adapter = Fake::default();
         let runner = RapRunner::new(&fx.store, &fx.scheduler, &adapter);
+        let providers = [Provider::ClaudeCode, Provider::Codex];
         let plan = fx.work(0, true, None);
-        assert!(runner.dispatch_work_now(plan, 10, &P).unwrap().is_some());
-        // The planning session holds neither the slot nor the workspace.
-        assert_eq!(fx.hold(0), None);
         let card = fx.work(0, false, Some(1));
-        assert!(runner.dispatch_work_now(card, 11, &P).unwrap().is_some());
-        assert_eq!(adapter.starts.get(), 2);
-        // A second execution run is held by the first, not by the planning session.
-        assert!(matches!(fx.hold(1), Some(Hold::Capacity(_))));
+        let waiting = fx.work(1, false, Some(2));
+        let plan_claim = runner
+            .dispatch_work_now(plan, 10, &providers)
+            .unwrap()
+            .unwrap();
+        assert!(
+            runner
+                .dispatch_work_now(card, 10, &providers)
+                .unwrap()
+                .is_none()
+        );
+        // Changing the agent's setting takes effect for work that was already queued.
+        fx.files
+            .update_agent(
+                &fx.project,
+                &fx.agent,
+                None,
+                None,
+                None,
+                std::num::NonZeroU32::new(2),
+            )
+            .unwrap();
+        assert!(
+            runner
+                .dispatch_work_now(card, 11, &providers)
+                .unwrap()
+                .is_some()
+        );
+        assert_eq!(
+            fx.scheduler.queued_agent_limit(waiting).unwrap(),
+            Some(AgentLimit {
+                name: "Claude".into(),
+                limit: 2
+            }),
+        );
+        assert!(
+            runner
+                .dispatch_work_now(waiting, 11, &providers)
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            runner
+                .dispatch_work_now(fx.work(1, true, None), 11, &providers)
+                .unwrap()
+                .is_none()
+        );
+
+        for (dir, name, tool, provider) in [
+            (2, "Codex", "codex", Provider::Codex),
+            (3, "Other Claude", "claude-code", Provider::ClaudeCode),
+        ] {
+            let other = fx
+                .files
+                .register_agent(
+                    &fx.project,
+                    name,
+                    AgentRoles::BOTH,
+                    Some(tool),
+                    crate::clock::now(),
+                )
+                .unwrap();
+            let work = fx.agent_work(dir, false, Some(dir as i64 + 1), provider, &other.id);
+            assert!(
+                runner
+                    .dispatch_work_now(work, 11, &providers)
+                    .unwrap()
+                    .is_some()
+            );
+        }
+
+        fx.scheduler
+            .confirm_stopped(&plan_claim, StoppedOutcome::Planned)
+            .unwrap();
+        dispatch_queued(&fx.scheduler, &runner, 12, &providers);
+        assert!(fx.scheduler.queued_board_runs().unwrap().is_empty());
+        assert_eq!(adapter.starts.get(), 5);
+    }
+
+    #[test]
+    fn an_agent_with_three_slots_can_run_three_plans() {
+        let fx = Fixture::new();
+        let agent = fx
+            .files
+            .register_agent(
+                &fx.project,
+                "Planner",
+                AgentRoles::BOTH,
+                Some("claude-code"),
+                crate::clock::now(),
+            )
+            .unwrap();
+        let adapter = Fake::default();
+        let runner = RapRunner::new(&fx.store, &fx.scheduler, &adapter);
+        for dir in 0..3 {
+            let plan = fx.agent_work(dir, true, None, Provider::ClaudeCode, &agent.id);
+            assert!(runner.dispatch_work_now(plan, 10, &P).unwrap().is_some());
+        }
+        let fourth = fx.agent_work(3, true, None, Provider::ClaudeCode, &agent.id);
+        fx.store
+            .link_request_run(fourth, fx.project.as_str(), "Q-1", "plan", "{}")
+            .unwrap();
+        dispatch_queued(&fx.scheduler, &runner, 11, &P);
+        assert_eq!(adapter.starts.get(), 3);
+        assert_eq!(fx.scheduler.queued_board_runs().unwrap(), vec![fourth]);
     }
 
     #[test]
@@ -245,22 +386,22 @@ mod tests {
 
         dispatch_queued(&fx.scheduler, &runner, 11, &P);
         assert_eq!(adapter.starts.get(), 1, "the slot is still taken");
-        assert_eq!(fx.scheduler.queued_card_runs().unwrap(), vec![queued]);
+        assert_eq!(fx.scheduler.queued_board_runs().unwrap(), vec![queued]);
 
         fx.scheduler
             .confirm_stopped(&claim, StoppedOutcome::Verify)
             .unwrap();
         dispatch_queued(&fx.scheduler, &runner, 12, &P);
         assert_eq!(adapter.starts.get(), 2);
-        assert!(fx.scheduler.queued_card_runs().unwrap().is_empty());
+        assert!(fx.scheduler.queued_board_runs().unwrap().is_empty());
     }
 
     #[test]
     fn a_canceled_card_run_is_not_started_from_the_queue() {
         let fx = Fixture::new();
         let canceled = fx.work(0, false, Some(1));
-        assert_eq!(fx.scheduler.queued_card_runs().unwrap(), vec![canceled]);
+        assert_eq!(fx.scheduler.queued_board_runs().unwrap(), vec![canceled]);
         fx.store.cancel_failed_board_run(canceled.0).unwrap();
-        assert!(fx.scheduler.queued_card_runs().unwrap().is_empty());
+        assert!(fx.scheduler.queued_board_runs().unwrap().is_empty());
     }
 }

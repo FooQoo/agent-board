@@ -5,14 +5,14 @@ use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::bindings::resolve_project;
-use crate::rap::{RapError, SessionPhase, WorkId};
+use crate::rap::{RapError, WorkId};
 use crate::server::AppState;
 
 use super::card_session::{CardRun, choose_session, enqueue_card_run};
 use super::card_workspace::card_workspace;
 use super::rap::now_secs;
 use super::rap_bridge::{
-    RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, run_blocker, task_provider,
+    RUN_NOW_LOCK, RunBlock, duplicate_run_blocker, provider_for_tool, run_blocker,
 };
 use crate::server::epic_order::order_blocker;
 
@@ -86,14 +86,19 @@ pub(crate) fn start_card_run(
         ));
     }
     let (project_name, repo) = resolve_project(&files, project).map_err(StartError::Cli)?;
-    let provider = task_provider(&files, project, task_id)
+    let no_tool = || {
+        refused(
+            Refusal::NoTool,
+            "This task has no agent with a tool set; choose a tool for its agent in settings.",
+        )
+    };
+    let agent_id = task.agent_id.as_deref().ok_or_else(no_tool)?;
+    let agent = files
+        .registered_agent(project, agent_id)
         .map_err(StartError::Cli)?
-        .ok_or_else(|| {
-            refused(
-                Refusal::NoTool,
-                "This task has no agent with a tool set; choose a tool for its agent in settings.",
-            )
-        })?;
+        .ok_or_else(no_tool)?;
+    let provider =
+        provider_for_tool(files.shared_dir(), agent.tool.as_deref()).ok_or_else(no_tool)?;
     // A card that is running is refused before it gets a worktree. The checks run
     // again under the lock below.
     if let Some(reason) = duplicate_run_blocker(state, project, task_id) {
@@ -114,13 +119,7 @@ pub(crate) fn start_card_run(
     if let Some(reason) = duplicate_run_blocker(state, project, task_id) {
         return Err(refused(Refusal::Busy, reason));
     }
-    match run_blocker(
-        state,
-        &workspace,
-        provider,
-        SessionPhase::Execution,
-        now_secs(),
-    ) {
+    match run_blocker(state, &workspace, provider, (project, agent_id), now_secs()) {
         Some(RunBlock::Busy(_)) if queue_when_busy => {}
         Some(block) => return Err(refused(Refusal::Busy, block.into_reason())),
         None => {}
@@ -138,6 +137,7 @@ pub(crate) fn start_card_run(
             description: &task.description,
             rank: task.position,
             provider,
+            agent_id,
             epic_id: task.epic_id.as_deref(),
             brief: None,
         },

@@ -1,5 +1,7 @@
 //! The stored records and the views of agents and connections.
 
+use std::num::NonZeroU32;
+
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -53,6 +55,10 @@ pub struct DefaultAgents {
     pub execution: Option<String>,
 }
 
+pub(super) const fn default_session_limit() -> NonZeroU32 {
+    NonZeroU32::new(3).unwrap()
+}
+
 /// One registered agent. The ID never changes, so cards keep pointing at it through renames.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -60,8 +66,9 @@ pub struct AgentRecord {
     pub id: String,
     pub name: String,
     pub roles: AgentRoles,
-    /// The AI tool that runs this agent's tasks: `codex`, `claude-code`, or `external:<id>` of a
-    /// provider in `providers.json`. Unset means none.
+    #[serde(default = "default_session_limit")]
+    pub max_sessions: NonZeroU32,
+    /// The AI tool: `codex`, `claude-code`, or `external:<id>` of a provider; unset means none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool: Option<String>,
     #[serde(with = "crate::clock::serde_utc")]
@@ -234,6 +241,7 @@ pub struct AgentView {
     pub id: String,
     pub name: String,
     pub roles: AgentRoles,
+    pub max_sessions: NonZeroU32,
     pub tool: Option<String>,
     #[serde(with = "crate::clock::serde_utc")]
     pub created_at: DateTime<Utc>,

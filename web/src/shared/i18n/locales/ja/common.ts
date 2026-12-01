@@ -49,6 +49,8 @@ export const commonJa = {
     revokeFailed: '失効できませんでした。もう一度お試しください。',
   },
   agentConnection: {
+    maxSessions: '同時に動かす数',
+    sessionLimitReached: 'エージェント {{name}} が上限 {{limit}} に達しています。',
     entryTitle: 'エージェント',
     entryBody: 'エージェントの登録と、ツールと役割の選択ができます。',
     entryAction: '管理',
