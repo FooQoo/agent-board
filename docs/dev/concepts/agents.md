@@ -215,6 +215,8 @@ A move on the board never starts work. After a person's move of one card to Todo
 
   A denial is answered with the reason in the reply's `_meta.rap.denied`, written to the run log, and, after the turn, sent to the agent once as a message of its own that says what was denied and which commands it may run instead.
 
+  Our own agents also tell the client why a turn or a session could not run (`src/rap/acp_agent/`). A CLI that is not signed in ends the turn, or fails the open request, with the ACP error `-32000` (authentication required): Claude Code marks it with `authentication_failed` on the message or with `/login` in its result, Codex with `codexErrorInfo: unauthorized`, and the agents also read the words of the message. The client does not retry it and writes that the user must sign in with the provider's own CLI to the run log. A usage limit ends the turn with the `rate_limit` error kind and the reset time when the CLI gave one (Claude Code's `rate_limit_event`, Codex's `usageLimitExceeded` with the reset of `account/rateLimits/updated`), for live runs of both providers, and the run waits until that time. A CLI that is not installed fails the open request with a message that names it (`claude` or `codex`, or the path set in `RAP_CLAUDE_PATH` or `RAP_CODEX_PATH`), which the client writes to the run log.
+
   Codex runs `codex app-server` for an execution session (the thread's sandbox is `workspace-write`), and `codex exec --json -s read-only` for planning. `codex exec` never stops to ask for approval, so it has no approval flag to set; a command the sandbox forbids fails instead.
 
 ### Going on to implementation {#request-implementation}

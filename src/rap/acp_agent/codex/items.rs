@@ -105,6 +105,7 @@ pub(super) fn turn_end(turn: &Value, reset: Option<i64>) -> TurnEnd {
                 failure.rate_limit = true;
                 failure.resets_at = reset;
             }
+            failure.auth_required |= error["codexErrorInfo"] == "unauthorized";
             TurnEnd::Failed(failure)
         }
         _ => TurnEnd::Stopped("end_turn"),

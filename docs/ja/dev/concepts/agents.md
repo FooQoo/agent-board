@@ -214,6 +214,8 @@ Codexのセッションには、プルリクエストを作ったところで止
 
   拒否したときは、応答の`_meta.rap.denied`に理由を入れ、実行ログに書きます。さらにターンのあとで 1 回だけ、何が拒否され、代わりにどのコマンドを使えるかを伝えるメッセージをエージェントに送ります。
 
+  自前のエージェントは、ターンやセッションが動かなかった理由もクライアントに伝えます（`src/rap/acp_agent/`）。CLI にログインしていないときは、ターンを失敗させるか、セッションを開く要求を失敗させ、ACP のエラー`-32000`（認証が必要）を返します。Claude Code はメッセージの`authentication_failed`や結果の`/login`、Codex は`codexErrorInfo: unauthorized`で見分け、メッセージの文言も読みます。クライアントは再試行せず、プロバイダー自身の CLI でログインする必要があることを実行ログに書きます。使用量の上限は、`rate_limit`のエラー種別と、CLI が伝えた解除の時刻（Claude Code の`rate_limit_event`、Codex の`usageLimitExceeded`と`account/rateLimits/updated`の解除時刻）で返します。どちらのプロバイダーでも、ライブの実行で取れ、実行はその時刻まで待ちます。CLI がインストールされていないときは、セッションを開く要求が、その CLI の名前（`claude`か`codex`、または`RAP_CLAUDE_PATH`、`RAP_CODEX_PATH`で指定したパス）を含むメッセージで失敗し、クライアントが実行ログに書きます。
+
   Codexは、実行セッションで`codex app-server`（スレッドのサンドボックスは`workspace-write`）、計画で`codex exec --json -s read-only`を使います。`codex exec`は承認を求めて止まらないため、設定する承認のフラグはありません。サンドボックスが禁じるコマンドは失敗します。
 
 ### 実装まで進める {#request-implementation}

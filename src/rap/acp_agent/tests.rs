@@ -241,6 +241,12 @@ async fn an_agent_whose_cli_is_missing_says_so() {
                 .block_task()
                 .await
                 .unwrap_err();
+            // The message names the CLI, so the run log says which one is missing.
+            assert!(
+                error.message.contains("/nonexistent/codex"),
+                "{}",
+                error.message
+            );
             assert!(error.message.contains("was not found"), "{}", error.message);
             Ok(())
         },
@@ -249,14 +255,7 @@ async fn an_agent_whose_cli_is_missing_says_so() {
 }
 
 #[test]
-fn the_command_exits_with_a_clear_message_when_the_cli_is_missing() {
-    let args: Vec<std::ffi::OsString> = ["rap", "acp", "codex"].map(Into::into).to_vec();
-    // SAFETY: as above.
-    unsafe {
-        std::env::remove_var("RAP_CODEX_PATH");
-        std::env::set_var("PATH", "/nonexistent");
-    }
-    assert_eq!(super::run_from_args(&args), Some(1));
+fn the_command_line_is_read_before_anything_starts() {
     assert_eq!(super::run_from_args(&["rap".into(), "acp".into()]), Some(2));
     assert_eq!(super::run_from_args(&["rap".into(), "ls".into()]), None);
 }

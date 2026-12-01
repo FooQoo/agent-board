@@ -35,16 +35,46 @@ pub struct Failure {
     pub rate_limit: bool,
     /// When the limit lifts, in seconds, when the provider said.
     pub resets_at: Option<i64>,
+    /// The CLI is not signed in: the client is told "authentication required" (`-32000`), and
+    /// does not retry.
+    pub auth_required: bool,
 }
 
 impl Failure {
+    /// A failed turn. A message that asks the user to sign in marks it `auth_required`.
     pub fn new(message: impl Into<String>) -> Self {
+        let message = message.into();
         Self {
-            message: message.into(),
+            auth_required: asks_to_sign_in(&message),
+            message,
             rate_limit: false,
             resets_at: None,
         }
     }
+}
+
+/// Whether a message of a CLI says the user is not signed in: the words of Claude Code
+/// (`Please run /login`, `Invalid API key`), of Codex (`Please log in`, `401 Unauthorized`), and
+/// the plain ones. The CLIs have no field for it in every place, so the text is read too.
+pub fn asks_to_sign_in(message: &str) -> bool {
+    let lower = message.to_ascii_lowercase();
+    [
+        "/login",
+        "not logged in",
+        "please log in",
+        "please login",
+        "log in again",
+        "sign in",
+        "invalid api key",
+        "authentication_failed",
+        "authentication failed",
+        "authentication required",
+        "unauthorized",
+        "token expired",
+        "expired token",
+    ]
+    .iter()
+    .any(|phrase| lower.contains(phrase))
 }
 
 #[derive(Debug, PartialEq)]

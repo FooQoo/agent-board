@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 
 use super::bridge::{Bridge, Lines};
-use super::translate::{Ask, Event, Open, Translator, TurnEnd, modes};
+use super::translate::{Ask, Event, Open, Translator, TurnEnd, asks_to_sign_in, modes};
 
 pub type Reply = Responder;
 
@@ -37,9 +37,16 @@ pub struct Actor {
     pub open_reply: Option<Reply>,
 }
 
+/// An error for the client. A message that asks the user to sign in is "authentication
+/// required", so the client stops without retrying.
 fn error(message: impl Into<String>) -> Error {
-    let mut error = Error::internal_error();
-    error.message = message.into();
+    let message = message.into();
+    let mut error = if asks_to_sign_in(&message) {
+        Error::auth_required()
+    } else {
+        Error::internal_error()
+    };
+    error.message = message;
     error
 }
 
@@ -160,6 +167,11 @@ impl Actor {
                             }
                             TurnEnd::Failed(failure) => {
                                 let mut e = error(failure.message);
+                                if failure.auth_required {
+                                    let message = std::mem::take(&mut e.message);
+                                    e = Error::auth_required();
+                                    e.message = message;
+                                }
                                 if failure.rate_limit {
                                     let mut data = json!({"errorKind": "rate_limit"});
                                     if let Some(at) = failure.resets_at {
@@ -254,5 +266,20 @@ impl Actor {
                 self.write(lines);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use agent_client_protocol::ErrorCode;
+
+    use super::*;
+
+    #[test]
+    fn a_message_that_asks_for_a_sign_in_is_authentication_required() {
+        let signed_out = error("Invalid API key · Please run /login");
+        assert_eq!(signed_out.code, ErrorCode::AUTH_REQUIRED);
+        assert_eq!(signed_out.message, "Invalid API key · Please run /login");
+        assert_eq!(error("the build failed").code, ErrorCode::INTERNAL_ERROR);
     }
 }
