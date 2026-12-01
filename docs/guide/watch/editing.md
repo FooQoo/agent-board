@@ -124,7 +124,9 @@ The project's release version is changed with the version button in the header, 
 
 ## Edit the files directly
 
-You can edit a task's `TASK.md` and an epic's `EPIC.md` as plain files; the board notices the change. Direct edits to Backlog and Todo tasks are accepted. A direct edit to a Doing or Done task is recorded in its history and shown in the task details for your confirmation. Automatic completion stays paused until you confirm that you reviewed the current file. The board detects these edits but cannot prevent another process from writing the files. Find the project's folder instead of guessing its location:
+You can edit a task's `TASK.md` and an epic's `EPIC.md` as plain files. The board picks up changes. Backlog and Todo accept direct edits. For Doing and Done, changing the list of acceptance condition numbers or texts records a history entry and asks you to review the change in the task details. Automatic completion waits for your confirmation. Edits to the body, other metadata, and checkbox states can take effect without review.
+
+To find the project's folder, use the following command.
 
 ```sh
 rap --project "My project" workspace --json

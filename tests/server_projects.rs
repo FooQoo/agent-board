@@ -455,7 +455,15 @@ fn serve_reconciles_existing_completed_tasks_and_rechecks_external_task_edits() 
     assert_eq!(detail.status, 200, "{}", detail.body);
     assert_eq!(detail_lines::history(&detail.body).len(), 2);
 
-    replace_task_body_preserving_history(&task_path(pending_task.id), complete);
+    let pending_path = task_path(pending_task.id);
+    let pending_markdown = std::fs::read_to_string(&pending_path).unwrap();
+    std::fs::write(
+        &pending_path,
+        pending_markdown
+            .replace("text: Works", "text: Works after the revision")
+            .replace("done: false", "done: true"),
+    )
+    .unwrap();
     let answer = server.write(
         "POST",
         &format!("/api/projects/{project}/messages/answers"),

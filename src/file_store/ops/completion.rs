@@ -56,45 +56,28 @@ impl FileStore {
                 .content_digest
                 .as_ref()
                 .is_some_and(|digest| *digest != exact_digest);
-            let needs_digest_bootstrap = metadata.content_digest.is_none()
-                || !metadata
-                    .shape_digest
-                    .as_deref()
-                    .is_some_and(|shape| shape.starts_with("v2:"));
-            if !mismatched && needs_digest_bootstrap {
+            if mismatched {
+                let Ok(task) = reader::read_task_strict(shared, project, id) else {
+                    continue;
+                };
+                super::save_task_planning(shared, &project_dir, &task)?;
+                changed = true;
+            } else if metadata.acceptance_digest.is_none()
+                && let Some(digest) = super::save::acceptance_digest(&markdown)
+            {
                 if reader::read_task_strict(shared, project, id).is_err() {
                     continue;
                 }
                 // Bootstrapping a legacy task only changes task.json. Rewriting TASK.md here
                 // would change its modification time and make an unchanged task look edited.
-                metadata.content_digest = Some(exact_digest.clone());
-                metadata.shape_digest = Some(super::save::shape_digest(&markdown));
+                metadata.content_digest = Some(exact_digest);
+                metadata.acceptance_digest = Some(digest);
                 let mut json = serde_json::to_vec_pretty(&metadata)
                     .map_err(|error| super::super::io::write_error("task.json", error))?;
                 json.push(b'\n');
                 let label = super::super::layout::shared_label(shared, &meta_path);
                 super::super::io::write_atomic(&meta_path, &json, &label)?;
                 changed = true;
-            } else if mismatched {
-                let Ok(task) = reader::read_task_strict(shared, project, id) else {
-                    continue;
-                };
-                super::save_task_planning(shared, &project_dir, &task)?;
-                changed = true;
-            }
-            // A direct edit of a Doing or Done card blocks automatic completion, unless it
-            // changed nothing but acceptance checkboxes: those are how progress is reported.
-            let checkbox_only = super::save::is_checkbox_only_edit(
-                &markdown,
-                metadata.content_digest.as_deref(),
-                metadata.shape_digest.as_deref(),
-            );
-            if metadata.external_edit
-                || (mismatched
-                    && !checkbox_only
-                    && matches!(metadata.task_status, Column::Doing | Column::Done))
-            {
-                continue;
             }
             let Ok(loaded) = reader::read_task_lenient(shared, project, id) else {
                 continue;

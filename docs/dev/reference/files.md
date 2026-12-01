@@ -126,6 +126,7 @@ A `task.json` looks like this:
 ```
 
 - `results` is written only when the task has at least one result, so a file from before results existed is unchanged and reads as `results: []`. The task format version is 3.
+- `contentDigest` and `acceptanceDigest` identify the stored Markdown bytes and the last valid acceptance list. `externalEdit` indicates that a direct change to the list is awaiting review. See [Saving and recovery](../concepts/saving-and-recovery.md).
 - Each `requestAnswers` item is `{requestId, actor, choiceId, choiceLabel, text, at}`. `choiceId` and `choiceLabel` are both `null` or both set; `text` is `null` or a valid answer; at least one of choice or text is present.
 - `pendingRequestId` and `pendingRequest`, written by earlier versions, are ignored when read and are not written on the next save.
 - Older short-request tasks may contain `simpleRequest` metadata. It remains readable for compatibility but new tasks do not write or use it to detect repeats.
