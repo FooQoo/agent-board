@@ -1,4 +1,4 @@
-//! Starting an epic's run: the epic's one agent takes over its cards, the epic gets one worktree,
+//! Starting an epic's run: the one agent its cards share takes them all, the epic gets one worktree,
 //! and one parent session starts in it with the brief of the run. The card whose run holds the
 //! session (the anchor) is the last card still to do, so its worktree outlives every other card.
 
@@ -43,21 +43,34 @@ fn refused(reason: impl Into<String>) -> StartFail {
     StartFail::Refused(reason.into())
 }
 
-/// The agent that runs the epic: the one chosen for it, or, while none is chosen, the first live
-/// agent with the execution role.
+/// The agent that runs the epic. The epic has none of its own: its open cards share one (a
+/// change of one card's agent changes them all), and the run takes it from the cards it still has
+/// to do. While one of them has no agent, the first live agent with the execution role runs the
+/// epic, and the start gives it every card.
 pub(crate) struct EpicAgent {
     pub(crate) agent: Agent,
     pub(crate) id: Option<String>,
     pub(crate) tool: Option<String>,
 }
 
+/// The agent the cards the run still has to do share: `None` when there are none, or when one of
+/// them has no agent yet.
+pub(crate) fn cards_agent(facts: &Facts) -> Option<String> {
+    let remaining = facts.remaining();
+    let mut agents = remaining.iter().map(|id| facts.cards[id].agent_id.clone());
+    let first = agents.next()??;
+    agents.all(|agent| agent.is_some()).then_some(first)
+}
+
 /// The epic's agent and the tool it runs with.
 pub(crate) fn epic_agent(
     files: &FileStore,
     project: &ProjectId,
-    agent_id: Option<&str>,
+    facts: &Facts,
 ) -> Result<EpicAgent, CliError> {
     let agents = files.list_agents(project)?;
+    let agent_id = cards_agent(facts);
+    let agent_id = agent_id.as_deref();
     let found = match agent_id {
         Some(id) => agents
             .iter()
@@ -125,23 +138,22 @@ pub(crate) fn start(
     let files = FileStore::open(&state.shared);
     let facts = gather(&files, project, epic)?;
     let row = state.rap.store.epic_run(project.as_str(), epic.as_str())?;
-    let stored = row.as_ref().and_then(|row| row.agent_id.clone());
-    let EpicAgent { agent, id, tool } = epic_agent(&files, project, stored.as_deref())?;
+    let EpicAgent { agent, id, tool } = epic_agent(&files, project, &facts)?;
     let (agent_id, tool) = match (agent, id, tool) {
         (Agent::Ready, Some(id), Some(tool)) => (id, tool),
         (Agent::None, ..) => {
             return Err(refused(
-                "No agent can run this epic; choose one, or give an agent the execution role.",
+                "No agent can run this epic; give its cards an agent, or give an agent the execution role.",
             ));
         }
         _ => {
             return Err(refused(
-                "The epic's agent has no tool; choose a tool for it in settings.",
+                "The agent of the epic's cards has no tool; choose a tool for it in settings.",
             ));
         }
     };
     let provider: Provider = provider_for_tool(files.shared_dir(), Some(&tool))
-        .ok_or_else(|| refused("The epic's agent has no tool this board can run."))?;
+        .ok_or_else(|| refused("The agent of the epic's cards has no tool this board can run."))?;
     let remaining = facts.remaining();
     let Some(anchor) = pick_anchor(&facts, row.and_then(|row| row.anchor_task_id)) else {
         return Err(refused("No card of this epic is left to run."));
@@ -151,10 +163,16 @@ pub(crate) fn start(
             return Err(refused(format!("Card {id}: {reason}")));
         }
     }
-    // The epic's agent does every card of the run, so the session's connection may write them.
+    // The agent does every card of the run, so the session's connection may write them. Giving
+    // one card the agent gives it every open card of the epic.
     for id in &remaining {
         if files.task(project, *id)?.agent_id.as_deref() != Some(agent_id.as_str()) {
-            files.assign_task_agent(project, *id, Some(&agent_id), crate::clock::now())?;
+            files
+                .assign_task_agent(project, *id, Some(&agent_id), crate::clock::now())
+                .map_err(|error| match error {
+                    CliError::EpicCardRunning { id } => refused(format!("Card {id} is running.")),
+                    error => StartFail::Cli(error),
+                })?;
         }
     }
     let (project_name, repo) = resolve_project(&files, project)?;
@@ -205,15 +223,6 @@ pub(crate) fn start(
     let build = |input: &crate::server::api::card_session::BriefInput<'_>| brief(&plan, input);
     let title = format!("Epic {}: {}", epic.as_str(), facts.name);
     let rank = files.task(project, anchor)?.position;
-    if stored.is_none() {
-        // The epic keeps the agent it ran with, so a later run and the epic screen show it.
-        state.rap.store.set_epic_agent(
-            project.as_str(),
-            epic.as_str(),
-            Some(&agent_id),
-            crate::clock::now().timestamp(),
-        )?;
-    }
     state.rap.store.set_epic_run_anchor(
         project.as_str(),
         epic.as_str(),

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EpicRunPanel } from './EpicRunPanel';
 import { NO_RUN } from '../../../shared/api/epicRun';
@@ -8,21 +8,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const agents = {
-  agents: [
-    {
-      id: 'A-2',
-      name: 'Coder',
-      roles: { planning: false, execution: true },
-      tool: 'claude-code',
-      maxSessions: 3,
-      archivedAt: null,
-      connection: null,
-    },
-  ],
-};
-const idle = { ...NO_RUN, agentId: 'A-2' };
-const running = { ...idle, state: 'running', currentTaskId: 3, remainingTaskIds: [3, 4] };
+const running = { ...NO_RUN, state: 'running', currentTaskId: 3, remainingTaskIds: [3, 4] };
 
 function stub(handler: (path: string, init?: RequestInit) => Response) {
   const calls: string[] = [];
@@ -30,7 +16,6 @@ function stub(handler: (path: string, init?: RequestInit) => Response) {
     'fetch',
     vi.fn(async (path: string, init?: RequestInit) => {
       calls.push(`${init?.method ?? 'GET'} ${path}`);
-      if (path.endsWith('/agents')) return Response.json(agents);
       return handler(path, init);
     }),
   );
@@ -38,35 +23,15 @@ function stub(handler: (path: string, init?: RequestInit) => Response) {
 }
 
 describe('EpicRunPanel', () => {
-  it('has no button that starts or stops the run: a card starts it', async () => {
-    const calls = stub(() => Response.json(idle));
-    render(<EpicRunPanel projectId="p1" epicId="ORDER" />);
-    await screen.findByRole('option', { name: 'Coder' });
-    expect(screen.queryByRole('button')).toBeNull();
-    expect(calls.every((call) => call.startsWith('GET '))).toBe(true);
-  });
-
-  it('sets the epic agent from the list of agents', async () => {
-    const calls = stub((path, init) => {
-      if (path.endsWith('/agent')) return Response.json({ ...idle, agentId: 'A-2' });
-      return Response.json(init === undefined ? { ...NO_RUN } : idle);
-    });
-    render(<EpicRunPanel projectId="p1" epicId="ORDER" />);
-    await screen.findByRole('option', { name: 'Coder' });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Agent' }), { target: { value: 'A-2' } });
-    await waitFor(() => expect(calls).toContain('PUT /api/projects/p1/epics/ORDER/agent'));
-  });
-
-  it('shows the server reason when the agent change is refused', async () => {
-    stub((_path, init) =>
-      init?.method === 'PUT'
-        ? Response.json({ error: 'Agent A-2 is not a live agent.' }, { status: 409 })
-        : Response.json({ ...NO_RUN }),
+  it('has no button that starts or stops the run and no agent of its own', async () => {
+    const calls = stub(() =>
+      Response.json({ ...NO_RUN, mode: 'sequential', modeReason: 'no subagents' }),
     );
     render(<EpicRunPanel projectId="p1" epicId="ORDER" />);
-    await screen.findByRole('option', { name: 'Coder' });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Agent' }), { target: { value: 'A-2' } });
-    expect((await screen.findByRole('status')).textContent).toContain('not a live agent');
+    await screen.findByRole('status');
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(calls).toEqual(['GET /api/projects/p1/epics/ORDER/run']);
   });
 
   it('says why while no agent can run the epic', async () => {

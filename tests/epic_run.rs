@@ -107,7 +107,8 @@ impl Board {
                 Utc::now(),
             )
             .unwrap();
-        // The cards start with another agent: the epic's agent takes them over.
+        // The second card starts with another agent; the run gives every card the agent of the
+        // first card.
         let other = store
             .register_agent(
                 &project,
@@ -117,8 +118,8 @@ impl Board {
                 Utc::now(),
             )
             .unwrap();
-        // The agent an epic runs with while none is chosen: the first with the execution role,
-        // still without a tool.
+        // The agent every new card starts with: the first with the execution role, still
+        // without a tool.
         store
             .register_agent(
                 &project,
@@ -158,9 +159,11 @@ impl Board {
                 )
                 .unwrap()
                 .id;
-            store
-                .assign_task_agent(&project, id, Some(&other.id), Utc::now())
-                .unwrap();
+            if index == 1 {
+                store
+                    .assign_task_agent(&project, id, Some(&other.id), Utc::now())
+                    .unwrap();
+            }
             store
                 .set_task_epic(&project, id, Some(&epic), Actor::Human, Utc::now())
                 .unwrap();
@@ -208,9 +211,16 @@ impl Board {
         )
     }
 
+    /// Give the first card to the agent with a tool, as a person does on the card; every open
+    /// card of the epic follows it.
     fn assign(&self) {
-        let (status, body) = self.send("PUT", "/agent", json!({ "agentId": self.agent }));
-        assert_eq!(status, 200, "{body}");
+        let path = format!(
+            "/api/projects/{}/tasks/{}/agent",
+            self.project, self.cards[0]
+        );
+        let body = json!({ "agentId": self.agent }).to_string();
+        let reply = self.server.write("PUT", &path, Some(&body));
+        assert_eq!(reply.status, 200, "{}", reply.body);
     }
 
     fn view(&self) -> Value {
@@ -257,7 +267,7 @@ impl Drop for Board {
 
 #[test]
 fn an_epic_that_no_agent_can_run_cannot_start_and_says_why() {
-    // No agent is chosen, and the first agent with the execution role has no tool.
+    // The first card has the first agent with the execution role, which has no tool.
     let board = Board::start();
     let view = board.view();
     assert_eq!(view["state"], "idle");
@@ -272,7 +282,7 @@ fn an_epic_that_no_agent_can_run_cannot_start_and_says_why() {
 }
 
 #[test]
-fn an_epic_without_an_agent_runs_with_the_first_agent_of_the_execution_role() {
+fn an_epic_runs_with_the_agent_of_its_cards_and_gives_it_every_card() {
     let board = Board::start();
     // The first agent with the execution role has no tool yet; give it one to run with.
     let runner = board
@@ -295,12 +305,12 @@ fn an_epic_without_an_agent_runs_with_the_first_agent_of_the_execution_role() {
         .unwrap();
     let view = board.view();
     assert_eq!(view["stop"], Value::Null, "{view}");
-    assert_eq!(view["agentId"], Value::Null);
+    // The epic has no agent of its own.
+    assert!(view.get("agentId").is_none(), "{view}");
     board.touch("hold-1");
     let (status, body) = board.send("POST", "/run", json!({}));
     assert_eq!(status, 202, "{body}");
-    // The epic keeps the agent it ran with, and that agent took the cards over.
-    assert_eq!(body["agentId"], runner.id);
+    // The agent of the first card took the other cards over.
     for id in &board.cards {
         let card = board.store.task(&board.project, *id).unwrap();
         assert_eq!(card.agent_id.as_deref(), Some(runner.id.as_str()));
@@ -383,15 +393,19 @@ fn the_old_series_routes_are_gone() {
 }
 
 #[test]
-fn the_agent_of_an_epic_must_be_a_live_agent_of_the_project() {
+fn the_epic_has_no_agent_of_its_own_and_one_card_sets_it_for_all() {
     let board = Board::start();
-    let (status, _) = board.send("PUT", "/agent", json!({ "agentId": "A-99" }));
-    assert_eq!(status, 409);
+    let (status, _) = board.send("PUT", "/agent", json!({ "agentId": board.agent }));
+    assert!(status == 404 || status == 405, "{status}");
+    assert_eq!(board.view()["stop"]["kind"], "no_agent");
     board.assign();
-    assert_eq!(board.view()["agentId"], board.agent);
-    let (status, body) = board.send("PUT", "/agent", json!({ "agentId": null }));
-    assert_eq!(status, 200, "{body}");
-    assert_eq!(body["agentId"], Value::Null);
+    for id in &board.cards {
+        let card = board.store.task(&board.project, *id).unwrap();
+        assert_eq!(card.agent_id.as_deref(), Some(board.agent.as_str()));
+    }
+    let view = board.view();
+    assert_eq!(view["stop"], Value::Null, "{view}");
+    assert_eq!(view["mode"], "subagents");
 }
 
 #[test]

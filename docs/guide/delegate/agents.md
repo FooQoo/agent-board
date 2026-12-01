@@ -185,9 +185,11 @@ When you want to think an epic or a task through, switch the project to brainsto
 
 End the brainstorm with `rap mode sparring`, and the agent stops asking brainstorm questions. Questions about ordinary work are still accepted while you brainstorm. If the project goes to sleep, for example when a sleep window starts, the brainstorm ends and the agent stops asking. The commands are in [Brainstorm mode](../reference/cli#brainstorm-mode).
 
-### When a card changes hands
+### When a card changes hands {#when-a-card-changes-hands}
 
 When you give a card to another agent, the card stays in its lane and the history gets one entry that says which agent it was taken from and which it was given to. A card that was running goes back to waiting. The new agent is handed the card and the answers to the questions the previous agent left open, so you do not answer again or explain in the chat. Each session is shown only the work of its own agent, and the previous agent's session is refused if it still tries to change the card.
+
+The cards of an epic share one agent, because one session runs the whole epic. When you change the agent of a card of an epic that is not done, every AI card of the epic that is not done or archived gets the same agent in the same change. Each card that followed gets one history entry: "A card of the epic changed its agent, so the agent is now (agent name)." Done and archived cards and your own cards keep their agent. While a card of the epic is running, nothing changes, and the board tells you which card is running; stop that run first. A card outside an epic changes alone.
 
 To give all the open cards of an epic to another agent at once, run `rap epic assign <EPIC-ID> --agent <agent>` yourself in a terminal; add `--dry-run` first to see the list. Done and archived cards are left alone, and a card that changed meanwhile is skipped without stopping the rest. An agent cannot run this command, so ask it in the chat and it will tell you to run the command. See [Give an epic's cards to another agent](../reference/cli#epic-assign).
 

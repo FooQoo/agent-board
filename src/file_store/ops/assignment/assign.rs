@@ -1,10 +1,17 @@
-//! Giving a task to an agent, and putting running tasks back to waiting.
+//! Giving a task to an agent (and with it every open card of its epic), and putting running
+//! tasks back to waiting.
 
 use super::*;
 
 impl FileStore {
-    /// Give a task to an agent, or take its agent away. A person's action: the web UI calls it.
-    /// The generation goes up, and a running task goes back to waiting.
+    /// Give a task to an agent. A person's action: the web UI calls it, and so do the
+    /// orchestrator's `assign` and the API. The generation goes up, and a running task goes back
+    /// to waiting.
+    ///
+    /// The cards of an epic share one agent, because one session runs the whole epic. So when the
+    /// card belongs to an epic and is not Done, every open AI card of the epic (not Done, not
+    /// archived) takes the same agent, in one change under the project lock. While any of them
+    /// runs, nothing changes and the change is refused with `epic_card_running`.
     pub fn assign_task_agent(
         &self,
         project: &ProjectId,
@@ -12,57 +19,117 @@ impl FileStore {
         agent_id: Option<&str>,
         now: DateTime<Utc>,
     ) -> Result<crate::file_store::model::TaskView, CliError> {
-        self.assign_task_agent_inner(project, id, agent_id, now, false)
+        let shared = self.shared_dir();
+        let (dir, _lock) = lock_project(shared, project)?;
+        let task = reader::read_task_strict(shared, project, id)?;
+        let to = checked_agent(shared, &dir, &task, agent_id)?;
+        let agents: AgentsFile = load(shared, &agents_path(&dir))?;
+        let epic = task
+            .epic_id
+            .clone()
+            .filter(|_| task.task_status != Column::Done);
+        let Some(epic) = epic else {
+            if task.agent_id.as_deref() != Some(to) {
+                let mut task = task;
+                self.reassign(project, &agents, &mut task, to, Note::Direct, now)?;
+                save_task(shared, &dir, &task)?;
+            }
+            return reader::read_task_locked(shared, project, id);
+        };
+        let mut cards = vec![task];
+        for other in reader::task_ids(&dir)? {
+            if other == id {
+                continue;
+            }
+            // A card that cannot be read cannot be changed either, so it does not hold the rest up.
+            let Ok(card) = reader::read_task_strict(shared, project, other) else {
+                continue;
+            };
+            if card.epic_id.as_deref() == Some(epic.as_str())
+                && card.archived_at.is_none()
+                && card.task_status != Column::Done
+                && card.assignee == Assignee::Ai
+            {
+                cards.push(card);
+            }
+        }
+        if cards
+            .iter()
+            .all(|card| card.agent_id.as_deref() == Some(to))
+        {
+            return reader::read_task_locked(shared, project, id);
+        }
+        if let Some(running) = cards
+            .iter()
+            .filter(|card| card.agent_status == RunState::Running)
+            .map(|card| card.id)
+            .min()
+        {
+            return Err(CliError::EpicCardRunning { id: running });
+        }
+        let mut changed = Vec::new();
+        for (index, mut card) in cards.into_iter().enumerate() {
+            if card.agent_id.as_deref() == Some(to) {
+                continue;
+            }
+            let before = card.clone();
+            let note = if index == 0 { Note::Direct } else { Note::Epic };
+            self.reassign(project, &agents, &mut card, to, note, now)?;
+            changed.push((before, card));
+        }
+        // The cards change together: when one save fails, the ones already saved are put back.
+        let _exempt = exempt();
+        for (saved, (_, card)) in changed.iter().enumerate() {
+            if let Err(error) = save_task(shared, &dir, card) {
+                for (before, _) in &changed[..saved] {
+                    let _ = save_task(shared, &dir, before);
+                }
+                return Err(error);
+            }
+        }
+        reader::read_task_locked(shared, project, id)
     }
 
-    /// [`Self::assign_task_agent`] for a bulk change: under the same lock, a task that is Done
-    /// by now is refused with `task_status_changed`, so a card that finished while the batch
-    /// ran is left alone.
+    /// Give one card alone to an agent, for a bulk change that goes card by card: under the same
+    /// lock, a task that is Done by now is refused with `task_status_changed`, so a card that
+    /// finished while the batch ran is left alone.
     pub(super) fn assign_task_agent_inner(
         &self,
         project: &ProjectId,
         id: i64,
         agent_id: Option<&str>,
         now: DateTime<Utc>,
-        refuse_done: bool,
     ) -> Result<crate::file_store::model::TaskView, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
-        if task.archived_at.is_some() {
-            return Err(CliError::TaskArchived { id });
-        }
-        if refuse_done && task.task_status == Column::Done {
+        if task.archived_at.is_none() && task.task_status == Column::Done {
             return Err(CliError::TaskStatusChanged {
                 id,
                 current: Column::Done,
             });
         }
-        if task.assignee != Assignee::Ai {
-            return Err(CliError::NotAssignee { id });
+        let to = checked_agent(shared, &dir, &task, agent_id)?;
+        if task.agent_id.as_deref() != Some(to) {
+            let agents: AgentsFile = load(shared, &agents_path(&dir))?;
+            self.reassign(project, &agents, &mut task, to, Note::Direct, now)?;
+            save_task(shared, &dir, &task)?;
         }
-        match agent_id {
-            Some(agent_id) => {
-                let agents: AgentsFile = load(shared, &agents_path(&dir))?;
-                let agent = find_agent(&agents, agent_id)?;
-                if agent.archived_at.is_some() {
-                    return Err(CliError::AgentNotFound {
-                        agent: agent_id.into(),
-                    });
-                }
-            }
-            None => {
-                return Err(CliError::InvalidValue {
-                    field: "agentId".into(),
-                    reason: "An AI task always has an agent.".into(),
-                });
-            }
-        }
+        reader::read_task_locked(shared, project, id)
+    }
+
+    /// Give `task` to the agent `to` in memory, with one history entry: the generation goes up,
+    /// and a running task goes back to waiting. The caller saves it.
+    fn reassign(
+        &self,
+        project: &ProjectId,
+        agents: &AgentsFile,
+        task: &mut TaskFile,
+        to: &str,
+        note: Note,
+        now: DateTime<Utc>,
+    ) -> Result<(), CliError> {
         let at = stamp(now);
-        if task.agent_id.as_deref() == agent_id {
-            return reader::read_task_locked(shared, project, id);
-        }
-        let agents: AgentsFile = load(shared, &agents_path(&dir))?;
         let name_of = |stored: Option<&str>| -> String {
             agents
                 .agent_for_role(AgentRole::Execution, stored)
@@ -71,20 +138,24 @@ impl FileStore {
                 .map_or_else(|| "(none)".to_string(), |a| a.name.clone())
         };
         let from_name = name_of(task.agent_id.as_deref());
-        let to_name = name_of(agent_id);
-        let language = self.history_language(project, &task)?;
+        let to_name = name_of(Some(to));
+        let language = self.history_language(project, task)?;
         let running = task.agent_status == RunState::Running;
         // One entry says who changed to whom; the lane stays where it is. A run that was in
         // progress goes back to waiting in the same entry.
-        let english = if running {
-            format!("Changed the agent from {from_name} to {to_name}; the run is waiting.")
-        } else {
-            format!("Changed the agent from {from_name} to {to_name}.")
-        };
-        let japanese = if running {
-            format!("担当を{from_name}から{to_name}に変更しました。実行は待機中に戻りました。")
-        } else {
-            format!("担当を{from_name}から{to_name}に変更しました。")
+        let (english, japanese) = match note {
+            Note::Epic => (
+                format!("A card of the epic changed its agent, so the agent is now {to_name}."),
+                format!("エピックのカードの担当が変わったため、担当を {to_name} にしました"),
+            ),
+            Note::Direct if running => (
+                format!("Changed the agent from {from_name} to {to_name}; the run is waiting."),
+                format!("担当を{from_name}から{to_name}に変更しました。実行は待機中に戻りました。"),
+            ),
+            Note::Direct => (
+                format!("Changed the agent from {from_name} to {to_name}."),
+                format!("担当を{from_name}から{to_name}に変更しました。"),
+            ),
         };
         let reason = language.text(&english, &japanese).to_owned();
         let event = transition_event(Transition {
@@ -101,7 +172,7 @@ impl FileStore {
             },
             at,
         })?;
-        task.agent_id = agent_id.map(str::to_string);
+        task.agent_id = Some(to.to_string());
         task.assignment_generation += 1;
         if running {
             task.agent_status = RunState::Paused;
@@ -110,8 +181,7 @@ impl FileStore {
         task.history.push(event);
         task.run_connection_id = None;
         task.updated_at = at;
-        save_task(shared, &dir, &task)?;
-        reader::read_task_locked(shared, project, id)
+        Ok(())
     }
 
     /// Pause the running tasks that `select` picks, with one history entry each. The project
@@ -157,4 +227,42 @@ impl FileStore {
         }
         Ok(paused)
     }
+}
+
+/// Which history entry a card gets when its agent changes.
+#[derive(Clone, Copy)]
+enum Note {
+    /// A person changed this card.
+    Direct,
+    /// Another card of the same epic changed, and this one follows it.
+    Epic,
+}
+
+/// The agent a card may be given: a live agent of the project, for a live AI card.
+fn checked_agent<'a>(
+    shared: &std::path::Path,
+    dir: &std::path::Path,
+    task: &TaskFile,
+    agent_id: Option<&'a str>,
+) -> Result<&'a str, CliError> {
+    if task.archived_at.is_some() {
+        return Err(CliError::TaskArchived { id: task.id });
+    }
+    if task.assignee != Assignee::Ai {
+        return Err(CliError::NotAssignee { id: task.id });
+    }
+    let Some(agent_id) = agent_id else {
+        return Err(CliError::InvalidValue {
+            field: "agentId".into(),
+            reason: "An AI task always has an agent.".into(),
+        });
+    };
+    let agents: AgentsFile = load(shared, &agents_path(dir))?;
+    let agent = find_agent(&agents, agent_id)?;
+    if agent.archived_at.is_some() {
+        return Err(CliError::AgentNotFound {
+            agent: agent_id.into(),
+        });
+    }
+    Ok(agent_id)
 }

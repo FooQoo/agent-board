@@ -298,7 +298,7 @@ Each card is saved on its own, so a failure part way leaves the earlier cards ch
 
 ### Give an epic's cards to another agent {#epic-assign}
 
-A person hands every open card of an epic to one agent with `epic assign`. It is the epic-wide form of changing one card's agent on the board, and it uses the same change: each card stays in its lane, gets one history entry that names the old and the new agent, and a card that was running goes back to waiting.
+A person hands every open card of an epic to one agent with `epic assign`. Changing one card's agent on the board already changes every open card of its epic, but refuses while a card runs; `epic assign` goes card by card instead and lists each one. Each card stays in its lane, gets one history entry that names the old and the new agent, and a card that was running goes back to waiting.
 
 ```sh
 rap --project "My project" epic assign LAUNCH --agent Reviewer --dry-run

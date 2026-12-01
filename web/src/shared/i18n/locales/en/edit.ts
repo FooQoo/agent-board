@@ -103,9 +103,7 @@ export const editEn = {
   epic: {
     progressTitle: 'Progress',
     runEpic: 'Run epic',
-    runAgent: 'Agent',
     runLog: 'Run log',
-    runNoAgent: 'Not set (first execution agent)',
     runRunning: 'Working on card #{{id}}.',
     runWorking: 'Running.',
     runFailed: 'The run could not be updated.',
@@ -115,7 +113,7 @@ export const editEn = {
       failed: 'Stopped: the run failed at card #{{id}}.',
       ended: 'Stopped: the session ended before card #{{id}} was done.',
       no_agent:
-        'No agent can run this epic: choose one, or give an agent the execution role and a tool.',
+        'No agent can run this epic: give its cards an agent, or give an agent the execution role and a tool.',
       nothing_left: 'Done: no card is left to run.',
       person: 'Stopped by you.',
     },
