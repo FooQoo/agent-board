@@ -87,7 +87,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       setupFiles: ['./test/setup.ts'],
-      // Measured only with `--coverage` (`pnpm test:coverage`); CI sends the lcov report to Codecov.
+      // Measured only with `--coverage` (`pnpm test:coverage`); the web CI job runs it and sends the lcov report to Codecov.
       coverage: {
         provider: 'v8',
         include: ['src/**/*.{ts,tsx}'],
