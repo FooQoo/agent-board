@@ -2,7 +2,7 @@
 
 [仕事のモデル](../../guide/work-model.md)は、エージェントが次に何をするか、いつ終わりか、いつ止まって尋ねるかを決める規則の集まりです。このページでは、それぞれの規則がコードのどこで守られ、どのテストが確かめているかを示します。あわせて、モデルが守らず、エージェントの協力に頼っている箇所も示します。規則を変えるときは、先にこのページで、一緒に動くコードとテストを確認してください。
 
-パスはすべてリポジトリのルートからの相対パスです。規則は、プロジェクトの書き込みロックの中で動く`FileStore`の操作で守られます。CLI、Webサーバー、ウォッチャーのどれも、同じ検査を通ります。利用者向けの言葉での規則は[Remote Agent Projectが保証すること](../../guide/work-model.md#remote-agent-projectが保証すること)を、周辺の仕組みは[タスクと状態](./tasks-and-states.md)、[履歴と判断依頼](./history-and-decisions.md)、[保存と復旧](./saving-and-recovery.md)、[エージェント連携](./agents.md)を参照してください。
+パスはすべてリポジトリのルートからの相対パスです。規則は、プロジェクトの書き込みロックの中で動く`FileStore`の操作で守られます。CLI、Webサーバー、ウォッチャーのどれも、同じ検査を通ります。利用者向けの言葉での規則は[Agent Boardが保証すること](../../guide/work-model.md#remote-agent-projectが保証すること)を、周辺の仕組みは[タスクと状態](./tasks-and-states.md)、[履歴と判断依頼](./history-and-decisions.md)、[保存と復旧](./saving-and-recovery.md)、[エージェント連携](./agents.md)を参照してください。
 
 ## 規則が守られる流れ
 
@@ -10,7 +10,7 @@
 
 タスクが待っているかどうかは保存されません。`src/file_store/qa/store.rs`の`QaIndex::is_waiting`が、タスクの参照する質問（回答のない質問、または読めないメッセージのファイル）から導きます。`src/file_store/ops/qa/mod.rs`の`task_waits`は、ロックの中で最新のファイルを読んで、これを呼びます。`awaitingAnswer`の印、Runningにできないこと、Doneにできないことは、すべてこの一つの導出から来ます。
 
-## Remote Agent Projectが保証すること
+## Agent Boardが保証すること
 
 各行は、ガイドの規則一つに当たります。「テスト」の列には、その規則を直接確かめるテストを挙げます。直接のテストがない規則は、そう書いています。
 

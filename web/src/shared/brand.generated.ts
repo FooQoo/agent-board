@@ -1,7 +1,7 @@
 // Generated from brand.toml by scripts/brand/generate.py. Do not edit.
 export const BRAND = {
-  name: 'Remote Agent Project',
-  shortName: 'RAP',
+  name: 'Agent Board',
+  shortName: 'Agent Board',
   command: 'agboard',
   id: 'agboard',
   envPrefix: 'AGBOARD_',

@@ -1,12 +1,12 @@
 {
   "name": "agboard",
   "version": "2.0.0",
-  "description": "The Remote Agent Project Skill and the Hook that shows the progress table.",
+  "description": "The Agent Board Skill and the Hook that shows the progress table.",
   "skills": "./skills/",
   "hooks": "./hooks/codex.json",
   "interface": {
-    "displayName": "Remote Agent Project",
-    "shortDescription": "Plan and track work on Remote Agent Project",
+    "displayName": "Agent Board",
+    "shortDescription": "Plan and track work on Agent Board",
     "developerName": "FooQoo",
     "category": "Productivity"
   }

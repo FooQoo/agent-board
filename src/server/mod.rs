@@ -98,7 +98,7 @@ pub(crate) struct AppState {
     pub docs_changed: broadcast::Sender<Option<ProjectId>>,
     /// When the server was last used; an automatic server stops after its idle time.
     pub activity: Arc<idle::Activity>,
-    /// Shared RAP SQLite store, scheduler, and post-commit event feed.
+    /// Shared Agent Board SQLite store, scheduler, and post-commit event feed.
     pub runtime: Arc<crate::runtime::RuntimeHost>,
     /// The run states of the cards the board runs, as the last sweep derived them.
     pub run_states: run_state_cache::RunStateCache,

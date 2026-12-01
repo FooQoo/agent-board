@@ -1,11 +1,11 @@
 ---
 name: orchestrate
-description: Ask the user to approve this chat as an orchestrator of the Remote Agent Project board, wait for the approval, and then manage the board from the chat. Use when the user wants this chat to run, stop, delete, reassign, send cards of the board, for example "orchestrate", "manage the board from here", "ボードを操作して". In Claude Code this is /orchestrate; in Codex it is $orchestrate.
+description: Ask the user to approve this chat as an orchestrator of the Agent Board board, wait for the approval, and then manage the board from the chat. Use when the user wants this chat to run, stop, delete, reassign, send cards of the board, for example "orchestrate", "manage the board from here", "ボードを操作して". In Claude Code this is /orchestrate; in Codex it is $orchestrate.
 compatibility: Requires the agboard CLI on PATH and a Claude Code or Codex chat the user opened themselves. A chat the board started cannot become an orchestrator.
 allowed-tools: Bash(agboard *)
 ---
 
-# Remote Agent Project orchestrator
+# Agent Board orchestrator
 
 Work the board from this chat after the user approves it. The approval is a decision only the user can make, on the board or on their phone. You cannot approve it, and nothing you type can.
 

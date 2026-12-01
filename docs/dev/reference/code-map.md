@@ -1,6 +1,6 @@
 # Code map
 
-Where things live in the repository. For how the parts work together, read [How Remote Agent Project works](../concepts/overview.md).
+Where things live in the repository. For how the parts work together, read [How Agent Board works](../concepts/overview.md).
 
 ## Where the code lives
 
@@ -16,7 +16,7 @@ Where things live in the repository. For how the parts work together, read [How 
 | `autostart` | Starting the shared server when a command needs it: the check, `autostart.lock`, the detached `serve --auto` child (`spawn`), and the `autostart.paused` marker. |
 | `progress` | Builds the progress table shared by `agboard progress` and the hook. |
 | `interact` | Human confirmation (terminal detection, y/N), the notify client, and opening a board page in the browser (`browser`: the board address, when no browser is opened, and the platform's opener). |
-| `setup` | Installs and updates the Remote Agent Project plugin and prepares agent access to the data area. |
+| `setup` | Installs and updates the Agent Board plugin and prepares agent access to the data area. |
 | `paths`<br>`lifecycle`<br>`clock`<br>`error` | Data area resolution, the `serve` lock, UTC time, and `CliError` (code, exit code, message, reason). |
 
 Dependencies point one way.
@@ -81,7 +81,7 @@ The main files and directories outside `src/` are:
 - `tests/`: Rust integration and CLI tests.
 - `e2e/`: Playwright tests and the screenshot and video scripts.
 - `docs/`: this documentation site.
-- `plugins/agboard/`: the Remote Agent Project plugin: the manifests, the thin entry of the `agboard` skill in `skills/agboard/`, the `remote` skill in `skills/remote/`, and the Hook of each agent in `hooks/`.
+- `plugins/agboard/`: the Agent Board plugin: the manifests, the thin entry of the `agboard` skill in `skills/agboard/`, the `remote` skill in `skills/remote/`, and the Hook of each agent in `hooks/`.
 - `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json`: the marketplace catalogs of Codex and Claude Code.
 
 ### Plugin setup and update

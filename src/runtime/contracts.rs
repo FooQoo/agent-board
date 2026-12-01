@@ -285,7 +285,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let db = root.path().join(crate::brand::DB_FILE);
         let store = RuntimeStore::open(&db).unwrap();
-        let work = create_task(&store, root.path(), "Ship RAP");
+        let work = create_task(&store, root.path(), "Ship Agent Board");
 
         let rev1 = store
             .record_plan_revision(work, "v1", b"# Plan v1")

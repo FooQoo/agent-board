@@ -120,9 +120,9 @@ pub enum Command {
     /// Stop the running server (the one started with serve, or serve -d)
     #[command(after_help = "Examples:\n  agboard stop\n  agboard stop --json")]
     Stop(StopArgs),
-    /// Create the data folder and install the Remote Agent Project plugin for Codex and Claude Code
+    /// Create the data folder and install the Agent Board plugin for Codex and Claude Code
     Setup(SetupArgs),
-    /// Update the installed Remote Agent Project plugin to this version
+    /// Update the installed Agent Board plugin to this version
     Update(UpdateArgs),
     /// Show the project's shared folder and where its files are
     Workspace(WorkspaceArgs),

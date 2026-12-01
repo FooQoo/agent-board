@@ -1,6 +1,6 @@
-# The Remote Agent Project plugin
+# The Agent Board plugin
 
-This folder is the Remote Agent Project plugin for Claude Code and Codex. It holds the `agboard` Skill, the `remote` Skill (the phone address and passcode, `/agboard:remote` in Claude Code), and the Hook. Install it with:
+This folder is the Agent Board plugin for Claude Code and Codex. It holds the `agboard` Skill, the `remote` Skill (the phone address and passcode, `/agboard:remote` in Claude Code), and the Hook. Install it with:
 
 ```sh
 agboard setup
@@ -8,7 +8,7 @@ agboard setup
 
 For browser operations, CLI examples, and shared-file editing, see the [usage guide](https://fooqoo.github.io/remote-agent-project/guide/), in particular [CLI reference](https://fooqoo.github.io/remote-agent-project/guide/reference/cli) and [Editing and image attachments](https://fooqoo.github.io/remote-agent-project/guide/watch/editing).
 
-Remote Agent Project hooks read the same read-only progress table as `agboard progress --json` after tools run and pass it to the agent as `additionalContext`. The `agboard` skill (its text is printed by `agboard skills`) describes how to choose work from that table, read only the needed plan and task files, record work, and verify acceptance conditions.
+Agent Board hooks read the same read-only progress table as `agboard progress --json` after tools run and pass it to the agent as `additionalContext`. The `agboard` skill (its text is printed by `agboard skills`) describes how to choose work from that table, read only the needed plan and task files, record work, and verify acceptance conditions.
 
 ## Resolve the project from the working folder
 
@@ -48,11 +48,11 @@ The plugin is installed for your user, so it works in every folder. In a folder 
 
 ## Trust hooks
 
-Codex runs a plugin's hook only after you trust it, and the trust is tied to the hook's content. `agboard setup` and `agboard update` trust the Remote Agent Project hooks for you when you agree on their confirmation screen; other hooks are not touched. If you installed by hand, review and trust the hooks with `/hooks` in Codex. In Claude Code, review them with `/hooks` after you start a new session. Check the project binding from the working folder with `agboard progress --json`.
+Codex runs a plugin's hook only after you trust it, and the trust is tied to the hook's content. `agboard setup` and `agboard update` trust the Agent Board hooks for you when you agree on their confirmation screen; other hooks are not touched. If you installed by hand, review and trust the hooks with `/hooks` in Codex. In Claude Code, review them with `/hooks` after you start a new session. Check the project binding from the working folder with `agboard progress --json`.
 
 ## Update the plugin
 
-After `brew upgrade fooqoo/tap/agboard`, the plugin updates itself: when a session starts, the Hook compares the plugin's files with the ones this `agboard` ships, and when they differ it reinstalls the plugin from the tag of the `agboard` version in the background. The new plugin applies from the next session. For Codex it also trusts the Remote Agent Project hooks, but only when the installed hook definition is byte-identical to the one `agboard` ships (your consent in `agboard setup` covers Remote Agent Project's own hook); a different definition is never trusted, and then you run `agboard update` yourself (or `agboard update --yes`, which answers the question in advance). `agboard update` also reinstalls and repairs the plugin in either agent. Set `AGBOARD_NO_PLUGIN_AUTO_UPDATE=1` to turn the automatic update off.
+After `brew upgrade fooqoo/tap/agboard`, the plugin updates itself: when a session starts, the Hook compares the plugin's files with the ones this `agboard` ships, and when they differ it reinstalls the plugin from the tag of the `agboard` version in the background. The new plugin applies from the next session. For Codex it also trusts the Agent Board hooks, but only when the installed hook definition is byte-identical to the one `agboard` ships (your consent in `agboard setup` covers Agent Board's own hook); a different definition is never trusted, and then you run `agboard update` yourself (or `agboard update --yes`, which answers the question in advance). `agboard update` also reinstalls and repairs the plugin in either agent. Set `AGBOARD_NO_PLUGIN_AUTO_UPDATE=1` to turn the automatic update off.
 
 ## Rules for agents on the shared files
 

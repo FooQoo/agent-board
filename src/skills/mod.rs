@@ -1,4 +1,4 @@
-//! `agboard skills`: the text of the Remote Agent Project Skill, served by the binary.
+//! `agboard skills`: the text of the Agent Board Skill, served by the binary.
 //!
 //! The authoritative text is embedded at build time: `main.md` is the
 //! Skill body, and `topics/` holds the references and templates it points to
@@ -74,7 +74,7 @@ mod tests {
 
     #[test]
     fn the_main_text_has_no_frontmatter_and_names_no_file_the_plugin_lacks() {
-        assert!(MAIN_SKILL.starts_with("# Remote Agent Project\n"));
+        assert!(MAIN_SKILL.starts_with("# Agent Board\n"));
         for stale in ["references/", "SKILL.md"] {
             assert!(!MAIN_SKILL.contains(stale), "the text mentions {stale}");
         }

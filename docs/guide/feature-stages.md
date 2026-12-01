@@ -4,7 +4,7 @@ title: Feature stages
 
 # Feature stages
 
-Every feature in Remote Agent Project is in one of two stages: general availability (GA) or public preview. This page explains what each stage means, lists the features in each, and states the limits you should know before you rely on a preview feature. The product mixes both stages, so not every feature is GA.
+Every feature in Agent Board is in one of two stages: general availability (GA) or public preview. This page explains what each stage means, lists the features in each, and states the limits you should know before you rely on a preview feature. The product mixes both stages, so not every feature is GA.
 
 ## What the stages mean
 

@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="web/public/logo.png" alt="Remote Agent Project logo" width="120">
+<img src="web/public/logo.png" alt="Agent Board logo" width="120">
 
-# Remote Agent Project
+# Agent Board
 
 [![CI](https://github.com/FooQoo/remote-agent-project/actions/workflows/ci.yml/badge.svg)](https://github.com/FooQoo/remote-agent-project/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/FooQoo/remote-agent-project/graph/badge.svg)](https://codecov.io/gh/FooQoo/remote-agent-project)
 
 **Big work moves on without you driving it.**
 
-Remote Agent Project lets you hand off substantial work to Codex or Claude Code, from plan to verification, when you’re building a product on your own. The plan and its progress sit on the Kanban board, and the questions that need your decision arrive in Messages. With these two, the project moves without you watching over it.
+Agent Board lets you hand off substantial work to Codex or Claude Code, from plan to verification, when you’re building a product on your own. The plan and its progress sit on the Kanban board, and the questions that need your decision arrive in Messages. With these two, the project moves without you watching over it.
 
-Remote Agent Project (RAP, the command `agboard`) was called Agent Project before version 3.0.0.
+Agent Board (Agent Board, the command `agboard`) was called Agent Project before version 3.0.0.
 
 ```sh
 brew install fooqoo/tap/agboard
@@ -26,11 +26,11 @@ brew install fooqoo/tap/agboard
 
 </div>
 
-## What is Remote Agent Project?
+## What is Agent Board?
 
 An AI agent can take on big work, but a long job still needs someone to drive it. The agent wanders, stops, or calls the work done too early, and you end up writing the plan, catching the question buried in the log, explaining the work again in the next session, and checking at the end that it is really done.
 
-Remote Agent Project gives the agent the project management it lacks, so the work moves on without you driving it. It sits alongside your agent, such as Claude Code or Codex, and does not run it. It keeps four things that agent and person both read and write:
+Agent Board gives the agent the project management it lacks, so the work moves on without you driving it. It sits alongside your agent, such as Claude Code or Codex, and does not run it. It keeps four things that agent and person both read and write:
 
 - **A plan in order.** The goal is broken into epics and tasks, and the progress table tells the agent what can move next.
 - **A definition of done.** Each task has acceptance conditions, set before the work starts.
@@ -59,7 +59,7 @@ You take part in two ways. When the agent stops to ask, you answer wherever is e
 
 ## The Kanban board and Messages
 
-Remote Agent Project has two main screens: the Kanban board and Messages. Watch the work on the Kanban board and answer the agent in Messages. With these two, the project moves on.
+Agent Board has two main screens: the Kanban board and Messages. Watch the work on the Kanban board and answer the agent in Messages. With these two, the project moves on.
 
 - **The Kanban board.** The plan and the work sit in the Backlog, Todo, Doing, and Done lanes. You see at a glance how far it has come and which task is stuck, and you can step in on a card without stopping the agent. [Using the Kanban board](https://fooqoo.github.io/remote-agent-project/guide/watch/board)
 - **Messages.** The agent's questions and your requests gather in one place. Pick an option to answer, and the agent takes your answer and carries on. [Decisions](https://fooqoo.github.io/remote-agent-project/guide/delegate/decisions)
@@ -82,7 +82,7 @@ See the [usage guide](https://fooqoo.github.io/remote-agent-project/guide/) for 
 
 ## Install
 
-Remote Agent Project runs on macOS 15 or later, on Apple Silicon and Intel. Install it with [Homebrew](https://brew.sh). You do not need Rust or Node.js, and you do not build anything.
+Agent Board runs on macOS 15 or later, on Apple Silicon and Intel. Install it with [Homebrew](https://brew.sh). You do not need Rust or Node.js, and you do not build anything.
 
 ```sh
 brew install fooqoo/tap/agboard
@@ -101,7 +101,7 @@ cd my-project
 agboard project create "My project"
 ```
 
-`setup` creates the data folder and asks which agents you use (Codex, Claude Code, or both). It shows the plan, and after you answer `y` it installs the Remote Agent Project plugin (the Skill and the Hook) with each agent's own plugin command, lets the agents use the shared folder, and, for Codex, trusts the plugin's hooks. It works in any folder and needs no project. `project create` binds the current folder to a project; for an existing project, run `agboard project bind "My project"`. See [Working with agents](https://fooqoo.github.io/remote-agent-project/guide/delegate/agents#set-up-your-agents).
+`setup` creates the data folder and asks which agents you use (Codex, Claude Code, or both). It shows the plan, and after you answer `y` it installs the Agent Board plugin (the Skill and the Hook) with each agent's own plugin command, lets the agents use the shared folder, and, for Codex, trusts the plugin's hooks. It works in any folder and needs no project. `project create` binds the current folder to a project; for an existing project, run `agboard project bind "My project"`. See [Working with agents](https://fooqoo.github.io/remote-agent-project/guide/delegate/agents#set-up-your-agents).
 
 ## Start
 
@@ -115,7 +115,7 @@ To check progress and answer questions from your phone, open **Settings** → **
 
 ## Update
 
-Update the command. The Remote Agent Project plugin follows it:
+Update the command. The Agent Board plugin follows it:
 
 ```sh
 brew upgrade fooqoo/tap/agboard
@@ -125,11 +125,11 @@ The plugin updates itself: when a new agent session starts and the plugin differ
 
 ## Feature stages
 
-Remote Agent Project mixes generally available (GA) features and features in public preview. Docs, and questions and requests are in public preview and may change. GA is not a promise that nothing changes or that nothing is broken. See [Feature stages](https://fooqoo.github.io/remote-agent-project/guide/feature-stages).
+Agent Board mixes generally available (GA) features and features in public preview. Docs, and questions and requests are in public preview and may change. GA is not a promise that nothing changes or that nothing is broken. See [Feature stages](https://fooqoo.github.io/remote-agent-project/guide/feature-stages).
 
 ## License
 
-Remote Agent Project is licensed under the [MIT License](LICENSE).
+Agent Board is licensed under the [MIT License](LICENSE).
 Bundled third-party components retain their respective licenses;
 see [Third-party notices](THIRD_PARTY_NOTICES.txt).
 
@@ -138,5 +138,5 @@ see [Third-party notices](THIRD_PARTY_NOTICES.txt).
 - [Usage guide](https://fooqoo.github.io/remote-agent-project/guide/) — browser operations, CLI examples, agent workflow, shared files, and backups.
 - [Remote access](https://fooqoo.github.io/remote-agent-project/guide/watch/remote-access) — connect a phone with ngrok or Tailscale and a passcode, what the monitor shows, and how to check it.
 - [Releases](https://github.com/FooQoo/remote-agent-project/releases) — what each published version changes.
-- [The Remote Agent Project plugin](plugins/agboard/README.md) — what `setup` installs for Claude Code and Codex, and how the hooks work.
+- [The Agent Board plugin](plugins/agboard/README.md) — what `setup` installs for Claude Code and Codex, and how the hooks work.
 - [Contributing](CONTRIBUTING.md) — development and verification.

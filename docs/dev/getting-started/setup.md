@@ -1,6 +1,6 @@
 # Set up and run
 
-Prepare your machine, build Remote Agent Project (users install it with Homebrew; building from source is for development), run it against a temporary board, and install your build so that agents use it. Run every command from the repository root.
+Prepare your machine, build Agent Board (users install it with Homebrew; building from source is for development), run it against a temporary board, and install your build so that agents use it. Run every command from the repository root.
 
 ## Before you start
 
@@ -127,7 +127,7 @@ A folder's `story-coverage.json` lists its source exports, the Stories that show
 
 ## Build release
 
-Users install Remote Agent Project with Homebrew (see [Install and start](../../guide/getting-started.md)). This section is for the people who build and publish a release. The workflow is `.github/workflows/release.yml` and the scripts are in `scripts/release/`.
+Users install Agent Board with Homebrew (see [Install and start](../../guide/getting-started.md)). This section is for the people who build and publish a release. The workflow is `.github/workflows/release.yml` and the scripts are in `scripts/release/`.
 
 ### Archive and checks
 

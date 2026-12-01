@@ -64,7 +64,7 @@ Write the notes of every release in the same shape, so that the documentation si
 
 ## Documentation style
 
-Write for people using or developing Remote Agent Project. Apply these rules to the README and the documentation site, and follow [Documentation and images](docs/dev/docs-and-images.md) for preview and verification commands.
+Write for people using or developing Agent Board. Apply these rules to the README and the documentation site, and follow [Documentation and images](docs/dev/docs-and-images.md) for preview and verification commands.
 
 - Use plain, natural language. Japanese pages should read as Japanese documentation, rather than literal translations. Preserve the meaning and exact command names, paths, API fields, and other technical identifiers. Keep headings, navigation labels, and terminology consistent across pages.
 - Split long prose into paragraphs at changes of topic. Use lists for steps, inventories, or parallel items. Avoid dense paragraphs that combine an operation, its constraints, and implementation details without a clear break.

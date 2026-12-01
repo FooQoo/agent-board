@@ -8,7 +8,7 @@ title: エージェントとの連携
 
 ## エージェントを設定する {#set-up-your-agents}
 
-コンピューターごとに一度、`agboard setup`を実行します。Claude Code、Codex、または両方に、**Remote Agent Projectプラグイン**を導入します。プラグインには、**Skill**（エージェントに作業の進め方を伝える`agboard`）と、**Hook**（エージェントに進行表を渡す仕組み）が入っています。
+コンピューターごとに一度、`agboard setup`を実行します。Claude Code、Codex、または両方に、**Agent Boardプラグイン**を導入します。プラグインには、**Skill**（エージェントに作業の進め方を伝える`agboard`）と、**Hook**（エージェントに進行表を渡す仕組み）が入っています。
 
 ```sh
 agboard setup
@@ -18,7 +18,7 @@ agboard setup
 
 1. **エージェント。** `PATH`上の`codex`と`claude`を探します。見つからないエージェントは、理由とともに表示します。両方が見つかったときは、矢印キーで**Codex**、**Claude Code**、**Both**（両方）のいずれかを選び、Enterを押します。一方だけ見つかったときは、そのエージェントを使います。
 2. **計画。** エージェントごとに、プラグインの導入や更新の内容、変更する設定ファイル、CodexのHookを信頼済みにするかどうか、自分で行う必要がある手順を表示します。
-3. **確認。** 「**Apply these changes?**」と尋ねます。計画にCodexが含まれるときは、Remote Agent ProjectのHookをCodexで信頼済みにすることも質問に書かれます。`y`を押すと実行します。それ以外の回答、Esc、Ctrl+Cでは何も変わりません。
+3. **確認。** 「**Apply these changes?**」と尋ねます。計画にCodexが含まれるときは、Agent BoardのHookをCodexで信頼済みにすることも質問に書かれます。`y`を押すと実行します。それ以外の回答、Esc、Ctrl+Cでは何も変わりません。
 
 4. **リモートアクセス（任意）。** プラグインを導入したあとに、スマホ用のリモート接続を今設定するかどうかを尋ねます。既定は「いいえ」です。「はい」と答えると、保存済みの内容を見せたうえで、ngrokとTailscaleのどちらでつなぐかを尋ねます。ngrokを選ぶと固定ドメインとngrokのトークン（入力は表示されません）を尋ね、Tailscaleを選ぶとTailscaleの準備ができているかを確かめ、足りないときは次の手順を示します。各質問は飛ばせます。これは[`agboard setup remote`](../reference/cli#save-the-remote-access-settings)と同じ手順で、あとから単独で実行することもできます。
 
@@ -29,10 +29,10 @@ agboard setup
 ### setupが変更するもの
 
 - **データフォルダ。** データフォルダと、その中の`shared`フォルダを作成します（[データとバックアップ](../operations/data)を参照）。
-- **プラグイン。** エージェント自身のプラグインコマンドで導入します。マーケットプレイスは、`agboard`のバージョンのタグを指定したRemote Agent Projectのリポジトリなので、プラグインは常にコマンドと同じバージョンになります。Codexでは`codex plugin marketplace add https://github.com/FooQoo/remote-agent-project.git --ref vX.Y.Z`と`codex plugin add agboard@agboard`を、Claude Codeでは`claude plugin marketplace add https://github.com/FooQoo/remote-agent-project.git#vX.Y.Z`と`claude plugin install agboard@agboard`を実行します。同じバージョンのプラグインが導入済みなら、何も導入しません。
+- **プラグイン。** エージェント自身のプラグインコマンドで導入します。マーケットプレイスは、`agboard`のバージョンのタグを指定したAgent Boardのリポジトリなので、プラグインは常にコマンドと同じバージョンになります。Codexでは`codex plugin marketplace add https://github.com/FooQoo/remote-agent-project.git --ref vX.Y.Z`と`codex plugin add agboard@agboard`を、Claude Codeでは`claude plugin marketplace add https://github.com/FooQoo/remote-agent-project.git#vX.Y.Z`と`claude plugin install agboard@agboard`を実行します。同じバージョンのプラグインが導入済みなら、何も導入しません。
 - **共有フォルダへのアクセス。** Claude Codeでは、`~/.claude/settings.json`の`permissions.additionalDirectories`にデータフォルダを追加します。Codexでは、`~/.codex/config.toml`の`sandbox_workspace_write.writable_roots`に追加します。これが効くのは`sandbox_mode = "workspace-write"`のときだけです。ほかのモードや権限プロファイルを使っているときは、ファイルをそのままにして、自分で行う手順を表示します。サンドボックスのモードを変えることはありません。`danger-full-access`では何も必要ないので、何も書き込みません。
 - **Codexでのrapコマンド。** Codexが毎回確認せずに`agboard`を実行できるよう、`~/.codex/rules/agboard.rules`に`prefix_rule(pattern=["board"], decision="allow")`を書き込みます。すでにあるファイルはそのまま残します。`danger-full-access`では書き込みません。
-- **CodexのHookの信頼。** Codexは、信頼済みのプラグインのHookだけを実行します。あなたが同意すると、setupはCodex自身の仕組みでRemote Agent ProjectのHookを信頼済みにします。ほかのHookには触れません。
+- **CodexのHookの信頼。** Codexは、信頼済みのプラグインのHookだけを実行します。あなたが同意すると、setupはCodex自身の仕組みでAgent BoardのHookを信頼済みにします。ほかのHookには触れません。
 
 `CLAUDE_CONFIG_DIR`と`CODEX_HOME`を設定すると、Claude CodeとCodexのパスが変わります。設定ファイルを変更する前に、元のファイルの隣に`<name>.agboard-backup…`という名前でコピーを作ります。ほかの設定やコメントは残します。読めない設定ファイルがあるときは何も書き込まず、そのファイルを示します。
 
@@ -40,11 +40,11 @@ agboard setup
 
 ### Hookを信頼する
 
-ファイルを書き込んでも、エージェントがそれを読み込んだとは限りません。setupのあと、Claude Codeは新しいセッションを始め、Codexは再起動してください。Claude Codeでは`/hooks`でHookを確認します。Codexでは、同意していればsetupがRemote Agent ProjectのHookを信頼済みにしています。`/hooks`で確認できます。
+ファイルを書き込んでも、エージェントがそれを読み込んだとは限りません。setupのあと、Claude Codeは新しいセッションを始め、Codexは再起動してください。Claude Codeでは`/hooks`でHookを確認します。Codexでは、同意していればsetupがAgent BoardのHookを信頼済みにしています。`/hooks`で確認できます。
 
 ### プラグインを更新する {#update-the-plugin}
 
-`brew upgrade fooqoo/tap/agboard`のあと、プラグインは自分で更新されます。新しいエージェントのセッションが始まると、Hookが、エージェントが実行しているプラグインと、`agboard`が同梱するプラグインを比べます。違うときは、`agboard`のバージョンのタグからプラグインをバックグラウンドで入れ直し、エージェントがそのことを知らせます。新しいプラグインは、次のセッションから有効になります。何も尋ねません。Codexでは、更新がRemote Agent Projectのhookも信頼済みにしますが、導入した定義が`agboard`の同梱するものと完全に同じときだけです。`agboard setup`での同意は、Remote Agent Project自身のhookを信頼することを含みます。変わった定義や未知の定義は信頼しません。これは`agboard update`と同じ入れ直しなので、自分で実行することもでき、次の場合には必要です。
+`brew upgrade fooqoo/tap/agboard`のあと、プラグインは自分で更新されます。新しいエージェントのセッションが始まると、Hookが、エージェントが実行しているプラグインと、`agboard`が同梱するプラグインを比べます。違うときは、`agboard`のバージョンのタグからプラグインをバックグラウンドで入れ直し、エージェントがそのことを知らせます。新しいプラグインは、次のセッションから有効になります。何も尋ねません。Codexでは、更新がAgent Boardのhookも信頼済みにしますが、導入した定義が`agboard`の同梱するものと完全に同じときだけです。`agboard setup`での同意は、Agent Board自身のhookを信頼することを含みます。変わった定義や未知の定義は信頼しません。これは`agboard update`と同じ入れ直しなので、自分で実行することもでき、次の場合には必要です。
 
 - **Codexで、hookの定義が`agboard`の同梱するものと違うとき。** Codexはプラグインのhookを、信頼したものだけ実行します。信頼はhookの定義に結び付きます。定義が変わることはまれで、自動更新が信頼するのは`agboard`が同梱する定義だけです。導入された定義が違うと何も信頼せず、エージェントが知らせるので、一度`agboard update`を実行してください（`setup`と同じ質問をします）。
 - **自動更新が終わらなかったとき。** エージェントが、完了しなかったこと（たとえばGitHubに届かない）を知らせます。更新は6時間やり直しません。いま試すには`agboard update`を実行します。
@@ -173,7 +173,7 @@ AIは編集できるAI担当タスクを読んだあと、タイトルが分か�
 
 エージェントのチャットでの返信は、あなたが話しかけている言語で書かれます。カンバンの設定画面で英語以外の言語を選んでいると、進捗表にもその言語が手がかりとして載り、英語のツール出力が長く続いたあとも、エージェントはあなたの言語で返答し続けます。会話であなたが使う言語が常に優先されます。長く人が付かない実行のように会話に人がいないときは、カンバンだけで尋ねます。
 
-決めて作業を続けたときは、`--no-wait`だけで[通知](./decisions#通知)を出します。質問を登録してすぐに戻るよう明示された場合にだけ、`--no-wait --kind decision`を使います。Remote Agent Projectのサーバーに接続できないときは問題を報告し、カンバンで質問できるようになるまで待ちます。
+決めて作業を続けたときは、`--no-wait`だけで[通知](./decisions#通知)を出します。質問を登録してすぐに戻るよう明示された場合にだけ、`--no-wait --kind decision`を使います。Agent Boardのサーバーに接続できないときは問題を報告し、カンバンで質問できるようになるまで待ちます。
 
 ### スリープモード {#sleep-mode}
 

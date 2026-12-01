@@ -37,7 +37,7 @@ fn add_exclude(exclude: &Path) -> io::Result<()> {
         .append(true)
         .create(true)
         .open(exclude)?;
-    // Linked worktrees share this file, including worktrees from other RAP projects.
+    // Linked worktrees share this file, including worktrees from other Agent Board projects.
     file.lock()?;
     let mut contents = Vec::new();
     file.read_to_end(&mut contents)?;

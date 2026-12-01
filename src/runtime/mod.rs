@@ -1,4 +1,4 @@
-//! Durable work and execution state for Remote Agent Project.
+//! Durable work and execution state for Agent Board.
 
 pub mod acp_agent;
 mod board_process;
@@ -93,30 +93,30 @@ pub enum RuntimeError {
     Database(#[from] rusqlite::Error),
     #[error(transparent)]
     Io(#[from] std::io::Error),
-    #[error("the file is not a RAP database")]
+    #[error("the file is not a Agent Board database")]
     ForeignDatabase,
-    #[error("RAP database schema version {0} is newer than this binary")]
+    #[error("Agent Board database schema version {0} is newer than this binary")]
     NewerSchema(i64),
     #[error("{0}")]
     InvalidInput(&'static str),
-    #[error("{0} conflicts with current RAP state")]
+    #[error("{0} conflicts with current Agent Board state")]
     Conflict(&'static str),
-    #[error("RAP document {0} is missing, unreadable, or has changed")]
+    #[error("Agent Board document {0} is missing, unreadable, or has changed")]
     DocumentIntegrity(String),
-    #[error("RAP completion is blocked: {0:?}")]
+    #[error("Agent Board completion is blocked: {0:?}")]
     CompletionBlocked(Vec<CompletionBlocker>),
-    #[error("RAP {0} was not found")]
+    #[error("Agent Board {0} was not found")]
     NotFound(&'static str),
 }
 
-/// A handle to one database shared by all RAP projects on this host.
+/// A handle to one database shared by all Agent Board projects on this host.
 #[derive(Clone, Debug)]
 pub struct RuntimeStore {
     database: PathBuf,
 }
 
 impl RuntimeStore {
-    /// Opens and migrates a RAP database at the supplied file path.
+    /// Opens and migrates a Agent Board database at the supplied file path.
     ///
     /// The caller must supply a trusted, user-private data directory. This path is
     /// local runtime configuration, never a path taken from a remote request.

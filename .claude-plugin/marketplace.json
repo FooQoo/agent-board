@@ -7,7 +7,7 @@
     {
       "name": "agboard",
       "source": "./plugins/agboard",
-      "description": "The Remote Agent Project Skill and the Hook that shows the progress table.",
+      "description": "The Agent Board Skill and the Hook that shows the progress table.",
       "version": "2.0.0"
     }
   ]

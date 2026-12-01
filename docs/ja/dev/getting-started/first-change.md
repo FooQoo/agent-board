@@ -64,7 +64,7 @@ cargo test --test acceptance_cli
 3. `cargo test --test acceptance_cli`を実行し、続けて全体を実行します。
 4. 規則を説明しているページを更新します。この規則は[履歴と判断依頼](../concepts/history-and-decisions.md#完了条件と自動done)にあり、日本語訳は`docs/ja/dev/`にあります。
 
-この変更を実際に行う必要はありません。ここでは、変更箇所をたどる順序を把握してください。**コマンド → `file_store`の共通の規則 → エラーコード → テスト → ドキュメント。** Remote Agent Projectのほとんどの変更は、この順に進みます。
+この変更を実際に行う必要はありません。ここでは、変更箇所をたどる順序を把握してください。**コマンド → `file_store`の共通の規則 → エラーコード → テスト → ドキュメント。** Agent Boardのほとんどの変更は、この順に進みます。
 
 ## 次に読む
 

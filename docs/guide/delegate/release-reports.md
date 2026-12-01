@@ -19,7 +19,7 @@ The generated block lists the cards planned for the version, those verified, tho
 
 ### What counts as published
 
-A card Done is not a card published. Remote Agent Project counts a card as published for a version only when one of its results has a line `Published: VERSION` in its summary and a link to what was published, such as a release page or a package:
+A card Done is not a card published. Agent Board counts a card as published for a version only when one of its results has a line `Published: VERSION` in its summary and a link to what was published, such as a release page or a package:
 
 ```sh
 agboard --project "My project" result add 12 --actor ai --final --title "Released in v1.0.0" \

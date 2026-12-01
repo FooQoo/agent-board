@@ -27,7 +27,7 @@ title: CLIリファレンス
 | スマホ用のアドレスと合言葉を確認する、リモートアクセスの設定を見る | `show remote` |
 | リモートアクセスの設定（ngrokかTailscale、ドメイン、トークン）を保存する | `setup remote` |
 | サーバーとHookを動かす | `serve`、`stop`、`hook` |
-| Remote Agent Projectプラグインを導入・更新する | `setup`、`update` |
+| Agent Boardプラグインを導入・更新する | `setup`、`update` |
 | エピックの未完了のカードを別のエージェントに渡す（人だけ） | `epic assign` |
 | 削除する（人だけ） | `rm`、`project rm`、`epic rm`、`init` |
 
@@ -341,7 +341,7 @@ agboard project bind "My project" --folder ./docs
 サーバーを自分で起動することは、ほとんどありません。回答を待つ質問、`open`、エージェントのHookが、動いていなければ裏で起動します。起動したコマンドは、標準エラーに1行出します。
 
 ```text
-Started the Remote Agent Project server at http://127.0.0.1:7420/ in the background. It stops by itself after 30 minutes without use.
+Started the Agent Board server at http://127.0.0.1:7420/ in the background. It stops by itself after 30 minutes without use.
 ```
 
 こうして起動したサーバーは、ブラウザーでカンバンを開いている間、エージェントが待っている間、スマホが接続している間は動き続けます。どれもない状態が30分続くと止まります。`AGBOARD_IDLE_TIMEOUT`（60〜86,400秒）で変えられます。ポート7420が使われていれば、空いているポートを使い、そのことを表示します。`AGBOARD_AUTOSTART=0`で自動の起動を止められます。このとき、サーバーが要るコマンドは、サーバーがないときと同じく`board_unavailable`で失敗します。`add`・`mv`・`ls`などのほかのコマンドは、サーバーを起動しません。
@@ -374,7 +374,7 @@ macOSでは`open`、Linuxでは`xdg-open`を使います。ほかのプログラ
 
 動かし続けたいとき、ポートを選びたいとき、起動と同時にスマホを接続したいときは、自分で起動します。
 
-`agboard serve`は、`127.0.0.1`でRemote Agent Projectのサーバーを起動します。`--port`でポートを選べます（既定は7420）。サーバーの起動と同時にngrokでスマホを接続するには、`--monitor ngrok`を付けます。
+`agboard serve`は、`127.0.0.1`でAgent Boardのサーバーを起動します。`--port`でポートを選べます（既定は7420）。サーバーの起動と同時にngrokでスマホを接続するには、`--monitor ngrok`を付けます。
 
 | オプション | 意味 |
 | --- | --- |
@@ -474,7 +474,7 @@ Tailscaleを保存するとき（選んだときや`--provider tailscale`のと�
 
 ## setupとupdate {#setup-and-update}
 
-`setup`は、データフォルダを作成し、Codex、Claude Code、または両方にRemote Agent Projectプラグイン（SkillとHook）を導入します。`update`は、導入済みのプラグインをコマンドと同じバージョンにそろえます。尋ねる内容と変更するものは、[エージェントとの連携](../delegate/agents#set-up-your-agents)にあります。
+`setup`は、データフォルダを作成し、Codex、Claude Code、または両方にAgent Boardプラグイン（SkillとHook）を導入します。`update`は、導入済みのプラグインをコマンドと同じバージョンにそろえます。尋ねる内容と変更するものは、[エージェントとの連携](../delegate/agents#set-up-your-agents)にあります。
 
 ```sh
 agboard setup
@@ -486,7 +486,7 @@ agboard update --yes
 
 | コマンド | 動作 | 終了コード |
 | --- | --- | --- |
-| `agboard setup` | データフォルダを作成し、設定するエージェントを尋ね、計画を表示します。`y`と答えると、プラグインを導入し、エージェントが共有フォルダを使えるようにし、CodexでRemote Agent ProjectのHookを信頼済みにします。プロジェクトは不要です。 | `0`は成功、変更なし、取り消し。`1`はエージェントの設定に失敗した、または設定できるエージェントがなかった。`2`はコマンドラインが不正、またはターミナルがないのに必要なオプションがない。 |
+| `agboard setup` | データフォルダを作成し、設定するエージェントを尋ね、計画を表示します。`y`と答えると、プラグインを導入し、エージェントが共有フォルダを使えるようにし、CodexでAgent BoardのHookを信頼済みにします。プロジェクトは不要です。 | `0`は成功、変更なし、取り消し。`1`はエージェントの設定に失敗した、または設定できるエージェントがなかった。`2`はコマンドラインが不正、またはターミナルがないのに必要なオプションがない。 |
 | `agboard setup remote` | リモートアクセスの設定（ngrokのドメイン、オンかどうか、トークン）を保存します。プロジェクトは不要です。[リモートアクセスの設定を保存する](#save-the-remote-access-settings)を参照してください。 | `0`は成功。`1`はキーチェーンまたは設定ファイルを使えない。`2`はコマンドラインが不正、ドメインが不正、またはターミナルがないのにオプションがない。 |
 | `agboard update` | プラグインが導入されたすべてのエージェントで、プラグインをこのバージョンにそろえ、新しいCodexのHookを信頼済みにします。先に計画を表示して確認します。更新後に必要なのは、自動更新ではできないとき（Codexのhookの信頼）か、プラグインを直したいときだけです。[プラグインを更新する](../delegate/agents#update-the-plugin)を参照してください。 | `0`は成功、更新なし、取り消し。`1`はエージェントの更新に失敗した。`2`はコマンドラインが不正、またはターミナルがないのに必要なオプションがない。 |
 

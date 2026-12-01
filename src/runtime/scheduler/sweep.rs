@@ -60,7 +60,7 @@ fn available_providers(shared: &std::path::Path) -> Vec<Provider> {
     providers
 }
 
-/// Runs the background RAP scheduler loop inside `agboard serve`, reconciling in-flight
+/// Runs the background Agent Board scheduler loop inside `agboard serve`, reconciling in-flight
 /// attempts and dispatching the work items a person started as separate CLI sessions.
 pub fn spawn_runtime_worker(
     runtime: Arc<RuntimeHost>,

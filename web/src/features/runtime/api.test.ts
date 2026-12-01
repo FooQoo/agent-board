@@ -20,7 +20,7 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-describe('RAP web API client', () => {
+describe('Agent Board web API client', () => {
   it('calls summary, work, approval, interrupt, Q&A, results, and sleep routes', async () => {
     const calls: Array<{ url: string; method: string }> = [];
     const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

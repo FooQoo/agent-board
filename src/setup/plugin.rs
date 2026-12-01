@@ -1,4 +1,4 @@
-//! Installing and updating the Remote Agent Project plugin with the agents' own
+//! Installing and updating the Agent Board plugin with the agents' own
 //! commands. The repository is the marketplace of both agents; it is added
 //! at the tag of this agboard's version, so the plugin matches the binary.
 //! A marketplace added at another tag is removed and added again, which is how
@@ -27,7 +27,7 @@ pub struct Source {
 }
 
 impl Source {
-    /// The release tag of `version` in the Remote Agent Project repository, unless
+    /// The release tag of `version` in the Agent Board repository, unless
     /// `override_location` names another marketplace.
     pub fn for_version(version: &str, override_location: Option<String>) -> Source {
         match override_location {

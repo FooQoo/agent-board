@@ -233,7 +233,7 @@ The dialog has a language switch and one row for the color theme. On a narrow wi
 
 ### Sleep schedule {#mode}
 
-In settings, turn on **Sleep on a schedule** and set **From** and **Until**. Changes save automatically. The window repeats daily in the local time of the computer running Remote Agent Project. Set a window such as 23:00 to 08:00 to sleep overnight. You can change the schedule from a PC or a phone.
+In settings, turn on **Sleep on a schedule** and set **From** and **Until**. Changes save automatically. The window repeats daily in the local time of the computer running Agent Board. Set a window such as 23:00 to 08:00 to sleep overnight. You can change the schedule from a PC or a phone.
 
 The PC and phone headers always show **Sleep** with a moon icon: dimmed and not clickable while the project is awake, and in normal color during sleep. The indicator updates when the window starts and ends, even while the board is open. It also shows the number of held questions if there are any. Those questions arrive together when sleep ends. On the phone the indicator is shorter: the moon icon and the number of held questions, without the words. See [Sleep mode](../delegate/agents#sleep-mode). The schedule is saved per project on this computer.
 

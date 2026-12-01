@@ -1,7 +1,7 @@
 {
   "name": "agboard",
   "interface": {
-    "displayName": "Remote Agent Project"
+    "displayName": "Agent Board"
   },
   "plugins": [
     {

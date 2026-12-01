@@ -454,7 +454,7 @@ export function cliOnTerminal(
 }
 
 /**
- * Put `project` back to the version-two Remote Agent Project fixture. The project keeps its ID; its tasks and epics are
+ * Put `project` back to the version-two Agent Board fixture. The project keeps its ID; its tasks and epics are
  * replaced by the fixture's cards.
  */
 export function resetBoard(project: string, home: string = mainHome()): void {

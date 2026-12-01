@@ -30,7 +30,7 @@ pub struct LegacyMapping {
 
 impl RuntimeStore {
     /// Migrates projects, epics, tasks, history, Q&A, results, and attachments from a legacy
-    /// `FileStore` into RAP SQLite. Refuses while any legacy session is active.
+    /// `FileStore` into Agent Board SQLite. Refuses while any legacy session is active.
     pub fn migrate_from_file_store(
         &self,
         shared_dir: &Path,

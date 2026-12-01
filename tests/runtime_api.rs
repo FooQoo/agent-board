@@ -62,7 +62,7 @@ fn runtime_http_routes_handle_work_authorization_interrupts_summary_and_sleep() 
         serde_json::from_str(&text).unwrap()
     };
 
-    // 1. Create a RAP work item via mobile/web API.
+    // 1. Create a Agent Board work item via mobile/web API.
     let created = post_json(
         "/api/runtime/projects/demo/work",
         json!({

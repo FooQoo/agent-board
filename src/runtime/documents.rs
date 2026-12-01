@@ -224,7 +224,7 @@ fn require_directory(path: &Path) -> io::Result<()> {
     }
     Err(io::Error::new(
         io::ErrorKind::InvalidData,
-        "RAP document directory must be a physical directory",
+        "Agent Board document directory must be a physical directory",
     ))
 }
 
@@ -232,7 +232,7 @@ fn open_object(path: &Path) -> io::Result<File> {
     if !fs::symlink_metadata(path)?.is_file() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "RAP document must be a regular file",
+            "Agent Board document must be a regular file",
         ));
     }
     let mut options = OpenOptions::new();
@@ -246,7 +246,7 @@ fn open_object(path: &Path) -> io::Result<File> {
     if !file.metadata()?.is_file() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "RAP document must be a regular file",
+            "Agent Board document must be a regular file",
         ));
     }
     Ok(file)

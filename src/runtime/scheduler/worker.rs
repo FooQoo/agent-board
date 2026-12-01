@@ -43,7 +43,7 @@ struct LiveAttempt {
     progress: denial::Progress,
 }
 
-/// Real subprocess adapter that spawns `codex` or `claude` per RAP attempt. The child writes
+/// Real subprocess adapter that spawns `codex` or `claude` per Agent Board attempt. The child writes
 /// its output to a log file of its own under `log_dir`, not to a pipe, so it can outlive the
 /// server; after a restart the adapter finds it again from the pid and fingerprint the
 /// scheduler recorded.

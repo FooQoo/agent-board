@@ -1,15 +1,15 @@
-# RAPの導入・データ移行・Tailscale切り替え
+# Agent Boardの導入・データ移行・Tailscale切り替え
 
-Remote Agent Project（RAP）で Codex・Claude Code を使うための準備、旧 Agent Project のファイルストアからのデータ移行、およびリモート接続を ngrok から Tailscale へ切り替える手順を説明します。
+Agent Board（Agent Board）で Codex・Claude Code を使うための準備、旧 Agent Project のファイルストアからのデータ移行、およびリモート接続を ngrok から Tailscale へ切り替える手順を説明します。
 
 ## 前提条件と名称確認
 
 - `codex`（0.172.0 以降）および `claude`（Claude Code 2.1.x 以降）をインストールし、ローカルでサインインしておきます。
-- ローカル環境で `agboard` のコマンド名衝突がないこと（`which agboard` 未登録）を確認済みです。Remote Agent Projectは`agboard` Formula（`brew install fooqoo/tap/agboard`）で配布します。旧`agpj`・`agboard`のFormulaは更新しません。
+- ローカル環境で `agboard` のコマンド名衝突がないこと（`which agboard` 未登録）を確認済みです。Agent Boardは`agboard` Formula（`brew install fooqoo/tap/agboard`）で配布します。旧`agpj`・`agboard`のFormulaは更新しません。
 
 ## Tailscale によるリモート接続（ngrok からの移行）
 
-RAP ではスマホからのリモート接続を Tailscale に統一します。
+Agent Board ではスマホからのリモート接続を Tailscale に統一します。
 
 1. PC とスマホを同じ tailnet に参加させます。
 2. `agboard setup remote --provider tailscale` を実行し、保存済み設定を Tailscale へ切り替えます。
@@ -20,7 +20,7 @@ RAP ではスマホからのリモート接続を Tailscale に統一します�
 
 従来のファイルストア（`shared/`）から移行する手順は次のとおりです。
 
-1. Agent Projectを使っているエージェントのセッションと `agboard serve` をすべて停止します。旧セッションが稼働中の場合、RAP は移行を拒否します。
+1. Agent Projectを使っているエージェントのセッションと `agboard serve` をすべて停止します。旧セッションが稼働中の場合、Agent Board は移行を拒否します。
 2. ロールバックに備え、`shared/` のバックアップを SHA-256 ダイジェスト付きで取得します（`copy_and_digest_tree`）。
 3. `agboard.db` へ移行を実行します。移行では次を保持・照合します。
    - Epic・Task と親 Epic への所属関係
@@ -34,6 +34,6 @@ RAP ではスマホからのリモート接続を Tailscale に統一します�
 
 旧環境へ戻す場合は次の手順を実行します。
 
-1. RAP を停止し、実行中の Attempt がないことを確認します。
+1. Agent Board を停止し、実行中の Attempt がないことを確認します。
 2. バックアップから `shared/` を復元し、ダイジェスト照合（`digest_tree`）で完全一致を確認します。
 3. 復元した `shared/` に対して旧 `agboard serve` を起動します。

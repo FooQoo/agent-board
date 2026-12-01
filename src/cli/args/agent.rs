@@ -29,7 +29,7 @@ pub struct ProgressCommandArgs {
     pub version: super::version::VersionFilterArgs,
 }
 
-/// `skills` prints the Remote Agent Project Skill, or one of its topics.
+/// `skills` prints the Agent Board Skill, or one of its topics.
 #[derive(Args, Debug)]
 #[command(
     after_help = "Prints the instructions of the agboard Skill as Markdown. The plugin's SKILL.md runs this command, so the instructions always match this agboard.\nNothing is read or written, and no server is started.\n\nExamples:\n  agboard skills\n  agboard skills file-format"

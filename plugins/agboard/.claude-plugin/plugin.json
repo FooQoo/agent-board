@@ -1,6 +1,6 @@
 {
   "name": "agboard",
   "version": "2.0.0",
-  "description": "The Remote Agent Project Skill and the Hook that shows the progress table.",
+  "description": "The Agent Board Skill and the Hook that shows the progress table.",
   "hooks": "./hooks/claude.json"
 }

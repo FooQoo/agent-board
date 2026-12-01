@@ -27,7 +27,7 @@ const CARDS: Record<number, CardText> = {
   },
   14: {
     title: 'Windows 版をビルドする',
-    body: 'Windows x64 向けに Remote Agent Project をビルドする。',
+    body: 'Windows x64 向けに Agent Board をビルドする。',
   },
   15: { title: 'セットアップガイドを書く', body: '' },
   16: { title: '空のボードの見た目を整える', body: '' },

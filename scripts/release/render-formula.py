@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the Homebrew Formula for one published Remote Agent Project release.
+"""Render the Homebrew Formula for one published Agent Board release.
 
 Usage:
   render-formula.py --tag v1.0.0 --sums SHA256SUMS [--assets DIR] [--out FILE]
@@ -54,7 +54,7 @@ class Rap < Formula
 
   def caveats
     <<~EOS
-      To check the board from your phone, Remote Agent Project can connect through ngrok
+      To check the board from your phone, Agent Board can connect through ngrok
       or through Tailscale. Tailscale is optional and is not installed with this
       formula. Install either the Tailscale Mac app (App Store or tailscale.com)
       or the command-line tool:
@@ -202,7 +202,7 @@ def self_test():
     refused("bad tag", "1.0.0", sums, "not of the form")
     refused("prerelease tag", "v1.0.0-rc1", sums, "not of the form")
     refused("short hash", "v1.0.0", arm.replace(arm[:1], "", 1) + "\n" + intel + "\n", "not '<64 lowercase hex>")
-    refused("uppercase hash", "v1.0.0", arm.upper().replace("RAP", "agboard").replace(".TAR.GZ", ".tar.gz").replace("APPLE-DARWIN", "apple-darwin") + "\n" + intel + "\n", "not '<64 lowercase hex>")
+    refused("uppercase hash", "v1.0.0", arm.upper().replace("Agent Board", "agboard").replace(".TAR.GZ", ".tar.gz").replace("APPLE-DARWIN", "apple-darwin") + "\n" + intel + "\n", "not '<64 lowercase hex>")
     refused("duplicate", "v1.0.0", arm + "\n" + arm + "\n" + intel + "\n", "twice")
     refused("unknown file", "v1.0.0", sums + f"{sha}  agboard-1.0.0-x86_64-unknown-linux-gnu.tar.gz\n", "unexpected file")
     refused("extra target", "v1.0.0", sums + f"{sha}  agboard-1.0.0-riscv64-apple-darwin.tar.gz\n", "unsupported targets")

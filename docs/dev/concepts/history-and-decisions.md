@@ -1,6 +1,6 @@
 # History and decisions
 
-How Remote Agent Project records what happened (history), asks people for decisions (project questions and their answers), and decides when a task is finished (acceptance conditions and automatic Done).
+How Agent Board records what happened (history), asks people for decisions (project questions and their answers), and decides when a task is finished (acceptance conditions and automatic Done).
 
 ## Messages
 
@@ -92,9 +92,9 @@ The answer is acted on by the board itself, in the same call that saves it and u
 
 Done tasks refuse AI changes (edit, state, epic, history, and images) and never reopen automatically; people can still edit and reopen them. An AI lane move to Done is refused with `acceptance_unmet` while a condition is unmet or the frontmatter is invalid, and with `questions_unanswered` while the task waits for a person. Tasks with zero conditions, and moves by people, are not blocked. How this is evaluated is described in [Agent integration](./agents.md#automatic-done).
 
-## RAP contracts, completion, and change requests
+## Agent Board contracts, completion, and change requests
 
-RAP turns an approved plan revision or an explicit direct-execution authorization into an immutable execution contract tied to a content-addressed document hash. Approving a stale revision is rejected, and stored revisions and contracts cannot be updated or deleted.
+Agent Board turns an approved plan revision or an explicit direct-execution authorization into an immutable execution contract tied to a content-addressed document hash. Approving a stale revision is rejected, and stored revisions and contracts cannot be updated or deleted.
 
 Completion is evaluated in a single write transaction: a work item moves to Done only when its current contract matches its current revision, every referenced document passes integrity verification, both verification evidence and a final result are recorded for that contract, and no pending change request remains. Change requests are persisted immediately as pending; a request arriving before completion blocks Done, while a request arriving after completion reopens the work item into revision.
 

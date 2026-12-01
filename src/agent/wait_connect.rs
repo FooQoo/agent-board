@@ -65,7 +65,7 @@ pub(crate) async fn connect(
     deadline: Option<tokio::time::Instant>,
 ) -> Result<Connected, CliError> {
     let info = paths::read_serve_info_in(dir).ok_or_else(|| {
-        unavailable("No running Remote Agent Project server was found. Run \"agboard serve\".")
+        unavailable("No running Agent Board server was found. Run \"agboard serve\".")
     })?;
     let client = reqwest::Client::builder()
         .connect_timeout(CONNECT_LIMIT)

@@ -154,7 +154,7 @@ pub struct Claim {
     pub native_id: Option<String>,
 }
 
-/// Scheduler leases in the RAP database and the source of board agent settings.
+/// Scheduler leases in the Agent Board database and the source of board agent settings.
 #[derive(Debug, Clone)]
 pub struct SchedulerStore {
     store: RuntimeStore,

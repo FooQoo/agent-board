@@ -17,7 +17,7 @@ use crate::server::AppState;
 use crate::server::response::runtime_error_response;
 use crate::server::store::parse_project_id;
 
-/// Maps an agent's tool name to the RAP provider that runs it; `None` for no tool or an
+/// Maps an agent's tool name to the Agent Board provider that runs it; `None` for no tool or an
 /// unknown one.
 pub(crate) fn provider_for_tool(shared: &Path, tool: Option<&str>) -> Option<Provider> {
     match tool? {

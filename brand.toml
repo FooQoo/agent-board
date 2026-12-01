@@ -10,9 +10,9 @@
 # The file is flat `key = "value"` lines: every reader parses it without a library.
 
 # The product name as people read it.
-name = "Remote Agent Project"
+name = "Agent Board"
 # The short name under the app icon on a phone's Home Screen.
-short_name = "RAP"
+short_name = "Agent Board"
 # The command and the binary.
 command = "agboard"
 # The Cargo package.

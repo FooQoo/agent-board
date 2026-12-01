@@ -128,7 +128,7 @@ pub(crate) fn run<F: Future<Output = ()>>(
         )?;
         let activity = Activity::new();
         let runtime = crate::runtime::RuntimeHost::open(&data_dir.join(crate::brand::DB_FILE), &shared)
-            .map_err(|e| internal(format!("Cannot open the RAP database: {e}")))?;
+            .map_err(|e| internal(format!("Cannot open the Agent Board database: {e}")))?;
         let state = Arc::new(AppState {
             port: addr.port(),
             token: assets::new_token()?,

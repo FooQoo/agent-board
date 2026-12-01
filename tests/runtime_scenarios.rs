@@ -1,4 +1,4 @@
-//! Automated end-to-end verification matrix covering RAP MVP scenarios
+//! Automated end-to-end verification matrix covering Agent Board MVP scenarios
 //! (E01-E16 and S01-S22) across both Codex and Claude Code provider paths,
 //! plus fault/conflict injection and legacy artifact preservation.
 

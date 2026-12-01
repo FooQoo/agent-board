@@ -1,6 +1,6 @@
 # 開発環境のセットアップ
 
-Remote Agent Projectの開発に必要な環境を用意し、ビルド・動作確認・ソースからのインストールまでを行います。動作確認には一時的なカンバンを使います。コマンドはすべてリポジトリのルートで実行します。
+Agent Boardの開発に必要な環境を用意し、ビルド・動作確認・ソースからのインストールまでを行います。動作確認には一時的なカンバンを使います。コマンドはすべてリポジトリのルートで実行します。
 
 ## 始める前に
 
@@ -13,7 +13,7 @@ Remote Agent Projectの開発に必要な環境を用意し、ビルド・動作
 
 普段使っているカンバンへの影響を避けるため、次の二点を守ってください。
 
-- **一時的なデータ領域を使う。** 既定のデータ領域（macOSは`~/.agent-board/`、Windowsは`%USERPROFILE%\.agent-board\`）は普段使っているRemote Agent Projectの保存先です。試すときやテストでは、`AGBOARD_HOME`に一時ディレクトリを設定してください。この設定は現在のシェル内で有効です。
+- **一時的なデータ領域を使う。** 既定のデータ領域（macOSは`~/.agent-board/`、Windowsは`%USERPROFILE%\.agent-board\`）は普段使っているAgent Boardの保存先です。試すときやテストでは、`AGBOARD_HOME`に一時ディレクトリを設定してください。この設定は現在のシェル内で有効です。
 - **ポート7420を空けておく。** 通常の利用の既定のポートです。ほかのポートか、テストではポート0を使ってください。
 - **コマンドがサーバーを起動することを知っておく。** 答えを待つ質問、`open`、Hookは、サーバーが動いていなければ、そのデータ領域のサーバーを裏で起動します。こうして起動したサーバーは、カンバンをブラウザーでも開きます。試している間にサーバーを起動させたくなければ`AGBOARD_AUTOSTART=0`を、ブラウザーだけ開かせたくなければ`AGBOARD_OPEN_BROWSER=0`を設定してください。`agboard stop`で止められます。
 
@@ -127,7 +127,7 @@ Storyで使う架空の画像は`web/.storybook/static/`にあります。Storyb
 
 ## リリースをビルドする {#build-release}
 
-利用者はHomebrewでRemote Agent Projectをインストールします（[インストールと起動](../../guide/getting-started.md)を参照）。この節は、リリースをビルドして公開する人のためのものです。ワークフローは`.github/workflows/release.yml`、スクリプトは`scripts/release/`にあります。
+利用者はHomebrewでAgent Boardをインストールします（[インストールと起動](../../guide/getting-started.md)を参照）。この節は、リリースをビルドして公開する人のためのものです。ワークフローは`.github/workflows/release.yml`、スクリプトは`scripts/release/`にあります。
 
 ### アーカイブと検査
 

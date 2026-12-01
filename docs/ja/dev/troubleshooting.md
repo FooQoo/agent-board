@@ -23,7 +23,7 @@
 
 | 症状 | 原因 | 対処 |
 | --- | --- | --- |
-| タスクがカンバンになく、`problems`に`task.json`が載る | ファイルが壊れている、`formatVersion`が1でない、または未知の項目がある。 | `problems`の項目を読みます。ファイル・項目・理由が書かれています。ファイルを手で直してください。Remote Agent Projectによる自動修正は行いません。[ファイルに不備があるとき](./concepts/saving-and-recovery.md#ファイルに不備があるとき)を参照。 |
+| タスクがカンバンになく、`problems`に`task.json`が載る | ファイルが壊れている、`formatVersion`が1でない、または未知の項目がある。 | `problems`の項目を読みます。ファイル・項目・理由が書かれています。ファイルを手で直してください。Agent Boardによる自動修正は行いません。[ファイルに不備があるとき](./concepts/saving-and-recovery.md#ファイルに不備があるとき)を参照。 |
 | 本文に警告が出て、条件が空になる | `TASK.md`のfrontmatterが正しいYAMLでない。 | frontmatterを直します。その間も本文は表示されます。 |
 | CLIで変更しても画面が更新されない | `serve`が動いていない、通知が失われた、または共有領域がネットワークドライブにある。 | ページを再読み込みします。変更はOSのイベントでも検知しますが、ネットワークドライブではイベントが届かないことがあります。[変更の通知](./concepts/notifications.md)を参照。 |
 | エージェントが異常終了した後もタスクがRunningのまま | Runningは自己申告で、自動で戻すものはない。 | タスクを移動するか、`state`で状態を自分で設定します。 |
@@ -34,7 +34,7 @@
 | 症状 | 原因 | 対処 |
 | --- | --- | --- |
 | `already_serving` | 同じデータ領域で別の`serve`が動いている。 | そちらを使うか、先に止めます。自動で起動したサーバーなら、`agboard serve -d`で動かし続けられます。 |
-| `port_in_use` | `serve`に指定したポートが使われている。理由に、別のRemote Agent Projectのサーバーか別のプログラムかが出る。 | `--port`でほかのポートを選びます。7420は通常の利用のために空けておき、テストでは別のポートかポート0を使います。 |
+| `port_in_use` | `serve`に指定したポートが使われている。理由に、別のAgent Boardのサーバーか別のプログラムかが出る。 | `--port`でほかのポートを選びます。7420は通常の利用のために空けておき、テストでは別のポートかポート0を使います。 |
 | `local_network_denied` | OSやサンドボックスが、`agboard`に`127.0.0.1`を使わせない。 | Codexでは`agboard setup`を実行します。それ以外では、サンドボックスの外でコマンドを実行します。 |
 | `message ask`・`message wait`・Hookの`board_unavailable` | 自動起動が無効、サーバーを起動できない、`serve.json`のサーバーが応えない、接続に失敗した、のどれか。技術的な失敗で、回答ではない。 | 理由を読みます。`serve.log`が示されていればそのファイルを、pidが示されていれば`agboard stop`を実行します。保存済みの質問は`message wait <question-id>`で待ち直します。 |
 | テストが7420でサーバーを起動する | テストが`AGBOARD_AUTOSTART=0`を付けずに`agboard`を実行している。 | `AGBOARD_AUTOSTART=0`を付けます。自動起動そのものの試験では`AGBOARD_AUTOSTART_PORT=0`を付けます。 |

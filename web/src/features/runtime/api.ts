@@ -14,7 +14,7 @@ export class RuntimeApiError extends Error {
     readonly status: number,
     message?: string,
   ) {
-    super(message ?? `RAP API request failed (${status})`);
+    super(message ?? `Agent Board API request failed (${status})`);
   }
 }
 
@@ -167,7 +167,7 @@ export interface RuntimeEventStream {
   close(): void;
 }
 
-/** Subscribes to post-commit RAP SSE events and invokes `onResync` on reconnect/lag. */
+/** Subscribes to post-commit Agent Board SSE events and invokes `onResync` on reconnect/lag. */
 export function subscribeRuntimeEvents(
   onEvent: (event: RuntimeEvent) => void,
   onResync: () => void,

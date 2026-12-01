@@ -17,7 +17,7 @@ pub struct RuntimeEvent {
 }
 
 /// Shared runtime surface for CLI and HTTP handlers: commits to SQLite first,
-/// then broadcasts a post-commit event to SSE subscribers and wakes the RAP worker.
+/// then broadcasts a post-commit event to SSE subscribers and wakes the Agent Board worker.
 pub struct RuntimeHost {
     pub store: RuntimeStore,
     pub scheduler: SchedulerStore,

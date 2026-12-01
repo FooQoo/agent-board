@@ -4,7 +4,7 @@ title: The work model
 
 # The work model
 
-Remote Agent Project is built around a model of the work, not around a screen. The model lets an agent know what to do next, when it is finished, when to ask you, and what to leave behind. The board, the `agboard` command, and the files are all ways into the same model. Read this page once you have tried the loop; the other pages build on it.
+Agent Board is built around a model of the work, not around a screen. The model lets an agent know what to do next, when it is finished, when to ask you, and what to leave behind. The board, the `agboard` command, and the files are all ways into the same model. Read this page once you have tried the loop; the other pages build on it.
 
 ## The elements
 
@@ -60,9 +60,9 @@ An epic is a management unit that groups tasks. It has a name, a color, details 
 
 Every change adds an entry to the task's history: moves, state changes, questions and answers, checked conditions, and the progress notes that agents add. Each entry has only a time and a reason, so the history reads like a log. The agent also writes down what it did and what it verified. The History tab shows it, newest first.
 
-## What Remote Agent Project guarantees
+## What Agent Board guarantees
 
-These rules are kept by Remote Agent Project itself, not left to the agent's good manners:
+These rules are kept by Agent Board itself, not left to the agent's good manners:
 
 - **Who owns a task never changes.** The owner is fixed when the task is created.
 - **Only the current assigned agent can change work in progress.** Todo plans remain co-editable. Starting an AI task or changing it from Doing onward requires a live connection for its assignee. A session cannot bypass the check with `--actor human`.
@@ -85,32 +85,32 @@ There are two ways to take part, and both go through the same work model.
 | **Answer when asked** (human in the loop) | The agent stops and waits for a decision it cannot make. | Answer a question the agent asks during the work. |
 | **Watch and step in** (human on the loop) | The agent keeps working while you look. It follows your change the next time it reads the board. | Move a card back or to Done, check a condition, rewrite a body or conditions, archive, or delete. |
 
-The agent calls you only in four cases: your intent is unclear, your preference decides it, an action cannot be undone, or the work grows bigger than you asked. This line is part of the agent's Skill. Remote Agent Project refuses to mark a task Running while its questions are open, but it does not block the agent's other actions; the agent stops because its Skill tells it to. See [Working with agents](./delegate/agents).
+The agent calls you only in four cases: your intent is unclear, your preference decides it, an action cannot be undone, or the work grows bigger than you asked. This line is part of the agent's Skill. Agent Board refuses to mark a task Running while its questions are open, but it does not block the agent's other actions; the agent stops because its Skill tells it to. See [Working with agents](./delegate/agents).
 
 ## What still relies on the agent {#relies-on-agent}
 
-Some things are not enforced by Remote Agent Project yet. They depend on the agent following its Skill, so know where they are:
+Some things are not enforced by Agent Board yet. They depend on the agent following its Skill, so know where they are:
 
 - **Tasks with no conditions.** An agent could move a task without any acceptance conditions to Done by hand. Automatic Done needs the final result, whatever the conditions.
-- **Who answered.** Remote Agent Project does not check who actually typed an answer. When you reply in the chat, the agent records your words on the board.
+- **Who answered.** Agent Board does not check who actually typed an answer. When you reply in the chat, the agent records your words on the board.
 - **Editing the files directly.** OS write access can still change `TASK.md` without these checks or automatic history. For Doing and later tasks, use `agboard edit` for the body and `agboard acceptance check <id> <AC-n>` for verified conditions.
 - **Running.** Running is self-reported, so a task can look active when its agent has stopped.
 - **Automatic Done needs the server.** It happens only while `agboard serve` is running, so a finished task can wait in Doing until it is.
 - **Your own tasks.** Tasks you own are recorded, not verified.
-- **Epics.** Remote Agent Project does not track whether an epic is finished; its completion conditions are written in its body.
+- **Epics.** Agent Board does not track whether an epic is finished; its completion conditions are written in its body.
 
-## Other approaches and where Remote Agent Project fits {#compare}
+## Other approaches and where Agent Board fits {#compare}
 
-Remote Agent Project is a harness where agent work runs and is tracked, so it sits next to methods and tools like these:
+Agent Board is a harness where agent work runs and is tracked, so it sits next to methods and tools like these:
 
 - [AI-DLC](https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/): a method from AWS in which the AI drafts plans, code, and tests and people validate each step.
 - Spec-driven development with [GitHub Spec Kit](https://github.com/github/spec-kit) and [Kiro](https://kiro.dev/docs/specs/): writing a spec before the code and treating it as the source of truth.
 - [Vercel Board](https://vercel.com/blog/introducing-vercel-board): an experimental message board where a team's people and coding agents share work.
 - [Backlog.md](https://github.com/MrLesk/Backlog.md): a Markdown-native task manager and Kanban board for a Git repository.
 
-Methods like these combine well with Remote Agent Project: a spec or a phase plan can live in an epic, with each step as a task.
+Methods like these combine well with Agent Board: a spec or a phase plan can live in an epic, with each step as a task.
 
-### Remote Agent Project's strengths
+### Agent Board's strengths
 
 - **Done is decided by conditions you set first.** A task finishes only when all its acceptance conditions are done and no question is open.
 - **The agent asks you and waits.** It asks on the board and stops until you answer. The assigned agent must have a fresh connection and take in the answer before the task resumes. You can answer from your phone too.

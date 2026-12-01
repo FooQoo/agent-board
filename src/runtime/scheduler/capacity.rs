@@ -158,11 +158,11 @@ impl SchedulerStore {
             let workspace_hold = held.into_iter().next().map(|(work, dispatched)| {
                 if dispatched {
                     Hold::Capacity(
-                        "This workspace is already in use by another RAP work item.".to_owned(),
+                        "This workspace is already in use by another Agent Board work item.".to_owned(),
                     )
                 } else {
                     Hold::Reserved(format!(
-                        "This workspace is reserved by paused RAP work item {work}; finish or cancel it first."
+                        "This workspace is reserved by paused Agent Board work item {work}; finish or cancel it first."
                     ))
                 }
             });
