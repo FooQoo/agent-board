@@ -428,6 +428,66 @@ export const RequestWithImage: Story = {
   },
 };
 
+/** A request sent with pictures: the text, then one the text embeds, then the ones sent apart. */
+const readRequestWithSentImages: MessagesApi['read'] = async (_projectId, id) => ({
+  id,
+  type: 'request',
+  body: 'ログイン画面の余白を見直してください。\n\n![いまの画面](attachments/now.png)',
+  choices: [],
+  recommendedChoiceId: null,
+  status: 'open',
+  referencedBy: [],
+  images: ['flow.png', 'now.png', 'screen.png'],
+});
+
+/** The pictures sent with a request show as thumbnails under its text and open in the viewer. */
+export const RequestWithSentImages: Story = {
+  args: { initial: { tab: 'fromYou', openId: 'Q-14' }, read: readRequestWithSentImages },
+  play: async () => {
+    const dialog = await page().findByRole('dialog', { name: 'メッセージ' });
+    const list = await within(dialog).findByRole('list', { name: '依頼に添えた画像' });
+    // The one the text embeds is drawn in place, not listed again.
+    const thumbs = within(list).getAllByRole('button');
+    await expect(thumbs.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'flow.pngをプレビュー',
+      'screen.pngをプレビュー',
+    ]);
+    await expect(list.querySelector('img')?.getAttribute('src')).toBe(
+      `/api/projects/${SAMPLE_PROJECT}/messages/Q-14/attachments/flow.png`,
+    );
+    await expect(dialog.querySelectorAll('img.md__image-picture')).toHaveLength(1);
+    await userEvent.click(thumbs[1] as HTMLElement);
+    await expect(await page().findByRole('dialog', { name: 'screen.png' })).toBeInTheDocument();
+  },
+};
+
+/** The phone: the pictures of a request show under its text in the sheet too. */
+export const PhoneRequestWithSentImages: Story = {
+  args: {
+    variant: 'phone',
+    initial: { tab: 'fromYou', openId: 'Q-14' },
+    read: readRequestWithSentImages,
+  },
+  parameters: phone,
+  globals: { locale: 'ja', mode: 'dark', width: 'phone-375' },
+  play: async () => {
+    const sheet = await page().findByRole('dialog', { name: 'メッセージ' });
+    const list = await within(sheet).findByRole('list', { name: '依頼に添えた画像' });
+    await userEvent.click(within(list).getAllByRole('button')[0] as HTMLElement);
+    await expect(await page().findByRole('dialog', { name: 'flow.png' })).toBeInTheDocument();
+  },
+};
+
+/** A request with no pictures lists none. */
+export const RequestWithoutImages: Story = {
+  args: { initial: { tab: 'fromYou', openId: 'Q-14' } },
+  play: async () => {
+    const dialog = await page().findByRole('dialog', { name: 'メッセージ' });
+    await within(dialog).findByText(/パスワードを忘れたときの導線を足してください/);
+    await expect(within(dialog).queryByRole('list', { name: '依頼に添えた画像' })).toBeNull();
+  },
+};
+
 const questionWithImageBody =
   'どちらのレイアウトにしますか。\n\n![レイアウト案](attachments/layout.png)';
 

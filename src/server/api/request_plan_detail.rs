@@ -124,11 +124,12 @@ pub(super) async fn message_detail(
     let result = with_files(&state, move |store| {
         let message = store.message(&pid, &rid)?;
         let created = created_during(&store, &pid, &run)?;
-        Ok((message, created, run))
+        let images = store.message_image_names(&pid, &rid);
+        Ok((message, created, run, images))
     })
     .await;
     match result {
-        Ok((MessageView::Request(request), created, run)) => {
+        Ok((MessageView::Request(request), created, run, images)) => {
             let agent_limit = if run.ended_at.is_none() {
                 state
                     .runtime
@@ -143,7 +144,7 @@ pub(super) async fn message_detail(
             crate::server::response::json_response(
                 StatusCode::OK,
                 &serde_json::json!({
-                    "request": request,
+                    "request": crate::server::messages::request_with_images(&request, images),
                     "plan": {
                         "workId": run.work_id,
                         "state": if run.ended_at.is_some() { "ended" } else { "running" },
@@ -160,7 +161,7 @@ pub(super) async fn message_detail(
                 }),
             )
         }
-        Ok((MessageView::Question(_), _, _)) => {
+        Ok((MessageView::Question(_), _, _, _)) => {
             crate::server::messages::message_response(state.shared.clone(), raw_project, id).await
         }
         Err(error) => runtime_error_response(&error),

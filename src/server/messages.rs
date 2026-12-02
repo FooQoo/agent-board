@@ -51,22 +51,45 @@ pub(crate) async fn message_response(shared: PathBuf, raw_project: String, id: S
         Ok(project) => project,
         Err(error) => return runtime_error_response(&error),
     };
-    match on_files(shared, move |store| store.message(&project, &id)).await {
+    let read = on_files(shared, move |store| {
+        let message = store.message(&project, &id)?;
+        let images = match &message {
+            MessageView::Request(_) => store.message_image_names(&project, &id),
+            MessageView::Question(_) => Vec::new(),
+        };
+        Ok((message, images))
+    })
+    .await;
+    match read {
         // A held question is not shown to the person until sleep ends.
-        Ok(held) if held.state() == "held" => runtime_error_response(&CliError::MessageNotFound {
-            id: held.id().to_owned(),
-        }),
-        Ok(MessageView::Question(question)) if question.hidden(crate::clock::now()) => {
+        Ok((held, _)) if held.state() == "held" => {
+            runtime_error_response(&CliError::MessageNotFound {
+                id: held.id().to_owned(),
+            })
+        }
+        Ok((MessageView::Question(question), _)) if question.hidden(crate::clock::now()) => {
             runtime_error_response(&CliError::MessageNotFound { id: question.id })
         }
-        Ok(MessageView::Question(question)) => {
+        Ok((MessageView::Question(question), _)) => {
             json_response(StatusCode::OK, &serde_json::json!({ "question": question }))
         }
-        Ok(MessageView::Request(request)) => {
-            json_response(StatusCode::OK, &serde_json::json!({ "request": request }))
-        }
+        Ok((MessageView::Request(request), images)) => json_response(
+            StatusCode::OK,
+            &serde_json::json!({ "request": request_with_images(&request, images) }),
+        ),
         Err(error) => runtime_error_response(&error),
     }
+}
+
+/// A request as the detail route returns it: its fields and `images`, the names of the pictures
+/// stored with it, which `GET …/messages/{id}/attachments/{name}` serves.
+pub(crate) fn request_with_images(
+    request: &crate::file_store::qa::RequestView,
+    images: Vec<String>,
+) -> serde_json::Value {
+    let mut value = serde_json::json!(request);
+    value["images"] = images.into();
+    value
 }
 
 /// `GET …/messages?status=…&type=…&limit=…`: messages, newest first.

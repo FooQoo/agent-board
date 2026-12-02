@@ -88,7 +88,7 @@ Answering with a note only works like the second option. A stop from the command
 
 ## Your requests
 
-A request you sent with **Ask AI** shows in the **Your requests** tab as **Waiting to be picked up** until an agent accepts it. Open it to read what you sent, with its images. While it waits, **Withdraw** takes it back, and the request leaves the list. Once an agent has accepted it, it leaves the list, and it can no longer be withdrawn.
+A request you sent with **Ask AI** shows in the **Your requests** tab as **Waiting to be picked up** until an agent accepts it. Open it to read what you sent. The images you sent with it are lined up as thumbnails under the text; select one to see it larger and step through the others, as with the images of a note. While it waits, **Withdraw** takes it back, and the request leaves the list. Once an agent has accepted it, it leaves the list, and it can no longer be withdrawn.
 
 ## Summary
 

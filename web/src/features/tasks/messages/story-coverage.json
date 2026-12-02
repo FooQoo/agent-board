@@ -149,6 +149,25 @@
               "interaction": true
             },
             {
+              "id": "task-messages-messagecenter--request-with-sent-images",
+              "states": [
+                "sent images as thumbnails",
+                "embedded image not repeated",
+                "open the viewer"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-messagecenter--phone-request-with-sent-images",
+              "states": ["phone", "dark", "sent images as thumbnails", "open the viewer"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-messagecenter--request-without-images",
+              "states": ["no sent images", "no thumbnails"],
+              "interaction": true
+            },
+            {
               "id": "task-messages-messagecenter--list-en-dark",
               "states": ["english", "dark", "list"],
               "interaction": true
