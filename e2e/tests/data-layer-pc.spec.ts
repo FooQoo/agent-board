@@ -5,7 +5,7 @@ import { expect, test, type Page } from '../helpers/fixtures';
 import { cliOk, mainProject, nextTaskId, resetBoard } from '../helpers/cli';
 import { startImageServer, type ImageServer } from '../helpers/imageServer';
 import { openAskAi } from '../helpers/ask-ai';
-import { readBoardAfterReset, waitForSync } from '../helpers/ui';
+import { readBoardAfterReset, servedCard, waitForServedChange, waitForSync } from '../helpers/ui';
 import { putDraft } from '../helpers/drafts';
 import { answerButton, sendAnswer } from '../helpers/answer';
 import { closeMessages } from '../helpers/answer-flow';
@@ -60,8 +60,12 @@ test.beforeEach(async ({ page }) => {
 test('a status change reads the Summary and the history again, and the document is not read again', async ({ page }) => {
   // The first move to Doing adds the default final result plan to the text, which changes the document.
   // Do that move before the page reads the card, so the move under test leaves the document as it is.
+  const served = await servedCard(16);
   cliOk(mainProject, ['mv', '16', 'doing', '--actor', 'ai', '--reason', 'Prepared the plan.']);
   cliOk(mainProject, ['mv', '16', 'todo', '--actor', 'human', '--reason', 'Back to Todo.']);
+  // The serve learns of the two moves from its file watcher. A page that loaded before then would be told of
+  // them after it opened the task, and read the document again, which is right but not what this test counts.
+  await waitForServedChange(16, served, 'todo');
   await page.reload();
   await waitForSync(page);
   await expect(lane(page, 'Todo').getByRole('button', { name: /^#16 / })).toBeVisible();
