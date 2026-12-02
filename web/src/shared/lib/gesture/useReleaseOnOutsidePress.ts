@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 
 /**
  * Lets a chosen item go when a press starts anywhere outside it. An item is chosen by a hold
- * (`useCardGesture`): a board card or a request in the Messages list. `selector` matches the chosen
- * item's element; while it is `null` nothing is chosen and nothing is listened to.
+ * (`useCardGesture`): a board card or a message row in the Messages list. `selector` matches the
+ * chosen item's element; while it is `null` nothing is chosen and nothing is listened to.
  */
 export function useReleaseOnOutsidePress(selector: string | null, release: () => void) {
   const latest = useRef(release);

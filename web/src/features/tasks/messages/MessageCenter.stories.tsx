@@ -647,8 +647,9 @@ export const PhoneBand: Story = {
 
 /**
  * The finished questions under the open ones: the latest ten first, ten more each time the end of
- * the list is scrolled into sight, down to the line that ends the list; the trash button at the
- * right of a finished row sets it aside. A question that waits for an answer has no trash.
+ * the list is scrolled into sight, down to the line that ends the list. A finished row can be set
+ * aside by the trash button (keyboard/hover) or by holding and swiping left; a question that waits
+ * for an answer has neither.
  */
 export const FinishedMessagesDesktop: Story = {
   args: { initial: { tab: 'fromAi' }, settled: { setAside: fn(async () => undefined) } },
@@ -656,18 +657,34 @@ export const FinishedMessagesDesktop: Story = {
     const list = await page().findByRole('dialog', { name: 'メッセージ' });
     await within(list).findByText('済みの質問 1');
     await expect(within(list).getByText('済みの質問 10')).toBeInTheDocument();
-    // An open question has no trash; a finished row has one (it shows when the row is pointed at).
+    // An open question has no trash and no swipe container; a finished row has both.
     await expect(within(list).queryByRole('button', { name: 'Q-12 を一覧から外す' })).toBeNull();
+    await expect(list.querySelector('[data-swipe-card="message-Q-12"]')).toBeNull();
     await expect(
       within(list).getByRole('button', { name: 'Q-100 を一覧から外す' }),
     ).toBeInTheDocument();
+    // Holding and swiping a finished row left reveals its swipe trash tile on the PC as well.
+    const row99 = messageRow(list, 'Q-99');
+    await expect(row99).not.toHaveAttribute('data-armed');
+    await holdAndSwipe(row99);
+    // While the swipe tile is open on the PC, the hover trash button beside the row stays hidden.
+    await expect(within(list).getAllByRole('button', { name: 'Q-99 を一覧から外す' })).toHaveLength(
+      1,
+    );
+    await userEvent.click(
+      within(row99 as HTMLElement).getByRole('button', { name: 'Q-99 を一覧から外す' }),
+    );
+    await waitFor(() => expect(within(list).queryByText('済みの質問 2')).toBeNull());
+    await expect(args.settled?.setAside).toHaveBeenCalledWith(SAMPLE_PROJECT, 'Q-99');
+    // Reading the rest of the pages never brings the removed question back.
     await scrollToEnd(list, '済みの質問 20');
     await scrollToEnd(list, '済みの質問 25');
     await scrollToEnd(list, 'メッセージはここまでです。');
-    // Each message is listed once, however many pages were read.
-    await expect(within(list).getAllByText(/^済みの質問 \d+$/)).toHaveLength(25);
+    await expect(within(list).queryByText('済みの質問 2')).toBeNull();
+    await expect(within(list).getAllByText(/^済みの質問 \d+$/)).toHaveLength(24);
     // The requests tab, not shown, read no page of its own past the first.
     await expect(within(list).getAllByText(/^済みの依頼 \d+$/)).toHaveLength(10);
+    // The trash button beside the row reaches the same removal from the keyboard or hover.
     await userEvent.click(within(list).getByRole('button', { name: 'Q-100 を一覧から外す' }));
     await waitFor(() => expect(within(list).queryByText('済みの質問 1')).toBeNull());
     await expect(args.settled?.setAside).toHaveBeenCalledWith(SAMPLE_PROJECT, 'Q-100');
@@ -703,28 +720,70 @@ async function scrollToEnd(list: HTMLElement, text: string) {
 }
 
 /**
- * On a phone the finished rows carry the swipe tile of the summaries, and an open question carries
- * none. Every request carries one, whatever its state.
+ * On a phone the removable questions (finished ones and answers waiting for an AI) share the
+ * requests' hold-and-left-swipe gesture and keyboard trash button, while an unanswered question has
+ * neither. Before a hold, a sideways swipe on a row still switches tabs; a short tap opens the row.
  */
 export const FinishedMessagesPhone: Story = {
   args: {
     variant: 'phone',
     initial: { tab: 'fromAi' },
+    withAnswered: true,
     settled: { setAside: fn(async () => undefined) },
   },
   parameters: phone,
   globals: { locale: 'ja', mode: 'dark', width: 'phone-375' },
-  play: async () => {
+  play: async ({ args }) => {
     const sheet = await page().findByRole('dialog', { name: 'メッセージ' });
     await within(sheet).findByText('済みの質問 1');
-    // The tiles are behind the rows until a swipe shows one. Both tabs hold their rows: the ten
-    // finished questions have tiles, and the open question has none.
+    const [fromAi, fromYou] = within(sheet).getAllByRole('tab');
+    if (!fromAi || !fromYou) throw new Error('The list has no two tabs.');
+    // The ten finished questions and the answered question waiting for AI each have a swipe tile
+    // and a keyboard trash button; the open questions have neither.
     const [questions, requests] = sheet.querySelectorAll('.message-list__page');
-    await expect(questions?.querySelectorAll('.swipe-card__tile')).toHaveLength(10);
+    await expect(questions?.querySelectorAll('.swipe-card__tile')).toHaveLength(11);
+    await expect(questions?.querySelectorAll('.message-item__trash--keys')).toHaveLength(11);
     await expect(sheet.querySelector('[aria-label="Q-12 を一覧から外す"]')).toBeNull();
+    await expect(sheet.querySelector('[aria-label="Q-11 を一覧から外す"]')).not.toBeNull();
     await expect(sheet.querySelector('[aria-label="Q-100 を一覧から外す"]')).not.toBeNull();
     // The open request has one too, beside the ten finished requests.
     await expect(requests?.querySelectorAll('.swipe-card__tile')).toHaveLength(11);
+    // A sideways swipe on a row that is not held switches tabs instead of sliding the row.
+    const row100 = messageRow(sheet, 'Q-100');
+    const rect = row100.getBoundingClientRect();
+    drag(row100, rect.right - 20, rect.left + 20, rect.top + rect.height / 2);
+    await waitFor(() => expect(fromYou).toHaveAttribute('aria-selected', 'true'));
+    const viewport = sheet.querySelector('.message-list__viewport');
+    if (!viewport) throw new Error('The list has no swipe viewport.');
+    const vRect = viewport.getBoundingClientRect();
+    drag(viewport, vRect.left + 20, vRect.right - 20, vRect.top + 40);
+    await waitFor(() => expect(fromAi).toHaveAttribute('aria-selected', 'true'));
+    // Holding and swiping a finished question left reveals the trash tile and removes it.
+    await holdAndSwipe(row100);
+    await userEvent.click(
+      within(row100 as HTMLElement).getByRole('button', { name: 'Q-100 を一覧から外す' }),
+    );
+    await waitFor(() => expect(within(sheet).queryByText('済みの質問 1')).toBeNull());
+    await expect(args.settled?.setAside).toHaveBeenCalledWith(SAMPLE_PROJECT, 'Q-100');
+    // Holding and swiping an answered question waiting for AI removes it too.
+    const row11 = messageRow(sheet, 'Q-11');
+    await holdAndSwipe(row11);
+    await userEvent.click(
+      within(row11 as HTMLElement).getByRole('button', { name: 'Q-11 を一覧から外す' }),
+    );
+    await waitFor(() => expect(sheet.querySelector('[data-swipe-card="message-Q-11"]')).toBeNull());
+    await expect(args.settled?.setAside).toHaveBeenCalledWith(SAMPLE_PROJECT, 'Q-11');
+    // The keyboard trash button on a phone removes a question without swiping.
+    const keyboardTrash = within(sheet)
+      .getAllByRole('button', { name: 'Q-99 を一覧から外す' })
+      .find((button) => button.classList.contains('message-item__trash--keys'));
+    if (!keyboardTrash) throw new Error('No keyboard trash button for Q-99.');
+    await userEvent.click(keyboardTrash);
+    await waitFor(() => expect(within(sheet).queryByText('済みの質問 2')).toBeNull());
+    await expect(args.settled?.setAside).toHaveBeenCalledWith(SAMPLE_PROJECT, 'Q-99');
+    // A short tap on an unanswered question still opens it to answer.
+    await userEvent.click(within(sheet).getByText('既存のユーザーデータを残しますか'));
+    await expect(await within(sheet).findByRole('button', { name: '回答を送る' })).toBeVisible();
   },
 };
 
@@ -760,13 +819,16 @@ function press(
   target.dispatchEvent(mouse);
 }
 
-const requestRow = (root: HTMLElement, id: string) => {
-  const found = root.querySelector(`[data-swipe-card="message-${id}"]`);
-  if (!found) throw new Error(`No request row ${id}.`);
+const activePage = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>('.message-list__page:not([aria-hidden="true"])') ?? root;
+
+const messageRow = (root: HTMLElement, id: string) => {
+  const found = activePage(root).querySelector(`[data-swipe-card="message-${id}"]`);
+  if (!found) throw new Error(`No message row ${id}.`);
   return found;
 };
 
-/** Holds a request row until it is chosen (its focus ring shows), then swipes it to the left. */
+/** Holds a removable row until it is chosen (its focus ring shows), then swipes it to the left. */
 async function holdAndSwipe(row: Element) {
   const rect = row.getBoundingClientRect();
   const y = rect.top + rect.height / 2;
@@ -794,7 +856,7 @@ export const RemoveRequestDesktop: Story = {
     const list = await page().findByRole('dialog', { name: 'メッセージ' });
     await within(list).findByText('済みの依頼 1');
     // A sideways move on a row that is not chosen slides nothing.
-    const row = requestRow(list, 'Q-14');
+    const row = messageRow(list, 'Q-14');
     await expect(row).not.toHaveAttribute('data-armed');
     await holdAndSwipe(row);
     await userEvent.click(
@@ -840,7 +902,7 @@ export const RemoveRequestRetryPhone: Story = {
     refusals = 0;
     const sheet = await page().findByRole('dialog', { name: 'メッセージ' });
     await within(sheet).findByText('済みの依頼 1');
-    const row = requestRow(sheet, 'Q-100');
+    const row = messageRow(sheet, 'Q-100');
     await holdAndSwipe(row);
     await userEvent.click(
       within(row as HTMLElement).getByRole('button', { name: 'Q-100 を一覧から外す' }),
@@ -852,10 +914,12 @@ export const RemoveRequestRetryPhone: Story = {
     await expect(
       await within(sheet).findByText('Q-100 を一覧から外せませんでした。もう一度お試しください。'),
     ).toBeVisible();
-    await expect(sheet.querySelector('[data-swipe-card="message-Q-100"]')).not.toBeNull();
+    await expect(
+      activePage(sheet).querySelector('[data-swipe-card="message-Q-100"]'),
+    ).not.toBeNull();
     await userEvent.click(within(sheet).getByRole('button', { name: '外す' }));
     await waitFor(() =>
-      expect(sheet.querySelector('[data-swipe-card="message-Q-100"]')).toBeNull(),
+      expect(activePage(sheet).querySelector('[data-swipe-card="message-Q-100"]')).toBeNull(),
     );
     await expect(args.settled?.setAside).toHaveBeenCalledTimes(2);
     // A short tap on a row opens it.

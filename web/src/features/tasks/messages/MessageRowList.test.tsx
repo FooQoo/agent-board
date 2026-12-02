@@ -1,9 +1,10 @@
 import { QueryClient } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Message } from '@/shared/data/api/contracts';
 import type { DataCore } from '@/shared/data/core';
 import { DataProvider } from '@/shared/data/react';
+import { HOLD_MS } from '@/shared/lib/gesture/sideSwipe';
 import { Rows } from './MessageRowList';
 import type { SettledApi, SettledPage } from './model/settled';
 import { useSettledMessages } from './useSettledMessages';
@@ -34,7 +35,15 @@ const pageAt = (limit: number, cursor: string | null): SettledPage => {
 
 afterEach(cleanup);
 
-function setup(api: SettledApi, { active = true, open = [] as Message[] } = {}) {
+function setup(
+  api: SettledApi,
+  {
+    active = true,
+    open = [] as Message[],
+    variant = 'dialog' as 'dialog' | 'sheet',
+    onOpen = vi.fn(),
+  } = {},
+) {
   const core = {
     queryClient: new QueryClient(),
     subscribeChanges: () => () => {},
@@ -44,8 +53,8 @@ function setup(api: SettledApi, { active = true, open = [] as Message[] } = {}) 
     return (
       <Rows
         rows={[...open, ...settled.messages]}
-        onOpen={() => {}}
-        variant="dialog"
+        onOpen={onOpen}
+        variant={variant}
         settled={settled}
         active={active}
       />
@@ -56,6 +65,7 @@ function setup(api: SettledApi, { active = true, open = [] as Message[] } = {}) 
       <List />
     </DataProvider>,
   );
+  return { onOpen };
 }
 
 const titles = () => screen.getAllByText(/^Question \d+$/).map((node) => node.textContent);
@@ -104,4 +114,83 @@ describe('Rows', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(list).toHaveBeenCalledTimes(1);
   });
+
+  it.each(['dialog', 'sheet'] as const)(
+    'holds, swipes left, and dismisses closed and answered-waiting-for-AI questions on %s while keeping unanswered ones openable',
+    async (variant) => {
+      const aside = new Set<string>();
+      const list = vi.fn(async (_p: string, _k: string, limit: number, cursor: string | null) => {
+        const remaining = ALL.filter((m) => !aside.has(m.id));
+        const from = cursor === null ? 0 : remaining.findIndex((m) => m.id === cursor) + 1;
+        const messages = remaining.slice(from, from + limit);
+        const more = remaining.length > from + limit;
+        return {
+          messages,
+          nextCursor: more ? (messages.at(-1)?.id ?? null) : null,
+          setAside: [...aside],
+        };
+      });
+      const setAside = vi.fn(async (_p: string, id: string) => {
+        aside.add(id);
+      });
+      const unanswered = message(30, { turn: 'human' });
+      const waitingAi = message(29, { turn: 'ai' });
+      const { onOpen } = setup({ list, setAside } as unknown as SettledApi, {
+        variant,
+        open: [unanswered, waitingAi],
+      });
+      await screen.findByText('Question 25');
+
+      // An unanswered question has no swipe container and no trash button, and a click opens it.
+      expect(document.querySelector('[data-swipe-card="message-Q-30"]')).toBeNull();
+      expect(document.querySelector('[aria-label*="Q-30"]')).toBeNull();
+      fireEvent.click(screen.getByText('Question 30'));
+      expect(onOpen).toHaveBeenCalledWith(unanswered);
+
+      // An answered question waiting for AI and a closed question share the hold-and-swipe gesture.
+      const closedRow = document.querySelector('[data-swipe-card="message-Q-25"]') as HTMLElement;
+      expect(closedRow).not.toBeNull();
+      expect(closedRow.hasAttribute('data-armed')).toBe(false);
+      expect(document.querySelector('[data-swipe-card="message-Q-29"]')).not.toBeNull();
+
+      // Hold arms the row, and pressing outside lets it go.
+      fireEvent.pointerDown(closedRow, { isPrimary: true, button: 0, clientX: 200, clientY: 20 });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, HOLD_MS + 40));
+      });
+      fireEvent.pointerUp(closedRow, { isPrimary: true, button: 0, clientX: 200, clientY: 20 });
+      expect(closedRow.hasAttribute('data-armed')).toBe(true);
+      fireEvent.pointerDown(document.body, { isPrimary: true, button: 0, clientX: 0, clientY: 0 });
+      expect(closedRow.hasAttribute('data-armed')).toBe(false);
+
+      // Hold again and swipe left to reveal the trash tile, then click the tile to set aside.
+      fireEvent.pointerDown(closedRow, { isPrimary: true, button: 0, clientX: 200, clientY: 20 });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, HOLD_MS + 40));
+      });
+      fireEvent.pointerMove(closedRow, { isPrimary: true, button: 0, clientX: 140, clientY: 20 });
+      fireEvent.pointerMove(closedRow, { isPrimary: true, button: 0, clientX: 80, clientY: 20 });
+      fireEvent.pointerUp(closedRow, { isPrimary: true, button: 0, clientX: 80, clientY: 20 });
+      expect(closedRow.querySelector('.swipe-card__actions[data-revealed]')).not.toBeNull();
+      fireEvent.click(
+        within(closedRow).getByRole('button', {
+          name: /Remove Q-25 from the list|Q-25 を一覧から外す/,
+        }),
+      );
+      await waitFor(() => expect(screen.queryByText('Question 25')).toBeNull());
+      expect(setAside).toHaveBeenCalledWith(PROJECT, 'Q-25');
+
+      // Keyboard trash button removes an answered question waiting for AI without opening it.
+      const waitingTrash = screen
+        .getAllByRole('button', { name: /Remove Q-29 from the list|Q-29 を一覧から外す/ })
+        .find((button) => button.classList.contains('message-item__trash')) as HTMLButtonElement;
+      expect(waitingTrash).toBeDefined();
+      fireEvent.click(waitingTrash);
+      await waitFor(() => expect(setAside).toHaveBeenCalledWith(PROJECT, 'Q-29'));
+
+      // Short click on a closed question opens its detail.
+      fireEvent.click(screen.getByText('Question 24'));
+      expect(onOpen).toHaveBeenCalledWith(ALL[1]);
+    },
+  );
 });
