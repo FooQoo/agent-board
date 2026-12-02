@@ -10,6 +10,7 @@ mod assign;
 mod board_connect;
 mod connect;
 mod epic_assign;
+mod epic_start;
 mod guard;
 mod idle;
 mod model;

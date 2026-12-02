@@ -14,7 +14,7 @@ use super::run_state_cache::ProjectStates;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::projection::{ChangeSet, Facet, Resource, ResourceChange, ResourceId};
-use crate::runtime::run_state::{card_facts, derive, read_facts};
+use crate::runtime::run_state::{card_facts, derive, read_epic_run_keys, read_facts, run_of_card};
 
 /// The longest wait between two sweeps.
 const INTERVAL: Duration = Duration::from_secs(2);
@@ -44,12 +44,13 @@ pub(super) fn refresh_run_states(state: &Arc<AppState>) {
         let agent = files.registered_agent(&project, agent).ok().flatten()?;
         Some(agent.max_sessions.get())
     };
-    let facts = match state
-        .runtime
-        .store
-        .read(|connection| Ok(read_facts(connection, None, &limit)?))
-    {
-        Ok(facts) => facts,
+    let (facts, epics) = match state.runtime.store.read(|connection| {
+        Ok((
+            read_facts(connection, None, &limit)?,
+            read_epic_run_keys(connection, None)?,
+        ))
+    }) {
+        Ok(read) => read,
         Err(error) => {
             eprintln!("run states: reading the scheduler failed: {error}");
             return;
@@ -66,7 +67,7 @@ pub(super) fn refresh_run_states(state: &Arc<AppState>) {
                 continue;
             };
             for task in &view.tasks {
-                let Some(run) = facts.get(&(project.to_string(), task.id)) else {
+                let Some(run) = run_of_card(&facts, &epics, project.as_str(), task) else {
                     continue;
                 };
                 let info = derive(&card_facts(task), Some(run), now);
