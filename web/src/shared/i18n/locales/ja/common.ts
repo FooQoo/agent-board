@@ -41,10 +41,9 @@ export const commonJa = {
     approve: '許可する',
     deny: '拒否する',
     listTitle: 'Orchestrator',
-    listEmpty: 'このボードの管理を許可しているチャットはありません。',
+    connected: '接続中',
+    notConnected: '接続していない',
     listFailed: 'Orchestrator の一覧を読み込めませんでした。',
-    approvedVia: { phone: 'スマホで許可', local: 'このパソコンで許可' },
-    lastActivity: '最終利用 {{time}}',
     revoke: '失効させる',
     revokeFailed: '失効できませんでした。もう一度お試しください。',
   },
@@ -67,6 +66,7 @@ export const commonJa = {
     saveFailed: '保存できませんでした。名前を確認して、もう一度お試しください。',
     connected: '接続中',
     disconnected: '未接続',
+    limitChip: '同時に{{count}}件まで',
     tool: {
       label: 'ツール',
       none: 'ツールなし',
@@ -77,6 +77,7 @@ export const commonJa = {
     role: {
       label: '役割',
       none: 'なし',
+      noneChip: '役割なし',
       planning: '計画',
       execution: '実行',
       both: '計画と実行',
@@ -85,7 +86,6 @@ export const commonJa = {
       title: '外部プロバイダー',
       autoApprove:
         '{{label}} は {{args}} 付きで登録されています。これは確認なしにすべての操作を承認します。ボードはこの引数を付けず、確認もしません。使うかどうかは利用者の判断と責任です。',
-      terms: '提供元の利用条件は、利用者がその提供元と結ぶものです。ボードは確認しません。',
     },
     reassign: '担当を変更',
     assigned: '{{name}}に担当を変更しました',

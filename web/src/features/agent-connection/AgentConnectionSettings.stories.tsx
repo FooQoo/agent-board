@@ -127,22 +127,22 @@ export const ExternalProvider: StoryObj<typeof meta> = {
     const body = within(canvasElement.ownerDocument.body);
     const dialog = within(await body.findByRole('dialog'));
     expect(await dialog.findAllByText(/Example Agent/)).not.toHaveLength(0);
-    // A registration with an argument that approves everything is warned about, and the
-    // terms of a provider are the user's own business with it.
+    // A registration with an argument that approves everything is warned about. No line about the
+    // terms of a provider is shown.
     expect(await dialog.findByRole('alert')).toHaveTextContent(/Risky Agent.*--yolo/);
-    expect(dialog.getByText(/between you and that provider/)).toBeInTheDocument();
+    expect(dialog.queryByText(/between you and that provider/)).toBeNull();
     const edits = await dialog.findAllByRole('button', { name: /^(Edit|編集)$/ });
     const edit = edits[2];
     if (!edit) throw new Error('the third agent has no Edit button');
     await userEvent.click(edit);
-    const options = await dialog.findAllByRole('option');
-    expect(options.map((option) => option.textContent)).toContain('Example Agent');
+    const tools = await dialog.findAllByRole('radio');
+    expect(tools.map((radio) => radio.closest('label')?.textContent)).toContain('Example Agent');
   },
 };
 
 /**
- * The role of each agent beside its tool. There is no picker for a role: a role goes to the
- * first agent that has it.
+ * One row for each agent: the tool, the role, the limit of sessions and the connection as chips.
+ * Contact details and the terms of a provider are not on the screen.
  */
 export const Roles: StoryObj<typeof meta> = {
   args: { kind: 'dialog' },
@@ -150,16 +150,24 @@ export const Roles: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     const dialog = within(await body.findByRole('dialog'));
-    expect(
-      await dialog.findByText(/Claude Code · (Planning and execution|計画と実行)/),
-    ).toBeInTheDocument();
-    expect(dialog.queryByLabelText(/default|既定/i)).toBeNull();
+    await dialog.findByText('Builder', { selector: 'strong' });
+    const rows = Array.from(
+      body.getByRole('dialog').querySelectorAll<HTMLElement>('.agent-settings__list > li'),
+    );
+    expect(rows).toHaveLength(2);
+    const first = within(rows[0] as HTMLElement);
+    expect(first.getByText('Claude Code')).toBeInTheDocument();
+    expect(first.getByText(/^(Planning and execution|計画と実行)$/)).toBeInTheDocument();
+    expect(first.getByText(/^(Up to 3 at once|同時に3件まで)$/)).toBeInTheDocument();
+    expect(first.getByText(/^(Disconnected|未接続)$/)).toBeInTheDocument();
+    expect(within(rows[1] as HTMLElement).getByText(/^(Connected|接続中)$/)).toBeInTheDocument();
+    expect(dialog.queryByText(/@|terms|規約|連絡先/i)).toBeNull();
   },
 };
 
 /**
- * The phone sheet: the role picker sits under the tool picker, and taking a role from the first
- * agent is saved without a refusal.
+ * The phone sheet: the role choice sits under the tool choice, and taking a role from the first
+ * agent is saved without a refusal. The rows keep their chips on a narrow screen.
  */
 export const RolesOnPhone: StoryObj<typeof meta> = {
   args: { kind: 'sheet' },
@@ -172,16 +180,22 @@ export const RolesOnPhone: StoryObj<typeof meta> = {
     const edit = edits[0];
     if (!edit) throw new Error('the first agent has no Edit button');
     await userEvent.click(edit);
-    const role = sheet.getByLabelText(/^(Role|役割)$/);
-    expect(Array.from((role as HTMLSelectElement).options, (o) => o.value)).toEqual([
-      'none',
-      'planning',
-      'execution',
-      'both',
+    const role = sheet.getByRole('radiogroup', { name: /^(Role|役割)$/ });
+    expect(
+      within(role)
+        .getAllByRole('radio')
+        .map((radio) => radio.closest('label')?.textContent),
+    ).toEqual([
+      expect.stringMatching(/^(None|なし)$/),
+      expect.stringMatching(/^(Planning|計画)$/),
+      expect.stringMatching(/^(Execution|実行)$/),
+      expect.stringMatching(/^(Planning and execution|計画と実行)$/),
     ]);
-    await userEvent.selectOptions(role, 'execution');
+    await userEvent.click(within(role).getAllByRole('radio')[2] as HTMLElement);
     await userEvent.click(sheet.getByRole('button', { name: /^(Save|保存)$/ }));
     // The form closes only when the save succeeds.
-    await waitFor(() => expect(sheet.queryByLabelText(/^(Role|役割)$/)).toBeNull());
+    await waitFor(() =>
+      expect(sheet.queryByRole('radiogroup', { name: /^(Role|役割)$/ })).toBeNull(),
+    );
   },
 };

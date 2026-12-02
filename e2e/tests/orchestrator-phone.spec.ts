@@ -106,14 +106,15 @@ test('a chat is approved with one tap in its message on the phone, listed, revok
   writeFileSync(join(dir, 'run'), '');
   await expect.poll(() => readFileSync(join(dir, 'err.json'), 'utf8'), { timeout: 20_000 }).toContain('task_not_archived');
 
-  // The connection is listed with its badge, and Revoke ends it at once.
+  // Only that a chat is connected is shown, and Revoke ends the connection at once.
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('region', { name: 'Agents', exact: true }).getByRole('button', { name: 'Manage' }).click();
   const agents = page.getByRole('dialog', { name: 'Agents', exact: true });
   const list = agents.getByRole('region', { name: 'Orchestrators' });
-  await expect(list.getByText('orchestrator', { exact: true })).toBeVisible();
+  await expect(list.getByText('Connected', { exact: true })).toBeVisible();
   await list.getByRole('button', { name: 'Revoke' }).tap();
-  await expect(list.getByText('No chat is approved to manage this board.')).toBeVisible();
+  await expect(list.getByText('Not connected', { exact: true })).toBeVisible();
+  await expect(list.getByRole('button', { name: 'Revoke' })).toHaveCount(0);
 
   // The next write is refused.
   writeFileSync(join(dir, 'err.json'), '');

@@ -2,8 +2,8 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../shared/ui/button';
 import { Surface } from '../../shared/ui/surface/Surface';
-import { AgentIdentity } from '../../shared/ui/agent/AgentIdentity';
 import { AgentRegistrationForm } from './AgentRegistrationForm';
+import { AgentRow } from './AgentRow';
 import { ExternalProviders } from './ExternalProviders';
 import { loadAgents, type Agent } from '../../shared/api/agents';
 import {
@@ -143,20 +143,18 @@ export function AgentConnectionSettings({
           <ul className="agent-settings__list">
             {agents.map((agent) => (
               <li key={agent.id}>
-                <AgentIdentity agent={agent} />
-                {edit && edit !== 'new' && edit.id === agent.id ? (
+                <AgentRow
+                  agent={agent}
+                  editing={edit !== null && edit !== 'new' && edit.id === agent.id}
+                  onEdit={() => setEdit(agent)}
+                />
+                {edit && edit !== 'new' && edit.id === agent.id && (
                   <AgentRegistrationForm
                     agent={agent}
                     providers={providers}
                     onSave={save}
                     onClose={() => setEdit(null)}
                   />
-                ) : (
-                  <div className="agent-settings__actions">
-                    <Button type="button" size="s" variant="outline" onClick={() => setEdit(agent)}>
-                      {t('agentConnection.edit')}
-                    </Button>
-                  </div>
                 )}
               </li>
             ))}

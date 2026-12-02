@@ -16,15 +16,11 @@ it('shows nothing while no provider is registered', () => {
   expect(container.innerHTML).toBe('');
 });
 
-it('lists the providers with the note on terms, and no warning for a plain registration', () => {
+it('lists the providers with no note on terms, and no warning for a plain registration', () => {
   render(<ExternalProviders providers={[provider('one', []), provider('two', [])]} />);
   expect(screen.getByText('one label')).toBeTruthy();
   expect(screen.getByText('two label')).toBeTruthy();
-  expect(
-    screen.getByText(
-      'The terms of a provider are between you and that provider; the board does not check them.',
-    ),
-  ).toBeTruthy();
+  expect(screen.queryByText(/terms of a provider/)).toBeNull();
   expect(screen.queryByRole('alert')).toBeNull();
 });
 

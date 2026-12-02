@@ -44,13 +44,31 @@ function serve(state: { requests: unknown[]; connections: unknown[] }) {
   };
 }
 
+/**
+ * Only whether a chat is connected is shown, with no label, folder, or time; while one is, a Revoke
+ * button ends the connection.
+ */
 export const Connections: StoryObj<typeof meta> = {
   beforeEach: () => serve({ requests: [], connections: [connection] }),
   play: async ({ canvasElement }) => {
     const list = within(canvasElement);
-    expect(await list.findByText('codex 5150 cd34')).toBeInTheDocument();
-    expect(list.getByText('orchestrator')).toBeInTheDocument();
+    expect(await list.findByText(/^(Connected|接続中)$/)).toBeInTheDocument();
+    expect(list.queryByText('codex 5150 cd34')).toBeNull();
+    expect(list.queryByText(/work\/shop-app/)).toBeNull();
     await userEvent.click(list.getByRole('button', { name: /^(Revoke|失効させる)$/ }));
-    await waitFor(() => expect(list.queryByText('codex 5150 cd34')).toBeNull());
+    expect(await list.findByText(/^(Not connected|接続していない)$/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(list.queryByRole('button', { name: /^(Revoke|失効させる)$/ })).toBeNull(),
+    );
+  },
+};
+
+/** With no chat connected, the line says so and has no button. */
+export const NotConnected: StoryObj<typeof meta> = {
+  beforeEach: () => serve({ requests: [], connections: [] }),
+  play: async ({ canvasElement }) => {
+    const list = within(canvasElement);
+    expect(await list.findByText(/^(Not connected|接続していない)$/)).toBeInTheDocument();
+    expect(list.queryByRole('button')).toBeNull();
   },
 };

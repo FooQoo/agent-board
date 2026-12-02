@@ -41,10 +41,9 @@ export const commonEn = {
     approve: 'Approve',
     deny: 'Deny',
     listTitle: 'Orchestrators',
-    listEmpty: 'No chat is approved to manage this board.',
+    connected: 'Connected',
+    notConnected: 'Not connected',
     listFailed: 'Could not load the orchestrators.',
-    approvedVia: { phone: 'Approved on the phone', local: 'Approved on this computer' },
-    lastActivity: 'Last used {{time}}',
     revoke: 'Revoke',
     revokeFailed: 'Could not revoke this chat. Try again.',
   },
@@ -67,6 +66,7 @@ export const commonEn = {
     saveFailed: 'Could not save this agent. Check the name and try again.',
     connected: 'Connected',
     disconnected: 'Disconnected',
+    limitChip: 'Up to {{count}} at once',
     tool: {
       label: 'Tool',
       none: 'No tool',
@@ -77,6 +77,7 @@ export const commonEn = {
     role: {
       label: 'Role',
       none: 'None',
+      noneChip: 'No role',
       planning: 'Planning',
       execution: 'Execution',
       both: 'Planning and execution',
@@ -85,8 +86,6 @@ export const commonEn = {
       title: 'External providers',
       autoApprove:
         '{{label}} is registered with {{args}}, which approves every action without asking. The board does not add this and does not check it; it is your choice and your responsibility.',
-      terms:
-        'The terms of a provider are between you and that provider; the board does not check them.',
     },
     reassign: 'Change agent',
     assigned: 'Assigned to {{name}}',
