@@ -71,7 +71,8 @@ for (const mode of ["light", "dark"] as const) {
 				const archiveBounds = (await archive.boundingBox())!;
 				const rowBounds = (await row.boundingBox())!;
 				const date = row.locator(".archive-row__date");
-				expect(archiveBounds.width).toBeLessThan(bodyBounds.width);
+				if (width >= 1100) expect(archiveBounds.width).toBeLessThan(bodyBounds.width);
+				else expect(archiveBounds.width).toBeLessThanOrEqual(bodyBounds.width);
 				expect(archiveBounds.x + archiveBounds.width).toBeLessThanOrEqual(
 					bodyBounds.width,
 				);
@@ -80,13 +81,15 @@ for (const mode of ["light", "dark"] as const) {
 					archiveBounds.width - listPadding,
 					0,
 				);
+				// Below 1100px the panel is only there while a task is open, so the list has the width.
+				const panelWithoutSelection = width >= 1100;
 				for (const selector of [
 					".app__body",
 					".list-pane",
 					".list-pane__rows",
 					".archive-row",
 					".archive-row > button",
-					".detail",
+					...(panelWithoutSelection ? [".detail"] : []),
 				]) {
 					const pane = page.locator(selector).first();
 					await expect(pane).toBeVisible();
@@ -146,7 +149,9 @@ for (const mode of ["light", "dark"] as const) {
 					path: testInfo.outputPath("02-archive-detail.png"),
 				});
 				await detail.locator(".detail__close").click();
-				await expect(detail.locator(".detail__empty-message")).toBeVisible();
+				if (panelWithoutSelection)
+					await expect(detail.locator(".detail__empty-message")).toBeVisible();
+				else await expect(detail).toHaveCount(0);
 				expect((await row.boundingBox())!.width).toBeCloseTo(
 					rowBounds.width,
 					0,
