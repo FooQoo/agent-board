@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
-import { SPARRING, type ProjectMode } from '../model';
+import { SPARRING } from '../model';
 import { ModeSection } from './ModeSection';
 
 const SCHEDULE = { enabled: true, start: '23:00', end: '08:00' };
@@ -80,23 +80,5 @@ export const TurnOnSchedule: Story = {
   play: async ({ canvasElement, args }) => {
     await userEvent.click(within(canvasElement).getByLabelText('Sleep on a schedule'));
     await expect(args.onSaveSchedule).toHaveBeenCalledWith(SCHEDULE);
-  },
-};
-
-const brainstorming: ProjectMode = {
-  ...SPARRING,
-  mode: 'brainstorm',
-  manual: 'brainstorm',
-  target: { type: 'task', id: '680' },
-};
-
-/** An active brainstorm can still be ended from settings. */
-export const Brainstorm: Story = {
-  args: { mode: brainstorming, onEndBrainstorm: fn() },
-  play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText('Brainstorming #680')).toBeVisible();
-    await userEvent.click(canvas.getByRole('button', { name: 'End brainstorm' }));
-    await expect(args.onEndBrainstorm).toHaveBeenCalled();
   },
 };

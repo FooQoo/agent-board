@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseModeEvent, parseProjectMode, SPARRING, sameTarget, targetLabel } from './model';
+import { parseModeEvent, parseProjectMode, SPARRING } from './model';
 
 describe('parseProjectMode', () => {
   it('reads a mode and its time', () => {
@@ -38,22 +38,20 @@ describe('parseProjectMode', () => {
     ).toBeNull();
   });
 
-  it('reads a brainstorm with its target', () => {
-    const target = { type: 'task', id: '680' };
-    expect(parseProjectMode({ mode: 'brainstorm', manual: 'brainstorm', target })).toEqual({
-      ...SPARRING,
-      mode: 'brainstorm',
-      manual: 'brainstorm',
-      target,
-    });
-    // The target is read only while brainstorming.
-    expect(parseProjectMode({ mode: 'sleep', target })?.target).toBeNull();
+  it('reads a brainstorm from an older server as sparring', () => {
+    expect(
+      parseProjectMode({
+        mode: 'brainstorm',
+        manual: 'brainstorm',
+        target: { type: 'task', id: '680' },
+      }),
+    ).toEqual({ ...SPARRING, manual: 'sparring' });
+    expect(parseProjectMode({ mode: 'brainstorm' })).toEqual(SPARRING);
   });
 
-  it('refuses a brainstorm without a readable target', () => {
-    expect(parseProjectMode({ mode: 'brainstorm' })).toBeNull();
-    expect(parseProjectMode({ mode: 'brainstorm', target: { type: 'other', id: '1' } })).toBeNull();
-    expect(parseProjectMode({ mode: 'brainstorm', target: { type: 'task', id: 1 } })).toBeNull();
+  it('reads a brainstorm in a mode event as sparring', () => {
+    const data = JSON.stringify({ projects: { p1: { mode: 'brainstorm', target: null } } });
+    expect(parseModeEvent(data)).toEqual([['p1', SPARRING]]);
   });
 
   it('refuses an unknown mode or a wrong shape', () => {
@@ -72,20 +70,6 @@ describe('parseModeEvent', () => {
   it('ignores unreadable data', () => {
     expect(parseModeEvent('not json')).toEqual([]);
     expect(parseModeEvent('{}')).toEqual([]);
-  });
-});
-
-describe('targetLabel and sameTarget', () => {
-  it('names a task by its number and an epic by its ID', () => {
-    expect(targetLabel({ type: 'task', id: '680' })).toBe('#680');
-    expect(targetLabel({ type: 'epic', id: 'INTERACTION-MODES' })).toBe('INTERACTION-MODES');
-  });
-
-  it('tells targets apart by type and ID', () => {
-    const task = { type: 'task', id: '1' } as const;
-    expect(sameTarget(task, { type: 'task', id: '1' })).toBe(true);
-    expect(sameTarget(task, { type: 'epic', id: '1' })).toBe(false);
-    expect(sameTarget(null, task)).toBe(false);
   });
 });
 

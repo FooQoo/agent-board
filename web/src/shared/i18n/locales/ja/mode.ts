@@ -1,4 +1,4 @@
-// Sleep settings, the header status, and the Brainstorm action.
+// Sleep settings, the header status.
 export const modeJa = {
   mode: {
     sleep: 'スリープ',
@@ -11,18 +11,6 @@ export const modeJa = {
     followSchedule: 'スケジュールに従う',
     endSleep: 'スリープを終了',
     until: '{{time}} まで',
-    brainstorm: '壁打ち',
-    brainstorming: '壁打ち中',
-    brainstormTarget: '壁打ち: {{target}}',
-    brainstormChip: '壁打ち: {{target}}',
-    brainstormTitle: '壁打ちモード: エージェントが {{target}} を深めるための質問をします。',
-    brainstormOn: '壁打ち中: {{target}}',
-    endBrainstorm: '壁打ちを終える',
-    endBrainstormShort: '終える',
-    brainstormUnavailableAsleep: 'スリープ中は壁打ちできません。',
-    brainstormError:
-      '壁打ちを始められませんでした。カードやエピックが残っているか確認してください。',
-    brainstormBadge: '壁打ち: {{target}}',
     saveError: '変更を保存できませんでした。',
     indicatorTitle:
       'スリープ中: エージェントはあなたの代わりに判断し、質問はスリープが解けるまで保留します。',

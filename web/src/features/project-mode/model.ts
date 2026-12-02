@@ -1,32 +1,5 @@
-/**
- * How the agent works with the user in a project. Sparring is the default. Brainstorm asks about
- * one epic or task, so it needs a target and is started from that card or epic, not chosen here.
- */
-export type ModeKind = 'sparring' | 'sleep' | 'brainstorm';
-
-/** The modes that do not require a brainstorm target. */
-export type ChoosableMode = 'sparring' | 'sleep';
-
-/** The epic or the task a brainstorm is about; a task's `id` is its number as text. */
-export interface BrainstormTarget {
-  type: 'epic' | 'task';
-  id: string;
-}
-
-/** How a target is named: `#680` for a task, the ID for an epic. */
-export function targetLabel(target: BrainstormTarget): string {
-  return target.type === 'task' ? `#${target.id}` : target.id;
-}
-
-export const sameTarget = (a: BrainstormTarget | null, b: BrainstormTarget): boolean =>
-  a !== null && a.type === b.type && a.id === b.id;
-
-export function parseTarget(value: unknown): BrainstormTarget | null {
-  if (typeof value !== 'object' || value === null) return null;
-  const { type, id } = value as Record<string, unknown>;
-  if ((type !== 'epic' && type !== 'task') || typeof id !== 'string' || id === '') return null;
-  return { type, id };
-}
+/** How the agent works with the user in a project. Sparring is the default. */
+export type ModeKind = 'sparring' | 'sleep';
 
 /** The saved mode of a project, as `GET`/`PUT /api/projects/{id}/mode` and the `mode` event send it. */
 export interface ProjectMode {
@@ -42,8 +15,6 @@ export interface ProjectMode {
   manual: ModeKind | null;
   /** The daily sleep window, in the local time of the machine that runs the server. */
   schedule: Schedule | null;
-  /** The epic or task being brainstormed; set exactly while `mode` is `brainstorm`. */
-  target: BrainstormTarget | null;
   /** How many questions the agent holds while asleep; they are delivered when sleep ends. */
   heldCount: number;
 }
@@ -66,7 +37,6 @@ export const SPARRING: ProjectMode = {
   until: null,
   manual: null,
   schedule: null,
-  target: null,
   heldCount: 0,
 };
 
@@ -81,30 +51,37 @@ function parseSchedule(value: unknown): Schedule | null {
   return { enabled, start, end };
 }
 
-export function isModeKind(value: unknown): value is ModeKind {
-  return value === 'sparring' || value === 'sleep' || value === 'brainstorm';
+/**
+ * A server of an older release may still send `brainstorm`; it is read as sparring, so the page
+ * keeps working and every other operation stays available.
+ */
+function readMode(value: unknown): ModeKind | null {
+  if (value === 'sparring' || value === 'sleep') return value;
+  if (value === 'brainstorm') return 'sparring';
+  return null;
 }
 
-/** A mode the settings switch offers (and the API accepts without a target). */
 /** Checks the shape the server sends. Anything else is null, never a partial value. */
 export function parseProjectMode(value: unknown): ProjectMode | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { mode, modeSource, since, until, manual, schedule, target, heldCount } = value as Record<
-    string,
-    unknown
-  >;
-  if (!isModeKind(mode)) return null;
-  const parsedTarget = parseTarget(target);
-  // A brainstorm without a target is not one the page can show.
-  if (mode === 'brainstorm' && parsedTarget === null) return null;
+  const {
+    mode: rawMode,
+    modeSource,
+    since,
+    until,
+    manual,
+    schedule,
+    heldCount,
+  } = value as Record<string, unknown>;
+  const mode = readMode(rawMode);
+  if (mode === null) return null;
   return {
     mode,
     modeSource: modeSource === 'schedule' ? 'schedule' : 'manual',
     since: typeof since === 'string' ? since : null,
     until: typeof until === 'string' ? until : null,
-    manual: isModeKind(manual) ? manual : null,
+    manual: readMode(manual),
     schedule: parseSchedule(schedule),
-    target: mode === 'brainstorm' ? parsedTarget : null,
     heldCount:
       mode === 'sleep' &&
       typeof heldCount === 'number' &&

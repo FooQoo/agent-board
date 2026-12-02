@@ -1,4 +1,4 @@
-// Sleep settings, the header status, and the Brainstorm action.
+// Sleep settings, the header status.
 export const modeEn = {
   mode: {
     sleep: 'Sleep',
@@ -11,18 +11,6 @@ export const modeEn = {
     followSchedule: 'Follow the schedule',
     endSleep: 'End sleep',
     until: 'until {{time}}',
-    brainstorm: 'Brainstorm',
-    brainstorming: 'Brainstorming',
-    brainstormTarget: 'Brainstorm {{target}}',
-    brainstormChip: 'Brainstorm: {{target}}',
-    brainstormTitle: 'Brainstorm mode: the agent asks questions to deepen {{target}}.',
-    brainstormOn: 'Brainstorming {{target}}',
-    endBrainstorm: 'End brainstorm',
-    endBrainstormShort: 'End',
-    brainstormUnavailableAsleep: 'Brainstorming is unavailable in sleep mode.',
-    brainstormError:
-      'Brainstorming could not be started. Check that the card or epic still exists.',
-    brainstormBadge: 'Brainstorm: {{target}}',
     saveError: 'Could not save your changes.',
     indicatorTitle:
       'Sleep mode: the agent decides in your place and holds questions until sleep ends.',
