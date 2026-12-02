@@ -86,7 +86,7 @@
   font-size: 13px;
   font-weight: 700;
   line-height: 1;
-  color: var(--r-accent-fg, #fff);
+  color: var(--r-on-accent);
   background: var(--r-surface);
 }
 

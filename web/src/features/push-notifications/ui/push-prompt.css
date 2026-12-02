@@ -29,7 +29,7 @@
 
 .push-prompt__error {
   margin-top: 12px;
-  color: var(--r-danger, currentColor);
+  color: var(--r-danger);
 }
 
 /* A short question: the dialog fits its content instead of the shared 720px by 320px body. */

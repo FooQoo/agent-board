@@ -68,7 +68,7 @@
   font-size: 12px;
   font-weight: 700;
   text-align: center;
-  color: var(--r-accent-fg, #fff);
+  color: var(--r-on-accent);
   background: var(--r-accent);
 }
 
@@ -84,7 +84,7 @@
   gap: 8px;
   padding: 10px 12px;
   border-top: 1px solid var(--r-border);
-  background: var(--r-surface, var(--r-bg));
+  background: var(--r-surface);
 }
 
 .backlog-bar__count {
@@ -124,7 +124,7 @@
   border-radius: 18px 18px 0 0;
   background: var(--r-surface);
   color: var(--r-text);
-  box-shadow: 0 -8px 32px rgb(0 0 0 / 14%);
+  box-shadow: var(--shadow-sheet);
   translate: 0 var(--drawer-drag-y, 0px);
 }
 

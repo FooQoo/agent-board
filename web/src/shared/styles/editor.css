@@ -381,8 +381,8 @@
   height: 15px;
 }
 .editor-attachments__remove:hover:not(:disabled) {
-  background: var(--r-danger-soft, #fee2e2);
-  color: var(--r-danger, #b91c1c);
+  background: color-mix(in srgb, var(--r-danger) 14%, transparent);
+  color: var(--r-danger);
 }
 .editor-attachments button:disabled {
   cursor: default;

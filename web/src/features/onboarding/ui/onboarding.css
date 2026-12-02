@@ -72,7 +72,7 @@
   border: 1px solid var(--r-border);
   background: var(--r-surface);
   color: var(--r-text);
-  box-shadow: 0 12px 32px rgb(15 23 42 / 0.2);
+  box-shadow: var(--shadow-popover);
 }
 
 /* The panel takes focus when no button can; the ring belongs to the buttons, not the caption. */
@@ -178,7 +178,7 @@
  * and the stage is transparent because the spotlight does the dimming.
  */
 [data-slot="dialog-overlay"].onboarding-overlay {
-  background: rgb(15 23 42 / 62%);
+  background: var(--scrim-image);
 }
 
 [data-slot="dialog-overlay"].onboarding-overlay--stage {

@@ -19,7 +19,7 @@
   border-radius: 14px;
   background: var(--r-surface);
   color: var(--r-text);
-  box-shadow: 0 12px 32px rgb(15 23 42 / 20%);
+  box-shadow: var(--shadow-popover);
 }
 
 .modal__header {
@@ -348,12 +348,12 @@
 .settings-dialog {
   width: 640px;
   gap: 24px;
-  box-shadow: 0 12px 32px rgb(15 23 42 / 13%);
+  box-shadow: var(--shadow-popover);
 }
 
 :root[data-mode="dark"] .settings-dialog {
   gap: 22px;
-  box-shadow: 0 12px 32px rgb(15 23 42 / 20%);
+  box-shadow: var(--shadow-popover);
 }
 
 .settings__section {

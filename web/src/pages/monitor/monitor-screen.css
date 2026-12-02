@@ -361,10 +361,10 @@
   display: grid;
   gap: 0.5rem;
   padding: 0.75rem;
-  border: 1px solid var(--r-warning, #b45309);
+  border: 1px solid var(--r-pend-bd);
   border-radius: 0.75rem;
-  background: var(--r-surface, #fff);
-  color: var(--r-text, inherit);
+  background: var(--r-surface);
+  color: var(--r-text);
 }
 
 .monitor-stale-drafts__item p,
@@ -426,7 +426,7 @@
   border-radius: 18px 18px 0 0;
   background: var(--r-surface);
   color: var(--r-text);
-  box-shadow: 0 -8px 32px rgb(0 0 0 / 14%);
+  box-shadow: var(--shadow-sheet);
   outline: none;
 }
 /* Radix keeps a closing sheet mounted until its animation ends; the exit keyframe has no start, so a

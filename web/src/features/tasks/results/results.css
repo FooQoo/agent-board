@@ -112,7 +112,7 @@
   height: 18px;
   padding: 2px;
   border-radius: 3px;
-  background: rgb(15 23 42 / 65%);
+  background: var(--scrim-image);
   color: white;
 }
 

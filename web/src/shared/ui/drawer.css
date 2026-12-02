@@ -31,7 +31,7 @@
      paints the sheet's surface there instead of the dim backdrop. A shadow, not a pseudo-element,
      because the sheet clips its overflow. It sits behind the sheet, so the content does not move. */
   box-shadow:
-    0 -8px 32px rgb(0 0 0 / 14%),
+    var(--shadow-sheet),
     0 var(--keyboard-inset, 0px) 0 0 var(--r-surface),
     0 64px 0 0 var(--r-surface);
 }

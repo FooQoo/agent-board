@@ -9,11 +9,11 @@
   width: 680px;
   height: 560px;
   gap: 16px;
-  box-shadow: 0 12px 32px rgb(15 23 42 / 13%);
+  box-shadow: var(--shadow-popover);
 }
 
 :root[data-mode="dark"] .modal.connection-dialog {
-  box-shadow: 0 12px 32px rgb(15 23 42 / 20%);
+  box-shadow: var(--shadow-popover);
 }
 
 /* The setup also holds the domain field, so it is taller than the connected and stopped views. */
