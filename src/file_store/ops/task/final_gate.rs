@@ -205,7 +205,6 @@ impl FileStore {
             project,
             AskInput {
                 actor: Actor::Ai,
-                brainstorm: None,
                 held: false,
                 kind: crate::file_store::qa::QuestionKind::Decision,
                 urgent: None,

@@ -65,88 +65,66 @@ fn concurrent_saves_of_different_projects_both_survive() {
     }
 }
 
-fn epic(id: &str) -> Target {
-    Target {
-        kind: TargetKind::Epic,
-        id: id.into(),
-    }
-}
-
-#[test]
-fn target_parse_tells_tasks_from_epics() {
-    assert_eq!(
-        Target::parse("12"),
-        Target {
-            kind: TargetKind::Task,
-            id: "12".into()
-        }
-    );
-    assert_eq!(Target::parse("my-epic"), epic("MY-EPIC"));
-    assert_eq!(Target::parse("12").label(), "task #12");
-    assert_eq!(epic("X").label(), "epic X");
-}
-
-#[test]
-fn brainstorm_round_trips_with_its_target() {
-    let dir = tempfile::tempdir().unwrap();
-    let now = Utc::now();
-    set_brainstorm(dir.path(), "p1", &epic("E1"), now).unwrap();
-    assert_eq!(current(dir.path(), "p1"), ModeKind::Brainstorm);
-    assert_eq!(brainstorm_target(dir.path(), "p1"), Some(epic("E1")));
-    let json = state(dir.path(), "p1").api_json(Local::now());
-    assert_eq!(json["mode"], "brainstorm");
-    assert_eq!(json["target"], json!({"type": "epic", "id": "E1"}));
-    let raw = std::fs::read_to_string(dir.path().join(INTERNAL_DIR).join(FILE_NAME)).unwrap();
-    assert!(raw.contains("\"target\""), "{raw}");
-}
-
-#[test]
-fn brainstorm_without_a_target_reads_as_sparring() {
-    let dir = tempfile::tempdir().unwrap();
-    let internal = dir.path().join(INTERNAL_DIR);
+fn write_modes(dir: &std::path::Path, entry: &str) {
+    let internal = dir.join(INTERNAL_DIR);
     std::fs::create_dir_all(&internal).unwrap();
-    for entry in [
-        r#"{"kind":"brainstorm"}"#,
-        r#"{"kind":"brainstorm","target":{"type":"nope","id":"1"}}"#,
-    ] {
-        std::fs::write(
-            internal.join(FILE_NAME),
-            format!(r#"{{"projects":{{"p1":{entry}}}}}"#),
-        )
-        .unwrap();
-        assert_eq!(current(dir.path(), "p1"), ModeKind::Sparring);
-        assert_eq!(brainstorm_target(dir.path(), "p1"), None);
-    }
+    std::fs::write(
+        internal.join(FILE_NAME),
+        format!(r#"{{"projects":{{"p1":{entry}}}}}"#),
+    )
+    .unwrap();
 }
 
 #[test]
-fn other_modes_and_auto_drop_the_target() {
+fn an_old_brainstorm_entry_reads_as_no_manual_mode() {
+    let dir = tempfile::tempdir().unwrap();
+    write_modes(
+        dir.path(),
+        r#"{"kind":"brainstorm","since":"2026-11-24T12:00:00Z","target":{"type":"epic","id":"E1"}}"#,
+    );
+    assert_eq!(current(dir.path(), "p1"), ModeKind::Sparring);
+    assert_eq!(state(dir.path(), "p1").manual, None);
+    let json = state(dir.path(), "p1").api_json(Local::now());
+    assert_eq!(json["mode"], "sparring");
+    assert!(json.get("manual").is_none());
+    assert!(json.get("target").is_none());
+}
+
+#[test]
+fn an_old_brainstorm_entry_leaves_the_schedule_in_charge() {
+    let dir = tempfile::tempdir().unwrap();
+    write_modes(
+        dir.path(),
+        r#"{"kind":"brainstorm","since":"2026-11-24T12:00:00Z","target":{"type":"task","id":"3"},"schedule":{"enabled":true,"start":"23:00","end":"08:00"}}"#,
+    );
+    let state = state(dir.path(), "p1");
+    assert!(state.schedule.is_some());
+    // The window is read in the machine's zone, so check both sides of it in local time.
+    let local = |h, m| {
+        Local
+            .with_ymd_and_hms(2026, 11, 25, h, m, 0)
+            .single()
+            .unwrap()
+    };
+    assert_eq!(state.effective_at(local(23, 30)).kind, ModeKind::Sleep);
+    assert_eq!(state.effective_at(local(12, 0)).kind, ModeKind::Sparring);
+}
+
+#[test]
+fn saving_a_mode_over_an_old_brainstorm_entry_drops_the_target() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join(INTERNAL_DIR).join(FILE_NAME);
-    let now = Utc::now();
-    set_brainstorm(dir.path(), "p1", &epic("E1"), now).unwrap();
-    set(dir.path(), "p1", ModeKind::Sleep, now).unwrap();
-    assert!(!std::fs::read_to_string(&file).unwrap().contains("target"));
-    assert_eq!(brainstorm_target(dir.path(), "p1"), None);
-    set_brainstorm(dir.path(), "p1", &epic("E1"), now).unwrap();
-    clear_manual(dir.path(), "p1").unwrap();
-    assert_eq!(brainstorm_target(dir.path(), "p1"), None);
-    assert!(!std::fs::read_to_string(&file).unwrap().contains("target"));
-}
-
-#[test]
-fn a_sleep_window_ends_a_brainstorm() {
-    let state = State {
-        manual: Some(ProjectMode {
-            kind: ModeKind::Brainstorm,
-            since: Some(Utc.with_ymd_and_hms(2026, 11, 24, 12, 0, 0).unwrap()),
-        }),
-        schedule: Schedule::from_json(&json!({"enabled": true, "start": "23:00", "end": "08:00"})),
-        target: Some(epic("E1")),
-    };
-    let utc = |h, m| Utc.with_ymd_and_hms(2026, 11, 24, h, m, 0).unwrap();
-    assert_eq!(state.target_at(utc(20, 0)), Some(epic("E1")));
-    assert_eq!(state.effective_at(utc(23, 30)).kind, ModeKind::Sleep);
-    assert_eq!(state.target_at(utc(23, 30)), None);
-    assert!(state.api_json(utc(23, 30)).get("target").is_none());
+    let old = r#"{"kind":"brainstorm","target":{"type":"epic","id":"E1"},"schedule":{"enabled":true,"start":"23:00","end":"08:00"}}"#;
+    for apply in [
+        |d: &std::path::Path| set(d, "p1", ModeKind::Sleep, Utc::now()).map(drop),
+        |d: &std::path::Path| set(d, "p1", ModeKind::Sparring, Utc::now()).map(drop),
+        |d: &std::path::Path| clear_manual(d, "p1"),
+    ] {
+        write_modes(dir.path(), old);
+        apply(dir.path()).unwrap();
+        let raw = std::fs::read_to_string(&file).unwrap();
+        assert!(!raw.contains("target"), "{raw}");
+        assert!(!raw.contains("brainstorm"), "{raw}");
+        assert!(state(dir.path(), "p1").schedule.is_some(), "{raw}");
+    }
 }

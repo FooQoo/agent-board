@@ -73,7 +73,6 @@ impl Step<'_> {
         ) == ModeKind::Sleep;
         let input = AskInput {
             actor: crate::domain::Actor::Ai,
-            brainstorm: None,
             held: sleeping,
             urgent: None,
             kind: QuestionKind::Decision,

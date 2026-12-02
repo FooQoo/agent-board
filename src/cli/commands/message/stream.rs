@@ -88,14 +88,11 @@ pub(super) fn ask(ctx: &mut Context, env: &mut Env, args: &MessageAskArgs) -> i3
     let prepared = (|| {
         let project = ctx.project_id()?.clone();
         // In sleep mode nothing reaches the board, the notifications, or the chat.
-        let (brainstorm, held) = super::brainstorm::target_for_ask(
-            ctx.files.shared_dir(),
-            &project,
-            args.brainstorm,
-            args.urgent,
-        )?;
+        // An urgent question is not held: it opens as an ordinary question.
+        let held = !args.urgent
+            && crate::mode::current(&data_dir(ctx.files.shared_dir()), project.as_str())
+                == crate::mode::ModeKind::Sleep;
         let mut input = input::ask_input(&args.questions_json, args.actor.actor(), &args.tasks)?;
-        input.brainstorm = brainstorm;
         input.held = held;
         input.urgent = input::urgent_reason(args.urgent, args.reason.as_deref())?;
         input.kind = input::question_kind(args.kind, args.no_wait)?;

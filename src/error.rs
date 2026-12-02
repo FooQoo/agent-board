@@ -115,8 +115,6 @@ pub enum CliError {
         from: RunState,
         to: RunState,
     },
-    /// `message ask --brainstorm` while the project is not in brainstorm mode.
-    BrainstormNotActive,
     /// The task is a draft: agents and the CLI cannot change it.
     TaskIsDraft {
         id: i64,

@@ -79,7 +79,6 @@ impl FileStore {
             held_at: None,
             created_at: at,
             urgent: Some(URGENT_REASON.to_string()),
-            brainstorm: None,
             approval: Some(approval),
             kind: Default::default(),
         };

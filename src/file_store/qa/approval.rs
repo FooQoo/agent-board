@@ -117,7 +117,7 @@ pub fn approval_defect(question: &Question) -> Option<Defect> {
             "An approval question has the choices approve and deny.",
         ));
     }
-    if !question.tasks.is_empty() || question.brainstorm.is_some() {
+    if !question.tasks.is_empty() {
         return Some(defect(
             "tasks",
             "An approval question is linked to no task.",
@@ -182,7 +182,6 @@ mod tests {
             held_at: None,
             created_at: crate::clock::parse_utc("2026-11-30T09:00:00Z").unwrap(),
             urgent: Some(URGENT_REASON.into()),
-            brainstorm: None,
             approval: Some(approval),
             kind: Default::default(),
         }

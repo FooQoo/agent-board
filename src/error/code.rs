@@ -28,7 +28,6 @@ impl CliError {
             CliError::InvalidStateForColumn { .. } => "invalid_state_for_column",
             CliError::InvalidStateForAssignee => "invalid_state_for_assignee",
             CliError::InvalidStateChange { .. } => "invalid_state_change",
-            CliError::BrainstormNotActive => "brainstorm_not_active",
             CliError::TaskIsDraft { .. } => "task_is_draft",
             CliError::TaskInBacklog { .. } => "task_in_backlog",
             CliError::EpicIsDraft { .. } => "epic_is_draft",

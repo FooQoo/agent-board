@@ -15,7 +15,7 @@ Use the browser to review and edit work, and `agboard` for agent updates and pro
 | Move a task or report what an agent is doing | `mv`, `state` |
 | List the agents and which are connected | `agent ls` |
 | Record a decision that matters later | `history add` |
-| Switch between sparring, sleep, and brainstorm mode | `mode` |
+| Switch between sparring and sleep mode | `mode` |
 | Record a decision a subagent made in sleep mode | `decision add` |
 | Change a task's text | `edit` |
 | Plan tasks for a release | `version`, `edit --planned-version`, `epic plan` |
@@ -134,26 +134,6 @@ agboard --project "My project" mode auto                                  # forg
 
 A manual mode wins while it is set. One set during a window holds until that window ends, and then the schedule takes over again; one set outside a window holds until the next window starts (with no window, until you change it). `mode` shows the mode in effect, where it comes from (`manual` or `schedule`, with `until` when the mode ends: the window's end, or for a manual mode the end of its hold), and the window. `message ask` and `agboard progress` use the same resolution; the progress table adds `modeSource` and `modeUntil` next to `mode`.
 
-
-### Brainstorm mode {#brainstorm-mode}
-
-Brainstorm mode asks the agent to question you about one epic or one task. Start it with the target, a task number or an epic ID, and end it by returning to sparring:
-
-```sh
-agboard --project "My project" mode brainstorm --target INTERACTION-MODES   # an epic
-agboard --project "My project" mode brainstorm --target 12                  # a task
-agboard --project "My project" mode sparring                                # end it
-```
-
-`--target` is required, and it is accepted only with `brainstorm`. A target that does not exist is refused, and so is an archived task. Starting a brainstorm also sends the agent a request, "Start brainstorming on ...", so the request reaches the agent in its progress table. The progress table then shows `mode: "brainstorm"` and `modeTarget`, and `mode` prints the target.
-
-The agent asks its questions with `--brainstorm`. They are not linked to a task, so the target task keeps running:
-
-```sh
-agboard --project "My project" message ask --actor ai --brainstorm --questions-json '{"questions":[{"body":"Who reads this page first?"}]}'
-```
-
-`message ask --brainstorm` is refused with `brainstorm_not_active` once the mode is no longer brainstorm. Questions without `--brainstorm` are ordinary and are still accepted. Sleep always wins: when a sleep window starts, the mode becomes sleep and every `message ask` is held, with or without `--brainstorm`.
 
 In sleep mode `message ask` is not refused: it stores the questions as held and prints `Held 2 questions: Q-5, Q-6.` (`{"type": "held", "questions": [{"id": "Q-5"}, {"id": "Q-6"}]}` with `--json`) at once, even without `--no-wait`. A held question does not reach the board, the notifications, or the chat, and its tasks keep working. `agboard message withdraw <id> --actor ai` withdraws one, and `agboard message wait` on a held question returns at once. When sleep ends, by `agboard mode sparring` or the end of the daily window, `agboard mode` prints `Released 2 held questions: Q-5, Q-6.` and they behave like ordinary open questions. The agent has a subagent decide what it can, continues with the conclusion, and records it on the task:
 

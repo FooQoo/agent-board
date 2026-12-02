@@ -41,9 +41,6 @@ pub struct AskQuestion {
 #[derive(Debug, Clone)]
 pub struct AskInput {
     pub actor: Actor,
-    /// The brainstorm target the questions are about (`message ask --brainstorm`). It is not a
-    /// task link.
-    pub brainstorm: Option<crate::mode::Target>,
     /// Sleep mode: store the questions as held. A held question is not shown to the person,
     /// no task waits on it, and a running task is not paused; it is released when sleep ends.
     pub held: bool,
@@ -95,7 +92,6 @@ fn normalize(input: &AskInput) -> Result<Vec<Question>, CliError> {
             withdrawn_at: None,
             held_at: None,
             created_at: chrono::DateTime::<Utc>::UNIX_EPOCH,
-            brainstorm: input.brainstorm.clone(),
             urgent: urgent_reason(input.urgent.as_deref())?,
             approval: None,
             kind: input.kind,
