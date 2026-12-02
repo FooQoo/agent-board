@@ -12,7 +12,6 @@ import { StateChip } from '../../../shared/ui/editor/StateChip';
 import { CollapsibleSection } from '../../../shared/ui/editor/CollapsibleSection';
 import { EpicProgressList, type ProgressTaskRenderer } from './EpicProgressList';
 import { EpicColorPicker } from './EpicColorPicker';
-import { EpicRunPanel, type RunLogRenderer } from '../run/EpicRunPanel';
 import { ListOrderedIcon, TagIcon } from 'lucide-react';
 import type { RenderPlanField } from '../../../shared/ui/editor/planField';
 import type { useEpicEditor } from './useEpicEditor';
@@ -29,20 +28,11 @@ export function EpicEditorView({
   state,
   renderTask,
   renderPlan,
-  renderRunLog,
-  hasRunLogAction = false,
-  projectId = '',
 }: {
   epic: Epic;
   state: EpicEditorState;
   renderTask: ProgressTaskRenderer;
   renderPlan?: RenderPlanField;
-  /** Draws the log of the epic's run; without it the run control has no log button. */
-  renderRunLog?: RunLogRenderer;
-  /** True when the caller opens the epic's run log in an outer host after closing this editor. */
-  hasRunLogAction?: boolean;
-  /** Names the project so the progress table can run the epic in order; without it there is no control. */
-  projectId?: string;
 }) {
   const { t, i18n } = useTranslation();
   // The planned versions fold, like the progress and the images, so they leave the column its height.
@@ -78,7 +68,6 @@ export function EpicEditorView({
     pendingLeave,
     setPendingLeave,
     requestOpenTask,
-    requestOpenRunLog,
     attachmentState,
     removeAttachment,
     planPending,
@@ -191,14 +180,6 @@ export function EpicEditorView({
                 />
               }
             >
-              {projectId !== '' && (
-                <EpicRunPanel
-                  projectId={projectId}
-                  epicId={epic.id}
-                  renderLog={renderRunLog}
-                  onOpenLog={hasRunLogAction ? requestOpenRunLog : undefined}
-                />
-              )}
               <EpicProgressList
                 waves={waveRows}
                 unlisted={unlisted}

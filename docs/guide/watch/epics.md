@@ -94,17 +94,17 @@ The epic has no agent of its own. Its cards share one: change the agent of any c
 
 The cards move on the board as the run reaches them. A queued run leaves every card in Todo. When the session starts, the board moves the first card of the plan to Doing and shows it Running, with one history entry. The cards the run has not reached stay in Todo and idle; when the session takes one up, it moves that card to Doing, and the card shows Running too. When the run stops or ends, the cards it took up stay in Doing and no longer show Running: they show the run's state, such as Paused after you stop it. The board and the command line (`agboard show` and `agboard ls`) agree on this.
 
-The top of the progress list in the epic dialog (on a phone, the top of the Epic tab of a card's details) shows the state of the run. It has no button that starts the run.
+You follow the run in its log, which opens from the **Execution log** button of any of the epic's cards (see the next section). The epic dialog and the Epic tab of a card's details on a phone have no log button of their own.
 
-- Once the epic has run, a **Run log** button opens the log of the run. The run is the epic's own, so it goes on when a card becomes done or moves, and the log and the branch stay the same until the epic is done. You stop the run, continue it, and send it a note from that log; when you continue it you can choose another agent.
-- A line beside them names the card being worked on, or why the run stopped: a card waits for your answer, the run failed, the session ended before a card was done, you stopped it, no agent can run the epic, or no card is left to run.
+- The run is the epic's own, so it goes on when a card becomes done or moves, and the log and the branch stay the same until the epic is done. You stop the run, continue it, and send it a note from that log; when you continue it you can choose another agent.
+- The log shows the card being worked on, or why the run stopped: a card waits for your answer, the run failed, the session ended before a card was done, you stopped it, no agent can run the epic, or no card is left to run.
 - The state is kept with the board, so closing the page or restarting the server does not lose it and never starts a card twice.
 
 ### Start from a card {#start-from-a-card}
 
-The button beside a card's agent in its details usually reads **Execution log** and opens the card's log. Two cases differ:
+The button beside a card's agent in its details usually reads **Execution log**. On a card of an epic it opens the log of the epic's run, the same log from whichever of the epic's cards you open it; on a card outside an epic it opens the card's own log. Two cases differ:
 
-- **A card of an epic that has never run.** On every card of the epic that is not done, the button reads **Run epic** instead, at the same size. Pressing it starts the run of the whole epic, not only that card, and opens the log of that run. When the epic cannot start yet, for example because no agent can run it, the button is disabled and the line beside it says why. Once the epic has run, the button reads **Execution log** again, also after you stop the run, and on a card of the epic it opens the log of the epic's run.
+- **A card of an epic that has never run.** On every card of the epic that is not done, the button reads **Run epic** instead, at the same size. Pressing it starts the run of the whole epic, not only that card, and opens the log of that run. When the epic cannot start yet, for example because no agent can run it, the button is disabled and the line beside it says why. Once the epic has run, the button reads **Execution log** again, also after you stop the run.
 - **A card whose earlier card is not done.** The card shows **Waiting for its turn**, but its **Execution log** still opens. The log says "Card #N is not done yet." and keeps its **Run** (or **Resume**) button. Pressing it asks "Run this card before card #N is done?"; choose **Run it now** to run the card out of order, or **Cancel** to leave it. The choice is recorded in the card's history.
 
 A card outside an epic that has never run shows **Run now** instead; see [Choose the tool of an agent](../delegate/agents#choose-the-tool).
