@@ -50,8 +50,8 @@
    answer dialog is. A longer tab scrolls inside its own page, below the tabs; header and tabs stay put. */
 
 .modal.surface-modal.message-surface:not(.message-surface--answering) {
-  width: min(720px, calc(100vw - 48px));
-  height: min(640px, calc(var(--stable-vh, 100svh) - 48px));
+  width: var(--modal-medium-width);
+  height: var(--modal-medium-height);
 }
 
 /* The header and the tabs stay put: the body takes the rest of the frame and does not scroll, and the

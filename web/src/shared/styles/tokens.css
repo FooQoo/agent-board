@@ -153,6 +153,20 @@
 }
 
 /*
+ * The dialog size scale. Small is the default `.modal` (560px wide, as tall as its content);
+ * medium is the work dialogs (Messages, Ask AI, Settings); large is the editor dialogs (the card and
+ * epic editor and Docs). Heights use svh, not dvh: a tablet keyboard shrinks the dynamic viewport and
+ * would squash them.
+ */
+:root {
+  --modal-small-width: min(560px, calc(100vw - 32px));
+  --modal-medium-width: min(720px, calc(100vw - 48px));
+  --modal-medium-height: min(640px, calc(var(--stable-vh, 100svh) - 48px));
+  --modal-large-width: min(1480px, calc(100vw - 48px));
+  --modal-large-height: min(960px, calc(var(--stable-vh, 100svh) - 48px));
+}
+
+/*
  * One focus ring for the whole app: the global :focus-visible rule (app.css), the shared Button and
  * every row, tab, tile and link read these. The ring sits outside the element; a row that fills its
  * scroller or its container (so an outside ring would be clipped) uses the inset offset.
@@ -163,9 +177,14 @@
   --focus-ring-inset: -2px;
 }
 
-/* Every dialog sits over one scrim, which hides most of the window behind it (see ui.css). */
+/* Every dialog sits over one scrim (see ui.css). It dims the board and keeps it recognisable; the
+   dark theme needs a little more, because the board is already dark. */
 :root {
-  --modal-scrim: rgb(15 23 42 / 85%);
+  --modal-scrim: rgb(15 23 42 / 45%);
+}
+
+:root[data-mode="dark"] {
+  --modal-scrim: rgb(0 0 0 / 55%);
 }
 
 /* Shadows and the scrim over a picture are defined once; a rule uses these, not its own colour. */

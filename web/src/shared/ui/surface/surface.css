@@ -1,5 +1,5 @@
 .modal.surface-modal {
-  width: 720px;
+  width: var(--modal-medium-width);
   gap: 16px;
   max-height: calc(var(--stable-vh, 100svh) - 48px);
 }
