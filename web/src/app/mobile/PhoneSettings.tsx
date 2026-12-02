@@ -40,7 +40,7 @@ export function PhoneSettings({
         kind="sheet"
         extra={
           <>
-            <ModeSettingsSection projectId={projectId} />
+            <ModeSettingsSection projectId={projectId} phone />
             <div className="settings__entries">
               <TutorialEntryRow
                 onStart={() => {
