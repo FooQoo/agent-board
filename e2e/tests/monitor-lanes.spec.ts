@@ -375,20 +375,23 @@ test('a held Todo card swipes right to the Backlog, and a started card is refuse
   expect(show('Return', 'Return started').taskStatus).toBe('todo');
 });
 
-// #675: a right swipe on a Backlog card shows the Todo tile, which sends it like the selection mode does, and says nothing when it went.
-test('a held Backlog card swipes right to Todo; one with an open question asks first, and no notice follows', async ({ page }) => {
+// A left swipe on a Backlog card shows the Todo tile and the archive, as in the other lanes; the Todo tile sends that one card and says nothing when it went.
+test('a held Backlog card swipes left to Todo; one with an open question asks first, and no notice follows', async ({ page }) => {
   await openPhone(page, 'Plans', 'default');
   await tab(page, /^Backlog/).click();
   const plain = swipeCard(page, 'Plan plain');
-  await holdAndSwipe(page, plain, 1);
-  await expect(plain).toHaveAttribute('data-revealed', 'left');
+  await holdAndSwipe(page, plain, -1);
+  await expect(plain).toHaveAttribute('data-revealed', 'right');
+  // The same swipe offers the archive of this card, and no select tile for several cards.
+  await expect(page.getByRole('button', { name: /^Archive #\d+/ })).toHaveCount(1);
+  await expect(page.locator('[data-target="select"]')).toHaveCount(0);
   await page.getByRole('button', { name: /^Move #\d+ to Todo$/ }).tap();
   await expect.poll(() => show('Plans', 'Plan plain').taskStatus).toBe('todo');
   await expect(tab(page, 'Todo 1')).toBeVisible();
   await expect(page.locator('.transient-notice')).toHaveCount(0);
 
   const asked = swipeCard(page, 'Plan asked');
-  await holdAndSwipe(page, asked, 1);
+  await holdAndSwipe(page, asked, -1);
   await page.getByRole('button', { name: /^Move #\d+ to Todo$/ }).tap();
   const sheet = page.getByRole('dialog', { name: 'Send to Todo' });
   await expect(sheet.getByRole('alert')).toContainText(`#${ids.get('Plans:Plan asked')}`);
@@ -458,7 +461,7 @@ test('a Backlog card moved by its tile is in Todo before the server answers; a r
     await route.continue();
   });
   const one = swipeCard(page, 'Instant one');
-  await holdAndSwipe(page, one, 1);
+  await holdAndSwipe(page, one, -1);
   await page.getByRole('button', { name: /^Move #\d+ to Todo$/ }).tap();
   // The request is held, and the tabs already count the card in Todo.
   await expect(tab(page, 'Todo 1')).toBeVisible();
@@ -476,7 +479,7 @@ test('a Backlog card moved by its tile is in Todo before the server answers; a r
     route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: { code: 'conflict', message: 'Refused for the test.' } }) }),
   );
   const two = swipeCard(page, 'Instant two');
-  await holdAndSwipe(page, two, 1);
+  await holdAndSwipe(page, two, -1);
   await page.getByRole('button', { name: /^Move #\d+ to Todo$/ }).tap();
   await expect(page.locator('.transient-notice')).toBeVisible();
   await expect(tab(page, 'Backlog 1')).toBeVisible();
