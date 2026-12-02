@@ -1,4 +1,4 @@
-import { XIcon } from 'lucide-react';
+import { CloseButton } from '@/shared/ui/button';
 import { type ReactNode, type Ref, useState } from 'react';
 import { Dialog, DialogContent, DialogTitle } from '../dialog';
 import { Drawer } from '../drawer';
@@ -111,9 +111,7 @@ export function Surface({
           ) : (
             <DialogTitle className="modal__title">{title}</DialogTitle>
           )}
-          <button type="button" className="modal__close" aria-label={closeLabel} onClick={onClose}>
-            <XIcon aria-hidden="true" />
-          </button>
+          <CloseButton className="modal__close" aria-label={closeLabel} onClick={onClose} />
         </div>
         <div className="surface__body" ref={bodyRef}>
           {children}

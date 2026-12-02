@@ -1,4 +1,5 @@
-import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
+import { CircleAlert, CircleCheck, Info } from 'lucide-react';
+import { CloseButton } from '@/shared/ui/button';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -55,14 +56,11 @@ export function TransientNotice({
     >
       <Icon className="transient-notice__icon" size={18} aria-hidden="true" />
       <span className="transient-notice__text">{message}</span>
-      <button
-        type="button"
+      <CloseButton
         className="transient-notice__close"
         aria-label={t('transientNotice.close')}
         onClick={close}
-      >
-        <X size={16} aria-hidden="true" />
-      </button>
+      />
     </div>,
     document.body,
   );

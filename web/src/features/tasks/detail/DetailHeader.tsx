@@ -1,4 +1,4 @@
-import { XIcon } from 'lucide-react';
+import { CloseButton } from '@/shared/ui/button';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,14 +19,7 @@ export function DetailHeader({
     <div className="detail__top">
       <span className={`detail__id ${identityClassName}`.trim()}>{identity}</span>
       {toolbar}
-      <button
-        type="button"
-        className="detail__close"
-        aria-label={t('detail.close')}
-        onClick={onClose}
-      >
-        <XIcon aria-hidden="true" />
-      </button>
+      <CloseButton className="detail__close" aria-label={t('detail.close')} onClick={onClose} />
     </div>
   );
 }

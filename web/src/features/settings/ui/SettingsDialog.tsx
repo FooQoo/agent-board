@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { XIcon } from 'lucide-react';
+import { CloseButton } from '@/shared/ui/button';
 import { RadioGroup as RadioGroupPrimitive } from 'radix-ui';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
 import { useWrite } from '../../../shared/data/react/use-write';
@@ -220,14 +220,11 @@ export function SettingsDialog({
         >
           <div className="modal__header">
             <DialogTitle className="modal__title">{t('settings.title')}</DialogTitle>
-            <button
-              type="button"
+            <CloseButton
               className="modal__close"
               aria-label={t('dialog.close')}
               onClick={() => onOpenChange(false)}
-            >
-              <XIcon aria-hidden="true" />
-            </button>
+            />
           </div>
 
           {content}

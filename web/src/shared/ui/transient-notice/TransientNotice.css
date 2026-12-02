@@ -55,27 +55,7 @@
 }
 
 .transient-notice__close {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  margin: -2px 0;
-  padding: 4px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--r-muted);
-  cursor: pointer;
-}
-
-.transient-notice__close:hover {
-  background: var(--r-lane);
-  color: var(--r-text);
-}
-
-.transient-notice__close:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 1px;
+  margin: -4px -4px -4px 0;
 }
 
 @media (max-width: 767px) {
