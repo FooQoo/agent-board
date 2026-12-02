@@ -18,6 +18,7 @@ export const messagesEn = {
       showMore: 'Show more',
       setAside: 'Remove {{id}} from the list',
       setAsideFailed: 'The message could not be removed from the list. Try again.',
+      loadFailed: 'The next messages could not be loaded. Try again.',
     },
     summary: {
       tab: 'Summary',

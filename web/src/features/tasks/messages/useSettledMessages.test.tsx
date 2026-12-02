@@ -87,7 +87,7 @@ describe('useSettledMessages', () => {
     expect(setAside).toHaveBeenCalledWith(PROJECT, 'Q-11');
   });
 
-  it('starts again from the first page when the messages of the project change', async () => {
+  it('rereads the first page when the messages of the project change', async () => {
     const list = vi
       .fn()
       .mockResolvedValueOnce(page(12, 3, false))
@@ -101,6 +101,27 @@ describe('useSettledMessages', () => {
       changes: [{ resource: 'messages', id: PROJECT, facets: ['summary'] }],
     });
     await waitFor(() => expect(ids()).toBe('Q-13,Q-12,Q-11'));
+  });
+
+  it('keeps the pages read with Show more when the messages change', async () => {
+    const list = vi
+      .fn()
+      .mockResolvedValueOnce(page(12, 2, true))
+      .mockResolvedValueOnce(page(10, 2, false))
+      .mockResolvedValue(page(12, 2, true));
+    const { emit, controller } = setup({ list, setAside: vi.fn() });
+    await waitFor(() => expect(ids()).toBe('Q-12,Q-11'));
+    await act(async () => controller().loadMore());
+    await waitFor(() => expect(ids()).toBe('Q-12,Q-11,Q-10,Q-9'));
+    await emit({
+      instanceId: 'i',
+      seq: 1,
+      projectId: PROJECT,
+      changes: [{ resource: 'messages', id: PROJECT, facets: ['summary'] }],
+    });
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(3));
+    expect(ids()).toBe('Q-12,Q-11,Q-10,Q-9');
+    expect(controller().more).toBe(false);
   });
 });
 

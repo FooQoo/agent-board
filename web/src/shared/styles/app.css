@@ -1034,13 +1034,6 @@ ol {
   color: var(--r-accent);
 }
 
-.menu__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* ---- Board states: switching, load failure, no projects, project not found ---- */
 
 .board-message--state {

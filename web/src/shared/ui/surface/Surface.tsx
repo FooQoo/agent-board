@@ -88,9 +88,10 @@ export function Surface({
             initialFocusSelector === '.surface__body'
               ? null
               : event.currentTarget.querySelector<HTMLElement>(initialFocusSelector);
-          // A named target scrolls into view (the checked row of a long list is far down); the dialog itself does not.
-          if (target) target.focus();
-          else event.currentTarget.focus({ preventScroll: true });
+          (target ?? event.currentTarget).focus({ preventScroll: true });
+          // A named target (the checked row of a long list) is scrolled into view inside its own scroller,
+          // apart from the focus, so the page does not move under a sliding sheet.
+          target?.scrollIntoView({ block: 'nearest' });
         }}
         onCloseAutoFocus={(event) => {
           // The dialog has no trigger of its own: focus goes back to the button that opened it.

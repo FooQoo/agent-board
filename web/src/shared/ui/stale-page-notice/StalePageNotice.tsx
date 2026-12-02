@@ -52,12 +52,17 @@ export function StalePageNotice() {
  */
 export function LoadFailedNotice({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation();
+  // In the flow of the part it replaces, not a fixed banner: several failed parts each show their own
+  // notice where they are, and none of them covers the stale-page banner or another notice.
   return (
-    <TopNotice
-      title={t('loadFailed.title')}
-      body={t('loadFailed.body')}
-      action={t('loadFailed.retry')}
-      onAction={onRetry}
-    />
+    <div className="load-failed" role="alert">
+      <div className="stale-page__text">
+        <strong>{t('loadFailed.title')}</strong>
+        <span>{t('loadFailed.body')}</span>
+      </div>
+      <Button type="button" variant="outline" size="s" onClick={onRetry}>
+        {t('loadFailed.retry')}
+      </Button>
+    </div>
   );
 }

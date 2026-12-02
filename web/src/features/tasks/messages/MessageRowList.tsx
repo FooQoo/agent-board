@@ -183,6 +183,11 @@ export function Rows({
           {t('messages.list.setAsideFailed')}
         </p>
       )}
+      {settled?.loadFailed && (
+        <p className="summary-error" role="alert">
+          {t('messages.list.loadFailed')}
+        </p>
+      )}
       <ul
         className="message-list__rows"
         data-trash={(variant === 'dialog' && settled !== undefined) || undefined}

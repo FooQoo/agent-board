@@ -18,6 +18,7 @@ export const messagesJa = {
       showMore: 'さらに表示',
       setAside: '{{id}} を一覧から外す',
       setAsideFailed: 'メッセージを一覧から外せませんでした。もう一度お試しください。',
+      loadFailed: '続きのメッセージを読み込めませんでした。もう一度お試しください。',
     },
     summary: {
       tab: 'サマリー',

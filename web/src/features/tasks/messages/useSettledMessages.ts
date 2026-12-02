@@ -22,6 +22,8 @@ export interface SettledMessages {
   loadingMore: boolean;
   /** The last set-aside failed: the message is back in the list. Cleared by the next one. */
   failed: boolean;
+  /** The last read of the next page failed. Cleared by the next read that works. */
+  loadFailed: boolean;
   /** Reads the next page, from the offset of the ones read so far. */
   loadMore: () => void;
   /** Hides the message at once and asks the server; a failure brings it back. */
@@ -44,6 +46,7 @@ export function useSettledMessages(
   const [loadingMore, setLoadingMore] = useState(false);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [failed, setFailed] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const query = useReadQuery({
     queryKey: [...queryKeys.messageSettled(projectId), kind],
     queryFn: () => (api as SettledApi).list(projectId, kind, SETTLED_PAGE, 0),
@@ -51,11 +54,11 @@ export function useSettledMessages(
     changedBy: (event) => event.projectId === projectId && changesMessages(event),
   });
   const first = query.data;
-  // A fresh first page starts the list again: the pages after it may have moved.
+  // A fresh first page keeps the pages read after it, so a change event never takes "Show more" away
+  // (the messages are joined by ID); while none were read, "more" follows the first page.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a new read of the first page matters.
   useEffect(() => {
-    setExtra([]);
-    setMore(null);
+    if (extra.length === 0) setMore(null);
   }, [first]);
 
   const write = useWrite<unknown, string>({
@@ -104,9 +107,19 @@ export function useSettledMessages(
         setExtra((current) => [...current, ...page.messages]);
         setMore(page.more);
       })
-      .catch(() => setFailed(true))
+      .then(() => setLoadFailed(false))
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoadingMore(false));
   }, [api, first, messages.length, loadingMore, projectId, kind]);
 
-  return { messages, setAside, more: hasMore, loadingMore, failed, loadMore, dismiss };
+  return {
+    messages,
+    setAside,
+    more: hasMore,
+    loadingMore,
+    failed,
+    loadFailed,
+    loadMore,
+    dismiss,
+  };
 }

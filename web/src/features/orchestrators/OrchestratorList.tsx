@@ -44,11 +44,12 @@ export function OrchestratorList({ projectId }: { projectId: string }) {
     try {
       await Promise.all(items.map((item) => revokeOrchestrator(projectId, item.id)));
       setItems([]);
-      // A list read while the revoke was on its way may have brought a chat back.
-      await refresh();
     } catch {
       setRevokeFailed(true);
     } finally {
+      // Whatever happened, read the list again: some revokes may have worked, and a list read while
+      // the revoke was on its way may have brought a chat back.
+      await refresh();
       setRevoking(false);
     }
   };

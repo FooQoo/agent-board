@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import type { ProjectId } from '@/shared/api/contracts';
 import type { Message } from '@/shared/data/api/contracts';
 import type { MessageKindTab, MessagesApi } from './model/messages';
+import { canSetAside } from './model/settled';
 import { type SettledMessages, useSettledMessages } from './useSettledMessages';
 
 /**
@@ -29,11 +30,26 @@ export function useListedMessages(
   );
   const shown = useMemo(() => {
     if (!settled) return open;
+    // Only a message that may be set aside is left out: an open question stays even if its ID is in the
+    // set-aside file (an ID can be reused after the data is reset).
     const kept = open.filter(
-      (message) => !ai.setAside.has(message.id) && !you.setAside.has(message.id),
+      (message) =>
+        !canSetAside(message) || !(ai.setAside.has(message.id) || you.setAside.has(message.id)),
     );
     return [...kept, ...ai.messages, ...you.messages];
   }, [open, settled, ai, you]);
-  const listed = useMemo(() => shown.find((m) => m.id === openId) ?? null, [shown, openId]);
+  // The message in the detail stays resolvable while it is not on the pages read (a page reload, or
+  // newer messages pushing it down): only setting it aside takes it away.
+  const retained = useRef<Message | null>(null);
+  const listed = useMemo(() => {
+    const found = shown.find((m) => m.id === openId) ?? null;
+    if (found) {
+      retained.current = found;
+      return found;
+    }
+    const last = retained.current;
+    if (!settled || openId === null || last === null || last.id !== openId) return null;
+    return ai.setAside.has(openId) || you.setAside.has(openId) ? null : last;
+  }, [shown, settled, openId, ai.setAside, you.setAside]);
   return { shown, settled, listed };
 }
