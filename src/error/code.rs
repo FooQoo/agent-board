@@ -55,6 +55,7 @@ impl CliError {
             CliError::StartBlockedByQuestions { .. } => "start_blocked_by_questions",
             CliError::MessageNotFound { .. } => "message_not_found",
             CliError::MessageClosed { .. } => "message_closed",
+            CliError::MessageStillOpen { .. } => "message_still_open",
             CliError::MessageTypeMismatch { .. } => "message_type_mismatch",
             CliError::RequestAccepted { .. } => "request_accepted",
             CliError::AnswerAccepted { .. } => "answer_accepted",

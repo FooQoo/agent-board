@@ -23,7 +23,7 @@ describe('desktop layout', () => {
   it('stacks the header, the body and the status bar to the full viewport height', () => {
     expect(rule(css, '.app')).toMatch(/height:\s*var\(--stable-vh, 100svh\)/);
     expect(rule(css, '.header')).toMatch(/height:\s*56px/);
-    expect(rule(css, '.header')).toMatch(/padding:\s*0 24px/);
+    expect(rule(css, '.header')).toMatch(/padding:\s*0 var\(--header-pad-x\)/);
     expect(rule(css, '.app')).toMatch(/grid-template-rows:\s*56px minmax\(0, 1fr\) 40px/);
     expect(rule(css, '.status-bar')).toMatch(/padding:\s*0 24px/);
   });

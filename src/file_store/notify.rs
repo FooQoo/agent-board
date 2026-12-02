@@ -251,6 +251,7 @@ impl FileStore {
     }
 }
 
+mod set_aside;
 mod stock;
 #[cfg(test)]
 mod tests;

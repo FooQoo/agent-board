@@ -57,6 +57,7 @@ pub(crate) fn runtime_error_response(error: &CliError) -> Response {
         | CliError::QuestionWithdrawn { .. }
         | CliError::StartBlockedByQuestions { .. }
         | CliError::MessageClosed { .. }
+        | CliError::MessageStillOpen { .. }
         | CliError::RequestAccepted { .. }
         | CliError::AnswerAccepted { .. }
         | CliError::QuestionOpen { .. }

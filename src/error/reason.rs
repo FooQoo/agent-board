@@ -138,6 +138,9 @@ impl CliError {
             CliError::MessageClosed { .. } => {
                 "The message already has its reply; there is nothing to withdraw.".into()
             }
+            CliError::MessageStillOpen { .. } => {
+                "Answer the question or withdraw the request first, then set it aside.".into()
+            }
             CliError::MessageTypeMismatch { expected, .. } => {
                 format!("Name a {expected} for this command.")
             }

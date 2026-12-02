@@ -15,6 +15,9 @@ export const messagesEn = {
       close: 'Close',
       toYou: 'AI → You',
       toAi: 'You → AI',
+      showMore: 'Show more',
+      setAside: 'Remove {{id}} from the list',
+      setAsideFailed: 'The message could not be removed from the list. Try again.',
     },
     summary: {
       tab: 'Summary',
@@ -35,6 +38,7 @@ export const messagesEn = {
       answerWaitingPickup: 'Answered, waiting for an AI',
       waitingPickup: 'Waiting to be picked up',
       noticeNote: 'Work continues without an answer',
+      settled: 'Closed',
     },
     plan: {
       label: 'Planning of this request',

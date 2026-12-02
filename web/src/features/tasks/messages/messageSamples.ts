@@ -1,5 +1,6 @@
 import type { Message } from '@/shared/data/api/contracts';
 import type { MessageDetail, MessagesApi, PeriodicSummary } from './model/messages';
+import type { SettledApi } from './model/settled';
 
 /**
  * Sample messages for the Stories and the guide: the open messages of the approved mock, in both
@@ -267,4 +268,61 @@ export function sampleSummaries(language: string): PeriodicSummary[] {
       results: results([548]),
     },
   ];
+}
+
+/**
+ * Finished questions and requests, newest first: twenty-five of each kind, enough for two "Show
+ * more" pages. The titles carry the number, so a page is easy to read in a Story.
+ */
+export function sampleSettled(language: string, kind: Message['type']): Message[] {
+  const ja = language.startsWith('ja');
+  return Array.from({ length: 25 }, (_, index) => {
+    const n = 100 - index;
+    const created = new Date(Date.UTC(2026, 10, 16, 9, 0, 0) - index * 3_600_000).toISOString();
+    return kind === 'question'
+      ? {
+          id: `Q-${n}`,
+          type: 'question' as const,
+          from: 'ai' as const,
+          to: 'human' as const,
+          turn: null,
+          title: ja ? `済みの質問 ${index + 1}` : `Closed question ${index + 1}`,
+          createdAt: created,
+          tasks: [],
+          epicId: null,
+        }
+      : {
+          id: `Q-${n}`,
+          type: 'request' as const,
+          from: 'human' as const,
+          to: 'ai' as const,
+          turn: null,
+          title: ja ? `済みの依頼 ${index + 1}` : `Closed request ${index + 1}`,
+          createdAt: created,
+          tasks: [],
+          epicId: null,
+        };
+  });
+}
+
+/** The finished-message routes of the Stories: pages over the samples, and a set-aside that is remembered. */
+export function sampleSettledApi(
+  language: string,
+  setAside: (projectId: string, messageId: string) => Promise<unknown>,
+): SettledApi {
+  const aside = new Set<string>();
+  return {
+    list: async (_projectId, kind, limit, offset) => {
+      const all = sampleSettled(language, kind).filter((message) => !aside.has(message.id));
+      return {
+        messages: all.slice(offset, offset + limit),
+        more: all.length > offset + limit,
+        setAside: [...aside],
+      };
+    },
+    setAside: async (projectId, messageId) => {
+      aside.add(messageId);
+      return setAside(projectId, messageId);
+    },
+  };
 }

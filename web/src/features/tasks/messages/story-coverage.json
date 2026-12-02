@@ -164,6 +164,26 @@
               "interaction": true
             },
             {
+              "id": "task-messages-messagecenter--finished-messages-desktop",
+              "states": [
+                "latest ten finished",
+                "show more reads ten more",
+                "trash sets one aside",
+                "open rows have no trash"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-messagecenter--finished-requests-en-dark",
+              "states": ["finished requests", "english", "dark", "show more"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-messagecenter--finished-messages-phone",
+              "states": ["bottom sheet", "swipe tile on finished rows", "japanese", "dark"],
+              "interaction": true
+            },
+            {
               "id": "task-messages-messagecenter--phone-list",
               "states": ["bottom sheet", "list"],
               "interaction": true
@@ -359,6 +379,26 @@
           "name": "MessageList",
           "stories": [],
           "exclusion": "MessageList is the tabs and the rows inside MessagesSurface; its states, including the phone swipe between the tabs and the Summary tab, are the MessageCenter list Stories."
+        }
+      ]
+    },
+    {
+      "file": "features/tasks/messages/MessageRowList.tsx",
+      "exports": [
+        {
+          "name": "Rows",
+          "stories": [],
+          "exclusion": "Rows is the page of one tab inside MessageList; the finished rows, the trash button, the swipe tile and Show more are the MessageCenter Finished Stories."
+        }
+      ]
+    },
+    {
+      "file": "features/tasks/messages/SwipeTrash.tsx",
+      "exports": [
+        {
+          "name": "SwipeTrash",
+          "stories": [],
+          "exclusion": "SwipeTrash is the swipe tile of a Summary item and of a finished message row on a phone; the MessageCenter Summary and Finished Stories draw it."
         }
       ]
     },

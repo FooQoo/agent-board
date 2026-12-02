@@ -49,6 +49,7 @@ For causes and fixes of the common ones, see [Troubleshooting](../troubleshootin
 | `start_blocked_by_questions` | Kept for compatibility. Sending no longer returns it; a plan with open questions gives `send_with_open_questions` instead. | 1 | 409 |
 | `message_not_found` | The question or request ID does not exist in the project. | 3 | 404 |
 | `message_closed` | A withdrawal names a question that already has a reply, or a request that was already accepted. | 1 | 409 |
+| `message_still_open` | A message is set aside while it still waits: a question with no answer, or a request no agent accepted. | 1 | 409 |
 | `message_type_mismatch` | A command or request for one kind names the other: for example, `answer` with a request ID. | 2 | 422 |
 | `request_accepted` | An acceptance names a request that was already accepted. | 1 | 409 |
 | `answer_accepted` | An acceptance names a question whose answer an agent already took in. | 1 | 409 |

@@ -254,8 +254,16 @@ fn routes(
             post(message_send_request),
         )
         .route(
+            "/api/projects/{project_id}/messages/settled",
+            get(message_settled),
+        )
+        .route(
             "/api/projects/{project_id}/messages/{message_id}",
             get(request_plan_detail::message_detail),
+        )
+        .route(
+            "/api/projects/{project_id}/messages/{message_id}/set-aside",
+            post(message_set_aside),
         )
         .route(
             "/api/projects/{project_id}/messages/{message_id}/plan",

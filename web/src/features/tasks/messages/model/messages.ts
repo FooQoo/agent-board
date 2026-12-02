@@ -3,6 +3,7 @@ import type { Message, MessagePlan } from '@/shared/data/api/contracts';
 import type { EditorAttachment } from '@/shared/ui/editor/attachmentTypes';
 import { approvalOf, type ApprovalDecision, type MessageApproval } from './approval';
 import { parseRequestPlan, planningOf, type RequestPlan } from './requestPlan';
+import type { SettledApi } from './settled';
 
 /** The two tabs of messages: what the AI asks you, and what you asked the AI. */
 export type MessageKindTab = 'fromAi' | 'fromYou';
@@ -260,23 +261,6 @@ export function parseSummaries(value: unknown): PeriodicSummary[] {
   return out;
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const dayOf = (d: Date) => `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
-const clockOf = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-
-/**
- * The window as a person reads it, in local time: `11/20 09:00–10:00`. A window that ends on
- * another day names that day too: `11/20 23:30–11/21 00:00`. A time that cannot be read is shown
- * as it was written.
- */
-export function windowLabel(from: string, to: string): string {
-  const start = new Date(from);
-  const end = new Date(to);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return `${from}–${to}`;
-  const endText = dayOf(start) === dayOf(end) ? clockOf(end) : `${dayOf(end)} ${clockOf(end)}`;
-  return `${dayOf(start)} ${clockOf(start)}–${endText}`;
-}
-
 /** The routes of the Summary tab. A screen without them shows no such tab. */
 export interface SummariesApi {
   list: (projectId: ProjectId) => Promise<PeriodicSummary[]>;
@@ -288,6 +272,8 @@ export interface SummariesApi {
 export interface MessagesApi {
   /** The periodic summaries; without it the list has no Summary tab. */
   summaries?: SummariesApi;
+  /** The finished questions and requests; without it the list shows only the open ones. */
+  settled?: SettledApi;
   read: (projectId: ProjectId, messageId: string) => Promise<MessageDetail>;
   /** `attachments` are the images added to the answer; they are sent with the one question answered. */
   answer: (

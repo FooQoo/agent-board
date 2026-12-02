@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseSummaries, windowLabel } from './messages';
+import { parseSummaries } from './messages';
+import { windowLabel } from './windowLabel';
 
 describe('windowLabel', () => {
   it('shows the day once for a window inside one day (TZ=UTC)', () => {

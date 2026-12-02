@@ -49,7 +49,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
         epics/<EPIC-ID>/{epic.json, EPIC.md, assets/<attachment-id>.<ext>}
         tasks/<task-id>/{task.json, TASK.md, assets/<attachment-id>.<ext>}
         qa/Q-<n>/{QA.md, attachments/<name>}
-        notify/<YYYY-MM-DD>.ldjson
+        notify/{<YYYY-MM-DD>.ldjson, messages-set-aside.json}
         .internal/write.lock
         .internal/transactions/<transaction-id>.json
         .internal/batches/<batch-id>.json
@@ -444,6 +444,10 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 ファイルは永続的な記録です。行は決して消さず、サマリーを片付けても、その行の`dismissed`を立てるだけです。
 
 一覧に残すサマリーは、プロジェクトごとに最大10件です（固定で、設定はありません）。サーバーはサマリーを書くたびに棚卸しをします。片付けていないサマリーを、日ごとの全ファイルをまたいで`to`の新しい順に数え、新しい10件より後ろのものすべてに`dismissed`を立てます。ゴミ箱の操作と同じ変更なので、行は消えません。一覧も、手書きの行や古いファイルがそれ以上あっても、片付けていないものの新しい10件までしか返しません。変更はプロジェクトの書き込みロックを取り、その時点のファイルを読み、対象の行だけを変えて、ファイルを原子的に置き換えます（読めない行はそのまま残します）。一覧は毎回ファイルを読むので、手で編集した内容もそのまま反映されます。`id`・`from`・`to`・`results`がそろった手書きの行は一覧に出て、読めない行は飛ばします。ウォッチャーは`notify/`を`docs/`と同じように扱います。Agent Boardのデータとしては読み込まず、プロジェクトの`version`も変えませんが、中の変更はプロジェクトIDを`id`とする`messages`リソースの`summary`ファセットで`changed`として知らせるので、クライアントは一覧を読み直します。コードは`src/file_store/notify.rs`、スケジュールは`src/server/push_delivery/summary.rs`です。
+
+## 一覧から外したメッセージ
+
+終わった質問や依頼は、スワイプやごみ箱のボタンで、メッセージの画面の一覧から外せます。外したIDは、`shared/projects/<projectId>/notify/messages-set-aside.json`に、サマリーと並べて`{"ids": ["Q-3", "Q-7"]}`の形で保存します。外すときは、このファイルにIDを足すだけで、`qa/`のメッセージのファイルは変えません。そのため、履歴やカードの参照はそのままで、エージェントがまだ取り込んでいない回答も、これまでどおりエージェントに届きます。回答を待つ質問と、どのエージェントも受け付けていない依頼は、外せません。外したメッセージは、一覧にも「直近の10件」の数にも入りません。ファイルはプロジェクトの書き込みロックの下で、アトミックに置き換えます。読めないファイルは空として扱います。サマリーと同じく、ファイルが変わると、プロジェクトの`messages`リソースと`summary`ファセットの`changed`が送られます。コードは`src/file_store/notify/set_aside.rs`です。
 
 ## 通知設定
 

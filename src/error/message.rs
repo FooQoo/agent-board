@@ -121,6 +121,9 @@ impl CliError {
             CliError::MessageClosed { id } => {
                 format!("message {id} already has its reply.")
             }
+            CliError::MessageStillOpen { id } => {
+                format!("message {id} still waits for an answer or an agent.")
+            }
             CliError::MessageTypeMismatch { id, expected } => {
                 format!("{id} is not a {expected}.")
             }
