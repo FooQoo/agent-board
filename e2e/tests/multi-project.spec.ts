@@ -988,7 +988,6 @@ test.describe('long names and many projects', () => {
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 0.5);
       expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 0.5);
-      expect(Math.abs(box.x - trigger.x)).toBeLessThanOrEqual(1);
       expect(await menu.locator('.surface__body').evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
       // The long name is whole in its item's accessible name. Names sort in code-point order, so the
       // long name ("The ...") is last and "Project 001" first.

@@ -64,7 +64,6 @@ use crate::file_store::ApprovedVia;
 use archive::*;
 use archive_page::archive;
 use detail::{epic_detail, task_detail};
-use docs::*;
 use finish::Finish;
 pub(crate) use guards::by_orchestrator;
 use guards::{GuardContext, host_guard, write_guard};
@@ -111,8 +110,6 @@ fn routes(
     Router::new()
         .route("/", index_page)
         .route("/assets/{name}", get(asset))
-        .route("/docs-sandbox", get(docs_sandbox))
-        .route("/docs-sandbox/{name}", get(docs_sandbox_asset))
         .route("/manifest.webmanifest", get(crate::server::pwa::manifest))
         .route("/sw.js", get(crate::server::pwa::service_worker))
         .route("/logo.png", get(logo_png))
@@ -285,14 +282,9 @@ fn routes(
         )
         .route("/api/onboarding", get(get_onboarding))
         .route("/api/onboarding/seen", post(mark_onboarding_seen))
-        .route("/api/projects/{project_id}/docs/tree", get(get_docs_tree))
-        .route("/api/projects/{project_id}/docs/file", get(get_docs_file))
-        .route(
-            "/api/projects/{project_id}/docs/assets",
-            get(get_docs_asset),
-        )
         .route("/api/health", get(health))
         .merge(preferences::routes())
+        .merge(docs::read_routes())
 }
 
 /// A task ID from the URL; one that cannot be a task is `task_not_found`.
