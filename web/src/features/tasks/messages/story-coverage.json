@@ -388,7 +388,7 @@
         {
           "name": "Rows",
           "stories": [],
-          "exclusion": "Rows is the page of one tab inside MessageList; the finished rows, the trash button, the swipe tile and Show more are the MessageCenter Finished Stories."
+          "exclusion": "Rows is the page of one tab inside MessageList; the finished rows, the trash button, the swipe tile and the infinite scroll are the MessageCenter Finished Stories."
         }
       ]
     },

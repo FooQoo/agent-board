@@ -28,6 +28,20 @@ struct Record {
     ids: Vec<String>,
 }
 
+/// The place after which the next page of finished messages starts: the last row's number and ID.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SettledPlace {
+    pub number: i64,
+    pub id: String,
+}
+
+impl SettledPlace {
+    /// Whether a row sorts after this place in the newest-first order.
+    pub fn precedes(&self, number: i64, id: &str) -> bool {
+        (number, id) < (self.number, self.id.as_str())
+    }
+}
+
 /// The message in the common shape.
 fn shape(view: &MessageView) -> Message {
     match view {
@@ -63,16 +77,18 @@ impl FileStore {
             .unwrap_or_default())
     }
 
-    /// The messages that are over, newest first, without the ones set aside: `limit` of them from
-    /// `offset`, and whether more follow. `kind` keeps one kind of message. A question held back
-    /// or hidden is never listed.
+    /// The messages that are over, newest first (by number, then ID), without the ones set aside:
+    /// `limit` of them after the place `after` names, and the place of the last one when more
+    /// follow. The place is a keyset, not an offset, so a message that finishes or is set aside
+    /// between two reads never makes a page skip or repeat one. `kind` keeps one kind of message.
+    /// A question held back or hidden is never listed.
     pub fn settled_messages(
         &self,
         project: &ProjectId,
         kind: Option<MessageKind>,
         limit: usize,
-        offset: usize,
-    ) -> Result<(Vec<Message>, bool), CliError> {
+        after: Option<&SettledPlace>,
+    ) -> Result<(Vec<Message>, Option<SettledPlace>), CliError> {
         let aside: HashSet<String> = self.set_aside_ids(project)?.into_iter().collect();
         let now = crate::clock::now();
         let mut over: Vec<(i64, Message)> = self
@@ -83,21 +99,26 @@ impl FileStore {
                 MessageView::Request(_) => true,
             })
             .map(|view| (view.number(), shape(view)))
-            .filter(|(_, message)| {
+            .filter(|(number, message)| {
                 message.turn.is_none()
                     && !aside.contains(&message.id)
                     && kind.is_none_or(|k| k == message.kind)
+                    && after.is_none_or(|place| place.precedes(*number, &message.id))
             })
             .collect();
-        over.sort_by_key(|(number, _)| std::cmp::Reverse(*number));
-        let more = over.len() > offset.saturating_add(limit);
-        let page = over
-            .into_iter()
-            .skip(offset)
-            .take(limit)
-            .map(|(_, message)| message)
-            .collect();
-        Ok((page, more))
+        over.sort_by(|(a, a_message), (b, b_message)| {
+            b.cmp(a).then_with(|| b_message.id.cmp(&a_message.id))
+        });
+        let more = over.len() > limit;
+        over.truncate(limit);
+        let next = match (more, over.last()) {
+            (true, Some((number, message))) => Some(SettledPlace {
+                number: *number,
+                id: message.id.clone(),
+            }),
+            _ => None,
+        };
+        Ok((over.into_iter().map(|(_, message)| message).collect(), next))
     }
 
     /// Sets one message aside. Doing it again changes nothing. The message file stays as it is.

@@ -321,9 +321,9 @@
   border-radius: 10px;
 }
 
-.message-list__more {
-  align-self: center;
-  min-width: var(--header-action-w);
+/* Under the finished messages: the archive's footer, read when it comes into view. */
+.message-list__end {
+  flex: none;
 }
 
 .message-list__empty {

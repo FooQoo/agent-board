@@ -271,12 +271,12 @@ export function sampleSummaries(language: string): PeriodicSummary[] {
 }
 
 /**
- * Finished questions and requests, newest first: twenty-five of each kind, enough for two "Show
- * more" pages. The titles carry the number, so a page is easy to read in a Story.
+ * Finished questions and requests, newest first: forty-five of each kind, enough for three pages
+ * of the infinite scroll. The titles carry the number, so a page is easy to read in a Story.
  */
 export function sampleSettled(language: string, kind: Message['type']): Message[] {
   const ja = language.startsWith('ja');
-  return Array.from({ length: 25 }, (_, index) => {
+  return Array.from({ length: 45 }, (_, index) => {
     const n = 100 - index;
     const created = new Date(Date.UTC(2026, 10, 16, 9, 0, 0) - index * 3_600_000).toISOString();
     return kind === 'question'
@@ -312,13 +312,13 @@ export function sampleSettledApi(
 ): SettledApi {
   const aside = new Set<string>();
   return {
-    list: async (_projectId, kind, limit, offset) => {
+    list: async (_projectId, kind, limit, cursor) => {
       const all = sampleSettled(language, kind).filter((message) => !aside.has(message.id));
-      return {
-        messages: all.slice(offset, offset + limit),
-        more: all.length > offset + limit,
-        setAside: [...aside],
-      };
+      // The cursor names the last row read, like the server's keyset.
+      const from = cursor === null ? 0 : all.findIndex((message) => message.id === cursor) + 1;
+      const page = all.slice(from, from + limit);
+      const nextCursor = all.length > from + limit ? (page.at(-1)?.id ?? null) : null;
+      return { messages: page, nextCursor, setAside: [...aside] };
     },
     setAside: async (projectId, messageId) => {
       aside.add(messageId);

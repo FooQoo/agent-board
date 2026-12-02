@@ -37,7 +37,7 @@ function setup(pages: { current: SettledPage }, open: Message[], openId: string 
   const api = {
     settled: {
       list: vi.fn(async (_project: string, kind: string) =>
-        kind === 'question' ? pages.current : { messages: [], more: false, setAside: [] },
+        kind === 'question' ? pages.current : { messages: [], nextCursor: null, setAside: [] },
       ),
       setAside: vi.fn(),
     },
@@ -65,12 +65,12 @@ function setup(pages: { current: SettledPage }, open: Message[], openId: string 
 
 describe('useListedMessages', () => {
   it('takes the person back to the list when the open message closes, whichever list is read first', async () => {
-    const pages = { current: { messages: [], more: false, setAside: [] } as SettledPage };
+    const pages = { current: { messages: [], nextCursor: null, setAside: [] } as SettledPage };
     const { view, changed } = setup(pages, [question('human')], 'Q-1');
     await waitFor(() => expect(view.result.current.listed?.turn).toBe('human'));
 
     // The finished pages are read first and list the question as over while the open list still has it.
-    pages.current = { messages: [question(null)], more: false, setAside: [] };
+    pages.current = { messages: [question(null)], nextCursor: null, setAside: [] };
     await changed();
     await waitFor(() => expect(view.result.current.shown.some((m) => m.turn === null)).toBe(true));
     // Then the open list drops it: it is only on the finished page now, and the person goes back.
@@ -80,7 +80,7 @@ describe('useListedMessages', () => {
 
   it('keeps a finished message that the person opened from the finished list', async () => {
     const pages = {
-      current: { messages: [question(null)], more: false, setAside: [] } as SettledPage,
+      current: { messages: [question(null)], nextCursor: null, setAside: [] } as SettledPage,
     };
     const { view } = setup(pages, [], null);
     await waitFor(() => expect(view.result.current.shown).toHaveLength(1));

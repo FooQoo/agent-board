@@ -1,10 +1,12 @@
 import { CircleHelpIcon, SendIcon, Trash2Icon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Message } from '@/shared/data/api/contracts';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import { ArchiveListFooter } from '../archive/ArchiveListFooter';
 import { formatShort } from '../model/format';
+import { useLoadMoreAtEnd } from '../model/useLoadMoreAtEnd';
 import type { MessageKindTab } from './model/messages';
 import { canSetAside } from './model/settled';
 import { PlanBadge } from './PlanBadge';
@@ -158,8 +160,38 @@ const fromTab = (message: Message): MessageKindTab =>
   message.from === 'ai' ? 'fromAi' : 'fromYou';
 
 /**
- * The rows of one tab: the open messages first, as before, then the latest finished ones with
- * "Show more" under them, which reads ten more at a time.
+ * Whether the element is on screen, inside every scroller around it. Without
+ * `IntersectionObserver` (jsdom) it counts as seen, so the next page is still read.
+ */
+function useSeen(element: Element | null): boolean {
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (element === null) return undefined;
+    if (typeof IntersectionObserver === 'undefined') {
+      setSeen(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1);
+      if (entry) setSeen(entry.isIntersecting);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element]);
+  return seen;
+}
+
+const NO_PAGES = {
+  hasMore: false,
+  loadingMore: false,
+  loadMoreFailed: false,
+  loadMore: () => undefined,
+};
+
+/**
+ * The rows of one tab: the open messages first, as before, then the finished ones, newest first,
+ * read a page at a time like the archive. When the end of the list comes into view the next page
+ * is read; the footer under the rows shows the loading, a failure with Retry, or the end.
  */
 export function Rows({
   rows,
@@ -175,18 +207,19 @@ export function Rows({
 }) {
   const { t } = useTranslation();
   const [revealed, setRevealed] = useState<string | null>(null);
-  if (rows.length === 0 && !settled?.more)
+  const [end, setEnd] = useState<HTMLElement | null>(null);
+  const seen = useSeen(end);
+  // The archive's trigger: the end in view stands for the last row drawn. A tab whose rows were
+  // all set aside still counts one, so the next page is read.
+  const count = Math.max(rows.length, 1);
+  useLoadMoreAtEnd(seen ? count - 1 : undefined, count, settled ?? NO_PAGES);
+  if (rows.length === 0 && !settled?.hasMore && !settled?.loadMoreFailed)
     return <p className="message-list__empty">{t('messages.list.empty')}</p>;
   return (
     <>
       {settled?.failed && (
         <p className="summary-error" role="alert">
           {t('messages.list.setAsideFailed')}
-        </p>
-      )}
-      {settled?.loadFailed && (
-        <p className="summary-error" role="alert">
-          {t('messages.list.loadFailed')}
         </p>
       )}
       <ul
@@ -212,16 +245,21 @@ export function Rows({
           />
         ))}
       </ul>
-      {settled?.more && (
-        <Button
-          type="button"
-          variant="outline"
-          className="message-list__more"
-          disabled={settled.loadingMore}
-          onClick={settled.loadMore}
-        >
-          {t('messages.list.showMore')}
-        </Button>
+      {settled && (
+        <div ref={setEnd} className="message-list__end">
+          <ArchiveListFooter
+            hasMore={settled.hasMore}
+            loadingMore={settled.loadingMore}
+            loadMoreFailed={settled.loadMoreFailed}
+            onRetry={settled.loadMore}
+            text={{
+              loadMoreError: t('messages.list.loadFailed'),
+              loadingMore: t('messages.list.loadingMore'),
+              end: t('messages.list.end'),
+              retry: t('messages.list.retry'),
+            }}
+          />
+        </div>
       )}
     </>
   );
