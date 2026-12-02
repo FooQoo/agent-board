@@ -394,6 +394,8 @@ export function seedProject(project: string, file: string, home: string = mainHo
   rmSync(path.join(folder, 'tasks'), { recursive: true, force: true });
   rmSync(path.join(folder, 'epics'), { recursive: true, force: true });
   rmSync(path.join(folder, 'qa'), { recursive: true, force: true });
+  // The IDs a person set aside belong to the messages that were removed, and the next messages reuse them.
+  rmSync(path.join(folder, 'notify', 'messages-set-aside.json'), { force: true });
   let nextQuestionId = 1;
   for (const item of fixture.tasks) {
     const dir = path.join(folder, 'tasks', String(item.id));
