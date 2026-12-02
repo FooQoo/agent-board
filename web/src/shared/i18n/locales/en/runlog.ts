@@ -79,6 +79,8 @@ export const runlogEn = {
     starting: 'Starting…',
     startQueued: 'Queued',
     startFailed: 'The run could not be started.',
+    runNow: 'Run now',
+    loadingRun: 'Loading…',
     startNewHint: 'There is no saved session, so this starts a new one.',
     startResumeHint: 'Resumes the saved session of the card.',
     startChangeAgent: 'Change agent and resume',

@@ -1,93 +1,16 @@
 import { LoaderIcon, PlayIcon, ScrollTextIcon } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import type { TaskSummary } from '../../../shared/api/contracts';
-import { loadAgents } from '../../../shared/api/agents';
-import {
-  type EpicRun,
-  cannotStart,
-  fetchRun,
-  runNote,
-  startRun,
-} from '../../../shared/api/epicRun';
+import { type EpicRun, cannotStart, runNote, startRun } from '../../../shared/api/epicRun';
 import { EpicRunLog } from '../runlog/EpicRunLog';
 import { useOpenRunLog } from './RunLogHost';
 import { RunTaskLog } from './RunTaskLog';
-import { type BoardRun, NO_RUN, fetchBoardRun } from './runApi';
+import { type BoardRun, neverRan, startBoardRun } from './runApi';
+import { useAgentHasTool, useBoardRun, useCardEpicRun } from './useRunTaskReads';
 
 export type { BoardRun } from './runApi';
-
-/**
- * Whether the task's agent has a tool, which is what runs the task. `null` while the agents
- * load, and `false` when they fail to load, so the button stays hidden in both cases.
- */
-function useAgentHasTool(projectId: string | null, agentId: string | undefined) {
-  const [hasTool, setHasTool] = useState<{ key: string; value: boolean } | null>(null);
-  const key = `${projectId}:${agentId}`;
-  useEffect(() => {
-    if (!projectId || !agentId) return;
-    let active = true;
-    void loadAgents(projectId).then(
-      (agents) => {
-        if (active) {
-          setHasTool({ key, value: agents.some((a) => a.id === agentId && a.tool !== null) });
-        }
-      },
-      () => {
-        if (active) setHasTool({ key, value: false });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [key, projectId, agentId]);
-  return hasTool?.key === key ? hasTool.value : null;
-}
-
-const POLL_MS = 3000;
-
-/** The latest run started from the board for the task, refreshed while it is queued or running. */
-function useBoardRun(projectId: string | null, taskId: number, enabled: boolean) {
-  const [run, setRun] = useState<BoardRun>(NO_RUN);
-  const refresh = useCallback(async () => {
-    if (!projectId) return;
-    try {
-      const next = await fetchBoardRun(projectId, taskId);
-      if (next) setRun(next);
-    } catch {
-      // Keep the last known state; the next poll retries.
-    }
-  }, [projectId, taskId]);
-  useEffect(() => {
-    if (enabled) void refresh();
-  }, [enabled, refresh]);
-  const active = run.state === 'queued' || run.state === 'running';
-  useEffect(() => {
-    if (!enabled || !active) return;
-    const timer = setInterval(() => void refresh(), POLL_MS);
-    return () => clearInterval(timer);
-  }, [enabled, active, refresh]);
-  return { run, refresh };
-}
-
-/** The run of the card's epic, read once; `null` for a card outside an epic or until it loads. */
-function useCardEpicRun(projectId: string | null, epicId: string | null, enabled: boolean) {
-  const [epicRun, setEpicRun] = useState<{ key: string; run: EpicRun } | null>(null);
-  const key = `${projectId}:${epicId}`;
-  useEffect(() => {
-    if (!enabled || !projectId || !epicId) return;
-    let active = true;
-    void fetchRun(projectId, epicId).then((result) => {
-      if (active && 'run' in result) setEpicRun({ key, run: result.run });
-    });
-    return () => {
-      active = false;
-    };
-  }, [enabled, key, projectId, epicId]);
-  const set = useCallback((run: EpicRun) => setEpicRun({ key, run }), [key]);
-  return [epicRun?.key === key ? epicRun.run : null, set] as const;
-}
 
 /**
  * Whether the card belongs to an epic that has never run: the epic has no run yet, and the card is
@@ -143,14 +66,17 @@ export function RunTaskButton({
   // A screen that hosts the log (RunLogHost) lets it outlive the card detail that holds this button.
   const openLog = useOpenRunLog();
   const hasTool = useAgentHasTool(projectId, task.assignedAgent?.id);
-  const { run, refresh } = useBoardRun(projectId, task.id, hasTool === true);
+  const { run, status: runStatus, refresh } = useBoardRun(projectId, task.id, hasTool === true);
   const epicId = task.epic?.id ?? null;
-  const [epicRun, setEpicRun] = useCardEpicRun(projectId, epicId, hasTool === true);
+  const [epicRun, setEpicRun, epicStatus] = useCardEpicRun(projectId, epicId, hasTool === true);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  // Set before the first await, so a second press while the first is on its way starts nothing.
+  const startingRef = useRef(false);
   if (
     !projectId ||
-    hasTool !== true ||
+    !task.assignedAgent ||
+    hasTool === false ||
     task.draft !== null ||
     task.assignee !== 'ai' ||
     (task.taskStatus !== 'todo' && task.taskStatus !== 'doing')
@@ -158,16 +84,55 @@ export function RunTaskButton({
     return null;
   }
 
+  const className = compact
+    ? 'h-6 w-[6.5rem] gap-1 px-2 text-[11px] [&_svg]:size-3'
+    : 'detail-btn w-[8.5rem]';
+
+  // Until what decides the button is read, a disabled placeholder holds its place and size, so the
+  // header does not move when the button settles.
+  if (hasTool === null || runStatus === 'loading' || epicStatus === 'loading') {
+    return (
+      <Button
+        type="button"
+        size="s"
+        variant="outline"
+        className={className}
+        data-run-loading=""
+        disabled
+        onPointerDown={(event) => event.stopPropagation()}
+      >
+        <LoaderIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+        {t('runLog.loadingRun')}
+      </Button>
+    );
+  }
+
   // A card that waits for its turn still opens its log, where it can run out of order.
   const waiting = task.waitingFor !== undefined;
   const active = run.state === 'queued' || run.state === 'running';
   const state = run.state === 'queued' || run.state === 'running' ? run.state : null;
-  const className = compact
-    ? 'h-6 w-[6.5rem] gap-1 px-2 text-[11px] [&_svg]:size-3'
-    : 'detail-btn w-[8.5rem]';
+  // A card outside an epic that never ran starts at once; one whose run was not read, or that has
+  // a log, a session to resume, or a turn to wait for, opens its log instead.
+  const runNow = epicId === null && runStatus === 'ready' && !waiting && neverRan(run) && !active;
   const openLogOf = (taskId: number, title: string, logEpicId?: string) => {
     if (openLog) openLog({ projectId, taskId, title, epicId: logEpicId });
     else setLogOpen({ taskId, title, epicId: logEpicId });
+  };
+  const startTask = async () => {
+    if (startingRef.current) return;
+    startingRef.current = true;
+    setStarting(true);
+    setStartError(null);
+    const failure = await startBoardRun(projectId, task.id);
+    startingRef.current = false;
+    setStarting(false);
+    if (failure !== null) {
+      setStartError(failure || t('runLog.startFailed'));
+      return;
+    }
+    void refresh();
+    // The log shows the run as it goes, or as queued while every session of the agent is in use.
+    openLogOf(task.id, task.title);
   };
   // The log of a card of an epic that has run is the epic's: the run belongs to the epic.
   const epicLog = epicId !== null && epicRun?.hasRun === true ? epicId : undefined;
@@ -179,9 +144,11 @@ export function RunTaskButton({
     ? startError !== null
       ? startError || t('epic.runFailed')
       : runNote(epicRun, t)
-    : run.agentLimit
-      ? t('agentConnection.sessionLimitReached', { ...run.agentLimit })
-      : runOutcomeNote(run, ja);
+    : runNow && startError !== null
+      ? startError
+      : run.agentLimit
+        ? t('agentConnection.sessionLimitReached', { ...run.agentLimit })
+        : runOutcomeNote(run, ja);
   const startEpic = async () => {
     if (!epicId) return;
     setStarting(true);
@@ -216,6 +183,26 @@ export function RunTaskButton({
             <PlayIcon aria-hidden="true" />
           )}
           {t('epic.runEpic')}
+        </Button>
+      ) : runNow ? (
+        <Button
+          type="button"
+          size="s"
+          // The same width as the log button, so the label change does not move it.
+          className={className}
+          data-run-now=""
+          title={note ?? undefined}
+          aria-busy={starting || undefined}
+          disabled={disabled || starting}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={() => void startTask()}
+        >
+          {starting ? (
+            <LoaderIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+          ) : (
+            <PlayIcon aria-hidden="true" />
+          )}
+          {t('runLog.runNow')}
         </Button>
       ) : (
         <Button
@@ -272,7 +259,12 @@ export function RunTaskButton({
           }}
         />
       ) : null}
-      {note && !compact ? (
+      {runNow && startError !== null ? (
+        // Why the start failed, on the phone too, where the header has no room for other notes.
+        <span role="alert" className="task-agent-run__error text-xs text-destructive">
+          {note}
+        </span>
+      ) : note && !compact ? (
         <span role="status" className="text-xs text-[var(--muted-foreground,inherit)]">
           {note}
         </span>

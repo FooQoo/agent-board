@@ -12,6 +12,10 @@ export interface BoardRun {
   endedAt: number | null;
   exitCode: number | null;
   deniedTools: string[];
+  /** The card has a saved session to resume, which only the run log offers. */
+  savedSession?: boolean;
+  /** The card before this one in its epic that is not done, which keeps it from running yet. */
+  orderBlockedBy?: number | null;
 }
 
 export const NO_RUN: BoardRun = {
@@ -21,6 +25,19 @@ export const NO_RUN: BoardRun = {
   exitCode: null,
   deniedTools: [],
 };
+
+/**
+ * Whether the card has never run from the board and nothing holds it back: no run, no saved session
+ * to resume, and no earlier card of its epic's order to wait for.
+ */
+export function neverRan(run: BoardRun): boolean {
+  return (
+    run.state === 'none' &&
+    run.workId === null &&
+    run.savedSession !== true &&
+    (run.orderBlockedBy ?? null) === null
+  );
+}
 
 const runPath = (projectId: string, taskId: number) =>
   `/api/projects/${encodeURIComponent(projectId)}/tasks/${taskId}/run`;

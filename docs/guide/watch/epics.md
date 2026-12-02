@@ -107,7 +107,7 @@ The button beside a card's agent in its details usually reads **Execution log** 
 - **A card of an epic that has never run.** On every card of the epic that is not done, the button reads **Run epic** instead, at the same size. Pressing it starts the run of the whole epic, not only that card, and opens the log of that run. When the epic cannot start yet, for example because no agent can run it, the button is disabled and the line beside it says why. Once the epic has run, the button reads **Execution log** again, also after you stop the run, and on a card of the epic it opens the log of the epic's run.
 - **A card whose earlier card is not done.** The card shows **Waiting for its turn**, but its **Execution log** still opens. The log says "Card #N is not done yet." and keeps its **Run** (or **Resume**) button. Pressing it asks "Run this card before card #N is done?"; choose **Run it now** to run the card out of order, or **Cancel** to leave it. The choice is recorded in the card's history.
 
-Cards outside an epic are not affected.
+A card outside an epic that has never run shows **Run now** instead; see [Choose the tool of an agent](../delegate/agents#choose-the-tool).
 
 
 ## Plan an epic at once {#plan-an-epic}
