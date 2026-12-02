@@ -108,7 +108,6 @@ fn read_legacy(dirs: &[PathBuf]) -> Found {
                     withdrawn_at: None,
                     held_at: None,
                     created_at: request.created_at,
-                    brainstorm: None,
                     urgent: None,
                     approval: None,
                     kind: Default::default(),

@@ -92,8 +92,6 @@ pub struct QuestionView {
     pub tasks: Vec<i64>,
     pub choices: Vec<Choice>,
     pub recommended_choice_id: Option<String>,
-    /// The brainstorm target the question was asked about, or null.
-    pub brainstorm: Option<crate::mode::Target>,
     /// The reason the question was asked with `--urgent`, or null for an ordinary question.
     pub urgent: Option<String>,
     /// A notice: the work goes on without an answer, and no card waits on it.
@@ -139,7 +137,6 @@ impl QuestionView {
             tasks: question.tasks.clone(),
             choices: question.choices.clone(),
             recommended_choice_id: question.recommended.clone(),
-            brainstorm: question.brainstorm.clone(),
             urgent: question.urgent.clone(),
             notice: question.is_notice(),
             approval: question.approval.as_ref().map(|a| ApprovalView {

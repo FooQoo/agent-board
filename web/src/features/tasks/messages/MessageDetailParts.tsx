@@ -4,12 +4,7 @@ import { WriteError } from '@/shared/api/writeErrors';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner/Spinner';
-import {
-  type BrainstormRef,
-  brainstormLabel,
-  type MessageDetail,
-  type NoteDelivery,
-} from './model/messages';
+import { type MessageDetail, type NoteDelivery } from './model/messages';
 import type { RequestPlan } from './model/requestPlan';
 
 /** How a failed write is told: a conflict (409) is the question changing under the person. */
@@ -79,23 +74,11 @@ export function BlocksNote({ tasks, notice }: { tasks: readonly number[]; notice
   return <p className="message-detail__blocks">{t('messages.detail.blocks', { tasks: ids })}</p>;
 }
 
-/** Which epic or task a brainstorm question is about, so each question names its target. */
-export function BrainstormBadge({ target }: { target: BrainstormRef }) {
-  const { t } = useTranslation();
-  return (
-    <p className="message-detail__brainstorm">
-      <Badge variant="muted">
-        {t('mode.brainstormBadge', { target: brainstormLabel(target) })}
-      </Badge>
-    </p>
-  );
-}
-
 /** The reason an agent gave for asking during sleep mode, so the person sees why it came through. */
 export function UrgentNote({ reason }: { reason: string }) {
   const { t } = useTranslation();
   return (
-    <p className="message-detail__brainstorm">
+    <p className="message-detail__mark">
       <Badge variant="destructive">{t('messages.detail.urgent')}</Badge> {reason}
     </p>
   );
@@ -105,18 +88,17 @@ export function UrgentNote({ reason }: { reason: string }) {
 export function NoticeNote() {
   const { t } = useTranslation();
   return (
-    <p className="message-detail__brainstorm">
+    <p className="message-detail__mark">
       <Badge variant="outline">{t('messages.type.notice')}</Badge> {t('messages.detail.noticeNote')}
     </p>
   );
 }
 
-/** The marks above an opened question: a notice, its brainstorm target, and why it is urgent. */
+/** The marks above an opened question: a notice and why it is urgent. */
 export function QuestionMarks({ detail }: { detail: MessageDetail }) {
   return (
     <>
       {detail.notice && <NoticeNote />}
-      {detail.brainstorm && <BrainstormBadge target={detail.brainstorm} />}
       {detail.urgent && <UrgentNote reason={detail.urgent} />}
     </>
   );

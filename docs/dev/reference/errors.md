@@ -15,7 +15,6 @@ For causes and fixes of the common ones, see [Troubleshooting](../troubleshootin
 | `result_plan_delivered` | `result add --plan` names a plan that a saved result already delivers, and the delivery is not a repeat of that result. Nothing is written; the message names the delivering result's version. | 1 | 409 |
 | `final_result_held` | `result add --final` (or the API's `final`, or a final plan) on an AI card in Todo or Doing that has acceptance conditions not met. Nothing is saved as a result: the board keeps the final result as a held record, files a question to the person with three choices (`remove`, `continue`, `stop`), and the message and `reason` name the unmet conditions and the question (`Q-n`). Wait for the answer with `agboard message wait Q-n`, or meet the conditions and record the final result again. A retry while the question is open returns the same error and files no second question. | 1 | 409 |
 | `task_is_draft` | An AI `edit`, `history add`, `mv`, or `state` targets a person's draft (`human`); or a person's `mv` to Todo, `epic send`, or send from the board targets one. The `reason` says to wait for the user to finalize it. | 1 | 409 |
-| `brainstorm_not_active` | `message ask --brainstorm` while the mode in effect is not brainstorm, for example after the user ended it with `agboard mode sparring`. Nothing is saved. The `reason` tells the agent to stop asking brainstorm questions and check `mode` in the progress table. | 1 | none (CLI only) |
 | `no_release_version` | `add`, `edit`, `ls`, or `progress` with `--release-version` runs in a project that has no release version. Nothing is saved. Set one with `version release VERSION`, or name a version. The board API answers 422. | 1 | 422 |
 | `task_in_backlog` | An agent's `mv` or `state` targets a Backlog task. `mv` to Doing or Done is refused for an agent; it leaves the Backlog only by a send to Todo. | 1 | 409 |
 | `send_with_open_questions` | A person's `mv <id> todo`, `epic send`, or Web move to Todo targets a plan with open questions and no confirmation (`--force`, or `ack: true` in the API). Nothing is saved; the message lists the question IDs. After a confirmed send the question stays and the task is Awaiting answer until it is answered. | 1 | 409 |
@@ -162,7 +161,7 @@ These are returned by the `/api/projects/{projectId}/mode` route (see [Web API](
 
 | Code | When | Exit | HTTP |
 | --- | --- | --- | --- |
-| `invalid_mode` | The body is not exactly one of `{"mode": "sparring" \| "sleep" \| "auto"}`, `{"mode": "brainstorm", "target": {"type", "id"}}`, or a `{"schedule": {enabled, start, end}}` with two different `HH:MM` times. Nothing is saved. | n/a | 422 |
+| `invalid_mode` | The body is not exactly one of `{"mode": "sparring" \| "sleep" \| "auto"}` or a `{"schedule": {enabled, start, end}}` with two different `HH:MM` times. Nothing is saved. | n/a | 422 |
 | `mode_unavailable` | The modes file could not be written. The saved mode is unchanged. | n/a | 500 |
 
 ## Phone notification settings

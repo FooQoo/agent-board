@@ -86,7 +86,6 @@ pub(super) fn ask_input(value: &str, actor: Actor, tasks: &[i64]) -> Result<AskI
         urgent: None,
         kind: QuestionKind::Decision,
         actor,
-        brainstorm: None,
         tasks: tasks.to_vec(),
         questions: parsed
             .questions

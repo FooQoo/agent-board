@@ -82,9 +82,6 @@ pub struct MessageAskArgs {
     /// decision: the work waits for the answer (the default when you wait). notice: you decided and kept going; the person is told, no card waits, and it closes by itself after 7 days (the default with --no-wait, and needs it). Use --no-wait --kind decision to ask now and wait later with message wait
     #[arg(long, value_enum)]
     pub kind: Option<QuestionKindArg>,
-    /// Mark the questions as brainstorm questions about the current brainstorm target (refused when the project is not in brainstorm mode)
-    #[arg(long)]
-    pub brainstorm: bool,
     /// In sleep mode, do not hold the questions: ask the user now. Use it only before an irreversible action, before an action with external effects, or when work is truly blocked. Needs --reason
     #[arg(long)]
     pub urgent: bool,

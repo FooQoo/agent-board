@@ -250,19 +250,6 @@ The PC and phone headers always show **Sleep** with a moon icon: dimmed and not 
 
 A manual change made with `agboard mode` holds until the current window ends or, outside a window, until the next one starts. With the schedule off, it holds until you change it. In settings, choose **Follow the schedule** when the schedule is on, or **End sleep** when it is off and the project is asleep. You can also clear the manual change with `agboard mode auto`.
 
-### Brainstorm {#brainstorm}
-
-Brainstorm mode asks the agent to question you about one epic or one task until you have thought it through (see [Brainstorm mode](../delegate/agents#brainstorm-mode)). Start from the card or epic you want to brainstorm.
-
-- **From a card.** Select the task and choose **Brainstorm** under its title in the details.
-- **From an epic.** Select the epic in the epic list and choose **Brainstorm** under its name in the details.
-
-While that target is being brainstormed, the button turns into the label **Brainstorming** with an **End** button. Choosing **Brainstorm** on another card or epic moves the brainstorm there: one target is brainstormed at a time. An archived task has no **Brainstorm** button. While the project is asleep, whether by hand or by the schedule, the button is disabled and says "Brainstorming is unavailable in sleep mode.", because sleep wins over brainstorm.
-
-The header shows a **Brainstorm: #12** chip (or the epic ID) with an end button, on the PC and on the phone. A long target is cut with an ellipsis. Settings also show the target and an **End brainstorm** button. Changes from `agboard mode` appear while the board is open.
-
-Each question the agent asks for the brainstorm shows a **Brainstorm: #12** badge when you open it from Messages, so you can tell which target it is about. Questions about ordinary work have no badge.
-
 ### Notifications {#phone-notifications}
 
 Choose which notifications the phone gets, turn them on or off, and read what each kind opens in [Notifications in the app](./remote-access.md#notifications).

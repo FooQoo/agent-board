@@ -54,8 +54,9 @@ struct QuestionFront {
     /// would refuse them without it.
     #[serde(default, rename = "askedBy", skip_serializing)]
     _asked_by: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    brainstorm: Option<crate::mode::Target>,
+    /// Read and dropped: questions saved while brainstorm mode existed carry it.
+    #[serde(default, rename = "brainstorm", skip_serializing)]
+    _brainstorm: Option<serde_yaml_ng::Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     urgent: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -155,7 +156,6 @@ pub fn parse_message(id: &str, text: &str) -> Result<Message, Defect> {
                 withdrawn_at: f.withdrawn_at,
                 held_at: f.held_at,
                 created_at: f.created_at,
-                brainstorm: f.brainstorm,
                 urgent: f.urgent,
                 approval: f.approval,
                 kind: f.kind,
@@ -200,7 +200,7 @@ pub fn render_message(message: &Message) -> Result<String, Defect> {
                 choices: q.choices.clone(),
                 recommended: q.recommended.clone(),
                 _asked_by: None,
-                brainstorm: q.brainstorm.clone(),
+                _brainstorm: None,
                 urgent: q.urgent.clone(),
                 approval: q.approval.clone(),
                 kind: q.kind,
@@ -314,7 +314,6 @@ mod tests {
             withdrawn_at: None,
             held_at: None,
             created_at: at,
-            brainstorm: None,
             urgent: None,
             approval: None,
             kind: QuestionKind::Decision,

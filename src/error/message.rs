@@ -55,10 +55,6 @@ impl CliError {
                     to.as_str()
                 )
             }
-            CliError::BrainstormNotActive => {
-                "the project is not in brainstorm mode, so brainstorm questions are not accepted."
-                    .into()
-            }
             CliError::TaskIsDraft { id } => {
                 format!("task #{id} is a draft and read-only for agents.")
             }

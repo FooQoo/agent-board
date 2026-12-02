@@ -67,9 +67,6 @@ pub struct Question {
     /// The reason an agent forced this question through sleep mode (`message ask --urgent`);
     /// `None` for an ordinary question.
     pub urgent: Option<String>,
-    /// The epic or task of the brainstorm this question belongs to, when it was asked with
-    /// `--brainstorm`. It is not a task link: the target task does not wait on it.
-    pub brainstorm: Option<crate::mode::Target>,
     /// Set when a chat asks to become an orchestrator: the question is then written by the
     /// board, is always urgent, and only a person approves or denies it.
     pub approval: Option<super::approval::Approval>,

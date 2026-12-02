@@ -95,7 +95,6 @@ impl Fx {
                     urgent: None,
                     kind: board_core::file_store::qa::QuestionKind::Decision,
                     actor: Actor::Ai,
-                    brainstorm: None,
                     questions: vec![AskQuestion {
                         body: body.into(),
                         choices: Vec::new(),

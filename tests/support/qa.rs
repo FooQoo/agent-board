@@ -32,7 +32,6 @@ pub fn ask(
                 urgent: None,
                 kind: board_core::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
-                brainstorm: None,
                 questions: vec![AskQuestion {
                     body: body.into(),
                     choices: choices(options),
@@ -87,7 +86,6 @@ pub fn ask_choices(
                 urgent: None,
                 kind: board_core::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
-                brainstorm: None,
                 questions: vec![AskQuestion {
                     body: body.into(),
                     choices,

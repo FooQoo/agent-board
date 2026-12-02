@@ -4,18 +4,15 @@ import { Button } from '@/shared/ui/button';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Input } from '@/shared/ui/input';
 import { saveMode, type ModeChange } from '../api';
-import { IconLabel } from '@/shared/ui/icon-label';
-import { MessagesSquareIcon, XIcon } from 'lucide-react';
-import { DEFAULT_SCHEDULE, targetLabel, type ProjectMode, type Schedule } from '../model';
-import { endBrainstormOn, setProjectMode, useProjectMode } from '../store';
+import { DEFAULT_SCHEDULE, type ProjectMode, type Schedule } from '../model';
+import { setProjectMode, useProjectMode } from '../store';
 import './mode.css';
 
-/** The daily sleep settings and the controls for an active brainstorm. */
+/** The daily sleep settings. */
 export function ModeSection({
   mode,
   disabled = false,
   failed = false,
-  onEndBrainstorm,
   onFollowSchedule,
   onSaveSchedule,
 }: {
@@ -23,8 +20,6 @@ export function ModeSection({
   mode: ProjectMode | null;
   disabled?: boolean;
   failed?: boolean;
-  /** Ends the brainstorm (back to sparring); without it a brainstorm shows no End button. */
-  onEndBrainstorm?: () => void;
   /** Forget the manual mode, so the daily window decides. */
   onFollowSchedule?: () => void;
   onSaveSchedule: (schedule: Schedule) => void;
@@ -90,25 +85,6 @@ export function ModeSection({
           </Button>
         </div>
       ) : null}
-      {mode?.mode === 'brainstorm' && mode.target ? (
-        <div className="mode-brainstorm" data-mode-brainstorm="">
-          <span className="mode-brainstorm__state">
-            <MessagesSquareIcon aria-hidden="true" />
-            {t('mode.brainstormOn', { target: targetLabel(mode.target) })}
-          </span>
-          {onEndBrainstorm ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="m"
-              disabled={disabled}
-              onClick={onEndBrainstorm}
-            >
-              <IconLabel icon={XIcon}>{t('mode.endBrainstorm')}</IconLabel>
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
       {failed ? (
         <p className="settings__mode-error" role="alert">
           {t('mode.saveError')}
@@ -143,17 +119,6 @@ export function ConnectedModeSection({ projectId }: { projectId: string }) {
       mode={mode}
       disabled={saving}
       failed={failed}
-      onEndBrainstorm={() => {
-        setSaving(true);
-        setFailed(false);
-        endBrainstormOn(projectId).then(
-          () => setSaving(false),
-          () => {
-            setFailed(true);
-            setSaving(false);
-          },
-        );
-      }}
       onFollowSchedule={() => save({ mode: 'auto' })}
       onSaveSchedule={(schedule) => save({ schedule })}
     />

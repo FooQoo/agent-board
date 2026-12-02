@@ -2,15 +2,13 @@
 //!
 //! The default is sparring (組手): the agent handles requests and
 //! answers. In sleep mode (スリープ) questions to the user are not accepted, and a subagent
-//! decides in the user's place. In brainstorm mode (壁打ち) the agent asks the user questions that
-//! deepen one epic or task, the target saved with the mode. A mode is saved per project in the app's internal area as
+//! decides in the user's place. A mode is saved per project in the app's internal area as
 //! `<data_dir>/.internal/modes.json`, not in the shared project files, so it is the user's
 //! setting and does not travel with the project. A project with no entry is in sparring.
 //!
-//! The mode is independent of who the task is assigned to. The entry has a `kind` and, for
-//! brainstorm, a `target`; an unknown `kind`, or brainstorm with no valid target, reads as
-//! sparring. A manual mode holds until the next sleep window starts, so a window ends a brainstorm
-//! and sleep takes over.
+//! The mode is independent of who the task is assigned to. The entry has a `kind`; an unknown
+//! `kind` (including one saved by an older version) reads as no manual mode, so the daily window
+//! decides. A manual mode holds until the next sleep window starts, and then sleep takes over.
 
 use std::path::{Path, PathBuf};
 
@@ -19,10 +17,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 pub use crate::mode_schedule::{Effective, Schedule, Source};
-pub use brainstorm::start_brainstorm;
 pub use held::{held_count, held_ids, release_held};
 pub use progress_fields::ProgressMode;
-pub use target::{Target, TargetKind, check as check_target};
 
 use store::{read_projects, update, update_with};
 
@@ -34,8 +30,6 @@ pub enum ModeKind {
     Sparring,
     /// Questions to the user are not accepted; a subagent decides.
     Sleep,
-    /// The agent asks questions that deepen one epic or task (the target).
-    Brainstorm,
 }
 
 impl ModeKind {
@@ -43,7 +37,6 @@ impl ModeKind {
         match self {
             ModeKind::Sparring => "sparring",
             ModeKind::Sleep => "sleep",
-            ModeKind::Brainstorm => "brainstorm",
         }
     }
 
@@ -51,7 +44,6 @@ impl ModeKind {
         match text {
             "sparring" => Some(ModeKind::Sparring),
             "sleep" => Some(ModeKind::Sleep),
-            "brainstorm" => Some(ModeKind::Brainstorm),
             _ => None,
         }
     }
@@ -100,27 +92,8 @@ fn parse_entry(entry: &Value) -> State {
                 .and_then(|text| DateTime::parse_from_rfc3339(text).ok())
                 .map(|time| time.with_timezone(&Utc)),
         });
-    let target = entry
-        .get("target")
-        .and_then(|target| serde_json::from_value::<Target>(target.clone()).ok());
-    // Brainstorm needs a target; without a valid one the entry reads as sparring.
-    let (manual, target) = match manual {
-        Some(ProjectMode {
-            kind: ModeKind::Brainstorm,
-            ..
-        }) if target.is_none() => (None, None),
-        Some(ProjectMode {
-            kind: ModeKind::Brainstorm,
-            ..
-        }) => (manual, target),
-        other => (other, None),
-    };
     let schedule = entry.get("schedule").and_then(Schedule::from_json);
-    State {
-        manual,
-        schedule,
-        target,
-    }
+    State { manual, schedule }
 }
 
 /// The saved state of a project. A missing, invalid, or unknown entry is sparring with no window.
@@ -157,17 +130,11 @@ pub fn current(data_dir: &Path, project: &str) -> ModeKind {
     effective(data_dir, project).kind
 }
 
-/// The brainstorm target, only while the mode in effect is brainstorm.
-pub fn brainstorm_target(data_dir: &Path, project: &str) -> Option<Target> {
-    state(data_dir, project).target_at(Local::now())
-}
-
 /// Fills the `mode`, `modeSource`, and `modeUntil` of the progress table while the project is not
-/// in sparring, and `modeTarget` in brainstorm. All are left out for sparring.
+/// in sparring. All are left out for sparring.
 pub fn fill_progress(table: &mut crate::progress::Progress, shared: &Path, project: &str) {
     let state = state(&data_dir_of(shared), project);
-    let now = Local::now();
-    let effective = state.effective_at(now);
+    let effective = state.effective_at(Local::now());
     if effective.kind == ModeKind::Sparring {
         return;
     }
@@ -175,7 +142,6 @@ pub fn fill_progress(table: &mut crate::progress::Progress, shared: &Path, proje
         kind: Some(effective.kind),
         source: Some(effective.source.as_str()),
         until: effective.until.map(crate::clock::format_utc),
-        target: state.target_at(now),
     };
 }
 
@@ -209,20 +175,6 @@ pub fn set(
     Ok(saved)
 }
 
-/// Set the manual mode to brainstorm on `target`, keeping the window.
-pub fn set_brainstorm(
-    data_dir: &Path,
-    project: &str,
-    target: &Target,
-    now: DateTime<Utc>,
-) -> std::io::Result<()> {
-    update(data_dir, project, |entry| {
-        entry.insert("kind".into(), json!(ModeKind::Brainstorm.as_str()));
-        entry.insert("since".into(), json!(crate::clock::format_utc(now)));
-        entry.insert("target".into(), json!(target));
-    })
-}
-
 /// Forget the manual mode, so the daily window (if any) decides.
 pub fn clear_manual(data_dir: &Path, project: &str) -> std::io::Result<()> {
     update(data_dir, project, |entry| {
@@ -254,12 +206,10 @@ pub fn change_schedule<E>(
     })
 }
 
-mod brainstorm;
 mod held;
 mod progress_fields;
 mod state;
 mod store;
-mod target;
 #[cfg(test)]
 mod tests;
 

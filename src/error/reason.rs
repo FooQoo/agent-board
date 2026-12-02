@@ -59,7 +59,6 @@ impl CliError {
             CliError::InvalidStateChange { .. } => {
                 "In Doing a task goes from idle to running, from running to paused, and from paused to running. Move the card to change the other states.".into()
             }
-            CliError::BrainstormNotActive => "The user ended the brainstorm. Stop asking brainstorm questions and return to the normal work; check `mode` in `agboard progress --json`.".into(),
             CliError::TaskIsDraft { .. } => {
                 "Wait for the user to finalize it, then try again.".into()
             }

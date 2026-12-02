@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use crate::cli::args::{ModeArg, ModeArgs};
 use crate::cli::{Context, Outcome};
 use crate::error::CliError;
-use crate::mode::{self, ModeKind, Schedule, Source, Target};
+use crate::mode::{self, ModeKind, Schedule, Source};
 use crate::mode_schedule::{format_time, parse_time};
 
 fn write_failed(error: std::io::Error) -> CliError {
@@ -63,9 +63,6 @@ pub fn run(ctx: &mut Context, args: &ModeArgs) -> Result<Outcome, CliError> {
             "--start, --end, and --off go with \"mode schedule\".",
         ));
     }
-    if args.target.is_some() && args.mode != Some(ModeArg::Brainstorm) {
-        return Err(invalid("mode", "--target goes with \"mode brainstorm\"."));
-    }
     let changed = args.mode.is_some();
     match args.mode {
         None => {}
@@ -76,16 +73,6 @@ pub fn run(ctx: &mut Context, args: &ModeArgs) -> Result<Outcome, CliError> {
                 ModeKind::Sparring
             };
             mode::set(&data_dir, &project, kind, ctx.clock.now()).map_err(write_failed)?;
-        }
-        Some(ModeArg::Brainstorm) => {
-            let Some(text) = &args.target else {
-                return Err(invalid(
-                    "target",
-                    "Give --target with a task number or an epic ID for \"mode brainstorm\".",
-                ));
-            };
-            let target = Target::parse(text);
-            mode::start_brainstorm(ctx.files.shared_dir(), &project_id, target, ctx.clock.now())?;
         }
         Some(ModeArg::Auto) => mode::clear_manual(&data_dir, &project).map_err(write_failed)?,
         Some(ModeArg::Schedule) => {
@@ -108,15 +95,6 @@ pub fn run(ctx: &mut Context, args: &ModeArgs) -> Result<Outcome, CliError> {
         (ModeKind::Sparring, _) => {
             "Mode: sparring. Ask the user with \"message ask\".\n"
                 .to_string()
-        }
-        (ModeKind::Brainstorm, _) => {
-            let label = state
-                .target_at(now)
-                .map(|target| target.label())
-                .unwrap_or_default();
-            format!(
-                "Mode: brainstorm on {label}. Read it and ask one deepening question at a time with \"agboard message ask --brainstorm\"; see \"agboard skills brainstorm\".\n"
-            )
         }
         (ModeKind::Sleep, Source::Manual) => {
             "Mode: sleep. Questions to the user are held until sleep ends; have a subagent decide and record it with \"agboard decision add\".\n"
@@ -161,7 +139,7 @@ pub fn run(ctx: &mut Context, args: &ModeArgs) -> Result<Outcome, CliError> {
     let mut mode_json =
         json!({"kind": effective.kind.as_str(), "source": effective.source.as_str()});
     let api = state.api_json(now);
-    for key in ["since", "until", "target"] {
+    for key in ["since", "until"] {
         if let Some(value) = api.get(key) {
             mode_json[key] = value.clone();
         }

@@ -88,7 +88,6 @@ impl Fixture {
                     urgent: None,
                     kind: board_core::file_store::qa::QuestionKind::Decision,
                     actor: Actor::Ai,
-                    brainstorm: None,
                     questions: vec![AskQuestion {
                         body: body.into(),
                         choices: qa::choices(choices),
@@ -160,7 +159,6 @@ fn every_message_is_one_file_and_one_sequence_numbers_them() {
                 urgent: None,
                 kind: board_core::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
-                brainstorm: None,
                 questions: vec![
                     AskQuestion {
                         body: "Keep the records?".into(),
@@ -804,7 +802,6 @@ fn a_refused_ask_writes_nothing_and_reserves_no_number() {
                 urgent: None,
                 kind: board_core::file_store::qa::QuestionKind::Decision,
                 actor,
-                brainstorm: None,
                 questions,
                 tasks,
             },
@@ -881,7 +878,6 @@ fn a_question_copied_into_history_keeps_which_question_an_image_came_from() {
                 urgent: None,
                 kind: board_core::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
-                brainstorm: None,
                 questions: vec![
                     ask("First ![](attachments/layout.png)", vec![image()]),
                     ask(
@@ -942,7 +938,6 @@ fn a_released_held_question_keeps_which_question_an_image_came_from() {
                 urgent: None,
                 kind: board_core::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
-                brainstorm: None,
                 questions: vec![AskQuestion {
                     body: "Held ![](attachments/layout.png) ![](attachments/gone.png)".into(),
                     choices: Vec::new(),

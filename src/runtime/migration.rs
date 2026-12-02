@@ -341,7 +341,6 @@ mod tests {
                 &project.id,
                 AskInput {
                     actor: Actor::Ai,
-                    brainstorm: None,
                     held: false,
                     urgent: None,
                     kind: crate::file_store::qa::QuestionKind::Decision,

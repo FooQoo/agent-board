@@ -59,7 +59,6 @@ export interface DetailPanelProps {
   sendBusy?: boolean;
   /** A link to the results as a whole (no version): the panel opens its results tab. */
   focusResults?: boolean;
-  toolbarExtra?: ReactNode;
 }
 
 export function DetailPanel({
@@ -89,7 +88,6 @@ export function DetailPanel({
   onSend,
   sendBusy,
   focusResults = false,
-  toolbarExtra,
 }: DetailPanelProps) {
   const { t } = useTranslation();
   if (task === null || projectId === null) {
@@ -132,7 +130,6 @@ export function DetailPanel({
       onSend={onSend}
       sendBusy={sendBusy}
       focusResults={focusResults}
-      toolbarExtra={toolbarExtra}
     />
   );
 }
@@ -173,7 +170,6 @@ function DetailBody({
   onSend,
   sendBusy,
   focusResults = false,
-  toolbarExtra,
 }: DetailBodyProps) {
   const { t } = useTranslation();
   const [tab, setTab] = useLinkedTab(focusResultVersion, focusResults, focusHistory);
@@ -286,7 +282,6 @@ function DetailBody({
       problems={problems}
       attachmentUrl={attachmentUrl}
     >
-      {!archived && toolbarExtra}
       {task.taskStatus === 'backlog' && !archived && (
         <BacklogBanner busy={sendBusy} onSend={onSend ? () => onSend(task.id) : undefined} />
       )}

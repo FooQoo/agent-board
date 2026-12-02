@@ -102,7 +102,7 @@
 
 /* The phone's top bar is narrow: the chip keeps the moon and the count of held questions, and the
    words stay for screen readers. The chip's color still tells sleeping from not sleeping. */
-.monitor-shell > .header .mode-indicator:not(.mode-indicator--brainstorm) {
+.monitor-shell > .header .mode-indicator {
   position: relative;
   gap: 4px;
   padding: 0 8px;
@@ -121,66 +121,4 @@
 .monitor-shell > .header .mode-indicator__count {
   display: inline;
   font-variant-numeric: tabular-nums;
-}
-
-/* ---- Brainstorm ---- */
-
-.mode-indicator-group {
-  display: inline-flex;
-  flex: 0 1 auto;
-  min-width: 0;
-  align-items: center;
-  gap: 6px;
-}
-
-.mode-indicator--brainstorm {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
-.mode-indicator--brainstorm > svg {
-  flex: none;
-}
-
-.mode-indicator__label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mode-brainstorm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.mode-brainstorm__state,
-.brainstorm-action__state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--r-text);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.mode-brainstorm__state > svg,
-.brainstorm-action__state > svg {
-  width: 14px;
-  height: 14px;
-  flex: none;
-}
-
-.brainstorm-action {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.brainstorm-action__error {
-  color: var(--r-danger);
-  font-size: 12px;
 }

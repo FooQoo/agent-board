@@ -83,7 +83,6 @@ impl Fixture {
                     urgent: None,
                     kind,
                     actor: Actor::Ai,
-                    brainstorm: None,
                     questions: vec![AskQuestion {
                         body: "Used the smaller plan.".into(),
                         choices,

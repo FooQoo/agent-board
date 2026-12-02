@@ -64,7 +64,6 @@ impl Fixture {
                     urgent: None,
                     kind: QuestionKind::Decision,
                     actor: Actor::Ai,
-                    brainstorm: None,
                     questions: vec![AskQuestion {
                         body: body.into(),
                         choices: vec![

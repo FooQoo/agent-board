@@ -27,7 +27,6 @@ fn pending_is_left_alone_then_answered_task_is_reconsidered() {
                 urgent: None,
                 kind: crate::file_store::qa::QuestionKind::Decision,
                 actor: Actor::Ai,
-                brainstorm: None,
                 questions: vec![crate::file_store::AskQuestion {
                     body: "Question".into(),
                     choices: vec![

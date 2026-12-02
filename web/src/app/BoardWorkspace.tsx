@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { brainstormActionSlot, modeIndicatorSlot } from './modeSlot';
+import { modeIndicatorSlot } from './modeSlot';
 import { MessageCenter } from '../features/tasks/messages/MessageCenter';
 import { messagesApi as productMessagesApi } from '../features/tasks/messages/api';
 import type { MessagesApi } from '../features/tasks/messages/model/messages';
@@ -217,10 +217,6 @@ export function BoardWorkspace({
                 counts={boardData?.epicTaskCounts[selectedEpic.id]}
                 onSendBacklog={() => actions.onSendEpic(selectedEpic.id)}
                 sendBusy={actions.sendBusy}
-                toolbarExtra={brainstormActionSlot(activeId, {
-                  type: 'epic',
-                  id: selectedEpic.id,
-                })}
               />
             )}
           </>
@@ -260,14 +256,6 @@ export function BoardWorkspace({
               onChanged={actions.onTaskChanged}
               onSend={(id) => actions.onMoveBacklog(id)}
               sendBusy={actions.sendBusy}
-              toolbarExtra={
-                !archiveVisible && selected !== null && !isMockTask
-                  ? brainstormActionSlot(known ? activeId : null, {
-                      type: 'task',
-                      id: String(selected.id),
-                    })
-                  : undefined
-              }
               archived={archiveVisible}
               operationSaving={operation?.saving ?? false}
               restoreFailed={Boolean(
