@@ -82,11 +82,6 @@ export const commonJa = {
       execution: '実行',
       both: '計画と実行',
     },
-    providers: {
-      title: '外部プロバイダー',
-      autoApprove:
-        '{{label}} は {{args}} 付きで登録されています。これは確認なしにすべての操作を承認します。ボードはこの引数を付けず、確認もしません。使うかどうかは利用者の判断と責任です。',
-    },
     reassign: '担当を変更',
     assigned: '{{name}}に担当を変更しました',
     assignFailed: '担当を変更できませんでした。もう一度お試しください。',

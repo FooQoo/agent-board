@@ -1,4 +1,5 @@
-//! Language of generated history. Explicit browser settings override text inference.
+//! Language of generated history. The language saved in the settings comes first, then a
+//! request's explicit language, then the card's own text.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HistoryLanguage {
@@ -13,6 +14,14 @@ impl HistoryLanguage {
             "ja" => Some(Self::Japanese),
             _ => None,
         }
+    }
+
+    /// The language saved in the settings of the data area that holds `shared`, English
+    /// included, or `None` when no usable setting is saved. Reads the file on every call.
+    pub(crate) fn saved(shared: &std::path::Path) -> Option<Self> {
+        crate::server::preferences::saved_language(shared)
+            .as_deref()
+            .and_then(Self::from_setting)
     }
 
     pub(crate) fn infer(markdown: &str, title: &str) -> Self {
