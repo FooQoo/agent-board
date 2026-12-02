@@ -87,8 +87,10 @@ export const DarkJapanese: Story = {
     const view = within(document.body);
     const dialog = await view.findByRole('dialog', { name: 'カラーテーマ' });
     await expect(dialog).toHaveTextContent('ダーク・ピンク');
-    await expect(within(dialog).getByRole('button', { name: 'キャンセル' })).toBeVisible();
-    await expect(within(dialog).getByRole('button', { name: /^保存$/ })).toBeVisible();
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'キャンセル' })).toBeVisible();
+      expect(within(dialog).getByRole('button', { name: /^保存$/ })).toBeVisible();
+    });
   },
 };
 
