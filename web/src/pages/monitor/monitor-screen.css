@@ -74,9 +74,6 @@
 .monitor-shell > .header .header__slash {
   display: none;
 }
-.monitor-shell > .header .header__board-name {
-  font-size: 14px;
-}
 .monitor-summary {
   display: grid;
   flex: none;
