@@ -108,54 +108,56 @@ function ProjectBoard({
     .map((task) => `${task.id}:${task.taskStatus}`)
     .sort()
     .join('|');
+  // The band and the list it opens stay outside the keyed provider: a card changing lane resets the
+  // drag controller, and must not close or reset a message list open above the board.
   return (
-    <DragDropProvider
-      key={laneMembership}
-      onDragStart={(event) => {
-        const id = event.operation.source?.data.taskId;
-        setDraggingId(typeof id === 'number' ? id : null);
-      }}
-      onDragOver={(event) => {
-        // Cards sort only inside their own lane. Another lane is a move, which waits for its reason, so
-        // the card must not be shown there before it is confirmed.
-        const { source, target } = event.operation;
-        const group = dropPlacement(event.operation)?.group;
-        setOverColumn(typeof group === 'string' ? group : null);
-        if (source && target && source.data.column !== target.data.column) event.preventDefault();
-      }}
-      onDragEnd={(event) => {
-        setDraggingId(null);
-        setOverColumn(null);
-        if (event.canceled) return;
-        const taskId = event.operation.source?.data.taskId;
-        const source = event.operation.source;
-        const placement = dropPlacement(event.operation);
-        const task = tasks.find((item) => item.id === taskId);
-        const column = placement?.group;
-        if (!task || !placement || !isColumn(column)) return;
-        if (task.taskStatus === 'backlog' && column !== 'backlog' && onSend) {
-          // The drag drops the focus from the card. The picked cards go to the lane as one batch send
-          // when the grabbed one is among them; any other Backlog card is a normal move of its own.
-          if (source?.element instanceof HTMLElement) source.element.focus();
-          if (selection.selecting && selection.picked.includes(task.id))
-            send(selection.picked, column);
-          else if (onMoveBacklog) onMoveBacklog(task.id, column as BacklogTarget);
-          else send([task.id], column);
-          return;
-        }
-        if (task.taskStatus !== column) {
-          // The drag drops the focus from the card. Give it back first, so the dialog returns to the card.
-          if (source?.element instanceof HTMLElement) source.element.focus();
-          onMove(task, column);
-          return;
-        }
-        if (!onReorder || placement.unchanged || placement.index === null) return;
-        const others = groups[column].filter((item) => item.id !== task.id);
-        onReorder(task, others[placement.index]?.id ?? null);
-      }}
-    >
-      <main className={band ? 'board board--with-band' : 'board'}>
-        {band}
+    <main className={band ? 'board board--with-band' : 'board'}>
+      {band}
+      <DragDropProvider
+        key={laneMembership}
+        onDragStart={(event) => {
+          const id = event.operation.source?.data.taskId;
+          setDraggingId(typeof id === 'number' ? id : null);
+        }}
+        onDragOver={(event) => {
+          // Cards sort only inside their own lane. Another lane is a move, which waits for its reason, so
+          // the card must not be shown there before it is confirmed.
+          const { source, target } = event.operation;
+          const group = dropPlacement(event.operation)?.group;
+          setOverColumn(typeof group === 'string' ? group : null);
+          if (source && target && source.data.column !== target.data.column) event.preventDefault();
+        }}
+        onDragEnd={(event) => {
+          setDraggingId(null);
+          setOverColumn(null);
+          if (event.canceled) return;
+          const taskId = event.operation.source?.data.taskId;
+          const source = event.operation.source;
+          const placement = dropPlacement(event.operation);
+          const task = tasks.find((item) => item.id === taskId);
+          const column = placement?.group;
+          if (!task || !placement || !isColumn(column)) return;
+          if (task.taskStatus === 'backlog' && column !== 'backlog' && onSend) {
+            // The drag drops the focus from the card. The picked cards go to the lane as one batch send
+            // when the grabbed one is among them; any other Backlog card is a normal move of its own.
+            if (source?.element instanceof HTMLElement) source.element.focus();
+            if (selection.selecting && selection.picked.includes(task.id))
+              send(selection.picked, column);
+            else if (onMoveBacklog) onMoveBacklog(task.id, column as BacklogTarget);
+            else send([task.id], column);
+            return;
+          }
+          if (task.taskStatus !== column) {
+            // The drag drops the focus from the card. Give it back first, so the dialog returns to the card.
+            if (source?.element instanceof HTMLElement) source.element.focus();
+            onMove(task, column);
+            return;
+          }
+          if (!onReorder || placement.unchanged || placement.index === null) return;
+          const others = groups[column].filter((item) => item.id !== task.id);
+          onReorder(task, others[placement.index]?.id ?? null);
+        }}
+      >
         <div
           className="board__lanes"
           ref={layoutRef}
@@ -196,7 +198,7 @@ function ProjectBoard({
           ))}
         </div>
         {tasks.length === 0 && <BoardMessage kind="empty" />}
-      </main>
-    </DragDropProvider>
+      </DragDropProvider>
+    </main>
   );
 }

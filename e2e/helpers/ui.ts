@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { mainHome, mainOrigin, mainProject, projectId } from './cli';
 
 /**
  * The Markdown of the rich editor (ProseMirror), rebuilt from its blocks: headings get their `#` marks, list items
@@ -39,6 +40,37 @@ export function decisionRequest(details: Locator, name = 'The agent is waiting f
 /** Wait for the board to show it is in sync, so the page is ready to use. */
 export async function waitForSync(page: Page): Promise<void> {
   await page.getByRole('contentinfo').getByRole('status').filter({ hasText: /^(Synced|同期済み)/ }).waitFor();
+}
+
+/** What the serve's Summary says of one card: its status and the versions of its document and history. */
+export async function servedCard(id: number): Promise<{ taskStatus: string; document: string; history: string }> {
+  const response = await fetch(`${mainOrigin()}/api/projects/${projectId(mainProject, mainHome())}/summary`);
+  const summary = (await response.json()) as {
+    tasks: { id: number; taskStatus: string; detailVersions: { document: string; history: string } }[];
+  };
+  const card = summary.tasks.find((task) => task.id === id);
+  if (!card) throw new Error(`the Summary lists no card ${id}`);
+  return { taskStatus: card.taskStatus, ...card.detailVersions };
+}
+
+/**
+ * Wait until the serve has noticed what the CLI just wrote to a card. The serve answers from an index its file
+ * watcher updates 200 ms after a write, so a page that loads before then reads the old card and is told of the
+ * change by the stream after it has opened the task: the document is then read twice, legitimately. `before` is
+ * what `servedCard` returned before the CLI ran; the card is noticed once its history version has moved and
+ * it has the expected status, which it has only after the last write.
+ */
+export async function waitForServedChange(
+  id: number,
+  before: Awaited<ReturnType<typeof servedCard>>,
+  taskStatus: string,
+): Promise<void> {
+  await expect
+    .poll(async () => {
+      const now = await servedCard(id);
+      return now.taskStatus === taskStatus && now.history !== before.history;
+    })
+    .toBe(true);
 }
 
 /**

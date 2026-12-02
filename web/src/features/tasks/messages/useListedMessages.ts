@@ -42,17 +42,23 @@ export function useListedMessages(
   // newer messages pushing it down): only setting it aside takes it away.
   const retained = useRef<Message | null>(null);
   const listed = useMemo(() => {
+    if (openId === null) {
+      retained.current = null;
+      return null;
+    }
     const found = shown.find((m) => m.id === openId) ?? null;
+    const last = retained.current?.id === openId ? retained.current : null;
     if (found) {
+      // An open message that was withdrawn, answered or picked up while it was in the detail is
+      // then on the finished pages, which can be read before the open list drops it. It has left
+      // the open list all the same, so the person goes back to the list whichever is read first.
+      if (last !== null && last.turn !== null && found.turn === null) return null;
       retained.current = found;
       return found;
     }
-    const last = retained.current;
     // Only a closed message can be pushed out by the paging; an open one that is gone was answered,
     // picked up or replaced, which takes the person back to the list.
-    if (!settled || openId === null || last === null || last.id !== openId || last.turn !== null) {
-      return null;
-    }
+    if (!settled || last === null || last.turn !== null) return null;
     return ai.setAside.has(openId) || you.setAside.has(openId) ? null : last;
   }, [shown, settled, openId, ai.setAside, you.setAside]);
   return { shown, settled, listed };
