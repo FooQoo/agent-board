@@ -112,7 +112,6 @@ export const editEn = {
   epic: {
     progressTitle: 'Progress',
     runEpic: 'Run epic',
-    runLog: 'Run log',
     runRunning: 'Working on card #{{id}}.',
     runWorking: 'Running.',
     runFailed: 'The run could not be updated.',

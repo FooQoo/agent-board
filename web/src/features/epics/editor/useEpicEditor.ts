@@ -35,7 +35,6 @@ export function useEpicEditor({
   api,
   projectId,
   onOpenTask,
-  onOpenRunLog,
   onClose,
   onSavingChange,
   subscribe,
@@ -46,7 +45,6 @@ export function useEpicEditor({
   api: EpicApi;
   projectId: string;
   onOpenTask: (taskId: number) => void;
-  onOpenRunLog?: () => void;
   onClose: () => void;
   onSavingChange?: (saving: boolean) => void;
   subscribe?: ChangeSubscription;
@@ -231,15 +229,8 @@ export function useEpicEditor({
     else discardAndLeave(target);
   };
   const discardAndLeave = (target: EpicLeaveTarget) =>
-    void leaveThen(() => {
-      if (target.kind === 'task') onOpenTask(target.taskId);
-      else {
-        onClose();
-        onOpenRunLog?.();
-      }
-    });
+    void leaveThen(() => onOpenTask(target.taskId));
   const requestOpenTask = (taskId: number) => leaveFor({ kind: 'task', taskId });
-  const requestOpenRunLog = () => leaveFor({ kind: 'runLog' });
   const close = () => void leaveThen(onClose);
 
   const removeAttachment = (id: string) => {
@@ -279,7 +270,6 @@ export function useEpicEditor({
     pendingLeave,
     setPendingLeave,
     requestOpenTask,
-    requestOpenRunLog,
     discardAndLeave,
     close,
     attachmentState,
