@@ -29,6 +29,8 @@ export interface EpicDialogProps {
   renderPlan?: RenderPlanField;
   /** Draws the log of the epic's run. */
   renderRunLog?: RunLogRenderer;
+  /** Opens the epic's run log in the board's host after closing this editor. */
+  onOpenRunLog?: () => void;
 }
 
 /** Connects the public epic editor contract to its state controller and display. */
@@ -45,6 +47,7 @@ export function EpicDialog({
   load,
   renderPlan,
   renderRunLog,
+  onOpenRunLog,
 }: EpicDialogProps) {
   const state = useEpicEditor({
     epic,
@@ -52,6 +55,7 @@ export function EpicDialog({
     api,
     projectId,
     onOpenTask,
+    onOpenRunLog,
     onClose,
     onSavingChange,
     subscribe,
@@ -64,6 +68,7 @@ export function EpicDialog({
       renderTask={renderTask}
       renderPlan={renderPlan}
       renderRunLog={renderRunLog}
+      hasRunLogAction={onOpenRunLog !== undefined}
       projectId={projectId}
     />
   );

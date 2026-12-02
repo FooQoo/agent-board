@@ -69,6 +69,7 @@ export function SampleAnswer({
       kind={phone ? 'sheet' : 'dialog'}
       target={{ tab: 'fromAi', openId: QUESTION_ID }}
       api={api}
+      exclusive={false}
       onChanged={() => {}}
       onClose={onClose}
     />

@@ -1,9 +1,11 @@
 import { CircleAlertIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, CloseButton } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
+import { restoreBoardFocus } from '../../lib/modals/modalSwitch';
+import { useExclusiveModal } from '../../lib/modals/useExclusiveModal';
 import { isTouchScreen } from '../../lib/viewport/isTouchScreen';
 import { findTaskButton } from '../dialog-frame/DialogFrame';
 import { DiscardConfirm } from './DiscardConfirm';
@@ -55,6 +57,8 @@ export interface EditorShellProps {
   initialFocusSelector?: string;
   /** The footer line while saving; "Saving…" unless a dialog keeps its own line. */
   savingStatus?: ReactNode;
+  /** True while an outer confirmation dialog replaces the editor so only one dialog is shown. */
+  confirmOpen?: boolean;
   children: ReactNode;
 }
 
@@ -85,122 +89,159 @@ export function EditorShell({
   closeLabel,
   initialFocusSelector = 'input',
   savingStatus,
+  confirmOpen = false,
   children,
 }: EditorShellProps) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
+  const afterClose = useRef<(() => void) | null>(null);
   // Where the focus was when the dialog opened (the button that opened it).
   const [opener] = useState(() => document.activeElement);
   useSaveShortcut(onSave);
 
-  const requestClose = () => {
-    if (saving) return;
-    if (dirty) setAsking(true);
-    else onClose();
+  const preferredBoardFocus = (): HTMLElement | null => {
+    if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
+      return opener;
+    }
+    if (returnFocusSelector !== undefined) {
+      return document.querySelector<HTMLElement>(returnFocusSelector);
+    }
+    if (taskId !== undefined) {
+      return findTaskButton(taskId);
+    }
+    return null;
   };
+
+  const requestClose = (after?: () => void) => {
+    if (saving) return;
+    afterClose.current = after ?? null;
+    if (dirty) {
+      setAsking(true);
+      return;
+    }
+    onClose();
+    after?.();
+  };
+
+  useExclusiveModal(true, {
+    requestClose: (after) => requestClose(after),
+    getBoardFocus: preferredBoardFocus,
+  });
 
   const shownId = idLabel ?? (taskId !== undefined ? `#${taskId}` : undefined);
 
   return (
-    <Dialog open onOpenChange={(open) => !open && requestClose()}>
-      <DialogContent
-        className={`editor-dialog editor-dialog--edit${className ? ` ${className}` : ''}`}
-        {...dialogData}
-        showCloseButton={false}
-        aria-describedby={undefined}
-        // A click on the backdrop must not throw away what was typed into a new card; for an
-        // existing draft it goes through the same unsaved-changes question as Cancel.
-        // While an enlarged picture is open, Escape closes only that picture, not the dialog.
-        onEscapeKeyDown={(event) => {
-          const close = document.querySelector<HTMLElement>('[data-lightbox] .lightbox__close');
-          if (close === null) return;
-          event.preventDefault();
-          close.click();
-        }}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          if (!(event.currentTarget instanceof HTMLElement)) return;
-          // On a touch screen the focus stays on the dialog, so the keyboard does not cover it.
-          const target = isTouchScreen()
-            ? event.currentTarget
-            : event.currentTarget.querySelector<HTMLElement>(initialFocusSelector);
-          target?.focus({ preventScroll: true });
-        }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
-            opener.focus();
-          } else if (returnFocusSelector !== undefined) {
-            document.querySelector<HTMLElement>(returnFocusSelector)?.focus();
-          } else if (taskId !== undefined) {
-            findTaskButton(taskId)?.focus();
-          }
-        }}
-      >
-        <div className="editor__header">
-          <DialogTitle className="editor__heading">
-            {shownId !== undefined && <span className="editor__id">{shownId}</span>}
-            <span className="editor__title">{title}</span>
-            <span className="editor__badge">{badge}</span>
-          </DialogTitle>
-          <CloseButton
-            className="editor__close"
-            aria-label={t('dialog.close')}
-            disabled={saving}
-            onClick={requestClose}
-          />
-        </div>
-        {children}
-        {error !== null && (
-          <div className="editor__error" role="alert">
-            <CircleAlertIcon aria-hidden="true" />
-            <span className="editor__error-text">{error}</span>
-            {onRetry && (
-              <Button
-                type="button"
-                variant="outline"
-                size="s"
-                className="editor__retry"
+    <>
+      {!asking && !confirmOpen && (
+        <Dialog open onOpenChange={(open) => !open && requestClose()}>
+          <DialogContent
+            className={`editor-dialog editor-dialog--edit${className ? ` ${className}` : ''}`}
+            {...dialogData}
+            showCloseButton={false}
+            aria-describedby={undefined}
+            // A click on the backdrop must not throw away what was typed into a new card; for an
+            // existing draft it goes through the same unsaved-changes question as Cancel.
+            // While an enlarged picture is open, Escape closes only that picture, not the dialog.
+            onEscapeKeyDown={(event) => {
+              const close = document.querySelector<HTMLElement>('[data-lightbox] .lightbox__close');
+              if (close === null) return;
+              event.preventDefault();
+              close.click();
+            }}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              if (!(event.currentTarget instanceof HTMLElement)) return;
+              // On a touch screen the focus stays on the dialog, so the keyboard does not cover it.
+              const target = isTouchScreen()
+                ? event.currentTarget
+                : event.currentTarget.querySelector<HTMLElement>(initialFocusSelector);
+              target?.focus({ preventScroll: true });
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              restoreBoardFocus(preferredBoardFocus());
+            }}
+          >
+            <div className="editor__header">
+              <DialogTitle className="editor__heading">
+                {shownId !== undefined && <span className="editor__id">{shownId}</span>}
+                <span className="editor__title">{title}</span>
+                <span className="editor__badge">{badge}</span>
+              </DialogTitle>
+              <CloseButton
+                className="editor__close"
+                aria-label={t('dialog.close')}
                 disabled={saving}
-                onClick={onRetry}
-              >
-                {t('editor.retry')}
-              </Button>
+                onClick={() => requestClose()}
+              />
+            </div>
+            {children}
+            {error !== null && (
+              <div className="editor__error" role="alert">
+                <CircleAlertIcon aria-hidden="true" />
+                <span className="editor__error-text">{error}</span>
+                {onRetry && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="s"
+                    className="editor__retry"
+                    disabled={saving}
+                    onClick={onRetry}
+                  >
+                    {t('editor.retry')}
+                  </Button>
+                )}
+              </div>
             )}
-          </div>
-        )}
-        {overLimit !== null && (
-          <div className="editor__limit" role="status">
-            <CircleAlertIcon aria-hidden="true" />
-            <span className="editor__limit-text">{overLimit.message}</span>
-            <span className="editor__limit-count">{overLimit.count}</span>
-          </div>
-        )}
-        <div className="editor__footer" data-saving={saving ? 'true' : undefined}>
-          {footerStart}
-          <span className="editor__status" role="status">
-            {saving ? (savingStatus ?? t('editor.savingStatus')) : status}
-          </span>
-          {footerEnd}
-          <DialogActions>
-            {footerClose && (
-              <Button type="button" variant="outline" disabled={saving} onClick={requestClose}>
-                {closeLabel ?? t('dialog.cancel')}
-              </Button>
+            {overLimit !== null && (
+              <div className="editor__limit" role="status">
+                <CircleAlertIcon aria-hidden="true" />
+                <span className="editor__limit-text">{overLimit.message}</span>
+                <span className="editor__limit-count">{overLimit.count}</span>
+              </div>
             )}
-            {actions}
-          </DialogActions>
-        </div>
-        <DiscardConfirm
-          open={asking}
-          onOpenChange={setAsking}
-          onKeep={() => setAsking(false)}
-          onDiscard={() => {
-            setAsking(false);
-            onClose();
-          }}
-        />
-      </DialogContent>
-    </Dialog>
+            <div className="editor__footer" data-saving={saving ? 'true' : undefined}>
+              {footerStart}
+              <span className="editor__status" role="status">
+                {saving ? (savingStatus ?? t('editor.savingStatus')) : status}
+              </span>
+              {footerEnd}
+              <DialogActions>
+                {footerClose && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={saving}
+                    onClick={() => requestClose()}
+                  >
+                    {closeLabel ?? t('dialog.cancel')}
+                  </Button>
+                )}
+                {actions}
+              </DialogActions>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+      <DiscardConfirm
+        open={asking}
+        onOpenChange={(next) => {
+          if (!next) afterClose.current = null;
+          setAsking(next);
+        }}
+        onKeep={() => {
+          afterClose.current = null;
+          setAsking(false);
+        }}
+        onDiscard={() => {
+          setAsking(false);
+          onClose();
+          const next = afterClose.current;
+          afterClose.current = null;
+          next?.();
+        }}
+      />
+    </>
   );
 }

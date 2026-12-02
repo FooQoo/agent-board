@@ -19,6 +19,8 @@ export function EpicRunLog({
   projectId,
   epicId,
   title,
+  exclusive = true,
+  restoreToBoard,
   onClose,
 }: {
   kind?: 'dialog' | 'sheet';
@@ -26,6 +28,8 @@ export function EpicRunLog({
   epicId: string;
   /** What names the epic in the log's title. */
   title: string;
+  exclusive?: boolean;
+  restoreToBoard?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -60,6 +64,8 @@ export function EpicRunLog({
       projectId={project}
       taskId={`epic-${epicId}`}
       title={title}
+      exclusive={exclusive}
+      restoreToBoard={restoreToBoard}
       run={run}
       agents={agents}
       log={log}

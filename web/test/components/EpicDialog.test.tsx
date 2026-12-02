@@ -471,14 +471,16 @@ describe('task names and unsaved changes', () => {
     setDocument('edited', dialog);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save shared doc' }));
     const confirm = await screen.findByRole('dialog', { name: 'Discard changes?' });
+    expect(screen.getAllByRole('dialog', { hidden: true })).toHaveLength(1);
     expect(onOpenTask).not.toHaveBeenCalled();
     await userEvent.click(within(confirm).getByRole('button', { name: 'Back' }));
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).toBeNull(),
     );
-    expect(bodyOf(dialog).value).toBe('edited');
+    const reopened = await screen.findByRole('dialog');
+    expect(bodyOf(reopened).value).toBe('edited');
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save shared doc' }));
+    await userEvent.click(within(reopened).getByRole('button', { name: 'Save shared doc' }));
     const again = await screen.findByRole('dialog', { name: 'Discard changes?' });
     await userEvent.click(within(again).getByRole('button', { name: 'Discard and move' }));
     expect(onOpenTask).toHaveBeenCalledWith(24);

@@ -230,6 +230,7 @@ export function GuideLayer({
       {asking && (
         <AskAiDialog
           kind={phone ? 'sheet' : 'dialog'}
+          exclusive={false}
           initialText={sampleRequest(locale)}
           tasks={sampleTargetCards(locale)}
           onSubmit={async () => guide.sent()}

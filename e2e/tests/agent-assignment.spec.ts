@@ -56,9 +56,7 @@ test('a person can register an agent and reassign a Doing card on PC and phone',
   await settings.getByRole('button', { name: 'Save' }).click();
   await expect(settings.getByText('Release reviewer')).toBeVisible();
   await settings.getByRole('button', { name: 'Close', exact: true }).click();
-  // Closing the Agents dialog brings the Settings dialog back on the PC; close that too.
-  await expect(page.getByRole('dialog', { name: 'Settings', exact: true })).toBeVisible();
-  await page.keyboard.press('Escape');
+  // Closing the Agents dialog returns directly to the board without reopening Settings.
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const desktopCard = page.locator('.card[data-lane="doing"]').filter({ hasText: 'Review the release' });
@@ -113,8 +111,6 @@ test('an existing card can use the first agent set up in Settings', async ({ pag
   connectFixtureAgent(home, project);
   cli(project, 'mv', String(task.id), 'doing', '--actor', 'ai');
   cli(project, 'state', String(task.id), 'running', '--actor', 'ai');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Settings', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const card = page.locator('.card[data-lane="doing"]').filter({ hasText: 'Existing AI card' });

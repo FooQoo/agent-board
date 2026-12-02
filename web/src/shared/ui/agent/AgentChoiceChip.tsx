@@ -83,6 +83,7 @@ export function AgentChoiceChip({
           title={title}
           closeLabel={t('dialog.close')}
           value={chosen}
+          exclusive={false}
           options={agents.map((agent) => ({
             value: agent.id,
             label: label ? label(agent) : agent.name,

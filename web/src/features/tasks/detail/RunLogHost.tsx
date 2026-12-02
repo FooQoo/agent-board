@@ -1,14 +1,22 @@
-import { type ReactNode, createContext, useContext, useState } from 'react';
-import { EpicRunLog } from '../runlog/EpicRunLog';
-import { RunTaskLog } from './RunTaskLog';
+import {
+  type ReactNode,
+  Suspense,
+  createContext,
+  lazy,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
+import { switchModal } from '../../../shared/lib/modals/modalSwitch';
+import { useExclusiveModal } from '../../../shared/lib/modals/useExclusiveModal';
+import type { LogTarget } from './runLogTarget';
 
-interface LogTarget {
-  projectId: string;
-  taskId: number;
-  title: string;
-  /** The epic whose run the log is, when it is the epic's and not the card's. */
-  epicId?: string;
-}
+export type { LogTarget } from './runLogTarget';
+
+const RunLogDialogs = lazy(() =>
+  import('./RunLogDialogs').then((module) => ({ default: module.RunLogDialogs })),
+);
 
 const RunLogContext = createContext<((target: LogTarget) => void) | null>(null);
 
@@ -17,46 +25,85 @@ export function useOpenRunLog() {
   return useContext(RunLogContext);
 }
 
+function targetKey(target: LogTarget): string {
+  if (target.kind === 'request') return `request:${target.projectId}:${target.requestId}`;
+  if (target.kind === 'epic') return `epic:${target.projectId}:${target.epicId}`;
+  if (target.epicId !== undefined) return `epic:${target.projectId}:${target.epicId}`;
+  return `task:${target.projectId}:${target.taskId}`;
+}
+
 /**
- * Hosts the run log of a card for the screen around the card detail. The log opens from a button
- * inside the detail and the detail closes at the same time (`onOpen`), so the log cannot live in the
- * detail: it would go with it. Closing the log leaves the detail closed.
+ * Claims the exclusive modal slot as soon as a run log is requested, even while its chunk loads,
+ * and releases it when closed or replaced by another modal.
+ */
+function RunLogSlot({
+  kind,
+  target,
+  onClose,
+}: {
+  kind: 'dialog' | 'sheet';
+  target: LogTarget;
+  onClose: () => void;
+}) {
+  useExclusiveModal(true, { onClose });
+  return (
+    <Suspense fallback={null}>
+      <RunLogDialogs kind={kind} target={target} onClose={onClose} />
+    </Suspense>
+  );
+}
+
+/**
+ * Hosts the run log of a card, an epic, or a request above the screens that open it. Opening a log
+ * closes any open modal or drawer (and the card detail on PC), so the log outlives the screen that
+ * opened it; closing the log never reopens that screen.
  */
 export function RunLogHost({
   kind,
+  projectId,
   onOpen,
   children,
 }: {
   kind: 'dialog' | 'sheet';
-  /** Closes the card detail. */
-  onOpen: () => void;
+  /** Closes an open run log when the active project changes. */
+  projectId?: string | null;
+  /** Runs when a log opens from this subtree (for example, closing the PC detail panel). */
+  onOpen?: (target: LogTarget) => void;
   children: ReactNode;
 }) {
+  const parent = useOpenRunLog();
   const [target, setTarget] = useState<LogTarget | null>(null);
-  return (
-    <RunLogContext.Provider
-      value={(next) => {
+
+  useEffect(() => {
+    if (projectId !== undefined) setTarget(null);
+  }, [projectId]);
+
+  const open = useCallback(
+    (next: LogTarget) => {
+      if (parent !== null) {
+        onOpen?.(next);
+        parent(next);
+        return;
+      }
+      switchModal(() => {
+        onOpen?.(next);
         setTarget(next);
-        onOpen();
-      }}
-    >
+      });
+    },
+    [parent, onOpen],
+  );
+
+  const close = useCallback(() => setTarget(null), []);
+
+  if (parent !== null) {
+    return <RunLogContext.Provider value={open}>{children}</RunLogContext.Provider>;
+  }
+
+  return (
+    <RunLogContext.Provider value={open}>
       {children}
-      {target?.epicId !== undefined ? (
-        <EpicRunLog
-          kind={kind}
-          projectId={target.projectId}
-          epicId={target.epicId}
-          title={target.title}
-          onClose={() => setTarget(null)}
-        />
-      ) : target ? (
-        <RunTaskLog
-          kind={kind}
-          projectId={target.projectId}
-          taskId={target.taskId}
-          title={target.title}
-          onClose={() => setTarget(null)}
-        />
+      {target !== null ? (
+        <RunLogSlot key={targetKey(target)} kind={kind} target={target} onClose={close} />
       ) : null}
     </RunLogContext.Provider>
   );

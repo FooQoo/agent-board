@@ -95,7 +95,13 @@ export function EditDialog({
   // The planned version stays open on an archived card; a running card holds it like the rest.
   const planReadOnly = readOnly && readOnlyReason !== 'archived';
   // The planned version is saved by its own request, so it never makes the card a draft.
-  const { save: planSave, pending: planPending, onPending: onPlanPending } = usePendingPlan();
+  const {
+    save: planSave,
+    pending: planPending,
+    onPending: onPlanPending,
+    draft: planDraft,
+    onDraftChange: onPlanDraft,
+  } = usePendingPlan();
 
   const localAdded = attachmentState.attachments.filter((a) => a.source === 'local');
   const imagesChanged = localAdded.length > 0 || removed.length > 0;
@@ -274,7 +280,12 @@ export function EditDialog({
                   {renderEpicChip(task.epic)}
                 </div>
               )}
-              {renderPlan?.({ disabled: flow.saving || planReadOnly, onPending: onPlanPending })}
+              {renderPlan?.({
+                disabled: flow.saving || planReadOnly,
+                onPending: onPlanPending,
+                draft: planDraft,
+                onDraftChange: onPlanDraft,
+              })}
             </>
           ) : undefined
         }

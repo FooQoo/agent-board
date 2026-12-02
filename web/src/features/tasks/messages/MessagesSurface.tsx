@@ -38,37 +38,21 @@ import './messages.css';
 
 export interface MessagesSurfaceProps {
   projectId: ProjectId;
-  /** The open messages of the project. */
   messages: readonly Message[];
-  /** A modal on the PC board, a bottom sheet on a phone. */
   kind: 'dialog' | 'sheet';
-  /** Where the list opens. */
   target: MessagesPanelTarget;
   api: MessagesApi;
-  /** An answer or a withdrawal was saved; the screen reads the project again at once. */
   onChanged: () => void;
   onClose: () => void;
-  /**
-   * A summary result was opened in the page. The list gives way to the task and comes back when
-   * it closes (the host remembers the scroll position); without this the list just closes.
-   */
   onLeaveForResult?: (scrollTop: number) => void;
-  /** Pulling the list down from its top reads the messages again. */
   onRefresh?: () => void;
-  /** The refresh the person asked for is running. */
   refreshing?: boolean;
-  /** A story's still picture of the pull. */
   previewPull?: ComponentProps<typeof MessageList>['previewPull'];
-  /** Turns an `attachment:<id>` image of a message into its URL; null when there is no such file. */
   resolveAttachment?: (message: Message, attachmentId: string) => string | null;
+  exclusive?: boolean;
 }
 
-/**
- * The list of open messages and the opened one, in a modal or a bottom sheet. An opened question
- * is the question on the left and the answer on the right (stacked on a phone), with "Later" and
- * "Send answer" pinned in the footer. An opened request shows its text and can be withdrawn while
- * no agent has picked it up. Finished ones follow the open ones (see `useListedMessages`).
- */
+/** The list of open messages and the opened one, in a modal on PC or a bottom sheet on a phone. */
 export function MessagesSurface({
   projectId,
   messages,
@@ -82,6 +66,7 @@ export function MessagesSurface({
   refreshing,
   previewPull,
   resolveAttachment: resolveFor,
+  exclusive = true,
 }: MessagesSurfaceProps) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<MessageTab>(target.tab ?? 'fromAi');
@@ -124,18 +109,15 @@ export function MessagesSurface({
   const choices = detail?.choices ?? [];
   const chosen = choiceId ?? (detail?.notice ? (detail.recommendedChoiceId ?? null) : null);
   const answering = opened?.type === 'question' && opened.turn === 'human';
-  // A chat asking to manage the board is decided with one tap; no note or picture goes with it.
   const approving = answering && detail?.approval != null;
   const sendable =
     answering && !approving && detail !== null && !busy && canSendAnswer(choices, chosen, text);
-  const picturesAllowed = import.meta.env.MODE !== 'demo'; // the demo build has nowhere to save them
+  const picturesAllowed = import.meta.env.MODE !== 'demo';
   const addImages = (files: File[]) => {
     const pictures = files.filter((file) => file.type.startsWith('image/'));
     if (pictures.length > 0) images.addFiles(pictures);
   };
 
-  // One write: it runs once, and a saved write closes the message and tells the host; a refusal
-  // is named for the person.
   const settle = async (write: () => Promise<boolean>, failed: (error: unknown) => Failure) => {
     setFailure(null);
     try {
@@ -178,7 +160,6 @@ export function MessagesSurface({
   });
   const resolveAttachment =
     resolveFor && opened ? (id: string) => resolveFor(opened, id) : undefined;
-  // The images sent with the message are written `attachments/<name>` in its body.
   const resolveImage = opened
     ? (src: string) => resolveMessageImage(projectId, opened.id, src)
     : undefined;
@@ -292,6 +273,7 @@ export function MessagesSurface({
   return (
     <Surface
       kind={kind}
+      exclusive={exclusive}
       title={t('messages.title')}
       closeLabel={t('messages.list.close')}
       onClose={onClose}

@@ -48,7 +48,11 @@ On the Done lane, swipe left past the last card, or choose **Select and archive*
 
 ### Switch sheets from the bottom bar
 
-The bottom bar stays in front while a drawer is open, and the drawer's background continues to the bottom edge of the screen behind it. The drawer's content stops just above the bar, so nothing in it is hidden. Choose another item to replace the open drawer with that one, or choose **Board** to close it. A sheet opened from **Settings**, such as **Notifications**, closes as well when you choose any item on the bar, so the screen you chose is the one you see. If the open drawer is the **Ask** form and you have typed text or attached an image, the bar asks before it discards them; choose to keep editing and the form stays open. While the on-screen keyboard is open, the bar is hidden, with or without a drawer, and the drawer sits on the keyboard with no empty strip above it. The bar returns when the keyboard closes.
+The bottom bar stays in front while a drawer is open, and the drawer's background continues to the bottom edge of the screen behind it. The drawer's content stops just above the bar, so nothing in it is hidden.
+
+Only one drawer stays open at a time. Choose another item in the bottom bar to close the open drawer—including a task detail drawer, an execution log (card, epic, or request), a sheet opened from **Settings** (such as **Color theme**, **Agents**, or **Notifications**), or a confirmation—and open the chosen one instead. Choose **Board**, tap the close button, or drag the handle down to close the active drawer and return directly to the board; closing a drawer never reopens the drawer that was open before it. Closing an execution log leaves a running agent working, and you can reopen the log at any time.
+
+If the open drawer is the **Ask** form and you have typed text or attached an image, switching asks before discarding them; choose **Keep editing** and the form stays open with your input intact. While the on-screen keyboard is open, the bar is hidden, with or without a drawer, and the drawer sits on the keyboard with no empty strip above it. The bar returns when the keyboard closes.
 
 ### Read a task
 
@@ -116,7 +120,7 @@ A program that is already running on your PC can send requests straight to the m
 
 ## Connect from the PC
 
-1. Open the board, then open **Settings**. In **Remote connection**, choose **Connection settings**. The settings dialog closes and the **Remote connection** dialog opens with **Not connected**. Closing that dialog brings the settings dialog back.
+1. Open the board, then open **Settings**. In **Remote connection**, choose **Connection settings**. The settings dialog closes and the **Remote connection** dialog opens with **Not connected**. Closing that dialog returns directly to the board without reopening Settings.
 2. Choose **ngrok** (the default). With **Tailscale**, skip to [Choose ngrok or Tailscale](#choose-a-way).
 3. In step 1, **Get a token**, choose **Open the token page**. Sign in to ngrok and copy the authtoken.
 4. In step 2, **Paste and connect**, paste the token into **ngrok auth token**.

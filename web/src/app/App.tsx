@@ -12,6 +12,7 @@ import { createPhoneGuideLink } from '../features/onboarding/model/phoneGuideLin
 import { guideLayer } from './onboarding/lazyGuide';
 import { NotificationDialogHost } from './notificationSlot';
 import { isProjectId } from './model/projectSession';
+import { RunLogHost } from '../features/tasks/detail/RunLogHost';
 import { SendConfirm } from '../features/backlog/SendConfirm';
 
 /** The phone layout loads when the window is first narrow, so the PC board's first load stays as it was. */
@@ -58,73 +59,75 @@ function AppScreen({ initial }: AppProps) {
   );
 
   return (
-    <div className="app" data-layout={narrow ? 'mobile' : 'desktop'}>
-      {narrow ? (
-        <>
-          {model.stalePage ? <StalePageNotice /> : null}
+    <RunLogHost kind={narrow ? 'sheet' : 'dialog'} projectId={activeId}>
+      <div className="app" data-layout={narrow ? 'mobile' : 'desktop'}>
+        {narrow ? (
+          <>
+            {model.stalePage ? <StalePageNotice /> : null}
+            <Suspense fallback={null}>
+              <MobileBoard model={model} actions={actions.workspace} guideLink={guideLink} />
+            </Suspense>
+          </>
+        ) : (
           <Suspense fallback={null}>
-            <MobileBoard model={model} actions={actions.workspace} guideLink={guideLink} />
+            <boardWorkspace.Component model={model} actions={actions.workspace} />
           </Suspense>
-        </>
-      ) : (
+        )}
+        {/* One guide above the width switch: a change of width keeps the screen it is on. */}
         <Suspense fallback={null}>
-          <boardWorkspace.Component model={model} actions={actions.workspace} />
+          <guideLayer.Component
+            projectId={known && isProjectId(activeId) ? activeId : null}
+            eligible={
+              known &&
+              model.view === 'board' &&
+              session.operation === null &&
+              session.answerLeases.length === 0 &&
+              !model.epicsVisible &&
+              !model.archiveVisible &&
+              !model.isMockTask
+            }
+            phone={phone}
+          />
         </Suspense>
-      )}
-      {/* One guide above the width switch: a change of width keeps the screen it is on. */}
-      <Suspense fallback={null}>
-        <guideLayer.Component
-          projectId={known && isProjectId(activeId) ? activeId : null}
-          eligible={
-            known &&
-            model.view === 'board' &&
-            session.operation === null &&
-            session.answerLeases.length === 0 &&
-            !model.epicsVisible &&
-            !model.archiveVisible &&
-            !model.isMockTask
-          }
-          phone={phone}
+        {/* Above the width switch too: a dialog left open becomes a sheet when the window narrows. */}
+        <NotificationDialogHost />
+        <TransientNotice message={actions.moveNotice} onDismiss={actions.dismissMoveNotice} />
+        <TransientNotice
+          tone="success"
+          message={actions.movedNotice}
+          onDismiss={actions.dismissMovedNotice}
         />
-      </Suspense>
-      {/* Above the width switch too: a dialog left open becomes a sheet when the window narrows. */}
-      <NotificationDialogHost />
-      <TransientNotice message={actions.moveNotice} onDismiss={actions.dismissMoveNotice} />
-      <TransientNotice
-        tone="success"
-        message={actions.movedNotice}
-        onDismiss={actions.dismissMovedNotice}
-      />
-      {actions.backlogSend.confirming ? (
-        <SendConfirm
-          kind={narrow ? 'sheet' : 'dialog'}
-          to={actions.backlogSend.confirming.to}
-          count={actions.backlogSend.confirming.ids.length}
-          warned={actions.backlogSend.confirming.warned}
-          busy={actions.backlogSend.busy}
-          onConfirm={actions.backlogSend.confirm}
-          onCancel={actions.backlogSend.cancel}
+        {actions.backlogSend.confirming ? (
+          <SendConfirm
+            kind={narrow ? 'sheet' : 'dialog'}
+            to={actions.backlogSend.confirming.to}
+            count={actions.backlogSend.confirming.ids.length}
+            warned={actions.backlogSend.confirming.warned}
+            busy={actions.backlogSend.busy}
+            onConfirm={actions.backlogSend.confirm}
+            onCancel={actions.backlogSend.cancel}
+          />
+        ) : null}
+        {actions.backlogMove.confirming ? (
+          <SendConfirm
+            kind={narrow ? 'sheet' : 'dialog'}
+            to={actions.backlogMove.confirming.to}
+            count={1}
+            warned={actions.backlogMove.confirming.warned}
+            busy={actions.backlogMove.busy}
+            onConfirm={actions.backlogMove.confirm}
+            onCancel={actions.backlogMove.cancel}
+          />
+        ) : null}
+        <AppDialogs
+          model={model}
+          onSubmit={actions.submitDialog}
+          onCloseOperation={actions.closeOperation}
+          onSavingChange={actions.savingChanged}
+          onOpenTask={actions.openTaskFromEpic}
+          epicApi={actions.epicApiForOperation}
         />
-      ) : null}
-      {actions.backlogMove.confirming ? (
-        <SendConfirm
-          kind={narrow ? 'sheet' : 'dialog'}
-          to={actions.backlogMove.confirming.to}
-          count={1}
-          warned={actions.backlogMove.confirming.warned}
-          busy={actions.backlogMove.busy}
-          onConfirm={actions.backlogMove.confirm}
-          onCancel={actions.backlogMove.cancel}
-        />
-      ) : null}
-      <AppDialogs
-        model={model}
-        onSubmit={actions.submitDialog}
-        onCloseOperation={actions.closeOperation}
-        onSavingChange={actions.savingChanged}
-        onOpenTask={actions.openTaskFromEpic}
-        epicApi={actions.epicApiForOperation}
-      />
-    </div>
+      </div>
+    </RunLogHost>
   );
 }

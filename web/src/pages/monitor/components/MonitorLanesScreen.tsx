@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Header } from '../../../shared/ui/app-header/Header';
 import { sheetSettingsSlot } from '../../../features/settings/ui/settingsSlot';
+import { RunLogHost } from '../../../features/tasks/detail/RunLogHost';
 import { MessagesSurface } from '../../../features/tasks/messages/MessagesSurface';
 import {
   countMessages,
@@ -86,92 +87,79 @@ export function MonitorLanesScreen({
   }, []);
   const close = () => setPending(null);
   return (
-    <main className="monitor-shell">
-      <Header {...header} withSettings={false} />
-      {panel.target !== null && messagesApi && projectId && messages && (
-        <MessagesSurface
-          projectId={projectId}
-          messages={messages}
-          kind="sheet"
-          target={panel.target}
-          api={messagesApi}
-          onChanged={() => {}}
-          onClose={panel.close}
+    <RunLogHost kind="sheet" projectId={projectId ?? null}>
+      <main className="monitor-shell">
+        <Header {...header} withSettings={false} />
+        {panel.target !== null && messagesApi && projectId && messages && (
+          <MessagesSurface
+            projectId={projectId}
+            messages={messages}
+            kind="sheet"
+            target={panel.target}
+            api={messagesApi}
+            onChanged={() => {}}
+            onClose={panel.close}
+          />
+        )}
+        <LaneTabs
+          ref={tabsRef}
+          lane={lane}
+          controlsId={lanesId}
+          counts={{
+            backlog: lanes.backlog.length,
+            todo: lanes.todo.length,
+            doing: lanes.doing.length,
+            done: lanes.done.length,
+          }}
+          onLaneChange={setLane}
         />
-      )}
-      <LaneTabs
-        ref={tabsRef}
-        lane={lane}
-        controlsId={lanesId}
-        counts={{
-          backlog: lanes.backlog.length,
-          todo: lanes.todo.length,
-          doing: lanes.doing.length,
-          done: lanes.done.length,
-        }}
-        onLaneChange={setLane}
-      />
-      <MonitorLanes
-        id={lanesId}
-        tabsRef={tabsRef}
-        lanes={lanes}
-        lane={lane}
-        onLaneChange={setLane}
-        onMove={(item, target) => void onMove(item, target)}
-        onArchive={(item) => setPending({ kind: 'archive', item })}
-        onOpenDetail={onOpenDetail}
-        onArchiveSelected={onArchiveSelected}
-        onOpenAnswer={
-          messagesApi
-            ? (item) =>
-                panel.open({
-                  tab: 'fromAi',
-                  openId: firstQuestionOfTask(messages ?? [], item.task.id)?.id ?? null,
-                })
-            : undefined
-        }
-        previewRevealed={previewRevealed}
-        previewBulkDrag={previewBulkDrag}
-        previewPull={previewPull}
-        onRefresh={onRefresh}
-        refreshing={refreshing}
-      />
-      <PhoneNav
-        settings={sheetSettingsSlot}
-        questionCount={countMessages(messages ?? []).fromAi}
-        archiveDisabled={archive === undefined}
-        open={panel.target !== null ? 'messages' : pendingNavItem(pending)}
-        onMessages={() => {
-          close();
-          panel.open({ tab: 'fromAi' });
-        }}
-        onAsk={() => {
-          panel.close();
-          close();
-          onAsk?.();
-        }}
-        onArchive={() => {
-          panel.close();
-          setPending({ kind: 'list' });
-        }}
-        onBoard={(then) => {
-          panel.close();
-          close();
-          then?.();
-        }}
-      />
-      <MonitorLaneDialogs
-        pending={pending}
-        projectName={projectName}
-        onCancel={close}
-        archive={archive}
-        onRestore={onRestore}
-        onArchive={async (item) => {
-          const ok = await onArchive(item);
-          if (ok) close();
-          return ok;
-        }}
-      />
-    </main>
+        <MonitorLanes
+          id={lanesId}
+          tabsRef={tabsRef}
+          lanes={lanes}
+          lane={lane}
+          onLaneChange={setLane}
+          onMove={(item, target) => void onMove(item, target)}
+          onArchive={(item) => setPending({ kind: 'archive', item })}
+          onOpenDetail={onOpenDetail}
+          onArchiveSelected={onArchiveSelected}
+          onOpenAnswer={
+            messagesApi
+              ? (item) =>
+                  panel.open({
+                    tab: 'fromAi',
+                    openId: firstQuestionOfTask(messages ?? [], item.task.id)?.id ?? null,
+                  })
+              : undefined
+          }
+          previewRevealed={previewRevealed}
+          previewBulkDrag={previewBulkDrag}
+          previewPull={previewPull}
+          onRefresh={onRefresh}
+          refreshing={refreshing}
+        />
+        <PhoneNav
+          settings={sheetSettingsSlot}
+          questionCount={countMessages(messages ?? []).fromAi}
+          archiveDisabled={archive === undefined}
+          open={panel.target !== null ? 'messages' : pendingNavItem(pending)}
+          onMessages={() => panel.open({ tab: 'fromAi' })}
+          onAsk={() => onAsk?.()}
+          onArchive={() => setPending({ kind: 'list' })}
+        />
+        <MonitorLaneDialogs
+          pending={pending}
+          projectName={projectName}
+          onCancel={close}
+          archive={archive}
+          onRestore={onRestore}
+          onArchive={async (item) => {
+            const ok = await onArchive(item);
+            if (ok) close();
+            return ok;
+          }}
+        />
+      </main>
+    </RunLogHost>
   );
 }

@@ -16,17 +16,23 @@ export function NotificationDialogView({
   state,
   onChange,
   push,
+  exclusive = true,
+  restoreToBoard,
 }: {
   kind: 'dialog' | 'sheet';
   onClose: () => void;
   state: NotificationSettingsState;
   onChange: (patch: NotificationSettingsPatch) => void;
   push?: ReactNode;
+  exclusive?: boolean;
+  restoreToBoard?: boolean;
 }) {
   const { t } = useTranslation();
   return (
     <Surface
       kind={kind}
+      exclusive={exclusive}
+      restoreToBoard={restoreToBoard}
       title={t('notifications.title')}
       closeLabel={t('dialog.close')}
       onClose={onClose}

@@ -26,6 +26,7 @@ export function ChoiceSurface({
   closeLabel,
   options,
   value,
+  exclusive = true,
   onChoose,
   onClose,
 }: {
@@ -35,6 +36,8 @@ export function ChoiceSurface({
   options: readonly ChoiceOption[];
   /** The value that is chosen now, or `null` when none is. */
   value: string | null;
+  /** False when this choice picker sits inside another modal or drawer (such as Ask AI or Run log). */
+  exclusive?: boolean;
   onChoose: (value: string) => void;
   onClose: () => void;
 }) {
@@ -80,6 +83,7 @@ export function ChoiceSurface({
       kind={kind}
       title={title}
       closeLabel={closeLabel}
+      exclusive={exclusive}
       onClose={onClose}
       className="choice-surface"
       initialFocusSelector='[role="radio"][aria-checked="true"]'

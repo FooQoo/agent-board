@@ -7,6 +7,7 @@ import { loadAgents } from '../../shared/api/agents';
 import { EditDialog } from '../../features/tasks/editor/EditDialog';
 import { TaskPreviewDialog } from './TaskPreviewDialog';
 import { EpicDialog, type EpicApi } from '../../features/epics/editor/EpicDialog';
+import { useOpenRunLog } from '../../features/tasks/detail/RunLogHost';
 import { EpicRunLog } from '../../features/tasks/runlog/EpicRunLog';
 import { TaskProgressRow } from '../../features/tasks/card/TaskProgressRow';
 import { epicInk } from '../../features/epics/model/epic';
@@ -79,6 +80,7 @@ export function ActionDialog({
   /** Shows the planned-version fields of the task and epic editors (the PC board). */
   plan?: boolean;
 }) {
+  const openRunLog = useOpenRunLog();
   const taskPlan: RenderPlanField | undefined =
     plan && projectId !== undefined && action.kind === 'edit'
       ? (args) => (
@@ -164,8 +166,19 @@ export function ActionDialog({
           renderTask={renderEpicTask}
           subscribe={subscribeChanges}
           renderPlan={epicPlan}
+          onOpenRunLog={
+            projectId !== undefined && openRunLog !== null
+              ? () =>
+                  openRunLog({
+                    kind: 'epic',
+                    projectId,
+                    epicId: action.epic.id,
+                    title: action.epic.name || action.epic.id,
+                  })
+              : undefined
+          }
           renderRunLog={
-            projectId === undefined
+            projectId === undefined || openRunLog !== null
               ? undefined
               : ({ epicId, title, onClose: closeLog }) => (
                   <EpicRunLog

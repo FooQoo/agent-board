@@ -30,6 +30,7 @@ export function EpicEditorView({
   renderTask,
   renderPlan,
   renderRunLog,
+  hasRunLogAction = false,
   projectId = '',
 }: {
   epic: Epic;
@@ -38,6 +39,8 @@ export function EpicEditorView({
   renderPlan?: RenderPlanField;
   /** Draws the log of the epic's run; without it the run control has no log button. */
   renderRunLog?: RunLogRenderer;
+  /** True when the caller opens the epic's run log in an outer host after closing this editor. */
+  hasRunLogAction?: boolean;
   /** Names the project so the progress table can run the epic in order; without it there is no control. */
   projectId?: string;
 }) {
@@ -66,19 +69,22 @@ export function EpicEditorView({
     locked,
     updatedAt,
     version,
-    discardAndOpenTask,
+    discardAndLeave,
     close,
     validName,
     saving,
     error,
     run,
-    pendingTask,
-    setPendingTask,
+    pendingLeave,
+    setPendingLeave,
     requestOpenTask,
+    requestOpenRunLog,
     attachmentState,
     removeAttachment,
     planPending,
     onPlanPending,
+    planDraft,
+    onPlanDraft,
   } = state;
 
   const lines: EditorStatusLine[] =
@@ -105,109 +111,126 @@ export function EpicEditorView({
   const lockFailed = problem === 'failed' || problem === 'running';
 
   return (
-    <EditorShell
-      idLabel={epic.id}
-      returnFocusSelector={`[data-epic-label="${epic.id}"]`}
-      title={t('editor.previewEpicTitle')}
-      badge={locked ? <StateChip kind="draft" /> : ''}
-      dirty={dirty || planPending}
-      saving={saving}
-      error={error ?? (lockFailed ? t('editor.saveFailed') : null)}
-      onRetry={error === null && lockFailed ? retryLock : run}
-      overLimit={overLimit}
-      onClose={close}
-      closeLabel={dirty ? undefined : t('dialog.close')}
-      status={status}
-      onSave={() => void run()}
-      actions={
-        <Button type="button" disabled={saving || !canSave} onClick={() => void run()}>
-          {saving ? t('dialog.saving') : t('editor.save')}
-        </Button>
-      }
-    >
-      <EditorBody
-        key={version}
-        limit={EPIC_DOCUMENT_LIMIT}
-        title={name}
-        onTitleChange={setName}
-        titleLabel={t('epic.nameLabel')}
-        titleInvalid={!validName}
-        description={epicDocument}
-        onDescriptionChange={setEpicDocument}
-        bodyLabel={t('epic.documentLabel')}
-        editorRef={editor}
-        disabled={saving}
-        asideTop={
-          <>
-            <div className="epic-label-row">
-              <span className="editor__epic-caption">{t('epic.label')}</span>
-              <span
-                className="editor__epic-chip"
-                style={{ background: color, color: epicInk(color) }}
-                data-epic-label={epic.id}
-              >
-                {epic.id}
-              </span>
-              <EpicColorPicker color={color} disabled={saving} onChange={setColor} />
-            </div>
-            {renderPlan && (
-              <CollapsibleSection
-                title={t('epic.planTitle')}
-                open={planOpen}
-                onToggle={() => setPlanOpen(!planOpen)}
-                icon={
-                  <TagIcon aria-hidden="true" focusable="false" className="collapsible__icon" />
-                }
-              >
-                {renderPlan({ disabled: saving, onPending: onPlanPending })}
-              </CollapsibleSection>
-            )}
-          </>
+    <>
+      <EditorShell
+        idLabel={epic.id}
+        returnFocusSelector={`[data-epic-label="${epic.id}"]`}
+        title={t('editor.previewEpicTitle')}
+        badge={locked ? <StateChip kind="draft" /> : ''}
+        dirty={dirty || planPending}
+        saving={saving}
+        error={error ?? (lockFailed ? t('editor.saveFailed') : null)}
+        onRetry={error === null && lockFailed ? retryLock : run}
+        overLimit={overLimit}
+        onClose={close}
+        closeLabel={dirty ? undefined : t('dialog.close')}
+        status={status}
+        onSave={() => void run()}
+        confirmOpen={pendingLeave !== null}
+        actions={
+          <Button type="button" disabled={saving || !canSave} onClick={() => void run()}>
+            {saving ? t('dialog.saving') : t('editor.save')}
+          </Button>
         }
-        sidebar={
-          <CollapsibleSection
-            title={t('epic.progressTitle')}
-            count={waveRows.flat().length + unlisted.length}
-            open={panel === 'progress'}
-            onToggle={() => setPanel(panel === 'progress' ? 'images' : 'progress')}
-            icon={
-              <ListOrderedIcon aria-hidden="true" focusable="false" className="collapsible__icon" />
-            }
-          >
-            {projectId !== '' && (
-              <EpicRunPanel projectId={projectId} epicId={epic.id} renderLog={renderRunLog} />
-            )}
-            <EpicProgressList
-              waves={waveRows}
-              unlisted={unlisted}
-              disabled={saving}
-              onChange={changeWaves}
-              onOpenTask={requestOpenTask}
-              renderTask={renderTask}
-            />
-          </CollapsibleSection>
-        }
-        attachmentsOpen={panel === 'images'}
-        onAttachmentsOpenChange={(open) => setPanel(open ? 'images' : 'progress')}
-        attachmentNotice={attachmentState.error}
-        attachments={attachmentState.attachments}
-        onFiles={attachmentState.addFiles}
-        onRemoveAttachment={removeAttachment}
-      />
+      >
+        <EditorBody
+          key={version}
+          limit={EPIC_DOCUMENT_LIMIT}
+          title={name}
+          onTitleChange={setName}
+          titleLabel={t('epic.nameLabel')}
+          titleInvalid={!validName}
+          description={epicDocument}
+          onDescriptionChange={setEpicDocument}
+          bodyLabel={t('epic.documentLabel')}
+          editorRef={editor}
+          disabled={saving}
+          asideTop={
+            <>
+              <div className="epic-label-row">
+                <span className="editor__epic-caption">{t('epic.label')}</span>
+                <span
+                  className="editor__epic-chip"
+                  style={{ background: color, color: epicInk(color) }}
+                  data-epic-label={epic.id}
+                >
+                  {epic.id}
+                </span>
+                <EpicColorPicker color={color} disabled={saving} onChange={setColor} />
+              </div>
+              {renderPlan && (
+                <CollapsibleSection
+                  title={t('epic.planTitle')}
+                  open={planOpen}
+                  onToggle={() => setPlanOpen(!planOpen)}
+                  icon={
+                    <TagIcon aria-hidden="true" focusable="false" className="collapsible__icon" />
+                  }
+                >
+                  {renderPlan({
+                    disabled: saving,
+                    onPending: onPlanPending,
+                    draft: planDraft,
+                    onDraftChange: onPlanDraft,
+                  })}
+                </CollapsibleSection>
+              )}
+            </>
+          }
+          sidebar={
+            <CollapsibleSection
+              title={t('epic.progressTitle')}
+              count={waveRows.flat().length + unlisted.length}
+              open={panel === 'progress'}
+              onToggle={() => setPanel(panel === 'progress' ? 'images' : 'progress')}
+              icon={
+                <ListOrderedIcon
+                  aria-hidden="true"
+                  focusable="false"
+                  className="collapsible__icon"
+                />
+              }
+            >
+              {projectId !== '' && (
+                <EpicRunPanel
+                  projectId={projectId}
+                  epicId={epic.id}
+                  renderLog={renderRunLog}
+                  onOpenLog={hasRunLogAction ? requestOpenRunLog : undefined}
+                />
+              )}
+              <EpicProgressList
+                waves={waveRows}
+                unlisted={unlisted}
+                disabled={saving}
+                onChange={changeWaves}
+                onOpenTask={requestOpenTask}
+                renderTask={renderTask}
+              />
+            </CollapsibleSection>
+          }
+          attachmentsOpen={panel === 'images'}
+          onAttachmentsOpenChange={(open) => setPanel(open ? 'images' : 'progress')}
+          attachmentNotice={attachmentState.error}
+          attachments={attachmentState.attachments}
+          onFiles={attachmentState.addFiles}
+          onRemoveAttachment={removeAttachment}
+        />
+      </EditorShell>
       <DiscardConfirm
-        open={pendingTask !== null}
+        open={pendingLeave !== null}
         onOpenChange={(open) => {
-          if (!open) setPendingTask(null);
+          if (!open) setPendingLeave(null);
         }}
-        onKeep={() => setPendingTask(null)}
+        onKeep={() => setPendingLeave(null)}
         onDiscard={() => {
-          const taskId = pendingTask;
-          setPendingTask(null);
-          if (taskId !== null) discardAndOpenTask(taskId);
+          const target = pendingLeave;
+          setPendingLeave(null);
+          if (target !== null) discardAndLeave(target);
         }}
         keepLabel={t('editor.backToEdit')}
         discardLabel={t('editor.discardAndMove')}
       />
-    </EditorShell>
+    </>
   );
 }

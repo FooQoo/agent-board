@@ -19,6 +19,8 @@ export default function NotificationDialog({
   return (
     <NotificationDialogView
       kind={narrow ? 'sheet' : 'dialog'}
+      exclusive={false}
+      restoreToBoard
       onClose={onClose}
       state={state}
       onChange={change}

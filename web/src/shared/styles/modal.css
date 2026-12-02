@@ -513,11 +513,6 @@
   line-height: 19px;
 }
 
-/* A dialog over another dialog adds no second scrim. */
-[data-slot="dialog-overlay"].dialog-overlay--layered {
-  background: transparent;
-}
-
 /* The project menu floats like the dialogs, with a lighter shadow. */
 .menu {
   box-shadow: 0 4px 16px rgb(0 0 0 / 12%);

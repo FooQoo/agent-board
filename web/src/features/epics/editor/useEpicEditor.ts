@@ -16,14 +16,18 @@ import { usePendingPlan } from '../../../shared/ui/editor/usePendingPlan';
 import {
   epicSnapshot,
   nameIsValid,
+  savedEpicState,
   snapshotOfEpic,
   storedOf,
   type EpicEditorPanel,
+  type EpicLeaveTarget,
   STEP_KEYS,
   type EpicSaveStep,
 } from './epicEditorModel';
 import { normalizeWaves, unlistedOf, type Waves } from './waveModel';
 import { useOverLimit } from '../../../shared/ui/editor/EditorBody';
+
+export type { EpicLeaveTarget };
 
 export function useEpicEditor({
   epic,
@@ -31,6 +35,7 @@ export function useEpicEditor({
   api,
   projectId,
   onOpenTask,
+  onOpenRunLog,
   onClose,
   onSavingChange,
   subscribe,
@@ -41,41 +46,32 @@ export function useEpicEditor({
   api: EpicApi;
   projectId: string;
   onOpenTask: (taskId: number) => void;
+  onOpenRunLog?: () => void;
   onClose: () => void;
   onSavingChange?: (saving: boolean) => void;
-  /** Tells that the epic may have changed outside the dialog; the dialog then reads it again. */
   subscribe?: ChangeSubscription;
-  /** Reads the latest epic without a loading state; null when it found nothing or failed. */
   load?: () => Promise<Epic | null>;
 }) {
   const { t } = useTranslation();
   const editor = useRef<RichMarkdownEditorHandle>(null);
   const requestId = useMultipartRequest();
   const members = tasks.filter((task) => task.epic?.id === epic.id);
-  const [saved, setSaved] = useState(() => ({
-    name: epic.name,
-    color: epic.color.toUpperCase(),
-    document: normalizeNewlines(epic.wavesError ? epic.document : epic.body),
-    waves: normalizeWaves(epic.waves, members),
-  }));
+  const [saved, setSaved] = useState(() => savedEpicState(epic, members));
   const [wavesState, setWaves] = useState<Waves>(() => saved.waves);
   const [panel, setPanel] = useState<EpicEditorPanel>('progress');
   const [name, setName] = useState(epic.name);
   const [color, setColor] = useState(epic.color.toUpperCase());
   const [whole, setWhole] = useState(epic.wavesError);
-  /** The epic was a draft before the dialog entered one (so saving does not finalize it). */
   const [wasDraft, setWasDraft] = useState(epic.draft !== null);
-  /** Changes when the dialog follows a new version: the editors start again from it. */
   const [version, setVersion] = useState(0);
   const [epicDocument, setEpicDocument] = useState(saved.document);
   const [removed, setRemoved] = useState<string[]>([]);
-  const [pendingTask, setPendingTask] = useState<number | null>(null);
+  const [pendingLeave, setPendingLeave] = useState<EpicLeaveTarget | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
   const epicSent = useRef(false);
-  // The planned versions of the epic's tasks are saved by their own request, last of all.
-  const { save: planSave, pending: planPending, onPending: onPlanPending } = usePendingPlan();
+  const plan = usePendingPlan();
   const somethingSaved = useRef(false);
   const attachmentState = useAttachmentState({
     initial: epic.attachments,
@@ -117,20 +113,18 @@ export function useEpicEditor({
   });
   const lock = usePreviewLock({
     draftAtOpen: wasDraft,
-    // An epic has no running state and is never archived: nothing makes it read-only.
     readOnly: false,
     dirty,
     snapshot,
     enter: async () => snapshotOfEpic(await api.enterDraft(), members),
     leave: () => api.leaveDraft(),
   });
-  // Images and order are saved before the epic. If that fails the editor equals the server, but the draft is still to finalize.
   const [finalizePending, setFinalizePending] = useState(false);
   const canSave =
     valid &&
     (lock.canSave ||
       (finalizePending && lock.entered && lock.problem === null) ||
-      (planPending && !dirty && lock.problem === null));
+      (plan.pending && !dirty && lock.problem === null));
 
   const { updatedAt } = useFollowLatest<Epic>({
     subscribe,
@@ -138,22 +132,15 @@ export function useEpicEditor({
     load: async () => {
       const latest = await load?.();
       if (latest === null || latest === undefined) return null;
-      // Same content: no new state, so the editors keep their place.
       return snapshotOfEpic(latest, members) === snapshot ? null : latest;
     },
     apply: (latest) => {
-      const text = normalizeNewlines(latest.wavesError ? latest.document : latest.body);
-      const latestWaves = normalizeWaves(latest.waves, members);
-      setSaved({
-        name: latest.name,
-        color: latest.color.toUpperCase(),
-        document: text,
-        waves: latestWaves,
-      });
+      const next = savedEpicState(latest, members);
+      setSaved(next);
       setName(latest.name);
-      setColor(latest.color.toUpperCase());
-      setEpicDocument(text);
-      setWaves(latestWaves);
+      setColor(next.color);
+      setEpicDocument(next.document);
+      setWaves(next.waves);
       setRemoved([]);
       setWhole(latest.wavesError);
       setWasDraft(latest.draft !== null);
@@ -166,13 +153,12 @@ export function useEpicEditor({
 
   const run = async () => {
     if (busy.current || !canSave) return;
-    const plan = planSave.current; // accepted now: a later board update cannot take it away
+    const savePlan = plan.save.current;
     busy.current = true;
     setSaving(true);
     setError(null);
     onSavingChange?.(true);
     let step: EpicSaveStep = 'images';
-    // New edits since the epic was sent are saved again.
     if (dirty) epicSent.current = false;
     try {
       if (imagesChanged) {
@@ -195,7 +181,6 @@ export function useEpicEditor({
         setSaved((current) => ({ ...current, waves }));
         setWaves(waves);
       }
-      // The order has its own lock, so the epic goes last: its request ends the entered draft.
       step = 'epic';
       const planOnly = !dirty && !wasDraft && !lock.entered && !finalizePending;
       const sentAlready = epicSent.current && !dirty && !finalizePending;
@@ -209,11 +194,10 @@ export function useEpicEditor({
         epicSent.current = true;
         somethingSaved.current = true;
         setSaved((current) => ({ ...current, ...base, document: text }));
-        // The draft is finalized: a later edit enters one again, checked against what was shown.
         if (!wasDraft) lock.finalized();
       }
       step = 'plan';
-      if (plan) await plan();
+      if (savePlan) await savePlan();
       busy.current = false;
       setSaving(false);
       setFinalizePending(false);
@@ -232,7 +216,6 @@ export function useEpicEditor({
     }
   };
 
-  /** Takes back the draft the dialog entered (if any), then goes on; a saved dialog does not. */
   const leaveThen = async (next: () => void) => {
     try {
       await lock.release();
@@ -242,12 +225,21 @@ export function useEpicEditor({
     next();
   };
 
-  const requestOpenTask = (taskId: number) => {
-    if (dirty) setPendingTask(taskId);
-    else void leaveThen(() => onOpenTask(taskId));
+  const leaveFor = (target: EpicLeaveTarget) => {
+    if (saving) return;
+    if (dirty || plan.pending) setPendingLeave(target);
+    else discardAndLeave(target);
   };
-
-  const discardAndOpenTask = (taskId: number) => void leaveThen(() => onOpenTask(taskId));
+  const discardAndLeave = (target: EpicLeaveTarget) =>
+    void leaveThen(() => {
+      if (target.kind === 'task') onOpenTask(target.taskId);
+      else {
+        onClose();
+        onOpenRunLog?.();
+      }
+    });
+  const requestOpenTask = (taskId: number) => leaveFor({ kind: 'task', taskId });
+  const requestOpenRunLog = () => leaveFor({ kind: 'runLog' });
   const close = () => void leaveThen(onClose);
 
   const removeAttachment = (id: string) => {
@@ -274,11 +266,9 @@ export function useEpicEditor({
     overLimit,
     valid,
     canSave,
-    /** The last request of a save failed after the rest was saved: the draft is still to finalize. */
     finalizePending,
     problem: lock.problem,
     retryLock: lock.retry,
-    /** The dialog holds the draft: it entered one, or the epic was a draft already. */
     locked: wasDraft || lock.entered,
     updatedAt,
     version,
@@ -286,14 +276,17 @@ export function useEpicEditor({
     saving,
     error,
     run,
-    pendingTask,
-    setPendingTask,
+    pendingLeave,
+    setPendingLeave,
     requestOpenTask,
-    discardAndOpenTask,
+    requestOpenRunLog,
+    discardAndLeave,
     close,
     attachmentState,
     removeAttachment,
-    planPending,
-    onPlanPending,
+    planPending: plan.pending,
+    onPlanPending: plan.onPending,
+    planDraft: plan.draft,
+    onPlanDraft: plan.onDraftChange,
   };
 }

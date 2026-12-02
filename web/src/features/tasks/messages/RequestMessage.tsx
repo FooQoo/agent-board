@@ -6,6 +6,7 @@ import { DecisionQuestion } from '../answer/DecisionQuestion';
 import { RequestProgress } from './MessageDetailParts';
 import { PlanOutcome } from './PlanOutcome';
 import { RequestRunLog } from './RequestRunLog';
+import { useOpenRunLog } from '../detail/RunLogHost';
 import type { MessageDetail } from './model/messages';
 
 /** An opened request: its text, how far it has come, and a way to withdraw it before it is picked up. */
@@ -37,8 +38,18 @@ export function RequestMessage({
   onResend?: () => void;
 }) {
   const { t } = useTranslation();
-  // The log of the request's planning run opens over the request, which stays where it was.
+  // When hosted inside the board's RunLogHost, opening the log closes the messages modal/sheet so
+  // only the log stays on screen; standalone stories fall back to local state.
+  const openRunLog = useOpenRunLog();
   const [logOpen, setLogOpen] = useState(false);
+  const logTitle = detail.body.split('\n')[0]?.slice(0, 60) ?? detail.id;
+  const openLog = () => {
+    if (openRunLog) {
+      openRunLog({ kind: 'request', projectId, requestId: detail.id, title: logTitle });
+    } else {
+      setLogOpen(true);
+    }
+  };
   return (
     <div className="message-detail">
       {back}
@@ -48,7 +59,7 @@ export function RequestMessage({
           projectId={projectId}
           busy={busy}
           reason={detail.planning.reason}
-          onOpenLog={detail.planning.hasRun ? () => setLogOpen(true) : undefined}
+          onOpenLog={detail.planning.hasRun ? openLog : undefined}
           onResend={onResend}
         />
       ) : (

@@ -196,7 +196,16 @@ When the window is narrower than 768 pixels, and on a phone, the board shows the
 
 On a touch screen such as an iPad in landscape, the lanes stay at least 240 pixels wide when they would be narrower beside the details panel. The board scrolls sideways to reach the lanes that do not fit, and the last lane has the same space at its right edge as the first has at its left. The band of messages above the lanes stays in place while the lanes scroll.
 
-The layout follows the window as you resize it. The project you chose stays, and an answer you have entered but not yet sent is kept when you switch between the two layouts. The mobile layout is described in [Remote access](./remote-access).
+The layout follows the window as you resize it. The project you chose stays, and an answer you have entered but not yet sent is kept when you switch between the two layouts. Drawers follow the same single-screen switching rule as PC dialogs: opening a run log, **Messages**, **Ask**, **Archive**, **Settings**, **Color theme**, or a confirmation closes the drawer that was already open, and closing the new drawer returns directly to the board without reopening the previous one. Closing a run log leaves a running agent working, and you can reopen the log at any time. The mobile layout is described in [Remote access](./remote-access).
+
+## Switching dialogs {#switching-dialogs}
+
+Only one modal dialog stays open on the PC board at a time. When you switch from one dialog to another, the previous dialog closes first so only the new dialog is active.
+
+- **Execution logs.** Opening another dialog from a card, epic, or request execution log (or opening an execution log from a card, epic editor, or **Messages**) closes the previous screen and keeps only the new dialog open. Closing an execution log does not stop a running agent; you can reopen the log at any time to keep watching or send a note.
+- **Settings and confirmations.** Opening **Color theme**, **Agents**, **Remote connection**, **Notifications**, or a standalone confirmation closes the dialog that was open before it.
+- **Closing returns to the board.** When you close the active dialog with **Escape**, the close button, or a confirmation action, you return directly to the board and keyboard focus moves back to an operable control on the board. The previous dialog does not reopen by itself.
+- **Unsaved input protection.** If a dialog has unsaved edits or text (such as **Ask AI** or an editor), switching asks before discarding your input. Choosing **Keep editing** returns you to the form with your input intact.
 
 ## Updates
 
@@ -216,7 +225,7 @@ The choice is saved on this PC, so every browser on this PC shows the same langu
 
 The width of the detail panel is not part of these settings. Each browser keeps its own width. On a tablet or in a window narrower than 1100 px, the panel is shown only while a task, an epic, or an archived task is open, so the empty board keeps all four lanes in view.
 
-The **Color theme** row shows a swatch of the current theme and its name. Its **Change** button opens the **Color theme** dialog, which holds the 24 themes: one row of 12 light colors and one row of 12 dark colors. A choice applies and saves at once, so the dialog has no OK or Cancel button, and a failed save is shown in the dialog. On the PC the dialog opens over Settings: **Escape** or the close button closes only the theme dialog and puts the focus back on **Change**. On a phone, Settings is a sheet, so **Change** closes it and opens the **Color theme** sheet; closing that sheet does not bring Settings back.
+The **Color theme** row shows a swatch of the current theme and its name. Its **Change** button closes Settings and opens the **Color theme** dialog (or sheet on a phone), which holds the 24 themes: one row of 12 light colors and one row of 12 dark colors. A choice applies and saves at once, so the dialog has no OK or Cancel button, and a failed save is shown in the dialog. Closing **Color theme** returns directly to the board without reopening Settings, and on the PC keyboard focus returns to the board.
 
 Below the theme, rows open other features. Each has an icon, a title, one line of description, and a button:
 
@@ -225,7 +234,7 @@ Below the theme, rows open other features. Each has an icon, a title, one line o
 - **Remote connection** with **Connection settings** opens the setup for checking the board from a phone with ngrok or Tailscale; see the [remote access guide](./remote-access).
 - **Notifications** with **Notification settings** opens the dialog that chooses what the board may tell your phone about; see [Notifications](#phone-notifications).
 
-On the PC, the **Agents**, **Remote connection**, and **Notifications** dialogs replace Settings while they are open, and closing one of them brings Settings back. Close Settings itself to return to the board.
+On both the PC and a phone, **Color theme**, **Agents**, **Remote connection**, and **Notifications** close Settings when they open. Closing any of them returns directly to the board without reopening Settings.
 
 ![Settings dialog with the language switch, the Color theme row, and the Tutorial, Remote connection, and Notifications rows](../../images/guide/settings.png){.screenshot}
 

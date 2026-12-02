@@ -14,6 +14,8 @@ export function RunLogModal({
   taskId,
   title,
   workId,
+  exclusive = true,
+  restoreToBoard,
   onClose,
   onStop,
   onStart,
@@ -25,6 +27,8 @@ export function RunLogModal({
   title: string;
   /** An earlier run of the card; the latest run when absent. */
   workId?: number;
+  exclusive?: boolean;
+  restoreToBoard?: boolean;
   onClose: () => void;
   /** Stops the run; resolves to `null` when it stopped, else the reason it did not. */
   onStop?: () => Promise<string | null>;
@@ -67,6 +71,8 @@ export function RunLogModal({
       kind={kind}
       projectId={projectId}
       taskId={taskId}
+      exclusive={exclusive}
+      restoreToBoard={restoreToBoard}
       run={run}
       agents={agents}
       onStart={onStart}

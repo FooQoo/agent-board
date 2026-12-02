@@ -66,15 +66,6 @@ export const Dialog: Story = {
   },
 };
 
-/** Layered over another dialog, it adds no second scrim. */
-export const Layered: Story = {
-  args: { layered: true },
-  play: async () => {
-    const overlay = document.querySelector('[data-slot="dialog-overlay"]');
-    await expect(overlay).toHaveClass('dialog-overlay--layered');
-  },
-};
-
 /** The same choices in the bottom sheet of the phone. */
 export const PhoneSheet: Story = {
   args: { kind: 'sheet' },

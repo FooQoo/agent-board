@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Button, CloseButton } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
+import { restoreBoardFocus } from '../../lib/modals/modalSwitch';
+import { useExclusiveModal } from '../../lib/modals/useExclusiveModal';
 import { isTouchScreen } from '../../lib/viewport/isTouchScreen';
 import { DiscardConfirm } from '../editor/DiscardConfirm';
 import '../../styles/modal.css';
@@ -71,15 +73,33 @@ export function DialogFrame({
   const [opener] = useState(() => document.activeElement);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [discardAction, setDiscardAction] = useState<'close' | 'secondary'>('close');
+  const afterClose = useRef<(() => void) | null>(null);
 
-  const requestDiscard = (action: 'close' | 'secondary') => {
+  const preferredBoardFocus = (): HTMLElement | null => {
+    if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
+      return opener;
+    }
+    return taskId !== undefined ? findTaskButton(taskId) : null;
+  };
+
+  const requestDiscard = (action: 'close' | 'secondary', after?: () => void) => {
     if (savingRef.current) return;
+    afterClose.current = after ?? null;
     if (dirty) {
       setDiscardAction(action);
       setConfirmDiscard(true);
-    } else if (action === 'close') onClose();
-    else secondaryAction?.onClick();
+    } else if (action === 'close') {
+      onClose();
+      after?.();
+    } else {
+      secondaryAction?.onClick();
+    }
   };
+
+  useExclusiveModal(true, {
+    requestClose: (after) => requestDiscard('close', after),
+    getBoardFocus: preferredBoardFocus,
+  });
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -107,97 +127,110 @@ export function DialogFrame({
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && requestDiscard('close')}>
-      <DialogContent
-        className={`modal action-dialog ${className}${errorInFooter && error ? ' has-footer-error' : ''}`.trim()}
-        showCloseButton={false}
-        aria-describedby={undefined}
-        onEscapeKeyDown={(event) => {
-          if (savingRef.current) event.preventDefault();
-        }}
-        onPointerDownOutside={(event) => event.preventDefault()}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          // On a touch screen the focus stays on the dialog, so the keyboard does not cover it.
-          const target = isTouchScreen()
-            ? event.currentTarget
-            : formRef.current?.querySelector<HTMLElement>('input, textarea');
-          if (target instanceof HTMLElement) target.focus({ preventScroll: true });
-        }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
-            opener.focus();
-          } else if (taskId !== undefined) {
-            findTaskButton(taskId)?.focus();
-          }
-        }}
-      >
-        <div className="modal__header">
-          <DialogTitle className="modal__title">{title}</DialogTitle>
-          <CloseButton
-            className="modal__close"
-            aria-label={t('dialog.close')}
-            disabled={saving}
-            onClick={() => requestDiscard('close')}
-          />
-        </div>
-        <form className="modal__form" ref={formRef} onSubmit={submit} noValidate>
-          {scrollBody ? <div className="modal__body">{children}</div> : children}
-          {error && !errorInFooter && (
-            <p className="modal__error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className={footerNote || secondaryAction ? 'modal__footer' : undefined}>
-            {(footerNote || secondaryAction) && (
-              <div className="modal__footer-copy">
-                {error && errorInFooter && (
-                  <p className="modal__error" role="alert">
-                    {error}
-                  </p>
+    <>
+      {!confirmDiscard && (
+        <Dialog open onOpenChange={(open) => !open && requestDiscard('close')}>
+          <DialogContent
+            className={`modal action-dialog ${className}${errorInFooter && error ? ' has-footer-error' : ''}`.trim()}
+            showCloseButton={false}
+            aria-describedby={undefined}
+            onEscapeKeyDown={(event) => {
+              if (savingRef.current) event.preventDefault();
+            }}
+            onPointerDownOutside={(event) => event.preventDefault()}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              // On a touch screen the focus stays on the dialog, so the keyboard does not cover it.
+              const target = isTouchScreen()
+                ? event.currentTarget
+                : formRef.current?.querySelector<HTMLElement>('input, textarea');
+              if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              restoreBoardFocus(preferredBoardFocus());
+            }}
+          >
+            <div className="modal__header">
+              <DialogTitle className="modal__title">{title}</DialogTitle>
+              <CloseButton
+                className="modal__close"
+                aria-label={t('dialog.close')}
+                disabled={saving}
+                onClick={() => requestDiscard('close')}
+              />
+            </div>
+            <form className="modal__form" ref={formRef} onSubmit={submit} noValidate>
+              {scrollBody ? <div className="modal__body">{children}</div> : children}
+              {error && !errorInFooter && (
+                <p className="modal__error" role="alert">
+                  {error}
+                </p>
+              )}
+              <div className={footerNote || secondaryAction ? 'modal__footer' : undefined}>
+                {(footerNote || secondaryAction) && (
+                  <div className="modal__footer-copy">
+                    {error && errorInFooter && (
+                      <p className="modal__error" role="alert">
+                        {error}
+                      </p>
+                    )}
+                    {footerNote}
+                    {secondaryAction && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="modal__secondary-action"
+                        disabled={saving}
+                        onClick={() => requestDiscard('secondary')}
+                      >
+                        {secondaryAction.icon}
+                        {secondaryAction.label}
+                      </Button>
+                    )}
+                  </div>
                 )}
-                {footerNote}
-                {secondaryAction && (
+                <DialogActions className="modal__actions">
                   <Button
                     type="button"
                     variant="outline"
-                    className="modal__secondary-action"
+                    onClick={() => requestDiscard('close')}
                     disabled={saving}
-                    onClick={() => requestDiscard('secondary')}
                   >
-                    {secondaryAction.icon}
-                    {secondaryAction.label}
+                    {t('dialog.cancel')}
                   </Button>
-                )}
+                  <Button type="submit" disabled={saving || submitDisabled}>
+                    {saving ? t('dialog.saving') : submitLabel}
+                  </Button>
+                </DialogActions>
               </div>
-            )}
-            <DialogActions className="modal__actions">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => requestDiscard('close')}
-                disabled={saving}
-              >
-                {t('dialog.cancel')}
-              </Button>
-              <Button type="submit" disabled={saving || submitDisabled}>
-                {saving ? t('dialog.saving') : submitLabel}
-              </Button>
-            </DialogActions>
-          </div>
-        </form>
-        <DiscardConfirm
-          open={confirmDiscard}
-          onOpenChange={setConfirmDiscard}
-          onKeep={() => setConfirmDiscard(false)}
-          onDiscard={() => {
-            setConfirmDiscard(false);
-            if (discardAction === 'close') onClose();
-            else secondaryAction?.onClick();
-          }}
-        />
-      </DialogContent>
-    </Dialog>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
+      <DiscardConfirm
+        open={confirmDiscard}
+        onOpenChange={(next) => {
+          if (!next) afterClose.current = null;
+          setConfirmDiscard(next);
+        }}
+        onKeep={() => {
+          afterClose.current = null;
+          setConfirmDiscard(false);
+        }}
+        onDiscard={() => {
+          setConfirmDiscard(false);
+          if (discardAction === 'close') {
+            onClose();
+            const next = afterClose.current;
+            afterClose.current = null;
+            next?.();
+          } else {
+            afterClose.current = null;
+            secondaryAction?.onClick();
+          }
+        }}
+      />
+    </>
   );
 }

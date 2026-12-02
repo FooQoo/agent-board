@@ -1,18 +1,13 @@
 // A small bus between the settings row that asks for the notification dialog and the host that
 // shows it; the two never render each other.
 
-export type NotificationDialogRequest = {
-  /** Called when the person closes the dialog themselves (not when the phone bar dismisses it). */
-  onReturn?: () => void;
-};
-
-type Listener = (request: NotificationDialogRequest) => void;
+type Listener = () => void;
 
 const listeners = new Set<Listener>();
 
 /** Asks the board to open the phone notification dialog. */
-export function requestNotificationDialog(request: NotificationDialogRequest = {}): void {
-  for (const listener of listeners) listener(request);
+export function requestNotificationDialog(): void {
+  for (const listener of listeners) listener();
 }
 
 /** Calls `listener` for each request to open the dialog; returns the function that stops listening. */

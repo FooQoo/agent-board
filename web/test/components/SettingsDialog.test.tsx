@@ -216,6 +216,8 @@ describe('SettingsDialog selection', () => {
     expect(window.localStorage.getItem('agboard.locale')).toBeNull();
     expect(document.documentElement.lang).toBe('en');
     await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Open settings' }));
     await userEvent.click(await screen.findByRole('radio', { name: '日本語' }));
     expect(document.documentElement.dataset.accent).toBe('pink');
     expect(document.documentElement.dataset.mode).toBe('dark');
@@ -225,10 +227,7 @@ describe('SettingsDialog selection', () => {
     render(<Harness />);
     await openTheme();
     await userEvent.click(screen.getByRole('radio', { name: 'Light Orange' }));
-    // The close button closes the theme dialog only; the settings dialog stays.
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog', { name: 'Color theme' })).toBeNull();
-    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy();
+    // Closing the theme dialog returns to the board without reopening Settings.
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.documentElement.dataset.accent).toBe('orange');
@@ -264,18 +263,18 @@ describe('SettingsDialog keyboard and focus', () => {
     expect(screen.getByRole('dialog', { name: 'Color theme' })).toBeTruthy();
   });
 
-  it('opens the theme dialog with the chosen theme focused, and Escape returns to the Change button', async () => {
+  it('opens the theme dialog with the chosen theme focused, closes Settings, and Escape returns focus to the board', async () => {
     selectTheme({ mode: 'dark', accent: 'teal' });
     render(<Harness />);
-    const change = screen.getByRole('button', { name: 'Change' });
+    const opener = screen.getByRole('button', { name: 'Open settings', hidden: true });
     const theme = await openTheme();
+    expect(screen.queryByRole('dialog', { name: 'Settings', hidden: true })).toBeNull();
     await waitFor(() =>
       expect(document.activeElement).toBe(within(theme).getByRole('radio', { name: 'Dark Teal' })),
     );
     await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog', { name: 'Color theme' })).toBeNull();
-    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy();
-    await waitFor(() => expect(document.activeElement).toBe(change));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
   it('keeps Tab inside the dialog', async () => {

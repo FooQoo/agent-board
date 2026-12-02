@@ -1,5 +1,7 @@
 import { CloseButton } from '@/shared/ui/button';
 import { type ReactNode, type Ref, useState } from 'react';
+import { restoreBoardFocus } from '../../lib/modals/modalSwitch';
+import { useExclusiveModal } from '../../lib/modals/useExclusiveModal';
 import { Dialog, DialogContent, DialogTitle } from '../dialog';
 import { Drawer } from '../drawer';
 import '../../styles/modal.css';
@@ -19,6 +21,9 @@ export function Surface({
   footer,
   className = '',
   dismissible = true,
+  exclusive = true,
+  restoreToBoard,
+  requestClose,
   bodyRef,
   returnFocusTo,
   overlayClassName,
@@ -38,6 +43,15 @@ export function Surface({
   className?: string;
   /** A sheet that cannot be dragged away while a save blocks closing. */
   dismissible?: boolean;
+  /**
+   * True for top-level modals and drawers that close any previously open modal or drawer.
+   * False for nested pickers and inline controls that stay inside their host screen.
+   */
+  exclusive?: boolean;
+  /** Whether closing restores focus through the board fallback (defaults to `exclusive`). */
+  restoreToBoard?: boolean;
+  /** Custom guarded close for a surface that confirms unsaved input or blocks while saving. */
+  requestClose?: (after: () => void) => void;
   /** The scrolling body, for a list that draws only the rows in view. */
   bodyRef?: Ref<HTMLDivElement>;
   /** Return focus to this element when the surface closes. */
@@ -50,10 +64,18 @@ export function Surface({
 }) {
   // Where the focus was when the dialog opened (the button that opened it).
   const [opener] = useState(() => document.activeElement);
+  useExclusiveModal(exclusive, {
+    onClose,
+    requestClose,
+    getBoardFocus: () => returnFocusTo?.() ?? (opener instanceof HTMLElement ? opener : null),
+  });
+  const useBoardRestore = restoreToBoard ?? exclusive;
   if (kind === 'sheet') {
     return (
       <Drawer
         open
+        exclusive={false}
+        restoreToBoard={useBoardRestore}
         onOpenChange={(open) => !open && onClose()}
         identity={identity ?? ''}
         title={title}
@@ -97,7 +119,13 @@ export function Surface({
           // The dialog has no trigger of its own: focus goes back to the button that opened it.
           event.preventDefault();
           const target = returnFocusTo?.() ?? opener;
-          if (target instanceof HTMLElement && target !== document.body && target.isConnected) {
+          if (useBoardRestore) {
+            restoreBoardFocus(target instanceof HTMLElement ? target : null);
+          } else if (
+            target instanceof HTMLElement &&
+            target !== document.body &&
+            target.isConnected
+          ) {
             target.focus();
           }
         }}

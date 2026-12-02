@@ -18,6 +18,8 @@ export interface EpicPlanFieldProps {
   apply: (choice: VersionChoice) => Promise<EpicVersionResult>;
   /** Reports the pending change: the editor runs it when it saves. `null` for "No change". */
   onPending: (pending: PendingSave | null) => void;
+  draft?: string | null;
+  onDraftChange?: (draft: string | null) => void;
 }
 
 // Controls and versions have disjoint values, so a version may be named anything.
@@ -44,15 +46,16 @@ export function EpicPlanField({
   disabled = false,
   apply,
   onPending,
+  draft = null,
+  onDraftChange,
 }: EpicPlanFieldProps) {
   const { t } = useTranslation();
-  const [key, setKey] = useState(KEEP);
+  const [key, setKey] = useState(draft ?? KEEP);
   const applyRef = useRef(apply);
   applyRef.current = apply;
   useEffect(() => {
     const choice = choiceOf(key);
     onPending(choice === null ? null : async () => void (await applyRef.current(choice)));
-    return () => onPending(null);
   }, [key, onPending]);
   const [open, setOpen] = useState(false);
   const named = sortVersions(versions.filter((version) => version !== release));
@@ -70,6 +73,7 @@ export function EpicPlanField({
   const titleId = 'ver-epic-plan-title';
   const choose = (next: string) => {
     setKey(next);
+    onDraftChange?.(next === KEEP ? null : next);
     setOpen(false);
   };
   return (

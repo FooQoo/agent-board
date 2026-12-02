@@ -18,7 +18,6 @@ export function ThemeDialog({
   theme,
   themeName,
   saveError,
-  layered = false,
   onChoose,
   onClose,
   returnFocusTo,
@@ -27,8 +26,6 @@ export function ThemeDialog({
   theme: Theme;
   themeName: (theme: Theme) => string;
   saveError: boolean;
-  /** The dialog opens over another dialog, so it adds no second scrim. */
-  layered?: boolean;
   onChoose: (value: string) => void;
   onClose: () => void;
   returnFocusTo?: () => HTMLElement | null;
@@ -42,7 +39,6 @@ export function ThemeDialog({
       closeLabel={t('dialog.close')}
       onClose={onClose}
       className="theme-dialog"
-      overlayClassName={layered ? 'dialog-overlay--layered' : undefined}
       initialFocusSelector='[role="radio"][aria-checked="true"]'
       returnFocusTo={returnFocusTo}
     >

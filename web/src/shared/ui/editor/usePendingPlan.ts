@@ -8,9 +8,10 @@ import type { PendingSave } from './planField';
 export function usePendingPlan() {
   const save = useRef<PendingSave | null>(null);
   const [pending, setPending] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
   const onPending = useCallback((next: PendingSave | null) => {
     save.current = next;
     setPending(next !== null);
   }, []);
-  return { save, pending, onPending };
+  return { save, pending, onPending, draft, onDraftChange: setDraft };
 }

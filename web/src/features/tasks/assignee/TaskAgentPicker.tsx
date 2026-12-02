@@ -2,7 +2,6 @@ import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AssignedAgent } from '../../../shared/api/contracts';
-import { onDismissSettingsSheets } from '../../../shared/lib/sheets/dismissSheets';
 import { useOptionalDataCore } from '../../../shared/data/react/provider';
 import {
   DropdownMenu,
@@ -41,8 +40,6 @@ export function TaskAgentPicker({
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ message: string; tone: 'success' | 'error' } | null>(null);
   const dismissNotice = useCallback(() => setNotice(null), []);
-
-  useEffect(() => (phone ? onDismissSettingsSheets(() => setOpen(false)) : undefined), [phone]);
 
   useEffect(() => {
     if (!open) return;
@@ -127,6 +124,7 @@ export function TaskAgentPicker({
           {open && (
             <Surface
               kind="sheet"
+              exclusive={false}
               title={t('agentConnection.reassign')}
               closeLabel={t('dialog.close')}
               onClose={() => openPicker(false)}
