@@ -306,18 +306,16 @@ async function record(browser, locale, tmp) {
     run('state', String(heroId), 'running', '--actor', 'ai', '--reason', text.reasons.resume);
     await expect(lanes.nth(2).getByRole('button', { name: new RegExp(`^#${heroId}(?!\\d)`) })).toBeVisible();
     await page.waitForTimeout(1600);
-    // The card completes when the final result is recorded and every condition is checked.
-    run('result', 'add', String(heroId), '--final', `--summary=${text.reasons.running}`, '--actor', 'ai');
+    // Checking the conditions alone does not complete the card, and a final result recorded while one is unmet is held.
     for (let done = 1; done <= 3; done++) {
       run('edit', String(heroId), `--desc=${markdown(text, done)}`);
-      if (done < 3) {
-        await expect(task.locator('.acceptance-chip')).toContainText(`${done}/3`);
-        await page.waitForTimeout(1300);
-      }
+      await expect(task.locator('.acceptance-chip')).toContainText(`${done}/3`);
+      await page.waitForTimeout(1300);
     }
 
-    // 5. The last condition completes the card on its own.
+    // 5. The final result, recorded once every condition is checked, completes the card on its own.
     await caption(page, text.captions[4]);
+    run('result', 'add', String(heroId), '--final', `--summary=${text.reasons.running}`, '--actor', 'ai');
     await expect(lanes.nth(3).getByRole('button', { name: new RegExp(`^#${heroId}(?!\\d)`) })).toBeVisible();
     await page.waitForTimeout(800);
     run('mv', String(heroId + 1), 'doing', '--actor', 'ai', '--reason', text.reasons.start);
