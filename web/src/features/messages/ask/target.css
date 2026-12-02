@@ -25,8 +25,7 @@
   gap: 6px;
 }
 
-/* The agent of a request with no card: a small chip at the right of the preview line. It is a Button of
-   size S; only its inside is laid out here. A long name is cut, and the tool keeps its size. */
+/* The agent of a request with no card: the shared agent chip at the right of the preview line. */
 .ask-target__line {
   display: flex;
   min-width: 0;
@@ -40,24 +39,9 @@
   min-width: 0;
 }
 
-.ask-agent__chip {
-  min-width: 0;
-  max-width: 55%;
+.ask-target__line > .agent-chip {
   flex: 0 1 auto;
-  color: var(--r-text2);
-}
-
-.ask-agent__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--r-text);
-}
-
-.ask-agent__tool {
-  flex: none;
-  color: var(--r-muted);
-  font-size: 12px;
+  max-width: 55%;
 }
 
 .ask-agent__missing {

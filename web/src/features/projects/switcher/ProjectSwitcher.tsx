@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDownIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/button';
 import { ChoiceSurface } from '@/shared/ui/choice-surface';
 import type { Project, ProjectId } from '../../../shared/api/contracts';
 import { useNarrowViewport } from '../../../shared/lib/viewport/useNarrowViewport';
@@ -45,8 +46,10 @@ export function ProjectSwitcher({
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="m"
         className="project-switcher"
         disabled={disabled || empty}
         title={active?.name}
@@ -56,7 +59,7 @@ export function ProjectSwitcher({
       >
         <span className="project-switcher__name">{label}</span>
         <ChevronDownIcon aria-hidden="true" />
-      </button>
+      </Button>
       {open && (
         <ChoiceSurface
           kind={narrow ? 'sheet' : 'dialog'}

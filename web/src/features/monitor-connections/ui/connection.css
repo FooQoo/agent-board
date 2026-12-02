@@ -232,6 +232,7 @@
   height: 140px;
   margin: 0;
   border-radius: 8px;
+  /* A QR code is read on white in every theme. */
   background: #ffffff;
 }
 
@@ -241,6 +242,7 @@
 }
 
 .connection-dialog__qr-note {
+  /* On the white QR card, so a fixed grey, not the theme's text. */
   color: #566274;
   font-size: 11px;
   line-height: 1.6;

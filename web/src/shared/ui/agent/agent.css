@@ -49,3 +49,24 @@
 .card-agent {
   display: inline-flex;
 }
+
+/* The agent chip is a Button of size S; only its inside is laid out here. A long name is cut, and the
+   tool keeps its size. */
+.agent-chip {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--r-text2);
+}
+
+.agent-chip__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--r-text);
+}
+
+.agent-chip__tool {
+  flex: none;
+  color: var(--r-muted);
+  font-size: 12px;
+}
