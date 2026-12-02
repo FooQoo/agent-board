@@ -40,18 +40,7 @@ function sendLabelOf(state: CardState | null, second: boolean, t: (key: string) 
 
 const PICTURES_ALLOWED = import.meta.env.MODE !== 'demo';
 
-<<<<<<< HEAD
 /** The "Ask AI" composer: modal on the board, bottom sheet on a phone. */
-=======
-/**
- * The "Ask AI" composer, laid out like a chat input: only the title on top, a plain text field that
- * fills the height, and a toolbar at the bottom with "Image", "Card", the planning agent and "Send
- * request" and the attached thumbnails just above it. The person picks one card or none; one line above the toolbar
- * says what a send will do. It has no epic selector, because a request is linked to no epic. It is
- * a modal on the board and a bottom sheet on a phone. In the sheet, while the keyboard is up, the
- * card, its choices and the thumbnails fold into one line so the field keeps room to type.
- */
->>>>>>> origin/main
 export function AskAiDialog({
   kind = 'dialog',
   onClose,
