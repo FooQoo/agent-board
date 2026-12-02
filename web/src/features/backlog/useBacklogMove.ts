@@ -44,7 +44,6 @@ export function useBacklogMove(
     revert,
     onDone,
     refusal,
-    onMoved,
   }: {
     /** Shows the card in the target lane before the server has answered. */
     apply: (id: number, to: BacklogTarget) => void;
@@ -56,8 +55,6 @@ export function useBacklogMove(
     onDone: () => void;
     /** The sentence for a notice when the server refused the move. */
     refusal: (cause: unknown) => string;
-    /** The server accepted the move, for a screen that follows it up (the start question). */
-    onMoved?: (id: number, to: BacklogTarget) => void;
   },
 ): BacklogMove {
   const { t } = useTranslation();
@@ -94,13 +91,12 @@ export function useBacklogMove(
     onMutate: ({ cards, to }) => {
       for (const card of cards) apply(card, to);
     },
-    onSuccess: (result, { id, to, cards }) => {
+    onSuccess: (result, { to, cards }) => {
       for (const card of cards) settle(card);
       const answer = result as { sent?: number[]; epics?: { epicId: string; count: number }[] };
       const moved =
         answer.sent && answer.epics ? movedOf({ sent: answer.sent, epics: answer.epics }) : null;
       if (to === 'todo' && moved) setMovedNotice(movedMessage(t, moved));
-      onMoved?.(id, to);
     },
     onError: (cause, { cards }) => {
       for (const card of cards) revert(card);

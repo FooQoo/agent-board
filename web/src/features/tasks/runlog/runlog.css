@@ -1,10 +1,35 @@
 /* The run log: a conversation that scrolls inside the body of a modal (desktop) or a sheet (phone). */
 
+/*
+ * The log runs from edge to edge of its dialog or sheet: the body reaches past the surface padding
+ * (`--runlog-edge`), and only the status line and the footer keep the padding. The log has hairlines
+ * above and below, and the footer sits right under it, so the log and its controls read as one.
+ */
+.modal.surface-modal.runlog-surface {
+  --runlog-edge: 27px;
+  --runlog-pad-x: 24px;
+  width: 840px;
+  gap: 12px;
+}
+
+.surface-sheet.runlog-surface {
+  --runlog-edge: 16px;
+  --runlog-pad-x: 16px;
+}
+
 .runlog-surface .surface__body {
   display: flex;
   flex-direction: column;
   gap: 8px;
   overflow: hidden;
+}
+
+.modal.surface-modal.runlog-surface .surface__body {
+  margin-inline: calc(-1 * var(--runlog-edge));
+}
+
+.surface-sheet.runlog-surface .surface__body {
+  padding-inline: 0;
 }
 
 /* The log has the height of the card detail: the docked panel on a desktop window, the sheet on a phone. */
@@ -36,6 +61,7 @@
   justify-content: space-between;
   gap: 8px;
   font-size: 13px;
+  padding: 0 var(--runlog-edge) 6px;
 }
 
 .runlog__state {
@@ -66,14 +92,15 @@
   flex: 1 1 0;
   flex-direction: column;
   min-height: 0;
-  padding: 0 10px;
+  padding: 0 var(--runlog-pad-x);
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--r-border);
-  border-radius: 8px;
+  border: solid var(--r-border);
+  border-width: 1px 0;
+  border-radius: 0;
   background: var(--r-bg);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 .runlog__omitted,
@@ -192,40 +219,9 @@
   flex: none;
 }
 
-/* The agent choice above the resume button: a small row, so the bar stays one block. */
+/* The agent chip above the resume button: a small row, so the bar stays one block. */
 .runlog-start__agent {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 6px;
-  color: var(--r-text2);
-  font-size: 13px;
-}
-
-.runlog-start__agent-icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-}
-
-.runlog-start__agent-label {
-  flex: none;
-}
-
-.runlog-start__agent-select {
-  min-width: 0;
-  max-width: 100%;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--r-border);
-  border-radius: 8px;
-  background: var(--r-input);
-  color: var(--r-text);
-  font-size: 13px;
-  text-overflow: ellipsis;
-}
-
-/* A phone zooms into a field whose text is smaller than 16px when it takes the focus. */
-.mobile-drawer.runlog-surface .runlog-start__agent-select {
-  font-size: 16px;
 }

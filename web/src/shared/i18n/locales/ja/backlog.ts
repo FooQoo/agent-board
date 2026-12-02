@@ -1,12 +1,4 @@
 export const backlogJa = {
-  startAsk: {
-    title: '担当エージェントを今すぐ起動しますか?',
-    body: '#{{id}} {{title}} を移動しました。カードを移動しただけでは何も起動しません。{{agent}} を今すぐ起動しますか?',
-    yes: 'はい',
-    no: 'いいえ',
-    starting: '起動中…',
-    failed: 'エージェントを起動できませんでした。',
-  },
   backlog: {
     select: 'まとめて選んで未着手へ送る',
     exitSelect: '選択をやめる',

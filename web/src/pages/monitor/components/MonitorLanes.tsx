@@ -241,16 +241,6 @@ export function MonitorLanes({
                           setRevealed(side === null ? null : { id: item.task.id, side })
                         }
                         onArchive={() => onArchive(item)}
-                        onSelect={
-                          canSelect
-                            ? () => {
-                                setRevealed(null);
-                                setArmed(null);
-                                selection.enter();
-                                selection.toggle(item.task.id);
-                              }
-                            : undefined
-                        }
                       >
                         <MonitorTask
                           item={item}

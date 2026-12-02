@@ -93,10 +93,10 @@ test('the phone lists the projects and switches between them as the PC does', as
   const switcher = page.locator('header .project-switcher');
   await expect(switcher).toContainText('Alpha');
   await switcher.click();
-  const menu = page.getByRole('menu');
+  const menu = page.getByRole('dialog', { name: 'Projects' });
   for (const name of ['Alpha', 'Beta', 'Empty', 'DeleteMe'])
-    await expect(menu.getByRole('menuitemradio', { name })).toBeVisible();
-  await menu.getByRole('menuitemradio', { name: 'Beta' }).click();
+    await expect(menu.getByRole('radio', { name })).toBeVisible();
+  await menu.getByRole('radio', { name: 'Beta' }).click();
   await expect(page.getByRole('article', { name: /Beta pending review/ })).toBeVisible();
   await expect(page.getByRole('article', { name: /Alpha pending review/ })).toHaveCount(0);
   await expect(page).toHaveURL(new RegExp(`[?&]project=${monitorProjectId(home, 'Beta')}`));

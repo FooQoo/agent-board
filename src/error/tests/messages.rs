@@ -116,6 +116,10 @@ fn messages_and_reasons_follow_the_design_table() {
             "message Q-3 already has its reply.",
             "The message already has its reply; there is nothing to withdraw.",
         ),
+        (
+            "message Q-3 still waits for an answer or an agent.",
+            "Answer the question or withdraw the request first, then set it aside.",
+        ),
         ("Q-3 is not a request.", "Name a request for this command."),
         (
             "request Q-4 was already accepted.",

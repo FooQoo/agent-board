@@ -22,23 +22,37 @@
               "id": "features-agent-connection-agent-connection-settings--external-provider",
               "states": [
                 "agent on an external provider",
-                "tool picker with registered providers",
+                "tool choice with registered providers",
                 "warning for an argument that approves everything",
-                "note on the terms of a provider"
+                "no note on the terms of a provider"
               ],
               "interaction": true
             },
             {
               "id": "features-agent-connection-agent-connection-settings--roles",
-              "states": ["role label beside the tool", "no default picker"],
+              "states": [
+                "one row for each agent",
+                "tool, role, limit and connection chips",
+                "no contact or terms text"
+              ],
               "interaction": true
             },
             {
               "id": "features-agent-connection-agent-connection-settings--roles-on-phone",
-              "states": ["role picker with four choices", "role change saved without a refusal"],
+              "states": ["role choice with four options", "role change saved without a refusal"],
               "interaction": true
             }
           ]
+        }
+      ]
+    },
+    {
+      "file": "features/agent-connection/AgentRow.tsx",
+      "exports": [
+        {
+          "name": "AgentRow",
+          "stories": [],
+          "exclusion": "AgentRow is one row of the agent list inside AgentConnectionSettings; its chips and its Edit button are drawn by the Roles, Phone and Desktop Stories of that screen."
         }
       ]
     }

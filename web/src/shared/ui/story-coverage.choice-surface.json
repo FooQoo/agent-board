@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "owner": "U10",
+  "file": "shared/ui/choice-surface.tsx",
+  "exports": [
+    {
+      "name": "ChoiceSurface",
+      "stories": [
+        {
+          "id": "shared-ui-choicesurface--dialog",
+          "states": ["dialog", "chosen row checked", "disabled row"],
+          "interaction": true
+        },
+        {
+          "id": "shared-ui-choicesurface--sheet",
+          "states": ["phone sheet"],
+          "interaction": true
+        },
+        {
+          "id": "shared-ui-choicesurface--chooses",
+          "states": ["choose a row", "choose callback"],
+          "interaction": true
+        },
+        {
+          "id": "shared-ui-choicesurface--keyboard",
+          "states": ["arrow keys", "enter chooses"],
+          "interaction": true
+        },
+        {
+          "id": "shared-ui-choicesurface--long-label",
+          "states": ["long label", "full name in tooltip", "japanese", "dark"],
+          "interaction": true
+        }
+      ]
+    }
+  ]
+}

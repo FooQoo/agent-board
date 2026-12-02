@@ -257,6 +257,48 @@
   list-style: none;
 }
 
+/* An item of the list: the row alone, or the row with the way to set it aside. */
+.message-item {
+  position: relative;
+  min-width: 0;
+}
+
+/* On a PC the trash button sits at the right of the row, outside it. */
+.message-item--pc {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.message-item--pc > .message-row {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* A row with no trash keeps the room of the others, so the right edges of all the rows line up. */
+.message-list__rows[data-trash] > .message-item:not(.message-item--pc) {
+  padding-right: calc(var(--btn-s-icon) + 6px);
+}
+
+.message-item__trash {
+  flex: none;
+  color: var(--r-muted);
+}
+
+.message-item__trash:hover {
+  color: var(--r-danger);
+}
+
+/* On a phone the row slides as one body, so it keeps its own card look inside the swipe. */
+.message-item__body {
+  border-radius: 10px;
+}
+
+.message-list__more {
+  align-self: center;
+  min-width: var(--header-action-w);
+}
+
 .message-list__empty {
   margin: 0;
   padding: 32px 0;

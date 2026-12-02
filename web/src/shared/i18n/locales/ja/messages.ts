@@ -15,6 +15,10 @@ export const messagesJa = {
       close: '閉じる',
       toYou: 'AI → あなた',
       toAi: 'あなた → AI',
+      showMore: 'さらに表示',
+      setAside: '{{id}} を一覧から外す',
+      setAsideFailed: 'メッセージを一覧から外せませんでした。もう一度お試しください。',
+      loadFailed: '続きのメッセージを読み込めませんでした。もう一度お試しください。',
     },
     summary: {
       tab: 'サマリー',
@@ -35,6 +39,7 @@ export const messagesJa = {
       answerWaitingPickup: '回答済み・AI の受け取り待ち',
       waitingPickup: '受け取り待ち',
       noticeNote: '答えなくても作業は進んでいます',
+      settled: '完了',
     },
     plan: {
       label: 'この依頼の計画',

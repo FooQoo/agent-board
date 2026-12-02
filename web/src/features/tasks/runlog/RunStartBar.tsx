@@ -1,7 +1,8 @@
-import { BotIcon, PlayIcon, SquareIcon } from 'lucide-react';
-import { useId, useState } from 'react';
+import { PlayIcon, SquareIcon } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Agent } from '@/shared/api/agents';
+import { AgentChoiceChip } from '@/shared/ui/agent/AgentChoiceChip';
 import { Button } from '@/shared/ui/button';
 import { ConfirmPanel } from '@/shared/ui/confirm-panel';
 
@@ -54,7 +55,6 @@ export function RunStartBar({
   onStop?: () => Promise<string | null>;
 }) {
   const { t } = useTranslation();
-  const selectId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -112,23 +112,16 @@ export function RunStartBar({
       )}
       {choosing && (
         <div className="runlog-start__agent">
-          <BotIcon className="runlog-start__agent-icon" aria-hidden="true" />
-          <label className="runlog-start__agent-label" htmlFor={selectId}>
-            {t('runLog.agentLabel')}
-          </label>
-          <select
-            id={selectId}
-            className="runlog-start__agent-select"
-            value={selected ?? ''}
+          <AgentChoiceChip
+            agents={agents}
+            chosen={selected}
+            title={t('runLog.agentLabel')}
             disabled={busy}
-            onChange={(event) => setPicked(event.target.value)}
-          >
-            {agents.map((agent) => (
-              <option key={agent.id} value={agent.id}>
-                {agent.id === current ? t('runLog.agentCurrent', { name: agent.name }) : agent.name}
-              </option>
-            ))}
-          </select>
+            label={(agent) =>
+              agent.id === current ? t('runLog.agentCurrent', { name: agent.name }) : agent.name
+            }
+            onChoose={setPicked}
+          />
         </div>
       )}
       {!error && !blocked && hint && mode !== 'queued' && (
@@ -138,7 +131,7 @@ export function RunStartBar({
         <Button
           type="button"
           size="m"
-          className="h-10 min-w-0 flex-1"
+          className="min-w-0 flex-1"
           disabled={queued || busy || confirming || (blocked ? !onStartOutOfOrder : !onStart)}
           onClick={() => (blocked ? setConfirming(true) : void start())}
         >
@@ -151,7 +144,6 @@ export function RunStartBar({
             size="m"
             iconOnly
             variant="destructive"
-            className="h-10 rounded-full"
             disabled={busy}
             aria-label={t('runLog.stop')}
             title={t('runLog.stopNote')}

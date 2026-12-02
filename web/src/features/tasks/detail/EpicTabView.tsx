@@ -6,6 +6,7 @@ import { DetailAttachments } from './DetailAttachments';
 import { DetailSectionView } from './DetailSection';
 import { DocumentBlocks } from './BodyDocumentView';
 import { EpicTabHeading } from './EpicTabHeading';
+import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner/Spinner';
 
 /** What the epic tab of a card can show: nothing, the epic, or why the epic is not there. */
@@ -50,9 +51,15 @@ export function EpicTabView({
       <div className="detail__empty" role="alert">
         <p>{t('detail.epicFailed')}</p>
         {onRetry && (
-          <button type="button" className="detail__retry" onClick={onRetry}>
+          <Button
+            type="button"
+            variant="outline"
+            size="m"
+            className="detail__retry"
+            onClick={onRetry}
+          >
             {t('detail.epicRetry')}
-          </button>
+          </Button>
         )}
       </div>
     );

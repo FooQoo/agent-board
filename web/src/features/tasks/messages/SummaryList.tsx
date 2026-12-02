@@ -1,18 +1,12 @@
 import { ChevronRightIcon, Trash2Icon } from 'lucide-react';
-import { type CSSProperties, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  actionsWidth,
-  type RevealSide,
-  revealOffset,
-  revealProgress,
-} from '@/shared/lib/gesture/cardReveal';
-import { useCardGesture } from '@/shared/lib/gesture/useCardGesture';
-import { type PeriodicSummary, windowLabel } from './model/messages';
+import type { PeriodicSummary } from './model/messages';
+import { windowLabel } from './model/windowLabel';
 import { scrollerOf } from './useScrollToTop';
 import { isPlainPrimaryClick, openInPage, summaryResultHref } from './summaryResultLink';
+import { SwipeTrash } from './SwipeTrash';
 import type { SummariesController } from './useSummaries';
-import '@/shared/styles/swipe-card.css';
 import './summary.css';
 
 type Variant = 'dialog' | 'sheet';
@@ -104,11 +98,9 @@ interface ItemProps {
 }
 
 /**
- * One summary. On a phone it is the board card's own swipe: `useCardGesture` slides it left and
- * the trash tile grows from a dot, drawn with the card's `swipe-card__*` styles; a tap shows the
- * tile too. The gesture is always armed, so a leftward move that starts on an item belongs to the
- * item, while a rightward one is left to the tab swipe. On a PC the trash button is always shown inside the card, at
- * the right end of its heading.
+ * One summary. On a phone it is a swipe row (`SwipeTrash`): a swipe to the left, or a tap on its
+ * heading, shows the trash tile. On a PC the trash button is always shown inside the card, at the
+ * right end of its heading.
  */
 function SummaryItem({
   summary,
@@ -120,59 +112,8 @@ function SummaryItem({
   onOpenResult,
 }: ItemProps) {
   const { t } = useTranslation();
-  const ref = useRef<HTMLDivElement>(null);
-  const side: RevealSide | null = revealed ? 'right' : null;
-  const rightWidth = actionsWidth(1);
-  const { drag, consumesClick, handlers } = useCardGesture(ref, {
-    revealed: side,
-    onRevealChange: (next) => onReveal(next === 'right'),
-    armed: true,
-    onArm: () => {},
-    leftWidth: 0,
-    rightWidth,
-    disabled: variant !== 'sheet',
-    // A swipe to the right belongs to the tab swipe; only a swipe to the left opens the trash.
-    swipeRight: false,
-  });
-  const offset = drag ?? revealOffset(side, 0, rightWidth);
   const label = windowLabel(summary.from, summary.to);
   const title = t('messages.summary.delete');
-
-  const content = (
-    <>
-      {variant === 'sheet' ? (
-        <button
-          type="button"
-          className="summary-item__head"
-          onClick={() => {
-            if (consumesClick()) return;
-            onReveal(!revealed);
-          }}
-        >
-          <span className="summary-item__window">{label}</span>
-        </button>
-      ) : (
-        <div className="summary-item__head">
-          <span className="summary-item__window">{label}</span>
-          <button
-            type="button"
-            className="summary-item__trash"
-            aria-label={title}
-            title={title}
-            onClick={onDismiss}
-          >
-            <Trash2Icon aria-hidden="true" />
-          </button>
-        </div>
-      )}
-      <ResultList
-        summary={summary}
-        projectId={projectId}
-        consumesClick={consumesClick}
-        onOpenResult={onOpenResult}
-      />
-    </>
-  );
   const itemProps = {
     className: 'summary-item',
     'data-variant': variant === 'sheet' ? 'phone' : 'desktop',
@@ -182,48 +123,59 @@ function SummaryItem({
   if (variant === 'dialog') {
     return (
       <li {...itemProps}>
-        <div className="summary-item__body">{content}</div>
+        <div className="summary-item__body">
+          <div className="summary-item__head">
+            <span className="summary-item__window">{label}</span>
+            <button
+              type="button"
+              className="summary-item__trash"
+              aria-label={title}
+              title={title}
+              onClick={onDismiss}
+            >
+              <Trash2Icon aria-hidden="true" />
+            </button>
+          </div>
+          <ResultList
+            summary={summary}
+            projectId={projectId}
+            consumesClick={() => false}
+            onOpenResult={onOpenResult}
+          />
+        </div>
       </li>
     );
   }
   return (
     <li {...itemProps}>
-      <div
-        ref={ref}
-        className="swipe-card"
-        data-dragging={drag !== null || undefined}
-        {...handlers}
+      <SwipeTrash
+        revealed={revealed}
+        onReveal={onReveal}
+        onDismiss={onDismiss}
+        label={title}
+        bodyClassName="summary-item__body"
       >
-        <div
-          className="swipe-card__actions"
-          data-side="right"
-          data-revealed={offset < 0 || undefined}
-          style={
-            {
-              width: `${offset < 0 ? Math.min(rightWidth, Math.abs(offset)) : 0}px`,
-              '--reveal': offset < 0 ? revealProgress(offset, rightWidth) : 0,
-            } as CSSProperties
-          }
-        >
-          <button
-            type="button"
-            data-swipe-action
-            className="swipe-card__tile swipe-card__tile--archive"
-            tabIndex={revealed ? 0 : -1}
-            aria-hidden={!revealed}
-            aria-label={title}
-            onClick={onDismiss}
-          >
-            <Trash2Icon aria-hidden="true" />
-          </button>
-        </div>
-        <div
-          className="swipe-card__body summary-item__body"
-          style={offset !== 0 ? { transform: `translateX(${offset}px)` } : undefined}
-        >
-          {content}
-        </div>
-      </div>
+        {({ consumesClick }) => (
+          <>
+            <button
+              type="button"
+              className="summary-item__head"
+              onClick={() => {
+                if (consumesClick()) return;
+                onReveal(!revealed);
+              }}
+            >
+              <span className="summary-item__window">{label}</span>
+            </button>
+            <ResultList
+              summary={summary}
+              projectId={projectId}
+              consumesClick={consumesClick}
+              onOpenResult={onOpenResult}
+            />
+          </>
+        )}
+      </SwipeTrash>
     </li>
   );
 }

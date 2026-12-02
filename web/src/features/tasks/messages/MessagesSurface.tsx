@@ -1,4 +1,4 @@
-import { type ComponentProps, useEffect, useMemo, useState } from 'react';
+import { type ComponentProps, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectId } from '@/shared/api/contracts';
 import { resolveMessageImage } from '@/shared/api/messageAttachment';
@@ -32,6 +32,7 @@ import type { MessagesPanelTarget } from './useMessagesPanel';
 import { useMessageDetail } from './useMessageDetail';
 import { useMessageWrites } from './useMessageWrites';
 import { useScrollToTop } from './useScrollToTop';
+import { useListedMessages } from './useListedMessages';
 import { useSummaries } from './useSummaries';
 import './messages.css';
 
@@ -66,7 +67,7 @@ export interface MessagesSurfaceProps {
  * The list of open messages and the opened one, in a modal or a bottom sheet. An opened question
  * is the question on the left and the answer on the right (stacked on a phone), with "Later" and
  * "Send answer" pinned in the footer. An opened request shows its text and can be withdrawn while
- * no agent has picked it up. Closed messages are never listed.
+ * no agent has picked it up. Finished ones follow the open ones (see `useListedMessages`).
  */
 export function MessagesSurface({
   projectId,
@@ -96,10 +97,7 @@ export function MessagesSurface({
   type Failure = 'conflict' | 'gone' | 'failed' | 'withdraw' | 'decide';
   const [failure, setFailure] = useState<Failure | null>(null);
 
-  const listed = useMemo(
-    () => messages.find((message) => message.id === openId) ?? null,
-    [messages, openId],
-  );
+  const { shown, settled, listed } = useListedMessages(api, projectId, messages, openId);
   // A message that leaves the list (answered, picked up, withdrawn) takes the person back to it.
   useEffect(() => {
     if (openId !== null && listed === null && !busy) setOpenId(null);
@@ -193,7 +191,8 @@ export function MessagesSurface({
   if (opened === null) {
     body = (
       <MessageList
-        messages={messages}
+        messages={shown}
+        settled={settled}
         tab={tab}
         onTabChange={setTab}
         swipe

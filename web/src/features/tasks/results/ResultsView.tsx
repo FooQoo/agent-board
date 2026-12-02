@@ -8,6 +8,7 @@ import { formatShort } from '../model/format';
 import type { TaskResultsState } from './useTaskResults';
 import { PlanBox } from '../result-plans/PlanBox';
 import './results.css';
+import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner/Spinner';
 
 /**
@@ -45,9 +46,15 @@ export function ResultsView({
       <div className="results__note" role="alert">
         <p>{t('results.failed')}</p>
         {onRetry && (
-          <button type="button" className="results__retry" onClick={onRetry}>
+          <Button
+            type="button"
+            variant="outline"
+            size="m"
+            className="results__retry"
+            onClick={onRetry}
+          >
             {t('results.retry')}
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -63,9 +70,15 @@ export function ResultsView({
         <div className="results__note" role="alert">
           <p>{t('results.refreshFailed')}</p>
           {onRetry && (
-            <button type="button" className="results__retry" onClick={onRetry}>
+            <Button
+              type="button"
+              variant="outline"
+              size="m"
+              className="results__retry"
+              onClick={onRetry}
+            >
               {t('results.retry')}
-            </button>
+            </Button>
           )}
         </div>
       )}

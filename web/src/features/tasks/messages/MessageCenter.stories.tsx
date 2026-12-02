@@ -10,6 +10,7 @@ import {
   SAMPLE_PROJECT,
   sampleMessages,
   sampleMessagesApi,
+  sampleSettledApi,
   sampleSummaries,
 } from './messageSamples';
 import { type MessagesPanelTarget, useMessagesPanel } from './useMessagesPanel';
@@ -31,6 +32,8 @@ interface HarnessProps {
   empty?: boolean;
   /** Gives the list its Summary tab; the value is what the list returns (a list or a failing read). */
   summaries?: { dismiss: SummariesApi['dismiss']; none?: boolean };
+  /** Gives the list the finished messages, ten at a time; the callback is the set-aside. */
+  settled?: { setAside: (projectId: string, messageId: string) => Promise<unknown> };
   /** The phone list's pull to refresh. */
   onRefresh?: () => void;
   refreshing?: boolean;
@@ -49,6 +52,7 @@ function Harness({
   withAnswered,
   empty,
   summaries,
+  settled,
   onRefresh,
   refreshing,
   previewPull,
@@ -72,6 +76,7 @@ function Harness({
         withdraw,
         ...(decide ? { decide } : {}),
         ...(read ? { read } : {}),
+        ...(settled ? { settled: sampleSettledApi(i18n.language, settled.setAside) } : {}),
         ...(summaries
           ? {
               summaries: {
@@ -81,7 +86,7 @@ function Harness({
             }
           : {}),
       }),
-    [i18n.language, answer, withdraw, decide, read, summaries],
+    [i18n.language, answer, withdraw, decide, read, summaries, settled],
   );
   const { open } = panel;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the list opens once, as a Story starts.
@@ -576,6 +581,60 @@ export const PhoneBand: Story = {
   globals: { locale: 'ja', width: 'phone-375' },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('button', { name: 'AI に依頼' })).toBeVisible();
+  },
+};
+
+/**
+ * The finished questions under the open ones: the latest ten, "さらに表示" reads ten more, and the
+ * trash button at the right of a finished row sets it aside. A question that waits for an answer has no trash.
+ */
+export const FinishedMessagesDesktop: Story = {
+  args: { initial: { tab: 'fromAi' }, settled: { setAside: fn(async () => undefined) } },
+  play: async ({ args }) => {
+    const list = await page().findByRole('dialog', { name: 'メッセージ' });
+    await within(list).findByText('済みの質問 1');
+    await expect(within(list).getByText('済みの質問 10')).toBeInTheDocument();
+    await expect(within(list).queryByText('済みの質問 11')).toBeNull();
+    // The two open questions have no trash; every finished row has one.
+    await expect(within(list).getAllByRole('button', { name: /を一覧から外す$/ })).toHaveLength(10);
+    await userEvent.click(within(list).getByRole('button', { name: 'さらに表示' }));
+    await within(list).findByText('済みの質問 20');
+    await expect(within(list).queryByText('済みの質問 21')).toBeNull();
+    await userEvent.click(within(list).getByRole('button', { name: 'Q-100 を一覧から外す' }));
+    await waitFor(() => expect(within(list).queryByText('済みの質問 1')).toBeNull());
+    await expect(args.settled?.setAside).toHaveBeenCalledWith(SAMPLE_PROJECT, 'Q-100');
+  },
+};
+
+/** The finished requests are listed apart from the questions, ten at a time as well. */
+export const FinishedRequestsEnDark: Story = {
+  args: { initial: { tab: 'fromYou' }, settled: { setAside: fn(async () => undefined) } },
+  globals: { locale: 'en', mode: 'dark' },
+  play: async () => {
+    const list = await page().findByRole('dialog', { name: 'Messages' });
+    await within(list).findByText('Closed request 10');
+    await expect(within(list).queryByText('Closed request 11')).toBeNull();
+    await expect(within(list).getByRole('button', { name: 'Show more' })).toBeEnabled();
+  },
+};
+
+/** On a phone the finished rows carry the swipe tile of the summaries; the open rows carry none. */
+export const FinishedMessagesPhone: Story = {
+  args: {
+    variant: 'phone',
+    initial: { tab: 'fromAi' },
+    settled: { setAside: fn(async () => undefined) },
+  },
+  parameters: phone,
+  globals: { locale: 'ja', mode: 'dark', width: 'phone-375' },
+  play: async () => {
+    const sheet = await page().findByRole('dialog', { name: 'メッセージ' });
+    await within(sheet).findByText('済みの質問 1');
+    // The tiles are behind the rows until a swipe shows one. Both tabs hold their rows, so there
+    // are tiles for ten finished questions and ten finished requests, and none for an open row.
+    await expect(sheet.querySelectorAll('.swipe-card__tile')).toHaveLength(20);
+    await expect(sheet.querySelector('[aria-label="Q-12 を一覧から外す"]')).toBeNull();
+    await expect(sheet.querySelector('[aria-label="Q-100 を一覧から外す"]')).not.toBeNull();
   },
 };
 

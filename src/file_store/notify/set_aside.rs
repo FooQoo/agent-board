@@ -1,0 +1,126 @@
+//! Questions and requests a person set aside from the lists of the Messages screen.
+//!
+//! The IDs live in `notify/messages-set-aside.json`, next to the summaries, as `{"ids": [...]}`.
+//! Setting a message aside only adds its ID there: the message file is never touched, and every
+//! history line and card reference stays as it was. An answer an agent has not taken in yet can
+//! be set aside too; the answer still reaches the agent, because nothing about the question
+//! changes. A question that waits for an answer and a request no agent has accepted cannot be set
+//! aside: they need an answer or a withdrawal first.
+
+use std::collections::HashSet;
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+use super::{NOTIFY_DIR, io, layout, project_dir_checked};
+use crate::domain::ProjectId;
+use crate::error::CliError;
+use crate::file_store::FileStore;
+use crate::file_store::lock::WriteLock;
+use crate::file_store::message::{Message, MessageKind, MessageSource, Party, Question, Request};
+use crate::file_store::qa::MessageView;
+
+const FILE: &str = "messages-set-aside.json";
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct Record {
+    #[serde(default)]
+    ids: Vec<String>,
+}
+
+/// The message in the common shape.
+fn shape(view: &MessageView) -> Message {
+    match view {
+        MessageView::Question(q) => Question(q).message(),
+        MessageView::Request(r) => Request(r).message(),
+    }
+}
+
+/// Whether the message may be set aside: it is over, or it is an answer no agent took in yet.
+fn can_set_aside(message: &Message) -> bool {
+    message.turn.is_none() || (message.from == Party::Ai && message.turn == Some(Party::Ai))
+}
+
+impl FileStore {
+    fn set_aside_path(&self, project: &ProjectId) -> Result<PathBuf, CliError> {
+        Ok(project_dir_checked(&self.shared, project)?
+            .join(NOTIFY_DIR)
+            .join(FILE))
+    }
+
+    /// The IDs set aside. A file that cannot be read counts as empty: the lists then show
+    /// everything again, which loses nothing.
+    pub fn set_aside_ids(&self, project: &ProjectId) -> Result<Vec<String>, CliError> {
+        let path = self.set_aside_path(project)?;
+        if !path.is_file() {
+            return Ok(Vec::new());
+        }
+        let Ok(text) = io::read_text(&path, &layout::shared_label(&self.shared, &path)) else {
+            return Ok(Vec::new());
+        };
+        Ok(serde_json::from_str::<Record>(&text)
+            .map(|record| record.ids)
+            .unwrap_or_default())
+    }
+
+    /// The messages that are over, newest first, without the ones set aside: `limit` of them from
+    /// `offset`, and whether more follow. `kind` keeps one kind of message. A question held back
+    /// or hidden is never listed.
+    pub fn settled_messages(
+        &self,
+        project: &ProjectId,
+        kind: Option<MessageKind>,
+        limit: usize,
+        offset: usize,
+    ) -> Result<(Vec<Message>, bool), CliError> {
+        let aside: HashSet<String> = self.set_aside_ids(project)?.into_iter().collect();
+        let now = crate::clock::now();
+        let mut over: Vec<(i64, Message)> = self
+            .messages(project)?
+            .iter()
+            .filter(|view| match view {
+                MessageView::Question(q) => !q.hidden(now) && view.state() != "held",
+                MessageView::Request(_) => true,
+            })
+            .map(|view| (view.number(), shape(view)))
+            .filter(|(_, message)| {
+                message.turn.is_none()
+                    && !aside.contains(&message.id)
+                    && kind.is_none_or(|k| k == message.kind)
+            })
+            .collect();
+        over.sort_by_key(|(number, _)| std::cmp::Reverse(*number));
+        let more = over.len() > offset.saturating_add(limit);
+        let page = over
+            .into_iter()
+            .skip(offset)
+            .take(limit)
+            .map(|(_, message)| message)
+            .collect();
+        Ok((page, more))
+    }
+
+    /// Sets one message aside. Doing it again changes nothing. The message file stays as it is.
+    pub fn set_aside_message(&self, project: &ProjectId, id: &str) -> Result<Message, CliError> {
+        let project_dir = project_dir_checked(&self.shared, project)?;
+        // Read first: the read takes the project's lock itself.
+        let message = shape(&self.message(project, id)?);
+        if !can_set_aside(&message) {
+            return Err(CliError::MessageStillOpen { id: id.to_owned() });
+        }
+        let _lock = WriteLock::acquire(&layout::write_lock(&project_dir))?;
+        let mut ids = self.set_aside_ids(project)?;
+        if !ids.iter().any(|known| known == id) {
+            ids.push(id.to_owned());
+            let path = self.set_aside_path(project)?;
+            let label = layout::shared_label(&self.shared, &path);
+            if let Some(dir) = path.parent() {
+                std::fs::create_dir_all(dir).map_err(|e| io::write_error(&label, e))?;
+            }
+            let text =
+                serde_json::to_string(&Record { ids }).map_err(|e| io::write_error(&label, e))?;
+            io::write_atomic(&path, text.as_bytes(), &label)?;
+        }
+        Ok(message)
+    }
+}

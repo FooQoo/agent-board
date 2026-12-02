@@ -49,7 +49,7 @@ The data area is `.agent-board/` in the home directory on every OS, or a non-emp
         epics/<EPIC-ID>/{epic.json, EPIC.md, assets/<attachment-id>.<ext>}
         tasks/<task-id>/{task.json, TASK.md, assets/<attachment-id>.<ext>}
         qa/Q-<n>/{QA.md, attachments/<name>}
-        notify/<YYYY-MM-DD>.ldjson
+        notify/{<YYYY-MM-DD>.ldjson, messages-set-aside.json}
         .internal/write.lock
         .internal/transactions/<transaction-id>.json
         .internal/batches/<batch-id>.json
@@ -445,6 +445,10 @@ Each line is one JSON object:
 The files are a permanent record: no line is ever removed, and dismissing a summary only sets `dismissed` on its line.
 
 A project keeps at most 10 summaries listed (a fixed limit, with no setting). Each time the server writes a summary, it takes stock: it counts the project's summaries that are not dismissed, newest first by `to` across all day files, and sets `dismissed` on every one beyond the newest 10. This is the same change as the trash action, so nothing is removed. The list also returns at most the newest 10 that are not dismissed, even when hand-written lines or older files hold more. A change takes the project's write lock, reads the file as it is now, changes only its line, and replaces the file atomically (a line that cannot be read is kept as it is). The list reads the files each time, so editing a file by hand is reflected: a hand-written line is listed when it has `id`, `from`, `to`, and `results`, and a line that cannot be read is skipped. The watcher treats the `notify/` folder like `docs/`: it is never loaded as board data and never changes the project's `version`, but any change in it sends `changed` with a `messages` resource (the project ID) and the `summary` facet, so a client reads the list again. The code is `src/file_store/notify.rs`; the schedule is `src/server/push_delivery/summary.rs`.
+
+## Messages set aside
+
+A person can set a finished question or request aside from the lists of the Messages screen, with the swipe or the trash button. The IDs are kept in `shared/projects/<projectId>/notify/messages-set-aside.json`, next to the summaries, as `{"ids": ["Q-3", "Q-7"]}`. Setting a message aside only adds its ID there: the message file under `qa/` is never changed, so the history and the references of cards stay as they are, and an answer an agent has not taken in yet still reaches the agent. A question that waits for an answer and a request no agent accepted cannot be set aside. A set-aside message is left out of the lists and of the count of the latest ten, and the file is replaced atomically under the project's write lock. An unreadable file counts as empty. Like the summaries, a change of the file sends `changed` for the project's `messages` resource with the `summary` facet. The code is `src/file_store/notify/set_aside.rs`.
 
 ## Phone notification settings
 

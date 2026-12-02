@@ -123,10 +123,10 @@ ol {
 .header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--header-gap);
   min-width: 0;
   height: 56px;
-  padding: 0 24px;
+  padding: 0 var(--header-pad-x);
   background: var(--r-surface);
   /* An inset line, so the content stays centered in the full 56px. */
   box-shadow: inset 0 -1px 0 var(--r-border);
@@ -136,7 +136,7 @@ ol {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: var(--header-gap);
   font-size: 15px;
   font-weight: 600;
   color: var(--r-text);
@@ -256,13 +256,12 @@ ol {
 }
 
 @media (max-width: 400px) {
-  .header {
-    gap: 8px;
-    padding-inline: 8px;
+  :root {
+    --header-gap: 8px;
+    --header-pad-x: 12px;
   }
 
   .header__app {
-    gap: 6px;
     font-size: 13px;
   }
 
@@ -951,31 +950,12 @@ ol {
 
 /* ---- Project switcher and its menu (paddings are measured from the outer edge, as in the rest of this file) ---- */
 
+/* The project switcher is a Button of size M, as Ask AI and the menu beside it are, so the three share
+   one height. Only what the Button does not know is set here: the name is cut, never the chevron. */
 .project-switcher {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
   min-width: 0;
   max-width: 100%;
-  /* biome-ignore lint/plugin: existing: the project switcher is not on a Button size yet */
-  height: 34px;
-  padding: 0 9px;
-  border: 1px solid var(--r-border);
-  border-radius: 6px;
-  background: transparent;
-  font-size: 15px;
-  line-height: 20px;
   color: var(--r-text2);
-  cursor: pointer;
-}
-
-.project-switcher:hover:not(:disabled) {
-  background: var(--r-bg);
-}
-
-.project-switcher:disabled {
-  opacity: 0.55;
-  cursor: default;
 }
 
 .project-switcher__name {
@@ -1052,13 +1032,6 @@ ol {
   width: 14px;
   height: 14px;
   color: var(--r-accent);
-}
-
-.menu__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ---- Board states: switching, load failure, no projects, project not found ---- */

@@ -61,8 +61,40 @@ test('a request sent with Ask AI waits in the Messages band until it is picked u
   await answerDialog(page).getByRole('button', { name: 'Withdraw' }).click();
 
   await expect(answerDialog(page).getByRole('tab', { name: /^Your requests/ })).toBeVisible();
+  // A withdrawn request stays in the list as a closed one; the trash button sets it aside, and the record stays.
+  const closed = listRow(page, /^Request You → AI/);
+  await expect(closed).toContainText('Closed');
+  await expect(closed).not.toContainText('Waiting to be picked up');
+  expect(messages('request')[0].status).toBe('withdrawn');
+  await answerDialog(page).getByRole('button', { name: /^Remove Q-\d+ from the list$/ }).click();
   await expect(listRow(page, /^Request You → AI/)).toHaveCount(0);
   expect(messages('request')[0].status).toBe('withdrawn');
+
+  // It stays out of the list after the page is read again.
+  await page.reload();
+  await waitForSync(page);
+  await openMessageList(page);
+  await messageList(page).getByRole('tab', { name: /^Your requests/ }).click();
+  await expect(listRow(page, /^Request You → AI/)).toHaveCount(0);
+});
+
+test('only the latest ten finished questions are listed, and Show more reads ten more', async ({ page }) => {
+  const id = listTasks(mainProject).find((task) => task.taskStatus === 'doing' && task.assignee === 'ai')!.id;
+  for (let n = 1; n <= 12; n += 1) cliOk(mainProject, askArgs(id, decisionJson(`Finished question ${n}`)));
+  for (const question of messages('question').filter((m) => m.body.includes('Finished question'))) {
+    cliOk(mainProject, ['message', 'answer', question.id, '--choice', 'a', '--actor', 'human', '--via', 'cli']);
+    cliOk(mainProject, ['message', 'accept', question.id, '--actor', 'ai']);
+  }
+  await readBoardAfterReset(page);
+  await openMessageList(page);
+  const list = messageList(page);
+  await list.getByRole('tab', { name: /^AI's questions/ }).click();
+  await expect(list.getByRole('button', { name: 'Show more' })).toBeVisible();
+  await expect(list.getByText('Finished question 12', { exact: true })).toBeVisible();
+  await expect(list.getByText('Finished question 2', { exact: true })).toHaveCount(0);
+  await list.getByRole('button', { name: 'Show more' }).click();
+  await expect(list.getByText('Finished question 1', { exact: true })).toBeVisible();
+  await expect(list.getByRole('button', { name: 'Show more' })).toHaveCount(0);
 });
 
 test('a count in the band opens the list on its own tab', async ({ page }) => {

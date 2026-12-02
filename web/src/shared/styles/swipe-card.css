@@ -69,8 +69,8 @@
   padding: 0;
   border: 0;
   border-radius: calc(50% - (50% - 14px) * var(--reveal, 0));
-  background: #e5e5ea;
-  color: #1c1c1e;
+  background: var(--r-border);
+  color: var(--r-text);
   cursor: pointer;
 }
 .swipe-card__tile svg {
@@ -80,15 +80,8 @@
   opacity: clamp(0, calc(var(--reveal, 0) * 2 - 0.6), 1);
 }
 .swipe-card__tile--archive {
-  background: #ff3b30;
-  color: #fff;
-}
-.dark .swipe-card__tile {
-  background: #3a3a3c;
-  color: #fff;
-}
-.dark .swipe-card__tile--archive {
-  background: #ff453a;
+  background: var(--r-danger);
+  color: var(--r-on-accent);
 }
 .swipe-card__tile:focus-visible {
   outline: 2px solid var(--r-accent);

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Agent } from '../../shared/api/agents';
 import { WriteError } from '../../shared/api/writeErrors';
@@ -25,19 +25,19 @@ const agent = (tool: Agent['tool']): Agent => ({
   connection: null,
 });
 
-const options = (label = 'Tool') =>
-  Array.from((screen.getByLabelText(label) as HTMLSelectElement).options).map(
-    (option) => option.textContent,
-  );
+/** The radio options of a group, by its name: the labels in the order they are drawn. */
+const options = (group = 'Tool') =>
+  within(screen.getByRole('radiogroup', { name: group }))
+    .getAllByRole('radio')
+    .map((radio) => radio.closest('label')?.textContent);
+const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
 
 it('offers the built-in tools and each registered provider, and saves the one chosen', async () => {
   const onSave = vi.fn().mockResolvedValue(undefined);
   render(<AgentRegistrationForm providers={providers} onSave={onSave} onClose={() => {}} />);
   expect(options()).toEqual(['No tool', 'Codex', 'Claude Code', 'Example Agent']);
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Builder' } });
-  fireEvent.change(screen.getByLabelText('Tool'), {
-    target: { value: 'external:example-agent' },
-  });
+  choose('Example Agent');
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(onSave).toHaveBeenCalled());
   expect(onSave).toHaveBeenCalledWith({
@@ -51,8 +51,10 @@ it('offers the four roles and saves the pair of roles the choice stands for', as
   const onSave = vi.fn().mockResolvedValue(undefined);
   render(<AgentRegistrationForm agent={agent('codex')} onSave={onSave} onClose={() => {}} />);
   expect(options('Role')).toEqual(['None', 'Planning', 'Execution', 'Planning and execution']);
-  expect((screen.getByLabelText('Role') as HTMLSelectElement).value).toBe('execution');
-  fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'both' } });
+  expect(screen.getByRole('radio', { name: 'Execution' }).getAttribute('aria-checked')).toBe(
+    'true',
+  );
+  choose('Planning and execution');
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(onSave).toHaveBeenCalled());
   expect(onSave).toHaveBeenCalledWith({
@@ -71,7 +73,7 @@ it('shows the reason the server gives for refusing a change', async () => {
     );
   const onClose = vi.fn();
   render(<AgentRegistrationForm agent={agent('codex')} onSave={onSave} onClose={onClose} />);
-  fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'none' } });
+  choose('None');
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   expect((await screen.findByRole('alert')).textContent).toBe(
     'Another agent is already named Builder.',
@@ -89,7 +91,9 @@ it('keeps the tool of an agent whose provider was removed from the file', () => 
     <AgentRegistrationForm agent={agent('external:gone')} onSave={vi.fn()} onClose={() => {}} />,
   );
   expect(options()).toContain('gone (not registered)');
-  expect((screen.getByLabelText('Tool') as HTMLSelectElement).value).toBe('external:gone');
+  expect(
+    screen.getByRole('radio', { name: 'gone (not registered)' }).getAttribute('aria-checked'),
+  ).toBe('true');
 });
 
 it('edits the session limit and rejects zero or a fraction', async () => {

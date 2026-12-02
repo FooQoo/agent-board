@@ -3,8 +3,7 @@ import type { ExternalProvider } from '../../shared/api/providers';
 
 /**
  * The external providers the user registered, with a warning for each registration that has an
- * argument approving every action, and the note that a provider's terms are the user's own
- * business with that provider. Nothing is shown while no provider is registered.
+ * argument approving every action. Nothing is shown while no provider is registered.
  */
 export function ExternalProviders({ providers }: { providers: ExternalProvider[] }) {
   const { t } = useTranslation();
@@ -30,7 +29,6 @@ export function ExternalProviders({ providers }: { providers: ExternalProvider[]
           </li>
         ))}
       </ul>
-      <p className="agent-settings__note">{t('agentConnection.providers.terms')}</p>
     </section>
   );
 }

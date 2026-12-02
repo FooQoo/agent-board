@@ -31,3 +31,19 @@
   color: var(--r-danger);
   font-weight: 600;
 }
+
+/* The notice of a part whose code could not be fetched: a block in the part's own place. */
+.load-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--r-danger);
+  border-radius: 8px;
+  background: var(--r-surface);
+  color: var(--r-text);
+  font-size: 14px;
+}

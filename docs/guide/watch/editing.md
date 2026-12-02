@@ -81,6 +81,8 @@ With no card, two cells of the same size sit just above the line, and **Plan onl
 
 The choice is only for a request with no card. Choosing a card replaces it, because a note to a card is not planned.
 
+At the right of that line, a small chip shows the agent that will plan the request, with its tool, and it starts on the first agent with the planning role. Select the chip to open a drawer of the agents that have a tool (a dialog on the PC, a bottom sheet on a phone) and choose another one; the drawer closes and the chip shows your choice. The chip is not shown when you choose a card, because a note goes to the card's own agent.
+
 Open the request in **Your requests** to follow it. For a request that goes on to implementation, its detail lists the steps: whether the planning session is running or has ended, the card it made, and whether that card's run is queued, running, or finished, or ended with an error. When the board starts no card, the last line gives the reason, such as "The plan has several cards; sent to Backlog." The card appears on the board like any other, so its run can be followed and stopped there.
 
 The detail of a request that started a planning session also has **Open the agent's log**. It opens the same log as a card's run, with the conversation and the tool calls, and follows the planning session while it works. It stays readable after the session ended. The bar under the log is the same as under a card's log:

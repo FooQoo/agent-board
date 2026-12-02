@@ -92,15 +92,15 @@ When the board launches the agent, the card moves from Todo to Doing and shows R
 
 A run started this way can run `agboard`, the build and test tools, and local commits without asking, and nothing else; see [Sessions the board starts](../../dev/concepts/security.md#sessions-the-board-starts).
 
-1. Open **Settings** and choose **Manage** in the **Agents** row. The **Agents** dialog lists the project's agents with their tools and roles.
-2. To set or change the tool of an agent, choose **Edit** on its row, pick **Codex** or **Claude Code** under **Tool**, and choose **Save**. An agent that has no tool shows **No tool** until you choose one.
+1. Open **Settings** and choose **Manage** in the **Agents** row. The **Agents** dialog shows one row for each agent: its name, and under it chips for its tool, its role, the number of sessions it may run at once, and whether a session is using it (**In use**) or it is **Waiting**, the same words as the run states. **Edit** on a row opens the form for that agent. Below the agents, **Orchestrators** only says whether a chat is **Connected** to manage the board; while one is, **Revoke** ends the connection. The dialog shows no contact details, and no line about the terms of a provider: those are yours to settle with the provider.
+2. To set or change the tool of an agent, choose **Edit** on its row, choose **Codex** or **Claude Code** under **Tool**, and choose **Save**. An agent that has no tool shows **No tool** until you choose one.
 3. To register another agent, choose **Add agent**, enter a name, the tool, and the role, then choose **Save**. The tool can stay **No tool** and the role **None**.
 
 An agent can have two roles. An agent with the planning role can plan your requests, and an agent with the execution role can carry out cards. When a card or request does not name an agent, the board uses the first agent, in the order they were registered (A-1, A-2, and so on), that has the needed role: a new AI card goes to the first agent with the execution role, and a request that names no card is planned by the first agent with the planning role. In **Ask AI** you can choose another agent for one request; it plans the request and takes the cards the plan makes (see [Editing and image attachments](../watch/editing)). If the project has no agent yet, the first AI card you create also creates one, with both roles. If agents exist but none has the execution role, the card is created with no agent, and starting it fails until you give an agent that role.
 
 ### Choose roles {#choose-roles}
 
-- **Role.** Choose **Edit** on an agent, pick **None**, **Planning**, **Execution**, or **Planning and execution** under **Role**, and choose **Save**. An agent with no role is never picked automatically; it works only on cards you give it.
+- **Role.** Choose **Edit** on an agent, choose **None**, **Planning**, **Execution**, or **Planning and execution** under **Role**, and choose **Save**. An agent with no role is never picked automatically; it works only on cards you give it.
 - **Which agent is used.** The role of each agent decides it, and nothing else is saved. If you take a role away from an agent or delete it, the next pick moves to the next agent that has the role. If no agent has the role, the board says so and asks you to give one in settings.
 
 `agboard agent ls` shows the roles and the tool of each agent.
@@ -203,7 +203,7 @@ You can stop a run the board started. The agent is asked to stop what it is doin
 
 ### Resume a stopped run with another agent {#resume-with-another-agent}
 
-When a run has stopped, the bar under its log shows why it stopped and offers **Resume** with a choice of agent. The choice starts on the agent the card runs with now, and **Resume** continues its saved session, which is cheap and keeps what the agent already knows.
+When a run has stopped, the bar under its log shows why it stopped and offers **Resume** with a choice of agent. The choice is the same agent chip as in **Ask AI**: it shows the agent and its tool, and pressing it opens a drawer of the agents (a dialog on a PC, a bottom sheet on a phone). It starts on the agent the card runs with now, and **Resume** continues its saved session, which is cheap and keeps what the agent already knows.
 
 Choose another agent and the button reads **Change agent and resume**. Another agent cannot take over a saved session, so it starts a new session in the same worktree and on the same branch, and its first message carries what the earlier runs did: the state of the worktree, the recent history of the card, and a summary of the run logs, with secrets hidden. Commits already made stay. The card is given to the new agent, as when you change its agent in the card. There is no other screen for this: the same bar, on a phone too, is the one place.
 

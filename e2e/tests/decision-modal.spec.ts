@@ -144,11 +144,12 @@ test('a withdrawn question leaves the open dialog and cannot be answered', async
   const dialog = await openAnswer(page, 13);
   await answerNote(page).fill('Typed before it was withdrawn.');
 
-  // The agent withdraws the question while the dialog is open: the dialog shows the list, without the question.
+  // The agent withdraws the question while the dialog is open: the dialog shows the list, where the question is closed.
   cliOk(mainProject, ['message', 'withdraw', request, '--actor', 'ai']);
   await expect(dialog.getByRole('region', { name: 'Your answer' })).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Send answer' })).toHaveCount(0);
-  await expect(dialog).not.toContainText('Will this stay?');
+  // It is over now, so the list shows it among the closed messages, with nothing to answer.
+  await expect(dialog.getByText('Will this stay?')).toBeVisible();
   expect(show(13)).toMatchObject({ agentStatus: 'idle', pendingRequestId: null });
 
   await page.keyboard.press('Escape');

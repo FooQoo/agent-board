@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { Dialog, DialogContent, DialogTitle } from '../dialog';
-import { StalePageNotice } from './StalePageNotice';
+import { LoadFailedNotice, StalePageNotice } from './StalePageNotice';
 
 const meta = {
   title: 'Shared/UI/StalePageNotice',
@@ -43,5 +43,19 @@ export const AboveOpenDialog: Story = {
     const alert = within(document.body).getByRole('alert', { hidden: true });
     await expect(getComputedStyle(alert).zIndex).toBe('1000');
     await expect(getComputedStyle(alert).pointerEvents).toBe('auto');
+  },
+};
+
+/**
+ * A part of the page whose code could not be fetched is replaced by this banner; the rest of the page
+ * keeps working, and Retry fetches the part again.
+ */
+export const LoadFailed: StoryObj<typeof LoadFailedNotice> = {
+  render: () => <LoadFailedNotice onRetry={fn()} />,
+  globals: { locale: 'ja', mode: 'dark' },
+  play: async () => {
+    const alert = within(document.body).getByRole('alert');
+    await expect(alert).toHaveTextContent('ページの一部を読み込めませんでした');
+    await userEvent.click(within(alert).getByRole('button', { name: '再試行' }));
   },
 };

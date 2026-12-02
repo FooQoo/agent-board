@@ -1,7 +1,9 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../shared/ui/button';
+import { DialogActions } from '../../shared/ui/dialog-actions';
 import { Input } from '../../shared/ui/input';
+import { RadioGroup, RadioGroupItem } from '../../shared/ui/radio-group';
 import {
   AGENT_ROLE_CHOICES,
   AGENT_TOOLS,
@@ -18,6 +20,48 @@ import {
 } from '../../shared/api/providers';
 import { refusalReason, type AgentInput } from './api';
 
+const NO_TOOL = 'none';
+
+/**
+ * A choice of one among a few, as the shared radio group: the options are laid out in a wrapping
+ * row, so the form never needs a native menu.
+ */
+function OptionGroup({
+  legend,
+  value,
+  options,
+  onChange,
+}: {
+  legend: string;
+  value: string;
+  options: readonly { value: string; label: string }[];
+  onChange: (value: string) => void;
+}) {
+  const group = useId();
+  return (
+    <fieldset className="agent-settings__group">
+      <legend>{legend}</legend>
+      <RadioGroup
+        value={value}
+        onValueChange={onChange}
+        aria-label={legend}
+        className="agent-settings__options"
+      >
+        {options.map((option) => (
+          <label
+            key={option.value}
+            htmlFor={`${group}-${option.value}`}
+            className="agent-settings__option"
+          >
+            <RadioGroupItem id={`${group}-${option.value}`} value={option.value} />
+            <span>{option.label}</span>
+          </label>
+        ))}
+      </RadioGroup>
+    </fieldset>
+  );
+}
+
 export function AgentRegistrationForm({
   agent,
   providers = [],
@@ -32,8 +76,6 @@ export function AgentRegistrationForm({
 }) {
   const { t } = useTranslation();
   const nameId = useId();
-  const toolId = useId();
-  const roleId = useId();
   const limitId = useId();
   const [name, setName] = useState(agent?.name ?? '');
   const [role, setRole] = useState<AgentRoleChoice>(agent ? roleChoiceOf(agent.roles) : 'none');
@@ -80,47 +122,37 @@ export function AgentRegistrationForm({
         maxLength={50}
         required
       />
-      <label htmlFor={toolId}>{t('agentConnection.tool.label')}</label>
-      <select
-        id={toolId}
-        className="agent-settings__tool"
-        value={tool ?? ''}
-        onChange={(event) => setTool((event.target.value || null) as AgentTool | null)}
-      >
-        {agent?.tool ? null : <option value="">{t('agentConnection.tool.none')}</option>}
-        {AGENT_TOOLS.map((value) => (
-          <option key={value} value={value}>
-            {t(`agentConnection.tool.${value}`)}
-          </option>
-        ))}
-        {providers.map((provider) => (
-          <option key={provider.tool} value={provider.tool}>
-            {provider.label}
-          </option>
-        ))}
-        {agent?.tool &&
-        isExternalTool(agent.tool) &&
-        !providers.some((p) => p.tool === agent.tool) ? (
-          <option value={agent.tool}>
-            {t('agentConnection.tool.unregistered', {
-              id: agent.tool.slice(EXTERNAL_TOOL_PREFIX.length),
-            })}
-          </option>
-        ) : null}
-      </select>
-      <label htmlFor={roleId}>{t('agentConnection.role.label')}</label>
-      <select
-        id={roleId}
-        className="agent-settings__tool"
+      <OptionGroup
+        legend={t('agentConnection.tool.label')}
+        value={tool ?? NO_TOOL}
+        onChange={(value) => setTool(value === NO_TOOL ? null : (value as AgentTool))}
+        options={[
+          ...(agent?.tool ? [] : [{ value: NO_TOOL, label: t('agentConnection.tool.none') }]),
+          ...AGENT_TOOLS.map((value) => ({ value, label: t(`agentConnection.tool.${value}`) })),
+          ...providers.map((provider) => ({ value: provider.tool, label: provider.label })),
+          ...(agent?.tool &&
+          isExternalTool(agent.tool) &&
+          !providers.some((p) => p.tool === agent.tool)
+            ? [
+                {
+                  value: agent.tool as string,
+                  label: t('agentConnection.tool.unregistered', {
+                    id: agent.tool.slice(EXTERNAL_TOOL_PREFIX.length),
+                  }),
+                },
+              ]
+            : []),
+        ]}
+      />
+      <OptionGroup
+        legend={t('agentConnection.role.label')}
         value={role}
-        onChange={(event) => setRole(event.target.value as AgentRoleChoice)}
-      >
-        {AGENT_ROLE_CHOICES.map((value) => (
-          <option key={value} value={value}>
-            {t(`agentConnection.role.${value}`)}
-          </option>
-        ))}
-      </select>
+        onChange={(value) => setRole(value as AgentRoleChoice)}
+        options={AGENT_ROLE_CHOICES.map((value) => ({
+          value,
+          label: t(`agentConnection.role.${value}`),
+        }))}
+      />
       {agent && (
         <>
           <label htmlFor={limitId}>{t('agentConnection.maxSessions')}</label>
@@ -137,14 +169,14 @@ export function AgentRegistrationForm({
         </>
       )}
       {failure !== null && <p role="alert">{failure || t('agentConnection.saveFailed')}</p>}
-      <div className="agent-settings__actions">
+      <DialogActions size="s">
         <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
           {t('agentConnection.cancel')}
         </Button>
         <Button type="submit" disabled={saving || !name.trim() || !validLimit}>
           {t('agentConnection.save')}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   );
 }

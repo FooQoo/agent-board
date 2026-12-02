@@ -72,6 +72,7 @@ pub(super) fn all_errors() -> Vec<CliError> {
         },
         CliError::MessageNotFound { id: "Q-3".into() },
         CliError::MessageClosed { id: "Q-3".into() },
+        CliError::MessageStillOpen { id: "Q-3".into() },
         CliError::MessageTypeMismatch {
             id: "Q-3".into(),
             expected: "request".into(),
@@ -221,6 +222,7 @@ fn codes_and_exit_codes_follow_the_design_table() {
             ("start_blocked_by_questions", 1),
             ("message_not_found", 3),
             ("message_closed", 1),
+            ("message_still_open", 1),
             ("message_type_mismatch", 2),
             ("request_accepted", 1),
             ("answer_accepted", 1),

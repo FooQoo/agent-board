@@ -140,6 +140,9 @@
  */
 :root {
   --header-action-w: 136px;
+  /* The header: one gap between every pair of items, and the same side padding on every screen. */
+  --header-gap: 12px;
+  --header-pad-x: 24px;
   --dialog-action-w: 144px;
   --dialog-action-w-s: 88px;
 }

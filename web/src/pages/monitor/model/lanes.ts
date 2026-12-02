@@ -27,9 +27,10 @@ export function swipeActions(
   left: MonitorSection[];
   right: SwipeTile[];
 } {
-  // A swipe to the right on a Backlog plan shows Todo, which sends it; a swipe to the left shows the
-  // tile that starts the selection mode, to send several at once.
-  if (lane === 'backlog') return { left: ['todo'], right: ['select', 'archive'] };
+  // A Backlog plan has nothing to the left of it, so a swipe to the right shows nothing; a swipe to the
+  // left shows Todo, which sends this one plan, and the archive, as in the other lanes. Sending several
+  // plans at once starts from the select button or from the lane, not from a card's swipe.
+  if (lane === 'backlog') return { left: [], right: ['todo', 'archive'] };
   // A Todo card goes back to the Backlog while nobody has started it (`canReturn`); the server
   // refuses a card that has been started and says why.
   const before = lane === 'todo' && !canReturn ? null : neighbourLane(lane, -1);
@@ -37,8 +38,8 @@ export function swipeActions(
   return { left: before ? [before] : [], right: [...(after ? [after] : []), 'archive'] };
 }
 
-/** What a swipe tile does: moves the card to a lane, archives it, or starts the selection mode. */
-export type SwipeTile = MonitorSection | 'archive' | 'select';
+/** What a swipe tile does: moves the card to a lane, or archives it. */
+export type SwipeTile = MonitorSection | 'archive';
 
 export type Direction = -1 | 1;
 

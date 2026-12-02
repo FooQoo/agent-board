@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "owner": "U10",
+  "file": "shared/ui/agent/AgentChoiceChip.tsx",
+  "exports": [
+    {
+      "name": "AgentChoiceChip",
+      "stories": [],
+      "exclusion": "AgentChoiceChip is the agent chip of the Ask AI form and of the run log, with the shared choice drawer; the Ask AI PlanAgent Stories and the RunLog resume and change-agent Stories draw and press it."
+    }
+  ]
+}

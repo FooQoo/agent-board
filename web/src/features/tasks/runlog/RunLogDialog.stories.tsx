@@ -389,7 +389,9 @@ export const ResumeWithTheCurrentAgent: Story = {
   play: async ({ args }) => {
     const page = within(document.body);
     await expect(await page.findByText('The agent reached its usage limit.')).toBeInTheDocument();
-    await expect(await page.findByRole('combobox', { name: 'Agent' })).toHaveValue('A-1');
+    await expect(await page.findByRole('button', { name: /^Agent: / })).toHaveTextContent(
+      'Claude coder',
+    );
     await userEvent.click(page.getByRole('button', { name: 'Resume' }));
     await expect(args.onStart).toHaveBeenCalledWith(undefined);
   },
@@ -400,7 +402,8 @@ export const ChangeAgentAndResume: Story = {
   args: choosing(),
   play: async ({ args }) => {
     const page = within(document.body);
-    await userEvent.selectOptions(await page.findByRole('combobox', { name: 'Agent' }), 'A-2');
+    await userEvent.click(await page.findByRole('button', { name: /^Agent: / }));
+    await userEvent.click(await page.findByRole('radio', { name: /Codex coder/ }));
     await expect(await page.findByText(/cannot take over the saved session/)).toBeInTheDocument();
     await userEvent.click(page.getByRole('button', { name: 'Change agent and resume' }));
     await expect(args.onStart).toHaveBeenCalledWith('A-2');
@@ -416,7 +419,7 @@ export const WaitingForALimit: Story = {
   },
   play: async () => {
     const page = within(document.body);
-    await expect(await page.findByRole('combobox', { name: 'Agent' })).toBeInTheDocument();
+    await expect(await page.findByRole('button', { name: /^Agent: / })).toBeInTheDocument();
     await expect(await page.findByRole('button', { name: 'Resume' })).toBeEnabled();
   },
 };
@@ -427,10 +430,8 @@ export const PhoneChangeAgentJapaneseDark: Story = {
   globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
   play: async () => {
     const page = within(document.body);
-    await userEvent.selectOptions(
-      await page.findByRole('combobox', { name: 'エージェント' }),
-      'A-2',
-    );
+    await userEvent.click(await page.findByRole('button', { name: /^エージェント: / }));
+    await userEvent.click(await page.findByRole('radio', { name: /Codex coder/ }));
     await expect(
       await page.findByRole('button', { name: 'エージェントを変えて再開' }),
     ).toBeEnabled();

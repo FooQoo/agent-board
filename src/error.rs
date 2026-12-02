@@ -218,6 +218,10 @@ pub enum CliError {
     MessageClosed {
         id: String,
     },
+    /// The message still waits for an answer or an agent, so it cannot be set aside yet.
+    MessageStillOpen {
+        id: String,
+    },
     /// The command is for the other kind of message: a question was named where a request
     /// belongs, or the other way around.
     MessageTypeMismatch {

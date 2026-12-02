@@ -1,4 +1,5 @@
 import type { ProjectId } from '@/shared/api/contracts';
+import type { Message } from '@/shared/data/api/contracts';
 import { getJson, projectPath } from '@/shared/api/http';
 import { answerOrchestratorRequest } from '@/shared/api/orchestrators';
 import { postForm, postTask } from '@/shared/api/write';
@@ -11,6 +12,7 @@ import {
   parseMessageDetail,
   parseSummaries,
 } from './model/messages';
+import { parseSettled, type SettledPage } from './model/settled';
 
 const messagePath = (projectId: ProjectId, messageId: string) =>
   `${projectPath(projectId)}/messages/${encodeURIComponent(messageId)}`;
@@ -77,6 +79,25 @@ export async function dismissSummary(projectId: ProjectId, summaryId: string) {
   );
 }
 
+/** One page of the finished questions or requests: `limit` messages of one kind from `offset`. */
+export async function fetchSettled(
+  projectId: ProjectId,
+  kind: Message['type'],
+  limit: number,
+  offset: number,
+): Promise<SettledPage> {
+  return parseSettled(
+    await getJson<unknown>(
+      `${projectPath(projectId)}/messages/settled?type=${kind}&limit=${limit}&offset=${offset}`,
+    ),
+  );
+}
+
+/** Sets a finished message aside from the lists. The record stays in the project's files. */
+export async function setMessageAside(projectId: ProjectId, messageId: string) {
+  return postTask<{ message: unknown }>(`${messagePath(projectId, messageId)}/set-aside`, {});
+}
+
 /** The routes of the PC board and of the phone screen served by the same app. */
 export const messagesApi: MessagesApi = {
   read: fetchMessage,
@@ -85,4 +106,5 @@ export const messagesApi: MessagesApi = {
   resend: resendRequest,
   decide: answerOrchestratorRequest,
   summaries: { list: fetchSummaries, dismiss: dismissSummary },
+  settled: { list: fetchSettled, setAside: setMessageAside },
 };

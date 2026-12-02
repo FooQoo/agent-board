@@ -10,7 +10,12 @@
           "stories": [
             {
               "id": "features-orchestrators-orchestrator-requests--connections",
-              "states": ["orchestrator badge", "revoke button"],
+              "states": ["connected", "revoke button", "no label, folder, or time"],
+              "interaction": true
+            },
+            {
+              "id": "features-orchestrators-orchestrator-requests--not-connected",
+              "states": ["not connected", "no button"],
               "interaction": true
             }
           ]

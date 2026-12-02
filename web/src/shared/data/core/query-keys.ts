@@ -33,6 +33,8 @@ export const queryKeys = {
   epicRun: (projectId: ProjectId, epicId: string) => ['epic-run', projectId, epicId] as const,
   /** The periodic summaries of a project's messages. */
   messageSummaries: (projectId: ProjectId) => ['message-summaries', projectId] as const,
+  /** The finished questions and requests of a project's messages. */
+  messageSettled: (projectId: ProjectId) => ['message-settled', projectId] as const,
   /** One message of a project. */
   message: (projectId: ProjectId, messageId: string) => ['message', projectId, messageId] as const,
   /** The file list of a project's Docs. */

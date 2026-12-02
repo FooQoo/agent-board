@@ -122,7 +122,7 @@ describe('the board at a narrow and a wide window', () => {
     await viewport.resize(true);
     await screen.findByRole('button', { name: /Eight in knowledge/ });
     await userEvent.click(screen.getByRole('button', { name: 'knowledge' }));
-    await userEvent.click(screen.getByRole('menuitemradio', { name: 'agent-board' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'agent-board' }));
     await screen.findByRole('button', { name: /Has a condition/ });
 
     await viewport.resize(false);

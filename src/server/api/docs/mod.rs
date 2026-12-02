@@ -19,6 +19,29 @@ pub(super) use file_get::get_docs_file;
 pub(super) use open::open_docs_path;
 pub(super) use tree::get_docs_tree;
 
+use std::sync::Arc;
+
+use axum::Router;
+use axum::routing::get;
+
+use crate::server::AppState;
+
+/// The read routes of the Docs: the tree, a file, an image, and the sandbox page that shows them.
+pub(super) fn read_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route("/docs-sandbox", get(super::pages::docs_sandbox))
+        .route(
+            "/docs-sandbox/{name}",
+            get(super::pages::docs_sandbox_asset),
+        )
+        .route("/api/projects/{project_id}/docs/tree", get(get_docs_tree))
+        .route("/api/projects/{project_id}/docs/file", get(get_docs_file))
+        .route(
+            "/api/projects/{project_id}/docs/assets",
+            get(get_docs_asset),
+        )
+}
+
 /// `?path=` of the file and image routes.
 #[derive(Deserialize)]
 pub(super) struct PathQuery {

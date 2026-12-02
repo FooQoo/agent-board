@@ -25,12 +25,12 @@
   height: auto;
   /* 52px: the 44px finger target of the project selector plus 4px of air above and below it. */
   min-height: 52px;
-  /* The bar's items sit together as one group in its middle: the logo with its slash, the project, the
-     version and the sleep chip, with tight fixed gaps, so a 320px phone fits them all on one line. The
-     side padding keeps the group clear of the screen's edges, inside the shell's own padding. */
-  justify-content: center;
-  gap: 6px;
-  padding: 0 12px;
+  /* One gap between every pair of items, as on the PC bar: the logo, the project (which takes what the
+     others leave), the version, and the sleep chip fill the bar from edge to edge, so the side padding
+     and the gaps are equal on every width. */
+  gap: var(--header-gap);
+  /* The shell already pads the screen edge by 8px. */
+  padding: 0 4px;
   background: transparent;
   box-shadow: none;
 }
@@ -40,7 +40,7 @@
 /* When the bar is short of room, the project's name gives way first, with an ellipsis; the version
    and the chip keep their size. */
 .monitor-shell > .header .header__switcher {
-  flex: 0 1 auto;
+  flex: 1 1 0;
   min-width: 56px;
 }
 .monitor-shell > .header .header__logo {
@@ -56,6 +56,8 @@
    around it keeps the 44px target (the global touch rule's min-height gives way to the drawn size). */
 .monitor-shell > .header .project-switcher {
   position: relative;
+  width: 100%;
+  justify-content: space-between;
   height: 32px;
   min-height: 32px;
   padding: 0 8px;
@@ -69,7 +71,9 @@
   position: absolute;
   inset: -6px 0;
 }
-.monitor-shell > .header .header__slash,
+.monitor-shell > .header .header__slash {
+  display: none;
+}
 .monitor-shell > .header .header__board-name {
   font-size: 14px;
 }
@@ -504,8 +508,7 @@
   opacity: 0.55;
 }
 .mobile-drawer__handle:focus-visible,
-.mobile-drawer__close:focus-visible,
-.monitor-drawer__retry:focus-visible {
+.mobile-drawer__close:focus-visible {
   outline: 2px solid var(--r-accent);
   outline-offset: -2px;
 }
@@ -673,16 +676,6 @@
   color: var(--r-muted);
   font-size: 14px;
   line-height: 1.5;
-}
-.monitor-drawer__retry {
-  margin-top: 12px;
-  min-height: var(--btn-m-h);
-  padding: 0 14px;
-  border: 1px solid var(--r-border);
-  border-radius: 6px;
-  background: var(--r-surface);
-  color: var(--r-text);
-  cursor: pointer;
 }
 .monitor-drawer__partial {
   margin-bottom: 12px;

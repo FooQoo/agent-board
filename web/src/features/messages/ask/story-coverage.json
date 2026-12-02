@@ -329,7 +329,13 @@
           "stories": [
             {
               "id": "messages-askai--plan-agent-chosen",
-              "states": ["modal", "agents with a tool", "default first", "other agent sent"],
+              "states": [
+                "modal",
+                "chip at the right of the preview line",
+                "drawer of agents with a tool",
+                "default first",
+                "other agent sent"
+              ],
               "interaction": true
             },
             {
@@ -344,15 +350,25 @@
             },
             {
               "id": "messages-askai--plan-agent-hidden-for-card",
-              "states": ["card picked", "no menu"],
+              "states": ["card picked", "no chip"],
               "interaction": true
             },
             {
               "id": "messages-askai--sheet-plan-agent",
-              "states": ["bottom sheet", "agent chosen", "keyboard up", "agent in folded line"],
+              "states": [
+                "bottom sheet",
+                "agent chosen in the sheet",
+                "keyboard up",
+                "agent in folded line"
+              ],
               "interaction": true
             }
           ]
+        },
+        {
+          "name": "PlanAgentMissing",
+          "stories": [],
+          "exclusion": "PlanAgentMissing is the line under the choices that says why no agent is chosen; the PlanAgentMissing Story shows it and the PlanAgentChoice tests cover its three reasons."
         }
       ]
     },
