@@ -189,7 +189,7 @@ async function dragTaskTo(page: Page, id: number, laneName: string): Promise<voi
 
 // ------------------------------------------------------------------ Themes and the language
 
-test('every one of the 24 themes applies on Save, is saved, and survives a reload; then the language changes', async ({
+test('all 24 themes preview immediately and persist only on Save', async ({
   page,
 }) => {
   await openFresh(page);
@@ -203,7 +203,7 @@ test('every one of the 24 themes applies on Save, is saved, and survives a reloa
   // The settings dialog holds one row for the theme (its swatch and name) and the language radios only.
   await expect(dialog.getByRole('radio')).toHaveCount(2);
   await expect(dialog.getByRole('region', { name: 'Color theme' })).toContainText('Light Blue');
-  await expect(dialog).toContainText('The language applies at once. The color theme applies when you save.');
+  await expect(dialog).toContainText('The language applies at once. Save to keep the color theme you preview.');
   let theme = await openThemeDialog(page);
   await expect(theme).toContainText('Light Blue');
 
@@ -230,15 +230,19 @@ test('every one of the 24 themes applies on Save, is saved, and survives a reloa
     const group = theme.getByRole('radiogroup', { name: 'Color theme' });
     const tile = theme.getByRole('radio', { name, exact: true });
     await tile.click();
-    // The choice only moves the check: the dialog stays open and the page keeps its colors.
+    // The page previews the choice while the browser keeps the previously saved value.
     await expect(theme).toBeVisible();
     await expect(tile).toHaveAttribute('aria-checked', 'true');
     await expect(group.getByRole('radio', { checked: true })).toHaveCount(1);
     await expect(tile).toBeFocused();
     await expect(tile.locator('svg')).toBeVisible();
     await expect(theme).toContainText(name);
-    await expectTheme(page, previous.mode, previous.accent);
-    // Save applies it, stores it, and closes the dialog.
+    await expectTheme(page, mode, accent);
+    expect(JSON.parse((await storedTheme(page))!)).toEqual({
+      mode: previous.mode.toLowerCase(),
+      accent: previous.accent.toLowerCase(),
+    });
+    // Save stores the preview and closes the dialog.
     await saveTheme(page);
     await expectTheme(page, mode, accent);
     expect(JSON.parse((await storedTheme(page))!)).toEqual({ mode: mode.toLowerCase(), accent: accent.toLowerCase() });
@@ -286,7 +290,7 @@ test('every one of the 24 themes applies on Save, is saved, and survives a reloa
   await expect(japanese).toBeVisible();
   await expect(japanese.getByRole('radio', { name: '日本語' })).toHaveAttribute('aria-checked', 'true');
   await expect(japanese.getByRole('region', { name: 'カラーテーマ' })).toContainText('ダーク・ピンク');
-  await expect(japanese).toContainText('言語はすぐに適用されます。カラーテーマは保存すると適用されます。');
+  await expect(japanese).toContainText('言語はすぐに切り替わります。カラーテーマは試してから保存できます。');
   expect(await page.evaluate((key) => localStorage.getItem(key), LOCALE_KEY)).toBe('ja');
   await expectTheme(page, 'Dark', 'Pink');
   await page.keyboard.press('Escape');
@@ -313,7 +317,7 @@ test('the Japanese names of all 24 themes follow the same order', async ({ page 
   );
   await themeJa.getByRole('radio', { name: 'ダーク・イエロー' }).click();
   await expect(themeJa).toContainText('ダーク・イエロー');
-  await expectTheme(page, 'Light', 'Blue');
+  await expectTheme(page, 'Dark', 'Yellow');
   await saveTheme(page, true);
   await expectTheme(page, 'Dark', 'Yellow');
 });
@@ -343,7 +347,9 @@ test('a theme that cannot be saved shows the failure in the theme dialog', async
   // The alert is in the dialog where the choice was made, and only the theme dialog is open.
   await expect(theme.getByRole('alert')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expectTheme(page, 'Dark', 'Green');
   await closeThemeAndSettings(page);
+  await expectTheme(page, 'Light', 'Blue');
 });
 
 // ------------------------------------------------------------------ Initial theme and the storage
@@ -570,10 +576,10 @@ test('the settings dialog takes the focus, keeps it inside, and gives it back', 
   await expect(theme.getByRole('radio', { name: 'Light Sky' })).toBeFocused();
   await page.keyboard.up('ArrowRight');
   await expect(theme.getByRole('radio', { name: 'Light Sky' })).toHaveAttribute('aria-checked', 'true');
-  // The choice only moves the check; the page keeps its theme until Save.
-  await expectTheme(page, 'Light', 'Blue');
+  await expectTheme(page, 'Light', 'Sky');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expectTheme(page, 'Light', 'Blue');
   await expect(settingsButton).toBeFocused();
 });
 

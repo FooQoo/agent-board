@@ -128,6 +128,35 @@ test('E-2: a change on the phone monitor reaches the PC page, and a change on th
     await choose(phone, 'Settings', '日本語', true);
     await expect(html(phone)).toHaveAttribute('lang', 'ja');
     await expect(html(pc)).toHaveAttribute('lang', 'ja');
+    await phone.getByRole('button', { name: '設定', exact: true }).click();
+    await phone.getByRole('dialog', { name: '設定' }).getByRole('button', { name: '変更' }).click();
+    const picker = phone.getByRole('dialog', { name: 'カラーテーマ' });
+    await picker.getByRole('radio', { name: 'ダーク・オレンジ' }).click();
+    await expectLook(phone, 'ja', 'dark', 'orange');
+    await expectLook(pc, 'ja', 'light', 'blue');
+
+    const cancel = picker.getByRole('button', { name: 'キャンセル' });
+    const save = picker.getByRole('button', { name: '保存', exact: true });
+    const [cancelBox, saveBox] = await Promise.all([cancel.boundingBox(), save.boundingBox()]);
+    expect(cancelBox!.width).toBeCloseTo(saveBox!.width);
+    const [left, right] = await picker.locator('.surface__footer').evaluate((footer) => {
+      const box = footer.getBoundingClientRect();
+      const style = getComputedStyle(footer);
+      return [box.left + parseFloat(style.paddingLeft), box.right - parseFloat(style.paddingRight)];
+    });
+    expect(cancelBox!.x).toBeCloseTo(left);
+    expect(saveBox!.x + saveBox!.width).toBeCloseTo(right);
+    for (const row of await picker.locator('.theme-row__tiles').all()) {
+      const box = (await row.boundingBox())!;
+      expect(box.x).toBeCloseTo(left);
+      expect(box.x + box.width).toBeCloseTo(right);
+    }
+    for (const radio of await picker.getByRole('radio').all()) {
+      const box = (await radio.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    }
+    await cancel.click();
+    await expectLook(phone, 'ja', 'light', 'blue');
     await choose(phone, '設定', 'ダーク・オレンジ', true);
     await expectLook(pc, 'ja', 'dark', 'orange');
     expect(await getPreferences(entrance.pcOrigin)).toMatchObject({ locale: 'ja', theme: { mode: 'dark', accent: 'orange' } });

@@ -58,14 +58,41 @@ export function readTheme(storageProvider: ThemeStorageProvider = browserStorage
   }
 }
 
-/** Puts a theme on the document now. Nothing is saved; see `selectTheme` and `cacheTheme`. */
-export function applyTheme(theme: Theme): void {
+let themeBeforePreview: Theme | undefined;
+
+/** Reads the applied theme, excluding any temporary preview. */
+export function currentTheme(): Theme {
+  if (themeBeforePreview) return themeBeforePreview;
+  const { mode, accent } = document.documentElement.dataset;
+  return { mode: isMode(mode) ? mode : 'light', accent: isAccent(accent) ? accent : 'blue' };
+}
+
+function paintTheme(theme: Theme): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.dataset.mode = theme.mode;
   root.dataset.accent = theme.accent;
   root.classList.toggle('dark', theme.mode === 'dark');
   root.style.colorScheme = theme.mode;
+}
+
+/** Applies a theme, keeping an open preview visible until it is dismissed. */
+export function applyTheme(theme: Theme): void {
+  if (themeBeforePreview) themeBeforePreview = theme;
+  else paintTheme(theme);
+}
+
+/** Shows a temporary theme without updating either copy of the preferences. */
+export function previewTheme(theme: Theme): void {
+  themeBeforePreview ??= currentTheme();
+  paintTheme(theme);
+}
+
+/** Restores the applied theme, including any preference changes received during the preview. */
+export function clearThemePreview(): void {
+  if (!themeBeforePreview) return;
+  paintTheme(themeBeforePreview);
+  themeBeforePreview = undefined;
 }
 
 /** Applies the saved (or default) theme to the document. Call before the first render. */

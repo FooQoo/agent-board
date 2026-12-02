@@ -17,10 +17,16 @@ import {
   type PreferencesPatch,
 } from '../../../shared/preferences';
 import { selectLocale, type Locale, type LocaleStorageProvider } from '../../../shared/i18n';
-import { selectTheme, type Theme, type ThemeStorageProvider } from '../../../shared/theme';
+import {
+  applyTheme,
+  cacheTheme,
+  currentTheme,
+  type Theme,
+  type ThemeStorageProvider,
+} from '../../../shared/theme';
 import { ThemeDialog } from './ThemeDialog';
 import { ThemeEntryRow } from './ThemeEntryRow';
-import { currentTheme, selectOnEnter } from './themeChoice';
+import { selectOnEnter } from './themeChoice';
 
 export { THEME_SWATCHES };
 
@@ -104,12 +110,14 @@ export function SettingsDialog({
 
   /** Applies the theme chosen in the theme dialog and saves it; true when it was saved. */
   const saveTheme = async (next: Theme): Promise<boolean> => {
-    const result = selectTheme(next, themeStorageProvider);
-    setTheme(next);
     if (!preferencesEndpoint) {
-      markLocalChoice();
-      setSaveError(!result.persisted);
-      return result.persisted;
+      const persisted = cacheTheme(next, themeStorageProvider);
+      setSaveError(!persisted);
+      if (persisted) {
+        markLocalChoice();
+        applyTheme(next);
+      }
+      return persisted;
     }
     try {
       await saveChoice.mutateAsync({ endpoint: preferencesEndpoint, patch: { theme: next } });

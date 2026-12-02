@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckIcon } from 'lucide-react';
 import { RadioGroup as RadioGroupPrimitive } from 'radix-ui';
@@ -6,14 +6,13 @@ import { Button } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
 import { RadioGroup } from '@/shared/ui/radio-group';
 import { Surface } from '../../../shared/ui/surface/Surface';
-import { ACCENTS, MODES, type Theme } from '../../../shared/theme';
+import { ACCENTS, clearThemePreview, MODES, previewTheme, type Theme } from '../../../shared/theme';
 import { THEME_SWATCHES } from './themeSwatches';
 import { isAccent, isMode, selectOnEnter, themeValue } from './themeChoice';
 import '../../../shared/styles/modal.css';
 
 /**
- * The color theme choices in a dialog of their own (a bottom sheet on the phone). A choice only moves
- * the check: the page keeps its colors until Save, and closing the dialog changes nothing.
+ * The color theme picker previews a choice on the whole page until the dialog closes.
  */
 export function ThemeDialog({
   kind,
@@ -35,11 +34,13 @@ export function ThemeDialog({
 }) {
   const { t } = useTranslation();
   const title = t('settings.theme');
-  const [draft, setDraft] = useState<Theme>(theme);
+  const [draft, setDraft] = useState<Theme | null>(null);
   const [saving, setSaving] = useState(false);
+  const selection = draft ?? theme;
+  useLayoutEffect(() => clearThemePreview, []);
   const save = async () => {
     setSaving(true);
-    const saved = await onSave(draft);
+    const saved = await onSave(selection);
     setSaving(false);
     if (saved) onClose();
   };
@@ -63,14 +64,19 @@ export function ThemeDialog({
         </DialogActions>
       }
     >
-      <p className="theme-dialog__current">{themeName(draft)}</p>
+      <p className="theme-dialog__current">{themeName(selection)}</p>
       <RadioGroup
         className="theme-rows"
         aria-label={title}
-        value={themeValue(draft)}
+        value={themeValue(selection)}
+        disabled={saving}
         onValueChange={(value) => {
           const [mode, accent] = value.split('-');
-          if (isMode(mode) && isAccent(accent)) setDraft({ mode, accent });
+          if (isMode(mode) && isAccent(accent)) {
+            const next = { mode, accent };
+            setDraft(next);
+            previewTheme(next);
+          }
         }}
       >
         {MODES.map((mode) => (
@@ -95,8 +101,10 @@ export function ThemeDialog({
                     }
                     onKeyDown={selectOnEnter}
                   >
-                    <span className="theme-tile__dot" aria-hidden="true" />
-                    <CheckIcon className="theme-tile__check" aria-hidden="true" />
+                    <span className="theme-tile__swatch" aria-hidden="true">
+                      <span className="theme-tile__dot" />
+                      <CheckIcon className="theme-tile__check" />
+                    </span>
                   </RadioGroupPrimitive.Item>
                 );
               })}

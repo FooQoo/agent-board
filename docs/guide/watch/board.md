@@ -227,7 +227,9 @@ The choice is saved on this PC, so every browser on this PC shows the same langu
 
 The width of the detail panel is not part of these settings. Each browser keeps its own width. On a tablet or in a window narrower than 1100 px, the panel is shown only while a task, an epic, or an archived task is open, so the empty board keeps all four lanes in view.
 
-The **Color theme** row shows a swatch of the current theme and its name. Its **Change** button closes Settings and opens the **Color theme** dialog (or sheet on a phone), which holds the 24 themes: one row of 12 light colors and one row of 12 dark colors. Choosing a swatch only moves the check; the board keeps its colors until you choose **Save**, which applies and saves the theme and closes the dialog. **Cancel** or the close button leaves the theme unchanged, and a failed save is shown in the dialog. Closing **Color theme** returns directly to the board without reopening Settings, and on the PC keyboard focus returns to the board. On a phone each swatch has a touch target of at least 44 px, while the swatch itself keeps its size.
+The **Color theme** row shows the current theme's swatch and name. **Change** opens the picker with 12 light and 12 dark colors. Choose a swatch to preview the theme on the whole page. **Save** keeps the theme and closes the picker. **Cancel** or closing the picker restores the saved theme. If saving fails, the picker shows an error.
+
+Closing the picker returns to the board. On a PC, keyboard focus returns to the board too. On a phone, the swatch grid and the two equal-width buttons fill the sheet's content width. Each swatch has a touch target of at least 44 px.
 
 Below the theme, rows open other features. Each has an icon, a title, one line of description, and a button:
 

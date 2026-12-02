@@ -33,7 +33,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The 24 choices in one dialog: the chosen one has the focus, a choice only moves the check, and Save hands it over. */
+/** The 24 choices in one dialog. A choice previews the theme and Save hands it over. */
 export const Dialog: Story = {
   play: async ({ args }) => {
     const view = within(document.body);
@@ -45,6 +45,8 @@ export const Dialog: Story = {
     await expect(dialog).toHaveTextContent('Light Blue');
     await userEvent.click(within(dialog).getByRole('radio', { name: 'Dark Purple' }));
     await expect(dialog).toHaveTextContent('Dark Purple');
+    await expect(document.documentElement).toHaveAttribute('data-mode', 'dark');
+    await expect(document.documentElement).toHaveAttribute('data-accent', 'purple');
     await expect(args.onSave).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     await expect(args.onSave).toHaveBeenCalledWith({ mode: 'dark', accent: 'purple' });
@@ -85,6 +87,10 @@ export const DarkJapanese: Story = {
     const view = within(document.body);
     const dialog = await view.findByRole('dialog', { name: 'カラーテーマ' });
     await expect(dialog).toHaveTextContent('ダーク・ピンク');
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'キャンセル' })).toBeVisible();
+      expect(within(dialog).getByRole('button', { name: /^保存$/ })).toBeVisible();
+    });
   },
 };
 
