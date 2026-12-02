@@ -103,7 +103,7 @@ describe('useSettledMessages', () => {
     await waitFor(() => expect(ids()).toBe('Q-13,Q-12,Q-11'));
   });
 
-  it('keeps the pages read with Show more when the messages change', async () => {
+  it('keeps the pages read at the end of the list when the messages change', async () => {
     const list = vi
       .fn()
       .mockResolvedValueOnce(page(12, 2, true))

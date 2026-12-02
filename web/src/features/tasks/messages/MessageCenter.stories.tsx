@@ -585,8 +585,9 @@ export const PhoneBand: Story = {
 };
 
 /**
- * The finished questions under the open ones: the latest ten, "さらに表示" reads ten more, and the
- * trash button at the right of a finished row sets it aside. A question that waits for an answer has no trash.
+ * The finished questions under the open ones: the latest ten first, ten more each time the end of
+ * the list is scrolled into sight, down to the line that ends the list; the trash button at the
+ * right of a finished row sets it aside. A question that waits for an answer has no trash.
  */
 export const FinishedMessagesDesktop: Story = {
   args: { initial: { tab: 'fromAi' }, settled: { setAside: fn(async () => undefined) } },
@@ -594,12 +595,16 @@ export const FinishedMessagesDesktop: Story = {
     const list = await page().findByRole('dialog', { name: 'メッセージ' });
     await within(list).findByText('済みの質問 1');
     await expect(within(list).getByText('済みの質問 10')).toBeInTheDocument();
-    await expect(within(list).queryByText('済みの質問 11')).toBeNull();
-    // The two open questions have no trash; every finished row has one.
-    await expect(within(list).getAllByRole('button', { name: /を一覧から外す$/ })).toHaveLength(10);
-    await userEvent.click(within(list).getByRole('button', { name: 'さらに表示' }));
-    await within(list).findByText('済みの質問 20');
-    await expect(within(list).queryByText('済みの質問 21')).toBeNull();
+    // An open question has no trash; a finished row has one.
+    await expect(within(list).queryByRole('button', { name: 'Q-12 を一覧から外す' })).toBeNull();
+    await expect(within(list).getByRole('button', { name: 'Q-100 を一覧から外す' })).toBeVisible();
+    await scrollToEnd(list, '済みの質問 20');
+    await scrollToEnd(list, '済みの質問 25');
+    await scrollToEnd(list, 'メッセージはここまでです。');
+    // Each message is listed once, however many pages were read.
+    await expect(within(list).getAllByText(/^済みの質問 \d+$/)).toHaveLength(25);
+    // The requests tab, not shown, read no page of its own past the first.
+    await expect(within(list).getAllByText(/^済みの依頼 \d+$/)).toHaveLength(10);
     await userEvent.click(within(list).getByRole('button', { name: 'Q-100 を一覧から外す' }));
     await waitFor(() => expect(within(list).queryByText('済みの質問 1')).toBeNull());
     await expect(args.settled?.setAside).toHaveBeenCalledWith(SAMPLE_PROJECT, 'Q-100');
@@ -613,10 +618,26 @@ export const FinishedRequestsEnDark: Story = {
   play: async () => {
     const list = await page().findByRole('dialog', { name: 'Messages' });
     await within(list).findByText('Closed request 10');
-    await expect(within(list).queryByText('Closed request 11')).toBeNull();
-    await expect(within(list).getByRole('button', { name: 'Show more' })).toBeEnabled();
+    await scrollToEnd(list, 'Closed request 25');
+    await scrollToEnd(list, 'All messages are shown.');
   },
 };
+
+/**
+ * Scrolls the end of the shown tab into sight until `text` is listed: each time the end comes into
+ * sight the next page is read, and the last page shows the line that ends the list.
+ */
+async function scrollToEnd(list: HTMLElement, text: string) {
+  await waitFor(
+    () => {
+      list
+        .querySelector('.message-list__page:not([aria-hidden="true"]) .message-list__footer')
+        ?.scrollIntoView({ block: 'end' });
+      expect(within(list).getByText(text)).toBeInTheDocument();
+    },
+    { timeout: 5000 },
+  );
+}
 
 /** On a phone the finished rows carry the swipe tile of the summaries; the open rows carry none. */
 export const FinishedMessagesPhone: Story = {

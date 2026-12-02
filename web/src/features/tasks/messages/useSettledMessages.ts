@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProjectId } from '@/shared/api/contracts';
 import type { ChangedEvent, Message } from '@/shared/data/api/contracts';
 import { queryKeys } from '@/shared/data/core/query-keys';
@@ -16,6 +16,8 @@ export interface SettledMessages {
   messages: readonly Message[];
   /** The IDs set aside, including the ones set aside just now. */
   setAside: ReadonlySet<string>;
+  /** The first page has been read, so `more` says whether the list goes on. */
+  ready: boolean;
   /** Another page follows the ones read. */
   more: boolean;
   /** The next page is being read. */
@@ -32,9 +34,10 @@ export interface SettledMessages {
 
 /**
  * The finished questions and requests of a project, ten at a time. The first page is read when the
- * list opens and again whenever the project's messages change; "Show more" reads the next page
+ * list opens and again whenever the project's messages change; the next page is read
  * from the offset of the messages shown, and a change of the project starts again from the first
- * page. A message set aside is hidden before the server answers.
+ * page. A message set aside is hidden before the server answers. The list asks for the next page by
+ * itself when its end comes into sight; a second ask while one is being read is ignored.
  */
 export function useSettledMessages(
   api: SettledApi | undefined,
@@ -47,6 +50,8 @@ export function useSettledMessages(
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [failed, setFailed] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  // The state settles only at the next render; this stops a second ask made before it.
+  const reading = useRef(false);
   const query = useReadQuery({
     queryKey: [...queryKeys.messageSettled(projectId), kind],
     queryFn: () => (api as SettledApi).list(projectId, kind, SETTLED_PAGE, 0),
@@ -54,8 +59,8 @@ export function useSettledMessages(
     changedBy: (event) => event.projectId === projectId && changesMessages(event),
   });
   const first = query.data;
-  // A fresh first page keeps the pages read after it, so a change event never takes "Show more" away
-  // (the messages are joined by ID); while none were read, "more" follows the first page.
+  // A fresh first page keeps the pages read after it, so a change event never takes the rest of the
+  // list away (the messages are joined by ID); while none were read, "more" follows the first page.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a new read of the first page matters.
   useEffect(() => {
     if (extra.length === 0) setMore(null);
@@ -97,7 +102,8 @@ export function useSettledMessages(
 
   const hasMore = more ?? first?.more ?? false;
   const loadMore = useCallback(() => {
-    if (!api || !first || loadingMore) return;
+    if (!api || !first || reading.current) return;
+    reading.current = true;
     setLoadingMore(true);
     // The server leaves the messages set aside out, so the offset is the number still shown.
     const offset = messages.length;
@@ -109,12 +115,16 @@ export function useSettledMessages(
       })
       .then(() => setLoadFailed(false))
       .catch(() => setLoadFailed(true))
-      .finally(() => setLoadingMore(false));
-  }, [api, first, messages.length, loadingMore, projectId, kind]);
+      .finally(() => {
+        reading.current = false;
+        setLoadingMore(false);
+      });
+  }, [api, first, messages.length, projectId, kind]);
 
   return {
     messages,
     setAside,
+    ready: first !== undefined,
     more: hasMore,
     loadingMore,
     failed,

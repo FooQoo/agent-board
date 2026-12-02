@@ -1,7 +1,7 @@
 import type { ProjectId } from '@/shared/api/contracts';
 import type { Message } from '@/shared/data/api/contracts';
 
-/** How many finished messages a page reads, and how many more "Show more" adds. */
+/** How many finished messages a page reads, the first one and each one read at the end of the list. */
 export const SETTLED_PAGE = 10;
 
 /** One page of `GET .../messages/settled`. */

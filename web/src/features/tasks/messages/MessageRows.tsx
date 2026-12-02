@@ -83,6 +83,7 @@ function SwipeRows({
                 onOpen={onOpen}
                 variant={variant}
                 settled={settled?.[id]}
+                active={id === tab}
               />
             )}
           </div>
@@ -118,7 +119,7 @@ export function MessageList({
   swipe?: boolean;
   /** The periodic summaries; with them the list has a third tab. */
   summaries?: SummariesController;
-  /** The finished messages of each tab, with "Show more" and the set-aside; without them only the open ones are listed. */
+  /** The finished messages of each tab, read on as the list scrolls, and the set-aside; without them only the open ones are listed. */
   settled?: Record<MessageKindTab, SettledMessages>;
   /** A modal on the PC (trash button beside each summary) or a phone sheet (swipe to trash). */
   kind?: 'dialog' | 'sheet';

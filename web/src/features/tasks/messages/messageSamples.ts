@@ -271,8 +271,8 @@ export function sampleSummaries(language: string): PeriodicSummary[] {
 }
 
 /**
- * Finished questions and requests, newest first: twenty-five of each kind, enough for two "Show
- * more" pages. The titles carry the number, so a page is easy to read in a Story.
+ * Finished questions and requests, newest first: twenty-five of each kind, enough for two pages
+ * after the first. The titles carry the number, so a page is easy to read in a Story.
  */
 export function sampleSettled(language: string, kind: Message['type']): Message[] {
   const ja = language.startsWith('ja');

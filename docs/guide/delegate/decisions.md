@@ -28,11 +28,11 @@ Select a count to open the list on its tab: **AI's questions** opens the tab of 
 | **Waiting to be picked up** | A request you sent that no agent has accepted yet. |
 | **Closed** | A question whose answer an agent took in, a request an agent accepted, or a request you withdrew. |
 
-The open messages, the ones that wait for you or for an agent, always show. Under them, each of the two tabs lists only the latest ten closed messages, newest first. **Show more** at the bottom reads ten more at a time. Nothing is deleted when a message drops out of the list: its record and the references of your cards stay as they are.
+The open messages, the ones that wait for you or for an agent, always show. Under them, each of the two tabs lists the closed messages, newest first: the latest ten at first, and ten more each time you scroll near the end of the list, as in the archive. While the next ones load, a spinner shows under the last row. If they cannot be loaded, the rows already shown stay and **Retry** reads them again. Once every message is shown, a line at the bottom says the list ends there. Each tab reads on by itself, so switching tabs keeps where each one is. Nothing is deleted when a message drops out of the list: its record and the references of your cards stay as they are.
 
 ### Remove a message from the list {#set-aside}
 
-A closed message, and an answer no agent has taken in yet, can be removed from the list, as a summary can be deleted. On the PC, point at the row and choose the trash button that takes the place of its state badge (a touch screen wider than a phone keeps the button beside the row). On the phone, swipe the row to the left and choose the tile that appears. A removed message no longer counts in the latest ten and does not return under **Show more**; the record itself is kept, and an answer you gave still reaches the agent. A question that waits for your answer and a request no agent has accepted have no trash button and no swipe: answer the question, or withdraw the request, first.
+A closed message, and an answer no agent has taken in yet, can be removed from the list, as a summary can be deleted. On the PC, point at the row and choose the trash button that takes the place of its state badge (a touch screen wider than a phone keeps the button beside the row). On the phone, swipe the row to the left and choose the tile that appears. A removed message no longer counts in the latest ten and does not come back as you scroll on; the record itself is kept, and an answer you gave still reaches the agent. A question that waits for your answer and a request no agent has accepted have no trash button and no swipe: answer the question, or withdraw the request, first.
 
 ### Notices {#notices}
 

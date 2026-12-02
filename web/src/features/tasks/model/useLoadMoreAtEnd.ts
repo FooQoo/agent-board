@@ -1,6 +1,6 @@
 import { observeElementRect } from '@tanstack/react-virtual';
 import type { Rect, Virtualizer } from '@tanstack/react-virtual';
-import { useEffect } from 'react';
+import { type RefObject, useEffect } from 'react';
 import type { ArchivePages } from './useArchivePages';
 
 /** What a scroller that reports no height (jsdom, a hidden box) is taken to be, so rows still draw. */
@@ -31,4 +31,53 @@ export function useLoadMoreAtEnd(
     if (lastRenderedIndex < rowCount - 1) return;
     if (hasMore && !loadingMore && !loadMoreFailed) loadMore();
   }, [lastRenderedIndex, rowCount, hasMore, loadingMore, loadMoreFailed, loadMore]);
+}
+
+/** How far below the visible area the end of a plain list may be when its next page is asked for. */
+const SIGHT_MARGIN = '0px 0px 200px 0px';
+
+/**
+ * For a list that is not virtualized: asks for the next page when the element at its end comes
+ * near the visible area, inside whichever box scrolls it. The observer is made again after each
+ * page, so a page too short to fill the box is followed by the next one. Nothing is asked while
+ * `active` is false (a tab that is not shown), and a failed request waits for a retry.
+ */
+export function useLoadMoreOnSight(
+  endRef: RefObject<Element | null>,
+  active: boolean,
+  rowCount: number,
+  pages: Pick<ArchivePages, 'hasMore' | 'loadingMore' | 'loadMoreFailed' | 'loadMore'>,
+): void {
+  const { hasMore, loadingMore, loadMoreFailed, loadMore } = pages;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new row count observes the end again, as the end may have moved out of or into sight.
+  useEffect(() => {
+    const end = endRef.current;
+    if (!active || !end || !hasMore || loadingMore || loadMoreFailed) return;
+    if (typeof IntersectionObserver === 'undefined') return;
+    let live = true;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!live || !entries.some((entry) => entry.isIntersecting)) return;
+        live = false;
+        observer.disconnect();
+        loadMore();
+      },
+      // The margin reaches below only the box the observer watches, so it watches the scroller.
+      { root: scrollerOf(end), rootMargin: SIGHT_MARGIN },
+    );
+    observer.observe(end);
+    return () => {
+      live = false;
+      observer.disconnect();
+    };
+  }, [endRef, active, rowCount, hasMore, loadingMore, loadMoreFailed, loadMore]);
+}
+
+/** The nearest box above `element` that scrolls vertically, or `null` for the page itself. */
+function scrollerOf(element: Element): Element | null {
+  for (let box = element.parentElement; box; box = box.parentElement) {
+    const { overflowY } = getComputedStyle(box);
+    if (overflowY === 'auto' || overflowY === 'scroll') return box;
+  }
+  return null;
 }

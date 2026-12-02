@@ -321,9 +321,8 @@
   border-radius: 10px;
 }
 
-.message-list__more {
-  align-self: center;
-  min-width: var(--header-action-w);
+.message-list__footer {
+  align-self: stretch;
 }
 
 .message-list__empty {

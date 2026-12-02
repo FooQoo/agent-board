@@ -1,10 +1,12 @@
 import { CircleHelpIcon, SendIcon, Trash2Icon } from 'lucide-react';
-import { useState } from 'react';
+import { type RefObject, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Message } from '@/shared/data/api/contracts';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import { ArchiveListFooter, type ListFooterLabels } from '../archive/ArchiveListFooter';
 import { formatShort } from '../model/format';
+import { useLoadMoreOnSight } from '../model/useLoadMoreAtEnd';
 import type { MessageKindTab } from './model/messages';
 import { canSetAside } from './model/settled';
 import { PlanBadge } from './PlanBadge';
@@ -158,23 +160,28 @@ const fromTab = (message: Message): MessageKindTab =>
   message.from === 'ai' ? 'fromAi' : 'fromYou';
 
 /**
- * The rows of one tab: the open messages first, as before, then the latest finished ones with
- * "Show more" under them, which reads ten more at a time.
+ * The rows of one tab: the open messages first, as before, then the latest finished ones. Ten more
+ * are read when the end of the list comes into sight, and the footer under the rows says that they
+ * are being read, that the read failed (with a retry), or that the list ends there.
  */
 export function Rows({
   rows,
   onOpen,
   variant,
   settled,
+  active = true,
 }: {
   rows: readonly Message[];
   onOpen: (message: Message) => void;
   variant: 'dialog' | 'sheet';
   /** The finished messages of this tab; without it the list shows what it is given and nothing more. */
   settled?: SettledMessages;
+  /** The tab is the one shown; a tab out of sight reads no more pages. */
+  active?: boolean;
 }) {
   const { t } = useTranslation();
   const [revealed, setRevealed] = useState<string | null>(null);
+  const endRef = useSettledAtEnd(settled, active, rows.length);
   if (rows.length === 0 && !settled?.more)
     return <p className="message-list__empty">{t('messages.list.empty')}</p>;
   return (
@@ -182,11 +189,6 @@ export function Rows({
       {settled?.failed && (
         <p className="summary-error" role="alert">
           {t('messages.list.setAsideFailed')}
-        </p>
-      )}
-      {settled?.loadFailed && (
-        <p className="summary-error" role="alert">
-          {t('messages.list.loadFailed')}
         </p>
       )}
       <ul
@@ -212,17 +214,44 @@ export function Rows({
           />
         ))}
       </ul>
-      {settled?.more && (
-        <Button
-          type="button"
-          variant="outline"
-          className="message-list__more"
-          disabled={settled.loadingMore}
-          onClick={settled.loadMore}
-        >
-          {t('messages.list.showMore')}
-        </Button>
+      {settled?.ready && (
+        <div ref={endRef}>
+          <ArchiveListFooter
+            hasMore={settled.more}
+            loadingMore={settled.loadingMore}
+            loadMoreFailed={settled.loadFailed}
+            onRetry={settled.loadMore}
+            className="message-list__footer"
+            labels={FOOTER_LABELS}
+            endTestId="message-list-end"
+          />
+        </div>
       )}
     </>
   );
 }
+
+const FOOTER_LABELS: ListFooterLabels = {
+  loadMoreError: 'messages.list.loadFailed',
+  loadingMore: 'messages.list.loadingMore',
+  end: 'messages.list.end',
+  retry: 'messages.list.retry',
+};
+
+/** Pages a tab's finished messages in as the end of the list comes into sight. */
+function useSettledAtEnd(
+  settled: SettledMessages | undefined,
+  active: boolean,
+  rowCount: number,
+): RefObject<HTMLDivElement | null> {
+  const endRef = useRef<HTMLDivElement>(null);
+  useLoadMoreOnSight(endRef, active && settled !== undefined, rowCount, {
+    hasMore: settled?.more ?? false,
+    loadingMore: settled?.loadingMore ?? false,
+    loadMoreFailed: settled?.loadFailed ?? false,
+    loadMore: settled?.loadMore ?? noop,
+  });
+  return endRef;
+}
+
+const noop = () => {};
