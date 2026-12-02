@@ -46,7 +46,8 @@ for (const width of [1024, 1280, 1920]) {
   });
 
   test(`${width}px: four lanes, the panel at the right between the header and the footer`, async ({ page }) => {
-    for (const selectId of [undefined, 8]) {
+    // Below 1100px the panel is only there while a task is open.
+    for (const selectId of width < 1100 ? [8] : [undefined, 8]) {
       await open(page, width, selectId);
       const panel = await box(page.getByRole('complementary', { name: 'Task details' }));
       expect(panel.x + panel.width).toBe(width);

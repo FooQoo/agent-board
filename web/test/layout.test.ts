@@ -107,10 +107,10 @@ describe('touch screens', () => {
     );
   });
 
-  it('lets the card header and the answer button wrap in a narrow lane', () => {
+  it('lets the card header wrap, and the answer button end in an ellipsis, in a narrow lane', () => {
     expect(rule(app, '.card__top')).toMatch(/flex-wrap:\s*wrap/);
     expect(
-      rule(read('src/features/tasks/answer/decision-answer.css'), '.decision-answer-button'),
-    ).toMatch(/white-space:\s*normal/);
+      rule(read('src/features/tasks/answer/decision-answer.css'), '.decision-answer-button__label'),
+    ).toMatch(/text-overflow:\s*ellipsis/);
   });
 });
