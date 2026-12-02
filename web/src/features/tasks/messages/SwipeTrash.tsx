@@ -17,10 +17,10 @@ import '@/shared/styles/swipe-card.css';
  * `consumesClick` to ask. A rightward move is always left to the tab swipe.
  *
  * Without `hold` the gesture is always armed, so a leftward move that starts on the row belongs
- * to the row: the summaries and the finished questions. With `hold` the row works as a board
- * card does: a hold chooses it (a focus ring shows), and only then does a leftward swipe open the
- * trash; before that a sideways move is the tab swipe's. The requests use it, on the PC and on the
- * phone.
+ * to the row: the summaries on a phone. With `hold` the row works as a board card does: a hold
+ * chooses it (a focus ring shows), and only then does a leftward swipe open the trash; before that
+ * a sideways move is the tab swipe's. Removable questions and requests use it, on the PC and on
+ * the phone.
  */
 export function SwipeTrash({
   revealed,
