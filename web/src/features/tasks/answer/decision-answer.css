@@ -303,13 +303,8 @@
 
 .decision-answer-button {
   width: 100%;
-  /* The label wraps in a narrow lane instead of being clipped. */
-  height: auto;
-  min-height: 34px;
-  padding-block: 6px;
-  line-height: 1.3;
+  /* One line at the Button height: in a narrow lane the label ends in an ellipsis (the full text is the title). */
   text-align: center;
-  white-space: normal;
   gap: 6px;
   border-radius: 8px;
   font-weight: 600;
@@ -319,6 +314,13 @@
   background: var(--r-surface);
   border-color: var(--r-accent);
   color: var(--r-accent);
+}
+
+.decision-answer-button__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .decision-answer-button svg {
