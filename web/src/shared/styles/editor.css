@@ -704,3 +704,16 @@
   font-size: 13px;
   line-height: 21px;
 }
+
+/*
+ * The two answers split the row into equal halves, in the dialog and in the phone sheet, so the
+ * question's side padding and the gap between the buttons stay the same whatever the labels say.
+ */
+.editor-confirm .dialog-actions {
+  width: 100%;
+  margin-left: 0;
+}
+
+.editor-confirm .dialog-actions > button {
+  min-width: 0;
+}

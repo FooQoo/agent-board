@@ -137,6 +137,31 @@
               "id": "editor-editorbody--saving-error-and-retry",
               "states": ["covered visual states"],
               "interaction": false
+            },
+            {
+              "id": "editor-discardconfirm--dialog",
+              "states": ["equal answer buttons", "keep editing", "discard"],
+              "interaction": true
+            },
+            {
+              "id": "editor-discardconfirm--dialog-japanese-dark",
+              "states": ["japanese labels", "dark"],
+              "interaction": true
+            },
+            {
+              "id": "editor-discardconfirm--dialog-custom-labels",
+              "states": ["caller labels"],
+              "interaction": true
+            },
+            {
+              "id": "editor-discardconfirm--phone-sheet",
+              "states": ["phone sheet"],
+              "interaction": true
+            },
+            {
+              "id": "editor-discardconfirm--phone-sheet-japanese-dark",
+              "states": ["phone sheet japanese dark"],
+              "interaction": true
             }
           ]
         }
