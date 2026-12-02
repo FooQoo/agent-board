@@ -3,6 +3,7 @@ import { type RefObject, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Message } from '@/shared/data/api/contracts';
 import { Button } from '@/shared/ui/button';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import { ArchiveListFooter, type ListFooterLabels } from '../archive/ArchiveListFooter';
 import { useLoadMoreOnSight } from '../model/useLoadMoreAtEnd';
 import type { MessageKindTab } from './model/messages';
@@ -24,6 +25,7 @@ function MessageItem({
   message,
   variant,
   revealed,
+  busy = false,
   onReveal,
   onOpen,
   onDismiss,
@@ -31,6 +33,7 @@ function MessageItem({
   message: Message;
   variant: 'dialog' | 'sheet';
   revealed: boolean;
+  busy?: boolean;
   onReveal: (open: boolean) => void;
   onOpen: () => void;
   onDismiss?: () => void;
@@ -53,12 +56,13 @@ function MessageItem({
           variant="ghost"
           size="s"
           iconOnly
+          busy={busy}
           className="message-item__trash"
           aria-label={label}
           title={label}
           onClick={onDismiss}
         >
-          <Trash2Icon aria-hidden="true" />
+          {busy ? <SpinnerIcon size="inherit" /> : <Trash2Icon aria-hidden="true" />}
         </Button>
       </li>
     );
@@ -67,6 +71,7 @@ function MessageItem({
     <li className="message-item">
       <SwipeTrash
         revealed={revealed}
+        busy={busy}
         onReveal={onReveal}
         onDismiss={onDismiss}
         label={label}
@@ -76,7 +81,7 @@ function MessageItem({
           <MessageRow
             message={message}
             onOpen={() => {
-              if (consumesClick()) return;
+              if (busy || consumesClick()) return;
               // An open row first closes the tile a swipe showed; a tap then opens the message.
               if (revealed) onReveal(false);
               else onOpen();
@@ -126,6 +131,7 @@ export function Rows({
   const [confirming, setConfirming] = useState<string | null>(null);
   // Each request's removal is its own: one on its way, or refused, never shows on another row.
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
+  const pendingRef = useRef(new Set<string>());
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
   const mark = (set: ReadonlySet<string>, id: string, on: boolean) => {
     const next = new Set(set);
@@ -142,7 +148,8 @@ export function Rows({
     },
   );
   const confirmRemove = async (id: string) => {
-    if (!settled || pending.has(id)) return;
+    if (!settled || pendingRef.current.has(id)) return;
+    pendingRef.current.add(id);
     setPending((current) => mark(current, id, true));
     setFailed((current) => mark(current, id, false));
     try {
@@ -151,6 +158,7 @@ export function Rows({
     } catch {
       setFailed((current) => mark(current, id, true));
     } finally {
+      pendingRef.current.delete(id);
       setPending((current) => mark(current, id, false));
     }
   };
@@ -208,15 +216,11 @@ export function Rows({
               message={message}
               variant={variant}
               revealed={revealed === message.id}
+              busy={settled?.pending?.has(message.id) ?? false}
               onReveal={(open) => setRevealed(open ? message.id : null)}
               onOpen={() => onOpen(message)}
               onDismiss={
-                settled && canSetAside(message)
-                  ? () => {
-                      setRevealed(null);
-                      settled.dismiss(message.id);
-                    }
-                  : undefined
+                settled && canSetAside(message) ? () => settled.dismiss(message.id) : undefined
               }
             />
           ),

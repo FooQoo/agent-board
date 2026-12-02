@@ -1,7 +1,9 @@
+import { Trash2Icon } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectId } from '@/shared/api/contracts';
 import { Button } from '@/shared/ui/button';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import { DecisionQuestion } from '../answer/DecisionQuestion';
 import { RequestProgress } from './MessageDetailParts';
 import { PlanOutcome } from './PlanOutcome';
@@ -107,8 +109,9 @@ export function RequestMessage({
       )}
       {withdrawable && (
         <div className="message-bar">
-          <Button type="button" variant="outline" disabled={busy} onClick={onWithdraw}>
-            {busy ? t('messages.detail.withdrawing') : t('messages.detail.withdraw')}
+          <Button type="button" variant="outline" busy={busy} onClick={onWithdraw}>
+            {busy ? <SpinnerIcon size="inherit" /> : <Trash2Icon aria-hidden="true" />}
+            {t('messages.detail.withdraw')}
           </Button>
         </div>
       )}

@@ -177,6 +177,7 @@ export function EpicDetailPanel({
           message={t('epic.deleteBody', { id: epic.id })}
           error={deleteError}
           confirmLabel={t('epic.deleteConfirm')}
+          confirmIcon={Trash2Icon}
           cancelLabel={t('epic.deleteCancel')}
           busy={deleting}
           focusOnMount

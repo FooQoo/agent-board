@@ -331,11 +331,14 @@
     opacity: 0;
   }
 
-  .message-item--pc:is(:hover, :focus-within) > .message-item__trash {
+  .message-item--pc:is(:hover, :focus-within, :has(> .message-item__trash[data-busy]))
+    > .message-item__trash {
     opacity: 1;
   }
 
-  .message-item--pc:is(:hover, :focus-within) .message-row > [data-slot="badge"] {
+  .message-item--pc:is(:hover, :focus-within, :has(> .message-item__trash[data-busy]))
+    .message-row
+    > [data-slot="badge"] {
     visibility: hidden;
   }
 }

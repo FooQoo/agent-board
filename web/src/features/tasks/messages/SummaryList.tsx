@@ -8,6 +8,7 @@ import { isPlainPrimaryClick, openInPage, summaryResultHref } from './summaryRes
 import { SwipeTrash } from './SwipeTrash';
 import type { SummariesController } from './useSummaries';
 import { RowButton } from '@/shared/ui/row-button';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import './summary.css';
 
 type Variant = 'dialog' | 'sheet';
@@ -93,6 +94,7 @@ interface ItemProps {
   projectId: string;
   variant: Variant;
   revealed: boolean;
+  busy?: boolean;
   onReveal: (open: boolean) => void;
   onDismiss: () => void;
   onOpenResult?: (scrollTop: number) => void;
@@ -108,6 +110,7 @@ function SummaryItem({
   projectId,
   variant,
   revealed,
+  busy = false,
   onReveal,
   onDismiss,
   onOpenResult,
@@ -132,9 +135,12 @@ function SummaryItem({
               className="summary-item__trash"
               aria-label={title}
               title={title}
+              aria-busy={busy || undefined}
+              data-busy={busy ? '' : undefined}
+              disabled={busy}
               onClick={onDismiss}
             >
-              <Trash2Icon aria-hidden="true" />
+              {busy ? <SpinnerIcon size="inherit" /> : <Trash2Icon aria-hidden="true" />}
             </RowButton>
           </div>
           <ResultList
@@ -151,6 +157,7 @@ function SummaryItem({
     <li {...itemProps}>
       <SwipeTrash
         revealed={revealed}
+        busy={busy}
         onReveal={onReveal}
         onDismiss={onDismiss}
         label={title}
@@ -162,7 +169,7 @@ function SummaryItem({
               type="button"
               className="summary-item__head"
               onClick={() => {
-                if (consumesClick()) return;
+                if (busy || consumesClick()) return;
                 onReveal(!revealed);
               }}
             >
@@ -218,11 +225,9 @@ export function SummaryList({
               variant={variant}
               onOpenResult={onOpenResult}
               revealed={revealed === summary.id}
+              busy={controller.pending?.has(summary.id) ?? false}
               onReveal={(open) => setRevealed(open ? summary.id : null)}
-              onDismiss={() => {
-                setRevealed(null);
-                dismiss(summary.id);
-              }}
+              onDismiss={() => dismiss(summary.id)}
             />
           ))}
         </ul>
