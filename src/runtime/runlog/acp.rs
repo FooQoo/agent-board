@@ -63,10 +63,12 @@ pub fn normalize_acp(line: &str) -> Vec<LogEvent> {
     }
 }
 
-/// A line the board itself wrote into the log (see `scheduler::acp::notice`): a warning, or
-/// the reason the client ended the session.
+/// A line the board itself wrote into the log (see `scheduler::acp::notice`): how the session
+/// started (`info`, such as which permission rules decide), a warning, or the reason the
+/// client ended the session.
 fn notice(value: &Value) -> Vec<LogEvent> {
     let state = match value.get("level").and_then(Value::as_str) {
+        Some("info") => LogStatus::Started,
         Some("error") => LogStatus::Error,
         _ => LogStatus::Warning,
     };

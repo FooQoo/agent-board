@@ -66,6 +66,9 @@ impl Kind {
 /// unlisted tool such as `WebFetch` stays `Other` and is denied.
 const TOOL_KINDS: &[(&str, Kind)] = &[
     ("Bash", Kind::Execute),
+    // Claude Code's tool to wait on a script's output: its `command` is judged as a shell
+    // command; one with no command (a WebSocket) is denied (see `decide`).
+    ("Monitor", Kind::Execute),
     ("shell", Kind::Execute),
     ("local_shell", Kind::Execute),
     ("exec_command", Kind::Execute),
@@ -76,6 +79,9 @@ const TOOL_KINDS: &[(&str, Kind)] = &[
     ("NotebookEdit", Kind::Edit),
     ("apply_patch", Kind::Edit),
     ("Read", Kind::Read),
+    // Claude Code's tools that read the output of a background command it started.
+    ("BashOutput", Kind::Read),
+    ("TaskOutput", Kind::Read),
     ("Glob", Kind::Search),
     ("Grep", Kind::Search),
     ("LS", Kind::Search),
@@ -215,11 +221,14 @@ pub(super) fn decide(
     title: Option<&str>,
     tool_name: Option<&str>,
 ) -> Verdict {
+    // A tool other than a shell runs a command only when its input names one: its title is
+    // not a command (Claude Code's `Monitor` titles a WebSocket watch by the tool's name).
+    let shell = tool_name.is_none_or(|name| !name.eq_ignore_ascii_case("Monitor"));
     let command = (kind == Kind::Execute)
         .then(|| {
             raw_input
                 .and_then(command_of)
-                .or_else(|| title.map(str::to_owned))
+                .or_else(|| title.filter(|_| shell).map(str::to_owned))
         })
         .flatten();
     let escalated = raw_input
