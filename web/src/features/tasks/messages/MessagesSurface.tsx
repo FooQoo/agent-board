@@ -274,15 +274,9 @@ export function MessagesSurface({
     <Surface
       kind={kind}
       exclusive={exclusive}
-      dismissible={!busy}
-      requestClose={(after) => {
-        if (busy) return;
-        onClose();
-        after();
-      }}
       title={t('messages.title')}
       closeLabel={t('messages.list.close')}
-      onClose={() => !busy && onClose()}
+      onClose={onClose}
       bodyRef={bodyRef}
       className={
         answering ? 'message-surface message-surface--answering decision-dialog' : 'message-surface'
