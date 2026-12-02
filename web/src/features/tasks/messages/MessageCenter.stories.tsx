@@ -595,9 +595,9 @@ export const FinishedMessagesDesktop: Story = {
     const list = await page().findByRole('dialog', { name: 'メッセージ' });
     await within(list).findByText('済みの質問 1');
     await expect(within(list).getByText('済みの質問 10')).toBeInTheDocument();
-    // An open question has no trash; a finished row has one.
+    // An open question has no trash; a finished row has one (it shows when the row is pointed at).
     await expect(within(list).queryByRole('button', { name: 'Q-12 を一覧から外す' })).toBeNull();
-    await expect(within(list).getByRole('button', { name: 'Q-100 を一覧から外す' })).toBeVisible();
+    await expect(within(list).getByRole('button', { name: 'Q-100 を一覧から外す' })).toBeInTheDocument();
     await scrollToEnd(list, '済みの質問 20');
     await scrollToEnd(list, '済みの質問 25');
     await scrollToEnd(list, 'メッセージはここまでです。');
