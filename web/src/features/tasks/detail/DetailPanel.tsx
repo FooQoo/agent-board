@@ -1,6 +1,7 @@
 import { ArchiveRestoreIcon } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/button';
 import { useWrite } from '../../../shared/data/react/use-write';
 import { setAcceptance } from '../api/edit';
 import { noOperations, type OperationControls } from '../../../shared/lib/operations/operations';
@@ -249,8 +250,10 @@ function DetailBody({
           <div className="detail__toolbar" role="toolbar" aria-label={t('detail.toolbar')}>
             <PreviewAction onPreview={() => onPreview?.(task)} />
             {onRestore && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="s"
                 className="detail__tool detail__tool--text detail__restore"
                 title={t('archive.restore')}
                 disabled={operationSaving}
@@ -258,7 +261,7 @@ function DetailBody({
               >
                 <ArchiveRestoreIcon aria-hidden="true" />
                 {t('archive.restore')}
-              </button>
+              </Button>
             )}
             <DeleteButton
               ref={deleteButton}

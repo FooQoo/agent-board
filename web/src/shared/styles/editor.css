@@ -28,7 +28,7 @@
   border-radius: 12px;
   background: var(--r-surface);
   color: var(--r-text);
-  box-shadow: 0 12px 32px rgb(15 23 42 / 20%);
+  box-shadow: var(--shadow-popover);
 }
 
 .editor-dialog::after {
@@ -93,30 +93,7 @@
 }
 
 .editor__close {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
   margin-top: 3px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--r-muted);
-  cursor: pointer;
-}
-
-.editor__close:hover:not(:disabled) {
-  color: var(--r-text2);
-}
-
-.editor__close:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-
-.editor__close svg {
-  width: 20px;
-  height: 20px;
 }
 
 .editor__body {
@@ -381,8 +358,8 @@
   height: 15px;
 }
 .editor-attachments__remove:hover:not(:disabled) {
-  background: var(--r-danger-soft, #fee2e2);
-  color: var(--r-danger, #b91c1c);
+  background: color-mix(in srgb, var(--r-danger) 14%, transparent);
+  color: var(--r-danger);
 }
 .editor-attachments button:disabled {
   cursor: default;
@@ -431,7 +408,6 @@
 
 .editor__outline-item:focus-visible,
 .editor__retry:focus-visible,
-.editor__close:focus-visible,
 .editor__segment:focus-visible {
   outline: 2px solid var(--r-accent);
   outline-offset: 2px;
@@ -670,6 +646,31 @@
   line-height: 17px;
 }
 
+/* On a phone the status takes its own line above the buttons, and the buttons share the row, so a long
+   label in any language never pushes a button out of the dialog. */
+@media (max-width: 480px) {
+  .editor__footer {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 10px 16px 14px;
+    row-gap: 8px;
+  }
+
+  .editor__status {
+    flex: 1 0 100%;
+    height: auto;
+  }
+
+  .editor__footer .dialog-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .editor__footer .dialog-actions > button {
+    min-width: 0;
+  }
+}
+
 /* Discard question. */
 .editor-confirm {
   display: flex;
@@ -684,7 +685,7 @@
   border-radius: 12px;
   background: var(--r-surface);
   color: var(--r-text);
-  box-shadow: 0 12px 32px rgb(15 23 42 / 20%);
+  box-shadow: var(--shadow-popover);
   translate: -50% 0;
 }
 

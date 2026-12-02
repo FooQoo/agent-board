@@ -1,7 +1,7 @@
-import { CircleAlertIcon, XIcon } from 'lucide-react';
+import { CircleAlertIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/shared/ui/button';
+import { Button, CloseButton } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
 import { isTouchScreen } from '../../lib/viewport/isTouchScreen';
@@ -143,18 +143,12 @@ export function EditorShell({
             <span className="editor__title">{title}</span>
             <span className="editor__badge">{badge}</span>
           </DialogTitle>
-          <Button
-            type="button"
-            variant="ghost"
-            size="s"
-            iconOnly
+          <CloseButton
             className="editor__close"
             aria-label={t('dialog.close')}
             disabled={saving}
             onClick={requestClose}
-          >
-            <XIcon aria-hidden="true" />
-          </Button>
+          />
         </div>
         {children}
         {error !== null && (

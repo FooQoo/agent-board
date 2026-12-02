@@ -19,7 +19,7 @@
   border-radius: 14px;
   background: var(--r-surface);
   color: var(--r-text);
-  box-shadow: 0 12px 32px rgb(15 23 42 / 20%);
+  box-shadow: var(--shadow-popover);
 }
 
 .modal__header {
@@ -37,36 +37,6 @@
   line-height: 26px;
 }
 
-.modal__close {
-  display: inline-flex;
-  flex: none;
-  width: var(--btn-s-icon);
-  height: var(--btn-s-h);
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--r-muted);
-  cursor: pointer;
-}
-
-.modal__close:hover:not(:disabled) {
-  color: var(--r-text2);
-}
-
-.modal__close:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-
-.modal__close svg {
-  width: 18px;
-  height: 18px;
-}
-
-.modal__close:focus-visible,
 .segmented__option:focus-visible,
 .theme-tile:focus-visible {
   outline: 2px solid var(--r-accent);
@@ -378,12 +348,12 @@
 .settings-dialog {
   width: 640px;
   gap: 24px;
-  box-shadow: 0 12px 32px rgb(15 23 42 / 13%);
+  box-shadow: var(--shadow-popover);
 }
 
 :root[data-mode="dark"] .settings-dialog {
   gap: 22px;
-  box-shadow: 0 12px 32px rgb(15 23 42 / 20%);
+  box-shadow: var(--shadow-popover);
 }
 
 .settings__section {

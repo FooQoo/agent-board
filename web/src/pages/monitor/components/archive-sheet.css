@@ -57,7 +57,7 @@
 
 .archive-sheet__error {
   margin: 0 0 10px;
-  color: var(--r-danger, #d92d20);
+  color: var(--r-danger);
   font-size: 13px;
 }
 

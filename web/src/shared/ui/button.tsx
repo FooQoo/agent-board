@@ -2,6 +2,7 @@ import type * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/shared/lib/classnames/utils';
 import { Slot } from 'radix-ui';
+import { XIcon } from 'lucide-react';
 
 /** The fixed button sizes, smallest to largest. */
 export const BUTTON_SIZES = ['s', 'm', 'l', 'xl', '2xl'] as const;
@@ -70,4 +71,27 @@ function Button({
   );
 }
 
-export { Button, buttonVariants };
+/**
+ * The X that closes a dialog, a panel or a notice. Every close button is this one, so the size,
+ * the hover and the focus ring are the same everywhere; it follows the S button size (a finger
+ * size on a touch screen). The caller gives the accessible name.
+ */
+function CloseButton({
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof Button>, 'variant' | 'size' | 'iconOnly' | 'children'>) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="s"
+      iconOnly
+      className={cn('text-muted-foreground hover:text-foreground', className)}
+      {...props}
+    >
+      <XIcon aria-hidden="true" />
+    </Button>
+  );
+}
+
+export { Button, CloseButton, buttonVariants };

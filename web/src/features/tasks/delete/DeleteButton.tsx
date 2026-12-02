@@ -1,6 +1,7 @@
 import { Trash2Icon } from 'lucide-react';
 import { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/button';
 
 /** The trash button at the right end of the detail toolbar. */
 export const DeleteButton = forwardRef<
@@ -9,9 +10,12 @@ export const DeleteButton = forwardRef<
 >(function DeleteButton({ onClick, action = 'delete', disabled = false, showLabel = false }, ref) {
   const { t } = useTranslation();
   return (
-    <button
+    <Button
       ref={ref}
       type="button"
+      variant="ghost"
+      size="s"
+      iconOnly={!showLabel}
       className="detail__tool detail__tool--delete"
       aria-label={t(action === 'archive' ? 'archive.buttonLabel' : 'delete.buttonLabel')}
       title={t(action === 'archive' ? 'archive.buttonLabel' : 'delete.buttonLabel')}
@@ -20,6 +24,6 @@ export const DeleteButton = forwardRef<
     >
       <Trash2Icon aria-hidden="true" />
       {showLabel && <span>{t(action === 'archive' ? 'archive.submit' : 'delete.submit')}</span>}
-    </button>
+    </Button>
   );
 });

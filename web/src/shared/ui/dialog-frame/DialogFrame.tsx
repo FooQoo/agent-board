@@ -1,7 +1,6 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { XIcon } from 'lucide-react';
-import { Button } from '@/shared/ui/button';
+import { Button, CloseButton } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
 import { isTouchScreen } from '../../lib/viewport/isTouchScreen';
@@ -136,15 +135,12 @@ export function DialogFrame({
       >
         <div className="modal__header">
           <DialogTitle className="modal__title">{title}</DialogTitle>
-          <button
-            type="button"
+          <CloseButton
             className="modal__close"
             aria-label={t('dialog.close')}
             disabled={saving}
             onClick={() => requestDiscard('close')}
-          >
-            <XIcon aria-hidden="true" />
-          </button>
+          />
         </div>
         <form className="modal__form" ref={formRef} onSubmit={submit} noValidate>
           {scrollBody ? <div className="modal__body">{children}</div> : children}

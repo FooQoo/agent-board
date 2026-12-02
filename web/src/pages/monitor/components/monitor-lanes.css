@@ -146,31 +146,11 @@
 }
 
 /* After the last card of the Done lane: the same ask as swiping left past the lane's end. */
+/* The select and archive buttons at the foot of a lane are Button (outline, L: a finger size); only the dashed outline is the lane's own. */
 .monitor-lane__bulk {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
   margin-top: 4px;
-  padding: 10px 12px;
-  border: 1px dashed var(--r-border);
-  border-radius: 7px;
-  background: transparent;
+  border-style: dashed;
   color: var(--r-text2);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.monitor-lane__bulk svg {
-  width: 16px;
-  height: 16px;
-}
-
-.monitor-lane__bulk:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 2px;
 }
 
 /* The Done lane slides left with the finger to uncover the Archive all tile on its right; the Backlog lane

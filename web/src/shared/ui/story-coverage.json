@@ -104,6 +104,16 @@
       ]
     },
     {
+      "name": "CloseButton",
+      "stories": [
+        {
+          "id": "shared-ui-button--close-icon",
+          "states": ["close button"],
+          "interaction": true
+        }
+      ]
+    },
+    {
       "name": "buttonVariants",
       "stories": [],
       "exclusion": "A class helper; every variant and size is shown through Button."

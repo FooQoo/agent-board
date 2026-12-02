@@ -150,30 +150,7 @@
   margin-left: auto;
 }
 
-.detail__tool {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: var(--btn-s-h);
-  min-width: var(--btn-s-icon);
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--r-text2);
-  cursor: pointer;
-}
-
-.detail__tool:hover:not(:disabled) {
-  background: var(--r-lane);
-}
-
-.detail__tool:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
+/* The toolbar buttons are Button (S size, ghost or outline); only what is particular to the panel stays here. */
 .detail__tool svg {
   flex: none;
   width: 13px;
@@ -181,19 +158,14 @@
 }
 
 .detail__tool--text {
-  padding: 0 var(--btn-s-px);
-  border: 1px solid var(--r-border);
-  font-size: var(--btn-s-fs);
-  font-weight: 500;
-  white-space: nowrap;
+  gap: 5px;
 }
 
 .detail__tool--delete {
   color: var(--r-danger);
 }
 
-.detail__tab:focus-visible,
-.detail__tool:focus-visible {
+.detail__tab:focus-visible {
   outline: 2px solid var(--r-accent);
   outline-offset: 1px;
 }
@@ -391,7 +363,7 @@
   height: 18px;
   padding: 2px;
   border-radius: 3px;
-  background: rgb(15 23 42 / 65%);
+  background: var(--scrim-image);
   color: white;
 }
 .detail-attachments__name {

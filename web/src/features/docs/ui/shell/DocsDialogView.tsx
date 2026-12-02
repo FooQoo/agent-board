@@ -219,15 +219,18 @@ export function DocsDialogView({
             <div className="docs-dialog__list-head">
               <h3 className="docs-dialog__list-heading">{t('docs.files')}</h3>
               {onOpenFolder && (
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="s"
+                  iconOnly
                   className="docs-dialog__open-folder"
                   aria-label={t('docs.openFolder')}
                   title={t('docs.openFolder')}
                   onClick={onOpenFolder}
                 >
                   <FolderOpenIcon aria-hidden="true" />
-                </button>
+                </Button>
               )}
             </div>
           )}

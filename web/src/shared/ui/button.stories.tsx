@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { useTranslation } from 'react-i18next';
 import { PlusIcon } from 'lucide-react';
-import { BUTTON_SIZES, Button } from './button';
+import { BUTTON_SIZES, Button, CloseButton } from './button';
 
 const meta = {
   title: 'Shared/UI/Button',
@@ -148,5 +148,15 @@ export const ProductSubmitLabel: Story = {
     await expect(
       within(canvasElement).getByRole('button', { name: 'Send request' }),
     ).toBeInTheDocument();
+  },
+};
+
+/** The close button every dialog, panel and notice shares: the S size and a muted X. */
+export const CloseIcon: Story = {
+  render: () => <CloseButton aria-label="Close" />,
+  play: async ({ canvasElement }) => {
+    const close = within(canvasElement).getByRole('button', { name: 'Close' });
+    await expect(close).toHaveAttribute('data-size', 's');
+    await expect(close).toHaveAttribute('data-icon-only');
   },
 };

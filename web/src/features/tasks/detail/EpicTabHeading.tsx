@@ -1,6 +1,7 @@
 import { Maximize2Icon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/button';
 import type { EpicRef } from '../../../shared/api/contracts';
 import './detail.css';
 import './epic-heading.css';
@@ -18,8 +19,10 @@ export function EpicTabHeading({ epic, renderLabel, onOpen }: EpicTabHeadingProp
   return (
     <div className="detail__epic-heading">
       {renderLabel(epic)}
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="s"
         className="detail__tool detail__tool--text detail__epic-open"
         aria-label={t('detail.openEpicFullscreen')}
         title={t('detail.openEpicFullscreen')}
@@ -27,7 +30,7 @@ export function EpicTabHeading({ epic, renderLabel, onOpen }: EpicTabHeadingProp
       >
         <Maximize2Icon aria-hidden="true" />
         {t('detail.openFullscreen')}
-      </button>
+      </Button>
       <h3 className="detail__epic-name">{epic.name}</h3>
     </div>
   );

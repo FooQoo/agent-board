@@ -144,17 +144,23 @@ export function EpicDetailPanel({
         onClose={onClose}
         toolbar={
           <div className="detail__toolbar" role="toolbar" aria-label={t('epics.actions')}>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="s"
+              iconOnly
               className="detail__tool"
               aria-label={t('epics.edit')}
               title={t('epics.edit')}
               onClick={onEdit}
             >
               <PencilIcon aria-hidden="true" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
+              size="s"
+              iconOnly
               className="detail__tool detail__tool--delete"
               aria-label={t('epics.delete')}
               title={t('epics.delete')}
@@ -164,7 +170,7 @@ export function EpicDetailPanel({
               }}
             >
               <Trash2Icon aria-hidden="true" />
-            </button>
+            </Button>
           </div>
         }
       />

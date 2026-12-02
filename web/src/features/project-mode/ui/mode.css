@@ -85,7 +85,7 @@
 
 .settings__mode-error {
   margin: 0;
-  color: var(--r-danger, #c0392b);
+  color: var(--r-danger);
   font-size: 12px;
   line-height: 17px;
 }
@@ -181,6 +181,6 @@
 }
 
 .brainstorm-action__error {
-  color: var(--r-danger, #c0392b);
+  color: var(--r-danger);
   font-size: 12px;
 }

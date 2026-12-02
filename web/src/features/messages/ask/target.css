@@ -105,7 +105,7 @@
 }
 
 .ask-target__row[aria-pressed="true"] {
-  background: var(--r-accent-soft, transparent);
+  background: var(--r-accent-soft);
 }
 
 .ask-target-sheet .ask-target__row {
@@ -240,6 +240,6 @@
 
 .ask-target__choice[data-checked="true"] {
   border-color: var(--r-accent);
-  background: var(--r-accent-soft, transparent);
+  background: var(--r-accent-soft);
   font-weight: 600;
 }

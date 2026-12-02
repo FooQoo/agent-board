@@ -156,3 +156,10 @@
 :root {
   --modal-scrim: rgb(15 23 42 / 85%);
 }
+
+/* Shadows and the scrim over a picture are defined once; a rule uses these, not its own colour. */
+:root {
+  --shadow-popover: 0 12px 32px rgb(15 23 42 / 20%);
+  --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 14%);
+  --scrim-image: rgb(15 23 42 / 65%);
+}

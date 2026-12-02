@@ -1,5 +1,6 @@
 import { Maximize2Icon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/button';
 
 export interface PreviewActionProps {
   onPreview: () => void;
@@ -10,8 +11,10 @@ export interface PreviewActionProps {
 export function PreviewAction({ onPreview, disabled = false }: PreviewActionProps) {
   const { t } = useTranslation();
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="s"
       className="detail__tool detail__tool--text"
       aria-label={t('detail.openTaskFullscreen')}
       title={t('detail.openTaskFullscreen')}
@@ -20,6 +23,6 @@ export function PreviewAction({ onPreview, disabled = false }: PreviewActionProp
     >
       <Maximize2Icon aria-hidden="true" />
       {t('detail.openFullscreen')}
-    </button>
+    </Button>
   );
 }

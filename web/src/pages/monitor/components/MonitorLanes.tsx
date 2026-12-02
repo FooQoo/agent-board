@@ -4,6 +4,7 @@ import { BacklogSheet } from '../../../features/backlog/BacklogSheet';
 import { useLaneSelection } from '../../../features/backlog/useSelection';
 import { movingIds } from '../../../features/backlog/epicSelection';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/button';
 import type { MonitorTask as MonitorTaskModel, MonitorViewProps } from '../contracts';
 import { useLaneCarousel } from '../hooks/useLaneCarousel';
 import { useLaneOverscroll } from '../hooks/useLaneOverscroll';
@@ -252,30 +253,34 @@ export function MonitorLanes({
                     ))
                   )}
                   {name === 'backlog' && canSelect && !selection.selecting && (
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="l"
                       className="monitor-lane__bulk"
                       data-lane-ignore=""
                       onClick={selection.enter}
                     >
                       <ListChecksIcon aria-hidden="true" />
                       {t('backlog.selectCards')}
-                    </button>
+                    </Button>
                   )}
                   {/* Room under the last card for the selection sheet that stands over the lane's foot. */}
                   {picker?.selecting && (
                     <div className="monitor-lane__sheet-room" aria-hidden="true" />
                   )}
                   {name === 'done' && canBulk && !doneSelection.selecting && (
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="l"
                       className="monitor-lane__bulk"
                       data-lane-ignore=""
                       onClick={doneSelection.enter}
                     >
                       <ArchiveXIcon aria-hidden="true" />
                       {t('monitor.lanes.bulkArchive')}
-                    </button>
+                    </Button>
                   )}
                 </div>
                 {isLast && canBulk && <BulkArchiveTile offset={bulkOffset} />}
