@@ -9,6 +9,8 @@
   flex-direction: column;
   gap: 22px;
   width: var(--modal-small-width);
+  /* Above the shadcn dialog's own 32rem cap, so the widths of the scale are the dialog's own. */
+  max-width: calc(100vw - 32px);
   max-height: calc(var(--stable-vh, 100svh) - 32px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -346,7 +348,6 @@
 /* Settings dialog. */
 .settings-dialog {
   width: var(--modal-medium-width);
-  height: var(--modal-medium-height);
   gap: 24px;
   box-shadow: var(--shadow-popover);
 }
