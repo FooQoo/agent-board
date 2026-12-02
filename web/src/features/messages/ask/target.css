@@ -25,49 +25,39 @@
   gap: 6px;
 }
 
-/* The agent that plans a request with no card: a small menu on one row, and the reason when none can. */
-.ask-agent {
+/* The agent of a request with no card: a small chip at the right of the preview line. It is a Button of
+   size S; only its inside is laid out here. A long name is cut, and the tool keeps its size. */
+.ask-target__line {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ask-target__line > .ask-target__preview {
+  flex: 1 1 auto;
   min-width: 0;
 }
 
-.ask-agent__row {
-  display: flex;
+.ask-agent__chip {
   min-width: 0;
-  align-items: center;
-  gap: 6px;
+  max-width: 55%;
+  flex: 0 1 auto;
   color: var(--r-text2);
-  font-size: 13px;
 }
 
-.ask-agent__icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-}
-
-.ask-agent__label {
-  flex: none;
-}
-
-.ask-agent__select {
+.ask-agent__name {
   min-width: 0;
-  max-width: 100%;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--r-border);
-  border-radius: 8px;
-  background: var(--r-input);
-  color: var(--r-text);
-  font-size: 13px;
+  overflow: hidden;
   text-overflow: ellipsis;
+  color: var(--r-text);
 }
 
-/* A phone zooms into a field whose text is smaller than 16px when it takes the focus. */
-.ask-ai--sheet .ask-agent__select {
-  font-size: 16px;
+.ask-agent__tool {
+  flex: none;
+  color: var(--r-muted);
+  font-size: 12px;
 }
 
 .ask-agent__missing {

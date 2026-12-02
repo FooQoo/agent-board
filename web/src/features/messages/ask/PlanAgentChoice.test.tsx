@@ -26,7 +26,11 @@ const AGENTS = [
 ];
 const TASKS: PickerTask[] = [{ id: 648, title: 'Keep the phone draft', taskStatus: 'todo' }];
 
-const menu = () => screen.findByRole('combobox', { name: 'Agent' });
+const chip = () => screen.findByRole('button', { name: /^Agent: / });
+const choose = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
+  await user.click(await chip());
+  await user.click(await screen.findByRole('radio', { name }));
+};
 const send = () => screen.getByRole('button', { name: 'Send request' }) as HTMLButtonElement;
 
 describe('the agent of a request with no card', () => {
@@ -34,10 +38,15 @@ describe('the agent of a request with no card', () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn(async () => {});
     render(<AskAiDialog onClose={vi.fn()} onSubmit={onSubmit} loadAgents={async () => AGENTS} />);
-    const select = (await menu()) as HTMLSelectElement;
-    const options = Array.from(select.options).map((option) => option.textContent);
-    expect(options).toEqual(['Aoi (default)', 'Ren']);
-    expect(select.value).toBe('A-1');
+    expect((await chip()).textContent).toContain('Aoi');
+    await user.click(await chip());
+    const options = screen.getAllByRole('radio').map((option) => option.textContent);
+    expect(options).toEqual([
+      expect.stringContaining('Aoi (default)'),
+      expect.stringContaining('Ren'),
+    ]);
+    expect(screen.getByRole('radio', { name: /Aoi/ }).getAttribute('aria-checked')).toBe('true');
+    await user.keyboard('{Escape}');
     await user.type(screen.getByRole('textbox', { name: 'What would you like done?' }), 'Plan it');
     await user.click(send());
     expect(onSubmit).toHaveBeenCalledWith(expect.not.objectContaining({ agentId: 'A-1' }));
@@ -47,7 +56,8 @@ describe('the agent of a request with no card', () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn(async () => {});
     render(<AskAiDialog onClose={vi.fn()} onSubmit={onSubmit} loadAgents={async () => AGENTS} />);
-    await user.selectOptions(await menu(), 'A-2');
+    await choose(user, /Ren/);
+    expect((await chip()).textContent).toContain('Ren');
     await user.type(screen.getByRole('textbox', { name: 'What would you like done?' }), 'Plan it');
     await user.click(send());
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ agentId: 'A-2' }));
@@ -62,7 +72,7 @@ describe('the agent of a request with no card', () => {
     expect(await screen.findByText(/No agent has the planning role/)).toBeTruthy();
     expect(send().disabled).toBe(true);
     // Choosing an agent explicitly lets it plan.
-    await user.selectOptions(await menu(), 'A-2');
+    await choose(user, /Ren/);
     expect(send().disabled).toBe(false);
   });
 
@@ -76,7 +86,7 @@ describe('the agent of a request with no card', () => {
       />,
     );
     expect(await screen.findByText(/No agent can plan yet/)).toBeTruthy();
-    expect(screen.queryByRole('combobox', { name: 'Agent' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Agent: / })).toBeNull();
     await user.type(screen.getByRole('textbox', { name: 'What would you like done?' }), 'Plan it');
     expect(send().disabled).toBe(false);
   });
@@ -91,9 +101,9 @@ describe('the agent of a request with no card', () => {
         loadAgents={async () => AGENTS}
       />,
     );
-    await menu();
+    await chip();
     await user.click(screen.getByRole('button', { name: 'Card' }));
     await user.click(await screen.findByRole('button', { name: /#648/ }));
-    await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Agent' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Agent: / })).toBeNull());
   });
 });

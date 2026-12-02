@@ -839,22 +839,31 @@ const AGENTS: Agent[] = [
   storyAgent('A-3', 'Mio', { tool: null }),
 ];
 const WITH_AGENTS = { ...WITH_CARDS, loadAgents: async () => AGENTS };
-const agentMenu = () => page().findByRole('combobox', { name: /^(Agent|エージェント)$/ });
+const agentChip = () => page().findByRole('button', { name: /^(Agent|エージェント): / });
+/** Opens the drawer of the agents and chooses one of its rows. */
+const chooseAgent = async (name: RegExp) => {
+  await userEvent.click(await agentChip());
+  await userEvent.click(await page().findByRole('radio', { name }));
+};
 
 /**
- * A request with no card names the agent that plans it: the menu lists the agents with a tool and
- * starts on the planning default. Choosing another sends it; leaving the default sends none.
+ * A request with no card names the agent that plans it: a small chip at the right of the preview line
+ * shows the planning default; pressing it opens a drawer of the agents with a tool. Choosing another
+ * sends it; leaving the default sends none.
  */
 export const PlanAgentChosen: Story = {
   args: WITH_AGENTS,
   play: async ({ args }) => {
-    const menu = (await agentMenu()) as HTMLSelectElement;
-    await expect(menu).toHaveValue('A-1');
-    await expect(Array.from(menu.options).map((option) => option.text)).toEqual([
-      'Aoi (default)',
-      'Ren',
-    ]);
-    await userEvent.selectOptions(menu, 'A-2');
+    await expect(await agentChip()).toHaveTextContent('Aoi');
+    await userEvent.click(await agentChip());
+    const drawer = await page().findByRole('dialog', { name: 'Agent' });
+    await expect(within(drawer).getAllByRole('radio')).toHaveLength(2);
+    await expect(within(drawer).getByRole('radio', { name: /Aoi/ })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await userEvent.click(within(drawer).getByRole('radio', { name: /Ren/ }));
+    await expect(await agentChip()).toHaveTextContent('Ren');
     await userEvent.click(await sendButton());
     await waitFor(() =>
       expect(args.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ agentId: 'A-2' })),
@@ -862,13 +871,13 @@ export const PlanAgentChosen: Story = {
   },
 };
 
-/** The menu in Japanese and the dark theme. */
+/** The chip and its drawer in Japanese and the dark theme. */
 export const PlanAgentJapaneseDark: Story = {
   args: WITH_AGENTS,
   globals: { locale: 'ja', mode: 'dark' },
   play: async () => {
-    const menu = (await agentMenu()) as HTMLSelectElement;
-    await expect(menu.options[0]?.text).toBe('Aoi（既定）');
+    await userEvent.click(await agentChip());
+    await expect(await page().findByRole('radio', { name: /Aoi（既定）/ })).toBeInTheDocument();
   },
 };
 
@@ -881,28 +890,28 @@ export const PlanAgentMissing: Story = {
   play: async () => {
     await shown(/No agent has the planning role/);
     await expect(await sendButton()).toBeDisabled();
-    await userEvent.selectOptions(await agentMenu(), 'A-2');
+    await chooseAgent(/Ren/);
     await expect(await sendButton()).toBeEnabled();
   },
 };
 
-/** A request to a card goes to the card's agent, so the menu goes away when a card is picked. */
+/** A request to a card goes to the card's agent, so the chip goes away when a card is picked. */
 export const PlanAgentHiddenForCard: Story = {
   args: WITH_AGENTS,
   play: async () => {
-    await agentMenu();
+    await agentChip();
     await choose(648);
-    await waitFor(() => expect(page().queryByRole('combobox', { name: 'Agent' })).toBeNull());
+    await waitFor(() => expect(page().queryByRole('button', { name: /^Agent: / })).toBeNull());
   },
 };
 
-/** The menu on a phone, and in the folded line while the keyboard is up. */
+/** The chip and its sheet on a phone, and the folded line while the keyboard is up. */
 export const SheetPlanAgent: Story = {
   ...PHONE,
   args: { kind: 'sheet', ...WITH_AGENTS },
   play: async () => {
-    await userEvent.selectOptions(await agentMenu(), 'A-2');
-    await expect(await agentMenu()).toBeVisible();
+    await chooseAgent(/Ren/);
+    await expect(await agentChip()).toBeVisible();
     const down = keyboardUp();
     try {
       await waitFor(() => expect(visible(foldedLine())).toBe(true));

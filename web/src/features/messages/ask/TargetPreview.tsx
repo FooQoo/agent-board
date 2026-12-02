@@ -36,6 +36,7 @@ export function TargetPreview({
   second = false,
   disabled,
   onClear,
+  side,
   children,
 }: {
   task: PickerTask | null;
@@ -45,6 +46,8 @@ export function TargetPreview({
   second?: boolean;
   disabled?: boolean;
   onClear: () => void;
+  /** A small part at the right of the preview line of a request with no card: its agent. */
+  side?: ReactNode;
   /** The choices on offer, drawn between the question and the preview line. */
   children?: ReactNode;
 }) {
@@ -55,7 +58,10 @@ export function TargetPreview({
     return (
       <div className="ask-target__plain">
         {children}
-        <p className="ask-target__preview">{text}</p>
+        <div className="ask-target__line">
+          <p className="ask-target__preview">{text}</p>
+          {side}
+        </div>
       </div>
     );
   return (

@@ -10,7 +10,7 @@ import { useAttachmentState } from '../../../shared/ui/editor/useAttachmentState
 import { AskAiToolbar } from './AskAiToolbar';
 import { choiceKeyOf, FoldedSummary } from './FoldedSummary';
 import { ImplementChoice } from './ImplementChoice';
-import { PlanAgentChoice } from './PlanAgentChoice';
+import { PlanAgentChoice, PlanAgentMissing } from './PlanAgentChoice';
 import { usePlanAgent } from './usePlanAgent';
 import type { Agent } from '../../../shared/api/agents';
 import { PickTarget } from './PickTarget';
@@ -229,6 +229,16 @@ export function AskAiDialog({
                 second={card.target ? card.second : implement}
                 disabled={saving}
                 onClear={card.clear}
+                side={
+                  card.target ? undefined : (
+                    <PlanAgentChoice
+                      state={planner.state}
+                      chosen={planner.chosen}
+                      disabled={saving}
+                      onChange={planner.setChosen}
+                    />
+                  )
+                }
               >
                 {!card.target && (
                   <>
@@ -237,12 +247,7 @@ export function AskAiDialog({
                       disabled={saving}
                       onChange={setImplement}
                     />
-                    <PlanAgentChoice
-                      state={planner.state}
-                      chosen={planner.chosen}
-                      disabled={saving}
-                      onChange={planner.setChosen}
-                    />
+                    <PlanAgentMissing state={planner.state} chosen={planner.chosen} />
                   </>
                 )}
                 <TargetChoices
