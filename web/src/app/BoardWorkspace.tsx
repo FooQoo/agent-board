@@ -13,6 +13,7 @@ import { EpicList } from '../pages/epics/ui/EpicList';
 import { EpicDetailPanel, EpicDetailPlaceholder } from '../pages/epics/ui/EpicDetailPanel';
 import { DetailPanel } from '../features/tasks/detail/DetailPanel';
 import { RunLogHost } from '../features/tasks/detail/RunLogHost';
+import { useCompactViewport } from '../shared/lib/viewport/useNarrowViewport';
 import { ResizeHandle } from '../shared/ui/resize-handle/ResizeHandle';
 import { StatusBar } from '../shared/ui/status-bar/StatusBar';
 import { StalePageNotice } from '../shared/ui/stale-page-notice/StalePageNotice';
@@ -90,6 +91,15 @@ export function BoardWorkspace({
     restoreFailure,
   } = model;
   const operation = session.operation;
+  // On a tablet or a narrow window an empty detail panel would take 280 to 360px and push the Doing
+  // and Done lanes out of view; it is shown when a card, an epic or an archived task is open.
+  const compact = useCompactViewport();
+  const nothingOpen = epicsVisible
+    ? selectedEpic === null
+    : archiveVisible
+      ? archivedSelected === null
+      : selected === null;
+  const detailHidden = compact && model.view === 'board' && nothingOpen;
   const planned = useBoardVersions(model);
   const projectSwitcher = (
     <ProjectSwitcher
@@ -125,7 +135,7 @@ export function BoardWorkspace({
       />
       <div
         className="app__body"
-        data-detail={detailShown ? 'shown' : 'hidden'}
+        data-detail={detailShown && !detailHidden ? 'shown' : 'hidden'}
         ref={bodyRef}
         style={{ '--detail-width': `${width}px` } as CSSProperties}
       >
@@ -169,7 +179,7 @@ export function BoardWorkspace({
             sendBusy={actions.sendBusy}
           />
         )}
-        {epicsVisible && activeId ? (
+        {epicsVisible && activeId && !detailHidden ? (
           <>
             <ResizeHandle startDrag={startDrag} moveDrag={moveDrag} endDrag={endDrag} />
             {selectedEpic === null ? (
@@ -195,7 +205,7 @@ export function BoardWorkspace({
             )}
           </>
         ) : null}
-        {!epicsVisible && detailShown ? (
+        {!epicsVisible && detailShown && !detailHidden ? (
           <>
             <ResizeHandle startDrag={startDrag} moveDrag={moveDrag} endDrag={endDrag} />
             <DetailPanel

@@ -332,12 +332,21 @@ ol {
   }
 }
 
-/* A touch screen (a tablet in landscape) has no room for four 200px lanes beside the detail panel: keep the lanes
-   readable at 240px and scroll the rest sideways; the padding at the end keeps the last lane clear. */
-@media (pointer: coarse) {
+/* A wide touch screen has no room for four 200px lanes beside the detail panel: keep the lanes
+   readable at 240px and scroll the rest sideways; the padding at the end keeps the last lane clear.
+   Below 1100px the panel is only there while a card is open (see BoardWorkspace), so the empty board
+   keeps all four lanes in view. */
+@media (pointer: coarse) and (min-width: 1100px) {
   .board__lanes {
     grid-template-columns: repeat(4, minmax(240px, 1fr));
     overflow-x: auto;
+  }
+}
+
+/* A portrait tablet (820px) shows all four lanes of the empty board: 4 x 176px, three gaps and the padding. */
+@media (max-width: 899px) {
+  .board__lanes {
+    grid-template-columns: repeat(4, minmax(176px, 1fr));
   }
 }
 
