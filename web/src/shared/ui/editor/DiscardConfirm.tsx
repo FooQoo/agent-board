@@ -4,6 +4,7 @@ import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
 import { restoreBoardFocus } from '../../lib/modals/modalSwitch';
 import { Surface } from '../surface/Surface';
+import '../../styles/editor.css';
 
 export interface DiscardConfirmProps {
   open: boolean;
