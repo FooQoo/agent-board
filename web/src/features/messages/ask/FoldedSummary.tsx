@@ -1,4 +1,4 @@
-import { BotIcon, ImageIcon } from 'lucide-react';
+import { ImageIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { CardState, PickerTask } from './pickerTasks';
 
@@ -31,7 +31,6 @@ export function FoldedSummary({
   question,
   choiceKey,
   imageCount,
-  agentName = null,
 }: {
   task: PickerTask | null;
   state: CardState | null;
@@ -39,8 +38,6 @@ export function FoldedSummary({
   question: string | null;
   choiceKey: string | null;
   imageCount: number;
-  /** The agent that plans a request with no card, when the menu holds one. */
-  agentName?: string | null;
 }) {
   const { t } = useTranslation();
   return (
@@ -65,12 +62,6 @@ export function FoldedSummary({
             }
           >
             {t(choiceKey)}
-          </span>
-        )}
-        {agentName && (
-          <span className="ask-ai__folded-agent">
-            <BotIcon aria-hidden="true" />
-            {agentName}
           </span>
         )}
         {imageCount > 0 && (

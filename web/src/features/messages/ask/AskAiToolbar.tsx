@@ -7,7 +7,9 @@ import { keepFocusOnPress } from '@/shared/ui/keepFocus';
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 
 /** The footer of the Ask AI composer: the error line, the card and its preview line, the attached
- * thumbnails (or, on a phone with the keyboard up, one line in their place), and the toolbar. */
+ * thumbnails (or, on a phone with the keyboard up, one line in their place), and the toolbar. The
+ * toolbar holds "Image", "Card" and the agent from the left, and the send button at the right; in a
+ * narrow form the controls it shows share the width left of the send button equally (ask-ai.css). */
 export function AskAiToolbar({
   images,
   error,
@@ -18,6 +20,7 @@ export function AskAiToolbar({
   onRemove,
   onSend,
   pick,
+  agent,
   preview,
   sendLabel,
   folded,
@@ -32,6 +35,8 @@ export function AskAiToolbar({
   onSend: () => void;
   /** The "Card" button, drawn right of the image button. */
   pick?: ReactNode;
+  /** The agent that plans a request with no card, drawn right of the "Card" button. */
+  agent?: ReactNode;
   /** The chosen card and the one line that says what a send will do, drawn above the toolbar. */
   preview?: ReactNode;
   /** The send button's label when it is not "Send request". */
@@ -93,8 +98,15 @@ export function AskAiToolbar({
             </>
           )}
           {pick}
+          {agent}
         </div>
-        <Button type="button" disabled={saving || !canSend} onClick={onSend} {...keepFocusOnPress}>
+        <Button
+          type="button"
+          className="ask-ai__send"
+          disabled={saving || !canSend}
+          onClick={onSend}
+          {...keepFocusOnPress}
+        >
           <SendIcon aria-hidden="true" />
           {sendLabel ?? t('askAi.submit')}
         </Button>

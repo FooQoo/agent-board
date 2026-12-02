@@ -34,11 +34,6 @@ export function usePlanAgent(loadAgents: (() => Promise<Agent[]>) | undefined) {
     state,
     chosen,
     setChosen,
-    /** The chosen agent's name, for the folded line on a phone. */
-    name:
-      state.kind === 'ready'
-        ? (state.options.find((agent) => agent.id === chosen)?.name ?? null)
-        : null,
     /** A request with no card can be sent (see `canSendPlan`). */
     ready: canSendPlan(state, chosen),
     /** The `agentId` a send carries (only one other than the default). */
