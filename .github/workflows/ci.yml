@@ -231,11 +231,12 @@ jobs:
     needs: e2e-build
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    env:
-      AGBOARD_E2E_BINARY: ${{ runner.temp }}/e2e-bin/agboard
-      AGBOARD_E2E_PHONE_BACKEND: ${{ runner.temp }}/e2e-bin/monitor_phone_serve
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set the binaries
+        run: |
+          echo "AGBOARD_E2E_BINARY=$RUNNER_TEMP/e2e-bin/agboard" >> "$GITHUB_ENV"
+          echo "AGBOARD_E2E_PHONE_BACKEND=$RUNNER_TEMP/e2e-bin/monitor_phone_serve" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
           name: e2e-bin
