@@ -33,6 +33,7 @@
 ### 実装のルール
 
 - モーダルには既存のshadcn/uiのDialogとButtonを使います。独自のモーダルの枠を作らず、共通のオーバーレイとテーマのスタイルを再利用します。
+- ダイアログ、パネル、通知を閉じる×は、すべて`CloseButton`を使い、ツールバーやレーンの見出しのアイコンボタンは`Button`（`ghost`か`outline`、サイズ`s`）を使います。大きさ、ホバー、フォーカスをどこでもそろえるためです。影、スクリム、色は、`web/src/shared/styles/tokens.css`と`theme.css`のトークン（`--shadow-popover`、`--shadow-sheet`、`--scrim-image`、`--r-*`）から取り、規則の中の`rgb()`や16進数の直書き、`var(--r-danger, #c00)`のようなフォールバックは書きません。白地に黒のまま読ませるQRコードだけが例外です。
 - ボタンの大きさは、共通の部品だけで決めます。`Button`の`size`、ダイアログや確認の末尾のボタンの`DialogActions`、アイコンと文字の`IconLabel`、パネルの中の確認の`ConfirmPanel`です。`cursor: pointer`を持つスタイルの規則が、`px`の固定の高さや幅を自分で持つと、Biome（`web/biome-plugins/no-fixed-clickable-size.grit`）が、エディターと`pnpm --dir web check`で報告します。固定の大きさを残す必要がある規則（一覧の行、スライダーなど）は、宣言の前に理由をコメント`/* biome-ignore lint/plugin: 理由 */`で書きます。
 - アーカイブのレイアウトは、タスクを選ぶ前と後の両方をブラウザで確認します。一括確認は、スクロールが必要になる十分な行数で、英語と日本語、ライトとダークのテーマ、狭い幅とデスクトップ幅で確認します。
 
