@@ -8,6 +8,7 @@ import { OnboardingComplete } from './OnboardingComplete';
 import { OnboardingGuidePanel } from './OnboardingGuidePanel';
 import { OnboardingStage } from './OnboardingStage';
 import { OnboardingWelcome } from './OnboardingWelcome';
+import { Surface } from '../../../shared/ui/surface/Surface';
 import './onboarding.css';
 
 /*
@@ -22,7 +23,8 @@ type ScreenKind =
   | 'pending'
   | 'resumed'
   | 'complete'
-  | 'compact';
+  | 'compact'
+  | 'overDialog';
 
 const TARGET_SAMPLES: SpotlightRect = { x: 30, y: 126, width: 390, height: 220 };
 const TARGET_RUNNING: SpotlightRect = { x: 442, y: 126, width: 396, height: 118 };
@@ -51,14 +53,17 @@ function StandInStage({
   target,
   cards,
   guide,
+  overDialog = false,
 }: {
   target: SpotlightRect | null;
   cards: ReactNode[];
   guide: ReactNode;
+  overDialog?: boolean;
 }) {
   return (
     <OnboardingStage
       target={target}
+      overDialog={overDialog}
       onExit={fn()}
       renderTarget={
         <div
@@ -151,6 +156,27 @@ function GuideScreen({ kind }: { kind: ScreenKind }) {
           })}
         />
       );
+    case 'overDialog':
+      return (
+        <>
+          <StandInStage
+            target={null}
+            cards={[]}
+            overDialog
+            guide={panel(1, 'samples', { actionLabel: t('onboarding.guide.watch') })}
+          />
+          <Surface
+            kind="dialog"
+            exclusive={false}
+            title="Ask AI"
+            closeLabel="Close"
+            onClose={fn()}
+            footer={<button type="button">Send</button>}
+          >
+            <div style={{ height: 900 }}>Request</div>
+          </Surface>
+        </>
+      );
   }
 }
 
@@ -218,5 +244,41 @@ export const WelcomeButtonsEvenNarrow: Story = {
       .map((button) => button.getBoundingClientRect().width);
     await expect(widths).toHaveLength(2);
     await expect(Math.abs((widths[0] ?? 0) - (widths[1] ?? 0))).toBeLessThan(2);
+  },
+};
+
+/**
+ * On the PC the request box and the answer form are dialogs opened over the stage. The panel stays
+ * in front of them and can be clicked, and the dialog sits above the panel instead of under it.
+ */
+export const PanelOverDialog: Story = {
+  args: { kind: 'overDialog' },
+  play: async () => {
+    const panel = document.querySelector<HTMLElement>('.onboarding-panel');
+    const dialog = document.querySelector<HTMLElement>(
+      '[data-slot="dialog-content"].surface-modal',
+    );
+    await expect(panel).not.toBeNull();
+    await expect(dialog).not.toBeNull();
+    const action = panel?.querySelector<HTMLElement>('.onboarding-panel__foot button');
+    const box = action?.getBoundingClientRect();
+    const hit = box
+      ? document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+      : null;
+    await expect(hit !== null && action?.contains(hit)).toBe(true);
+    // The layout below only holds where the PC board is shown; the test browser may be narrower.
+    if (window.innerWidth < 768) return;
+    // The stage and the dialog open together here, so the stage hides the dialog from the
+    // accessibility tree; the button is found by its place instead of its role.
+    const send = dialog?.querySelector<HTMLElement>('.surface__footer button');
+    await expect(send).not.toBeNull();
+    const sendBox = (send as HTMLElement).getBoundingClientRect();
+    const sendHit = document.elementFromPoint(
+      sendBox.left + sendBox.width / 2,
+      sendBox.top + sendBox.height / 2,
+    );
+    await expect(sendHit !== null && send?.contains(sendHit)).toBe(true);
+    const panelTop = panel?.getBoundingClientRect().top ?? 0;
+    await expect(dialog?.getBoundingClientRect().bottom ?? 0).toBeLessThanOrEqual(panelTop);
   },
 };
