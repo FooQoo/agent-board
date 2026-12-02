@@ -291,7 +291,7 @@
   display: none;
 }
 
-/* On a phone a request's trash button is for the keyboard: it shows only when it has the focus. */
+/* On a phone a row's trash button is for the keyboard: it shows only when it has the focus. */
 .message-item__trash--keys:not(:focus-visible) {
   position: absolute;
   width: 1px;
@@ -336,7 +336,16 @@
     opacity: 1;
   }
 
-  .message-item--pc:is(:hover, :focus-within, :has(> .message-item__trash[data-busy]))
+  /* While the swipe trash tile is open, the hover button stays out of its way. */
+  .message-item--pc:has(.swipe-card__actions[data-revealed]) > .message-item__trash {
+    display: none;
+  }
+
+  .message-item--pc:not(:has(.swipe-card__actions[data-revealed])):is(
+      :hover,
+      :focus-within,
+      :has(> .message-item__trash[data-busy])
+    )
     .message-row
     > [data-slot="badge"] {
     visibility: hidden;

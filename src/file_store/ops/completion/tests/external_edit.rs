@@ -267,3 +267,34 @@ fn watcher_reconciliation_bootstraps_an_ordinary_task_once() {
     );
     assert_eq!(std::fs::read(&markdown_path).unwrap(), markdown);
 }
+
+#[test]
+fn generated_notes_without_a_request_follow_the_saved_language() {
+    let f = Fixture::new();
+    crate::server::preferences::PreferencesStore::new(f.store.shared_dir().parent().unwrap())
+        .update(crate::server::preferences::Patch {
+            locale: Some("ja".into()),
+            theme: None,
+        })
+        .unwrap();
+    let id = start_task(&f, "English card");
+    f.replace_description(id, &COMPLETE.replace("Second", "Revised condition"));
+    let task = f
+        .store
+        .add_history(&f.project, id, Some("More progress"), at(4))
+        .unwrap();
+    assert!(task.external_edit);
+    assert!(
+        task.history
+            .iter()
+            .any(|entry| entry.reason == "タスクファイルが直接更新されました。確認が必要です。")
+    );
+
+    let done = f.task("Finished English card", Assignee::Ai, OPEN, false);
+    f.final_result(done, at(5));
+    f.replace_description(done, COMPLETE);
+    assert!(f.store.auto_complete_all(at(6)).unwrap());
+    let task = f.store.task(&f.project, done).unwrap();
+    let last = &task.history.last().unwrap().reason;
+    assert!(last.contains("最終の成果を記録し"), "{last}");
+}

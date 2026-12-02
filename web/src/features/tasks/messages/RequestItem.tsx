@@ -46,7 +46,7 @@ export function RequestItem({
         label={label}
         bodyClassName="message-item__body"
         hold={{ armed, onArm }}
-        itemKey={requestKey(message.id)}
+        itemKey={messageKey(message.id)}
       >
         {({ consumesClick }) => (
           <MessageRow
@@ -80,5 +80,5 @@ export function RequestItem({
   );
 }
 
-/** The name of a request row's element, so a press outside the chosen row can let it go. */
-export const requestKey = (id: string) => `message-${id}`;
+/** The name of a removable message row's element, so a press outside the chosen row can let it go. */
+export const messageKey = (id: string) => `message-${id}`;
