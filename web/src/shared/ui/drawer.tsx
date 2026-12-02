@@ -20,6 +20,7 @@ export function Drawer({
   identity,
   title,
   label,
+  aside,
   closeLabel,
   dismissLabel,
   initialFocusSelector,
@@ -37,6 +38,8 @@ export function Drawer({
   identity: ReactNode;
   title: string;
   label?: ReactNode;
+  /** Shown at the right end of the first row, beside the identity (a status chip, the assignee). */
+  aside?: ReactNode;
   /** The close button's name; the details wording unless a sheet gives its own. */
   closeLabel?: string;
   /** The handle's name, for the swipe-down dismiss. */
@@ -156,7 +159,14 @@ export function Drawer({
               </RowButton>
               <header className="mobile-drawer__header">
                 <div className="mobile-drawer__heading">
-                  <p className="mobile-drawer__identity">{identity}</p>
+                  {aside ? (
+                    <div className="mobile-drawer__first-row">
+                      <p className="mobile-drawer__identity">{identity}</p>
+                      <div className="mobile-drawer__aside">{aside}</div>
+                    </div>
+                  ) : (
+                    <p className="mobile-drawer__identity">{identity}</p>
+                  )}
                   <DialogPrimitive.Title className="mobile-drawer__title">
                     {title}
                   </DialogPrimitive.Title>

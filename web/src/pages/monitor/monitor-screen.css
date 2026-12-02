@@ -534,6 +534,27 @@
   font-size: 12px;
   line-height: 18px;
 }
+.mobile-drawer__first-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  /* The chip is taller than the identity line: the row keeps the identity line's height. */
+  height: 18px;
+}
+.mobile-drawer__first-row .mobile-drawer__identity {
+  flex: none;
+  white-space: nowrap;
+}
+.mobile-drawer__aside {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
 .mobile-drawer__title {
   min-width: 0;
   margin: 0;
