@@ -57,10 +57,13 @@ export function DiscardConfirm({
       </Surface>
     );
   }
+  // No exit animation (see .editor-confirm-overlay): the editor opens this question again as soon as it is
+  // closed (Keep editing, then Escape).
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="editor-confirm"
+        overlayClassName="editor-confirm-overlay"
         showCloseButton={false}
         aria-describedby="editor-confirm-body"
         onInteractOutside={(event) => {

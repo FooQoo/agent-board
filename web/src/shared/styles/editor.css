@@ -680,6 +680,17 @@
   translate: -50% 0;
 }
 
+/*
+ * The question has no exit animation. The editor asks it again as soon as it is closed (Keep editing, then
+ * Escape). A question still fading out would be reopened with its content kept, while its backdrop, which
+ * fades out sooner, had been removed and is mounted anew after the content: the backdrop would then cover
+ * the buttons.
+ */
+.editor-confirm[data-state="closed"],
+.editor-confirm-overlay[data-state="closed"] {
+  animation: none !important;
+}
+
 .editor-confirm__title {
   margin: 0;
   font-size: 16px;
