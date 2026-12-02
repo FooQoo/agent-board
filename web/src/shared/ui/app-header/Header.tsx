@@ -66,7 +66,6 @@ export interface HeaderProps {
 
 export function Header({
   projects = null,
-  activeProjectId = null,
   switchDisabled = false,
   canAdd = false,
   onAdd = () => {},

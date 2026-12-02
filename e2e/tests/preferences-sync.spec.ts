@@ -53,12 +53,12 @@ async function choose(page: Page, dialogName: string, option: string, phone = fa
   const dialog = page.getByRole('dialog', { name: dialogName });
   if (/^(Light|Dark|ライト|ダーク)/.test(option)) {
     // The themes are in their own dialog, which closes Settings on both PC and phone.
-    // A single Escape closes the theme dialog and returns to the board.
+    // Save applies the choice, closes the theme dialog and returns to the board.
     await dialog.getByRole('button', { name: /^(Change|変更)$/ }).click();
     const theme = page.getByRole('dialog', { name: /^(Color theme|カラーテーマ)$/ });
     await expect(page.getByRole('dialog')).toHaveCount(1);
     await theme.getByRole('radio', { name: option, exact: true }).click();
-    await page.keyboard.press('Escape');
+    await theme.getByRole('button', { name: /^(Save|保存)$/ }).click();
   } else {
     await dialog.getByRole('radio', { name: option, exact: true }).click();
     await page.keyboard.press('Escape');

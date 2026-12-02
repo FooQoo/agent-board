@@ -13,7 +13,7 @@ export const commonJa = {
     theme: 'カラーテーマ',
     light: 'ライト',
     dark: 'ダーク',
-    note: '変更はすぐに適用され、保存されます。',
+    note: '言語はすぐに適用されます。カラーテーマは保存すると適用されます。',
     tutorial: {
       title: 'チュートリアル',
       body: 'サンプルで基本操作を体験できます。',

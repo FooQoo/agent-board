@@ -213,8 +213,8 @@ for (const [label, viewport] of [
     await expect(theme).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(1);
     await theme.getByRole('radio', { name: 'Dark Blue', exact: true }).click();
-    await theme.getByRole('button', { name: 'Close', exact: true }).click();
-    // Closing Color theme returns directly to the board without reopening Settings.
+    await theme.getByRole('button', { name: 'Save', exact: true }).click();
+    // Saving Color theme returns directly to the board without reopening Settings.
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // Reopen the running card's detail drawer and execution log: the live run kept going!

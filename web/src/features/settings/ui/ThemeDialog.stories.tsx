@@ -1,33 +1,19 @@
-import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useTranslation } from 'react-i18next';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { modalDocsParameters } from '../../../../.storybook/support/modal-docs';
 import type { Theme } from '../../../shared/theme';
 import { ThemeDialog } from './ThemeDialog';
-import { isAccent, isMode } from './themeChoice';
 
-/** The caller's side: it holds the chosen theme and names it, as the settings dialog does. */
+/** The caller's side: it names the themes, as the settings dialog does. */
 function Harness(args: Parameters<typeof ThemeDialog>[0]) {
   const { t } = useTranslation();
-  const [theme, setTheme] = useState<Theme>(args.theme);
   const themeName = (value: Theme) =>
     t('settings.themeName', {
       mode: t(`settings.${value.mode}`),
       color: t(`settings.colors.${value.accent}`),
     });
-  return (
-    <ThemeDialog
-      {...args}
-      theme={theme}
-      themeName={themeName}
-      onChoose={(value) => {
-        const [mode, accent] = value.split('-');
-        if (isMode(mode) && isAccent(accent)) setTheme({ mode, accent });
-        args.onChoose(value);
-      }}
-    />
-  );
+  return <ThemeDialog {...args} themeName={themeName} />;
 }
 
 const meta = {
@@ -39,7 +25,7 @@ const meta = {
     theme: { mode: 'light', accent: 'blue' },
     themeName: () => '',
     saveError: false,
-    onChoose: fn(),
+    onSave: fn(async () => true),
     onClose: fn(),
   },
   render: (args) => <Harness {...args} />,
@@ -47,7 +33,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The 24 choices in one dialog: the chosen one has the focus, a choice applies at once, and there is no OK button. */
+/** The 24 choices in one dialog: the chosen one has the focus, a choice only moves the check, and Save hands it over. */
 export const Dialog: Story = {
   play: async ({ args }) => {
     const view = within(document.body);
@@ -58,11 +44,23 @@ export const Dialog: Story = {
     );
     await expect(dialog).toHaveTextContent('Light Blue');
     await userEvent.click(within(dialog).getByRole('radio', { name: 'Dark Purple' }));
-    await expect(args.onChoose).toHaveBeenCalledWith('dark-purple');
     await expect(dialog).toHaveTextContent('Dark Purple');
-    await expect(within(dialog).queryByRole('button', { name: /^(OK|Cancel)$/ })).toBeNull();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await expect(args.onSave).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await expect(args.onSave).toHaveBeenCalledWith({ mode: 'dark', accent: 'purple' });
+    await waitFor(() => expect(args.onClose).toHaveBeenCalled());
+  },
+};
+
+/** Cancel closes the dialog and saves nothing. */
+export const Cancel: Story = {
+  play: async ({ args }) => {
+    const view = within(document.body);
+    const dialog = await view.findByRole('dialog', { name: 'Color theme' });
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Dark Teal' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await expect(args.onClose).toHaveBeenCalled();
+    await expect(args.onSave).not.toHaveBeenCalled();
   },
 };
 
