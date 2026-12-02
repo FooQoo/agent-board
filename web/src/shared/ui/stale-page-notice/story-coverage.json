@@ -17,6 +17,16 @@
           "interaction": false
         }
       ]
+    },
+    {
+      "name": "LoadFailedNotice",
+      "stories": [
+        {
+          "id": "shared-ui-stalepagenotice--load-failed",
+          "states": ["failed part", "retry button", "japanese", "dark"],
+          "interaction": true
+        }
+      ]
     }
   ]
 }

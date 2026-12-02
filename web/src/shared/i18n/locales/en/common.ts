@@ -232,6 +232,11 @@ export const commonEn = {
     noProjects: 'No projects',
     noSelection: 'No project selected',
   },
+  loadFailed: {
+    title: 'Part of this page could not be loaded',
+    body: 'The connection to the server may have dropped. The rest of the page still works; retry when the connection is back.',
+    retry: 'Retry',
+  },
   stalePage: {
     title: 'This page is out of date',
     body: 'The server was restarted. Reload the page to keep working; anything typed here is lost when you reload.',
