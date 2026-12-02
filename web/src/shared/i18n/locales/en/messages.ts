@@ -82,7 +82,7 @@ export const messagesEn = {
       back: 'Back to list',
       urgent: 'Urgent',
       noticeNote: 'Work continues without an answer',
-      blocks: '{{tasks}} stay blocked until you reply',
+      blocks: 'Blocked until you reply: {{tasks}}',
       answerNote: 'It leaves the list once an AI takes your answer in.',
       yourAnswer: 'Your answer',
       requestNote: 'It leaves the list once an AI picks it up.',

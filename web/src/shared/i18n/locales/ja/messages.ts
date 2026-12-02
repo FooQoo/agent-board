@@ -81,7 +81,7 @@ export const messagesJa = {
       back: '一覧へ戻る',
       urgent: '緊急',
       noticeNote: '答えなくても作業は進んでいます',
-      blocks: '返事があるまで {{tasks}} は止まります',
+      blocks: '返事があるまで止まるカード: {{tasks}}',
       answerNote: 'AI があなたの回答を受け取ると、この質問は一覧から消えます。',
       yourAnswer: 'あなたの回答',
       requestNote: 'AI が受け取ると、この依頼は一覧から消えます。',

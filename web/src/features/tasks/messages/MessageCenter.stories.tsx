@@ -179,7 +179,7 @@ export const QuestionOpen: Story = {
     await expect(send).toBeDisabled();
     await expect(within(dialog).getByRole('button', { name: 'あとでやる' })).toBeInTheDocument();
     await expect(
-      within(dialog).getByText(/返事があるまで #21 #22 は止まります/),
+      within(dialog).getByText(/返事があるまで止まるカード: #21 #22/),
     ).toBeInTheDocument();
     const question = dialog.querySelector('.decision-panel__question');
     const answer = dialog.querySelector('.decision-panel__answer');

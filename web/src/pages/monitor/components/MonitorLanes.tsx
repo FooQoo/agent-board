@@ -186,6 +186,9 @@ export function MonitorLanes({
     if (lane !== 'done' && archiving) leaveArchive();
   }, [lane, archiving, leaveArchive]);
 
+  // With every lane empty, the phone shows the desktop board's guidance (same text and classes as BoardMessage, which this layer cannot import) in place of a lane's line.
+  const boardEmpty = LANES.every((name) => lanes[name].length === 0);
+
   return (
     <>
       <div ref={viewport} id={id} className="monitor-lanes">
@@ -217,7 +220,14 @@ export function MonitorLanes({
                 >
                   {name === lane && <PullIndicator state={shown.state} offset={shown.offset} />}
                   {laneEmpty ? (
-                    <p className="monitor-empty">{t(`monitor.empty.${name}`)}</p>
+                    boardEmpty && name === lane ? (
+                      <div className="board-message board-message--empty">
+                        <p className="board-message__title">{t('board.empty')}</p>
+                        <p className="board-message__sub">{t('board.emptyHint')}</p>
+                      </div>
+                    ) : (
+                      <p className="monitor-empty">{t(`monitor.empty.${name}`)}</p>
+                    )
                   ) : picker?.selecting ? (
                     <MonitorPickList items={items} lane={name} picker={picker} moving={moving} />
                   ) : (
