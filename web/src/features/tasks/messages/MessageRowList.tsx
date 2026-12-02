@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Message } from '@/shared/data/api/contracts';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { formatShort } from '../model/format';
+import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import type { MessageKindTab } from './model/messages';
 import { canSetAside } from './model/settled';
 import { PlanBadge } from './PlanBadge';
@@ -61,7 +61,7 @@ function MessageRow({ message, onOpen }: { message: Message; onOpen: () => void 
           </span>
           <span>{message.to === 'human' ? t('messages.list.toYou') : t('messages.list.toAi')}</span>
           <span className="message-row__id">{message.id}</span>
-          <span>{formatShort(message.createdAt)}</span>
+          <span>{formatDateTime(message.createdAt)}</span>
           {message.notice && <span>{t('messages.state.noticeNote')}</span>}
         </span>
         <span className="message-row__title">{message.title}</span>

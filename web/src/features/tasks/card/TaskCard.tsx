@@ -1,7 +1,8 @@
 import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { useTranslation } from 'react-i18next';
 import type { ReactNode, RefCallback } from 'react';
-import { formatShort, stateLabel } from '../model/format';
+import { stateLabel } from '../model/format';
+import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { AcceptanceProgress } from '../acceptance/AcceptanceProgress';
 import type { EpicRef, TaskSummary as TaskModel } from '../../../shared/api/contracts';
 import { GripVerticalIcon } from 'lucide-react';
@@ -209,7 +210,7 @@ export function TaskCardView({
                 {renderVersion(task)}
               </span>
             )}
-            <span className="card__updated">{formatShort(task.updatedAt)}</span>
+            <span className="card__updated">{formatDateTime(task.updatedAt)}</span>
           </span>
         </span>
       </div>

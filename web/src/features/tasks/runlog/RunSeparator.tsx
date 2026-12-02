@@ -1,5 +1,6 @@
 import { PlayIcon, RotateCcwIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { formatDateTime, formatTime } from '../../../shared/lib/time/formatTime';
 import type { LogEvent } from './runLogModel';
 
 /** The start of a run as a person reads it: the time, with the day when it is not today. */
@@ -12,14 +13,7 @@ function startedAt(ts: string | undefined): string | null {
     date.getFullYear() === today.getFullYear() &&
     date.getMonth() === today.getMonth() &&
     date.getDate() === today.getDate();
-  return sameDay
-    ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : date.toLocaleString([], {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+  return sameDay ? formatTime(date) : formatDateTime(date, today);
 }
 
 /**

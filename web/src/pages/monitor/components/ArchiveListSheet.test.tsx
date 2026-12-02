@@ -58,7 +58,7 @@ describe('ArchiveListSheet', () => {
     expect(rows[1]?.querySelector('article.monitor-card--todo')).not.toBeNull();
     expect(rows[0]?.querySelector('.swipe-card')).not.toBeNull();
     expect(within(rows[0] as HTMLElement).getByText('Returns to Done')).toBeTruthy();
-    expect(within(rows[0] as HTMLElement).getByText('Archived 2026-10-02')).toBeTruthy();
+    expect(within(rows[0] as HTMLElement).getByText('Archived 10/02 09:00')).toBeTruthy();
     expect(within(rows[1] as HTMLElement).getByText('Returns to Todo')).toBeTruthy();
   });
 

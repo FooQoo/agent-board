@@ -4,7 +4,7 @@ import type { TaskSummary } from '../../../shared/api/contracts';
 import { AcceptanceProgress } from '../acceptance/AcceptanceProgress';
 import { AssigneeLabel } from '../assignee/AssigneeLabel';
 import { StatusLabel } from '../status/StatusLabel';
-import { formatShort } from '../model/format';
+import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { TaskCardContent } from './TaskCard';
 
 /**
@@ -47,7 +47,7 @@ export function TaskProgressRow({
       />
       <div className="card__foot epic-progress__foot">
         <span className="card__updated">
-          {t('card.updated', { date: formatShort(task.updatedAt) })}
+          {t('card.updated', { date: formatDateTime(task.updatedAt) })}
         </span>
         <AcceptanceProgress task={task} />
       </div>

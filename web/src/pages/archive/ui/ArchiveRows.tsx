@@ -8,6 +8,7 @@ import {
 import type { ArchivePages } from '../../../features/tasks/model/useArchivePages';
 import { AssigneeLabel } from '../../../features/tasks/assignee/AssigneeLabel';
 import { EpicBadge } from '../../../features/epics/label/EpicBadge';
+import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { RowButton } from '@/shared/ui/row-button';
 
 /** A row (76px) and the 8px gap under it, before the row is measured. */
@@ -83,7 +84,7 @@ export function ArchiveRows({ tasks, selectedId, onSelect, pages }: ArchiveRowsP
                   dateTime={task.archivedAt ?? undefined}
                   title={task.archivedAt ?? undefined}
                 >
-                  {task.archivedAt?.slice(0, 10) ?? '—'}
+                  {task.archivedAt ? formatDateTime(task.archivedAt) : '—'}
                 </time>
                 {task.epic && <EpicBadge epic={task.epic} className="archive-row__epic" />}
               </span>

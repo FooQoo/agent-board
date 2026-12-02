@@ -1,6 +1,6 @@
 import './support/web-streams';
 import { EventSource } from 'eventsource';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import {
   assertNoUnhandledProductRequests,
   failOnUnhandledProductRequest,
@@ -10,6 +10,18 @@ import {
 // Node and jsdom have no `EventSource`; this one reads the stream with `fetch`, which MSW answers.
 if (typeof globalThis.EventSource === 'undefined')
   globalThis.EventSource = EventSource as unknown as typeof globalThis.EventSource;
+
+// The date format leaves the year out only for the current one, and the fixtures are dated in 2026: the clock
+// starts inside that year (and keeps running), so a test does not depend on the year the suite runs in.
+beforeEach(() => {
+  if (!vi.isFakeTimers()) {
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date('2026-12-02T12:00:00Z'),
+      shouldAdvanceTime: true,
+    });
+  }
+});
 
 // Product requests are answered by MSW handlers that a test adds with `useMockServer`; one that no
 // handler answers fails, so a test never reaches a real server by accident.

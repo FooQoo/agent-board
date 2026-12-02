@@ -8,6 +8,7 @@ import type { ProjectId } from '../../../shared/api/contracts';
 import type { MonitorTask as MonitorTaskModel } from '../contracts';
 import { actionsWidth } from '../model/lanes';
 import { MonitorTask } from './MonitorTask';
+import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { RowButton } from '@/shared/ui/row-button';
 import './monitor-lanes.css';
 
@@ -154,7 +155,9 @@ export const ArchiveSwipeRow = memo(function ArchiveSwipeRow({
       <p className="archive-row__meta">
         <span>{t('archive.returnsTo', { lane: t(`monitor.status.${task.taskStatus}`) })}</span>
         <time dateTime={task.archivedAt ?? undefined}>
-          {t('archive.archivedOn', { date: task.archivedAt?.slice(0, 10) ?? '—' })}
+          {t('archive.archivedOn', {
+            date: task.archivedAt ? formatDateTime(task.archivedAt) : '—',
+          })}
         </time>
       </p>
     </div>

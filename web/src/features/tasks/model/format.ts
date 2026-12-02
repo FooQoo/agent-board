@@ -1,13 +1,6 @@
 import type { TaskSummary, ColumnName } from '../../../shared/api/contracts';
 import type { TFunction } from 'i18next';
-import { pad } from '../../../shared/lib/time/formatTime';
 import { hasRunReason } from '../status/runReason';
-
-/** Local time as `MM/DD HH:mm` from an RFC 3339 timestamp. */
-export function formatShort(iso: string): string {
-  const d = new Date(iso);
-  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 export function taskCountLabel(n: number, t?: TFunction): string {
   return t ? t('status.cardCount', { count: n }) : n === 1 ? '1 task' : `${n} tasks`;

@@ -4,7 +4,7 @@ import { ImageOffIcon, LinkIcon, Maximize2Icon } from 'lucide-react';
 import { ImageLightbox } from '../../../shared/ui/lightbox/ImageLightbox';
 import { resultImageIds, type TaskResult } from '../../../shared/api/contracts';
 import { openableUrl } from './openableUrl';
-import { formatShort } from '../model/format';
+import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import type { TaskResultsState } from './useTaskResults';
 import { PlanBox } from '../result-plans/PlanBox';
 import './results.css';
@@ -156,7 +156,7 @@ function ResultItem({
           {t('results.version', { version: result.version })}
         </span>
         <time className="results__at" dateTime={result.at}>
-          {formatShort(result.at)}
+          {formatDateTime(result.at)}
         </time>
       </div>
       <h3 className="results__title">{result.title}</h3>
