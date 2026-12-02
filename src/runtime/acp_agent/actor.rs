@@ -18,11 +18,26 @@ pub type Reply = Responder;
 
 /// What the connection's handlers ask of the session.
 pub enum Cmd {
-    Prompt { text: String, reply: Reply },
+    Prompt {
+        text: String,
+        reply: Reply,
+    },
     Cancel,
-    SetMode { mode: String, reply: Reply },
-    Steer { text: String, reply: Reply },
-    Decision { ask: String, allow: bool },
+    SetMode {
+        mode: String,
+        reply: Reply,
+    },
+    Steer {
+        text: String,
+        reply: Reply,
+    },
+    /// The client's decision on a permission request, and, for a denial, the reason it gave in
+    /// `_meta.board.denied`.
+    Decision {
+        ask: String,
+        allow: bool,
+        reason: Option<String>,
+    },
 }
 
 pub struct Actor {
@@ -205,17 +220,23 @@ impl Actor {
             let _ = me.send(Cmd::Decision {
                 ask: ask.id,
                 allow: false,
+                reason: None,
             });
             return;
         };
         let id = ask.id;
         let _ = self.cx.spawn(async move {
-            let answer = cx.send_request(request).block_task().await;
+            let answer = cx.send_request(request).block_task().await.ok();
+            let reason = answer.as_ref().and_then(|r| denied_reason(r.meta.as_ref()));
             let allow = matches!(
                 answer.map(|r| r.outcome),
-                Ok(RequestPermissionOutcome::Selected(s)) if &*s.option_id.0 == "allow"
+                Some(RequestPermissionOutcome::Selected(s)) if &*s.option_id.0 == "allow"
             );
-            let _ = me.send(Cmd::Decision { ask: id, allow });
+            let _ = me.send(Cmd::Decision {
+                ask: id,
+                allow,
+                reason,
+            });
             Ok(())
         });
     }
@@ -261,12 +282,22 @@ impl Actor {
                     state.steers.insert(id, reply);
                 }
             },
-            Cmd::Decision { ask, allow } => {
-                let lines = self.translator.answer(&ask, allow);
+            Cmd::Decision { ask, allow, reason } => {
+                let lines = self.translator.answer(&ask, allow, reason.as_deref());
                 self.write(lines);
             }
         }
     }
+}
+
+/// The reason the board's client gives for a denial, in the reply's `_meta.board.denied`.
+fn denied_reason(meta: Option<&serde_json::Map<String, Value>>) -> Option<String> {
+    meta?
+        .get("board")?
+        .get("denied")?
+        .as_str()
+        .filter(|text| !text.trim().is_empty())
+        .map(str::to_owned)
 }
 
 #[cfg(test)]
@@ -274,6 +305,22 @@ mod tests {
     use agent_client_protocol::ErrorCode;
 
     use super::*;
+
+    #[test]
+    fn the_reason_of_a_denial_is_read_from_the_reply() {
+        let meta = |value: Value| value.as_object().cloned();
+        let denied = meta(json!({"board": {"denied": "This was not allowed: `make`."}}));
+        assert_eq!(
+            denied_reason(denied.as_ref()).as_deref(),
+            Some("This was not allowed: `make`.")
+        );
+        assert_eq!(denied_reason(None), None);
+        assert_eq!(denied_reason(meta(json!({"board": {}})).as_ref()), None);
+        assert_eq!(
+            denied_reason(meta(json!({"board": {"denied": " "}})).as_ref()),
+            None
+        );
+    }
 
     #[test]
     fn a_message_that_asks_for_a_sign_in_is_authentication_required() {

@@ -287,6 +287,88 @@ fn a_permission_outside_the_table_is_denied_and_recorded() {
 }
 
 #[test]
+fn after_each_denial_the_same_session_goes_on_with_what_is_allowed() {
+    // Each turn asks for one command, then ends, as an agent that stops at a denial does.
+    let board = Board::start(Setup {
+        mode: "turns",
+        commands: "node build.js\nmake\ncargo test",
+        ..Setup::default()
+    });
+    assert_eq!(board.run(), 202);
+    board.wait_for("the run to end", |b| b.run_state()["state"] == "ended");
+
+    // The denied commands did not run, and each denial told the agent why.
+    let answers = board.read("answers-1.log");
+    let lines: Vec<&str> = answers.lines().collect();
+    assert_eq!(lines.len(), 3, "{answers}");
+    assert!(lines[0].starts_with("node build.js =>") && lines[0].contains("\"reject\""));
+    assert!(
+        lines[0].contains("not one of the allowed commands"),
+        "{answers}"
+    );
+    assert!(lines[1].starts_with("make =>") && lines[1].contains("\"reject\""));
+    assert!(lines[1].contains("`make`"), "{answers}");
+    // The allowed command after both denials was approved.
+    assert!(lines[2].starts_with("cargo test =>") && lines[2].contains("allow-once"));
+    assert!(!lines[2].contains("told:"), "{answers}");
+
+    // All of it happened in one session: one process, one `session/new`, and a turn after
+    // each denial that names it.
+    assert!(!board.out.join("rpc-2.log").exists());
+    let rpc = board.rpc(1);
+    assert_eq!(
+        methods(&rpc)
+            .iter()
+            .filter(|m| m.starts_with("session/new"))
+            .count(),
+        1
+    );
+    let second = prompt_text(&board, 1, 1);
+    assert!(second.contains("`node build.js`"), "{second}");
+    assert!(second.contains("in this session"), "{second}");
+    let third = prompt_text(&board, 2, 1);
+    assert!(third.contains("`make`"), "{third}");
+    assert!(!third.contains("node build.js"), "{third}");
+    // The turn that met no new denial is not followed by another.
+    assert_eq!(
+        rpc.iter()
+            .filter(|l| l["method"] == "session/prompt")
+            .count(),
+        3
+    );
+
+    // The run log has each denial and each message to the agent.
+    let log = board.board_log(1);
+    for denied in ["`node build.js`", "`make`"] {
+        assert!(
+            log.lines()
+                .any(|l| l.contains(r#""level":"warning""#) && l.contains(denied)),
+            "{log}"
+        );
+    }
+    assert_eq!(
+        log.lines()
+            .filter(|l| l.contains(r#""level":"info""#) && l.contains("denied some"))
+            .count(),
+        2,
+        "{log}"
+    );
+
+    // The work the denials blocked is left undone: the run left no commit or record, so it is
+    // not counted as finished, and the card's history names what was denied and why.
+    assert_eq!(board.run_state()["exitCode"], 1);
+    let card = board.store.task(&board.project, board.card).unwrap();
+    assert_eq!(card.task_status, Column::Doing);
+    assert!(card.description.contains("`make`"), "{}", card.description);
+    assert!(
+        card.description.contains("not counted as finished")
+            || card.description.contains("完了とは扱いません"),
+        "{}",
+        card.description
+    );
+}
+
+#[test]
 fn an_argument_that_approves_everything_is_kept_as_written_and_warned_about() {
     let board = Board::start(Setup {
         mode: "quick",

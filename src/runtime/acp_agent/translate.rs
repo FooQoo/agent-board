@@ -125,8 +125,9 @@ pub trait Translator: Send {
     /// 0 when the CLI takes it without one) and the lines. `None` when no turn runs.
     fn steer(&mut self, text: &str) -> Option<(u64, Vec<String>)>;
 
-    /// The decision for the request `ask`.
-    fn answer(&mut self, ask: &str, allow: bool) -> Vec<String>;
+    /// The decision for the request `ask`. A denial carries the client's `reason` when it gave
+    /// one, for a CLI that passes a message back to its model with the denial.
+    fn answer(&mut self, ask: &str, allow: bool, reason: Option<&str>) -> Vec<String>;
 
     /// Whether the session opens only once the CLI has found it: then a successful resume says
     /// the saved id exists, and the reply to the resume names it for the board.
