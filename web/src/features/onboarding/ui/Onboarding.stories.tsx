@@ -268,13 +268,16 @@ export const PanelOverDialog: Story = {
     await expect(hit !== null && action?.contains(hit)).toBe(true);
     // The layout below only holds where the PC board is shown; the test browser may be narrower.
     if (window.innerWidth < 768) return;
-    const send = within(dialog as HTMLElement).getByRole('button', { name: 'Send' });
-    const sendBox = send.getBoundingClientRect();
+    // The stage and the dialog open together here, so the stage hides the dialog from the
+    // accessibility tree; the button is found by its place instead of its role.
+    const send = dialog?.querySelector<HTMLElement>('.surface__footer button');
+    await expect(send).not.toBeNull();
+    const sendBox = (send as HTMLElement).getBoundingClientRect();
     const sendHit = document.elementFromPoint(
       sendBox.left + sendBox.width / 2,
       sendBox.top + sendBox.height / 2,
     );
-    await expect(sendHit !== null && send.contains(sendHit)).toBe(true);
+    await expect(sendHit !== null && send?.contains(sendHit)).toBe(true);
     const panelTop = panel?.getBoundingClientRect().top ?? 0;
     await expect(dialog?.getBoundingClientRect().bottom ?? 0).toBeLessThanOrEqual(panelTop);
   },
