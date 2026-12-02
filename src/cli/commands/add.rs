@@ -9,6 +9,11 @@ pub fn run(ctx: &mut Context, args: &AddArgs) -> Result<Outcome, CliError> {
     let mut stdin = std::io::stdin();
     let description = args.description.resolve(&mut stdin)?.unwrap_or_default();
     if args.actor.actor() == Actor::Ai {
+        // The limits are checked first, so a text that is too long says so in any language.
+        crate::domain::validate_title(&args.title)?;
+        crate::domain::normalize_and_validate_description(
+            &crate::file_store::frontmatter::parse(&description).body,
+        )?;
         let shared = ctx.files.shared_dir();
         crate::content_language::ensure(shared, &[&args.title])?;
         crate::content_language::ensure_document(shared, [description.as_str()], None)?;

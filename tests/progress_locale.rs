@@ -1,5 +1,5 @@
 //! The saved language rides in the progress table as `locale`: in the hook
-//! context and in `agboard progress --json`. It is left out for English and
+//! context and in `agboard progress --json`, English included. It is left out
 //! when no usable language is saved, and a broken file never fails either command.
 
 use std::io::Cursor;
@@ -69,11 +69,11 @@ fn a_saved_language_is_in_the_hook_and_the_cli_table() {
 }
 
 #[test]
-fn saved_english_leaves_the_field_out() {
+fn saved_english_is_named_too() {
     let (home, shared) = board();
     save_prefs(home.path(), &PREFS.replace("\"ja\"", "\"en\""));
-    assert!(hook_table(&shared).get("locale").is_none());
-    assert!(cli_table(home.path()).get("locale").is_none());
+    assert_eq!(hook_table(&shared)["locale"], "en");
+    assert_eq!(cli_table(home.path())["locale"], "en");
 }
 
 #[test]

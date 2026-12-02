@@ -105,7 +105,8 @@ pub fn mismatch(language: HistoryLanguage, text: &str, previous: Option<&str>) -
             fence = Some(marker);
             continue;
         }
-        if line.starts_with('>') || known.contains(line) {
+        // Quotes and table rows (often headers and identifiers) are not judged.
+        if line.starts_with('>') || line.starts_with('|') || known.contains(line) {
             continue;
         }
         if !fits(language, &line_text(line)) {
@@ -198,21 +199,29 @@ fn is_japanese(c: char) -> bool {
     matches!(c, '\u{3040}'..='\u{30ff}' | '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}')
 }
 
-/// Whether the prose of a line is in `language`.
+/// Whether the prose of a line is in `language`. A Japanese board refuses a line with no
+/// Japanese character and at least three lowercase English words; capitalized words (names such
+/// as Claude Code) do not count. An English board refuses a line whose Japanese characters are at
+/// least four and outweigh its Latin letters, so a label or name in a sentence passes.
 fn fits(language: HistoryLanguage, prose: &str) -> bool {
     match language {
-        HistoryLanguage::English => prose.chars().filter(|c| is_japanese(*c)).count() < 2,
-        HistoryLanguage::Japanese => prose.chars().any(is_japanese) || latin_words(prose) < 4,
+        HistoryLanguage::English => {
+            let japanese = prose.chars().filter(|c| is_japanese(*c)).count();
+            let latin = prose.chars().filter(|c| c.is_ascii_alphabetic()).count();
+            japanese < 4 || japanese * 3 < latin
+        }
+        HistoryLanguage::Japanese => prose.chars().any(is_japanese) || common_words(prose) < 3,
     }
 }
 
-/// How many tokens are plain Latin-letter words (identifiers with digits or underscores are not).
-fn latin_words(prose: &str) -> usize {
+/// How many tokens are lowercase Latin-letter words. Capitalized words (names, the first word of
+/// a sentence) and identifiers with digits or underscores are not counted.
+fn common_words(prose: &str) -> usize {
     prose
         .split_whitespace()
         .map(|t| t.trim_matches(|c: char| !c.is_alphanumeric()))
         .filter(|t| {
-            t.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
+            t.chars().next().is_some_and(|c| c.is_ascii_lowercase())
                 && t.chars()
                     .all(|c| c.is_ascii_alphabetic() || c == '\'' || c == '-')
         })

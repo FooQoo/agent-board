@@ -132,3 +132,20 @@ fn the_prompt_sentence_names_the_saved_language_and_is_read_every_time() {
     );
     assert!(with_instruction(&shared, "Brief.\n".into()).starts_with("Brief.\n\nWrite everything"));
 }
+
+#[test]
+fn names_tables_and_links_pass_and_a_few_japanese_words_pass_in_english() {
+    for text in [
+        "| Name | Status | Owner | Notes |",
+        "- Claude Code, Codex CLI, Gemini CLI",
+        "[Agent Board Setup Guide Page](https://example.com/guide)",
+        "title: Claude Code Codex Support",
+    ] {
+        assert_eq!(mismatch(Japanese, text, None), None, "{text}");
+    }
+    for text in ["Renamed the 保存 button", "Tap 設定 to open it"] {
+        assert_eq!(mismatch(English, text, None), None, "{text}");
+    }
+    assert!(bad(English, "Updated テストの説明を追加しました"));
+    assert!(bad(Japanese, "Moved the card to the done lane"));
+}
