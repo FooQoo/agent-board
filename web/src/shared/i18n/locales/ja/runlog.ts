@@ -60,6 +60,8 @@ export const runlogJa = {
     starting: '起動中…',
     startQueued: '実行待ち',
     startFailed: '実行を開始できませんでした。',
+    runNow: '今すぐ実行',
+    loadingRun: '読み込み中…',
     startNewHint: '保存されたセッションがないため、新しいセッションで始めます。',
     startResumeHint: 'カードの保存済みセッションを再開します。',
     startChangeAgent: 'エージェントを変えて再開',

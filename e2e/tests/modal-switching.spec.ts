@@ -130,11 +130,11 @@ test('PC desktop switches modals cleanly, protects unsaved input, restores focus
 
   // 3. Start a live run on a card, close the run log, verify the agent keeps running, and reopen the log.
   await page.getByRole('button', { name: /PC switching task/ }).first().click();
-  await page.getByRole('button', { name: 'Execution log' }).click();
+  // The card never ran: Run now starts it and opens its log.
+  await page.getByRole('button', { name: 'Run now' }).click();
   const log = page.getByRole('dialog', { name: /Run log/ });
   await expect(log).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(1);
-  await log.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(log.getByText('Live switching session ready.')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -171,13 +171,11 @@ for (const [label, viewport] of [
     await page.getByRole('button', { name: /Phone switching task/ }).first().click();
     const detail = page.getByRole('dialog');
     await expect(detail).toBeVisible();
-    await detail.getByRole('button', { name: 'Execution log' }).click();
+    // On the first run the card never ran, so Run now starts it and opens its log.
+    await detail.getByRole('button', { name: label === 'phone' ? 'Run now' : 'Execution log' }).click();
     const log = page.getByRole('dialog', { name: /Run log/ });
     await expect(log).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(1);
-    if (label === 'phone') {
-      await log.getByRole('button', { name: 'Run', exact: true }).click();
-    }
     await expect(log.getByText('Live switching session ready.')).toBeVisible();
 
     // Switch from the live run log sheet to Messages via the bottom navigation bar.

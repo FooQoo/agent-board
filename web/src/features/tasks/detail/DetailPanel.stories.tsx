@@ -414,7 +414,7 @@ export const AgentInHeader: Story = {
   beforeEach: answerRunRequests,
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
-    const run = await view.findByRole('button', { name: 'Execution log' });
+    const run = await view.findByRole('button', { name: 'Run now' });
     await runStateRead();
     const agent = canvasElement.querySelector('.detail__toolbar .task-agent');
     expect(agent).not.toBeNull();
@@ -503,7 +503,7 @@ export const AgentInHeaderPhone: Story = {
   globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
-    const run = await view.findByRole('button', { name: /実行ログ/ });
+    const run = await view.findByRole('button', { name: /今すぐ実行/ });
     await runStateRead();
     const agent = canvasElement.querySelector('.detail__toolbar .task-agent');
     expect(agent?.compareDocumentPosition(run) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);

@@ -65,6 +65,17 @@
   --run-width: 6.5rem;
 }
 
+/* On the phone, why a start failed goes on its own line under the agent and the button. */
+.task-agent-run[data-compact]:has(> .task-agent-run__error) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.task-agent-run[data-compact] > .task-agent-run__error {
+  flex: 1 0 100%;
+  text-align: end;
+}
+
 /* Never narrower than the button and the agent's picture: only the agent's name is cut. */
 .task-agent-run[data-agent] {
   min-width: calc(var(--run-width) + 4px + 2.25rem);

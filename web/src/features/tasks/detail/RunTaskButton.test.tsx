@@ -162,14 +162,41 @@ describe('RunTaskButton', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('stays hidden while the agents load, and when the task has no agent', async () => {
+  it('holds its place with a disabled Loading button while the agents load', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => new Promise(() => {})),
     );
-    const { unmount } = render(<RunTaskButton projectId="p1" task={task} />);
-    expect(screen.queryByRole('button')).toBeNull();
-    unmount();
+    for (const [compact, width] of [
+      [false, 'w-[8.5rem]'],
+      [true, 'w-[6.5rem]'],
+    ] as const) {
+      const { unmount } = render(<RunTaskButton projectId="p1" task={task} compact={compact} />);
+      const button = screen.getByRole('button', { name: 'Loading…' }) as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button.className).toContain(width);
+      unmount();
+    }
+  });
+
+  it('keeps Loading until the run is read, and until the epic run is read on a card of an epic', async () => {
+    for (const card of [task, epicTask]) {
+      const fetcher = vi.fn((url: string) =>
+        String(url).includes('/run')
+          ? new Promise<Response>(() => {})
+          : Promise.resolve(Response.json({ agents: [agent('A-2', 'claude-code')] })),
+      );
+      vi.stubGlobal('fetch', fetcher);
+      const { unmount } = render(<RunTaskButton projectId="p1" task={card} />);
+      await waitFor(() =>
+        expect(fetcher.mock.calls.some((c) => String(c[0]).includes('/run'))).toBe(true),
+      );
+      expect(screen.getByRole('button', { name: 'Loading…' })).toBeTruthy();
+      unmount();
+    }
+  });
+
+  it('stays hidden when the task has no agent', () => {
     const fetcher = stubAgents([agent('A-2', 'codex')]);
     render(<RunTaskButton projectId="p1" task={{ ...task, assignedAgent: undefined }} />);
     expect(screen.queryByRole('button')).toBeNull();
@@ -279,16 +306,106 @@ describe('RunTaskButton', () => {
     expect(screen.queryByRole('complementary', { name: 'Card detail' })).toBeNull();
   });
 
-  it('opens the log of a card that never ran, without starting anything', async () => {
-    const fetcher = stubRun({});
-    render(<RunTaskButton projectId="p1" task={task} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Execution log' }));
+  /** A card outside an epic that never ran; the start answers with `start`. */
+  function stubStart(start: () => Promise<Response>) {
+    let state: BoardRun['state'] = 'none';
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      const path = String(url);
+      if (path.endsWith('/tasks/7/run') && init?.method === 'POST') {
+        const response = await start();
+        if (response.ok) state = 'queued';
+        return response;
+      }
+      if (path.endsWith('/tasks/7/run')) {
+        return Response.json({
+          state,
+          workId: state === 'none' ? null : 3,
+          endedAt: null,
+          exitCode: null,
+          deniedTools: [],
+        });
+      }
+      return Response.json({ agents: [agent('A-2', 'claude-code')] });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    return fetcher;
+  }
+
+  const posts = (fetcher: ReturnType<typeof vi.fn>) =>
+    fetcher.mock.calls.filter(
+      (c) => ((c as unknown[])[1] as RequestInit | undefined)?.method === 'POST',
+    );
+
+  it('is Run now on a card outside an epic that never ran, and starts it once and opens its log', async () => {
+    let accept: (response: Response) => void = () => {};
+    const fetcher = stubStart(
+      () =>
+        new Promise<Response>((resolve) => {
+          accept = resolve;
+        }),
+    );
+    function Host() {
+      const [detailOpen, setDetailOpen] = useState(true);
+      return (
+        <RunLogHost kind="dialog" onOpen={() => setDetailOpen(false)}>
+          {detailOpen ? (
+            <aside aria-label="Card detail">
+              <RunTaskButton projectId="p1" task={{ ...task, title: 'Fix it' } as TaskSummary} />
+            </aside>
+          ) : null}
+        </RunLogHost>
+      );
+    }
+    render(<Host />);
+    const button = (await screen.findByRole('button', { name: 'Run now' })) as HTMLButtonElement;
+    expect(button.className).toContain('w-[8.5rem]');
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(button.disabled).toBe(true));
+    fireEvent.click(button);
+    accept(Response.json({ state: 'queued' }, { status: 202 }));
     expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
-    expect(
-      fetcher.mock.calls.some(
-        (c) => ((c as unknown[])[1] as RequestInit | undefined)?.method === 'POST',
-      ),
-    ).toBe(false);
+    expect(posts(fetcher).map((c) => String(c[0]))).toEqual(['/api/projects/p1/tasks/7/run']);
+    expect(screen.queryByRole('complementary', { name: 'Card detail' })).toBeNull();
+  });
+
+  it('says why Run now could not start, and lets it be pressed again', async () => {
+    const fetcher = stubStart(async () =>
+      Response.json({ error: 'The agent is not connected.' }, { status: 409 }),
+    );
+    for (const compact of [false, true]) {
+      const { unmount } = render(<RunTaskButton projectId="p1" task={task} compact={compact} />);
+      const button = (await screen.findByRole('button', { name: 'Run now' })) as HTMLButtonElement;
+      fireEvent.click(button);
+      expect((await screen.findByRole('alert')).textContent).toBe('The agent is not connected.');
+      expect(button.disabled).toBe(false);
+      expect(screen.queryByRole('heading', { name: 'Run log' })).toBeNull();
+      unmount();
+    }
+    expect(posts(fetcher)).toHaveLength(2);
+  });
+
+  it('opens the log instead of starting when the run cannot be read, or the card has a session or waits', async () => {
+    for (const [run, card] of [
+      [null, task],
+      [{ savedSession: true }, task],
+      [{ orderBlockedBy: 6 }, task],
+      [{}, { ...task, waitingFor: 6 }],
+    ] as [Partial<BoardRun> | null, TaskSummary][]) {
+      const fetcher =
+        run === null
+          ? vi.fn(async (url: string) =>
+              String(url).endsWith('/tasks/7/run')
+                ? Response.json({ error: 'down' }, { status: 500 })
+                : Response.json({ agents: [agent('A-2', 'claude-code')] }),
+            )
+          : stubRun(run);
+      vi.stubGlobal('fetch', fetcher);
+      const { unmount } = render(<RunTaskButton projectId="p1" task={card} />);
+      expect(await screen.findByRole('button', { name: 'Execution log' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Run now' })).toBeNull();
+      unmount();
+    }
   });
 
   it('shows why a finished run stopped and keeps the log reachable', async () => {
