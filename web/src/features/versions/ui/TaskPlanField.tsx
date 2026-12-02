@@ -15,6 +15,8 @@ export function TaskPlanField({
   known,
   disabled,
   onPending,
+  draft,
+  onDraftChange,
 }: PlanFieldArgs & { projectId: ProjectId; taskId: number; known?: string | null }) {
   const { versions, release, tasks, refresh } = useProjectVersions(projectId);
   // An archived task is not in the Summary: the version the dialog opened with stands in for it,
@@ -40,6 +42,8 @@ export function TaskPlanField({
       onSave={save}
       onRefetch={() => void refresh()}
       onPending={onPending}
+      draft={draft}
+      onDraftChange={onDraftChange}
     />
   );
 }

@@ -46,7 +46,23 @@ function boardBand(model: AppControllerModel, messagesApi: MessagesApi) {
   );
 }
 
-/** The epic label of the task detail's epic tab heading. */
+/** The status bar note for the board view when no tasks are synced yet. */
+const VIEW_NOTE: Partial<
+  Record<AppControllerModel['view'], 'noProjects' | 'boardLoading' | 'noSelection'>
+> = {
+  'no-projects': 'noProjects',
+  resolving: 'boardLoading',
+  'not-found': 'noSelection',
+  'board-loading': 'boardLoading',
+};
+
+function statusBarNote(model: AppControllerModel) {
+  if (model.archiveVisible || model.view === 'board') return undefined;
+  if (model.view === 'projects-loading' || model.view === 'projects-error') return undefined;
+  if (model.view === 'board-error' && model.barStatus === 'error') return undefined;
+  return VIEW_NOTE[model.view] ?? 'notSynced';
+}
+
 const renderEpicLabel = (epic: EpicRef) => <EpicBadge epic={epic} className="detail__epic-label" />;
 
 export function BoardWorkspace({
@@ -56,7 +72,6 @@ export function BoardWorkspace({
 }: {
   model: AppControllerModel;
   actions: AppWorkspaceActions;
-  /** The messages and summaries API; a Story passes samples, as it has no product API. */
   messagesApi?: MessagesApi;
 }) {
   const {
@@ -93,6 +108,13 @@ export function BoardWorkspace({
   const operation = session.operation;
   const detailHidden = useEmptyDetailHidden(model);
   const planned = useBoardVersions(model);
+  const activeResultLink =
+    !archiveVisible &&
+    selected !== null &&
+    model.resultLink?.projectId === activeId &&
+    model.resultLink.taskId === selected.id
+      ? model.resultLink
+      : null;
   const projectSwitcher = (
     <ProjectSwitcher
       projects={projects.projects ?? []}
@@ -102,8 +124,14 @@ export function BoardWorkspace({
     />
   );
   return (
-    // The run log is hosted here: opening it closes the card detail, which would take it down too.
-    <RunLogHost kind="dialog" onOpen={actions.onCloseDetails}>
+    // The run log is hosted here (or delegated to AppScreen): opening a card/epic log closes the card detail.
+    <RunLogHost
+      kind="dialog"
+      projectId={activeId}
+      onOpen={(target) => {
+        if (target.kind !== 'request') (actions.onLeaveDetails ?? actions.onCloseDetails)();
+      }}
+    >
       {stalePage ? <StalePageNotice /> : null}
       <Header
         menu
@@ -220,29 +248,11 @@ export function BoardWorkspace({
                   ? archive.status === 'error'
                   : boardData === null && Boolean(activeId)
               }
-              focusResultVersion={
-                !archiveVisible &&
-                selected !== null &&
-                model.resultLink?.projectId === activeId &&
-                model.resultLink.taskId === selected.id
-                  ? model.resultLink.version
-                  : null
-              }
+              focusResultVersion={activeResultLink?.version ?? null}
               focusResults={
-                !archiveVisible &&
-                selected !== null &&
-                model.resultLink?.projectId === activeId &&
-                model.resultLink.taskId === selected.id &&
-                model.resultLink.tab === 'results' &&
-                model.resultLink.version === null
+                activeResultLink?.tab === 'results' && activeResultLink.version === null
               }
-              focusHistory={
-                !archiveVisible &&
-                selected !== null &&
-                model.resultLink?.projectId === activeId &&
-                model.resultLink.taskId === selected.id &&
-                model.resultLink.tab === 'history'
-              }
+              focusHistory={activeResultLink?.tab === 'history'}
               onRetryEpics={actions.onRetryEpics}
               onPreview={actions.onPreviewTask}
               onOpenEpic={actions.onOpenEpic}
@@ -291,25 +301,7 @@ export function BoardWorkspace({
               : connected
         }
         lastSyncedAt={archiveVisible ? archive.lastSyncedAt : board.lastSyncedAt}
-        note={
-          archiveVisible
-            ? undefined
-            : model.view === 'board'
-              ? undefined
-              : model.view === 'projects-loading' || model.view === 'projects-error'
-                ? undefined
-                : model.view === 'no-projects'
-                  ? 'noProjects'
-                  : model.view === 'resolving'
-                    ? 'boardLoading'
-                    : model.view === 'not-found'
-                      ? 'noSelection'
-                      : model.view === 'board-loading'
-                        ? 'boardLoading'
-                        : model.view === 'board-error' && model.barStatus === 'error'
-                          ? undefined
-                          : 'notSynced'
-        }
+        note={statusBarNote(model)}
       />
     </RunLogHost>
   );

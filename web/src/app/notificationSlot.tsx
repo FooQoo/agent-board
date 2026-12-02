@@ -21,21 +21,14 @@ export function NotificationDialogHost() {
   );
 }
 
-/** The settings row that opens the notification dialog. It closes the settings dialog first, so only one is on the screen; `onReturn` opens it again when the notification dialog closes. */
-export function NotificationSettingsRow({
-  onClose,
-  onReturn,
-}: {
-  onClose: () => void;
-  /** Called when the person closes the notification dialog, to bring the settings back (the PC does; the phone does not). */
-  onReturn?: () => void;
-}) {
+/** The settings row that opens the notification dialog. It closes the settings dialog first, so only one is on the screen. */
+export function NotificationSettingsRow({ onClose }: { onClose: () => void }) {
   if (serverless) return null;
   return (
     <NotificationEntryRow
       onOpen={() => {
         onClose();
-        requestNotificationDialog({ onReturn });
+        requestNotificationDialog();
       }}
     />
   );

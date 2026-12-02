@@ -27,6 +27,8 @@ export interface PlannedVersionPickerProps {
   onRefetch?: () => void;
   /** Reports the pending change: the editor runs it when it saves. `null` when nothing differs. */
   onPending: (pending: PendingSave | null) => void;
+  draft?: string | null;
+  onDraftChange?: (draft: string | null) => void;
 }
 
 /** What the saved state looks like among the rows. */
@@ -58,9 +60,11 @@ export function PlannedVersionPicker({
   onSave,
   onRefetch,
   onPending,
+  draft = null,
+  onDraftChange,
 }: PlannedVersionPickerProps) {
   const { t } = useTranslation();
-  const [pick, setPick] = useState<string | null>(null);
+  const [pick, setPick] = useState<string | null>(draft);
   const [notice, setNotice] = useState<Notice | null>(null);
   const saved = savedKey(planned, release);
   const value = pick ?? saved;
@@ -80,6 +84,7 @@ export function PlannedVersionPicker({
               try {
                 await onSave(choiceOf(key), expected);
                 setPick(null);
+                onDraftChange?.(null);
               } catch (cause) {
                 if (cause instanceof PlannedVersionChangedError) {
                   setNotice({ kind: 'conflict', version: cause.current });
@@ -90,12 +95,13 @@ export function PlannedVersionPicker({
               }
             },
       ),
-    [onPending, onSave, onRefetch],
+    [onPending, onSave, onRefetch, onDraftChange],
   );
 
   const choose = (next: string) => {
     const key = next === saved ? null : next;
     setPick(key);
+    onDraftChange?.(key);
     setNotice(null);
     report(key, planned);
   };

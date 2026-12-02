@@ -19,6 +19,8 @@ export function RequestRunLog({
   projectId,
   requestId,
   title,
+  exclusive = true,
+  restoreToBoard,
   onClose,
 }: {
   kind?: 'dialog' | 'sheet';
@@ -26,6 +28,8 @@ export function RequestRunLog({
   requestId: string;
   /** What names the request in the log's title, such as its first words. */
   title: string;
+  exclusive?: boolean;
+  restoreToBoard?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -55,6 +59,8 @@ export function RequestRunLog({
       projectId={projectId}
       taskId={`request-${requestId}`}
       title={title}
+      exclusive={exclusive}
+      restoreToBoard={restoreToBoard}
       run={run}
       agents={agents}
       log={log}

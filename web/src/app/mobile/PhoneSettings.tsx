@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { parseAsString, useQueryState } from 'nuqs';
 import { SettingsDialog } from '../../features/settings/ui/SettingsDialog';
 import type { PreferencesEndpoint } from '../../shared/preferences';
@@ -10,7 +10,6 @@ import { NotificationSettingsRow } from '../notificationSlot';
 import { AgentConnectionEntryRow } from '../../features/agent-connection/AgentConnectionEntryRow';
 import { OrchestratorListSlot } from '../orchestratorSlot';
 import { AgentConnectionSettings } from '../../features/agent-connection/AgentConnectionSettings';
-import { onDismissSettingsSheets } from '../../shared/lib/sheets/dismissSheets';
 
 /**
  * The settings dialog of the board's phone screen: the language and theme, and the row that shows
@@ -31,7 +30,6 @@ export function PhoneSettings({
   // The project the board shows, from the same `project` query the board reads.
   const [projectId] = useQueryState('project', parseAsString);
   const [agentsOpen, setAgentsOpen] = useState(false);
-  useEffect(() => onDismissSettingsSheets(() => setAgentsOpen(false)), []);
   return (
     <>
       <SettingsDialog

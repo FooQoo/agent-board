@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { dismissSettingsSheets } from '../../../shared/lib/sheets/dismissSheets';
+import { closeActiveModal, switchModal } from '../../../shared/lib/modals/modalSwitch';
 import type { HeaderSettings } from '../../../shared/ui/app-header/Header';
 import { type PhoneNavItem, PhoneNavBar } from './PhoneNavBar';
 
@@ -15,13 +15,14 @@ export interface PhoneNavProps {
   onMessages: () => void;
   onAsk: () => void;
   onArchive: () => void;
-  /** Board: every sheet the screen owns closes. Settings opens through its `then`, once an unsent Ask request was kept or discarded. */
-  onBoard: (then?: () => void) => void;
+  /** Board: closes any non-exclusive screen state if needed. */
+  onBoard?: () => void;
 }
 
 /**
- * The bottom bar with the settings drawer it opens. The screen owns the other drawers (messages,
- * Ask, the archive confirmation) and says which one is open.
+ * The bottom bar with the settings drawer it opens. Every item switches drawers through the shared
+ * exclusive modal rule so any open drawer (run logs, details, settings sub-sheets, confirmations,
+ * or another tab's drawer) closes cleanly before the chosen one opens.
  */
 export function PhoneNav({
   settings,
@@ -39,36 +40,29 @@ export function PhoneNav({
     // A failed fetch is tried again when the drawer is first rendered.
     settings.preload?.().catch(() => {});
   }, [settings]);
+  const current: PhoneNavItem = settingsOpen ? 'settings' : (open ?? 'board');
   return (
     <>
       <PhoneNavBar
-        current={settingsOpen ? 'settings' : (open ?? 'board')}
+        current={current}
         questionCount={questionCount}
         archiveDisabled={archiveDisabled}
-        onBoard={() => {
-          dismissSettingsSheets();
-          setSettingsOpen(false);
-          onBoard();
-        }}
-        // The bar stays in front of an open sheet, so each item first closes whatever is open, including the dialogs the settings opened.
+        onBoard={() => closeActiveModal(() => onBoard?.())}
         onMessages={() => {
-          dismissSettingsSheets();
-          setSettingsOpen(false);
-          onMessages();
+          if (current === 'messages') return;
+          switchModal(onMessages);
         }}
         onAsk={() => {
-          dismissSettingsSheets();
-          setSettingsOpen(false);
-          onAsk();
+          if (current === 'ask') return;
+          switchModal(onAsk);
         }}
         onArchive={() => {
-          dismissSettingsSheets();
-          setSettingsOpen(false);
-          onArchive();
+          if (current === 'archive') return;
+          switchModal(onArchive);
         }}
         onSettings={() => {
-          dismissSettingsSheets();
-          onBoard(() => setSettingsOpen(true));
+          if (current === 'settings') return;
+          switchModal(() => setSettingsOpen(true));
         }}
       />
       <Suspense fallback={null}>

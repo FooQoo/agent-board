@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog';
+import { restoreBoardFocus } from '../../../shared/lib/modals/modalSwitch';
+import { useExclusiveModal } from '../../../shared/lib/modals/useExclusiveModal';
 import type { TaskSummary } from '../../../shared/api/contracts';
 import '../../../shared/styles/modal.css';
 
@@ -56,6 +58,15 @@ export function BulkArchiveDialog({
     if (saving || submitting.current) return;
     onCancel();
   };
+
+  useExclusiveModal(true, {
+    requestClose: (after) => {
+      if (saving || submitting.current) return;
+      onCancel();
+      after();
+    },
+    getBoardFocus: () => openerRef.current,
+  });
 
   const confirm = async () => {
     if (saving || submitting.current || targets.length === 0) return;
@@ -148,14 +159,13 @@ export function BulkArchiveDialog({
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           const opener = openerRef.current;
-          if (opener?.isConnected && !opener.matches(':disabled')) {
-            opener.focus();
-            return;
-          }
-          const fallback =
-            document.querySelector<HTMLButtonElement>('.lane-header__archive:not(:disabled)') ??
-            document.querySelector<HTMLButtonElement>('.header__archive:not(:disabled)');
-          fallback?.focus();
+          const preferred =
+            opener?.isConnected && !opener.matches(':disabled')
+              ? opener
+              : (document.querySelector<HTMLButtonElement>(
+                  '.lane-header__archive:not(:disabled)',
+                ) ?? document.querySelector<HTMLButtonElement>('.header__archive:not(:disabled)'));
+          restoreBoardFocus(preferred);
         }}
       >
         <div className="modal__header">

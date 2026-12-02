@@ -17,20 +17,27 @@ export function EpicRunPanel({
   projectId,
   epicId,
   renderLog,
+  onOpenLog,
 }: {
   projectId: string;
   epicId: string;
   renderLog?: RunLogRenderer;
+  /** Opens the epic's run log in an outer host so the current modal or drawer closes first. */
+  onOpenLog?: () => void;
 }) {
   const run = useEpicRun(projectId, epicId);
   const [logOpen, setLogOpen] = useState(false);
+  const openLog = !run.hasRun
+    ? undefined
+    : onOpenLog
+      ? onOpenLog
+      : renderLog === undefined
+        ? undefined
+        : () => setLogOpen(true);
   return (
     <>
-      <EpicRunControl
-        run={run}
-        onOpenLog={renderLog === undefined || !run.hasRun ? undefined : () => setLogOpen(true)}
-      />
-      {logOpen && renderLog && run.hasRun
+      <EpicRunControl run={run} onOpenLog={openLog} />
+      {logOpen && !onOpenLog && renderLog && run.hasRun
         ? renderLog({ epicId, title: epicId, onClose: () => setLogOpen(false) })
         : null}
     </>

@@ -13,7 +13,7 @@
               "states": [
                 "English/Japanese",
                 "theme row with the current theme name",
-                "theme dialog layered over the settings",
+                "theme dialog replaces the settings dialog",
                 "24 theme choices",
                 "memory storage"
               ],
@@ -43,11 +43,6 @@
                 "no OK or Cancel",
                 "close button"
               ],
-              "interaction": true
-            },
-            {
-              "id": "settings-themedialog--layered",
-              "states": ["no second scrim over another dialog"],
               "interaction": true
             },
             {

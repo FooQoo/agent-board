@@ -2,6 +2,8 @@ import { type ReactNode, useRef } from 'react';
 import { XIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Dialog as DialogPrimitive } from 'radix-ui';
+import { restoreBoardFocus } from '../lib/modals/modalSwitch';
+import { useExclusiveModal } from '../lib/modals/useExclusiveModal';
 import { useDrawerDrag } from './use-drawer-drag';
 import { isTouchScreen } from '../lib/viewport/isTouchScreen';
 import { RowButton } from './row-button';
@@ -24,6 +26,9 @@ export function Drawer({
   className,
   fitKeyboard = false,
   dismissible = true,
+  exclusive = true,
+  restoreToBoard,
+  requestClose,
   returnFocusTo,
   children,
 }: {
@@ -44,6 +49,12 @@ export function Drawer({
   fitKeyboard?: boolean;
   /** False while a save blocks closing: the swipe-down drag is off, so the sheet is never left pulled down. */
   dismissible?: boolean;
+  /** Whether this drawer participates in the shared exclusive switching rule. */
+  exclusive?: boolean;
+  /** Whether closing restores focus through the board fallback (defaults to `exclusive`). */
+  restoreToBoard?: boolean;
+  /** Custom close handler used when another drawer replaces this one. */
+  requestClose?: (after: () => void) => void;
   /** Where the focus goes when the sheet closes, instead of what had it when the sheet opened. */
   returnFocusTo?: () => HTMLElement | null;
   children: ReactNode;
@@ -60,6 +71,12 @@ export function Drawer({
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
   }
   wasOpen.current = open;
+  useExclusiveModal(exclusive && open, {
+    onClose: () => onOpenChange(false),
+    requestClose,
+    getBoardFocus: () => returnFocusTo?.() ?? returnFocus.current,
+  });
+  const useBoardRestore = restoreToBoard ?? exclusive;
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -116,8 +133,10 @@ export function Drawer({
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            (returnFocusTo?.() ?? returnFocus.current)?.focus();
+            const target = returnFocusTo?.() ?? returnFocus.current;
             returnFocus.current = null;
+            if (useBoardRestore) restoreBoardFocus(target);
+            else target?.focus();
           }}
         >
           <div className="mobile-drawer__content" data-slot="drawer-content">

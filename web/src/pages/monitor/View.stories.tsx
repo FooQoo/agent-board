@@ -512,13 +512,15 @@ export const BarAsksBeforeDiscardingAsk: StoryObj<typeof ConnectedProjectStory> 
     await userEvent.type(within(ask).getByRole('textbox'), 'Please check the build');
     await userEvent.click(barItem(canvasElement, 'Messages'));
     const question = await body().findByRole('dialog', { name: 'Discard changes?' });
+    // Only the discard confirmation is open while asking.
+    await expect(body().queryByRole('dialog', { name: 'Ask AI' })).toBeNull();
     // Keep: the question closes, Ask stays with its text, and the bar went nowhere.
     await userEvent.click(within(question).getByRole('button', { name: 'Keep editing' }));
     await waitFor(() =>
       expect(body().queryByRole('dialog', { name: 'Discard changes?' })).toBeNull(),
     );
-    await expect(body().getByRole('dialog', { name: 'Ask AI' })).toBeInTheDocument();
-    await expect(within(ask).getByRole('textbox')).toHaveValue('Please check the build');
+    const keptAsk = await body().findByRole('dialog', { name: 'Ask AI' });
+    await expect(within(keptAsk).getByRole('textbox')).toHaveValue('Please check the build');
     await expect(body().queryByRole('dialog', { name: 'Messages' })).toBeNull();
     // Discard: Ask closes, and the sheet the person chose opens.
     await userEvent.click(barItem(canvasElement, 'Messages'));

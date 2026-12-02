@@ -67,6 +67,8 @@ export function RunLogDialog({
   onDiscardNote,
   actions,
   footer,
+  exclusive = true,
+  restoreToBoard,
   onClose,
   onStop,
   onSendNote,
@@ -106,6 +108,8 @@ export function RunLogDialog({
   actions?: ReactNode;
   /** What sits under the conversation instead of the message field. */
   footer?: ReactNode;
+  exclusive?: boolean;
+  restoreToBoard?: boolean;
   onClose: () => void;
   /** Stops the run; resolves to `null` when it stopped, else the reason it did not. Shown as the field's button while the agent works. */
   onStop?: () => Promise<string | null>;
@@ -176,6 +180,8 @@ export function RunLogDialog({
       title={t('runLog.title')}
       identity={title}
       closeLabel={t('runLog.close')}
+      exclusive={exclusive}
+      restoreToBoard={restoreToBoard}
       onClose={onClose}
       className="runlog-surface"
       footer={footer ?? bottom}

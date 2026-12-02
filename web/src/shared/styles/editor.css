@@ -662,8 +662,8 @@
   }
 }
 
-/* Discard question. */
-.editor-confirm {
+/* Discard question (dialog layout; phone sheets use .mobile-drawer geometry). */
+.editor-confirm:not(.mobile-drawer) {
   display: flex;
   flex-direction: column;
   gap: 14px;

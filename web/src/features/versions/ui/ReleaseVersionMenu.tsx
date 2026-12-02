@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover';
 import { RadioGroup } from '@/shared/ui/radio-group';
+import { switchModal } from '../../../shared/lib/modals/modalSwitch';
 import { Surface } from '../../../shared/ui/surface/Surface';
 import { sortVersions } from '../model/order';
 import { OptionRow } from './Options';
@@ -83,7 +84,7 @@ export function ReleaseVersionMenu({
       disabled={disabled}
       aria-label={t('versions.header.buttonValue', { version: value })}
       data-set={filter !== null}
-      onClick={kind === 'sheet' ? () => setOpen(true) : undefined}
+      onClick={kind === 'sheet' ? () => switchModal(() => setOpen(true)) : undefined}
     >
       {filter === null ? <FlagOffIcon aria-hidden="true" /> : <FlagIcon aria-hidden="true" />}
       <strong className="ver-head__value">{value}</strong>

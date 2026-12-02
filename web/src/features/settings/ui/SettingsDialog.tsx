@@ -4,7 +4,8 @@ import { CloseButton } from '@/shared/ui/button';
 import { RadioGroup as RadioGroupPrimitive } from 'radix-ui';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
 import { useWrite } from '../../../shared/data/react/use-write';
-import { onDismissSettingsSheets } from '../../../shared/lib/sheets/dismissSheets';
+import { restoreBoardFocus } from '../../../shared/lib/modals/modalSwitch';
+import { useExclusiveModal } from '../../../shared/lib/modals/useExclusiveModal';
 import { Surface } from '../../../shared/ui/surface/Surface';
 import { THEME_SWATCHES } from './themeSwatches';
 import { RadioGroup } from '@/shared/ui/radio-group';
@@ -65,12 +66,14 @@ export function SettingsDialog({
 
   useEffect(() => {
     if (open) setTheme(currentTheme());
-    // A dialog layered over the settings goes with them; the theme sheet stands alone.
-    else if (kind === 'dialog') setThemeOpen(false);
-  }, [open, kind]);
+  }, [open]);
 
-  // The phone bar switching tabs closes the theme sheet too, so the chosen screen is on show.
-  useEffect(() => onDismissSettingsSheets(() => setThemeOpen(false)), []);
+  useExclusiveModal(kind === 'dialog' && open, {
+    onClose: () => onOpenChange(false),
+    getBoardFocus: () =>
+      restoreFocusRef?.current ??
+      (openerRef.current instanceof HTMLElement ? openerRef.current : null),
+  });
 
   // A `preferences` event changes the page while the dialog is open; keep the tiles in step.
   useEffect(() => {
@@ -145,9 +148,8 @@ export function SettingsDialog({
         name={themeName(theme)}
         actionRef={changeRef}
         onOpen={() => {
+          onOpenChange(false);
           setThemeOpen(true);
-          // A sheet does not open over a sheet: the settings sheet closes, the theme sheet opens.
-          if (kind === 'sheet') onOpenChange(false);
         }}
       />
 
@@ -168,11 +170,11 @@ export function SettingsDialog({
       theme={theme}
       themeName={themeName}
       saveError={saveError}
-      layered={kind === 'dialog'}
       onChoose={chooseTheme}
       onClose={() => setThemeOpen(false)}
       returnFocusTo={() =>
-        kind === 'dialog' ? changeRef.current : (restoreFocusRef?.current ?? null)
+        restoreFocusRef?.current ??
+        (openerRef.current instanceof HTMLElement ? openerRef.current : null)
       }
     />
   ) : null;
@@ -186,6 +188,7 @@ export function SettingsDialog({
             title={t('settings.title')}
             closeLabel={t('dialog.close')}
             onClose={() => onOpenChange(false)}
+            returnFocusTo={() => restoreFocusRef?.current ?? null}
             className="settings-sheet"
           >
             {content}
@@ -198,38 +201,40 @@ export function SettingsDialog({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent
-          className="modal settings-dialog"
-          showCloseButton={false}
-          aria-describedby={undefined}
-          onOpenAutoFocus={(event) => {
-            event.preventDefault();
-            openerRef.current = document.activeElement;
-            document
-              .querySelector<HTMLElement>(
-                '[data-language-group] [role="radio"][aria-checked="true"]',
-              )
-              ?.focus();
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            const target = restoreFocusRef?.current ?? openerRef.current;
-            if (target instanceof HTMLElement && target.isConnected) target.focus();
-          }}
-        >
-          <div className="modal__header">
-            <DialogTitle className="modal__title">{t('settings.title')}</DialogTitle>
-            <CloseButton
-              className="modal__close"
-              aria-label={t('dialog.close')}
-              onClick={() => onOpenChange(false)}
-            />
-          </div>
+      {open ? (
+        <Dialog open onOpenChange={onOpenChange}>
+          <DialogContent
+            className="modal settings-dialog"
+            showCloseButton={false}
+            aria-describedby={undefined}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              openerRef.current = document.activeElement;
+              document
+                .querySelector<HTMLElement>(
+                  '[data-language-group] [role="radio"][aria-checked="true"]',
+                )
+                ?.focus();
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              const target = restoreFocusRef?.current ?? openerRef.current;
+              restoreBoardFocus(target instanceof HTMLElement ? target : null);
+            }}
+          >
+            <div className="modal__header">
+              <DialogTitle className="modal__title">{t('settings.title')}</DialogTitle>
+              <CloseButton
+                className="modal__close"
+                aria-label={t('dialog.close')}
+                onClick={() => onOpenChange(false)}
+              />
+            </div>
 
-          {content}
-        </DialogContent>
-      </Dialog>
+            {content}
+          </DialogContent>
+        </Dialog>
+      ) : null}
       {themeDialog}
     </>
   );

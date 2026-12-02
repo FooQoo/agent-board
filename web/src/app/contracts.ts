@@ -147,6 +147,8 @@ export interface AppWorkspaceActions {
   onRemove: (action: 'archive' | 'delete', task: TaskSummary) => Promise<boolean>;
   onRestore: () => void;
   onCloseDetails: () => void;
+  /** Closes card details when switching to another screen (such as a run log), without returning to Summary. */
+  onLeaveDetails?: () => void;
 }
 
 export interface AppDialogsProps {

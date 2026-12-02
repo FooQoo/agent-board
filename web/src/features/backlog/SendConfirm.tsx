@@ -42,6 +42,11 @@ export function SendConfirm({
       title={t(`${k}.confirmTitle`, { lane })}
       closeLabel={t('dialog.close')}
       onClose={() => !busy && onCancel()}
+      requestClose={(after) => {
+        if (busy) return;
+        onCancel();
+        after();
+      }}
       dismissible={!busy}
       className="backlog-send"
       footer={

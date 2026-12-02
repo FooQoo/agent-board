@@ -72,6 +72,7 @@ export function PickTarget({
         {open && (
           <Surface
             kind="sheet"
+            exclusive={false}
             title={t('askAi.targetTitle')}
             closeLabel={t('dialog.close')}
             onClose={() => setOpen(false)}

@@ -28,8 +28,8 @@ function Header(args: { open: boolean }) {
 
 /**
  * The connection entry sits below language and theme in the PC board's settings dialog. Choosing
- * it closes the settings dialog and opens the connection dialog alone; closing that brings the
- * settings dialog back, and closing the settings returns the focus to the settings button.
+ * it closes the settings dialog and opens the connection dialog alone; closing that returns focus
+ * to the settings button on the board without reopening settings.
  */
 export const WithConnectionEntry: StoryObj<typeof meta> = {
   args: { open: true, onOpenChange: () => {}, restoreFocusRef: { current: null } },
@@ -93,11 +93,7 @@ export const WithConnectionEntry: StoryObj<typeof meta> = {
     const token = await view.findByLabelText('ngrok auth token');
     await waitFor(() => expect(token).toBeVisible());
     await userEvent.keyboard('{Escape}');
-    // Closing it brings the settings dialog back, and closing that gives the focus to the button.
-    const settings = await view.findByRole('dialog', { name: 'Settings' });
-    await waitFor(() => expect(settings).toBeVisible());
-    await waitFor(() => expect(view.getAllByRole('dialog', { hidden: true })).toHaveLength(1));
-    await userEvent.keyboard('{Escape}');
+    // Closing the connection dialog returns directly to the board without reopening Settings.
     await waitFor(() => expect(view.queryAllByRole('dialog', { hidden: true })).toHaveLength(0));
     await waitFor(() =>
       expect(view.getByRole('button', { name: 'Settings button' })).toHaveFocus(),

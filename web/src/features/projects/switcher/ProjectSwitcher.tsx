@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import { ChoiceSurface } from '@/shared/ui/choice-surface';
 import type { Project, ProjectId } from '../../../shared/api/contracts';
+import { switchModal } from '../../../shared/lib/modals/modalSwitch';
 import { useNarrowViewport } from '../../../shared/lib/viewport/useNarrowViewport';
 
 export interface ProjectSwitcherProps {
@@ -55,7 +56,7 @@ export function ProjectSwitcher({
         title={active?.name}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen(true)}
+        onClick={() => switchModal(() => setOpen(true))}
       >
         <span className="project-switcher__name">{label}</span>
         <ChevronDownIcon aria-hidden="true" />

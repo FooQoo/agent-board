@@ -12,6 +12,7 @@ export function MonitorDetailDrawer({
   open,
   tab,
   onOpenChange,
+  onSwitchClose,
   onTabChange,
   resolvers,
   problems = [],
@@ -21,6 +22,8 @@ export function MonitorDetailDrawer({
   open: boolean;
   tab: MonitorDetailTab;
   onOpenChange(open: boolean): void;
+  /** Closes the drawer when replaced by another drawer, without reopening a previous list. */
+  onSwitchClose?: () => void;
   onTabChange(tab: MonitorDetailTab): void;
   resolvers: MonitorReadResolvers;
   problems?: readonly (Problem & { projectId: string })[];
@@ -42,6 +45,14 @@ export function MonitorDetailDrawer({
       className="monitor-detail-drawer"
       open={open}
       onOpenChange={onOpenChange}
+      requestClose={
+        onSwitchClose
+          ? (after) => {
+              onSwitchClose();
+              after();
+            }
+          : undefined
+      }
       identity={t('monitor.drawerIdentity', { id: task.id })}
       title={task.title}
       label={

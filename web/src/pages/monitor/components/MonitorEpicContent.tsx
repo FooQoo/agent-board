@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useOpenRunLog } from '../../../features/tasks/detail/RunLogHost';
 import { EpicRunLog } from '../../../features/tasks/runlog/EpicRunLog';
 import { EpicRunPanel } from '../../../features/epics/run/EpicRunPanel';
 import { useEpicDetail } from '../../../shared/data/react';
@@ -24,6 +25,7 @@ export function MonitorEpicContent({
   scrollParent: HTMLElement | null;
 }) {
   const { t } = useTranslation();
+  const openRunLog = useOpenRunLog();
   const detail = useEpicDetail(projectId, epicId);
   if (epicId === null)
     return <p className="monitor-drawer__notice">{t('monitor.epicNotAssigned')}</p>;
@@ -40,15 +42,24 @@ export function MonitorEpicContent({
       <EpicRunPanel
         projectId={projectId}
         epicId={epicId}
-        renderLog={({ epicId: runEpicId, title, onClose }) => (
-          <EpicRunLog
-            kind="sheet"
-            projectId={projectId}
-            epicId={runEpicId}
-            title={title}
-            onClose={onClose}
-          />
-        )}
+        onOpenLog={
+          openRunLog
+            ? () => openRunLog({ kind: 'epic', projectId, epicId, title: epicId })
+            : undefined
+        }
+        renderLog={
+          openRunLog
+            ? undefined
+            : ({ epicId: runEpicId, title, onClose }) => (
+                <EpicRunLog
+                  kind="sheet"
+                  projectId={projectId}
+                  epicId={runEpicId}
+                  title={title}
+                  onClose={onClose}
+                />
+              )
+        }
       />
       <MonitorSection snapshot={detail.document} onRetry={() => void detail.refresh()}>
         {(document, arriving) => (

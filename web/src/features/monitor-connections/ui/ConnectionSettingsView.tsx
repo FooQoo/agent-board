@@ -4,6 +4,8 @@ import { LockIcon, XIcon } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
+import { restoreBoardFocus } from '../../../shared/lib/modals/modalSwitch';
+import { useExclusiveModal } from '../../../shared/lib/modals/useExclusiveModal';
 import '../../../shared/styles/modal.css';
 import './connection.css';
 import { progressText } from './connectionProgress';
@@ -129,6 +131,11 @@ export function ConnectionSettingsView({
     );
   };
 
+  useExclusiveModal(open, {
+    onClose: () => onOpenChange(false),
+    getBoardFocus: () => restoreFocusRef?.current ?? null,
+  });
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -136,10 +143,8 @@ export function ConnectionSettingsView({
         showCloseButton={false}
         aria-describedby={undefined}
         onCloseAutoFocus={(event) => {
-          const target = restoreFocusRef?.current;
-          if (!target?.isConnected) return;
           event.preventDefault();
-          target.focus();
+          restoreBoardFocus(restoreFocusRef?.current ?? null);
         }}
       >
         <div className="modal__header">

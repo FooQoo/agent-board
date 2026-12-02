@@ -15,6 +15,8 @@ export function EpicPlan({
   epicId,
   disabled,
   onPending,
+  draft,
+  onDraftChange,
 }: PlanFieldArgs & { projectId: ProjectId; epicId: string }) {
   const { versions, release, tasks, refresh } = useProjectVersions(projectId);
   const open = useMemo(
@@ -40,6 +42,8 @@ export function EpicPlan({
         return result;
       }}
       onPending={onPending}
+      draft={draft}
+      onDraftChange={onDraftChange}
     />
   );
 }

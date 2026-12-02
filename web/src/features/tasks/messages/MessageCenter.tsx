@@ -1,5 +1,6 @@
 import type { ProjectId } from '@/shared/api/contracts';
 import type { Message } from '@/shared/data/api/contracts';
+import { switchModal } from '@/shared/lib/modals/modalSwitch';
 import { MessageBand } from './MessageBand';
 import { MessagesSurface, type MessagesSurfaceProps } from './MessagesSurface';
 import type { MessagesApi } from './model/messages';
@@ -43,7 +44,7 @@ export function MessageCenter({
       <MessageBand
         messages={messages}
         variant={variant}
-        onOpen={(tab) => panel.open({ tab })}
+        onOpen={(tab) => switchModal(() => panel.open({ tab }))}
         onAsk={onAsk}
       />
       {panel.target !== null && (

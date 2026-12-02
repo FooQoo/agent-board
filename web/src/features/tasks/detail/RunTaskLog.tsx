@@ -11,12 +11,16 @@ export function RunTaskLog({
   projectId,
   taskId,
   title,
+  exclusive = true,
+  restoreToBoard,
   onClose,
 }: {
   kind: 'dialog' | 'sheet';
   projectId: ProjectId | string;
   taskId: number;
   title: string;
+  exclusive?: boolean;
+  restoreToBoard?: boolean;
   onClose: () => void;
 }) {
   return (
@@ -25,6 +29,8 @@ export function RunTaskLog({
       projectId={projectId as ProjectId}
       taskId={taskId}
       title={title}
+      exclusive={exclusive}
+      restoreToBoard={restoreToBoard}
       onClose={onClose}
       onStart={(agentId) => startBoardRun(projectId, taskId, { agentId })}
       onStartOutOfOrder={() => startBoardRun(projectId, taskId, { ignoreOrder: true })}

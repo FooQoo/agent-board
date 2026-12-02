@@ -6,6 +6,7 @@ import { IconLabel } from '@/shared/ui/icon-label';
 import { HeaderMenu } from './headermenu';
 import type { Project, ProjectId } from '../../api/contracts';
 import { BRAND } from '../../brand';
+import { switchModal } from '../../lib/modals/modalSwitch';
 
 export type ViewMode = 'board' | 'archive' | 'epics';
 
@@ -122,7 +123,12 @@ export function Header({
       <span className="header__spacer" aria-hidden="true" />
       {statusSlot}
       {viewMode === 'board' && canAdd && (
-        <Button type="button" className="header__add" disabled={switchDisabled} onClick={onAdd}>
+        <Button
+          type="button"
+          className="header__add"
+          disabled={switchDisabled}
+          onClick={() => switchModal(onAdd)}
+        >
           <IconLabel icon={SparklesIcon}>{t('askAi.button')}</IconLabel>
         </Button>
       )}
@@ -147,10 +153,10 @@ export function Header({
           // Before the board has loaded its destinations wait; the Epics and Archive screens are already loaded.
           switchDisabled={switchDisabled || (viewMode === 'board' && !canAdd)}
           current={viewMode === 'board' ? undefined : viewMode}
-          onDocs={onDocs}
+          onDocs={onDocs ? () => switchModal(onDocs) : undefined}
           onEpics={onEpics}
           onArchive={onArchive}
-          onSettings={withSettings ? () => setSettingsOpen(true) : undefined}
+          onSettings={withSettings ? () => switchModal(() => setSettingsOpen(true)) : undefined}
         />
       ) : (
         withSettings && (
@@ -163,7 +169,7 @@ export function Header({
             className="header__settings"
             aria-label={t('settings.title')}
             aria-haspopup="dialog"
-            onClick={() => setSettingsOpen(true)}
+            onClick={() => switchModal(() => setSettingsOpen(true))}
           >
             <SettingsIcon aria-hidden="true" />
           </Button>

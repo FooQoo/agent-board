@@ -11,6 +11,9 @@ export type PendingSave = () => Promise<void>;
 export interface PlanFieldArgs {
   disabled: boolean;
   onPending: (pending: PendingSave | null) => void;
+  /** Preserves an unsaved choice while a discard confirmation temporarily replaces the editor dialog. */
+  draft?: string | null;
+  onDraftChange?: (draft: string | null) => void;
 }
 
 export type RenderPlanField = (args: PlanFieldArgs) => ReactNode;

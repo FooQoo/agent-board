@@ -6,6 +6,17 @@ import { normalizeWaves } from './waveModel';
 /** The steps of a save, in order: images, the waves, and the epic itself in the last request. */
 export type EpicSaveStep = 'images' | 'order' | 'epic' | 'plan';
 export type EpicEditorPanel = 'progress' | 'images';
+export type EpicLeaveTarget = { kind: 'task'; taskId: number } | { kind: 'runLog' };
+
+/** The saved baseline of an epic editor, normalized for dirty comparison. */
+export function savedEpicState(epic: Epic, members: readonly TaskSummary[]) {
+  return {
+    name: epic.name,
+    color: epic.color.toUpperCase(),
+    document: normalizeNewlines(epic.wavesError ? epic.document : epic.body),
+    waves: normalizeWaves(epic.waves, members),
+  };
+}
 
 const NAME_LIMIT = 100;
 

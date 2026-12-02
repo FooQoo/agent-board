@@ -28,11 +28,9 @@ const boardPreferences: PreferencesEndpoint | undefined =
 const phoneConnection = () => import.meta.env.MODE !== 'demo' && !usesRemoteSession();
 
 /**
- * The settings dialog of the PC board, the remote connection dialog, and the notification dialog its entry rows open.
- * The dialogs are siblings: the settings dialog closes before another one opens, so only one of
- * them is on the screen, and closing that one opens the settings again. (The color theme dialog is
- * the exception: it is layered over the settings dialog, see `SettingsDialog`.) The tutorial row
- * does not return: it starts a tour, not a dialog.
+ * The settings dialog of the PC board and the dialogs its entry rows open (remote connection,
+ * agents, notifications, and color theme). Opening any child dialog closes Settings so only one
+ * modal is on screen, and closing it returns to the board without reopening Settings.
  */
 export function BoardSettings({ open, onOpenChange, restoreFocusRef }: SettingsSlotState) {
   const [connectionOpen, setConnectionOpen] = useState(false);
@@ -75,10 +73,7 @@ export function BoardSettings({ open, onOpenChange, restoreFocusRef }: SettingsS
                 />
               ) : null}
               {boardPreferences ? (
-                <NotificationSettingsRow
-                  onClose={() => onOpenChange(false)}
-                  onReturn={() => onOpenChange(true)}
-                />
+                <NotificationSettingsRow onClose={() => onOpenChange(false)} />
               ) : null}
             </div>
           </>
@@ -87,10 +82,7 @@ export function BoardSettings({ open, onOpenChange, restoreFocusRef }: SettingsS
       {withConnection ? (
         <ConnectionSettings
           open={connectionOpen}
-          onOpenChange={(next) => {
-            setConnectionOpen(next);
-            if (!next) onOpenChange(true);
-          }}
+          onOpenChange={setConnectionOpen}
           restoreFocusRef={restoreFocusRef}
           projectId={projectId}
         />
@@ -98,10 +90,7 @@ export function BoardSettings({ open, onOpenChange, restoreFocusRef }: SettingsS
       {withAgentConnection && agentConnectionOpen && projectId ? (
         <AgentConnectionSettings
           key={projectId}
-          onOpenChange={(next) => {
-            setAgentConnectionOpen(next);
-            if (!next) onOpenChange(true);
-          }}
+          onOpenChange={setAgentConnectionOpen}
           projectId={projectId}
           restoreFocusRef={restoreFocusRef}
           extra={<OrchestratorListSlot projectId={projectId} />}
