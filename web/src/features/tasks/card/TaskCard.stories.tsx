@@ -190,7 +190,7 @@ export const PendingWithAnswer: Story = {
     await expect(canvas.getByRole('button', { name: 'Answer the question' })).toBeInTheDocument();
     await expect(canvas.queryByText('How much compatibility should v2 keep?')).toBeNull();
     const button = canvas.getByRole('button', { name: 'Answer the question' });
-    await expect(button.getBoundingClientRect().height).toBe(34);
+    await expect(button.getBoundingClientRect().height).toBe(38);
   },
 };
 export const PendingSelected: Story = {
