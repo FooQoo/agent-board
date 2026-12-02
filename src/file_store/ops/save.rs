@@ -8,6 +8,7 @@ use std::path::Path;
 
 use crate::error::CliError;
 use crate::file_store::frontmatter::{self};
+use crate::file_store::history_language::HistoryLanguage;
 use crate::file_store::io;
 use crate::file_store::layout;
 use crate::file_store::model::TaskFile;
@@ -183,9 +184,17 @@ fn task_pair(
     });
     let mut history = task.history.clone();
     if direct_edit && !old_meta.as_ref().is_some_and(|m| m.external_edit) {
+        // No request reaches this save, so the saved setting decides, then the card's text.
+        let language = HistoryLanguage::saved(shared)
+            .unwrap_or_else(|| HistoryLanguage::infer(text, &task.title));
         history.push(crate::file_store::model::HistoryRecord {
             at: crate::clock::now(),
-            reason: "The task file was updated directly; review is required.".into(),
+            reason: language
+                .text(
+                    "The task file was updated directly; review is required.",
+                    "タスクファイルが直接更新されました。確認が必要です。",
+                )
+                .into(),
             by: None,
         });
     }

@@ -96,7 +96,7 @@ impl FileStore {
         }
         let before = io::read_text(&path, &label)?;
         let snapshot = reader::read_snapshot_locked(shared, project)?;
-        let language = self.history_language.unwrap_or(HistoryLanguage::English);
+        let language = self.explicit_language().unwrap_or(HistoryLanguage::English);
         let block = release_doc::render_block(&snapshot.tasks, &version, language);
         let after = release_doc::splice(&before, &block).map_err(|SpliceError::BadMarkers(why)| {
             CliError::ReleaseDocRefused {

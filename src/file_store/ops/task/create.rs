@@ -162,7 +162,7 @@ impl FileStore {
         let position = lane_end(shared, project, lane)?;
         let at = stamp(now);
         let language = self
-            .history_language
+            .explicit_language()
             .unwrap_or_else(|| HistoryLanguage::infer(&body, &title));
         // A card created straight in Todo or Doing is sent at once, so it needs what a send needs.
         let body = if lane != Column::Backlog && new.assignee == crate::domain::Assignee::Ai {
