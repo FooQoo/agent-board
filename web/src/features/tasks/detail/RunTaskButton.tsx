@@ -85,9 +85,8 @@ export function RunTaskButton({
     return null;
   }
 
-  const className = compact
-    ? 'h-6 w-[6.5rem] gap-1 px-2 text-[11px] [&_svg]:size-3'
-    : 'detail-btn w-[8.5rem]';
+  // The Button's own S size in both layouts; the width follows the label.
+  const className = compact ? undefined : 'detail-btn';
 
   // Until what decides the button is read, a disabled placeholder holds its place and size, so the
   // header does not move when the button settles.
@@ -181,7 +180,6 @@ export function RunTaskButton({
         <Button
           type="button"
           size="s"
-          // The same width as the log button, so the label change does not move it.
           className={className}
           data-epic-run="idle"
           title={note ?? undefined}
@@ -197,7 +195,6 @@ export function RunTaskButton({
         <Button
           type="button"
           size="s"
-          // The same width as the log button, so the label change does not move it.
           className={className}
           data-run-now=""
           title={note ?? undefined}

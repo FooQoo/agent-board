@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Badge } from '@/shared/ui/badge';
 import { RowButton } from '@/shared/ui/row-button';
 import './phone-nav.css';
 
@@ -110,9 +111,14 @@ export function PhoneNavBar({
             <span className="phone-nav__icon">
               <Icon aria-hidden="true" />
               {badge ? (
-                <span className="phone-nav__badge" aria-hidden="true">
+                <Badge
+                  variant="default"
+                  size="count"
+                  className="phone-nav__badge"
+                  aria-hidden="true"
+                >
                   {badgeText(badge)}
-                </span>
+                </Badge>
               ) : null}
             </span>
             <span className="phone-nav__label">{label}</span>

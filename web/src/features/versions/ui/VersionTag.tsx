@@ -1,5 +1,7 @@
 import { TagIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { cn } from '@/shared/lib/classnames/utils';
+import { Badge } from '@/shared/ui/badge';
 
 /**
  * The planned version of a card, in a slot of its own: a tag, marked when it is the project's
@@ -17,11 +19,20 @@ export function VersionTag({
   const { t } = useTranslation();
   const kind = planned === null ? 'none' : planned === release ? 'release' : 'other';
   return (
-    <span className={`ver-tag ${className}`.trim()} data-kind={kind}>
+    <Badge
+      variant={kind === 'release' ? 'accent' : kind === 'none' ? 'muted' : 'outline'}
+      // The version name stays whole; the mark wraps below it when the card is too narrow.
+      className={cn(
+        'ver-tag h-auto min-h-[22px] max-w-full whitespace-normal py-0.5',
+        kind === 'none' && 'border-dashed',
+        className,
+      )}
+      data-kind={kind}
+    >
       <TagIcon aria-hidden="true" />
-      <span>{planned ?? t('versions.tag.none')}</span>
+      <span className="whitespace-nowrap">{planned ?? t('versions.tag.none')}</span>
       {kind === 'release' && <span className="ver-tag__mark">{t('versions.tag.release')}</span>}
-    </span>
+    </Badge>
   );
 }
 

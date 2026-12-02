@@ -13,7 +13,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 20px;
+  gap: 12px 20px;
   padding: 24px 0;
 }
 
@@ -69,6 +69,16 @@
   width: 176px;
 }
 
+/* Controls that live in the row: a line of their own under the text, so the text keeps its width. */
+.settings-entry__controls {
+  display: flex;
+  grid-column: 2 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px 12px;
+}
+
 /*
  * In a narrow dialog (the phone sheet) the button moves under the text, so the text keeps its
  * width. It spans the whole row and is centered on it, not on the text column beside the icon.
@@ -84,5 +94,10 @@
   .settings-entry__action {
     grid-column: 1 / -1;
     justify-self: center;
+  }
+
+  .settings-entry__controls {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
   }
 }

@@ -263,7 +263,7 @@
   border-radius: 8px;
   background: var(--r-surface);
   color: var(--r-text);
-  box-shadow: 0 4px 16px rgb(15 23 42 / 13%);
+  box-shadow: var(--shadow-popover);
 }
 
 .epic-color__title {

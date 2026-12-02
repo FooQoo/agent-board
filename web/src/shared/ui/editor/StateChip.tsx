@@ -1,5 +1,6 @@
 import { BotIcon, FilePenIcon, PauseIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Badge } from '@/shared/ui/badge';
 import './preview-states.css';
 
 export interface StateChipProps {
@@ -15,13 +16,13 @@ export function StateChip({ kind }: StateChipProps) {
   const { t } = useTranslation();
   const Icon = kind === 'draft' ? FilePenIcon : kind === 'pending' ? PauseIcon : BotIcon;
   return (
-    <span className="state-chip" data-kind={kind}>
+    <Badge variant={kind === 'draft' ? 'accent' : 'pending'} data-kind={kind}>
       <Icon aria-hidden="true" />
       {kind === 'draft'
         ? t('editor.draft')
         : kind === 'pending'
           ? t('runState.awaitingAnswer')
           : t('editor.running')}
-    </span>
+    </Badge>
   );
 }

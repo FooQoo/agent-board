@@ -146,3 +146,25 @@ export const EpicReleaseUnavailable: Story = {
     ).toBeDisabled();
   },
 };
+
+/** On a phone the choices open as a bottom sheet, in Japanese and dark. */
+export const PickerPhoneSheetJapaneseDark: Story = {
+  render: () => (
+    <PlannedVersionPicker {...pickerArgs} onSave={fn(async () => undefined)} onPending={fn()} />
+  ),
+  globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button'));
+    await expect(await within(document.body).findAllByRole('radio')).toHaveLength(3);
+  },
+};
+
+/** The epic's choice on a phone, as a sheet. */
+export const EpicPhoneSheet: Story = {
+  render: () => <EpicPlanField {...epicArgs} apply={fn(async () => result)} onPending={fn()} />,
+  globals: { width: 'phone-375' },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button'));
+    await expect(await within(document.body).findAllByRole('radio')).toHaveLength(4);
+  },
+};

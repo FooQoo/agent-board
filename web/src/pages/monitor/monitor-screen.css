@@ -52,19 +52,16 @@
   gap: 8px;
   font-size: 14px;
 }
-/* The selector is drawn smaller than the bar so it does not touch the bar's edges; the transparent area
-   around it keeps the 44px target (the global touch rule's min-height gives way to the drawn size). */
+/* The selector is a Button of size S, so it does not touch the bar's edges; the transparent area
+   around it keeps the 44px target. */
 .monitor-shell > .header .project-switcher {
   position: relative;
   width: 100%;
   justify-content: space-between;
-  height: 32px;
-  min-height: 32px;
+  /* The Button size S sets the height and text size; the global touch rule's min-height gives way to it. */
+  min-height: var(--btn-s-h);
   padding: 0 8px;
   gap: 6px;
-  border-radius: 6px;
-  font-size: 14px;
-  line-height: 18px;
 }
 .monitor-shell > .header .project-switcher::after {
   content: "";
@@ -455,7 +452,7 @@
   position: fixed;
   inset: 0;
   z-index: 49;
-  background: rgb(0 0 0 / 48%);
+  background: var(--modal-scrim);
   opacity: calc(1 - var(--drawer-swipe-progress, 0));
 }
 .mobile-drawer__overlay[data-state="open"] {
@@ -504,8 +501,7 @@
   background: var(--r-muted);
   opacity: 0.55;
 }
-.mobile-drawer__handle:focus-visible,
-.mobile-drawer__close:focus-visible {
+.mobile-drawer__handle:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-inset);
 }
@@ -567,27 +563,8 @@
   font-size: 11px;
   line-height: 16px;
 }
-.mobile-drawer__close {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  /* biome-ignore lint/plugin: existing: the drawer close is not on a Button size yet */
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--r-text2);
-  cursor: pointer;
-}
-.mobile-drawer__close-icon {
-  width: 20px;
-  height: 20px;
-}
-/* The card detail sheet's header has one padding on both sides. The close button's target is 44px wide
-   with a 20px icon centered in it, so it reaches out by the empty part of its target: the icon, and
+/* The card detail sheet's header has one padding on both sides. The close button is a 16px icon centered
+   in its button, so it reaches out by the empty part of the button: the icon, and
    the run button under it (the label row), end as far from the right edge as the title starts from the
    left. */
 .monitor-detail-drawer {
@@ -598,7 +575,7 @@
   padding-left: var(--detail-header-pad-x);
 }
 .monitor-detail-drawer .mobile-drawer__close {
-  margin-right: calc((44px - 20px) / -2);
+  margin-right: calc((var(--btn-s-icon) - 16px) / -2);
 }
 .mobile-drawer__tabs {
   display: flex;

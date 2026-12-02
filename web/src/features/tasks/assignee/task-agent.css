@@ -25,44 +25,10 @@
   background: var(--muted);
 }
 
-.task-agent__menu {
-  width: min(19rem, 90vw);
-  max-height: var(--radix-dropdown-menu-content-available-height);
-  overflow-y: auto;
-}
-
-.task-agent__loading {
-  padding: 0.35rem 0.5rem;
-}
-
-.task-agent__options {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.task-agent__option {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.65rem 0.25rem;
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  background: transparent;
-  color: inherit;
-  text-align: start;
-}
-
 .task-agent-run {
   display: flex;
   align-items: center;
   gap: 4px;
-  --run-width: 8.5rem;
-}
-
-.task-agent-run[data-compact] {
-  --run-width: 6.5rem;
 }
 
 /* On the phone, why a start failed goes on its own line under the agent and the button. */
@@ -76,14 +42,10 @@
   text-align: end;
 }
 
-/* Never narrower than the button and the agent's picture: only the agent's name is cut. */
-.task-agent-run[data-agent] {
-  min-width: calc(var(--run-width) + 4px + 2.25rem);
-}
-
 /* The agent gives way to the run button: a long name is cut, the button keeps its width. */
 .task-agent-run .task-agent {
   flex: 0 1 auto;
+  min-width: 0;
   max-width: 8rem;
   font-size: 12px;
 }

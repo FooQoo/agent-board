@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { Badge } from '@/shared/ui/badge';
 import { RadioGroupItem } from '@/shared/ui/radio-group';
 import './versions.css';
 
@@ -37,9 +38,9 @@ export function OptionRow({
       <RadioGroupItem id={id} value={value} disabled={disabled} />
       <OptionText label={label} hint={hint} />
       {mark && (
-        <span className="ver-tag__mark" title={markLabel}>
+        <Badge variant="accent" className="ml-auto" title={markLabel}>
           {mark}
-        </span>
+        </Badge>
       )}
     </label>
   );

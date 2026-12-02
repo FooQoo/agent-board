@@ -17,6 +17,7 @@ export function SettingsEntryRow({
   actionRef,
   disabled = false,
   onOpen,
+  children,
 }: {
   /** The icon in the tile. A row gives either this or `swatch`. */
   icon?: LucideIcon;
@@ -30,6 +31,8 @@ export function SettingsEntryRow({
   actionRef?: Ref<HTMLButtonElement>;
   disabled?: boolean;
   onOpen?: () => void;
+  /** Controls kept in the row itself, in the place of the button (such as a switch and two fields). */
+  children?: ReactNode;
 }) {
   const titleId = useId();
   const bodyId = useId();
@@ -64,6 +67,7 @@ export function SettingsEntryRow({
             {action}
           </Button>
         ) : null}
+        {children ? <div className="settings-entry__controls">{children}</div> : null}
       </div>
     </section>
   );

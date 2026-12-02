@@ -271,3 +271,46 @@ export const SettingsOpensAndRestoresFocus: Story = {
     await waitFor(() => expect(menuButton).toHaveFocus());
   },
 };
+
+/** Every header action shares the M button height, so the row sits on one line at any width. */
+async function expectOneActionHeight(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  const heights = [
+    canvas.getByRole('button', { name: /ask ai|AI に依頼/i }),
+    canvas.getByRole('button', { name: /^(menu|メニュー)$/i }),
+  ].map((button) => button.getBoundingClientRect().height);
+  await expect(new Set(heights).size).toBe(1);
+}
+
+/** The PC header in the dark theme. */
+export const BoardDark: Story = {
+  globals: { mode: 'dark' },
+  play: async ({ canvasElement }) => expectOneActionHeight(canvasElement),
+};
+
+/** The PC header at the narrowest PC width: the actions keep one height and one gap. */
+export const BoardNarrowPc: Story = {
+  globals: { width: 'desktop-900' },
+  play: async ({ canvasElement }) => expectOneActionHeight(canvasElement),
+};
+
+/** The archive header in Japanese and dark: Back to board takes the slot of Ask AI. */
+export const ArchiveJapaneseDark: Story = {
+  args: { viewMode: 'archive' },
+  globals: { locale: 'ja', mode: 'dark' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: /ボード/ })).toBeEnabled();
+  },
+};
+
+/** The header at phone width. */
+export const BoardPhone: Story = {
+  globals: { width: 'phone-390' },
+  play: async ({ canvasElement }) => expectOneActionHeight(canvasElement),
+};
+
+/** The header at phone width in Japanese and dark. */
+export const BoardPhoneJapaneseDark: Story = {
+  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
+};

@@ -76,15 +76,15 @@ export function MonitorDetailDrawer({
         </>
       }
       label={
-        <div className="-mr-11 flex items-center justify-between gap-2 self-stretch">
-          {task.epic ? (
+        // One head line holds the id, the chips and the icon; the assignee and the run button sit under
+        // the title on the left, then the epic.
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 self-stretch">
+          <TaskAgentRun projectId={item.projectId} task={task} compact />
+          {task.epic && (
             <span className="mobile-drawer__epic-label" title={task.epic.name}>
               {task.epic.id}
             </span>
-          ) : (
-            <span />
           )}
-          <TaskAgentRun projectId={item.projectId} task={task} compact />
         </div>
       }
     >

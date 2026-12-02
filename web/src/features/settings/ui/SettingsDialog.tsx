@@ -1,14 +1,13 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CloseButton } from '@/shared/ui/button';
-import { RadioGroup as RadioGroupPrimitive } from 'radix-ui';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
 import { useWrite } from '../../../shared/data/react/use-write';
 import { restoreBoardFocus } from '../../../shared/lib/modals/modalSwitch';
 import { useExclusiveModal } from '../../../shared/lib/modals/useExclusiveModal';
 import { Surface } from '../../../shared/ui/surface/Surface';
 import { THEME_SWATCHES } from './themeSwatches';
-import { RadioGroup } from '@/shared/ui/radio-group';
+import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 import '../../../shared/styles/modal.css';
 import {
   markLocalChoice,
@@ -140,21 +139,26 @@ export function SettingsDialog({
           {t('settings.language')}
         </h3>
         <RadioGroup
-          className="segmented"
+          className="language-choices"
           data-language-group=""
           aria-labelledby={languageId}
           value={locale}
           onValueChange={chooseLocale}
         >
           {LOCALES.map((value) => (
-            <RadioGroupPrimitive.Item
+            <label
               key={value}
-              value={value}
-              className="segmented__option"
-              onKeyDown={selectOnEnter}
+              htmlFor={`${languageId}-${value}`}
+              className="language-choices__option"
+              data-checked={value === locale}
             >
+              <RadioGroupItem
+                id={`${languageId}-${value}`}
+                value={value}
+                onKeyDown={selectOnEnter}
+              />
               {value === 'ja' ? t('language.japanese') : t('language.english')}
-            </RadioGroupPrimitive.Item>
+            </label>
           ))}
         </RadioGroup>
       </section>

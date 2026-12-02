@@ -23,9 +23,7 @@
   border: 1px solid var(--r-border);
   border-radius: 16px;
   background: var(--r-surface);
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.06),
-    0 8px 24px -8px rgb(0 0 0 / 0.18);
+  box-shadow: var(--shadow-card), var(--shadow-sheet);
 }
 
 /* While a sheet is mounted (open or closing) the bar rides above it and its backdrop (z-index 50 and 49). */
@@ -127,19 +125,9 @@ body:has(.mobile-drawer) .phone-nav {
   position: absolute;
   top: -7px;
   right: -12px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
   /* The ring takes the color of what is behind the icon, so the badge looks cut out of it. */
   border: 2px solid var(--phone-nav-ring, var(--r-surface));
-  border-radius: 9px;
   box-sizing: border-box;
-  background: var(--r-accent);
-  color: var(--r-on-accent);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 14px;
-  text-align: center;
 }
 
 @supports (color: oklch(from red l c h)) {

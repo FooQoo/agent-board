@@ -61,7 +61,7 @@
   border: 1px solid var(--r-border);
   border-radius: 8px;
   background: var(--r-surface);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 18%);
+  box-shadow: var(--shadow-popover);
   transform: translateX(-50%);
 }
 

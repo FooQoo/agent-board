@@ -107,7 +107,7 @@
   border-radius: 6px;
   background: var(--r-surface);
   color: var(--r-text);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
+  box-shadow: var(--shadow-popover);
 }
 
 .rich-markdown .milkdown-toolbar button,

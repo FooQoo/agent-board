@@ -25,7 +25,7 @@
   border: 1px solid var(--r-border);
   border-radius: 8px;
   background: var(--r-surface);
-  box-shadow: 0 8px 24px rgb(15 23 42 / 16%);
+  box-shadow: var(--shadow-popover);
 }
 
 .rich-markdown .milkdown-toolbar[data-show="false"] {
@@ -94,7 +94,7 @@
   border: 1px solid var(--r-border);
   border-radius: 8px;
   background: var(--r-surface);
-  box-shadow: 0 8px 24px rgb(15 23 42 / 16%);
+  box-shadow: var(--shadow-popover);
 }
 
 .rich-markdown .link-edit .input-area {
@@ -313,7 +313,7 @@
   border: 1px solid var(--r-border);
   border-radius: 8px;
   background: var(--r-surface);
-  box-shadow: 0 8px 24px rgb(15 23 42 / 16%);
+  box-shadow: var(--shadow-popover);
 }
 
 .rich-markdown .milkdown-code-block .language-list {

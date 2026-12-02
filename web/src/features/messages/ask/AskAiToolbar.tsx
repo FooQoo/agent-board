@@ -2,9 +2,9 @@ import { ImageIcon, SendIcon } from 'lucide-react';
 import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
+import { IconLabel } from '@/shared/ui/icon-label';
 import { ComposerThumbs } from '@/shared/ui/editor/ComposerThumbs';
 import { keepFocusOnPress } from '@/shared/ui/keepFocus';
-import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 
 /** The footer of the Ask AI composer: the error line, the card and its preview line, the attached
@@ -93,8 +93,7 @@ export function AskAiToolbar({
                 disabled={saving}
                 onClick={() => picker.current?.click()}
               >
-                <ImageIcon aria-hidden="true" />
-                {t('askAi.image')}
+                <IconLabel icon={ImageIcon}>{t('askAi.image')}</IconLabel>
               </Button>
             </>
           )}
@@ -109,8 +108,9 @@ export function AskAiToolbar({
           onClick={onSend}
           {...keepFocusOnPress}
         >
-          {saving ? <SpinnerIcon size="inherit" /> : <SendIcon aria-hidden="true" />}
-          {sendLabel ?? t('askAi.submit')}
+          <IconLabel icon={SendIcon} busy={saving}>
+            {sendLabel ?? t('askAi.submit')}
+          </IconLabel>
         </Button>
       </div>
     </>

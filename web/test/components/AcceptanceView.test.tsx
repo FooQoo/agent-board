@@ -12,15 +12,15 @@ const item = (n: number, done: boolean) => ({ id: `AC-${n}`, text: `Condition ${
 
 describe('AcceptanceView', () => {
   it('lists each condition with its ID and shows the count, read-only', () => {
-    const { container } = render(<AcceptanceView items={[item(1, true), item(2, false)]} />);
+    render(<AcceptanceView items={[item(1, true), item(2, false)]} />);
     expect(screen.getByText('Acceptance conditions')).toBeTruthy();
     expect(screen.getByText('AC-1')).toBeTruthy();
     expect(screen.getByText('Condition 2')).toBeTruthy();
     expect(screen.getByText('1 / 2')).toBeTruthy();
-    const boxes = container.querySelectorAll('input[type="checkbox"]');
+    const boxes = screen.getAllByRole('checkbox');
     expect(boxes.length).toBe(2);
     boxes.forEach((box) => {
-      expect((box as HTMLInputElement).disabled).toBe(true);
+      expect((box as HTMLButtonElement).disabled).toBe(true);
     });
   });
 

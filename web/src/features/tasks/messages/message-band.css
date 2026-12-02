@@ -72,11 +72,7 @@
 }
 
 .message-band__chip {
-  height: 26px;
   font-size: 12px;
-}
-
-.message-band__chip {
   cursor: pointer;
   outline: none;
 }
@@ -96,8 +92,21 @@
 
 .message-band__actions {
   display: flex;
+  flex: none;
   gap: 8px;
   margin-left: auto;
+}
+
+/*
+ * On the PC board the band keeps one row: the counts give way first and wrap among themselves,
+ * so the button never drops to a line of its own in a narrow board (a tablet, or the detail open).
+ */
+.message-band:not([data-variant="phone"]) .message-band__header {
+  flex-wrap: nowrap;
+}
+
+.message-band:not([data-variant="phone"]) .message-band__chips {
+  flex: 1 1 0;
 }
 
 .message-band__actions svg {

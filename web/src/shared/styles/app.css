@@ -1038,8 +1038,7 @@ ol {
   flex: none;
   align-items: center;
   gap: 10px;
-  /* biome-ignore lint/plugin: existing: the menu item is not on a Button size yet */
-  height: 38px;
+  height: var(--btn-m-h);
   padding: 0 10px;
   border-radius: 5px;
   outline: none;
@@ -1139,19 +1138,12 @@ ol {
   white-space: nowrap;
 }
 
-/* The agent status and the acceptance count stack at the right of the card's top row. */
+/*
+ * The agent status and the acceptance count follow the id in the id line (`.card__top` wraps):
+ * each chip wraps on its own, so a narrow lane moves only the chip that no longer fits.
+ */
 .card__side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  align-self: flex-start;
-  min-width: 0;
-  max-width: 100%;
-  gap: 4px;
-}
-
-.card__side:empty {
-  display: none;
+  display: contents;
 }
 
 /* ---- Touch screens: finger-sized controls (44px) ---- */

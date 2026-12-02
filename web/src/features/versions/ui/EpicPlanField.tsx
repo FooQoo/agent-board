@@ -2,12 +2,11 @@ import { ChevronDownIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover';
-import { RadioGroup } from '@/shared/ui/radio-group';
+import { ChoiceSurface, type ChoiceOption } from '@/shared/ui/choice-surface';
+import { useNarrowViewport } from '../../../shared/lib/viewport/useNarrowViewport';
 import type { PendingSave } from '../../../shared/ui/editor/planField';
 import type { EpicVersionResult, VersionChoice } from '../api/versions';
 import { sortVersions } from '../model/order';
-import { OptionRow } from './Options';
 import './versions.css';
 
 export interface EpicPlanFieldProps {
@@ -58,6 +57,7 @@ export function EpicPlanField({
     onPending(choice === null ? null : async () => void (await applyRef.current(choice)));
   }, [key, onPending]);
   const [open, setOpen] = useState(false);
+  const narrow = useNarrowViewport();
   const named = sortVersions(versions.filter((version) => version !== release));
   const labels = new Map<string, string>([
     [KEEP, t('versions.bulk.noChange')],
@@ -70,6 +70,17 @@ export function EpicPlanField({
     [NONE, t('versions.detail.none')],
   ]);
   const shown = labels.get(key) ?? key.slice(2);
+  const options: ChoiceOption[] = [
+    { value: KEEP, label: labels.get(KEEP) ?? '' },
+    {
+      value: RELEASE,
+      label: labels.get(RELEASE) ?? '',
+      disabled: release === null,
+      hint: release === null ? t('versions.detail.releaseUnsetHint') : undefined,
+    },
+    ...named.map((version) => ({ value: `v:${version}`, label: version })),
+    { value: NONE, label: labels.get(NONE) ?? '' },
+  ];
   const titleId = 'ver-epic-plan-title';
   const choose = (next: string) => {
     setKey(next);
@@ -82,47 +93,31 @@ export function EpicPlanField({
         {t('versions.bulk.title')}
       </h3>
       <p className="ver-note">{t('versions.bulk.note')}</p>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            className="ver-select"
-            disabled={disabled}
-            aria-label={`${t('versions.bulk.target')}: ${shown}`}
-            data-changed={key !== KEEP}
-          >
-            <span className="ver-select__value">{shown}</span>
-            <ChevronDownIcon aria-hidden="true" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="start" className="ver-select-pop">
-          <RadioGroup
-            value={key}
-            onValueChange={choose}
-            className="ver-options ver-head-list"
-            aria-label={t('versions.bulk.target')}
-          >
-            <OptionRow value={KEEP} checked={key === KEEP} label={labels.get(KEEP) ?? ''} />
-            <OptionRow
-              value={RELEASE}
-              checked={key === RELEASE}
-              disabled={release === null}
-              label={labels.get(RELEASE) ?? ''}
-              hint={release === null ? t('versions.detail.releaseUnsetHint') : undefined}
-            />
-            {named.map((version) => (
-              <OptionRow
-                key={version}
-                value={`v:${version}`}
-                checked={key === `v:${version}`}
-                label={version}
-              />
-            ))}
-            <OptionRow value={NONE} checked={key === NONE} label={labels.get(NONE) ?? ''} />
-          </RadioGroup>
-        </PopoverContent>
-      </Popover>
+      <Button
+        type="button"
+        variant="outline"
+        className="ver-select"
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-label={`${t('versions.bulk.target')}: ${shown}`}
+        data-changed={key !== KEEP}
+        onClick={() => setOpen(true)}
+      >
+        <span className="ver-select__value">{shown}</span>
+        <ChevronDownIcon aria-hidden="true" />
+      </Button>
+      {open && (
+        <ChoiceSurface
+          kind={narrow ? 'sheet' : 'dialog'}
+          title={t('versions.bulk.target')}
+          closeLabel={t('dialog.close')}
+          exclusive={false}
+          value={key}
+          options={options}
+          onChoose={choose}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </section>
   );
 }

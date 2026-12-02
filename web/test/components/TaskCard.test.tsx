@@ -26,13 +26,13 @@ describe('Task', () => {
       expect(screen.queryByText(label)).toBeNull();
   });
 
-  it('shows acceptance progress at the top right of the card, not in the footer', () => {
+  it('shows acceptance progress in the chip row under the id line, not in the footer', () => {
     const task = makeTask({
       id: 42,
       acceptance: [{ id: 'AC-1', text: 'Ready', done: false }],
     });
     const { container } = render(<TaskCard task={task} selected={false} onSelect={noop} />);
-    expect(container.querySelector('.card__top .card__side .acceptance-chip')).not.toBeNull();
+    expect(container.querySelector('.card__side .acceptance-chip')).not.toBeNull();
     expect(container.querySelector('.card__foot .acceptance-chip')).toBeNull();
   });
 

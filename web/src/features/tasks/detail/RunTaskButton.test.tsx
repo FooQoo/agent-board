@@ -80,7 +80,7 @@ describe('RunTaskButton on a card of an epic', () => {
     const fetcher = stubEpic({}, { state: 'running', hasRun: true, currentTaskId: 7 });
     render(<RunTaskButton projectId="p1" task={epicTask} />);
     const button = (await screen.findByRole('button', { name: 'Run epic' })) as HTMLButtonElement;
-    expect(button.className).toContain('w-[8.5rem]');
+    expect(button.className).toContain('detail-btn');
     fireEvent.click(button);
     // The log of the epic's run opens: the epic's own, whichever card started it.
     expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
@@ -236,14 +236,12 @@ describe('RunTaskButton', () => {
       'fetch',
       vi.fn(() => new Promise(() => {})),
     );
-    for (const [compact, width] of [
-      [false, 'w-[8.5rem]'],
-      [true, 'w-[6.5rem]'],
-    ] as const) {
+    for (const compact of [false, true]) {
       const { unmount } = render(<RunTaskButton projectId="p1" task={task} compact={compact} />);
       const button = screen.getByRole('button', { name: 'Loading…' }) as HTMLButtonElement;
       expect(button.disabled).toBe(true);
-      expect(button.className).toContain(width);
+      // The Button's own S size, with no fixed width.
+      expect(button.className).not.toMatch(/(^| )w-\[/);
       unmount();
     }
   });
@@ -303,10 +301,10 @@ describe('RunTaskButton', () => {
         name: 'Execution log',
       })) as HTMLButtonElement;
       expect(button.disabled).toBe(false);
-      widths.add(button.className.split(' ').find((c) => c.startsWith('w-')) ?? '');
+      widths.add(button.className.split(' ').find((c) => c.startsWith('w-[')) ?? '');
       unmount();
     }
-    expect([...widths]).toEqual(['w-[8.5rem]']);
+    expect([...widths]).toEqual(['']);
   });
 
   it('opens the run log from a running run and stops it from there', async () => {
@@ -427,7 +425,7 @@ describe('RunTaskButton', () => {
     }
     render(<Host />);
     const button = (await screen.findByRole('button', { name: 'Run now' })) as HTMLButtonElement;
-    expect(button.className).toContain('w-[8.5rem]');
+    expect(button.className).toContain('detail-btn');
     fireEvent.click(button);
     fireEvent.click(button);
     await waitFor(() => expect(button.disabled).toBe(true));

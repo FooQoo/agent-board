@@ -2,7 +2,15 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import { Badge } from './badge';
 
-const VARIANTS = ['secondary', 'default', 'outline', 'muted', 'pending', 'destructive'] as const;
+const VARIANTS = [
+  'secondary',
+  'default',
+  'outline',
+  'muted',
+  'pending',
+  'destructive',
+  'accent',
+] as const;
 
 const meta = {
   title: 'Shared/UI/Badge',
@@ -22,6 +30,17 @@ export const Default: Story = {
     const badge = within(canvasElement).getByText('Badge');
     await expect(badge).toHaveAttribute('data-variant', 'secondary');
     await expect(badge).toHaveAttribute('data-slot', 'badge');
+  },
+};
+
+/** The accent variant marks the one emphasised chip, such as the release version. */
+export const Accent: Story = { args: { variant: 'accent', children: 'Release' } };
+
+/** The count size is a round number badge. */
+export const Count: Story = {
+  args: { variant: 'default', size: 'count', children: '3' },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText('3')).toHaveAttribute('data-variant', 'default');
   },
 };
 

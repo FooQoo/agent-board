@@ -22,7 +22,7 @@ const MAX_FIELD_PX = 152;
 /**
  * The message field at the bottom of the run log, as in a chat. It grows with its lines (about six,
  * then scrolls). On a computer Enter sends and Shift+Enter adds a line (never while an input method
- * is composing); on a phone Enter adds a line and the button sends. One round button at the field's
+ * is composing); on a phone Enter adds a line and the button sends. One button at the field's
  * end sends, or, while the agent works and the field is empty, stops the run. A draft is kept for
  * the card while the tab lives. When the card cannot take a note the field is off and says why.
  */
@@ -190,7 +190,6 @@ export function ChatComposer({
           size="m"
           iconOnly
           variant="ghost"
-          className="rounded-full"
           disabled={off}
           aria-label={t('runLog.attachImages')}
           title={t('runLog.attachImages')}
@@ -202,7 +201,7 @@ export function ChatComposer({
         <Textarea
           ref={field}
           // At least 16px on a touch screen, so iOS does not zoom in when the field gets the focus.
-          className="min-h-10 max-h-[9.5rem] flex-1 resize-none text-sm pointer-coarse:text-base"
+          className="min-h-(--btn-m-h) max-h-[9.5rem] flex-1 py-2 resize-none text-sm pointer-coarse:text-base"
           aria-label={t('runLog.noteLabel')}
           placeholder={
             mode === 'resume' ? t('runLog.resumePlaceholder') : t('runLog.notePlaceholder')
@@ -229,7 +228,6 @@ export function ChatComposer({
             size="m"
             iconOnly
             variant="destructive"
-            className="rounded-full"
             busy={stopping}
             aria-label={t('runLog.stop')}
             title={t('runLog.stopNote')}
@@ -247,7 +245,6 @@ export function ChatComposer({
             type="button"
             size="m"
             iconOnly
-            className="rounded-full"
             disabled={off || trimmed === ''}
             aria-label={sendLabel}
             title={sendLabel}

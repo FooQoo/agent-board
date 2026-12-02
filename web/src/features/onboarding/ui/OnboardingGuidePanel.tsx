@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import type { OnboardingGuidePanelProps } from '../model/viewContracts';
 import { LinkButton } from '@/shared/ui/row-button';
@@ -60,7 +61,7 @@ export function OnboardingGuidePanel({
       >
         <span className="onboarding-panel__hint">{hint}</span>
         {waitingBadge ? (
-          <span className="onboarding-panel__badge">{waitingBadge}</span>
+          <Badge variant="pending">{waitingBadge}</Badge>
         ) : (
           <Button ref={actionRef} size="m" disabled={actionDisabled} onClick={onAction}>
             {actionLabel}

@@ -80,6 +80,7 @@ export function ReleaseVersionMenu({
     <Button
       type="button"
       variant="outline"
+      size={kind === 'sheet' ? 's' : 'm'}
       className="ver-head"
       disabled={disabled}
       aria-label={t('versions.header.buttonValue', { version: value })}

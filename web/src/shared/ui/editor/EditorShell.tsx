@@ -1,6 +1,7 @@
 import { CircleAlertIcon } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Badge } from '@/shared/ui/badge';
 import { Button, CloseButton } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
@@ -166,7 +167,13 @@ export function EditorShell({
               <DialogTitle className="editor__heading">
                 {shownId !== undefined && <span className="editor__id">{shownId}</span>}
                 <span className="editor__title">{title}</span>
-                <span className="editor__badge">{badge}</span>
+                <span className="editor__badge">
+                  {typeof badge === 'string' && badge !== '' ? (
+                    <Badge variant="accent">{badge}</Badge>
+                  ) : (
+                    badge
+                  )}
+                </span>
               </DialogTitle>
               <CloseButton
                 className="editor__close"

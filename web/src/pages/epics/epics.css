@@ -117,34 +117,10 @@
   font-size: 12px;
 }
 
-.epic-counts__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 8px;
-  border: 1px solid var(--r-border);
-  border-radius: 999px;
-  background: var(--r-surface);
-  color: var(--r-muted);
-  white-space: nowrap;
-}
-
-.epic-counts__item svg {
-  width: 11px;
-  height: 11px;
-  flex: none;
-}
-
-/* 進行中 is the one filled pill; 完了 sits on the lane tint. */
+/* Doing is the one emphasised count, by colour only. */
 .epic-counts__item--doing {
   border-color: var(--r-accent);
-  background: var(--r-accent);
-  color: var(--r-on-accent);
-}
-
-.epic-counts__item--done {
-  background: var(--r-lane);
+  color: var(--r-accent);
 }
 
 .epic-counts__value {
@@ -154,7 +130,7 @@
 }
 
 .epic-counts__item--doing .epic-counts__value {
-  color: var(--r-on-accent);
+  color: var(--r-accent);
 }
 
 .epic-counts--missing {
