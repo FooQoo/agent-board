@@ -20,6 +20,9 @@ use crate::server::request::ApiJson;
 use crate::server::response::{file_response, json_response, runtime_error_response};
 use crate::server::store::{parse_project_id, with_files};
 
+mod set_aside;
+pub(super) use set_aside::message_set_aside;
+
 pub(super) async fn message_list(
     State(state): State<Arc<AppState>>,
     Path(project): Path<String>,

@@ -10,7 +10,10 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use board_core::file_store::{FileStore, SendRequestInput};
+use board_core::domain::Actor;
+use board_core::file_store::model::Choice;
+use board_core::file_store::qa::QuestionKind;
+use board_core::file_store::{AskInput, AskQuestion, FileStore, SendRequestInput};
 use common::{Running, demo_project};
 use serde_json::Value;
 
@@ -217,25 +220,37 @@ fn a_request_is_set_aside_in_every_state_and_what_goes_on_ends_first() {
     }
 
     // 5. An open question still needs its answer first.
-    let (code, _, err) = common::run_cli(
-        &home,
-        &[
-            "--project",
-            "Demo",
-            "message",
-            "ask",
-            "--actor",
-            "ai",
-            "--no-wait",
-            "--kind",
-            "decision",
-            "--questions-json",
-            &common::decision_json("Which one?"),
-        ],
-    );
-    assert_eq!(code, 0, "{err}");
-    let summary = server.get(&format!("/api/projects/{pid}/summary")).json();
-    let question = summary["questions"][0]["id"].as_str().unwrap().to_owned();
+    let question = store
+        .ask_questions(
+            &project,
+            AskInput {
+                held: false,
+                urgent: None,
+                kind: QuestionKind::Decision,
+                actor: Actor::Ai,
+                questions: vec![AskQuestion {
+                    body: "Which one?".into(),
+                    choices: vec![
+                        Choice {
+                            id: "a".into(),
+                            label: "A".into(),
+                        },
+                        Choice {
+                            id: "b".into(),
+                            label: "B".into(),
+                        },
+                    ],
+                    recommended_choice_id: None,
+                    tasks: Vec::new(),
+                    images: Vec::new(),
+                }],
+                tasks: vec![1],
+            },
+            chrono::Utc::now(),
+        )
+        .unwrap()
+        .remove(0)
+        .id;
     let refused = set_aside(&server, &pid, &question);
     assert_eq!(refused.status, 409, "{}", refused.body);
     assert_eq!(refused.code(), "message_still_open");

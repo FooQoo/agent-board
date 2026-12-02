@@ -7,7 +7,7 @@
 //! changes. A question that waits for an answer cannot be set aside: it needs an answer first. A
 //! request can be set aside whatever became of it, once it is no longer open: the server withdraws
 //! an open one and stops a plan that is going on before it sets the request aside (see
-//! `server::api::message_set_aside`).
+//! `server::api::messages::set_aside`).
 
 use std::collections::HashSet;
 use std::path::PathBuf;

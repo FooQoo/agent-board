@@ -20,7 +20,7 @@ use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 
-use super::request_run::stop_owner_run;
+use super::super::request_run::stop_owner_run;
 use crate::domain::{Actor, ProjectId};
 use crate::error::CliError;
 use crate::file_store::qa::{MessageView, PlanState, RequestStatus};
@@ -59,7 +59,7 @@ async fn withdraw_if_open(
     }
 }
 
-pub(super) async fn message_set_aside(
+pub(in crate::server::api) async fn message_set_aside(
     headers: HeaderMap,
     State(state): State<Arc<AppState>>,
     Path((raw_project, id)): Path<(String, String)>,

@@ -15,7 +15,6 @@ mod epics;
 mod finish;
 mod guards;
 mod local;
-mod message_set_aside;
 mod messages;
 mod monitor_connections;
 mod multipart;
@@ -261,7 +260,7 @@ fn routes(
         )
         .route(
             "/api/projects/{project_id}/messages/{message_id}/set-aside",
-            post(message_set_aside::message_set_aside),
+            post(message_set_aside),
         )
         .route(
             "/api/projects/{project_id}/messages/{message_id}/plan",
