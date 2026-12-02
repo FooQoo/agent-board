@@ -20,6 +20,9 @@ use crate::server::request::ApiJson;
 use crate::server::response::{file_response, json_response, runtime_error_response};
 use crate::server::store::{parse_project_id, with_files};
 
+mod set_aside;
+pub(super) use set_aside::message_set_aside;
+
 pub(super) async fn message_list(
     State(state): State<Arc<AppState>>,
     Path(project): Path<String>,
@@ -175,23 +178,6 @@ fn decode_cursor(text: &str) -> Option<SettledPlace> {
         number: number.parse().ok()?,
         id: id.to_owned(),
     })
-}
-
-/// `POST …/messages/{id}/set-aside`: sets a finished message aside from the lists. The message
-/// file stays. A question that waits for an answer and a request no agent accepted are refused
-/// (409 `message_still_open`).
-pub(super) async fn message_set_aside(
-    State(state): State<Arc<AppState>>,
-    Path((project, id)): Path<(String, String)>,
-) -> Response {
-    let project = match parse_project_id(&project) {
-        Ok(project) => project,
-        Err(error) => return runtime_error_response(&error),
-    };
-    match with_files(&state, move |store| store.set_aside_message(&project, &id)).await {
-        Ok(message) => json_response(StatusCode::OK, &serde_json::json!({ "message": message })),
-        Err(error) => runtime_error_response(&error),
-    }
 }
 
 #[cfg(test)]

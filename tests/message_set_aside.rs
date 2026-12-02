@@ -5,10 +5,11 @@ use std::path::PathBuf;
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::error::CliError;
+use board_core::file_store::message::MessageKind;
 use board_core::file_store::model::Choice;
 use board_core::file_store::notify::SettledPlace;
 use board_core::file_store::qa::{AnswerVia, QuestionKind};
-use board_core::file_store::{AnswerItem, AskInput, AskQuestion, FileStore};
+use board_core::file_store::{AnswerItem, AskInput, AskQuestion, FileStore, SendRequestInput};
 use chrono::Utc;
 
 struct Fixture {
@@ -176,6 +177,49 @@ fn an_open_question_cannot_be_set_aside_and_an_answered_one_can_without_touching
         serde_json::to_value(&after).unwrap()
     );
     assert_eq!(after.state(), "closed");
+}
+
+#[test]
+fn a_request_is_set_aside_once_it_is_no_longer_open_and_then_never_paged() {
+    let f = fixture();
+    let send = |text: &str| {
+        f.store
+            .send_request(
+                &f.project,
+                SendRequestInput {
+                    text: text.into(),
+                    ..SendRequestInput::default()
+                },
+                Utc::now(),
+            )
+            .unwrap()
+            .id
+    };
+    let open = send("Still open");
+    let withdrawn = send("Withdrawn");
+    let accepted = send("Accepted");
+    let planning = send("Planning");
+    // An open request is withdrawn by the server first; the store alone refuses it.
+    let refused = f.store.set_aside_message(&f.project, &open).unwrap_err();
+    assert!(matches!(refused, CliError::MessageStillOpen { .. }));
+    f.store
+        .withdraw_message(&f.project, &withdrawn, Actor::Human, Utc::now())
+        .unwrap();
+    f.store
+        .accept_message(&f.project, &accepted, Actor::Ai, Utc::now())
+        .unwrap();
+    // A plan that is going on: the server stops it before it sets the request aside.
+    f.store
+        .accept_request_for_plan(&f.project, &planning, Actor::Ai, Utc::now())
+        .unwrap();
+    for id in [&withdrawn, &accepted, &planning] {
+        f.store.set_aside_message(&f.project, id).unwrap();
+    }
+    let (page, next) = f
+        .store
+        .settled_messages(&f.project, Some(MessageKind::Request), 10, None)
+        .unwrap();
+    assert!(page.is_empty() && next.is_none(), "{page:?}");
 }
 
 #[test]

@@ -54,6 +54,12 @@ async fn follow_up(state: &Arc<AppState>, run: &PendingImplementation) {
 }
 
 async fn decide(state: &Arc<AppState>, run: &PendingImplementation) -> Decision {
+    if run.stopped {
+        return Decision::Done(
+            "The planning session was stopped; no card was started.".to_owned(),
+            None,
+        );
+    }
     if run.exit_code != Some(0) {
         return Decision::Done(
             "The planning session did not end well; no card was started.".to_owned(),
