@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::file_store::model::Choice;
 use crate::file_store::validate::Defect;
+use crate::nudge::Lang;
 
 /// The choice that closes a notice ("Got it"); it is always the first and the recommended one.
 pub const NOTICE_OK: &str = "ok";
@@ -55,7 +56,7 @@ fn is_notice_choice(id: &str) -> bool {
 /// The choices of a notice as the board stores them: `ok` first (added with its default label
 /// when the agent left it out), then the `redo` and `stop` the agent offered. Any other choice,
 /// or a repeated one, is refused.
-pub fn notice_choices(asked: Vec<Choice>) -> Result<Vec<Choice>, Defect> {
+pub fn notice_choices(asked: Vec<Choice>, lang: Lang) -> Result<Vec<Choice>, Defect> {
     let mut out: Vec<Choice> = Vec::new();
     let mut taken = 0;
     for id in [NOTICE_OK, NOTICE_REDO, NOTICE_STOP] {
@@ -69,7 +70,7 @@ pub fn notice_choices(asked: Vec<Choice>) -> Result<Vec<Choice>, Defect> {
             }
             None if id == NOTICE_OK => out.push(Choice {
                 id: id.to_string(),
-                label: "Got it".to_string(),
+                label: lang.pick("Got it", "了解").to_string(),
             }),
             None => {}
         }
@@ -126,15 +127,18 @@ mod tests {
 
     #[test]
     fn ok_is_added_first_and_other_choices_are_refused() {
-        let made = notice_choices(vec![choice("stop", "Halt")]).unwrap();
+        let made = notice_choices(vec![choice("stop", "Halt")], Lang::En).unwrap();
         let ids: Vec<&str> = made.iter().map(|c| c.id.as_str()).collect();
         assert_eq!(ids, ["ok", "stop"]);
         assert_eq!(made[0].label, "Got it");
         assert_eq!(made[1].label, "Halt");
-        assert_eq!(notice_choices(Vec::new()).unwrap().len(), 1);
-        assert!(notice_choices(vec![choice("maybe", "Maybe")]).is_err());
-        assert!(notice_choices(vec![choice("ok", "A"), choice("ok", "B")]).is_err());
+        assert_eq!(notice_choices(Vec::new(), Lang::En).unwrap().len(), 1);
+        assert!(notice_choices(vec![choice("maybe", "Maybe")], Lang::En).is_err());
+        assert!(notice_choices(vec![choice("ok", "A"), choice("ok", "B")], Lang::En).is_err());
         assert!(notice_defect(&made, Some("ok")).is_none());
         assert!(notice_defect(&[choice("stop", "Stop")], None).is_some());
+        let ja = notice_choices(vec![choice("stop", "Halt")], Lang::Ja).unwrap();
+        assert_eq!((ja[0].id.as_str(), ja[0].label.as_str()), ("ok", "了解"));
+        assert_eq!(ja[1].label, "Halt");
     }
 }

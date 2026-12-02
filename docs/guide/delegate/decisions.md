@@ -88,7 +88,7 @@ The dialog keeps your choice and note and shows **It could not be sent. Try agai
 
 ### A final result held for unmet conditions
 
-When an agent reports a card as finished but some of its acceptance conditions are not met, the board does not record the final result. It keeps the result aside and asks you a question that lists the unmet conditions (`AC-n`). The card waits on the question. You choose one of three options:
+When an agent reports a card as finished but some of its acceptance conditions are not met, the board does not record the final result. It keeps the result aside and asks you a question that lists the unmet conditions (`AC-n`). The question is written in the board's language: on a board set to Japanese, its text and choices are in Japanese. The card waits on the question. You choose one of three options:
 
 - **Remove the unmet conditions and complete the card.** The unmet conditions are removed from the card, the held result is recorded as the final result, and the card moves to Done by itself. The history names the removed conditions.
 - **Let the agent keep working.** The held result is discarded and the agent goes on with the unmet conditions. The history records your choice.

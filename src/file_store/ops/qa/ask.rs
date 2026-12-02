@@ -22,6 +22,8 @@ use crate::file_store::qa::{
 };
 use crate::file_store::transaction::save_batch_locked;
 use crate::file_store::{io, layout, reader, validate};
+use crate::nudge::Lang;
+use crate::server::preferences::saved_lang;
 
 /// One question as an agent asks it.
 #[derive(Debug, Clone)]
@@ -63,7 +65,7 @@ fn invalid(field: impl Into<String>, reason: impl Into<String>) -> CliError {
 }
 
 /// Check and normalize the questions before anything is read or written.
-fn normalize(input: &AskInput) -> Result<Vec<Question>, CliError> {
+fn normalize(input: &AskInput, lang: Lang) -> Result<Vec<Question>, CliError> {
     if input.actor != Actor::Ai {
         return Err(CliError::AiOnly {
             action: "asking a question".into(),
@@ -81,6 +83,7 @@ fn normalize(input: &AskInput) -> Result<Vec<Question>, CliError> {
             input.kind,
             &asked.choices,
             asked.recommended_choice_id.clone(),
+            lang,
         )?;
         let question = Question {
             id: String::new(),
@@ -113,7 +116,7 @@ impl FileStore {
         input: AskInput,
         now: DateTime<Utc>,
     ) -> Result<Vec<Question>, CliError> {
-        let mut questions = normalize(&input)?;
+        let mut questions = normalize(&input, saved_lang(self.shared_dir()))?;
         let staged_images = input
             .questions
             .iter()
