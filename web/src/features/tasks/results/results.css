@@ -10,12 +10,6 @@
 
 .results__retry {
   margin-top: 8px;
-  padding: 6px 12px;
-  border: 1px solid var(--r-border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--r-text);
-  font: inherit;
 }
 
 .results__list {
