@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LockIcon, XIcon } from 'lucide-react';
-import { Button } from '@/shared/ui/button';
+import { LockIcon } from 'lucide-react';
+import { Button, CloseButton } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
 import { restoreBoardFocus } from '../../../shared/lib/modals/modalSwitch';
@@ -149,17 +149,11 @@ export function ConnectionSettingsView({
       >
         <div className="modal__header">
           <DialogTitle className="modal__title">{t('monitorConnection.title')}</DialogTitle>
-          <Button
-            type="button"
-            variant="outline"
-            size="m"
-            iconOnly
-            className="connection-dialog__close"
+          <CloseButton
+            className="modal__close connection-dialog__close"
             aria-label={t('dialog.close')}
             onClick={() => onOpenChange(false)}
-          >
-            <XIcon aria-hidden="true" />
-          </Button>
+          />
         </div>
 
         <p
