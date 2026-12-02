@@ -1,4 +1,4 @@
-use super::{CliError, FileAction};
+use super::{CliError, FileAction, language_name};
 
 impl CliError {
     /// One-line summary of what went wrong.
@@ -149,6 +149,10 @@ impl CliError {
                 format!("{file} has an unsupported format version.")
             }
             CliError::ChoiceUnknown { .. } => "the choice is not part of this question.".into(),
+            CliError::ContentLanguageMismatch { language, .. } => format!(
+                "the text is not in the board's language ({}).",
+                language_name(language)
+            ),
             CliError::DatabaseBusy => "the board is busy.".to_string(),
             CliError::DatabaseError { .. } => "cannot open the board.".to_string(),
             CliError::AlreadyServing { .. } => "the board is already being served.".to_string(),

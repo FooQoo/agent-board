@@ -18,6 +18,9 @@ pub fn run(ctx: &mut Context, args: &StateArgs) -> Result<Outcome, CliError> {
         })
         .transpose()?
         .unwrap_or_default();
+    if actor == Actor::Ai {
+        crate::content_language::ensure(ctx.files.shared_dir(), &[&reason])?;
+    }
     let project_id = ctx.project_id()?;
     // A card the board runs has its state derived from the run: nothing a session reports changes
     // it, and the report is not an error.

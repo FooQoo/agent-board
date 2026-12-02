@@ -13,11 +13,11 @@ The details of each part below are in topics: run `agboard skills <topic>` when 
 
 ## Language of board content
 
-Write your chat replies, and everything you put on the board, in the language the user speaks with you: task and epic titles, `EPIC.md` and `TASK.md` bodies, status reasons, questions, and choice labels. If the user asked for a different language for the board, use that one. Within a project, follow the language of the existing tasks and plans. Keep replying in the user's language even right after English tool output or reports. Keep the frontmatter keys, commands, EPIC-IDs, choice `id`s, and code in English.
+Chat replies are written in the language the user speaks with you, even right after English tool output or reports. Everything you put on the board (titles, bodies, acceptance conditions, questions and choice labels, history reasons, results) follows the progress table's `locale` when it is present: the language saved in the board's settings, which overrides the conversation language and the task body's language. A write in the other language is refused with `content_language_mismatch`; rewrite it in the required language and run the command again. Without `locale`, use the language the user speaks with you, then the language of the existing tasks and plans. Keep the frontmatter keys, commands, EPIC-IDs, choice `id`s, quotes, names, and code as they are.
 
-For every history reason you author, read the task body first and use the same language as that body. This takes precedence over the conversation language and the language of repository code or comments. Always supply a nonblank `--reason` (or `--reason-file`) for these notes rather than relying on a generated default.
+For every history reason you author, read the task body first; without `locale`, use the same language as that body. Always supply a nonblank `--reason` (or `--reason-file`) for these notes rather than relying on a generated default.
 
-The progress table's `locale` hint and the full rules: `agboard skills language`.
+The full rules: `agboard skills language`.
 
 ## 1. Resolve the project from the working folder
 

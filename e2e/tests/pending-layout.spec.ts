@@ -55,6 +55,8 @@ for (const { locale, theme, height } of [
     const id = nextTaskId(mainProject);
     const question = '共有ホームとsetupの全体計画と詳細計画を承認しますか？ ~/.agent-boardを既定の保存先にし、agboard setupでCodex・Claude Codeの共有フォルダ設定へ追加します。既存設定を保持し、旧データの移行は行いません。';
     cliOk(mainProject, ['add', '共有ホームとsetupの計画をレビューする', '--assignee', 'ai', '--actor', 'human']);
+    // An agent writes a Japanese question only while the board's saved language is Japanese.
+    await setPreferences({ locale: 'ja', theme: { mode: theme as 'light' | 'dark', accent: 'blue' } });
     cliOk(mainProject, askArgs(String(id), questionJson(
       question,
       [{ id: 'approve', label: 'この計画を承認する' }, { id: 'revise', label: '計画を修正する' }],

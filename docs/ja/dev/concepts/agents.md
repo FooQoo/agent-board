@@ -24,7 +24,7 @@
 
 `src/progress.rs`は、`Include`に応じて任意の`awaitingAnswer`節と`done`節を作ります。`agboard progress`と`agboard hook`が`--include-awaiting-answer`と`--include-done`から`Include`を作ります。既定の`Include`は何も追加しないため、既定の表は変わりません。オプションは[エピックと進行表](../../guide/watch/epics.md#進行表を読む)を参照してください。
 
-Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登録済みの祖先からプロジェクトを識別します。セッションIDは使わず、登録がないときに全プロジェクトを選ぶことも、最も近い登録が壊れているときに親へ戻ることもありません。保存した言語が英語以外のときは、返答の言語の手がかりとして、`preferences.json`から直接読んだ値（`src/server/preferences/`の`saved_locale`）を、一覧の最上位の`locale`に載せます。一覧は`hookSpecificOutput.additionalContext`に`AGBOARD_PROGRESS`のJSONとして返し、失敗したときは`bound_project_missing`などの`AGBOARD_ERROR`を返します。登録がまったくないフォルダはエラーではありません。[Hookのスキップとエラー](#hookのスキップとエラー)を参照してください。
+Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登録済みの祖先からプロジェクトを識別します。セッションIDは使わず、登録がないときに全プロジェクトを選ぶことも、最も近い登録が壊れているときに親へ戻ることもありません。言語が保存されているときは（英語を含む）、`preferences.json`から直接読んだ値（`src/server/preferences/`の`saved_language`）を、一覧の最上位の`locale`に載せます。エージェントがボードに書く内容の必須の言語です（[エージェントが書く文章の言語](#language-of-agent-text)を参照）。一覧は`hookSpecificOutput.additionalContext`に`AGBOARD_PROGRESS`のJSONとして返し、失敗したときは`bound_project_missing`などの`AGBOARD_ERROR`を返します。登録がまったくないフォルダはエラーではありません。[Hookのスキップとエラー](#hookのスキップとエラー)を参照してください。
 
 - **Claude Code。** プラグインの`hooks/claude.json`が、プロジェクト名を固定せずに`agboard hook --agent claude`をSessionStart（`startup`、`resume`、`clear`、`compact`）、PostToolUse、PostToolUseFailure、Stopに登録します。汎用スキルのfrontmatterのHookは使いません。
 - **Codex。** プラグインの`hooks/codex.json`が、`agboard hook --agent codex`をSessionStart、PostToolUse、Stopに登録します。Codexはプラグインのhookを、信頼されたものだけ実行します。信頼の設定は`agboard setup`と`agboard update`が行います（[setupとupdate](#setupとupdate)を参照）。
@@ -138,6 +138,16 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 - エージェントのカードではなくプロジェクトに属する計画作業（版の計画、リリースノート、エピックの所属、セッション終了時の稼働停止）は`exempt`の範囲で動き、確認しません。
 
 共有ファイルを直接書き換える操作は拒否できません。エディターはロックを取らずに書くためです（[保存と復旧](./saving-and-recovery.md)）。保護の対象は、CLIとWebサーバーが行うすべての書き込みです。それ以外で行われた編集は、これまでどおり変更として読み戻されます。
+
+## エージェントが書く文章の言語 {#language-of-agent-text}
+
+エージェントがボードに書くものすべて（タイトル、本文、完了条件、エピック、質問と選択肢のラベル、履歴の理由、成果のタイトルと要約）の言語は、設定に保存した言語で決まります。チャットでの返信は引き続き利用者の言語に従います。次の3つで実現します。
+
+- **進行表。** 言語が保存されていれば、英語でも`locale`が入り、呼び出しのたびに読むため、設定を変えると次の書き込みから反映されます。スキルのトピック`agboard skills language`は、`locale`が会話の言語、タスク本文の言語、ツール出力の言語より優先されると説明します。
+- **ボードが書くプロンプト。** 計画の実行、カードの実行、エピックの実行、それぞれの再開の最初のメッセージは、保存した言語を示す1文で終わります（`src/content_language.rs`の`instruction`）。プロンプトを作るときに読むため、設定を変えたあとの再開では新しい言語になり、言語が保存されていなければこの文は付きません。
+- **書き込み時の検査。** CLIは、AIの書き込みの新しい文章を、何かを保存する前に検査します。対象は、`add --actor ai`（タイトル、本文、完了条件、成果の計画）、`edit`、`epic add --actor ai`、`epic edit`、`--actor ai`の`epic send`、`history add`、`--actor ai`の`mv`と`state`の理由、`result add --actor ai`（タイトル、要約）、`message ask --actor ai`（質問、選択肢のラベル、緊急の理由）です。別の言語の文章は`content_language_mismatch`で失敗し、何も変えません。エージェントが書き直して同じコマンドをもう一度実行すると、1回だけ保存されます。Web API、`--actor human`、プロダクト自身が生成する文章は検査しません。
+
+検査は`src/content_language.rs`のヒューリスティックで、文章全体ではなく1行ずつ判定します。最初に、コードブロック、インラインコード、URL、ファイルパス、引用（`「…」`、`『…』`、半角と全角の二重引用符、`>`で始まる行）、frontmatterのYAMLのキーを取り除きます。`ja`が保存されているときは、ラテン文字の単語が4語以上あり日本語の文字がない行を拒否するため、日本語の文の中の製品名や識別子は通ります。`en`のときは、日本語の文字が2字以上残る行を拒否します。検査するのは新しい行だけです。本文やドキュメントの編集では、前の文章にある行を飛ばし、`history`のfrontmatterと既存の文章は検査しません。言語が保存されていなければ何も検査しません。
 
 ## 回答を待つ
 

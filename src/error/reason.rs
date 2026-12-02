@@ -1,4 +1,4 @@
-use super::{CliError, PortHolder};
+use super::{CliError, PortHolder, language_name};
 
 impl CliError {
     /// What to do about it, or why it happened.
@@ -189,6 +189,11 @@ impl CliError {
             CliError::ChoiceUnknown { .. } => {
                 "Choose one of the choices of the question.".into()
             }
+            CliError::ContentLanguageMismatch { language, line } => format!(
+                "The board's saved language is {}, and this line of the new text is not in it: \"{line}\". Nothing was saved. Rewrite the new text in {}, keeping quotes, names, code, and identifiers as they are, and run the command again.",
+                language_name(language),
+                language_name(language)
+            ),
             CliError::DatabaseBusy => "Another agboard command is writing. Try again.".to_string(),
             CliError::DatabaseError { reason } => reason.clone(),
             CliError::AlreadyServing { port, auto: false } => {

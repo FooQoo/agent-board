@@ -18,6 +18,9 @@ pub fn run(ctx: &mut Context, args: &MvArgs) -> Result<Outcome, CliError> {
     let reason = args.change.resolve_reason()?;
     let actor = args.change.actor.actor();
     let ack = ack_of(actor, args.force)?;
+    if actor == Actor::Ai {
+        crate::content_language::ensure(ctx.files.shared_dir(), &[&reason])?;
+    }
     let change = ChangeContext { actor, reason };
     let project_id = ctx.project_id()?;
     let to = args.column.column();

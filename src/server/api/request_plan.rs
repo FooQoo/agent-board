@@ -201,7 +201,10 @@ fn begin(
             rank: 0,
         })
         .map_err(|e| Box::new(runtime_error(e)))?;
-    let brief = plan_brief(name, &request.id, &request.body, implement);
+    let brief = crate::content_language::with_instruction(
+        &state.shared,
+        plan_brief(name, &request.id, &request.body, implement),
+    );
     let baseline =
         Baseline::of(files, project).map_err(|e| Box::new(runtime_error_response(&e)))?;
     state

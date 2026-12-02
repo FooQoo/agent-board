@@ -8,6 +8,25 @@ use serde_json::json;
 pub fn run(ctx: &mut Context, args: &EditArgs) -> Result<Outcome, CliError> {
     let mut stdin = std::io::stdin();
     let description = args.description.resolve(&mut stdin)?;
+    {
+        let shared = ctx.files.shared_dir();
+        // The limits are checked first, so a text that is too long says so in any language.
+        if let Some(title) = &args.title {
+            crate::domain::validate_title(title)?;
+            crate::content_language::ensure(shared, &[title])?;
+        }
+        if let Some(text) = &description {
+            crate::domain::normalize_and_validate_description(
+                &crate::file_store::frontmatter::parse(text).body,
+            )?;
+            let previous = ctx
+                .files
+                .task(ctx.project_id()?, args.id)
+                .ok()
+                .map(|t| t.description);
+            crate::content_language::ensure_document(shared, [text.as_str()], previous.as_deref())?;
+        }
+    }
     // The target epic is checked first, so a wrong EPIC-ID changes nothing.
     let epic: Option<Option<EpicId>> = if args.clear_epic {
         Some(None)
