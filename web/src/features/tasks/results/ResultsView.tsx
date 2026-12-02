@@ -10,6 +10,7 @@ import { PlanBox } from '../result-plans/PlanBox';
 import './results.css';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner/Spinner';
+import { RowButton } from '@/shared/ui/row-button';
 
 /**
  * The results tab: what an agent delivered for the task, newest first. Each one shows its kind,
@@ -209,7 +210,7 @@ function ResultImages({
               {t('markdown.noImage')}
             </span>
           ) : (
-            <button
+            <RowButton
               key={id}
               type="button"
               className="results__image"
@@ -218,7 +219,7 @@ function ResultImages({
             >
               <img src={attachmentUrl(id)} alt="" loading="lazy" onError={() => markFailed(id)} />
               <Maximize2Icon aria-hidden="true" />
-            </button>
+            </RowButton>
           ),
         )}
       </div>

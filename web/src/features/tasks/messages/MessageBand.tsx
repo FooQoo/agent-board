@@ -4,6 +4,7 @@ import type { Message } from '@/shared/data/api/contracts';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { countMessages, type MessageTab } from './model/messages';
+import { RowButton } from '@/shared/ui/row-button';
 import './message-band.css';
 
 export interface MessageBandProps {
@@ -46,16 +47,16 @@ export function MessageBand({ messages, variant, onOpen, onAsk }: MessageBandPro
         <ul className="message-band__chips">
           <li>
             <Badge asChild variant={idle ? 'muted' : 'pending'} className="message-band__chip">
-              <button type="button" onClick={() => onOpen('fromAi')}>
+              <RowButton type="button" onClick={() => onOpen('fromAi')}>
                 {t('messages.band.fromAi')} <strong>{count.fromAi}</strong>
-              </button>
+              </RowButton>
             </Badge>
           </li>
           <li>
             <Badge asChild variant="outline" className="message-band__chip">
-              <button type="button" onClick={() => onOpen('fromYou')}>
+              <RowButton type="button" onClick={() => onOpen('fromYou')}>
                 {t('messages.band.fromYou')} <strong>{count.fromYou}</strong>
-              </button>
+              </RowButton>
             </Badge>
           </li>
         </ul>

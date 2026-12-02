@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import type { OnboardingGuidePanelProps } from '../model/viewContracts';
+import { LinkButton } from '@/shared/ui/row-button';
 import './onboarding.css';
 
 /**
@@ -40,9 +41,9 @@ export function OnboardingGuidePanel({
         <span className="onboarding-panel__step">
           {t('onboarding.guide.step', { current: index, total })}
         </span>
-        <button type="button" className="onboarding-panel__exit" onClick={onExit}>
+        <LinkButton type="button" className="onboarding-panel__exit" onClick={onExit}>
           {t('onboarding.guide.exit')}
-        </button>
+        </LinkButton>
       </div>
       {compact ? null : (
         <>

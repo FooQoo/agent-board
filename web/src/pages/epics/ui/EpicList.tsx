@@ -7,6 +7,7 @@ import { EpicBadge } from '../../../features/epics/label/EpicBadge';
 import { ListPane } from '../../../shared/ui/list-pane/ListPane';
 import { EpicTaskCounts } from '../../../features/epics/summary/EpicTaskCounts';
 import { EpicCompleteMark } from '../../../features/epics/summary/EpicCompleteMark';
+import { RowButton } from '@/shared/ui/row-button';
 import '../epics.css';
 
 export interface EpicListProps {
@@ -66,7 +67,7 @@ export function EpicList({
     >
       {rows.map((epic) => (
         <div className="epic-row" role="listitem" key={epic.id}>
-          <button
+          <RowButton
             ref={(node) => {
               if (node) rowButtons.current.set(epic.id, node);
               else rowButtons.current.delete(epic.id);
@@ -93,7 +94,7 @@ export function EpicList({
               </span>
               <EpicTaskCounts counts={counts[epic.id]} />
             </span>
-          </button>
+          </RowButton>
         </div>
       ))}
     </ListPane>

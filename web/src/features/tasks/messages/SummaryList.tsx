@@ -7,6 +7,7 @@ import { scrollerOf } from './useScrollToTop';
 import { isPlainPrimaryClick, openInPage, summaryResultHref } from './summaryResultLink';
 import { SwipeTrash } from './SwipeTrash';
 import type { SummariesController } from './useSummaries';
+import { RowButton } from '@/shared/ui/row-button';
 import './summary.css';
 
 type Variant = 'dialog' | 'sheet';
@@ -126,7 +127,7 @@ function SummaryItem({
         <div className="summary-item__body">
           <div className="summary-item__head">
             <span className="summary-item__window">{label}</span>
-            <button
+            <RowButton
               type="button"
               className="summary-item__trash"
               aria-label={title}
@@ -134,7 +135,7 @@ function SummaryItem({
               onClick={onDismiss}
             >
               <Trash2Icon aria-hidden="true" />
-            </button>
+            </RowButton>
           </div>
           <ResultList
             summary={summary}
@@ -157,7 +158,7 @@ function SummaryItem({
       >
         {({ consumesClick }) => (
           <>
-            <button
+            <RowButton
               type="button"
               className="summary-item__head"
               onClick={() => {
@@ -166,7 +167,7 @@ function SummaryItem({
               }}
             >
               <span className="summary-item__window">{label}</span>
-            </button>
+            </RowButton>
             <ResultList
               summary={summary}
               projectId={projectId}

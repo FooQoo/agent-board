@@ -7,6 +7,7 @@ import {
   groupState,
   toggleGroup,
 } from './epicSelection';
+import { RowButton } from '@/shared/ui/row-button';
 import './epic-groups.css';
 
 /**
@@ -40,7 +41,7 @@ export function EpicGroups<T>({
         const state = groupState(group, read, set);
         return (
           <section key={group.key ?? ''} className="epic-group" data-state={state}>
-            <button
+            <RowButton
               type="button"
               role="checkbox"
               aria-checked={state === 'all' ? true : state === 'some' ? 'mixed' : false}
@@ -61,7 +62,7 @@ export function EpicGroups<T>({
               <span className="epic-group__mark" aria-hidden="true">
                 {state === 'all' ? '✓' : state === 'some' ? '–' : ''}
               </span>
-            </button>
+            </RowButton>
             {group.items.map((item) => (
               <div key={read(item).id} className="epic-group__row">
                 {row(item, {

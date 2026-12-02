@@ -13,6 +13,7 @@ import {
 import { Input } from '@/shared/ui/input';
 import { PaperclipIcon } from 'lucide-react';
 import { Label } from '@/shared/ui/label';
+import { RowButton } from '@/shared/ui/row-button';
 import '../../styles/editor.css';
 
 export interface EditorBodyProps {
@@ -161,7 +162,7 @@ export function EditorBody({
             <p className="editor__outline-empty">{t('editor.outlineEmpty')}</p>
           ) : (
             outline.map((item, index) => (
-              <button
+              <RowButton
                 key={`${item.from}:${item.text}`}
                 type="button"
                 className="editor__outline-item"
@@ -173,7 +174,7 @@ export function EditorBody({
                   {String(index + 1).padStart(2, '0')}
                 </span>
                 {item.text}
-              </button>
+              </RowButton>
             ))
           )}
         </nav>

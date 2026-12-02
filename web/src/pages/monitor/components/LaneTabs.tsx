@@ -2,6 +2,7 @@ import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LANES } from '../model/lanes';
 import { type MonitorSection, SECTION_ICONS } from './MonitorSectionHeader';
+import { RowButton } from '@/shared/ui/row-button';
 import './monitor-lanes.css';
 
 export type LaneCounts = Record<MonitorSection, number | '—'>;
@@ -39,7 +40,7 @@ export function LaneTabs({
         const selected = name === lane;
         const Icon = SECTION_ICONS[name];
         return (
-          <button
+          <RowButton
             key={name}
             type="button"
             role="tab"
@@ -57,7 +58,7 @@ export function LaneTabs({
             <Icon className="lane-tabs__icon" aria-hidden="true" />
             <span className="lane-tabs__name">{t(`monitor.status.${name}`)}</span>
             <strong className="lane-tabs__count">{counts[name]}</strong>
-          </button>
+          </RowButton>
         );
       })}
     </div>

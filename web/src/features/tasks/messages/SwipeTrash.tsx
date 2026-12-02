@@ -7,6 +7,7 @@ import {
   revealProgress,
 } from '@/shared/lib/gesture/cardReveal';
 import { useCardGesture } from '@/shared/lib/gesture/useCardGesture';
+import { RowButton } from '@/shared/ui/row-button';
 import '@/shared/styles/swipe-card.css';
 
 /**
@@ -61,7 +62,7 @@ export function SwipeTrash({
           } as CSSProperties
         }
       >
-        <button
+        <RowButton
           type="button"
           data-swipe-action
           className="swipe-card__tile swipe-card__tile--archive"
@@ -71,7 +72,7 @@ export function SwipeTrash({
           onClick={onDismiss}
         >
           <Trash2Icon aria-hidden="true" />
-        </button>
+        </RowButton>
       </div>
       <div
         className={`swipe-card__body ${bodyClassName}`}

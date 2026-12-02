@@ -8,6 +8,7 @@ import {
 import type { ArchivePages } from '../../../features/tasks/model/useArchivePages';
 import { AssigneeLabel } from '../../../features/tasks/assignee/AssigneeLabel';
 import { EpicBadge } from '../../../features/epics/label/EpicBadge';
+import { RowButton } from '@/shared/ui/row-button';
 
 /** A row (76px) and the 8px gap under it, before the row is measured. */
 const ESTIMATED_ROW = 84;
@@ -66,7 +67,7 @@ export function ArchiveRows({ tasks, selectedId, onSelect, pages }: ArchiveRowsP
             ref={virtualizer.measureElement}
             style={{ transform: `translateY(${item.start - scrollMargin}px)` }}
           >
-            <button
+            <RowButton
               type="button"
               aria-pressed={selectedId === task.id}
               onClick={() => onSelect(selectedId === task.id ? null : task.id)}
@@ -86,7 +87,7 @@ export function ArchiveRows({ tasks, selectedId, onSelect, pages }: ArchiveRowsP
                 </time>
                 {task.epic && <EpicBadge epic={task.epic} className="archive-row__epic" />}
               </span>
-            </button>
+            </RowButton>
           </div>
         );
       })}

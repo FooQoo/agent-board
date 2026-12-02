@@ -13,6 +13,7 @@ import {
 } from './mermaid';
 import './markdown.css';
 import { Spinner } from '@/shared/ui/spinner/Spinner';
+import { RowButton } from '@/shared/ui/row-button';
 
 /** The page theme for the diagrams; a new object only when a color of it changes. */
 function useMermaidTheme(): MermaidTheme {
@@ -128,14 +129,14 @@ export function MermaidDiagramView({
   return (
     <>
       <figure ref={figureRef} className="md-mermaid">
-        <button
+        <RowButton
           type="button"
           className="md-mermaid__open"
           aria-label={t('markdown.enlargeDiagram')}
           onClick={() => setEnlarged(true)}
         >
           <DrawnSvg className="md-mermaid__svg" svg={state.svg} />
-        </button>
+        </RowButton>
       </figure>
       {enlarged && (
         <Lightbox label={t('markdown.enlargeDiagram')} onClose={() => setEnlarged(false)}>

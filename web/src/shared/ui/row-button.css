@@ -1,0 +1,27 @@
+/*
+ * The shared RowButton and LinkButton. Both rules use `:where`, so they have no specificity: the
+ * class of the row or the link that uses the part always has the last word on its box, colour and
+ * font. The focus ring is not set here: the global :focus-visible rule gives every control the same
+ * ring (see --focus-ring in tokens.css).
+ */
+:where([data-slot="row-button"], [data-slot="link-button"]) {
+  cursor: pointer;
+}
+
+:where([data-slot="row-button"], [data-slot="link-button"]):disabled {
+  cursor: default;
+}
+
+/* The link look: an inline run of text in the accent colour with an underline. */
+:where([data-slot="link-button"]) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--r-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+:where([data-slot="link-button"]):disabled {
+  opacity: 0.5;
+}

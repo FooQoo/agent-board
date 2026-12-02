@@ -8,6 +8,7 @@ import type { ProjectId } from '../../../shared/api/contracts';
 import type { MonitorTask as MonitorTaskModel } from '../contracts';
 import { actionsWidth } from '../model/lanes';
 import { MonitorTask } from './MonitorTask';
+import { RowButton } from '@/shared/ui/row-button';
 import './monitor-lanes.css';
 
 /** One Restore tile on the right, as wide as a lane card's tiles. */
@@ -129,7 +130,7 @@ export const ArchiveSwipeRow = memo(function ArchiveSwipeRow({
             } as CSSProperties
           }
         >
-          <button
+          <RowButton
             ref={restoreRef}
             type="button"
             data-swipe-action
@@ -141,7 +142,7 @@ export const ArchiveSwipeRow = memo(function ArchiveSwipeRow({
             onClick={() => onRestore(task.id)}
           >
             <RotateCcwIcon aria-hidden="true" />
-          </button>
+          </RowButton>
         </div>
         <div
           className="swipe-card__body"

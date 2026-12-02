@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
 import type { EpicRef } from '../../../shared/api/contracts';
 import { EpicBadgeContent, epicBadgeStyle } from './EpicBadge';
+import { RowButton } from '@/shared/ui/row-button';
 
 export function EpicLabel({
   epic,
@@ -16,7 +17,7 @@ export function EpicLabel({
   onClick(): void;
 }) {
   return (
-    <button
+    <RowButton
       type="button"
       className={className}
       data-epic-label={epic.id}
@@ -29,6 +30,6 @@ export function EpicLabel({
       }}
     >
       <EpicBadgeContent epic={epic} />
-    </button>
+    </RowButton>
   );
 }

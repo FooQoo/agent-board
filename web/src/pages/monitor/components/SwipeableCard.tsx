@@ -11,6 +11,7 @@ import {
   swipeActions,
   type SwipeTile,
 } from '../model/lanes';
+import { RowButton } from '@/shared/ui/row-button';
 
 import './monitor-lanes.css';
 
@@ -66,7 +67,7 @@ export function SwipeableCard({
     const open = revealed === side;
     if (target === 'archive')
       return (
-        <button
+        <RowButton
           key="archive"
           type="button"
           data-swipe-action
@@ -78,11 +79,11 @@ export function SwipeableCard({
           onClick={onArchive}
         >
           <Trash2Icon aria-hidden="true" />
-        </button>
+        </RowButton>
       );
     const Icon = SECTION_ICONS[target];
     return (
-      <button
+      <RowButton
         key={target}
         type="button"
         data-swipe-action
@@ -97,7 +98,7 @@ export function SwipeableCard({
         onClick={() => onMove(target)}
       >
         <Icon aria-hidden="true" />
-      </button>
+      </RowButton>
     );
   };
 

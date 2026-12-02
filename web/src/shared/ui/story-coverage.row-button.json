@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "owner": "U10",
+  "file": "shared/ui/row-button.tsx",
+  "exports": [
+    {
+      "name": "RowButton",
+      "stories": [
+        {
+          "id": "shared-ui-rowbutton--row",
+          "states": ["default", "enabled"],
+          "interaction": true
+        },
+        {
+          "id": "shared-ui-rowbutton--disabled",
+          "states": ["disabled"],
+          "interaction": false
+        },
+        {
+          "id": "shared-ui-rowbutton--focused",
+          "states": ["focus"],
+          "interaction": true
+        }
+      ]
+    },
+    {
+      "name": "LinkButton",
+      "stories": [
+        {
+          "id": "shared-ui-rowbutton--link",
+          "states": ["default"],
+          "interaction": true
+        }
+      ]
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import { canSetAside } from './model/settled';
 import { PlanBadge } from './PlanBadge';
 import { SwipeTrash } from './SwipeTrash';
 import type { SettledMessages } from './useSettledMessages';
+import { RowButton } from '@/shared/ui/row-button';
 
 const TYPE_ICONS = {
   question: CircleHelpIcon,
@@ -43,7 +44,7 @@ function MessageRow({ message, onOpen }: { message: Message; onOpen: () => void 
   const { t } = useTranslation();
   const Icon = TYPE_ICONS[message.type];
   return (
-    <button
+    <RowButton
       type="button"
       className="message-row"
       data-type={message.type}
@@ -66,7 +67,7 @@ function MessageRow({ message, onOpen }: { message: Message; onOpen: () => void 
         <span className="message-row__title">{message.title}</span>
       </span>
       <StateBadge message={message} />
-    </button>
+    </RowButton>
   );
 }
 

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImageLightbox } from '../../../shared/ui/lightbox/ImageLightbox';
 import type { Attachment, ProjectId } from '../../../shared/api/contracts';
+import { RowButton } from '@/shared/ui/row-button';
 
 /** A card's complete image list, including images not referenced in its description. */
 export function DetailAttachments({
@@ -30,7 +31,7 @@ export function DetailAttachments({
       <div className="detail-attachments__list">
         {attachments.map((attachment, index) => (
           <div key={attachment.id} className="detail-attachments__tile">
-            <button
+            <RowButton
               type="button"
               className="detail-attachments__preview"
               aria-label={t('editor.previewAttachment', { name: attachment.name })}
@@ -38,7 +39,7 @@ export function DetailAttachments({
             >
               <AttachmentImage key={imageUrl(attachment.id)} url={imageUrl(attachment.id)} />
               <Maximize2Icon aria-hidden="true" />
-            </button>
+            </RowButton>
             <span className="detail-attachments__name" title={attachment.name}>
               {attachment.name}
             </span>

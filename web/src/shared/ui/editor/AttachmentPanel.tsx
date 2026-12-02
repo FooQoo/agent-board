@@ -7,6 +7,7 @@ import { ImageLightbox } from '../lightbox/ImageLightbox';
 import type { EditorAttachment } from './attachmentTypes';
 import { formatAttachmentSize } from './attachmentTypes';
 import type { AttachmentNotice } from './useAttachmentState';
+import { RowButton } from '@/shared/ui/row-button';
 import '../../styles/editor.css';
 
 export interface AttachmentPanelProps {
@@ -210,7 +211,7 @@ function AttachmentTile({
   const { t } = useTranslation();
   return (
     <article className="editor-attachments__tile">
-      <button
+      <RowButton
         type="button"
         className="editor-attachments__preview"
         aria-label={t('editor.previewAttachment', { name: attachment.name })}
@@ -218,7 +219,7 @@ function AttachmentTile({
       >
         <img src={attachment.url} alt="" />
         <Maximize2Icon aria-hidden="true" />
-      </button>
+      </RowButton>
       <div className="editor-attachments__meta">
         <span className="editor-attachments__name" title={attachment.name}>
           {attachment.name}

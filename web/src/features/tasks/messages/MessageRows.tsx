@@ -13,6 +13,7 @@ import { Rows, rowsOf } from './MessageRowList';
 import { SummaryList } from './SummaryList';
 import type { SettledMessages } from './useSettledMessages';
 import type { SummariesController } from './useSummaries';
+import { RowButton } from '@/shared/ui/row-button';
 
 const KIND_TABS: readonly MessageTab[] = ['fromAi', 'fromYou'];
 const ALL_TABS: readonly MessageTab[] = ['fromAi', 'fromYou', 'summary'];
@@ -163,7 +164,7 @@ export function MessageList({
         aria-label={t('messages.list.tabs')}
       >
         {tabs.map((item) => (
-          <button
+          <RowButton
             key={item.id}
             type="button"
             role="tab"
@@ -173,7 +174,7 @@ export function MessageList({
           >
             {item.label}
             <strong>{count[item.id]}</strong>
-          </button>
+          </RowButton>
         ))}
       </div>
       <PullIndicator state={shown.state} offset={shown.offset} />
