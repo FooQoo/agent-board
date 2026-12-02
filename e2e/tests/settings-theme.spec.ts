@@ -463,9 +463,8 @@ test.describe('a storage that fails', () => {
     await openSettings(page);
     const theme = await openThemeDialog(page);
     await theme.getByRole('radio', { name: 'Dark Orange' }).click();
+    await saveTheme(page);
     await expectTheme(page, 'Dark', 'Orange');
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
     const dialog = await openSettings(page);
     await dialog.getByRole('radio', { name: '日本語' }).click();
     await expect(html(page)).toHaveAttribute('lang', 'ja');
@@ -499,8 +498,8 @@ test('the settings stay available while the board loads and when it cannot load'
   await openSettings(page);
   const loadingTheme = await openThemeDialog(page);
   await loadingTheme.getByRole('radio', { name: 'Dark Teal' }).click();
+  await saveTheme(page);
   await expectTheme(page, 'Dark', 'Teal', false);
-  await closeThemeAndSettings(page);
   await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
 
   failing = true;
@@ -515,8 +514,8 @@ test('the settings stay available while the board loads and when it cannot load'
   const errorDialog = await openThemeDialog(page);
   await errorDialog.getByRole('radio', { name: 'Light Red' }).click();
   await expect(errorDialog).toBeVisible();
+  await saveTheme(page);
   await expect(page.locator('body')).toHaveCSS('background-color', PAGE_BG.Light);
-  await closeThemeAndSettings(page);
 
   failing = false;
   await page.getByRole('button', { name: 'Retry' }).click();
@@ -571,7 +570,8 @@ test('the settings dialog takes the focus, keeps it inside, and gives it back', 
   await expect(theme.getByRole('radio', { name: 'Light Sky' })).toBeFocused();
   await page.keyboard.up('ArrowRight');
   await expect(theme.getByRole('radio', { name: 'Light Sky' })).toHaveAttribute('aria-checked', 'true');
-  await expectTheme(page, 'Light', 'Sky');
+  // The choice only moves the check; the page keeps its theme until Save.
+  await expectTheme(page, 'Light', 'Blue');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(settingsButton).toBeFocused();
@@ -666,9 +666,8 @@ test('create, move with a reason, answer, archive, and live updates work with a 
   await openSettings(page);
   const themeDialog = await openThemeDialog(page);
   await themeDialog.getByRole('radio', { name: 'Dark Red' }).click();
+  await saveTheme(page);
   await expectTheme(page, 'Dark', 'Red');
-  await closeThemeAndSettings(page);
-  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.evaluate(() => {
     (window as unknown as { __opened: boolean }).__opened = true;
   });
@@ -901,9 +900,9 @@ test('screenshots of the settings, the light and dark boards, yellow and red, an
 
   const dialog = await openThemeDialog(page);
   await dialog.getByRole('radio', { name: 'Dark Blue' }).click();
-  await expectTheme(page, 'Dark', 'Blue');
   await shot(page, testInfo, '04-settings-dark-blue.png');
-  await closeThemeAndSettings(page);
+  await saveTheme(page);
+  await expectTheme(page, 'Dark', 'Blue');
   await shot(page, testInfo, '05-board-dark-blue.png');
 
   for (const [mode, accent] of [
@@ -913,8 +912,8 @@ test('screenshots of the settings, the light and dark boards, yellow and red, an
     await openSettings(page);
     const open = await openThemeDialog(page);
     await open.getByRole('radio', { name: `${mode} ${accent}`, exact: true }).click();
+    await saveTheme(page);
     await expectTheme(page, mode, accent);
-    await closeThemeAndSettings(page);
     await shot(page, testInfo, `06-board-${mode.toLowerCase()}-${accent.toLowerCase()}.png`);
   }
 
