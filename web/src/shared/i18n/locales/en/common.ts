@@ -13,7 +13,7 @@ export const commonEn = {
     theme: 'Color theme',
     light: 'Light',
     dark: 'Dark',
-    note: 'The language applies at once. The color theme applies when you save.',
+    note: 'The language applies at once. Save to keep the color theme you preview.',
     tutorial: {
       title: 'Tutorial',
       body: 'Try the basics with sample tasks.',

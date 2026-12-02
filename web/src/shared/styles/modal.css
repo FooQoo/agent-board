@@ -411,7 +411,8 @@
   gap: 8px;
 }
 
-.theme-tile {
+.theme-tile,
+.theme-tile__swatch {
   display: flex;
   flex: none;
   align-items: center;
@@ -422,7 +423,15 @@
   border: 1px solid var(--r-border);
   border-radius: 8px;
   background: var(--tile-bg);
+}
+
+.theme-tile {
   cursor: pointer;
+}
+
+.theme-tile:not(.theme-tile--static) {
+  border: 0;
+  background: transparent;
 }
 
 .theme-tile__dot {
@@ -452,7 +461,7 @@
   color: var(--tile-accent);
 }
 
-.theme-tile[aria-checked="true"] {
+.theme-tile[aria-checked="true"] .theme-tile__swatch {
   border: 2px solid var(--tile-accent);
 }
 
@@ -488,6 +497,13 @@
   gap: 10px;
 }
 
+.theme-dialog__current {
+  margin: 0 0 14px;
+  color: var(--r-text2);
+  font-size: 13px;
+  line-height: 19px;
+}
+
 /* In the phone sheet the mode name sits over its tiles, so six touch-sized tiles fit the width. */
 .mobile-drawer.theme-dialog .theme-row {
   flex-direction: column;
@@ -503,34 +519,28 @@
 }
 
 .mobile-drawer.theme-dialog .theme-row__tiles {
-  gap: 10px 12px;
+  width: 100%;
+  grid-template-columns: repeat(6, minmax(44px, 1fr));
+  gap: 10px 4px;
 }
 
-.theme-dialog__current {
-  margin: 0 0 14px;
-  color: var(--r-text2);
-  font-size: 13px;
-  line-height: 19px;
+.mobile-drawer.theme-dialog .dialog-actions {
+  width: 100%;
 }
 
-/*
- * In the phone sheet a tile keeps its look, and an invisible layer around it brings the touch target to
- * 44px. On a touch screen the tile is already 44px (ui.css), so the layer adds nothing there. The gap
- * grows so that neighbouring targets do not overlap.
- */
+.mobile-drawer.theme-dialog .dialog-actions > button {
+  min-width: 0;
+}
+
+/* The radio fills its grid cell while its visible swatch keeps the standard icon size. */
 .mobile-drawer.theme-dialog .theme-tile {
-  position: relative;
+  width: 100%;
+  height: max(44px, var(--btn-s-icon));
 }
 
-.mobile-drawer.theme-dialog .theme-tile::after {
-  position: absolute;
-  inset: min(0px, calc((44px - 100%) / -2));
-  content: "";
-}
-
-@media (pointer: fine) {
+@media (max-width: 319px) {
   .mobile-drawer.theme-dialog .theme-row__tiles {
-    gap: 14px;
+    grid-template-columns: repeat(4, minmax(44px, 1fr));
   }
 }
 

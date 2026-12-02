@@ -39,7 +39,7 @@
               "states": [
                 "24 theme choices",
                 "checked choice has the focus",
-                "a choice only moves the check",
+                "a choice previews the theme on the page",
                 "Save hands the choice over",
                 "Save closes the dialog"
               ],
