@@ -19,6 +19,7 @@ mod actor;
 mod bridge;
 mod claude;
 mod codex;
+mod denied;
 mod server;
 mod stdio;
 mod translate;

@@ -16,6 +16,8 @@
 #[cfg(test)]
 mod auth_tests;
 #[cfg(test)]
+mod deny_tests;
+#[cfg(test)]
 mod e2e;
 mod items;
 #[cfg(test)]

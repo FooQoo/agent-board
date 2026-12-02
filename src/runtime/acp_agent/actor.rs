@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 
 use super::bridge::{Bridge, Lines};
+use super::denied::denied_reason;
 use super::translate::{Ask, Event, Open, Translator, TurnEnd, asks_to_sign_in, modes};
 
 pub type Reply = Responder;
@@ -290,37 +291,11 @@ impl Actor {
     }
 }
 
-/// The reason the board's client gives for a denial, in the reply's `_meta.board.denied`.
-fn denied_reason(meta: Option<&serde_json::Map<String, Value>>) -> Option<String> {
-    meta?
-        .get("board")?
-        .get("denied")?
-        .as_str()
-        .filter(|text| !text.trim().is_empty())
-        .map(str::to_owned)
-}
-
 #[cfg(test)]
 mod tests {
     use agent_client_protocol::ErrorCode;
 
     use super::*;
-
-    #[test]
-    fn the_reason_of_a_denial_is_read_from_the_reply() {
-        let meta = |value: Value| value.as_object().cloned();
-        let denied = meta(json!({"board": {"denied": "This was not allowed: `make`."}}));
-        assert_eq!(
-            denied_reason(denied.as_ref()).as_deref(),
-            Some("This was not allowed: `make`.")
-        );
-        assert_eq!(denied_reason(None), None);
-        assert_eq!(denied_reason(meta(json!({"board": {}})).as_ref()), None);
-        assert_eq!(
-            denied_reason(meta(json!({"board": {"denied": " "}})).as_ref()),
-            None
-        );
-    }
 
     #[test]
     fn a_message_that_asks_for_a_sign_in_is_authentication_required() {
