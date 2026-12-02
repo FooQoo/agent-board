@@ -306,6 +306,8 @@
   /* One line at the Button height: in a narrow lane the label ends in an ellipsis (the full text is the title). */
   text-align: center;
   gap: 6px;
+  /* The button's own padding is wide for a narrow lane: 10px keeps "Answer the question" whole at 1024px. */
+  padding-inline: 10px;
   border-radius: 8px;
   font-weight: 600;
 }
