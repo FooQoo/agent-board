@@ -106,14 +106,28 @@ impl BoardSessions {
             .map_err(|e| failed(&e))?;
         // The card of a task run is in Doing and running from the moment its process starts. A
         // card that cannot take that change keeps its state, and the run goes on anyway. An
-        // epic's run has no card to move.
-        if let Some(task_id) = card.filter(|id| !is_run_key(*id)) {
-            let _ = self.files.mark_board_run_started(
-                &project,
-                task_id,
-                &connected.connection.id,
-                crate::clock::now(),
-            );
+        // epic's run takes up its first card the same way; the session moves each later card to
+        // Doing when it takes that card up.
+        match card {
+            Some(key) if is_run_key(key) => {
+                if let Ok(Some(epic)) = self.store.epic_of_run_key(project.as_str(), key) {
+                    let _ = self.files.mark_epic_run_started(
+                        &project,
+                        &epic,
+                        &connected.connection.id,
+                        crate::clock::now(),
+                    );
+                }
+            }
+            Some(task_id) => {
+                let _ = self.files.mark_board_run_started(
+                    &project,
+                    task_id,
+                    &connected.connection.id,
+                    crate::clock::now(),
+                );
+            }
+            None => {}
         }
         self.open
             .lock()

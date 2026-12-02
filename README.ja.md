@@ -10,8 +10,6 @@
 
 Agent Boardは、一人でプロダクトを育てる人が、大きな仕事を計画から検証までCodexやClaude Codeに任せるためのツールです。計画と進み具合はカンバンに並び、あなたの判断が要る質問はメッセージに届きます。この2つがあれば、付きっきりにならなくてもプロジェクトは進みます。
 
-Agent Board（コマンドは`agboard`）は、バージョン2.0.0まで、Agent Project（コマンドは`agpj`）という名前でした。データを移すには、[agpjからの移行](https://fooqoo.github.io/agent-board/ja/guide/operations/migrate-from-agpj)を読んでください。
-
 ```sh
 brew install fooqoo/tap/agboard
 ```

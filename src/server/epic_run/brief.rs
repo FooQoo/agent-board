@@ -75,6 +75,11 @@ pub(crate) fn brief(plan: &Plan<'_>, input: &BriefInput<'_>) -> String {
          (`agboard --project \"{project}\" message ask --no-wait`). Read a card in full with \
          `agboard --project \"{project}\" show <id>` when you reach it, and follow the repository's \
          own rules (AGENTS.md or CONTRIBUTING).\n\n\
+         The board moved the first card to Doing when it started this session. When you take up \
+         a card that is still in Todo, move it to Doing first with `agboard --project \
+         \"{project}\" mv <id> doing`; leave the cards you have not reached in Todo. The board \
+         shows a card in Doing as running for as long as this run goes on, so do not set its \
+         state yourself.\n\n\
          {EXECUTION_COMMANDS}\n\n"
     ));
     for (index, card) in plan.cards.iter().enumerate() {
@@ -271,6 +276,17 @@ mod tests {
         }
         assert!(text.contains("Follow the plan; when you have to leave its order"));
         assert!(text.contains("message ask --no-wait"));
+    }
+
+    #[test]
+    fn the_session_moves_each_card_it_takes_up_to_doing_and_leaves_the_state_to_the_board() {
+        let cards = cards();
+        let text = brief(&plan(&cards, false, None), &input(false, Publish::Off, &[]));
+        assert!(text.contains("The board moved the first card to Doing"));
+        assert!(text.contains("agboard --project \"Demo\" mv <id> doing"));
+        assert!(text.contains("leave the cards you have not reached in Todo"));
+        assert!(text.contains("do not set its state yourself"));
+        assert!(!text.contains("state <id> running"));
     }
 
     #[test]

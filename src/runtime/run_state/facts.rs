@@ -106,6 +106,49 @@ pub fn read_facts(
     Ok(out)
 }
 
+/// An epic: its project and ID.
+pub type EpicKey = (String, String);
+
+/// The run key of every epic that has run, for one project or for all (see `epic_runs`).
+pub fn read_epic_run_keys(
+    connection: &Connection,
+    project: Option<&str>,
+) -> rusqlite::Result<HashMap<EpicKey, i64>> {
+    let mut statement = connection.prepare(
+        "SELECT project_id, epic_id, run_key FROM epic_runs WHERE ?1 IS NULL OR project_id = ?1",
+    )?;
+    let rows = statement.query_map([project], |row| {
+        Ok(((row.get(0)?, row.get(1)?), row.get(2)?))
+    })?;
+    rows.collect()
+}
+
+/// The run a card's state follows: its own latest run, or, for an AI card of an epic that is in
+/// Doing, the epic's run when that one is newer. An epic's run works on the cards it has taken up,
+/// which are the ones in Doing; the cards it has not reached yet stay in Todo and keep their own
+/// state. The card stores none of this: the lane and the run are the facts.
+pub fn run_of_card<'a>(
+    facts: &'a HashMap<CardKey, RunFacts>,
+    epics: &HashMap<EpicKey, i64>,
+    project: &str,
+    task: &crate::file_store::model::TaskView,
+) -> Option<&'a RunFacts> {
+    let own = facts.get(&(project.to_owned(), task.id));
+    let epic = task
+        .epic_id
+        .as_deref()
+        .filter(|_| {
+            task.task_status == crate::domain::Column::Doing
+                && task.assignee == crate::domain::Assignee::Ai
+        })
+        .and_then(|epic| epics.get(&(project.to_owned(), epic.to_owned())))
+        .and_then(|key| facts.get(&(project.to_owned(), *key)));
+    match (own, epic) {
+        (Some(own), Some(epic)) if own.linked_at > epic.linked_at => Some(own),
+        (own, epic) => epic.or(own),
+    }
+}
+
 /// The sessions of an agent that hold a slot: a session waiting for an answer holds none.
 fn busy_sessions(connection: &Connection, project: &str, agent: &str) -> rusqlite::Result<i64> {
     connection.query_row(

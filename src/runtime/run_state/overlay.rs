@@ -4,7 +4,7 @@ use std::path::Path;
 
 use chrono::Utc;
 
-use super::facts::{open_read_only, read_facts};
+use super::facts::{open_read_only, read_epic_run_keys, read_facts, run_of_card};
 use crate::domain::{
     CardFacts, Policy, ProjectId, RunFacts, RunReason, RunStateInfo, derive_run_state,
 };
@@ -99,10 +99,13 @@ pub fn overlay_tasks(shared: &Path, project: &ProjectId, tasks: &mut [TaskView])
     let Ok(facts) = read_facts(&connection, Some(project.as_str()), &limit) else {
         return;
     };
+    let Ok(epics) = read_epic_run_keys(&connection, Some(project.as_str())) else {
+        return;
+    };
     let now = Utc::now().timestamp();
     for task in tasks {
         // A card without a run from the board keeps its stored state and carries no `runState`.
-        let Some(run) = facts.get(&(project.as_str().to_owned(), task.id)) else {
+        let Some(run) = run_of_card(&facts, &epics, project.as_str(), task) else {
             continue;
         };
         let info = derive(&card_facts(task), Some(run), now);
@@ -121,17 +124,23 @@ pub fn apply(task: &mut TaskView, info: RunStateInfo) {
     task.run_state = Some(info);
 }
 
-/// Whether the board runs this card: it has a run started from the board, so its run state is
-/// derived from the scheduler and nothing a session reports changes it. A card the database
-/// cannot be read for counts as not managed.
+/// Whether the board runs this card: it has a run started from the board, or its epic has, so its
+/// run state is derived from the scheduler and nothing a session reports changes it. A card the
+/// database cannot be read for counts as not managed.
 pub fn is_board_managed(shared: &Path, project: &ProjectId, task_id: i64) -> bool {
     let database = crate::mode::data_dir_of(shared).join(crate::brand::DB_FILE);
+    let epic = crate::file_store::reader::read_task_strict(shared, project, task_id)
+        .ok()
+        .and_then(|task| task.epic_id);
     open_read_only(&database)
         .and_then(|connection| {
             connection
                 .query_row(
-                    "SELECT EXISTS(SELECT 1 FROM board_runs WHERE project_id = ?1 AND task_id = ?2)",
-                    rusqlite::params![project.as_str(), task_id],
+                    "SELECT EXISTS(SELECT 1 FROM board_runs WHERE project_id = ?1 AND task_id = ?2)
+                         OR EXISTS(SELECT 1 FROM epic_runs e JOIN board_runs b
+                                     ON b.project_id = e.project_id AND b.task_id = e.run_key
+                                   WHERE e.project_id = ?1 AND e.epic_id = ?3)",
+                    rusqlite::params![project.as_str(), task_id, epic],
                     |row| row.get::<_, bool>(0),
                 )
                 .ok()

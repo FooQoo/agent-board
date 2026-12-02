@@ -90,9 +90,9 @@ node e2e/scripts/compare-captures.mjs --captured /tmp/captures --apply    # 変�
 - **動くとき。** `main`へのpushで、Rust・web・E2Eの各ジョブがすべて成功した後にだけ動きます。E2Eビルドのジョブがアップロードした CLI のバイナリを使うので、ビルドし直しません。プルリクエストでは動きません。
 - **やること。** 3つの撮影スクリプトを一時的な`AGBOARD_MEDIA_OUT`フォルダーに実行し、`compare-captures.mjs --image-tolerance 4`で比べます。ファイルのバイト列ではなく復号した画素を比べます。見た目の差がなければ、何も push せずに終わります。
 - **パスの検査。** 差があれば`--apply`で変わったファイルを所定の場所に写します。そのうえで、変更または追加されたファイルをすべて列挙し、`docs/images/`と`docs/public/videos/`の外のパスが1つでもあれば、push せずにジョブを失敗させます。
-- **push。** `agpj-images`GitHub App のインストールトークン(`actions/create-github-app-token`、権限は Contents: write のみ、シークレットは`AUTO_IMAGES_APP_ID`と`AUTO_IMAGES_APP_PRIVATE_KEY`)を取得し、App の名義でコミットして`main`へ push します。`main`のルールセットはこの App にプルリクエストとステータスチェックの規則を免除しているため、[AGENTS.md](https://github.com/FooQoo/agent-board/blob/main/AGENTS.md)の「`main`へ直接 push しない」の唯一の例外です。push の前に`main`を取得し、撮影したコミットより`main`が進んでいれば、push せずに止めて、新しいコミットの実行に撮り直しを任せます。push が拒否されても、失敗ではなく警告として報告します。
+- **push。** 画像のボットの GitHub App のインストールトークン(`actions/create-github-app-token`、権限は Contents: write のみ、シークレットは`AUTO_IMAGES_APP_ID`と`AUTO_IMAGES_APP_PRIVATE_KEY`)を取得し、App の名義でコミットして`main`へ push します。`main`のルールセットはこの App にプルリクエストとステータスチェックの規則を免除しているため、[AGENTS.md](https://github.com/FooQoo/agent-board/blob/main/AGENTS.md)の「`main`へ直接 push しない」の唯一の例外です。push の前に`main`を取得し、撮影したコミットより`main`が進んでいれば、push せずに止めて、新しいコミットの実行に撮り直しを任せます。push が拒否されても、失敗ではなく警告として報告します。
 - **競合しない。** ジョブは専用の並行実行グループ`retake-media`を持ち、実行中のものを取り消さないので、2つの撮り直しが同時には動きません。
-- **ループしない。** App トークンでの push は CI を再び起動します。実行者が`agpj-images[bot]`のときはジョブを飛ばします。それがなくても、撮影は決まった結果になる(上記)ので、ボット自身のコミットの撮り直しには見た目の差が出ず、何も push しません。
+- **ループしない。** App トークンでの push は CI を再び起動します。実行者が画像のボットのときはジョブを飛ばします。それがなくても、撮影は決まった結果になる(上記)ので、ボット自身のコミットの撮り直しには見た目の差が出ず、何も push しません。
 - **サイトの公開。** ワークフローのトークンではなく App トークンで push するので、`.github/workflows/docs.yml`が起動します。その`push`の対象は`docs/**`を含むため、新しい画像でサイトとデモが再ビルドされます。
 
 ジョブは`ubuntu-latest`で、Mac のフォントの代わりに固定した[撮影用のフォント](#撮影用のフォント)を使って撮影し、この撮影結果を正とします。このジョブを入れた後の最初の実行では多くのファイルが置き換わることがあります。以降は、製品が変わったときだけ差が出ます。

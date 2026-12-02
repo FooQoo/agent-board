@@ -5,6 +5,7 @@ import type { Agent } from '../../api/agents';
 import { useNarrowViewport } from '../../lib/viewport/useNarrowViewport';
 import { Button } from '../button';
 import { ChoiceSurface } from '../choice-surface';
+import { keepFocusOnPress } from '../keepFocus';
 import { useToolLabel } from './useToolLabel';
 
 /** The name of an agent's tool, as the settings call it. */
@@ -24,6 +25,10 @@ export function AgentChoiceChip({
   disabled,
   label,
   onChoose,
+  variant = 'outline',
+  size = 's',
+  keepFocus = false,
+  emptyLabel,
 }: {
   agents: readonly Agent[];
   /** The ID of the chosen agent, or `null` while none is. */
@@ -34,6 +39,16 @@ export function AgentChoiceChip({
   /** How an agent is named in the drawer; its name by default. */
   label?: (agent: Agent) => string;
   onChoose: (agentId: string) => void;
+  /** An outlined chip by default; a toolbar draws it like its other buttons. */
+  variant?: 'outline' | 'ghost';
+  size?: 's' | 'm';
+  /**
+   * A press leaves the focus where it is, for a chip beside a text field: on a touch screen a blur
+   * closes the keyboard and moves the chip before the tap's click arrives (see `keepFocusOnPress`).
+   */
+  keepFocus?: boolean;
+  /** What the chip shows while no agent is chosen; "Choose an agent" by default. */
+  emptyLabel?: string;
 }) {
   const { t } = useTranslation();
   const narrow = useNarrowViewport();
@@ -43,16 +58,19 @@ export function AgentChoiceChip({
     <>
       <Button
         type="button"
-        variant="outline"
-        size="s"
+        variant={variant}
+        size={size}
         className="agent-chip"
         disabled={disabled}
         aria-haspopup="dialog"
         aria-label={`${title}: ${current ? current.name : t('askAi.agentChoose')}`}
+        {...(keepFocus ? keepFocusOnPress : {})}
         onClick={() => setOpen(true)}
       >
         <BotIcon aria-hidden="true" />
-        <span className="agent-chip__name">{current ? current.name : t('askAi.agentChoose')}</span>
+        <span className="agent-chip__name">
+          {current ? current.name : (emptyLabel ?? t('askAi.agentChoose'))}
+        </span>
         {current?.tool && (
           <span className="agent-chip__tool">
             <ToolName tool={current.tool} />
