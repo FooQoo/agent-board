@@ -290,8 +290,9 @@ export function RunLogView({
         )}
       </div>
       {unseen > 0 && (
-        <button
+        <Button
           type="button"
+          size="s"
           className="runlog__new"
           onClick={() => {
             toBottom();
@@ -302,7 +303,7 @@ export function RunLogView({
           {unseen === 1
             ? t('runLog.newMessagesOne')
             : t('runLog.newMessagesMany', { count: unseen })}
-        </button>
+        </Button>
       )}
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {announcement}
