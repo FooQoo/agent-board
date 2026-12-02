@@ -21,6 +21,7 @@ import { MonitorPickList } from './MonitorPickList';
 import { MonitorTask } from './MonitorTask';
 import { PullIndicator } from '@/shared/ui/pull/PullIndicator';
 import { SwipeableCard } from './SwipeableCard';
+import { useReleaseOnOutsidePress } from '@/shared/lib/gesture/useReleaseOnOutsidePress';
 import './monitor-lanes.css';
 
 export type LaneItems = Record<MonitorSection, MonitorTaskModel[]>;
@@ -163,17 +164,10 @@ export function MonitorLanes({
       : { state: previewPull, offset: previewPull === 'refreshing' ? REFRESHING_HEIGHT : 40 };
 
   // A tap anywhere outside the chosen card lets it go and closes its tiles.
-  useEffect(() => {
-    if (armed === null) return;
-    const close = (event: PointerEvent) => {
-      if (!(event.target as Element).closest(`[data-swipe-card="${armed}"]`)) {
-        setArmed(null);
-        setRevealed(null);
-      }
-    };
-    document.addEventListener('pointerdown', close, true);
-    return () => document.removeEventListener('pointerdown', close, true);
-  }, [armed]);
+  useReleaseOnOutsidePress(armed === null ? null : `[data-swipe-card="${armed}"]`, () => {
+    setArmed(null);
+    setRevealed(null);
+  });
 
   // Leaving the Backlog lane (a tab, a swipe) ends the selection mode and takes the sheet down.
   const { selecting, leave } = selection;

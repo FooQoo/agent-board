@@ -14,9 +14,13 @@ import '@/shared/styles/swipe-card.css';
  * A row of the Messages list that a left swipe takes to a trash tile: the board card's own swipe
  * (`useCardGesture` slides the row left, and the tile grows from a dot, drawn with the
  * `swipe-card__*` styles). A tap that ends a swipe is not a click: the content gets
- * `consumesClick` to ask. The gesture is always armed, so a leftward move that starts on the row
- * belongs to the row, while a rightward one is left to the tab swipe. The summaries and the
- * finished questions and requests share it; a PC row has its own trash button instead.
+ * `consumesClick` to ask. A rightward move is always left to the tab swipe.
+ *
+ * Without `hold` the gesture is always armed, so a leftward move that starts on the row belongs
+ * to the row: the summaries and the finished questions. With `hold` the row works as a board
+ * card does: a hold chooses it (a focus ring shows), and only then does a leftward swipe open the
+ * trash; before that a sideways move is the tab swipe's. The requests use it, on the PC and on the
+ * phone.
  */
 export function SwipeTrash({
   revealed,
@@ -24,6 +28,8 @@ export function SwipeTrash({
   onDismiss,
   label,
   bodyClassName,
+  hold,
+  itemKey,
   children,
 }: {
   revealed: boolean;
@@ -33,6 +39,10 @@ export function SwipeTrash({
   label: string;
   /** The class of the sliding body, for the row's own look. */
   bodyClassName: string;
+  /** The row is chosen by a hold first, like a board card; the parent owns which row is chosen. */
+  hold?: { armed: boolean; onArm: () => void };
+  /** Names the row's element (`data-swipe-card`), so a press outside the chosen row lets it go. */
+  itemKey?: string;
   children: (gesture: { consumesClick: () => boolean }) => ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -41,8 +51,8 @@ export function SwipeTrash({
   const { drag, consumesClick, handlers } = useCardGesture(ref, {
     revealed: side,
     onRevealChange: (next) => onReveal(next === 'right'),
-    armed: true,
-    onArm: () => {},
+    armed: hold?.armed ?? true,
+    onArm: hold?.onArm ?? (() => {}),
     leftWidth: 0,
     rightWidth,
     // A swipe to the right belongs to the tab swipe; only a swipe to the left opens the trash.
@@ -50,7 +60,14 @@ export function SwipeTrash({
   });
   const offset = drag ?? revealOffset(side, 0, rightWidth);
   return (
-    <div ref={ref} className="swipe-card" data-dragging={drag !== null || undefined} {...handlers}>
+    <div
+      ref={ref}
+      className="swipe-card"
+      data-swipe-card={itemKey}
+      data-armed={hold?.armed || undefined}
+      data-dragging={drag !== null || undefined}
+      {...handlers}
+    >
       <div
         className="swipe-card__actions"
         data-side="right"

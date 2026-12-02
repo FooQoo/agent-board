@@ -31,6 +31,14 @@ export interface SettledMessages {
   loadMore: () => void;
   /** Hides the message at once and asks the server; a failure brings it back. */
   dismiss: (messageId: string) => void;
+  /**
+   * Asks the server first and hides the message once it agreed: for a request, whose removal may
+   * withdraw it or stop its plan, so the person sees a failure on the row and can try again. The
+   * promise rejects when the server refused.
+   */
+  remove: (messageId: string) => Promise<void>;
+  /** The message whose removal is on its way, if any. */
+  removing: string | null;
 }
 
 type Pages = InfiniteData<SettledPage, string | null>;
@@ -97,6 +105,22 @@ export function useSettledMessages(
     },
   });
   const { mutate } = write;
+  const hide = useCallback((messageId: string) => {
+    setHidden((current) => new Set(current).add(messageId));
+  }, []);
+  const removal = useWrite<unknown, string>({
+    mutationKey: ['message-remove', projectId, kind],
+    mutationFn: (messageId) => (api as SettledApi).setAside(projectId, messageId),
+    onSuccess: (_result, messageId) => hide(messageId),
+  });
+  const { mutateAsync: removeAsync } = removal;
+  const remove = useCallback(
+    async (messageId: string) => {
+      if (!api) return;
+      await removeAsync(messageId);
+    },
+    [api, removeAsync],
+  );
   const dismiss = useCallback(
     (messageId: string) => {
       if (api) mutate(messageId);
@@ -137,5 +161,7 @@ export function useSettledMessages(
     loadFailed: query.isFetchNextPageError,
     loadMore,
     dismiss,
+    remove,
+    removing: removal.isPending ? (removal.variables ?? null) : null,
   };
 }

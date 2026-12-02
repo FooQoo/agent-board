@@ -305,7 +305,7 @@ export function sampleSettled(language: string, kind: Message['type']): Message[
   });
 }
 
-/** The finished-message routes of the Stories: pages over the samples, and a set-aside that is remembered. */
+/** The finished-message routes of the Stories: pages over the samples, and a set-aside remembered once the callback took it. */
 export function sampleSettledApi(
   language: string,
   setAside: (projectId: string, messageId: string) => Promise<unknown>,
@@ -320,9 +320,7 @@ export function sampleSettledApi(
       const nextCursor = all.length > from + limit ? (page.at(-1)?.id ?? null) : null;
       return { messages: page, nextCursor, setAside: [...aside] };
     },
-    setAside: async (projectId, messageId) => {
-      aside.add(messageId);
-      return setAside(projectId, messageId);
-    },
+    setAside: async (projectId, messageId) =>
+      setAside(projectId, messageId).then(() => aside.add(messageId)),
   };
 }

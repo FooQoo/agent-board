@@ -32,7 +32,17 @@ The open messages, the ones that wait for you or for an agent, always show. Unde
 
 ### Remove a message from the list {#set-aside}
 
-A closed message, and an answer no agent has taken in yet, can be removed from the list, as a summary can be deleted. On the PC, point at the row and choose the trash button that takes the place of its state badge (a touch screen wider than a phone keeps the button beside the row). On the phone, swipe the row to the left and choose the tile that appears. A removed message no longer counts in the latest ten and does not come back as you scroll on; the record itself is kept, and an answer you gave still reaches the agent. A question that waits for your answer and a request no agent has accepted have no trash button and no swipe: answer the question, or withdraw the request, first.
+A closed question, and an answer no agent has taken in yet, can be removed from the list, as a summary can be deleted. On the PC, point at the row and choose the trash button that takes the place of its state badge (a touch screen wider than a phone keeps the button beside the row). On the phone, swipe the row to the left and choose the tile that appears. A removed message no longer counts in the latest ten and does not come back as you scroll on; the record itself is kept, and an answer you gave still reaches the agent. A question that waits for your answer has no trash button and no swipe: answer it first.
+
+Your requests can be removed in any state, the same way you move a card on the board. Hold the row until a ring shows around it, then swipe it to the left and choose the trash that appears. This works on the PC with the mouse and on the phone with your finger. A short tap still opens the request, and a sideways swipe on a row you did not hold still switches the tabs. The trash button beside the row reaches the same step from the keyboard: on the PC it shows while you point at the row or it has the focus, and on the phone it shows when it has the focus.
+
+The trash first asks, under the row, what removing does:
+
+- A request no agent has picked up is withdrawn, so no agent receives it.
+- A request whose plan waits or runs has its plan stopped. The cards and the epic the plan made stay on the board.
+- A request that is over is only removed. Its results and the cards and epic it made stay.
+
+Choose **Remove** to go on, or **Cancel** to keep the request. If the removal fails, the request stays in the list with a line saying so, and **Remove** tries again.
 
 ### Notices {#notices}
 

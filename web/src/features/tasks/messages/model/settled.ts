@@ -66,3 +66,16 @@ export function parseSettled(value: unknown): SettledPage {
       : [],
   };
 }
+
+/** What removing a request from the list does, as the server will decide it. */
+export type RequestRemoval = 'withdraw' | 'stop' | 'remove';
+
+/**
+ * An open request is withdrawn, a plan that is going on is stopped, and a request that is over is
+ * only removed. The server reads the state again, so this only chooses the words of the question.
+ */
+export function requestRemoval(message: Message): RequestRemoval {
+  if (message.plan?.state === 'planning') return 'stop';
+  if (!message.plan && message.turn === 'ai') return 'withdraw';
+  return 'remove';
+}

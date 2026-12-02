@@ -270,9 +270,42 @@
   gap: 6px;
 }
 
-.message-item--pc > .message-row {
+.message-item--pc > .message-row,
+.message-item--pc > .swipe-card {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/* The question under a request whose trash was pressed takes a line of its own. */
+.message-item--pc {
+  flex-wrap: wrap;
+}
+
+.message-item__confirm {
+  flex-basis: 100%;
+  margin-top: 8px;
+}
+
+/* While the question is open, the trash beside the row is not offered again. */
+.message-item:has(> .message-item__confirm) > .message-item__trash {
+  display: none;
+}
+
+/* On a phone a request's trash button is for the keyboard: it shows only when it has the focus. */
+.message-item__trash--keys:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.message-item__trash--keys:focus-visible {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--r-surface);
 }
 
 /* A touch screen has no hover: the trash stays beside the row, and a row with no trash keeps its
