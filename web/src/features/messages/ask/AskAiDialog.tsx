@@ -53,8 +53,8 @@ const PICTURES_ALLOWED = import.meta.env.MODE !== 'demo';
 
 /**
  * The "Ask AI" composer, laid out like a chat input: only the title on top, a plain text field that
- * fills the height, and a toolbar at the bottom with "Image", "Card" and "Send request" and the
- * attached thumbnails just above it. The person picks one card or none; one line above the toolbar
+ * fills the height, and a toolbar at the bottom with "Image", "Card", the planning agent and "Send
+ * request" and the attached thumbnails just above it. The person picks one card or none; one line above the toolbar
  * says what a send will do. It has no epic selector, because a request is linked to no epic. It is
  * a modal on the board and a bottom sheet on a phone. In the sheet, while the keyboard is up, the
  * card, its choices and the thumbnails fold into one line so the field keeps room to type.
@@ -218,7 +218,6 @@ export function AskAiDialog({
                     card.target ? card.second : implement,
                   )}
                   imageCount={images.attachments.length}
-                  agentName={card.target ? null : planner.name}
                 />
               ) : undefined
             }
@@ -229,16 +228,6 @@ export function AskAiDialog({
                 second={card.target ? card.second : implement}
                 disabled={saving}
                 onClear={card.clear}
-                side={
-                  card.target ? undefined : (
-                    <PlanAgentChoice
-                      state={planner.state}
-                      chosen={planner.chosen}
-                      disabled={saving}
-                      onChange={planner.setChosen}
-                    />
-                  )
-                }
               >
                 {!card.target && (
                   <>
@@ -272,6 +261,17 @@ export function AskAiDialog({
                   onPick={card.pick}
                 />
               ) : undefined
+            }
+            agent={
+              // A request to a card goes to the card's agent, so only a request with no card has one.
+              card.target ? undefined : (
+                <PlanAgentChoice
+                  state={planner.state}
+                  chosen={planner.chosen}
+                  disabled={saving}
+                  onChange={planner.setChosen}
+                />
+              )
             }
           />
         }

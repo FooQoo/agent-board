@@ -359,8 +359,19 @@
                 "bottom sheet",
                 "agent chosen in the sheet",
                 "keyboard up",
-                "agent in folded line"
+                "agent in toolbar",
+                "three equal controls"
               ],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--sheet-plan-agent-japanese-dark",
+              "states": ["bottom sheet", "japanese", "dark", "three equal controls"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--sheet-two-controls",
+              "states": ["bottom sheet", "card picked", "two equal controls"],
               "interaction": true
             }
           ]

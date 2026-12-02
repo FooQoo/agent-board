@@ -4,8 +4,9 @@ import type { PlanAgentState } from './planAgents';
 
 /**
  * The agent of a request that names no card: the agent that plans it and takes the cards the plan
- * makes. It is the shared agent chip at the right of the line that says what a send does; pressing
- * it opens a drawer of the agents that have a tool. It starts on the planning default.
+ * makes. It is the shared agent chip, drawn in the toolbar right of the "Card" button like the other
+ * buttons there; pressing it opens a drawer of the agents that have a tool. It starts on the planning
+ * default.
  */
 export function PlanAgentChoice({
   state,
@@ -26,6 +27,11 @@ export function PlanAgentChoice({
       chosen={chosen}
       title={t('askAi.agentLabel')}
       disabled={disabled}
+      variant="ghost"
+      size="m"
+      keepFocus
+      // The toolbar's other buttons read "Image" and "Card"; this one reads "Agent" until one is chosen.
+      emptyLabel={t('askAi.agentLabel')}
       label={(agent) =>
         agent.id === state.defaultId ? t('askAi.agentDefault', { name: agent.name }) : agent.name
       }

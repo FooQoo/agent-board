@@ -141,25 +141,62 @@
   font-weight: 400;
 }
 
-/* The planning agent's name gives way after the card's title, before the choice. */
-.ask-ai__folded-agent {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  gap: 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ask-ai__folded-images svg,
-.ask-ai__folded-agent svg {
+.ask-ai__folded-images svg {
   flex: none;
   width: 14px;
   height: 14px;
 }
 
+/* "Image", "Card" and the agent, from the left; the agent's name gives way first. */
 .ask-ai__tools {
   display: flex;
   min-width: 0;
   align-items: center;
+}
+
+.ask-ai__send {
+  flex: none;
+}
+
+/*
+ * A narrow form (the phone sheet, or a narrow window): the controls shown share the width left of the
+ * send button equally, however many there are. Each keeps its icon and label whole; only an agent's
+ * long name is cut, and its tool is left out.
+ */
+.ask-ai__toolbar {
+  container: ask-ai-toolbar / inline-size;
+}
+
+@container ask-ai-toolbar (max-width: 560px) {
+  .ask-ai__tools {
+    display: grid;
+    flex: 1 1 0;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 4px;
+  }
+
+  /* The icon above the label, as in a tab bar, so a short label fits a third of a phone's width. */
+  .ask-ai__tools > [data-slot="button"] {
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    gap: 2px;
+    padding-inline: 4px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .ask-ai__tools .agent-chip__name {
+    max-width: 100%;
+  }
+
+  .ask-ai__send {
+    height: 48px;
+  }
+
+  .ask-ai__tools .agent-chip__tool {
+    display: none;
+  }
 }

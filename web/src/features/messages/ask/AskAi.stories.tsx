@@ -846,15 +846,69 @@ const chooseAgent = async (name: RegExp) => {
   await userEvent.click(await page().findByRole('radio', { name }));
 };
 
+/** The toolbar's controls from the left, and the send button right of them all. */
+async function toolbarControls() {
+  const image = page().getByRole('button', { name: /^(Image|画像)$/ });
+  const card = page().getByRole('button', { name: /^(Card|カード)$/ });
+  const agent = await agentChip();
+  const send = await sendButton();
+  return { image, card, agent, send };
+}
+
 /**
- * A request with no card names the agent that plans it: a small chip at the right of the preview line
- * shows the planning default; pressing it opens a drawer of the agents with a tool. Choosing another
- * sends it; leaving the default sends none.
+ * The sheet at a phone's width. The sheet is drawn over the whole test page, not inside the story
+ * frame, so the page may be wider than a phone; this narrows the sheet itself, which is what the
+ * toolbar's container query reads. Returns the undo.
+ */
+async function atPhoneWidth(): Promise<() => void> {
+  const sheet = await page().findByRole('dialog', { name: /Ask AI|AI に依頼/ });
+  const before = sheet.style.width;
+  sheet.style.width = '375px';
+  return () => {
+    sheet.style.width = before;
+  };
+}
+
+/**
+ * At a phone's width, the controls shown share the width left of the send button equally, in order,
+ * each whole.
+ */
+async function expectEqualAtPhone(controls: HTMLElement[], send: HTMLElement) {
+  const undo = await atPhoneWidth();
+  try {
+    await expectInOrderAndWhole([...controls, send]);
+    const widths = controls.map((control) => control.getBoundingClientRect().width);
+    for (const width of widths) await expect(Math.abs(width - (widths[0] ?? 0))).toBeLessThan(1);
+  } finally {
+    undo();
+  }
+}
+
+/** Each control shows its icon and label whole, inside the toolbar, and none overlaps the next. */
+async function expectInOrderAndWhole(controls: HTMLElement[]) {
+  const toolbar = controls[0]?.closest('.ask-ai__toolbar') as HTMLElement;
+  const frame = toolbar.getBoundingClientRect();
+  let right = frame.left;
+  for (const control of controls) {
+    const box = control.getBoundingClientRect();
+    await expect(box.left).toBeGreaterThanOrEqual(right - 0.5);
+    await expect(box.right).toBeLessThanOrEqual(frame.right + 0.5);
+    await expect(control.scrollWidth).toBeLessThanOrEqual(control.clientWidth + 1);
+    right = box.right;
+  }
+}
+
+/**
+ * A request with no card names the agent that plans it: the agent sits in the toolbar right of the
+ * "Card" button and shows the planning default; pressing it opens a drawer of the agents with a tool.
+ * Choosing another sends it; leaving the default sends none.
  */
 export const PlanAgentChosen: Story = {
   args: WITH_AGENTS,
   play: async ({ args }) => {
     await expect(await agentChip()).toHaveTextContent('Aoi');
+    const { image, card, agent, send } = await toolbarControls();
+    await expectInOrderAndWhole([image, card, agent, send]);
     await userEvent.click(await agentChip());
     const drawer = await page().findByRole('dialog', { name: 'Agent' });
     await expect(within(drawer).getAllByRole('radio')).toHaveLength(2);
@@ -905,20 +959,51 @@ export const PlanAgentHiddenForCard: Story = {
   },
 };
 
-/** The chip and its sheet on a phone, and the folded line while the keyboard is up. */
+/**
+ * On a phone the three controls share the width left of the send button equally and stay whole; the
+ * agent stays in the toolbar while the keyboard is up.
+ */
 export const SheetPlanAgent: Story = {
   ...PHONE,
   args: { kind: 'sheet', ...WITH_AGENTS },
   play: async () => {
     await chooseAgent(/Ren/);
     await expect(await agentChip()).toBeVisible();
+    const { image, card, agent, send } = await toolbarControls();
+    await expectEqualAtPhone([image, card, agent], send);
     const down = keyboardUp();
     try {
       await waitFor(() => expect(visible(foldedLine())).toBe(true));
-      await expect(foldedLine()).toHaveTextContent('Ren');
+      await expect(await agentChip()).toHaveTextContent('Ren');
+      await expect(await agentChip()).toBeVisible();
       await expect(await sendButton()).toBeVisible();
     } finally {
       down();
     }
+  },
+};
+
+/** The phone sheet in Japanese and the dark theme: the same three equal controls. */
+export const SheetPlanAgentJapaneseDark: Story = {
+  ...PHONE,
+  args: { kind: 'sheet', ...WITH_AGENTS },
+  globals: { ...PHONE.globals, locale: 'ja', mode: 'dark' },
+  play: async () => {
+    const { image, card, agent, send } = await toolbarControls();
+    await expectEqualAtPhone([image, card, agent], send);
+  },
+};
+
+/** With a card picked the agent goes away, and "Image" and "Card" share the width instead. */
+export const SheetTwoControls: Story = {
+  ...PHONE,
+  args: { kind: 'sheet', ...WITH_AGENTS },
+  play: async () => {
+    await agentChip();
+    await choose(648);
+    await waitFor(() => expect(page().queryByRole('button', { name: /^Agent: / })).toBeNull());
+    const image = page().getByRole('button', { name: 'Image' });
+    const card = page().getByRole('button', { name: '#648' });
+    await expectEqualAtPhone([image, card], await sendButton());
   },
 };

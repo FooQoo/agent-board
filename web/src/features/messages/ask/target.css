@@ -25,25 +25,6 @@
   gap: 6px;
 }
 
-/* The agent of a request with no card: the shared agent chip at the right of the preview line. */
-.ask-target__line {
-  display: flex;
-  min-width: 0;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.ask-target__line > .ask-target__preview {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.ask-target__line > .agent-chip {
-  flex: 0 1 auto;
-  max-width: 55%;
-}
-
 .ask-agent__missing {
   margin: 0;
   color: var(--r-danger);
