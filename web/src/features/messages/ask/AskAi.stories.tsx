@@ -855,6 +855,35 @@ async function toolbarControls() {
   return { image, card, agent, send };
 }
 
+/**
+ * The sheet at a phone's width. The sheet is drawn over the whole test page, not inside the story
+ * frame, so the page may be wider than a phone; this narrows the sheet itself, which is what the
+ * toolbar's container query reads. Returns the undo.
+ */
+async function atPhoneWidth(): Promise<() => void> {
+  const sheet = await page().findByRole('dialog', { name: /Ask AI|AI に依頼/ });
+  const before = sheet.style.width;
+  sheet.style.width = '375px';
+  return () => {
+    sheet.style.width = before;
+  };
+}
+
+/**
+ * At a phone's width, the controls shown share the width left of the send button equally, in order,
+ * each whole.
+ */
+async function expectEqualAtPhone(controls: HTMLElement[], send: HTMLElement) {
+  const undo = await atPhoneWidth();
+  try {
+    await expectInOrderAndWhole([...controls, send]);
+    const widths = controls.map((control) => control.getBoundingClientRect().width);
+    for (const width of widths) await expect(Math.abs(width - (widths[0] ?? 0))).toBeLessThan(1);
+  } finally {
+    undo();
+  }
+}
+
 /** Each control shows its icon and label whole, inside the toolbar, and none overlaps the next. */
 async function expectInOrderAndWhole(controls: HTMLElement[]) {
   const toolbar = controls[0]?.closest('.ask-ai__toolbar') as HTMLElement;
@@ -941,9 +970,7 @@ export const SheetPlanAgent: Story = {
     await chooseAgent(/Ren/);
     await expect(await agentChip()).toBeVisible();
     const { image, card, agent, send } = await toolbarControls();
-    await expectInOrderAndWhole([image, card, agent, send]);
-    const widths = [image, card, agent].map((control) => control.getBoundingClientRect().width);
-    for (const width of widths) await expect(Math.abs(width - (widths[0] ?? 0))).toBeLessThan(1);
+    await expectEqualAtPhone([image, card, agent], send);
     const down = keyboardUp();
     try {
       await waitFor(() => expect(visible(foldedLine())).toBe(true));
@@ -963,9 +990,7 @@ export const SheetPlanAgentJapaneseDark: Story = {
   globals: { ...PHONE.globals, locale: 'ja', mode: 'dark' },
   play: async () => {
     const { image, card, agent, send } = await toolbarControls();
-    await expectInOrderAndWhole([image, card, agent, send]);
-    const widths = [image, card, agent].map((control) => control.getBoundingClientRect().width);
-    for (const width of widths) await expect(Math.abs(width - (widths[0] ?? 0))).toBeLessThan(1);
+    await expectEqualAtPhone([image, card, agent], send);
   },
 };
 
@@ -979,9 +1004,6 @@ export const SheetTwoControls: Story = {
     await waitFor(() => expect(page().queryByRole('button', { name: /^Agent: / })).toBeNull());
     const image = page().getByRole('button', { name: 'Image' });
     const card = page().getByRole('button', { name: '#648' });
-    await expectInOrderAndWhole([image, card, await sendButton()]);
-    await expect(
-      Math.abs(image.getBoundingClientRect().width - card.getBoundingClientRect().width),
-    ).toBeLessThan(1);
+    await expectEqualAtPhone([image, card], await sendButton());
   },
 };
