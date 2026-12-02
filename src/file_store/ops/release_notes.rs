@@ -38,7 +38,7 @@ impl FileStore {
                 return Ok(false);
             }
         }
-        let language = self.history_language.unwrap_or(HistoryLanguage::English);
+        let language = self.explicit_language().unwrap_or(HistoryLanguage::English);
         let title = language
             .text(
                 &format!("Release {name}"),

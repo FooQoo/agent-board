@@ -62,7 +62,7 @@ impl FileStore {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let language = self
-            .history_language
+            .explicit_language()
             .unwrap_or(crate::file_store::history_language::HistoryLanguage::English);
         new_task_agent_id_locked(shared, &dir, language, now)?.ok_or_else(|| {
             CliError::NoAgentForRole {
@@ -127,10 +127,9 @@ impl FileStore {
                     && task.agent_id.is_none()
                     && task.archived_at.is_none()
                 {
-                    let language = crate::file_store::history_language::HistoryLanguage::infer(
-                        "",
-                        &task.title,
-                    );
+                    let language = self.explicit_language().unwrap_or_else(|| {
+                        crate::file_store::history_language::HistoryLanguage::infer("", &task.title)
+                    });
                     new_task_agent_id_locked(shared, &dir, language, Utc::now())?;
                     agents = load(shared, &agents_path(&dir))?;
                     break;

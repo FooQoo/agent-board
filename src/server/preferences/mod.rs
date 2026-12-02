@@ -87,6 +87,14 @@ pub(crate) fn saved_locale(shared: &Path) -> Option<String> {
     PreferencesStore::new(shared.parent()?).saved_locale()
 }
 
+/// The language saved under the data area that holds `shared`, English included, or `None`
+/// when no usable file is saved. Read on every call, so a change applies to the next use.
+pub(crate) fn saved_language(shared: &Path) -> Option<String> {
+    PreferencesStore::new(shared.parent()?)
+        .read_saved()
+        .map(|saved| saved.locale)
+}
+
 /// Reads and atomically replaces the preferences file. Clones share one lock,
 /// so two saves never interleave their read and write.
 #[derive(Debug, Clone)]
