@@ -21,6 +21,8 @@ use super::result_record::{remove_files, store_images};
 use crate::domain::{Actor, Assignee, AttachmentInput, Column, ProjectId};
 use crate::error::CliError;
 use crate::file_store::{AskInput, AskQuestion};
+use crate::nudge::Lang;
+use crate::server::preferences::saved_lang;
 
 /// The choice that removes the unmet conditions and completes the card.
 pub(super) const REMOVE: &str = "remove";
@@ -140,12 +142,25 @@ pub(super) fn stale_question(
     (open && met).then_some(question)
 }
 
-/// The three choices of the question, in the order they are shown.
-fn choices() -> Vec<Choice> {
+/// The three choices of the question, in the order they are shown, labeled in the board's
+/// language. The ids are the same in every language.
+fn choices(lang: Lang) -> Vec<Choice> {
     [
-        (REMOVE, "Remove the unmet conditions and complete the card"),
-        (CONTINUE, "Let the agent keep working"),
-        (STOP, "Stop the run"),
+        (
+            REMOVE,
+            lang.pick(
+                "Remove the unmet conditions and complete the card",
+                "未達の条件を外してカードを完了する",
+            ),
+        ),
+        (
+            CONTINUE,
+            lang.pick(
+                "Let the agent keep working",
+                "エージェントに作業を続けさせる",
+            ),
+        ),
+        (STOP, lang.pick("Stop the run", "実行を止める")),
     ]
     .into_iter()
     .map(|(id, label)| Choice {
@@ -155,10 +170,11 @@ fn choices() -> Vec<Choice> {
     .collect()
 }
 
-fn question_body(unmet: &[AcceptanceItem], ids: &[String]) -> String {
-    let mut body = String::from(
+fn question_body(lang: Lang, unmet: &[AcceptanceItem], ids: &[String]) -> String {
+    let mut body = String::from(lang.pick(
         "The agent tried to finish this card with a final result, but some acceptance conditions are not met. The final result is held and is not recorded yet.\n\nUnmet conditions:\n\n",
-    );
+        "エージェントが最終成果を出してこのカードを終えようとしましたが、満たされていない完了条件があります。最終成果は保留され、まだ記録されていません。\n\n未達の条件:\n\n",
+    ));
     if unmet.is_empty() {
         for id in ids {
             body.push_str(&format!("- {id}\n"));
@@ -167,7 +183,7 @@ fn question_body(unmet: &[AcceptanceItem], ids: &[String]) -> String {
     for item in unmet {
         body.push_str(&format!("- {}: {}\n", item.id, item.text));
     }
-    body.push_str("\nWhat should happen next?");
+    body.push_str(lang.pick("\nWhat should happen next?", "\nこの後どうしますか？"));
     body.chars().take(4_900).collect()
 }
 
@@ -201,6 +217,7 @@ impl FileStore {
         }
         let unmet = unmet_conditions(shared, &project_dir, id)?;
         drop(lock);
+        let lang = saved_lang(shared);
         let filed = self.ask_questions(
             project,
             AskInput {
@@ -209,8 +226,8 @@ impl FileStore {
                 kind: crate::file_store::qa::QuestionKind::Decision,
                 urgent: None,
                 questions: vec![AskQuestion {
-                    body: question_body(&unmet, &earlier.unmet),
-                    choices: choices(),
+                    body: question_body(lang, &unmet, &earlier.unmet),
+                    choices: choices(lang),
                     recommended_choice_id: None,
                     tasks: Vec::new(),
                     images: Vec::new(),
@@ -241,5 +258,59 @@ impl FileStore {
             }
             None => Ok(held(id, &question, earlier.unmet)),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn item(id: &str, text: &str) -> AcceptanceItem {
+        AcceptanceItem {
+            id: id.to_owned(),
+            text: text.to_owned(),
+            done: false,
+        }
+    }
+
+    #[test]
+    fn the_choices_keep_their_ids_and_take_the_board_language() {
+        let en = choices(Lang::En);
+        let ja = choices(Lang::Ja);
+        let ids = |c: &[Choice]| c.iter().map(|c| c.id.clone()).collect::<Vec<_>>();
+        assert_eq!(ids(&en), [REMOVE, CONTINUE, STOP]);
+        assert_eq!(ids(&ja), ids(&en));
+        let labels = |c: &[Choice]| c.iter().map(|c| c.label.clone()).collect::<Vec<_>>();
+        assert_eq!(
+            labels(&en),
+            [
+                "Remove the unmet conditions and complete the card",
+                "Let the agent keep working",
+                "Stop the run",
+            ]
+        );
+        assert_eq!(
+            labels(&ja),
+            [
+                "未達の条件を外してカードを完了する",
+                "エージェントに作業を続けさせる",
+                "実行を止める",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_body_lists_the_unmet_conditions_in_the_board_language() {
+        let unmet = [item("AC-2", "The list is sorted.")];
+        let en = question_body(Lang::En, &unmet, &[]);
+        assert!(en.starts_with("The agent tried to finish this card"));
+        assert!(en.contains("- AC-2: The list is sorted.\n"));
+        assert!(en.ends_with("What should happen next?"));
+        let ja = question_body(Lang::Ja, &unmet, &[]);
+        assert!(ja.starts_with("エージェントが最終成果を出して"));
+        assert!(ja.contains("未達の条件:\n\n- AC-2: The list is sorted.\n"));
+        assert!(ja.ends_with("この後どうしますか？"));
+        let ids = question_body(Lang::Ja, &[], &["AC-1".to_owned()]);
+        assert!(ids.contains("- AC-1\n"));
     }
 }

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import '../../shared/styles/backlog.css';
 import { SELECTION_PARTS, type SelectionAction } from './selectionAction';
 
@@ -33,8 +34,8 @@ export function BacklogBar({
         <Button type="button" size="s" variant="outline" disabled={busy} onClick={onCancel}>
           {t('backlog.cancel')}
         </Button>
-        <Button type="button" size="s" disabled={busy || count === 0} onClick={onSend}>
-          <parts.Icon aria-hidden="true" />
+        <Button type="button" size="s" busy={busy} disabled={count === 0} onClick={onSend}>
+          {busy ? <SpinnerIcon size="inherit" /> : <parts.Icon aria-hidden="true" />}
           {t(parts.submit, { count })}
         </Button>
       </div>

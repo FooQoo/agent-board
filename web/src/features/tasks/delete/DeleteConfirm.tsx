@@ -1,3 +1,4 @@
+import { ArchiveIcon, Trash2Icon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmPanel } from '@/shared/ui/confirm-panel';
@@ -55,6 +56,7 @@ export function DeleteConfirm({
       })}
       error={failed ? t(action === 'archive' ? 'archive.error' : 'delete.error') : null}
       confirmLabel={t(action === 'archive' ? 'archive.submit' : 'delete.submit')}
+      confirmIcon={action === 'archive' ? ArchiveIcon : Trash2Icon}
       cancelLabel={t('delete.cancel')}
       busy={busy || saving}
       focusOnMount={focusOnMount}

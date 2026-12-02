@@ -176,7 +176,7 @@ Archive finished tasks to clear the board without deleting anything.
 
 The Archive screen lists archived tasks with their ID, title, owner, the time they were archived, and the epic they belonged to, if any. Times are shown as month/day and hour:minute, such as 10/02 19:02, in the same format as the board and the history; a time that is not in the current year also shows the year, such as 2025/12/31 19:02. The list is ordered by the time each task was archived, newest first; tasks archived at the same time appear with the higher ID first, and a task with no recorded archive time comes last. The phone's archive list uses the same order. The list loads 50 tasks at a time: when you scroll to the end of the rows, the next page loads, and a note under the last row says the list is complete. If a page cannot be loaded, the rows already shown stay and a **Retry** button appears under them. Select a task to see its details.
 
-The details of an archived task use the same layout as an active task. **Restore** and the trash icon for permanent deletion sit at the top right, next to the close button. Permanent deletion asks for confirmation first.
+The details of an archived task use the same layout as an active task. **Restore** and the trash icon for permanent deletion sit at the top right, next to the close button. Permanent deletion asks for confirmation first. While **Send to Todo**, **Archive**, **Restore**, or a confirmed deletion waits for a response, the button swaps its icon for a spinner while keeping its label and blocks repeat presses.
 
 ## Planned versions {#planned-versions}
 

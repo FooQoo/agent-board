@@ -10,6 +10,7 @@ import { actionsWidth } from '../model/lanes';
 import { MonitorTask } from './MonitorTask';
 import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { RowButton } from '@/shared/ui/row-button';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import './monitor-lanes.css';
 
 /** One Restore tile on the right, as wide as a lane card's tiles. */
@@ -80,6 +81,7 @@ export const ArchiveSwipeRow = memo(function ArchiveSwipeRow({
     onArm: () => {},
     leftWidth: 0,
     rightWidth: RESTORE_WIDTH,
+    disabled: busy,
   });
   const offset = drag ?? revealOffset(side, 0, RESTORE_WIDTH);
   const shown = offset < 0;
@@ -135,14 +137,16 @@ export const ArchiveSwipeRow = memo(function ArchiveSwipeRow({
             ref={restoreRef}
             type="button"
             data-swipe-action
+            data-busy={busy ? '' : undefined}
             className="swipe-card__tile"
             tabIndex={revealed ? 0 : -1}
             aria-hidden={!revealed}
             aria-label={t('archive.restoreTask', { id: task.id })}
+            aria-busy={busy || undefined}
             disabled={busy}
             onClick={() => onRestore(task.id)}
           >
-            <RotateCcwIcon aria-hidden="true" />
+            {busy ? <SpinnerIcon size="inherit" /> : <RotateCcwIcon aria-hidden="true" />}
           </RowButton>
         </div>
         <div

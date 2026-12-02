@@ -8,6 +8,7 @@ import {
 } from '@/shared/lib/gesture/cardReveal';
 import { useCardGesture } from '@/shared/lib/gesture/useCardGesture';
 import { RowButton } from '@/shared/ui/row-button';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import '@/shared/styles/swipe-card.css';
 
 /**
@@ -28,6 +29,7 @@ export function SwipeTrash({
   onDismiss,
   label,
   bodyClassName,
+  busy = false,
   hold,
   itemKey,
   children,
@@ -39,6 +41,8 @@ export function SwipeTrash({
   label: string;
   /** The class of the sliding body, for the row's own look. */
   bodyClassName: string;
+  /** The row's dismissal is waiting for a response: show a spinner on the trash tile and block repeat taps. */
+  busy?: boolean;
   /** The row is chosen by a hold first, like a board card; the parent owns which row is chosen. */
   hold?: { armed: boolean; onArm: () => void };
   /** Names the row's element (`data-swipe-card`), so a press outside the chosen row lets it go. */
@@ -55,6 +59,7 @@ export function SwipeTrash({
     onArm: hold?.onArm ?? (() => {}),
     leftWidth: 0,
     rightWidth,
+    disabled: busy,
     // A swipe to the right belongs to the tab swipe; only a swipe to the left opens the trash.
     swipeRight: false,
   });
@@ -82,13 +87,16 @@ export function SwipeTrash({
         <RowButton
           type="button"
           data-swipe-action
+          data-busy={busy ? '' : undefined}
           className="swipe-card__tile swipe-card__tile--archive"
           tabIndex={revealed ? 0 : -1}
           aria-hidden={!revealed}
           aria-label={label}
+          aria-busy={busy || undefined}
+          disabled={busy}
           onClick={onDismiss}
         >
-          <Trash2Icon aria-hidden="true" />
+          {busy ? <SpinnerIcon size="inherit" /> : <Trash2Icon aria-hidden="true" />}
         </RowButton>
       </div>
       <div

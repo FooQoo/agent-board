@@ -1,8 +1,9 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { ArrowDownIcon, ChevronsUpIcon, LoaderIcon } from 'lucide-react';
+import { ArrowDownIcon, ChevronsUpIcon } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import { observeRectWithFallback } from '../model/useLoadMoreAtEnd';
 import { ActivityIndicator } from './ChatMessage';
 import { RunLogRow, rowKey } from './RunLogRow';
@@ -221,18 +222,15 @@ export function RunLogView({
               type="button"
               size="s"
               variant="outline"
-              disabled={loadingEarlier}
+              busy={loadingEarlier}
               onClick={() => void loadEarlier()}
             >
               {loadingEarlier ? (
-                <LoaderIcon
-                  aria-hidden="true"
-                  className="animate-spin motion-reduce:animate-none"
-                />
+                <SpinnerIcon size="inherit" />
               ) : (
                 <ChevronsUpIcon aria-hidden="true" />
               )}
-              {loadingEarlier ? t('runLog.loadingEarlier') : t('runLog.loadEarlier')}
+              {t('runLog.loadEarlier')}
             </Button>
           )}
           {earlierError && (

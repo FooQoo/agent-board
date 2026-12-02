@@ -1,8 +1,10 @@
+import { ArchiveIcon } from 'lucide-react';
 import { type KeyboardEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import { restoreBoardFocus } from '../../../shared/lib/modals/modalSwitch';
 import { useExclusiveModal } from '../../../shared/lib/modals/useExclusiveModal';
 import type { TaskSummary } from '../../../shared/api/contracts';
@@ -50,18 +52,20 @@ export function BulkArchiveDialog({
 }: BulkArchiveDialogProps) {
   const { t } = useTranslation();
   const [error, setError] = useState<string | null>(null);
-  const submitting = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
+  const busy = saving || submitting;
 
   const close = () => {
-    if (saving || submitting.current) return;
+    if (busy || submittingRef.current) return;
     onCancel();
   };
 
   useExclusiveModal(true, {
     requestClose: (after) => {
-      if (saving || submitting.current) return;
+      if (busy || submittingRef.current) return;
       onCancel();
       after();
     },
@@ -69,14 +73,17 @@ export function BulkArchiveDialog({
   });
 
   const confirm = async () => {
-    if (saving || submitting.current || targets.length === 0) return;
-    submitting.current = true;
+    if (busy || submittingRef.current || targets.length === 0) return;
+    submittingRef.current = true;
+    setSubmitting(true);
     setError(null);
     try {
       await onConfirm();
     } catch (cause) {
       setError(cause instanceof Error && cause.message ? cause.message : t('archive.error'));
-      submitting.current = false;
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -124,18 +131,18 @@ export function BulkArchiveDialog({
   );
   const actions = (
     <DialogActions>
-      <Button ref={cancelRef} type="button" variant="outline" onClick={close} disabled={saving}>
+      <Button ref={cancelRef} type="button" variant="outline" onClick={close} disabled={busy}>
         {t('delete.cancel')}
       </Button>
       <Button
         type="button"
         variant="destructive"
         onClick={() => void confirm()}
-        disabled={saving || targets.length === 0}
+        busy={busy}
+        disabled={targets.length === 0}
       >
-        {saving
-          ? t('dialog.saving')
-          : (submitLabel ?? t('archive.bulkSubmit', { count: targets.length }))}
+        {busy ? <SpinnerIcon size="inherit" /> : <ArchiveIcon aria-hidden="true" />}
+        {submitLabel ?? t('archive.bulkSubmit', { count: targets.length })}
       </Button>
     </DialogActions>
   );
@@ -145,9 +152,9 @@ export function BulkArchiveDialog({
         className="modal bulk-archive__panel"
         overlayClassName="bulk-archive__overlay"
         showCloseButton={false}
-        aria-busy={saving}
+        aria-busy={busy}
         onEscapeKeyDown={(event) => {
-          if (saving || submitting.current) event.preventDefault();
+          if (busy || submittingRef.current) event.preventDefault();
         }}
         onPointerDownOutside={(event) => event.preventDefault()}
         onOpenAutoFocus={(event) => {

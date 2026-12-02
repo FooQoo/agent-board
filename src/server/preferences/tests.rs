@@ -198,3 +198,23 @@ fn a_save_that_cannot_be_written_reports_unavailable() {
     assert_eq!(result, Err(UpdateError::Unavailable));
     assert_eq!(store(tmp.path()).load(), Preferences::default());
 }
+
+#[test]
+fn the_board_writes_its_questions_in_the_saved_language() {
+    let tmp = tempfile::tempdir().unwrap();
+    let shared = tmp.path().join("shared");
+    assert_eq!(saved_lang(&shared), crate::nudge::Lang::En);
+    let s = store(tmp.path());
+    s.update(Patch {
+        locale: Some("ja".to_string()),
+        theme: None,
+    })
+    .unwrap();
+    assert_eq!(saved_lang(&shared), crate::nudge::Lang::Ja);
+    s.update(Patch {
+        locale: Some("en".to_string()),
+        theme: None,
+    })
+    .unwrap();
+    assert_eq!(saved_lang(&shared), crate::nudge::Lang::En);
+}

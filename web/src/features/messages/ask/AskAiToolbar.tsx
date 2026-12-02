@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import { ComposerThumbs } from '@/shared/ui/editor/ComposerThumbs';
 import { keepFocusOnPress } from '@/shared/ui/keepFocus';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 
 /** The footer of the Ask AI composer: the error line, the card and its preview line, the attached
@@ -103,11 +104,12 @@ export function AskAiToolbar({
         <Button
           type="button"
           className="ask-ai__send"
-          disabled={saving || !canSend}
+          busy={saving}
+          disabled={!canSend}
           onClick={onSend}
           {...keepFocusOnPress}
         >
-          <SendIcon aria-hidden="true" />
+          {saving ? <SpinnerIcon size="inherit" /> : <SendIcon aria-hidden="true" />}
           {sendLabel ?? t('askAi.submit')}
         </Button>
       </div>

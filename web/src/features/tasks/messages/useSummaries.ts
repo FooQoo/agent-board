@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { ProjectId } from '@/shared/api/contracts';
 import { queryKeys } from '@/shared/data/core/query-keys';
 import { useReadQuery } from '@/shared/data/react';
@@ -22,7 +22,9 @@ export interface SummariesController {
   loading: boolean;
   /** The last dismissal failed: its summary is back in the list. Cleared by the next one. */
   dismissFailed: boolean;
-  /** Hides the summary at once and asks the server; a failure brings it back. */
+  /** The summary IDs whose dismissal request is waiting for a response. */
+  pending?: ReadonlySet<string>;
+  /** Asks the server to dismiss the summary; hides it on success and shows a failure otherwise. */
   dismiss: (summaryId: string) => void;
 }
 
@@ -36,6 +38,8 @@ export function useSummaries(
   projectId: ProjectId,
 ): SummariesController {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
+  const pendingRef = useRef(new Set<string>());
   const [dismissFailed, setDismissFailed] = useState(false);
   // A failed read leaves the list as it was (empty at first); the next change or opening reads it again.
   const query = useReadQuery({
@@ -46,27 +50,35 @@ export function useSummaries(
   });
   const read = query.data ?? (query.isError ? [] : null);
 
-  // Hidden before the server answers; a refusal brings the summary back.
+  // Kept visible with a spinner on its trash button until the server answers.
   const dismissWrite = useWrite<unknown, string>({
     mutationKey: ['summary-dismiss', projectId],
     mutationFn: (summaryId) => (api as SummariesApi).dismiss(projectId, summaryId),
     onMutate: (summaryId) => {
       setDismissFailed(false);
+      setPending((current) => new Set(current).add(summaryId));
+    },
+    onSuccess: (_result, summaryId) => {
       setHidden((current) => new Set(current).add(summaryId));
     },
-    onError: (_error, summaryId) => {
-      setHidden((current) => {
+    onError: () => {
+      setDismissFailed(true);
+    },
+    onSettled: (_data, _error, summaryId) => {
+      pendingRef.current.delete(summaryId);
+      setPending((current) => {
         const next = new Set(current);
         next.delete(summaryId);
         return next;
       });
-      setDismissFailed(true);
     },
   });
   const { mutate } = dismissWrite;
   const dismiss = useCallback(
     (summaryId: string) => {
-      if (api) mutate(summaryId);
+      if (!api || pendingRef.current.has(summaryId)) return;
+      pendingRef.current.add(summaryId);
+      mutate(summaryId);
     },
     [api, mutate],
   );
@@ -80,6 +92,7 @@ export function useSummaries(
     summaries,
     loading: api !== undefined && read === null,
     dismissFailed,
+    pending,
     dismiss,
   };
 }

@@ -1,3 +1,4 @@
+import { Trash2Icon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Message } from '@/shared/data/api/contracts';
 import { ConfirmPanel } from '@/shared/ui/confirm-panel';
@@ -29,6 +30,7 @@ export function RemoveRequestConfirm({
       message={t(`messages.list.removeRequest.${requestRemoval(message)}`)}
       error={failed ? t('messages.list.removeRequest.failed', { id: message.id }) : undefined}
       confirmLabel={t('messages.list.removeRequest.confirm')}
+      confirmIcon={Trash2Icon}
       cancelLabel={t('messages.list.removeRequest.cancel')}
       busy={busy}
       focusOnMount

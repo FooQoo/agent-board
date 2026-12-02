@@ -89,6 +89,12 @@ pub(crate) fn saved_language(shared: &Path) -> Option<String> {
         .map(|saved| saved.locale)
 }
 
+/// The language the board writes its own questions in: Japanese when the saved language is
+/// Japanese, English otherwise. Needs no running server.
+pub(crate) fn saved_lang(shared: &Path) -> crate::nudge::Lang {
+    crate::nudge::Lang::from_locale(saved_language(shared).as_deref())
+}
+
 /// Reads and atomically replaces the preferences file. Clones share one lock,
 /// so two saves never interleave their read and write.
 #[derive(Debug, Clone)]
