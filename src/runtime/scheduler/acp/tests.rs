@@ -159,3 +159,28 @@ fn our_codex_agent_gets_the_network_and_the_subagent_setting_the_hand_written_dr
             .all(|(name, _)| name != crate::runtime::acp_agent::CODEX_FLAGS)
     );
 }
+
+#[test]
+fn the_run_log_says_which_permission_rules_decide_and_why() {
+    // Our own Codex agent runs in `workspace-write`; Claude, where its sandbox runs.
+    assert_eq!(
+        CODEX.table(&request(Provider::Codex, SessionPhase::Execution)),
+        Table::Sandboxed
+    );
+    assert_eq!(
+        CLAUDE.table(&request(Provider::ClaudeCode, SessionPhase::Execution)),
+        Table::Sandboxed
+    );
+    assert_eq!(
+        CODEX.table(&request(Provider::Codex, SessionPhase::Planning)),
+        Table::Planning
+    );
+    assert!(Table::Sandboxed.note().contains("inside the OS sandbox"));
+    let fallback = Table::AllowList("the sandbox probe failed".to_owned()).note();
+    assert!(
+        fallback.contains("without the OS sandbox (the sandbox probe failed)"),
+        "{fallback}"
+    );
+    assert!(fallback.contains("loops"), "{fallback}");
+    assert!(Table::Planning.note().contains("planning session"));
+}

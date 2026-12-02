@@ -137,4 +137,8 @@ fn a_notice_the_board_wrote_is_a_status_line() {
     let error = normalize_acp(r#"{"board":"notice","level":"error","text":"sign in"}"#);
     assert_eq!(error[0].status, Some(LogStatus::Error));
     assert!(normalize_acp(r#"{"board":"notice","level":"error"}"#).is_empty());
+    // How the session started, such as which permission rules decide, is a start line.
+    let info = normalize_acp(r#"{"board":"notice","level":"info","text":"Permissions: x"}"#);
+    assert_eq!(info[0].status, Some(LogStatus::Started));
+    assert_eq!(info[0].detail.as_deref(), Some("Permissions: x"));
 }

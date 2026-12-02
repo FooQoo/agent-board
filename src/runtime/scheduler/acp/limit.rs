@@ -1,5 +1,6 @@
 //! Telling that a turn failed on the provider's usage limit, and until when.
 
+use chrono::{Local, NaiveDate, NaiveTime, TimeZone};
 use serde_json::Value;
 
 /// Where a rate limit with no reset time of its own is retried.
@@ -106,16 +107,61 @@ fn reset_time(data: &Value, now: i64) -> Option<i64> {
     absolute.or(relative).filter(|time| *time > now)
 }
 
+/// The reset time a message states in Codex's words, "… try again at Dec 4th, 2026 1:08 PM.",
+/// or "… try again at 1:08 PM." for a time later the same day. Codex writes the time on this
+/// machine's clock, so it is read in `zone`. Only a time after `now` counts.
+fn reset_in_message<Tz: TimeZone>(message: &str, now: i64, zone: &Tz) -> Option<i64> {
+    const MARK: &str = "try again at ";
+    let start = message.to_ascii_lowercase().find(MARK)? + MARK.len();
+    let words: Vec<&str> = message[start..].split_whitespace().take(5).collect();
+    let clean = |word: &str| {
+        word.trim_end_matches(|c: char| !c.is_ascii_alphanumeric())
+            .to_owned()
+    };
+    let (date, time) = match words.as_slice() {
+        [month, day, year, clock, half, ..] if day.ends_with(',') => {
+            let day = clean(day);
+            let day = day.trim_end_matches(|c: char| c.is_ascii_alphabetic());
+            let date = NaiveDate::parse_from_str(
+                &format!("{} {day} {}", clean(month), clean(year)),
+                "%B %d %Y",
+            )
+            .ok()?;
+            (date, format!("{clock} {}", clean(half)))
+        }
+        [clock, half, ..] => {
+            let today = zone.timestamp_opt(now, 0).single()?.date_naive();
+            (today, format!("{clock} {}", clean(half)))
+        }
+        _ => return None,
+    };
+    let time = NaiveTime::parse_from_str(&time, "%I:%M %p").ok()?;
+    let at = zone
+        .from_local_datetime(&date.and_time(time))
+        .earliest()?
+        .timestamp();
+    (at > now).then_some(at)
+}
+
 /// When a failed turn may be retried, if it failed on a usage limit. A provider marks such an
 /// error in `data` (see [`data_marks_limit`]) or says so in the message; the retry is at the
-/// time the error names, else `LIMIT_RETRY_SECS` away.
+/// time the message states, else the time the data names, else `LIMIT_RETRY_SECS` away.
 pub(super) fn usage_limit_until(error: &agent_client_protocol::Error, now: i64) -> Option<i64> {
+    usage_limit_until_in(error, now, &Local)
+}
+
+fn usage_limit_until_in<Tz: TimeZone>(
+    error: &agent_client_protocol::Error,
+    now: i64,
+    zone: &Tz,
+) -> Option<i64> {
     let data = error.data.as_ref();
     let marked = data.is_some_and(data_marks_limit);
     if !marked && !is_usage_limit(&error.message) {
         return None;
     }
-    let reset = data.and_then(|d| reset_time(d, now));
+    let reset = reset_in_message(&error.message, now, zone)
+        .or_else(|| data.and_then(|d| reset_time(d, now)));
     Some(reset.unwrap_or(now + LIMIT_RETRY_SECS))
 }
 
@@ -155,6 +201,80 @@ mod tests {
         let millis = json!({"rateLimit": {"resetsAt": 5_000_000_000_000_i64}});
         assert_eq!(limit(error("x", Some(millis))), Some(5_000_000_000));
         assert_eq!(limit(error("x", Some(json!({"errorKind": "other"})))), None);
+    }
+
+    /// The message of a real Codex usage limit, as the adapter passes it on.
+    const CODEX_LIMIT: &str = "You\u{2019}ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/codex/settings/usage to purchase more credits or try again at Dec 4th, 2026 1:08 PM.";
+
+    fn at(text: &str, zone: &impl TimeZone) -> i64 {
+        let time = chrono::NaiveDateTime::parse_from_str(text, "%Y-%m-%d %H:%M").unwrap();
+        zone.from_local_datetime(&time).unwrap().timestamp()
+    }
+
+    #[test]
+    fn a_codex_limit_waits_until_the_time_its_message_states() {
+        let utc = chrono::Utc;
+        let now = at("2026-12-01 18:41", &utc);
+        let data = json!({"errorKind": "rate_limit"});
+        let limit = |message: &str, data: Option<Value>, zone: &chrono::FixedOffset| {
+            usage_limit_until_in(&error(message, data), now, zone)
+        };
+        let utc_zone = chrono::FixedOffset::east_opt(0).unwrap();
+        assert_eq!(
+            limit(CODEX_LIMIT, Some(data.clone()), &utc_zone),
+            Some(at("2026-12-04 13:08", &utc))
+        );
+        // The time is on this machine's clock.
+        let tokyo = chrono::FixedOffset::east_opt(9 * 3600).unwrap();
+        assert_eq!(
+            limit(CODEX_LIMIT, None, &tokyo),
+            Some(at("2026-12-04 13:08", &tokyo))
+        );
+        // The message's time wins over a window's reset in the data.
+        let window = json!({"errorKind": "rate_limit", "rateLimit": {"resetsAt": now + 60}});
+        assert_eq!(
+            limit(CODEX_LIMIT, Some(window), &utc_zone),
+            Some(at("2026-12-04 13:08", &utc))
+        );
+        // Every ordinal, a full month name, and the morning.
+        for (text, expected) in [
+            ("try again at Jan 1st, 2027 12:05 AM.", "2027-01-01 00:05"),
+            ("try again at Feb 2nd, 2027 9:30 AM", "2027-02-02 09:30"),
+            ("try again at Mar 3rd, 2027 11:00 PM.", "2027-03-03 23:00"),
+            (
+                "try again at December 21st, 2026 12:00 PM.",
+                "2026-12-21 12:00",
+            ),
+            ("Try again at Dec 11th, 2026 1:08 pm.", "2026-12-11 13:08"),
+        ] {
+            let message = format!("You've hit your usage limit. {text}");
+            assert_eq!(
+                limit(&message, None, &utc_zone),
+                Some(at(expected, &utc)),
+                "{text}"
+            );
+        }
+        // A time later the same day carries no date.
+        assert_eq!(
+            limit(
+                "You've hit your usage limit. Try again at 8:15 PM.",
+                None,
+                &utc_zone
+            ),
+            Some(at("2026-12-01 20:15", &utc))
+        );
+        // A time that cannot be read, or one in the past, falls back to the short wait.
+        for message in [
+            "You've hit your usage limit. Try again later.",
+            "You've hit your usage limit. Try again at Smarch 4th, 2026 1:08 PM.",
+            "You've hit your usage limit. Try again at Nov 30th, 2026 1:08 PM.",
+        ] {
+            assert_eq!(
+                limit(message, None, &utc_zone),
+                Some(now + LIMIT_RETRY_SECS),
+                "{message}"
+            );
+        }
     }
 
     #[test]
