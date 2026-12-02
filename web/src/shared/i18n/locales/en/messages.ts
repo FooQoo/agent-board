@@ -17,6 +17,17 @@ export const messagesEn = {
       toAi: 'You → AI',
       setAside: 'Remove {{id}} from the list',
       setAsideFailed: 'The message could not be removed from the list. Try again.',
+      removeRequest: {
+        title: 'Remove {{id}} from the list?',
+        withdraw:
+          'No agent has picked this request up yet. It is withdrawn and removed from the list.',
+        stop: 'Its plan is going on. The plan is stopped and the request is removed from the list. The cards and the epic it made stay.',
+        remove:
+          'The request is removed from the list. Its results and the cards and epic it made stay.',
+        confirm: 'Remove',
+        cancel: 'Cancel',
+        failed: '{{id}} could not be removed from the list. Try again.',
+      },
       loadFailed: 'The next messages could not be loaded. Try again.',
       loadingMore: 'Loading more…',
       end: 'All messages are shown.',

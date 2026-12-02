@@ -204,6 +204,32 @@
               "interaction": true
             },
             {
+              "id": "task-messages-messagecenter--remove-request-desktop",
+              "states": [
+                "modal",
+                "hold to choose a request",
+                "swipe to trash",
+                "confirm",
+                "cancel",
+                "keyboard trash",
+                "japanese"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-messagecenter--remove-request-retry-phone",
+              "states": [
+                "bottom sheet",
+                "hold to choose a request",
+                "swipe to trash",
+                "removal refused",
+                "retry",
+                "tap opens",
+                "japanese"
+              ],
+              "interaction": true
+            },
+            {
               "id": "task-messages-messagecenter--phone-list",
               "states": ["bottom sheet", "list"],
               "interaction": true

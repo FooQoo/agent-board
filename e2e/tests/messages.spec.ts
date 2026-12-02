@@ -61,12 +61,14 @@ test('a request sent with Ask AI waits in the Messages band until it is picked u
   await answerDialog(page).getByRole('button', { name: 'Withdraw' }).click();
 
   await expect(answerDialog(page).getByRole('tab', { name: /^Your requests/ })).toBeVisible();
-  // A withdrawn request stays in the list as a closed one; the trash button sets it aside, and the record stays.
+  // A withdrawn request stays in the list as a closed one; the trash button asks first, then sets it aside, and the record stays.
   const closed = listRow(page, /^Request You → AI/);
   await expect(closed).toContainText('Closed');
   await expect(closed).not.toContainText('Waiting to be picked up');
   expect(messages('request')[0].status).toBe('withdrawn');
   await answerDialog(page).getByRole('button', { name: /^Remove Q-\d+ from the list$/ }).click();
+  await expect(answerDialog(page)).toContainText('The request is removed from the list.');
+  await answerDialog(page).getByRole('button', { name: 'Remove', exact: true }).click();
   await expect(listRow(page, /^Request You → AI/)).toHaveCount(0);
   expect(messages('request')[0].status).toBe('withdrawn');
 
