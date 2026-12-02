@@ -19,10 +19,10 @@ set -euo pipefail
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root_dir"
 
-# The release identifier lives in one place: the release signing script.
-identifier="$(sed -n 's/^IDENTIFIER=//p' scripts/release/sign-macos.sh | head -n 1)"
+# The signing identifier lives in one place: the brand definition.
+identifier="$(sed -n 's/^signing_identifier = "\(.*\)"$/\1/p' brand.toml)"
 if [ -z "$identifier" ]; then
-  echo "install-local: cannot read IDENTIFIER from scripts/release/sign-macos.sh" >&2
+  echo "install-local: cannot read signing_identifier from brand.toml" >&2
   exit 1
 fi
 
