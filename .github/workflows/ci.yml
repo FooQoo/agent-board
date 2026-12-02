@@ -224,6 +224,49 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # TEMPORARY (removed before merge): captures with and without the capture fonts on a pull request.
+  capture-fonts-preview:
+    name: Capture fonts preview
+    if: github.event_name == 'pull_request'
+    needs: e2e-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      AGBOARD_E2E_BINARY: ${{ runner.temp }}/e2e-bin/agboard
+      AGBOARD_E2E_PHONE_BACKEND: ${{ runner.temp }}/e2e-bin/monitor_phone_serve
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: e2e-bin
+          path: ${{ runner.temp }}/e2e-bin
+      - run: chmod +x "$AGBOARD_E2E_BINARY" "$AGBOARD_E2E_PHONE_BACKEND"
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: e2e/pnpm-lock.yaml
+      - run: pnpm --dir e2e install --frozen-lockfile
+      - run: pnpm --dir e2e exec playwright install --with-deps chromium
+      - name: Capture with the system fonts (before)
+        run: |
+          AGBOARD_CAPTURE_FONTS=system AGBOARD_MEDIA_OUT="$RUNNER_TEMP/before" node e2e/scripts/readme-screenshots.mjs
+          AGBOARD_CAPTURE_FONTS=system AGBOARD_MEDIA_OUT="$RUNNER_TEMP/before" node e2e/scripts/docs-screenshots.mjs
+      - name: Capture with the capture fonts (after)
+        run: |
+          AGBOARD_MEDIA_OUT="$RUNNER_TEMP/after" node e2e/scripts/readme-screenshots.mjs
+          AGBOARD_MEDIA_OUT="$RUNNER_TEMP/after" node e2e/scripts/docs-screenshots.mjs
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: capture-fonts-preview
+          path: |
+            ${{ runner.temp }}/before
+            ${{ runner.temp }}/after
+          retention-days: 7
+
   # Retakes the README and guide images and the demo videos on main, once everything above has
   # passed, and lets the "agpj-images" GitHub App push them when they visibly changed (see
   # docs/dev/docs-and-images.md#automatic-retake-on-main). It never runs on a pull request.
