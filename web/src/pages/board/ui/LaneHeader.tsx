@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/button';
 import { columnLabel } from '../../../features/tasks/model/format';
 import type { ColumnName } from '../../../shared/api/contracts';
 import { ArchiveIcon, ListChecksIcon, XIcon } from 'lucide-react';
@@ -23,8 +24,11 @@ export function LaneHeader({
       <h2 className="lane-header__name">{columnLabel(column, t)}</h2>
       <span className="lane-header__count">{count}</span>
       {column === 'backlog' && onToggleSelect && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="s"
+          iconOnly
           className="lane-header__select"
           aria-label={selecting ? t('backlog.exitSelect') : t('backlog.select')}
           title={selecting ? t('backlog.exitSelect') : t('backlog.select')}
@@ -33,11 +37,14 @@ export function LaneHeader({
           disabled={count === 0}
         >
           {selecting ? <XIcon aria-hidden="true" /> : <ListChecksIcon aria-hidden="true" />}
-        </button>
+        </Button>
       )}
       {column === 'done' && onToggleSelect && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="s"
+          iconOnly
           className="lane-header__archive"
           aria-label={t('archive.bulkTitle')}
           title={t('archive.bulkTitle')}
@@ -46,7 +53,7 @@ export function LaneHeader({
           disabled={count === 0}
         >
           <ArchiveIcon aria-hidden="true" />
-        </button>
+        </Button>
       )}
     </header>
   );

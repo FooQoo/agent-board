@@ -393,32 +393,9 @@ ol {
   color: var(--r-muted);
 }
 
-.lane-header__archive {
-  /* Overlap the header padding so the button does not make the Done header taller than the others. */
-  margin-block: calc((19px - var(--btn-s-icon)) / 2);
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--btn-s-icon);
-  height: var(--btn-s-icon);
-  border: 0;
-  border-radius: 5px;
-  color: var(--r-muted);
-  background: transparent;
-  cursor: pointer;
-}
 .lane-header__archive:hover:not(:disabled) {
   color: var(--r-danger);
   background: var(--r-accent-soft);
-}
-.lane-header__archive:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.lane-header__archive svg {
-  width: 15px;
-  height: 15px;
 }
 
 .lane__scroll {
@@ -759,28 +736,8 @@ ol {
 }
 
 .detail__close {
-  flex: none;
   /* The icon, not its target, ends as far from the right edge as the content starts from the left. */
-  margin-right: calc((var(--btn-s-icon) - 13px) / -2);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--btn-s-icon);
-  height: var(--btn-s-h);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--r-muted);
-  cursor: pointer;
-}
-
-.detail__close:hover {
-  color: var(--r-text2);
-}
-
-.detail__close svg {
-  width: 13px;
-  height: 13px;
+  margin-right: calc((var(--btn-s-icon) - 16px) / -2);
 }
 
 .detail__title {

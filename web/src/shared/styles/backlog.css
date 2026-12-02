@@ -13,36 +13,18 @@
   background: var(--r-pend-bg);
 }
 
-.lane-header__select {
-  /* Overlap the header padding like the Done lane's archive button. */
+/* The lane header buttons are Button (ghost, S size, icon only); they overlap the header padding so the header keeps its height. */
+.lane-header__select,
+.lane-header__archive {
   margin-block: calc((19px - var(--btn-s-icon)) / 2);
   margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--btn-s-icon);
-  height: var(--btn-s-icon);
-  border: 0;
-  border-radius: 5px;
   color: var(--r-muted);
-  background: transparent;
-  cursor: pointer;
 }
 
 .lane-header__select:hover:not(:disabled),
 .lane-header__select[aria-pressed="true"] {
   color: var(--r-accent);
   background: var(--r-accent-soft);
-}
-
-.lane-header__select:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.lane-header__select svg {
-  width: 15px;
-  height: 15px;
 }
 
 .card__item--selecting {
