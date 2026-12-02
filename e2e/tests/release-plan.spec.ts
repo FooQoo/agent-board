@@ -158,7 +158,8 @@ test('the task dialog refuses to overwrite a change made elsewhere and shows the
 	await page.goto('/');
 	await waitForSync(page);
 	const dialog = await openTaskDialog(page, 'Plan C session', cards.c);
-	await dialog.getByRole('radio', { name: /v1\.9\.0/ }).click();
+	await dialog.getByRole('button', { name: /^Planned version:/ }).click();
+	await page.getByRole('radio', { name: /v1\.9\.0/ }).click();
 	// The task is planned for another version from elsewhere (the CLI, another browser) before the save.
 	await planTask(cards.c, 'v1.8.0');
 	await dialog.getByRole('button', { name: 'Save', exact: true }).click();
