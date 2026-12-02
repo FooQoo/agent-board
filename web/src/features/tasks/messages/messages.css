@@ -363,6 +363,7 @@
 .message-row__meta {
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
   gap: 4px 10px;
   font-size: 11px;
   color: var(--r-muted);
@@ -372,6 +373,9 @@
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--r-muted);
+  /* A long identifier breaks inside its own box instead of running under the state badge. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .message-row__title {
