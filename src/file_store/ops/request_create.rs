@@ -89,7 +89,7 @@ impl FileStore {
                 created_at: at,
             });
         }
-        let language = self.history_language.unwrap_or_else(|| {
+        let language = self.explicit_language().unwrap_or_else(|| {
             super::super::history_language::HistoryLanguage::infer(&normalized_body, &title)
         });
         let task = model::TaskFile {

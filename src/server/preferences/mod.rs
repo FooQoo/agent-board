@@ -87,10 +87,18 @@ pub(crate) fn saved_locale(shared: &Path) -> Option<String> {
     PreferencesStore::new(shared.parent()?).saved_locale()
 }
 
+/// The language saved under the data area that holds `shared`, English included, or `None`
+/// when no usable file is saved. Read on every call, so a change applies to the next use.
+pub(crate) fn saved_language(shared: &Path) -> Option<String> {
+    PreferencesStore::new(shared.parent()?)
+        .read_saved()
+        .map(|saved| saved.locale)
+}
+
 /// The language the board writes its own questions in: Japanese when the saved language is
 /// Japanese, English otherwise. Needs no running server.
 pub(crate) fn saved_lang(shared: &Path) -> crate::nudge::Lang {
-    crate::nudge::Lang::from_locale(saved_locale(shared).as_deref())
+    crate::nudge::Lang::from_locale(saved_language(shared).as_deref())
 }
 
 /// Reads and atomically replaces the preferences file. Clones share one lock,

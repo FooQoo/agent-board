@@ -76,7 +76,7 @@ agboard update --yes
 
 The format is in [Markdown file format](../reference/file-format).
 
-Agents write history in the same language as the task body. Generated notes from browser operations use your selected screen language. CLI operations and automatic completion use Japanese when the body contains Japanese characters, otherwise English; empty bodies and the default template use the title. Existing history and reasons you entered stay unchanged.
+Agents write history in the same language as the task body. Generated notes, from the browser, the CLI, and automatic completion alike, use the language saved in the settings; a change applies to the next note. Only when no language has been saved do browser operations use the screen language, and CLI operations and automatic completion use Japanese when the body contains Japanese characters, otherwise English; empty bodies and the default template use the title. Existing history and reasons you entered stay unchanged.
 
 ## Choose the tool of an agent {#choose-the-tool}
 

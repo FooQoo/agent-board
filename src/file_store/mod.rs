@@ -85,24 +85,32 @@ impl DraftSave {
 #[derive(Debug, Clone)]
 pub struct FileStore {
     shared: PathBuf,
-    history_language: Option<history_language::HistoryLanguage>,
+    request_language: Option<history_language::HistoryLanguage>,
 }
 
 impl FileStore {
     pub fn open(shared_dir: &Path) -> FileStore {
         FileStore {
             shared: shared_dir.to_path_buf(),
-            history_language: None,
+            request_language: None,
         }
     }
 
-    /// Apply a browser's explicit language to this request's generated history only.
+    /// Apply a browser's explicit language to this request's generated history only. The
+    /// language saved in the settings still wins: the request's language is used only when no
+    /// usable setting is saved.
     pub fn with_history_language(
         mut self,
         language: Option<history_language::HistoryLanguage>,
     ) -> Self {
-        self.history_language = language;
+        self.request_language = language;
         self
+    }
+
+    /// The language of generated text set outside any card: the saved setting, read now, or
+    /// else the request's language. `None` leaves the choice to the card's own text.
+    pub(crate) fn explicit_language(&self) -> Option<history_language::HistoryLanguage> {
+        history_language::HistoryLanguage::saved(&self.shared).or(self.request_language)
     }
 
     pub(crate) fn history_language(
@@ -110,7 +118,7 @@ impl FileStore {
         project: &ProjectId,
         task: &model::TaskFile,
     ) -> Result<history_language::HistoryLanguage, CliError> {
-        if let Some(language) = self.history_language {
+        if let Some(language) = self.explicit_language() {
             return Ok(language);
         }
         let body = reader::read_body(self.shared_dir(), project, task.id)?;

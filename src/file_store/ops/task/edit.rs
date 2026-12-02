@@ -190,7 +190,7 @@ impl FileStore {
                 at,
                 match markdown.as_deref() {
                     Some(text) => self
-                        .history_language
+                        .explicit_language()
                         .unwrap_or_else(|| HistoryLanguage::infer(text, &task.title)),
                     None => self.history_language(project, &task)?,
                 },
@@ -268,7 +268,7 @@ impl FileStore {
                 at,
                 match markdown.as_deref() {
                     Some(text) => self
-                        .history_language
+                        .explicit_language()
                         .unwrap_or_else(|| HistoryLanguage::infer(text, &task.title)),
                     None => self.history_language(project, &task)?,
                 },
