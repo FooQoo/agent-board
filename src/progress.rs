@@ -38,8 +38,8 @@ pub struct Progress {
     pub fetched_at: DateTime<Utc>,
     pub version: String,
     pub cursor: ChangeCursor,
-    /// The language saved in the board's settings, a hint for the language of
-    /// replies (`ja`). Left out for English, the default, and when none is
+    /// The language saved in the board's settings, the language of the
+    /// content agents write (`ja` or `en`). Left out only when no usable language is
     /// saved. The callers fill it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub locale: Option<String>,
@@ -227,7 +227,7 @@ pub fn build_scoped(
             .max(),
     };
     // The reminders are written in the project's language.
-    table.locale = crate::server::preferences::saved_locale(shared);
+    table.locale = crate::server::preferences::saved_language(shared);
     table.reminders =
         crate::nudge::state_reminders(&table, fetched_at, crate::nudge::in_board_session());
     narrow::apply(&mut table, snapshot, scope, filter);

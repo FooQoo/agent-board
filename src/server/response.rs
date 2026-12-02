@@ -91,6 +91,7 @@ pub(crate) fn runtime_error_response(error: &CliError) -> Response {
         | CliError::InvalidStateForAssignee
         | CliError::InvalidStateChange { .. }
         | CliError::ChoiceUnknown { .. }
+        | CliError::ContentLanguageMismatch { .. }
         | CliError::MessageTypeMismatch { .. }
         | CliError::AttachmentLimitExceeded => StatusCode::UNPROCESSABLE_ENTITY,
         CliError::DatabaseBusy => StatusCode::SERVICE_UNAVAILABLE,

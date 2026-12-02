@@ -10,6 +10,15 @@ pub enum FileAction {
     Write,
 }
 
+/// The English name of a saved board language (`ja` or `en`).
+fn language_name(language: &str) -> &'static str {
+    if language == "ja" {
+        "Japanese"
+    } else {
+        "English"
+    }
+}
+
 /// What holds a port that `serve` could not take.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PortHolder {
@@ -286,6 +295,12 @@ pub enum CliError {
     ChoiceUnknown {
         question_id: String,
         choice_id: String,
+    },
+    /// New text written by an agent is not in the language saved in the board settings.
+    /// `language` is `ja` or `en`; `line` is the first offending line, shortened.
+    ContentLanguageMismatch {
+        language: &'static str,
+        line: String,
     },
     DatabaseBusy,
     DatabaseError {

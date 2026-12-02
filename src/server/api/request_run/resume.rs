@@ -213,7 +213,10 @@ pub(crate) fn continue_plan(
         store.cancel_failed_board_run(work)?;
     }
     let saved = resumable(state, project, &owner, &agent_id, provider)?;
-    let base = plan_brief(&name, request_id, &request.body, plan.implement);
+    let base = crate::content_language::with_instruction(
+        &state.shared,
+        plan_brief(&name, request_id, &request.body, plan.implement),
+    );
     let brief = continue_brief(
         state, project, &owner, &workspace, &saved, request_id, &name, note, &base,
     );

@@ -68,6 +68,7 @@ impl CliError {
             CliError::FileUnreadable { .. } => "file_unreadable",
             CliError::FormatUnsupported { .. } => "format_unsupported",
             CliError::ChoiceUnknown { .. } => "choice_unknown",
+            CliError::ContentLanguageMismatch { .. } => "content_language_mismatch",
             CliError::DatabaseBusy => "database_busy",
             CliError::DatabaseError { .. } => "database_error",
             CliError::AlreadyServing { .. } => "already_serving",
@@ -103,7 +104,9 @@ impl CliError {
             | CliError::MessageNotFound { .. }
             | CliError::ResultPlanNotFound { .. } => 3,
             CliError::ResultPlanDelivered { .. } | CliError::FinalResultHeld { .. } => 1,
-            CliError::InvalidArgument { .. } | CliError::InvalidValue { .. } => 2,
+            CliError::InvalidArgument { .. }
+            | CliError::InvalidValue { .. }
+            | CliError::ContentLanguageMismatch { .. } => 2,
             CliError::NoteTargetClosed { .. } => 2,
             CliError::InvalidDomain => 2,
             CliError::InvalidStateForAssignee => 2,

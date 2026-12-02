@@ -76,7 +76,7 @@ agboard update --yes
 
 The format is in [Markdown file format](../reference/file-format).
 
-Agents write history in the same language as the task body. Generated notes, from the browser, the CLI, and automatic completion alike, use the language saved in the settings; a change applies to the next note. Only when no language has been saved do browser operations use the screen language, and CLI operations and automatic completion use Japanese when the body contains Japanese characters, otherwise English; empty bodies and the default template use the title. Existing history and reasons you entered stay unchanged.
+Agents write history in the language saved in the settings, and in the task body's language when none is saved. Generated notes, from the browser, the CLI, and automatic completion alike, use the language saved in the settings; a change applies to the next note. Only when no language has been saved do browser operations use the screen language, and CLI operations and automatic completion use Japanese when the body contains Japanese characters, otherwise English; empty bodies and the default template use the title. Existing history and reasons you entered stay unchanged.
 
 ## Choose the tool of an agent {#choose-the-tool}
 
@@ -183,7 +183,11 @@ The agent keeps `message ask` running until every question is answered, up to 10
 - **Claude Code** waits in the background and ends its turn. An answer on the board finishes the wait and wakes the agent, so it continues without a message from you. If you reply in the chat instead, the agent records your reply and continues.
 - **Codex** waits in the foreground after writing the question in the chat. Answer on the board, or interrupt the agent and reply in the chat; it then records your reply.
 
-The agent writes its chat replies in the language you use with it. If you chose a language other than English in the board's settings, the progress table also carries it as a hint, so the agent keeps replying in your language even after long English tool output. What you write in the conversation still wins. When nobody is in the conversation, such as during a long unattended run, the agent asks only on the board.
+The agent writes its chat replies in the language you use with it, even after long English tool output.
+
+Everything it puts on the board follows the language you chose in the board's settings, English or Japanese: card titles and bodies, acceptance conditions, epics, questions and choices, history reasons, and results. This holds whatever language your request or the tool output was in, and the sessions the board starts are told the language too. After you change the setting, the next thing the agent writes uses the new language. If the agent writes in the other language, the command is refused with `content_language_mismatch`, nothing is saved, and the agent rewrites the text and tries again. Quotes, names, code, and identifiers stay as they are, and text you wrote yourself or that is already saved is never checked. When no language is saved, the agent follows the language you use with it.
+
+When nobody is in the conversation, such as during a long unattended run, the agent asks only on the board.
 
 The agent posts a [notice](./decisions#notices) with a plain `--no-wait` when it decided something and kept going, and uses `--no-wait --kind decision` only when you explicitly ask it to register a question and return immediately. If the board is unavailable, it reports the problem and waits to ask there.
 

@@ -9,7 +9,7 @@ use crate::{
     error::CliError,
     file_store::FileStore,
     progress::{self, Include},
-    server::preferences::saved_locale,
+    server::preferences::saved_language,
 };
 
 /// Largest progress JSON passed on, in UTF-8 bytes.
@@ -59,7 +59,7 @@ pub(super) fn progress_context(
         None,
         scope.as_ref(),
     );
-    value.locale = saved_locale(store.shared_dir());
+    value.locale = saved_language(store.shared_dir());
     crate::mode::fill_progress(&mut value, store.shared_dir(), meta.id.as_str());
     let json = serde_json::to_string(&value)
         .map_err(|error| Failure::new("board_unavailable", error.to_string()))?;

@@ -213,6 +213,7 @@ pub(crate) fn enqueue_card_run(
         Some(note) => format!("{}\n\n{brief}", note.agent.trim_end()),
         None => brief,
     };
+    let brief = crate::content_language::with_instruction(&state.shared, brief);
     let contract = state.runtime.store.authorize_direct_execution(
         item.id,
         brief.as_bytes(),

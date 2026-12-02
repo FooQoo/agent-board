@@ -38,6 +38,7 @@ pub fn run(ctx: &mut Context, args: &EpicArgs) -> Result<Outcome, CliError> {
 
 fn add(ctx: &mut Context, args: &EpicAddArgs) -> Result<Outcome, CliError> {
     // Epics keep no history; the command line requires the actor.
+    super::epic_text::check_add(ctx, args)?;
     let epic = ctx.files.create_epic(
         ctx.project_id()?,
         NewEpic {
@@ -137,6 +138,7 @@ fn edit(ctx: &mut Context, args: &EpicEditArgs) -> Result<Outcome, CliError> {
     let mut stdin = std::io::stdin();
     let document = args.document.resolve(&mut stdin)?;
     let project = ctx.project_id()?;
+    super::epic_text::check_edit(ctx, &id, args, document.as_deref())?;
     let mut changed = false;
     let mut epic = None;
     if args.name.is_some() || args.color.is_some() || document.is_some() {
@@ -156,7 +158,7 @@ fn edit(ctx: &mut Context, args: &EpicEditArgs) -> Result<Outcome, CliError> {
         epic = Some(result.value);
     }
     if let Some(values) = &args.waves {
-        let waves = parse_waves(values)?;
+        let waves = super::epic_text::parse_waves(values)?;
         let result = ctx
             .files
             .set_epic_waves(project, &id, &waves, true, ctx.clock.now())?;
@@ -177,27 +179,6 @@ fn edit(ctx: &mut Context, args: &EpicEditArgs) -> Result<Outcome, CliError> {
         human,
         json: json!({"epic": epic}),
     })
-}
-
-/// The `--waves` values, one per wave: a task ID or task IDs joined by commas.
-/// Blank values are dropped, so a single empty value clears the order.
-fn parse_waves(values: &[String]) -> Result<Vec<Vec<i64>>, CliError> {
-    let invalid = || {
-        CliError::InvalidValue {
-        field: "waves".to_string(),
-        reason: "Give one value per wave, a task ID or task IDs joined by commas, for example --waves 24 25,26."
-            .to_string(),
-    }
-    };
-    let mut waves = Vec::new();
-    for value in values.iter().filter(|value| !value.trim().is_empty()) {
-        let wave = value
-            .split(',')
-            .map(|part| part.trim().parse::<i64>().map_err(|_| invalid()))
-            .collect::<Result<Vec<i64>, CliError>>()?;
-        waves.push(wave);
-    }
-    Ok(waves)
 }
 
 /// Delete an epic after a person confirms it at a terminal. The epic must
@@ -254,12 +235,17 @@ fn send(ctx: &mut Context, args: &EpicSendArgs) -> Result<Outcome, CliError> {
     let project = ctx.project_id()?;
     let actor = args.actor.actor();
     let ack = super::mv::ack_of(actor, args.force)?;
-    let only = args.tasks.as_deref().map(parse_task_ids).transpose()?;
+    let only = args
+        .tasks
+        .as_deref()
+        .map(super::epic_text::parse_task_ids)
+        .transpose()?;
     let reason =
         crate::cli::args::read_reason(args.reason.as_deref(), args.reason_file.as_deref())?
             .unwrap_or_default();
     if !reason.trim().is_empty() {
         crate::domain::validate_work_reason(&reason)?;
+        super::epic_text::check_reason(ctx, actor, &reason)?;
     }
     let result = ctx.files.send_epic(
         project,
@@ -281,20 +267,4 @@ fn send(ctx: &mut Context, args: &EpicSendArgs) -> Result<Outcome, CliError> {
         human,
         json: json!({"epic": result.value.epic, "sent": sent}),
     })
-}
-
-/// `--tasks 12,13`: task numbers joined by commas.
-fn parse_task_ids(text: &str) -> Result<Vec<i64>, CliError> {
-    let invalid = || CliError::InvalidValue {
-        field: "tasks".into(),
-        reason: "Give task numbers joined by commas, for example 12,13.".into(),
-    };
-    let ids: Vec<i64> = text
-        .split(',')
-        .map(|part| part.trim().parse::<i64>().map_err(|_| invalid()))
-        .collect::<Result<_, _>>()?;
-    if ids.is_empty() || ids.iter().any(|n| *n < 1) {
-        return Err(invalid());
-    }
-    Ok(ids)
 }

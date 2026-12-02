@@ -4,6 +4,7 @@ pub mod brand;
 pub mod brand_file;
 pub mod cli;
 pub mod clock;
+pub mod content_language;
 pub mod docs;
 pub mod domain;
 pub mod error;

@@ -93,6 +93,17 @@ pub(super) fn ask(ctx: &mut Context, env: &mut Env, args: &MessageAskArgs) -> i3
             && crate::mode::current(&data_dir(ctx.files.shared_dir()), project.as_str())
                 == crate::mode::ModeKind::Sleep;
         let mut input = input::ask_input(&args.questions_json, args.actor.actor(), &args.tasks)?;
+        if input.actor == crate::domain::Actor::Ai {
+            let mut texts: Vec<&str> = Vec::new();
+            for question in &input.questions {
+                texts.push(&question.body);
+                texts.extend(question.choices.iter().map(|c| c.label.as_str()));
+            }
+            if let Some(reason) = args.reason.as_deref() {
+                texts.push(reason);
+            }
+            crate::content_language::ensure(ctx.files.shared_dir(), &texts)?;
+        }
         input.held = held;
         input.urgent = input::urgent_reason(args.urgent, args.reason.as_deref())?;
         input.kind = input::question_kind(args.kind, args.no_wait)?;

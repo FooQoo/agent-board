@@ -10,6 +10,7 @@ pub mod edit;
 pub mod epic;
 pub mod epic_assign;
 pub mod epic_plan;
+mod epic_text;
 pub mod init;
 pub(crate) mod local_http;
 pub mod ls;

@@ -8,6 +8,11 @@ use serde_json::json;
 pub fn run(ctx: &mut Context, args: &AddArgs) -> Result<Outcome, CliError> {
     let mut stdin = std::io::stdin();
     let description = args.description.resolve(&mut stdin)?.unwrap_or_default();
+    if args.actor.actor() == Actor::Ai {
+        let shared = ctx.files.shared_dir();
+        crate::content_language::ensure(shared, &[&args.title])?;
+        crate::content_language::ensure_document(shared, [description.as_str()], None)?;
+    }
     // The epic is checked before the task is written, so a wrong EPIC-ID creates nothing.
     let epic = args.epic.as_deref().map(EpicId::normalize).transpose()?;
     if let Some(id) = &epic {

@@ -56,7 +56,7 @@ Extra fields such as an ID, kind, actor, or transition are rejected.
 
 Generated history and the product's fixed texts use the language saved in the settings (`en` or `ja`, in `.internal/preferences.json`). Browser, CLI, and background operations such as automatic Done all read the saved file when they write, so a change of the setting applies to the next generated text, whatever the browser, the monitor, the request, or the task body says. `FileStore::explicit_language` resolves it. When no valid setting is saved, a browser operation uses the UI language (`en` or `ja`) sent with that request; without one, including CLI operations and automatic Done, the product infers the language from the latest task body: Japanese characters select Japanese; otherwise it uses English. Empty bodies and the default template use the title. Frontmatter and previous history are excluded from inference. Explicit nonblank reasons are preserved verbatim, and existing history is never translated.
 
-Agents must author history in the task body’s language and supply an explicit reason. The [agent skill](./agents.md) defines this workflow.
+Agents must supply an explicit reason and author it in the language saved in the settings, which the progress table gives as `locale`; only when no language is saved do they follow the task body’s language. With a language saved, `history add` and the `--actor ai` reasons of `mv`, `state`, and `epic send` are checked before they are written, and a reason in the other language fails with `content_language_mismatch` (see [Language of agent text](./agents.md#language-of-agent-text)). The [agent skill](./agents.md) defines this workflow.
 
 ## Acceptance conditions and automatic Done
 

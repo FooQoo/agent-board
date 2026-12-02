@@ -43,6 +43,13 @@ fn list(ctx: &mut Context, args: &ResultLsArgs) -> Result<Outcome, CliError> {
 }
 
 fn add(ctx: &mut Context, args: &ResultAddArgs) -> Result<Outcome, CliError> {
+    if args.actor.actor() == crate::domain::Actor::Ai {
+        let texts: Vec<&str> = [args.title.as_deref(), args.summary.as_deref()]
+            .into_iter()
+            .flatten()
+            .collect();
+        crate::content_language::ensure(ctx.files.shared_dir(), &texts)?;
+    }
     let mut images = Vec::new();
     for path in &args.file {
         let bytes = fs::read(path).map_err(|e| CliError::FileError {
