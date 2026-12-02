@@ -1,10 +1,11 @@
 import { PlayIcon, SquareIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Agent } from '@/shared/api/agents';
 import { AgentChoiceChip } from '@/shared/ui/agent/AgentChoiceChip';
 import { Button } from '@/shared/ui/button';
 import { ConfirmPanel } from '@/shared/ui/confirm-panel';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 
 /**
  * What sits under the log while the owner (a card, or a request's planning run) has no live run.
@@ -55,10 +56,12 @@ export function RunStartBar({
   onStop?: () => Promise<string | null>;
 }) {
   const { t } = useTranslation();
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<'start' | 'stop' | null>(null);
+  const pendingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
+  const busy = pending !== null;
   const queued = mode === 'queued';
   const blocked = blockedBy !== null && !queued;
   const choosing = !queued && agents.length > 1;
@@ -68,29 +71,48 @@ export function RunStartBar({
   const changed = choosing && selected !== null && selected !== current;
 
   const start = async (outOfOrder = false) => {
-    if (!(outOfOrder ? onStartOutOfOrder : onStart)) return;
-    setBusy(true);
+    if (pendingRef.current || !(outOfOrder ? onStartOutOfOrder : onStart)) return;
+    pendingRef.current = true;
+    setPending('start');
     setError(null);
-    setConfirming(false);
-    const failure = await (outOfOrder
-      ? onStartOutOfOrder?.()
-      : onStart?.(changed ? (selected ?? undefined) : undefined));
-    if (failure === null) onStarted?.();
-    else setError(failure || t('runLog.startFailed'));
-    setBusy(false);
+    try {
+      const failure = await (outOfOrder
+        ? onStartOutOfOrder?.()
+        : onStart?.(changed ? (selected ?? undefined) : undefined));
+      if (failure === null) {
+        setConfirming(false);
+        onStarted?.();
+      } else {
+        setError(failure || t('runLog.startFailed'));
+      }
+    } catch {
+      setError(t('runLog.startFailed'));
+    } finally {
+      pendingRef.current = false;
+      setPending(null);
+    }
   };
   const cancel = async () => {
-    if (!onStop) return;
-    setBusy(true);
-    const failure = await onStop();
-    if (failure !== null) setError(failure || t('runLog.stopFailed'));
-    setBusy(false);
+    if (pendingRef.current || !onStop) return;
+    pendingRef.current = true;
+    setPending('stop');
+    setError(null);
+    try {
+      const failure = await onStop();
+      if (failure !== null) setError(failure || t('runLog.stopFailed'));
+    } catch {
+      setError(t('runLog.stopFailed'));
+    } finally {
+      pendingRef.current = false;
+      setPending(null);
+    }
   };
 
-  const label = busy && !queued ? t('runLog.starting') : t(labelKey(mode, changed));
+  const startingDirect = pending === 'start' && !confirming;
+  const label = t(labelKey(mode, changed));
   return (
     <div className="runlog-start flex flex-col gap-1.5" data-start-mode={mode}>
-      {error && (
+      {error && !confirming && (
         <p className="m-0 text-xs text-destructive" role="alert">
           {error}
         </p>
@@ -132,10 +154,11 @@ export function RunStartBar({
           type="button"
           size="m"
           className="min-w-0 flex-1"
+          busy={startingDirect}
           disabled={queued || busy || confirming || (blocked ? !onStartOutOfOrder : !onStart)}
           onClick={() => (blocked ? setConfirming(true) : void start())}
         >
-          <PlayIcon aria-hidden="true" />
+          {startingDirect ? <SpinnerIcon size="inherit" /> : <PlayIcon aria-hidden="true" />}
           {label}
         </Button>
         {queued && onStop && (
@@ -144,24 +167,34 @@ export function RunStartBar({
             size="m"
             iconOnly
             variant="destructive"
+            busy={pending === 'stop'}
             disabled={busy}
             aria-label={t('runLog.stop')}
             title={t('runLog.stopNote')}
             onClick={() => void cancel()}
           >
-            <SquareIcon aria-hidden="true" className="fill-current" />
+            {pending === 'stop' ? (
+              <SpinnerIcon size="inherit" />
+            ) : (
+              <SquareIcon aria-hidden="true" className="fill-current" />
+            )}
           </Button>
         )}
       </div>
       {blocked && confirming && (
         <ConfirmPanel
           message={t('order.skipConfirm', { id: blockedBy })}
+          error={error}
           confirmLabel={t('order.skipYes')}
+          confirmIcon={PlayIcon}
           cancelLabel={t('order.skipNo')}
-          busy={busy}
+          busy={pending === 'start'}
           focusOnMount
           onConfirm={() => void start(true)}
-          onCancel={() => setConfirming(false)}
+          onCancel={() => {
+            setError(null);
+            setConfirming(false);
+          }}
         />
       )}
     </div>

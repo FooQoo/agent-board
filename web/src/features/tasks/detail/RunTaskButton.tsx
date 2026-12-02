@@ -2,6 +2,7 @@ import { LoaderIcon, PlayIcon, ScrollTextIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import type { TaskSummary } from '../../../shared/api/contracts';
 import { type EpicRun, cannotStart, runNote, startRun } from '../../../shared/api/epicRun';
 import { EpicRunLog } from '../runlog/EpicRunLog';
@@ -98,10 +99,10 @@ export function RunTaskButton({
         variant="outline"
         className={className}
         data-run-loading=""
-        disabled
+        busy
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <LoaderIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+        <SpinnerIcon size="inherit" />
         {t('runLog.loadingRun')}
       </Button>
     );
@@ -123,9 +124,13 @@ export function RunTaskButton({
     startingRef.current = true;
     setStarting(true);
     setStartError(null);
-    const failure = await startBoardRun(projectId, task.id);
-    startingRef.current = false;
-    setStarting(false);
+    let failure: string | null = null;
+    try {
+      failure = await startBoardRun(projectId, task.id);
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
+    }
     if (failure !== null) {
       setStartError(failure || t('runLog.startFailed'));
       return;
@@ -150,11 +155,17 @@ export function RunTaskButton({
         ? t('agentConnection.sessionLimitReached', { ...run.agentLimit })
         : runOutcomeNote(run, ja);
   const startEpic = async () => {
-    if (!epicId) return;
+    if (!epicId || startingRef.current) return;
+    startingRef.current = true;
     setStarting(true);
     setStartError(null);
-    const result = await startRun(projectId, epicId);
-    setStarting(false);
+    let result: Awaited<ReturnType<typeof startRun>>;
+    try {
+      result = await startRun(projectId, epicId);
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
+    }
     if ('error' in result) {
       setStartError(result.error);
       return;
@@ -173,15 +184,12 @@ export function RunTaskButton({
           className={className}
           data-epic-run="idle"
           title={note ?? undefined}
-          disabled={disabled || starting || blocked}
+          busy={starting}
+          disabled={disabled || blocked}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => void startEpic()}
         >
-          {starting ? (
-            <LoaderIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
-          ) : (
-            <PlayIcon aria-hidden="true" />
-          )}
+          {starting ? <SpinnerIcon size="inherit" /> : <PlayIcon aria-hidden="true" />}
           {t('epic.runEpic')}
         </Button>
       ) : runNow ? (
@@ -192,16 +200,12 @@ export function RunTaskButton({
           className={className}
           data-run-now=""
           title={note ?? undefined}
-          aria-busy={starting || undefined}
-          disabled={disabled || starting}
+          busy={starting}
+          disabled={disabled}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => void startTask()}
         >
-          {starting ? (
-            <LoaderIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
-          ) : (
-            <PlayIcon aria-hidden="true" />
-          )}
+          {starting ? <SpinnerIcon size="inherit" /> : <PlayIcon aria-hidden="true" />}
           {t('runLog.runNow')}
         </Button>
       ) : (
@@ -225,11 +229,10 @@ export function RunTaskButton({
               : openLogOf(task.id, task.epic?.name ?? epicLog, epicLog)
           }
         >
-          {active ? (
-            <LoaderIcon
-              aria-hidden="true"
-              className={run.state === 'running' ? 'animate-spin motion-reduce:animate-none' : ''}
-            />
+          {run.state === 'running' ? (
+            <SpinnerIcon size="inherit" />
+          ) : active ? (
+            <LoaderIcon aria-hidden="true" />
           ) : (
             <ScrollTextIcon aria-hidden="true" />
           )}
@@ -259,7 +262,7 @@ export function RunTaskButton({
           }}
         />
       ) : null}
-      {runNow && startError !== null ? (
+      {(runNow || runEpic) && startError !== null ? (
         // Why the start failed, on the phone too, where the header has no room for other notes.
         <span role="alert" className="task-agent-run__error text-xs text-destructive">
           {note}

@@ -135,6 +135,53 @@ describe('RunTaskButton on a card of an epic', () => {
       unmount();
     }
   });
+
+  it('shows the shared spinner on Run epic while waiting, blocks double submit, and recovers on failure', async () => {
+    let accept: (response: Response) => void = () => {};
+    let attempt = 0;
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      const path = String(url);
+      if (path.endsWith('/epics/E-1/run') && init?.method === 'POST') {
+        attempt += 1;
+        return new Promise<Response>((resolve) => {
+          accept = resolve;
+        });
+      }
+      if (path.endsWith('/epics/E-1/run')) {
+        return Response.json({
+          epicId: 'E-1',
+          state: 'idle',
+          hasRun: false,
+          agentId: 'A-2',
+          currentTaskId: null,
+          remainingTaskIds: [7, 8],
+          completedTaskIds: [],
+          stop: null,
+        });
+      }
+      if (path.endsWith('/tasks/7/run')) {
+        return Response.json({ state: 'none', workId: null, endedAt: null, exitCode: null, deniedTools: [] });
+      }
+      return Response.json({ agents: [agent('A-2', 'claude-code')] });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    render(<RunTaskButton projectId="p1" task={epicTask} compact />);
+    const button = (await screen.findByRole('button', { name: 'Run epic' })) as HTMLButtonElement;
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(attempt).toBe(1);
+    await waitFor(() => {
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute('aria-busy')).toBe('true');
+      expect(button.querySelector('.spinner-ui__icon')).not.toBeNull();
+      expect(button.textContent).toContain('Run epic');
+    });
+    accept(Response.json({ error: { reason: 'Agent offline' } }, { status: 409 }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Agent offline');
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute('aria-busy')).toBeNull();
+    expect(button.querySelector('.spinner-ui__icon')).toBeNull();
+  });
 });
 
 describe('RunTaskButton', () => {
