@@ -5,6 +5,7 @@ import { progressOf } from './model/acceptance';
 import type { AcceptanceItem } from '../../../shared/api/contracts';
 import { AcceptanceEditor } from './AcceptanceEditor';
 import { AcceptanceView } from './AcceptanceView';
+import { RowButton } from '@/shared/ui/row-button';
 import './acceptance-edit.css';
 import './conditions-dock.css';
 
@@ -38,7 +39,7 @@ export function ConditionsDock({
       data-open={open ? 'true' : undefined}
       data-read-only={readOnly ? 'true' : undefined}
     >
-      <button
+      <RowButton
         type="button"
         className="conditions-dock__head"
         aria-expanded={open}
@@ -55,7 +56,7 @@ export function ConditionsDock({
           focusable="false"
           className="conditions-dock__chevron"
         />
-      </button>
+      </RowButton>
       <div id={bodyId} className="conditions-dock__body" hidden={!open}>
         {readOnly || onChange === undefined ? (
           <AcceptanceView items={items} embedded />

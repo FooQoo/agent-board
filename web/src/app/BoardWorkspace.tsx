@@ -13,6 +13,7 @@ import { EpicList } from '../pages/epics/ui/EpicList';
 import { EpicDetailPanel, EpicDetailPlaceholder } from '../pages/epics/ui/EpicDetailPanel';
 import { DetailPanel } from '../features/tasks/detail/DetailPanel';
 import { RunLogHost } from '../features/tasks/detail/RunLogHost';
+import { useEmptyDetailHidden } from './useEmptyDetailHidden';
 import { ResizeHandle } from '../shared/ui/resize-handle/ResizeHandle';
 import { StatusBar } from '../shared/ui/status-bar/StatusBar';
 import { StalePageNotice } from '../shared/ui/stale-page-notice/StalePageNotice';
@@ -90,6 +91,7 @@ export function BoardWorkspace({
     restoreFailure,
   } = model;
   const operation = session.operation;
+  const detailHidden = useEmptyDetailHidden(model);
   const planned = useBoardVersions(model);
   const projectSwitcher = (
     <ProjectSwitcher
@@ -125,7 +127,7 @@ export function BoardWorkspace({
       />
       <div
         className="app__body"
-        data-detail={detailShown ? 'shown' : 'hidden'}
+        data-detail={detailShown && !detailHidden ? 'shown' : 'hidden'}
         ref={bodyRef}
         style={{ '--detail-width': `${width}px` } as CSSProperties}
       >
@@ -169,7 +171,7 @@ export function BoardWorkspace({
             sendBusy={actions.sendBusy}
           />
         )}
-        {epicsVisible && activeId ? (
+        {epicsVisible && activeId && !detailHidden ? (
           <>
             <ResizeHandle startDrag={startDrag} moveDrag={moveDrag} endDrag={endDrag} />
             {selectedEpic === null ? (
@@ -195,7 +197,7 @@ export function BoardWorkspace({
             )}
           </>
         ) : null}
-        {!epicsVisible && detailShown ? (
+        {!epicsVisible && detailShown && !detailHidden ? (
           <>
             <ResizeHandle startDrag={startDrag} moveDrag={moveDrag} endDrag={endDrag} />
             <DetailPanel

@@ -4,15 +4,6 @@
  * values, so this file is kept apart from app.css; the rules are unlayered on purpose, so they sit
  * above the Tailwind utilities of the shadcn/ui sources.
  */
-/*
- * The large size of the editor dialogs: the card and epic editor and the Docs dialog. Dialog
- * heights use svh, not dvh: a tablet keyboard shrinks the dynamic viewport and would squash them.
- */
-:root {
-  --modal-large-width: min(1480px, calc(100vw - 48px));
-  --modal-large-height: min(960px, calc(var(--stable-vh, 100svh) - 48px));
-}
-
 .editor-dialog {
   display: flex;
   flex-direction: column;
@@ -366,8 +357,8 @@
   opacity: 0.5;
 }
 .editor-attachments button:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 /* The right column is always open; below 1100px both side columns narrow to 200px. */
 @media (max-width: 1100px) {
@@ -409,8 +400,8 @@
 .editor__outline-item:focus-visible,
 .editor__retry:focus-visible,
 .editor__segment:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* Main column. */

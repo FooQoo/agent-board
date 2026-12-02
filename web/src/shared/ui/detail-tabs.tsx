@@ -1,4 +1,5 @@
 import { useId, type KeyboardEvent, type ReactNode } from 'react';
+import { RowButton } from './row-button';
 
 export interface DetailTabOption<T extends string> {
   id: T;
@@ -53,7 +54,7 @@ export function DetailTabList<T extends string>({
   return (
     <div className={className} role="tablist" onKeyDown={onKeyDown}>
       {tabs.map((tab) => (
-        <button
+        <RowButton
           key={tab.id}
           type="button"
           role="tab"
@@ -72,7 +73,7 @@ export function DetailTabList<T extends string>({
               <span className="detail__tab-count">{tab.count}</span>
             </>
           )}
-        </button>
+        </RowButton>
       ))}
     </div>
   );

@@ -50,8 +50,8 @@
    answer dialog is. A longer tab scrolls inside its own page, below the tabs; header and tabs stay put. */
 
 .modal.surface-modal.message-surface:not(.message-surface--answering) {
-  width: min(720px, calc(100vw - 48px));
-  height: min(640px, calc(var(--stable-vh, 100svh) - 48px));
+  width: var(--modal-medium-width);
+  height: var(--modal-medium-height);
 }
 
 /* The header and the tabs stay put: the body takes the rest of the frame and does not scroll, and the
@@ -239,8 +239,8 @@
 }
 
 .message-tabs__tab:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--r-accent);
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-inset);
 }
 
 .message-tabs__tab strong {
@@ -275,9 +275,36 @@
   min-width: 0;
 }
 
-/* A row with no trash keeps the room of the others, so the right edges of all the rows line up. */
-.message-list__rows[data-trash] > .message-item:not(.message-item--pc) {
-  padding-right: calc(var(--btn-s-icon) + 6px);
+/* A touch screen has no hover: the trash stays beside the row, and a row with no trash keeps its
+   room, so the right edges of all the rows line up. */
+@media (hover: none) {
+  .message-list__rows[data-trash] > .message-item:not(.message-item--pc) {
+    padding-right: calc(var(--btn-s-icon) + 6px);
+  }
+}
+
+/* With a mouse the row keeps the full width of the tabs above it. The trash takes the place of the
+   state badge at the right edge of the row while the pointer or the keyboard is on the item. */
+@media (hover: hover) {
+  .message-item--pc {
+    display: block;
+  }
+
+  .message-item--pc > .message-item__trash {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    opacity: 0;
+  }
+
+  .message-item--pc:is(:hover, :focus-within) > .message-item__trash {
+    opacity: 1;
+  }
+
+  .message-item--pc:is(:hover, :focus-within) .message-row > [data-slot="badge"] {
+    visibility: hidden;
+  }
 }
 
 .message-item__trash {
@@ -327,8 +354,8 @@
 }
 
 .message-row:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--r-accent);
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-inset);
 }
 
 .message-row:disabled {

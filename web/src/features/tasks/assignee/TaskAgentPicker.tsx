@@ -17,6 +17,7 @@ import { AgentAvatar, AgentIdentity } from '../../../shared/ui/agent/AgentIdenti
 import { loadAgents, type Agent } from '../../../shared/api/agents';
 import { WriteError } from '../../../shared/api/writeErrors';
 import { assignAgent } from '../api/edit';
+import { RowButton } from '@/shared/ui/row-button';
 import './task-agent.css';
 
 export function TaskAgentPicker({
@@ -101,7 +102,7 @@ export function TaskAgentPicker({
   );
   if (readOnly || !core) return <span className="task-agent">{content}</span>;
   const trigger = (
-    <button
+    <RowButton
       type="button"
       className="task-agent task-agent--trigger"
       aria-label={`${t('agentConnection.reassign')} · ${agent.name}`}
@@ -110,7 +111,7 @@ export function TaskAgentPicker({
     >
       {content}
       <ChevronDownIcon size={14} aria-hidden="true" />
-    </button>
+    </RowButton>
   );
   const loading = options === null && (
     <p className="task-agent__loading" role={loadFailed ? 'alert' : 'status'}>
@@ -134,7 +135,7 @@ export function TaskAgentPicker({
               <ul className="task-agent__options">
                 {options?.map((option) => (
                   <li key={option.id}>
-                    <button
+                    <RowButton
                       type="button"
                       className="task-agent__option"
                       aria-current={option.id === agent.id}
@@ -142,7 +143,7 @@ export function TaskAgentPicker({
                     >
                       <AgentIdentity agent={option} />
                       {option.id === agent.id && <CheckIcon size={16} aria-hidden="true" />}
-                    </button>
+                    </RowButton>
                   </li>
                 ))}
               </ul>

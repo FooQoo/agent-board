@@ -22,10 +22,11 @@ export function DecisionAnswerButton({ onClick, taskId }: DecisionAnswerButtonPr
       className="decision-answer-button"
       data-decision-answer=""
       data-task-id={taskId}
+      title={t('answer.open')}
       onClick={onClick}
     >
       <CircleHelpIcon aria-hidden="true" />
-      {t('answer.open')}
+      <span className="decision-answer-button__label">{t('answer.open')}</span>
     </Button>
   );
 }

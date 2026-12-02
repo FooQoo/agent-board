@@ -1,6 +1,7 @@
 import { ChevronDownIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { RowButton } from '@/shared/ui/row-button';
 import './document.css';
 import '@/shared/i18n/docs-strings';
 
@@ -34,7 +35,7 @@ export function FrontmatterBlock({ source, defaultOpen = false }: FrontmatterBlo
 
   return (
     <section className="docs-frontmatter" data-open={open ? 'true' : undefined}>
-      <button
+      <RowButton
         type="button"
         className="docs-frontmatter__head"
         aria-expanded={open}
@@ -46,7 +47,7 @@ export function FrontmatterBlock({ source, defaultOpen = false }: FrontmatterBlo
         <span className="docs-frontmatter__count">
           {t('docsDocument.frontmatterCount', { count: countItems(lines) })}
         </span>
-      </button>
+      </RowButton>
       <pre id={bodyId} className="docs-frontmatter__body" hidden={!open}>
         {lines.join('\n')}
       </pre>

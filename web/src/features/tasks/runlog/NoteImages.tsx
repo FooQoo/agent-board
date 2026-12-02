@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImageLightbox } from '@/shared/ui/lightbox/ImageLightbox';
 import type { NoteImage } from './taskNotes';
+import { RowButton } from '@/shared/ui/row-button';
 
 /** The pictures sent with a note: small thumbnails under its text that open in the shared viewer. */
 export function NoteImages({ images }: { images: readonly NoteImage[] }) {
@@ -17,9 +18,9 @@ export function NoteImages({ images }: { images: readonly NoteImage[] }) {
       >
         {images.map((image, index) => (
           <li key={image.name}>
-            <button
+            <RowButton
               type="button"
-              className="block size-16 overflow-hidden rounded-lg border border-border bg-card p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="block size-16 overflow-hidden rounded-lg border border-border bg-card p-0"
               aria-label={t('editor.previewAttachment', { name: image.name })}
               onClick={(event) => {
                 trigger.current = event.currentTarget;
@@ -27,7 +28,7 @@ export function NoteImages({ images }: { images: readonly NoteImage[] }) {
               }}
             >
               <img src={image.url} alt="" className="size-full object-cover" loading="lazy" />
-            </button>
+            </RowButton>
           </li>
         ))}
       </ul>

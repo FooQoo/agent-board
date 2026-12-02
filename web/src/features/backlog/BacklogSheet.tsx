@@ -4,6 +4,7 @@ import { Button } from '@/shared/ui/button';
 import { useDrawerDrag } from '@/shared/ui/use-drawer-drag';
 import '../../shared/styles/backlog.css';
 import { SELECTION_PARTS, type SelectionAction } from './selectionAction';
+import { RowButton } from '@/shared/ui/row-button';
 
 /** The longest the sheet's slide down takes, in ms; a sheet whose animation never reports its end is removed after it. */
 const EXIT_FALLBACK_MS = 400;
@@ -87,7 +88,7 @@ export function BacklogSheet({
       }}
     >
       <div className="backlog-sheet__top" {...handle}>
-        <button
+        <RowButton
           type="button"
           className="backlog-sheet__handle"
           aria-label={t('backlog.sheetDismiss')}
@@ -99,7 +100,7 @@ export function BacklogSheet({
           }}
         >
           <span className="backlog-sheet__handle-indicator" aria-hidden="true" />
-        </button>
+        </RowButton>
       </div>
       <div className="backlog-sheet__actions">
         <span className="sr-only" role="status">

@@ -57,12 +57,12 @@ export function StatusLabel({
   return (
     <Badge
       variant={variant}
-      className={`status-label status-label--${kind} status-label--${waiting ? 'awaiting-answer' : status}`}
+      className={`status-label status-label--${kind} min-w-0 max-w-full status-label--${waiting ? 'awaiting-answer' : status}`}
       data-reason={reason ? runState?.reason : undefined}
       title={reason ? whole : undefined}
     >
       {icon}
-      <span className={reason ? 'max-w-[13rem] truncate' : undefined}>{whole}</span>
+      <span className={reason ? 'min-w-0 max-w-[13rem] truncate' : undefined}>{whole}</span>
     </Badge>
   );
 }

@@ -13,6 +13,7 @@ import { DecisionAnswerButton } from '../answer/DecisionAnswerButton';
 import type { ProjectId } from '../../../shared/api/contracts';
 import { cardSensors } from '../../../shared/lib/gesture/sortableDrag';
 import { Checkbox } from '@/shared/ui/checkbox';
+import { RowButton } from '@/shared/ui/row-button';
 import './card-answer.css';
 
 export interface TaskCardProps {
@@ -76,14 +77,14 @@ export function TaskCardContent({
   return (
     <>
       {titleActionDisabled !== undefined ? (
-        <button
+        <RowButton
           type="button"
           className={titleClassName}
           disabled={titleActionDisabled}
           onClick={onTitleClick}
         >
           {task.title}
-        </button>
+        </RowButton>
       ) : (
         <span className={titleClassName}>{task.title}</span>
       )}

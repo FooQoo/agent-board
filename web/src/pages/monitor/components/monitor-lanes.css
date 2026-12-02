@@ -59,8 +59,8 @@
   color: var(--r-text);
 }
 .lane-tabs__tab:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 1px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 .lane-tabs__icon {
   flex: none;

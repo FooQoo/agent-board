@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useDrawerDrag } from './use-drawer-drag';
 import { isTouchScreen } from '../lib/viewport/isTouchScreen';
+import { RowButton } from './row-button';
 import './drawer.css';
 
 /**
@@ -121,7 +122,7 @@ export function Drawer({
         >
           <div className="mobile-drawer__content" data-slot="drawer-content">
             <div className="mobile-drawer__top" {...handle}>
-              <button
+              <RowButton
                 type="button"
                 className="mobile-drawer__handle"
                 aria-label={dismissLabel ?? t('monitor.drawer.dismiss')}
@@ -133,7 +134,7 @@ export function Drawer({
                 }}
               >
                 <span className="mobile-drawer__handle-indicator" aria-hidden="true" />
-              </button>
+              </RowButton>
               <header className="mobile-drawer__header">
                 <div className="mobile-drawer__heading">
                   <p className="mobile-drawer__identity">{identity}</p>

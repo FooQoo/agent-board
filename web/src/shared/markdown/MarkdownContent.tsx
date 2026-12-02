@@ -25,6 +25,7 @@ import {
 import { collectImages, type WrittenImage } from './collectImages';
 import { EnlargedImages } from './EnlargedImages';
 import { MermaidDiagram } from './MermaidDiagram';
+import { RowButton } from '@/shared/ui/row-button';
 import './markdown.css';
 
 /** Two or more images that follow each other without text form one row of small captures. */
@@ -72,7 +73,7 @@ function MarkdownImage({ src, alt, order }: { src?: string; alt?: string; order?
   if (url === null || failedUrl === url) return <ImagePlaceholder alt={text} />;
   return (
     <span className="md__image">
-      <button
+      <RowButton
         type="button"
         className="md__image-open"
         aria-label={t('markdown.enlargeImage', { name })}
@@ -89,7 +90,7 @@ function MarkdownImage({ src, alt, order }: { src?: string; alt?: string; order?
           height={size?.height}
           onError={() => setFailedUrl(url)}
         />
-      </button>
+      </RowButton>
       {text !== '' && <span className="md__image-caption">{text}</span>}
       {enlarged && (
         <EnlargedImages

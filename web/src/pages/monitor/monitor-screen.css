@@ -105,8 +105,8 @@
   line-height: 14px;
 }
 .monitor-summary button:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 1px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 .monitor-list {
   display: flex;
@@ -231,8 +231,8 @@
 }
 .monitor-card__title:not(:disabled):focus-visible,
 .monitor-card__epic:not(:disabled):focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 .monitor-card__epic {
   display: inline-flex;
@@ -509,8 +509,8 @@
 }
 .mobile-drawer__handle:focus-visible,
 .mobile-drawer__close:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: -2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-inset);
 }
 .mobile-drawer__header {
   display: flex;
@@ -658,8 +658,8 @@
   color: var(--r-accent);
 }
 .monitor-drawer__tablist .detail__tab:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: -2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-inset);
 }
 .monitor-document {
   display: grid;

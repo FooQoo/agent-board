@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { RowButton } from '@/shared/ui/row-button';
 import './docs-shell.css';
 import '@/shared/i18n/docs-strings';
 
@@ -68,7 +69,7 @@ export function DocsFileTree({ nodes, selectedPath, onSelectFile }: DocsFileTree
         const open = !closed.has(node.path);
         return (
           <div key={node.path} role="none">
-            <button
+            <RowButton
               type="button"
               role="treeitem"
               aria-level={depth + 1}
@@ -89,14 +90,14 @@ export function DocsFileTree({ nodes, selectedPath, onSelectFile }: DocsFileTree
                 <FolderIcon aria-hidden="true" className="docs-tree__icon" />
               )}
               <span className="docs-tree__name">{node.name}</span>
-            </button>
+            </RowButton>
             {open && node.children && rows(node.children, depth + 1)}
           </div>
         );
       }
       const selected = node.path === selectedPath;
       return (
-        <button
+        <RowButton
           key={node.path}
           type="button"
           role="treeitem"
@@ -116,7 +117,7 @@ export function DocsFileTree({ nodes, selectedPath, onSelectFile }: DocsFileTree
             <FileTextIcon aria-hidden="true" className="docs-tree__icon" />
           )}
           <span className="docs-tree__name">{node.name}</span>
-        </button>
+        </RowButton>
       );
     });
 

@@ -118,8 +118,8 @@
 
 .rich-markdown .milkdown-toolbar button:focus-visible,
 .rich-markdown .milkdown-link-tooltip button:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 1px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .rich-markdown .milkdown-code-block {

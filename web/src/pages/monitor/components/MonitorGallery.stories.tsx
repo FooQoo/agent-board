@@ -235,7 +235,7 @@ const answerPlay =
   async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const card = await within(canvasElement).findByRole('article', { name: /API refactoring/ });
     const button = within(card).getByRole('button', { name });
-    await expect(button.getBoundingClientRect().height).toBe(34);
+    await expect(button.getBoundingClientRect().height).toBe(38);
     const meta = card.querySelector('.monitor-card__meta');
     const request = card.querySelector('.monitor-card__request');
     if (!meta || !request) throw new Error('The card has no meta row or request area.');

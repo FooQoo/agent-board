@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { RowButton } from '@/shared/ui/row-button';
 import './phone-nav.css';
 
 export type PhoneNavItem = 'board' | 'messages' | 'ask' | 'archive' | 'settings';
@@ -96,7 +97,7 @@ export function PhoneNavBar({
       {entries.map(({ id, label, name, icon: Icon, badge, disabled, onPick }) => {
         const selected = current === id;
         return (
-          <button
+          <RowButton
             key={id}
             type="button"
             className={`phone-nav__item${id === 'ask' ? ' phone-nav__item--ask' : ''}`}
@@ -115,7 +116,7 @@ export function PhoneNavBar({
               ) : null}
             </span>
             <span className="phone-nav__label">{label}</span>
-          </button>
+          </RowButton>
         );
       })}
     </nav>

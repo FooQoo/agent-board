@@ -53,8 +53,6 @@
 }
 
 .plan-outcome__cards a:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--r-surface),
-    0 0 0 4px var(--r-text2);
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }

@@ -145,20 +145,29 @@ for (const width of [1024, 1280, 1920]) {
     expect(boxes[1].x).toBeLessThan(boxes[2].x);
     expect(boxes[2].x).toBeLessThan(boxes[3].x);
     for (const lane of boxes) expect(lane.width).toBeGreaterThanOrEqual(200);
-    const panelBox = await box(panel(page));
-    expect(panelBox.x + panelBox.width).toBe(width);
-    // At 1024px the four lanes scroll sideways inside the board, so only the wider windows show them all.
-    if (width >= 1280) expect(boxes[3].x + boxes[3].width).toBeLessThanOrEqual(panelBox.x);
-    await expect(handle(page)).toBeVisible();
+    if (width < 1100) {
+      // Below 1100px the empty panel is left out, so the four lanes fill the board.
+      await expect(panel(page)).toHaveCount(0);
+      expect(boxes[3].x + boxes[3].width).toBeLessThanOrEqual(width);
+    } else {
+      const panelBox = await box(panel(page));
+      expect(panelBox.x + panelBox.width).toBe(width);
+      expect(boxes[3].x + boxes[3].width).toBeLessThanOrEqual(panelBox.x);
+      await expect(handle(page)).toBeVisible();
+    }
     await task(page, 8).click();
     await expect(panel(page).getByRole('button', { name: 'Close details' })).toBeVisible();
+    await expect(handle(page)).toBeVisible();
     await panel(page).getByRole('button', { name: 'Close details' }).click();
-    await expect(panel(page).getByText('Select a task to see its details.')).toBeVisible();
+    if (width < 1100) await expect(panel(page)).toHaveCount(0);
+    else await expect(panel(page).getByText('Select a task to see its details.')).toBeVisible();
   });
 }
 
 test('1024px: the default width fits beside four lanes (each stays at least 200px)', async ({ page }) => {
   await open(page, 1024);
+  // The empty panel is left out below 1100px; an open task brings it back.
+  await task(page, 8).click();
   // Four lanes of 200px do not fit beside the default width: the panel shrinks to its smallest width (344px) and the lanes scroll.
   await expect.poll(() => panelWidth(page)).toBe(344);
   const lanes = await page.locator('.lane').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
@@ -263,6 +272,7 @@ test('a touch pointer drags the handle too', async ({ page }) => {
 
 test('1280px then 1024px: the width follows the limit and returns', async ({ page }) => {
   await open(page, 1280);
+  await task(page, 8).click();
   await dragBy(page, -140);
   expect(await panelWidth(page)).toBe(500);
   await page.setViewportSize({ width: 1024, height: 900 });
@@ -355,8 +365,18 @@ test('evidence screenshots at 1280x900', async ({ page }, testInfo) => {
 test.describe('touch screen', () => {
   test.use({ hasTouch: true });
 
-  test('1024px: the lanes are 240px wide and the lanes area scrolls sideways', async ({ page }) => {
+  test('1024px: the empty board shows all four lanes with no panel', async ({ page }) => {
     await open(page, 1024, 768);
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+    await expect(panel(page)).toHaveCount(0);
+    const lanes = await page.locator('.lane').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+    expect(lanes).toHaveLength(4);
+    for (const lane of lanes) expect(lane.width).toBeGreaterThanOrEqual(200);
+    expect(lanes[3].right).toBeLessThanOrEqual(1024);
+  });
+
+  test('1280px: the lanes are 240px wide and the lanes area scrolls sideways', async ({ page }) => {
+    await open(page, 1280, 768);
     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
     const widths = await page.locator('.lane').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
     expect(widths).toEqual([240, 240, 240, 240]);

@@ -5,6 +5,7 @@ import { progressOf } from './model/acceptance';
 import type { AcceptanceItem } from '../../../shared/api/contracts';
 import './acceptance.css';
 import { AcceptanceList } from './AcceptanceList';
+import { LinkButton } from '@/shared/ui/row-button';
 
 /** Conditions shown before the list is folded; the button opens the rest. */
 const SHOWN_FIRST = 5;
@@ -43,13 +44,13 @@ export function AcceptanceView({
       )}
       <AcceptanceList items={shown} progressItems={items} />
       {!embedded && items.length > SHOWN_FIRST && (
-        <button
+        <LinkButton
           type="button"
           className="acceptance-view__toggle"
           onClick={() => setExpanded(!expanded)}
         >
           {expanded ? t('acceptance.showFewer') : t('acceptance.showAll', { count: items.length })}
-        </button>
+        </LinkButton>
       )}
       <p className="acceptance-view__note">{t('acceptance.savedIn')}</p>
     </section>

@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImageLightbox } from '../lightbox/ImageLightbox';
 import type { EditorAttachment } from './attachmentTypes';
+import { RowButton } from '@/shared/ui/row-button';
 import './composer-thumbs.css';
 
 export interface ComposerThumbsProps {
@@ -37,7 +38,7 @@ export const ComposerThumbs: React.FC<ComposerThumbsProps> = ({
       <ul className={`composer-thumbs ${className}`} aria-label={label}>
         {attachments.map((image, index) => (
           <li key={image.id} className="composer-thumb">
-            <button
+            <RowButton
               type="button"
               className="composer-thumb__open"
               aria-label={t('editor.previewAttachment', { name: image.name })}
@@ -47,8 +48,8 @@ export const ComposerThumbs: React.FC<ComposerThumbsProps> = ({
               }}
             >
               <img src={image.url} alt="" />
-            </button>
-            <button
+            </RowButton>
+            <RowButton
               type="button"
               className="composer-thumb__remove"
               aria-label={removeLabel(image.name)}
@@ -56,7 +57,7 @@ export const ComposerThumbs: React.FC<ComposerThumbsProps> = ({
               onClick={() => onRemove(image.id)}
             >
               <XIcon aria-hidden="true" />
-            </button>
+            </RowButton>
           </li>
         ))}
       </ul>

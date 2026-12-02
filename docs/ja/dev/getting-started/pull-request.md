@@ -34,6 +34,8 @@
 
 - モーダルには既存のshadcn/uiのDialogとButtonを使います。独自のモーダルの枠を作らず、共通のオーバーレイとテーマのスタイルを再利用します。
 - ダイアログ、パネル、通知を閉じる×は、すべて`CloseButton`を使い、ツールバーやレーンの見出しのアイコンボタンは`Button`（`ghost`か`outline`、サイズ`s`）を使います。大きさ、ホバー、フォーカスをどこでもそろえるためです。影、スクリム、色は、`web/src/shared/styles/tokens.css`と`theme.css`のトークン（`--shadow-popover`、`--shadow-sheet`、`--scrim-image`、`--r-*`）から取り、規則の中の`rgb()`や16進数の直書き、`var(--r-danger, #c00)`のようなフォールバックは書きません。白地に黒のまま読ませるQRコードだけが例外です。
+- ボタンの形ではない行、タイル、タブ、ドロワーのつまみ、画像を開く部分のボタンは`RowButton`を使い、「クリア」のような文中の操作は`LinkButton`を使います（どちらも`web/src/shared/ui/row-button.tsx`）。アプリの中に素の`<button>`は書きません。この部品は自分の箱を持たないので、行のクラスが引き続き見た目を決めます。props と ref を渡すだけなので、スワイプのタイルやドラッグのつまみも同じ部品を使います。フォーカスのリングはアプリで1つです。`tokens.css`の`--focus-ring`、`--focus-ring-offset`、`--focus-ring-inset`を、全体の`:focus-visible`の規則が読みます。行が自分のリングを持つのは内側のオフセットを選ぶときだけで、`box-shadow`や独自の色は使いません。
+- ダイアログの大きさは`web/src/shared/styles/ui.css`の段階から取ります。小さいものは既定の`.modal`、中（`--modal-medium-width`と`--modal-medium-height`）はメッセージとAIに依頼で、設定は中の幅を使い、高さは行の数に合わせて伸びます。大きいもの（`--modal-large-width`と`--modal-large-height`）はエディターとドキュメントです。ページを覆うスクリムは`--modal-scrim`で、画像のスクリムより薄く、ダークテーマには別の値があります。
 - ボタンの大きさは、共通の部品だけで決めます。`Button`の`size`、ダイアログや確認の末尾のボタンの`DialogActions`、アイコンと文字の`IconLabel`、パネルの中の確認の`ConfirmPanel`です。`cursor: pointer`を持つスタイルの規則が、`px`の固定の高さや幅を自分で持つと、Biome（`web/biome-plugins/no-fixed-clickable-size.grit`）が、エディターと`pnpm --dir web check`で報告します。固定の大きさを残す必要がある規則（一覧の行、スライダーなど）は、宣言の前に理由をコメント`/* biome-ignore lint/plugin: 理由 */`で書きます。
 - アーカイブのレイアウトは、タスクを選ぶ前と後の両方をブラウザで確認します。一括確認は、スクロールが必要になる十分な行数で、英語と日本語、ライトとダークのテーマ、狭い幅とデスクトップ幅で確認します。
 

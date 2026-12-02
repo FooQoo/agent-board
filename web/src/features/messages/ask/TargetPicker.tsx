@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Input } from '@/shared/ui/input';
 import { CardStatus } from './CardStatus';
 import { isPickable, matchesPickerQuery, orderPickerTasks, type PickerTask } from './pickerTasks';
+import { RowButton } from '@/shared/ui/row-button';
 import './target.css';
 
 function Row({
@@ -19,7 +20,7 @@ function Row({
   const pickable = isPickable(task);
   return (
     <li>
-      <button
+      <RowButton
         type="button"
         className="ask-target__row"
         aria-pressed={picked}
@@ -34,7 +35,7 @@ function Row({
             {!pickable && <span>· {t('askAi.targetDone')}</span>}
           </span>
         </span>
-      </button>
+      </RowButton>
     </li>
   );
 }

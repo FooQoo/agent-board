@@ -7,6 +7,7 @@ import { cardSensors } from '../../../shared/lib/gesture/sortableDrag';
 import type { ProgressTaskRenderer } from './progressTypes';
 import { WaveTask } from './WaveTask';
 import type { WaveStatus } from './waveModel';
+import { RowButton } from '@/shared/ui/row-button';
 
 /** The text of a wave's status: done, in progress, or the tasks it waits for. */
 function useStatusText(status: WaveStatus): string {
@@ -99,14 +100,14 @@ export function WaveRow({
       aria-label={t('epic.waveLabel', { n: number })}
     >
       <div className="epic-wave__head">
-        <button
+        <RowButton
           type="button"
           ref={handleRef}
           className="epic-wave__grip"
           aria-label={t('epic.waveMove', { n: number })}
         >
           <GripHorizontalIcon aria-hidden="true" focusable="false" />
-        </button>
+        </RowButton>
         <span className="epic-wave__title">{t('epic.wave', { n: number })}</span>
         {tasks.length > 1 && (
           <span className="epic-wave__count">

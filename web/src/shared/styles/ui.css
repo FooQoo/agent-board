@@ -201,6 +201,20 @@
   height: 16px;
 }
 
+/*
+ * The dialog size scale. Small is the default `.modal` (560px wide, as tall as its content);
+ * medium is the work dialogs (Messages, Ask AI, Settings); large is the editor dialogs (the card and
+ * epic editor and Docs). Heights use svh, not dvh: a tablet keyboard shrinks the dynamic viewport and
+ * would squash them.
+ */
+:root {
+  --modal-small-width: min(560px, calc(100vw - 32px));
+  --modal-medium-width: min(720px, calc(100vw - 48px));
+  --modal-medium-height: min(640px, calc(var(--stable-vh, 100svh) - 48px));
+  --modal-large-width: min(1480px, calc(100vw - 48px));
+  --modal-large-height: min(960px, calc(var(--stable-vh, 100svh) - 48px));
+}
+
 /* One scrim for every dialog (see the modal tokens in tokens.css). Unlayered, so it sits above the
    Tailwind utility on the shadcn overlay. */
 [data-slot="dialog-overlay"] {

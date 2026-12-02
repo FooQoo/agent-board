@@ -1,6 +1,7 @@
 import { ChevronDownIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
+import { RowButton } from '@/shared/ui/row-button';
 
 /**
  * A panel of the editor's right column that folds. The header always shows; the content is kept
@@ -24,7 +25,7 @@ export function CollapsibleSection({
   const bodyId = useId();
   return (
     <section className="collapsible" data-open={open ? 'true' : undefined}>
-      <button
+      <RowButton
         type="button"
         className="collapsible__head"
         aria-expanded={open}
@@ -35,7 +36,7 @@ export function CollapsibleSection({
         <span className="collapsible__title">{title}</span>
         {count !== undefined && <span className="collapsible__count">{count}</span>}
         <ChevronDownIcon aria-hidden="true" focusable="false" className="collapsible__chevron" />
-      </button>
+      </RowButton>
       <div id={bodyId} className="collapsible__body" hidden={!open}>
         {children}
       </div>

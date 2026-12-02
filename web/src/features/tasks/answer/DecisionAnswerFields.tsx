@@ -10,6 +10,7 @@ import { Label } from '@/shared/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 import { Textarea } from '@/shared/ui/textarea';
 import type { DecisionAnswerView } from './decisionAnswerView';
+import { LinkButton } from '@/shared/ui/row-button';
 import './decision-answer.css';
 
 /** The images added to an answer: picked, pasted, or dropped, shown as thumbnails to remove. */
@@ -150,9 +151,9 @@ export function DecisionAnswerFields({
       <div className="decision-answer__foot">
         {choices.length > 0 && <p className="decision-answer__guide">{t('answer.guide')}</p>}
         {view.hasInput && !view.disabled && (
-          <button type="button" className="decision-answer__clear" onClick={onClear}>
+          <LinkButton type="button" className="decision-answer__clear" onClick={onClear}>
             {t('answer.clear')}
-          </button>
+          </LinkButton>
         )}
       </div>
     </section>
