@@ -5,8 +5,9 @@ use serde_json::{Value, json};
 /// The ACP kind of a Claude Code tool.
 pub(super) fn kind_of(tool: &str) -> &'static str {
     match tool {
-        "Bash" => "execute",
-        "Read" => "read",
+        // `Monitor` runs a script and waits on its output.
+        "Bash" | "Monitor" => "execute",
+        "Read" | "BashOutput" | "TaskOutput" => "read",
         "Edit" | "MultiEdit" | "Write" | "NotebookEdit" => "edit",
         "Glob" | "Grep" | "LS" => "search",
         "WebFetch" | "WebSearch" => "fetch",

@@ -61,6 +61,36 @@ pub(super) struct AcpDriver {
     pub(super) provider: Provider,
 }
 
+/// Which rules of the permission table judge a session's commands.
+#[derive(Debug, PartialEq, Eq)]
+enum Table {
+    /// Inside the OS sandbox: everything the deny list does not match.
+    Sandboxed,
+    /// Outside it, for the reason given: single commands of the allow-list and read-only ones.
+    AllowList(String),
+    /// A planning session: the board's commands and read-only looks.
+    Planning,
+}
+
+impl Table {
+    /// The line of the run log that says which rules decide, and why.
+    fn note(&self) -> String {
+        match self {
+            Self::Sandboxed => "Permissions: the session runs inside the OS sandbox, so every \
+                command is allowed unless a deny rule matches it."
+                .to_owned(),
+            Self::AllowList(reason) => format!(
+                "Permissions: the session runs without the OS sandbox ({reason}), so only \
+                 single commands of the allow-list and read-only commands are allowed; chains, \
+                 pipes, loops and substitutions are denied."
+            ),
+            Self::Planning => "Permissions: a planning session may run only the board's \
+                commands, read-only git commands and read-only commands, and edits no files."
+                .to_owned(),
+        }
+    }
+}
+
 impl AcpDriver {
     /// The adapter to start: the board's own binary (`agboard` by name when it cannot be found,
     /// which then fails to start with the name in the error).
@@ -71,21 +101,23 @@ impl AcpDriver {
         )
     }
 
-    /// Whether the session runs inside an OS sandbox of the board's own making: our Codex agent
-    /// in `workspace-write`, or our Claude agent when Claude Code's sandbox is available. Any
-    /// other adapter, a planning session, and a Claude run that fell back to the allow-list are
-    /// held to the table's allow-list instead.
-    fn sandboxed(&self, request: &LaunchRequest) -> bool {
+    /// Which rules judge the session: the sandboxed ones when it runs inside an OS sandbox of
+    /// the board's own making (our Codex agent in `workspace-write`, or our Claude agent when
+    /// Claude Code's sandbox is available, the same check its launch makes). Any other adapter
+    /// and a Claude run that fell back are held to the allow-list, with the reason.
+    fn table(&self, request: &LaunchRequest) -> Table {
         if request.claim.phase != SessionPhase::Execution {
-            return false;
+            return Table::Planning;
         }
         match self.provider {
-            Provider::Codex => true,
-            Provider::ClaudeCode => matches!(
-                claude_policy::launch_for(&request.claim.workspace),
-                claude_policy::Launch::Sandboxed { .. }
-            ),
-            Provider::External(_) => false,
+            Provider::Codex => Table::Sandboxed,
+            Provider::ClaudeCode => match claude_policy::launch_for(&request.claim.workspace) {
+                claude_policy::Launch::Sandboxed { .. } => Table::Sandboxed,
+                claude_policy::Launch::Fallback { reason, .. } => Table::AllowList(reason),
+            },
+            Provider::External(_) => {
+                Table::AllowList("the agent does not run in a sandbox of the board's".to_owned())
+            }
         }
     }
 
@@ -140,11 +172,13 @@ impl LiveDriver for AcpDriver {
         hub.register(request.claim.work_id.0, input.clone());
         let process = Process::of(child.id());
         let (resume, queue_notes) = external::attach_settings(self.provider, log);
+        let table = self.table(request);
+        transport::notice(log, "info", &table.note());
         let session = client::Session {
             workspace: request.claim.workspace.clone(),
             native_id: request.claim.native_id.clone(),
             phase: request.claim.phase,
-            sandboxed: self.sandboxed(request),
+            sandboxed: table == Table::Sandboxed,
             mode: self.mode(request.claim.phase),
             prompt: prompt.to_owned(),
             new_session_prompt: new_session_prompt.map(str::to_owned),

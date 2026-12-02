@@ -31,6 +31,12 @@ fn inside_the_sandbox_everything_but_the_deny_list_is_allowed() {
         "git reset --hard && rm -rf target",
         "echo \"$(date)\" >> notes.txt",
         "for f in *.rs; do wc -l \"$f\"; done",
+        // A wait for a background process, as a Claude run wrote it.
+        "for i in $(seq 1 12); do sleep 5; pgrep -f 'sleep 40' >/dev/null || break; done; echo done",
+        "while pgrep -f 'sleep 40' > /dev/null; do sleep 2; done",
+        "until [ -f out.txt ]; do sleep 1; done",
+        "sleep 40 &",
+        "nohup sleep 40 > /dev/null 2>&1 &",
         "git push origin HEAD:agboard/feature",
         "git push --set-upstream origin agboard/feature",
     ] {
@@ -114,4 +120,56 @@ fn the_sandbox_changes_commands_only_not_edits_or_the_planning_phase() {
             ..
         })
     ));
+}
+
+/// The verdict on a request of one of Claude Code's own tools.
+fn claude_tool(sandboxed: bool, tool: &str, input: serde_json::Value) -> Verdict {
+    decide(
+        SessionPhase::Execution,
+        sandboxed,
+        Kind::of(Some("other"), Some(tool)),
+        Some(&input),
+        Some(tool),
+        Some(tool),
+    )
+}
+
+#[test]
+fn claude_codes_wait_tools_are_judged_by_what_they_run() {
+    // `Monitor` runs a script and waits on its output: its command is a shell command.
+    let wait = json!({"command": "while pgrep -f 'sleep 40' >/dev/null; do sleep 2; done; echo gone", "description": "wait", "timeout_ms": 60000});
+    assert_eq!(claude_tool(true, "Monitor", wait.clone()), Verdict::Allow);
+    assert_eq!(
+        claude_tool(true, "Monitor", json!({"command": "pgrep -f sleep"})),
+        Verdict::Allow
+    );
+    // The deny list holds for it, and outside the sandbox the allow-list does.
+    assert!(matches!(
+        claude_tool(true, "Monitor", json!({"command": "sudo tail -f /var/log/x"})),
+        Verdict::Deny(Denial { reason: Reason::DenyRule, ref tool, .. }) if tool == "Bash"
+    ));
+    assert!(matches!(
+        claude_tool(false, "Monitor", wait),
+        Verdict::Deny(Denial {
+            reason: Reason::Chained,
+            ..
+        })
+    ));
+    // A watch with no command (a WebSocket) is not a command the board can judge.
+    assert!(matches!(
+        claude_tool(
+            true,
+            "Monitor",
+            json!({"ws": {"url": "wss://x"}, "description": "d"})
+        ),
+        Verdict::Deny(_)
+    ));
+    // Reading the output of a background command is a read.
+    for tool in ["BashOutput", "TaskOutput"] {
+        assert_eq!(
+            claude_tool(false, tool, json!({"bash_id": "b1"})),
+            Verdict::Allow,
+            "{tool}"
+        );
+    }
 }

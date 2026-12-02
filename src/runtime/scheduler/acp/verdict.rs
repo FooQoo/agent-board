@@ -39,7 +39,8 @@ impl Reason {
     pub(super) fn english(self) -> &'static str {
         match self {
             Self::Chained => {
-                "it chains, pipes, redirects or substitutes another command outside quotes"
+                "it chains, pipes, redirects or substitutes another command outside quotes, \
+                 which is allowed only inside the OS sandbox, and this session runs without it"
             }
             Self::DenyRule => "the board's policy forbids it",
             Self::NotListed => "it is not one of the allowed commands",
@@ -55,7 +56,7 @@ impl Reason {
     pub(super) fn japanese(self) -> &'static str {
         match self {
             Self::Chained => {
-                "引用符の外で、連結、パイプ、リダイレクト、コマンドの置き換えをしている"
+                "引用符の外で、連結、パイプ、リダイレクト、コマンドの置き換えをしている。これを許すのは OS のサンドボックスの内側だけで、このセッションはサンドボックスなしで動いている"
             }
             Self::DenyRule => "ボードの方針で禁止されている",
             Self::NotListed => "許可されたコマンドではない",
