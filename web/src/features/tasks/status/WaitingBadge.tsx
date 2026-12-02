@@ -10,8 +10,11 @@ export function WaitingBadge({ after }: { after: number }) {
   return (
     <span className="card__waiting" data-waiting-for={after}>
       <HourglassIcon aria-hidden="true" focusable="false" />
-      <span>{t('order.waiting')}</span>
-      <span className="card__waiting-after">{t('order.after', { id: after })}</span>
+      {/* One run of text beside the icon: a narrow card wraps it under itself, never leaving the icon alone. */}
+      <span className="card__waiting-text">
+        <span className="card__waiting-label">{t('order.waiting')}</span>{' '}
+        <span className="card__waiting-after">{t('order.after', { id: after })}</span>
+      </span>
     </span>
   );
 }

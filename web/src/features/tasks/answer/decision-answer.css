@@ -303,10 +303,15 @@
 
 .decision-answer-button {
   width: 100%;
-  /* One line at the Button height: in a narrow lane the label ends in an ellipsis (the full text is the title). */
+  /* One line at the Button height where the lane has room; a narrow lane (a tablet) wraps the label
+     onto a second line instead of cutting it, and the button grows with it. */
+  height: auto;
+  min-height: var(--btn-m-h);
+  white-space: normal;
   text-align: center;
   gap: 6px;
-  /* The button's own padding is wide for a narrow lane: 10px keeps "Answer the question" whole at 1024px. */
+  /* The button's own padding is wide for a narrow lane: 10px keeps "Answer the question" on one line at 1024px. */
+  padding-block: 6px;
   padding-inline: 10px;
   border-radius: 8px;
   font-weight: 600;
@@ -320,9 +325,9 @@
 
 .decision-answer-button__label {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Wrap between words; a word longer than the line breaks instead of spilling out. */
+  overflow-wrap: anywhere;
+  line-height: 18px;
 }
 
 .decision-answer-button svg {

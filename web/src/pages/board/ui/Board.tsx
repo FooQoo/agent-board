@@ -1,4 +1,8 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { Button } from '@/shared/ui/button';
+import { useLaneOverflow } from '../model/useLaneOverflow';
 import { useLaneSelection } from '../../../features/backlog/useSelection';
 import { groupTasks } from '../../../features/tasks/model/board';
 import type { TaskSummary, ColumnName } from '../../../shared/api/contracts';
@@ -76,7 +80,18 @@ function ProjectBoard({
   band,
   renderVersion,
 }: BoardProps) {
+  const { t } = useTranslation();
   const groups = groupTasks(tasks);
+  const lanesArea = useLaneOverflow(message === null ? selectedId : null);
+  const watchLanes = lanesArea.ref;
+  const lanesRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      layoutRef?.(node);
+      watchLanes(node);
+    },
+    [layoutRef, watchLanes],
+  );
+  const { overflow } = lanesArea;
   const selection = useLaneSelection(groups.backlog.map((task) => task.id));
   // Entering the Done lane's selection picks every Done card; the person unpicks the ones to keep.
   const doneSelection = useLaneSelection(
@@ -160,7 +175,9 @@ function ProjectBoard({
       >
         <div
           className="board__lanes"
-          ref={layoutRef}
+          ref={lanesRef}
+          data-fit={lanesArea.fit}
+          data-dragging={draggingId !== null ? 'true' : undefined}
           data-backlog-drag={draggingFromBacklog ? 'true' : undefined}
         >
           {COLUMNS.map((column) => (
@@ -199,6 +216,34 @@ function ProjectBoard({
         </div>
         {tasks.length === 0 && <BoardMessage kind="empty" />}
       </DragDropProvider>
+      {/* Lanes scrolled out of view on a side: a shade along that edge and a button that brings the next lane in. */}
+      {(['before', 'after'] as const).map((side) =>
+        overflow[side] ? (
+          <div
+            key={side}
+            className="board__lanes-cue"
+            data-side={side}
+            style={{ top: overflow.top, height: overflow.height }}
+          >
+            <Button
+              type="button"
+              size="s"
+              variant="outline"
+              iconOnly
+              className="board__lanes-step"
+              aria-label={t(side === 'before' ? 'board.lanesBefore' : 'board.lanesAfter')}
+              title={t(side === 'before' ? 'board.lanesBefore' : 'board.lanesAfter')}
+              onClick={() => lanesArea.step(side)}
+            >
+              {side === 'before' ? (
+                <ChevronLeftIcon aria-hidden="true" />
+              ) : (
+                <ChevronRightIcon aria-hidden="true" />
+              )}
+            </Button>
+          </div>
+        ) : null,
+      )}
     </main>
   );
 }
