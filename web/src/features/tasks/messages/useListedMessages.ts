@@ -8,7 +8,7 @@ import { type SettledMessages, useSettledMessages } from './useSettledMessages';
 /**
  * What the list shows: the open messages, with the answers a person set aside left out, and under
  * them the finished messages of each kind, ten at a time. `settled` gives each tab its finished
- * messages, "Show more", and the set-aside; it is `undefined` for a screen with no such routes,
+ * messages, the pages read at the end of the list, and the set-aside; it is `undefined` for a screen with no such routes,
  * which lists the open messages alone.
  */
 export function useListedMessages(
