@@ -204,7 +204,7 @@ The layout follows the window as you resize it. The project you chose stays, and
 
 Only one modal dialog stays open on the PC board at a time. When you switch from one dialog to another, the previous dialog closes first so only the new dialog is active.
 
-- **Execution logs.** Opening another dialog from a card, epic, or request execution log (or opening an execution log from a card, epic editor, or **Messages**) closes the previous screen and keeps only the new dialog open. Closing an execution log does not stop a running agent; you can reopen the log at any time to keep watching or send a note.
+- **Execution logs.** Opening another dialog from a card, epic, or request execution log (or opening an execution log from a card or **Messages**) closes the previous screen and keeps only the new dialog open. Closing an execution log does not stop a running agent; you can reopen the log at any time to keep watching or send a note.
 - **Settings and confirmations.** Opening **Color theme**, **Agents**, **Remote connection**, **Notifications**, or a standalone confirmation closes the dialog that was open before it.
 - **Closing returns to the board.** When you close the active dialog with **Escape**, the close button, or a confirmation action, you return directly to the board and keyboard focus moves back to an operable control on the board. The previous dialog does not reopen by itself.
 - **Unsaved input protection.** If a dialog has unsaved edits or text (such as **Ask AI** or an editor), switching asks before discarding your input. Choosing **Keep editing** returns you to the form with your input intact.
