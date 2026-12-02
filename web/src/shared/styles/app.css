@@ -360,10 +360,12 @@ ol {
  */
 .board__lanes[data-fit="pair"] {
   grid-template-columns: repeat(4, calc((100% - 16px) / 2));
+  /* The side padding equals the gap: a lane stopped at the edge leaves none of its neighbour showing. */
+  padding-inline: 16px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: 24px;
+  scroll-padding-inline: 16px;
 }
 
 .board__lanes[data-fit="pair"][data-dragging="true"] {

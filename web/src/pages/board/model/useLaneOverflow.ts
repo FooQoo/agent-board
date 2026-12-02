@@ -36,14 +36,15 @@ export function laneFit(width: number, padding: number, gap: number): LaneFit {
   return 'pair';
 }
 
+/**
+ * The side padding of the lanes area in app.css (24px each side). The pair layout narrows it, so it is
+ * not read back from the page: a fit measured with its own padding would flip back and forth.
+ */
+const AREA_PADDING = 48;
+
 function fitOf(lanes: HTMLElement): LaneFit {
-  const style = getComputedStyle(lanes);
-  const px = (value: string) => Number.parseFloat(value) || 0;
-  return laneFit(
-    lanes.clientWidth,
-    px(style.paddingLeft) + px(style.paddingRight),
-    px(style.columnGap),
-  );
+  const gap = Number.parseFloat(getComputedStyle(lanes).columnGap) || 0;
+  return laneFit(lanes.clientWidth, AREA_PADDING, gap);
 }
 
 function prefersReducedMotion(): boolean {
