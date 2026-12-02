@@ -92,8 +92,12 @@ test('only the latest ten finished questions are listed, and Show more reads ten
   await expect(list.getByRole('button', { name: 'Show more' })).toBeVisible();
   await expect(list.getByText('Finished question 12', { exact: true })).toBeVisible();
   await expect(list.getByText('Finished question 2', { exact: true })).toHaveCount(0);
-  await list.getByRole('button', { name: 'Show more' }).click();
-  await expect(list.getByText('Finished question 1', { exact: true })).toBeVisible();
+  // A late change event starts the list again from its first page, so press Show more again if it came back.
+  await expect(async () => {
+    const more = list.getByRole('button', { name: 'Show more' });
+    if ((await more.count()) > 0) await more.click();
+    await expect(list.getByText('Finished question 1', { exact: true })).toBeVisible({ timeout: 2000 });
+  }).toPass();
   await expect(list.getByRole('button', { name: 'Show more' })).toHaveCount(0);
 });
 

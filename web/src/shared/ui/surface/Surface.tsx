@@ -88,7 +88,9 @@ export function Surface({
             initialFocusSelector === '.surface__body'
               ? null
               : event.currentTarget.querySelector<HTMLElement>(initialFocusSelector);
-          (target ?? event.currentTarget).focus({ preventScroll: true });
+          // A named target scrolls into view (the checked row of a long list is far down); the dialog itself does not.
+          if (target) target.focus();
+          else event.currentTarget.focus({ preventScroll: true });
         }}
         onCloseAutoFocus={(event) => {
           // The dialog has no trigger of its own: focus goes back to the button that opened it.
