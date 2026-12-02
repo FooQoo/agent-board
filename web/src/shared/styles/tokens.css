@@ -152,6 +152,17 @@
   );
 }
 
+/*
+ * One focus ring for the whole app: the global :focus-visible rule (app.css), the shared Button and
+ * every row, tab, tile and link read these. The ring sits outside the element; a row that fills its
+ * scroller or its container (so an outside ring would be clipped) uses the inset offset.
+ */
+:root {
+  --focus-ring: 2px solid var(--r-accent);
+  --focus-ring-offset: 2px;
+  --focus-ring-inset: -2px;
+}
+
 /* Every dialog sits over one scrim, which hides most of the window behind it (see ui.css). */
 :root {
   --modal-scrim: rgb(15 23 42 / 85%);

@@ -225,8 +225,8 @@
 }
 
 .decision-answer__clear:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* ---- The sheet: one column that scrolls, the send pinned below ---- */

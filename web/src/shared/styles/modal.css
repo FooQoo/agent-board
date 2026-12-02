@@ -39,8 +39,8 @@
 
 .segmented__option:focus-visible,
 .theme-tile:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .modal__form {
@@ -192,8 +192,8 @@
 }
 
 .bulk-archive__table-wrap:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .bulk-archive__table {

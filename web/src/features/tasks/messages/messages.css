@@ -239,8 +239,8 @@
 }
 
 .message-tabs__tab:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--r-accent);
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-inset);
 }
 
 .message-tabs__tab strong {
@@ -327,8 +327,8 @@
 }
 
 .message-row:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--r-accent);
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-inset);
 }
 
 .message-row:disabled {

@@ -92,6 +92,6 @@
 
 .composer-thumb__open:focus-visible,
 .composer-thumb__remove:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }

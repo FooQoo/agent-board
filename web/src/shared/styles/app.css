@@ -86,8 +86,8 @@ ol {
 }
 
 :focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* ---- Frame: header, body, status bar ---- */
@@ -536,8 +536,8 @@ ol {
 }
 
 .card__item:has(.card--pending:focus-visible) {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .card__item:has(.card--pending:focus-visible) .card--pending {
@@ -572,8 +572,8 @@ ol {
 
 .card:focus-visible {
   border-radius: var(--radius-card);
-  outline: 2px solid var(--r-accent);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* The epic label sits above the card's own press area. */
@@ -605,8 +605,8 @@ ol {
 }
 
 .card__epic:focus-visible {
-  outline: 2px solid var(--r-accent);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .card__top {
