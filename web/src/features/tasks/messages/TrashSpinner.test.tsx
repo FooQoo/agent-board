@@ -1,7 +1,8 @@
 import { QueryClient } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Message, TaskSummary } from '@/shared/data/api/contracts';
+import type { TaskSummary } from '@/shared/api/contracts';
+import type { Message } from '@/shared/data/api/contracts';
 import type { DataCore } from '@/shared/data/core';
 import { DataProvider } from '@/shared/data/react';
 import '@/shared/i18n';
