@@ -1,5 +1,5 @@
 import { type InfiniteData, useInfiniteQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProjectId } from '@/shared/api/contracts';
 import type { ChangedEvent, Message } from '@/shared/data/api/contracts';
 import { queryKeys } from '@/shared/data/core/query-keys';
@@ -27,9 +27,11 @@ export interface SettledMessages {
   failed: boolean;
   /** The last read of the next page failed. Cleared by the next read that works. */
   loadFailed: boolean;
+  /** The message IDs whose set-aside request is currently waiting for a response. */
+  pending?: ReadonlySet<string>;
   /** Reads the next page, after the cursor of the last page read. */
   loadMore: () => void;
-  /** Hides the message at once and asks the server; a failure brings it back. */
+  /** Asks the server to set the message aside; hides it on success and shows a failure otherwise. */
   dismiss: (messageId: string) => void;
   /**
    * Asks the server first and hides the message once it agreed: for a request, whose removal may
@@ -58,6 +60,8 @@ export function useSettledMessages(
   const client = useReadClient();
   const core = useOptionalDataCore();
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
+  const pendingRef = useRef(new Set<string>());
   const [failed, setFailed] = useState(false);
   const queryKey = useMemo(() => [...queryKeys.messageSettled(projectId), kind], [projectId, kind]);
   const query = useInfiniteQuery<SettledPage, Error, Pages, readonly unknown[], string | null>(
@@ -91,15 +95,21 @@ export function useSettledMessages(
     mutationFn: (messageId) => (api as SettledApi).setAside(projectId, messageId),
     onMutate: (messageId) => {
       setFailed(false);
+      setPending((current) => new Set(current).add(messageId));
+    },
+    onSuccess: (_result, messageId) => {
       setHidden((current) => new Set(current).add(messageId));
     },
-    onError: (_error, messageId) => {
-      setHidden((current) => {
+    onError: () => {
+      setFailed(true);
+    },
+    onSettled: (_data, _error, messageId) => {
+      pendingRef.current.delete(messageId);
+      setPending((current) => {
         const next = new Set(current);
         next.delete(messageId);
         return next;
       });
-      setFailed(true);
     },
   });
   const { mutate } = write;
@@ -121,7 +131,9 @@ export function useSettledMessages(
   );
   const dismiss = useCallback(
     (messageId: string) => {
-      if (api) mutate(messageId);
+      if (!api || pendingRef.current.has(messageId)) return;
+      pendingRef.current.add(messageId);
+      mutate(messageId);
     },
     [api, mutate],
   );
@@ -157,6 +169,7 @@ export function useSettledMessages(
     loadingMore: query.isFetchingNextPage,
     failed,
     loadFailed: query.isFetchNextPageError,
+    pending,
     loadMore,
     dismiss,
     remove,

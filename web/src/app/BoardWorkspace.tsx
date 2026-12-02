@@ -258,6 +258,7 @@ export function BoardWorkspace({
               sendBusy={actions.sendBusy}
               archived={archiveVisible}
               operationSaving={operation?.saving ?? false}
+              restoreSaving={operation?.kind === 'restore' && operation.saving}
               restoreFailed={Boolean(
                 restoreFailure?.projectId === activeId &&
                   restoreFailure.taskId === archivedSelected?.id,

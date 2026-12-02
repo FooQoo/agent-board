@@ -2,6 +2,7 @@ import { ArchiveRestoreIcon } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import { useWrite } from '../../../shared/data/react/use-write';
 import { setAcceptance } from '../api/edit';
 import { noOperations, type OperationControls } from '../../../shared/lib/operations/operations';
@@ -49,6 +50,7 @@ export interface DetailPanelProps {
   onRetryEpics?: () => void;
   onRestore?: () => void;
   operationSaving?: boolean;
+  restoreSaving?: boolean;
   restoreFailed?: boolean;
   /** The result version a link points at: the panel opens its results tab on it. */
   focusResultVersion?: number | null;
@@ -66,28 +68,8 @@ export function DetailPanel({
   task,
   variant = 'card',
   operations = noOperations,
-  onClose,
-  onPreview,
-  onOpenEpic,
-  renderEpicLabel,
-  onChanged,
-  onRemove,
-  initialConfirm,
-  initialDeleteFailed,
-  attachmentUrl,
-  archived = false,
-  onRestore,
-  operationSaving = false,
-  restoreFailed = false,
   problems = [],
-  epics,
-  epicsFailed = false,
-  onRetryEpics,
-  focusResultVersion = null,
-  focusHistory = false,
-  onSend,
-  sendBusy,
-  focusResults = false,
+  ...rest
 }: DetailPanelProps) {
   const { t } = useTranslation();
   if (task === null || projectId === null) {
@@ -108,28 +90,8 @@ export function DetailPanel({
       projectId={projectId}
       operations={operations}
       task={task}
-      onClose={onClose}
-      onPreview={onPreview}
-      onOpenEpic={onOpenEpic}
-      renderEpicLabel={renderEpicLabel}
-      onChanged={onChanged}
-      onRemove={onRemove}
-      initialConfirm={initialConfirm}
-      initialDeleteFailed={initialDeleteFailed}
-      archived={archived}
-      onRestore={onRestore}
-      operationSaving={operationSaving}
-      restoreFailed={restoreFailed}
       problems={problems}
-      epics={epics}
-      epicsFailed={epicsFailed}
-      onRetryEpics={onRetryEpics}
-      attachmentUrl={attachmentUrl}
-      focusResultVersion={focusResultVersion}
-      focusHistory={focusHistory}
-      onSend={onSend}
-      sendBusy={sendBusy}
-      focusResults={focusResults}
+      {...rest}
     />
   );
 }
@@ -160,6 +122,7 @@ function DetailBody({
   archived,
   onRestore,
   operationSaving,
+  restoreSaving,
   restoreFailed,
   problems,
   epics,
@@ -252,10 +215,15 @@ function DetailBody({
                 size="s"
                 className="detail__tool detail__tool--text detail__restore"
                 title={t('archive.restore')}
+                busy={restoreSaving}
                 disabled={operationSaving}
                 onClick={onRestore}
               >
-                <ArchiveRestoreIcon aria-hidden="true" />
+                {restoreSaving ? (
+                  <SpinnerIcon size="inherit" />
+                ) : (
+                  <ArchiveRestoreIcon aria-hidden="true" />
+                )}
                 {t('archive.restore')}
               </Button>
             )}

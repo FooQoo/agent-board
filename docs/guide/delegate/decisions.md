@@ -36,7 +36,7 @@ Removable questions and your requests are removed from the list the same way you
 
 The trash button beside the row reaches the same removal from the keyboard: on the PC it takes the place of the state badge while you point at the row or it has the focus (a touch screen wider than a phone keeps the button beside the row), and on the phone it shows when it has the focus.
 
-In **AI's questions**, a closed question and an answer no agent has taken in yet can be removed. Choosing the trash takes the row off the list at once: it no longer counts in the latest ten and does not come back as you scroll on. The record itself is kept, and an answer you gave still reaches the agent. A question that waits for your answer stays in the list and has no swipe or trash button: answer it first.
+In **AI's questions**, a closed question and an answer no agent has taken in yet can be removed. While the server processes the removal, only that row's trash button shows a spinner and blocks repeat presses while the other rows stay unchanged. Once removed, the row leaves the list, no longer counts in the latest ten, and does not come back as you scroll on. The record itself is kept, and an answer you gave still reaches the agent. A question that waits for your answer stays in the list and has no swipe or trash button: answer it first.
 
 In **Your requests**, a request can be removed in any state. The trash first asks, under the row, what removing does:
 
@@ -44,7 +44,7 @@ In **Your requests**, a request can be removed in any state. The trash first ask
 - A request whose plan waits or runs has its plan stopped. The cards and the epic the plan made stay on the board.
 - A request that is over is only removed. Its results and the cards and epic it made stay.
 
-Choose **Remove** to go on, or **Cancel** to keep the request. If the removal fails, the request stays in the list with a line saying so, and **Remove** tries again.
+Choose **Remove** to go on, or **Cancel** to keep the request. While the removal waits for a response, **Remove** swaps its icon for a spinner and blocks repeat presses while the other rows stay normal. If the removal fails, the spinner clears and the request stays in the list with a line saying so, and **Remove** tries again.
 
 ### Notices {#notices}
 

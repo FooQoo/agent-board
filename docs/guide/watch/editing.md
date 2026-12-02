@@ -104,7 +104,7 @@ Everything in the picker works from the keyboard. Tab reaches the button, the se
 
 The request is a message to the agents, not a task. It is not linked to any task or epic, so the form has no epic picker. When an agent receives it, the agent decides how to turn it into a plan, and the plan appears in Todo for you to review and start. Until then, the request counts under **Your requests** in the band above the lanes, and the list shows it as **Waiting to be picked up**. You can withdraw a request before an agent receives it.
 
-The text field is plain text, without headings or lists to format. The text is required, up to 20,000 characters, so an image alone enables **Send request** but the form then asks for text. Images use the same PNG, JPEG, WebP, and GIF limits as task attachments. Choose **Image**, paste an image into the text, or drop one onto the form; the images are sent with the request. If sending fails, the form keeps your text and images so you can try again.
+The text field is plain text, without headings or lists to format. The text is required, up to 20,000 characters, so an image alone enables **Send request** but the form then asks for text. Images use the same PNG, JPEG, WebP, and GIF limits as task attachments. Choose **Image**, paste an image into the text, or drop one onto the form; the images are sent with the request. While the request is being sent, the send button swaps its icon for a spinner while keeping its label and position, and cannot be pressed again. If sending fails, the spinner clears and the form keeps your text and images so you can try again.
 
 ## Add images
 

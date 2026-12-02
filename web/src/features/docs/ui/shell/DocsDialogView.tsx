@@ -10,7 +10,7 @@ import { DocsFileTree, type DocsTreeNode } from './DocsFileTree';
 import { DocsPlaceholder } from './DocsPlaceholder';
 import './docs-shell.css';
 import '@/shared/i18n/docs-strings';
-import { Spinner } from '@/shared/ui/spinner/Spinner';
+import { Spinner, SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 
 /** The width of the file list in pixels: where it starts, and the least and most it may take. */
 export const DOCS_LIST_WIDTH = { default: 280, min: 200, max: 480 } as const;
@@ -40,6 +40,8 @@ export interface DocsDialogViewProps {
   rootPath?: string;
   /** Opens the docs folder in the computer's file manager; the button shows only with it, and not on the phone. */
   onOpenFolder?: () => void;
+  /** Opening the docs folder is waiting for a response. */
+  openingFolder?: boolean;
   /** The folder could not be opened. */
   openFolderFailed?: boolean;
   /** Retry of a failed file list. */
@@ -98,6 +100,7 @@ export function DocsDialogView({
   onSelectFile,
   rootPath = '',
   onOpenFolder,
+  openingFolder = false,
   openFolderFailed = false,
   onRetry,
   listWidth,
@@ -224,12 +227,17 @@ export function DocsDialogView({
                   variant="ghost"
                   size="s"
                   iconOnly
+                  busy={openingFolder}
                   className="docs-dialog__open-folder"
                   aria-label={t('docs.openFolder')}
                   title={t('docs.openFolder')}
                   onClick={onOpenFolder}
                 >
-                  <FolderOpenIcon aria-hidden="true" />
+                  {openingFolder ? (
+                    <SpinnerIcon size="inherit" />
+                  ) : (
+                    <FolderOpenIcon aria-hidden="true" />
+                  )}
                 </Button>
               )}
             </div>

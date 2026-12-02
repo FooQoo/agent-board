@@ -7,6 +7,7 @@ import { attachmentNoticeText } from '@/shared/ui/editor/AttachmentPanel';
 import { ComposerThumbs } from '@/shared/ui/editor/ComposerThumbs';
 import { useAttachmentState } from '@/shared/ui/editor/useAttachmentState';
 import { keepFocusOnPress } from '@/shared/ui/keepFocus';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import { Textarea } from '@/shared/ui/textarea';
 import { COUNTER_FROM, isCoarsePointer, readDraft, writeDraft } from './composerDraft';
 import { NOTE_LIMIT } from './sendNote';
@@ -52,6 +53,7 @@ export function ChatComposer({
   const [text, setText] = useState(() => readDraft(projectId, taskId));
   const [error, setError] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
+  const stoppingRef = useRef(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const images = useAttachmentState({ resolveStoredUrl: () => '' });
@@ -96,13 +98,15 @@ export function ChatComposer({
     setText('');
   };
   const doStop = async () => {
-    if (!onStop || stopping) return;
+    if (!onStop || stoppingRef.current || stopping) return;
+    stoppingRef.current = true;
     setStopping(true);
     setError(null);
     try {
       const failure = await onStop();
       if (failure !== null) setError(failure || t('runLog.stopFailed'));
     } finally {
+      stoppingRef.current = false;
       setStopping(false);
     }
   };
@@ -226,13 +230,17 @@ export function ChatComposer({
             iconOnly
             variant="destructive"
             className="rounded-full"
-            disabled={stopping}
-            aria-label={stopping ? t('runLog.stopping') : t('runLog.stop')}
+            busy={stopping}
+            aria-label={t('runLog.stop')}
             title={t('runLog.stopNote')}
             onClick={() => void doStop()}
             {...keepFocusOnPress}
           >
-            <SquareIcon aria-hidden="true" className="fill-current" />
+            {stopping ? (
+              <SpinnerIcon size="inherit" />
+            ) : (
+              <SquareIcon aria-hidden="true" className="fill-current" />
+            )}
           </Button>
         ) : (
           <Button

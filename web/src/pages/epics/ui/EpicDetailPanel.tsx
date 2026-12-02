@@ -1,5 +1,6 @@
 import { PencilIcon, SendIcon, Trash2Icon } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import '../../../shared/styles/backlog.css';
 import { useEffect, useRef, useState } from 'react';
 import { useEpicDetail } from '../../../shared/data/react';
@@ -177,6 +178,7 @@ export function EpicDetailPanel({
           message={t('epic.deleteBody', { id: epic.id })}
           error={deleteError}
           confirmLabel={t('epic.deleteConfirm')}
+          confirmIcon={Trash2Icon}
           cancelLabel={t('epic.deleteCancel')}
           busy={deleting}
           focusOnMount
@@ -197,11 +199,11 @@ export function EpicDetailPanel({
             type="button"
             size="s"
             className="detail-btn"
-            disabled={sendBusy}
+            busy={sendBusy}
             aria-label={t('backlog.epic.sendLabel', { count: backlogCount })}
             onClick={onSendBacklog}
           >
-            <SendIcon aria-hidden="true" />
+            {sendBusy ? <SpinnerIcon size="inherit" /> : <SendIcon aria-hidden="true" />}
             {t('backlog.epic.send', { count: backlogCount })}
           </Button>
         </section>

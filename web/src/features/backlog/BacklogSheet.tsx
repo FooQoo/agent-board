@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import { useDrawerDrag } from '@/shared/ui/use-drawer-drag';
 import '../../shared/styles/backlog.css';
 import { SELECTION_PARTS, type SelectionAction } from './selectionAction';
@@ -109,8 +110,8 @@ export function BacklogSheet({
         <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
           <span className="backlog-sheet__label">{t('backlog.cancel')}</span>
         </Button>
-        <Button type="button" disabled={busy || count === 0} onClick={onSend}>
-          <parts.Icon aria-hidden="true" />
+        <Button type="button" busy={busy} disabled={count === 0} onClick={onSend}>
+          {busy ? <SpinnerIcon size="inherit" /> : <parts.Icon aria-hidden="true" />}
           <span className="backlog-sheet__label">{t(parts.submit, { count })}</span>
         </Button>
       </div>
