@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type InfiniteData, useInfiniteQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ProjectId } from '@/shared/api/contracts';
 import type { ChangedEvent, Message } from '@/shared/data/api/contracts';
 import { queryKeys } from '@/shared/data/core/query-keys';
-import { useReadQuery } from '@/shared/data/react';
+import { useOptionalDataCore, useReadClient } from '@/shared/data/react';
 import { useWrite } from '@/shared/data/react/use-write';
-import { SETTLED_PAGE, type SettledApi } from './model/settled';
+import { SETTLED_PAGE, type SettledApi, type SettledPage } from './model/settled';
 
 /** The files that change a project's messages, including the set-aside file, send this. */
 function changesMessages(event: ChangedEvent): boolean {
@@ -26,45 +27,58 @@ export interface SettledMessages {
   failed: boolean;
   /** The last read of the next page failed. Cleared by the next read that works. */
   loadFailed: boolean;
-  /** Reads the next page, from the offset of the ones read so far. */
+  /** Reads the next page, after the cursor of the last page read. */
   loadMore: () => void;
   /** Hides the message at once and asks the server; a failure brings it back. */
   dismiss: (messageId: string) => void;
 }
 
+type Pages = InfiniteData<SettledPage, string | null>;
+
 /**
- * The finished questions and requests of a project, ten at a time. The first page is read when the
- * list opens and again whenever the project's messages change; the next page is read
- * from the offset of the messages shown, and a change of the project starts again from the first
- * page. A message set aside is hidden before the server answers. The list asks for the next page by
- * itself when its end comes into sight; a second ask while one is being read is ignored.
+ * The finished questions and requests of a project, ten at a time, paged the way the archive is:
+ * one infinite query per project and kind, and each next page read after the cursor the server
+ * gave with the page before (`useArchivePages`). The list asks for the next page by itself when
+ * its end comes into sight; a second ask while one is being read joins it. When the project's
+ * messages change, the pages read are read again from the newest on, so none is lost; a change of
+ * the project starts again from the first page. A message set aside is hidden before the server
+ * answers.
  */
 export function useSettledMessages(
   api: SettledApi | undefined,
   projectId: ProjectId,
   kind: Message['type'],
 ): SettledMessages {
-  const [extra, setExtra] = useState<readonly Message[]>([]);
-  const [more, setMore] = useState<boolean | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const client = useReadClient();
+  const core = useOptionalDataCore();
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [failed, setFailed] = useState(false);
-  const [loadFailed, setLoadFailed] = useState(false);
-  // The state settles only at the next render; this stops a second ask made before it.
-  const reading = useRef(false);
-  const query = useReadQuery({
-    queryKey: [...queryKeys.messageSettled(projectId), kind],
-    queryFn: () => (api as SettledApi).list(projectId, kind, SETTLED_PAGE, 0),
-    enabled: api !== undefined,
-    changedBy: (event) => event.projectId === projectId && changesMessages(event),
-  });
-  const first = query.data;
-  // A fresh first page keeps the pages read after it, so a change event never takes the rest of the
-  // list away (the messages are joined by ID); while none were read, "more" follows the first page.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new read of the first page matters.
+  const queryKey = useMemo(() => [...queryKeys.messageSettled(projectId), kind], [projectId, kind]);
+  const query = useInfiniteQuery<SettledPage, Error, Pages, readonly unknown[], string | null>(
+    {
+      queryKey,
+      queryFn: ({ pageParam }) =>
+        (api as SettledApi).list(projectId, kind, SETTLED_PAGE, pageParam),
+      initialPageParam: null,
+      getNextPageParam: (last) => last.nextCursor,
+      enabled: api !== undefined,
+      gcTime: 0,
+      retry: false,
+    },
+    client,
+  );
+
   useEffect(() => {
-    if (extra.length === 0) setMore(null);
-  }, [first]);
+    if (!core || api === undefined) return undefined;
+    return core.subscribeChanges((event) => {
+      if (event !== null && (event.projectId !== projectId || !changesMessages(event))) return;
+      // A read in progress was cut at a cursor that may no longer be current, so it is cancelled
+      // and the pages are read again from the newest on.
+      void client
+        .cancelQueries({ queryKey, exact: true })
+        .then(() => client.invalidateQueries({ queryKey, exact: true }));
+    });
+  }, [core, client, api, projectId, queryKey]);
 
   const write = useWrite<unknown, string>({
     mutationKey: ['message-set-aside', projectId, kind],
@@ -90,45 +104,37 @@ export function useSettledMessages(
     [api, mutate],
   );
 
+  const pages = query.data?.pages;
+  // A message that comes on two pages (the list changed between two reads) is kept once.
   const messages = useMemo(() => {
     const seen = new Set<string>();
-    return [...(first?.messages ?? []), ...extra].filter((message) => {
-      if (hidden.has(message.id) || seen.has(message.id)) return false;
-      seen.add(message.id);
-      return true;
-    });
-  }, [first, extra, hidden]);
-  const setAside = useMemo(() => new Set([...(first?.setAside ?? []), ...hidden]), [first, hidden]);
-
-  const hasMore = more ?? first?.more ?? false;
-  const loadMore = useCallback(() => {
-    if (!api || !first || reading.current) return;
-    reading.current = true;
-    setLoadingMore(true);
-    // The server leaves the messages set aside out, so the offset is the number still shown.
-    const offset = messages.length;
-    void api
-      .list(projectId, kind, SETTLED_PAGE, offset)
-      .then((page) => {
-        setExtra((current) => [...current, ...page.messages]);
-        setMore(page.more);
-      })
-      .then(() => setLoadFailed(false))
-      .catch(() => setLoadFailed(true))
-      .finally(() => {
-        reading.current = false;
-        setLoadingMore(false);
+    return (pages ?? [])
+      .flatMap((page) => page.messages)
+      .filter((message) => {
+        if (hidden.has(message.id) || seen.has(message.id)) return false;
+        seen.add(message.id);
+        return true;
       });
-  }, [api, first, messages.length, projectId, kind]);
+  }, [pages, hidden]);
+  const setAside = useMemo(
+    () => new Set([...(pages?.[0]?.setAside ?? []), ...hidden]),
+    [pages, hidden],
+  );
+
+  const { fetchNextPage, hasNextPage } = query;
+  const loadMore = useCallback(() => {
+    // A read in progress (a refresh, or a page) is joined, not asked twice.
+    if (hasNextPage) void fetchNextPage({ cancelRefetch: false });
+  }, [fetchNextPage, hasNextPage]);
 
   return {
     messages,
     setAside,
-    ready: first !== undefined,
-    more: hasMore,
-    loadingMore,
+    ready: pages !== undefined,
+    more: hasNextPage,
+    loadingMore: query.isFetchingNextPage,
     failed,
-    loadFailed,
+    loadFailed: query.isFetchNextPageError,
     loadMore,
     dismiss,
   };

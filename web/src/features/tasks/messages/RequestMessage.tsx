@@ -8,6 +8,25 @@ import { PlanOutcome } from './PlanOutcome';
 import { RequestRunLog } from './RequestRunLog';
 import { useOpenRunLog } from '../detail/RunLogHost';
 import type { MessageDetail } from './model/messages';
+import { NoteImages } from '../runlog/NoteImages';
+import type { NoteImage } from '../runlog/taskNotes';
+
+/**
+ * The images sent with a request that its text does not already show: the request screen sends
+ * them apart from the text, so they are listed under it. One the text embeds as
+ * `attachments/<name>` is drawn in place and left out here.
+ */
+function sentImages(
+  detail: MessageDetail,
+  resolveImage: ((src: string) => string | null) | undefined,
+): NoteImage[] {
+  if (!resolveImage) return [];
+  return (detail.images ?? []).flatMap((name) => {
+    if (detail.body.includes(`attachments/${name}`)) return [];
+    const url = resolveImage(`attachments/${name}`);
+    return url ? [{ name, url }] : [];
+  });
+}
 
 /** An opened request: its text, how far it has come, and a way to withdraw it before it is picked up. */
 export function RequestMessage({
@@ -75,6 +94,11 @@ export function RequestMessage({
         question={detail.body}
         resolveAttachment={resolveAttachment}
         resolveImage={resolveImage}
+      />
+      <NoteImages
+        images={sentImages(detail, resolveImage)}
+        align="start"
+        label={t('messages.detail.requestImages')}
       />
       {failureText !== null && (
         <p className="message-detail__error" role="alert">

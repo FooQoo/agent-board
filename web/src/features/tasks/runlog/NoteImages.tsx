@@ -1,11 +1,24 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from '@/shared/lib/classnames/utils';
 import { ImageLightbox } from '@/shared/ui/lightbox/ImageLightbox';
 import type { NoteImage } from './taskNotes';
 import { RowButton } from '@/shared/ui/row-button';
 
-/** The pictures sent with a note: small thumbnails under its text that open in the shared viewer. */
-export function NoteImages({ images }: { images: readonly NoteImage[] }) {
+/**
+ * The pictures sent with a note: small thumbnails under its text that open in the shared viewer.
+ * `align` puts them at the end of the line, under a note on the right, or at its start.
+ */
+export function NoteImages({
+  images,
+  align = 'end',
+  label,
+}: {
+  images: readonly NoteImage[];
+  align?: 'start' | 'end';
+  /** The name of the list; the note's pictures by default. */
+  label?: string;
+}) {
   const { t } = useTranslation();
   const [zoom, setZoom] = useState<number | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
@@ -13,8 +26,11 @@ export function NoteImages({ images }: { images: readonly NoteImage[] }) {
   return (
     <>
       <ul
-        className="m-0 flex list-none flex-wrap justify-end gap-1.5 p-0"
-        aria-label={t('runLog.noteImages')}
+        className={cn(
+          'm-0 flex list-none flex-wrap gap-1.5 p-0',
+          align === 'end' ? 'justify-end' : 'justify-start',
+        )}
+        aria-label={label ?? t('runLog.noteImages')}
       >
         {images.map((image, index) => (
           <li key={image.name}>

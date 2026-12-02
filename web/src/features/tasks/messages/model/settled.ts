@@ -8,20 +8,20 @@ export const SETTLED_PAGE = 10;
 export interface SettledPage {
   /** Finished questions and requests, newest first, without the ones set aside. */
   messages: Message[];
-  /** Another page follows. */
-  more: boolean;
+  /** The cursor of the next page; `null` on the last one. */
+  nextCursor: string | null;
   /** Every ID a person set aside, so the open list can leave them out too. */
   setAside: string[];
 }
 
 /** The routes of the finished messages. A screen without them lists only the open ones. */
 export interface SettledApi {
-  /** `limit` messages of one kind from `offset`. */
+  /** `limit` messages of one kind after `cursor`, or from the newest when it is `null`. */
   list: (
     projectId: ProjectId,
     kind: Message['type'],
     limit: number,
-    offset: number,
+    cursor: string | null,
   ) => Promise<SettledPage>;
   /** Sets a message aside from the lists; the record stays on disk. Safe to repeat. */
   setAside: (projectId: ProjectId, messageId: string) => Promise<unknown>;
@@ -44,11 +44,12 @@ const isMessage = (value: unknown): value is Message => {
 
 /** Parses `GET .../messages/settled`; an entry that is not well formed is left out. */
 export function parseSettled(value: unknown): SettledPage {
-  const body = value as { messages?: unknown; more?: unknown; setAside?: unknown } | null;
+  const body = value as { messages?: unknown; nextCursor?: unknown; setAside?: unknown } | null;
   if (!Array.isArray(body?.messages)) throw new TypeError('The messages response is not valid.');
   return {
     messages: body.messages.filter(isMessage),
-    more: body.more === true,
+    nextCursor:
+      typeof body.nextCursor === 'string' && body.nextCursor !== '' ? body.nextCursor : null,
     setAside: Array.isArray(body.setAside)
       ? body.setAside.filter((id): id is string => typeof id === 'string')
       : [],

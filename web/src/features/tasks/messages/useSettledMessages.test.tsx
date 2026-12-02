@@ -22,9 +22,10 @@ const message = (n: number, over: Partial<Message> = {}): Message => ({
   ...over,
 });
 
+/** `count` messages from `Q-<from>` down; a page that is not the last names its last row. */
 const page = (from: number, count: number, more: boolean): SettledPage => ({
   messages: Array.from({ length: count }, (_, i) => message(from - i)),
-  more,
+  nextCursor: more ? `c${from - count + 1}` : null,
   setAside: [],
 });
 
@@ -59,19 +60,49 @@ function setup(api: SettledApi) {
 const ids = () => screen.getByTestId('ids').textContent;
 
 describe('useSettledMessages', () => {
-  it('reads the first ten and then the next ten from the offset of the messages shown', async () => {
+  it('reads the first page and then the next one after the cursor the server gave', async () => {
     const list = vi
       .fn()
       .mockResolvedValueOnce(page(30, 10, true))
       .mockResolvedValueOnce(page(20, 10, false));
     const { controller } = setup({ list, setAside: vi.fn() });
     await waitFor(() => expect(ids()?.split(',')).toHaveLength(10));
-    expect(list).toHaveBeenCalledWith(PROJECT, 'question', 10, 0);
+    expect(list).toHaveBeenCalledWith(PROJECT, 'question', 10, null);
     expect(controller().more).toBe(true);
     await act(async () => controller().loadMore());
     await waitFor(() => expect(ids()?.split(',')).toHaveLength(20));
-    expect(list).toHaveBeenLastCalledWith(PROJECT, 'question', 10, 10);
+    expect(list).toHaveBeenLastCalledWith(PROJECT, 'question', 10, 'c21');
     expect(controller().more).toBe(false);
+    // After the last page, asking for more reads nothing.
+    await act(async () => controller().loadMore());
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the rows read when the next page fails, and reads it again on retry', async () => {
+    const list = vi
+      .fn()
+      .mockResolvedValueOnce(page(12, 2, true))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(page(10, 2, false));
+    const { controller } = setup({ list, setAside: vi.fn() });
+    await waitFor(() => expect(ids()).toBe('Q-12,Q-11'));
+    await act(async () => controller().loadMore());
+    await waitFor(() => expect(controller().loadFailed).toBe(true));
+    expect(ids()).toBe('Q-12,Q-11');
+    await act(async () => controller().loadMore());
+    await waitFor(() => expect(ids()).toBe('Q-12,Q-11,Q-10,Q-9'));
+    expect(controller().loadFailed).toBe(false);
+  });
+
+  it('keeps a message that comes on two pages once', async () => {
+    const list = vi
+      .fn()
+      .mockResolvedValueOnce(page(12, 2, true))
+      .mockResolvedValueOnce(page(11, 3, false));
+    const { controller } = setup({ list, setAside: vi.fn() });
+    await waitFor(() => expect(ids()).toBe('Q-12,Q-11'));
+    await act(async () => controller().loadMore());
+    await waitFor(() => expect(ids()).toBe('Q-12,Q-11,Q-10,Q-9'));
   });
 
   it('hides a message at once, and a refusal brings it back', async () => {
@@ -103,12 +134,10 @@ describe('useSettledMessages', () => {
     await waitFor(() => expect(ids()).toBe('Q-13,Q-12,Q-11'));
   });
 
-  it('keeps the pages read at the end of the list when the messages change', async () => {
-    const list = vi
-      .fn()
-      .mockResolvedValueOnce(page(12, 2, true))
-      .mockResolvedValueOnce(page(10, 2, false))
-      .mockResolvedValue(page(12, 2, true));
+  it('reads the pages loaded again when the messages change, so none is lost', async () => {
+    const list = vi.fn(async (_p: string, _k: string, _l: number, cursor: string | null) =>
+      cursor === null ? page(12, 2, true) : page(10, 2, false),
+    );
     const { emit, controller } = setup({ list, setAside: vi.fn() });
     await waitFor(() => expect(ids()).toBe('Q-12,Q-11'));
     await act(async () => controller().loadMore());
@@ -119,9 +148,30 @@ describe('useSettledMessages', () => {
       projectId: PROJECT,
       changes: [{ resource: 'messages', id: PROJECT, facets: ['summary'] }],
     });
-    await waitFor(() => expect(list).toHaveBeenCalledTimes(3));
+    // Both pages are read again, the second after the cursor the new first page gives.
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(4));
+    expect(list).toHaveBeenLastCalledWith(PROJECT, 'question', 10, 'c11');
     expect(ids()).toBe('Q-12,Q-11,Q-10,Q-9');
     expect(controller().more).toBe(false);
+  });
+
+  it('leaves another project and other resources alone', async () => {
+    const list = vi.fn().mockResolvedValue(page(12, 2, false));
+    const { emit } = setup({ list, setAside: vi.fn() });
+    await waitFor(() => expect(ids()).toBe('Q-12,Q-11'));
+    await emit({
+      instanceId: 'i',
+      seq: 1,
+      projectId: 'ffffffffffffffffffffffffffffffff',
+      changes: [{ resource: 'messages', id: 'x', facets: ['summary'] }],
+    });
+    await emit({
+      instanceId: 'i',
+      seq: 2,
+      projectId: PROJECT,
+      changes: [{ resource: 'task', id: '1', facets: ['summary'] }],
+    } as unknown as ChangedEvent);
+    expect(list).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -137,15 +187,17 @@ describe('canSetAside', () => {
 });
 
 describe('parseSettled', () => {
-  it('keeps the well formed messages and the set-aside IDs', () => {
+  it('keeps the well formed messages, the cursor, and the set-aside IDs', () => {
     const parsed = parseSettled({
       messages: [message(1), { id: 5 }],
-      more: true,
+      nextCursor: 'abc',
       setAside: ['Q-9', 3],
     });
     expect(parsed.messages.map((m) => m.id)).toEqual(['Q-1']);
-    expect(parsed.more).toBe(true);
+    expect(parsed.nextCursor).toBe('abc');
     expect(parsed.setAside).toEqual(['Q-9']);
+    expect(parseSettled({ messages: [], nextCursor: null }).nextCursor).toBeNull();
+    expect(parseSettled({ messages: [], nextCursor: 7 }).nextCursor).toBeNull();
     expect(() => parseSettled({})).toThrow();
   });
 });

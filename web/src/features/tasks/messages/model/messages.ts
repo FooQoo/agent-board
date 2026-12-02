@@ -124,6 +124,8 @@ export interface MessageDetail {
   /** A request with no card: how its planning stands and what it made; null for any other message. */
   planning?: MessagePlan | null;
   planningAgentLimit?: { name: string; limit: number };
+  /** A request: the names of the images sent with it, served as `attachments/<name>`. */
+  images?: string[];
 }
 
 function replyOf(value: unknown): MessageReply | null {
@@ -180,6 +182,9 @@ export function parseMessageDetail(value: unknown): MessageDetail {
         planningAgentLimit: { name: limit.name, limit: limit.limit },
       }),
     planning: planningOf(body.plan, wire.plan),
+    images: Array.isArray(body.images)
+      ? (body.images as unknown[]).filter((name): name is string => typeof name === 'string')
+      : [],
   };
 }
 

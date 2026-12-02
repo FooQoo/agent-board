@@ -312,13 +312,13 @@ export function sampleSettledApi(
 ): SettledApi {
   const aside = new Set<string>();
   return {
-    list: async (_projectId, kind, limit, offset) => {
+    list: async (_projectId, kind, limit, cursor) => {
       const all = sampleSettled(language, kind).filter((message) => !aside.has(message.id));
-      return {
-        messages: all.slice(offset, offset + limit),
-        more: all.length > offset + limit,
-        setAside: [...aside],
-      };
+      // The cursor names the last row read, like the server's keyset.
+      const from = cursor === null ? 0 : all.findIndex((message) => message.id === cursor) + 1;
+      const page = all.slice(from, from + limit);
+      const nextCursor = all.length > from + limit ? (page.at(-1)?.id ?? null) : null;
+      return { messages: page, nextCursor, setAside: [...aside] };
     },
     setAside: async (projectId, messageId) => {
       aside.add(messageId);

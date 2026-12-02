@@ -23,13 +23,14 @@ const message = (n: number, over: Partial<Message> = {}): Message => ({
   ...over,
 });
 
-/** Twenty-five finished questions, newest first, served ten at a time. */
+/** Twenty-five finished questions, newest first, served ten at a time after a cursor. */
 const ALL = Array.from({ length: 25 }, (_, i) => message(25 - i));
-const pageAt = (limit: number, offset: number): SettledPage => ({
-  messages: ALL.slice(offset, offset + limit),
-  more: ALL.length > offset + limit,
-  setAside: [],
-});
+const pageAt = (limit: number, cursor: string | null): SettledPage => {
+  const from = cursor === null ? 0 : ALL.findIndex((m) => m.id === cursor) + 1;
+  const messages = ALL.slice(from, from + limit);
+  const more = ALL.length > from + limit;
+  return { messages, nextCursor: more ? (messages.at(-1)?.id ?? null) : null, setAside: [] };
+};
 
 afterEach(cleanup);
 
@@ -61,26 +62,27 @@ const titles = () => screen.getAllByText(/^Question \d+$/).map((node) => node.te
 
 describe('Rows', () => {
   it('reads the next pages as the end comes into sight, each message once, and ends the list', async () => {
-    const list = vi.fn(async (_p: string, _k: string, limit: number, offset: number) =>
-      pageAt(limit, offset),
+    const list = vi.fn(async (_p: string, _k: string, limit: number, cursor: string | null) =>
+      pageAt(limit, cursor),
     );
     setup({ list, setAside: vi.fn() } as unknown as SettledApi, {
       open: [message(30, { turn: 'human' })],
     });
     await screen.findByTestId('message-list-end');
     expect(titles()).toEqual(['Question 30', ...ALL.map((m) => m.title)]);
-    expect(list.mock.calls.map((call) => call[3])).toEqual([0, 10, 20]);
+    // Each page is read after the last row of the page before.
+    expect(list.mock.calls.map((call) => call[3])).toEqual([null, 'Q-16', 'Q-6']);
     expect(screen.queryByRole('button', { name: /show more|さらに表示/i })).toBeNull();
   });
 
   it('keeps the rows read when the next page fails, and a retry reads on', async () => {
     let fail = true;
-    const list = vi.fn(async (_p: string, _k: string, limit: number, offset: number) => {
-      if (offset === 10 && fail) {
+    const list = vi.fn(async (_p: string, _k: string, limit: number, cursor: string | null) => {
+      if (cursor !== null && fail) {
         fail = false;
         throw new Error('offline');
       }
-      return pageAt(limit, offset);
+      return pageAt(limit, cursor);
     });
     setup({ list, setAside: vi.fn() } as unknown as SettledApi);
     const alert = await screen.findByRole('alert');
@@ -94,8 +96,8 @@ describe('Rows', () => {
   });
 
   it('reads no page past the first while its tab is not shown', async () => {
-    const list = vi.fn(async (_p: string, _k: string, limit: number, offset: number) =>
-      pageAt(limit, offset),
+    const list = vi.fn(async (_p: string, _k: string, limit: number, cursor: string | null) =>
+      pageAt(limit, cursor),
     );
     setup({ list, setAside: vi.fn() } as unknown as SettledApi, { active: false });
     await waitFor(() => expect(titles()).toHaveLength(10));

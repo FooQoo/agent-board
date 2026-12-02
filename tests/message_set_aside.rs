@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::error::CliError;
 use board_core::file_store::model::Choice;
+use board_core::file_store::notify::SettledPlace;
 use board_core::file_store::qa::{AnswerVia, QuestionKind};
 use board_core::file_store::{AnswerItem, AskInput, AskQuestion, FileStore};
 use chrono::Utc;
@@ -113,27 +114,41 @@ fn finished_messages_come_newest_first_in_pages_without_the_open_ones() {
         f.answer(id);
     }
     // An answer no agent took in yet is the agent's turn, so it is not over and is not paged.
-    let (none, more) = f.store.settled_messages(&f.project, None, 2, 0).unwrap();
-    assert!(none.is_empty() && !more);
+    let (none, next) = f.store.settled_messages(&f.project, None, 2, None).unwrap();
+    assert!(none.is_empty() && next.is_none());
     f.store
         .accept_answers(&f.project, &ids[..3], Utc::now())
         .unwrap();
     // The fourth stays open: it is never in the finished pages.
-    let (first, more) = f.store.settled_messages(&f.project, None, 2, 0).unwrap();
+    let (first, next) = f.store.settled_messages(&f.project, None, 2, None).unwrap();
     let listed: Vec<&str> = first.iter().map(|m| m.id.as_str()).collect();
     assert_eq!(listed, [ids[2].as_str(), ids[1].as_str()]);
-    assert!(more);
-    let (second, more) = f.store.settled_messages(&f.project, None, 2, 2).unwrap();
+    let next: SettledPlace = next.expect("a cursor after the first page");
+    assert_eq!(next.id, ids[1]);
+    let (second, last) = f
+        .store
+        .settled_messages(&f.project, None, 2, Some(&next))
+        .unwrap();
     let listed: Vec<&str> = second.iter().map(|m| m.id.as_str()).collect();
     assert_eq!(listed, [ids[0].as_str()]);
-    assert!(!more);
+    assert!(last.is_none());
+
+    // The cursor is a keyset: a message set aside from the first page between two reads makes the
+    // second page neither skip nor repeat a row.
+    f.store.set_aside_message(&f.project, &ids[2]).unwrap();
+    let (again, last) = f
+        .store
+        .settled_messages(&f.project, None, 2, Some(&next))
+        .unwrap();
+    let listed: Vec<&str> = again.iter().map(|m| m.id.as_str()).collect();
+    assert_eq!(listed, [ids[0].as_str()]);
+    assert!(last.is_none());
 
     // A message set aside leaves the pages and does not count in them.
-    f.store.set_aside_message(&f.project, &ids[2]).unwrap();
-    let (page, more) = f.store.settled_messages(&f.project, None, 2, 0).unwrap();
+    let (page, next) = f.store.settled_messages(&f.project, None, 2, None).unwrap();
     let listed: Vec<&str> = page.iter().map(|m| m.id.as_str()).collect();
     assert_eq!(listed, [ids[1].as_str(), ids[0].as_str()]);
-    assert!(!more);
+    assert!(next.is_none());
 }
 
 #[test]

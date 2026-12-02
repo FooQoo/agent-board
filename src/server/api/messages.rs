@@ -6,10 +6,13 @@ use std::sync::Arc;
 use axum::extract::{Multipart, Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 
 use super::notes::send_request_routed;
 use crate::error::CliError;
 use crate::file_store::message::MessageKind;
+use crate::file_store::notify::SettledPlace;
 use crate::server::AppState;
 use crate::server::messages::{AnswersInput, answer_questions, list_response, withdraw_message};
 use crate::server::messages_answer::answer_questions_multipart;
@@ -83,11 +86,11 @@ pub(super) async fn message_attachment(
     }
 }
 
-/// `GET …/messages/settled?type=&limit=&offset=`: the questions and requests that are over, newest
-/// first, without the ones a person set aside, as `{messages, more, setAside}`. `setAside` lists
-/// every ID set aside, so the screen can leave them out of the open list too. `type` keeps
-/// questions or requests. `limit` is 1 to 50
-/// (default 10); `offset` counts the messages before the page.
+/// `GET …/messages/settled?type=&limit=&cursor=`: the questions and requests that are over, newest
+/// first, without the ones a person set aside, as `{messages, nextCursor, setAside}`. `setAside`
+/// lists every ID set aside, so the screen can leave them out of the open list too. `type` keeps
+/// questions or requests. `limit` is 1 to 50 (default 10). `cursor` is the `nextCursor` of the
+/// page before, the same keyset paging as the archive; `nextCursor` is `null` on the last page.
 pub(super) async fn message_settled(
     State(state): State<Arc<AppState>>,
     Path(project): Path<String>,
@@ -116,9 +119,17 @@ pub(super) async fn message_settled(
         Ok(n) => n,
         Err(error) => return runtime_error_response(&error),
     };
-    let offset = match number("offset", 0, 0..=100_000) {
-        Ok(n) => n,
-        Err(error) => return runtime_error_response(&error),
+    let after = match query.get("cursor") {
+        None => None,
+        Some(text) => match decode_cursor(text) {
+            Some(place) => Some(place),
+            None => {
+                return runtime_error_response(&CliError::InvalidValue {
+                    field: "cursor".into(),
+                    reason: "is not a cursor from this list".into(),
+                });
+            }
+        },
     };
     let kind = match query.get("type").map(String::as_str) {
         None => None,
@@ -132,17 +143,38 @@ pub(super) async fn message_settled(
         }
     };
     let read = with_files(&state, move |store| {
-        let (messages, more) = store.settled_messages(&project, kind, limit, offset)?;
-        Ok((messages, more, store.set_aside_ids(&project)?))
+        let (messages, next) = store.settled_messages(&project, kind, limit, after.as_ref())?;
+        Ok((messages, next, store.set_aside_ids(&project)?))
     })
     .await;
     match read {
-        Ok((messages, more, set_aside)) => json_response(
+        Ok((messages, next, set_aside)) => json_response(
             StatusCode::OK,
-            &serde_json::json!({ "messages": messages, "more": more, "setAside": set_aside }),
+            &serde_json::json!({
+                "messages": messages,
+                "nextCursor": next.as_ref().map(encode_cursor),
+                "setAside": set_aside,
+            }),
         ),
         Err(error) => runtime_error_response(&error),
     }
+}
+
+/// The opaque text a client sends back: URL-safe base64 of `<number>:<id>`.
+fn encode_cursor(place: &SettledPlace) -> String {
+    URL_SAFE_NO_PAD.encode(format!("{}:{}", place.number, place.id))
+}
+
+fn decode_cursor(text: &str) -> Option<SettledPlace> {
+    let plain = String::from_utf8(URL_SAFE_NO_PAD.decode(text).ok()?).ok()?;
+    let (number, id) = plain.split_once(':')?;
+    if id.is_empty() {
+        return None;
+    }
+    Some(SettledPlace {
+        number: number.parse().ok()?,
+        id: id.to_owned(),
+    })
 }
 
 /// `POST …/messages/{id}/set-aside`: sets a finished message aside from the lists. The message
@@ -159,5 +191,28 @@ pub(super) async fn message_set_aside(
     match with_files(&state, move |store| store.set_aside_message(&project, &id)).await {
         Ok(message) => json_response(StatusCode::OK, &serde_json::json!({ "message": message })),
         Err(error) => runtime_error_response(&error),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_settled_cursor_round_trips_and_a_foreign_one_is_refused() {
+        let place = SettledPlace {
+            number: 42,
+            id: "Q-42".into(),
+        };
+        assert_eq!(decode_cursor(&encode_cursor(&place)), Some(place));
+        for text in [
+            "",
+            "!!!",
+            &URL_SAFE_NO_PAD.encode("x:Q-1"),
+            &URL_SAFE_NO_PAD.encode("1:"),
+            &URL_SAFE_NO_PAD.encode("7"),
+        ] {
+            assert_eq!(decode_cursor(text), None, "{text}");
+        }
     }
 }

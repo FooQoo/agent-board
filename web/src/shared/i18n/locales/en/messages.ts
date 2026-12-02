@@ -88,6 +88,7 @@ export const messagesEn = {
       answerNote: 'It leaves the list once an AI takes your answer in.',
       yourAnswer: 'Your answer',
       requestNote: 'It leaves the list once an AI picks it up.',
+      requestImages: 'Pictures sent with the request',
       delivery: {
         delivered: 'Delivered to the card’s session.',
         acknowledged: 'The card’s session acknowledged it.',

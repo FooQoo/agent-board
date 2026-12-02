@@ -79,17 +79,17 @@ export async function dismissSummary(projectId: ProjectId, summaryId: string) {
   );
 }
 
-/** One page of the finished questions or requests: `limit` messages of one kind from `offset`. */
+/** One page of the finished questions or requests: `limit` messages of one kind after `cursor`. */
 export async function fetchSettled(
   projectId: ProjectId,
   kind: Message['type'],
   limit: number,
-  offset: number,
+  cursor: string | null,
 ): Promise<SettledPage> {
+  const params = new URLSearchParams({ type: kind, limit: String(limit) });
+  if (cursor !== null) params.set('cursor', cursor);
   return parseSettled(
-    await getJson<unknown>(
-      `${projectPath(projectId)}/messages/settled?type=${kind}&limit=${limit}&offset=${offset}`,
-    ),
+    await getJson<unknown>(`${projectPath(projectId)}/messages/settled?${params}`),
   );
 }
 
