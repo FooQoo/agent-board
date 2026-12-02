@@ -96,6 +96,54 @@
       "texts": [
         "scripts/release/texts/EPL-1.0.txt"
       ]
+    },
+    {
+      "name": "Inter",
+      "version": "5.3.0",
+      "distribution": [
+        "Capture only"
+      ],
+      "license": "OFL-1.1",
+      "upstream": "https://github.com/rsms/inter",
+      "source": {
+        "url": "https://github.com/rsms/inter",
+        "modifications": "Unpacked from WOFF2 to TrueType in a temporary folder for the capture run. Used only to draw the captured README images, guide images, and demo videos on the CI runner; not part of the application, the web UI, or any release archive"
+      },
+      "texts": [
+        "scripts/release/texts/inter-LICENSE"
+      ]
+    },
+    {
+      "name": "Noto Sans JP",
+      "version": "5.3.1",
+      "distribution": [
+        "Capture only"
+      ],
+      "license": "OFL-1.1",
+      "upstream": "https://github.com/notofonts/noto-cjk",
+      "source": {
+        "url": "https://github.com/notofonts/noto-cjk",
+        "modifications": "Unpacked from WOFF2 to TrueType in a temporary folder for the capture run. Used only to draw the captured README images, guide images, and demo videos on the CI runner; not part of the application, the web UI, or any release archive"
+      },
+      "texts": [
+        "scripts/release/texts/noto-sans-jp-LICENSE"
+      ]
+    },
+    {
+      "name": "Hack",
+      "version": "3.3.0",
+      "distribution": [
+        "Capture only"
+      ],
+      "license": "MIT AND Bitstream-Vera",
+      "upstream": "https://github.com/source-foundry/Hack",
+      "source": {
+        "url": "https://github.com/source-foundry/Hack",
+        "modifications": "Unpacked from WOFF2 to TrueType in a temporary folder for the capture run. Used only to draw the captured README images, guide images, and demo videos on the CI runner; not part of the application, the web UI, or any release archive"
+      },
+      "texts": [
+        "scripts/release/texts/hack-LICENSE"
+      ]
     }
   ],
   "declared": {
@@ -107,6 +155,9 @@
     "scripts/release/texts/remark-math-license": "https://raw.githubusercontent.com/remarkjs/remark-math/d5d0660b150810a535bbb07eac6cc96a4510aa24/license (commit d5d0660, the gitHead npm records for remark-math 6.0.0; the npm package ships no license file)",
     "scripts/release/texts/EPL-1.0.txt": "https://www.eclipse.org/org/documents/epl-1.0/EPL-1.0.txt (official Eclipse Public License v1.0 text)",
     "scripts/release/texts/qrcode-generator-LICENSE": "https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/master/LICENSE (default branch; the npm package ships no license file, and its qrcode.js header gives the same 2009 Kazuhiko Arase copyright)",
-    "scripts/release/texts/agent-client-protocol-LICENSE": "https://raw.githubusercontent.com/agentclientprotocol/rust-sdk/4656755a625c6747ecde84b3358a0a9e8af9f9b0/LICENSE (commit 4656755, the default branch when added; the published crates ship no license file)"
+    "scripts/release/texts/agent-client-protocol-LICENSE": "https://raw.githubusercontent.com/agentclientprotocol/rust-sdk/4656755a625c6747ecde84b3358a0a9e8af9f9b0/LICENSE (commit 4656755, the default branch when added; the published crates ship no license file)",
+    "scripts/release/texts/inter-LICENSE": "@fontsource-variable/inter 5.3.0 package LICENSE (the Inter OFL text)",
+    "scripts/release/texts/noto-sans-jp-LICENSE": "@fontsource-variable/noto-sans-jp 5.3.1 package LICENSE (the Noto Sans JP OFL text)",
+    "scripts/release/texts/hack-LICENSE": "hack-font 3.3.0 package LICENSE.md (Hack MIT, DejaVu, and Bitstream Vera texts)"
   }
 }

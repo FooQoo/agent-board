@@ -34,7 +34,9 @@ HEADER = """Agent Board - Third-Party Notices
 Agent Board's original code is licensed under the MIT License (see LICENSE).
 Third-party components retain their own copyrights and licenses.
 This file covers components distributed with the macOS binaries, embedded
-web UI and monitor, and the documentation site. Distribution labels below
+web UI and monitor, and the documentation site, and the fonts that draw the
+captured documentation images and videos (labelled Capture only; they are not
+part of any release archive). Distribution labels below
 identify where each component is included.
 """
 RULE = "=" * 60

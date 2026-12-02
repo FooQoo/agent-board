@@ -8,6 +8,7 @@ import { chromium, expect } from '@playwright/test';
 import { forgetFixtureConnections } from '../helpers/fixture-agent.mjs';
 import { setPreferences } from '../helpers/preferences.mjs';
 import { binary, browserArgs, cli, connectSampleAgent, freezeClock, setFirstAgentTool, standInAgents } from './lib/sample-board.mjs';
+import { captureLaunchOptions } from './lib/capture-fonts.mjs';
 
 // Records the English and Japanese demo videos from the real UI.
 // Build web/ and the CLI first. Needs ffmpeg and ffprobe. Only disposable data is used.
@@ -362,7 +363,7 @@ const tmp = mkdtempSync(path.join(os.tmpdir(), 'agboard-demo-'));
 let browser;
 try {
   mkdirSync(output, { recursive: true });
-  browser = await chromium.launch({ args: browserArgs });
+  browser = await chromium.launch(await captureLaunchOptions(browserArgs));
   for (const locale of ['en', 'ja']) {
     const { webm, start, end } = await record(browser, locale, tmp);
     const { mp4, duration } = encode(webm, start, end, locale === 'ja' ? '.ja' : '');

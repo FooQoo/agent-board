@@ -48,6 +48,22 @@ Capturing twice from the same commit gives the same images, so a change in a pic
 
 A screenshot taken after these steps matches the previous one pixel for pixel, apart from a few edge pixels in some phone and tablet images that differ by 1 or 2 levels in a channel (anti-aliasing of a rounded border). A recorded video follows the wall clock, so its frames shift a little from run to run and are compared with a tolerance.
 
+### Capture fonts
+
+A Linux runner has no Mac fonts, so Chromium would draw the product's font stacks (`system-ui`, `Helvetica Neue`, `Menlo`, `monospace`, Japanese text) with DejaVu, Liberation, or IPA. `e2e/scripts/lib/capture-fonts.mjs` makes the captures look like a Mac instead. Each capture script launches Chromium through `captureLaunchOptions`, and on Linux that gives the browser a private fontconfig setup:
+
+| Text | Font | Closest Mac font |
+| --- | --- | --- |
+| Latin | Inter | SF Pro |
+| Japanese | Noto Sans JP | Hiragino Kaku Gothic |
+| Code | Hack | Menlo |
+
+- **How they were chosen.** The same board screen was captured with each candidate and compared with the Mac rendering. Noto Sans JP matched Hiragino best in weight and proportions; IBM Plex Sans JP and Zen Kaku Gothic New were close but further off. JetBrains Mono and Fira Code were rejected because they draw ligatures (`=>` becomes an arrow) that Menlo does not; Hack, like Menlo, descends from Bitstream Vera Sans Mono and looks almost the same.
+- **How they are applied.** Chromium sees only these fonts: the fontconfig file lists a temporary folder and nothing else (the colour emoji font is linked in when the system has one), and maps every name the product's stacks use, such as `system-ui`, `-apple-system`, `Helvetica Neue`, `Menlo`, and `monospace`, to them. No page, product code, or content security policy is touched, so a stack that falls through to a generic family still lands on the chosen fonts.
+- **How they are pinned.** The files are exact-version devDependencies of `e2e/package.json` (`@fontsource-variable/inter`, `@fontsource-variable/noto-sans-jp`, `hack-font`, and `wawoff2` to unpack WOFF2, which fontconfig cannot read). `e2e/pnpm-lock.yaml` records their hashes, so the same commit renders the same pixels. To change a font, change its version there and retake.
+- **What it does not touch.** The product, the web UI, the tests, and the release archives are unchanged. On macOS and Windows nothing is applied and the system fonts draw the page. Set `AGBOARD_CAPTURE_FONTS=system` to keep the system fonts on Linux and see a capture as it looked before.
+- **Licences.** Inter and Noto Sans JP are under the SIL Open Font License 1.1, and Hack is under the MIT and Bitstream Vera licenses. They are listed in `THIRD_PARTY_NOTICES.txt` as `Capture only`; their entries live in `scripts/release/notices-config.json`, so run `scripts/release/generate-notices.py` after changing one.
+
 ### Compare captures with the committed files
 
 `e2e/scripts/compare-captures.mjs` reports which captured files differ in what they show from the files committed in the repository. Point `AGBOARD_MEDIA_OUT` at a temporary folder for the capture, then compare:
@@ -79,7 +95,7 @@ The `retake-media` job in `.github/workflows/ci.yml` keeps the committed images 
 - **No loop.** A push with an App token starts CI again. The job is skipped when the actor is `agpj-images[bot]`. Even without that, the captures are deterministic (see above), so the retake of the bot's own commit finds no visible change and pushes nothing.
 - **Site publish.** Because the push uses the App token and not the workflow token, it starts `.github/workflows/docs.yml`, whose `push` trigger covers `docs/**`, so the site and its demo are rebuilt with the new images.
 
-The job captures on `ubuntu-latest`, so its fonts and rendering differ from a Mac, and these captures are canonical. The first run after this job is added may replace many files; later runs differ only when the product changes.
+The job captures on `ubuntu-latest` with the pinned [capture fonts](#capture-fonts), which stand in for the Mac fonts, and these captures are canonical. The first run after this job is added may replace many files; later runs differ only when the product changes.
 
 ## Move a page and keep its old URL
 
