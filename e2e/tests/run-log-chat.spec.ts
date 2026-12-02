@@ -126,18 +126,15 @@ test.afterAll(async () => {
 
 const boardUrl = () => new URL(`/?project=${projectId(PROJECT, home)}`, serve.url).href;
 
-/** Opens the card's execution log and starts the run from the Run button under it. */
+/** Starts a card that never ran with Run now in its details, which opens its execution log. */
 async function openLog(page: Page, title: string, greeting = true) {
   await page.goto(boardUrl());
   // On a phone the lanes are tabs.
   if ((page.viewportSize()?.width ?? 1280) < 600) await page.getByRole('tab', { name: /^Todo/ }).click();
   await page.getByRole('button', { name: new RegExp(title) }).first().click();
-  await page.getByRole('button', { name: 'Execution log' }).click();
+  await page.getByRole('button', { name: 'Run now' }).click();
   const dialog = page.getByRole('dialog', { name: /Run log/ });
   await expect(dialog).toBeVisible();
-  // The card never ran: the log is empty, and Run starts a new session.
-  await expect(dialog.getByText('No run yet')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(field(dialog)).toBeVisible();
   // A long log follows its end, so the greeting is far above the rows that are drawn.
   if (greeting) await expect(dialog.getByText('Ready for instructions.')).toBeVisible();

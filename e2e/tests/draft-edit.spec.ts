@@ -19,13 +19,16 @@ function show(id: number): ShownTask {
   return JSON.parse(cliOk(mainProject, ['show', String(id), '--json']).stdout).task;
 }
 
-/** The names of the toolbar buttons beside the tabs, left to right, without the agent picker and the Execution log button. */
+/** The labels the run button beside the agent can have. */
+const RUN_BUTTON_LABELS = new Set(['Execution log', 'Run now', 'Run epic', 'Loading…']);
+
+/** The names of the toolbar buttons beside the tabs, left to right, without the agent picker and the run button. */
 function toolbarLabels(page: Page): Promise<string[]> {
   return details(page)
     .getByRole('toolbar', { name: 'Task actions' })
     .getByRole('button')
     .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label') ?? button.textContent ?? ''))
-    .then((labels) => labels.filter((label) => label.trim() !== 'Execution log' && !label.startsWith('Change agent')));
+    .then((labels) => labels.filter((label) => !RUN_BUTTON_LABELS.has(label.trim()) && !label.startsWith('Change agent')));
 }
 
 /** The body the card starts with: the required headings and one line of text. */
