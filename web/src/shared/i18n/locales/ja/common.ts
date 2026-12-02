@@ -138,6 +138,8 @@ export const commonJa = {
     projectNotFound: 'プロジェクトが見つかりません',
     projectNotFoundHint:
       '削除されたか、URLが無効です。上のメニューから別のプロジェクトを選択してください。',
+    lanesBefore: '左のレーンを表示',
+    lanesAfter: '右のレーンを表示',
   },
   project: {
     menuLabel: 'プロジェクト',

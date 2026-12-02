@@ -167,7 +167,8 @@
               "id": "task-messages-messagecenter--finished-messages-desktop",
               "states": [
                 "latest ten finished",
-                "show more reads ten more",
+                "scrolling to the end reads ten more",
+                "end of the list",
                 "trash sets one aside",
                 "open rows have no trash"
               ],
@@ -175,7 +176,7 @@
             },
             {
               "id": "task-messages-messagecenter--finished-requests-en-dark",
-              "states": ["finished requests", "english", "dark", "show more"],
+              "states": ["finished requests", "english", "dark", "scrolling to the end"],
               "interaction": true
             },
             {
@@ -388,7 +389,7 @@
         {
           "name": "Rows",
           "stories": [],
-          "exclusion": "Rows is the page of one tab inside MessageList; the finished rows, the trash button, the swipe tile and Show more are the MessageCenter Finished Stories."
+          "exclusion": "Rows is the page of one tab inside MessageList; the finished rows, the trash button, the swipe tile and the paging at the end are the MessageCenter Finished Stories."
         }
       ]
     },
