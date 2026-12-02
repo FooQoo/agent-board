@@ -1,6 +1,8 @@
+import type { LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Button } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import { cn } from '@/shared/lib/classnames/utils';
 import '../styles/confirm-panel.css';
 
@@ -13,6 +15,7 @@ export function ConfirmPanel({
   title,
   error,
   confirmLabel,
+  confirmIcon: ConfirmIcon,
   cancelLabel,
   busy,
   focusOnMount = false,
@@ -26,6 +29,8 @@ export function ConfirmPanel({
   /** The reason the last attempt failed, if it did. */
   error?: ReactNode;
   confirmLabel: string;
+  /** Shown beside `confirmLabel`, and swapped for the shared spinner while `busy`. */
+  confirmIcon?: LucideIcon;
   cancelLabel: string;
   busy: boolean;
   /** Keyboard focus goes to Cancel, the safe choice, when the panel opens. */
@@ -52,7 +57,12 @@ export function ConfirmPanel({
         </p>
       )}
       <DialogActions size="s" align="start">
-        <Button type="button" variant="destructive" disabled={busy} onClick={onConfirm}>
+        <Button type="button" variant="destructive" busy={busy} onClick={onConfirm}>
+          {busy ? (
+            <SpinnerIcon size="inherit" />
+          ) : ConfirmIcon ? (
+            <ConfirmIcon aria-hidden="true" />
+          ) : null}
           {confirmLabel}
         </Button>
         <Button ref={cancelRef} type="button" variant="outline" disabled={busy} onClick={onCancel}>

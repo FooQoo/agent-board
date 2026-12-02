@@ -51,11 +51,16 @@ function Button({
   variant = 'default',
   size = 'm',
   iconOnly = false,
+  busy = false,
   asChild = false,
+  disabled,
+  'aria-busy': ariaBusy,
   ...props
 }: React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
+    /** An operation started from this button is waiting for a response. */
+    busy?: boolean;
   }) {
   const Comp = asChild ? Slot.Root : 'button';
 
@@ -65,6 +70,9 @@ function Button({
       data-variant={variant}
       data-size={size}
       data-icon-only={iconOnly ? '' : undefined}
+      data-busy={busy ? '' : undefined}
+      aria-busy={ariaBusy ?? (busy || undefined)}
+      disabled={busy ? true : disabled}
       className={cn(buttonVariants({ variant, size, iconOnly, className }))}
       {...props}
     />

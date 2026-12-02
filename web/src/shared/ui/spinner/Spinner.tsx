@@ -18,12 +18,19 @@ export function SpinnerIcon({
   size = 'sm',
   className,
 }: {
-  size?: SpinnerSize;
+  /** `'inherit'` leaves the icon box size to its host (a Button, an IconLabel, a swipe tile). */
+  size?: SpinnerSize | 'inherit';
   className?: string;
 }) {
   return (
     <LoaderIcon
-      className={['spinner-ui__icon', `spinner-ui--${size}`, className].filter(Boolean).join(' ')}
+      className={[
+        'spinner-ui__icon',
+        size === 'inherit' ? undefined : `spinner-ui--${size}`,
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
       aria-hidden="true"
     />
   );

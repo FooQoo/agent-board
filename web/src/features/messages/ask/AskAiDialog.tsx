@@ -70,6 +70,7 @@ export function AskAiDialog({
   const [text, setText] = useState(initialText);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [implement, setImplement] = useState(false);
   const card = useTarget(tasks, loadQuestion);
@@ -82,13 +83,10 @@ export function AskAiDialog({
     const pictures = files.filter((file) => file.type.startsWith('image/'));
     if (pictures.length > 0) images.addFiles(pictures);
   };
-  // On a screen with a keyboard the text field is ready to type in; a touch screen would raise its
-  // keyboard over the dialog.
+  // On a screen with a keyboard the text field is ready to type in.
   useEffect(() => {
     if (isTouchScreen()) return;
     const frame = requestAnimationFrame(() => {
-      // Someone who already pressed a control of the form keeps the focus there; taking it back would
-      // close a picker that has just opened.
       const active = document.activeElement;
       if (
         active instanceof HTMLElement &&
@@ -108,12 +106,13 @@ export function AskAiDialog({
     return null;
   };
   const submit = async () => {
-    if (saving) return;
+    if (savingRef.current || saving) return;
     const invalid = validate();
     if (invalid !== null) {
       setError(invalid);
       return;
     }
+    savingRef.current = true;
     setError('');
     setSaving(true);
     onSavingChange?.(true);
@@ -131,11 +130,10 @@ export function AskAiDialog({
       });
       onClose();
     } catch (cause) {
-      // Keep the server's reason visible so a refused request can be fixed; a network failure gets
-      // the localized message. The text and the images stay.
       onSavingChange?.(false);
       setError(cause instanceof Error && cause.message ? cause.message : t('askAi.sendFailed'));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
