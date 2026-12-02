@@ -48,7 +48,11 @@ export function useListedMessages(
       return found;
     }
     const last = retained.current;
-    if (!settled || openId === null || last === null || last.id !== openId) return null;
+    // Only a closed message can be pushed out by the paging; an open one that is gone was answered,
+    // picked up or replaced, which takes the person back to the list.
+    if (!settled || openId === null || last === null || last.id !== openId || last.turn !== null) {
+      return null;
+    }
     return ai.setAside.has(openId) || you.setAside.has(openId) ? null : last;
   }, [shown, settled, openId, ai.setAside, you.setAside]);
   return { shown, settled, listed };

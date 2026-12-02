@@ -91,7 +91,7 @@ export function Surface({
           (target ?? event.currentTarget).focus({ preventScroll: true });
           // A named target (the checked row of a long list) is scrolled into view inside its own scroller,
           // apart from the focus, so the page does not move under a sliding sheet.
-          target?.scrollIntoView({ block: 'nearest' });
+          target?.scrollIntoView?.({ block: 'nearest' });
         }}
         onCloseAutoFocus={(event) => {
           // The dialog has no trigger of its own: focus goes back to the button that opened it.
