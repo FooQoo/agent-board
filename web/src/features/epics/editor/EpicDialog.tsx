@@ -1,6 +1,5 @@
 import type { TaskSummary, Epic } from '../../../shared/api/contracts';
 import type { ProgressTaskRenderer } from './progressTypes';
-import type { RunLogRenderer } from '../run/EpicRunPanel';
 import { EpicEditorView } from './EpicEditorView';
 import { useEpicEditor } from './useEpicEditor';
 import type { EpicApi } from './epicApi';
@@ -27,10 +26,6 @@ export interface EpicDialogProps {
   load?: () => Promise<Epic | null>;
   /** Draws the field that plans the epic's tasks for a version. Its change is saved as the last step. */
   renderPlan?: RenderPlanField;
-  /** Draws the log of the epic's run. */
-  renderRunLog?: RunLogRenderer;
-  /** Opens the epic's run log in the board's host after closing this editor. */
-  onOpenRunLog?: () => void;
 }
 
 /** Connects the public epic editor contract to its state controller and display. */
@@ -46,8 +41,6 @@ export function EpicDialog({
   subscribe,
   load,
   renderPlan,
-  renderRunLog,
-  onOpenRunLog,
 }: EpicDialogProps) {
   const state = useEpicEditor({
     epic,
@@ -55,21 +48,12 @@ export function EpicDialog({
     api,
     projectId,
     onOpenTask,
-    onOpenRunLog,
     onClose,
     onSavingChange,
     subscribe,
     load,
   });
   return (
-    <EpicEditorView
-      epic={epic}
-      state={state}
-      renderTask={renderTask}
-      renderPlan={renderPlan}
-      renderRunLog={renderRunLog}
-      hasRunLogAction={onOpenRunLog !== undefined}
-      projectId={projectId}
-    />
+    <EpicEditorView epic={epic} state={state} renderTask={renderTask} renderPlan={renderPlan} />
   );
 }

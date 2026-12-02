@@ -204,7 +204,7 @@ The layout follows the window as you resize it. The project you chose stays, and
 
 Only one modal dialog stays open on the PC board at a time. When you switch from one dialog to another, the previous dialog closes first so only the new dialog is active.
 
-- **Execution logs.** Opening another dialog from a card, epic, or request execution log (or opening an execution log from a card, epic editor, or **Messages**) closes the previous screen and keeps only the new dialog open. Closing an execution log does not stop a running agent; you can reopen the log at any time to keep watching or send a note.
+- **Execution logs.** Opening another dialog from a card, epic, or request execution log (or opening an execution log from a card or **Messages**) closes the previous screen and keeps only the new dialog open. Closing an execution log does not stop a running agent; you can reopen the log at any time to keep watching or send a note.
 - **Settings and confirmations.** Opening **Color theme**, **Agents**, **Remote connection**, **Notifications**, or a standalone confirmation closes the dialog that was open before it.
 - **Closing returns to the board.** When you close the active dialog with **Escape**, the close button, or a confirmation action, you return directly to the board and keyboard focus moves back to an operable control on the board. The previous dialog does not reopen by itself.
 - **Unsaved input protection.** If a dialog has unsaved edits or text (such as **Ask AI** or an editor), switching asks before discarding your input. Choosing **Keep editing** returns you to the form with your input intact.
@@ -246,7 +246,7 @@ The dialog has a language switch and one row for the color theme. On a narrow wi
 
 ### Sleep schedule {#mode}
 
-In settings, turn on **Sleep on a schedule** and set **From** and **Until**. Changes save automatically. The window repeats daily in the local time of the computer running Agent Board. Set a window such as 23:00 to 08:00 to sleep overnight. You can change the schedule from a PC or a phone.
+In settings, turn on **Sleep on a schedule** and set **From** and **Until**. On a PC, click a time to open the picker, choose the hour and the minute with the mouse or the arrow keys, and press **Set** or Enter; **Cancel** or Escape keeps the saved time. On a phone, use the time field of the phone. A time saves as soon as it is set. From and Until must differ. The window repeats daily in the local time of the computer running Agent Board. Set a window such as 23:00 to 08:00 to sleep overnight. You can change the schedule from a PC or a phone.
 
 The PC and phone headers always show **Sleep** with a moon icon: dimmed and not clickable while the project is awake, and in normal color during sleep. The indicator updates when the window starts and ends, even while the board is open. It also shows the number of held questions if there are any. Those questions arrive together when sleep ends. On the phone the indicator is shorter: the moon icon and the number of held questions, without the words. See [Sleep mode](../delegate/agents#sleep-mode). The schedule is saved per project on this computer.
 

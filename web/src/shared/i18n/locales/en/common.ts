@@ -82,11 +82,6 @@ export const commonEn = {
       execution: 'Execution',
       both: 'Planning and execution',
     },
-    providers: {
-      title: 'External providers',
-      autoApprove:
-        '{{label}} is registered with {{args}}, which approves every action without asking. The board does not add this and does not check it; it is your choice and your responsibility.',
-    },
     reassign: 'Change agent',
     assigned: 'Assigned to {{name}}',
     assignFailed: 'Could not change the agent. Try again.',

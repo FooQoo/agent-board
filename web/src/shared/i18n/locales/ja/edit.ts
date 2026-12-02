@@ -113,7 +113,6 @@ export const editJa = {
   epic: {
     progressTitle: '進行表',
     runEpic: 'エピック実行',
-    runLog: '実行ログ',
     runRunning: 'カード #{{id}} を進めています。',
     runWorking: '実行中です。',
     runFailed: '実行を更新できませんでした。',

@@ -6,6 +6,7 @@ import { Input } from '@/shared/ui/input';
 import { saveMode, type ModeChange } from '../api';
 import { DEFAULT_SCHEDULE, type ProjectMode, type Schedule } from '../model';
 import { setProjectMode, useProjectMode } from '../store';
+import { TimePicker } from './TimePicker';
 import './mode.css';
 
 /** The daily sleep settings. */
@@ -13,9 +14,12 @@ export function ModeSection({
   mode,
   disabled = false,
   failed = false,
+  phone = false,
   onFollowSchedule,
   onSaveSchedule,
 }: {
+  /** The phone keeps its own native time fields; the PC uses the time picker. */
+  phone?: boolean;
   /** `null` while the mode is not known; settings are disabled until it loads. */
   mode: ProjectMode | null;
   disabled?: boolean;
@@ -47,28 +51,47 @@ export function ModeSection({
           />
           <span>{t('mode.scheduleHeading')}</span>
         </label>
-        <div className="mode-schedule__times">
-          <label htmlFor={startId}>
-            <span>{t('mode.scheduleStart')}</span>
-            <Input
-              id={startId}
-              type="time"
+        {phone ? (
+          <div className="mode-schedule__times">
+            <label htmlFor={startId}>
+              <span>{t('mode.scheduleStart')}</span>
+              <Input
+                id={startId}
+                type="time"
+                value={schedule.start}
+                disabled={unavailable}
+                onChange={(event) => saveSchedule({ start: event.target.value })}
+              />
+            </label>
+            <label htmlFor={endId}>
+              <span>{t('mode.scheduleEnd')}</span>
+              <Input
+                id={endId}
+                type="time"
+                value={schedule.end}
+                disabled={unavailable}
+                onChange={(event) => saveSchedule({ end: event.target.value })}
+              />
+            </label>
+          </div>
+        ) : (
+          <div className="mode-schedule__times">
+            <TimePicker
+              label={t('mode.scheduleStart')}
               value={schedule.start}
               disabled={unavailable}
-              onChange={(event) => saveSchedule({ start: event.target.value })}
+              rejected={(time) => (time === schedule.end ? t('mode.sameTime') : null)}
+              onCommit={(start) => saveSchedule({ start })}
             />
-          </label>
-          <label htmlFor={endId}>
-            <span>{t('mode.scheduleEnd')}</span>
-            <Input
-              id={endId}
-              type="time"
+            <TimePicker
+              label={t('mode.scheduleEnd')}
               value={schedule.end}
               disabled={unavailable}
-              onChange={(event) => saveSchedule({ end: event.target.value })}
+              rejected={(time) => (time === schedule.start ? t('mode.sameTime') : null)}
+              onCommit={(end) => saveSchedule({ end })}
             />
-          </label>
-        </div>
+          </div>
+        )}
       </div>
       <p className="settings__note">{t('mode.scheduleNote')}</p>
       {canClearOverride && onFollowSchedule ? (
@@ -95,7 +118,13 @@ export function ModeSection({
 }
 
 /** Saves sleep settings through the local API and shows the saved values. */
-export function ConnectedModeSection({ projectId }: { projectId: string }) {
+export function ConnectedModeSection({
+  projectId,
+  phone = false,
+}: {
+  projectId: string;
+  phone?: boolean;
+}) {
   const mode = useProjectMode(projectId);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -119,6 +148,7 @@ export function ConnectedModeSection({ projectId }: { projectId: string }) {
       mode={mode}
       disabled={saving}
       failed={failed}
+      phone={phone}
       onFollowSchedule={() => save({ mode: 'auto' })}
       onSaveSchedule={(schedule) => save({ schedule })}
     />

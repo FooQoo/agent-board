@@ -679,7 +679,7 @@
         {
           "name": "EpicRunLog",
           "stories": [],
-          "exclusion": "Only connects the run log dialog to the routes of an epic's run through hooks; the dialog is covered by the RunLogDialog Stories, and the way to it by the RunTaskButton and EpicRunControl Stories."
+          "exclusion": "Only connects the run log dialog to the routes of an epic's run through hooks; the dialog is covered by the RunLogDialog Stories, and the way to it by the RunTaskButton Stories."
         }
       ]
     }

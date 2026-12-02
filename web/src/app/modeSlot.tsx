@@ -16,6 +16,15 @@ export function modeIndicatorSlot(projectId: string | null): ReactNode {
 }
 
 /** The sleep settings, for the PC and the phone alike. Reachable through the remote entrance too. */
-export function ModeSettingsSection({ projectId }: { projectId: string | null }) {
-  return modeAvailable(projectId) ? <ConnectedModeSection projectId={projectId} /> : null;
+export function ModeSettingsSection({
+  projectId,
+  phone = false,
+}: {
+  projectId: string | null;
+  /** The phone sheet keeps native time fields; the PC dialog uses the time picker. */
+  phone?: boolean;
+}) {
+  return modeAvailable(projectId) ? (
+    <ConnectedModeSection projectId={projectId} phone={phone} />
+  ) : null;
 }

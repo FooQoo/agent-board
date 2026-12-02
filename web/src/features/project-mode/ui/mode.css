@@ -122,3 +122,88 @@
   display: inline;
   font-variant-numeric: tabular-nums;
 }
+
+/* The PC time picker: a button showing HH:mm that opens hour and minute columns. */
+.time-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--r-text2);
+  font-size: 12px;
+}
+
+.time-picker__trigger {
+  min-width: 96px;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-picker__trigger > svg {
+  color: var(--r-text2);
+}
+
+.time-picker__pop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: auto;
+  padding: 8px;
+}
+
+.time-picker__columns {
+  display: grid;
+  grid-template-columns: repeat(2, 64px);
+  gap: 8px;
+}
+
+.time-picker__column {
+  height: 200px;
+  overflow-y: auto;
+  padding: 2px;
+  border: 1px solid var(--r-border);
+  border-radius: 8px;
+  outline: none;
+  scrollbar-width: thin;
+}
+
+.time-picker__column:focus-visible {
+  border-color: var(--r-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--r-accent) 30%, transparent);
+}
+
+.time-picker__option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: 5px;
+  line-height: 18px;
+  border-radius: 6px;
+  color: var(--r-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.time-picker__option:hover {
+  background: var(--r-accent-soft);
+}
+
+.time-picker__option[aria-selected="true"] {
+  background: var(--r-accent);
+  color: var(--r-on-accent);
+  font-weight: 600;
+}
+
+.time-picker__reason {
+  max-width: 136px;
+  margin: 0;
+  color: var(--r-danger);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.time-picker__reason--empty {
+  color: var(--r-text2);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

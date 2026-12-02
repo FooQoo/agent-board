@@ -139,8 +139,9 @@ export function RunTaskButton({
     // The log shows the run as it goes, or as queued while every session of the agent is in use.
     openLogOf(task.id, task.title);
   };
-  // The log of a card of an epic that has run is the epic's: the run belongs to the epic.
-  const epicLog = epicId !== null && epicRun?.hasRun === true ? epicId : undefined;
+  // The log of a card of an epic is the epic's: the run belongs to the epic. Only while the epic's
+  // run could not be read does the card open its own log.
+  const epicLog = epicId !== null && epicRun !== null ? epicId : undefined;
 
   // Any card of an epic that never ran starts the whole epic: the one way to start an epic's run.
   const runEpic = epicId !== null && epicRun !== null && isCardOfIdleEpic(epicRun, task.id);

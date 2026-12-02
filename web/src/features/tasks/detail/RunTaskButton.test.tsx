@@ -188,6 +188,22 @@ describe('RunTaskButton on a card of an epic', () => {
     expect(button.getAttribute('aria-busy')).toBeNull();
     expect(button.querySelector('.spinner-ui__icon')).toBeNull();
   });
+
+  it("opens the epic's log, not the card's, whether or not the epic has run", async () => {
+    for (const [run, card] of [
+      [{ state: 'stopped', hasRun: true }, epicTask],
+      [{}, { ...epicTask, id: 9 }],
+    ] as [Record<string, unknown>, TaskSummary][]) {
+      const fetcher = stubEpic(run);
+      const { unmount } = render(<RunTaskButton projectId="p1" task={card} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Execution log' }));
+      expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
+      const logs = fetcher.mock.calls.map((c) => String(c[0])).filter((u) => u.includes('/log'));
+      expect(logs.some((u) => u.includes('/epics/E-1/run/log'))).toBe(true);
+      expect(logs.some((u) => /\/tasks\/\d+\/run\/log/.test(u))).toBe(false);
+      unmount();
+    }
+  });
 });
 
 describe('RunTaskButton', () => {

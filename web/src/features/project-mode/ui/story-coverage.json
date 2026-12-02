@@ -20,7 +20,32 @@
             },
             {
               "id": "projectmode-modesection--by-schedule",
-              "states": ["enabled schedule and both times can be edited"],
+              "states": ["enabled schedule and both pickers show the saved times"],
+              "interaction": true
+            },
+            {
+              "id": "projectmode-modesection--pick-with-mouse",
+              "states": ["time picker chosen with the mouse"],
+              "interaction": true
+            },
+            {
+              "id": "projectmode-modesection--pick-with-keyboard",
+              "states": ["time picker chosen with the keyboard"],
+              "interaction": true
+            },
+            {
+              "id": "projectmode-modesection--cancel-keeps-saved",
+              "states": ["cancelled picker keeps the saved time"],
+              "interaction": true
+            },
+            {
+              "id": "projectmode-modesection--same-time-refused",
+              "states": ["same start and end refused, window across midnight"],
+              "interaction": true
+            },
+            {
+              "id": "projectmode-modesection--phone",
+              "states": ["phone native time fields"],
               "interaction": true
             },
             {
