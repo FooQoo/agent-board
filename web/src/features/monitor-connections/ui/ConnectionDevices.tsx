@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
+import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import type { ConnectionDevice } from './connectionTypes';
 
 export interface ConnectionDevicesProps {
@@ -11,14 +12,6 @@ export interface ConnectionDevicesProps {
   busy?: boolean;
   onRemove?: (id: string) => void;
   onBack: () => void;
-}
-
-function formatTime(value: string, language: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    date,
-  );
 }
 
 /**
@@ -32,8 +25,7 @@ export function ConnectionDevices({
   onRemove,
   onBack,
 }: ConnectionDevicesProps) {
-  const { t, i18n } = useTranslation();
-  const language = i18n.resolvedLanguage === 'ja' ? 'ja' : 'en';
+  const { t } = useTranslation();
   return (
     <div className="connection-dialog__main" data-testid="devices">
       <div className="connection-dialog__body">
@@ -53,11 +45,11 @@ export function ConnectionDevices({
                     <span className="connection-dialog__device-name">{device.label}</span>
                     <span className="connection-dialog__device-meta">
                       {t('monitorConnection.devices.registered', {
-                        time: formatTime(device.createdAt, language),
+                        time: formatDateTime(device.createdAt),
                       })}
                       {' · '}
                       {t('monitorConnection.devices.lastUsed', {
-                        time: formatTime(device.lastSeenAt, language),
+                        time: formatDateTime(device.lastSeenAt),
                       })}
                     </span>
                   </div>

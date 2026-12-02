@@ -1,6 +1,7 @@
-const pad = (n: number) => String(n).padStart(2, '0');
-const dayOf = (d: Date) => `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
-const clockOf = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+import { formatDay, formatTime } from '../../../../shared/lib/time/formatTime';
+
+const dayOf = formatDay;
+const clockOf = formatTime;
 
 /**
  * The window as a person reads it, in local time: `11/20 09:00–10:00`. A window that ends on

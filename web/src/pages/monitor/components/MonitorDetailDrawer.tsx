@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { TaskAgentRun } from '../../../features/tasks/detail/TaskAgentRun';
 import { Drawer } from '../../../shared/ui/drawer';
+import { AssigneeLabel } from '../../../features/tasks/assignee/AssigneeLabel';
+import { stateLabel } from '../../../features/tasks/model/format';
+import { StatusLabel } from '../../../features/tasks/status/StatusLabel';
 import { MonitorDrawerPanels } from './MonitorDrawerPanels';
 import type { Problem } from '../../../shared/api/contracts';
 import type { MonitorTask, MonitorDetailTab, MonitorReadResolvers } from '../contracts';
@@ -55,6 +58,23 @@ export function MonitorDetailDrawer({
       }
       identity={t('monitor.drawerIdentity', { id: task.id })}
       title={task.title}
+      aside={
+        <>
+          {/* The PC drawer's status chips and assignee, in the phone sheet's first row. */}
+          {stateLabel(task) !== null ? (
+            <StatusLabel
+              kind="agent"
+              status={task.agentStatus}
+              awaitingAnswer={task.awaitingAnswer}
+              runState={task.runState}
+              monitor
+            />
+          ) : (
+            <StatusLabel kind="card" status={task.taskStatus} monitor />
+          )}
+          <AssigneeLabel assignee={task.assignee} />
+        </>
+      }
       label={
         <div className="-mr-11 flex items-center justify-between gap-2 self-stretch">
           {task.epic ? (

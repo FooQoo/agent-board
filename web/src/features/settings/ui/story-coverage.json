@@ -39,10 +39,15 @@
               "states": [
                 "24 theme choices",
                 "checked choice has the focus",
-                "choice applies at once",
-                "no OK or Cancel",
-                "close button"
+                "a choice only moves the check",
+                "Save hands the choice over",
+                "Save closes the dialog"
               ],
+              "interaction": true
+            },
+            {
+              "id": "settings-themedialog--cancel",
+              "states": ["Cancel closes the dialog", "nothing is saved"],
               "interaction": true
             },
             {

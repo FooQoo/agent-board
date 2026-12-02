@@ -20,7 +20,7 @@ import { selectLocale, type Locale, type LocaleStorageProvider } from '../../../
 import { selectTheme, type Theme, type ThemeStorageProvider } from '../../../shared/theme';
 import { ThemeDialog } from './ThemeDialog';
 import { ThemeEntryRow } from './ThemeEntryRow';
-import { currentTheme, isAccent, isMode, selectOnEnter } from './themeChoice';
+import { currentTheme, selectOnEnter } from './themeChoice';
 
 export { THEME_SWATCHES };
 
@@ -102,13 +102,21 @@ export function SettingsDialog({
     saveChoice.mutate({ endpoint: preferencesEndpoint, patch });
   };
 
-  const chooseTheme = (value: string) => {
-    const [mode, accent] = value.split('-');
-    if (!isMode(mode) || !isAccent(accent)) return;
-    const nextTheme = { mode, accent };
-    const result = selectTheme(nextTheme, themeStorageProvider);
-    setTheme(nextTheme);
-    save(result.persisted, { theme: nextTheme });
+  /** Applies the theme chosen in the theme dialog and saves it; true when it was saved. */
+  const saveTheme = async (next: Theme): Promise<boolean> => {
+    const result = selectTheme(next, themeStorageProvider);
+    setTheme(next);
+    if (!preferencesEndpoint) {
+      markLocalChoice();
+      setSaveError(!result.persisted);
+      return result.persisted;
+    }
+    try {
+      await saveChoice.mutateAsync({ endpoint: preferencesEndpoint, patch: { theme: next } });
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const chooseLocale = (value: string) => {
@@ -170,7 +178,7 @@ export function SettingsDialog({
       theme={theme}
       themeName={themeName}
       saveError={saveError}
-      onChoose={chooseTheme}
+      onSave={saveTheme}
       onClose={() => setThemeOpen(false)}
       returnFocusTo={() =>
         restoreFocusRef?.current ??

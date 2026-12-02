@@ -95,13 +95,13 @@
           "name": "PlannedVersionPicker",
           "stories": [
             {
-              "id": "versions-fields--picker-release-enabled",
-              "states": ["current enabled", "unplanned selected"],
+              "id": "versions-fields--picker-select",
+              "states": ["release option", "unplanned selected"],
               "interaction": true
             },
             {
-              "id": "versions-fields--picker-release-disabled",
-              "states": ["current disabled", "hint"],
+              "id": "versions-fields--picker-no-release",
+              "states": ["no release version"],
               "interaction": true
             },
             {
@@ -150,12 +150,12 @@
           "name": "OptionRow",
           "stories": [
             {
-              "id": "versions-fields--picker-release-enabled",
+              "id": "versions-fields--picker-select",
               "states": ["checked row", "row"],
               "interaction": true
             },
             {
-              "id": "versions-fields--picker-release-disabled",
+              "id": "versions-fields--picker-no-release",
               "states": ["disabled row"],
               "interaction": true
             }
@@ -165,7 +165,7 @@
           "name": "OptionText",
           "stories": [
             {
-              "id": "versions-fields--picker-release-enabled",
+              "id": "versions-fields--picker-select",
               "states": ["label", "hint"],
               "interaction": true
             }

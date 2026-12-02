@@ -1,13 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { TFunction } from 'i18next';
-import {
-  taskCountLabel,
-  columnLabel,
-  formatShort,
-  stateLabel,
-} from '../src/features/tasks/model/format';
-import { formatTime } from '../src/shared/lib/time/formatTime';
+import { taskCountLabel, columnLabel, stateLabel } from '../src/features/tasks/model/format';
+import { formatDateTime, formatDay, formatTime } from '../src/shared/lib/time/formatTime';
 import { makeTask } from './fixtures';
 
 const translate = ((key: string, options?: Record<string, unknown>): string => {
@@ -23,13 +18,36 @@ const translate = ((key: string, options?: Record<string, unknown>): string => {
   return labels[key] ?? key;
 }) as unknown as TFunction;
 
-describe('formatShort', () => {
-  it('formats an RFC 3339 timestamp as local MM/DD HH:mm', () => {
-    expect(formatShort('2026-10-02T01:08:00Z')).toBe('10/02 01:08');
+describe('formatDateTime', () => {
+  const now = new Date('2026-12-02T12:00:00Z');
+
+  it('formats a time of this year as local MM/DD HH:mm', () => {
+    expect(formatDateTime('2026-10-02T01:08:00Z', now)).toBe('10/02 01:08');
   });
 
   it('zero-pads month, day, hour and minute', () => {
-    expect(formatShort('2026-01-05T03:04:00Z')).toBe('01/05 03:04');
+    expect(formatDateTime('2026-01-05T03:04:00Z', now)).toBe('01/05 03:04');
+  });
+
+  it('adds the year to a time that is not in the current year', () => {
+    expect(formatDateTime('2025-12-31T23:59:00Z', now)).toBe('2025/12/31 23:59');
+    expect(formatDateTime('2027-01-01T00:00:00Z', now)).toBe('2027/01/01 00:00');
+  });
+
+  it('takes a Date as well, and uses the current time by default', () => {
+    expect(formatDateTime(new Date('2026-10-02T01:08:00Z'), now)).toBe('10/02 01:08');
+    const year = new Date().getFullYear();
+    expect(formatDateTime(new Date(year, 0, 2, 3, 4))).toBe('01/02 03:04');
+  });
+
+  it('returns a value that is not a date as it was written', () => {
+    expect(formatDateTime('soon', now)).toBe('soon');
+  });
+});
+
+describe('formatDay', () => {
+  it('formats a date as local MM/DD', () => {
+    expect(formatDay(new Date('2026-01-05T03:04:00Z'))).toBe('01/05');
   });
 });
 

@@ -1,24 +1,26 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckIcon } from 'lucide-react';
 import { RadioGroup as RadioGroupPrimitive } from 'radix-ui';
+import { Button } from '@/shared/ui/button';
+import { DialogActions } from '@/shared/ui/dialog-actions';
 import { RadioGroup } from '@/shared/ui/radio-group';
 import { Surface } from '../../../shared/ui/surface/Surface';
 import { ACCENTS, MODES, type Theme } from '../../../shared/theme';
 import { THEME_SWATCHES } from './themeSwatches';
-import { selectOnEnter, themeValue } from './themeChoice';
+import { isAccent, isMode, selectOnEnter, themeValue } from './themeChoice';
 import '../../../shared/styles/modal.css';
 
 /**
- * The color theme choices in a dialog of their own (a bottom sheet on the phone). A choice applies
- * at once, so there is no OK or Cancel; the caller applies and saves it.
+ * The color theme choices in a dialog of their own (a bottom sheet on the phone). A choice only moves
+ * the check: the page keeps its colors until Save, and closing the dialog changes nothing.
  */
 export function ThemeDialog({
   kind,
   theme,
   themeName,
   saveError,
-  onChoose,
+  onSave,
   onClose,
   returnFocusTo,
 }: {
@@ -26,12 +28,21 @@ export function ThemeDialog({
   theme: Theme;
   themeName: (theme: Theme) => string;
   saveError: boolean;
-  onChoose: (value: string) => void;
+  /** Applies and saves the chosen theme. It resolves true when the theme was saved. */
+  onSave: (theme: Theme) => Promise<boolean>;
   onClose: () => void;
   returnFocusTo?: () => HTMLElement | null;
 }) {
   const { t } = useTranslation();
   const title = t('settings.theme');
+  const [draft, setDraft] = useState<Theme>(theme);
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    setSaving(true);
+    const saved = await onSave(draft);
+    setSaving(false);
+    if (saved) onClose();
+  };
   return (
     <Surface
       kind={kind}
@@ -41,13 +52,26 @@ export function ThemeDialog({
       className="theme-dialog"
       initialFocusSelector='[role="radio"][aria-checked="true"]'
       returnFocusTo={returnFocusTo}
+      footer={
+        <DialogActions>
+          <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
+            {t('dialog.cancel')}
+          </Button>
+          <Button type="button" disabled={saving} onClick={() => void save()}>
+            {saving ? t('dialog.saving') : t('editor.save')}
+          </Button>
+        </DialogActions>
+      }
     >
-      <p className="theme-dialog__current">{themeName(theme)}</p>
+      <p className="theme-dialog__current">{themeName(draft)}</p>
       <RadioGroup
         className="theme-rows"
         aria-label={title}
-        value={themeValue(theme)}
-        onValueChange={onChoose}
+        value={themeValue(draft)}
+        onValueChange={(value) => {
+          const [mode, accent] = value.split('-');
+          if (isMode(mode) && isAccent(accent)) setDraft({ mode, accent });
+        }}
       >
         {MODES.map((mode) => (
           <div className="theme-row" key={mode}>

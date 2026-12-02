@@ -120,8 +120,11 @@ test('filters the board by a version, makes it the release version from the head
 
 	// A task's planned version is edited in its edit dialog, and saved with the dialog.
 	const taskDialog = await openTaskDialog(page, 'Plan B reset mail', cards.b);
-	await expect(taskDialog.getByRole('radio', { name: /Make it the release version \(v1\.8\.0\)/ })).toBeEnabled();
-	await taskDialog.getByRole('radio', { name: /v1\.9\.0/ }).click();
+	// One select, like the header's version filter: the release version is an option of its list, with no separate radio.
+	await expect(taskDialog.getByRole('radio')).toHaveCount(0);
+	await taskDialog.getByRole('button', { name: /^Planned version:/ }).click();
+	await expect(page.getByRole('radio', { name: /v1\.8\.0/ })).toBeVisible();
+	await page.getByRole('radio', { name: /v1\.9\.0/ }).click();
 	expect((await plannedVersions())[cards.b]).toBeNull();
 	await taskDialog.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(taskDialog).toHaveCount(0);
@@ -155,7 +158,8 @@ test('the task dialog refuses to overwrite a change made elsewhere and shows the
 	await page.goto('/');
 	await waitForSync(page);
 	const dialog = await openTaskDialog(page, 'Plan C session', cards.c);
-	await dialog.getByRole('radio', { name: /v1\.9\.0/ }).click();
+	await dialog.getByRole('button', { name: /^Planned version:/ }).click();
+	await page.getByRole('radio', { name: /v1\.9\.0/ }).click();
 	// The task is planned for another version from elsewhere (the CLI, another browser) before the save.
 	await planTask(cards.c, 'v1.8.0');
 	await dialog.getByRole('button', { name: 'Save', exact: true }).click();
@@ -165,14 +169,15 @@ test('the task dialog refuses to overwrite a change made elsewhere and shows the
 	await expect(dialog).toBeVisible();
 });
 
-test('the release version is unavailable in the task dialog while none is set', async ({ page }) => {
+test('the task dialog lists the versions and Unplanned while no release version is set', async ({ page }) => {
 	const cards = await seed(null);
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/');
 	await waitForSync(page);
 	const dialog = await openTaskDialog(page, 'Plan C session', cards.c);
-	await expect(dialog.getByRole('radio', { name: /Make it the release version/ })).toBeDisabled();
-	await expect(dialog.getByText('Unavailable: no release version is set')).toBeVisible();
+	await dialog.getByRole('button', { name: /^Planned version:/ }).click();
+	await expect(page.getByRole('radio', { name: 'Unplanned' })).toBeVisible();
+	await expect(page.getByText('★')).toHaveCount(0);
 });
 
 test('the phone shows the planned version, filters by it, lists a new one and makes the shown one the release version', async ({ page }) => {

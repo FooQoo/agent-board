@@ -1,7 +1,7 @@
 import { CircleAlertIcon, CircleCheckIcon, CircleOffIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
-import { formatShort } from '../../../features/tasks/model/format';
+import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import type { MonitorFreshnessState } from '../contracts';
 
 const icon = {
@@ -46,7 +46,7 @@ export function Freshness({
       </span>
       {lastFetchedAt && (
         <span className="monitor-freshness__time">
-          {t('monitor.lastFetched', { time: formatShort(lastFetchedAt) })}
+          {t('monitor.lastFetched', { time: formatDateTime(lastFetchedAt) })}
         </span>
       )}
     </div>

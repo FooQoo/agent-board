@@ -164,10 +164,9 @@
   pointer-events: none;
 }
 
-/* 16px so iOS does not zoom in when the field gets the focus. */
+/* The size comes from the shared field: 13px, and 16px on touch screens (ui.css). */
 .ask-target__search input {
   padding-left: 36px;
-  font-size: 16px;
 }
 
 .ask-target__empty {

@@ -66,7 +66,6 @@ export interface HeaderProps {
 
 export function Header({
   projects = null,
-  activeProjectId = null,
   switchDisabled = false,
   canAdd = false,
   onAdd = () => {},
@@ -107,14 +106,7 @@ export function Header({
           <span className="header__slash" aria-hidden="true">
             /
           </span>
-          {viewMode === 'epics' ? (
-            // The epic screen shows the project's name as text, as its design does; switch projects from the board.
-            <span className="header__board-name">
-              {projects.find((project) => project.id === activeProjectId)?.name ?? ''}
-            </span>
-          ) : (
-            <div className="header__switcher">{projectSwitcher}</div>
-          )}
+          <div className="header__switcher">{projectSwitcher}</div>
           {versionSlot && viewMode === 'board' && (
             <div className="header__version">{versionSlot}</div>
           )}
@@ -140,11 +132,9 @@ export function Header({
           disabled={switchDisabled}
           onClick={onBack}
         >
-          {viewMode === 'epics' ? (
-            <IconLabel icon={ArrowLeftIcon}>{t('epics.back')}</IconLabel>
-          ) : (
-            t('archive.back')
-          )}
+          <IconLabel icon={ArrowLeftIcon}>
+            {viewMode === 'epics' ? t('epics.back') : t('archive.back')}
+          </IconLabel>
         </Button>
       ) : null}
       {menu ? (

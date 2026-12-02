@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { RunStateInfo } from '../../../shared/api/contracts';
-import { pad } from '../../../shared/lib/time/formatTime';
+import { formatDateTime, formatTime } from '../../../shared/lib/time/formatTime';
 
 /** The reasons the card shows next to its run state; `not_run` says nothing a card does not. */
 export function hasRunReason(info: RunStateInfo | undefined): info is RunStateInfo {
@@ -13,15 +13,14 @@ export function hasRunReason(info: RunStateInfo | undefined): info is RunStateIn
   );
 }
 
-/** `HH:mm` for a time today and `MM/DD HH:mm` for another day, in the viewer's time zone. */
+/** `HH:mm` for a time today and the shared date and time format for another day, in the viewer's time zone. */
 export function clockText(iso: string, now: Date = new Date()): string {
   const d = new Date(iso);
-  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
   const today =
     d.getFullYear() === now.getFullYear() &&
     d.getMonth() === now.getMonth() &&
     d.getDate() === now.getDate();
-  return today ? time : `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${time}`;
+  return today ? formatTime(d) : formatDateTime(d, now);
 }
 
 /** The reason as a short phrase, with the retry time and the denied operation filled in. */

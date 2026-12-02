@@ -19,11 +19,6 @@ export const versionsEn = {
     },
     detail: {
       title: 'Planned version',
-      note: "Only this task changes. The project's release version ({{version}}) stays.",
-      noteUnset: "Only this task changes. The project's release version stays unset.",
-      release: 'Make it the release version ({{version}})',
-      releaseHint: "Saves the release version's name on this task.",
-      releaseUnset: 'Make it the release version',
       releaseUnsetHint: 'Unavailable: no release version is set',
       none: 'Leave unplanned',
       failed: 'Could not save the planned version.',

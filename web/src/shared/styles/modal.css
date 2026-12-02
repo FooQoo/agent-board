@@ -513,6 +513,27 @@
   line-height: 19px;
 }
 
+/*
+ * In the phone sheet a tile keeps its look, and an invisible layer around it brings the touch target to
+ * 44px. On a touch screen the tile is already 44px (ui.css), so the layer adds nothing there. The gap
+ * grows so that neighbouring targets do not overlap.
+ */
+.mobile-drawer.theme-dialog .theme-tile {
+  position: relative;
+}
+
+.mobile-drawer.theme-dialog .theme-tile::after {
+  position: absolute;
+  inset: min(0px, calc((44px - 100%) / -2));
+  content: "";
+}
+
+@media (pointer: fine) {
+  .mobile-drawer.theme-dialog .theme-row__tiles {
+    gap: 14px;
+  }
+}
+
 /* The project menu floats like the dialogs, with a lighter shadow. */
 .menu {
   box-shadow: 0 4px 16px rgb(0 0 0 / 12%);

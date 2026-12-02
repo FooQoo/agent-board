@@ -79,7 +79,7 @@ describe('settings entry in the header', () => {
     expect(screen.getByRole('button', { name: 'Ask AI' }).getAttribute('data-slot')).toBe('button');
   });
 
-  it('shows the project name as text and an arrow back in the epic view', () => {
+  it('keeps the project switcher and an arrow back in the epic view', () => {
     render(
       <AppHeader
         projects={[{ ...PROJECT_A, name: 'my-board' }]}
@@ -87,8 +87,7 @@ describe('settings entry in the header', () => {
         viewMode="epics"
       />,
     );
-    expect(screen.queryByRole('button', { name: 'my-board' })).toBeNull();
-    expect(screen.getByText('my-board').className).toBe('header__board-name');
+    expect(screen.getByRole('button', { name: 'my-board' })).toBeTruthy();
     const back = screen.getByRole('button', { name: 'Back to board' });
     expect(back.querySelector('svg')).toBeTruthy();
   });

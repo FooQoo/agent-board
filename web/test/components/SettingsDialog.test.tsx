@@ -36,6 +36,12 @@ function Harness({ initiallyOpen = true }: { initiallyOpen?: boolean }) {
   );
 }
 
+/** Chooses a swatch in the open color theme dialog and saves it. */
+async function chooseAndSave(name: string) {
+  await userEvent.click(screen.getByRole('radio', { name }));
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+}
+
 /** Opens the color theme dialog from the settings dialog; the settings behind it are hidden from queries. */
 async function openTheme() {
   await userEvent.click(screen.getByRole('button', { name: /^(Change|変更)$/ }));
@@ -65,7 +71,11 @@ describe('SettingsDialog content', () => {
     const row = within(dialog).getByRole('region', { name: 'Color theme' });
     expect(within(row).getByText('Light Blue')).toBeTruthy();
     expect(within(row).getByRole('button', { name: 'Change' })).toBeTruthy();
-    expect(within(dialog).getByText('Changes apply immediately.')).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        'The language applies at once. The color theme applies when you save.',
+      ),
+    ).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: 'Close' })).toBeTruthy();
     expect(within(dialog).queryByRole('button', { name: /save|cancel/i })).toBeNull();
   });
@@ -116,7 +126,9 @@ describe('SettingsDialog content', () => {
     render(<Harness />);
     await userEvent.click(screen.getByRole('radio', { name: '日本語' }));
     const dialog = await screen.findByRole('dialog', { name: '設定' });
-    expect(within(dialog).getByText('変更はすぐに適用され、保存されます。')).toBeTruthy();
+    expect(
+      within(dialog).getByText('言語はすぐに適用されます。カラーテーマは保存すると適用されます。'),
+    ).toBeTruthy();
     expect(
       within(within(dialog).getByRole('region', { name: 'カラーテーマ' })).getByText(
         'ライト・ブルー',
@@ -152,11 +164,22 @@ describe('SettingsDialog content', () => {
 });
 
 describe('SettingsDialog selection', () => {
-  it('applies and saves a theme immediately, stays open, and keeps the focus on the choice', async () => {
+  it('only moves the check on a choice: nothing is applied or saved until Save', async () => {
     render(<Harness />);
     await openTheme();
     const tile = screen.getByRole('radio', { name: 'Dark Teal' });
     await userEvent.click(tile);
+
+    expect(tile.getAttribute('aria-checked')).toBe('true');
+    expect(document.documentElement.dataset.mode).toBe('light');
+    expect(document.documentElement.dataset.accent).toBe('blue');
+    expect(window.localStorage.getItem('agboard.theme')).toBeNull();
+  });
+
+  it('applies and saves the chosen theme on Save, then closes', async () => {
+    render(<Harness />);
+    await openTheme();
+    await chooseAndSave('Dark Teal');
 
     expect(document.documentElement.dataset.mode).toBe('dark');
     expect(document.documentElement.dataset.accent).toBe('teal');
@@ -165,18 +188,27 @@ describe('SettingsDialog selection', () => {
       mode: 'dark',
       accent: 'teal',
     });
-    expect(screen.getByRole('dialog', { name: 'Color theme' })).toBeTruthy();
-    expect(tile.getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByRole('radio', { name: 'Light Blue' }).getAttribute('aria-checked')).toBe(
-      'false',
-    );
-    expect(document.activeElement).toBe(tile);
-    expect(
-      within(screen.getByRole('dialog', { name: 'Color theme' })).getByText('Dark Teal'),
-    ).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: 'Color theme' })).toBeNull();
   });
 
-  it('keeps the selection on the page when the theme cannot be saved', async () => {
+  it('leaves the theme unchanged when the dialog is closed or cancelled without saving', async () => {
+    render(<Harness />);
+    await openTheme();
+    await userEvent.click(screen.getByRole('radio', { name: 'Light Orange' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.documentElement.dataset.accent).toBe('blue');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open settings' }));
+    await openTheme();
+    await userEvent.click(screen.getByRole('radio', { name: 'Dark Red' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(document.documentElement.dataset.mode).toBe('light');
+    expect(document.documentElement.dataset.accent).toBe('blue');
+    expect(window.localStorage.getItem('agboard.theme')).toBeNull();
+  });
+
+  it('keeps the dialog open with an alert when the theme cannot be saved', async () => {
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = () => {
       throw new Error('quota');
@@ -184,11 +216,8 @@ describe('SettingsDialog selection', () => {
     try {
       render(<Harness />);
       await openTheme();
-      await userEvent.click(screen.getByRole('radio', { name: 'Light Red' }));
+      await chooseAndSave('Light Red');
       expect(document.documentElement.dataset.accent).toBe('red');
-      expect(screen.getByRole('radio', { name: 'Light Red' }).getAttribute('aria-checked')).toBe(
-        'true',
-      );
       expect(screen.getByRole('dialog', { name: 'Color theme' })).toBeTruthy();
       // The browser copy failed, and the alert shows in the dialog where the choice was made.
       expect(screen.getByRole('alert')).toBeTruthy();
@@ -212,10 +241,9 @@ describe('SettingsDialog selection', () => {
   it('does not touch the language or the other mode when only one is chosen', async () => {
     render(<Harness />);
     await openTheme();
-    await userEvent.click(screen.getByRole('radio', { name: 'Dark Pink' }));
+    await chooseAndSave('Dark Pink');
     expect(window.localStorage.getItem('agboard.locale')).toBeNull();
     expect(document.documentElement.lang).toBe('en');
-    await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Open settings' }));
     await userEvent.click(await screen.findByRole('radio', { name: '日本語' }));
@@ -223,12 +251,11 @@ describe('SettingsDialog selection', () => {
     expect(document.documentElement.dataset.mode).toBe('dark');
   });
 
-  it('does not revert the selection when the dialog is closed', async () => {
+  it('does not revert a saved selection when the dialog is closed', async () => {
     render(<Harness />);
     await openTheme();
-    await userEvent.click(screen.getByRole('radio', { name: 'Light Orange' }));
-    // Closing the theme dialog returns to the board without reopening Settings.
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    // Saving closes the theme dialog and returns to the board without reopening Settings.
+    await chooseAndSave('Light Orange');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.documentElement.dataset.accent).toBe('orange');
     await userEvent.click(screen.getByRole('button', { name: 'Open settings' }));
@@ -253,14 +280,16 @@ describe('SettingsDialog keyboard and focus', () => {
     const tile = screen.getByRole('radio', { name: 'Light Cyan' });
     tile.focus();
     await userEvent.keyboard(' ');
-    expect(document.documentElement.dataset.accent).toBe('cyan');
+    expect(tile.getAttribute('aria-checked')).toBe('true');
 
     const other = screen.getByRole('radio', { name: 'Dark Lime' });
     other.focus();
     await userEvent.keyboard('{Enter}');
-    expect(document.documentElement.dataset.accent).toBe('lime');
-    expect(document.documentElement.dataset.mode).toBe('dark');
+    expect(other.getAttribute('aria-checked')).toBe('true');
+    expect(tile.getAttribute('aria-checked')).toBe('false');
     expect(screen.getByRole('dialog', { name: 'Color theme' })).toBeTruthy();
+    // Nothing is applied before Save.
+    expect(document.documentElement.dataset.accent).toBe('blue');
   });
 
   it('opens the theme dialog with the chosen theme focused, closes Settings, and Escape returns focus to the board', async () => {
@@ -333,7 +362,7 @@ describe('SettingsDialog saving', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('applies a choice at once and saves it through the endpoint', async () => {
+  it('applies a choice on Save and saves it through the endpoint', async () => {
     const fetcher = stubFetch(200);
     render(
       <SettingsDialog
@@ -343,7 +372,7 @@ describe('SettingsDialog saving', () => {
       />,
     );
     await openTheme();
-    await userEvent.click(screen.getByRole('radio', { name: 'Dark Purple' }));
+    await chooseAndSave('Dark Purple');
     expect(document.documentElement.dataset.mode).toBe('dark');
     expect(document.documentElement.dataset.accent).toBe('purple');
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
@@ -368,7 +397,7 @@ describe('SettingsDialog saving', () => {
     expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))).toEqual({ locale: 'ja' });
   });
 
-  it('keeps the choice on the page and shows the save error when the save fails', async () => {
+  it('keeps the dialog open and shows the save error when the save fails', async () => {
     stubFetch(500);
     render(
       <SettingsDialog
@@ -378,9 +407,9 @@ describe('SettingsDialog saving', () => {
       />,
     );
     await openTheme();
-    await userEvent.click(screen.getByRole('radio', { name: 'Light Red' }));
+    await chooseAndSave('Light Red');
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(document.documentElement.dataset.accent).toBe('red');
+    expect(screen.getByRole('dialog', { name: 'Color theme' })).toBeTruthy();
   });
 
   it('follows a preferences event that changes the page while it is open', async () => {

@@ -247,7 +247,7 @@ test('the band and the list show the open questions, and each is answered on its
 
   // Opening a row shows that question in the same dialog; the first is answered and the list comes back.
   await listRow(page, /Which way for #13\?/).click();
-  await expect(answerDialog(page)).toContainText('#13 stay blocked until you reply');
+  await expect(answerDialog(page)).toContainText('Blocked until you reply: #13');
   await fillAnswer(answerDialog(page), { choice: 'Plan A', text: 'Replace it.' });
   await send(page);
   await expect(messageList(page).getByRole('tab', { name: /^AI's questions 1$/ })).toBeVisible();

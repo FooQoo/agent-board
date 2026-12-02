@@ -63,8 +63,8 @@ export const LanguageAndThemes: Story = {
     await expect(within(theme).getAllByRole('radio')).toHaveLength(24);
     await userEvent.click(within(theme).getByRole('radio', { name: /dark.*purple/i }));
     await expect(theme).toHaveTextContent('Dark Purple');
-    // Closing Color theme returns focus to the board opener without reopening Settings.
-    await userEvent.keyboard('{Escape}');
+    // Saving closes Color theme and returns focus to the board opener without reopening Settings.
+    await userEvent.click(within(theme).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(view.queryAllByRole('dialog', { hidden: true })).toHaveLength(0));
     await waitFor(() => expect(view.getByRole('button', { name: 'Open settings' })).toHaveFocus());
     await userEvent.click(view.getByRole('button', { name: 'Open settings' }));
@@ -87,6 +87,7 @@ export const StorageFailure: Story = {
     await userEvent.click(view.getByRole('button', { name: 'Change' }));
     const theme = await view.findByRole('dialog', { name: 'Color theme' });
     await userEvent.click(within(theme).getByRole('radio', { name: /dark.*purple/i }));
+    await userEvent.click(within(theme).getByRole('button', { name: 'Save' }));
     // The failure shows in the dialog where the choice was made.
     await expect(within(theme).getByRole('alert')).toBeInTheDocument();
   },

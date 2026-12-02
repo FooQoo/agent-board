@@ -2,7 +2,7 @@ import { Suspense, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { preloadable } from '../../../shared/lib/lazy/preloadable';
 import type { AttachmentResolver, RelativeImageResolver } from '../../../shared/markdown/model';
-import { formatShort } from '../model/format';
+import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { historyItems } from './model/history';
 import type { HistoryEvent } from '../../../shared/api/contracts';
 
@@ -56,7 +56,7 @@ export function HistoryTimeline({
         <li key={events.length - index - 1} className="history__step">
           <span className="dot dot--history" data-tone="idle" aria-hidden="true" />
           <div className="history__text">
-            <span className="history__at">{formatShort(item.at)}</span>
+            <span className="history__at">{formatDateTime(item.at)}</span>
             {item.by === 'orchestrator' ? (
               <span className="history__by">{t('orchestrator.badge')}</span>
             ) : null}

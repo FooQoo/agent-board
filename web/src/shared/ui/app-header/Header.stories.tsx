@@ -178,13 +178,12 @@ export const ArchiveView: Story = {
   },
 };
 
-/** The epics screen shows the project name as text and its back button; the menu marks Epics as the current place. */
+/** The epics screen keeps the project switcher and its back button; the menu marks Epics as the current place. */
 export const EpicsView: Story = {
   args: { viewMode: 'epics' },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.queryByRole('button', { name: 'alpha' })).toBeNull();
-    await expect(canvas.getByText('alpha')).toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: 'alpha' })).toBeInTheDocument();
     await expect(canvas.getByRole('button', { name: 'Back to board' })).toBeEnabled();
     const menu = await openMenu(canvasElement);
     await expect(menu.getAllByRole('menuitem')).toHaveLength(MENU_ITEMS.length);

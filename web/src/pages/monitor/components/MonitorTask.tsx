@@ -1,6 +1,7 @@
 import { CardAgent } from '../../../shared/ui/agent/CardAgent';
 import { useTranslation } from 'react-i18next';
-import { formatShort, stateLabel } from '../../../features/tasks/model/format';
+import { stateLabel } from '../../../features/tasks/model/format';
+import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { TaskCardContent, waitsOnQuestion } from '../../../features/tasks/card/TaskCard';
 import { StatusLabel } from '../../../features/tasks/status/StatusLabel';
 import { AcceptanceProgress } from '../../../features/tasks/acceptance/AcceptanceProgress';
@@ -100,10 +101,10 @@ export function MonitorTask({
         </span>
         <span className="monitor-card__time">
           {when
-            ? formatShort(when)
+            ? formatDateTime(when)
             : section === 'done'
               ? t('monitor.completedUnknown')
-              : formatShort(task.agentStatusChangedAt)}
+              : formatDateTime(task.agentStatusChangedAt)}
         </span>
       </span>
       {pending && waitsOnQuestion(task) && onOpenAnswer && (
