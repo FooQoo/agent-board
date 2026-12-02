@@ -188,7 +188,8 @@
                 "latest ten finished",
                 "scrolling to the end reads ten more",
                 "end of the list",
-                "trash sets one aside",
+                "hold and swipe to trash",
+                "trash button sets one aside",
                 "open rows have no trash"
               ],
               "interaction": true
@@ -200,7 +201,15 @@
             },
             {
               "id": "task-messages-messagecenter--finished-messages-phone",
-              "states": ["bottom sheet", "swipe tile on finished rows", "japanese", "dark"],
+              "states": [
+                "bottom sheet",
+                "hold and swipe to trash",
+                "answered waiting for AI removable",
+                "unarmed swipe switches tabs",
+                "tap opens unanswered",
+                "japanese",
+                "dark"
+              ],
               "interaction": true
             },
             {
@@ -444,7 +453,7 @@
         {
           "name": "SwipeTrash",
           "stories": [],
-          "exclusion": "SwipeTrash is the swipe tile of a Summary item and of a finished message row on a phone; the MessageCenter Summary and Finished Stories draw it."
+          "exclusion": "SwipeTrash is the swipe tile of a Summary item and of a removable message row; the MessageCenter Summary and Finished Stories draw it."
         }
       ]
     },

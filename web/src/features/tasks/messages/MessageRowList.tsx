@@ -10,21 +10,25 @@ import { canSetAside } from './model/settled';
 import { useReleaseOnOutsidePress } from '@/shared/lib/gesture/useReleaseOnOutsidePress';
 import { MessageRow } from './MessageRow';
 import { RemoveRequestConfirm } from './RemoveRequestConfirm';
-import { RequestItem, requestKey } from './RequestItem';
+import { messageKey, RequestItem } from './RequestItem';
 import { SwipeTrash } from './SwipeTrash';
 import type { SettledMessages } from './useSettledMessages';
 
 /**
  * One question of the list. A question that is over, or an answer no AI has taken in, can be set
- * aside: on a phone by a swipe to the left (the tile of the summaries), on a PC by the trash button
- * at the right of the row. A question that waits for an answer cannot: it needs an answer first.
- * The requests are `RequestItem`s.
+ * aside the same way a request is: a hold chooses the row (a focus ring shows) and a left swipe
+ * then shows the trash, on the PC and on the phone; a short tap opens the question, and a sideways
+ * move on a row that is not chosen switches the tabs. A trash button beside the row reaches the
+ * same removal from the keyboard (and on pointer hover on the PC). A question that waits for an
+ * answer cannot be set aside: it needs an answer first. The requests are `RequestItem`s.
  */
 function MessageItem({
   message,
   variant,
   revealed,
   onReveal,
+  armed,
+  onArm,
   onOpen,
   onDismiss,
 }: {
@@ -32,6 +36,8 @@ function MessageItem({
   variant: 'dialog' | 'sheet';
   revealed: boolean;
   onReveal: (open: boolean) => void;
+  armed: boolean;
+  onArm: () => void;
   onOpen: () => void;
   onDismiss?: () => void;
 }) {
@@ -44,33 +50,16 @@ function MessageItem({
       </li>
     );
   }
-  if (variant === 'dialog') {
-    return (
-      <li className="message-item message-item--pc">
-        <MessageRow message={message} onOpen={onOpen} />
-        <Button
-          type="button"
-          variant="ghost"
-          size="s"
-          iconOnly
-          className="message-item__trash"
-          aria-label={label}
-          title={label}
-          onClick={onDismiss}
-        >
-          <Trash2Icon aria-hidden="true" />
-        </Button>
-      </li>
-    );
-  }
   return (
-    <li className="message-item">
+    <li className={variant === 'dialog' ? 'message-item message-item--pc' : 'message-item'}>
       <SwipeTrash
         revealed={revealed}
         onReveal={onReveal}
         onDismiss={onDismiss}
         label={label}
         bodyClassName="message-item__body"
+        hold={{ armed, onArm }}
+        itemKey={messageKey(message.id)}
       >
         {({ consumesClick }) => (
           <MessageRow
@@ -84,6 +73,22 @@ function MessageItem({
           />
         )}
       </SwipeTrash>
+      <Button
+        type="button"
+        variant="ghost"
+        size="s"
+        iconOnly
+        className={
+          variant === 'dialog'
+            ? 'message-item__trash'
+            : 'message-item__trash message-item__trash--keys'
+        }
+        aria-label={label}
+        title={label}
+        onClick={onDismiss}
+      >
+        <Trash2Icon aria-hidden="true" />
+      </Button>
     </li>
   );
 }
@@ -133,9 +138,9 @@ export function Rows({
     else next.delete(id);
     return next;
   };
-  // A press anywhere outside the chosen request lets it go and closes its trash.
+  // A press anywhere outside the chosen row lets it go and closes its trash.
   useReleaseOnOutsidePress(
-    armed === null ? null : `[data-swipe-card="${requestKey(armed)}"]`,
+    armed === null ? null : `[data-swipe-card="${messageKey(armed)}"]`,
     () => {
       setArmed(null);
       setRevealed(null);
@@ -209,11 +214,17 @@ export function Rows({
               variant={variant}
               revealed={revealed === message.id}
               onReveal={(open) => setRevealed(open ? message.id : null)}
+              armed={armed === message.id}
+              onArm={() => {
+                setRevealed(null);
+                setArmed(message.id);
+              }}
               onOpen={() => onOpen(message)}
               onDismiss={
                 settled && canSetAside(message)
                   ? () => {
                       setRevealed(null);
+                      setArmed(null);
                       settled.dismiss(message.id);
                     }
                   : undefined
