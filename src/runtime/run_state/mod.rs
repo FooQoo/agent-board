@@ -9,7 +9,7 @@ mod facts;
 mod overlay;
 mod request;
 
-pub use facts::{CardKey, open_read_only, read_facts};
+pub use facts::{CardKey, EpicKey, open_read_only, read_epic_run_keys, read_facts, run_of_card};
 pub use overlay::{
     STALL_MINUTES_VAR, apply, card_facts, derive, is_board_managed, overlay_tasks, stall_secs,
 };

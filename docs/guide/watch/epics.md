@@ -92,6 +92,8 @@ An epic runs in one session that works through its cards, and the run belongs to
 
 The epic has no agent of its own. Its cards share one: change the agent of any card that is not done, and every card of the epic that is not done or archived gets the same agent (see [When a card changes hands](../delegate/agents#when-a-card-changes-hands)). The run goes with that agent. If a card has no agent yet, the first agent with the execution role runs the epic, and the run gives it every card.
 
+The cards move on the board as the run reaches them. A queued run leaves every card in Todo. When the session starts, the board moves the first card of the plan to Doing and shows it Running, with one history entry. The cards the run has not reached stay in Todo and idle; when the session takes one up, it moves that card to Doing, and the card shows Running too. When the run stops or ends, the cards it took up stay in Doing and no longer show Running: they show the run's state, such as Paused after you stop it. The board and the command line (`agboard show` and `agboard ls`) agree on this.
+
 The top of the progress list in the epic dialog (on a phone, the top of the Epic tab of a card's details) shows the state of the run. It has no button that starts the run.
 
 - Once the epic has run, a **Run log** button opens the log of the run. The run is the epic's own, so it goes on when a card becomes done or moves, and the log and the branch stay the same until the epic is done. You stop the run, continue it, and send it a note from that log; when you continue it you can choose another agent.

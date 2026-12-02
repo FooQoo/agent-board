@@ -50,6 +50,28 @@ pub struct EpicView {
     pub updated_at: DateTime<Utc>,
 }
 
+/// The waves of `epic` in order; cards that no wave names follow, one each, in board order.
+pub fn ordered_waves(epic: &EpicView, tasks: &[super::TaskView]) -> Vec<Vec<i64>> {
+    let mut members: Vec<&super::TaskView> = tasks
+        .iter()
+        .filter(|task| task.epic_id.as_deref() == Some(epic.id.as_str()))
+        .collect();
+    members.sort_by_key(|task| (task.position, task.id));
+    let mut waves = if epic.waves_error {
+        Vec::new()
+    } else {
+        epic.waves.clone()
+    };
+    let named: std::collections::HashSet<i64> = waves.iter().flatten().copied().collect();
+    waves.extend(
+        members
+            .iter()
+            .filter(|task| !named.contains(&task.id))
+            .map(|task| vec![task.id]),
+    );
+    waves
+}
+
 /// The input of an epic creation. `id` is the ID as typed (folded to
 /// uppercase when stored). A missing `color` gets a random one that no saved
 /// epic uses. A missing or blank `document` gets the EPIC.md template.

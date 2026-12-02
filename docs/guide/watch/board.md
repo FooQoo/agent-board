@@ -90,7 +90,7 @@ Drag a task to another column to move it. The move is made at once, with no conf
 
 Moving a card never starts anything by itself, and no question follows a move: the card is simply in its new column. To start the agent, use **Run now**, **Run epic**, or the resume button of the card.
 
-When **Run now** or an epic's **Run epic** launches the agent of a card, the board moves the card from Todo to Doing and shows it Running, with one history entry. A queued card stays in Todo until its agent is launched, and when the run ends the card stays in Doing as Paused. See [Choose the tool of an agent](../delegate/agents#choose-the-tool).
+When **Run now** or an epic's **Run epic** launches the agent of a card, the board moves the card from Todo to Doing and shows it Running, with one history entry. An epic's run does this for its first card; its other cards stay in Todo until the session takes them up (see [Run an epic](./epics#run-in-order)). A queued card stays in Todo until its agent is launched, and when the run ends the card stays in Doing as Paused. See [Choose the tool of an agent](../delegate/agents#choose-the-tool).
 
 On a card of an epic, the button in the card's details reads **Run epic** until the epic has run, and starts the whole epic, and a card that waits for an earlier card can still run out of order from its log. See [Start from a card](./epics#start-from-a-card).
 
