@@ -14,6 +14,7 @@ fn skills(args: &[&str]) -> (i32, String, bool) {
         .env("AGBOARD_HOME", home.path().join("data"))
         .env("AGBOARD_AUTOSTART", "0")
         .env("AGBOARD_OPEN_BROWSER", "0")
+        .envs(std::env::var_os("LLVM_PROFILE_FILE").map(|path| ("LLVM_PROFILE_FILE", path)))
         .current_dir(home.path())
         .arg("skills")
         .args(args)

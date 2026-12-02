@@ -51,7 +51,7 @@ jobs:
       - run: node scripts/brand/check.mjs
 
   rust:
-    name: Rust (fmt, clippy, nextest)
+    name: Rust (fmt, clippy, tests with coverage)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -66,15 +66,16 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
       - name: Install the pinned Rust toolchain
         run: |
-          rustup toolchain install "${RUST_VERSION}" --profile minimal --component rustfmt,clippy
+          rustup toolchain install "${RUST_VERSION}" --profile minimal --component rustfmt,clippy,llvm-tools-preview
           rustup default "${RUST_VERSION}"
       - uses: Swatinem/rust-cache@bc2d2e71bd35c5549942babaa51a89c586b981d1 # v2.8.1
       # The runner's toolchain does not live in ~/.cargo, so its bin folder is created and put on PATH.
-      - name: Install cargo-nextest
+      - name: Install cargo-nextest and cargo-llvm-cov
         run: |
           bin="${CARGO_HOME:-$HOME/.cargo}/bin"
           mkdir -p "$bin" && echo "$bin" >> "$GITHUB_PATH"
           curl -LsSf "https://get.nexte.st/${NEXTEST_VERSION}/linux" | tar zxf - -C "$bin"
+          curl -LsSf "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v${LLVM_COV_VERSION}/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz" | tar zxf - -C "$bin"
       # The binary embeds web/dist, so the web UI is built before any cargo command.
       - name: Build the web UI
         run: |
@@ -82,7 +83,17 @@ jobs:
           pnpm --dir web build
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo nextest run --locked --no-fail-fast
+      # The only Rust test run: it decides pass or fail and writes the lcov report for Codecov.
+      - name: Run the Rust tests with coverage
+        run: cargo llvm-cov nextest --locked --no-fail-fast --lcov --output-path lcov.info
+      # Codecov shows the result; a fork's pull request has no token, so its upload may fail without failing the run.
+      - uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: lcov.info
+          flags: rust
+          disable_search: true
+          fail_ci_if_error: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
 
   web:
     name: Web (typecheck, lint, unit, Storybook)
@@ -105,61 +116,12 @@ jobs:
       - run: pnpm --dir web check
       # Some unit tests check the built output (test/build-contract.test.ts).
       - run: pnpm --dir web build
-      - run: pnpm --dir web test
+      # The only unit-test run: it decides pass or fail and writes the lcov report for Codecov.
+      - run: pnpm --dir web test:coverage
       - run: pnpm --dir web typecheck:storybook
       # The Storybook tests run every Story in a headless Chromium (from the container image).
       - run: pnpm --dir web test:storybook
       - run: pnpm --dir web build-storybook
-
-  # Coverage runs beside the jobs above, not in place of them: an instrumented
-  # build is slower, and the pass/fail decision stays with the plain test runs.
-  # Codecov shows the result; a fork's pull request has no token, so its upload
-  # may fail without failing the run.
-  coverage:
-    name: Coverage (Rust, Web)
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
-      - name: Install the pinned Rust toolchain
-        run: |
-          rustup toolchain install "${RUST_VERSION}" --profile minimal --component llvm-tools-preview
-          rustup default "${RUST_VERSION}"
-      - uses: Swatinem/rust-cache@bc2d2e71bd35c5549942babaa51a89c586b981d1 # v2.8.1
-        with:
-          key: coverage
-      - name: Install cargo-nextest and cargo-llvm-cov
-        run: |
-          bin="${CARGO_HOME:-$HOME/.cargo}/bin"
-          mkdir -p "$bin" && echo "$bin" >> "$GITHUB_PATH" && export PATH="$bin:$PATH"
-          curl -LsSf "https://get.nexte.st/${NEXTEST_VERSION}/linux" | tar zxf - -C "$bin"
-          command -v cargo-llvm-cov >/dev/null || cargo install cargo-llvm-cov --locked --version "${LLVM_COV_VERSION}"
-      - name: Build the web UI
-        run: |
-          pnpm --dir web install --frozen-lockfile
-          pnpm --dir web build
-      # Tests that start agboard with a cleared environment lose LLVM_PROFILE_FILE, so the child writes its
-      # profile into the test's folder and a check that the folder is unchanged fails. The Rust job decides
-      # pass or fail; here a failed test still leaves a report.
-      - name: Measure the Rust coverage
-        run: cargo llvm-cov nextest --locked --ignore-run-fail --lcov --output-path lcov.info
-      - name: Measure the web coverage
-        run: pnpm --dir web test:coverage
-      - uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: lcov.info
-          flags: rust
-          disable_search: true
-          fail_ci_if_error: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
       - uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -272,7 +234,7 @@ jobs:
   retake-media:
     name: Retake images and videos
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'agpj-images[bot]'
-    needs: [rust, web, coverage, e2e]
+    needs: [rust, web, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # Two retakes never race: a later one waits for the one in progress.

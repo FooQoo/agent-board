@@ -51,6 +51,7 @@ impl Fixture {
             .env("TZ", "UTC")
             .env("AGBOARD_AUTOSTART", "0")
             .env("AGBOARD_OPEN_BROWSER", "0")
+            .envs(std::env::var_os("LLVM_PROFILE_FILE").map(|path| ("LLVM_PROFILE_FILE", path)))
             .current_dir(&self.home)
             .args(args)
             .envs(extra.iter().copied())

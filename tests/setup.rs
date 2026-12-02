@@ -29,6 +29,12 @@ fn fakes(home: &Path) -> FakeAgents {
     FakeAgents::new(home.parent().unwrap(), &["codex", "claude"])
 }
 
+/// The profile file the coverage run names. A cleared environment would drop it,
+/// and the child would write a `.profraw` file into the folder the test checks.
+fn coverage_profile() -> Option<(&'static str, std::ffi::OsString)> {
+    std::env::var_os("LLVM_PROFILE_FILE").map(|path| ("LLVM_PROFILE_FILE", path))
+}
+
 /// Runs `agboard` with a cleared environment: HOME is `home`, PATH holds only
 /// the fake agents, and only `extra` variables are added. Returns exit code,
 /// stdout, and stderr.
@@ -44,6 +50,7 @@ fn setup(home: &Path, extra: &[(&str, &str)], args: &[&str]) -> (i32, String, St
         .current_dir(home)
         .args(args)
         .envs(extra.iter().copied())
+        .envs(coverage_profile())
         .stdin(std::process::Stdio::null())
         .output()
         .unwrap();
@@ -733,6 +740,7 @@ fn serve_and_the_cli_share_the_default_root_created_by_setup() {
         .env("AGBOARD_OPEN_BROWSER", "0")
         .env("HOME", &home)
         .env("TZ", "UTC")
+        .envs(coverage_profile())
         .current_dir(&home)
         .args(["serve", "--port", "0"])
         .stdout(std::process::Stdio::piped())
