@@ -20,8 +20,6 @@ You can hand a big piece of work to an AI agent, but it rarely runs to the end o
 
 Agent Board is built to cut that driving down. It does not run the agent. It gives the agent the project management it lacks, so that you can ask for the work, answer when you are asked, and spend the rest of your time on something else, such as thinking about your product's features and strategy. It is made for people building a product alone with Codex or Claude Code.
 
-Agent Board, with the command `agboard`, was called Agent Project, with the command `agpj`, until version 2.0.0. To move your data, see [Moving from agpj](operations/migrate-from-agpj.md).
-
 ## Agent Board: project management for agents
 
 An agent such as Claude Code or Codex already has what it needs to act: tools, context, and a loop. What it lacks is a model of the project around the work. Agent Board is that layer, shared between your agent and you: the agent plans and reports, and you answer. It keeps four things in one place:

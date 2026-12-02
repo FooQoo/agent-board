@@ -55,7 +55,6 @@ const guideGroups: Group[] = [
     pages: [
       { file: 'operations/data', en: 'Data and backups', ja: 'データとバックアップ' },
       { file: 'operations/troubleshooting', en: 'Troubleshooting', ja: 'トラブルシューティング' },
-      { file: 'operations/migrate-from-agpj', en: 'Moving from agpj', ja: 'agpjからの移行' },
     ],
   },
 ]
