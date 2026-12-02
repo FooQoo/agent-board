@@ -160,7 +160,13 @@ describe('RunTaskButton on a card of an epic', () => {
         });
       }
       if (path.endsWith('/tasks/7/run')) {
-        return Response.json({ state: 'none', workId: null, endedAt: null, exitCode: null, deniedTools: [] });
+        return Response.json({
+          state: 'none',
+          workId: null,
+          endedAt: null,
+          exitCode: null,
+          deniedTools: [],
+        });
       }
       return Response.json({ agents: [agent('A-2', 'claude-code')] });
     });

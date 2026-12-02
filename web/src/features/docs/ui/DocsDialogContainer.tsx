@@ -6,6 +6,7 @@ import { splitFrontmatter } from '@/shared/markdown/frontmatter';
 import { resolveRelativeImage } from '@/shared/markdown/resolveRelativeImage';
 import { RichMarkdownEditor } from '@/shared/rich-editor/RichMarkdownEditor';
 import { Button } from '@/shared/ui/button';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import { useWrite } from '@/shared/data/react/use-write';
 import { docsAssetUrl, openDocs } from '../api/docsApi';
 import { resolveDocsLink } from '../model/docsLink';
@@ -112,12 +113,14 @@ export function DocsDialogContainer({
     mutationKey: ['docs-open-file'],
     mutationFn: (path) => openDocs(projectId, path),
   });
-  const { mutate: mutateFolder } = folderWrite;
-  const { mutate: mutateFile } = fileWrite;
-  const openFolder = useCallback(() => mutateFolder(undefined), [mutateFolder]);
+  const { mutate: mutateFolder, isWriting: isOpeningFolder } = folderWrite;
+  const { mutate: mutateFile, isWriting: isOpeningFile } = fileWrite;
+  const openFolder = useCallback(() => {
+    if (!isOpeningFolder()) mutateFolder(undefined);
+  }, [isOpeningFolder, mutateFolder]);
   const openFile = useCallback(() => {
-    if (selectedPath !== null) mutateFile(selectedPath);
-  }, [selectedPath, mutateFile]);
+    if (selectedPath !== null && !isOpeningFile()) mutateFile(selectedPath);
+  }, [selectedPath, isOpeningFile, mutateFile]);
   const openFolderFailed = folderWrite.isError;
   const openFileFailed = fileWrite.isError ? fileWrite.variables : null;
 
@@ -199,6 +202,7 @@ export function DocsDialogContainer({
       rootPath={`shared/projects/${projectId}/docs/`}
       onRetry={tree.reload}
       onOpenFolder={openFolder}
+      openingFolder={folderWrite.isPending}
       openFolderFailed={openFolderFailed}
       listWidth={listWidth}
       onResize={setListWidth}
@@ -222,9 +226,14 @@ export function DocsDialogContainer({
           type="button"
           variant="outline"
           className="docs-dialog__open-file"
+          busy={fileWrite.isPending}
           onClick={openFile}
         >
-          <SquarePenIcon aria-hidden="true" />
+          {fileWrite.isPending ? (
+            <SpinnerIcon size="inherit" />
+          ) : (
+            <SquarePenIcon aria-hidden="true" />
+          )}
           {t('docs.openInEditor')}
         </Button>
       }

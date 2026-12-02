@@ -1,6 +1,7 @@
 import { CircleDotDashedIcon, SendIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
+import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import '../../../shared/styles/backlog.css';
 
 /**
@@ -17,8 +18,8 @@ export function BacklogBanner({ busy, onSend }: { busy?: boolean; onSend?: () =>
       </p>
       <p className="backlog-detail__text">{t('backlog.detail.text')}</p>
       {onSend && (
-        <Button type="button" size="s" className="detail-btn" disabled={busy} onClick={onSend}>
-          <SendIcon aria-hidden="true" />
+        <Button type="button" size="s" className="detail-btn" busy={busy} onClick={onSend}>
+          {busy ? <SpinnerIcon size="inherit" /> : <SendIcon aria-hidden="true" />}
           {t('backlog.detail.send')}
         </Button>
       )}

@@ -180,19 +180,22 @@ describe('trash, archive, and withdraw spinners', () => {
     const buttons = (await screen.findAllByRole('button', {
       name: 'Delete this summary',
     })) as HTMLButtonElement[];
-    expect(buttons).toHaveLength(2);
+    const [firstBtn, secondBtn] = buttons;
+    expect(firstBtn).toBeDefined();
+    expect(secondBtn).toBeDefined();
+    if (!firstBtn || !secondBtn) return;
 
-    fireEvent.click(buttons[0]!);
-    fireEvent.click(buttons[0]!);
+    fireEvent.click(firstBtn);
+    fireEvent.click(firstBtn);
 
     await waitFor(() => {
       expect(dismiss).toHaveBeenCalledTimes(1);
-      expect(buttons[0]!.disabled).toBe(true);
-      expect(buttons[0]!.getAttribute('aria-busy')).toBe('true');
-      expect(buttons[0]!.querySelector('.spinner-ui__icon')).not.toBeNull();
+      expect(firstBtn.disabled).toBe(true);
+      expect(firstBtn.getAttribute('aria-busy')).toBe('true');
+      expect(firstBtn.querySelector('.spinner-ui__icon')).not.toBeNull();
     });
-    expect(buttons[1]!.disabled).toBe(false);
-    expect(buttons[1]!.querySelector('.spinner-ui__icon')).toBeNull();
+    expect(secondBtn.disabled).toBe(false);
+    expect(secondBtn.querySelector('.spinner-ui__icon')).toBeNull();
 
     pending.resolve();
     await waitFor(() => expect(screen.queryByText('Result s1')).toBeNull());
