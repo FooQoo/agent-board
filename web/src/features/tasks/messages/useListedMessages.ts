@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import type { ProjectId } from '@/shared/api/contracts';
 import type { Message } from '@/shared/data/api/contracts';
 import type { MessageKindTab, MessagesApi } from './model/messages';
-import { canSetAside } from './model/settled';
+import { hiddenBySetAside } from './model/settled';
 import { type SettledMessages, useSettledMessages } from './useSettledMessages';
 
 /**
@@ -30,11 +30,10 @@ export function useListedMessages(
   );
   const shown = useMemo(() => {
     if (!settled) return open;
-    // Only a message that may be set aside is left out: an open question stays even if its ID is in the
-    // set-aside file (an ID can be reused after the data is reset).
+    // A request set aside is left out in every state; a question only once it may be set aside.
     const kept = open.filter(
       (message) =>
-        !canSetAside(message) || !(ai.setAside.has(message.id) || you.setAside.has(message.id)),
+        !hiddenBySetAside(message, ai.setAside) && !hiddenBySetAside(message, you.setAside),
     );
     return [...kept, ...ai.messages, ...you.messages];
   }, [open, settled, ai, you]);

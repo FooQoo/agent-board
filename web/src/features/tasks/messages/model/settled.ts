@@ -32,6 +32,17 @@ export function canSetAside(message: Message): boolean {
   return message.turn === null || (message.type === 'question' && message.turn === 'ai');
 }
 
+/**
+ * Whether a set-aside ID hides this message from the open list. A request set aside stays hidden
+ * whatever its state: the server withdrew it or stopped its plan first, and a stopped plan is
+ * still listed as over for a while. An open question stays shown even if its ID is in the file
+ * (an ID can be reused after the data is reset).
+ */
+export function hiddenBySetAside(message: Message, setAside: ReadonlySet<string>): boolean {
+  if (!setAside.has(message.id)) return false;
+  return message.type === 'request' || canSetAside(message);
+}
+
 const isMessage = (value: unknown): value is Message => {
   const item = value as Partial<Message> | null;
   return (

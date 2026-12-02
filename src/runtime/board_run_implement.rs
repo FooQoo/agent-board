@@ -13,6 +13,8 @@ pub struct PendingImplementation {
     pub request_id: String,
     pub ended_at: i64,
     pub exit_code: Option<i64>,
+    /// A person stopped the run (or set its request aside), so nothing follows it.
+    pub stopped: bool,
 }
 
 impl RuntimeStore {
@@ -31,7 +33,8 @@ impl RuntimeStore {
     pub fn pending_implementations(&self) -> Result<Vec<PendingImplementation>, RuntimeError> {
         self.read(|conn| {
             let mut statement = conn.prepare(
-                "SELECT work_id, project_id, request_id, ended_at, exit_code FROM board_runs
+                "SELECT work_id, project_id, request_id, ended_at, exit_code, stopped_at IS NOT NULL
+                 FROM board_runs
                  WHERE implement = 1 AND follow_up_at IS NULL AND ended_at IS NOT NULL
                    AND request_id IS NOT NULL",
             )?;
@@ -43,6 +46,7 @@ impl RuntimeStore {
                         request_id: row.get(2)?,
                         ended_at: row.get(3)?,
                         exit_code: row.get(4)?,
+                        stopped: row.get(5)?,
                     })
                 })?
                 .collect::<rusqlite::Result<Vec<_>>>()?;

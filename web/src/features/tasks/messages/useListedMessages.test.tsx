@@ -87,4 +87,35 @@ describe('useListedMessages', () => {
     view.rerender({ open: [], openId: 'Q-1' });
     expect(view.result.current.listed?.turn).toBeNull();
   });
+
+  it('leaves out a request set aside in every state, but not an open question with that ID', async () => {
+    const request = (id: string, turn: Message['turn'], plan?: Message['plan']): Message => ({
+      ...question(turn),
+      id,
+      type: 'request',
+      from: 'human',
+      to: 'ai',
+      title: id,
+      ...(plan ? { plan } : {}),
+    });
+    const stopped = {
+      state: 'failed',
+      endedAt: '2026-11-20T10:00:00Z',
+      cards: [7],
+      epicId: null,
+      failure: 'stopped',
+    } as Message['plan'];
+    const open = [
+      question('human'),
+      request('Q-2', 'ai'),
+      request('Q-3', 'human', stopped),
+      request('Q-4', 'ai'),
+    ];
+    const pages = {
+      current: { messages: [], nextCursor: null, setAside: ['Q-1', 'Q-2', 'Q-3'] } as SettledPage,
+    };
+    const { view } = setup(pages, open, null);
+    // The open question stays; the requests set aside go, even while their plan is listed as over.
+    await waitFor(() => expect(view.result.current.shown.map((m) => m.id)).toEqual(['Q-1', 'Q-4']));
+  });
 });

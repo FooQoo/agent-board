@@ -4,8 +4,10 @@
 //! Setting a message aside only adds its ID there: the message file is never touched, and every
 //! history line and card reference stays as it was. An answer an agent has not taken in yet can
 //! be set aside too; the answer still reaches the agent, because nothing about the question
-//! changes. A question that waits for an answer and a request no agent has accepted cannot be set
-//! aside: they need an answer or a withdrawal first.
+//! changes. A question that waits for an answer cannot be set aside: it needs an answer first. A
+//! request can be set aside whatever became of it, once it is no longer open: the server withdraws
+//! an open one and stops a plan that is going on before it sets the request aside (see
+//! `server::api::message_set_aside`).
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -18,7 +20,7 @@ use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::lock::WriteLock;
 use crate::file_store::message::{Message, MessageKind, MessageSource, Party, Question, Request};
-use crate::file_store::qa::MessageView;
+use crate::file_store::qa::{MessageView, RequestStatus};
 
 const FILE: &str = "messages-set-aside.json";
 
@@ -50,9 +52,16 @@ fn shape(view: &MessageView) -> Message {
     }
 }
 
-/// Whether the message may be set aside: it is over, or it is an answer no agent took in yet.
-fn can_set_aside(message: &Message) -> bool {
-    message.turn.is_none() || (message.from == Party::Ai && message.turn == Some(Party::Ai))
+/// Whether the message may be set aside. A question: it is over, or it is an answer no agent
+/// took in yet. A request: it is not open, so it was accepted (a plan that is going on included;
+/// the caller stops it first) or withdrawn.
+fn can_set_aside(view: &MessageView, message: &Message) -> bool {
+    match view {
+        MessageView::Request(r) => r.status != RequestStatus::Open,
+        MessageView::Question(_) => {
+            message.turn.is_none() || (message.from == Party::Ai && message.turn == Some(Party::Ai))
+        }
+    }
 }
 
 impl FileStore {
@@ -125,8 +134,9 @@ impl FileStore {
     pub fn set_aside_message(&self, project: &ProjectId, id: &str) -> Result<Message, CliError> {
         let project_dir = project_dir_checked(&self.shared, project)?;
         // Read first: the read takes the project's lock itself.
-        let message = shape(&self.message(project, id)?);
-        if !can_set_aside(&message) {
+        let view = self.message(project, id)?;
+        let message = shape(&view);
+        if !can_set_aside(&view, &message) {
             return Err(CliError::MessageStillOpen { id: id.to_owned() });
         }
         let _lock = WriteLock::acquire(&layout::write_lock(&project_dir))?;
