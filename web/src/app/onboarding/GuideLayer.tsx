@@ -196,6 +196,7 @@ export function GuideLayer({
       <OnboardingStage
         target={rect}
         onExit={guide.exit}
+        overDialog={phone === null && (answering || asking)}
         renderTarget={
           cards.length > 0 ? (
             <div

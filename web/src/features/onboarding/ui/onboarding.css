@@ -185,6 +185,27 @@
   background: transparent;
 }
 
+/*
+ * The PC: the request box and the answer form are dialogs of their own, opened after the stage at the
+ * same z-index, so they and their scrim would cover the panel. While one is open the stage sits above
+ * it and lets every click through but the panel's own, and the dialog is centred in the space above
+ * the panel, so neither covers the other. The panel's top matches .onboarding-panel above. Only the
+ * PC board sets the class; the phone has the strip below.
+ */
+.onboarding-dialog--over-dialog {
+  z-index: 60;
+  pointer-events: none;
+}
+
+.onboarding-dialog--over-dialog .onboarding-panel {
+  pointer-events: auto;
+}
+
+body:has(.onboarding-dialog--over-dialog) [data-slot="dialog-content"].surface-modal {
+  top: calc(min(650px, 100vh - 250px) / 2);
+  max-height: calc(min(650px, 100vh - 250px) - 48px);
+}
+
 /* Reduced motion: the guide's dialogs and overlays appear without a fade or a zoom. */
 @media (prefers-reduced-motion: reduce) {
   .onboarding-dialog,

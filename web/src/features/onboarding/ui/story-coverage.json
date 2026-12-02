@@ -89,6 +89,15 @@
           "name": "OnboardingStage",
           "stories": [
             {
+              "id": "features-onboarding-guide--panel-over-dialog",
+              "states": [
+                "guide panel in front of a dialog opened over the stage",
+                "panel action clickable",
+                "dialog above the panel on the PC"
+              ],
+              "interaction": true
+            },
+            {
               "id": "features-onboarding-guide--samples-created",
               "states": ["framed sample lane"],
               "interaction": false
