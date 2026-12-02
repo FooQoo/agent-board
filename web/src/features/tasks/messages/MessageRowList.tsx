@@ -1,80 +1,18 @@
-import { CircleHelpIcon, SendIcon, Trash2Icon } from 'lucide-react';
+import { Trash2Icon } from 'lucide-react';
 import { type RefObject, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Message } from '@/shared/data/api/contracts';
-import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { formatDateTime } from '../../../shared/lib/time/formatTime';
 import { ArchiveListFooter, type ListFooterLabels } from '../archive/ArchiveListFooter';
 import { useLoadMoreOnSight } from '../model/useLoadMoreAtEnd';
 import type { MessageKindTab } from './model/messages';
 import { canSetAside } from './model/settled';
 import { useReleaseOnOutsidePress } from '@/shared/lib/gesture/useReleaseOnOutsidePress';
-import { PlanBadge } from './PlanBadge';
+import { MessageRow } from './MessageRow';
 import { RemoveRequestConfirm } from './RemoveRequestConfirm';
 import { RequestItem, requestKey } from './RequestItem';
 import { SwipeTrash } from './SwipeTrash';
 import type { SettledMessages } from './useSettledMessages';
-import { RowButton } from '@/shared/ui/row-button';
-
-const TYPE_ICONS = {
-  question: CircleHelpIcon,
-  request: SendIcon,
-} as const;
-
-/**
- * The state of a listed message: unanswered, waiting to be picked up, an answer waiting for an AI
- * to take it in, or over.
- */
-function StateBadge({ message }: { message: Message }) {
-  const { t } = useTranslation();
-  // A request that names no card shows what its planning session is doing, not that it waits.
-  if (message.plan) return <PlanBadge plan={message.plan} />;
-  // A notice waits for nobody: it is marked, not counted as unanswered.
-  if (message.notice) return <Badge variant="outline">{t('messages.type.notice')}</Badge>;
-  if (message.turn === null) return <Badge variant="muted">{t('messages.state.settled')}</Badge>;
-  if (message.turn === 'human')
-    return <Badge variant="pending">{t('messages.state.unanswered')}</Badge>;
-  return (
-    <Badge variant="muted">
-      {message.type === 'question'
-        ? t('messages.state.answerWaitingPickup')
-        : t('messages.state.waitingPickup')}
-    </Badge>
-  );
-}
-
-/** One row: the kind, the direction, its state and the first line. */
-export function MessageRow({ message, onOpen }: { message: Message; onOpen: () => void }) {
-  const { t } = useTranslation();
-  const Icon = TYPE_ICONS[message.type];
-  return (
-    <RowButton
-      type="button"
-      className="message-row"
-      data-type={message.type}
-      disabled={onOpen === undefined}
-      onClick={onOpen}
-    >
-      <span className="message-row__icon" aria-hidden="true">
-        <Icon />
-      </span>
-      <span className="message-row__main">
-        <span className="message-row__meta">
-          <span>
-            {t(message.notice ? 'messages.type.notice' : `messages.type.${message.type}`)}
-          </span>
-          <span>{message.to === 'human' ? t('messages.list.toYou') : t('messages.list.toAi')}</span>
-          <span className="message-row__id">{message.id}</span>
-          <span>{formatDateTime(message.createdAt)}</span>
-          {message.notice && <span>{t('messages.state.noticeNote')}</span>}
-        </span>
-        <span className="message-row__title">{message.title}</span>
-      </span>
-      <StateBadge message={message} />
-    </RowButton>
-  );
-}
 
 /**
  * One question of the list. A question that is over, or an answer no AI has taken in, can be set
@@ -186,7 +124,15 @@ export function Rows({
   const [revealed, setRevealed] = useState<string | null>(null);
   const [armed, setArmed] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
-  const [removeFailed, setRemoveFailed] = useState(false);
+  // Each request's removal is its own: one on its way, or refused, never shows on another row.
+  const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
+  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
+  const mark = (set: ReadonlySet<string>, id: string, on: boolean) => {
+    const next = new Set(set);
+    if (on) next.add(id);
+    else next.delete(id);
+    return next;
+  };
   // A press anywhere outside the chosen request lets it go and closes its trash.
   useReleaseOnOutsidePress(
     armed === null ? null : `[data-swipe-card="${requestKey(armed)}"]`,
@@ -196,13 +142,16 @@ export function Rows({
     },
   );
   const confirmRemove = async (id: string) => {
-    if (!settled) return;
-    setRemoveFailed(false);
+    if (!settled || pending.has(id)) return;
+    setPending((current) => mark(current, id, true));
+    setFailed((current) => mark(current, id, false));
     try {
       await settled.remove(id);
-      setConfirming(null);
+      setConfirming((current) => (current === id ? null : current));
     } catch {
-      setRemoveFailed(true);
+      setFailed((current) => mark(current, id, true));
+    } finally {
+      setPending((current) => mark(current, id, false));
     }
   };
   const endRef = useSettledAtEnd(settled, active, rows.length);
@@ -236,19 +185,18 @@ export function Rows({
               onTrash={() => {
                 setRevealed(null);
                 setArmed(null);
-                setRemoveFailed(false);
                 setConfirming(message.id);
               }}
               confirm={
                 confirming === message.id && (
                   <RemoveRequestConfirm
                     message={message}
-                    busy={settled.removing === message.id}
-                    failed={removeFailed}
+                    busy={pending.has(message.id)}
+                    failed={failed.has(message.id)}
                     onConfirm={() => void confirmRemove(message.id)}
                     onCancel={() => {
                       setConfirming(null);
-                      setRemoveFailed(false);
+                      setFailed((current) => mark(current, message.id, false));
                     }}
                   />
                 )

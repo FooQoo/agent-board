@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Message } from '@/shared/data/api/contracts';
 import { Button } from '@/shared/ui/button';
-import { MessageRow } from './MessageRowList';
+import { MessageRow } from './MessageRow';
 import { SwipeTrash } from './SwipeTrash';
 
 /**

@@ -37,8 +37,6 @@ export interface SettledMessages {
    * promise rejects when the server refused.
    */
   remove: (messageId: string) => Promise<void>;
-  /** The message whose removal is on its way, if any. */
-  removing: string | null;
 }
 
 type Pages = InfiniteData<SettledPage, string | null>;
@@ -162,6 +160,5 @@ export function useSettledMessages(
     loadMore,
     dismiss,
     remove,
-    removing: removal.isPending ? (removal.variables ?? null) : null,
   };
 }
