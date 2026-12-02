@@ -19,3 +19,14 @@ fn a_rescan_announces_a_changed_notify_folder_once() {
     prints.seen(root.path(), &id);
     assert!(prints.changed_since(root.path()).is_empty());
 }
+
+#[test]
+fn a_rescan_announces_a_set_aside_message() {
+    let root = tempfile::tempdir().unwrap();
+    let id: ProjectId = ID.parse().unwrap();
+    let notify = root.path().join("projects").join(ID).join("notify");
+    fs::create_dir_all(&notify).unwrap();
+    let mut prints = NotifyPrints::baseline(root.path());
+    fs::write(notify.join("messages-set-aside.json"), r#"{"ids":["Q-1"]}"#).unwrap();
+    assert_eq!(prints.changed_since(root.path()), vec![id]);
+}

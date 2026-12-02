@@ -83,3 +83,13 @@ fn paths_outside_the_shared_folder_are_ignored() {
         None
     );
 }
+
+#[test]
+fn the_set_aside_file_is_announced_as_a_notify_change() {
+    let id = ProjectId::from_str(ID).unwrap();
+    let path = shared()
+        .join("projects")
+        .join(ID)
+        .join("notify/messages-set-aside.json");
+    assert_eq!(classify(&shared(), &path), Some(Target::Notify(id)));
+}

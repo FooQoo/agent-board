@@ -64,8 +64,8 @@ export const commonEn = {
     save: 'Save',
     cancel: 'Cancel',
     saveFailed: 'Could not save this agent. Check the name and try again.',
-    connected: 'Connected',
-    disconnected: 'Disconnected',
+    connected: 'In use',
+    disconnected: 'Waiting',
     limitChip: 'Up to {{count}} at once',
     tool: {
       label: 'Tool',

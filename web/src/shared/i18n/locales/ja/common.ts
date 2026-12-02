@@ -64,8 +64,8 @@ export const commonJa = {
     save: '保存',
     cancel: 'キャンセル',
     saveFailed: '保存できませんでした。名前を確認して、もう一度お試しください。',
-    connected: '接続中',
-    disconnected: '未接続',
+    connected: '使用中',
+    disconnected: '待機中',
     limitChip: '同時に{{count}}件まで',
     tool: {
       label: 'ツール',
