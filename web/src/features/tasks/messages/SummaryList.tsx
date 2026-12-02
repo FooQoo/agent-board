@@ -7,6 +7,7 @@ import { scrollerOf } from './useScrollToTop';
 import { isPlainPrimaryClick, openInPage, summaryResultHref } from './summaryResultLink';
 import { SwipeTrash } from './SwipeTrash';
 import type { SummariesController } from './useSummaries';
+import { Button } from '@/shared/ui/button';
 import { RowButton } from '@/shared/ui/row-button';
 import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import './summary.css';
@@ -130,8 +131,11 @@ function SummaryItem({
         <div className="summary-item__body">
           <div className="summary-item__head">
             <span className="summary-item__window">{label}</span>
-            <RowButton
+            <Button
               type="button"
+              variant="ghost"
+              size="s"
+              iconOnly
               className="summary-item__trash"
               aria-label={title}
               title={title}
@@ -141,7 +145,7 @@ function SummaryItem({
               onClick={onDismiss}
             >
               {busy ? <SpinnerIcon size="inherit" /> : <Trash2Icon aria-hidden="true" />}
-            </RowButton>
+            </Button>
           </div>
           <ResultList
             summary={summary}

@@ -1,5 +1,6 @@
 import { Suspense, useId, useMemo } from 'react';
 import type { AcceptanceItem } from '../../../shared/api/contracts';
+import { Checkbox } from '@/shared/ui/checkbox';
 import { preloadable } from '../../../shared/lib/lazy/preloadable';
 import type { AttachmentResolver } from '../../../shared/markdown/model';
 import './acceptance.css';
@@ -72,23 +73,12 @@ export function AcceptanceList({
             key={item.id}
             className={item.done ? 'acceptance-view__item is-done' : 'acceptance-view__item'}
           >
-            {onToggle ? (
-              <input
-                type="checkbox"
-                checked={item.done}
-                disabled={busy?.has(item.id) ?? false}
-                aria-labelledby={`${textId}-${item.id}`}
-                onChange={(event) => onToggle(item, event.currentTarget.checked)}
-              />
-            ) : (
-              <input
-                type="checkbox"
-                checked={item.done}
-                disabled
-                readOnly
-                aria-labelledby={`${textId}-${item.id}`}
-              />
-            )}
+            <Checkbox
+              checked={item.done}
+              disabled={onToggle === undefined || (busy?.has(item.id) ?? false)}
+              aria-labelledby={`${textId}-${item.id}`}
+              onCheckedChange={(checked) => onToggle?.(item, checked === true)}
+            />
             <span className="acceptance-view__id">{item.id}</span>
             <ConditionText
               id={`${textId}-${item.id}`}

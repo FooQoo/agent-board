@@ -191,3 +191,23 @@ export const RolesOnPhone: StoryObj<typeof meta> = {
     );
   },
 };
+
+/** The sheet on a phone in Japanese and dark; Add agent sits in the footer. */
+export const PhoneJapaneseDark: StoryObj<typeof meta> = {
+  args: { kind: 'sheet' },
+  globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
+  beforeEach: serveAgents,
+};
+
+/** The dialog on the PC in dark, with Add agent in the footer. */
+export const DesktopDark: StoryObj<typeof meta> = {
+  args: { kind: 'dialog' },
+  globals: { mode: 'dark' },
+  beforeEach: serveAgents,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const add = await body.findByRole('button', { name: /^(Add agent|エージェントを追加)/ });
+    // The dialog fades in.
+    await waitFor(() => expect(add).toBeVisible());
+  },
+};

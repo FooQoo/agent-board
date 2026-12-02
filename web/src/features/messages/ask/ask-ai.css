@@ -176,24 +176,14 @@
     gap: 4px;
   }
 
-  /* The icon above the label, as in a tab bar, so a short label fits a third of a phone's width. */
   .ask-ai__tools > [data-slot="button"] {
-    flex-direction: column;
     width: 100%;
     min-width: 0;
-    height: 48px;
-    gap: 2px;
     padding-inline: 4px;
-    font-size: 12px;
-    line-height: 16px;
   }
 
   .ask-ai__tools .agent-chip__name {
     max-width: 100%;
-  }
-
-  .ask-ai__send {
-    height: 48px;
   }
 
   .ask-ai__tools .agent-chip__tool {

@@ -3,7 +3,7 @@ import type { Summary, SummaryTask } from '../../../shared/data/api';
 import type { MonitorTask } from '../contracts';
 
 /** An epic that the Summary does not list is still shown by its ID, in a neutral color. */
-const UNLISTED_EPIC_COLOR = '#808080';
+const UNLISTED_EPIC_COLOR = 'var(--epic-unlisted)';
 
 /**
  * The count only: the Summary never carries the conditions' text, so the card gets one item per

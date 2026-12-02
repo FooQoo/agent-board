@@ -190,3 +190,15 @@ export const TurnOnSchedule: Story = {
     await expect(args.onSaveSchedule).toHaveBeenCalledWith(SCHEDULE);
   },
 };
+
+/** The sleep row on a phone, in Japanese and dark. */
+export const PhoneJapaneseDark: Story = {
+  args: { mode: SCHEDULED, phone: true },
+  globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
+};
+
+/** The sleep row on the PC in Japanese and dark. */
+export const DesktopJapaneseDark: Story = {
+  args: { mode: SCHEDULED },
+  globals: { locale: 'ja', mode: 'dark' },
+};

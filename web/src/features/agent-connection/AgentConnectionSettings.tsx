@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../shared/ui/button';
+import { DialogActions } from '../../shared/ui/dialog-actions';
 import { Surface } from '../../shared/ui/surface/Surface';
 import { AgentRegistrationForm } from './AgentRegistrationForm';
 import { AgentRow } from './AgentRow';
@@ -109,6 +110,15 @@ export function AgentConnectionSettings({
       closeLabel={t('dialog.close')}
       onClose={() => onOpenChange(false)}
       returnFocusTo={() => restoreFocusRef?.current ?? null}
+      footer={
+        agents && edit !== 'new' ? (
+          <DialogActions>
+            <Button type="button" variant="outline" onClick={() => setEdit('new')}>
+              {t('agentConnection.add')}
+            </Button>
+          </DialogActions>
+        ) : undefined
+      }
     >
       {failed ? <p role="alert">{t('agentConnection.loadFailed')}</p> : null}
       {!agents && !failed ? <p role="status">{t('agentConnection.loading')}</p> : null}
@@ -134,11 +144,7 @@ export function AgentConnectionSettings({
               onSave={save}
               onClose={() => setEdit(null)}
             />
-          ) : (
-            <Button type="button" variant="outline" onClick={() => setEdit('new')}>
-              {t('agentConnection.add')}
-            </Button>
-          )}
+          ) : null}
           <ul className="agent-settings__list">
             {agents.map((agent) => (
               <li key={agent.id}>

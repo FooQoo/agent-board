@@ -4,6 +4,7 @@ import { CircleCheckIcon } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog';
 import type { OnboardingCompleteProps } from '../model/viewContracts';
+import { DialogActions } from '@/shared/ui/dialog-actions';
 import { DIALOG_TITLE_CLASS, WELCOME_DIALOG_CLASS } from './dialog-classes';
 import './onboarding.css';
 
@@ -37,11 +38,11 @@ export function OnboardingComplete({ onFinish }: OnboardingCompleteProps) {
           <li>✓ {t('onboarding.complete.pointDecision')}</li>
           <li>✓ {t('onboarding.complete.pointFlow')}</li>
         </ul>
-        <div className="onboarding-dialog__actions mt-5">
+        <DialogActions className="mt-5">
           <Button ref={finishRef} size="m" onClick={onFinish}>
             {t('onboarding.complete.finish')}
           </Button>
-        </div>
+        </DialogActions>
       </DialogContent>
     </Dialog>
   );

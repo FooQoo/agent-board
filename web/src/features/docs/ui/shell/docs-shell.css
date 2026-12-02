@@ -444,7 +444,6 @@
 
 .docs-dialog[data-compact="true"] .editor__footer .dialog-actions > button {
   min-width: 0;
-  height: 40px;
 }
 
 .docs-dialog[data-compact="true"]

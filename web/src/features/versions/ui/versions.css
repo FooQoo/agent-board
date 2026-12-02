@@ -76,43 +76,6 @@
   display: none;
 }
 
-.ver-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 22px;
-  max-width: 100%;
-  padding: 2px 8px;
-  border: 1px solid var(--r-border);
-  border-radius: 11px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--r-text2);
-}
-
-/* The version name stays whole; the mark wraps below it when the card is too narrow. */
-.ver-tag > span:not(.ver-tag__mark) {
-  white-space: nowrap;
-}
-
-.ver-tag svg {
-  width: 11px;
-  height: 11px;
-  flex: none;
-}
-
-.ver-tag[data-kind="release"] {
-  border-color: var(--r-accent);
-  background: var(--r-accent-soft);
-  color: var(--r-text);
-}
-
-.ver-tag[data-kind="none"] {
-  border-style: dashed;
-  font-weight: 500;
-  color: var(--r-muted);
-}
-
 .ver-tag__mark {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -125,28 +88,29 @@
 
 /* ---- Fields of the editors ---- */
 
-/* The editor's side column has no padding of its own: the fields keep a margin to its edge. */
-.editor__aside > .ver-picker,
-.editor__aside > .ver-epic-plan {
-  margin: 10px 12px 0;
-}
-
+/*
+ * A section of the editor's side column, in the style of the attachments panel: 16px of padding,
+ * a title in the same type, and a divider between sections instead of a card.
+ */
 .ver-picker,
 .ver-epic-plan {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--r-border);
-  border-radius: 10px;
-  background: var(--r-surface);
+  gap: 14px;
+  padding: 16px;
+}
+
+.editor__aside > .ver-picker,
+.editor__aside > .ver-epic-plan {
+  flex: none;
+  border-bottom: 1px solid var(--r-border);
 }
 
 .ver-picker__title {
   margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--r-text);
+  color: var(--r-text2);
+  font-size: 14px;
+  font-weight: 400;
 }
 
 .ver-note {
@@ -213,10 +177,6 @@
   cursor: not-allowed;
 }
 
-.ver-option .ver-tag__mark {
-  margin-left: auto;
-}
-
 /*
  * In the epic's side column the open sections share the height. The planned versions take what
  * their content needs, up to a share of the column, and scroll inside it.
@@ -234,6 +194,7 @@
 .collapsible__body > .ver-epic-plan {
   min-height: 0;
   margin: 0;
+  padding: 0;
   overflow-y: auto;
 }
 
@@ -253,19 +214,9 @@
   font-weight: 600;
 }
 
-.ver-select-pop {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: var(--radix-popover-trigger-width);
-  min-width: 240px;
-  max-width: calc(100vw - 24px);
-  padding: 8px;
-}
-
 /* ---- The phone's version filter ---- */
 
-/* In the phone's top bar the button is drawn like the project selector beside it: 32px tall with a 44px target. */
+/* In the phone's top bar the button is a Button of size S like the project selector beside it, with a 44px target. */
 .monitor-shell > .header .header__version {
   /* The project's name gives way first; a long version name is cut at about eight characters. */
   flex: none;
@@ -274,19 +225,16 @@
 
 .monitor-shell > .header .ver-head {
   position: relative;
-  height: 32px;
-  min-height: 32px;
+  min-height: var(--btn-s-h);
   padding: 0 8px;
   gap: 4px;
-  border-radius: 6px;
-  font-size: 14px;
-  line-height: 18px;
 }
 
 .monitor-shell > .header .ver-head::after {
   content: "";
   position: absolute;
-  inset: -6px 0;
+  /* Grows the S height to the 44px target. */
+  inset: calc((var(--btn-s-h) - 44px) / 2) 0;
 }
 
 .ver-head-sheet .ver-head-list {

@@ -87,9 +87,13 @@
   box-shadow: inset 0 -1px 0 var(--r-border);
 }
 
+/*
+ * Each tab takes its label's width while there is room; in a narrow column every tab gives way
+ * together and its label ends in an ellipsis (the full name is the tab's title), never cut.
+ */
 .detail__tablist {
   display: grid;
-  grid-template-columns: repeat(5, auto);
+  grid-template-columns: repeat(5, minmax(0, max-content));
   justify-content: space-between;
   flex: 1 1 auto;
   align-self: stretch;
@@ -114,6 +118,12 @@
   white-space: nowrap;
   color: var(--r-muted);
   cursor: pointer;
+}
+
+.detail__tab-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .detail__tab svg {
@@ -150,6 +160,20 @@
   margin-left: auto;
 }
 
+/*
+ * Buttons never shrink: when the column is narrow, only the assigned agent's name is cut. Without this
+ * a touch tablet's 44px buttons were squeezed on top of each other and over Close.
+ */
+.detail__toolbar > :not(.task-agent-run),
+.detail__close {
+  flex: none;
+}
+
+.detail__toolbar > .task-agent-run {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 /* The toolbar buttons are Button (S size, ghost or outline); only what is particular to the panel stays here. */
 .detail__tool svg {
   flex: none;
@@ -161,7 +185,9 @@
   gap: 5px;
 }
 
-.detail__tool--delete {
+/* Neutral at rest like the other tools; red only while it is about to be pressed. */
+.detail__tool--delete:hover,
+.detail__tool--delete:focus-visible {
   color: var(--r-danger);
 }
 

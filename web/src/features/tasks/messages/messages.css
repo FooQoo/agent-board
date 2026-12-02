@@ -183,7 +183,7 @@
 .message-tabs__tab[aria-selected="true"] {
   background: var(--r-surface);
   color: var(--r-text);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 12%);
+  box-shadow: var(--shadow-popover);
 }
 
 /* The selected tab's pill follows the swipe instead of jumping. */
@@ -200,7 +200,7 @@
   width: calc((100% - 10px) / 2);
   border-radius: 8px;
   background: var(--r-surface);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 12%);
+  box-shadow: var(--shadow-popover);
   transform: translateX(calc(var(--tab-progress, 0) * (100% + 4px)));
   pointer-events: none;
 }
@@ -394,7 +394,7 @@
 }
 
 .message-row:hover:not(:disabled) {
-  background: var(--r-lane);
+  background: var(--muted);
 }
 
 .message-row:focus-visible {
@@ -582,9 +582,4 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-}
-
-.approval-choices__buttons > button {
-  min-height: 48px;
-  font-size: 16px;
 }

@@ -2,6 +2,7 @@ import { HashIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
+import { IconLabel } from '@/shared/ui/icon-label';
 import { keepFocusOnPress } from '@/shared/ui/keepFocus';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover';
 import { Surface } from '../../../shared/ui/surface/Surface';
@@ -59,8 +60,7 @@ export function PickTarget({
       {...keepFocusOnPress}
       onClick={kind === 'sheet' ? () => openPicker(true) : undefined}
     >
-      <HashIcon aria-hidden="true" />
-      {picked !== null ? `#${picked}` : t('askAi.target')}
+      <IconLabel icon={HashIcon}>{picked !== null ? `#${picked}` : t('askAi.target')}</IconLabel>
     </Button>
   );
   if (kind === 'sheet') {

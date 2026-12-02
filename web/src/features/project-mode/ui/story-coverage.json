@@ -57,6 +57,21 @@
               "id": "projectmode-modesection--turn-on-schedule",
               "states": ["turning the window on saves it"],
               "interaction": true
+            },
+            {
+              "id": "projectmode-modesection--desktop-japanese-dark",
+              "states": [
+                "PC",
+                "Japanese",
+                "dark theme",
+                "Sleep settings row with its controls under the text"
+              ],
+              "interaction": false
+            },
+            {
+              "id": "projectmode-modesection--phone-japanese-dark",
+              "states": ["phone", "Japanese", "dark theme", "Sleep settings row"],
+              "interaction": false
             }
           ]
         }

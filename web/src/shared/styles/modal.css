@@ -38,7 +38,6 @@
   line-height: 26px;
 }
 
-.segmented__option:focus-visible,
 .theme-tile:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
@@ -170,7 +169,7 @@
 }
 
 .bulk-archive__panel {
-  width: 620px;
+  width: var(--modal-medium-width);
   gap: 18px;
   overflow: hidden;
   padding: 23px;
@@ -305,44 +304,33 @@
   }
 }
 
-/* Segmented single choice (language, assignee). */
-.segmented {
+/* Language: two choices side by side, the same width and height, the picked one told apart by its frame
+   (the look of the Ask AI pair). */
+.language-choices {
   display: flex;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--r-lane);
+  gap: 8px;
 }
 
-.segmented__option {
-  display: inline-flex;
+.language-choices__option {
+  display: flex;
+  min-width: 0;
+  min-height: var(--btn-m-h);
   flex: 1 1 0;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-width: 0;
-  height: var(--btn-m-h);
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--r-text2);
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--r-border);
+  border-radius: var(--radius-lg);
   font-size: var(--btn-m-fs);
+  text-align: center;
   cursor: pointer;
-  line-height: 19px;
 }
 
-.segmented__option[aria-checked="true"] {
-  border-color: var(--r-border);
-  background: var(--r-surface);
-  color: var(--r-text);
+.language-choices__option[data-checked="true"] {
+  border-color: var(--r-accent);
+  background: var(--r-accent-soft);
   font-weight: 600;
-}
-
-.segmented__option svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
 }
 
 /* Settings dialog. */
@@ -475,7 +463,7 @@
 
 /* The color theme dialog: the choices of the settings, in a dialog of their own. */
 .modal.surface-modal.theme-dialog {
-  width: 460px;
+  width: var(--modal-small-width);
 }
 
 .modal.surface-modal.theme-dialog .surface__body {
@@ -544,7 +532,7 @@
   }
 }
 
-/* The project menu floats like the dialogs, with a lighter shadow. */
+/* The project menu floats like the dialogs, like the popovers. */
 .menu {
-  box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
+  box-shadow: var(--shadow-popover);
 }

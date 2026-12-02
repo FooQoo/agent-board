@@ -34,7 +34,7 @@
   border: 1px solid var(--r-accent);
   border-radius: 8px;
   background: var(--r-surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+  box-shadow: var(--shadow-card);
   transform: translateX(calc(var(--lane-progress) * (300% + 12px)));
   pointer-events: none;
 }

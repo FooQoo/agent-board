@@ -2,12 +2,12 @@ import { ChevronDownIcon } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover';
-import { RadioGroup } from '@/shared/ui/radio-group';
+import { Badge } from '@/shared/ui/badge';
+import { ChoiceSurface, type ChoiceOption } from '@/shared/ui/choice-surface';
+import { useNarrowViewport } from '../../../shared/lib/viewport/useNarrowViewport';
 import type { PendingSave } from '../../../shared/ui/editor/planField';
 import { PlannedVersionChangedError, type VersionChoice } from '../api/versions';
 import { sortVersions } from '../model/order';
-import { OptionRow } from './Options';
 import './versions.css';
 
 // Controls and versions have disjoint values, so a version may be named anything.
@@ -68,6 +68,7 @@ export function PlannedVersionPicker({
   const [pick, setPick] = useState<string | null>(draft);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [open, setOpen] = useState(false);
+  const narrow = useNarrowViewport();
   const saved = savedKey(planned);
   const value = pick ?? saved;
   // The release version and the version the task has are listed even when the project's list lacks them.
@@ -112,47 +113,50 @@ export function PlannedVersionPicker({
     report(key, planned);
   };
 
+  const options: ChoiceOption[] = [
+    ...rows.map((version) => ({
+      value: `v:${version}`,
+      label: version,
+      hint:
+        release === version ? (
+          <Badge variant="accent" title={t('versions.header.markRelease')}>
+            {'\u2605'}
+          </Badge>
+        ) : undefined,
+    })),
+    { value: NONE, label: t('versions.tag.none') },
+  ];
   const titleId = `ver-picker-${taskId}`;
   return (
     <section className="ver-picker" aria-labelledby={titleId}>
       <h3 className="ver-picker__title" id={titleId}>
         {t('versions.detail.title')}
       </h3>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            className="ver-select"
-            disabled={disabled}
-            aria-label={`${t('versions.detail.title')}: ${shown}`}
-            data-changed={pick !== null}
-          >
-            <span className="ver-select__value">{shown}</span>
-            <ChevronDownIcon aria-hidden="true" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="start" className="ver-select-pop">
-          <RadioGroup
-            value={value}
-            onValueChange={choose}
-            className="ver-options ver-head-list"
-            aria-labelledby={titleId}
-          >
-            {rows.map((version) => (
-              <OptionRow
-                key={version}
-                value={`v:${version}`}
-                checked={value === `v:${version}`}
-                label={version}
-                mark={release === version ? '\u2605' : undefined}
-                markLabel={release === version ? t('versions.header.markRelease') : undefined}
-              />
-            ))}
-            <OptionRow value={NONE} checked={value === NONE} label={t('versions.tag.none')} />
-          </RadioGroup>
-        </PopoverContent>
-      </Popover>
+      <Button
+        type="button"
+        variant="outline"
+        className="ver-select"
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-label={`${t('versions.detail.title')}: ${shown}`}
+        data-changed={pick !== null}
+        onClick={() => setOpen(true)}
+      >
+        <span className="ver-select__value">{shown}</span>
+        <ChevronDownIcon aria-hidden="true" />
+      </Button>
+      {open && (
+        <ChoiceSurface
+          kind={narrow ? 'sheet' : 'dialog'}
+          title={t('versions.detail.title')}
+          closeLabel={t('dialog.close')}
+          exclusive={false}
+          value={value}
+          options={options}
+          onChoose={choose}
+          onClose={() => setOpen(false)}
+        />
+      )}
       {notice?.kind === 'conflict' && (
         <p className="ver-error" role="alert">
           {notice.version === null

@@ -4,6 +4,7 @@ import { SparklesIcon } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog';
 import type { OnboardingWelcomeProps } from '../model/viewContracts';
+import { DialogActions } from '@/shared/ui/dialog-actions';
 import { DIALOG_TITLE_CLASS, WELCOME_DIALOG_CLASS } from './dialog-classes';
 import './onboarding.css';
 
@@ -47,14 +48,14 @@ export function OnboardingWelcome({ onStart, onSkip }: OnboardingWelcomeProps) {
             {t('onboarding.welcome.stepWatch')}
           </li>
         </ol>
-        <div className="onboarding-dialog__actions mt-5">
+        <DialogActions className="mt-5">
           <Button variant="outline" size="m" onClick={onSkip}>
             {t('onboarding.welcome.skip')}
           </Button>
           <Button ref={startRef} size="m" onClick={onStart}>
             {t('onboarding.welcome.start')}
           </Button>
-        </div>
+        </DialogActions>
       </DialogContent>
     </Dialog>
   );

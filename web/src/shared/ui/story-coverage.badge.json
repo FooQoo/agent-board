@@ -17,6 +17,16 @@
           "interaction": false
         },
         {
+          "id": "shared-ui-badge--accent",
+          "states": ["accent"],
+          "interaction": false
+        },
+        {
+          "id": "shared-ui-badge--count",
+          "states": ["count size"],
+          "interaction": true
+        },
+        {
           "id": "shared-ui-badge--destructive",
           "states": ["destructive"],
           "interaction": false

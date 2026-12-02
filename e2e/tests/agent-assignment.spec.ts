@@ -63,7 +63,7 @@ test('a person can register an agent and reassign a Doing card on PC and phone',
   await expect(desktopCard.getByTitle('Agent', { exact: true })).toBeVisible();
   await desktopCard.click();
   await page.getByRole('button', { name: 'Change agent · Agent', exact: true }).click();
-  const desktopOption = page.getByRole('menuitemradio', { name: /Release reviewer/ });
+  const desktopOption = page.getByRole('dialog', { name: 'Change agent' }).getByRole('radio', { name: /Release reviewer/ });
   await desktopOption.click();
   await expect(page.getByRole('button', { name: 'Change agent · Release reviewer' })).toBeVisible();
   await expect(desktopCard.getByTitle('Release reviewer')).toBeVisible();
@@ -81,8 +81,8 @@ test('a person can register an agent and reassign a Doing card on PC and phone',
   await phoneCard.getByRole('button', { name: 'Review the release' }).click();
   await page.getByRole('button', { name: 'Change agent · Release reviewer' }).click();
   const picker = page.getByRole('dialog', { name: 'Change agent' });
-  await expect(picker.getByRole('button', { name: /Release reviewer/ })).toBeVisible();
-  await picker.getByRole('button', { name: /^Agent Planning and execution In use$/ }).click();
+  await expect(picker.getByRole('radio', { name: /Release reviewer/ })).toBeVisible();
+  await picker.getByRole('radio', { name: /^Agent/ }).click();
   await expect(picker).toBeHidden();
   await expect(page.getByRole('button', { name: 'Change agent · Agent', exact: true })).toBeVisible();
   const taskState = JSON.parse(cli(project, 'show', String(task.id), '--json').stdout);

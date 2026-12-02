@@ -9,5 +9,5 @@
   background: var(--r-lane);
   box-shadow:
     0 0 0 3px var(--r-accent),
-    0 0 0 9999px rgb(15 23 42 / 0.66);
+    0 0 0 9999px var(--scrim-image);
 }

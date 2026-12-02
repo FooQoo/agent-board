@@ -63,10 +63,11 @@ export function DetailTabList<T extends string>({
           aria-controls={detailPanelId(base, tab.id)}
           tabIndex={selected === tab.id ? 0 : -1}
           className="detail__tab"
+          title={tab.label}
           onClick={() => onChange(tab.id)}
         >
           {tab.icon}
-          {tab.label}
+          <span className="detail__tab-label">{tab.label}</span>
           {tab.count !== undefined && (
             <>
               {' '}

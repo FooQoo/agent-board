@@ -1,11 +1,11 @@
 import { type ReactNode, useRef } from 'react';
-import { XIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { restoreBoardFocus } from '../lib/modals/modalSwitch';
 import { useExclusiveModal } from '../lib/modals/useExclusiveModal';
 import { useDrawerDrag } from './use-drawer-drag';
 import { isTouchScreen } from '../lib/viewport/isTouchScreen';
+import { CloseButton } from './button';
 import { RowButton } from './row-button';
 import './drawer.css';
 
@@ -172,11 +172,11 @@ export function Drawer({
                   </DialogPrimitive.Title>
                   {label}
                 </div>
-                <DialogPrimitive.Close
-                  className="mobile-drawer__close"
-                  aria-label={closeLabel ?? t('detail.close')}
-                >
-                  <XIcon className="mobile-drawer__close-icon" aria-hidden="true" />
+                <DialogPrimitive.Close asChild>
+                  <CloseButton
+                    className="mobile-drawer__close"
+                    aria-label={closeLabel ?? t('detail.close')}
+                  />
                 </DialogPrimitive.Close>
               </header>
             </div>

@@ -3,9 +3,9 @@
  * so each override replaces the matching default instead of competing with it.
  */
 
-/** A 520px card centred 220px above the middle of the viewport, as in the approved PC mock. */
+/** A small-width card centred 220px above the middle of the viewport, as in the approved PC mock. */
 export const WELCOME_DIALOG_CLASS =
-  'top-[calc(50%-220px)] translate-y-0 w-[520px] max-w-[calc(100%-2rem)] sm:max-w-[520px] gap-0 flex flex-col rounded-xl border-0 bg-(--r-surface) p-8 text-(--r-text) shadow-[0_20px_48px_rgb(15_23_42/0.24)]';
+  'top-[calc(50%-220px)] translate-y-0 w-(--modal-small-width) max-w-(--modal-small-width) sm:max-w-(--modal-small-width) gap-0 flex flex-col rounded-xl border-0 bg-(--r-surface) p-8 text-(--r-text) shadow-(--shadow-popover)';
 
 /** The guide stage fills the viewport and draws nothing of its own; the spotlight and the panel do. */
 export const STAGE_DIALOG_CLASS =

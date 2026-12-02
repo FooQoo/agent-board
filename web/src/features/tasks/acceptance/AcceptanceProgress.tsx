@@ -1,5 +1,6 @@
 import { CircleCheckIcon, ListChecksIcon, TriangleAlertIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Badge } from '@/shared/ui/badge';
 import { progressOf } from './model/acceptance';
 import type { TaskSummary } from '../../../shared/api/contracts';
 import './acceptance.css';
@@ -16,10 +17,10 @@ export function AcceptanceProgress({
   const { t } = useTranslation();
   if (task.acceptanceError) {
     return (
-      <span className="acceptance-chip acceptance-chip--error" role="status">
+      <Badge variant="destructive" role="status" className="acceptance-chip acceptance-chip--error">
         <TriangleAlertIcon aria-hidden="true" focusable="false" />
         <span>{t('acceptance.unreadable')}</span>
-      </span>
+      </Badge>
     );
   }
   const { done, total, complete } = progressOf(task.acceptance);
@@ -27,13 +28,18 @@ export function AcceptanceProgress({
   const progress = t('acceptance.progress', { done, total });
   const label = `${t('acceptance.title')} ${progress}`;
   return (
-    <span className="acceptance-chip" data-complete={complete ? 'true' : undefined} title={label}>
+    <Badge
+      className="acceptance-chip"
+      variant={complete ? 'accent' : 'outline'}
+      data-complete={complete ? 'true' : undefined}
+      title={label}
+    >
       {complete ? (
         <CircleCheckIcon aria-hidden="true" focusable="false" />
       ) : (
         <ListChecksIcon aria-hidden="true" focusable="false" />
       )}
       <span>{t('acceptance.chip', { done, total })}</span>
-    </span>
+    </Badge>
   );
 }

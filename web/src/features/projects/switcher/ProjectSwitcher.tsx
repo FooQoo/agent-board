@@ -50,7 +50,7 @@ export function ProjectSwitcher({
       <Button
         type="button"
         variant="outline"
-        size="m"
+        size={narrow ? 's' : 'm'}
         className="project-switcher"
         disabled={disabled || empty}
         title={active?.name}

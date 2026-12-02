@@ -243,7 +243,7 @@
 
 .connection-dialog__qr-note {
   /* On the white QR card, so a fixed grey, not the theme's text. */
-  color: #566274;
+  color: var(--text-on-qr);
   font-size: 11px;
   line-height: 1.6;
 }

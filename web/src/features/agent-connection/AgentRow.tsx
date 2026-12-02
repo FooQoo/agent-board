@@ -8,8 +8,8 @@ import { Button } from '../../shared/ui/button';
 /**
  * One agent on one row: its name, and under it chips for the tool, the role, the limit of sessions
  * at once, and whether it is connected. The row opens its editing; the role and the limit are
- * changed there. The chips say the same words as the chips of a stopped card: a plain word for what
- * is so, a muted one for what is not.
+ * changed there. The chips say the same words as the chips of a stopped card: one outline recipe for the facts (tool, role,
+ * limit); only the state chip carries a color.
  */
 export function AgentRow({
   agent,
@@ -32,10 +32,8 @@ export function AgentRow({
           <strong>{agent.name}</strong>
         </span>
         <span className="agent-row__chips">
-          <Badge variant={agent.tool ? 'outline' : 'muted'}>
-            {agent.tool ? toolLabel : t('agentConnection.tool.none')}
-          </Badge>
-          <Badge variant={role === 'none' ? 'muted' : 'secondary'}>
+          <Badge variant="outline">{agent.tool ? toolLabel : t('agentConnection.tool.none')}</Badge>
+          <Badge variant="outline">
             {role === 'none'
               ? t('agentConnection.role.noneChip')
               : t(`agentConnection.role.${role}`)}

@@ -108,6 +108,21 @@
               "id": "versions-fields--picker-conflict",
               "states": ["conflict message", "newer value", "refetch"],
               "interaction": true
+            },
+            {
+              "id": "versions-fields--epic-phone-sheet",
+              "states": ["phone", "epic plan chooser as a bottom sheet"],
+              "interaction": true
+            },
+            {
+              "id": "versions-fields--picker-phone-sheet-japanese-dark",
+              "states": [
+                "phone",
+                "Japanese",
+                "dark theme",
+                "planned version chooser as a bottom sheet"
+              ],
+              "interaction": true
             }
           ]
         }

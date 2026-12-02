@@ -54,7 +54,7 @@ describe('the planned version of an epic, in its editor', () => {
   it('offers release, none, and the versions newest first', async () => {
     const { apply, pending } = field('v1.8.0', ['v1.8.0', 'v1.9.0', 'v1.10.0']);
     fireEvent.click(screen.getByRole('button', { name: /Planned version of the epic/ }));
-    const names = screen.getAllByRole('radio').map((r) => r.parentElement?.textContent);
+    const names = screen.getAllByRole('radio').map((r) => r.textContent);
     expect(names).toEqual([
       'No change',
       'Release version (v1.8.0)',

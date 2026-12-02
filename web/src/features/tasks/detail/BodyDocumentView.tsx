@@ -5,7 +5,7 @@ import type { DocumentData, SectionSnapshot } from '../../../shared/data/core';
 import { preloadable } from '../../../shared/lib/lazy/preloadable';
 import { DetailAttachments } from './DetailAttachments';
 import { DetailSectionView } from './DetailSection';
-import { markdownBlocksOf } from './markdownBlocks';
+import { markdownBlocksOf, withoutLeadingTitle } from './markdownBlocks';
 import { ProblemNotice } from './ProblemNotice';
 import './detail.css';
 
@@ -25,14 +25,20 @@ export function DocumentBlocks({
   arriving,
   attachmentUrl,
   scrollParent,
+  hideTitle,
 }: {
   document: DocumentData;
   arriving: boolean;
   attachmentUrl: (id: string) => string;
   scrollParent: HTMLElement | null;
+  /** A title already shown above the document: the document's own first `# ` heading is not drawn when it is the same. */
+  hideTitle?: string;
 }) {
   const { t } = useTranslation();
-  const blocks = useMemo(() => markdownBlocksOf(document.blocks), [document.blocks]);
+  const blocks = useMemo(
+    () => markdownBlocksOf(withoutLeadingTitle(document.blocks, hideTitle)),
+    [document.blocks, hideTitle],
+  );
   // While the document is arriving its attachment list may not be here yet: an ID is then taken as an image.
   const known = document.attachments;
   const resolve = (id: string) =>

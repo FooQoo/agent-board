@@ -47,17 +47,6 @@
   list-style: none;
 }
 
-.onboarding-dialog__actions {
-  display: flex;
-  gap: 12px;
-}
-
-/* Every button of the guide is full width; two in a row split the row evenly. */
-.onboarding-dialog__actions > button {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
 .onboarding-panel {
   position: absolute;
   left: 50%;
@@ -146,16 +135,6 @@
   line-height: 19px;
 }
 
-.onboarding-panel__badge {
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--r-pend-bg);
-  color: var(--r-pend-tx);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 18px;
-}
-
 /*
  * The live cards inside the spotlight keep the mock's spacing: 9px from the top edge, 6px from the
  * sides, and 12px between cards. The padding also leaves room for their focus rings. The frame is as
@@ -230,7 +209,6 @@ body:has(.onboarding-dialog--over-dialog) [data-slot="dialog-content"].surface-m
     translate: -50% -50%;
   }
 
-  .onboarding-dialog__actions > button,
   .onboarding-panel__foot--action > button {
     min-height: 44px;
   }

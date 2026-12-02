@@ -187,7 +187,7 @@ export function TaskCardView({
           {task.taskStatus === 'backlog' && (task.openQuestionIds?.length ?? 0) > 0 && (
             <span className="card__open-question">{t('backlog.openQuestion')}</span>
           )}
-          <span className="card__spacer" />
+          {/* The chips follow the id on the same line and wrap left to right, by one rule at every width. */}
           <span className="card__side">
             {showsState && (
               <StatusLabel

@@ -15,33 +15,6 @@
   border-radius: 10px;
 }
 
-/* The trash button sits behind the item, on the right. */
-.summary-item__trash {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  /* biome-ignore lint/plugin: the trash button is a fixed tap target as wide as the reveal */
-  min-width: 76px;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  background: var(--r-danger);
-  color: var(--r-on-accent);
-  cursor: pointer;
-}
-
-.summary-item__trash svg {
-  width: 20px;
-  height: 20px;
-}
-
-.summary-item__trash:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-inset);
-}
-
 .summary-item__body {
   position: relative;
   display: flex;
@@ -104,7 +77,7 @@
   overflow-wrap: anywhere;
 }
 
-/* ---- PC: the trash button is always shown, inside the card at the right end of its heading ---- */
+/* ---- PC: the trash button shows while the pointer or the keyboard is on the item ---- */
 
 .summary-item[data-variant="desktop"] {
   overflow: visible;
@@ -114,25 +87,28 @@
   cursor: default;
 }
 
-.summary-item[data-variant="desktop"] .summary-item__trash {
-  position: static;
+.summary-item__trash {
   flex: none;
-  min-width: 28px;
-  min-height: 28px;
-  margin: -4px -6px -4px 0;
-  border-radius: 6px;
-  background: transparent;
   color: var(--r-muted);
 }
 
-.summary-item[data-variant="desktop"] .summary-item__trash svg {
-  width: 16px;
-  height: 16px;
+.summary-item__trash:hover {
+  color: var(--r-danger);
 }
 
-.summary-item[data-variant="desktop"] .summary-item__trash:hover {
-  background: var(--r-lane);
-  color: var(--r-danger);
+@media (hover: hover) {
+  .summary-item[data-variant="desktop"] .summary-item__trash {
+    opacity: 0;
+  }
+
+  .summary-item[data-variant="desktop"]:is(
+      :hover,
+      :focus-within,
+      :has(.summary-item__trash[data-busy])
+    )
+    .summary-item__trash {
+    opacity: 1;
+  }
 }
 
 /* ---- Empty ---- */

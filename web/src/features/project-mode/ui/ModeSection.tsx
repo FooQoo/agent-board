@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Input } from '@/shared/ui/input';
+import { SettingsEntryRow } from '@/shared/ui/settings-entry-row';
+import { MoonIcon } from 'lucide-react';
 import { saveMode, type ModeChange } from '../api';
 import { DEFAULT_SCHEDULE, type ProjectMode, type Schedule } from '../model';
 import { setProjectMode, useProjectMode } from '../store';
@@ -41,59 +43,60 @@ export function ModeSection({
   };
   return (
     <section className="settings__section">
-      <div className="mode-schedule" data-mode-schedule="">
-        <label className="mode-schedule__toggle" htmlFor={scheduleId}>
-          <Checkbox
-            id={scheduleId}
-            checked={schedule.enabled}
-            disabled={unavailable}
-            onCheckedChange={(checked) => saveSchedule({ enabled: checked === true })}
-          />
-          <span>{t('mode.scheduleHeading')}</span>
-        </label>
-        {phone ? (
-          <div className="mode-schedule__times">
-            <label htmlFor={startId}>
-              <span>{t('mode.scheduleStart')}</span>
-              <Input
-                id={startId}
-                type="time"
+      <SettingsEntryRow icon={MoonIcon} title={t('mode.sleep')} body={t('mode.scheduleNote')}>
+        <div className="mode-schedule" data-mode-schedule="">
+          <label className="mode-schedule__toggle" htmlFor={scheduleId}>
+            <Checkbox
+              id={scheduleId}
+              checked={schedule.enabled}
+              disabled={unavailable}
+              onCheckedChange={(checked) => saveSchedule({ enabled: checked === true })}
+            />
+            <span>{t('mode.scheduleHeading')}</span>
+          </label>
+          {phone ? (
+            <div className="mode-schedule__times">
+              <label htmlFor={startId}>
+                <span>{t('mode.scheduleStart')}</span>
+                <Input
+                  id={startId}
+                  type="time"
+                  value={schedule.start}
+                  disabled={unavailable}
+                  onChange={(event) => saveSchedule({ start: event.target.value })}
+                />
+              </label>
+              <label htmlFor={endId}>
+                <span>{t('mode.scheduleEnd')}</span>
+                <Input
+                  id={endId}
+                  type="time"
+                  value={schedule.end}
+                  disabled={unavailable}
+                  onChange={(event) => saveSchedule({ end: event.target.value })}
+                />
+              </label>
+            </div>
+          ) : (
+            <div className="mode-schedule__times">
+              <TimePicker
+                label={t('mode.scheduleStart')}
                 value={schedule.start}
                 disabled={unavailable}
-                onChange={(event) => saveSchedule({ start: event.target.value })}
+                rejected={(time) => (time === schedule.end ? t('mode.sameTime') : null)}
+                onCommit={(start) => saveSchedule({ start })}
               />
-            </label>
-            <label htmlFor={endId}>
-              <span>{t('mode.scheduleEnd')}</span>
-              <Input
-                id={endId}
-                type="time"
+              <TimePicker
+                label={t('mode.scheduleEnd')}
                 value={schedule.end}
                 disabled={unavailable}
-                onChange={(event) => saveSchedule({ end: event.target.value })}
+                rejected={(time) => (time === schedule.start ? t('mode.sameTime') : null)}
+                onCommit={(end) => saveSchedule({ end })}
               />
-            </label>
-          </div>
-        ) : (
-          <div className="mode-schedule__times">
-            <TimePicker
-              label={t('mode.scheduleStart')}
-              value={schedule.start}
-              disabled={unavailable}
-              rejected={(time) => (time === schedule.end ? t('mode.sameTime') : null)}
-              onCommit={(start) => saveSchedule({ start })}
-            />
-            <TimePicker
-              label={t('mode.scheduleEnd')}
-              value={schedule.end}
-              disabled={unavailable}
-              rejected={(time) => (time === schedule.start ? t('mode.sameTime') : null)}
-              onCommit={(end) => saveSchedule({ end })}
-            />
-          </div>
-        )}
-      </div>
-      <p className="settings__note">{t('mode.scheduleNote')}</p>
+            </div>
+          )}
+        </div>
+      </SettingsEntryRow>
       {canClearOverride && onFollowSchedule ? (
         <div className="mode-schedule__override">
           {schedule.enabled ? <p className="settings__note">{t('mode.manualHolds')}</p> : null}

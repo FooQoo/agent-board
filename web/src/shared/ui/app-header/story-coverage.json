@@ -66,6 +66,31 @@
           "id": "shared-ui-header--settings-opens-and-restores-focus",
           "states": ["settings dialog", "escape", "focus back to menu button"],
           "interaction": true
+        },
+        {
+          "id": "shared-ui-header--board-dark",
+          "states": ["dark", "one action height"],
+          "interaction": true
+        },
+        {
+          "id": "shared-ui-header--board-narrow-pc",
+          "states": ["narrow pc", "one action height"],
+          "interaction": true
+        },
+        {
+          "id": "shared-ui-header--archive-japanese-dark",
+          "states": ["archive", "japanese", "dark", "back to board"],
+          "interaction": true
+        },
+        {
+          "id": "shared-ui-header--board-phone",
+          "states": ["phone", "one action height"],
+          "interaction": true
+        },
+        {
+          "id": "shared-ui-header--board-phone-japanese-dark",
+          "states": ["phone", "japanese", "dark"],
+          "interaction": false
         }
       ]
     }

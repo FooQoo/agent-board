@@ -74,13 +74,6 @@
 
 .editor__badge {
   flex: none;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--r-accent-soft);
-  color: var(--r-accent);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 17px;
 }
 
 .editor__close {
@@ -299,7 +292,7 @@
   height: 18px;
   padding: 2px;
   border-radius: 3px;
-  background: rgb(15 23 42 / 65%);
+  background: var(--scrim-image);
   color: white;
 }
 .editor-attachments__meta {

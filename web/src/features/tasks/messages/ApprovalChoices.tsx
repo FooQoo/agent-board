@@ -29,6 +29,7 @@ export function ApprovalChoices({
         <Button
           type="button"
           variant="outline"
+          size="l"
           disabled={disabled}
           onClick={() => onDecide('deny')}
         >
@@ -37,6 +38,7 @@ export function ApprovalChoices({
         <Button
           type="button"
           variant="outline"
+          size="l"
           disabled={disabled}
           onClick={() => onDecide('approve')}
         >

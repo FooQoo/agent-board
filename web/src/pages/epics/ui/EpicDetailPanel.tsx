@@ -13,6 +13,7 @@ import { EpicCompleteMark } from '../../../features/epics/summary/EpicCompleteMa
 import { DraftBanner } from '../../../features/tasks/detail/DraftBanner';
 import { DetailAttachments } from '../../../features/tasks/detail/DetailAttachments';
 import { DocumentBlocks } from '../../../features/tasks/detail/BodyDocumentView';
+import { withoutLeadingTitle } from '../../../features/tasks/detail/markdownBlocks';
 import { DetailSectionView } from '../../../features/tasks/detail/DetailSection';
 import { DetailHeader } from '../../../features/tasks/detail/DetailHeader';
 import { ConfirmPanel } from '@/shared/ui/confirm-panel';
@@ -220,7 +221,9 @@ export function EpicDetailPanel({
         <DetailSectionView snapshot={detail.document} onRetry={() => void detail.refresh()}>
           {(data, arriving) => (
             <>
-              {data.blocks.every((block) => block.text.trim() === '') ? (
+              {withoutLeadingTitle(data.blocks, epic.name).every(
+                (block) => block.text.trim() === '',
+              ) ? (
                 // Empty epic details have one placeholder; the images follow it.
                 arriving ? null : (
                   <p className="detail__empty">{t('epics.noDocument')}</p>
@@ -231,6 +234,7 @@ export function EpicDetailPanel({
                   arriving={arriving}
                   attachmentUrl={attachmentUrl}
                   scrollParent={scroller}
+                  hideTitle={epic.name}
                 />
               )}
               {!arriving && (

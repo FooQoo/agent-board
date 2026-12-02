@@ -92,3 +92,12 @@ export const StorageFailure: Story = {
     await expect(within(theme).getByRole('alert')).toBeInTheDocument();
   },
 };
+
+/** The language choice on a phone sheet, in Japanese and dark. */
+export const PhoneJapaneseDark: Story = {
+  args: { kind: 'sheet' },
+  globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
+  play: async () => {
+    await expect(await within(document.body).findByRole('radio', { name: '日本語' })).toBeChecked();
+  },
+};
