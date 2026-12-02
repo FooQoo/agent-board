@@ -61,7 +61,9 @@ export function OnboardingGuidePanel({
       >
         <span className="onboarding-panel__hint">{hint}</span>
         {waitingBadge ? (
-          <Badge variant="pending">{waitingBadge}</Badge>
+          <Badge variant="pending" className="onboarding-panel__badge">
+            {waitingBadge}
+          </Badge>
         ) : (
           <Button ref={actionRef} size="m" disabled={actionDisabled} onClick={onAction}>
             {actionLabel}

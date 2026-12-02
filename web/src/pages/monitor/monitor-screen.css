@@ -66,7 +66,8 @@
 .monitor-shell > .header .project-switcher::after {
   content: "";
   position: absolute;
-  inset: -6px 0;
+  /* Grows the S button's height to the 44px target. */
+  inset: calc((var(--btn-s-h) - 44px) / 2) 0;
 }
 .monitor-shell > .header .header__slash {
   display: none;

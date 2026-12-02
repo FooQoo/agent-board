@@ -114,11 +114,12 @@
   font-size: var(--btn-s-fs);
 }
 
-/* The bar is 44px tall in the touch size; the transparent area around the chip is its target. */
+/* The bar is 44px tall in the touch size; the transparent area above and below the chip is its target.
+   It stays inside the chip sideways, so the chip does not overflow its own box. */
 .monitor-shell > .header .mode-indicator::after {
   content: "";
   position: absolute;
-  inset: -7px -4px;
+  inset: calc((var(--btn-s-h) - 44px) / 2) 0;
 }
 
 .monitor-shell > .header .mode-indicator--off {

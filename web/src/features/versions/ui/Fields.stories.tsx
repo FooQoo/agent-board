@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { PendingSave } from '../../../shared/ui/editor/planField';
 import { type EpicVersionResult, PlannedVersionChangedError } from '../api/versions';
 import { EpicPlanField } from './EpicPlanField';
@@ -41,7 +41,9 @@ export const PickerSelect: Story = {
     const view = within(canvasElement);
     await userEvent.click(view.getByRole('button', { name: 'Planned version: Unplanned' }));
     const list = within(document.body);
-    await expect(await list.findByRole('radio', { name: /v1\.8\.0/ })).toBeVisible();
+    const release = await list.findByRole('radio', { name: /v1\.8\.0/ });
+    // The chooser fades in.
+    await waitFor(() => expect(release).toBeVisible());
     await expect(list.getByRole('radio', { name: 'v1.9.0' })).toBeVisible();
     await expect(list.getByRole('radio', { name: 'Unplanned' })).toBeChecked();
   },
@@ -60,7 +62,8 @@ export const PickerNoRelease: Story = {
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
     await userEvent.click(view.getByRole('button', { name: 'Planned version: Unplanned' }));
-    await expect(await within(document.body).findByRole('radio', { name: 'v1.8.0' })).toBeVisible();
+    const first = await within(document.body).findByRole('radio', { name: 'v1.8.0' });
+    await waitFor(() => expect(first).toBeVisible());
   },
 };
 
@@ -118,7 +121,8 @@ export const EpicDropdownOpen: Story = {
     await userEvent.click(within(canvasElement).getByRole('button'));
     const list = within(document.body);
     await expect(await list.findByRole('radio', { name: 'No change' })).toBeChecked();
-    await expect(list.getByRole('radio', { name: 'Release version (v1.8.0)' })).toBeVisible();
+    const release = list.getByRole('radio', { name: 'Release version (v1.8.0)' });
+    await waitFor(() => expect(release).toBeVisible());
     await expect(list.getByRole('radio', { name: 'v1.9.0' })).toBeVisible();
     await expect(list.getByRole('radio', { name: 'Leave unplanned' })).toBeVisible();
   },

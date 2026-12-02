@@ -300,7 +300,7 @@ export const ArchiveJapaneseDark: Story = {
   globals: { locale: 'ja', mode: 'dark' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole('button', { name: /ボード/ })).toBeEnabled();
+    await expect(await canvas.findByRole('button', { name: 'カンバンに戻る' })).toBeEnabled();
   },
 };
 

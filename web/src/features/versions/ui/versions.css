@@ -233,7 +233,8 @@
 .monitor-shell > .header .ver-head::after {
   content: "";
   position: absolute;
-  inset: -6px 0;
+  /* Grows the S height to the 44px target. */
+  inset: calc((var(--btn-s-h) - 44px) / 2) 0;
 }
 
 .ver-head-sheet .ver-head-list {

@@ -119,6 +119,8 @@ export function TaskAgentPicker({
           kind={phone ? 'sheet' : 'dialog'}
           title={t('agentConnection.reassign')}
           closeLabel={t('dialog.close')}
+          // The chooser opens over the detail panel (a drawer on a phone), which stays open under it.
+          exclusive={false}
           value={agent.id}
           options={options.map((option) => ({
             value: option.id,

@@ -23,6 +23,11 @@
               "id": "settings-settingsdialog--storage-failure",
               "states": ["storage failure", "visible alert in the theme dialog"],
               "interaction": true
+            },
+            {
+              "id": "settings-settingsdialog--phone-japanese-dark",
+              "states": ["phone", "Japanese", "dark theme", "language radio choices"],
+              "interaction": false
             }
           ]
         }

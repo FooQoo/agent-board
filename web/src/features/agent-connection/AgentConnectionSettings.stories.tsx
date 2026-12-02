@@ -206,8 +206,8 @@ export const DesktopDark: StoryObj<typeof meta> = {
   beforeEach: serveAgents,
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await expect(
-      await body.findByRole('button', { name: /^(Add agent|エージェントを追加)/ }),
-    ).toBeVisible();
+    const add = await body.findByRole('button', { name: /^(Add agent|エージェントを追加)/ });
+    // The dialog fades in.
+    await waitFor(() => expect(add).toBeVisible());
   },
 };
