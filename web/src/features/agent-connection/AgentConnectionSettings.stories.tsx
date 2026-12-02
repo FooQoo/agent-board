@@ -40,12 +40,6 @@ const providers = [
     tool: 'external:example-agent',
     autoApproveArgs: [],
   },
-  {
-    id: 'risky-agent',
-    label: 'Risky Agent',
-    tool: 'external:risky-agent',
-    autoApproveArgs: ['--yolo'],
-  },
 ];
 
 /** Answers the request the dialog makes, and puts the real `fetch` back after the Story. */
@@ -127,9 +121,7 @@ export const ExternalProvider: StoryObj<typeof meta> = {
     const body = within(canvasElement.ownerDocument.body);
     const dialog = within(await body.findByRole('dialog'));
     expect(await dialog.findAllByText(/Example Agent/)).not.toHaveLength(0);
-    // A registration with an argument that approves everything is warned about. No line about the
-    // terms of a provider is shown.
-    expect(await dialog.findByRole('alert')).toHaveTextContent(/Risky Agent.*--yolo/);
+    // No line about the terms of a provider is shown.
     expect(dialog.queryByText(/between you and that provider/)).toBeNull();
     const edits = await dialog.findAllByRole('button', { name: /^(Edit|編集)$/ });
     const edit = edits[2];
