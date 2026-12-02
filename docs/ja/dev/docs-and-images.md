@@ -48,6 +48,22 @@ node e2e/scripts/demo-video.mjs         # docs/public/videos/(ffmpegも必要)
 
 この手順で撮ったスクリーンショットは、前回と画素まで一致します。ただし、スマホとタブレットの一部の画像では、角丸の枠線のアンチエイリアスにより、数画素がチャンネルあたり1〜2段階ずれることがあります。録画した動画は実時間で進むため、実行のたびにフレームが少しずれ、許容を付けて比べます。
 
+### 撮影用のフォント
+
+Linuxのランナーには Mac のフォントがないため、そのままではChromiumが製品のフォント指定(`system-ui`、`Helvetica Neue`、`Menlo`、`monospace`、日本語)をDejaVu、Liberation、IPAで描いてしまいます。`e2e/scripts/lib/capture-fonts.mjs`が、撮影結果を Mac に近い見た目にします。各撮影スクリプトは`captureLaunchOptions`を通してChromiumを起動し、Linuxではブラウザに専用のfontconfig設定を渡します。
+
+| 文字 | フォント | 近づける Mac のフォント |
+| --- | --- | --- |
+| 英数字 | Inter | SF Pro |
+| 日本語 | Noto Sans JP | ヒラギノ角ゴ |
+| コード | Hack | Menlo |
+
+- **選び方。** 同じボード画面を候補ごとに撮り、Mac での描画と見比べて決めました。太さと字形の比率がヒラギノにいちばん近かったのがNoto Sans JPです。IBM Plex Sans JPとZen Kaku Gothic Newも近いものの、差は大きめでした。JetBrains MonoとFira Codeは、`=>`が矢印になる合字を描き、Menloと違うため外しました。HackはMenloと同じくBitstream Vera Sans Monoの系統で、ほぼ同じ見た目です。
+- **適用の仕組み。** Chromiumに見えるのはこれらのフォントだけです。fontconfigの設定は一時フォルダーだけを指し(システムにカラー絵文字フォントがあればそれもリンクします)、製品のフォント指定が使う`system-ui`、`-apple-system`、`Helvetica Neue`、`Menlo`、`monospace`などの名前をすべてこれらに対応づけます。ページ、製品のコード、コンテンツセキュリティポリシーには手を入れないので、総称フォントまで落ちる指定でも、選んだフォントになります。
+- **固定の仕組み。** フォントのファイルは`e2e/package.json`のバージョン固定のdevDependencies(`@fontsource-variable/inter`、`@fontsource-variable/noto-sans-jp`、`hack-font`、そしてfontconfigが読めないWOFF2を展開する`wawoff2`)です。`e2e/pnpm-lock.yaml`にハッシュが記録されるため、同じコミットからは同じ画素になります。フォントを変えるときは、そこのバージョンを変えて撮り直します。
+- **影響しない範囲。** 製品、Web画面、テスト、配布アーカイブは変わりません。macOSとWindowsでは何も適用せず、システムのフォントで描きます。Linuxでシステムのフォントのまま撮り、以前の見た目を確かめたいときは、`AGBOARD_CAPTURE_FONTS=system`を設定します。
+- **ライセンス。** InterとNoto Sans JPはSIL Open Font License 1.1、HackはMITとBitstream Veraライセンスです。`THIRD_PARTY_NOTICES.txt`に`Capture only`として載せています。記載の元は`scripts/release/notices-config.json`なので、変えたあとは`scripts/release/generate-notices.py`を実行します。
+
 ### 撮影結果をコミット済みのファイルと比べる
 
 `e2e/scripts/compare-captures.mjs`は、撮影したファイルのうち、見た目がリポジトリのコミット済みファイルと異なるものだけを報告します。`AGBOARD_MEDIA_OUT`に一時フォルダーを指定して撮影し、比べます。
@@ -79,7 +95,7 @@ node e2e/scripts/compare-captures.mjs --captured /tmp/captures --apply    # 変�
 - **ループしない。** App トークンでの push は CI を再び起動します。実行者が`agpj-images[bot]`のときはジョブを飛ばします。それがなくても、撮影は決まった結果になる(上記)ので、ボット自身のコミットの撮り直しには見た目の差が出ず、何も push しません。
 - **サイトの公開。** ワークフローのトークンではなく App トークンで push するので、`.github/workflows/docs.yml`が起動します。その`push`の対象は`docs/**`を含むため、新しい画像でサイトとデモが再ビルドされます。
 
-ジョブは`ubuntu-latest`で撮影するため、フォントや描画が Mac とは異なり、この撮影結果を正とします。このジョブを入れた後の最初の実行では多くのファイルが置き換わることがあります。以降は、製品が変わったときだけ差が出ます。
+ジョブは`ubuntu-latest`で、Mac のフォントの代わりに固定した[撮影用のフォント](#撮影用のフォント)を使って撮影し、この撮影結果を正とします。このジョブを入れた後の最初の実行では多くのファイルが置き換わることがあります。以降は、製品が変わったときだけ差が出ます。
 
 ## ページを移してもURLを保つ
 

@@ -4,13 +4,14 @@ import path from 'node:path';
 import { chromium, expect } from '@playwright/test';
 import { setPreferences } from '../helpers/preferences.mjs';
 import { browserArgs, cli, copy, freezeClock, project, repo, seed, seedProposal, settle, startServer, stop } from './lib/sample-board.mjs';
+import { captureLaunchOptions } from './lib/capture-fonts.mjs';
 
 // Build web/ and the CLI first. Only disposable sample data is used.
 // AGBOARD_MEDIA_OUT points the images at another folder, so a check run does not touch the repository's files.
 const output = process.env.AGBOARD_MEDIA_OUT ? path.resolve(process.env.AGBOARD_MEDIA_OUT, 'readme') : path.join(repo, 'docs/images');
 mkdirSync(output, { recursive: true });
 
-const browser = await chromium.launch({ args: browserArgs });
+const browser = await chromium.launch(await captureLaunchOptions(browserArgs));
 try {
   for (const locale of ['en', 'ja']) {
     const home = mkdtempSync(path.join(os.tmpdir(), 'agboard-readme-'));

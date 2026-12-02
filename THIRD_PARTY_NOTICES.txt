@@ -3,7 +3,9 @@ Agent Board - Third-Party Notices
 Agent Board's original code is licensed under the MIT License (see LICENSE).
 Third-party components retain their own copyrights and licenses.
 This file covers components distributed with the macOS binaries, embedded
-web UI and monitor, and the documentation site. Distribution labels below
+web UI and monitor, and the documentation site, and the fonts that draw the
+captured documentation images and videos (labelled Capture only; they are not
+part of any release archive). Distribution labels below
 identify where each component is included.
 
 COMPONENT INDEX
@@ -426,56 +428,58 @@ getrandom | 0.4.3 | macOS arm64, macOS x86_64 | MIT | LT-146
 gif | 0.14.2 | macOS arm64, macOS x86_64 | MIT | LT-147
 graceful-fs | 4.2.11 | Monitor, Web | ISC | LT-148
 hachure-fill | 0.5.2 | Monitor, Web | MIT | LT-149
-hashbrown | 0.12.3 | macOS arm64, macOS x86_64 | MIT | LT-150
-hashbrown | 0.16.1 | macOS arm64, macOS x86_64 | MIT | LT-150
-hashbrown | 0.17.1 | macOS arm64, macOS x86_64 | MIT | LT-150
-hashlink | 0.11.1 | macOS arm64, macOS x86_64 | MIT | LT-151
+Hack | 3.3.0 | Capture only | MIT AND Bitstream-Vera | LT-150
+hashbrown | 0.12.3 | macOS arm64, macOS x86_64 | MIT | LT-151
+hashbrown | 0.16.1 | macOS arm64, macOS x86_64 | MIT | LT-151
+hashbrown | 0.17.1 | macOS arm64, macOS x86_64 | MIT | LT-151
+hashlink | 0.11.1 | macOS arm64, macOS x86_64 | MIT | LT-152
 hast-util-to-estree | 3.1.3 | Monitor, Web | MIT | LT-101
 hast-util-to-jsx-runtime | 2.3.6 | Monitor, Web | MIT | LT-101
 hast-util-whitespace | 3.0.0 | Monitor, Web | MIT | LT-065
-headers | 0.4.2 | macOS arm64, macOS x86_64 | MIT | LT-152
-headers-core | 0.3.0 | macOS arm64, macOS x86_64 | MIT | LT-153
-heck | 0.5.0 | macOS arm64, macOS x86_64 | MIT | LT-154
-hex | 0.4.3 | macOS arm64, macOS x86_64 | MIT | LT-155
-hostname | 0.3.1 | macOS arm64, macOS x86_64 | MIT | LT-156
-html-parse-stringify | 4.0.1 | Monitor, Web | MIT | LT-157
-html-url-attributes | 3.0.1 | Monitor, Web | MIT | LT-158
-http | 1.5.0 | macOS arm64, macOS x86_64 | MIT | LT-159
-http-body | 1.1.0 | macOS arm64, macOS x86_64 | MIT | LT-160
-http-body-util | 0.1.5 | macOS arm64, macOS x86_64 | MIT | LT-160
-httparse | 1.10.1 | macOS arm64, macOS x86_64 | MIT | LT-161
-httpdate | 1.0.3 | macOS arm64, macOS x86_64 | MIT | LT-162
-hyper | 1.11.1 | macOS arm64, macOS x86_64 | MIT | LT-163
-hyper-http-proxy | 1.2.0 | macOS arm64, macOS x86_64 | MIT | LT-164
-hyper-rustls | 0.27.10 | macOS arm64, macOS x86_64 | MIT | LT-165
-hyper-util | 0.1.21 | macOS arm64, macOS x86_64 | MIT | LT-166
-i18next | 26.4.2 | Monitor, Web | MIT | LT-167
-iana-time-zone | 0.1.65 | macOS arm64, macOS x86_64 | MIT | LT-168
-iconv-lite | 0.6.3 | Monitor, Web | MIT | LT-169
-icu_collections | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-icu_locale_core | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-icu_locale_fallback | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-icu_locale_fallback_data | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-icu_normalizer | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-icu_normalizer_data | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-icu_properties | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-icu_properties_data | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-icu_provider | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-icu_segmenter | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-icu_segmenter_data | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-ident_case | 1.0.1 | macOS arm64, macOS x86_64 | MIT | LT-171
-idna | 1.1.0 | macOS arm64, macOS x86_64 | MIT | LT-172
-idna_adapter | 1.2.2 | macOS arm64, macOS x86_64 | MIT | LT-173
+headers | 0.4.2 | macOS arm64, macOS x86_64 | MIT | LT-153
+headers-core | 0.3.0 | macOS arm64, macOS x86_64 | MIT | LT-154
+heck | 0.5.0 | macOS arm64, macOS x86_64 | MIT | LT-155
+hex | 0.4.3 | macOS arm64, macOS x86_64 | MIT | LT-156
+hostname | 0.3.1 | macOS arm64, macOS x86_64 | MIT | LT-157
+html-parse-stringify | 4.0.1 | Monitor, Web | MIT | LT-158
+html-url-attributes | 3.0.1 | Monitor, Web | MIT | LT-159
+http | 1.5.0 | macOS arm64, macOS x86_64 | MIT | LT-160
+http-body | 1.1.0 | macOS arm64, macOS x86_64 | MIT | LT-161
+http-body-util | 0.1.5 | macOS arm64, macOS x86_64 | MIT | LT-161
+httparse | 1.10.1 | macOS arm64, macOS x86_64 | MIT | LT-162
+httpdate | 1.0.3 | macOS arm64, macOS x86_64 | MIT | LT-163
+hyper | 1.11.1 | macOS arm64, macOS x86_64 | MIT | LT-164
+hyper-http-proxy | 1.2.0 | macOS arm64, macOS x86_64 | MIT | LT-165
+hyper-rustls | 0.27.10 | macOS arm64, macOS x86_64 | MIT | LT-166
+hyper-util | 0.1.21 | macOS arm64, macOS x86_64 | MIT | LT-167
+i18next | 26.4.2 | Monitor, Web | MIT | LT-168
+iana-time-zone | 0.1.65 | macOS arm64, macOS x86_64 | MIT | LT-169
+iconv-lite | 0.6.3 | Monitor, Web | MIT | LT-170
+icu_collections | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+icu_locale_core | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+icu_locale_fallback | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+icu_locale_fallback_data | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+icu_normalizer | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+icu_normalizer_data | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+icu_properties | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+icu_properties_data | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+icu_provider | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+icu_segmenter | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+icu_segmenter_data | 2.4.0 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+ident_case | 1.0.1 | macOS arm64, macOS x86_64 | MIT | LT-172
+idna | 1.1.0 | macOS arm64, macOS x86_64 | MIT | LT-173
+idna_adapter | 1.2.2 | macOS arm64, macOS x86_64 | MIT | LT-174
 image | 0.25.10 | macOS arm64, macOS x86_64 | MIT | LT-133
 image-webp | 0.2.4 | macOS arm64, macOS x86_64 | MIT | LT-133
-import-meta-resolve | 4.2.0 | Monitor, Web | MIT | LT-174
-indexmap | 1.9.3 | macOS arm64, macOS x86_64 | MIT | LT-175
-indexmap | 2.14.2 | macOS arm64, macOS x86_64 | MIT | LT-175
+import-meta-resolve | 4.2.0 | Monitor, Web | MIT | LT-175
+indexmap | 1.9.3 | macOS arm64, macOS x86_64 | MIT | LT-176
+indexmap | 2.14.2 | macOS arm64, macOS x86_64 | MIT | LT-176
 indicatif | 0.18.6 | macOS arm64, macOS x86_64 | MIT | LT-067
-inline-style-parser | 0.2.7 | Monitor, Web | MIT | LT-176
-internmap | 1.0.1 | Monitor, Web | ISC | LT-177
-internmap | 2.0.3 | Monitor, Web | ISC | LT-177
-ipnet | 2.12.2 | macOS arm64, macOS x86_64 | MIT | LT-178
+inline-style-parser | 0.2.7 | Monitor, Web | MIT | LT-177
+Inter | 5.3.0 | Capture only | OFL-1.1 | LT-178
+internmap | 1.0.1 | Monitor, Web | ISC | LT-179
+internmap | 2.0.3 | Monitor, Web | ISC | LT-179
+ipnet | 2.12.2 | macOS arm64, macOS x86_64 | MIT | LT-180
 is-alphabetical | 2.0.1 | Monitor, Web | MIT | LT-065
 is-alphanumerical | 2.0.1 | Monitor, Web | MIT | LT-065
 is-decimal | 2.0.1 | Monitor, Web | MIT | LT-065
@@ -487,32 +491,32 @@ jiff | 0.2.46 | macOS arm64, macOS x86_64 | MIT | LT-040
 jiff | 1.0.3 | macOS arm64, macOS x86_64 | MIT | LT-040
 jiff-core | 0.1.8 | macOS arm64, macOS x86_64 | MIT | LT-040
 jiff-core | 1.0.2 | macOS arm64, macOS x86_64 | MIT | LT-040
-jiti | 2.7.0 | Monitor, Web | MIT | LT-179
-katex | 0.16.47 | Monitor, Web | MIT | LT-180
-katex | 0.18.10 | Monitor, Web | MIT | LT-180
+jiti | 2.7.0 | Monitor, Web | MIT | LT-181
+katex | 0.16.47 | Monitor, Web | MIT | LT-182
+katex | 0.18.10 | Monitor, Web | MIT | LT-182
 keyring | 4.2.0 | macOS arm64, macOS x86_64 | MIT | LT-042
 keyring-core | 1.0.1 | macOS arm64, macOS x86_64 | MIT | LT-042
-khroma | 2.1.0 | Monitor, Web | MIT | LT-181
-layout-base | 1.0.2 | Monitor, Web | MIT | LT-182
-layout-base | 2.0.1 | Monitor, Web | MIT | LT-182
-libc | 0.2.190 | macOS arm64, macOS x86_64 | MIT | LT-183
-libsqlite3-sys | 0.36.0 | macOS arm64, macOS x86_64 | MIT | LT-184
-lightningcss | 1.32.0 | Monitor, Web | MPL-2.0 | LT-185
-lightningcss | 1.33.0 | Monitor, Web | MPL-2.0 | LT-185
-litemap | 0.8.3 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-lock_api | 0.4.14 | macOS arm64, macOS x86_64 | MIT | LT-186
-lodash-es | 4.18.1 | Monitor, Web | MIT | LT-187
+khroma | 2.1.0 | Monitor, Web | MIT | LT-183
+layout-base | 1.0.2 | Monitor, Web | MIT | LT-184
+layout-base | 2.0.1 | Monitor, Web | MIT | LT-184
+libc | 0.2.190 | macOS arm64, macOS x86_64 | MIT | LT-185
+libsqlite3-sys | 0.36.0 | macOS arm64, macOS x86_64 | MIT | LT-186
+lightningcss | 1.32.0 | Monitor, Web | MPL-2.0 | LT-187
+lightningcss | 1.33.0 | Monitor, Web | MPL-2.0 | LT-187
+litemap | 0.8.3 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+lock_api | 0.4.14 | macOS arm64, macOS x86_64 | MIT | LT-188
+lodash-es | 4.18.1 | Monitor, Web | MIT | LT-189
 log | 0.4.34 | macOS arm64, macOS x86_64 | MIT | LT-053
-longest-streak | 3.1.0 | Monitor, Web | MIT | LT-188
-lru-slab | 0.1.3 | macOS arm64, macOS x86_64 | MIT | LT-189
-lucide-react | 1.51.0 | Monitor, Web | ISC | LT-190
-magic-string | 0.30.21 | Monitor, Web | MIT | LT-191
+longest-streak | 3.1.0 | Monitor, Web | MIT | LT-190
+lru-slab | 0.1.3 | macOS arm64, macOS x86_64 | MIT | LT-191
+lucide-react | 1.51.0 | Monitor, Web | ISC | LT-192
+magic-string | 0.30.21 | Monitor, Web | MIT | LT-193
 markdown-extensions | 2.0.0 | Monitor, Web | MIT | LT-126
 markdown-table | 3.0.4 | Monitor, Web | MIT | LT-101
-marked | 16.4.2 | Monitor, Web | MIT | LT-192
+marked | 16.4.2 | Monitor, Web | MIT | LT-194
 match_cfg | 0.1.0 | macOS arm64, macOS x86_64 | MIT | LT-058
-matchit | 0.8.4 | macOS arm64, macOS x86_64 | MIT AND BSD-3-Clause | LT-193, LT-194
-mdast-util-definitions | 6.0.0 | Monitor, Web | MIT | LT-195
+matchit | 0.8.4 | macOS arm64, macOS x86_64 | MIT AND BSD-3-Clause | LT-195, LT-196
+mdast-util-definitions | 6.0.0 | Monitor, Web | MIT | LT-197
 mdast-util-find-and-replace | 3.0.3 | Monitor, Web | MIT | LT-101
 mdast-util-from-markdown | 2.1.0 | Monitor, Web | MIT | LT-101
 mdast-util-gfm | 3.1.0 | Monitor, Web | MIT | LT-101
@@ -526,13 +530,13 @@ mdast-util-mdx | 3.0.0 | Monitor, Web | MIT | LT-127
 mdast-util-mdx-expression | 2.0.1 | Monitor, Web | MIT | LT-127
 mdast-util-mdx-jsx | 3.2.0 | Monitor, Web | MIT | LT-127
 mdast-util-mdxjs-esm | 2.0.1 | Monitor, Web | MIT | LT-127
-mdast-util-newline-to-break | 2.0.0 | Monitor, Web | MIT | LT-196
-mdast-util-phrasing | 4.1.0 | Monitor, Web | MIT | LT-197
+mdast-util-newline-to-break | 2.0.0 | Monitor, Web | MIT | LT-198
+mdast-util-phrasing | 4.1.0 | Monitor, Web | MIT | LT-199
 mdast-util-to-hast | 13.2.1 | Monitor, Web | MIT | LT-065
 mdast-util-to-markdown | 2.2.0 | Monitor, Web | MIT | LT-101
 mdast-util-to-string | 4.0.0 | Monitor, Web | MIT | LT-050
 memchr | 2.8.3 | macOS arm64, macOS x86_64 | MIT | LT-040
-mermaid | 12.1.0 | Monitor, Web | MIT | LT-198
+mermaid | 12.1.0 | Monitor, Web | MIT | LT-200
 micromark | 4.0.3 | Monitor, Web | MIT | LT-101
 micromark-core-commonmark | 2.0.4 | Monitor, Web | MIT | LT-101
 micromark-extension-gfm | 3.0.0 | Monitor, Web | MIT | LT-127
@@ -570,264 +574,265 @@ micromark-util-sanitize-uri | 2.0.1 | Monitor, Web | MIT | LT-101
 micromark-util-subtokenize | 2.1.0 | Monitor, Web | MIT | LT-101
 micromark-util-symbol | 2.0.1 | Monitor, Web | MIT | LT-101
 micromark-util-types | 2.0.3 | Monitor, Web | MIT | LT-101
-mime | 0.3.17 | macOS arm64, macOS x86_64 | MIT | LT-199
+mime | 0.3.17 | macOS arm64, macOS x86_64 | MIT | LT-201
 minimal-lexical | 0.2.1 | macOS arm64, macOS x86_64 | MIT | LT-038
-miniz_oxide | 0.8.9 | macOS arm64, macOS x86_64 | MIT | LT-200
-miniz_oxide | 0.9.1 | macOS arm64, macOS x86_64 | MIT | LT-200
-mio | 1.2.3 | macOS arm64, macOS x86_64 | MIT | LT-201
-moxcms | 0.8.1 | macOS arm64, macOS x86_64 | Apache-2.0 | LT-202
-ms | 2.1.3 | Monitor, Web | MIT | LT-203
-multer | 3.1.0 | macOS arm64, macOS x86_64 | MIT | LT-204
-muxado | 0.5.4 | macOS arm64, macOS x86_64 | MIT | LT-205
-nanoid | 3.3.19 | Monitor, Web | MIT | LT-206
-nanoid | 6.0.2 | Monitor, Web | MIT | LT-207
-ngrok | 0.19.0 | macOS arm64, macOS x86_64 | MIT | LT-205
-nom | 7.1.3 | macOS arm64, macOS x86_64 | MIT | LT-208
-notify | 8.2.0 | macOS arm64, macOS x86_64 | CC0-1.0 | LT-209
-notify-types | 2.1.0 | macOS arm64, macOS x86_64 | MIT | LT-210
-num-conv | 0.2.2 | macOS arm64, macOS x86_64 | MIT | LT-211
+miniz_oxide | 0.8.9 | macOS arm64, macOS x86_64 | MIT | LT-202
+miniz_oxide | 0.9.1 | macOS arm64, macOS x86_64 | MIT | LT-202
+mio | 1.2.3 | macOS arm64, macOS x86_64 | MIT | LT-203
+moxcms | 0.8.1 | macOS arm64, macOS x86_64 | Apache-2.0 | LT-204
+ms | 2.1.3 | Monitor, Web | MIT | LT-205
+multer | 3.1.0 | macOS arm64, macOS x86_64 | MIT | LT-206
+muxado | 0.5.4 | macOS arm64, macOS x86_64 | MIT | LT-207
+nanoid | 3.3.19 | Monitor, Web | MIT | LT-208
+nanoid | 6.0.2 | Monitor, Web | MIT | LT-209
+ngrok | 0.19.0 | macOS arm64, macOS x86_64 | MIT | LT-207
+nom | 7.1.3 | macOS arm64, macOS x86_64 | MIT | LT-210
+notify | 8.2.0 | macOS arm64, macOS x86_64 | CC0-1.0 | LT-211
+notify-types | 2.1.0 | macOS arm64, macOS x86_64 | MIT | LT-212
+Noto Sans JP | 5.3.1 | Capture only | OFL-1.1 | LT-213
+num-conv | 0.2.2 | macOS arm64, macOS x86_64 | MIT | LT-214
 num-traits | 0.2.19 | macOS arm64, macOS x86_64 | MIT | LT-053
-nuqs | 2.10.1 | Monitor, Web | MIT | LT-212
+nuqs | 2.10.1 | Monitor, Web | MIT | LT-215
 once_cell | 1.21.4 | macOS arm64, macOS x86_64 | MIT | LT-038
-option-ext | 0.2.0 | macOS arm64, macOS x86_64 | MPL-2.0 | LT-213
-orderedmap | 2.1.1 | Monitor, Web | MIT | LT-214
-package-manager-detector | 1.9.0 | Monitor, Web | MIT | LT-215
+option-ext | 0.2.0 | macOS arm64, macOS x86_64 | MPL-2.0 | LT-216
+orderedmap | 2.1.1 | Monitor, Web | MIT | LT-217
+package-manager-detector | 1.9.0 | Monitor, Web | MIT | LT-218
 parking | 2.2.1 | macOS arm64, macOS x86_64 | MIT | LT-038
-parking_lot | 0.12.5 | macOS arm64, macOS x86_64 | MIT | LT-186
-parking_lot_core | 0.9.12 | macOS arm64, macOS x86_64 | MIT | LT-186
-parse-entities | 4.0.2 | Monitor, Web | MIT | LT-216
-path-data-parser | 0.1.0 | Monitor, Web | MIT | LT-217
-percent-encoding | 2.3.2 | macOS arm64, macOS x86_64 | MIT | LT-172
-picocolors | 1.1.1 | Monitor, Web | ISC | LT-218
-picomatch | 4.0.7 | Monitor, Web | MIT | LT-219
+parking_lot | 0.12.5 | macOS arm64, macOS x86_64 | MIT | LT-188
+parking_lot_core | 0.9.12 | macOS arm64, macOS x86_64 | MIT | LT-188
+parse-entities | 4.0.2 | Monitor, Web | MIT | LT-219
+path-data-parser | 0.1.0 | Monitor, Web | MIT | LT-220
+percent-encoding | 2.3.2 | macOS arm64, macOS x86_64 | MIT | LT-173
+picocolors | 1.1.1 | Monitor, Web | ISC | LT-221
+picomatch | 4.0.7 | Monitor, Web | MIT | LT-222
 pin-project | 1.1.13 | macOS arm64, macOS x86_64 | MIT | LT-038
 pin-project-internal | 1.1.13 | macOS arm64, macOS x86_64 | MIT | LT-038
 pin-project-lite | 0.2.17 | macOS arm64, macOS x86_64 | MIT | LT-038
-png | 0.18.1 | macOS arm64, macOS x86_64 | MIT | LT-220
-points-on-curve | 0.2.0 | Monitor, Web | MIT | LT-217
-points-on-path | 0.2.1 | Monitor, Web | MIT | LT-221
+png | 0.18.1 | macOS arm64, macOS x86_64 | MIT | LT-223
+points-on-curve | 0.2.0 | Monitor, Web | MIT | LT-220
+points-on-path | 0.2.1 | Monitor, Web | MIT | LT-224
 portable-atomic | 1.15.0 | macOS arm64, macOS x86_64 | MIT | LT-038
-postcss | 8.5.28 | Monitor, Web | MIT | LT-222
-potential_utf | 0.1.6 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-powerfmt | 0.2.1 | macOS arm64, macOS x86_64 | MIT | LT-223
-ppv-lite86 | 0.2.21 | macOS arm64, macOS x86_64 | MIT | LT-224
+postcss | 8.5.28 | Monitor, Web | MIT | LT-225
+potential_utf | 0.1.6 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+powerfmt | 0.2.1 | macOS arm64, macOS x86_64 | MIT | LT-226
+ppv-lite86 | 0.2.21 | macOS arm64, macOS x86_64 | MIT | LT-227
 proc-macro2 | 1.0.107 | macOS arm64, macOS x86_64 | MIT | LT-038
-property-information | 7.2.0 | Monitor, Web | MIT | LT-216
-prosemirror-changeset | 2.4.4 | Monitor, Web | MIT | LT-225
-prosemirror-commands | 1.7.2 | Monitor, Web | MIT | LT-226
+property-information | 7.2.0 | Monitor, Web | MIT | LT-219
+prosemirror-changeset | 2.4.4 | Monitor, Web | MIT | LT-228
+prosemirror-commands | 1.7.2 | Monitor, Web | MIT | LT-229
 prosemirror-drop-indicator | 0.1.4 | Monitor, Web | MIT | LT-024
-prosemirror-dropcursor | 1.8.4 | Monitor, Web | MIT | LT-226
-prosemirror-gapcursor | 1.4.1 | Monitor, Web | MIT | LT-226
-prosemirror-history | 1.5.1 | Monitor, Web | MIT | LT-226
-prosemirror-inputrules | 1.5.1 | Monitor, Web | MIT | LT-226
-prosemirror-keymap | 1.2.3 | Monitor, Web | MIT | LT-226
-prosemirror-model | 1.25.12 | Monitor, Web | MIT | LT-226
-prosemirror-safari-ime-span | 1.0.2 | Monitor, Web | MIT | LT-227
-prosemirror-schema-list | 1.5.1 | Monitor, Web | MIT | LT-226
-prosemirror-state | 1.4.4 | Monitor, Web | MIT | LT-226
-prosemirror-tables | 1.8.5 | Monitor, Web | MIT | LT-228
-prosemirror-transform | 1.12.2 | Monitor, Web | MIT | LT-226
-prosemirror-view | 1.42.6 | Monitor, Web | MIT | LT-226
-prosemirror-virtual-cursor | 0.4.2 | Monitor, Web | MIT | LT-229
-proxy-protocol | 0.5.0 | macOS arm64, macOS x86_64 | MIT | LT-230
-pulldown-cmark | 0.13.4 | macOS arm64, macOS x86_64 | MIT | LT-231
-pxfm | 0.1.30 | macOS arm64, macOS x86_64 | Apache-2.0 | LT-202
-qrcode-generator | 1.4.4 | Monitor, Web | MIT | LT-232
-quick-error | 2.0.1 | macOS arm64, macOS x86_64 | MIT | LT-233
-quinn | 0.11.12 | macOS arm64, macOS x86_64 | MIT | LT-234
-quinn-proto | 0.11.19 | macOS arm64, macOS x86_64 | MIT | LT-234
-quinn-udp | 0.5.16 | macOS arm64, macOS x86_64 | MIT | LT-234
+prosemirror-dropcursor | 1.8.4 | Monitor, Web | MIT | LT-229
+prosemirror-gapcursor | 1.4.1 | Monitor, Web | MIT | LT-229
+prosemirror-history | 1.5.1 | Monitor, Web | MIT | LT-229
+prosemirror-inputrules | 1.5.1 | Monitor, Web | MIT | LT-229
+prosemirror-keymap | 1.2.3 | Monitor, Web | MIT | LT-229
+prosemirror-model | 1.25.12 | Monitor, Web | MIT | LT-229
+prosemirror-safari-ime-span | 1.0.2 | Monitor, Web | MIT | LT-230
+prosemirror-schema-list | 1.5.1 | Monitor, Web | MIT | LT-229
+prosemirror-state | 1.4.4 | Monitor, Web | MIT | LT-229
+prosemirror-tables | 1.8.5 | Monitor, Web | MIT | LT-231
+prosemirror-transform | 1.12.2 | Monitor, Web | MIT | LT-229
+prosemirror-view | 1.42.6 | Monitor, Web | MIT | LT-229
+prosemirror-virtual-cursor | 0.4.2 | Monitor, Web | MIT | LT-232
+proxy-protocol | 0.5.0 | macOS arm64, macOS x86_64 | MIT | LT-233
+pulldown-cmark | 0.13.4 | macOS arm64, macOS x86_64 | MIT | LT-234
+pxfm | 0.1.30 | macOS arm64, macOS x86_64 | Apache-2.0 | LT-204
+qrcode-generator | 1.4.4 | Monitor, Web | MIT | LT-235
+quick-error | 2.0.1 | macOS arm64, macOS x86_64 | MIT | LT-236
+quinn | 0.11.12 | macOS arm64, macOS x86_64 | MIT | LT-237
+quinn-proto | 0.11.19 | macOS arm64, macOS x86_64 | MIT | LT-237
+quinn-udp | 0.5.16 | macOS arm64, macOS x86_64 | MIT | LT-237
 quote | 1.0.47 | macOS arm64, macOS x86_64 | MIT | LT-038
 radix-ui | 1.6.7 | Monitor, Web | MIT | LT-027
-rand | 0.10.3 | macOS arm64, macOS x86_64 | MIT | LT-235
-rand | 0.8.8 | macOS arm64, macOS x86_64 | MIT | LT-235
-rand_chacha | 0.3.1 | macOS arm64, macOS x86_64 | MIT | LT-235
-rand_core | 0.10.1 | macOS arm64, macOS x86_64 | MIT | LT-236
-rand_core | 0.6.4 | macOS arm64, macOS x86_64 | MIT | LT-235
-rand_pcg | 0.10.2 | macOS arm64, macOS x86_64 | MIT | LT-237
-react | 19.3.0 | Monitor, Web | MIT | LT-238
-react-dom | 19.3.0 | Monitor, Web | MIT | LT-238
-react-i18next | 17.0.15 | Monitor, Web | MIT | LT-239
-react-markdown | 10.1.0 | Monitor, Web | MIT | LT-240
+rand | 0.10.3 | macOS arm64, macOS x86_64 | MIT | LT-238
+rand | 0.8.8 | macOS arm64, macOS x86_64 | MIT | LT-238
+rand_chacha | 0.3.1 | macOS arm64, macOS x86_64 | MIT | LT-238
+rand_core | 0.10.1 | macOS arm64, macOS x86_64 | MIT | LT-239
+rand_core | 0.6.4 | macOS arm64, macOS x86_64 | MIT | LT-238
+rand_pcg | 0.10.2 | macOS arm64, macOS x86_64 | MIT | LT-240
+react | 19.3.0 | Monitor, Web | MIT | LT-241
+react-dom | 19.3.0 | Monitor, Web | MIT | LT-241
+react-i18next | 17.0.15 | Monitor, Web | MIT | LT-242
+react-markdown | 10.1.0 | Monitor, Web | MIT | LT-243
 react-remove-scroll | 2.7.2 | Monitor, Web | MIT | LT-044
-react-remove-scroll-bar | 2.3.8 | Monitor, Web | MIT | LT-241
+react-remove-scroll-bar | 2.3.8 | Monitor, Web | MIT | LT-244
 react-style-singleton | 2.2.3 | Monitor, Web | MIT | LT-044
-recma-build-jsx | 1.0.0 | Monitor, Web | MIT | LT-158
-recma-jsx | 1.0.1 | Monitor, Web | MIT | LT-158
-recma-parse | 1.0.0 | Monitor, Web | MIT | LT-158
-recma-stringify | 1.0.0 | Monitor, Web | MIT | LT-158
+recma-build-jsx | 1.0.0 | Monitor, Web | MIT | LT-159
+recma-jsx | 1.0.1 | Monitor, Web | MIT | LT-159
+recma-parse | 1.0.0 | Monitor, Web | MIT | LT-159
+recma-stringify | 1.0.0 | Monitor, Web | MIT | LT-159
 ref-cast | 1.0.27 | macOS arm64, macOS x86_64 | MIT | LT-038
 ref-cast-impl | 1.0.27 | macOS arm64, macOS x86_64 | MIT | LT-038
 regex | 1.13.1 | macOS arm64, macOS x86_64 | MIT | LT-053
 regex-automata | 0.4.18 | macOS arm64, macOS x86_64 | MIT | LT-053
 regex-syntax | 0.8.11 | macOS arm64, macOS x86_64 | MIT | LT-053
-rehype-recma | 1.0.0 | Monitor, Web | MIT | LT-158
-remark | 15.0.1 | Monitor, Web | MIT | LT-242
-remark-breaks | 4.0.0 | Monitor, Web | MIT | LT-196
+rehype-recma | 1.0.0 | Monitor, Web | MIT | LT-159
+remark | 15.0.1 | Monitor, Web | MIT | LT-245
+remark-breaks | 4.0.0 | Monitor, Web | MIT | LT-198
 remark-gfm | 4.0.1 | Monitor, Web | MIT | LT-101
 remark-inline-links | 7.0.0 | Monitor, Web | MIT | LT-050
-remark-math | 6.0.0 | Monitor, Web | MIT | LT-243
-remark-mdx | 3.1.1 | Monitor, Web | MIT | LT-244
-remark-parse | 11.0.0 | Monitor, Web | MIT | LT-242
+remark-math | 6.0.0 | Monitor, Web | MIT | LT-246
+remark-mdx | 3.1.1 | Monitor, Web | MIT | LT-247
+remark-parse | 11.0.0 | Monitor, Web | MIT | LT-245
 remark-rehype | 11.1.2 | Monitor, Web | MIT | LT-101
-remark-stringify | 11.0.0 | Monitor, Web | MIT | LT-242
-reqwest | 0.12.28 | macOS arm64, macOS x86_64 | MIT | LT-245
-ring | 0.17.14 | macOS arm64, macOS x86_64 | Apache-2.0 AND ISC | LT-246, LT-247, LT-248
-robust-predicates | 3.0.3 | Monitor, Web | Unlicense | LT-249
-rolldown | 1.2.12 | Monitor, Web | MIT | LT-250
-rope-sequence | 1.3.4 | Monitor, Web | MIT | LT-251
-roughjs | 4.6.6 | Monitor, Web | MIT | LT-252
-rusqlite | 0.38.0 | macOS arm64, macOS x86_64 | MIT | LT-184
-rust-standard-library | 1.96.0 | macOS arm64, macOS x86_64 | MIT OR Apache-2.0 | LT-253
+remark-stringify | 11.0.0 | Monitor, Web | MIT | LT-245
+reqwest | 0.12.28 | macOS arm64, macOS x86_64 | MIT | LT-248
+ring | 0.17.14 | macOS arm64, macOS x86_64 | Apache-2.0 AND ISC | LT-249, LT-250, LT-251
+robust-predicates | 3.0.3 | Monitor, Web | Unlicense | LT-252
+rolldown | 1.2.12 | Monitor, Web | MIT | LT-253
+rope-sequence | 1.3.4 | Monitor, Web | MIT | LT-254
+roughjs | 4.6.6 | Monitor, Web | MIT | LT-255
+rusqlite | 0.38.0 | macOS arm64, macOS x86_64 | MIT | LT-186
+rust-standard-library | 1.96.0 | macOS arm64, macOS x86_64 | MIT OR Apache-2.0 | LT-256
 rustc-hash | 2.1.3 | macOS arm64, macOS x86_64 | MIT | LT-038
 rustix | 1.1.5 | macOS arm64, macOS x86_64 | MIT | LT-038
-rustls | 0.23.45 | macOS arm64, macOS x86_64 | MIT | LT-165
-rustls-native-certs | 0.7.3 | macOS arm64, macOS x86_64 | MIT | LT-165
-rustls-native-certs | 0.8.5 | macOS arm64, macOS x86_64 | MIT | LT-165
-rustls-pemfile | 2.2.0 | macOS arm64, macOS x86_64 | MIT | LT-165
-rustls-pki-types | 1.15.1 | macOS arm64, macOS x86_64 | MIT | LT-254
-rustls-webpki | 0.103.15 | macOS arm64, macOS x86_64 | ISC | LT-255
+rustls | 0.23.45 | macOS arm64, macOS x86_64 | MIT | LT-166
+rustls-native-certs | 0.7.3 | macOS arm64, macOS x86_64 | MIT | LT-166
+rustls-native-certs | 0.8.5 | macOS arm64, macOS x86_64 | MIT | LT-166
+rustls-pemfile | 2.2.0 | macOS arm64, macOS x86_64 | MIT | LT-166
+rustls-pki-types | 1.15.1 | macOS arm64, macOS x86_64 | MIT | LT-257
+rustls-webpki | 0.103.15 | macOS arm64, macOS x86_64 | ISC | LT-258
 rustversion | 1.0.23 | macOS arm64, macOS x86_64 | MIT | LT-038
-rw | 1.3.3 | Monitor, Web | BSD-3-Clause | LT-256
-ryu | 1.0.23 | macOS arm64, macOS x86_64 | Apache-2.0 | LT-257
-safer-buffer | 2.1.2 | Monitor, Web | MIT | LT-258
-same-file | 1.0.6 | macOS arm64, macOS x86_64 | MIT | LT-259
-scheduler | 0.28.0 | Monitor, Web | MIT | LT-238
-schemars | 0.9.0 | macOS arm64, macOS x86_64 | MIT | LT-260
-schemars | 1.2.3 | macOS arm64, macOS x86_64 | MIT | LT-260
-scopeguard | 1.2.0 | macOS arm64, macOS x86_64 | MIT | LT-261
-security-framework | 2.11.1 | macOS arm64, macOS x86_64 | MIT | LT-262
-security-framework | 3.7.0 | macOS arm64, macOS x86_64 | MIT | LT-262
-security-framework-sys | 2.17.0 | macOS arm64, macOS x86_64 | MIT | LT-262
+rw | 1.3.3 | Monitor, Web | BSD-3-Clause | LT-259
+ryu | 1.0.23 | macOS arm64, macOS x86_64 | Apache-2.0 | LT-260
+safer-buffer | 2.1.2 | Monitor, Web | MIT | LT-261
+same-file | 1.0.6 | macOS arm64, macOS x86_64 | MIT | LT-262
+scheduler | 0.28.0 | Monitor, Web | MIT | LT-241
+schemars | 0.9.0 | macOS arm64, macOS x86_64 | MIT | LT-263
+schemars | 1.2.3 | macOS arm64, macOS x86_64 | MIT | LT-263
+scopeguard | 1.2.0 | macOS arm64, macOS x86_64 | MIT | LT-264
+security-framework | 2.11.1 | macOS arm64, macOS x86_64 | MIT | LT-265
+security-framework | 3.7.0 | macOS arm64, macOS x86_64 | MIT | LT-265
+security-framework-sys | 2.17.0 | macOS arm64, macOS x86_64 | MIT | LT-265
 serde | 1.0.229 | macOS arm64, macOS x86_64 | MIT | LT-038
 serde_core | 1.0.229 | macOS arm64, macOS x86_64 | MIT | LT-038
 serde_derive | 1.0.229 | macOS arm64, macOS x86_64 | MIT | LT-038
 serde_json | 1.0.151 | macOS arm64, macOS x86_64 | MIT | LT-038
 serde_path_to_error | 0.1.20 | macOS arm64, macOS x86_64 | MIT | LT-038
-serde_urlencoded | 0.7.1 | macOS arm64, macOS x86_64 | MIT | LT-263
+serde_urlencoded | 0.7.1 | macOS arm64, macOS x86_64 | MIT | LT-266
 serde_with | 3.25.0 | macOS arm64, macOS x86_64 | MIT | LT-113
 serde_with_macros | 3.25.0 | macOS arm64, macOS x86_64 | MIT | LT-113
-serde_yaml_ng | 0.10.0 | macOS arm64, macOS x86_64 | MIT | LT-264
-sha1 | 0.10.7 | macOS arm64, macOS x86_64 | MIT | LT-265
-sha2 | 0.10.9 | macOS arm64, macOS x86_64 | MIT | LT-265
-signal-hook-registry | 1.4.8 | macOS arm64, macOS x86_64 | MIT | LT-266
-simd-adler32 | 0.3.10 | macOS arm64, macOS x86_64 | MIT | LT-267
-slab | 0.4.12 | macOS arm64, macOS x86_64 | MIT | LT-268
-slotmap | 1.1.1 | macOS arm64, macOS x86_64 | Zlib | LT-269
-smallvec | 1.16.2 | macOS arm64, macOS x86_64 | MIT | LT-270
-smawk | 0.3.3 | macOS arm64, macOS x86_64 | MIT | LT-271
-snafu | 0.6.10 | macOS arm64, macOS x86_64 | MIT | LT-272
-snafu-derive | 0.6.10 | macOS arm64, macOS x86_64 | MIT | LT-272
+serde_yaml_ng | 0.10.0 | macOS arm64, macOS x86_64 | MIT | LT-267
+sha1 | 0.10.7 | macOS arm64, macOS x86_64 | MIT | LT-268
+sha2 | 0.10.9 | macOS arm64, macOS x86_64 | MIT | LT-268
+signal-hook-registry | 1.4.8 | macOS arm64, macOS x86_64 | MIT | LT-269
+simd-adler32 | 0.3.10 | macOS arm64, macOS x86_64 | MIT | LT-270
+slab | 0.4.12 | macOS arm64, macOS x86_64 | MIT | LT-271
+slotmap | 1.1.1 | macOS arm64, macOS x86_64 | Zlib | LT-272
+smallvec | 1.16.2 | macOS arm64, macOS x86_64 | MIT | LT-273
+smawk | 0.3.3 | macOS arm64, macOS x86_64 | MIT | LT-274
+snafu | 0.6.10 | macOS arm64, macOS x86_64 | MIT | LT-275
+snafu-derive | 0.6.10 | macOS arm64, macOS x86_64 | MIT | LT-275
 socket2 | 0.6.5 | macOS arm64, macOS x86_64 | MIT | LT-058
-source-map | 0.7.6 | Monitor, Web | BSD-3-Clause | LT-273
-source-map-js | 1.2.2 | Monitor, Web | BSD-3-Clause | LT-273
+source-map | 0.7.6 | Monitor, Web | BSD-3-Clause | LT-276
+source-map-js | 1.2.2 | Monitor, Web | BSD-3-Clause | LT-276
 space-separated-tokens | 2.0.2 | Monitor, Web | MIT | LT-065
-spin | 0.9.8 | macOS arm64, macOS x86_64 | MIT | LT-274
-stable_deref_trait | 1.2.1 | macOS arm64, macOS x86_64 | MIT | LT-275
-stringify-entities | 4.0.4 | Monitor, Web | MIT | LT-188
-strsim | 0.11.1 | macOS arm64, macOS x86_64 | MIT | LT-276
-strum | 0.28.0 | macOS arm64, macOS x86_64 | MIT | LT-277
-strum_macros | 0.28.0 | macOS arm64, macOS x86_64 | MIT | LT-277
-style-mod | 4.1.4 | Monitor, Web | MIT | LT-278
-style-to-js | 1.1.21 | Monitor, Web | MIT | LT-279
-style-to-object | 1.0.14 | Monitor, Web | MIT | LT-280
-stylis | 4.4.0 | Monitor, Web | MIT | LT-281
-subtle | 2.6.1 | macOS arm64, macOS x86_64 | BSD-3-Clause | LT-282
+spin | 0.9.8 | macOS arm64, macOS x86_64 | MIT | LT-277
+stable_deref_trait | 1.2.1 | macOS arm64, macOS x86_64 | MIT | LT-278
+stringify-entities | 4.0.4 | Monitor, Web | MIT | LT-190
+strsim | 0.11.1 | macOS arm64, macOS x86_64 | MIT | LT-279
+strum | 0.28.0 | macOS arm64, macOS x86_64 | MIT | LT-280
+strum_macros | 0.28.0 | macOS arm64, macOS x86_64 | MIT | LT-280
+style-mod | 4.1.4 | Monitor, Web | MIT | LT-281
+style-to-js | 1.1.21 | Monitor, Web | MIT | LT-282
+style-to-object | 1.0.14 | Monitor, Web | MIT | LT-283
+stylis | 4.4.0 | Monitor, Web | MIT | LT-284
+subtle | 2.6.1 | macOS arm64, macOS x86_64 | BSD-3-Clause | LT-285
 syn | 1.0.109 | macOS arm64, macOS x86_64 | MIT | LT-038
 syn | 2.0.119 | macOS arm64, macOS x86_64 | MIT | LT-038
 syn | 3.0.6 | macOS arm64, macOS x86_64 | MIT | LT-038
-sync_wrapper | 1.0.2 | macOS arm64, macOS x86_64 | Apache-2.0 | LT-283
-synstructure | 0.14.0 | macOS arm64, macOS x86_64 | MIT | LT-284
-tailwind-merge | 3.7.0 | Monitor, Web | MIT | LT-285
+sync_wrapper | 1.0.2 | macOS arm64, macOS x86_64 | Apache-2.0 | LT-286
+synstructure | 0.14.0 | macOS arm64, macOS x86_64 | MIT | LT-287
+tailwind-merge | 3.7.0 | Monitor, Web | MIT | LT-288
 tailwindcss | 4.3.3 | Monitor, Web | MIT | LT-030
-tapable | 2.3.3 | Monitor, Web | MIT | LT-286
-tempfile | 3.27.0 | macOS arm64, macOS x86_64 | MIT | LT-287
-textwrap | 0.16.4 | macOS arm64, macOS x86_64 | MIT | LT-288
+tapable | 2.3.3 | Monitor, Web | MIT | LT-289
+tempfile | 3.27.0 | macOS arm64, macOS x86_64 | MIT | LT-290
+textwrap | 0.16.4 | macOS arm64, macOS x86_64 | MIT | LT-291
 thiserror | 1.0.69 | macOS arm64, macOS x86_64 | MIT | LT-038
 thiserror | 2.0.21 | macOS arm64, macOS x86_64 | MIT | LT-038
 thiserror-impl | 1.0.69 | macOS arm64, macOS x86_64 | MIT | LT-038
 thiserror-impl | 2.0.21 | macOS arm64, macOS x86_64 | MIT | LT-038
-time | 0.3.55 | macOS arm64, macOS x86_64 | MIT | LT-289
-time-core | 0.1.9 | macOS arm64, macOS x86_64 | MIT | LT-289
-time-macros | 0.2.32 | macOS arm64, macOS x86_64 | MIT | LT-289
-tinyexec | 1.3.1 | Monitor, Web | MIT | LT-290
-tinyglobby | 0.2.17 | Monitor, Web | MIT | LT-291
-tinystr | 0.8.5 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-tinyvec | 1.13.3 | macOS arm64, macOS x86_64 | MIT | LT-292
-tokio | 1.53.1 | macOS arm64, macOS x86_64 | MIT | LT-293
-tokio-macros | 2.7.2 | macOS arm64, macOS x86_64 | MIT | LT-294
-tokio-retry | 0.3.2 | macOS arm64, macOS x86_64 | MIT | LT-295
-tokio-rustls | 0.26.6 | macOS arm64, macOS x86_64 | MIT | LT-296
-tokio-socks | 0.5.3 | macOS arm64, macOS x86_64 | MIT | LT-297
-tokio-stream | 0.1.19 | macOS arm64, macOS x86_64 | MIT | LT-293
-tokio-util | 0.7.19 | macOS arm64, macOS x86_64 | MIT | LT-293
+time | 0.3.55 | macOS arm64, macOS x86_64 | MIT | LT-292
+time-core | 0.1.9 | macOS arm64, macOS x86_64 | MIT | LT-292
+time-macros | 0.2.32 | macOS arm64, macOS x86_64 | MIT | LT-292
+tinyexec | 1.3.1 | Monitor, Web | MIT | LT-293
+tinyglobby | 0.2.17 | Monitor, Web | MIT | LT-294
+tinystr | 0.8.5 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+tinyvec | 1.13.3 | macOS arm64, macOS x86_64 | MIT | LT-295
+tokio | 1.53.1 | macOS arm64, macOS x86_64 | MIT | LT-296
+tokio-macros | 2.7.2 | macOS arm64, macOS x86_64 | MIT | LT-297
+tokio-retry | 0.3.2 | macOS arm64, macOS x86_64 | MIT | LT-298
+tokio-rustls | 0.26.6 | macOS arm64, macOS x86_64 | MIT | LT-299
+tokio-socks | 0.5.3 | macOS arm64, macOS x86_64 | MIT | LT-300
+tokio-stream | 0.1.19 | macOS arm64, macOS x86_64 | MIT | LT-296
+tokio-util | 0.7.19 | macOS arm64, macOS x86_64 | MIT | LT-296
 toml_datetime | 1.1.1+spec-1.1.0 | macOS arm64, macOS x86_64 | MIT | LT-041
 toml_edit | 0.25.15+spec-1.1.0 | macOS arm64, macOS x86_64 | MIT | LT-041
 toml_parser | 1.1.3+spec-1.1.0 | macOS arm64, macOS x86_64 | MIT | LT-041
 toml_writer | 1.1.2+spec-1.1.0 | macOS arm64, macOS x86_64 | MIT | LT-041
-tower | 0.5.3 | macOS arm64, macOS x86_64 | MIT | LT-298
-tower-http | 0.6.11 | macOS arm64, macOS x86_64 | MIT | LT-299
-tower-layer | 0.3.3 | macOS arm64, macOS x86_64 | MIT | LT-298
-tower-service | 0.3.3 | macOS arm64, macOS x86_64 | MIT | LT-298
-tracing | 0.1.44 | macOS arm64, macOS x86_64 | MIT | LT-300
-tracing-attributes | 0.1.31 | macOS arm64, macOS x86_64 | MIT | LT-300
-tracing-core | 0.1.36 | macOS arm64, macOS x86_64 | MIT | LT-300
-trim-lines | 3.0.1 | Monitor, Web | MIT | LT-188
-trough | 2.2.0 | Monitor, Web | MIT | LT-301
-try-lock | 0.2.5 | macOS arm64, macOS x86_64 | MIT | LT-302
-ts-dedent | 2.3.0 | Monitor, Web | MIT | LT-303
-tslib | 2.8.1 | Monitor, Web | 0BSD | LT-304, LT-305
-tw-animate-css | 1.4.0 | Monitor, Web | MIT | LT-306
-typenum | 1.20.1 | macOS arm64, macOS x86_64 | MIT | LT-307
-unicase | 2.10.0 | macOS arm64, macOS x86_64 | MIT | LT-163
+tower | 0.5.3 | macOS arm64, macOS x86_64 | MIT | LT-301
+tower-http | 0.6.11 | macOS arm64, macOS x86_64 | MIT | LT-302
+tower-layer | 0.3.3 | macOS arm64, macOS x86_64 | MIT | LT-301
+tower-service | 0.3.3 | macOS arm64, macOS x86_64 | MIT | LT-301
+tracing | 0.1.44 | macOS arm64, macOS x86_64 | MIT | LT-303
+tracing-attributes | 0.1.31 | macOS arm64, macOS x86_64 | MIT | LT-303
+tracing-core | 0.1.36 | macOS arm64, macOS x86_64 | MIT | LT-303
+trim-lines | 3.0.1 | Monitor, Web | MIT | LT-190
+trough | 2.2.0 | Monitor, Web | MIT | LT-304
+try-lock | 0.2.5 | macOS arm64, macOS x86_64 | MIT | LT-305
+ts-dedent | 2.3.0 | Monitor, Web | MIT | LT-306
+tslib | 2.8.1 | Monitor, Web | 0BSD | LT-307, LT-308
+tw-animate-css | 1.4.0 | Monitor, Web | MIT | LT-309
+typenum | 1.20.1 | macOS arm64, macOS x86_64 | MIT | LT-310
+unicase | 2.10.0 | macOS arm64, macOS x86_64 | MIT | LT-164
 unicode-ident | 1.0.26 | macOS arm64, macOS x86_64 | MIT AND Unicode-3.0 | LT-038
-unicode-segmentation | 1.13.3 | macOS arm64, macOS x86_64 | MIT | LT-154
-unicode-width | 0.2.3 | macOS arm64, macOS x86_64 | MIT | LT-154
-unicode-xid | 0.2.6 | macOS arm64, macOS x86_64 | MIT | LT-154
-unified | 11.0.5 | Monitor, Web | MIT | LT-308
-unist-util-is | 6.0.1 | Monitor, Web | MIT | LT-309
+unicode-segmentation | 1.13.3 | macOS arm64, macOS x86_64 | MIT | LT-155
+unicode-width | 0.2.3 | macOS arm64, macOS x86_64 | MIT | LT-155
+unicode-xid | 0.2.6 | macOS arm64, macOS x86_64 | MIT | LT-155
+unified | 11.0.5 | Monitor, Web | MIT | LT-311
+unist-util-is | 6.0.1 | Monitor, Web | MIT | LT-312
 unist-util-position | 5.0.0 | Monitor, Web | MIT | LT-050
 unist-util-position-from-estree | 2.0.0 | Monitor, Web | MIT | LT-124
 unist-util-remove-position | 5.0.0 | Monitor, Web | MIT | LT-065
 unist-util-stringify-position | 4.0.0 | Monitor, Web | MIT | LT-065
 unist-util-visit | 5.1.0 | Monitor, Web | MIT | LT-050
 unist-util-visit-parents | 6.0.2 | Monitor, Web | MIT | LT-065
-unit-prefix | 0.5.2 | macOS arm64, macOS x86_64 | MIT | LT-310
+unit-prefix | 0.5.2 | macOS arm64, macOS x86_64 | MIT | LT-313
 unsafe-libyaml | 0.2.11 | macOS arm64, macOS x86_64 | MIT | LT-038
-untrusted | 0.9.0 | macOS arm64, macOS x86_64 | ISC | LT-311
-url | 2.5.8 | macOS arm64, macOS x86_64 | MIT | LT-172
+untrusted | 0.9.0 | macOS arm64, macOS x86_64 | ISC | LT-314
+url | 2.5.8 | macOS arm64, macOS x86_64 | MIT | LT-173
 use-callback-ref | 1.3.3 | Monitor, Web | MIT | LT-044
 use-sidecar | 1.1.3 | Monitor, Web | MIT | LT-044
-use-sync-external-store | 1.7.0 | Monitor, Web | MIT | LT-238
+use-sync-external-store | 1.7.0 | Monitor, Web | MIT | LT-241
 utf8_iter | 1.0.4 | macOS arm64, macOS x86_64 | MIT | LT-117
-utf8parse | 0.2.2 | macOS arm64, macOS x86_64 | MIT | LT-312
-uuid | 1.28.0 | macOS arm64, macOS x86_64 | MIT | LT-313
-uuid | 14.0.2 | Monitor, Web | MIT | LT-314
-vfile | 6.0.3 | Monitor, Web | MIT | LT-308
+utf8parse | 0.2.2 | macOS arm64, macOS x86_64 | MIT | LT-315
+uuid | 1.28.0 | macOS arm64, macOS x86_64 | MIT | LT-316
+uuid | 14.0.2 | Monitor, Web | MIT | LT-317
+vfile | 6.0.3 | Monitor, Web | MIT | LT-311
 vfile-message | 4.0.3 | Monitor, Web | MIT | LT-101
-vite | 8.3.2 | Monitor, Web | MIT | LT-315
+vite | 8.3.2 | Monitor, Web | MIT | LT-318
 vue | 3.5.43 | Monitor, Web | MIT | LT-035
-w3c-keyname | 2.2.8 | Monitor, Web | MIT | LT-214
+w3c-keyname | 2.2.8 | Monitor, Web | MIT | LT-217
 walkdir | 2.5.0 | macOS arm64, macOS x86_64 | MIT | LT-040
-want | 0.3.1 | macOS arm64, macOS x86_64 | MIT | LT-316
-webpki-roots | 1.0.9 | macOS arm64, macOS x86_64 | CDLA-Permissive-2.0 | LT-317
-weezl | 0.1.12 | macOS arm64, macOS x86_64 | MIT | LT-318
-winnow | 1.0.4 | macOS arm64, macOS x86_64 | MIT | LT-319
-writeable | 0.6.4 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-yoke | 0.8.4 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-yoke-derive | 0.8.4 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-zerocopy | 0.8.63 | macOS arm64, macOS x86_64 | MIT | LT-320
-zerofrom | 0.1.8 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-zerofrom-derive | 0.1.8 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-zeroize | 1.9.0 | macOS arm64, macOS x86_64 | MIT | LT-321
+want | 0.3.1 | macOS arm64, macOS x86_64 | MIT | LT-319
+webpki-roots | 1.0.9 | macOS arm64, macOS x86_64 | CDLA-Permissive-2.0 | LT-320
+weezl | 0.1.12 | macOS arm64, macOS x86_64 | MIT | LT-321
+winnow | 1.0.4 | macOS arm64, macOS x86_64 | MIT | LT-322
+writeable | 0.6.4 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+yoke | 0.8.4 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+yoke-derive | 0.8.4 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+zerocopy | 0.8.63 | macOS arm64, macOS x86_64 | MIT | LT-323
+zerofrom | 0.1.8 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+zerofrom-derive | 0.1.8 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+zeroize | 1.9.0 | macOS arm64, macOS x86_64 | MIT | LT-324
 zeroize_derive | 1.5.0 | macOS arm64, macOS x86_64 | MIT | LT-059
-zerotrie | 0.2.5 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-zerovec | 0.11.9 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-zerovec-derive | 0.11.7 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-170
-zlib-rs | 0.6.8 | macOS arm64, macOS x86_64 | Zlib | LT-322
+zerotrie | 0.2.5 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+zerovec | 0.11.9 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+zerovec-derive | 0.11.7 | macOS arm64, macOS x86_64 | Unicode-3.0 | LT-171
+zlib-rs | 0.6.8 | macOS arm64, macOS x86_64 | Zlib | LT-325
 zmij | 1.0.23 | macOS arm64, macOS x86_64 | MIT | LT-038
-zune-core | 0.5.3 | macOS arm64, macOS x86_64 | MIT | LT-323
-zune-jpeg | 0.5.15 | macOS arm64, macOS x86_64 | MIT | LT-323
+zune-core | 0.5.3 | macOS arm64, macOS x86_64 | MIT | LT-326
+zune-jpeg | 0.5.15 | macOS arm64, macOS x86_64 | MIT | LT-326
 zwitch | 2.0.4 | Monitor, Web | MIT | LT-065
 
 COMPONENT NOTICES
@@ -5848,13 +5853,25 @@ Modifications: None
 See the license text IDs above in LICENSE TEXTS.
 
 ============================================================
+Component: Hack
+Version: 3.3.0
+Distribution: Capture only
+Upstream: https://github.com/source-foundry/Hack
+Source: https://github.com/source-foundry/Hack
+Applicable license: MIT AND Bitstream-Vera
+License text: LT-150
+Modifications: Unpacked from WOFF2 to TrueType in a temporary folder for the capture run. Used only to draw the captured README images, guide images, and demo videos on the CI runner; not part of the application, the web UI, or any release archive
+
+See the license text IDs above in LICENSE TEXTS.
+
+============================================================
 Component: hashbrown
 Version: 0.12.3
 Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rust-lang/hashbrown
 Source: https://static.crates.io/crates/hashbrown/hashbrown-0.12.3.crate
 Applicable license: MIT
-License text: LT-150
+License text: LT-151
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -5866,7 +5883,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rust-lang/hashbrown
 Source: https://static.crates.io/crates/hashbrown/hashbrown-0.16.1.crate
 Applicable license: MIT
-License text: LT-150
+License text: LT-151
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -5878,7 +5895,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rust-lang/hashbrown
 Source: https://static.crates.io/crates/hashbrown/hashbrown-0.17.1.crate
 Applicable license: MIT
-License text: LT-150
+License text: LT-151
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -5890,7 +5907,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/djc/hashlink
 Source: https://static.crates.io/crates/hashlink/hashlink-0.11.1.crate
 Applicable license: MIT
-License text: LT-151
+License text: LT-152
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -5938,7 +5955,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/hyperium/headers
 Source: https://static.crates.io/crates/headers/headers-0.4.2.crate
 Applicable license: MIT
-License text: LT-152
+License text: LT-153
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -5950,7 +5967,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/hyperium/headers
 Source: https://static.crates.io/crates/headers-core/headers-core-0.3.0.crate
 Applicable license: MIT
-License text: LT-153
+License text: LT-154
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -5962,7 +5979,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/withoutboats/heck
 Source: https://static.crates.io/crates/heck/heck-0.5.0.crate
 Applicable license: MIT
-License text: LT-154
+License text: LT-155
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -5974,7 +5991,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/KokaKiwi/rust-hex
 Source: https://static.crates.io/crates/hex/hex-0.4.3.crate
 Applicable license: MIT
-License text: LT-155
+License text: LT-156
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -5986,7 +6003,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/svartalf/hostname
 Source: https://static.crates.io/crates/hostname/hostname-0.3.1.crate
 Applicable license: MIT
-License text: LT-156
+License text: LT-157
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -5998,7 +6015,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/i18next/html-parse-stringify
 Source: https://registry.npmjs.org/html-parse-stringify/-/html-parse-stringify-4.0.1.tgz
 Applicable license: MIT
-License text: LT-157
+License text: LT-158
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6010,7 +6027,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/rehypejs/rehype-minify/tree/main#readme
 Source: https://registry.npmjs.org/html-url-attributes/-/html-url-attributes-3.0.1.tgz
 Applicable license: MIT
-License text: LT-158
+License text: LT-159
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6022,7 +6039,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/hyperium/http
 Source: https://static.crates.io/crates/http/http-1.5.0.crate
 Applicable license: MIT
-License text: LT-159
+License text: LT-160
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6034,7 +6051,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/hyperium/http-body
 Source: https://static.crates.io/crates/http-body/http-body-1.1.0.crate
 Applicable license: MIT
-License text: LT-160
+License text: LT-161
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6046,7 +6063,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/hyperium/http-body
 Source: https://static.crates.io/crates/http-body-util/http-body-util-0.1.5.crate
 Applicable license: MIT
-License text: LT-160
+License text: LT-161
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6058,7 +6075,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/seanmonstar/httparse
 Source: https://static.crates.io/crates/httparse/httparse-1.10.1.crate
 Applicable license: MIT
-License text: LT-161
+License text: LT-162
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6070,7 +6087,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/pyfisch/httpdate
 Source: https://static.crates.io/crates/httpdate/httpdate-1.0.3.crate
 Applicable license: MIT
-License text: LT-162
+License text: LT-163
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6082,7 +6099,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/hyperium/hyper
 Source: https://static.crates.io/crates/hyper/hyper-1.11.1.crate
 Applicable license: MIT
-License text: LT-163
+License text: LT-164
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6094,7 +6111,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/metalbear-co/hyper-http-proxy
 Source: https://static.crates.io/crates/hyper-http-proxy/hyper-http-proxy-1.2.0.crate
 Applicable license: MIT
-License text: LT-164
+License text: LT-165
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6106,7 +6123,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rustls/hyper-rustls
 Source: https://static.crates.io/crates/hyper-rustls/hyper-rustls-0.27.10.crate
 Applicable license: MIT
-License text: LT-165
+License text: LT-166
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6118,7 +6135,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/hyperium/hyper-util
 Source: https://static.crates.io/crates/hyper-util/hyper-util-0.1.21.crate
 Applicable license: MIT
-License text: LT-166
+License text: LT-167
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6130,7 +6147,7 @@ Distribution: Monitor, Web
 Upstream: https://www.i18next.com
 Source: https://registry.npmjs.org/i18next/-/i18next-26.4.2.tgz
 Applicable license: MIT
-License text: LT-167
+License text: LT-168
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6142,7 +6159,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/strawlab/iana-time-zone
 Source: https://static.crates.io/crates/iana-time-zone/iana-time-zone-0.1.65.crate
 Applicable license: MIT
-License text: LT-168
+License text: LT-169
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6154,7 +6171,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/ashtuchkin/iconv-lite
 Source: https://registry.npmjs.org/iconv-lite/-/iconv-lite-0.6.3.tgz
 Applicable license: MIT
-License text: LT-169
+License text: LT-170
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6166,7 +6183,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/icu_collections/icu_collections-2.4.0.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6178,7 +6195,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/icu_locale_core/icu_locale_core-2.4.0.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6190,7 +6207,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/icu_locale_fallback/icu_locale_fallback-2.4.0.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6202,7 +6219,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/icu_locale_fallback_data/icu_locale_fallback_data-2.4.0.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6214,7 +6231,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/icu_normalizer/icu_normalizer-2.4.0.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6226,7 +6243,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/icu_normalizer_data/icu_normalizer_data-2.4.0.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6238,7 +6255,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/icu_properties/icu_properties-2.4.0.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6250,7 +6267,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/icu_properties_data/icu_properties_data-2.4.0.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6262,7 +6279,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/icu_provider/icu_provider-2.4.0.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6274,7 +6291,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/icu_segmenter/icu_segmenter-2.4.0.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6286,7 +6303,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/icu_segmenter_data/icu_segmenter_data-2.4.0.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6298,7 +6315,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/TedDriggs/ident_case
 Source: https://static.crates.io/crates/ident_case/ident_case-1.0.1.crate
 Applicable license: MIT
-License text: LT-171
+License text: LT-172
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6310,7 +6327,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/servo/rust-url/
 Source: https://static.crates.io/crates/idna/idna-1.1.0.crate
 Applicable license: MIT
-License text: LT-172
+License text: LT-173
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6322,7 +6339,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/hsivonen/idna_adapter
 Source: https://static.crates.io/crates/idna_adapter/idna_adapter-1.2.2.crate
 Applicable license: MIT
-License text: LT-173
+License text: LT-174
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6358,7 +6375,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/wooorm/import-meta-resolve#readme
 Source: https://registry.npmjs.org/import-meta-resolve/-/import-meta-resolve-4.2.0.tgz
 Applicable license: MIT
-License text: LT-174
+License text: LT-175
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6370,7 +6387,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/bluss/indexmap
 Source: https://static.crates.io/crates/indexmap/indexmap-1.9.3.crate
 Applicable license: MIT
-License text: LT-175
+License text: LT-176
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6382,7 +6399,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/indexmap-rs/indexmap
 Source: https://static.crates.io/crates/indexmap/indexmap-2.14.2.crate
 Applicable license: MIT
-License text: LT-175
+License text: LT-176
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6406,8 +6423,20 @@ Distribution: Monitor, Web
 Upstream: https://github.com/remarkablemark/inline-style-parser#readme
 Source: https://registry.npmjs.org/inline-style-parser/-/inline-style-parser-0.2.7.tgz
 Applicable license: MIT
-License text: LT-176
+License text: LT-177
 Modifications: None
+
+See the license text IDs above in LICENSE TEXTS.
+
+============================================================
+Component: Inter
+Version: 5.3.0
+Distribution: Capture only
+Upstream: https://github.com/rsms/inter
+Source: https://github.com/rsms/inter
+Applicable license: OFL-1.1
+License text: LT-178
+Modifications: Unpacked from WOFF2 to TrueType in a temporary folder for the capture run. Used only to draw the captured README images, guide images, and demo videos on the CI runner; not part of the application, the web UI, or any release archive
 
 See the license text IDs above in LICENSE TEXTS.
 
@@ -6418,7 +6447,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/mbostock/internmap/
 Source: https://registry.npmjs.org/internmap/-/internmap-1.0.1.tgz
 Applicable license: ISC
-License text: LT-177
+License text: LT-179
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6430,7 +6459,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/mbostock/internmap/
 Source: https://registry.npmjs.org/internmap/-/internmap-2.0.3.tgz
 Applicable license: ISC
-License text: LT-177
+License text: LT-179
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6442,7 +6471,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/krisprice/ipnet
 Source: https://static.crates.io/crates/ipnet/ipnet-2.12.2.crate
 Applicable license: MIT
-License text: LT-178
+License text: LT-180
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6586,7 +6615,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/unjs/jiti#readme
 Source: https://registry.npmjs.org/jiti/-/jiti-2.7.0.tgz
 Applicable license: MIT
-License text: LT-179
+License text: LT-181
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6598,7 +6627,7 @@ Distribution: Monitor, Web
 Upstream: https://katex.org
 Source: https://registry.npmjs.org/katex/-/katex-0.16.47.tgz
 Applicable license: MIT
-License text: LT-180
+License text: LT-182
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6610,7 +6639,7 @@ Distribution: Monitor, Web
 Upstream: https://katex.org
 Source: https://registry.npmjs.org/katex/-/katex-0.18.10.tgz
 Applicable license: MIT
-License text: LT-180
+License text: LT-182
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6646,7 +6675,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/fabiospampinato/khroma#readme
 Source: https://registry.npmjs.org/khroma/-/khroma-2.1.0.tgz
 Applicable license: MIT
-License text: LT-181
+License text: LT-183
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6658,7 +6687,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/iVis-at-Bilkent/layout-base#readme
 Source: https://registry.npmjs.org/layout-base/-/layout-base-1.0.2.tgz
 Applicable license: MIT
-License text: LT-182
+License text: LT-184
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6670,7 +6699,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/iVis-at-Bilkent/layout-base#readme
 Source: https://registry.npmjs.org/layout-base/-/layout-base-2.0.1.tgz
 Applicable license: MIT
-License text: LT-182
+License text: LT-184
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6682,7 +6711,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rust-lang/libc
 Source: https://static.crates.io/crates/libc/libc-0.2.190.crate
 Applicable license: MIT
-License text: LT-183
+License text: LT-185
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6694,7 +6723,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rusqlite/rusqlite
 Source: https://static.crates.io/crates/libsqlite3-sys/libsqlite3-sys-0.36.0.crate
 Applicable license: MIT
-License text: LT-184
+License text: LT-186
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6706,7 +6735,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/parcel-bundler/lightningcss#readme
 Source: https://registry.npmjs.org/lightningcss/-/lightningcss-1.32.0.tgz
 Applicable license: MPL-2.0
-License text: LT-185
+License text: LT-187
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6718,7 +6747,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/parcel-bundler/lightningcss#readme
 Source: https://registry.npmjs.org/lightningcss/-/lightningcss-1.33.0.tgz
 Applicable license: MPL-2.0
-License text: LT-185
+License text: LT-187
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6730,7 +6759,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/litemap/litemap-0.8.3.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6742,7 +6771,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/Amanieu/parking_lot
 Source: https://static.crates.io/crates/lock_api/lock_api-0.4.14.crate
 Applicable license: MIT
-License text: LT-186
+License text: LT-188
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6754,7 +6783,7 @@ Distribution: Monitor, Web
 Upstream: https://lodash.com/custom-builds
 Source: https://registry.npmjs.org/lodash-es/-/lodash-es-4.18.1.tgz
 Applicable license: MIT
-License text: LT-187
+License text: LT-189
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6778,7 +6807,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/wooorm/longest-streak#readme
 Source: https://registry.npmjs.org/longest-streak/-/longest-streak-3.1.0.tgz
 Applicable license: MIT
-License text: LT-188
+License text: LT-190
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6790,7 +6819,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/Ralith/lru-slab
 Source: https://static.crates.io/crates/lru-slab/lru-slab-0.1.3.crate
 Applicable license: MIT
-License text: LT-189
+License text: LT-191
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6802,7 +6831,7 @@ Distribution: Monitor, Web
 Upstream: https://lucide.dev
 Source: https://registry.npmjs.org/lucide-react/-/lucide-react-1.51.0.tgz
 Applicable license: ISC
-License text: LT-190
+License text: LT-192
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6814,7 +6843,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/Rich-Harris/magic-string#readme
 Source: https://registry.npmjs.org/magic-string/-/magic-string-0.30.21.tgz
 Applicable license: MIT
-License text: LT-191
+License text: LT-193
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6850,7 +6879,7 @@ Distribution: Monitor, Web
 Upstream: https://marked.js.org
 Source: https://registry.npmjs.org/marked/-/marked-16.4.2.tgz
 Applicable license: MIT
-License text: LT-192
+License text: LT-194
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6874,7 +6903,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/ibraheemdev/matchit
 Source: https://static.crates.io/crates/matchit/matchit-0.8.4.crate
 Applicable license: MIT AND BSD-3-Clause
-License text: LT-193, LT-194
+License text: LT-195, LT-196
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -6886,7 +6915,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/syntax-tree/mdast-util-definitions#readme
 Source: https://registry.npmjs.org/mdast-util-definitions/-/mdast-util-definitions-6.0.0.tgz
 Applicable license: MIT
-License text: LT-195
+License text: LT-197
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7054,7 +7083,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/syntax-tree/mdast-util-newline-to-break#readme
 Source: https://registry.npmjs.org/mdast-util-newline-to-break/-/mdast-util-newline-to-break-2.0.0.tgz
 Applicable license: MIT
-License text: LT-196
+License text: LT-198
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7066,7 +7095,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/syntax-tree/mdast-util-phrasing#readme
 Source: https://registry.npmjs.org/mdast-util-phrasing/-/mdast-util-phrasing-4.1.0.tgz
 Applicable license: MIT
-License text: LT-197
+License text: LT-199
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7126,7 +7155,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/mermaid-js/mermaid#readme
 Source: https://registry.npmjs.org/mermaid/-/mermaid-12.1.0.tgz
 Applicable license: MIT
-License text: LT-198
+License text: LT-200
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7582,7 +7611,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/hyperium/mime
 Source: https://static.crates.io/crates/mime/mime-0.3.17.crate
 Applicable license: MIT
-License text: LT-199
+License text: LT-201
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7606,7 +7635,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
 Source: https://static.crates.io/crates/miniz_oxide/miniz_oxide-0.8.9.crate
 Applicable license: MIT
-License text: LT-200
+License text: LT-202
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7618,7 +7647,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
 Source: https://static.crates.io/crates/miniz_oxide/miniz_oxide-0.9.1.crate
 Applicable license: MIT
-License text: LT-200
+License text: LT-202
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7630,7 +7659,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/tokio-rs/mio
 Source: https://static.crates.io/crates/mio/mio-1.2.3.crate
 Applicable license: MIT
-License text: LT-201
+License text: LT-203
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7642,7 +7671,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/awxkee/moxcms.git
 Source: https://static.crates.io/crates/moxcms/moxcms-0.8.1.crate
 Applicable license: Apache-2.0
-License text: LT-202
+License text: LT-204
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7654,7 +7683,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/vercel/ms#readme
 Source: https://registry.npmjs.org/ms/-/ms-2.1.3.tgz
 Applicable license: MIT
-License text: LT-203
+License text: LT-205
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7666,7 +7695,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rwf2/multer
 Source: https://static.crates.io/crates/multer/multer-3.1.0.crate
 Applicable license: MIT
-License text: LT-204
+License text: LT-206
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7678,7 +7707,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/ngrok/ngrok-rust
 Source: https://static.crates.io/crates/muxado/muxado-0.5.4.crate
 Applicable license: MIT
-License text: LT-205
+License text: LT-207
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7690,7 +7719,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/ai/nanoid#readme
 Source: https://registry.npmjs.org/nanoid/-/nanoid-3.3.19.tgz
 Applicable license: MIT
-License text: LT-206
+License text: LT-208
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7702,7 +7731,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/ai/nanoid#readme
 Source: https://registry.npmjs.org/nanoid/-/nanoid-6.0.2.tgz
 Applicable license: MIT
-License text: LT-207
+License text: LT-209
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7714,7 +7743,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/ngrok/ngrok-rust
 Source: https://static.crates.io/crates/ngrok/ngrok-0.19.0.crate
 Applicable license: MIT
-License text: LT-205
+License text: LT-207
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7726,7 +7755,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/Geal/nom
 Source: https://static.crates.io/crates/nom/nom-7.1.3.crate
 Applicable license: MIT
-License text: LT-208
+License text: LT-210
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7738,7 +7767,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/notify-rs/notify.git
 Source: https://static.crates.io/crates/notify/notify-8.2.0.crate
 Applicable license: CC0-1.0
-License text: LT-209
+License text: LT-211
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7750,8 +7779,20 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/notify-rs/notify.git
 Source: https://static.crates.io/crates/notify-types/notify-types-2.1.0.crate
 Applicable license: MIT
-License text: LT-210
+License text: LT-212
 Modifications: None
+
+See the license text IDs above in LICENSE TEXTS.
+
+============================================================
+Component: Noto Sans JP
+Version: 5.3.1
+Distribution: Capture only
+Upstream: https://github.com/notofonts/noto-cjk
+Source: https://github.com/notofonts/noto-cjk
+Applicable license: OFL-1.1
+License text: LT-213
+Modifications: Unpacked from WOFF2 to TrueType in a temporary folder for the capture run. Used only to draw the captured README images, guide images, and demo videos on the CI runner; not part of the application, the web UI, or any release archive
 
 See the license text IDs above in LICENSE TEXTS.
 
@@ -7762,7 +7803,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/jhpratt/num-conv
 Source: https://static.crates.io/crates/num-conv/num-conv-0.2.2.crate
 Applicable license: MIT
-License text: LT-211
+License text: LT-214
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7786,7 +7827,7 @@ Distribution: Monitor, Web
 Upstream: https://nuqs.dev
 Source: https://registry.npmjs.org/nuqs/-/nuqs-2.10.1.tgz
 Applicable license: MIT
-License text: LT-212
+License text: LT-215
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7810,7 +7851,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/soc/option-ext.git
 Source: https://static.crates.io/crates/option-ext/option-ext-0.2.0.crate
 Applicable license: MPL-2.0
-License text: LT-213
+License text: LT-216
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7822,7 +7863,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/marijnh/orderedmap#readme
 Source: https://registry.npmjs.org/orderedmap/-/orderedmap-2.1.1.tgz
 Applicable license: MIT
-License text: LT-214
+License text: LT-217
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7834,7 +7875,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/antfu-collective/package-manager-detector#readme
 Source: https://registry.npmjs.org/package-manager-detector/-/package-manager-detector-1.9.0.tgz
 Applicable license: MIT
-License text: LT-215
+License text: LT-218
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7858,7 +7899,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/Amanieu/parking_lot
 Source: https://static.crates.io/crates/parking_lot/parking_lot-0.12.5.crate
 Applicable license: MIT
-License text: LT-186
+License text: LT-188
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7870,7 +7911,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/Amanieu/parking_lot
 Source: https://static.crates.io/crates/parking_lot_core/parking_lot_core-0.9.12.crate
 Applicable license: MIT
-License text: LT-186
+License text: LT-188
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7882,7 +7923,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/wooorm/parse-entities#readme
 Source: https://registry.npmjs.org/parse-entities/-/parse-entities-4.0.2.tgz
 Applicable license: MIT
-License text: LT-216
+License text: LT-219
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7894,7 +7935,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/pshihn/path-data-parser#readme
 Source: https://registry.npmjs.org/path-data-parser/-/path-data-parser-0.1.0.tgz
 Applicable license: MIT
-License text: LT-217
+License text: LT-220
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7906,7 +7947,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/servo/rust-url/
 Source: https://static.crates.io/crates/percent-encoding/percent-encoding-2.3.2.crate
 Applicable license: MIT
-License text: LT-172
+License text: LT-173
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7918,7 +7959,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/alexeyraspopov/picocolors#readme
 Source: https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz
 Applicable license: ISC
-License text: LT-218
+License text: LT-221
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7930,7 +7971,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/micromatch/picomatch
 Source: https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz
 Applicable license: MIT
-License text: LT-219
+License text: LT-222
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7978,7 +8019,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/image-rs/image-png
 Source: https://static.crates.io/crates/png/png-0.18.1.crate
 Applicable license: MIT
-License text: LT-220
+License text: LT-223
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -7990,7 +8031,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/pshihn/bezier-points#readme
 Source: https://registry.npmjs.org/points-on-curve/-/points-on-curve-0.2.0.tgz
 Applicable license: MIT
-License text: LT-217
+License text: LT-220
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8002,7 +8043,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/pshihn/points-on-path#readme
 Source: https://registry.npmjs.org/points-on-path/-/points-on-path-0.2.1.tgz
 Applicable license: MIT
-License text: LT-221
+License text: LT-224
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8026,7 +8067,7 @@ Distribution: Monitor, Web
 Upstream: https://postcss.org/
 Source: https://registry.npmjs.org/postcss/-/postcss-8.5.28.tgz
 Applicable license: MIT
-License text: LT-222
+License text: LT-225
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8038,7 +8079,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/potential_utf/potential_utf-0.1.6.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8050,7 +8091,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/jhpratt/powerfmt
 Source: https://static.crates.io/crates/powerfmt/powerfmt-0.2.1.crate
 Applicable license: MIT
-License text: LT-223
+License text: LT-226
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8062,7 +8103,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/cryptocorrosion/cryptocorrosion
 Source: https://static.crates.io/crates/ppv-lite86/ppv-lite86-0.2.21.crate
 Applicable license: MIT
-License text: LT-224
+License text: LT-227
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8086,7 +8127,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/wooorm/property-information#readme
 Source: https://registry.npmjs.org/property-information/-/property-information-7.2.0.tgz
 Applicable license: MIT
-License text: LT-216
+License text: LT-219
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8098,7 +8139,7 @@ Distribution: Monitor, Web
 Upstream: https://www.npmjs.com/package/prosemirror-changeset
 Source: https://registry.npmjs.org/prosemirror-changeset/-/prosemirror-changeset-2.4.4.tgz
 Applicable license: MIT
-License text: LT-225
+License text: LT-228
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8110,7 +8151,7 @@ Distribution: Monitor, Web
 Upstream: https://www.npmjs.com/package/prosemirror-commands
 Source: https://registry.npmjs.org/prosemirror-commands/-/prosemirror-commands-1.7.2.tgz
 Applicable license: MIT
-License text: LT-226
+License text: LT-229
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8134,7 +8175,7 @@ Distribution: Monitor, Web
 Upstream: https://www.npmjs.com/package/prosemirror-dropcursor
 Source: https://registry.npmjs.org/prosemirror-dropcursor/-/prosemirror-dropcursor-1.8.4.tgz
 Applicable license: MIT
-License text: LT-226
+License text: LT-229
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8146,7 +8187,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/prosemirror/prosemirror-gapcursor#readme
 Source: https://registry.npmjs.org/prosemirror-gapcursor/-/prosemirror-gapcursor-1.4.1.tgz
 Applicable license: MIT
-License text: LT-226
+License text: LT-229
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8158,7 +8199,7 @@ Distribution: Monitor, Web
 Upstream: https://www.npmjs.com/package/prosemirror-history
 Source: https://registry.npmjs.org/prosemirror-history/-/prosemirror-history-1.5.1.tgz
 Applicable license: MIT
-License text: LT-226
+License text: LT-229
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8170,7 +8211,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/prosemirror/prosemirror-inputrules#readme
 Source: https://registry.npmjs.org/prosemirror-inputrules/-/prosemirror-inputrules-1.5.1.tgz
 Applicable license: MIT
-License text: LT-226
+License text: LT-229
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8182,7 +8223,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/prosemirror/prosemirror-keymap#readme
 Source: https://registry.npmjs.org/prosemirror-keymap/-/prosemirror-keymap-1.2.3.tgz
 Applicable license: MIT
-License text: LT-226
+License text: LT-229
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8194,7 +8235,7 @@ Distribution: Monitor, Web
 Upstream: https://www.npmjs.com/package/prosemirror-model
 Source: https://registry.npmjs.org/prosemirror-model/-/prosemirror-model-1.25.12.tgz
 Applicable license: MIT
-License text: LT-226
+License text: LT-229
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8206,7 +8247,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/ocavue/prosemirror-safari-ime-span#readme
 Source: https://registry.npmjs.org/prosemirror-safari-ime-span/-/prosemirror-safari-ime-span-1.0.2.tgz
 Applicable license: MIT
-License text: LT-227
+License text: LT-230
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8218,7 +8259,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/prosemirror/prosemirror-schema-list#readme
 Source: https://registry.npmjs.org/prosemirror-schema-list/-/prosemirror-schema-list-1.5.1.tgz
 Applicable license: MIT
-License text: LT-226
+License text: LT-229
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8230,7 +8271,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/prosemirror/prosemirror-state#readme
 Source: https://registry.npmjs.org/prosemirror-state/-/prosemirror-state-1.4.4.tgz
 Applicable license: MIT
-License text: LT-226
+License text: LT-229
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8242,7 +8283,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/ProseMirror/prosemirror-tables#readme
 Source: https://registry.npmjs.org/prosemirror-tables/-/prosemirror-tables-1.8.5.tgz
 Applicable license: MIT
-License text: LT-228
+License text: LT-231
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8254,7 +8295,7 @@ Distribution: Monitor, Web
 Upstream: https://www.npmjs.com/package/prosemirror-transform
 Source: https://registry.npmjs.org/prosemirror-transform/-/prosemirror-transform-1.12.2.tgz
 Applicable license: MIT
-License text: LT-226
+License text: LT-229
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8266,7 +8307,7 @@ Distribution: Monitor, Web
 Upstream: https://www.npmjs.com/package/prosemirror-view
 Source: https://registry.npmjs.org/prosemirror-view/-/prosemirror-view-1.42.6.tgz
 Applicable license: MIT
-License text: LT-226
+License text: LT-229
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8278,7 +8319,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/ocavue/prosemirror-virtual-cursor#readme
 Source: https://registry.npmjs.org/prosemirror-virtual-cursor/-/prosemirror-virtual-cursor-0.4.2.tgz
 Applicable license: MIT
-License text: LT-229
+License text: LT-232
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8290,7 +8331,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/Proximyst/proxy-protocol.git
 Source: https://static.crates.io/crates/proxy-protocol/proxy-protocol-0.5.0.crate
 Applicable license: MIT
-License text: LT-230
+License text: LT-233
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8302,7 +8343,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/raphlinus/pulldown-cmark
 Source: https://static.crates.io/crates/pulldown-cmark/pulldown-cmark-0.13.4.crate
 Applicable license: MIT
-License text: LT-231
+License text: LT-234
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8314,7 +8355,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/awxkee/pxfm
 Source: https://static.crates.io/crates/pxfm/pxfm-0.1.30.crate
 Applicable license: Apache-2.0
-License text: LT-202
+License text: LT-204
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8326,7 +8367,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/kazuhikoarase/qrcode-generator#readme
 Source: https://registry.npmjs.org/qrcode-generator/-/qrcode-generator-1.4.4.tgz
 Applicable license: MIT
-License text: LT-232
+License text: LT-235
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8338,7 +8379,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: http://github.com/tailhook/quick-error
 Source: https://static.crates.io/crates/quick-error/quick-error-2.0.1.crate
 Applicable license: MIT
-License text: LT-233
+License text: LT-236
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8350,7 +8391,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/quinn-rs/quinn
 Source: https://static.crates.io/crates/quinn/quinn-0.11.12.crate
 Applicable license: MIT
-License text: LT-234
+License text: LT-237
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8362,7 +8403,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/quinn-rs/quinn
 Source: https://static.crates.io/crates/quinn-proto/quinn-proto-0.11.19.crate
 Applicable license: MIT
-License text: LT-234
+License text: LT-237
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8374,7 +8415,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/quinn-rs/quinn
 Source: https://static.crates.io/crates/quinn-udp/quinn-udp-0.5.16.crate
 Applicable license: MIT
-License text: LT-234
+License text: LT-237
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8410,7 +8451,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rust-random/rand
 Source: https://static.crates.io/crates/rand/rand-0.10.3.crate
 Applicable license: MIT
-License text: LT-235
+License text: LT-238
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8422,7 +8463,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rust-random/rand
 Source: https://static.crates.io/crates/rand/rand-0.8.8.crate
 Applicable license: MIT
-License text: LT-235
+License text: LT-238
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8434,7 +8475,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rust-random/rand
 Source: https://static.crates.io/crates/rand_chacha/rand_chacha-0.3.1.crate
 Applicable license: MIT
-License text: LT-235
+License text: LT-238
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8446,7 +8487,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rust-random/rand_core
 Source: https://static.crates.io/crates/rand_core/rand_core-0.10.1.crate
 Applicable license: MIT
-License text: LT-236
+License text: LT-239
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8458,7 +8499,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rust-random/rand
 Source: https://static.crates.io/crates/rand_core/rand_core-0.6.4.crate
 Applicable license: MIT
-License text: LT-235
+License text: LT-238
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8470,7 +8511,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rust-random/rngs
 Source: https://static.crates.io/crates/rand_pcg/rand_pcg-0.10.2.crate
 Applicable license: MIT
-License text: LT-237
+License text: LT-240
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8482,7 +8523,7 @@ Distribution: Monitor, Web
 Upstream: https://react.dev/
 Source: https://registry.npmjs.org/react/-/react-19.3.0.tgz
 Applicable license: MIT
-License text: LT-238
+License text: LT-241
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8494,7 +8535,7 @@ Distribution: Monitor, Web
 Upstream: https://react.dev/
 Source: https://registry.npmjs.org/react-dom/-/react-dom-19.3.0.tgz
 Applicable license: MIT
-License text: LT-238
+License text: LT-241
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8506,7 +8547,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/i18next/react-i18next
 Source: https://registry.npmjs.org/react-i18next/-/react-i18next-17.0.15.tgz
 Applicable license: MIT
-License text: LT-239
+License text: LT-242
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8518,7 +8559,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/remarkjs/react-markdown#readme
 Source: https://registry.npmjs.org/react-markdown/-/react-markdown-10.1.0.tgz
 Applicable license: MIT
-License text: LT-240
+License text: LT-243
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8542,7 +8583,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/theKashey/react-remove-scroll-bar#readme
 Source: https://registry.npmjs.org/react-remove-scroll-bar/-/react-remove-scroll-bar-2.3.8.tgz
 Applicable license: MIT
-License text: LT-241
+License text: LT-244
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8566,7 +8607,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/mdx-js/recma
 Source: https://registry.npmjs.org/recma-build-jsx/-/recma-build-jsx-1.0.0.tgz
 Applicable license: MIT
-License text: LT-158
+License text: LT-159
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8578,7 +8619,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/mdx-js/recma
 Source: https://registry.npmjs.org/recma-jsx/-/recma-jsx-1.0.1.tgz
 Applicable license: MIT
-License text: LT-158
+License text: LT-159
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8590,7 +8631,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/mdx-js/recma
 Source: https://registry.npmjs.org/recma-parse/-/recma-parse-1.0.0.tgz
 Applicable license: MIT
-License text: LT-158
+License text: LT-159
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8602,7 +8643,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/mdx-js/recma
 Source: https://registry.npmjs.org/recma-stringify/-/recma-stringify-1.0.0.tgz
 Applicable license: MIT
-License text: LT-158
+License text: LT-159
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8674,7 +8715,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/mdx-js/recma
 Source: https://registry.npmjs.org/rehype-recma/-/rehype-recma-1.0.0.tgz
 Applicable license: MIT
-License text: LT-158
+License text: LT-159
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8686,7 +8727,7 @@ Distribution: Monitor, Web
 Upstream: https://remark.js.org
 Source: https://registry.npmjs.org/remark/-/remark-15.0.1.tgz
 Applicable license: MIT
-License text: LT-242
+License text: LT-245
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8698,7 +8739,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/remarkjs/remark-breaks#readme
 Source: https://registry.npmjs.org/remark-breaks/-/remark-breaks-4.0.0.tgz
 Applicable license: MIT
-License text: LT-196
+License text: LT-198
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8734,7 +8775,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/remarkjs/remark-math/tree/main#readme
 Source: https://registry.npmjs.org/remark-math/-/remark-math-6.0.0.tgz
 Applicable license: MIT
-License text: LT-243
+License text: LT-246
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8746,7 +8787,7 @@ Distribution: Monitor, Web
 Upstream: https://mdxjs.com
 Source: https://registry.npmjs.org/remark-mdx/-/remark-mdx-3.1.1.tgz
 Applicable license: MIT
-License text: LT-244
+License text: LT-247
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8758,7 +8799,7 @@ Distribution: Monitor, Web
 Upstream: https://remark.js.org
 Source: https://registry.npmjs.org/remark-parse/-/remark-parse-11.0.0.tgz
 Applicable license: MIT
-License text: LT-242
+License text: LT-245
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8782,7 +8823,7 @@ Distribution: Monitor, Web
 Upstream: https://remark.js.org
 Source: https://registry.npmjs.org/remark-stringify/-/remark-stringify-11.0.0.tgz
 Applicable license: MIT
-License text: LT-242
+License text: LT-245
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8794,7 +8835,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/seanmonstar/reqwest
 Source: https://static.crates.io/crates/reqwest/reqwest-0.12.28.crate
 Applicable license: MIT
-License text: LT-245
+License text: LT-248
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8806,7 +8847,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/briansmith/ring
 Source: https://static.crates.io/crates/ring/ring-0.17.14.crate
 Applicable license: Apache-2.0 AND ISC
-License text: LT-246, LT-247, LT-248
+License text: LT-249, LT-250, LT-251
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8818,7 +8859,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/mourner/robust-predicates#readme
 Source: https://registry.npmjs.org/robust-predicates/-/robust-predicates-3.0.3.tgz
 Applicable license: Unlicense
-License text: LT-249
+License text: LT-252
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8830,7 +8871,7 @@ Distribution: Monitor, Web
 Upstream: https://rolldown.rs/
 Source: https://registry.npmjs.org/rolldown/-/rolldown-1.2.12.tgz
 Applicable license: MIT
-License text: LT-250
+License text: LT-253
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8842,7 +8883,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/marijnh/rope-sequence#readme
 Source: https://registry.npmjs.org/rope-sequence/-/rope-sequence-1.3.4.tgz
 Applicable license: MIT
-License text: LT-251
+License text: LT-254
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8854,7 +8895,7 @@ Distribution: Monitor, Web
 Upstream: https://roughjs.com
 Source: https://registry.npmjs.org/roughjs/-/roughjs-4.6.6.tgz
 Applicable license: MIT
-License text: LT-252
+License text: LT-255
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8866,7 +8907,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rusqlite/rusqlite
 Source: https://static.crates.io/crates/rusqlite/rusqlite-0.38.0.crate
 Applicable license: MIT
-License text: LT-184
+License text: LT-186
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8878,7 +8919,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rust-lang/rust
 Source: https://github.com/rust-lang/rust
 Applicable license: MIT OR Apache-2.0
-License text: LT-253
+License text: LT-256
 Modifications: Unmodified upstream source
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8914,7 +8955,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rustls/rustls
 Source: https://static.crates.io/crates/rustls/rustls-0.23.45.crate
 Applicable license: MIT
-License text: LT-165
+License text: LT-166
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8926,7 +8967,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rustls/rustls-native-certs
 Source: https://static.crates.io/crates/rustls-native-certs/rustls-native-certs-0.7.3.crate
 Applicable license: MIT
-License text: LT-165
+License text: LT-166
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8938,7 +8979,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rustls/rustls-native-certs
 Source: https://static.crates.io/crates/rustls-native-certs/rustls-native-certs-0.8.5.crate
 Applicable license: MIT
-License text: LT-165
+License text: LT-166
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8950,7 +8991,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rustls/pemfile
 Source: https://static.crates.io/crates/rustls-pemfile/rustls-pemfile-2.2.0.crate
 Applicable license: MIT
-License text: LT-165
+License text: LT-166
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8962,7 +9003,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rustls/pki-types
 Source: https://static.crates.io/crates/rustls-pki-types/rustls-pki-types-1.15.1.crate
 Applicable license: MIT
-License text: LT-254
+License text: LT-257
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8974,7 +9015,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rustls/webpki
 Source: https://static.crates.io/crates/rustls-webpki/rustls-webpki-0.103.15.crate
 Applicable license: ISC
-License text: LT-255
+License text: LT-258
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -8998,7 +9039,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/mbostock/rw
 Source: https://registry.npmjs.org/rw/-/rw-1.3.3.tgz
 Applicable license: BSD-3-Clause
-License text: LT-256
+License text: LT-259
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9010,7 +9051,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/dtolnay/ryu
 Source: https://static.crates.io/crates/ryu/ryu-1.0.23.crate
 Applicable license: Apache-2.0
-License text: LT-257
+License text: LT-260
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9022,7 +9063,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/ChALkeR/safer-buffer#readme
 Source: https://registry.npmjs.org/safer-buffer/-/safer-buffer-2.1.2.tgz
 Applicable license: MIT
-License text: LT-258
+License text: LT-261
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9034,7 +9075,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/BurntSushi/same-file
 Source: https://static.crates.io/crates/same-file/same-file-1.0.6.crate
 Applicable license: MIT
-License text: LT-259
+License text: LT-262
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9046,7 +9087,7 @@ Distribution: Monitor, Web
 Upstream: https://react.dev/
 Source: https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz
 Applicable license: MIT
-License text: LT-238
+License text: LT-241
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9058,7 +9099,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/GREsau/schemars
 Source: https://static.crates.io/crates/schemars/schemars-0.9.0.crate
 Applicable license: MIT
-License text: LT-260
+License text: LT-263
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9070,7 +9111,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/GREsau/schemars
 Source: https://static.crates.io/crates/schemars/schemars-1.2.3.crate
 Applicable license: MIT
-License text: LT-260
+License text: LT-263
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9082,7 +9123,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/bluss/scopeguard
 Source: https://static.crates.io/crates/scopeguard/scopeguard-1.2.0.crate
 Applicable license: MIT
-License text: LT-261
+License text: LT-264
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9094,7 +9135,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/kornelski/rust-security-framework
 Source: https://static.crates.io/crates/security-framework/security-framework-2.11.1.crate
 Applicable license: MIT
-License text: LT-262
+License text: LT-265
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9106,7 +9147,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/kornelski/rust-security-framework
 Source: https://static.crates.io/crates/security-framework/security-framework-3.7.0.crate
 Applicable license: MIT
-License text: LT-262
+License text: LT-265
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9118,7 +9159,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/kornelski/rust-security-framework
 Source: https://static.crates.io/crates/security-framework-sys/security-framework-sys-2.17.0.crate
 Applicable license: MIT
-License text: LT-262
+License text: LT-265
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9190,7 +9231,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/nox/serde_urlencoded
 Source: https://static.crates.io/crates/serde_urlencoded/serde_urlencoded-0.7.1.crate
 Applicable license: MIT
-License text: LT-263
+License text: LT-266
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9226,7 +9267,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/acatton/serde-yaml-ng
 Source: https://static.crates.io/crates/serde_yaml_ng/serde_yaml_ng-0.10.0.crate
 Applicable license: MIT
-License text: LT-264
+License text: LT-267
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9238,7 +9279,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/RustCrypto/hashes
 Source: https://static.crates.io/crates/sha1/sha1-0.10.7.crate
 Applicable license: MIT
-License text: LT-265
+License text: LT-268
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9250,7 +9291,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/RustCrypto/hashes
 Source: https://static.crates.io/crates/sha2/sha2-0.10.9.crate
 Applicable license: MIT
-License text: LT-265
+License text: LT-268
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9262,7 +9303,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/vorner/signal-hook
 Source: https://static.crates.io/crates/signal-hook-registry/signal-hook-registry-1.4.8.crate
 Applicable license: MIT
-License text: LT-266
+License text: LT-269
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9274,7 +9315,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/mcountryman/simd-adler32
 Source: https://static.crates.io/crates/simd-adler32/simd-adler32-0.3.10.crate
 Applicable license: MIT
-License text: LT-267
+License text: LT-270
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9286,7 +9327,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/tokio-rs/slab
 Source: https://static.crates.io/crates/slab/slab-0.4.12.crate
 Applicable license: MIT
-License text: LT-268
+License text: LT-271
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9298,7 +9339,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/orlp/slotmap
 Source: https://static.crates.io/crates/slotmap/slotmap-1.1.1.crate
 Applicable license: Zlib
-License text: LT-269
+License text: LT-272
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9310,7 +9351,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/servo/rust-smallvec
 Source: https://static.crates.io/crates/smallvec/smallvec-1.16.2.crate
 Applicable license: MIT
-License text: LT-270
+License text: LT-273
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9322,7 +9363,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/mgeisler/smawk
 Source: https://static.crates.io/crates/smawk/smawk-0.3.3.crate
 Applicable license: MIT
-License text: LT-271
+License text: LT-274
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9334,7 +9375,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/shepmaster/snafu
 Source: https://static.crates.io/crates/snafu/snafu-0.6.10.crate
 Applicable license: MIT
-License text: LT-272
+License text: LT-275
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9346,7 +9387,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/shepmaster/snafu
 Source: https://static.crates.io/crates/snafu-derive/snafu-derive-0.6.10.crate
 Applicable license: MIT
-License text: LT-272
+License text: LT-275
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9370,7 +9411,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/mozilla/source-map
 Source: https://registry.npmjs.org/source-map/-/source-map-0.7.6.tgz
 Applicable license: BSD-3-Clause
-License text: LT-273
+License text: LT-276
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9382,7 +9423,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/7rulnik/source-map-js
 Source: https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.2.tgz
 Applicable license: BSD-3-Clause
-License text: LT-273
+License text: LT-276
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9406,7 +9447,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/mvdnes/spin-rs.git
 Source: https://static.crates.io/crates/spin/spin-0.9.8.crate
 Applicable license: MIT
-License text: LT-274
+License text: LT-277
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9418,7 +9459,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/storyyeller/stable_deref_trait
 Source: https://static.crates.io/crates/stable_deref_trait/stable_deref_trait-1.2.1.crate
 Applicable license: MIT
-License text: LT-275
+License text: LT-278
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9430,7 +9471,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/wooorm/stringify-entities#readme
 Source: https://registry.npmjs.org/stringify-entities/-/stringify-entities-4.0.4.tgz
 Applicable license: MIT
-License text: LT-188
+License text: LT-190
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9442,7 +9483,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rapidfuzz/strsim-rs
 Source: https://static.crates.io/crates/strsim/strsim-0.11.1.crate
 Applicable license: MIT
-License text: LT-276
+License text: LT-279
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9454,7 +9495,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/Peternator7/strum
 Source: https://static.crates.io/crates/strum/strum-0.28.0.crate
 Applicable license: MIT
-License text: LT-277
+License text: LT-280
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9466,7 +9507,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/Peternator7/strum
 Source: https://static.crates.io/crates/strum_macros/strum_macros-0.28.0.crate
 Applicable license: MIT
-License text: LT-277
+License text: LT-280
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9478,7 +9519,7 @@ Distribution: Monitor, Web
 Upstream: https://code.haverbeke.berlin/marijn/style-mod
 Source: https://registry.npmjs.org/style-mod/-/style-mod-4.1.4.tgz
 Applicable license: MIT
-License text: LT-278
+License text: LT-281
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9490,7 +9531,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/remarkablemark/style-to-js#readme
 Source: https://registry.npmjs.org/style-to-js/-/style-to-js-1.1.21.tgz
 Applicable license: MIT
-License text: LT-279
+License text: LT-282
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9502,7 +9543,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/remarkablemark/style-to-object#readme
 Source: https://registry.npmjs.org/style-to-object/-/style-to-object-1.0.14.tgz
 Applicable license: MIT
-License text: LT-280
+License text: LT-283
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9514,7 +9555,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/thysultan/stylis.js
 Source: https://registry.npmjs.org/stylis/-/stylis-4.4.0.tgz
 Applicable license: MIT
-License text: LT-281
+License text: LT-284
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9526,7 +9567,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/dalek-cryptography/subtle
 Source: https://static.crates.io/crates/subtle/subtle-2.6.1.crate
 Applicable license: BSD-3-Clause
-License text: LT-282
+License text: LT-285
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9574,7 +9615,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/Actyx/sync_wrapper
 Source: https://static.crates.io/crates/sync_wrapper/sync_wrapper-1.0.2.crate
 Applicable license: Apache-2.0
-License text: LT-283
+License text: LT-286
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9586,7 +9627,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/mystor/synstructure
 Source: https://static.crates.io/crates/synstructure/synstructure-0.14.0.crate
 Applicable license: MIT
-License text: LT-284
+License text: LT-287
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9598,7 +9639,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/dcastil/tailwind-merge
 Source: https://registry.npmjs.org/tailwind-merge/-/tailwind-merge-3.7.0.tgz
 Applicable license: MIT
-License text: LT-285
+License text: LT-288
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9622,7 +9663,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/webpack/tapable
 Source: https://registry.npmjs.org/tapable/-/tapable-2.3.3.tgz
 Applicable license: MIT
-License text: LT-286
+License text: LT-289
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9634,7 +9675,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/Stebalien/tempfile
 Source: https://static.crates.io/crates/tempfile/tempfile-3.27.0.crate
 Applicable license: MIT
-License text: LT-287
+License text: LT-290
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9646,7 +9687,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/mgeisler/textwrap
 Source: https://static.crates.io/crates/textwrap/textwrap-0.16.4.crate
 Applicable license: MIT
-License text: LT-288
+License text: LT-291
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9706,7 +9747,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/time-rs/time
 Source: https://static.crates.io/crates/time/time-0.3.55.crate
 Applicable license: MIT
-License text: LT-289
+License text: LT-292
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9718,7 +9759,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/time-rs/time
 Source: https://static.crates.io/crates/time-core/time-core-0.1.9.crate
 Applicable license: MIT
-License text: LT-289
+License text: LT-292
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9730,7 +9771,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/time-rs/time
 Source: https://static.crates.io/crates/time-macros/time-macros-0.2.32.crate
 Applicable license: MIT
-License text: LT-289
+License text: LT-292
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9742,7 +9783,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/tinylibs/tinyexec#readme
 Source: https://registry.npmjs.org/tinyexec/-/tinyexec-1.3.1.tgz
 Applicable license: MIT
-License text: LT-290
+License text: LT-293
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9754,7 +9795,7 @@ Distribution: Monitor, Web
 Upstream: https://superchupu.dev/tinyglobby
 Source: https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz
 Applicable license: MIT
-License text: LT-291
+License text: LT-294
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9766,7 +9807,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/tinystr/tinystr-0.8.5.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9778,7 +9819,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/Lokathor/tinyvec
 Source: https://static.crates.io/crates/tinyvec/tinyvec-1.13.3.crate
 Applicable license: MIT
-License text: LT-292
+License text: LT-295
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9790,7 +9831,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/tokio-rs/tokio
 Source: https://static.crates.io/crates/tokio/tokio-1.53.1.crate
 Applicable license: MIT
-License text: LT-293
+License text: LT-296
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9802,7 +9843,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/tokio-rs/tokio
 Source: https://static.crates.io/crates/tokio-macros/tokio-macros-2.7.2.crate
 Applicable license: MIT
-License text: LT-294
+License text: LT-297
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9814,7 +9855,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/djc/tokio-retry
 Source: https://static.crates.io/crates/tokio-retry/tokio-retry-0.3.2.crate
 Applicable license: MIT
-License text: LT-295
+License text: LT-298
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9826,7 +9867,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rustls/tokio-rustls
 Source: https://static.crates.io/crates/tokio-rustls/tokio-rustls-0.26.6.crate
 Applicable license: MIT
-License text: LT-296
+License text: LT-299
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9838,7 +9879,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/sticnarf/tokio-socks
 Source: https://static.crates.io/crates/tokio-socks/tokio-socks-0.5.3.crate
 Applicable license: MIT
-License text: LT-297
+License text: LT-300
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9850,7 +9891,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/tokio-rs/tokio
 Source: https://static.crates.io/crates/tokio-stream/tokio-stream-0.1.19.crate
 Applicable license: MIT
-License text: LT-293
+License text: LT-296
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9862,7 +9903,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/tokio-rs/tokio
 Source: https://static.crates.io/crates/tokio-util/tokio-util-0.7.19.crate
 Applicable license: MIT
-License text: LT-293
+License text: LT-296
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9922,7 +9963,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/tower-rs/tower
 Source: https://static.crates.io/crates/tower/tower-0.5.3.crate
 Applicable license: MIT
-License text: LT-298
+License text: LT-301
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9934,7 +9975,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/tower-rs/tower-http
 Source: https://static.crates.io/crates/tower-http/tower-http-0.6.11.crate
 Applicable license: MIT
-License text: LT-299
+License text: LT-302
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9946,7 +9987,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/tower-rs/tower
 Source: https://static.crates.io/crates/tower-layer/tower-layer-0.3.3.crate
 Applicable license: MIT
-License text: LT-298
+License text: LT-301
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9958,7 +9999,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/tower-rs/tower
 Source: https://static.crates.io/crates/tower-service/tower-service-0.3.3.crate
 Applicable license: MIT
-License text: LT-298
+License text: LT-301
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9970,7 +10011,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/tokio-rs/tracing
 Source: https://static.crates.io/crates/tracing/tracing-0.1.44.crate
 Applicable license: MIT
-License text: LT-300
+License text: LT-303
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9982,7 +10023,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/tokio-rs/tracing
 Source: https://static.crates.io/crates/tracing-attributes/tracing-attributes-0.1.31.crate
 Applicable license: MIT
-License text: LT-300
+License text: LT-303
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -9994,7 +10035,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/tokio-rs/tracing
 Source: https://static.crates.io/crates/tracing-core/tracing-core-0.1.36.crate
 Applicable license: MIT
-License text: LT-300
+License text: LT-303
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10006,7 +10047,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/wooorm/trim-lines#readme
 Source: https://registry.npmjs.org/trim-lines/-/trim-lines-3.0.1.tgz
 Applicable license: MIT
-License text: LT-188
+License text: LT-190
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10018,7 +10059,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/wooorm/trough#readme
 Source: https://registry.npmjs.org/trough/-/trough-2.2.0.tgz
 Applicable license: MIT
-License text: LT-301
+License text: LT-304
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10030,7 +10071,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/seanmonstar/try-lock
 Source: https://static.crates.io/crates/try-lock/try-lock-0.2.5.crate
 Applicable license: MIT
-License text: LT-302
+License text: LT-305
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10042,7 +10083,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/tamino-martinius/node-ts-dedent#readme
 Source: https://registry.npmjs.org/ts-dedent/-/ts-dedent-2.3.0.tgz
 Applicable license: MIT
-License text: LT-303
+License text: LT-306
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10054,7 +10095,7 @@ Distribution: Monitor, Web
 Upstream: https://www.typescriptlang.org/
 Source: https://registry.npmjs.org/tslib/-/tslib-2.8.1.tgz
 Applicable license: 0BSD
-License text: LT-304, LT-305
+License text: LT-307, LT-308
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10066,7 +10107,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/Wombosvideo/tw-animate-css#readme
 Source: https://registry.npmjs.org/tw-animate-css/-/tw-animate-css-1.4.0.tgz
 Applicable license: MIT
-License text: LT-306
+License text: LT-309
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10078,7 +10119,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/paholg/typenum
 Source: https://static.crates.io/crates/typenum/typenum-1.20.1.crate
 Applicable license: MIT
-License text: LT-307
+License text: LT-310
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10090,7 +10131,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/seanmonstar/unicase
 Source: https://static.crates.io/crates/unicase/unicase-2.10.0.crate
 Applicable license: MIT
-License text: LT-163
+License text: LT-164
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10114,7 +10155,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-rs/unicode-segmentation
 Source: https://static.crates.io/crates/unicode-segmentation/unicode-segmentation-1.13.3.crate
 Applicable license: MIT
-License text: LT-154
+License text: LT-155
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10126,7 +10167,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-rs/unicode-width
 Source: https://static.crates.io/crates/unicode-width/unicode-width-0.2.3.crate
 Applicable license: MIT
-License text: LT-154
+License text: LT-155
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10138,7 +10179,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-rs/unicode-xid
 Source: https://static.crates.io/crates/unicode-xid/unicode-xid-0.2.6.crate
 Applicable license: MIT
-License text: LT-154
+License text: LT-155
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10150,7 +10191,7 @@ Distribution: Monitor, Web
 Upstream: https://unifiedjs.com
 Source: https://registry.npmjs.org/unified/-/unified-11.0.5.tgz
 Applicable license: MIT
-License text: LT-308
+License text: LT-311
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10162,7 +10203,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/syntax-tree/unist-util-is#readme
 Source: https://registry.npmjs.org/unist-util-is/-/unist-util-is-6.0.1.tgz
 Applicable license: MIT
-License text: LT-309
+License text: LT-312
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10246,7 +10287,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://codeberg.org/commons-rs/unit-prefix
 Source: https://static.crates.io/crates/unit-prefix/unit-prefix-0.5.2.crate
 Applicable license: MIT
-License text: LT-310
+License text: LT-313
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10270,7 +10311,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/briansmith/untrusted
 Source: https://static.crates.io/crates/untrusted/untrusted-0.9.0.crate
 Applicable license: ISC
-License text: LT-311
+License text: LT-314
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10282,7 +10323,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/servo/rust-url
 Source: https://static.crates.io/crates/url/url-2.5.8.crate
 Applicable license: MIT
-License text: LT-172
+License text: LT-173
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10318,7 +10359,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/react/react#readme
 Source: https://registry.npmjs.org/use-sync-external-store/-/use-sync-external-store-1.7.0.tgz
 Applicable license: MIT
-License text: LT-238
+License text: LT-241
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10342,7 +10383,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/alacritty/vte
 Source: https://static.crates.io/crates/utf8parse/utf8parse-0.2.2.crate
 Applicable license: MIT
-License text: LT-312
+License text: LT-315
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10354,7 +10395,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/uuid-rs/uuid
 Source: https://static.crates.io/crates/uuid/uuid-1.28.0.crate
 Applicable license: MIT
-License text: LT-313
+License text: LT-316
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10366,7 +10407,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/uuidjs/uuid#readme
 Source: https://registry.npmjs.org/uuid/-/uuid-14.0.2.tgz
 Applicable license: MIT
-License text: LT-314
+License text: LT-317
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10378,7 +10419,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/vfile/vfile#readme
 Source: https://registry.npmjs.org/vfile/-/vfile-6.0.3.tgz
 Applicable license: MIT
-License text: LT-308
+License text: LT-311
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10402,7 +10443,7 @@ Distribution: Monitor, Web
 Upstream: https://vite.dev
 Source: https://registry.npmjs.org/vite/-/vite-8.3.2.tgz
 Applicable license: MIT
-License text: LT-315
+License text: LT-318
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10426,7 +10467,7 @@ Distribution: Monitor, Web
 Upstream: https://github.com/marijnh/w3c-keyname#readme
 Source: https://registry.npmjs.org/w3c-keyname/-/w3c-keyname-2.2.8.tgz
 Applicable license: MIT
-License text: LT-214
+License text: LT-217
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10450,7 +10491,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/seanmonstar/want
 Source: https://static.crates.io/crates/want/want-0.3.1.crate
 Applicable license: MIT
-License text: LT-316
+License text: LT-319
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10462,7 +10503,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/rustls/webpki-roots
 Source: https://static.crates.io/crates/webpki-roots/webpki-roots-1.0.9.crate
 Applicable license: CDLA-Permissive-2.0
-License text: LT-317
+License text: LT-320
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10474,7 +10515,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/image-rs/weezl
 Source: https://static.crates.io/crates/weezl/weezl-0.1.12.crate
 Applicable license: MIT
-License text: LT-318
+License text: LT-321
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10486,7 +10527,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/winnow-rs/winnow
 Source: https://static.crates.io/crates/winnow/winnow-1.0.4.crate
 Applicable license: MIT
-License text: LT-319
+License text: LT-322
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10498,7 +10539,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/writeable/writeable-0.6.4.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10510,7 +10551,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/yoke/yoke-0.8.4.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10522,7 +10563,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/yoke-derive/yoke-derive-0.8.4.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10534,7 +10575,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/google/zerocopy
 Source: https://static.crates.io/crates/zerocopy/zerocopy-0.8.63.crate
 Applicable license: MIT
-License text: LT-320
+License text: LT-323
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10546,7 +10587,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/zerofrom/zerofrom-0.1.8.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10558,7 +10599,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/zerofrom-derive/zerofrom-derive-0.1.8.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10570,7 +10611,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/RustCrypto/utils
 Source: https://static.crates.io/crates/zeroize/zeroize-1.9.0.crate
 Applicable license: MIT
-License text: LT-321
+License text: LT-324
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10594,7 +10635,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/zerotrie/zerotrie-0.2.5.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10606,7 +10647,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/zerovec/zerovec-0.11.9.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10618,7 +10659,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/unicode-org/icu4x
 Source: https://static.crates.io/crates/zerovec-derive/zerovec-derive-0.11.7.crate
 Applicable license: Unicode-3.0
-License text: LT-170
+License text: LT-171
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10630,7 +10671,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/trifectatechfoundation/zlib-rs
 Source: https://static.crates.io/crates/zlib-rs/zlib-rs-0.6.8.crate
 Applicable license: Zlib
-License text: LT-322
+License text: LT-325
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10654,7 +10695,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/etemesi254/zune-image
 Source: https://static.crates.io/crates/zune-core/zune-core-0.5.3.crate
 Applicable license: MIT
-License text: LT-323
+License text: LT-326
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -10666,7 +10707,7 @@ Distribution: macOS arm64, macOS x86_64
 Upstream: https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg
 Source: https://static.crates.io/crates/zune-jpeg/zune-jpeg-0.5.15.crate
 Applicable license: MIT
-License text: LT-323
+License text: LT-326
 Modifications: None
 
 See the license text IDs above in LICENSE TEXTS.
@@ -15946,6 +15987,54 @@ SOFTWARE.
 
 
 License text ID: LT-150
+The work in the Hack project is Copyright 2018 Source Foundry Authors and licensed under the MIT License
+
+The work in the DejaVu project was committed to the public domain.
+
+Bitstream Vera Sans Mono Copyright 2003 Bitstream Inc. and licensed under the Bitstream Vera License with Reserved Font Names "Bitstream" and "Vera"
+
+### MIT License
+
+Copyright (c) 2018 Source Foundry Authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+### BITSTREAM VERA LICENSE
+
+Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved. Bitstream Vera is a trademark of Bitstream, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of the fonts accompanying this license ("Fonts") and associated documentation files (the "Font Software"), to reproduce and distribute the Font Software, including without limitation the rights to use, copy, merge, publish, distribute, and/or sell copies of the Font Software, and to permit persons to whom the Font Software is furnished to do so, subject to the following conditions:
+
+The above copyright and trademark notices and this permission notice shall be included in all copies of one or more of the Font Software typefaces.
+
+The Font Software may be modified, altered, or added to, and in particular the designs of glyphs or characters in the Fonts may be modified and additional glyphs or characters may be added to the Fonts, only if the fonts are renamed to names not containing either the words "Bitstream" or the word "Vera".
+
+This License becomes null and void to the extent applicable to Fonts or Font Software that has been modified and is distributed under the "Bitstream Vera" names.
+
+The Font Software may be sold as part of a larger software package but no copy of one or more of the Font Software typefaces may be sold by itself.
+
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL BITSTREAM OR THE GNOME FOUNDATION BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Except as contained in this notice, the names of Gnome, the Gnome Foundation, and Bitstream Inc., shall not be used in advertising or otherwise to promote the sale, use or other dealings in this Font Software without prior written authorization from the Gnome Foundation or Bitstream Inc., respectively. For further information, contact: fonts at gnome dot org.
+
+
+License text ID: LT-151
 Copyright (c) 2016 Amanieu d'Antras
 
 Permission is hereby granted, free of charge, to any
@@ -15973,7 +16062,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-151
+License text ID: LT-152
 This work is derived in part from the `linked-hash-map` crate, Copyright (c)
 2015 The Rust Project Developers
 
@@ -16002,7 +16091,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-152
+License text ID: LT-153
 Copyright (c) 2014-2025 Sean McArthur
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -16024,7 +16113,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-153
+License text ID: LT-154
 Copyright (c) 2014-2023 Sean McArthur
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -16046,7 +16135,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-154
+License text ID: LT-155
 Copyright (c) 2015 The Rust Project Developers
 
 Permission is hereby granted, free of charge, to any
@@ -16074,7 +16163,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-155
+License text ID: LT-156
 Copyright (c) 2013-2014 The Rust Project Developers.
 Copyright (c) 2015-2020 The rust-hex Developers
 
@@ -16097,7 +16186,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-156
+License text ID: LT-157
 MIT License
 
 Copyright (c) 2016 fengcen
@@ -16122,7 +16211,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-157
+License text ID: LT-158
 MIT License
 
 Copyright (c) 2025 Henrik Joreteg <henrik@joreteg.com>
@@ -16147,7 +16236,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-158
+License text ID: LT-159
 (The MIT License)
 
 Copyright (c) Titus Wormer
@@ -16171,7 +16260,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-159
+License text ID: LT-160
 Copyright (c) 2017 http-rs authors
 
 Permission is hereby granted, free of charge, to any
@@ -16199,7 +16288,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-160
+License text ID: LT-161
 Copyright (c) 2019-2026 Sean McArthur & Hyper Contributors
 
 Permission is hereby granted, free of charge, to any
@@ -16227,7 +16316,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-161
+License text ID: LT-162
 Copyright (c) 2015-2025 Sean McArthur
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -16249,7 +16338,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-162
+License text ID: LT-163
 Copyright (c) 2016 Pyfisch
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -16271,7 +16360,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-163
+License text ID: LT-164
 Copyright (c) 2014-2026 Sean McArthur
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -16293,7 +16382,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-164
+License text ID: LT-165
 The MIT License (MIT)
 
 Copyright (c) 2017 Johann Tuffe
@@ -16321,7 +16410,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-165
+License text ID: LT-166
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
 
 Permission is hereby granted, free of charge, to any
@@ -16349,7 +16438,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-166
+License text ID: LT-167
 Copyright (c) 2023-2025 Sean McArthur
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -16371,7 +16460,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-167
+License text ID: LT-168
 The MIT License (MIT)
 
 Copyright (c) 2011-present i18next
@@ -16395,7 +16484,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-168
+License text ID: LT-169
 Copyright (c) 2020 Andrew D. Straw
 
 Permission is hereby granted, free of charge, to any
@@ -16423,7 +16512,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-169
+License text ID: LT-170
 Copyright (c) 2011 Alexander Shtuchkin
 
 Permission is hereby granted, free of charge, to any person obtaining
@@ -16446,7 +16535,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-170
+License text ID: LT-171
 UNICODE LICENSE V3
 
 COPYRIGHT AND PERMISSION NOTICE
@@ -16495,7 +16584,7 @@ Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 
 
-License text ID: LT-171
+License text ID: LT-172
 MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -16517,7 +16606,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-172
+License text ID: LT-173
 Copyright (c) 2013-2025 The rust-url developers
 
 Permission is hereby granted, free of charge, to any
@@ -16545,7 +16634,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-173
+License text ID: LT-174
 Copyright (c) The rust-url developers
 
 Permission is hereby granted, free of charge, to any
@@ -16573,7 +16662,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-174
+License text ID: LT-175
 (The MIT License)
 
 Copyright (c) Titus Wormer <mailto:tituswormer@gmail.com>
@@ -16650,7 +16739,7 @@ IN THE SOFTWARE.
 """
 
 
-License text ID: LT-175
+License text ID: LT-176
 Copyright (c) 2016--2017
 
 Permission is hereby granted, free of charge, to any
@@ -16678,7 +16767,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-176
+License text ID: LT-177
 (The MIT License)
 
 Copyright (c) 2012 TJ Holowaychuk <tj@vision-media.ca>
@@ -16690,7 +16779,103 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-177
+License text ID: LT-178
+Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+License text ID: LT-179
 Copyright 2021 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
@@ -16706,7 +16891,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 
-License text ID: LT-178
+License text ID: LT-180
 Copyright 2017 Juniper Networks, Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -16716,7 +16901,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-179
+License text ID: LT-181
 MIT License
 
 Copyright (c) Pooya Parsa <pooya@pi0.io>
@@ -16740,7 +16925,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-180
+License text ID: LT-182
 The MIT License (MIT)
 
 Copyright (c) 2013-2020 Khan Academy and other contributors
@@ -16764,7 +16949,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-181
+License text ID: LT-183
 The MIT License (MIT)
 
 Copyright (c) 2019-present Fabio Spampinato, Andrew Maney
@@ -16788,7 +16973,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-182
+License text ID: LT-184
 MIT License
 
 Copyright (c) 2019 iVis@Bilkent
@@ -16812,7 +16997,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-183
+License text ID: LT-185
 Copyright (c) The Rust Project Developers
 
 Permission is hereby granted, free of charge, to any
@@ -16840,7 +17025,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-184
+License text ID: LT-186
 Copyright (c) 2014 The rusqlite developers
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -16862,7 +17047,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-185
+License text ID: LT-187
  Mozilla Public License Version 2.0
 ==================================
 
@@ -17238,7 +17423,7 @@ This Source Code Form is "Incompatible With Secondary Licenses", as
 defined by the Mozilla Public License, v. 2.0.
 
 
-License text ID: LT-186
+License text ID: LT-188
 Copyright (c) 2016 The Rust Project Developers
 
 Permission is hereby granted, free of charge, to any
@@ -17266,7 +17451,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-187
+License text ID: LT-189
 Copyright OpenJS Foundation and other contributors <https://openjsf.org/>
 
 Based on Underscore.js, copyright Jeremy Ashkenas,
@@ -17316,7 +17501,7 @@ licenses; we recommend you read them, as their terms may differ from the
 terms above.
 
 
-License text ID: LT-188
+License text ID: LT-190
 (The MIT License)
 
 Copyright (c) 2015 Titus Wormer <mailto:tituswormer@gmail.com>
@@ -17341,7 +17526,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-189
+License text ID: LT-191
 Copyright (c) 2024 The lru-slab Developers
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -17351,7 +17536,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-190
+License text ID: LT-192
 ISC License
 
 Copyright (c) 2026 Lucide Icons and Contributors
@@ -17397,7 +17582,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-191
+License text ID: LT-193
 Copyright 2018 Rich Harris
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -17407,7 +17592,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-192
+License text ID: LT-194
 # License information
 
 ## Contribution License Agreement
@@ -17454,7 +17639,7 @@ Redistribution and use in source and binary forms, with or without modification,
 This software is provided by the copyright holders and contributors “as is” and any express or implied warranties, including, but not limited to, the implied warranties of merchantability and fitness for a particular purpose are disclaimed. In no event shall the copyright owner or contributors be liable for any direct, indirect, incidental, special, exemplary, or consequential damages (including, but not limited to, procurement of substitute goods or services; loss of use, data, or profits; or business interruption) however caused and on any theory of liability, whether in contract, strict liability, or tort (including negligence or otherwise) arising in any way out of the use of this software, even if advised of the possibility of such damage.
 
 
-License text ID: LT-193
+License text ID: LT-195
 MIT License
 
 Copyright (c) 2022 Ibraheem Ahmed
@@ -17478,7 +17663,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-194
+License text ID: LT-196
 BSD 3-Clause License
 
 Copyright (c) 2013, Julien Schmidt
@@ -17510,7 +17695,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-License text ID: LT-195
+License text ID: LT-197
 (The MIT License)
 
 Copyright (c) 2015-2016 Titus Wormer <tituswormer@gmail.com>
@@ -17535,7 +17720,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-196
+License text ID: LT-198
 (The MIT License)
 
 Copyright (c) 2017 Titus Wormer <tituswormer@gmail.com>
@@ -17560,7 +17745,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-197
+License text ID: LT-199
 (The MIT License)
 
 Copyright (c) 2017 Titus Wormer <tituswormer@gmail.com>
@@ -17586,7 +17771,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-198
+License text ID: LT-200
 The MIT License (MIT)
 
 Copyright (c) 2014 - 2022 Knut Sveidqvist
@@ -17610,7 +17795,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-199
+License text ID: LT-201
 Copyright (c) 2014 Sean McArthur
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -17632,7 +17817,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-200
+License text ID: LT-202
 MIT License
 
 Copyright 2013-2014 RAD Game Tools and Valve Software
@@ -17659,7 +17844,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-201
+License text ID: LT-203
 Copyright (c) 2014 Carl Lerche and other MIO contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -17681,7 +17866,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-202
+License text ID: LT-204
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
@@ -17885,7 +18070,7 @@ License text ID: LT-202
    limitations under the License.
 
 
-License text ID: LT-203
+License text ID: LT-205
 The MIT License (MIT)
 
 Copyright (c) 2020 Vercel, Inc.
@@ -17909,7 +18094,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-204
+License text ID: LT-206
 MIT License
 
 Copyright (c) 2020 Rousan Ali
@@ -17933,7 +18118,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-205
+License text ID: LT-207
 Copyright 2022 ngrok, Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -17943,7 +18128,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-206
+License text ID: LT-208
 The MIT License (MIT)
 
 Copyright 2017 Andrey Sitnik <andrey@sitnik.ru>
@@ -17966,7 +18151,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-207
+License text ID: LT-209
 The MIT License (MIT)
 
 Copyright 2017 Andrey Sitnik <andrey@sitnik.es>
@@ -17989,7 +18174,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-208
+License text ID: LT-210
 Copyright (c) 2014-2019 Geoffroy Couprie
 
 Permission is hereby granted, free of charge, to any person obtaining
@@ -18012,7 +18197,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-209
+License text ID: LT-211
 Creative Commons CC0 1.0 Universal
 
 <<beginOptional;name=ccOptionalIntro>> CREATIVE COMMONS CORPORATION IS NOT A LAW FIRM AND DOES NOT PROVIDE LEGAL SERVICES. DISTRIBUTION OF THIS DOCUMENT DOES NOT CREATE AN ATTORNEY-CLIENT RELATIONSHIP. CREATIVE COMMONS PROVIDES THIS INFORMATION ON AN "AS-IS" BASIS. CREATIVE COMMONS MAKES NO WARRANTIES REGARDING THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS PROVIDED HEREUNDER, AND DISCLAIMS LIABILITY FOR DAMAGES RESULTING FROM THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS PROVIDED HEREUNDER.  <<endOptional>>
@@ -18056,7 +18241,7 @@ For these and/or other purposes and motivations, and without any expectation of 
      d. Affirmer understands and acknowledges that Creative Commons is not a party to this document and has no duty or obligation with respect to this CC0 or use of the Work.
 
 
-License text ID: LT-210
+License text ID: LT-212
 Copyright (c) 2023 Notify Contributors
 
 Permission is hereby granted, free of charge, to any
@@ -18084,7 +18269,103 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-211
+License text ID: LT-213
+Google Inc.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+License text ID: LT-214
 Copyright (c) Jacob Pratt
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -18106,7 +18387,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-212
+License text ID: LT-215
 MIT License
 
 Copyright (c) 2020 François Best <contact@francoisbest.com>
@@ -18130,7 +18411,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-213
+License text ID: LT-216
 Mozilla Public License Version 2.0
 ==================================
 
@@ -18506,7 +18787,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 
-License text ID: LT-214
+License text ID: LT-217
 Copyright (C) 2016 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -18528,7 +18809,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-215
+License text ID: LT-218
 MIT License
 
 Copyright (c) 2020-PRESENT Anthony Fu <https://github.com/antfu>
@@ -18552,7 +18833,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-216
+License text ID: LT-219
 (The MIT License)
 
 Copyright (c) Titus Wormer <mailto:tituswormer@gmail.com>
@@ -18577,7 +18858,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-217
+License text ID: LT-220
 MIT License
 
 Copyright (c) 2020 Preet Shihn
@@ -18601,7 +18882,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-218
+License text ID: LT-221
 ISC License
 
 Copyright (c) 2021-2024 Oleksii Raspopov, Kostiantyn Denysov, Anton Verinov
@@ -18619,7 +18900,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
-License text ID: LT-219
+License text ID: LT-222
 The MIT License (MIT)
 
 Copyright (c) 2017-present, Jon Schlinkert.
@@ -18643,7 +18924,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-220
+License text ID: LT-223
 Copyright (c) 2015 nwin
 
 Permission is hereby granted, free of charge, to any
@@ -18671,7 +18952,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-221
+License text ID: LT-224
 MIT License
 
 Copyright (c) 2020 Preet
@@ -18695,7 +18976,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-222
+License text ID: LT-225
 The MIT License (MIT)
 
 Copyright 2013 Andrey Sitnik <andrey@sitnik.es>
@@ -18718,7 +18999,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-223
+License text ID: LT-226
 Copyright (c) 2023 Jacob Pratt et al.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -18740,7 +19021,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-224
+License text ID: LT-227
 Copyright (c) 2019 The CryptoCorrosion Contributors
 
 Permission is hereby granted, free of charge, to any
@@ -18768,7 +19049,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-225
+License text ID: LT-228
 Copyright (C) 2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -18790,7 +19071,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-226
+License text ID: LT-229
 Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -18812,7 +19093,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-227
+License text ID: LT-230
 MIT License
 
 Copyright (c) 2024 ocavue
@@ -18836,80 +19117,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-228
-Copyright (C) 2015-2016 by Marijn Haverbeke <marijnh@gmail.com> and others
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
-
-License text ID: LT-229
-MIT License
-
-Copyright (c) 2022 ocavue
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
-License text ID: LT-230
-MIT License
-
-Copyright (c) 2021 Mariell Hoversholm
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
 License text ID: LT-231
-The MIT License
-
-Copyright 2015 Google Inc. All rights reserved.
+Copyright (C) 2015-2016 by Marijn Haverbeke <marijnh@gmail.com> and others
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -18933,7 +19142,7 @@ THE SOFTWARE.
 License text ID: LT-232
 MIT License
 
-Copyright (c) 2009 Kazuhiko Arase
+Copyright (c) 2022 ocavue
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -18955,7 +19164,9 @@ SOFTWARE.
 
 
 License text ID: LT-233
-Copyright (c) 2015 The quick-error Developers
+MIT License
+
+Copyright (c) 2021 Mariell Hoversholm
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -18977,6 +19188,76 @@ SOFTWARE.
 
 
 License text ID: LT-234
+The MIT License
+
+Copyright 2015 Google Inc. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+License text ID: LT-235
+MIT License
+
+Copyright (c) 2009 Kazuhiko Arase
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+License text ID: LT-236
+Copyright (c) 2015 The quick-error Developers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+License text ID: LT-237
 Copyright (c) 2018 The quinn Developers
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -18986,7 +19267,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-235
+License text ID: LT-238
 Copyright 2018 Developers of the Rand project
 Copyright (c) 2014 The Rust Project Developers
 
@@ -19015,7 +19296,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-236
+License text ID: LT-239
 Copyright (c) 2018-2026 The Rand Project Developers
 
 Permission is hereby granted, free of charge, to any
@@ -19043,7 +19324,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-237
+License text ID: LT-240
 Copyright (c) 2014-2017 Melissa O'Neill and PCG Project contributors
 Copyright 2018 Developers of the Rand project
 
@@ -19072,7 +19353,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-238
+License text ID: LT-241
 MIT License
 
 Copyright (c) Meta Platforms, Inc. and affiliates.
@@ -19096,7 +19377,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-239
+License text ID: LT-242
 The MIT License (MIT)
 
 Copyright (c) 2015-present i18next
@@ -19120,7 +19401,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-240
+License text ID: LT-243
 The MIT License (MIT)
 
 Copyright (c) Espen Hovlandsdal
@@ -19144,7 +19425,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-241
+License text ID: LT-244
 MIT License
 
 Copyright holder (from the package metadata): Anton Korzunov (author named in package.json; version 2.3.8 and its repository history ship no license file)
@@ -19171,7 +19452,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-242
+License text ID: LT-245
 (The MIT License)
 
 Copyright (c) 2014 Titus Wormer <tituswormer@gmail.com>
@@ -19195,7 +19476,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-243
+License text ID: LT-246
 (The MIT License)
 
 Copyright (c) 2017 Junyoung Choi <fluke8259@gmail.com>
@@ -19219,7 +19500,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-244
+License text ID: LT-247
 (The MIT License)
 
 Copyright (c) 2020 Titus Wormer <tituswormer@gmail.com>
@@ -19243,7 +19524,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-245
+License text ID: LT-248
 Copyright (c) 2016-2025 Sean McArthur
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -19265,7 +19546,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-246
+License text ID: LT-249
 *ring* uses an "ISC" license, like BoringSSL used to use, for new code
 files. See LICENSE-other-bits for the text of that license.
 
@@ -19277,7 +19558,7 @@ See src/polyfill/once_cell/LICENSE-APACHE and src/polyfill/once_cell/LICENSE-MIT
 for the license to code that was sourced from the once_cell project.
 
 
-License text ID: LT-247
+License text ID: LT-250
 
                                  Apache License
                            Version 2.0, January 2004
@@ -19552,7 +19833,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-License text ID: LT-248
+License text ID: LT-251
 Copyright 2015-2025 Brian Smith.
 
 Permission to use, copy, modify, and/or distribute this software for any
@@ -19568,7 +19849,7 @@ OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
 CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
-License text ID: LT-249
+License text ID: LT-252
 This is free and unencumbered software released into the public domain.
 
 Anyone is free to copy, modify, publish, use, compile, sell, or
@@ -19595,7 +19876,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <http://unlicense.org>
 
 
-License text ID: LT-250
+License text ID: LT-253
 MIT License
 
 Copyright (c) 2024-present VoidZero Inc. & Contributors
@@ -19623,7 +19904,7 @@ end of terms and conditions
 The licenses of externally maintained libraries from which parts of the Software is derived are listed [here](https://github.com/rolldown/rolldown/blob/main/THIRD-PARTY-LICENSE).
 
 
-License text ID: LT-251
+License text ID: LT-254
 Copyright (C) 2016 by Marijn Haverbeke <marijn@haverbeke.berlin>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -19645,7 +19926,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-252
+License text ID: LT-255
 MIT License
 
 Copyright (c) 2019 Preet Shihn
@@ -19669,7 +19950,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-253
+License text ID: LT-256
 <!DOCTYPE html>
 <html>
 <head>
@@ -27938,7 +28219,7 @@ DEALINGS IN THE SOFTWARE.
 </html>
 
 
-License text ID: LT-254
+License text ID: LT-257
 Copyright (c) 2023 Dirkjan Ochtman <dirkjan@ochtman.nl>
 
 Permission is hereby granted, free of charge, to any
@@ -27966,7 +28247,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-255
+License text ID: LT-258
 Except as otherwise noted, this project is licensed under the following
 (ISC-style) terms:
 
@@ -27988,7 +28269,7 @@ The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 
 
-License text ID: LT-256
+License text ID: LT-259
 Copyright (c) 2014-2016, Michael Bostock
 All rights reserved.
 
@@ -28017,7 +28298,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-License text ID: LT-257
+License text ID: LT-260
                               Apache License
                         Version 2.0, January 2004
                      http://www.apache.org/licenses/
@@ -28196,7 +28477,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 END OF TERMS AND CONDITIONS
 
 
-License text ID: LT-258
+License text ID: LT-261
 MIT License
 
 Copyright (c) 2018 Nikita Skovoroda <chalkerx@gmail.com>
@@ -28220,7 +28501,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-259
+License text ID: LT-262
 The MIT License (MIT)
 
 Copyright (c) 2017 Andrew Gallant
@@ -28244,7 +28525,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-260
+License text ID: LT-263
 MIT License
 
 Copyright (c) 2019 Graham Esau
@@ -28268,7 +28549,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-261
+License text ID: LT-264
 Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers
 
 Permission is hereby granted, free of charge, to any
@@ -28296,7 +28577,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-262
+License text ID: LT-265
 The MIT License (MIT)
 
 Copyright (c) 2015 Steven Fackler
@@ -28319,7 +28600,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-263
+License text ID: LT-266
 Copyright (c) 2016 Anthony Ramine
 
 Permission is hereby granted, free of charge, to any
@@ -28347,7 +28628,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-264
+License text ID: LT-267
                                   MIT License
 
 Copyright 2024 Antoine Catton
@@ -28372,7 +28653,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-265
+License text ID: LT-268
 Copyright (c) 2006-2009 Graydon Hoare
 Copyright (c) 2009-2013 Mozilla Foundation
 Copyright (c) 2016 Artyom Pavlov
@@ -28402,7 +28683,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-266
+License text ID: LT-269
 Copyright (c) 2017 tokio-jsonrpc developers
 
 Permission is hereby granted, free of charge, to any
@@ -28430,7 +28711,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-267
+License text ID: LT-270
 MIT License
 
 Copyright (c) [2021] [Marvin Countryman]
@@ -28454,7 +28735,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-268
+License text ID: LT-271
 Copyright (c) 2019 Carl Lerche
 
 Permission is hereby granted, free of charge, to any
@@ -28482,7 +28763,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-269
+License text ID: LT-272
 Copyright (c) 2021 Orson Peters <orsonpeters@gmail.com>
 
 This software is provided 'as-is', without any express or implied warranty. In
@@ -28504,7 +28785,7 @@ the following restrictions:
  3. This notice may not be removed or altered from any source distribution.
 
 
-License text ID: LT-270
+License text ID: LT-273
 Copyright (c) 2018 The Servo Project Developers
 
 Permission is hereby granted, free of charge, to any
@@ -28532,7 +28813,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-271
+License text ID: LT-274
 MIT License
 
 Copyright (c) 2017 Martin Geisler
@@ -28556,7 +28837,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-272
+License text ID: LT-275
 Copyright (c) 2019- Jake Goulding
 
 Permission is hereby granted, free of charge, to any
@@ -28584,7 +28865,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-273
+License text ID: LT-276
 
 Copyright (c) 2009-2011, Mozilla Foundation and contributors
 All rights reserved.
@@ -28615,7 +28896,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-License text ID: LT-274
+License text ID: LT-277
 The MIT License (MIT)
 
 Copyright (c) 2014 Mathijs van de Nes
@@ -28639,7 +28920,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-275
+License text ID: LT-278
 Copyright (c) 2017 Robert Grosse
 
 Permission is hereby granted, free of charge, to any
@@ -28667,7 +28948,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-276
+License text ID: LT-279
 The MIT License (MIT)
 
 Copyright (c) 2015 Danny Guo
@@ -28693,7 +28974,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-277
+License text ID: LT-280
 MIT License
 
 Copyright (c) 2019 Peter Glotfelty
@@ -28717,7 +28998,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-278
+License text ID: LT-281
 Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -28739,7 +29020,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-279
+License text ID: LT-282
 The MIT License (MIT)
 
 Copyright (c) 2020 Menglin "Mark" Xu <mark@remarkablemark.org>
@@ -28764,7 +29045,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-280
+License text ID: LT-283
 The MIT License (MIT)
 
 Copyright (c) 2017 Menglin "Mark" Xu <mark@remarkablemark.org>
@@ -28789,7 +29070,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-281
+License text ID: LT-284
 MIT License
 
 Copyright (c) 2016-present Sultan Tarimo
@@ -28813,7 +29094,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-282
+License text ID: LT-285
 Copyright (c) 2016-2017 Isis Agora Lovecruft, Henry de Valence. All rights reserved.
 Copyright (c) 2016-2024 Isis Agora Lovecruft. All rights reserved.
 
@@ -28845,7 +29126,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-License text ID: LT-283
+License text ID: LT-286
 
                                  Apache License
                            Version 2.0, January 2004
@@ -29025,7 +29306,7 @@ License text ID: LT-283
    END OF TERMS AND CONDITIONS
 
 
-License text ID: LT-284
+License text ID: LT-287
 Copyright 2016 Nika Layzell
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -29035,7 +29316,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-285
+License text ID: LT-288
 MIT License
 
 Copyright (c) 2021 Dany Castillo
@@ -29059,7 +29340,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-286
+License text ID: LT-289
 The MIT License
 
 Copyright JS Foundation and other contributors
@@ -29083,7 +29364,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-287
+License text ID: LT-290
 Copyright (c) 2015 Steven Allen
 
 Permission is hereby granted, free of charge, to any
@@ -29111,7 +29392,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-288
+License text ID: LT-291
 MIT License
 
 Copyright (c) 2016 Martin Geisler
@@ -29135,7 +29416,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-289
+License text ID: LT-292
 Copyright (c) Jacob Pratt et al.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -29157,7 +29438,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-290
+License text ID: LT-293
 MIT License
 
 Copyright (c) 2024 Tinylibs
@@ -29181,7 +29462,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-291
+License text ID: LT-294
 MIT License
 
 Copyright (c) 2024 Madeline Gurriarán
@@ -29205,7 +29486,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-292
+License text ID: LT-295
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
@@ -29213,7 +29494,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-293
+License text ID: LT-296
 MIT License
 
 Copyright (c) Tokio Contributors
@@ -29237,7 +29518,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-294
+License text ID: LT-297
 MIT License
 
 Copyright (c) 2019 Yoshua Wuyts
@@ -29262,7 +29543,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-295
+License text ID: LT-298
 MIT License
 
 Copyright (c) 2017 Sam Rijs
@@ -29286,7 +29567,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-296
+License text ID: LT-299
 Copyright (c) 2017 quininer kel
 
 Permission is hereby granted, free of charge, to any
@@ -29314,7 +29595,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-297
+License text ID: LT-300
 MIT License
 
 Copyright (c) 2018 Yilin Chen
@@ -29338,7 +29619,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-298
+License text ID: LT-301
 Copyright (c) 2019 Tower Contributors
 
 Permission is hereby granted, free of charge, to any
@@ -29366,7 +29647,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-299
+License text ID: LT-302
 Copyright (c) 2019-2021 Tower Contributors
 
 Permission is hereby granted, free of charge, to any
@@ -29394,7 +29675,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-300
+License text ID: LT-303
 Copyright (c) 2019 Tokio Contributors
 
 Permission is hereby granted, free of charge, to any
@@ -29422,7 +29703,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-301
+License text ID: LT-304
 (The MIT License)
 
 Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com>
@@ -29446,7 +29727,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-302
+License text ID: LT-305
 Copyright (c) 2018-2023 Sean McArthur
 Copyright (c) 2016 Alex Crichton
 
@@ -29469,7 +29750,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-303
+License text ID: LT-306
 MIT License
 
 Copyright (c) 2018 Tamino Martinius
@@ -29493,7 +29774,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-304
+License text ID: LT-307
 /******************************************************************************
 Copyright (c) Microsoft Corporation.
 
@@ -29510,7 +29791,7 @@ PERFORMANCE OF THIS SOFTWARE.
 ***************************************************************************** */
 
 
-License text ID: LT-305
+License text ID: LT-308
 Copyright (c) Microsoft Corporation.
 
 Permission to use, copy, modify, and/or distribute this software for any
@@ -29525,7 +29806,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 
-License text ID: LT-306
+License text ID: LT-309
 MIT License
 
 Copyright (c) 2025 Wombosvideo
@@ -29549,7 +29830,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-307
+License text ID: LT-310
 The MIT License (MIT)
 
 Copyright (c) 2014 Paho Lurie-Gregg
@@ -29573,7 +29854,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-308
+License text ID: LT-311
 (The MIT License)
 
 Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com>
@@ -29597,7 +29878,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-309
+License text ID: LT-312
 (The MIT license)
 
 Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com>
@@ -29622,7 +29903,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-310
+License text ID: LT-313
 MIT License
 
 Copyright (c) 2024 Benjamin Sago, Fabio Valentini
@@ -29646,7 +29927,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-311
+License text ID: LT-314
 // Copyright 2015-2016 Brian Smith.
 //
 // Permission to use, copy, modify, and/or distribute this software for any
@@ -29662,7 +29943,7 @@ License text ID: LT-311
 // OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
-License text ID: LT-312
+License text ID: LT-315
 Copyright (c) 2016 Joe Wilm
 
 Permission is hereby granted, free of charge, to any
@@ -29690,7 +29971,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-313
+License text ID: LT-316
 Copyright (c) 2014 The Rust Project Developers
 Copyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon
 
@@ -29719,7 +30000,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-314
+License text ID: LT-317
 The MIT License (MIT)
 
 Copyright (c) 2010-2020 Robert Kieffer and other contributors
@@ -29731,7 +30012,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-315
+License text ID: LT-318
 # Vite core license
 Vite is released under the MIT license:
 
@@ -31999,7 +32280,7 @@ Repository: https://github.com/sveltejs/zimmerframe
 > SOFTWARE.
 
 
-License text ID: LT-316
+License text ID: LT-319
 Copyright (c) 2018-2019 Sean McArthur
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -32021,7 +32302,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-License text ID: LT-317
+License text ID: LT-320
 # Community Data License Agreement - Permissive - Version 2.0
 
 This is the Community Data License Agreement - Permissive, Version
@@ -32085,7 +32366,7 @@ of Data, including for example machine learning models and models'
 insights.
 
 
-License text ID: LT-318
+License text ID: LT-321
 The MIT License (MIT)
 
 Copyright (c) HeroicKatora 2020
@@ -32109,7 +32390,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-License text ID: LT-319
+License text ID: LT-322
 Permission is hereby granted, free of charge, to any person obtaining
 a copy of this software and associated documentation files (the
 "Software"), to deal in the Software without restriction, including
@@ -32130,7 +32411,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-320
+License text ID: LT-323
 Copyright 2023 The Fuchsia Authors
 
 Permission is hereby granted, free of charge, to any
@@ -32158,7 +32439,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-321
+License text ID: LT-324
 Copyright (c) 2018-2026 The RustCrypto Project Developers
 
 Permission is hereby granted, free of charge, to any
@@ -32186,7 +32467,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 
-License text ID: LT-322
+License text ID: LT-325
 (C) 2024 Trifecta Tech Foundation
 
 This software is provided 'as-is', without any express or implied
@@ -32208,7 +32489,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 
 
-License text ID: LT-323
+License text ID: LT-326
 MIT License
 
 Copyright (c) zune-image developers
