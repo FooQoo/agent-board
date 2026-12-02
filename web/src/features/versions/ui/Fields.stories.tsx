@@ -32,18 +32,23 @@ const pickerArgs = {
   versions: ['v1.8.0', 'v1.9.0'],
 };
 
-export const PickerReleaseEnabled: Story = {
+/** One select, as the header's version filter: the release version is an option among the versions. */
+export const PickerSelect: Story = {
   render: () => (
     <PlannedVersionPicker {...pickerArgs} onSave={fn(async () => undefined)} onPending={fn()} />
   ),
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
-    await expect(view.getByRole('radio', { name: /Make it the release version/ })).toBeEnabled();
-    await expect(view.getByRole('radio', { name: /Leave unplanned/ })).toBeChecked();
+    await userEvent.click(view.getByRole('button', { name: 'Planned version: Unplanned' }));
+    const list = within(document.body);
+    await expect(await list.findByRole('radio', { name: /v1\.8\.0/ })).toBeVisible();
+    await expect(list.getByRole('radio', { name: 'v1.9.0' })).toBeVisible();
+    await expect(list.getByRole('radio', { name: 'Unplanned' })).toBeChecked();
   },
 };
 
-export const PickerReleaseDisabled: Story = {
+/** Without a release version the list holds the project's versions and Unplanned only. */
+export const PickerNoRelease: Story = {
   render: () => (
     <PlannedVersionPicker
       {...pickerArgs}
@@ -54,8 +59,8 @@ export const PickerReleaseDisabled: Story = {
   ),
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
-    await expect(view.getByRole('radio', { name: /Make it the release version/ })).toBeDisabled();
-    await expect(view.getByText('Unavailable: no release version is set')).toBeVisible();
+    await userEvent.click(view.getByRole('button', { name: 'Planned version: Unplanned' }));
+    await expect(await within(document.body).findByRole('radio', { name: 'v1.8.0' })).toBeVisible();
   },
 };
 
@@ -76,7 +81,8 @@ export const PickerConflict: Story = {
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
     refetch.mockClear();
-    await userEvent.click(view.getByRole('radio', { name: /Make it the release version/ }));
+    await userEvent.click(view.getByRole('button', { name: /^Planned version:/ }));
+    await userEvent.click(await within(document.body).findByRole('radio', { name: /v1\.8\.0/ }));
     await expect(pending).not.toBeNull();
     await expect((pending as PendingSave | null)?.()).rejects.toBeInstanceOf(
       PlannedVersionChangedError,

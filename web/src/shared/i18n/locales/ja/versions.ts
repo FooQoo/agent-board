@@ -19,12 +19,6 @@ export const versionsJa = {
     },
     detail: {
       title: '予定バージョン',
-      note: '変わるのはこのタスクだけです。プロジェクトのリリースバージョン（{{version}}）は変わりません。',
-      noteUnset:
-        '変わるのはこのタスクだけです。プロジェクトのリリースバージョンは未設定のままです。',
-      release: 'リリースバージョンにする（{{version}}）',
-      releaseHint: 'いまのリリースバージョンの名前がこのタスクに保存されます。',
-      releaseUnset: 'リリースバージョンにする',
       releaseUnsetHint: 'リリースバージョンが未設定のため選べません',
       none: '未定にする',
       failed: '予定バージョンを保存できませんでした。',

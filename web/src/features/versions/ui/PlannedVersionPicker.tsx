@@ -1,5 +1,8 @@
+import { ChevronDownIcon } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover';
 import { RadioGroup } from '@/shared/ui/radio-group';
 import type { PendingSave } from '../../../shared/ui/editor/planField';
 import { PlannedVersionChangedError, type VersionChoice } from '../api/versions';
@@ -9,7 +12,6 @@ import './versions.css';
 
 // Controls and versions have disjoint values, so a version may be named anything.
 const NONE = 'c:none';
-const RELEASE = 'c:release';
 
 export interface PlannedVersionPickerProps {
   taskId: number;
@@ -32,22 +34,21 @@ export interface PlannedVersionPickerProps {
 }
 
 /** What the saved state looks like among the rows. */
-function savedKey(planned: string | null, release: string | null): string {
-  if (planned === null) return NONE;
-  return planned === release ? RELEASE : `v:${planned}`;
+function savedKey(planned: string | null): string {
+  return planned === null ? NONE : `v:${planned}`;
 }
 
 export function choiceOf(key: string): VersionChoice {
   if (key === NONE) return { choice: 'unset' };
-  if (key === RELEASE) return { choice: 'release' };
   return { choice: 'named', version: key.slice(2) };
 }
 
 type Notice = { kind: 'failed' } | { kind: 'conflict'; version: string | null };
 
 /**
- * The planned version of one task, inside the task's editor: the release version (saving its name),
- * a version of the list, or none. The choice is saved with the editor, over the value this shows.
+ * The planned version of one task, inside the task's editor, chosen with the same select as the
+ * header's version filter: a version of the list (the release version is one of them, marked with a
+ * star) or none. The choice is saved with the editor, over the value this shows.
  * When the task changed meanwhile the save is refused, the newer value is reported and the board is
  * read again; the choice is never written silently, and the person decides again.
  */
@@ -66,11 +67,15 @@ export function PlannedVersionPicker({
   const { t } = useTranslation();
   const [pick, setPick] = useState<string | null>(draft);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const saved = savedKey(planned, release);
+  const [open, setOpen] = useState(false);
+  const saved = savedKey(planned);
   const value = pick ?? saved;
-  const others = sortVersions(versions.filter((version) => version !== release));
-  const listed = planned !== null && planned !== release && !others.includes(planned);
-  const rows = listed ? [...others, planned] : others;
+  // The release version and the version the task has are listed even when the project's list lacks them.
+  const extra = [release, planned].filter(
+    (version): version is string => version !== null && !versions.includes(version),
+  );
+  const rows = sortVersions([...versions, ...extra]);
+  const shown = value === NONE ? t('versions.tag.none') : value.slice(2);
 
   // The pending change saves over the value the person saw when choosing. When the task changed
   // meanwhile the save is refused and the newer value is reported; the change is then armed again
@@ -103,6 +108,7 @@ export function PlannedVersionPicker({
     setPick(key);
     onDraftChange?.(key);
     setNotice(null);
+    setOpen(false);
     report(key, planned);
   };
 
@@ -112,43 +118,41 @@ export function PlannedVersionPicker({
       <h3 className="ver-picker__title" id={titleId}>
         {t('versions.detail.title')}
       </h3>
-      <p className="ver-note">
-        {release === null
-          ? t('versions.detail.noteUnset')
-          : t('versions.detail.note', { version: release })}
-      </p>
-      <RadioGroup
-        value={value}
-        onValueChange={choose}
-        disabled={disabled}
-        className="ver-options"
-        aria-labelledby={titleId}
-      >
-        <OptionRow
-          value={RELEASE}
-          checked={value === RELEASE}
-          disabled={release === null}
-          label={
-            release === null
-              ? t('versions.detail.releaseUnset')
-              : t('versions.detail.release', { version: release })
-          }
-          hint={
-            release === null
-              ? t('versions.detail.releaseUnsetHint')
-              : t('versions.detail.releaseHint')
-          }
-        />
-        {rows.map((version) => (
-          <OptionRow
-            key={version}
-            value={`v:${version}`}
-            checked={value === `v:${version}`}
-            label={version}
-          />
-        ))}
-        <OptionRow value={NONE} checked={value === NONE} label={t('versions.detail.none')} />
-      </RadioGroup>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            className="ver-select"
+            disabled={disabled}
+            aria-label={`${t('versions.detail.title')}: ${shown}`}
+            data-changed={pick !== null}
+          >
+            <span className="ver-select__value">{shown}</span>
+            <ChevronDownIcon aria-hidden="true" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="ver-select-pop">
+          <RadioGroup
+            value={value}
+            onValueChange={choose}
+            className="ver-options ver-head-list"
+            aria-labelledby={titleId}
+          >
+            {rows.map((version) => (
+              <OptionRow
+                key={version}
+                value={`v:${version}`}
+                checked={value === `v:${version}`}
+                label={version}
+                mark={release === version ? '\u2605' : undefined}
+                markLabel={release === version ? t('versions.header.markRelease') : undefined}
+              />
+            ))}
+            <OptionRow value={NONE} checked={value === NONE} label={t('versions.tag.none')} />
+          </RadioGroup>
+        </PopoverContent>
+      </Popover>
       {notice?.kind === 'conflict' && (
         <p className="ver-error" role="alert">
           {notice.version === null
