@@ -90,7 +90,15 @@ The button sits beside the card's agent in the task details, on a PC and on a ph
 - **Execution log**, on a card that is queued, running, or has run before, and also when the board could not read the card's run. It opens the log, where you run the card again or resume it. When a run ends, a line beside the button says how: for example that it stopped waiting for approval and which tool was denied, that it exited with an error status, or that it exited normally without finishing the task.
 - **Run epic**, on a card of an epic that has never run; see [Run an epic](../watch/epics#start-from-a-card).
 
-An agent that runs over ACP, such as Antigravity, can search and read the repository with commands like `rg`, `grep`, `cat` and `git log`. When the board denies one of its commands, the agent is told why and which commands it may use instead. If the run then ends without a commit or a progress record, it is not counted as finished: the run log and the card's history name the denied command and the reason, and you can run the card again from its run log.
+An agent that runs over ACP, such as Antigravity, can search and read the repository with commands like `rg`, `grep`, `cat` and `git log`.
+
+When the board denies one of an agent's operations, it refuses that operation only:
+
+- **The denied operation does not run.** The run itself goes on, on a card and in an epic run alike.
+- **The agent is told why.** It also learns which commands it may use instead, and carries on with the allowed work in the same session. If it stops at the denial, the board sends it one more message in the same session that names the denied operation and asks it to go on. It does this after each new denial, up to five times in a run.
+- **You can read the reason in the run log.** Each denied operation is a warning line there, with the reason, and each message to the agent is a line too.
+
+When the work cannot be done without the denied operation, the agent asks you on the board, or records in the card's history what is left undone and why. The card is not counted as done: it moves to Done only when the agent records its final result, and the board holds a final result whose acceptance conditions are unmet. If the run ends without a commit or a progress record, it is not counted as finished either: the run log and the card's history name the denied operation and the reason, and you can run the card again from its run log.
 
 When the board launches the agent, the card moves from Todo to Doing and shows Running, with one history entry saying that the board started the agent. A card already in Doing goes to Running. This happens when the agent is launched, not while the run is queued, so a queued card stays in Todo. When the run ends, the card goes to Paused and stays in Doing. A card the board cannot change, such as a draft or a card that waits for an answer, keeps its state, and the run still starts. A session you start yourself in a terminal does not change the card; the agent starts its task as described in [The work loop](#the-work-loop).
 

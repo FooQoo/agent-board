@@ -12,17 +12,33 @@ use serde_json::{Value, json};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 
 use super::bridge::{Bridge, Lines};
+use super::denied::denied_reason;
 use super::translate::{Ask, Event, Open, Translator, TurnEnd, asks_to_sign_in, modes};
 
 pub type Reply = Responder;
 
 /// What the connection's handlers ask of the session.
 pub enum Cmd {
-    Prompt { text: String, reply: Reply },
+    Prompt {
+        text: String,
+        reply: Reply,
+    },
     Cancel,
-    SetMode { mode: String, reply: Reply },
-    Steer { text: String, reply: Reply },
-    Decision { ask: String, allow: bool },
+    SetMode {
+        mode: String,
+        reply: Reply,
+    },
+    Steer {
+        text: String,
+        reply: Reply,
+    },
+    /// The client's decision on a permission request, and, for a denial, the reason it gave in
+    /// `_meta.board.denied`.
+    Decision {
+        ask: String,
+        allow: bool,
+        reason: Option<String>,
+    },
 }
 
 pub struct Actor {
@@ -205,17 +221,23 @@ impl Actor {
             let _ = me.send(Cmd::Decision {
                 ask: ask.id,
                 allow: false,
+                reason: None,
             });
             return;
         };
         let id = ask.id;
         let _ = self.cx.spawn(async move {
-            let answer = cx.send_request(request).block_task().await;
+            let answer = cx.send_request(request).block_task().await.ok();
+            let reason = answer.as_ref().and_then(|r| denied_reason(r.meta.as_ref()));
             let allow = matches!(
                 answer.map(|r| r.outcome),
-                Ok(RequestPermissionOutcome::Selected(s)) if &*s.option_id.0 == "allow"
+                Some(RequestPermissionOutcome::Selected(s)) if &*s.option_id.0 == "allow"
             );
-            let _ = me.send(Cmd::Decision { ask: id, allow });
+            let _ = me.send(Cmd::Decision {
+                ask: id,
+                allow,
+                reason,
+            });
             Ok(())
         });
     }
@@ -261,8 +283,8 @@ impl Actor {
                     state.steers.insert(id, reply);
                 }
             },
-            Cmd::Decision { ask, allow } => {
-                let lines = self.translator.answer(&ask, allow);
+            Cmd::Decision { ask, allow, reason } => {
+                let lines = self.translator.answer(&ask, allow, reason.as_deref());
                 self.write(lines);
             }
         }

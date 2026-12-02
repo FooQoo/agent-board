@@ -1,9 +1,17 @@
-//! Telling the agent what the board denied. An agent that ends its turn on a denial may take
-//! it for the end of its work, as Antigravity did when its search was refused. Once per run,
-//! after a turn with a denial, the client sends one more turn that says what was denied, why,
-//! and which commands the session may run instead.
+//! Telling the agent what the board denied. A denial refuses one request, not the run: the
+//! agent should carry on in the same session with what is allowed. An agent that ends its
+//! turn on a denial may take it for the end of its work, as Antigravity did when its search
+//! was refused, and the session would then close with the work undone. So after a turn that
+//! ended with a denial the agent has not been told about, the client sends one more turn in
+//! the same session that says what was denied, why, and which commands the session may run
+//! instead.
+//!
+//! Two bounds keep this from running in circles: a request the agent was already told about
+//! does not bring another turn (an agent that asks for it again is stuck on it, and the run
+//! ends as a denial stop, `worker::denial`), and a session gets at most `MAX_FOLLOW_UPS` such
+//! turns. A turn that was cancelled, such as by a person stopping the run, gets none.
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::path::Path;
 
 use super::answers::denial_text;
@@ -11,14 +19,19 @@ use super::transport::notice;
 use crate::runtime::SessionPhase;
 use crate::runtime::scheduler::output::Observed;
 
+/// The most turns about denials one session gets.
+const MAX_FOLLOW_UPS: usize = 5;
+
 /// What the client knows about the denials of the turn that runs.
 pub(super) struct Told {
     /// Only an execution session is told: a planning session's turns are its plan.
     execution: bool,
     /// How many denials there were when the turn started.
     before: usize,
-    /// Whether the agent has already had its turn about denials.
-    done: bool,
+    /// The denied requests the agent has been told about, by what was asked.
+    subjects: HashSet<String>,
+    /// How many turns about denials the agent has had.
+    follow_ups: usize,
 }
 
 impl Told {
@@ -26,7 +39,8 @@ impl Told {
         Self {
             execution: phase == SessionPhase::Execution,
             before: 0,
-            done: false,
+            subjects: HashSet::new(),
+            follow_ups: 0,
         }
     }
 
@@ -34,41 +48,46 @@ impl Told {
         self.before = observed.denials().len();
     }
 
-    /// After a turn ended: queue the turn about its denials, when it had some, nothing else
-    /// waits in the queue, and the agent has not had that turn yet. The message goes to the
-    /// run log too.
+    /// After a turn ended: queue the turn about its denials, when the turn was not cancelled,
+    /// it was denied a request the agent has not been told about, nothing else waits in the
+    /// queue, and the session has turns about denials left. The message goes to the run log
+    /// too.
     pub(super) fn after_turn(
         &mut self,
         observed: &Observed,
+        cancelled: bool,
         log: &Path,
         queue: &mut VecDeque<String>,
     ) {
-        if self.done || !self.execution || !queue.is_empty() {
+        if cancelled || !self.execution || !queue.is_empty() || self.follow_ups >= MAX_FOLLOW_UPS {
             return;
         }
-        if let Some(text) = follow_up(observed, self.before) {
-            self.done = true;
-            notice(log, "info", &text);
-            queue.push_back(text);
+        let denials = observed.denials();
+        let Some(new) = denials.get(self.before..) else {
+            return;
+        };
+        if !new
+            .iter()
+            .any(|call| !self.subjects.contains(&call.subject))
+        {
+            return;
         }
+        let mut text = String::from(
+            "The board denied some of your requests in the last turn, so they did not run. \
+             A denial refuses only that request: carry on with the task in this session using \
+             what is allowed. If the task cannot be done without a denied command, ask the \
+             user with `agboard message ask` and wait for the answer, or record why the work \
+             is left undone with `agboard history add`; do not report it as finished.\n",
+        );
+        for call in new {
+            self.subjects.insert(call.subject.clone());
+            text.push_str("\n- ");
+            text.push_str(&denial_text(call));
+        }
+        self.follow_ups += 1;
+        notice(log, "info", &text);
+        queue.push_back(text);
     }
-}
-
-/// The message that tells the agent about the requests denied since `before`, or `None` when
-/// none was.
-fn follow_up(observed: &Observed, before: usize) -> Option<String> {
-    let denials = observed.denials();
-    let new = denials.get(before..).filter(|new| !new.is_empty())?;
-    let mut text = String::from(
-        "The board denied some of your requests in the last turn, so they did not run. \
-         Carry on with the task using what is allowed. If the task cannot be done without a \
-         denied command, ask the user with `agboard message ask` and wait for the answer.\n",
-    );
-    for call in new {
-        text.push_str("\n- ");
-        text.push_str(&denial_text(call));
-    }
-    Some(text)
 }
 
 #[cfg(test)]
@@ -84,25 +103,40 @@ mod tests {
         });
     }
 
+    /// One turn of an execution session: the denials it meets, then its end.
+    fn turn(
+        told: &mut Told,
+        observed: &Observed,
+        log: &Path,
+        denied: &[&str],
+        cancelled: bool,
+    ) -> Option<String> {
+        let mut queue = VecDeque::new();
+        told.turn_starts(observed);
+        for subject in denied {
+            deny(observed, subject);
+        }
+        told.after_turn(observed, cancelled, log, &mut queue);
+        queue.pop_front()
+    }
+
     #[test]
-    fn the_agent_is_told_once_about_the_denials_of_its_turn() {
+    fn the_agent_is_told_after_each_turn_that_meets_a_new_denial() {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("attempt.jsonl");
         let observed = Observed::default();
-        let mut queue = VecDeque::new();
         let mut told = Told::new(SessionPhase::Execution);
 
         // A turn without a denial adds nothing.
-        told.turn_starts(&observed);
-        told.after_turn(&observed, &log, &mut queue);
-        assert!(queue.is_empty());
+        assert_eq!(turn(&mut told, &observed, &log, &[], false), None);
 
-        told.turn_starts(&observed);
-        deny(&observed, "node build.js");
-        told.after_turn(&observed, &log, &mut queue);
-        let text = queue.pop_front().unwrap();
+        let text = turn(&mut told, &observed, &log, &["node build.js"], false).unwrap();
         assert!(text.contains("`node build.js`"), "{text}");
         assert!(text.contains("not one of the allowed commands"), "{text}");
+        assert!(
+            text.contains("carry on with the task in this session"),
+            "{text}"
+        );
         assert!(text.contains("agboard message ask"), "{text}");
         assert!(
             std::fs::read_to_string(&log)
@@ -110,22 +144,63 @@ mod tests {
                 .contains("node build.js")
         );
 
-        // A later denial is recorded, but the agent is not told again.
+        // A later turn that meets another denial is told about it too, in the same session.
+        let text = turn(&mut told, &observed, &log, &["make"], false).unwrap();
+        assert!(text.contains("`make`"), "{text}");
+        assert!(!text.contains("node build.js"), "{text}");
+
+        // A turn that only asks again for what it was told about is not told again.
+        assert_eq!(turn(&mut told, &observed, &log, &["make"], false), None);
+    }
+
+    #[test]
+    fn a_session_gets_a_bounded_number_of_turns_about_denials() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("attempt.jsonl");
+        let observed = Observed::default();
+        let mut told = Told::new(SessionPhase::Execution);
+        for n in 0..MAX_FOLLOW_UPS {
+            let subject = format!("tool-{n}");
+            assert!(turn(&mut told, &observed, &log, &[&subject], false).is_some());
+        }
+        assert_eq!(turn(&mut told, &observed, &log, &["one more"], false), None);
+    }
+
+    #[test]
+    fn a_cancelled_turn_is_not_told() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("attempt.jsonl");
+        let observed = Observed::default();
+        let mut told = Told::new(SessionPhase::Execution);
+        assert_eq!(turn(&mut told, &observed, &log, &["make"], true), None);
+    }
+
+    #[test]
+    fn a_turn_with_something_queued_is_not_told() {
+        let dir = tempfile::tempdir().unwrap();
+        let observed = Observed::default();
+        let mut queue = VecDeque::from(["a note from a person".to_owned()]);
+        let mut told = Told::new(SessionPhase::Execution);
         told.turn_starts(&observed);
         deny(&observed, "make");
-        told.after_turn(&observed, &log, &mut queue);
-        assert!(queue.is_empty());
+        told.after_turn(&observed, false, &dir.path().join("log"), &mut queue);
+        assert_eq!(queue.len(), 1);
     }
 
     #[test]
     fn a_planning_session_is_not_told() {
         let dir = tempfile::tempdir().unwrap();
         let observed = Observed::default();
-        let mut queue = VecDeque::new();
         let mut told = Told::new(SessionPhase::Planning);
-        told.turn_starts(&observed);
-        deny(&observed, "node build.js");
-        told.after_turn(&observed, &dir.path().join("log"), &mut queue);
-        assert!(queue.is_empty());
+        assert_eq!(
+            turn(
+                &mut told,
+                &observed,
+                &dir.path().join("log"),
+                &["node build.js"],
+                false
+            ),
+            None
+        );
     }
 }

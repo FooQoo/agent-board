@@ -62,7 +62,7 @@ fn approval_requests_are_forwarded_and_answered_as_the_client_decided() {
         ask.tool_call["rawInput"]["command"],
         json!(["bash", "-lc", "cargo test"])
     );
-    let lines = codex.answer(&ask.id, true);
+    let lines = codex.answer(&ask.id, true, None);
     let reply: Value = serde_json::from_str(&lines[0]).unwrap();
     assert_eq!(
         (reply["id"].clone(), reply["result"]["decision"].clone()),
@@ -77,13 +77,15 @@ fn approval_requests_are_forwarded_and_answered_as_the_client_decided() {
     };
     assert_eq!(ask.tool_call["kind"], "edit");
     assert_eq!(ask.tool_call["rawInput"]["grantRoot"], "/etc");
-    let reply: Value = serde_json::from_str(&codex.answer(&ask.id, false)[0]).unwrap();
+    // A denial is `decline`, which lets the turn go on, not `cancel`, which ends it.
+    let reply: Value =
+        serde_json::from_str(&codex.answer(&ask.id, false, Some("not allowed"))[0]).unwrap();
     assert_eq!(
         (reply["id"].clone(), reply["result"]["decision"].clone()),
         (json!("x"), json!("decline"))
     );
     // An answer for a request that is gone writes nothing.
-    assert!(codex.answer(&ask.id, true).is_empty());
+    assert!(codex.answer(&ask.id, true, None).is_empty());
 
     // A request for more permissions is answered with nothing granted.
     let more = json!({"jsonrpc": "2.0", "id": 4, "method": "item/permissions/requestApproval", "params": {}});

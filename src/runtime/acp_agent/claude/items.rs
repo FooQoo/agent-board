@@ -89,12 +89,22 @@ pub(super) fn message_updates(line: &Value) -> Vec<Value> {
     updates
 }
 
-/// The `control_response` that answers the permission request `request_id`.
-pub(super) fn permission_answer(request_id: &str, input: &Value, allow: bool) -> String {
+/// What Claude is told about a denial when the client gave no reason.
+const DENIED: &str = "The board's policy does not allow this tool.";
+
+/// The `control_response` that answers the permission request `request_id`. A denial passes
+/// the client's `reason` to Claude as the tool's result and does not interrupt the turn, so
+/// Claude can go on with what is allowed.
+pub(super) fn permission_answer(
+    request_id: &str,
+    input: &Value,
+    allow: bool,
+    reason: Option<&str>,
+) -> String {
     let body = if allow {
         json!({"behavior": "allow", "updatedInput": input})
     } else {
-        json!({"behavior": "deny", "message": "The board's policy does not allow this tool."})
+        json!({"behavior": "deny", "message": reason.unwrap_or(DENIED), "interrupt": false})
     };
     json!({
         "type": "control_response",

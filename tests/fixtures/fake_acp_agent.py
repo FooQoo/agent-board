@@ -11,6 +11,7 @@ FAKE_ACP_MODE picks the script:
   quick  every prompt ends at once
   perm   the first prompt asks permission for each command in FAKE_ACP_COMMANDS (separated by
          newlines), logs the answers, then ends
+  turns  prompt N asks permission for line N of FAKE_ACP_COMMANDS, logs the answer, then ends
   limit  the first prompt fails with a usage-limit error
   slow   the first prompt ends by itself after FAKE_ACP_SLOW seconds (default 3)
   auth   session/new, session/resume and session/load fail with -32000 (authentication required)
@@ -116,8 +117,13 @@ def ask_permission(command):
         }
     )
     event.wait(20)
-    outcome = waiting[rid][1] or {}
-    answers.write(command + " => " + json.dumps(outcome) + "\n")
+    result = waiting[rid][1] or {}
+    outcome = result.get("outcome") or {}
+    line = command + " => " + json.dumps(outcome)
+    denied = (result.get("_meta") or {}).get("board", {}).get("denied")
+    if denied:
+        line += " told: " + json.dumps(denied)
+    answers.write(line + "\n")
 
 
 def run_prompt(rid, text):
@@ -149,6 +155,10 @@ def run_prompt(rid, text):
         for command in os.environ.get("FAKE_ACP_COMMANDS", "").split("\n"):
             if command:
                 ask_permission(command)
+    if MODE == "turns":
+        commands = [c for c in os.environ.get("FAKE_ACP_COMMANDS", "").split("\n") if c]
+        if number <= len(commands):
+            ask_permission(commands[number - 1])
     if MODE == "steer" and number == 1 and n == 1:
         with cv:
             state["release"] = "wait"
@@ -181,7 +191,7 @@ for raw in sys.stdin:
     if method is None:
         entry = waiting.get(rid)
         if entry:
-            entry[1] = msg.get("result", {}).get("outcome")
+            entry[1] = msg.get("result", {})
             entry[0].set()
     elif method == "initialize":
         if INIT == "silent":

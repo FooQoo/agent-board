@@ -16,6 +16,8 @@
 #[cfg(test)]
 mod auth_tests;
 #[cfg(test)]
+mod deny_tests;
+#[cfg(test)]
 mod e2e;
 mod items;
 #[cfg(test)]
@@ -211,7 +213,7 @@ impl Translator for Claude {
         // What waits for a decision would hold the turn: refuse it, then interrupt.
         let mut lines: Vec<String> = std::mem::take(&mut self.asks)
             .into_iter()
-            .map(|(id, input)| items::permission_answer(&id, &input, false))
+            .map(|(id, input)| items::permission_answer(&id, &input, false, None))
             .collect();
         lines.push(self.control(json!({"subtype": "interrupt"})));
         lines
@@ -222,9 +224,9 @@ impl Translator for Claude {
         self.turn.then(|| (0, vec![items::user_line(text)]))
     }
 
-    fn answer(&mut self, ask: &str, allow: bool) -> Vec<String> {
+    fn answer(&mut self, ask: &str, allow: bool, reason: Option<&str>) -> Vec<String> {
         match self.asks.remove(ask) {
-            Some(input) => vec![items::permission_answer(ask, &input, allow)],
+            Some(input) => vec![items::permission_answer(ask, &input, allow, reason)],
             None => Vec::new(),
         }
     }

@@ -18,7 +18,7 @@ use agent_client_protocol::v1::ConnectionTo;
 use agent_client_protocol::v1::schema::{
     CancelNotification, ContentBlock, InitializeRequest, LoadSessionRequest, NewSessionRequest,
     PromptRequest, PromptResponse, RequestPermissionRequest, ResumeSessionRequest,
-    SessionNotification, SetSessionModeRequest, TextContent,
+    SessionNotification, SetSessionModeRequest, StopReason, TextContent,
 };
 use agent_client_protocol::{Agent, Client};
 use futures_util::future::{BoxFuture, Fuse};
@@ -204,8 +204,9 @@ async fn drive(
                     .last_turn_event_ms
                     .store(now_millis(), Ordering::SeqCst);
                 match response {
-                    Ok(_) => {
-                        told.after_turn(observed, &session.log, &mut queue);
+                    Ok(response) => {
+                        let cancelled = response.stop_reason == StopReason::Cancelled;
+                        told.after_turn(observed, cancelled, &session.log, &mut queue);
                         observed.turns_ended.fetch_add(1, Ordering::SeqCst);
                     }
                     Err(error) => {

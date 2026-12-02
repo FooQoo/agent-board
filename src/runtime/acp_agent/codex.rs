@@ -390,7 +390,9 @@ impl Translator for Codex {
         ))
     }
 
-    fn answer(&mut self, ask: &str, allow: bool) -> Vec<String> {
+    /// Codex's approval reply carries no message, so a denial's reason reaches the agent in the
+    /// client's follow-up turn instead. `decline` lets the turn go on; only `cancel` ends it.
+    fn answer(&mut self, ask: &str, allow: bool, _reason: Option<&str>) -> Vec<String> {
         let Some(id) = self.asks.remove(ask) else {
             return Vec::new();
         };

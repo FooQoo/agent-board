@@ -181,7 +181,7 @@ fn a_permission_request_is_forwarded_and_the_decision_is_the_answer() {
     assert_eq!(ask.tool_call["toolCallId"], "tu");
     assert_eq!(ask.tool_call["rawInput"]["command"], "cargo test");
     assert_eq!(ask.tool_call["_meta"]["claudeCode"]["toolName"], "Bash");
-    let allow: Value = serde_json::from_str(&claude.answer("r1", true)[0]).unwrap();
+    let allow: Value = serde_json::from_str(&claude.answer("r1", true, None)[0]).unwrap();
     assert_eq!(allow["response"]["request_id"], "r1");
     assert_eq!(allow["response"]["response"]["behavior"], "allow");
     assert_eq!(
@@ -189,13 +189,17 @@ fn a_permission_request_is_forwarded_and_the_decision_is_the_answer() {
         "cargo test"
     );
     // Answered once: a second answer, or one for another request, writes nothing.
-    assert!(claude.answer("r1", true).is_empty());
+    assert!(claude.answer("r1", true, None).is_empty());
 
     let other = json!({"type": "control_request", "request_id": "r2", "request": {
         "subtype": "can_use_tool", "tool_name": "WebFetch", "tool_use_id": "t2", "input": {}}});
     claude.on_line(&other);
-    let deny: Value = serde_json::from_str(&claude.answer("r2", false)[0]).unwrap();
+    let deny: Value = serde_json::from_str(&claude.answer("r2", false, None)[0]).unwrap();
     assert_eq!(deny["response"]["response"]["behavior"], "deny");
+    assert_eq!(
+        deny["response"]["response"]["message"],
+        "The board's policy does not allow this tool."
+    );
 }
 
 #[test]
