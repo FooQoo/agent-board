@@ -142,6 +142,8 @@ for (const locale of ['en', 'ja'] as const) {
     expect(view.lanes[0].left).toBeGreaterThanOrEqual(view.left);
     await expect(before).toHaveCount(0);
     await expect(after).toBeVisible();
+    // The pressed cue went away at the start: its focus moved to the cue on the other side.
+    await expect(after.getByRole('button')).toBeFocused();
     await page.screenshot({ path: testInfo.outputPath('detail-open-start.png') });
   });
 }

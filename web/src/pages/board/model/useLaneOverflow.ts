@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 /**
  * How the four lanes share the board's width (see `.board__lanes[data-fit]` in app.css):
@@ -78,9 +78,14 @@ export function useLaneOverflow(selectedId: number | null) {
   const [lanes, setLanes] = useState<HTMLElement | null>(null);
   const [fit, setFit] = useState<LaneFit>('all');
   const [overflow, setOverflow] = useState<LaneOverflow>(NONE);
+  // The last horizontal position, for a lanes area that is drawn anew (a card changing lane remounts it).
+  const position = useRef(0);
+  // The side of the cue last pressed, to keep the keyboard focus when that cue goes away.
+  const stepped = useRef<'before' | 'after' | null>(null);
 
   const measure = useCallback(() => {
     if (!lanes) return;
+    position.current = lanes.scrollLeft;
     setFit(fitOf(lanes));
     const room = lanes.scrollWidth - lanes.clientWidth;
     const next: LaneOverflow =
@@ -93,6 +98,11 @@ export function useLaneOverflow(selectedId: number | null) {
           }
         : NONE;
     setOverflow((current) => (same(current, next) ? current : next));
+  }, [lanes]);
+
+  // A new lanes area starts where the last one was, not back at the Backlog.
+  useLayoutEffect(() => {
+    if (lanes) lanes.scrollLeft = position.current;
   }, [lanes]);
 
   // A new fit changes the lanes' widths: bring the open card's lane back and measure the new overflow.
@@ -125,10 +135,25 @@ export function useLaneOverflow(selectedId: number | null) {
     };
   }, [lanes, measure]);
 
+  // The pressed cue goes away at the end of the lanes: give its focus to the cue on the other side.
+  useEffect(() => {
+    const side = stepped.current;
+    if (!lanes || side === null || overflow[side]) return;
+    stepped.current = null;
+    const focus = document.activeElement;
+    if (focus !== null && focus !== document.body) return;
+    const other = side === 'before' ? 'after' : 'before';
+    lanes
+      .closest('.board')
+      ?.querySelector<HTMLElement>(`.board__lanes-cue[data-side="${other}"] button`)
+      ?.focus();
+  }, [lanes, overflow]);
+
   /** Moves the lanes by one lane toward `side`; the snap points stop them at a lane's edge. */
   const step = useCallback(
     (side: 'before' | 'after') => {
       if (!lanes) return;
+      stepped.current = side;
       const lane = lanes.querySelector('.lane');
       const gap = Number.parseFloat(getComputedStyle(lanes).columnGap) || 0;
       const distance = (lane?.getBoundingClientRect().width ?? lanes.clientWidth / 2) + gap;
