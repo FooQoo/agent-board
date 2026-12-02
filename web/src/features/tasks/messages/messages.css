@@ -321,9 +321,8 @@
   border-radius: 10px;
 }
 
-/* Under the finished messages: the archive's footer, read when it comes into view. */
-.message-list__end {
-  flex: none;
+.message-list__footer {
+  align-self: stretch;
 }
 
 .message-list__empty {

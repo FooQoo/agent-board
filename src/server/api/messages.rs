@@ -89,7 +89,7 @@ pub(super) async fn message_attachment(
 /// `GET …/messages/settled?type=&limit=&cursor=`: the questions and requests that are over, newest
 /// first, without the ones a person set aside, as `{messages, nextCursor, setAside}`. `setAside`
 /// lists every ID set aside, so the screen can leave them out of the open list too. `type` keeps
-/// questions or requests. `limit` is 1 to 50 (default 20). `cursor` is the `nextCursor` of the
+/// questions or requests. `limit` is 1 to 50 (default 10). `cursor` is the `nextCursor` of the
 /// page before, the same keyset paging as the archive; `nextCursor` is `null` on the last page.
 pub(super) async fn message_settled(
     State(state): State<Arc<AppState>>,
@@ -115,7 +115,7 @@ pub(super) async fn message_settled(
             ),
         }),
     };
-    let limit = match number("limit", 20, 1..=50) {
+    let limit = match number("limit", 10, 1..=50) {
         Ok(n) => n,
         Err(error) => return runtime_error_response(&error),
     };

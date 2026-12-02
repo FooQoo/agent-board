@@ -32,7 +32,7 @@ interface HarnessProps {
   empty?: boolean;
   /** Gives the list its Summary tab; the value is what the list returns (a list or a failing read). */
   summaries?: { dismiss: SummariesApi['dismiss']; none?: boolean };
-  /** Gives the list the finished messages, a page at a time; the callback is the set-aside. */
+  /** Gives the list the finished messages, ten at a time; the callback is the set-aside. */
   settled?: { setAside: (projectId: string, messageId: string) => Promise<unknown> };
   /** The phone list's pull to refresh. */
   onRefresh?: () => void;
@@ -584,90 +584,62 @@ export const PhoneBand: Story = {
   },
 };
 
-/** The scroller around an element: the nearest box whose content is taller than it. */
-function scrollerOf(element: Element): HTMLElement {
-  let node = element.parentElement;
-  while (node && !(node.scrollHeight > node.clientHeight + 1)) node = node.parentElement;
-  if (!node) throw new Error('No scroller around the list.');
-  return node;
-}
-
-/** Scrolls the visible tab's list to its end, where the next page is read. */
-function scrollToEnd(root: HTMLElement): { scroller: HTMLElement; top: number } {
-  const ends = [...root.querySelectorAll<HTMLElement>('.message-list__end')];
-  const end = ends.find((e) => e.getClientRects().length > 0 && e.offsetParent !== null);
-  if (!end) throw new Error('No list end in view.');
-  const scroller = scrollerOf(end);
-  scroller.scrollTop = scroller.scrollHeight;
-  return { scroller, top: scroller.scrollTop };
-}
-
 /**
- * The finished questions under the open ones, read like the archive: the latest twenty first, and
- * the next twenty when the list is scrolled to its end, until the end of the list. The rows read
- * stay where they were. The trash button at the right of a finished row sets it aside; a question
- * that waits for an answer has no trash.
+ * The finished questions under the open ones: the latest ten first, ten more each time the end of
+ * the list is scrolled into sight, down to the line that ends the list; the trash button at the
+ * right of a finished row sets it aside. A question that waits for an answer has no trash.
  */
 export const FinishedMessagesDesktop: Story = {
   args: { initial: { tab: 'fromAi' }, settled: { setAside: fn(async () => undefined) } },
   play: async ({ args }) => {
     const list = await page().findByRole('dialog', { name: 'メッセージ' });
     await within(list).findByText('済みの質問 1');
-    await expect(within(list).getByText('済みの質問 20')).toBeInTheDocument();
-    await expect(within(list).queryByText('済みの質問 21')).toBeNull();
-    // The two open questions have no trash; every finished row has one.
-    await expect(within(list).getAllByRole('button', { name: /を一覧から外す$/ })).toHaveLength(20);
-    // At the end of the list the next page is read and added under the rows read; the place
-    // scrolled to stays.
-    const first = scrollToEnd(list);
-    await within(list).findByText('済みの質問 40');
-    await expect(within(list).queryByText('済みの質問 41')).toBeNull();
-    await expect(first.scroller.scrollTop).toBeGreaterThanOrEqual(first.top - 1);
-    scrollToEnd(list);
-    await within(list).findByText('済みの質問 45');
-    // No page follows the last: the list says so and reads nothing more.
-    await within(list).findByText('このタブのメッセージはここまでです。');
+    await expect(within(list).getByText('済みの質問 10')).toBeInTheDocument();
+    // An open question has no trash; a finished row has one (it shows when the row is pointed at).
+    await expect(within(list).queryByRole('button', { name: 'Q-12 を一覧から外す' })).toBeNull();
+    await expect(
+      within(list).getByRole('button', { name: 'Q-100 を一覧から外す' }),
+    ).toBeInTheDocument();
+    await scrollToEnd(list, '済みの質問 20');
+    await scrollToEnd(list, '済みの質問 25');
+    await scrollToEnd(list, 'メッセージはここまでです。');
+    // Each message is listed once, however many pages were read.
+    await expect(within(list).getAllByText(/^済みの質問 \d+$/)).toHaveLength(25);
+    // The requests tab, not shown, read no page of its own past the first.
+    await expect(within(list).getAllByText(/^済みの依頼 \d+$/)).toHaveLength(10);
     await userEvent.click(within(list).getByRole('button', { name: 'Q-100 を一覧から外す' }));
     await waitFor(() => expect(within(list).queryByText('済みの質問 1')).toBeNull());
     await expect(args.settled?.setAside).toHaveBeenCalledWith(SAMPLE_PROJECT, 'Q-100');
   },
 };
 
-/** The finished requests are listed apart from the questions, and are read the same way. */
+/** The finished requests are listed apart from the questions, ten at a time as well. */
 export const FinishedRequestsEnDark: Story = {
   args: { initial: { tab: 'fromYou' }, settled: { setAside: fn(async () => undefined) } },
   globals: { locale: 'en', mode: 'dark' },
   play: async () => {
     const list = await page().findByRole('dialog', { name: 'Messages' });
-    await within(list).findByText('Closed request 20');
-    await expect(within(list).queryByText('Closed request 21')).toBeNull();
-    scrollToEnd(list);
-    await within(list).findByText('Closed request 40');
-    scrollToEnd(list);
-    await within(list).findByText('All messages in this tab are shown.');
-    await expect(within(list).getByText('Closed request 45')).toBeInTheDocument();
+    await within(list).findByText('Closed request 10');
+    await scrollToEnd(list, 'Closed request 25');
+    await scrollToEnd(list, 'All messages are shown.');
   },
 };
 
-/** On a phone the finished list is read to its end the same way, inside the bottom sheet. */
-export const FinishedMessagesPhoneScroll: Story = {
-  args: {
-    variant: 'phone',
-    initial: { tab: 'fromAi' },
-    settled: { setAside: fn(async () => undefined) },
-  },
-  parameters: phone,
-  globals: { locale: 'en', width: 'phone-375' },
-  play: async () => {
-    const sheet = await page().findByRole('dialog', { name: 'Messages' });
-    await within(sheet).findByText('Closed question 20');
-    await expect(within(sheet).queryByText('Closed question 21')).toBeNull();
-    scrollToEnd(sheet);
-    await within(sheet).findByText('Closed question 40');
-    scrollToEnd(sheet);
-    await within(sheet).findByText('All messages in this tab are shown.');
-  },
-};
+/**
+ * Scrolls the end of the shown tab into sight until `text` is listed: each time the end comes into
+ * sight the next page is read, and the last page shows the line that ends the list.
+ */
+async function scrollToEnd(list: HTMLElement, text: string) {
+  await waitFor(
+    () => {
+      list
+        .querySelector('.message-list__page:not([aria-hidden="true"]) .message-list__footer')
+        ?.scrollIntoView({ block: 'end' });
+      expect(within(list).getByText(text)).toBeInTheDocument();
+    },
+    { timeout: 5000 },
+  );
+}
 
 /** On a phone the finished rows carry the swipe tile of the summaries; the open rows carry none. */
 export const FinishedMessagesPhone: Story = {
@@ -682,9 +654,8 @@ export const FinishedMessagesPhone: Story = {
     const sheet = await page().findByRole('dialog', { name: 'メッセージ' });
     await within(sheet).findByText('済みの質問 1');
     // The tiles are behind the rows until a swipe shows one. Both tabs hold their rows, so there
-    // are tiles for the first page of finished questions and of finished requests, and none for
-    // an open row.
-    await waitFor(() => expect(sheet.querySelectorAll('.swipe-card__tile')).toHaveLength(40));
+    // are tiles for ten finished questions and ten finished requests, and none for an open row.
+    await expect(sheet.querySelectorAll('.swipe-card__tile')).toHaveLength(20);
     await expect(sheet.querySelector('[aria-label="Q-12 を一覧から外す"]')).toBeNull();
     await expect(sheet.querySelector('[aria-label="Q-100 を一覧から外す"]')).not.toBeNull();
   },

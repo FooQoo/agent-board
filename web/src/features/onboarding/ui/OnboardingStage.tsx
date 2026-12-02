@@ -20,7 +20,13 @@ export function OnboardingStage({
   renderTarget,
   guide,
   onExit,
+  overDialog = false,
 }: {
+  /**
+   * A dialog of the step (the request box or the answer form) is open on the PC: the stage rises
+   * above it so the panel stays in view, and passes every other click to the dialog.
+   */
+  overDialog?: boolean;
   /** The region to frame, in stage pixels; null leaves the whole stage without a frame. */
   target: SpotlightRect | null;
   /** The live cards or answer form, rendered inside the frame by the app. */
@@ -33,7 +39,7 @@ export function OnboardingStage({
       <DialogContent
         showCloseButton={false}
         overlayClassName="onboarding-overlay--stage"
-        className={`onboarding-dialog ${STAGE_DIALOG_CLASS}`}
+        className={`onboarding-dialog ${overDialog ? 'onboarding-dialog--over-dialog ' : ''}${STAGE_DIALOG_CLASS}`}
         aria-label="Guide"
         onOpenAutoFocus={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => {

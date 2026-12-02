@@ -17,9 +17,9 @@ export const messagesJa = {
       toAi: 'あなた → AI',
       setAside: '{{id}} を一覧から外す',
       setAsideFailed: 'メッセージを一覧から外せませんでした。もう一度お試しください。',
-      loadFailed: '続きのメッセージを読み込めませんでした。',
+      loadFailed: '続きのメッセージを読み込めませんでした。もう一度お試しください。',
       loadingMore: '続きを読み込み中…',
-      end: 'このタブのメッセージはここまでです。',
+      end: 'メッセージはここまでです。',
       retry: '再試行',
     },
     summary: {

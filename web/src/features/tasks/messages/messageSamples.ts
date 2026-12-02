@@ -271,12 +271,12 @@ export function sampleSummaries(language: string): PeriodicSummary[] {
 }
 
 /**
- * Finished questions and requests, newest first: forty-five of each kind, enough for three pages
- * of the infinite scroll. The titles carry the number, so a page is easy to read in a Story.
+ * Finished questions and requests, newest first: twenty-five of each kind, enough for two pages
+ * after the first. The titles carry the number, so a page is easy to read in a Story.
  */
 export function sampleSettled(language: string, kind: Message['type']): Message[] {
   const ja = language.startsWith('ja');
-  return Array.from({ length: 45 }, (_, index) => {
+  return Array.from({ length: 25 }, (_, index) => {
     const n = 100 - index;
     const created = new Date(Date.UTC(2026, 10, 16, 9, 0, 0) - index * 3_600_000).toISOString();
     return kind === 'question'

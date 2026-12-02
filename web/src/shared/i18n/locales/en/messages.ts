@@ -17,9 +17,9 @@ export const messagesEn = {
       toAi: 'You → AI',
       setAside: 'Remove {{id}} from the list',
       setAsideFailed: 'The message could not be removed from the list. Try again.',
-      loadFailed: 'The next messages could not be loaded.',
+      loadFailed: 'The next messages could not be loaded. Try again.',
       loadingMore: 'Loading more…',
-      end: 'All messages in this tab are shown.',
+      end: 'All messages are shown.',
       retry: 'Retry',
     },
     summary: {

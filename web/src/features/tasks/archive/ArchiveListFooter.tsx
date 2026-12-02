@@ -3,13 +3,20 @@ import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner/Spinner';
 import './ArchiveListFooter.css';
 
-/** The words of the footer; the archive's own are used for any left out. */
-export interface ListFooterText {
+/** The i18n keys of the footer's lines, so another paged list can say what it lists. */
+export interface ListFooterLabels {
   loadMoreError: string;
   loadingMore: string;
   end: string;
   retry: string;
 }
+
+const ARCHIVE_LABELS: ListFooterLabels = {
+  loadMoreError: 'archive.loadMoreError',
+  loadingMore: 'archive.loadingMore',
+  end: 'archive.end',
+  retry: 'archive.retry',
+};
 
 export interface ArchiveListFooterProps {
   hasMore: boolean;
@@ -18,36 +25,30 @@ export interface ArchiveListFooterProps {
   onRetry: () => void;
   /** The class of the footer's box, so the PC list and the phone sheet each place it. */
   className?: string;
-  /** The words for another list read the same way, such as the finished messages. */
-  text?: Partial<ListFooterText>;
+  /** The keys of the lines; the archive's by default. */
+  labels?: ListFooterLabels;
+  /** The test ID of the end line. */
+  endTestId?: string;
 }
 
-/**
- * Under the last row of a list read a page at a time: loading the next page, the failure with a
- * retry, or the end of the list. The archive and the finished messages both use it.
- */
+/** Under the last row: loading the next page, the failure with a retry, or the end of the list. */
 export function ArchiveListFooter({
   hasMore,
   loadingMore,
   loadMoreFailed,
   onRetry,
   className,
-  text,
+  labels = ARCHIVE_LABELS,
+  endTestId = 'archive-end',
 }: ArchiveListFooterProps) {
   const { t } = useTranslation();
-  const words: ListFooterText = {
-    loadMoreError: text?.loadMoreError ?? t('archive.loadMoreError'),
-    loadingMore: text?.loadingMore ?? t('archive.loadingMore'),
-    end: text?.end ?? t('archive.end'),
-    retry: text?.retry ?? t('archive.retry'),
-  };
   const box = className ? `archive-footer ${className}` : 'archive-footer';
   if (loadMoreFailed) {
     return (
       <div className={box} role="alert">
-        <p>{words.loadMoreError}</p>
+        <p>{t(labels.loadMoreError)}</p>
         <Button type="button" variant="outline" onClick={onRetry}>
-          {words.retry}
+          {t(labels.retry)}
         </Button>
       </div>
     );
@@ -55,13 +56,13 @@ export function ArchiveListFooter({
   if (loadingMore || hasMore) {
     return (
       <div className={box}>
-        <Spinner size="sm" label={words.loadingMore} />
+        <Spinner size="sm" label={t(labels.loadingMore)} />
       </div>
     );
   }
   return (
-    <p className={box} data-testid="archive-end">
-      {words.end}
+    <p className={box} data-testid={endTestId}>
+      {t(labels.end)}
     </p>
   );
 }

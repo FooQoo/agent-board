@@ -78,7 +78,7 @@ test('a request sent with Ask AI waits in the Messages band until it is picked u
   await expect(listRow(page, /^Request You → AI/)).toHaveCount(0);
 });
 
-test('only the latest ten finished questions are listed, and Show more reads ten more', async ({ page }) => {
+test('the latest ten finished questions are listed first, and scrolling to the end reads the rest', async ({ page }) => {
   const id = listTasks(mainProject).find((task) => task.taskStatus === 'doing' && task.assignee === 'ai')!.id;
   for (let n = 1; n <= 12; n += 1) cliOk(mainProject, askArgs(id, decisionJson(`Finished question ${n}`)));
   for (const question of messages('question').filter((m) => m.body.includes('Finished question'))) {
@@ -89,12 +89,15 @@ test('only the latest ten finished questions are listed, and Show more reads ten
   await openMessageList(page);
   const list = messageList(page);
   await list.getByRole('tab', { name: /^AI's questions/ }).click();
-  await expect(list.getByRole('button', { name: 'Show more' })).toBeVisible();
   await expect(list.getByText('Finished question 12', { exact: true })).toBeVisible();
-  await expect(list.getByText('Finished question 2', { exact: true })).toHaveCount(0);
-  await list.getByRole('button', { name: 'Show more' }).click();
+  // The end of the list in sight reads the next page; the last page ends the list.
+  const end = list.getByTestId('message-list-end');
+  await expect(async () => {
+    await list.getByText(/^Finished question \d+$/).last().scrollIntoViewIfNeeded();
+    await expect(end).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await expect(list.getByText('Finished question 1', { exact: true })).toBeVisible();
-  await expect(list.getByRole('button', { name: 'Show more' })).toHaveCount(0);
+  await expect(list.getByText(/^Finished question \d+$/)).toHaveCount(12);
 });
 
 test('a count in the band opens the list on its own tab', async ({ page }) => {

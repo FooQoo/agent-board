@@ -1,12 +1,12 @@
 import { CircleHelpIcon, SendIcon, Trash2Icon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type RefObject, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Message } from '@/shared/data/api/contracts';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { ArchiveListFooter } from '../archive/ArchiveListFooter';
+import { ArchiveListFooter, type ListFooterLabels } from '../archive/ArchiveListFooter';
 import { formatShort } from '../model/format';
-import { useLoadMoreAtEnd } from '../model/useLoadMoreAtEnd';
+import { useLoadMoreOnSight } from '../model/useLoadMoreAtEnd';
 import type { MessageKindTab } from './model/messages';
 import { canSetAside } from './model/settled';
 import { PlanBadge } from './PlanBadge';
@@ -160,60 +160,29 @@ const fromTab = (message: Message): MessageKindTab =>
   message.from === 'ai' ? 'fromAi' : 'fromYou';
 
 /**
- * Whether the element is on screen, inside every scroller around it. Without
- * `IntersectionObserver` (jsdom) it counts as seen, so the next page is still read.
- */
-function useSeen(element: Element | null): boolean {
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    if (element === null) return undefined;
-    if (typeof IntersectionObserver === 'undefined') {
-      setSeen(true);
-      return undefined;
-    }
-    const observer = new IntersectionObserver((entries) => {
-      const entry = entries.at(-1);
-      if (entry) setSeen(entry.isIntersecting);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [element]);
-  return seen;
-}
-
-const NO_PAGES = {
-  hasMore: false,
-  loadingMore: false,
-  loadMoreFailed: false,
-  loadMore: () => undefined,
-};
-
-/**
- * The rows of one tab: the open messages first, as before, then the finished ones, newest first,
- * read a page at a time like the archive. When the end of the list comes into view the next page
- * is read; the footer under the rows shows the loading, a failure with Retry, or the end.
+ * The rows of one tab: the open messages first, as before, then the latest finished ones. Ten more
+ * are read when the end of the list comes into sight, and the footer under the rows says that they
+ * are being read, that the read failed (with a retry), or that the list ends there.
  */
 export function Rows({
   rows,
   onOpen,
   variant,
   settled,
+  active = true,
 }: {
   rows: readonly Message[];
   onOpen: (message: Message) => void;
   variant: 'dialog' | 'sheet';
   /** The finished messages of this tab; without it the list shows what it is given and nothing more. */
   settled?: SettledMessages;
+  /** The tab is the one shown; a tab out of sight reads no more pages. */
+  active?: boolean;
 }) {
   const { t } = useTranslation();
   const [revealed, setRevealed] = useState<string | null>(null);
-  const [end, setEnd] = useState<HTMLElement | null>(null);
-  const seen = useSeen(end);
-  // The archive's trigger: the end in view stands for the last row drawn. A tab whose rows were
-  // all set aside still counts one, so the next page is read.
-  const count = Math.max(rows.length, 1);
-  useLoadMoreAtEnd(seen ? count - 1 : undefined, count, settled ?? NO_PAGES);
-  if (rows.length === 0 && !settled?.hasMore && !settled?.loadMoreFailed)
+  const endRef = useSettledAtEnd(settled, active, rows.length);
+  if (rows.length === 0 && !settled?.more)
     return <p className="message-list__empty">{t('messages.list.empty')}</p>;
   return (
     <>
@@ -245,22 +214,44 @@ export function Rows({
           />
         ))}
       </ul>
-      {settled && (
-        <div ref={setEnd} className="message-list__end">
+      {settled?.ready && (
+        <div ref={endRef}>
           <ArchiveListFooter
-            hasMore={settled.hasMore}
+            hasMore={settled.more}
             loadingMore={settled.loadingMore}
-            loadMoreFailed={settled.loadMoreFailed}
+            loadMoreFailed={settled.loadFailed}
             onRetry={settled.loadMore}
-            text={{
-              loadMoreError: t('messages.list.loadFailed'),
-              loadingMore: t('messages.list.loadingMore'),
-              end: t('messages.list.end'),
-              retry: t('messages.list.retry'),
-            }}
+            className="message-list__footer"
+            labels={FOOTER_LABELS}
+            endTestId="message-list-end"
           />
         </div>
       )}
     </>
   );
 }
+
+const FOOTER_LABELS: ListFooterLabels = {
+  loadMoreError: 'messages.list.loadFailed',
+  loadingMore: 'messages.list.loadingMore',
+  end: 'messages.list.end',
+  retry: 'messages.list.retry',
+};
+
+/** Pages a tab's finished messages in as the end of the list comes into sight. */
+function useSettledAtEnd(
+  settled: SettledMessages | undefined,
+  active: boolean,
+  rowCount: number,
+): RefObject<HTMLDivElement | null> {
+  const endRef = useRef<HTMLDivElement>(null);
+  useLoadMoreOnSight(endRef, active && settled !== undefined, rowCount, {
+    hasMore: settled?.more ?? false,
+    loadingMore: settled?.loadingMore ?? false,
+    loadMoreFailed: settled?.loadFailed ?? false,
+    loadMore: settled?.loadMore ?? noop,
+  });
+  return endRef;
+}
+
+const noop = () => {};

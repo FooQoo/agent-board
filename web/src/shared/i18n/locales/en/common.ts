@@ -138,6 +138,8 @@ export const commonEn = {
     projectNotFound: 'Project not found',
     projectNotFoundHint:
       'It was deleted, or the URL is invalid. Choose another project from the menu.',
+    lanesBefore: 'Show the lanes on the left',
+    lanesAfter: 'Show the lanes on the right',
   },
   project: {
     menuLabel: 'Projects',

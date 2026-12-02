@@ -196,6 +196,8 @@ When the window is narrower than 768 pixels, and on a phone, the board shows the
 
 On a touch screen such as an iPad in landscape, the lanes stay at least 240 pixels wide when they would be narrower beside the details panel. The board scrolls sideways to reach the lanes that do not fit, and the last lane has the same space at its right edge as the first has at its left. The band of messages above the lanes stays in place while the lanes scroll.
 
+On a tablet in portrait, such as a 768-pixel-wide window, the four lanes share the width so that none is cut at the right edge, and a button whose label does not fit on one line, such as **Answer the question**, wraps it onto a second line. When a task is open beside the lanes, two lanes are shown at a time. The lanes scroll sideways one lane at a time and always stop at a lane's edge, and the lane of the open task is brought into view. A shade and an arrow button at the left or right edge show that more lanes are on that side; select the arrow to bring the next lane in.
+
 The layout follows the window as you resize it. The project you chose stays, and an answer you have entered but not yet sent is kept when you switch between the two layouts. Drawers follow the same single-screen switching rule as PC dialogs: opening a run log, **Messages**, **Ask**, **Archive**, **Settings**, **Color theme**, or a confirmation closes the drawer that was already open, and closing the new drawer returns directly to the board without reopening the previous one. Closing a run log leaves a running agent working, and you can reopen the log at any time. The mobile layout is described in [Remote access](./remote-access).
 
 ## Switching dialogs {#switching-dialogs}

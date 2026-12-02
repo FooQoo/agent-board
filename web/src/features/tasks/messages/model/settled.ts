@@ -1,8 +1,8 @@
 import type { ProjectId } from '@/shared/api/contracts';
 import type { Message } from '@/shared/data/api/contracts';
 
-/** How many finished messages a page reads; the next page is read when the list reaches its end. */
-export const SETTLED_PAGE = 20;
+/** How many finished messages a page reads, the first one and each one read at the end of the list. */
+export const SETTLED_PAGE = 10;
 
 /** One page of `GET .../messages/settled`. */
 export interface SettledPage {

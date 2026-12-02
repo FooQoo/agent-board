@@ -63,16 +63,16 @@ describe('useSettledMessages', () => {
   it('reads the first page and then the next one after the cursor the server gave', async () => {
     const list = vi
       .fn()
-      .mockResolvedValueOnce(page(40, 20, true))
-      .mockResolvedValueOnce(page(20, 20, false));
+      .mockResolvedValueOnce(page(30, 10, true))
+      .mockResolvedValueOnce(page(20, 10, false));
     const { controller } = setup({ list, setAside: vi.fn() });
-    await waitFor(() => expect(ids()?.split(',')).toHaveLength(20));
-    expect(list).toHaveBeenCalledWith(PROJECT, 'question', 20, null);
-    expect(controller().hasMore).toBe(true);
+    await waitFor(() => expect(ids()?.split(',')).toHaveLength(10));
+    expect(list).toHaveBeenCalledWith(PROJECT, 'question', 10, null);
+    expect(controller().more).toBe(true);
     await act(async () => controller().loadMore());
-    await waitFor(() => expect(ids()?.split(',')).toHaveLength(40));
-    expect(list).toHaveBeenLastCalledWith(PROJECT, 'question', 20, 'c21');
-    expect(controller().hasMore).toBe(false);
+    await waitFor(() => expect(ids()?.split(',')).toHaveLength(20));
+    expect(list).toHaveBeenLastCalledWith(PROJECT, 'question', 10, 'c21');
+    expect(controller().more).toBe(false);
     // After the last page, asking for more reads nothing.
     await act(async () => controller().loadMore());
     expect(list).toHaveBeenCalledTimes(2);
@@ -87,11 +87,11 @@ describe('useSettledMessages', () => {
     const { controller } = setup({ list, setAside: vi.fn() });
     await waitFor(() => expect(ids()).toBe('Q-12,Q-11'));
     await act(async () => controller().loadMore());
-    await waitFor(() => expect(controller().loadMoreFailed).toBe(true));
+    await waitFor(() => expect(controller().loadFailed).toBe(true));
     expect(ids()).toBe('Q-12,Q-11');
     await act(async () => controller().loadMore());
     await waitFor(() => expect(ids()).toBe('Q-12,Q-11,Q-10,Q-9'));
-    expect(controller().loadMoreFailed).toBe(false);
+    expect(controller().loadFailed).toBe(false);
   });
 
   it('keeps a message that comes on two pages once', async () => {
@@ -150,9 +150,9 @@ describe('useSettledMessages', () => {
     });
     // Both pages are read again, the second after the cursor the new first page gives.
     await waitFor(() => expect(list).toHaveBeenCalledTimes(4));
-    expect(list).toHaveBeenLastCalledWith(PROJECT, 'question', 20, 'c11');
+    expect(list).toHaveBeenLastCalledWith(PROJECT, 'question', 10, 'c11');
     expect(ids()).toBe('Q-12,Q-11,Q-10,Q-9');
-    expect(controller().hasMore).toBe(false);
+    expect(controller().more).toBe(false);
   });
 
   it('leaves another project and other resources alone', async () => {

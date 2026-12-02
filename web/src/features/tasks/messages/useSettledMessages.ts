@@ -17,15 +17,17 @@ export interface SettledMessages {
   messages: readonly Message[];
   /** The IDs set aside, including the ones set aside just now. */
   setAside: ReadonlySet<string>;
+  /** The first page has been read, so `more` says whether the list goes on. */
+  ready: boolean;
   /** Another page follows the ones read. */
-  hasMore: boolean;
+  more: boolean;
   /** The next page is being read. */
   loadingMore: boolean;
   /** The last set-aside failed: the message is back in the list. Cleared by the next one. */
   failed: boolean;
-  /** The last read of the next page failed; `loadMore` asks again. */
-  loadMoreFailed: boolean;
-  /** Reads the next page; ignored while a read is on its way or after the last. */
+  /** The last read of the next page failed. Cleared by the next read that works. */
+  loadFailed: boolean;
+  /** Reads the next page, after the cursor of the last page read. */
   loadMore: () => void;
   /** Hides the message at once and asks the server; a failure brings it back. */
   dismiss: (messageId: string) => void;
@@ -34,11 +36,13 @@ export interface SettledMessages {
 type Pages = InfiniteData<SettledPage, string | null>;
 
 /**
- * The finished questions and requests of a project, a page at a time, the way the archive reads
- * its rows: one infinite query per project and kind, paged by the cursor the server gives. The
- * list asks for the next page when its end comes into view. When the project's messages change,
- * the pages read are read again from the newest on; a change of the project starts again from the
- * first page. A message set aside is hidden before the server answers.
+ * The finished questions and requests of a project, ten at a time, paged the way the archive is:
+ * one infinite query per project and kind, and each next page read after the cursor the server
+ * gave with the page before (`useArchivePages`). The list asks for the next page by itself when
+ * its end comes into sight; a second ask while one is being read joins it. When the project's
+ * messages change, the pages read are read again from the newest on, so none is lost; a change of
+ * the project starts again from the first page. A message set aside is hidden before the server
+ * answers.
  */
 export function useSettledMessages(
   api: SettledApi | undefined,
@@ -101,7 +105,7 @@ export function useSettledMessages(
   );
 
   const pages = query.data?.pages;
-  // A message that appears on two pages (the list changed between two reads) is kept once.
+  // A message that comes on two pages (the list changed between two reads) is kept once.
   const messages = useMemo(() => {
     const seen = new Set<string>();
     return (pages ?? [])
@@ -126,10 +130,11 @@ export function useSettledMessages(
   return {
     messages,
     setAside,
-    hasMore: hasNextPage,
+    ready: pages !== undefined,
+    more: hasNextPage,
     loadingMore: query.isFetchingNextPage,
     failed,
-    loadMoreFailed: query.isFetchNextPageError,
+    loadFailed: query.isFetchNextPageError,
     loadMore,
     dismiss,
   };
