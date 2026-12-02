@@ -214,7 +214,7 @@ Open **Settings** to choose the language (English or Japanese) and the color the
 
 The choice is saved on this PC, so every browser on this PC shows the same language and theme. Changes apply at once to the other open pages, including other browser windows and remote access, without a reload. The first start uses English and light blue; the board does not follow the browser or OS settings. Task text is not translated. CLI help, errors, and JSON values stay in English.
 
-The width of the detail panel is not part of these settings. Each browser keeps its own width.
+The width of the detail panel is not part of these settings. Each browser keeps its own width. On a tablet or in a window narrower than 1100 px, the panel is shown only while a task, an epic, or an archived task is open, so the empty board keeps all four lanes in view.
 
 The **Color theme** row shows a swatch of the current theme and its name. Its **Change** button opens the **Color theme** dialog, which holds the 24 themes: one row of 12 light colors and one row of 12 dark colors. A choice applies and saves at once, so the dialog has no OK or Cancel button, and a failed save is shown in the dialog. On the PC the dialog opens over Settings: **Escape** or the close button closes only the theme dialog and puts the focus back on **Change**. On a phone, Settings is a sheet, so **Change** closes it and opens the **Color theme** sheet; closing that sheet does not bring Settings back.
 

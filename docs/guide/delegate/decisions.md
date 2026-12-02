@@ -32,7 +32,7 @@ The open messages, the ones that wait for you or for an agent, always show. Unde
 
 ### Remove a message from the list {#set-aside}
 
-A closed message, and an answer no agent has taken in yet, can be removed from the list, as a summary can be deleted. On the PC, choose the trash button at the right of the row. On the phone, swipe the row to the left and choose the tile that appears. A removed message no longer counts in the latest ten and does not return under **Show more**; the record itself is kept, and an answer you gave still reaches the agent. A question that waits for your answer and a request no agent has accepted have no trash button and no swipe: answer the question, or withdraw the request, first.
+A closed message, and an answer no agent has taken in yet, can be removed from the list, as a summary can be deleted. On the PC, point at the row and choose the trash button that takes the place of its state badge (a touch screen wider than a phone keeps the button beside the row). On the phone, swipe the row to the left and choose the tile that appears. A removed message no longer counts in the latest ten and does not return under **Show more**; the record itself is kept, and an answer you gave still reaches the agent. A question that waits for your answer and a request no agent has accepted have no trash button and no swipe: answer the question, or withdraw the request, first.
 
 ### Notices {#notices}
 
