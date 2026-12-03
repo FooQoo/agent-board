@@ -50,7 +50,8 @@ async function sendRequest(page: Page) {
 	// The same "Card" control as the real screen offers the sample cards, and picking one only names it.
 	await ask.getByRole('button', { name: 'Card' }).click();
 	await page.getByRole('button', { name: /Write the summary/ }).click();
-	await expect(ask.getByText(/Write the summary/)).toBeVisible();
+	// The chosen card shows on its row above the toolbar (a phone also keeps a folded copy, hidden).
+	await expect(ask.getByText(/Write the summary/).filter({ visible: true })).toBeVisible();
 	await ask.getByRole('button', { name: 'Send request' }).click();
 }
 
