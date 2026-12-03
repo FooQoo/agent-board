@@ -630,13 +630,13 @@ fn the_snapshot_cap_cuts_the_oldest_runs_first_and_before_returns_the_cut() {
         "the old run is cut first"
     );
     assert_eq!(*got.last().unwrap(), base(big) + total as u64);
-    assert_eq!(snapshot["omittedBefore"], total + 1 - 2000);
+    assert_eq!(snapshot["omittedBefore"], total + 1 - 300);
     assert_eq!(snapshot["earlierRuns"], 1);
 
     // Paging back returns the events that were cut, then the run before.
     let page = board.earlier(got[0]);
     let back = seqs(&page["events"]);
-    assert_eq!(back.len(), total + 1 - 2000 + per + 1);
+    assert_eq!(back.len(), total + 1 - 300 + per + 1);
     assert_eq!(back.first(), Some(&base(first)));
     assert_eq!(back.last(), Some(&(got[0] - 1)));
     assert!(page.get("omittedBefore").is_none());
