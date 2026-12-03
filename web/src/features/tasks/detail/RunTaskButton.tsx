@@ -77,7 +77,9 @@ export function RunTaskButton({
     readable && !done ? projectId : null,
     readable && !done ? task.assignedAgent?.id : undefined,
   );
-  const readsEnabled = readable && (done || hasTool === true);
+  // The run and the epic's run are read at once with the agent's tools, not after them, so the button
+  // settles after one round trip. A card with no agent shows no button, so it reads nothing.
+  const readsEnabled = readable && (done || task.assignedAgent !== undefined);
   const { run, status: runStatus, refresh } = useBoardRun(projectId, task.id, readsEnabled);
   const epicId = task.epic?.id ?? null;
   const [epicRun, setEpicRun, epicStatus] = useCardEpicRun(projectId, epicId, readsEnabled);
@@ -110,7 +112,6 @@ export function RunTaskButton({
         busy
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <SpinnerIcon size="inherit" />
         {t('runLog.loadingRun')}
       </Button>
     );
