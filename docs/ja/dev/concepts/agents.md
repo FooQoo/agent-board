@@ -259,7 +259,7 @@ flowchart LR
     Client --> Log[("attempt-N.jsonl")]
 ```
 
-- **アダプター。** Claude CodeとCodexは自前のエージェント、つまりボードのバイナリを再び起動した`agboard acp claude`か`agboard acp codex`を通ります（`src/runtime/acp_agent/`。起動は`own.rs`）。ほかに入れるものはありません。外部プロバイダー（Antigravityの`agy acp`、または`agboard provider`で登録したもの）は、登録エントリのコマンドを実行します（`external.rs`）。
+- **アダプター。** Claude CodeとCodexは自前のエージェント、つまりAgent Boardのバイナリを内部用の引数`acp claude`か`acp codex`で再び起動したものを通ります（`src/runtime/acp_agent/`。起動は`own.rs`）。ほかに入れるものはありません。外部プロバイダー（Antigravityの`agy acp`、または`agboard provider`で登録したもの）は、登録エントリのコマンドを実行します（`external.rs`）。
 - **セッションと再開。** 同じクライアントが、ライブ、一回きり、計画のセッションを動かします。セッションの保存済みidはACPのセッションidで、再起動や停止のあとは、クライアントが`session/resume`（提供されていなければ`session/load`）を送ります。自動の再開や、止まったカードを再開するノートは、これで動きます。
 - **ライブのノート。** 動いているターンへ入力したノートは、プロバイダーのステアリング拡張を通ります（`steer.rs`）。届け方は[カードに送ったノートの届け方](#notes-to-a-card)にあります。
 - **権限。** クライアントは`session/request_permission`に、前述の表で答えます（`policy.rs`）。

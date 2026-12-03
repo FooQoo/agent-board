@@ -11,7 +11,7 @@
 | `file_store` | 共有領域のデータ形式と読み書き全般。<br>パス、保存、ロック、検証、操作、索引、監視。 |
 | `docs` | プロジェクトのドキュメント。パスの規則（`paths`）、共通の型（`model`）、ツリー・ファイル・画像の読み込み（`reader`）、ファイルの内容の`revision`の計算（`revision`）、新しい`docs/`に置くREADME（`templates`）。 |
 | `domain` | タスク・レーン・稼働状態・エピック・質問・入力の上限・規則。<br>I/Oなし。 |
-| `runtime` | 作業を実行するエンジン。`agboard.db`の`RuntimeStore`とそのマイグレーション（`mod.rs`。マイグレーションごとに1つの`.sql`ファイル）、スケジューラ（`scheduler/`：エージェントごとのセッション上限、枠とワークスペースの確保、ワーカー、プロバイダーのプロセス、`worker/orphan.rs`による取り残されたプロセスの回収）、自前のACPエージェント（`acp_agent/`：`agboard acp codex`と`agboard acp claude`）、プロバイダーに依存しない実行ログ（`runlog/`）、カードやエピックの実行のgit worktree（`worktree/`）、導き出した実行状態（`run_state/`）、ボードの実行とエピックの実行（`board_runs.rs`、`epic_runs.rs`、`run_owner.rs`）、自動の復帰の台帳（`recovery.rs`）、完了（`completion.rs`）。 |
+| `runtime` | 作業を実行するエンジン。`agboard.db`の`RuntimeStore`とそのマイグレーション（`mod.rs`。マイグレーションごとに1つの`.sql`ファイル）、スケジューラ（`scheduler/`：エージェントごとのセッション上限、枠とワークスペースの確保、ワーカー、プロバイダーのプロセス、`worker/orphan.rs`による取り残されたプロセスの回収）、自前のACPエージェント（`acp_agent/`。内部用の引数`acp codex`と`acp claude`で起動）、プロバイダーに依存しない実行ログ（`runlog/`）、カードやエピックの実行のgit worktree（`worktree/`）、導き出した実行状態（`run_state/`）、ボードの実行とエピックの実行（`board_runs.rs`、`epic_runs.rs`、`run_owner.rs`）、自動の復帰の台帳（`recovery.rs`）、完了（`completion.rs`）。 |
 | `server` | axumのアプリ、API、SSE、書き込みの保護、埋め込んだWeb資産、ngrokの入口と、サーバーと並んで動く見回り：実行状態（`run_state_sweep.rs`）、自動の復帰（`recovery/`）、エピックの実行（`epic_run/`）、終わった実行（`finished_runs.rs`）、活動のない接続（`stale_runs.rs`）、worktree（`worktree_sweep.rs`）。 |
 | `agent` | Hookと質問の待機、セッションの接続（`connection_store.rs`）、Hookが加えるノート（`hook_notes.rs`）、orchestratorのチャットの識別（`orchestrator_identity/`）。 |
 | `providers` | 外部のACPプロバイダーの登録：`providers.json`、その解析と検査。 |
@@ -136,7 +136,7 @@
 - `src/server/api/request_plan.rs`、`request_plan_end.rs`、`request_plan_detail.rs`、`request_run.rs`（と`request_run/`）、`request_implement.rs`：リクエストの計画の実行、その終わり、そのログ、その続行、実装まで進めること。`plan_answers.rs`は、質問に答えが付いたときに計画を続けます。
 - `src/server/run_state_sweep.rs`と`run_state_cache.rs`は全カードの実行状態を導いてキャッシュします。`src/runtime/run_state/`が事実を読み、`src/domain/run_state.rs`が規則を持ちます。`src/server/recovery/`は、止まった実行を範囲内で再試行し、別のエージェントへ振り替えます（`policy.rs`が範囲、`step.rs`が1枚のカードの1手、`target.rs`が振り替え先のエージェント、`ask.rs`が復帰を諦めたときの質問、`answers.rs`がその回答の効果）。`src/runtime/recovery.rs`が試行を数えます。`src/server/finished_runs.rs`、`stale_runs.rs`、`worktree_sweep.rs`は、終わった実行が抱えていたものを解放します。
 - `src/runtime/scheduler/worker/orphan.rs`は再起動後にプロバイダーのプロセスを見つけ直し、`src/runtime/scheduler/process.rs`はプロセスを、IDを再利用した後のプロセスと区別します。
-- `src/runtime/scheduler/acp/`はすべての起動のACPクライアントです（自前のエージェントは`own.rs`、`providers.json`のプロバイダーは`external.rs`、`tests/fixtures/acp`を再生するスイートは`parity/`）。`src/runtime/acp_agent/`は自前のエージェント、`agboard acp codex`と`agboard acp claude`です。
+- `src/runtime/scheduler/acp/`はすべての起動のACPクライアントです（自前のエージェントは`own.rs`、`providers.json`のプロバイダーは`external.rs`、`tests/fixtures/acp`を再生するスイートは`parity/`）。`src/runtime/acp_agent/`は自前のエージェントで、内部用の引数`acp codex`と`acp claude`で起動します。
 - `src/runtime/runlog/`はプロバイダーの出力をプロバイダーに依存しないログに変換します（`acp.rs`、`claude.rs`、`codex.rs`。人が入力したノートは`notes.rs`）。`src/runtime/card_runs.rs`と`run_log_source.rs`は実行の出力ファイルを列挙し、`src/server/api/run_log.rs`（と`run_log/`）が、カードの全履歴・リクエスト・エピックのログをストリームします。完了したカードでも同じです。
 - `src/file_store/ops/assignment/orchestrator.rs`、`orchestrator_approve.rs`、`orchestrator_end.rs`、`src/server/api/orchestrators.rs`と`orchestrator_scope.rs`、`src/agent/orchestrator_identity/`、`src/cli/commands/orchestrate/`：orchestratorの接続。チャットが出す依頼から、承認したチャットに許すことの、既定で拒否する表まで。
 - `src/server/notice_actions.rs`と`src/file_store/qa/kind.rs`：知らせ（答えの要らない質問）と、それに答えたときの動作。

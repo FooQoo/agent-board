@@ -260,7 +260,7 @@ flowchart LR
     Client --> Log[("attempt-N.jsonl")]
 ```
 
-- **Adapters.** Claude Code and Codex run through our own agents, the board's binary started again as `agboard acp claude` or `agboard acp codex` (`src/runtime/acp_agent/`, started by `own.rs`), so nothing else is installed. An external provider, Antigravity's `agy acp` or one registered with `agboard provider`, runs the command of its registry entry (`external.rs`).
+- **Adapters.** Claude Code and Codex run through our own agents, the board's binary started again with the internal arguments `acp claude` or `acp codex` (`src/runtime/acp_agent/`, started by `own.rs`), so nothing else is installed. An external provider, Antigravity's `agy acp` or one registered with `agboard provider`, runs the command of its registry entry (`external.rs`).
 - **Sessions and resume.** The same client drives a live, a one-shot, and a planning session. The saved id of a session is its ACP session id; after a restart or a stop the client sends `session/resume`, or `session/load` when that is not offered, which is how the automatic resume and a note that resumes a stopped card work.
 - **Live notes.** A note typed into a running turn goes through the provider's steering extension (`steer.rs`); the delivery methods are in [Notes sent to a card](#notes-to-a-card).
 - **Permissions.** The client answers `session/request_permission` from the table described above (`policy.rs`).
