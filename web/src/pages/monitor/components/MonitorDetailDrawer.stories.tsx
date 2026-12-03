@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useMemo, useState } from 'react';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { MonitorDetailTab, MonitorReadResolvers } from '../contracts';
 import { withMonitorFixtureData } from '../fixture-provider';
 import { createMonitorFixture, createMonitorFixtureProps, type MonitorFixture } from '../mock';
@@ -49,10 +49,13 @@ function heavyBlocks() {
 
 function DrawerStory({
   heavy = false,
+  retryWait = false,
   startOpen = true,
   options = {},
 }: {
   heavy?: boolean;
+  /** The card's run waits to be tried again: the longest state the head line shows. */
+  retryWait?: boolean;
   startOpen?: boolean;
   options?: FixtureAdapterOptions;
 }) {
@@ -64,9 +67,21 @@ function DrawerStory({
     if (first) {
       first.summary.title = 'Mobile drawer example';
       if (heavy) first.blocks = heavyBlocks();
+      if (retryWait) {
+        first.summary.id = 1037;
+        first.summary.agentStatus = 'paused';
+        first.summary.runState = {
+          state: 'paused',
+          reason: 'retry_wait',
+          since: null,
+          retryAt: new Date(new Date().setHours(8, 58, 0, 0)).toISOString(),
+          startable: false,
+          source: 'scheduler',
+        };
+      }
     }
     return { fixture: value, item: createMonitorFixtureProps(value).todo[0] };
-  }, [heavy]);
+  }, [heavy, retryWait]);
   if (!item) return null;
   return withMonitorFixtureData(
     fixture,
@@ -180,4 +195,45 @@ export const HeaderPaddingEven: Story = {
 export const HeaderPaddingEvenNarrowJapaneseDark: Story = {
   globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
   play: expectEvenHeaderPadding,
+};
+
+/**
+ * The head line keeps the id whole; a long state gives way with an ellipsis and never covers the id.
+ * The sheet is fixed to the window, which the test runner keeps wide, so the heading is held to the
+ * width it has on the phone (the window less the header padding and the close button).
+ */
+function expectHeadLineApart(phoneWidth: number) {
+  return async () => {
+    const sheet = await within(document.body).findByRole('dialog');
+    const heading = sheet.querySelector('.mobile-drawer__heading') as HTMLElement;
+    const identity = sheet.querySelector('.mobile-drawer__identity') as HTMLElement;
+    const aside = sheet.querySelector('.mobile-drawer__aside') as HTMLElement;
+    if (window.innerWidth > phoneWidth) heading.style.maxWidth = `${phoneWidth - 80}px`;
+    await waitFor(() => expect(identity).toBeVisible());
+    await expect(identity.scrollWidth).toBeLessThanOrEqual(identity.clientWidth);
+    const row = heading.getBoundingClientRect();
+    for (const chip of aside.children) {
+      const box = chip.getBoundingClientRect();
+      await expect(box.left).toBeGreaterThanOrEqual(identity.getBoundingClientRect().right);
+      await expect(box.right).toBeLessThanOrEqual(row.right + 0.5);
+    }
+  };
+}
+
+export const HeadLineRetryWait: Story = {
+  args: { retryWait: true },
+  globals: { width: 'phone-390' },
+  play: expectHeadLineApart(390),
+};
+
+export const HeadLineRetryWaitJapaneseDark: Story = {
+  args: { retryWait: true },
+  globals: { width: 'phone-390', locale: 'ja', mode: 'dark' },
+  play: expectHeadLineApart(390),
+};
+
+export const HeadLineRetryWaitNarrow: Story = {
+  args: { retryWait: true },
+  globals: { width: 'phone-320', locale: 'ja' },
+  play: expectHeadLineApart(320),
 };

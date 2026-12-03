@@ -1,4 +1,4 @@
-import type { AssignedAgent, ColumnName, RunState } from '../../../shared/api/contracts';
+import type { AssignedAgent, Assignee, ColumnName, RunState } from '../../../shared/api/contracts';
 
 /** What the card picker needs of a task. A `TaskSummary` fits. */
 export interface PickerTask {
@@ -8,6 +8,8 @@ export interface PickerTask {
   taskStatusChangedAt?: string;
   /** The agent the card is assigned to; a card with no agent shows no avatar. */
   assignedAgent?: AssignedAgent;
+  /** Who the card is for; a card with no agent is named by it, as the board names it. */
+  assignee?: Assignee;
   /** Read only for a Doing card. */
   agentStatus?: RunState;
   /** The card waits on an open question; it shows over the run state. */

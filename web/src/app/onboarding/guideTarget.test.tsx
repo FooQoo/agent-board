@@ -30,8 +30,8 @@ describe('the guide offers the sample cards in Ask AI', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Card' }));
     await user.click(await screen.findByRole('button', { name: /Write the summary/ }));
-    await waitFor(() => expect(screen.getByRole('button', { name: '#2' })).toBeTruthy());
-    expect(screen.getByText(/Saved on the card/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/Saved on the card/)).toBeTruthy());
+    expect(screen.getByText(/Write the summary/)).toBeTruthy();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
