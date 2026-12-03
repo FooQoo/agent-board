@@ -150,27 +150,71 @@
   color: var(--r-muted);
 }
 
-.detail__toolbar {
+/* The first row: the number and the epic label on the left; they give way before any button. */
+.detail__top > .detail__id {
   display: flex;
-  /* The assigned agent's name is cut before any button gives way. */
   flex: 0 1 auto;
   min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.detail__top > .detail__id > * {
+  flex: none;
+}
+
+/* A long epic ID is cut; the full name is its tooltip. */
+.detail__top > .detail__id > .detail__epic-label,
+.detail__top > .detail__id > .detail__epic-link {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.detail__epic-link {
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.detail__epic-link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.detail__epic-link > .detail__epic-label {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.detail__top .detail__epic-label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail__toolbar {
+  display: flex;
+  flex: none;
   align-items: center;
   gap: 4px;
   margin-left: auto;
 }
 
 /*
- * Buttons never shrink: when the column is narrow, only the assigned agent's name is cut. Without this
- * a touch tablet's 44px buttons were squeezed on top of each other and over Close.
+ * Buttons never shrink. Without this a touch tablet's 44px buttons were squeezed on top of each other
+ * and over Close.
  */
-.detail__toolbar > :not(.task-agent-run),
+.detail__toolbar > *,
 .detail__close {
   flex: none;
 }
 
-.detail__toolbar > .task-agent-run {
-  flex: 0 1 auto;
+/* The row under the title: the state, then the assigned agent and the run button, or a person's icon. */
+.detail__meta > .task-agent-run {
   min-width: 0;
 }
 
@@ -299,14 +343,6 @@
   .detail__tool--text {
     flex: none;
     padding: 0 6px;
-  }
-
-  /* With the assigned agent beside the run button, the other actions give up their labels first. */
-  .detail__toolbar:has(.task-agent-run) .detail__tool--text {
-    width: var(--btn-s-icon);
-    gap: 0;
-    padding: 0;
-    font-size: 0;
   }
 }
 

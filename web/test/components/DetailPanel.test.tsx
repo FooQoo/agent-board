@@ -234,19 +234,50 @@ describe('DetailPanel', () => {
     expect(container.querySelector('.detail__title')?.tagName).toBe('H2');
   });
 
-  it('names the assignee next to the icon in the detail header', () => {
+  it('shows no robot icon and no AI label for an AI card without an agent', () => {
+    const task = { ...fixtureTask(8), assignee: 'ai' as const, assignedAgent: undefined };
+    const { container } = renderDetail(
+      <DetailPanel projectId={PROJECT_A.id} task={task} onClose={noop} onRemove={noRemove} />,
+    );
+    const header = container.querySelector('.detail') as HTMLElement;
+    const meta = container.querySelector('.detail__meta') as HTMLElement;
+    expect(meta.querySelectorAll('.status-label')).toHaveLength(1);
+    expect(header.querySelector('.assignee-label')).toBeNull();
+    expect(meta.textContent).not.toContain('AI');
+  });
+
+  it('shows the state and a person icon for a card a person owns', () => {
+    const task = { ...fixtureTask(8), assignee: 'human' as const, assignedAgent: undefined };
+    const { container } = renderDetail(
+      <DetailPanel projectId={PROJECT_A.id} task={task} onClose={noop} onRemove={noRemove} />,
+    );
+    const meta = container.querySelector('.detail__meta') as HTMLElement;
+    expect([...meta.children].map((child) => child.className)).toEqual([
+      expect.stringContaining('status-label'),
+      expect.stringContaining('assignee-label'),
+    ]);
+    expect(meta.querySelector('.assignee-label')?.getAttribute('aria-label')).toBe('User');
+  });
+
+  it('puts the epic label beside the number and opens the epic from it', async () => {
+    const onOpenEpic = vi.fn();
+    const epic = { id: 'HEAD', name: 'Header', color: '#4f46e5' };
+    const task = { ...fixtureTask(8), epic };
     const { container } = renderDetail(
       <DetailPanel
         projectId={PROJECT_A.id}
-        task={fixtureTask(8)}
+        task={task}
         onClose={noop}
         onRemove={noRemove}
+        onOpenEpic={onOpenEpic}
+        renderEpicLabel={(item) => <span className="detail__epic-label">{item.id}</span>}
       />,
     );
-    const meta = container.querySelector('.detail__meta') as HTMLElement;
-    expect(meta.querySelector('.assignee-label')?.getAttribute('aria-label')).toBe('AI');
-    expect(meta.querySelector('.detail__assignee')?.textContent).toBe('AI');
-    expect(meta.querySelector('.detail__assignee')?.getAttribute('aria-hidden')).toBe('true');
+    const top = container.querySelector('.detail__top') as HTMLElement;
+    expect(top.querySelector('.detail__id')?.textContent).toBe('#8HEAD');
+    await userEvent.click(within(top).getByRole('button', { name: 'HEAD' }));
+    expect(onOpenEpic).toHaveBeenCalledWith('HEAD');
+    expect(top.querySelector('.task-agent-run')).toBeNull();
   });
 
   it('uses the shared Button for Delete and Cancel in the confirmation', async () => {

@@ -10,6 +10,7 @@ import { TaskAgentPicker } from '../assignee/TaskAgentPicker';
 import { resolveHistoryImage } from '../../../shared/api/messageAttachment';
 import { HistoryTimeline } from '../history/HistoryTimeline';
 import { Button } from '@/shared/ui/button';
+import { RowButton } from '@/shared/ui/row-button';
 import { StatusLabel } from '../status/StatusLabel';
 import { WaitingBadge } from '../status/WaitingBadge';
 import { BodyDocumentView } from './BodyDocumentView';
@@ -22,6 +23,7 @@ import { DetailSectionView } from './DetailSection';
 import { DetailHeader } from './DetailHeader';
 import { confirmExternalEdit } from '../api/edit';
 import './detail.css';
+import './epic-heading.css';
 
 export interface TaskDetailViewProps {
   projectId: ProjectId;
@@ -46,7 +48,10 @@ export interface TaskDetailViewProps {
   /** The epics could not be read: the epic tab offers to try again. */
   epicsFailed?: boolean;
   onRetryEpics?: () => void;
-  /** Draws the epic label of the epic tab's heading; with `onOpenEpic`, the heading shows. */
+  /**
+   * Draws the epic label of the header's first row and of the epic tab's heading. With `onOpenEpic`
+   * the header's label opens the epic, and the tab's heading shows.
+   */
   renderEpicLabel?: (epic: EpicRef) => ReactNode;
   /** Opens the epic's preview dialog (PC only). */
   onOpenEpic?: (epicId: string) => void;
@@ -56,8 +61,11 @@ export interface TaskDetailViewProps {
   /** Lets the person check and uncheck the conditions; without it they are read-only. */
   onToggleCondition?: (conditionId: string, done: boolean) => Promise<unknown>;
   toolbar?: ReactNode;
-  /** The assigned agent is shown in the header (beside the run button), not under the title. */
-  agentInHeader?: boolean;
+  /**
+   * The AI card's assigned agent and run button, drawn at the end of the row under the title. Without
+   * it the row shows the assigned agent alone (the archive).
+   */
+  agentRun?: ReactNode;
   /**
    * An agent is working on the card: the agent button stays visible but disabled, and the conditions
    * say why they cannot be changed.
@@ -103,7 +111,7 @@ export function TaskDetailView({
   readOnlyDraft = true,
   onToggleCondition,
   toolbar,
-  agentInHeader = false,
+  agentRun,
   agentLocked = false,
   swipeTabs = false,
   focusResultVersion = null,
@@ -129,6 +137,7 @@ export function TaskDetailView({
   const epic: EpicRef | null = task.epic
     ? (epics?.find((item) => item.id === task.epic?.id) ?? null)
     : null;
+  const cardEpic = task.epic;
   const epicStatus: EpicTabStatus = !task.epic
     ? 'none'
     : epic
@@ -211,7 +220,23 @@ export function TaskDetailView({
       <DetailHeader
         identity={
           <>
-            {ownerName && <span className="detail__owner">{ownerName} · </span>}#{task.id}
+            <span>
+              {ownerName && <span className="detail__owner">{ownerName} · </span>}#{task.id}
+            </span>
+            {cardEpic &&
+              renderEpicLabel &&
+              (onOpenEpic ? (
+                <RowButton
+                  type="button"
+                  className="detail__epic-link"
+                  title={cardEpic.name}
+                  onClick={() => onOpenEpic(cardEpic.id)}
+                >
+                  {renderEpicLabel(cardEpic)}
+                </RowButton>
+              ) : (
+                renderEpicLabel(cardEpic)
+              ))}
           </>
         }
         toolbar={toolbar}
@@ -220,10 +245,9 @@ export function TaskDetailView({
       <h2 className="detail__title" id="card-detail-title">
         {task.title}
       </h2>
+      {/* One state, then who works on the card: an AI card's agent and run button, or a person's icon. */}
       <div className="detail__meta">
-        <StatusLabel kind="card" status={task.taskStatus} monitor={statusLabels === 'monitor'} />
-        {task.waitingFor !== undefined && <WaitingBadge after={task.waitingFor} />}
-        {stateLabel(task) !== null && (
+        {stateLabel(task) !== null ? (
           <StatusLabel
             kind="agent"
             status={task.agentStatus}
@@ -231,26 +255,24 @@ export function TaskDetailView({
             runState={task.runState}
             monitor={statusLabels === 'monitor'}
           />
-        )}
-        {task.assignedAgent ? (
-          agentInHeader ? null : (
-            <TaskAgentPicker
-              key={`${projectId}:${task.id}`}
-              projectId={projectId}
-              taskId={task.id}
-              agent={task.assignedAgent}
-              readOnly={task.taskStatus === 'done'}
-              locked={agentLocked}
-            />
-          )
         ) : (
-          <>
-            <AssigneeLabel assignee={task.assignee} />
-            <span className="detail__assignee" aria-hidden="true">
-              {t(`assignee.${task.assignee}`)}
-            </span>
-          </>
+          <StatusLabel kind="card" status={task.taskStatus} monitor={statusLabels === 'monitor'} />
         )}
+        {task.waitingFor !== undefined && <WaitingBadge after={task.waitingFor} />}
+        {task.assignee === 'human' ? (
+          <AssigneeLabel assignee="human" />
+        ) : agentRun ? (
+          agentRun
+        ) : task.assignedAgent ? (
+          <TaskAgentPicker
+            key={`${projectId}:${task.id}`}
+            projectId={projectId}
+            taskId={task.id}
+            agent={task.assignedAgent}
+            readOnly={task.taskStatus === 'done'}
+            locked={agentLocked}
+          />
+        ) : null}
       </div>
       {readOnlyDraft && task.draft !== null && <DraftStatus />}
       {task.externalEdit && (

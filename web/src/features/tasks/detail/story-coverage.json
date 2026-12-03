@@ -108,13 +108,13 @@
               "interaction": true
             },
             {
-              "id": "task-detail-detailpanel--agent-in-header",
-              "states": ["assigned agent in the header", "left of the run button"],
+              "id": "task-detail-detailpanel--agent-row",
+              "states": ["one state, the assigned agent, then the run button under the title"],
               "interaction": true
             },
             {
-              "id": "task-detail-detailpanel--agent-in-header-phone",
-              "states": ["assigned agent in the header", "phone 320", "Japanese", "dark"],
+              "id": "task-detail-detailpanel--agent-row-phone",
+              "states": ["agent row under the title", "phone 320", "Japanese", "dark"],
               "interaction": true
             },
             {

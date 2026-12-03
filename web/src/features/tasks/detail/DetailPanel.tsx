@@ -207,7 +207,16 @@ function DetailBody({
       onToggleCondition={archived || running ? undefined : toggleCondition}
       onOpenEpic={onOpenEpic}
       renderEpicLabel={renderEpicLabel}
-      agentInHeader={!archived}
+      agentRun={
+        archived ? undefined : (
+          <TaskAgentRun
+            projectId={projectId}
+            task={task}
+            disabled={operationSaving}
+            agentLocked={running}
+          />
+        )
+      }
       agentLocked={running}
       toolbar={
         archived ? (
@@ -241,12 +250,6 @@ function DetailBody({
           </div>
         ) : (
           <div className="detail__toolbar" role="toolbar" aria-label={t('detail.toolbar')}>
-            <TaskAgentRun
-              projectId={projectId}
-              task={task}
-              disabled={operationSaving}
-              agentLocked={running}
-            />
             <PreviewAction onPreview={() => onPreview?.(task)} />
             <DeleteButton
               ref={deleteButton}

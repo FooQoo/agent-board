@@ -565,12 +565,33 @@
   font-weight: 600;
   line-height: 24px;
 }
-.mobile-drawer__epic-label {
-  align-self: flex-start;
-  color: var(--r-accent);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 16px;
+/* The card sheet's first row: the number, then the epic label; a long epic ID is cut. */
+.monitor-detail-drawer .mobile-drawer__identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.monitor-detail-drawer .mobile-drawer__identity > span:first-child {
+  flex: none;
+}
+.monitor-detail-drawer__epic {
+  display: flex;
+  min-width: 0;
+}
+/* The row under the title: the state, then the assigned agent and the run button, or a person's icon. */
+.monitor-detail-drawer__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  align-self: stretch;
+  min-width: 0;
+}
+.monitor-detail-drawer__meta > .assignee-label {
+  width: 15px;
+  height: 15px;
+  color: var(--r-muted);
 }
 /* The card detail sheet's header has one padding on both sides. The close button is a 16px icon centered
    in its button, so it reaches out by the empty part of the button: the icon, and

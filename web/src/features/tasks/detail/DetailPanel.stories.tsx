@@ -440,8 +440,11 @@ function answerRunRequests() {
 /** Lets the button's own read of the run state finish, so no request is left for after the Story ends. */
 const runStateRead = () => new Promise((resolve) => setTimeout(resolve, 300));
 
-/** The assigned agent sits in the header, to the left of the run button and the other actions. */
-export const AgentInHeader: Story = {
+/**
+ * The row under the title reads the state, the assigned agent, then the run button. The first row keeps
+ * only the number, the epic label, and the preview, archive and close buttons; no robot icon shows.
+ */
+export const AgentRow: Story = {
   args: {
     task: sampleCard({
       id: 9,
@@ -454,15 +457,75 @@ export const AgentInHeader: Story = {
     const view = within(canvasElement);
     const run = await view.findByRole('button', { name: 'Run now' });
     await runStateRead();
-    const agent = canvasElement.querySelector('.detail__toolbar .task-agent');
-    expect(agent).not.toBeNull();
+    const meta = canvasElement.querySelector('.detail__meta') as HTMLElement;
+    const state = meta.querySelector('.status-label');
+    const agent = meta.querySelector('.task-agent');
+    expect(meta.querySelectorAll('.status-label')).toHaveLength(1);
+    expect(state?.compareDocumentPosition(agent as Node) ?? 0).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
     expect(agent?.compareDocumentPosition(run) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    // Under the title the meta line no longer repeats the agent.
-    expect(canvasElement.querySelector('.detail__meta .task-agent')).toBeNull();
+    expect(meta.contains(run)).toBe(true);
+    expect(canvasElement.querySelector('.detail__toolbar .task-agent-run')).toBeNull();
+    expect(canvasElement.querySelector('.detail .assignee-label')).toBeNull();
     // The toolbar stays inside the header, clear of the close button.
     const toolbar = canvasElement.querySelector('.detail__toolbar')?.getBoundingClientRect();
     const close = canvasElement.querySelector('.detail__close')?.getBoundingClientRect();
     expect((toolbar?.right ?? 0) <= (close?.left ?? 0) + 1).toBe(true);
+  },
+};
+
+/** A person's card: the state and a person's icon, with no agent and no run button. */
+export const PersonRow: Story = {
+  args: { task: sampleCard({ id: 9, assignee: 'human', taskStatus: 'todo' }) },
+  play: async ({ canvasElement }) => {
+    const meta = canvasElement.querySelector('.detail__meta') as HTMLElement;
+    expect([...meta.children].map((child) => child.getAttribute('class'))).toEqual([
+      expect.stringContaining('status-label'),
+      expect.stringContaining('assignee-label'),
+    ]);
+  },
+};
+
+export const PersonRowJapaneseDark: Story = {
+  ...PersonRow,
+  globals: { locale: 'ja', mode: 'dark' },
+};
+
+/** A card of an epic shows the epic label beside its number; choosing it opens the epic. */
+export const EpicLabelInFirstRow: Story = {
+  args: {
+    task: sampleCard({
+      id: 9,
+      assignee: 'ai',
+      assignedAgent: { id: 'A-2', name: 'Parser agent' },
+      epic: { id: 'PARSER', name: 'Parser', color: '#6d5bd0' },
+    }),
+    onOpenEpic: fn(),
+    renderEpicLabel: (epic) => (
+      <span className="detail__epic-label" style={{ background: epic.color, color: '#fff' }}>
+        {epic.id}
+      </span>
+    ),
+  },
+  beforeEach: answerRunRequests,
+  play: async ({ canvasElement, args }) => {
+    const top = canvasElement.querySelector('.detail__top') as HTMLElement;
+    await userEvent.click(within(top).getByRole('button', { name: 'PARSER' }));
+    expect(args.onOpenEpic).toHaveBeenCalledWith('PARSER');
+    await runStateRead();
+  },
+};
+
+export const EpicLabelInFirstRowNarrowJapaneseDark: Story = {
+  ...EpicLabelInFirstRow,
+  globals: { width: 'desktop-900', locale: 'ja', mode: 'dark' },
+  play: async ({ canvasElement }) => {
+    await runStateRead();
+    const top = canvasElement.querySelector('.detail__top') as HTMLElement;
+    const id = top.querySelector('.detail__id')?.getBoundingClientRect();
+    const toolbar = top.querySelector('.detail__toolbar')?.getBoundingClientRect();
+    expect((id?.right ?? 0) <= (toolbar?.left ?? 0) + 0.5).toBe(true);
   },
 };
 
@@ -536,14 +599,14 @@ export const EpicRunningShowsLog: Story = {
   },
 };
 
-export const AgentInHeaderPhone: Story = {
-  ...AgentInHeader,
+export const AgentRowPhone: Story = {
+  ...AgentRow,
   globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
   play: async ({ canvasElement }) => {
     const view = within(canvasElement);
     const run = await view.findByRole('button', { name: /今すぐ実行/ });
     await runStateRead();
-    const agent = canvasElement.querySelector('.detail__toolbar .task-agent');
+    const agent = canvasElement.querySelector('.detail__meta .task-agent');
     expect(agent?.compareDocumentPosition(run) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   },
 };
@@ -579,7 +642,7 @@ export const RunningCardLocked: Story = {
     const view = within(canvasElement);
     expect(await view.findByRole('button', { name: 'Execution log' })).toBeEnabled();
     await runStateRead();
-    const agent = canvasElement.querySelector<HTMLButtonElement>('.detail__toolbar .task-agent');
+    const agent = canvasElement.querySelector<HTMLButtonElement>('.detail__meta .task-agent');
     expect(agent).toBeDisabled();
     expect(agent?.title).toBe("Can't change this while an agent is working.");
     const archive = view.getByRole('button', { name: 'Archive task' });
@@ -605,7 +668,7 @@ export const RunningCardLockedPhone: Story = {
     const view = within(canvasElement);
     expect(await view.findByRole('button', { name: '実行ログ' })).toBeEnabled();
     await runStateRead();
-    expect(canvasElement.querySelector('.detail__toolbar .task-agent')).toBeDisabled();
+    expect(canvasElement.querySelector('.detail__meta .task-agent')).toBeDisabled();
     expect(view.getByRole('button', { name: 'タスクをアーカイブ' })).toBeDisabled();
   },
 };
