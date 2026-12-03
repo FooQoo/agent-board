@@ -11,7 +11,6 @@ export const runlogJa = {
     endedSignal: '終了コードなしで終了',
     unavailable: 'ログを読み込めませんでした。',
     reconnecting: '接続が切れました。再接続しています…',
-    omitted: '{{count}} 件前のイベントは表示していません。',
     newMessagesOne: '新着メッセージ 1 件',
     newMessagesMany: '新着メッセージ {{count}} 件',
     announceAgent: 'エージェント: {{text}}',

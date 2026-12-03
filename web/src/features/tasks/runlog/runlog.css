@@ -103,37 +103,51 @@
   line-height: 1.6;
 }
 
-.runlog__omitted,
 .runlog__notice {
   margin: 0;
+  padding: 8px 0;
   color: var(--r-muted);
   font-size: 12px;
   text-align: center;
 }
 
-.runlog__omitted {
-  flex: none;
-  padding-bottom: 6px;
-}
-
-/* The control above the conversation that reads the runs before the first one shown. */
+/* The control that reads the runs before the first one shown: it floats over the top of the
+   conversation, like the new-messages button at the bottom, and takes no height from the log. */
 .runlog__earlier {
+  position: absolute;
+  top: 12px;
+  left: 50%;
   display: flex;
-  flex: none;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 4px 12px;
-  padding-bottom: 6px;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
-.runlog__earlier .runlog__omitted {
+.runlog__earlier > * {
+  pointer-events: auto;
+}
+
+.runlog__earlier-error {
   margin: 0;
-  padding-bottom: 0;
+  padding: 4px 10px;
+  border: 1px solid var(--r-border);
+  border-radius: 8px;
+  background: var(--r-bg);
+  box-shadow: var(--shadow-popover);
+  color: var(--r-danger);
+  font-size: 12px;
+  text-align: center;
 }
 
-.runlog__notice {
-  padding: 8px 0;
+/* A button that floats over the conversation. */
+.runlog__float {
+  flex: none;
+  gap: 4px;
+  border-radius: 999px;
+  box-shadow: var(--shadow-popover);
 }
 
 /* The rows are placed by the virtualizer: the list has the height of them all, and each drawn row sits
@@ -158,9 +172,6 @@
   position: absolute;
   right: 12px;
   bottom: 12px;
-  gap: 4px;
-  border-radius: 999px;
-  box-shadow: var(--shadow-popover);
 }
 
 .runlog__error {

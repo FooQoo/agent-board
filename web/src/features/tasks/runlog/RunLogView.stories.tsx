@@ -66,8 +66,6 @@ export const Unavailable: Story = {
   args: { events: [], loaded: false, status: 'error', error: 'This card has no run.' },
 };
 
-export const EarlierEventsLeftOut: Story = { args: { omittedBefore: 1500 } };
-
 export const Reconnecting: Story = { args: { status: 'reconnecting' } };
 
 function Growing() {
@@ -236,7 +234,7 @@ export const CurrentRunRunning: Story = {
 
 /** Older runs were not read: the control above the conversation asks for them. */
 export const LoadEarlierRuns: Story = {
-  args: { events: NEWEST_TWO_EVENTS, earlierRuns: 1, onLoadEarlier: fn(async () => {}) },
+  args: { events: NEWEST_TWO_EVENTS, onLoadEarlier: fn(async () => {}) },
   play: async ({ args, canvasElement }) => {
     const view = within(canvasElement);
     await userEvent.click(await view.findByRole('button', { name: 'Load earlier runs' }));
@@ -253,7 +251,7 @@ export const MultiRunHistoryJapaneseDark: Story = {
 };
 export const PhoneLoadEarlierRunsJapaneseDark: Story = {
   parameters: PHONE_VIEW.parameters,
-  args: { events: NEWEST_TWO_EVENTS, earlierRuns: 1, onLoadEarlier: fn(async () => {}) },
+  args: { events: NEWEST_TWO_EVENTS, onLoadEarlier: fn(async () => {}) },
   globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
 };
 

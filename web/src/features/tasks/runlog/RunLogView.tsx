@@ -50,8 +50,6 @@ function withCurrentRun(rows: ChatRow[], live: boolean, end: RunLogEnd | null): 
  */
 export function RunLogView({
   events,
-  omittedBefore = 0,
-  earlierRuns = 0,
   onLoadEarlier,
   earlierError = null,
   end = null,
@@ -66,10 +64,10 @@ export function RunLogView({
   onDiscardNote,
 }: {
   events: readonly LogEvent[];
-  omittedBefore?: number;
-  /** How many older runs are not loaded. */
-  earlierRuns?: number;
-  /** Loads the runs before the first event shown; the control shows only with it. */
+  /**
+   * Loads the runs before the first event shown. The control floats over the top of the
+   * conversation and shows only with it.
+   */
   onLoadEarlier?: (() => Promise<void>) | null;
   earlierError?: string | null;
   /** How the newest run ended, once it has. */
@@ -212,34 +210,6 @@ export function RunLogView({
 
   return (
     <div className="runlog">
-      {(omittedBefore > 0 || earlierRuns > 0) && (
-        <div className="runlog__earlier">
-          {omittedBefore > 0 && (
-            <p className="runlog__omitted">{t('runLog.omitted', { count: omittedBefore })}</p>
-          )}
-          {onLoadEarlier && (
-            <Button
-              type="button"
-              size="s"
-              variant="outline"
-              busy={loadingEarlier}
-              onClick={() => void loadEarlier()}
-            >
-              {loadingEarlier ? (
-                <SpinnerIcon size="inherit" />
-              ) : (
-                <ChevronsUpIcon aria-hidden="true" />
-              )}
-              {t('runLog.loadEarlier')}
-            </Button>
-          )}
-          {earlierError && (
-            <p className="runlog__omitted" role="alert">
-              {t('runLog.earlierFailed', { reason: earlierError })}
-            </p>
-          )}
-        </div>
-      )}
       <div
         className="runlog__scroll"
         ref={scroller}
@@ -287,11 +257,34 @@ export function RunLogView({
           </p>
         )}
       </div>
+      {onLoadEarlier && (
+        <div className="runlog__earlier">
+          <Button
+            type="button"
+            size="s"
+            className="runlog__float"
+            busy={loadingEarlier}
+            onClick={() => void loadEarlier()}
+          >
+            {loadingEarlier ? (
+              <SpinnerIcon size="inherit" />
+            ) : (
+              <ChevronsUpIcon aria-hidden="true" />
+            )}
+            {t('runLog.loadEarlier')}
+          </Button>
+          {earlierError && (
+            <p className="runlog__earlier-error" role="alert">
+              {t('runLog.earlierFailed', { reason: earlierError })}
+            </p>
+          )}
+        </div>
+      )}
       {unseen > 0 && (
         <Button
           type="button"
           size="s"
-          className="runlog__new"
+          className="runlog__float runlog__new"
           onClick={() => {
             toBottom();
             follow(true);

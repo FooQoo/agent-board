@@ -39,11 +39,6 @@
               "interaction": false
             },
             {
-              "id": "task-runlog-runlogview--earlier-events-left-out",
-              "states": ["earlier events left out"],
-              "interaction": false
-            },
-            {
               "id": "task-runlog-runlogview--reconnecting",
               "states": ["reconnecting"],
               "interaction": false
