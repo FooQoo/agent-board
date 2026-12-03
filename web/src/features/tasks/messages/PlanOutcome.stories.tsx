@@ -351,7 +351,12 @@ export const AwaitingAnswer: Story = {
     await expect(within(outcome).queryByRole('alert')).toBeNull();
     await expect(within(outcome).queryByText('Not planned')).toBeNull();
     await userEvent.click(within(outcome).getByRole('button', { name: 'Open question Q-12' }));
-    await expect(await within(dialog).findByRole('button', { name: 'Send' })).toBeInTheDocument();
+    await expect(
+      await within(dialog).findByRole('heading', { name: 'What to do with existing user data' }),
+    ).toBeInTheDocument();
+    await expect(
+      within(dialog).getByRole('radiogroup', { name: 'Your answer' }),
+    ).toBeInTheDocument();
   },
 };
 

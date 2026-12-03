@@ -181,9 +181,7 @@ impl FileStore {
         for (offset, question) in questions.iter_mut().enumerate() {
             question.id = format!("Q-{}", first + offset as i64);
         }
-
-        // A question asked by the planning session of a request is that request's: its answer
-        // goes back to that session.
+        // A question of a request's planning session is that request's; its answer resumes it.
         let request = super::super::assignment::session_request_locked(shared, &project_dir);
         let at = stamp(now);
         for question in &mut questions {
@@ -193,14 +191,10 @@ impl FileStore {
                 question.held_at = Some(at);
             }
         }
-        let mut changes = Vec::new();
-        for question in &questions {
-            changes.push(message_change(
-                &project_dir,
-                &Message::Question(question.clone()),
-                true,
-            )?);
-        }
+        let mut changes = questions
+            .iter()
+            .map(|q| message_change(&project_dir, &Message::Question(q.clone()), true))
+            .collect::<Result<Vec<_>, _>>()?;
         for (mut task, (_, indices)) in tasks.into_iter().zip(&per_task) {
             let text = reader::read_body(shared, project, task.id)?;
             let parsed = parse_task(&text, ParseMode::Stored);
