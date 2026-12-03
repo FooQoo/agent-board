@@ -96,6 +96,11 @@ export function answerJsonRoutes(routes: Record<string, unknown>): void {
   );
 }
 
+/** Answers a POST to `path` with `body` and `status`, as a refused or failed request does. */
+export function answerJsonPost(path: string, body: unknown, status = 200): void {
+  worker.use(http.post(path, () => HttpResponse.json(body as never, { status })));
+}
+
 /** Removes the handlers a Story added. */
 export function resetHandlers(): void {
   worker.resetHandlers();

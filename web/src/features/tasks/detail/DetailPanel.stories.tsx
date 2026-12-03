@@ -8,8 +8,7 @@ import {
   SAMPLE_IMAGE_URL,
 } from '../../../../.storybook/support/fixtures';
 import { detailData } from '../../../../.storybook/support/detailData';
-import { answerJsonRoutes, worker } from '../../../../.storybook/support/msw';
-import { http, HttpResponse } from 'msw';
+import { answerJsonPost, answerJsonRoutes } from '../../../../.storybook/support/msw';
 import { DetailPanel } from './DetailPanel';
 
 // The card's attachment is listed but its picture URL is the product's, which Stories do not reach.
@@ -739,16 +738,13 @@ export const RunStartFailedNote: Story = {
   globals: { locale: 'ja' },
   beforeEach: () => {
     answerRunRequests();
-    worker.use(
-      http.post('/api/projects/:projectId/tasks/:taskId/run', () =>
-        HttpResponse.json(
-          {
-            error:
-              'エージェントの接続が見つからないため開始できませんでした。エージェント設定で接続を確かめてから、もう一度実行してください。',
-          },
-          { status: 409 },
-        ),
-      ),
+    answerJsonPost(
+      '/api/projects/:projectId/tasks/:taskId/run',
+      {
+        error:
+          'エージェントの接続が見つからないため開始できませんでした。エージェント設定で接続を確かめてから、もう一度実行してください。',
+      },
+      409,
     );
   },
   play: async ({ canvasElement }) => {
