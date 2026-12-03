@@ -11,6 +11,7 @@ export function RunTaskLog({
   projectId,
   taskId,
   title,
+  readOnly = false,
   exclusive = true,
   restoreToBoard,
   onClose,
@@ -19,6 +20,7 @@ export function RunTaskLog({
   projectId: ProjectId | string;
   taskId: number;
   title: string;
+  readOnly?: boolean;
   exclusive?: boolean;
   restoreToBoard?: boolean;
   onClose: () => void;
@@ -29,16 +31,23 @@ export function RunTaskLog({
       projectId={projectId as ProjectId}
       taskId={taskId}
       title={title}
+      readOnly={readOnly}
       exclusive={exclusive}
       restoreToBoard={restoreToBoard}
       onClose={onClose}
-      onStart={(agentId) => startBoardRun(projectId, taskId, { agentId })}
-      onStartOutOfOrder={() => startBoardRun(projectId, taskId, { ignoreOrder: true })}
-      onStop={async () => {
-        const failure = await stopBoardRun(projectId, taskId);
-        if (failure === null) onClose();
-        return failure;
-      }}
+      onStart={readOnly ? undefined : (agentId) => startBoardRun(projectId, taskId, { agentId })}
+      onStartOutOfOrder={
+        readOnly ? undefined : () => startBoardRun(projectId, taskId, { ignoreOrder: true })
+      }
+      onStop={
+        readOnly
+          ? undefined
+          : async () => {
+              const failure = await stopBoardRun(projectId, taskId);
+              if (failure === null) onClose();
+              return failure;
+            }
+      }
     />
   );
 }

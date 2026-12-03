@@ -141,4 +141,32 @@ describe('RunLogModal', () => {
     expect(queued.disabled).toBe(true);
     expect(screen.getByText('Agent Claude has reached its limit of 2.')).toBeTruthy();
   });
+
+  it('hides the composer and run controls when readOnly is true, even while live or ended', async () => {
+    for (const live of [false, true]) {
+      const fetcher = stub(live, { state: live ? 'running' : 'ended', savedSession: true });
+      const { unmount } = render(
+        <RunLogModal
+          projectId="p1"
+          taskId={7}
+          title="Fix it"
+          readOnly
+          onClose={() => {}}
+          onStart={async () => null}
+          onStop={async () => null}
+        />,
+      );
+      await waitFor(() =>
+        expect(fetcher.mock.calls.some((c) => String(c[0]).includes('/run/log'))).toBe(true),
+      );
+      expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
+      expect(screen.queryByRole('textbox', { name: 'Note to the run' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Resume' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Run' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Stop the run' })).toBeNull();
+      expect(fetcher.mock.calls.some((c) => String(c[0]).endsWith('/run'))).toBe(false);
+      expect(fetcher.mock.calls.some((c) => String(c[0]).endsWith('/agents'))).toBe(false);
+      unmount();
+    }
+  });
 });

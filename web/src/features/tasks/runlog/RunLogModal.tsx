@@ -14,6 +14,7 @@ export function RunLogModal({
   taskId,
   title,
   workId,
+  readOnly = false,
   exclusive = true,
   restoreToBoard,
   onClose,
@@ -27,6 +28,8 @@ export function RunLogModal({
   title: string;
   /** An earlier run of the card; the latest run when absent. */
   workId?: number;
+  /** Opened from a completed card: read the log without a composer or run controls. */
+  readOnly?: boolean;
   exclusive?: boolean;
   restoreToBoard?: boolean;
   onClose: () => void;
@@ -51,10 +54,17 @@ export function RunLogModal({
     live: log.live,
     refreshKey: `${delivered}:${log.live}`,
   });
-  const { run, refresh: refreshRun } = useRunSummary(projectId, taskId, `${log.live}:${followKey}`);
-  const agents = useRunAgents(projectId);
+  const { run, refresh: refreshRun } = useRunSummary(
+    projectId,
+    taskId,
+    `${log.live}:${followKey}`,
+    undefined,
+    undefined,
+    !readOnly,
+  );
+  const agents = useRunAgents(projectId, !readOnly);
   // A queued run becomes a running one without the log changing, so it is looked at again.
-  const queued = run?.state === 'queued';
+  const queued = !readOnly && run?.state === 'queued';
   useEffect(() => {
     if (!queued) return;
     const timer = setInterval(refreshRun, 3000);
@@ -73,14 +83,18 @@ export function RunLogModal({
       taskId={taskId}
       exclusive={exclusive}
       restoreToBoard={restoreToBoard}
-      run={run}
-      agents={agents}
-      onStart={onStart}
-      onStartOutOfOrder={onStartOutOfOrder}
-      onStarted={() => {
-        setFollowKey((n) => n + 1);
-        refreshRun();
-      }}
+      run={readOnly ? null : run}
+      agents={readOnly ? undefined : agents}
+      onStart={readOnly ? undefined : onStart}
+      onStartOutOfOrder={readOnly ? undefined : onStartOutOfOrder}
+      onStarted={
+        readOnly
+          ? undefined
+          : () => {
+              setFollowKey((n) => n + 1);
+              refreshRun();
+            }
+      }
       onLoadEarlier={loadEarlier}
       earlierError={earlierError}
       title={title}
@@ -88,12 +102,12 @@ export function RunLogModal({
       status={status}
       error={error}
       notes={notes}
-      locals={sender.locals}
-      onRetryNote={(id) => void sender.retry(id)}
-      onDiscardNote={sender.dismiss}
+      locals={readOnly ? undefined : sender.locals}
+      onRetryNote={readOnly ? undefined : (id) => void sender.retry(id)}
+      onDiscardNote={readOnly ? undefined : sender.dismiss}
       onClose={onClose}
-      onStop={onStop}
-      onSendNote={sender.send}
+      onStop={readOnly ? undefined : onStop}
+      onSendNote={readOnly ? undefined : sender.send}
     />
   );
 }

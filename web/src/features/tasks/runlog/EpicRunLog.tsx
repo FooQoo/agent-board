@@ -19,6 +19,7 @@ export function EpicRunLog({
   projectId,
   epicId,
   title,
+  readOnly = false,
   exclusive = true,
   restoreToBoard,
   onClose,
@@ -28,6 +29,8 @@ export function EpicRunLog({
   epicId: string;
   /** What names the epic in the log's title. */
   title: string;
+  /** Opened from a completed card: read the log without a composer or run controls. */
+  readOnly?: boolean;
   exclusive?: boolean;
   restoreToBoard?: boolean;
   onClose: () => void;
@@ -41,10 +44,17 @@ export function EpicRunLog({
     epicId,
     followKey,
   });
-  const { run, refresh } = useRunSummary(project, 0, `${log.live}:${followKey}`, undefined, epicId);
-  const agents = useRunAgents(project);
+  const { run, refresh } = useRunSummary(
+    project,
+    0,
+    `${log.live}:${followKey}`,
+    undefined,
+    epicId,
+    !readOnly,
+  );
+  const agents = useRunAgents(project, !readOnly);
   // A queued run becomes a running one without the log changing, so it is looked at again.
-  const queued = run?.state === 'queued';
+  const queued = !readOnly && run?.state === 'queued';
   useEffect(() => {
     if (!queued) return;
     const timer = setInterval(refresh, 3000);
@@ -66,33 +76,42 @@ export function EpicRunLog({
       title={title}
       exclusive={exclusive}
       restoreToBoard={restoreToBoard}
-      run={run}
-      agents={agents}
+      run={readOnly ? null : run}
+      agents={readOnly ? undefined : agents}
       log={log}
       status={status}
       error={error}
       onLoadEarlier={loadEarlier}
       earlierError={earlierError}
       actions={
+        !readOnly &&
         failure !== null && (
           <span className="text-xs text-destructive" role="alert">
             {failure || t('runLog.noteFailed')}
           </span>
         )
       }
-      onStart={(agentId) => begin({ agentId })}
-      onStarted={followed}
-      onStop={async () => {
-        const reason = await stopRun(project, epicId);
-        if (reason === null) refresh();
-        return reason;
-      }}
-      onSendNote={async (text) => {
-        setFailure(null);
-        const reason = await begin({ note: text });
-        if (reason === null) followed();
-        else setFailure(reason);
-      }}
+      onStart={readOnly ? undefined : (agentId) => begin({ agentId })}
+      onStarted={readOnly ? undefined : followed}
+      onStop={
+        readOnly
+          ? undefined
+          : async () => {
+              const reason = await stopRun(project, epicId);
+              if (reason === null) refresh();
+              return reason;
+            }
+      }
+      onSendNote={
+        readOnly
+          ? undefined
+          : async (text) => {
+              setFailure(null);
+              const reason = await begin({ note: text });
+              if (reason === null) followed();
+              else setFailure(reason);
+            }
+      }
       onClose={onClose}
     />
   );

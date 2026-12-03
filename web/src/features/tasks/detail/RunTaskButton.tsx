@@ -8,7 +8,7 @@ import { type EpicRun, cannotStart, runNote, startRun } from '../../../shared/ap
 import { EpicRunLog } from '../runlog/EpicRunLog';
 import { useOpenRunLog } from './RunLogHost';
 import { RunTaskLog } from './RunTaskLog';
-import { type BoardRun, neverRan, startBoardRun } from './runApi';
+import { type BoardRun, hasCardRun, neverRan, startBoardRun } from './runApi';
 import { useAgentHasTool, useBoardRun, useCardEpicRun } from './useRunTaskReads';
 
 export type { BoardRun } from './runApi';
@@ -63,34 +63,43 @@ export function RunTaskButton({
     taskId: number;
     title: string;
     epicId?: string;
+    readOnly?: boolean;
   } | null>(null);
   // A screen that hosts the log (RunLogHost) lets it outlive the card detail that holds this button.
   const openLog = useOpenRunLog();
-  const hasTool = useAgentHasTool(projectId, task.assignedAgent?.id);
-  const { run, status: runStatus, refresh } = useBoardRun(projectId, task.id, hasTool === true);
+  const done = task.taskStatus === 'done';
+  const readable =
+    projectId !== null &&
+    task.draft === null &&
+    task.assignee === 'ai' &&
+    (done || task.taskStatus === 'todo' || task.taskStatus === 'doing');
+  const hasTool = useAgentHasTool(
+    readable && !done ? projectId : null,
+    readable && !done ? task.assignedAgent?.id : undefined,
+  );
+  const readsEnabled = readable && (done || hasTool === true);
+  const { run, status: runStatus, refresh } = useBoardRun(projectId, task.id, readsEnabled);
   const epicId = task.epic?.id ?? null;
-  const [epicRun, setEpicRun, epicStatus] = useCardEpicRun(projectId, epicId, hasTool === true);
+  const [epicRun, setEpicRun, epicStatus] = useCardEpicRun(projectId, epicId, readsEnabled);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   // Set before the first await, so a second press while the first is on its way starts nothing.
   const startingRef = useRef(false);
-  if (
-    !projectId ||
-    !task.assignedAgent ||
-    hasTool === false ||
-    task.draft !== null ||
-    task.assignee !== 'ai' ||
-    (task.taskStatus !== 'todo' && task.taskStatus !== 'doing')
-  ) {
+  if (!projectId || !readable || (!done && (!task.assignedAgent || hasTool === false))) {
     return null;
   }
 
   // The Button's own S size in both layouts; the width follows the label.
   const className = compact ? undefined : 'detail-btn';
+  const hasEpicLog = epicId !== null && epicRun?.hasRun === true;
+  const hasCardLog =
+    (epicId === null || epicStatus !== 'loading') && runStatus === 'ready' && hasCardRun(run);
+  // A done card shows only its execution log, and only when the card or its epic has a run.
+  if (done && !hasEpicLog && !hasCardLog) return null;
 
   // Until what decides the button is read, a disabled placeholder holds its place and size, so the
   // header does not move when the button settles.
-  if (hasTool === null || runStatus === 'loading' || epicStatus === 'loading') {
+  if (!done && (hasTool === null || runStatus === 'loading' || epicStatus === 'loading')) {
     return (
       <Button
         type="button"
@@ -108,15 +117,17 @@ export function RunTaskButton({
   }
 
   // A card that waits for its turn still opens its log, where it can run out of order.
-  const waiting = task.waitingFor !== undefined;
-  const active = run.state === 'queued' || run.state === 'running';
-  const state = run.state === 'queued' || run.state === 'running' ? run.state : null;
+  const waiting = !done && task.waitingFor !== undefined;
+  const active = !done && (run.state === 'queued' || run.state === 'running');
+  const state = active && (run.state === 'queued' || run.state === 'running') ? run.state : null;
   // A card outside an epic that never ran starts at once; one whose run was not read, or that has
   // a log, a session to resume, or a turn to wait for, opens its log instead.
-  const runNow = epicId === null && runStatus === 'ready' && !waiting && neverRan(run) && !active;
+  const runNow =
+    !done && epicId === null && runStatus === 'ready' && !waiting && neverRan(run) && !active;
   const openLogOf = (taskId: number, title: string, logEpicId?: string) => {
-    if (openLog) openLog({ projectId, taskId, title, epicId: logEpicId });
-    else setLogOpen({ taskId, title, epicId: logEpicId });
+    const target = { projectId, taskId, title, epicId: logEpicId, readOnly: done || undefined };
+    if (openLog) openLog(target);
+    else setLogOpen(target);
   };
   const startTask = async () => {
     if (startingRef.current) return;
@@ -139,21 +150,31 @@ export function RunTaskButton({
     openLogOf(task.id, task.title);
   };
   // The log of a card of an epic is the epic's: the run belongs to the epic. Only while the epic's
-  // run could not be read does the card open its own log.
-  const epicLog = epicId !== null && epicRun !== null ? epicId : undefined;
+  // run could not be read (or on a done card whose own run exists without an epic run) does the
+  // card open its own log.
+  const epicLog = done
+    ? hasEpicLog
+      ? epicId
+      : undefined
+    : epicId !== null && epicRun !== null
+      ? epicId
+      : undefined;
 
   // Any card of an epic that never ran starts the whole epic: the one way to start an epic's run.
-  const runEpic = epicId !== null && epicRun !== null && isCardOfIdleEpic(epicRun, task.id);
+  const runEpic =
+    !done && epicId !== null && epicRun !== null && isCardOfIdleEpic(epicRun, task.id);
   const blocked = runEpic && cannotStart(epicRun);
-  const note = runEpic
-    ? startError !== null
-      ? startError || t('epic.runFailed')
-      : runNote(epicRun, t)
-    : runNow && startError !== null
-      ? startError
-      : run.agentLimit
-        ? t('agentConnection.sessionLimitReached', { ...run.agentLimit })
-        : runOutcomeNote(run, ja);
+  const note = done
+    ? null
+    : runEpic
+      ? startError !== null
+        ? startError || t('epic.runFailed')
+        : runNote(epicRun, t)
+      : runNow && startError !== null
+        ? startError
+        : run.agentLimit
+          ? t('agentConnection.sessionLimitReached', { ...run.agentLimit })
+          : runOutcomeNote(run, ja);
   const startEpic = async () => {
     if (!epicId || startingRef.current) return;
     startingRef.current = true;
@@ -227,7 +248,7 @@ export function RunTaskButton({
               : openLogOf(task.id, task.epic?.name ?? epicLog, epicLog)
           }
         >
-          {run.state === 'running' ? (
+          {!done && run.state === 'running' ? (
             <SpinnerIcon size="inherit" />
           ) : active ? (
             <LoaderIcon aria-hidden="true" />
@@ -243,6 +264,7 @@ export function RunTaskButton({
           projectId={projectId}
           epicId={logOpen.epicId}
           title={logOpen.title}
+          readOnly={logOpen.readOnly}
           onClose={() => {
             setLogOpen(null);
             void refresh();
@@ -254,6 +276,7 @@ export function RunTaskButton({
           projectId={projectId}
           taskId={logOpen.taskId}
           title={logOpen.title}
+          readOnly={logOpen.readOnly}
           onClose={() => {
             setLogOpen(null);
             void refresh();

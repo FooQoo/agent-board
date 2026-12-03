@@ -133,10 +133,16 @@ export function RunLogDialog({
     />
   );
   // Under the log: the message field while a run is going, else the one button that starts it.
+  // With no action callbacks (a read-only log opened from a completed card), nothing sits below.
+  const interactive =
+    onSendNote !== undefined ||
+    onStart !== undefined ||
+    onStartOutOfOrder !== undefined ||
+    onStop !== undefined;
   let bottom: ReactNode = composer;
   const stopReason =
     run?.reason && STOP_REASONS.has(run.reason) ? t(`runLog.stopReason.${run.reason}`) : null;
-  if (log.loaded && run !== null) {
+  if (interactive && log.loaded && run !== null) {
     if (run.state === 'queued' && run.reason && WAITING_REASONS.has(run.reason)) {
       bottom = (
         <RunStartBar

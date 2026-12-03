@@ -387,6 +387,31 @@
               "id": "task-runlog-runlogdialog--phone-change-agent-japanese-dark",
               "states": ["sheet", "phone", "Japanese", "dark theme", "agent choice"],
               "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--read-only",
+              "states": ["modal", "completed card", "read-only", "no composer or run controls"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--read-only-live",
+              "states": ["modal", "completed card", "live epic run", "read-only"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-read-only",
+              "states": ["sheet", "phone", "completed card", "read-only"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--read-only-japanese",
+              "states": ["modal", "completed card", "Japanese", "read-only"],
+              "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-read-only-japanese-dark",
+              "states": ["sheet", "phone", "completed card", "Japanese", "dark theme", "read-only"],
+              "interaction": false
             }
           ]
         }
