@@ -100,6 +100,9 @@ pub struct QuestionView {
     /// connection secret and the process details stay out of it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub approval: Option<ApprovalView>,
+    /// The request whose planning session asked the question; absent for any other question.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub request_id: Option<String>,
     pub reply: Option<ReplyView>,
     pub status: QuestionStatus,
     /// The unarchived tasks whose `questions` name this question, in ID order.
@@ -147,6 +150,7 @@ impl QuestionView {
                 expires_at: question.created_at
                     + chrono::Duration::seconds(super::APPROVAL_LIFETIME_SECONDS),
             }),
+            request_id: question.request_id.clone(),
             status: if question.withdrawn_at.is_some() {
                 QuestionStatus::Withdrawn
             } else if question.reply.is_some() {

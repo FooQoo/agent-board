@@ -11,7 +11,8 @@ use crate::clock;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::qa::{
-    MessageView, Plan, PlanFailure, PlanState, RequestStatus, RequestView,
+    MessageView, Plan, PlanFailure, PlanState, QuestionStatus, QuestionView, RequestStatus,
+    RequestView,
 };
 use crate::runtime::EndedPlanRun;
 use crate::server::AppState;
@@ -21,10 +22,13 @@ use crate::server::store::{refresh_index, with_files};
 /// recorded for longer than this (the server was off) keeps showing it as planning.
 const LOOK_BACK_SECONDS: i64 = 7 * 24 * 3600;
 
-/// The plan as it turned out, from the run's end and what the board holds now.
+/// The plan as it turned out, from the run's end and what the board holds now. `asking` says
+/// whether a question the session asked for the request is still open: a session that made no
+/// card and left one waits for the answer rather than failing, unless a person stopped it.
 fn outcome(
     run: &EndedPlanRun,
     created: &CreatedByPlan,
+    asking: bool,
     ended: chrono::DateTime<chrono::Utc>,
 ) -> Plan {
     let cards: Vec<i64> = created.tasks.iter().map(|task| task.id).collect();
@@ -32,6 +36,8 @@ fn outcome(
     let made = !cards.is_empty() || epic_id.is_some();
     let (state, failure) = if run.stopped || run.ended_at.is_none() {
         (PlanState::Failed, Some(PlanFailure::Stopped))
+    } else if !made && asking {
+        (PlanState::Awaiting, None)
     } else if run.exit_code != Some(0) {
         (PlanState::Failed, Some(PlanFailure::Error))
     } else if !made {
@@ -46,6 +52,19 @@ fn outcome(
         epic_id,
         failure,
     }
+}
+
+/// The questions the planning session of request `id` asked that still wait for a person: a
+/// decision that is neither answered nor withdrawn (one held in sleep mode included), in ID
+/// order.
+pub(super) fn open_questions_of(questions: &[QuestionView], id: &str) -> Vec<String> {
+    let mut open: Vec<&QuestionView> = questions
+        .iter()
+        .filter(|q| q.request_id.as_deref() == Some(id) && !q.notice)
+        .filter(|q| matches!(q.status, QuestionStatus::Open | QuestionStatus::Held))
+        .collect();
+    open.sort_by_key(|q| q.number());
+    open.into_iter().map(|q| q.id.clone()).collect()
 }
 
 /// Gives the cards a plan made to the agent the request chose. A request that chose no agent
@@ -105,7 +124,8 @@ async fn record(state: &Arc<AppState>, run: &EndedPlanRun) -> bool {
             .iter()
             .filter(|task| task.task_status != "done");
         assign_plan_cards(&files, &project, &request, open.map(|task| task.id));
-        files.end_request_plan(&project, &id, outcome(&run, &created, ended))?;
+        let asking = !open_questions_of(&files.questions(&project)?, &id).is_empty();
+        files.end_request_plan(&project, &id, outcome(&run, &created, asking, ended))?;
         Ok(true)
     })
     .await;
@@ -182,7 +202,7 @@ mod tests {
     }
 
     fn of(run: &EndedPlanRun, created: &CreatedByPlan) -> Plan {
-        outcome(run, created, clock::now())
+        outcome(run, created, false, clock::now())
     }
 
     #[test]
@@ -210,5 +230,86 @@ mod tests {
         assert_eq!(closed.failure, Some(PlanFailure::Stopped));
         let empty = of(&run(Some(5), Some(0), false), &created(&[], None));
         assert_eq!(empty.failure, Some(PlanFailure::Empty));
+    }
+
+    fn asking(run: &EndedPlanRun, created: &CreatedByPlan) -> Plan {
+        outcome(run, created, true, clock::now())
+    }
+
+    #[test]
+    fn a_session_that_left_a_question_and_made_no_card_waits_for_the_answer() {
+        let plan = asking(&run(Some(5), Some(0), false), &created(&[], None));
+        assert_eq!((plan.state, plan.failure), (PlanState::Awaiting, None));
+        assert!(plan.ended_at.is_some());
+        // An exit with an error after the question was asked still waits: the answer
+        // continues the saved session.
+        let errored = asking(&run(Some(5), Some(1), false), &created(&[], None));
+        assert_eq!(errored.state, PlanState::Awaiting);
+    }
+
+    #[test]
+    fn an_open_question_does_not_hold_a_plan_that_made_cards_or_was_stopped() {
+        let made = asking(&run(Some(5), Some(0), false), &created(&[3], None));
+        assert_eq!(made.state, PlanState::Done);
+        let stopped = asking(&run(Some(5), Some(0), true), &created(&[], None));
+        assert_eq!(
+            (stopped.state, stopped.failure),
+            (PlanState::Failed, Some(PlanFailure::Stopped))
+        );
+        let closed = asking(&run(None, None, false), &created(&[], None));
+        assert_eq!(closed.state, PlanState::Failed);
+    }
+
+    fn question(id: &str, request: Option<&str>) -> crate::file_store::qa::Question {
+        crate::file_store::qa::Question {
+            id: id.into(),
+            body: "Which?".into(),
+            tasks: vec![],
+            choices: vec![],
+            recommended: None,
+            reply: None,
+            withdrawn_at: None,
+            held_at: None,
+            created_at: clock::now(),
+            urgent: None,
+            approval: None,
+            kind: Default::default(),
+            request_id: request.map(Into::into),
+        }
+    }
+
+    #[test]
+    fn only_the_open_decisions_of_the_request_keep_its_plan_waiting() {
+        let at = clock::now();
+        let mut answered = question("Q-4", Some("Q-1"));
+        answered.reply = Some(crate::file_store::qa::Reply {
+            choice: None,
+            text: Some("Yes.".into()),
+            images: vec![],
+            via: crate::file_store::qa::AnswerVia::Ui,
+            at,
+            accepted_at: None,
+        });
+        let mut withdrawn = question("Q-5", Some("Q-1"));
+        withdrawn.withdrawn_at = Some(at);
+        let mut notice = question("Q-6", Some("Q-1"));
+        notice.kind = crate::file_store::qa::QuestionKind::Notice;
+        let mut held = question("Q-7", Some("Q-1"));
+        held.held_at = Some(at);
+        let views: Vec<QuestionView> = [
+            question("Q-8", Some("Q-1")),
+            question("Q-2", Some("Q-1")),
+            question("Q-3", Some("Q-9")),
+            question("Q-10", None),
+            answered,
+            withdrawn,
+            notice,
+            held,
+        ]
+        .iter()
+        .map(|q| QuestionView::of(q, vec![]))
+        .collect();
+        assert_eq!(open_questions_of(&views, "Q-1"), vec!["Q-2", "Q-7", "Q-8"]);
+        assert!(open_questions_of(&views, "Q-11").is_empty());
     }
 }

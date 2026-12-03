@@ -46,6 +46,10 @@ impl BoardSessions {
             .store
             .run_agent(claim.work_id)
             .map_err(|e| failed(&e))?;
+        let request_id = match &link {
+            BoardRunLink::Request { request_id, .. } => Some(request_id.clone()),
+            BoardRunLink::Task { .. } => None,
+        };
         let (project, agent_id, card) = match link {
             // The run of an epic has no card: it works as the agent the board configured for it,
             // and the cards it does are the agent's to move.
@@ -91,7 +95,9 @@ impl BoardSessions {
         // own, and only a new run of this card replaces the earlier one.
         let run = match card {
             Some(task_id) => RunScope::Card { task_id },
-            None => RunScope::Request,
+            None => RunScope::Request {
+                request_id: request_id.unwrap_or_default(),
+            },
         };
         let connected = self
             .files

@@ -233,6 +233,7 @@ fn authorize_locked_inner(
         connection_id: record.id.clone(),
         role: record.role,
         agent_id: record.agent_id.clone(),
+        run: record.run.clone(),
     };
     authorize(&verified)?;
     if touch && now - record.last_activity_at >= Duration::seconds(TOUCH_INTERVAL_SECONDS) {

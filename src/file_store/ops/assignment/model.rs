@@ -133,14 +133,19 @@ pub(super) struct ConnectionRecord {
 
 /// The board run an agent connection belongs to. Each run of a card has its own connection, so
 /// cards of one agent can run side by side; only a new run of the same card replaces it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase", tag = "kind")]
 pub enum RunScope {
     /// The run of a card.
     #[serde(rename_all = "camelCase")]
     Card { task_id: i64 },
-    /// The planning run of a request without a card.
-    Request,
+    /// The planning run of a request without a card. The questions its session asks are
+    /// recorded on that request.
+    #[serde(rename_all = "camelCase")]
+    Request {
+        #[serde(default)]
+        request_id: String,
+    },
 }
 
 /// `.internal/connections.json`.
@@ -222,6 +227,8 @@ pub struct Verified {
     /// The agent an agent connection works as; `None` for an orchestrator.
     pub agent_id: Option<String>,
     pub connection_id: String,
+    /// The board run the connection was opened for; `None` outside the board's runs.
+    pub run: Option<RunScope>,
 }
 
 /// An orchestrator connection the user approved: the secret is returned once and not stored.

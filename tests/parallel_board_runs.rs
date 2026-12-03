@@ -206,7 +206,9 @@ fn a_planning_run_cuts_off_no_card_run() {
             "A-1",
             "claude-code",
             "board run",
-            RunScope::Request,
+            RunScope::Request {
+                request_id: "Q-1".into(),
+            },
             t0(),
         )
         .unwrap();
@@ -217,7 +219,9 @@ fn a_planning_run_cuts_off_no_card_run() {
             "A-1",
             "claude-code",
             "board run",
-            RunScope::Request,
+            RunScope::Request {
+                request_id: "Q-1".into(),
+            },
             t0(),
         )
         .unwrap();

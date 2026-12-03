@@ -122,6 +122,23 @@ fn check_session_write_inner(
     Ok(())
 }
 
+/// The request whose planning run the calling session belongs to, read from the session's
+/// connection under the project lock. `None` for the web server, for a session outside the
+/// board's runs, for the run of a card, and when the secret is missing or no longer valid: the
+/// write it goes with is then simply not linked to a request.
+pub(in crate::file_store::ops) fn session_request_locked(
+    shared: &Path,
+    dir: &Path,
+) -> Option<String> {
+    SESSION.with(|s| s.borrow().as_ref().map(|_| ()))?;
+    let secret = crate::agent::connection_store::load_write_secret()?;
+    let verified = super::authorize_locked_without_touch(shared, dir, &secret, |_| Ok(())).ok()?;
+    match verified.run {
+        Some(RunScope::Request { request_id }) if !request_id.is_empty() => Some(request_id),
+        _ => None,
+    }
+}
+
 /// [`check_session_write`] for an operation that writes side files before it saves the task:
 /// run it first, so a refused write leaves nothing behind.
 pub(in crate::file_store::ops) fn ensure_session_may_write(

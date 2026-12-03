@@ -16,11 +16,11 @@ pub(super) struct NewConnection<'a> {
 /// session connection replaces the agent's earlier session connection; the run of a card
 /// replaces only the earlier run of the same card; a request's planning run replaces nothing.
 /// So the runs of different cards of one agent never cut each other off.
-fn replaced_by_new(old: &ConnectionRecord, run: Option<RunScope>) -> bool {
+fn replaced_by_new(old: &ConnectionRecord, run: Option<&RunScope>) -> bool {
     match run {
         None => old.run.is_none(),
-        Some(RunScope::Card { task_id }) => old.run == Some(RunScope::Card { task_id }),
-        Some(RunScope::Request) => false,
+        Some(RunScope::Card { task_id }) => old.run == Some(RunScope::Card { task_id: *task_id }),
+        Some(RunScope::Request { .. }) => false,
     }
 }
 
@@ -45,7 +45,9 @@ impl FileStore {
             .connections
             .iter()
             .enumerate()
-            .filter(|(_, c)| is_agent_connection(c, &agent.id) && replaced_by_new(c, new.run))
+            .filter(|(_, c)| {
+                is_agent_connection(c, &agent.id) && replaced_by_new(c, new.run.as_ref())
+            })
             .map(|(i, _)| i)
             .collect();
         let replaced: Vec<String> = active
@@ -74,7 +76,7 @@ impl FileStore {
             last_activity_at: now,
             revoked_at: None,
             replaced_by: None,
-            run: new.run,
+            run: new.run.clone(),
         };
         connections.connections.push(record.clone());
         store_secret(&secret)?;

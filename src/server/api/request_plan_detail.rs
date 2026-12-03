@@ -9,7 +9,7 @@ use axum::response::Response;
 use super::runtime::runtime_error;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
-use crate::file_store::qa::MessageView;
+use crate::file_store::qa::{MessageView, QuestionStatus, QuestionView};
 use crate::runtime::RequestPlanRun;
 use crate::server::AppState;
 use crate::server::response::runtime_error_response;
@@ -102,6 +102,29 @@ pub(super) fn created_during(
     })
 }
 
+/// A question the planning session of a request asked, as the request's detail lists it.
+#[derive(Debug, serde::Serialize)]
+pub(super) struct AskedQuestion {
+    id: String,
+    status: QuestionStatus,
+}
+
+/// The questions the planning session of request `id` asked, in ID order.
+fn asked_for(questions: &[QuestionView], id: &str) -> Vec<AskedQuestion> {
+    let mut asked: Vec<&QuestionView> = questions
+        .iter()
+        .filter(|q| q.request_id.as_deref() == Some(id))
+        .collect();
+    asked.sort_by_key(|q| q.number());
+    asked
+        .into_iter()
+        .map(|q| AskedQuestion {
+            id: q.id.clone(),
+            status: q.status,
+        })
+        .collect()
+}
+
 /// `GET …/messages/{id}`: the message as `message_response` returns it, and for a request that
 /// started a plan, the run and what it created under `plan`.
 pub(super) async fn message_detail(
@@ -125,11 +148,12 @@ pub(super) async fn message_detail(
         let message = store.message(&pid, &rid)?;
         let created = created_during(&store, &pid, &run)?;
         let images = store.message_image_names(&pid, &rid);
-        Ok((message, created, run, images))
+        let questions = asked_for(&store.questions(&pid)?, &rid);
+        Ok((message, (created, questions), run, images))
     })
     .await;
     match result {
-        Ok((MessageView::Request(request), created, run, images)) => {
+        Ok((MessageView::Request(request), (created, questions), run, images)) => {
             let agent_limit = if run.ended_at.is_none() {
                 state
                     .runtime
@@ -152,6 +176,7 @@ pub(super) async fn message_detail(
                         "endedAt": run.ended_at,
                         "exitCode": run.exit_code,
                         "created": created,
+                        "questions": questions,
                         "agentLimit": agent_limit,
                         "reason": super::request_run::plan_reason(&state, &project, &id),
                         "implement": run.implement,

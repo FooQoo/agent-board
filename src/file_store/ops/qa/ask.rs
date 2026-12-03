@@ -98,6 +98,7 @@ fn normalize(input: &AskInput, lang: Lang) -> Result<Vec<Question>, CliError> {
             urgent: urgent_reason(input.urgent.as_deref())?,
             approval: None,
             kind: input.kind,
+            request_id: None,
         };
         if let Some(d) = question_defect(&question) {
             return Err(invalid(format!("questions[{index}].{}", d.field), d.reason));
@@ -181,8 +182,12 @@ impl FileStore {
             question.id = format!("Q-{}", first + offset as i64);
         }
 
+        // A question asked by the planning session of a request is that request's: its answer
+        // goes back to that session.
+        let request = super::super::assignment::session_request_locked(shared, &project_dir);
         let at = stamp(now);
         for question in &mut questions {
+            question.request_id = request.clone();
             question.created_at = at;
             if input.held {
                 question.held_at = Some(at);

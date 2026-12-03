@@ -21,6 +21,9 @@ pub const FAILED_LISTED_HOURS: i64 = 72;
 pub enum PlanState {
     /// The planning session is queued or running.
     Planning,
+    /// The session ended without making a card and left questions of the request open: the
+    /// plan goes on once they are answered.
+    Awaiting,
     /// The session ended and the plan made its cards.
     Done,
     /// The session failed, was stopped, or ended without making a card.
@@ -78,11 +81,11 @@ pub struct PlanView {
 }
 
 impl PlanView {
-    /// Whether the request is still listed at `now`: always while planning, and for a while
-    /// after the session ended.
+    /// Whether the request is still listed at `now`: always while planning or waiting for
+    /// answers, and for a while after the plan is over.
     pub fn listed(&self, now: DateTime<Utc>) -> bool {
         let hours = match self.state {
-            PlanState::Planning => return true,
+            PlanState::Planning | PlanState::Awaiting => return true,
             PlanState::Done => DONE_LISTED_HOURS,
             PlanState::Failed => FAILED_LISTED_HOURS,
         };
@@ -121,8 +124,11 @@ pub(super) fn plan_defect(request: &Request) -> Option<Defect> {
         PlanState::Planning if plan.ended_at.is_some() => {
             defect("A plan that is going on has not ended.")
         }
-        PlanState::Done | PlanState::Failed if plan.ended_at.is_none() => {
-            defect("A plan that is over has an end time.")
+        PlanState::Awaiting | PlanState::Done | PlanState::Failed if plan.ended_at.is_none() => {
+            defect("A plan whose session ended has an end time.")
+        }
+        PlanState::Awaiting if plan.failure.is_some() => {
+            defect("A plan that waits for answers has not failed.")
         }
         PlanState::Done if plan.cards.is_empty() && plan.epic_id.is_none() => {
             defect("A plan that is done made a card or an epic.")
