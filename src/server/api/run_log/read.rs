@@ -14,7 +14,7 @@ use crate::runtime::runlog::{LogEvent, LogKind, LogProvider, LogStatus, LogTail,
 use crate::runtime::scheduler::output_path;
 
 /// The newest events a snapshot carries; older ones are counted in `omittedBefore`.
-pub(super) const SNAPSHOT_LIMIT: usize = 2000;
+pub(super) const SNAPSHOT_LIMIT: usize = 300;
 
 pub(super) type Out = Sender<Result<Event, Infallible>>;
 

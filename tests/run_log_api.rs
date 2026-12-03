@@ -402,17 +402,17 @@ fn a_snapshot_keeps_the_newest_events_and_counts_the_rest() {
     let board = Board::start();
     let (work, files) = board.run(&["claude_code"], false);
     let per = expected(CLAUDE, LogProvider::Claude).len();
-    let copies = 2100 / per + 1;
+    let copies = 400 / per + 1;
     std::fs::write(&files[0], CLAUDE.repeat(copies)).unwrap();
     board.finish(work);
     let total = per * copies;
-    assert!(total > 2000);
+    assert!(total > 300);
     let mut stream = board.open(&one(work), None);
     let snapshot = stream.expect("snapshot");
     let got = seqs(&snapshot.data["events"]);
-    assert_eq!(got.len(), 2000);
+    assert_eq!(got.len(), 300);
     assert_eq!(*got.last().unwrap(), total as u64 - 1);
-    assert_eq!(snapshot.data["omittedBefore"], total - 2000);
+    assert_eq!(snapshot.data["omittedBefore"], total - 300);
 }
 
 #[test]
@@ -618,13 +618,13 @@ fn the_snapshot_cap_cuts_the_oldest_runs_first_and_before_returns_the_cut() {
     let board = Board::start();
     let first = board.done(Some(CLAUDE), 1_800_000_000, 0);
     let per = expected(CLAUDE, LogProvider::Claude).len();
-    let copies = 2100 / per + 1;
+    let copies = 400 / per + 1;
     let big = board.done(Some(&CLAUDE.repeat(copies)), 1_800_001_000, 0);
     let total = per * copies;
 
     let snapshot = board.snapshot("");
     let got = seqs(&snapshot["events"]);
-    assert_eq!(got.len(), 2000);
+    assert_eq!(got.len(), 300);
     assert!(
         got.iter().all(|seq| *seq >> SHIFT == big as u64),
         "the old run is cut first"
