@@ -13,12 +13,12 @@
         },
         {
           "id": "project-switcher-projectswitcher--open",
-          "states": ["open drawer", "projects title", "active item checked"],
+          "states": ["open menu", "projects label", "active item checked"],
           "interaction": true
         },
         {
           "id": "project-switcher-projectswitcher--selects-project",
-          "states": ["choose project", "change callback", "drawer closes"],
+          "states": ["choose project", "change callback", "menu closes"],
           "interaction": true
         },
         {

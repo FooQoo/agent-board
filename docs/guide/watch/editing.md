@@ -124,7 +124,7 @@ Images are referenced in the Markdown as `attachment:<attachment-id>`, and the i
 
 ## Planned versions {#planned-versions}
 
-On the PC board, a task's planned version is edited in its preview dialog (**Open full screen** in the task's details). The **Planned version** field is in the right column, under the epic. It shows the task's version; choosing it opens the same kind of chooser as the agents and projects (a dialog on the PC, a bottom sheet on a phone), whose list holds the project's versions, newest first, and **Unplanned**. The project's release version is one of the versions, marked with a star; choosing it saves its name on the task.
+On the PC board, a task's planned version is edited in its preview dialog (**Open full screen** in the task's details). The **Planned version** field is in the right column, under the epic. It shows the task's version; choosing it opens the same kind of chooser as the agents (a dialog on the PC, a bottom sheet on a phone), whose list holds the project's versions, newest first, and **Unplanned**. The project's release version is one of the versions, marked with a star; choosing it saves its name on the task.
 
 Only this task changes; the project's release version stays as it is. The choice is saved with the dialog's **Save**, which is enabled when only this field changed. It does not make the task a draft. The field is not shown for a task that is running or archived.
 
