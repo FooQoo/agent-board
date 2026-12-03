@@ -70,9 +70,30 @@ flowchart LR
 - **SSE.** One `changed` event names the tasks, epics, and facets that changed, with an `instanceId` and a `seq`. A gap in `seq`, or a new `instanceId`, tells the browser to drop its cache and read the Summary again.
 - **Cache.** The browser keeps what it reads in a [TanStack Query](https://tanstack.com/query) cache. Data stays fresh until a change notification says otherwise, and a query that no screen shows is dropped after 30 minutes (a Summary) or 5 minutes (a Detail). A change never updates the cache from the notification alone: the browser marks the affected queries stale and reads the data again.
 
+### A run from start to finish
+
+The board starts every run. A person starts one with **Run now** or **Run epic**, or the board resumes one by itself after a stop (see [Automatic recovery](./agents.md#automatic-recovery)); nothing is connected by hand, and there is no connection code. The scheduler in `src/runtime/scheduler/` launches the agent's tool as a child process and, just before it does, opens a connection for that run and hands its secret to the child in `AGBOARD_CONNECTION_SECRET`. The connection lets the session write its own agent's cards and nothing else, and it is revoked when the process exits (see [Agents and connections](./agents.md#agents-and-connections)).
+
+```mermaid
+flowchart LR
+    Person["Person<br/>Run now, Run epic"] --> Scheduler["Scheduler<br/>in serve"]
+    Scheduler -->|"connection secret"| Session["Agent session<br/>provider CLI over ACP"]
+    Session -->|"agboard commands"| Files[("Shared files")]
+    Session -->|"output file"| Log["Run log stream"]
+    Log --> Screen["Run log<br/>on the board"]
+    Ask["Person<br/>Ask AI"] -->|"note"| Inbox[("Notes inbox<br/>of the card")]
+    Inbox -->|"live, resume,<br/>hook, brief"| Session
+```
+
+- **Watching.** The session's output is written to a per-attempt file, and the server streams it to the board as provider-neutral events. A card that is already complete opens the same log read-only. See [The run log stream](./agents.md#run-log-stream).
+- **Intervening.** A person steps in from the one request screen, Ask AI: a request to a card becomes a note in the card's inbox, and the board delivers it by the way that fits the card's state, or stops the run. See [Notes sent to a card](./agents.md#notes-to-a-card) and, for the screen, [Ask AI](../../guide/watch/editing.md#ask-ai).
+- **Recovering.** The scheduler records each child's process id, so after a restart it finds and stops the processes left over (orphan collection), and the run resumes. See [Orphan collection](./agents.md#orphan-collection).
+- **Finishing.** A card completes when its reserved results are delivered. See [Acceptance conditions and automatic Done](./history-and-decisions.md#acceptance-conditions-and-automatic-done).
+- **Chat.** A person's own chat can also work the board through an approved orchestrator connection. See [The orchestrator connection](./agents.md#orchestrator-connection).
+
 ### Remote access
 
-A phone browser reaches the read-mostly monitor through an ngrok tunnel that runs inside `serve`. You start it from **Settings** or with `agboard serve --monitor ngrok`; the exact public Host and a 4-digit passcode made for each start guard it. The tunnel forwards to a dedicated loopback entry. That entry uses the same FileStore, file watcher, and notifications as local access. See [Remote access](./remote-access.md).
+A phone browser reaches the board through an ngrok tunnel that runs inside `serve`. You start it from **Settings** or with `agboard serve --monitor ngrok`; the exact public Host and a 4-digit passcode made for each start guard it. The tunnel forwards to a dedicated loopback entry. That entry uses the same FileStore, file watcher, and notifications as local access. See [Remote access](./remote-access.md).
 
 ```mermaid
 flowchart LR
@@ -144,5 +165,6 @@ When a design depends on an external service, such as an API, a hosted platform,
 - [History and decisions](./history-and-decisions.md): history, messages, and automatic Done.
 - [Saving and recovery](./saving-and-recovery.md): locks, atomic saves, and failures.
 - [Change notifications](./notifications.md): how a change reaches browsers and waiting agents.
-- [Server and web UI](./server-and-ui.md), [Agent integration](./agents.md), [Remote access](./remote-access.md), and [Security model](./security.md).
+- [Agent integration](./agents.md): connections, runs, notes, recovery, and epic runs.
+- [Server and web UI](./server-and-ui.md), [Remote access](./remote-access.md), and [Security model](./security.md).
 - [Code map](../reference/code-map.md) when you need to find a file.

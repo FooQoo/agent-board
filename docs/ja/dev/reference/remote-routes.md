@@ -24,6 +24,7 @@ ngrokの入口の背後で配信する経路です。PCと同じアプリとAPI�
 
 - sessionがないとき、ページの殻と上の静的ファイル、sessionの経路、unlockの経路以外はすべて401 `session_required`で、イベントのストリームも同じです。Cookieを設定するのは、正しい合言葉と、登録済みの端末のCookieだけです。
 - PC自身に作用する経路は、sessionがあっても入口には含めません。接続設定（`/api/monitor-connections`とその配下）、`POST /api/notify`、`POST /api/projects/{projectId}/docs/open`は、ここでは404です。
+- 利用者は、チャットのorchestratorの依頼をスマホから承認または拒否できます。`POST …/orchestrators/requests/{questionId}/approve`と`…/deny`はここで配信され、この方法で承認した接続には`approvedVia: "phone"`が記録されます（[orchestrator接続](../concepts/agents.md#orchestrator-connection)を参照）。
 - ローカルのリスナーには`/api/remote/`はなく、Host・Origin・トークンの検査は変わりません。
 - イベントのストリームは、sessionの終了・実行の終了・5分で終わります（ページが再接続します）。
 

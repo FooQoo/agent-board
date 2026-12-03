@@ -58,7 +58,7 @@ Linuxのランナーには Mac のフォントがないため、そのままで�
 | 日本語 | Noto Sans JP | ヒラギノ角ゴ |
 | コード | Hack | Menlo |
 
-- **選び方。** 同じボード画面を候補ごとに撮り、Mac での描画と見比べて決めました。太さと字形の比率がヒラギノにいちばん近かったのがNoto Sans JPです。IBM Plex Sans JPとZen Kaku Gothic Newも近いものの、差は大きめでした。JetBrains MonoとFira Codeは、`=>`が矢印になる合字を描き、Menloと違うため外しました。HackはMenloと同じくBitstream Vera Sans Monoの系統で、ほぼ同じ見た目です。
+- **選び方。** 同じカンバン画面を候補ごとに撮り、Mac での描画と見比べて決めました。太さと字形の比率がヒラギノにいちばん近かったのがNoto Sans JPです。IBM Plex Sans JPとZen Kaku Gothic Newも近いものの、差は大きめでした。JetBrains MonoとFira Codeは、`=>`が矢印になる合字を描き、Menloと違うため外しました。HackはMenloと同じくBitstream Vera Sans Monoの系統で、ほぼ同じ見た目です。
 - **適用の仕組み。** Chromiumに見えるのはこれらのフォントだけです。fontconfigの設定は一時フォルダーだけを指し(システムにカラー絵文字フォントがあればそれもリンクします)、製品のフォント指定が使う`system-ui`、`-apple-system`、`Helvetica Neue`、`Menlo`、`monospace`などの名前をすべてこれらに対応づけます。ページ、製品のコード、コンテンツセキュリティポリシーには手を入れないので、総称フォントまで落ちる指定でも、選んだフォントになります。
 - **固定の仕組み。** フォントのファイルは`e2e/package.json`のバージョン固定のdevDependencies(`@fontsource-variable/inter`、`@fontsource-variable/noto-sans-jp`、`hack-font`、そしてfontconfigが読めないWOFF2を展開する`wawoff2`)です。`e2e/pnpm-lock.yaml`にハッシュが記録されるため、同じコミットからは同じ画素になります。フォントを変えるときは、そこのバージョンを変えて撮り直します。
 - **影響しない範囲。** 製品、Web画面、テスト、配布アーカイブは変わりません。macOSとWindowsでは何も適用せず、システムのフォントで描きます。Linuxでシステムのフォントのまま撮り、以前の見た目を確かめたいときは、`AGBOARD_CAPTURE_FONTS=system`を設定します。

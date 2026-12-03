@@ -23,11 +23,10 @@ history: []
 Return the list as JSON.
 EOF
 cargo run -- --project demo add "List as JSON" --assignee ai --actor ai --desc-file /tmp/demo-task.md
-cargo run -- --project demo mv 1 doing --actor ai
 cargo run -- --project demo mv 1 done --actor ai
 ```
 
-The last command fails with `acceptance_unmet` and names the unmet condition. Run it again with `--actor human` and it succeeds: the rule restrains agents, not people.
+The last command fails with `acceptance_unmet` and names the unmet condition. The rule restrains agents: a person can still move the card to Done from the board. Writes from Doing onward also need the connection the board gives a session it starts, which is why this tutorial stays at the first refusal; the tests run with a connected session (see [Agents and connections](../concepts/agents.md#agents-and-connections)).
 
 ## 2. Find the command
 

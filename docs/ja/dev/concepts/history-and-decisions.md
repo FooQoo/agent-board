@@ -24,7 +24,7 @@
 
 質問には種類があります。`decision`（判断。既定で、何も保存しません）か`notice`（通知。frontmatterの`kind: notice`、`Question::kind`）です。判断は回答を待ちます。通知は、エージェントが決めて作業を進めたことを人に伝えるだけで、何も待ちません。`message ask --no-wait`は既定で通知を出します。`--no-wait --kind decision`は、今は質問だけして、あとで`message wait`で待つ従来の使い方です。待つ`ask`は常に判断で、`--no-wait`のない`--kind notice`は`invalid_value`です。
 
-通知の選択肢は必ず`ok`（「了解」。先頭で、おすすめ）で、`redo`と`stop`は任意です。エージェントが`ok`を省くと、ボードが足します。ほかの選択肢のidは受け付けません。通知は`--task`でカードに結び付けられます。カードの`questions`に加わり、履歴に記録されますが、`QaIndex::is_waiting`と`open_among`は通知を飛ばします。そのためタスクの`awaitingAnswer`は立たず、`openQuestionIds`にも入らず、Runningのタスクも止まらず、`send`の警告にも出ません。SummaryのQuestions（未回答の数）にも入りません。共通の`messages`には`notice: true`として残るので、ボードは判断とは別に表示し、答えなくても作業が進むことを示します。通知に回答すると、受け取るエージェントがいないため、`reply.acceptedAt`もそのときに記録します。
+通知の選択肢は必ず`ok`（「了解」。先頭で、おすすめ）で、`redo`と`stop`は任意です。エージェントが`ok`を省くと、ボードが足します。ほかの選択肢のidは受け付けません。通知は`--task`でカードに結び付けられます。カードの`questions`に加わり、履歴に記録されますが、`QaIndex::is_waiting`と`open_among`は通知を飛ばします。そのためタスクの`awaitingAnswer`は立たず、`openQuestionIds`にも入らず、Runningのタスクも止まらず、`send`の警告にも出ません。SummaryのQuestions（未回答の数）にも入りません。共通の`messages`には`notice: true`として残るので、カンバンは判断とは別に表示し、答えなくても作業が進むことを示します。通知に回答すると、受け取るエージェントがいないため、`reply.acceptedAt`もそのときに記録します。
 
 回答が記録されたあと、サーバーが回答の動作を実行します（`src/server/notice_actions.rs`）。「了解」は通知を閉じるだけです。「やり直して」は、通知が結び付いている各カードに「The person asked you to redo what you decided: <通知のタイトル>」というノートを出します。「止めて」は、停止ボタンと同じ呼び出しで各カードの実行を止めます。カードのない通知は閉じるだけで、動作が拒否されても通知は閉じたままです。`message answer`による回答は選択を記録するだけで、動作は実行しません。誰も回答しない通知は、7日後にボードが取り下げます（`FileStore::close_expired_notices`。サーバーの1分ごとの掃除から呼ばれます）。
 
@@ -93,6 +93,8 @@ history: []
 DoneのタスクはAIの変更（編集・状態・エピック・履歴・画像）を拒否し、自動で再開することはありません。人は編集も再開もできます。未達成の条件が残る、またはfrontmatterが不正なとき、AIの列移動によるDoneへの移動は`acceptance_unmet`で、人の判断待ちのあいだは`questions_unanswered`で拒否します。条件0件のタスクと人の移動は止めません。評価の仕組みは[エージェント連携](./agents.md#自動done)にあります。
 
 ## Agent Boardの実行契約・完遂判定・変更要求
+
+この節は、ランタイムの作業項目（`src/runtime/contracts.rs`、`completion.rs`、`change_requests.rs`、`/api/runtime/work`のルート）の話です。カンバン上のカードの完了は[完了条件と自動Done](#完了条件と自動done)の規則で決まります。最終成果が記録され、予約した成果がすべて届き、残っている条件がすべて満たされていることです。
 
 Agent Boardでは、現行の計画版の承認または明示的な直接実行許可を、内容ハッシュに紐づく不変の実行契約として固定します。旧版の承認は拒否され、保存済みの計画版と実行契約は上書き・削除できません。
 

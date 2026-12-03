@@ -13,7 +13,8 @@ The monitor shows one project at a time. The address names it (`?project=`), and
 A bar at the bottom of the screen holds the main places, left to right: **Board**, **Messages**, **Ask**, **Archive**, and **Settings**. It stays clear of the home indicator. **Ask** is in the middle and a little stronger than the rest. Everything except **Board** opens a drawer that slides up over the board, and **Board** closes it.
 
 - **Messages** opens the open messages in three tabs, **AI's questions**, **Your requests**, and **Summary**; pick a question to answer it there, with **Back to list** (or **Later**) and **Send answer** pinned at the bottom (see [Decisions](../delegate/decisions#answer-on-your-phone)). The number on its icon counts the questions that wait for your answer, in the theme's accent color. It disappears when none wait.
-- **Ask** opens the request form (see [Ask AI](./editing#ask-ai)). It has no number.
+- **Ask** opens the request form (see [Ask AI](./editing#ask-ai)). From the phone you can send a note to a card, answer, or stop a run, as on the PC. It has no number.
+- **Approval requests.** A chat you opened on your PC can ask to manage the board. Its request is in **AI's questions** with **Approve** and **Deny**, so you can approve it with one tap from the phone (see [Manage the board from a chat](../delegate/agents#orchestrator)).
 - **Archive** and **Settings** are described under [Review and restore archived tasks](#review-and-restore-archived-tasks) and in [Open it on the phone](#open-it-on-the-phone). Archiving every done task starts from the Done lane; see [Archive done tasks](#archive-done-tasks).
 
 Backlog plans have their own **Backlog** tab with its count, before Todo. You send a plan to Todo here, or tell the agent in the chat to start it: choose **Select cards** at the bottom of the Backlog lane (or swipe a card left), pick the cards, and choose **Send to Todo (N)** (see [Backlog plans](./board#backlog-plans)).

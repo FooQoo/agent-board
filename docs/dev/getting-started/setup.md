@@ -102,7 +102,7 @@ pnpm --dir web test:storybook
 - `typecheck:storybook` type-checks the Stories and the Storybook setup.
 - `test:storybook` runs two browser test projects in Chromium. One runs every Story, including its play function. The other runs the tests of the support code in `web/.storybook/`.
 
-The width setting offers the desktop board at 1280px, and the phone monitor at 375px and 390px.
+The width setting offers the desktop board at 1280px, and the phone screen at 375px and 390px.
 
 The Storybook build is separate from the app build. Storybook uses its own Vite configuration (`web/.storybook/vite.config.ts`), so the app's mock, live, and chunk settings do not apply to it. Storybook writes to `web/storybook-static/`, and the app writes to `web/dist/`.
 

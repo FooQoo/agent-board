@@ -4,7 +4,19 @@ title: Working with agents
 
 # Working with agents
 
-This is how you hand work to an agent. You ask in the chat; the agent turns the request into a plan on the board (in the Backlog when you ask for the plan only), asks what it cannot settle, and works through the tasks once the plan has been sent to Todo (by you, or by the agent when you tell it to start) (or at once when you asked for the work itself), stopping for you only when it must. A hook gives the agent a short progress table, and it reports what it does, asks when a decision is yours, and waits for the answer. This page shows how to set up an agent and what the work loop and the delegation flow look like. You can walk through the flow once in the [Quickstart](../quickstart), and the ideas behind it are in [The work model](../work-model).
+Agent Board runs the agents, and you watch and step in. The board starts every run itself, you follow it on the board, and when something needs you, you step in from one place: the request screen, **Ask AI**. This page follows that flow in three parts: [start a run](#start-a-run), [watch it](#watch-a-run), and [step in](#step-in). Before that, it shows how to set up an agent. You can walk through the flow once in the [Quickstart](../quickstart), and the ideas behind it are in [The work model](../work-model).
+
+```mermaid
+flowchart LR
+    S["Start<br/>Ask AI, Run now, Run epic"] --> W["Watch<br/>cards, run log, Messages"]
+    W --> I["Step in<br/>note, answer, stop, resume"]
+    I --> W
+    W --> D["Done<br/>planned results delivered"]
+```
+
+- **Start.** You ask for work with **Ask AI**, or start a card with **Run now** or **Run epic**. The board launches the agent's session and gives it its connection to the board, so there is nothing to connect or to wait for.
+- **Watch.** The card shows the state of the run, the **Execution log** shows what the agent does as it does it, and the **Messages** band shows what waits for you.
+- **Step in.** You answer a question, send a note, stop the run, or resume it, and you can hand it to another agent. The board also resumes some stopped runs by itself.
 
 ## Set up your agents {#set-up-your-agents}
 
@@ -19,7 +31,6 @@ agboard setup
 1. **Agents.** It looks for `codex` and `claude` on your `PATH`. An agent it cannot find is named with the reason. When it finds both, choose **Codex**, **Claude Code**, or **Both** with the arrow keys and Enter. When it finds one, it uses that one.
 2. **Plan.** It shows, for each agent, how the plugin will be installed or updated, every settings file it will change, whether the Codex hooks will be trusted, and any step you have to take yourself.
 3. **Confirmation.** It asks **Apply these changes?** When Codex is in the plan, the question also says that the Agent Board hooks will be marked as trusted in Codex. Press `y` to go on. Any other answer, Esc, or Ctrl+C changes nothing.
-
 4. **Remote access (optional).** After the plugin is installed, it asks whether to set up the remote connection for your phone now; the default is no. If you answer yes, it shows what is saved and asks whether the phone connects through ngrok or Tailscale. For ngrok it then asks for the fixed domain and the ngrok token, which you type hidden; for Tailscale it checks that Tailscale is ready and says what to do next if it is not. Each question can be skipped. This is the same step as [`agboard setup remote`](../reference/cli#save-the-remote-access-settings), which you can also run later.
 
 After the run, start a new agent session to load the plugin. Then create or bind a project in your working folder (see [Install and start](../getting-started#create-or-bind-a-project)).
@@ -59,13 +70,12 @@ agboard update --yes
 
 `update` handles every agent that has the plugin; `--agent` limits it to one. It moves the marketplace to the tag of the new version, installs the new plugin, and trusts the new Codex hooks again. It shows the plan and asks the same way `setup` does; `--yes` answers in advance and `--dry-run` shows the plan only. It changes no settings file. An agent without the plugin is skipped with a note to run `agboard setup`.
 
-
 ### What the hook does
 
 - **Folder resolution.** The hook command is fixed, `agboard hook --agent claude`, with no project name or session ID. It reads `cwd` from its input and uses the nearest registered ancestor folder; an explicit `--project NAME` overrides the binding. A folder with no binding at all is not an error: the hook prints nothing and exits normally, so the Hook does not disturb work in other folders. A broken binding, a bound project that was deleted, or an unreadable `cwd` returns `AGBOARD_ERROR`; the hook never guesses another project.
-- **When it adds context.** At the start of a session the hook adds the whole progress table and the working rules. While the agent works, it adds the table again only when the board changed since the last one it gave that session, or when a new reminder appeared; otherwise it adds nothing. A session you start with **Run now** gets the table at its start like any other, and its first message adds the task and the short rules: the card is already in Doing and Running, so the agent does not start it again and works on that card only; write only to your own cards, record progress with `agboard history add` about every 30 minutes, and ask with `agboard message ask`.
+- **When it adds context.** At the start of a session the hook adds the whole progress table and the working rules. While the agent works, it adds the table again only when the board changed since the last one it gave that session, or when a new reminder appeared; otherwise it adds nothing. A session you start with **Run now** gets the table at its start like any other, and its first message adds the task and the short rules: the card is already in Doing and Running, so the agent does not start it again and works on that card only; write only to your own cards, record progress with `agboard history add` about every 30 minutes, and ask with `agboard message ask`. A note you send to a running card also arrives through the hook when it cannot be typed into the live session (see [Notes](#notes)).
 - **Progress table.** The hook supplies the same concise table as `agboard progress`. Done, archived, and Awaiting answer tasks are left out unless you add `--include-awaiting-answer` or `--include-done COUNT` to the hook command (see [Epics and progress](../watch/epics)). If the table exceeds 256 KiB or cannot be read, the agent gets `AGBOARD_ERROR` and must not make board-dependent changes.
-- **Turn-end checklist.** When an agent ends a turn, the hook checks a short list of rules and, if any gives an item, returns a checklist once before the agent stops. Items under `Found` (`NG:`) are confirmed by the hook; items under `Check` (`[ ]`) are triggered by the turn and the agent decides whether they apply. The rules cover a question that was put only in the chat instead of on the board, and a result that was not recorded (the turn opened a pull request, pushed, or wrote an image while a task was running, or a finished task has no final result). It reminds at most once per turn, and does nothing in a folder with no project. It does not ask an agent to start a task it paused with a recorded reason, and it asks to start the same task at most once per session. In a session started with **Run now**, it never asks the agent to start or pick up a task, or to review the board, because that session works on its own card only. Codex needs this hook trusted: run `agboard update` after upgrading.
+- **Turn-end checklist.** When an agent ends a turn, the hook checks a short list of rules and, if any gives an item, returns a checklist once before the agent stops. Items under `Found` (`NG:`) are confirmed by the hook; items under `Check` (`[ ]`) are triggered by the turn and the agent decides whether they apply. The rules cover a question that was put only in the chat instead of on the board, and a result that was not recorded (the turn opened a pull request, pushed, or wrote an image while a task was running, or a finished task has no final result). It reminds at most once per turn, and does nothing in a folder with no project. In a session started with **Run now**, it never asks the agent to start or pick up a task, or to review the board, because that session works on its own card only. Codex needs this hook trusted: run `agboard update` after upgrading.
 
 ### What agents may edit
 
@@ -78,11 +88,43 @@ The format is in [Markdown file format](../reference/file-format).
 
 Agents write history in the language saved in the settings, and in the task body's language when none is saved. Generated notes, from the browser, the CLI, and automatic completion alike, use the language saved in the settings; a change applies to the next note. Only when no language has been saved do browser operations use the screen language, and CLI operations and automatic completion use Japanese when the body contains Japanese characters, otherwise English; empty bodies and the default template use the title. Existing history and reasons you entered stay unchanged.
 
-## Choose the tool of an agent {#choose-the-tool}
+## Register agents: tool, roles, and limit {#choose-the-tool}
 
-Each agent can record which AI tool runs its tasks, **Codex** or **Claude Code**. The choice is optional. It is the tool that runs a task given to that agent: **Run now** in the task details uses it. Sending a task from the Backlog to Todo does not start it. A task whose agent has no tool cannot be run, and **Run now** is hidden for it, so choose a tool for the agent first.
+Open **Settings** and choose **Manage** in the **Agents** row. The **Agents** dialog shows one row for each agent: its name, and under it chips for its tool, its role, the number of sessions it may run at once, and whether a session is using it (**In use**) or it is **Waiting**, the same words as the run states. **Edit** on a row opens the form for that agent. Below the agents, **Orchestrators** only says whether a chat is **Connected** to manage the board (see [Manage the board from a chat](#orchestrator)); while one is, **Revoke** ends the connection. The dialog shows no contact details, and no line about the terms of a provider: those are yours to settle with the provider.
 
-In **Settings → Agents → Edit**, set **Concurrent sessions** to a whole number of at least 1. The default is 3. The agent’s board-started runs and plans share that limit. When its slots are full, the next run waits and the run log shows the agent’s name and limit. Other agents can start within their own limits.
+1. To set or change the tool of an agent, choose **Edit** on its row, choose **Codex** or **Claude Code** under **Tool**, and choose **Save**. An agent that has no tool shows **No tool** until you choose one. The tool runs the tasks given to that agent; a task whose agent has no tool cannot be run, and **Run now** is hidden for it.
+2. To register another agent, choose **Add agent**, enter a name, the tool, and the role, then choose **Save**. The tool can stay **No tool** and the role **None**.
+3. To limit an agent, set **Concurrent sessions** in **Edit** to a whole number of at least 1. The default is 3.
+
+The limit belongs to each agent: the board-started runs and plans of one agent share its limit, and there is no limit across agents. When an agent's slots are full, the next run waits and the run log shows the agent's name and limit; other agents start within their own limits. The board sets no limit on how many worktrees exist.
+
+### Choose roles {#choose-roles}
+
+An agent can have two roles. An agent with the planning role can plan your requests, and an agent with the execution role can carry out cards.
+
+- **Role.** Choose **Edit** on an agent, choose **None**, **Planning**, **Execution**, or **Planning and execution** under **Role**, and choose **Save**. An agent with no role is never picked automatically; it works only on cards you give it.
+- **Which agent is used.** When a card or request does not name an agent, the board uses the first agent, in the order they were registered (A-1, A-2, and so on), that has the needed role: a new AI card goes to the first agent with the execution role, and a request that names no card is planned by the first agent with the planning role. Nothing else is saved, so if you take a role away from an agent or delete it, the next pick moves to the next agent that has the role. If no agent has the role, the board says so and asks you to give one in settings.
+- **For one request.** In **Ask AI** you can choose another agent for one request; it plans the request and takes the cards the plan makes (see [Editing and image attachments](../watch/editing)).
+- **The first agent.** If the project has no agent yet, the first AI card you create also creates one, with both roles. If agents exist but none has the execution role, the card is created with no agent, and starting it fails until you give an agent that role.
+- **Epics.** An epic has no agent of its own. Its cards share one (see [When a card changes hands](#when-a-card-changes-hands)).
+
+`agboard agent ls` shows the roles and the tool of each agent.
+
+## Start a run {#start-a-run}
+
+The board starts every run. You never open a session yourself and connect it to the board. There are three ways to start:
+
+- **Ask AI with no card.** The request starts a planning session that asks its questions and puts an epic and its tasks in the Backlog (see [Ask AI](../watch/editing#ask-ai)).
+- **Run now** on a card, to carry out that card.
+- **Run epic** on a card of an epic, to carry out the whole epic.
+
+When the board launches the agent, it gives the session its connection to the board by itself. The session can write the cards of its own agent and no others, and the connection ends when the run ends. A card in Todo moves to Doing and shows Running, with one history entry saying that the board started the agent; a card already in Doing goes to Running. This happens when the agent is launched, not while the run is queued, so a queued card stays in Todo. A card the board cannot change, such as a draft or a card that waits for an answer, keeps its state, and the run still starts. Sending a card from the Backlog to Todo does not start it, and neither does moving a card.
+
+A run started this way can run `agboard`, the build and test tools, and local commits without asking, and nothing else; see [Sessions the board starts](../../dev/concepts/security.md#sessions-the-board-starts). The board runs Claude Code and Codex through its own adapters for the Agent Client Protocol (ACP), the single path every run uses. Over this path an agent can search and read the repository with commands like `rg`, `grep`, `cat` and `git log`.
+
+A session you open yourself in a terminal is not connected to the board. It reads the progress table through the hook, but it cannot change the AI cards that are in Doing or Done. To manage the board from such a chat, approve it as an orchestrator (see [Manage the board from a chat](#orchestrator)).
+
+### The run button of a card
 
 The button sits beside the card's agent in the task details, on a PC and on a phone. Right after the details open it reads **Loading…** and cannot be pressed, at the same size as the button that replaces it, so the header does not move. Then it becomes one of these:
 
@@ -90,75 +132,18 @@ The button sits beside the card's agent in the task details, on a PC and on a ph
 - **Execution log**, on a card that is queued, running, or has run before, and also when the board could not read the card's run. It opens the log, where you run the card again, resume it, or stop it; those buttons also swap their icon for a spinner while waiting for a response and block repeat presses. When a run ends, a line beside the button says how: for example that it stopped waiting for approval and which tool was denied, that it exited with an error status, or that it exited normally without finishing the task.
 - **Run epic**, on a card of an epic that has never run; see [Run an epic](../watch/epics#start-from-a-card). While the start waits for a response, its icon turns into a spinner while keeping its label and blocking repeat presses.
 
-A completed card keeps the **Execution log** button when the card or its epic has a recorded run, and hides it when none exists. Opening the log from a completed card shows it read-only: you can read the conversation and follow any new output, without the message field or the run, stop, and resume controls.
+### An epic runs in one session {#epic-session}
 
-An agent that runs over ACP, such as Antigravity, can search and read the repository with commands like `rg`, `grep`, `cat` and `git log`.
+An epic is one piece of work with one session: the whole epic is worked on one branch, in one worktree, by one agent. The agent is given the plan (the cards, their acceptance conditions, their planned results, and their order) and where the run stands, and it chooses how to work. Stopping and resuming work on the epic, not on one card, and the log is one log for the whole epic. See [Run an epic](../watch/epics#run-in-order).
 
-When the board denies one of an agent's operations, it refuses that operation only:
+### Break a request into tasks {#break-a-request-into-tasks}
 
-- **The denied operation does not run.** The run itself goes on, on a card and in an epic run alike.
-- **The agent is told why.** It also learns which commands it may use instead, and carries on with the allowed work in the same session. If it stops at the denial, the board sends it one more message in the same session that names the denied operation and asks it to go on. It does this after each new denial, up to five times in a run.
-- **You can read the reason in the run log.** Each denied operation is a warning line there, with the reason, and each message to the agent is a line too.
+When you ask an agent for work that is more than one task, it decides what you asked for. If you ask for the plan only, it puts a plan in the Backlog: an epic with its goal, scope, and completion conditions, and the tasks in the order they will be done. Backlog cards mean "do not start", so nothing starts until you send them to Todo (see [Backlog and errors](#backlog-and-errors)). If you ask it to carry out the work, it creates ordinary Todo tasks and goes on once its questions are answered, without asking you to approve a start; only tasks that are ready in Todo are handed to the agent. If it is unclear whether you want the plan only or the work done, it asks you with a question before it makes the plan. Questions on a Backlog card are answered and the plan is revised in the chat, but the work on it is not handed out until you send it to Todo.
 
-When the work cannot be done without the denied operation, the agent asks you on the board, or records in the card's history what is left undone and why. The card is not counted as done: it moves to Done only when the agent records its final result, and the board holds a final result whose acceptance conditions are unmet. If the run ends without a commit or a progress record, it is not counted as finished either: the run log and the card's history name the denied operation and the reason, and you can run the card again from its run log.
-
-When the board launches the agent, the card moves from Todo to Doing and shows Running, with one history entry saying that the board started the agent. A card already in Doing goes to Running. This happens when the agent is launched, not while the run is queued, so a queued card stays in Todo. When the run ends, the card goes to Paused and stays in Doing. A card the board cannot change, such as a draft or a card that waits for an answer, keeps its state, and the run still starts. A session you start yourself in a terminal does not change the card; the agent starts its task as described in [The work loop](#the-work-loop).
-
-A run started this way can run `agboard`, the build and test tools, and local commits without asking, and nothing else; see [Sessions the board starts](../../dev/concepts/security.md#sessions-the-board-starts).
-
-1. Open **Settings** and choose **Manage** in the **Agents** row. The **Agents** dialog shows one row for each agent: its name, and under it chips for its tool, its role, the number of sessions it may run at once, and whether a session is using it (**In use**) or it is **Waiting**, the same words as the run states. **Edit** on a row opens the form for that agent. Below the agents, **Orchestrators** only says whether a chat is **Connected** to manage the board; while one is, **Revoke** ends the connection. The dialog shows no contact details, and no line about the terms of a provider: those are yours to settle with the provider.
-2. To set or change the tool of an agent, choose **Edit** on its row, choose **Codex** or **Claude Code** under **Tool**, and choose **Save**. An agent that has no tool shows **No tool** until you choose one.
-3. To register another agent, choose **Add agent**, enter a name, the tool, and the role, then choose **Save**. The tool can stay **No tool** and the role **None**.
-
-An agent can have two roles. An agent with the planning role can plan your requests, and an agent with the execution role can carry out cards. When a card or request does not name an agent, the board uses the first agent, in the order they were registered (A-1, A-2, and so on), that has the needed role: a new AI card goes to the first agent with the execution role, and a request that names no card is planned by the first agent with the planning role. In **Ask AI** you can choose another agent for one request; it plans the request and takes the cards the plan makes (see [Editing and image attachments](../watch/editing)). If the project has no agent yet, the first AI card you create also creates one, with both roles. If agents exist but none has the execution role, the card is created with no agent, and starting it fails until you give an agent that role.
-
-### Choose roles {#choose-roles}
-
-- **Role.** Choose **Edit** on an agent, choose **None**, **Planning**, **Execution**, or **Planning and execution** under **Role**, and choose **Save**. An agent with no role is never picked automatically; it works only on cards you give it.
-- **Which agent is used.** The role of each agent decides it, and nothing else is saved. If you take a role away from an agent or delete it, the next pick moves to the next agent that has the role. If no agent has the role, the board says so and asks you to give one in settings.
-
-`agboard agent ls` shows the roles and the tool of each agent.
-
-## The work loop {#the-work-loop}
-
-```mermaid
-flowchart TD
-    P["Read progress"] --> R["Read the epic and task files"]
-    R --> D["Move to Doing, report Running"]
-    D --> L["Record work and verification results"]
-    L --> Q{"Decision needed?"}
-    Q -- yes --> PE["Ask with message ask (task is Awaiting answer)"]
-    PE --> A["You answer on the task"]
-    A --> RE["Answer accepted: task resumes, read the answer"]
-    RE --> L
-    Q -- no --> V["Verify and check conditions"]
-    V --> DN["Final result recorded and planned results delivered: moves to Done automatically"]
-    L -. nothing can proceed .-> W["snapshot, then wait"]
-    W --> P
-```
-
-1. **Choose.** Read `agboard progress --json` and select a ready AI-owned task, following its epic's saved task order. Read only the selected epic's `EPIC.md` and the task's `TASK.md`; use `show` when you need its history or an open question.
-2. **Start.** Move the task to Doing with a reason, then report Running. Review a user-owned task only when it affects the work. A session started with **Run now** skips this step, because the board already moved its card to Doing and set it Running when it launched the agent.
-3. **Work and record.** Put the grounds for a move or state change in its `--reason`; that entry is the record. Add `history add` only for a decision that changes no state but matters later, such as keeping a card in Todo, with the grounds, the decision, and when known the condition for reconsidering. Reading the list needs no entry, and `result add` records itself. Keep the plan and concise verification results in the body; attach images when visual proof is useful.
-4. **Ask when blocked.** Ask with `message ask` when you need a decision; the task shows Awaiting answer until you answer, and a Running task in Doing is paused automatically when the question is attached (see [Decisions](./decisions)). An agent pauses a task itself only when the stale-running reminder flags it and it is not working on it (see below).
-5. **Resume.** When the agent takes in the answer, a Paused AI task in Doing goes back to Running by itself, provided every question it refers to is answered; while another referenced question is open, it stays Paused. The agent then re-reads the task and continues only if it is still its to run: a pause or a move to another column by a person is respected, and the agent follows the task's current state. It reads the task and history and reconsiders the plan.
-6. **Finish.** Mark acceptance conditions done only after verifying them. Eligible AI tasks move to Done automatically when the agent records the final result and every planned result has arrived. An agent never moves a Doing task back to Todo.
-7. **Wait.** If no work can proceed, wait for a change (see below).
-
-For the progress table, see [Epics and progress](../watch/epics).
-
-When an agent plans a card, it writes what the card must do as acceptance conditions (the finished behavior, never tests or CI) and what it will deliver as planned results, such as a report of what was made, or a merged pull request when the work needs one. Each card is sized to one pull request, and when the agent is unsure it plans one pull request for the whole epic in the last card. A card is complete when its planned results have arrived: the agent records the final result, a report of one to three lines in your words, and the card moves to Done by itself. If a condition is still unmet when the agent tries to finish, the board holds the result and asks you what to do (see [Decisions](./decisions)). When the agent leaves the plan or skips a card, it decides, goes on, and tells you with a notice that needs no answer.
-
-After reading an editable AI task, the agent shortens an unclear title to describe the affected area and requested change before starting work. The original request and images stay in the task body and attachments. An already clear title stays as it is. This happens in the agent session; the form still initially uses the request's first non-empty line. Completed tasks are not renamed by the agent.
-
-### Break a request into tasks
-
-When you ask an agent for work that is more than one task, it decides what you asked for. If you ask for the plan only, it puts a plan in the Backlog: an epic with its goal, scope, and completion conditions, and the tasks in the order they will be done. Backlog cards mean "do not start", so nothing starts until you send them to Todo (see [Backlog and errors](#backlog-and-errors)). If you ask it to carry out the work, it creates ordinary Todo tasks and goes on once its questions are answered, without asking you to approve a start; only tasks that are ready in Todo are handed to the agent. If it is unclear whether you want the plan only or the work done, it asks you with a question before it makes the plan, and your answer on the board holds after the agent restarts and in another session. Questions on a Backlog card are answered and the plan is revised in the chat, but the work on it is not handed out until you send it to Todo. Until the Backlog lane of a later release arrives, a Backlog card shows as an ordinary Todo card with a **Draft** badge, and you can open it and read the plan while the agent asks about it.
-
-1. **Questions about the plan.** The agent asks what it cannot settle itself, as ordinary questions with choices and a recommendation. A task that refers to an open question shows **Awaiting answer** until you answer.
+1. **Questions about the plan.** The agent asks what it cannot settle itself, as ordinary questions with choices and a recommendation. A task that refers to an open question shows **Awaiting answer** until you answer. A planning session ends at its questions and frees its slot; your answer resumes it (see [The planning log of a request](./decisions#planning-log)).
 2. **Revisions.** The agent changes the epic and the tasks as your answers say, and asks more questions if something is still open.
 3. **Send.** A Backlog plan starts only when you say so. Tell the agent in the chat ("start it"), and it sends the plan with `agboard epic send <EPIC-ID> --actor ai` or `agboard mv <id> todo --actor ai`, recording in the reason that you told it to. The agent never sends on its own judgment, even when the plan looks ready. You can also send it yourself, from the board or with `--actor human`. If a question on one of the tasks is still open, the send is refused (`send_with_open_questions`) until you confirm it with `--force`; an agent cannot confirm it (`human_only`). The history records "A person sent the task to Todo." or "An agent sent the task to Todo." with the agent's reason.
-4. **Work.** After the send, the agent works through the tasks in the epic's order without asking each time.
+4. **Work.** After the send, you start the work with **Run now** or **Run epic**, and the agent works through the tasks in the epic's order without asking each time.
 
 After the start, the agent calls you only when:
 
@@ -167,57 +152,139 @@ After the start, the agent calls you only when:
 - an action cannot be undone, such as deleting, publishing, or sending something outside;
 - the work turns out bigger than you asked for.
 
-It decides everything else itself and records each decision in the task's history. While it waits for you, it can still work on parts that do not depend on the answer.
+It decides everything else itself and records each decision in the task's history. While it waits for you, it can still work on parts that do not depend on the answer. A task you put on the board yourself is not a draft and needs no start.
 
-A task you put on the board yourself is not a draft and needs no start.
+## Watch a run {#watch-a-run}
 
-### Questions
+### The state on the card
 
-Every question an agent asks is on the board, with choices, so that the record stays in one place. While you are talking with the agent, it also writes the same question in the chat as plain text, with its choices and its recommendation, and says that the question is on the board. It does not open a question dialog of its own, because that would keep the agent from noticing an answer you give on the board. Answer wherever is easier:
+A card the board runs shows the state of its run: **Idle**, **Running**, or **Paused**, with a short reason beside it when there is one, and **Awaiting answer** over any of them while the card waits for an answer. Moving a card or sending it to Todo does not start a run. When the run ends the card goes to Paused and stays in Doing. An epic's cards follow the epic's run: the cards the session has taken up are the ones in Doing (see [Run an epic](../watch/epics#run-in-order)).
+
+### The execution log {#execution-log}
+
+**Execution log** in the task details opens the conversation of the run as it happens: what the agent says, the tools it calls and their results, and the notes you sent. The log is streamed, so it follows new output, picks up again after a lost connection, and cuts long tool output behind **Show all**. Closing the log does not stop the run, and you can reopen it at any time.
+
+A card that has run more than once shows its runs one after another; **Load earlier runs** reads the older ones. The bar under the log is where you step in (see [Step in](#step-in)). When the run is over, a line says how it ended.
+
+A completed card keeps the **Execution log** button when the card or its epic has a recorded run, and hides it when none exists. Opening the log from a completed card shows it read-only: you can read the conversation and follow any new output, without the message field or the run, stop, and resume controls. The log of a request's planning session is the same log (see [The planning log of a request](./decisions#planning-log)).
+
+### Why a run stopped {#why-a-run-stopped}
+
+When a run is not going, the card's state says why, and the bar under the run log says it in a sentence.
+
+| What the card shows | Meaning |
+| --- | --- |
+| **Waiting to start**, **Waiting for a free slot**, **Waiting for the workspace** | The run was accepted and waits to start, for a free session of its agent, or for its worktree to be released. |
+| **Stalled** | The run is alive but recorded nothing for 30 minutes: no history entry, edit, commit, or progress on a condition. |
+| **Awaiting answer** | The session waits for your answer. |
+| **Stopped, can resume** | You stopped the run. A note or **Resume** continues it. |
+| **Retry at** a time | The start failed and the board tries again at that time. |
+| **Limit until** a time | The agent reached its usage limit and the run waits for the limit to end. |
+| **Sign-in required** | The agent's own tool needs to be signed in; only you can do that. |
+| **Failed** | The run failed and no retry is left. |
+| **Ended, conditions unmet** | The run ended, but the card's acceptance conditions are not all met. |
+| **Denied:** an operation | The run stopped after the board denied an operation (see below). |
+
+When the board denies one of an agent's operations, it refuses that operation only:
+
+- **The denied operation does not run.** The run itself goes on, on a card and in an epic run alike.
+- **The agent is told why.** It also learns which commands it may use instead, and carries on with the allowed work in the same session. If it stops at the denial, the board sends it one more message in the same session that names the denied operation and asks it to go on. It does this after each new denial, up to five times in a run.
+- **You can read the reason in the run log.** Each denied operation is a warning line there, with the reason, and each message to the agent is a line too.
+
+When the work cannot be done without the denied operation, the agent asks you on the board, or records in the card's history what is left undone and why. The card is not counted as done. If the run ends without a commit or a progress record, it is not counted as finished either: the run log and the card's history name the denied operation and the reason, and you can run the card again from its run log.
+
+If the board server restarts while a run is going, it finds the agent process it left behind, stops it, and resumes the run's saved session, so a restart does not start the card over.
+
+### When a card is done {#when-a-card-is-done}
+
+A card is done when the results it planned have been delivered.
+
+- **A plan before the work.** An AI card has at least one acceptance condition, which describes the finished behavior (never tests or CI), and at least one planned result, which says what the card will deliver, such as a report of what was made or a merged pull request when the work needs one. Without a condition, the board refuses to send an AI card to Todo or move it to Doing, and says to add one; a card in the Backlog can be saved without. If you leave out the planned results, the board adds one final result, "A report of what was made (1 to 3 lines)". A card that is yours needs neither.
+- **Delivering.** The agent registers each planned result when it reaches its condition. When it has verified the conditions, it registers the final result, a report of one to three lines in your words. The card moves to Done by itself once the final result is recorded and every planned result has arrived, as long as the server is running.
+- **Conditions unmet.** If a condition is still unmet when the agent tries to finish, the board holds the result and asks you what to do (see [A final result held for unmet conditions](./decisions#held-final-result)).
+- **Pull requests.** Each card is sized to one pull request, and when the agent is unsure it plans one pull request for the whole epic in the last card. The board does not check whether a pull request was merged: when a planned result says merged, the agent checks before it registers the result.
+- **After the fact.** A result counts when it is registered, and you do not accept it. You read it afterwards, and if you disagree, you send a note or a question back to the card.
+- **Epics.** An epic has no planned results. It is complete when every card of it is Done or archived (see [Epics and progress](../watch/epics)).
+
+After reading an editable AI task, the agent shortens an unclear title to describe the affected area and requested change before starting work. The original request and images stay in the task body and attachments. An already clear title stays as it is. Completed tasks are not renamed by the agent.
+
+### Questions and notices {#questions}
+
+An agent tells you two kinds of things on the board.
+
+| | Question (decision) | Notice |
+| --- | --- | --- |
+| What it is | A decision the agent cannot make. | Something the agent decided and kept going on. |
+| Does work wait? | Yes. The card shows **Awaiting answer** until you answer. | No. Nothing waits and nothing stops. |
+| How it is asked | `message ask`, which waits for the answer. | `message ask --no-wait`. |
+| What you do | Answer. | Leave it (**Got it**), ask the agent to redo it (**Redo**), or stop the card's run (**Stop**). The board closes a notice you ignore after 7 days. |
+
+See [Decisions](./decisions) and [Notices](./decisions#notices) for how you answer.
+
+Every question an agent asks is on the board, with choices, so that the record stays in one place. While you are talking with the agent, it also writes the same question in the chat as plain text, with its choices and its recommendation, and says that the question is on the board. Answer wherever is easier:
 
 - **In the chat.** Reply in your own words. The agent records them on the board as your answer with `message answer --via chat` and continues. It never answers a question itself.
 - **On the board or your phone.** See [Decisions](./decisions).
 
 Whichever answer is recorded first is the one that counts, and the agent does not ask the same question again in the other place. If you answer on the board and then differently in the chat, the agent tells you which answer was recorded and continues with it.
 
-The agent keeps `message ask` running until every question is answered, up to 10 minutes at a time, and after a timeout waits again for the same questions. The two agents differ in how they wait:
+The agent keeps `message ask` running until every question is answered, up to 10 minutes at a time, and after a timeout waits again for the same questions. When nobody is in the conversation, such as during a long unattended run, the agent asks only on the board. A question that is open when the agent has gone away is not lost: it stays on the board until you answer it or the agent withdraws it.
 
-- **Claude Code** waits in the background and ends its turn. An answer on the board finishes the wait and wakes the agent, so it continues without a message from you. If you reply in the chat instead, the agent records your reply and continues.
-- **Codex** waits in the foreground after writing the question in the chat. Answer on the board, or interrupt the agent and reply in the chat; it then records your reply.
-
-The agent writes its chat replies in the language you use with it, even after long English tool output.
-
-Everything it puts on the board follows the language you chose in the board's settings, English or Japanese: card titles and bodies, acceptance conditions, epics, questions and choices, history reasons, and results. This holds whatever language your request or the tool output was in, and the sessions the board starts are told the language too. After you change the setting, the next thing the agent writes uses the new language. If the agent writes in the other language, the command is refused with `content_language_mismatch`, nothing is saved, and the agent rewrites the text and tries again. Quotes, names, code, and identifiers stay as they are, and text you wrote yourself or that is already saved is never checked. When no language is saved, the agent follows the language you use with it.
-
-When nobody is in the conversation, such as during a long unattended run, the agent asks only on the board.
-
-The agent posts a [notice](./decisions#notices) with a plain `--no-wait` when it decided something and kept going, and uses `--no-wait --kind decision` only when you explicitly ask it to register a question and return immediately. If the board is unavailable, it reports the problem and waits to ask there.
+The agent writes its chat replies in the language you use with it. Everything it puts on the board follows the language you chose in the board's settings, English or Japanese: card titles and bodies, acceptance conditions, epics, questions and choices, history reasons, and results. This holds whatever language your request or the tool output was in. After you change the setting, the next thing the agent writes uses the new language. If the agent writes in the other language, the command is refused with `content_language_mismatch`, nothing is saved, and the agent rewrites the text and tries again. Quotes, names, code, and identifiers stay as they are, and text you wrote yourself or that is already saved is never checked. When no language is saved, the agent follows the language you use with it.
 
 ### Sleep mode {#sleep-mode}
 
 For daily sleep, set a [sleep schedule](../watch/board#mode) on the board.
 
-When you go away on purpose, switch the project to sleep mode (`agboard mode sleep`). In sleep mode the agent does not bother you: the questions it would ask are decided by a subagent. The agent holds a question only when it truly needs you. A held question is not shown on the board, not notified, and not sent to the chat, and the task it belongs to does not wait for it. The board shows how many questions are held in the **Sleep** indicator. When sleep ends, whether you switch the mode or the daily window ends, all held questions reach you at once, in the order they were held, and behave like ordinary questions. The agent can withdraw a held question it no longer needs, and a withdrawn one is never delivered. The agent has a subagent decide, based on the existing code, the project's docs, and the answers you gave to earlier questions, and then continues with the conclusion without waiting. Work that only you can do, such as a check on a real device, is left undone; the agent notes in the task history that you need to complete it and why, and moves on to other work. The one exception is an urgent question (`message ask --urgent --reason`): it is not held. It reaches you at once with a mark and the reason, and the agent uses it only before an irreversible action, before an action with external effects, or when its work is truly blocked.
+When you go away on purpose, switch the project to sleep mode (`agboard mode sleep`). In sleep mode the agent does not bother you: the questions it would ask are decided by a subagent. The agent holds a question only when it truly needs you. A held question is not shown on the board, not notified, and not sent to the chat, and the task it belongs to does not wait for it. The board shows how many questions are held in the **Sleep** indicator. When sleep ends, whether you switch the mode or the daily window ends, all held questions reach you at once, in the order they were held, and behave like ordinary questions. The agent can withdraw a held question it no longer needs, and a withdrawn one is never delivered. The agent has a subagent decide, based on the existing code, the project's docs, and the answers you gave to earlier questions, and then continues with the conclusion without waiting. Work that only you can do, such as a check on a real device, is left undone; the agent notes in the task history that you need to complete it and why, and moves on to other work.
+
+An urgent question (`message ask --urgent --reason`) is the one exception: it is not held. It reaches you at once with an **Urgent** mark and the reason, and the agent uses it only before an irreversible action, before an action with external effects, or when its work is truly blocked.
 
 When you come back, the task's history shows each decision: what the question was, what was chosen, who decided (`subagent:NAME`), why, and what it rests on (code, documents, or past questions such as `Q-12`). If you disagree, tell the agent and it changes course. `agboard mode sparring` returns to the default, where the agent asks you again. The commands are in [Sleep mode](../reference/cli#sleep-mode).
 
-### When a card changes hands {#when-a-card-changes-hands}
+### When a card waits for an answer {#awaiting-answer}
 
-When you give a card to another agent, the card stays in its lane and the history gets one entry that says which agent it was taken from and which it was given to. A card that was running goes back to waiting. The new agent is handed the card and the answers to the questions the previous agent left open, so you do not answer again or explain in the chat. Each session is shown only the work of its own agent, and the previous agent's session is refused if it still tries to change the card.
+When a task the agent is working on in Todo or Doing is Awaiting answer, the agent waits for that answer before it continues that task, and goes on with other work in the meantime. An AI task in Backlog or Done with an open question is left alone. When the answer is taken in, a Paused task in Doing goes back to Running by itself, and a task that a person paused or moved to another column keeps its current state.
 
-The cards of an epic share one agent, because one session runs the whole epic. When you change the agent of a card of an epic that is not done, every AI card of the epic that is not done or archived gets the same agent in the same change. Each card that followed gets one history entry: "A card of the epic changed its agent, so the agent is now (agent name)." Done and archived cards and your own cards keep their agent. While a card of the epic is running, nothing changes, and the board tells you which card is running; stop that run first. A card outside an epic changes alone.
+### Pausing and progress notes {#pausing-and-progress-notes}
 
-To give all the open cards of an epic to another agent at once, run `agboard epic assign <EPIC-ID> --agent <agent>` yourself in a terminal; add `--dry-run` first to see the list. Done and archived cards are left alone, and a card that changed meanwhile is skipped without stopping the rest. An agent cannot run this command, so ask it in the chat and it will tell you to run the command. See [Give an epic's cards to another agent](../reference/cli#epic-assign).
+An agent pauses a task in one case: when the reminder says a Running task has had no history entry for 30 minutes and the agent is not working on it. When it is blocked on a person, it asks a question so that the task shows Awaiting answer; for any other cause it records why with `history add`. The same reminder asks the agent to write down what it has confirmed so far, or what blocks it, about every 30 minutes while the card is in progress; a note recorded earlier, a state change, or a hand-over restarts the 30 minutes. Only the agent the card is assigned to now is asked, and nothing is asked once the work ended, the card moved to Awaiting answer, or the agent changed. This also works for a session started with **Run now**, because the reminder arrives with the progress table after each tool call, not only when a turn ends; for Codex the plugin hooks must be trusted. The board never writes a progress note on the agent's behalf.
+
+## Step in {#step-in}
+
+You step in from the request screen, **Ask AI**. Choose the card the request is for, and the board handles it by the card's state:
+
+| Card | What the board does with what you write |
+| --- | --- |
+| None | Starts a planning session. |
+| Backlog or Todo | Saves it as a note on the card; it is added to the first instruction when the card starts. |
+| Doing, Running | Delivers it to the running session. |
+| Doing, Paused or Idle | Resumes the saved session with your note. |
+| Doing, Awaiting answer | Records it as the answer to the open question, or withdraws the question and keeps your text as a note. |
+
+A card in Done cannot be chosen. The whole screen, with its toolbar, pictures, and the choice between planning only and going on to implementation, is in [Ask AI](../watch/editing#ask-ai).
+
+### Notes {#notes}
+
+A request you send to a card is a **note**. The card keeps every note sent to it in its own inbox, with a delivery state, so you can see whether the agent has it. A note is delivered one of these ways, and the request shows which one:
+
+- **Delivered live.** The session takes messages while it works, so the note is typed into it at once, in the turn it is running or as the next one.
+- **Delivered at its next step.** The session does not take live messages, so the hook shows the note to the agent after its next tool call.
+- **Delivered on resume.** The card was stopped with a saved session, so the session is resumed with the note as its first message.
+- **Delivered with the first instruction.** The card had not started, so the note is added to the first instruction when it starts.
+- **Seen by the agent.** The agent acknowledged the note on the card (`message ack`), which also writes one line in the card's history.
+
+A card that is Done or archived takes no note, except that a Done card whose session is still running does. See [Requests](./decisions#requests).
 
 ### Stop a run {#stop-a-run}
 
-You can stop a run the board started. The agent is asked to stop what it is doing, and a run that does not leave within a few seconds is ended. The card goes to Paused, and its history gets one entry, "A person stopped the run." The agent's session stays saved, so the next note you send to the card resumes it from where it stopped. While the card is stopped, **Run now** does not start another run; send a note instead. Only you can stop a run from the board: an agent cannot stop its own or another agent's run. Stopping a card that is not running changes nothing.
+You can stop a run the board started: choose **Stop the run** in the run log, or **Stop the run** in **Ask AI** for a running card. The agent is asked to stop what it is doing, and a run that does not leave within a few seconds is ended. The card goes to Paused, and its history gets one entry, "A person stopped the run." The agent's session stays saved, so the next note you send to the card resumes it from where it stopped. While the card is stopped, **Run now** does not start another run; send a note instead, or use **Resume**. Only you can stop a run from the board: an agent cannot stop its own or another agent's run. Stopping a card that is not running changes nothing.
 
 ### Resume a stopped run with another agent {#resume-with-another-agent}
 
 When a run has stopped, the bar under its log shows why it stopped and offers **Resume** with a choice of agent. The choice is the same agent chip as in **Ask AI**: it shows the agent and its tool, and pressing it opens a drawer of the agents (a dialog on a PC, a bottom sheet on a phone). As in **Ask AI**, the chip sits on the left and the button on the right of the same row, on a PC, a tablet, and a phone; the **Run** button of a card that has never run has the same chip beside it. On a narrow screen the chip cuts a long agent name and leaves out the tool, so the button keeps its whole label. When only one agent can run cards, there is no chip and the button takes the whole row. It starts on the agent the card runs with now, and **Resume** continues its saved session, which is cheap and keeps what the agent already knows.
 
-Choose another agent and the button reads **Change agent and resume**. Another agent cannot take over a saved session, so it starts a new session in the same worktree and on the same branch, and its first message carries what the earlier runs did: the state of the worktree, the recent history of the card, and a summary of the run logs, with secrets hidden. Commits already made stay. The card is given to the new agent, as when you change its agent in the card. There is no other screen for this: the same bar, on a phone too, is the one place.
+Choose another agent and the button reads **Change agent and resume**. Another agent cannot take over a saved session, so it starts a new session in the same worktree and on the same branch, and its first message carries what the earlier runs did: the state of the worktree, the recent history of the card, and a summary of the run logs, with secrets hidden. Commits already made stay. The card is given to the new agent, as when you change its agent in the card. This bar, on a phone too, is the one place for it.
 
 So that a resumed run does not stop at the same place again, the board puts a short note before its first message, and adds one line to the card's history that says the same:
 
@@ -225,9 +292,9 @@ So that a resumed run does not stop at the same place again, the board puts a sh
 - **The run ended with acceptance conditions unmet.** The note lists the conditions that are not met.
 - **The run recorded nothing for a while.** The note asks the agent to report its progress first.
 
-The board starts a new session with the run logs by itself when it cannot resume the saved one, and one history entry says why. From a chat you approved as an orchestrator, `agboard orchestrate run <task> --agent <A-n>` does what the button does; the board refuses an agent without the execution role or without a tool, and says which.
+The board starts a new session with the run logs by itself when it cannot resume the saved one, and one history entry says why.
 
-### Automatic recovery {#automatic-recovery}
+### Automatic recovery and hand-over {#automatic-recovery}
 
 The board resumes some stopped runs by itself, within bounds, so that a small trouble does not wait for you. Each one is a single line in the card's history, and it never notifies you.
 
@@ -245,21 +312,44 @@ Three limits keep the recovery from running away. It looks only at a stop that h
 
 When the bounds are used up, or only a person can go on (an agent needs to be signed in and no other agent can take over), the board raises a question for the card, in plain words and in the board's language: "Card #12 (title) cannot move on by itself: the agent reached its usage limit, and no other agent can take the card over." Its choices are the actions: **Resume with** the same agent, **Resume with** another agent (one choice for each agent that can run cards), or **Stop here**. Choosing one makes the board do it. The question is a decision like any other: it is notified, it is held while sleep mode is on, and it closes when you answer. After **Stop here**, nothing resumes the run again.
 
-## When a card waits for an answer {#awaiting-answer}
+### When a card changes hands {#when-a-card-changes-hands}
 
-When a task the agent is working on in Todo or Doing is Awaiting answer, the agent waits for that answer before it continues that task, and goes on with other work in the meantime. An AI task in Backlog or Done with an open question is left alone. When the answer is taken in, a Paused task in Doing goes back to Running by itself, and a task that a person paused or moved to another column keeps its current state.
+When you give a card to another agent, the card stays in its lane and the history gets one entry that says which agent it was taken from and which it was given to. A card that was running goes back to waiting. The new agent is handed the card and the answers to the questions the previous agent left open, so you do not answer again or explain in the chat. Each session is shown only the work of its own agent, and the previous agent's session is refused if it still tries to change the card.
 
-## Pausing and progress notes {#pausing-and-progress-notes}
+The cards of an epic share one agent, because one session runs the whole epic. When you change the agent of a card of an epic that is not done, every AI card of the epic that is not done or archived gets the same agent in the same change. Each card that followed gets one history entry: "A card of the epic changed its agent, so the agent is now (agent name)." Done and archived cards and your own cards keep their agent. While a card of the epic is running, nothing changes, and the board tells you which card is running; stop that run first. A card outside an epic changes alone.
 
-An agent pauses a task in one case: when the reminder says a Running task has had no history entry for 30 minutes and the agent is not working on it, it runs `state <id> paused --actor ai --reason "<why>"`, and an agent that is working on it keeps going. When it is blocked on a person, it asks a question so that the task shows Awaiting answer; for any other cause it records why with `history add`. The same reminder asks the agent to write down what it has confirmed so far, or what blocks it, about every 30 minutes while the card is in progress; a note recorded earlier, a state change, or a hand-over restarts the 30 minutes. Only the agent the card is assigned to now is asked, and nothing is asked once the work ended, the card moved to Awaiting answer, or the agent changed. This also works for a session started with **Run now**, because the reminder arrives with the progress table after each tool call, not only when a turn ends; for Codex the plugin hooks must be trusted. The board never writes a progress note on the agent's behalf.
+To give all the open cards of an epic to another agent at once, run `agboard epic assign <EPIC-ID> --agent <agent>` yourself in a terminal; add `--dry-run` first to see the list. Done and archived cards are left alone, and a card that changed meanwhile is skipped without stopping the rest. An agent cannot run this command, so ask it in the chat and it will tell you to run the command. See [Give an epic's cards to another agent](../reference/cli#epic-assign).
 
-## Backlog and errors
+### Manage the board from a chat {#orchestrator}
+
+A chat you opened yourself in a terminal, in Claude Code or Codex, can manage the board once you approve it. This is for working from your phone: you ask the chat in your own words to move a card, run it, stop it, or reassign it, and the board does it.
+
+1. In the chat, run the `orchestrate` skill (`/orchestrate` in Claude Code, `$orchestrate` in Codex). It asks the board for approval and gives you a match code.
+2. The board shows an approval request in **Messages**, with the tool, the folder, the session, and the same match code, on the PC and on your phone, The request is an urgent question, so sleep mode does not hold it. Choose **Approve** only when you started that chat yourself; choose **Deny** otherwise. The request lasts 10 minutes. A chat that the board started cannot become an orchestrator, and an agent cannot approve one.
+3. Once approved, the chat can use the board's commands as the screen does, plus `orchestrate run`, `stop`, `rm`, `assign`, and `send`. It never changes settings, notifications, remote access, sleep mode, or the registered agents. The history marks what it does as **orchestrator**.
+
+The connection ends when the chat ends, when you choose **Revoke** next to it under **Settings → Agents → Orchestrators**, or when it has shown no activity for 12 hours. A chat you resume has to be approved again.
+
+## Backlog and errors {#backlog-and-errors}
 
 A draft a person is writing (`draft: "human"`) is read-only for agents: `edit`, `mv`, `state`, and `history add` fail with `task_is_draft`. Work on other tasks until the user finalizes it.
 
 A Backlog card is read-only for agents' moves: `mv` and `state` fail with `task_in_backlog`, while `edit` and `history add` work. An agent creates a Backlog card with `add --actor ai --backlog` only for a request for the plan; without `--backlog` its `add` creates an ordinary Todo task, also when it is for the user. A card reaches Todo only by a send (`mv <id> todo`, `epic send`), which a person makes, or an agent makes when you told it to. It never sends on its own judgment and cannot confirm a send with open questions (`human_only`).
 
 On `AGBOARD_ERROR`, a missing project, a technical connection failure, or an unreadable board, report the problem and stop board-dependent changes until a valid progress table is available. A timeout or an interrupted wait does not answer or expire a question. For causes and fixes, see [Troubleshooting](../operations/troubleshooting).
+
+## What an agent does in a run {#the-work-loop}
+
+This is the loop the skill gives an agent. It matters to you only to read the history it leaves.
+
+1. **Choose.** Read `agboard progress --json` and select a ready AI-owned task, following its epic's saved task order. Read only the selected epic's `EPIC.md` and the task's `TASK.md`; use `show` when you need its history or an open question. A session the board starts with **Run now** works on its own card only.
+2. **Start.** Move the task to Doing with a reason, then report Running. A session started with **Run now** skips this step, because the board already moved its card to Doing and set it Running when it launched the agent.
+3. **Work and record.** Put the grounds for a move or state change in its `--reason`; that entry is the record. Add `history add` only for a decision that changes no state but matters later, such as keeping a card in Todo, with the grounds, the decision, and when known the condition for reconsidering. `result add` records itself. Keep the plan and concise verification results in the body; attach images when visual proof is useful.
+4. **Ask when blocked.** Ask with `message ask` when you need a decision; the task shows Awaiting answer until you answer, and a Running task in Doing is paused automatically when the question is attached (see [Decisions](./decisions)).
+5. **Resume.** When the agent takes in the answer, a Paused AI task in Doing goes back to Running by itself, provided every question it refers to is answered. The agent then re-reads the task and continues only if it is still its to run: a pause or a move to another column by a person is respected.
+6. **Finish.** Mark acceptance conditions done only after verifying them, deliver each planned result, and record the final result. Eligible AI tasks move to Done automatically (see [When a card is done](#when-a-card-is-done)). An agent never moves a Doing task back to Todo.
+
+For the progress table, see [Epics and progress](../watch/epics).
 
 ## Next
 

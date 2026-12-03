@@ -83,6 +83,8 @@
 - **ノート。** セッションの担当エージェントが実行しているカードに利用者がノートを送り、ライブのメッセージがセッションに届かなかったときは、Hookは進行表のあと（進行表に新しい内容がなければ`AGBOARD_NOTES`だけ）に`AGBOARD_NOTES`とJSON本文`{"notes": [{"id", "taskId", "text", "attachments"}], "instruction"}`を付けます。古い順で、`attachments`はノートに添えた画像のパスです。ノートは付けるときに方法`hook`で配達済みになるので、1回だけ表示されます。ほかの方法で配達済みのノート、実行中でないカードのノート、接続のないセッションには何も付きません。エージェントは`agboard message ack`でノートを確認済みにします。
 - `additionalContext`には、成功時は`AGBOARD_PROGRESS`と進行表のJSONが入ります。失敗時は`AGBOARD_ERROR`に続き、`code`と理由、カンバンに依存する変更を止めるよう促す注意文が入ります。
 - `AGBOARD_ERROR`のコード: `bound_project_missing`・`project_not_found`・`board_unavailable`・`context_too_large`・`invalid_hook_input`（JSONが不正、または`cwd`が文字列でない、絶対パスでない）・`hook_cwd_unavailable`（`cwd`が存在しない、または読めない）。`folder_unbound`は、Hookの出力ではなくなりました。
+- **お知らせ。** SessionStartでは、インストール済みのプラグインがこの`agboard`が持つものと違うとき、Hookは表のあとに`AGBOARD_NOTICE`と1文を加えます。内容は、更新が裏で始まって次のセッションから効くこと、または自動更新が完了せず、利用者に`agboard update`の実行を頼むこと、のどちらかです。[プラグインの自動更新](../concepts/agents.md#プラグインの自動更新)を参照してください。フォルダが未登録のときは、このお知らせが出力のすべてです。
+- **接続。** Hookの出力に秘密は含まれません。ボードが起動したセッションは、接続を環境変数`AGBOARD_CONNECTION_SECRET`で受け取り、`agboard`コマンドがそれを読みます。進行表、ノート、実行ログには出ません。
 - **静かなスキップ。** フォルダの登録情報が正常で、`cwd`が読め、一致する登録がないとき、Hookはstdoutにもstderrにも出力せず、終了コード0で終わります。そのため、GlobalのHookが、プロジェクトのないフォルダでの作業を妨げることはありません。[Hookのスキップとエラー](../concepts/agents.md#hookのスキップとエラー)を参照してください。
 - **Stop。** StopイベントではHookは何も出力しません。ターンの終わりにルールが項目（カンバンにない質問、記録されていない成果）を出したときだけ、一度`{ "decision": "block", "reason": "..." }`を出します。理由はチェックリストで、確定した違反は`Found:`の下に`- NG: ...`、エージェントが判断する項目は`Check:`の下に`- [ ] ...`で並びます。[Stop](../concepts/agents.md)を参照してください。チェックリストと各項目は、プロジェクトの言語（`locale`）で書かれます。`"ja"`のときは日本語、それ以外は英語です。日本語では2つの見出しが`見つかったこと:`と`確認すること:`になり、`NG:`と`[ ]`の印とコマンドはそのままです。
 - 表を加えるとき、サーバーが動いていなければ、Hookは裏で起動もします。出力は変わらず、失敗は`serve.log`に残ります。
@@ -175,9 +177,26 @@
 | `message accept` | 依頼なら`{request}`、回答済みの質問なら`{question}`。質問のテキスト出力は`Accepted the answer of Q-12.`です。 |
 | `message withdraw` | 取り下げたものに応じて`{question}`または`{request}`。 |
 
-質問は`id`・`type`・`from`・`to`・`body`・`tasks`・`choices`・`recommendedChoiceId`・`reply`（`choiceId`・`choiceLabel`・`text`・`images`・`imagePaths`・`via`・`at`・`acceptedAt`、なければ`null`）・`status`・`referencedBy`・`createdAt`・`withdrawnAt`・`urgent`（`message ask --urgent`で渡された理由、なければ`null`）を持ちます。`images`は人が回答に添えた画像のファイル名、`imagePaths`はその絶対パスで、エージェントはこれを開けます。`imagePaths`はCLIの出力と進捗の表にだけあり、サーバーのルートには出ません。`message show`・`message ask`・`message wait`のテキスト出力は、画像ごとに`Image: <path>`の行を1つ出します。`reply`の`acceptedAt`は常にあり、AIが回答を受け取るまでは`null`、受け取るとタイムスタンプです。`message show`は、受け取り済みの回答に`Accepted at …`の行を出します。依頼は`id`・`type`・`from`・`to`・`body`・`status`・`acceptedAt`・`withdrawnAt`・`createdAt`を持ちます。状態の意味は[メッセージ](./files.md#メッセージ)を参照してください。
+質問は`id`・`type`・`from`・`to`・`body`・`tasks`・`choices`・`recommendedChoiceId`・`reply`（`choiceId`・`choiceLabel`・`text`・`images`・`imagePaths`・`via`・`at`・`acceptedAt`、なければ`null`）・`status`・`referencedBy`・`createdAt`・`withdrawnAt`・`urgent`（`message ask --urgent`で渡された理由、なければ`null`）・`notice`（回答が要らない質問なら`true`。[知らせ](../concepts/history-and-decisions.md#通知)を参照）・`requestId`（質問をした計画セッションの依頼。なければ省略）を持ち、orchestratorの承認の依頼には`approval`（`tool`・`workingFolder`・`sessionLabel`・`phrase`・`expiresAt`）もあります。`images`は人が回答に添えた画像のファイル名、`imagePaths`はその絶対パスで、エージェントはこれを開けます。`imagePaths`はCLIの出力と進捗の表にだけあり、サーバーのルートには出ません。`message show`・`message ask`・`message wait`のテキスト出力は、画像ごとに`Image: <path>`の行を1つ出します。`reply`の`acceptedAt`は常にあり、AIが回答を受け取るまでは`null`、受け取るとタイムスタンプです。`message show`は、受け取り済みの回答に`Accepted at …`の行を出します。依頼は`id`・`type`・`from`・`to`・`body`・`status`・`targetTaskId`（ノートの宛先のカード、なければ`null`）・`delivery`（宛先がなければ`null`、あれば`state`・`way`・`deliveredAt`・`acknowledgedAt`）・`plan`（カードを持たない依頼の計画セッション。`state`・`endedAt`・`cards`・`epicId`・`failure`。なければ省略）・`agentId`（計画に選んだエージェント。なければ省略）・`acceptedAt`・`withdrawnAt`・`createdAt`を持ちます。状態の意味は[メッセージ](./files.md#メッセージ)を参照してください。
 
 `message ask`と`message wait`は、質問が回答または取り下げで終わって待機が終わったとき、返した回答を受け取ります。タイムアウトでは何も受け取りません。エージェントがチャットから人の代わりに記録した回答（`message answer --via chat`）は、受け付け済みで書かれます。したがって`message accept`が必要なのは、Hookと進行表で見た回答だけです。
+
+## orchestrateのイベント
+
+`agboard orchestrate request`は、実行しているチャットの承認を利用者に求めます（[orchestrator接続](../concepts/agents.md#orchestrator-connection)を参照）。`--json`では1行に1つのJSONオブジェクトを書き、それぞれに`type`があります。`message wait`と同じように、依頼の寿命である10分まで待ちます。
+
+| `type` | フィールド | いつ |
+| --- | --- | --- |
+| `requested` | `id`（`Q-<n>`）、`phrase`、`resumed`、`expiresInSeconds` | 最初。`phrase`は、利用者がカンバンの画面のものと見比べる合致フレーズで、どこにも入力しません。`--no-wait`では唯一の行で、コマンドは0で終わります。 |
+| `waiting` | `id`、`elapsed`、`remaining` | `--heartbeat`秒ごと。 |
+| `approved` | `id`、`connected` | 最後。利用者が承認した。`connected`は、このチャットの接続が有効かどうか。終了コード0。 |
+| `denied` | `id` | 最後。利用者が拒否した。終了コード7。 |
+| `withdrawn` | `id` | 最後。依頼が取り下げられた。終了コード6。 |
+| `expired` | `id` | 最後。10分のあいだ誰も答えなかったので、依頼は取り下げられる。終了コード5。 |
+| `timeout` | `id` | 最後。`--timeout`のほうが先に過ぎたとき。依頼は開いたまま。終了コード5。 |
+| `error` | `error`（`code`・`message`・`reason`） | 最後。依頼が断られた（`orchestrator_refused`）か、待機に失敗したとき。 |
+
+`orchestrate status`は`{session, request, connection}`（ないものは`null`）、`orchestrate end`は`{withdrawn, ended}`を出力します。`run`・`stop`・`rm`・`assign`・`send`は、呼び出したカンバンのルートの答えをそのまま出力します。
 
 ## 初回案内のサンプルカード
 

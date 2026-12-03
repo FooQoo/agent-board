@@ -192,6 +192,14 @@ Details are kept for 5 minutes after no screen shows them, and there are no fixe
 
 **Detail tabs on the board.** The detail panel reads only what its active tab shows. The Description and Conditions tabs read the `document` section, the History tab reads `history`, and the Epic tab reads the epic's document the first time it is opened. The count on the History tab appears after the history has been read.
 
+## Run logs and requests in the UI {#run-logs-in-the-ui}
+
+The run log and the request screen, **Ask AI**, are the two places a person watches and steps in on an agent's work. The user's view is in [Working with agents](../../guide/delegate/agents.md) and [Ask AI](../../guide/watch/editing.md#ask-ai); the server side of the stream, the note inbox, and the ways a note is delivered are in [Agent integration](./agents.md#run-log-stream).
+
+- **Reading the stream.** `web/src/features/tasks/runlog/runLogApi.ts` opens the log with `fetch` and cuts the response into frames with `SseParser`, because the request needs the page's headers, which `EventSource` cannot send. `useRunLog` follows a log: the `snapshot` first, then each `event`, until `end`. A stream that closes without an end is opened again with `after` set to the last event held, so no event repeats or goes missing, and the screen shows `reconnecting` meanwhile. "Load earlier runs" reads the runs before the first event held with `before`.
+- **One dialog for three owners.** `RunLogDialog` shows the log of a card, of an epic (`EpicRunLog`, opened from the epic's cards), or of a request's planning run (`RequestRunLog`, opened from the message list). They differ in the routes they call. A card that is complete opens its log read-only, with no composer and no run controls.
+- **Sending a note.** The composer under the log and the Ask AI dialog send through `sendNote.ts` and `useNoteSender`; the answer says whether the server typed the note into the live session (`liveWorkId`) or resumed the saved session with it (`resumedWorkId`). `noteDelivery.ts` turns the delivery of each note into one stage in words (`queued`, `live`, `resume`, `hook`, `brief`, `delivered`, `seen`), never a colour alone, and the log puts the note where it was delivered.
+
 ## Planned versions in the UI {#planned-versions-in-the-ui}
 
 The user-facing behavior is in [Planned versions](../../guide/watch/board.md#planned-versions); this section is how it is built. The code is in `web/src/features/versions/`, composed by `app/` and `pages/monitor/`.
