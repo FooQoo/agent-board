@@ -46,4 +46,17 @@ export const Delivered: Story = {
   },
 };
 
+/** In Japanese, a delivered plan reads as registered, since an agent registers the result. */
+export const DeliveredJapanese: Story = {
+  args: {
+    plan: { ...JA_PENDING, deliveredResultVersion: 1 },
+    children: <p>成果 1 がここに表示されます。</p>,
+  },
+  globals: { locale: 'ja' },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    await expect(view.getByText('登録済み')).toBeVisible();
+  },
+};
+
 export const FinalBox: Story = { args: { plan: FINAL } };

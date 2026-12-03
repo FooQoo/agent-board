@@ -183,7 +183,7 @@ export const editJa = {
   resultPlans: {
     final: '最終',
     intermediate: '途中',
-    delivered: '届け済み',
+    delivered: '登録済み',
     notDelivered: '未提出',
     when: '条件',
   },
