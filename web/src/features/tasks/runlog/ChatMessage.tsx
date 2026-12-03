@@ -102,11 +102,11 @@ export function NoteBubble({
   const failed = failure !== undefined && localId !== undefined;
   return (
     <div
-      className="flex w-full min-w-0 flex-col items-end gap-1"
+      className="flex w-full min-w-0 flex-col items-end gap-2 py-2"
       data-note-key={bubble.key}
       data-seq={bubble.key}
     >
-      <p className="m-0 max-w-[85%] rounded-xl bg-accent px-3 py-1.5 text-sm leading-normal break-words whitespace-pre-wrap text-accent-foreground">
+      <p className="m-0 max-w-[85%] rounded-xl bg-accent px-4 py-2.5 text-sm leading-normal break-words whitespace-pre-wrap text-accent-foreground">
         {bubble.text}
       </p>
       <NoteImages images={bubble.images} />

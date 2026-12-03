@@ -52,7 +52,8 @@ export function estimateRow(row: ChatRow | undefined): number {
     case 'message':
       return linesOf(row.text, 80) * 21 + 20;
     case 'bubble':
-      return linesOf(row.text, 60) * 21 + 48;
+      // The bubble's padding, the gap to its time and delivery, and the space above and below the note.
+      return linesOf(row.text, 56) * 21 + 76;
     case 'status':
       return 20;
     case 'run':
