@@ -280,11 +280,13 @@ async function expectRoomyHeader(canvasElement: HTMLElement, version: string) {
     if (next) await expect(box.right).toBeLessThanOrEqual(next.left);
   }
   await expectEvenGroup(header, [switcher, filter, chip]);
-  // The logo is as tall as the project selector beside it, on the same centre line.
+  // The logo takes the size S height of the selectors beside it (a phone viewport draws the project
+  // selector at size S; a Story's wide viewport draws it at M), on the same centre line.
   const logo = (header.querySelector('.header__logo') as HTMLElement).getBoundingClientRect();
   const selector = switcher.getBoundingClientRect();
-  await expect(logo.height).toBe(selector.height);
-  await expect(logo.width).toBe(selector.height);
+  const sizeS = Number.parseFloat(getComputedStyle(header).getPropertyValue('--btn-s-h'));
+  await expect(logo.height).toBe(sizeS);
+  await expect(logo.width).toBe(sizeS);
   await expect(logo.top + logo.height / 2).toBeCloseTo(selector.top + selector.height / 2, 0);
   // The name gives way; the version and the chip do not.
   const name = switcher.querySelector<HTMLElement>('.project-switcher__name') as HTMLElement;
