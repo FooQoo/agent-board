@@ -305,11 +305,17 @@ mod tests {
             id: "Q-1".into(),
             body: "Which?".into(),
             tasks: vec![],
-            choices: vec![],
+            choices: vec![
+                crate::file_store::model::Choice {
+                    id: "big".into(),
+                    label: "The bigger one".into(),
+                },
+                crate::file_store::validate::other_choice(crate::nudge::Lang::En),
+            ],
             recommended: None,
             reply: Some(Reply {
                 images: Vec::new(),
-                choice: None,
+                choice: Some("other".into()),
                 text: Some("The smaller one.".into()),
                 via: AnswerVia::Cli,
                 at,
@@ -324,7 +330,7 @@ mod tests {
             request_id: None,
         };
         let written = render_message(&Message::Question(q.clone())).unwrap();
-        assert!(written.contains("via: cli") && !written.contains("choice:"));
+        assert!(written.contains("via: cli") && written.contains("choice: other"));
         assert!(!written.contains("request:"), "{written}");
         assert_eq!(
             parse_message("Q-1", &written).unwrap(),

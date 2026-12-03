@@ -4,6 +4,7 @@
 use std::sync::Mutex;
 
 use board_core::domain::{Actor, ProjectId};
+use board_core::file_store::model::Choice;
 use board_core::file_store::qa::{MessageView, QuestionKind};
 use board_core::file_store::{AskInput, AskQuestion, FileStore, RunScope, enter_session_writes};
 use chrono::{DateTime, TimeZone, Utc};
@@ -74,7 +75,13 @@ impl Fx {
                     kind: QuestionKind::Decision,
                     questions: vec![AskQuestion {
                         body: "Split it into two epics?".into(),
-                        choices: Vec::new(),
+                        choices: ["one", "two"]
+                            .into_iter()
+                            .map(|id| Choice {
+                                id: id.into(),
+                                label: format!("{id} epic(s)"),
+                            })
+                            .collect(),
                         recommended_choice_id: None,
                         tasks: Vec::new(),
                         images: Vec::new(),
