@@ -34,8 +34,8 @@
     box-shadow: inset 0 -1px 0 var(--r-border);
   }
   .monitor-shell:has(> .connection-state) > .header .header__logo {
-    width: 34px;
-    height: 34px;
+    width: var(--btn-m-h);
+    height: var(--btn-m-h);
     border-radius: 8px;
   }
   .monitor-shell:has(> .connection-state) > .header .header__app {
