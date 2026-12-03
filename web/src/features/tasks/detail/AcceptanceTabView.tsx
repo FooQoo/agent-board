@@ -15,15 +15,18 @@ export function AcceptanceTabView({
   task,
   onToggle,
   resolveAttachment,
+  lockedReason,
 }: {
   task: Pick<Task, 'acceptance' | 'acceptanceError'>;
   onToggle?: (conditionId: string, done: boolean) => Promise<unknown>;
   /** Turns an `attachment:<id>` image into its URL. */
   resolveAttachment?: AttachmentResolver;
+  /** Why the conditions cannot be changed now, shown when the pointer rests on them. */
+  lockedReason?: string;
 }) {
   const { t } = useTranslation();
   return (
-    <div className="acceptance-tab">
+    <div className="acceptance-tab" title={lockedReason}>
       <ConditionSection
         title={t('detail.conditionsCard')}
         items={task.acceptance}

@@ -4,13 +4,13 @@ title: The board
 
 # The board
 
-The board is where you watch the work and step in while the agent keeps going. You see what is moving and what is waiting, and you can move a card, check a condition, or rewrite a task without stopping the agent; it follows the change the next time it reads the board. This page covers the daily actions; the ideas behind them are in [The work model](../work-model). When the agent stops to ask you something, you answer in [Decisions](../delegate/decisions).
+The board is where you watch the work and step in while the agent keeps going. You see what is moving and what is waiting, and you can move a card without stopping the agent, and check a condition or rewrite a task while it is not working on that task; it follows the change the next time it reads the board. This page covers the daily actions; the ideas behind them are in [The work model](../work-model). When the agent stops to ask you something, you answer in [Decisions](../delegate/decisions).
 
 ## Assign a card to an agent
 
 Open **Settings → Agents** to register agents with a name and a tool. The list shows whether each agent is connected; the board connects the sessions it starts.
 
-Each AI card shows the assigned agent's icon. Open the card and choose the agent's name to see the other agents. On a PC, the choices appear in a dialog. On a phone, they appear in a bottom sheet. Choose the agent who should take over. The card stays in its lane. If it was running, it goes back to waiting for the new agent.
+Each AI card shows the assigned agent's icon. Open the card and choose the agent's name to see the other agents. On a PC, the choices appear in a dialog. On a phone, they appear in a bottom sheet. Choose the agent who should take over. The card stays in its lane. A card in progress goes back to waiting for the new agent. While an agent is working on the card, its name is greyed out and cannot be chosen; you can change the agent once the run stops.
 
 If the project has no agent at all, **Set up an agent** creates the first agent, with both the planning and execution roles, so you can work on the project’s AI cards. Existing AI cards without an explicit assignment then use it, because a card that names no agent goes to the first agent with the execution role.
 
@@ -47,6 +47,8 @@ You can check and uncheck a condition in the Conditions tab. The change shows at
 - When you check the last condition of an AI-owned task in Todo or Doing, the task moves to Done by itself, the same as when an agent checks it.
 - Unchecking a condition of a task in Done leaves it in Done. Move it yourself if work should continue.
 - An archived task's conditions cannot be changed. To change a condition's text, restore the task and open its preview.
+
+While an agent is working on a task (**Running**), the details do not let you change it. The condition checkboxes, the assigned agent's button, and the archive button are greyed out and disabled, and pointing at them says why. The execution log, **Stop**, and the full-screen preview still open. As soon as the agent stops, the controls work again without reopening the panel. A task that waits for your answer, is paused, or is idle can be changed as before. This is the same on the PC board and on a phone.
 
 On a touch screen, swipe the panel sideways to move to the next or previous tab. The next tab follows your finger, as the tabs of a task do on a phone. A mouse does not drag the panel, so you can still select text with it. A swipe that starts on a button, a link, code, an image, or a table that scrolls sideways is left to that element.
 
@@ -168,7 +170,7 @@ You can also send a plan from the command line: `agboard mv <id> todo --actor hu
 
 Archive finished tasks to clear the board without deleting anything.
 
-- Archive one task from its details, or choose **Archive completed tasks** in the Done header to archive several at once.
+- Archive one task from its details (not while an agent is working on it), or choose **Archive completed tasks** in the Done header to archive several at once.
 - **Archive several.** The button in the Done header starts the selection mode with every done card already picked. A circle appears at the left of each card; choose a circle, or click the card (on the phone, tap it), to unpick a card you want to keep. On the board, a bar under the lane shows the count with **Cancel** and **Archive (N)**, in two buttons of the same size. On the phone, choose **Select and archive** at the bottom of the Done lane, or swipe the lane left past its end; the same short drawer as the Backlog's selection rises from the bottom, with the same two buttons. It does not cover or dim the cards. **Archive (N)** archives only the picked cards, in one save, and ends the selection mode. **Cancel** changes nothing. The drawer also closes, and the selection ends, when you pull it down by its handle, press Escape, leave the Done tab, or when the cards have been archived. **Archive (N)** is disabled when no card is picked. The archive is all or nothing: if a card moved or was deleted meanwhile, none are archived and a notice says so; pick again and retry. Dragging the selection is not supported for the archive.
 - Open **Archive** from the header menu to review archived tasks, restore them to their original column, or delete them permanently. Permanent deletion is possible only from Archive.
 

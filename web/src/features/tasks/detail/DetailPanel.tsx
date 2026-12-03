@@ -168,7 +168,11 @@ function DetailBody({
     onChanged,
   );
 
-  // The person may check and uncheck conditions on any task that is not archived.
+  // While an agent works on the card, the person cannot check conditions, reassign it, or archive
+  // it; the controls stay visible but disabled, and come back as soon as the run ends.
+  const running = task.agentStatus === 'running';
+
+  // The person may check and uncheck conditions on any task that is not archived or running.
   // A refusal rejects to the checkbox, which shows it; a save that went through reads the
   // Detail and the board again.
   const condition = useWrite<unknown, { conditionId: string; done: boolean }>({
@@ -200,10 +204,11 @@ function DetailBody({
       epicsFailed={epicsFailed}
       onRetryEpics={onRetryEpics}
       readOnlyDraft={false}
-      onToggleCondition={archived ? undefined : toggleCondition}
+      onToggleCondition={archived || running ? undefined : toggleCondition}
       onOpenEpic={onOpenEpic}
       renderEpicLabel={renderEpicLabel}
       agentInHeader={!archived}
+      agentLocked={running}
       toolbar={
         archived ? (
           <div className="detail__toolbar" role="toolbar" aria-label={t('detail.toolbar')}>
@@ -236,12 +241,18 @@ function DetailBody({
           </div>
         ) : (
           <div className="detail__toolbar" role="toolbar" aria-label={t('detail.toolbar')}>
-            <TaskAgentRun projectId={projectId} task={task} disabled={operationSaving} />
+            <TaskAgentRun
+              projectId={projectId}
+              task={task}
+              disabled={operationSaving}
+              agentLocked={running}
+            />
             <PreviewAction onPreview={() => onPreview?.(task)} />
             <DeleteButton
               ref={deleteButton}
               action="archive"
-              disabled={operationSaving}
+              disabled={operationSaving || running}
+              disabledReason={running ? t('detail.lockedRunning') : undefined}
               onClick={() => setConfirm('user')}
             />
           </div>

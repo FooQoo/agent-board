@@ -161,6 +161,20 @@
               "id": "task-detail-detailpanel--done-card-without-run",
               "states": ["done card without run", "no Execution log button"],
               "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--running-card-locked",
+              "states": [
+                "agent running",
+                "conditions, agent and archive disabled",
+                "log and preview enabled"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--running-card-locked-phone",
+              "states": ["agent running", "controls disabled", "phone 320", "Japanese", "dark"],
+              "interaction": true
             }
           ]
         }

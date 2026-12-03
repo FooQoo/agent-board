@@ -93,16 +93,22 @@ test.describe('in an English browser', () => {
     await expect(task(page, 12)).not.toContainText('Pending');
     await expect(page.locator('main [data-decision-answer]')).toHaveCount(0);
 
-    // Checking its last two conditions moves the AI card to Done, as `agboard serve` does.
+    // Card 11 is running, so its conditions cannot be checked.
     await task(page, 11).click();
     const panel = details(page);
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Implement task moves');
     await panel.getByRole('tab', { name: 'Conditions' }).click();
-    await panel.getByRole('checkbox', { name: 'The history keeps the reason' }).check();
-    await expect(task(lane(page, 'Doing'), 11)).toContainText('3/4');
-    await panel.getByRole('checkbox', { name: 'A waiting task goes back to idle' }).check();
-    await expect(task(lane(page, 'Done'), 11)).toBeVisible();
-    await expect(task(lane(page, 'Doing'), 11)).toHaveCount(0);
+    await expect(panel.getByRole('checkbox', { name: 'The history keeps the reason' })).toBeDisabled();
+
+    // Checking the last condition of a card the agent is not working on moves it to Done, as
+    // `agboard serve` does.
+    await task(page, 13).click();
+    await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Check the board display');
+    await expect(task(lane(page, 'Doing'), 13)).toContainText('1/2');
+    await panel.getByRole('tab', { name: 'Conditions' }).click();
+    await panel.getByRole('checkbox', { name: 'Nothing scrolls sideways at 480 px' }).check();
+    await expect(task(lane(page, 'Done'), 13)).toBeVisible();
+    await expect(task(lane(page, 'Doing'), 13)).toHaveCount(0);
     await panel.getByRole('tab', { name: /^History/ }).click();
     await expect(panel.getByRole('tabpanel')).toContainText('All acceptance conditions are complete.');
     expect(errors).toEqual([]);

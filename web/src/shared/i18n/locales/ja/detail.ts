@@ -21,6 +21,7 @@ export const detailJa = {
     epicRetry: '再試行',
     conditionsTitle: '完了条件',
     toolbar: 'タスクの操作',
+    lockedRunning: 'エージェントが作業中のため変更できません。',
     openFullscreen: '全画面で開く',
     openTaskFullscreen: '全画面で開く（タスク）',
     openEpicFullscreen: '全画面で開く（エピック）',
