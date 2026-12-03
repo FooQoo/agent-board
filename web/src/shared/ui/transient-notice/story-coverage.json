@@ -8,7 +8,7 @@
       "stories": [
         {
           "id": "shared-ui-transientnotice--default",
-          "states": ["status message", "close button"],
+          "states": ["status message", "tap to dismiss"],
           "interaction": false
         },
         {
@@ -28,18 +28,23 @@
         },
         {
           "id": "shared-ui-transientnotice--japanese-dark",
-          "states": ["Japanese", "dark theme", "close label"],
+          "states": ["Japanese", "dark theme", "tap to dismiss label"],
           "interaction": false
         },
         {
           "id": "shared-ui-transientnotice--phone",
-          "states": ["phone 390px top center"],
+          "states": ["phone 390px top center", "28px below safe area"],
           "interaction": false
         },
         {
           "id": "shared-ui-transientnotice--phone-320-japanese-dark",
           "states": ["phone 320px", "Japanese", "dark theme"],
           "interaction": false
+        },
+        {
+          "id": "shared-ui-transientnotice--above-open-sheet",
+          "states": ["phone 390px", "above open sheet", "tap to dismiss"],
+          "interaction": true
         },
         {
           "id": "shared-ui-transientnotice--japanese",

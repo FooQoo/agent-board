@@ -1,22 +1,18 @@
-/* Top right on a wide screen, top center on a phone, below the header and the safe area. */
+/* Top right below the header on a wide screen, top center on a phone below the safe area. */
 .transient-notice {
   position: fixed;
   top: calc(var(--safe-top, 0px) + 64px);
   right: 16px;
   z-index: 1000;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  /* An open modal dialog or sheet sets pointer-events: none on the body; the notice must still take clicks and taps. */
+  pointer-events: auto;
   box-sizing: border-box;
   width: 380px;
   max-width: calc(100vw - 32px);
-  padding: 12px 12px 12px 14px;
   border: 1px solid var(--r-border);
   border-radius: 10px;
   background: var(--r-surface);
-  box-shadow:
-    0 8px 24px rgb(0 0 0 / 0.14),
-    0 2px 6px rgb(0 0 0 / 0.08);
+  box-shadow: var(--shadow-popover);
   color: var(--r-text);
   font-size: 14px;
   line-height: 1.5;
@@ -29,6 +25,21 @@
   transition:
     opacity 150ms ease-in,
     transform 150ms ease-in;
+}
+
+.transient-notice__button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
 }
 
 .transient-notice__icon {
@@ -54,13 +65,9 @@
   overflow-wrap: anywhere;
 }
 
-.transient-notice__close {
-  margin: -4px -4px -4px 0;
-}
-
 @media (max-width: 767px) {
   .transient-notice {
-    top: calc(var(--safe-top, 0px) + 12px);
+    top: calc(var(--safe-top, 0px) + 28px);
     right: auto;
     left: 50%;
     transform: translateX(-50%);
