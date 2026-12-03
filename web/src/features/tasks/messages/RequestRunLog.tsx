@@ -5,6 +5,8 @@ import { RunLogDialog } from '../runlog/RunLogDialog';
 import { useRunAgents } from '../runlog/useRunAgents';
 import { useRunLog } from '../runlog/useRunLog';
 import { useRunSummary } from '../runlog/useRunSummary';
+import { fetchMessage } from './api';
+import { useMessageDetail } from './useMessageDetail';
 import { resumeRequestRun, stopRequestRun } from './requestRunApi';
 
 /**
@@ -12,7 +14,8 @@ import { resumeRequestRun, stopRequestRun } from './requestRunApi';
  * works, a note steers it and stop ends it; once it has stopped or ended, one button resumes it, with
  * a choice of agent (the same agent resumes its session, another starts a new one with the earlier
  * run logs). The log is the request's whole planning history, so a resumed run goes on below the
- * runs before it.
+ * runs before it. A plan that ended with a question left unanswered is awaiting, not failed: the bar
+ * says it waits for the answer (and why an answer could not resume it).
  */
 export function RequestRunLog({
   kind = 'dialog',
@@ -42,6 +45,9 @@ export function RequestRunLog({
   });
   const { run, refresh } = useRunSummary(projectId, 0, `${log.live}:${followKey}`, requestId);
   const agents = useRunAgents(projectId);
+  // The request's plan can wait for the answer to a question it left: that is not a stop to resume.
+  const { detail } = useMessageDetail(fetchMessage, projectId, requestId);
+  const awaitingAnswer = detail?.planning?.state === 'awaiting';
   // A queued run becomes a running one without the log changing, so it is looked at again.
   const queued = run?.state === 'queued';
   useEffect(() => {
@@ -62,6 +68,7 @@ export function RequestRunLog({
       exclusive={exclusive}
       restoreToBoard={restoreToBoard}
       run={run}
+      awaitingAnswer={awaitingAnswer}
       agents={agents}
       log={log}
       status={status}

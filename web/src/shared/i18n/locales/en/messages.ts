@@ -57,11 +57,14 @@ export const messagesEn = {
     plan: {
       label: 'Planning of this request',
       planning: 'Planning',
+      awaiting: 'Awaiting answer',
       done: 'Planned',
       failed: 'Not planned',
       line: {
         planning:
           'A planning session is working on this request. Its cards appear on the board when it finishes.',
+        awaiting:
+          'The planning session ended with a question for you. When you answer it, the plan goes on.',
         done: 'The planning session has finished.',
         failed: 'The planning session ended without a plan.',
       },
@@ -80,6 +83,7 @@ export const messagesEn = {
       resend: 'Send again',
       resending: 'Sending...',
       openLog: "Open the agent's log",
+      openQuestion: 'Open question {{id}}',
       stoppedBecause: {
         stopped_by_person: 'You stopped the planning session.',
         retry_wait: 'The planning session failed to start and waits to be tried again.',

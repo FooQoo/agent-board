@@ -78,6 +78,7 @@ pub(crate) fn run(
         now,
         lang: Lang::from_locale(progress.as_ref().and_then(|p| p.locale.as_deref())),
         board_session: nudge::in_board_session(),
+        planning_session: in_planning_session(&store, project),
     };
     let paused: Vec<i64> = snapshot.as_ref().map_or_else(Vec::new, |snapshot| {
         snapshot
@@ -121,6 +122,22 @@ pub(crate) fn run(
 
 /// A paused task whose latest history entry was written after the pause: its
 /// reason is recorded, so there is nothing to start.
+/// Whether this process belongs to the planning session the board launched for a request: its
+/// connection secret opens a connection of a request's planning run.
+fn in_planning_session(store: &FileStore, project: &ProjectId) -> bool {
+    let Some(secret) = crate::agent::connection_store::load_secret() else {
+        return false;
+    };
+    store
+        .verify_connection(project, &secret, SystemClock.now())
+        .is_ok_and(|verified| {
+            matches!(
+                verified.run,
+                Some(crate::file_store::RunScope::Request { .. })
+            )
+        })
+}
+
 fn pause_explained(task: &crate::file_store::model::TaskView) -> bool {
     task.agent_status == crate::domain::RunState::Paused
         && task

@@ -1,4 +1,4 @@
-import type { MessagePlan } from '@/shared/data/api/contracts';
+import type { MessagePlan, MessagePlanQuestion } from '@/shared/data/api/contracts';
 
 /** The planning run of a request that asked to go on to implementation, as the detail shows it. */
 export interface RequestPlan {
@@ -49,16 +49,28 @@ export function parseRequestPlan(value: unknown): RequestPlan | null {
   };
 }
 
+const QUESTION_STATUSES = ['open', 'answered', 'withdrawn', 'held'] as const;
+
+function questionsOf(values: unknown): MessagePlanQuestion[] {
+  if (!Array.isArray(values)) return [];
+  return values.flatMap((value) => {
+    const item = record(value);
+    const status = QUESTION_STATUSES.find((known) => known === item?.status);
+    return typeof item?.id === 'string' && status ? [{ id: item.id, status }] : [];
+  });
+}
+
 /**
  * Reads the `plan` of the request itself (what the planning of a request with no card made); null
  * when it has none. `run` is the `plan` of the detail, the planning run: it tells that a log can be
- * opened, and why the run stopped.
+ * opened, why the run stopped, and the questions the session asked for the request.
  */
 export function planningOf(value: unknown, run?: unknown): MessagePlan | null {
   const plan = record(value);
   if (!plan) return null;
   const { state, failure } = plan;
-  if (state !== 'planning' && state !== 'done' && state !== 'failed') return null;
+  if (state !== 'planning' && state !== 'awaiting' && state !== 'done' && state !== 'failed')
+    return null;
   return {
     state,
     endedAt: typeof plan.endedAt === 'string' ? plan.endedAt : null,
@@ -69,6 +81,7 @@ export function planningOf(value: unknown, run?: unknown): MessagePlan | null {
     failure: failure === 'error' || failure === 'stopped' || failure === 'empty' ? failure : null,
     ...(record(run) && {
       hasRun: true,
+      questions: questionsOf(record(run)?.questions),
       reason: typeof record(run)?.reason === 'string' ? (record(run)?.reason as string) : null,
     }),
   };

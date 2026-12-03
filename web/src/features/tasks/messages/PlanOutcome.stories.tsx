@@ -9,7 +9,7 @@ import { SAMPLE_PROJECT, sampleMessagesApi } from './messageSamples';
 import type { MessageDetail, MessagesApi } from './model/messages';
 import { useMessagesPanel } from './useMessagesPanel';
 
-/** The four requests that name no card, one in each state the planning can be in. */
+/** The five requests that name no card, one in each state the planning can be in. */
 const REQUESTS: { id: string; en: string; ja: string; plan: MessagePlan; reason?: string }[] = [
   {
     id: 'Q-31',
@@ -54,22 +54,53 @@ const REQUESTS: { id: string; en: string; ja: string; plan: MessagePlan; reason?
     },
     reason: 'rate_limited',
   },
+  {
+    id: 'Q-35',
+    en: 'Let people pick which sign-in methods to offer.',
+    ja: 'ログイン方法を選べるようにして。',
+    plan: {
+      state: 'awaiting',
+      endedAt: '2026-11-30T09:40:00.000Z',
+      cards: [],
+      epicId: null,
+      failure: null,
+    },
+  },
 ];
+
+/** The question the awaiting plan asked for Q-35. */
+const PLAN_QUESTION_ID = 'Q-12';
 
 function messagesOf(language: string): Message[] {
   const lang = language.startsWith('ja') ? 'ja' : 'en';
-  return REQUESTS.map((request) => ({
-    id: request.id,
-    type: 'request',
-    from: 'human',
-    to: 'ai',
-    turn: request.plan.state === 'planning' ? 'ai' : 'human',
-    title: request[lang],
-    createdAt: `2026-11-30T09:0${REQUESTS.indexOf(request)}:00.000Z`,
+  const requests = REQUESTS.map(
+    (request): Message => ({
+      id: request.id,
+      type: 'request',
+      from: 'human',
+      to: 'ai',
+      turn: request.plan.state === 'planning' ? 'ai' : 'human',
+      title: request[lang],
+      createdAt: `2026-11-30T09:0${REQUESTS.indexOf(request)}:00.000Z`,
+      tasks: [],
+      epicId: null,
+      plan: request.plan,
+    }),
+  );
+  const question: Message = {
+    id: PLAN_QUESTION_ID,
+    type: 'question',
+    from: 'ai',
+    to: 'human',
+    turn: 'human',
+    title:
+      lang === 'ja' ? 'ログイン方法は何を出しますか?' : 'Which sign-in methods should it offer?',
+    createdAt: '2026-11-30T09:41:00.000Z',
     tasks: [],
     epicId: null,
-    plan: request.plan,
-  }));
+    requestId: 'Q-35',
+  };
+  return [...requests, question];
 }
 
 interface HarnessProps {
@@ -84,28 +115,35 @@ function Harness({ variant, openId, tab = 'fromYou', resend }: HarnessProps) {
   const { i18n } = useTranslation();
   const panel = useMessagesPanel();
   const messages = useMemo(() => messagesOf(i18n.language), [i18n.language]);
-  const api = useMemo(
-    () =>
-      sampleMessagesApi(i18n.language, {
-        resend,
-        read: async (_projectId, id): Promise<MessageDetail> => {
-          const request = REQUESTS.find((item) => item.id === id);
-          if (!request) throw new Error(`No sample request ${id}.`);
-          return {
-            id,
-            type: 'request',
-            body: request[i18n.language.startsWith('ja') ? 'ja' : 'en'],
-            choices: [],
-            recommendedChoiceId: null,
-            status: 'accepted',
-            referencedBy: [],
-            // Every sample plan has run, so its log can be opened and the reason it stopped shows.
-            planning: { ...request.plan, hasRun: true, reason: request.reason ?? null },
-          };
-        },
-      }),
-    [i18n.language, resend],
-  );
+  const api = useMemo(() => {
+    const sampleApi = sampleMessagesApi(i18n.language);
+    return sampleMessagesApi(i18n.language, {
+      resend,
+      read: async (projectId, id): Promise<MessageDetail> => {
+        if (id === PLAN_QUESTION_ID) return sampleApi.read(projectId, id);
+        const request = REQUESTS.find((item) => item.id === id);
+        if (!request) throw new Error(`No sample request ${id}.`);
+        return {
+          id,
+          type: 'request',
+          body: request[i18n.language.startsWith('ja') ? 'ja' : 'en'],
+          choices: [],
+          recommendedChoiceId: null,
+          status: 'accepted',
+          referencedBy: [],
+          // Every sample plan has run, so its log can be opened and the reason it stopped shows.
+          planning: {
+            ...request.plan,
+            hasRun: true,
+            reason: request.reason ?? null,
+            ...(request.plan.state === 'awaiting' && {
+              questions: [{ id: PLAN_QUESTION_ID, status: 'open' as const }],
+            }),
+          },
+        };
+      },
+    });
+  }, [i18n.language, resend]);
   const { open } = panel;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the list opens once, as a Story starts.
   useEffect(() => {
@@ -298,6 +336,42 @@ export const PhoneFailedReasonJaDark: Story = {
     ).toBeInTheDocument();
     await expect(
       within(sheet).getByRole('button', { name: 'エージェントのログを開く' }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** A plan that ended with a question left is awaiting the answer, not failed, and links to the question. */
+export const AwaitingAnswer: Story = {
+  args: { openId: 'Q-35' },
+  globals: { locale: 'en' },
+  play: async () => {
+    const dialog = await page().findByRole('dialog', { name: 'Messages' });
+    const outcome = await within(dialog).findByRole('region', { name: 'Planning of this request' });
+    await expect(within(outcome).getByText('Awaiting answer')).toBeInTheDocument();
+    await expect(within(outcome).queryByRole('alert')).toBeNull();
+    await expect(within(outcome).queryByText('Not planned')).toBeNull();
+    await userEvent.click(within(outcome).getByRole('button', { name: 'Open question Q-12' }));
+    await expect(await within(dialog).findByRole('button', { name: 'Send' })).toBeInTheDocument();
+  },
+};
+
+/** The list marks the awaiting plan in Japanese. */
+export const ListShowsAwaiting: Story = {
+  play: async () => {
+    const dialog = await page().findByRole('dialog', { name: 'メッセージ' });
+    await expect(within(dialog).getByText('回答待ち')).toBeInTheDocument();
+  },
+};
+
+/** The phone, Japanese and dark: an awaiting plan and its question. */
+export const PhoneAwaitingJaDark: Story = {
+  args: { variant: 'phone', openId: 'Q-35' },
+  parameters: phone,
+  globals: { locale: 'ja', mode: 'dark', width: 'phone-375' },
+  play: async () => {
+    const sheet = await page().findByRole('dialog', { name: 'メッセージ' });
+    await expect(
+      await within(sheet).findByRole('button', { name: '質問 Q-12 を開く' }),
     ).toBeInTheDocument();
   },
 };

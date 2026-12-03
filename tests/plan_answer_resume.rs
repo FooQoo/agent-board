@@ -173,6 +173,15 @@ fn an_answer_resumes_the_planning_session_that_asked() {
     assert!(second.contains("--resume"), "{second}");
     let brief = first_message(&out, 1);
     assert!(brief.contains("The answers to your questions"), "{brief}");
+    assert!(
+        brief.contains("Check what is on the board already"),
+        "{brief}"
+    );
+    assert!(
+        brief.find("Check what is on the board already")
+            < brief.find("The answers to your questions"),
+        "{brief}"
+    );
     assert!(brief.contains(&asked), "{brief}");
     assert!(brief.contains("Choice: JSON (`json`)"), "{brief}");
 

@@ -61,13 +61,13 @@ pub(crate) enum Note<'a> {
 
 impl Note<'_> {
     /// The message typed into a live session.
-    fn live(self, request_id: &str) -> String {
+    fn live(self, request_id: &str, project: &str) -> String {
         match self {
             Note::Person(text) => format!(
                 "The person sent a note for the plan of request {request_id}. Follow it as you continue.\n\n{text}"
             ),
             Note::Answers(text) => format!(
-                "The person answered questions you asked for the plan of request {request_id}. Continue the plan with these answers.\n\n{text}"
+                "The person answered questions you asked for the plan of request {request_id}. Check what is on the board already (`agboard --project \"{project}\" epic ls` and `agboard --project \"{project}\" ls`), then continue the plan with these answers.\n\n{text}"
             ),
         }
     }
@@ -196,7 +196,10 @@ pub(crate) fn continue_plan(
                 && state.runtime.live.is_live(session.work_id)
                 && agent.is_none()
             {
-                let message = note.live(request_id);
+                let name = resolve_project(&files, project)
+                    .map(|(name, _)| name)
+                    .unwrap_or_else(|_| project.to_string());
+                let message = note.live(request_id, &name);
                 state
                     .runtime
                     .live

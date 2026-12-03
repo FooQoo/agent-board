@@ -67,6 +67,8 @@ export const runlogJa = {
     startChangeAgent: 'エージェントを変えて再開',
     startChangeHint:
       '別のエージェントは保存済みセッションを引き継げないため、同じ worktree で、これまでの実行ログを添えた新しいセッションを始めます。',
+    awaitingAnswer: '計画は、質問への回答を待っています。回答すると、計画が再開します。',
+    answersBlocked: '回答では、まだ計画を再開できません: {{reason}}',
     agentLabel: 'エージェント',
     agentCurrent: '{{name}}(現在)',
     stopReason: {

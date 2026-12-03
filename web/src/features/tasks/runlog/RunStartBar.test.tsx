@@ -5,6 +5,23 @@ import { RunStartBar } from './RunStartBar';
 
 afterEach(cleanup);
 
+describe('RunStartBar for a plan that awaits an answer', () => {
+  it('says it waits for the answer, not that it stopped, and shows why an answer was blocked', () => {
+    render(
+      <RunStartBar
+        mode="resume"
+        awaiting
+        stopReason="The run failed."
+        answersBlocked="The agent has no tool."
+        onStart={async () => null}
+      />,
+    );
+    expect(screen.getByText(/waiting for your answer/)).toBeTruthy();
+    expect(screen.queryByText('The run failed.')).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain('The agent has no tool.');
+  });
+});
+
 describe('RunStartBar behind an unfinished card', () => {
   it('keeps Run enabled with the reason and starts out of order only after a confirmation', async () => {
     const onStart = vi.fn(async () => null);

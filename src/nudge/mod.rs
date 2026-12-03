@@ -166,6 +166,10 @@ pub struct Facts<'a> {
     /// connection secret). The board already started that card, and the session works on it
     /// alone, so the rules that tell a session to start or pick up a card stay silent.
     pub board_session: bool,
+    /// This process belongs to the planning session the board launched for a request. It asks
+    /// its questions without waiting and ends, and the answer resumes it, so the rules that
+    /// tell a session to wait for an answer stay silent.
+    pub planning_session: bool,
 }
 
 /// Whether this process belongs to a session the board launched for a card.
@@ -240,6 +244,7 @@ pub fn state_reminders(
         now,
         lang: Lang::from_locale(progress.locale.as_deref()),
         board_session,
+        planning_session: false,
     };
     reminders(&facts, rules::RULES, |rule| {
         rule.source == Source::State && rule.when.in_table()
