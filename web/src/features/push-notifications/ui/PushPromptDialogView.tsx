@@ -2,6 +2,8 @@ import { BellRingIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import { DialogActions } from '@/shared/ui/dialog-actions';
+import { PreviewBadge } from '@/shared/ui/preview-feature/PreviewBadge';
+import { PreviewNotice } from '@/shared/ui/preview-feature/PreviewNotice';
 import { Surface } from '@/shared/ui/surface/Surface';
 import './push-prompt.css';
 
@@ -25,6 +27,7 @@ export function PushPromptDialogView({
     <Surface
       kind="dialog"
       title={t('pushPrompt.title')}
+      badge={<PreviewBadge feature="notifications" decorative />}
       closeLabel={t('dialog.close')}
       onClose={onClose}
       className="push-prompt"
@@ -39,6 +42,7 @@ export function PushPromptDialogView({
         </DialogActions>
       }
     >
+      <PreviewNotice feature="notifications" className="push-prompt__stage" />
       <div className="push-prompt__lead">
         <BellRingIcon aria-hidden="true" />
         <p>{t('pushPrompt.body')}</p>

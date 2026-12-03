@@ -60,12 +60,18 @@
           "stories": [
             {
               "id": "pushnotifications-pushpromptdialogview--guide",
-              "states": ["guide sheet", "enable button", "not now button"],
+              "states": [
+                "guide sheet",
+                "enable button",
+                "not now button",
+                "public preview badge",
+                "notice with link to notifications section"
+              ],
               "interaction": true
             },
             {
               "id": "pushnotifications-pushpromptdialogview--dark-japanese",
-              "states": ["Japanese", "dark theme"],
+              "states": ["Japanese", "dark theme", "public preview badge"],
               "interaction": true
             },
             {
