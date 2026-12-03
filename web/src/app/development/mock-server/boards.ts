@@ -67,7 +67,10 @@ export const SAMPLE_EPIC: Epic = {
 };
 const SAMPLE_EPIC_TASKS = [11, 12, 14];
 
-/** Completion conditions the sample cards show: one part done, and all done. */
+/**
+ * Completion conditions the sample cards show: some left to check on a running card (11) and on a
+ * card that is not running (13), and all done on a card waiting for an answer (12).
+ */
 const SAMPLE_CONDITIONS: Record<number, Task['acceptance']> = {
   11: [
     { id: 'AC-1', text: 'Tasks move between lanes', done: true },
@@ -78,6 +81,10 @@ const SAMPLE_CONDITIONS: Record<number, Task['acceptance']> = {
   12: [
     { id: 'AC-1', text: 'The board shows the restore', done: true },
     { id: 'AC-2', text: 'The archive keeps the lane', done: true },
+  ],
+  13: [
+    { id: 'AC-1', text: 'The board fits at 1280 px', done: true },
+    { id: 'AC-2', text: 'Nothing scrolls sideways at 480 px', done: false },
   ],
 };
 

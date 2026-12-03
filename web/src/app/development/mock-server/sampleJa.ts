@@ -68,6 +68,10 @@ const CONDITIONS: Record<number, Record<string, string>> = {
     'AC-1': 'ボードに復元の結果が表示される',
     'AC-2': 'アーカイブがレーンを保つ',
   },
+  13: {
+    'AC-1': '1280 px でボードが収まる',
+    'AC-2': '480 px で横スクロールが出ない',
+  },
 };
 
 /** The name of the sample epic in Japanese. */

@@ -101,7 +101,7 @@ The suite (`e2e/playwright.demo.config.ts` and `e2e/demo/`) serves `docs/.vitepr
 
 - the guide starts on page load and runs to the end, including sending its sample request in Ask AI and answering its question, at desktop width and at phone width
 - after the guide, a card can be dragged to another lane
-- answering a waiting card and checking its last acceptance conditions moves it to Done automatically
+- a waiting card can be answered; a running card's acceptance conditions are disabled, and checking the last condition of a card no agent is working on moves it to Done automatically
 - the Docs button and the remote connection are absent, and a reload starts again from the sample data
 - in a `ja-JP` browser, the screens, the guide, and the sample cards start in Japanese
 - a language chosen in the settings lasts until the page is reloaded, and a reload starts in the browser's language again
