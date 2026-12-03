@@ -42,11 +42,14 @@
 .monitor-shell > .header .header__switcher {
   flex: 1 1 0;
   min-width: 56px;
+  /* The phone bar is narrow enough that the selector fills what the others leave, edge to edge. */
+  max-width: none;
 }
+/* The logo takes the height of the size S buttons beside it (the project, the version, the sleep chip). */
 .monitor-shell > .header .header__logo {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
+  width: var(--btn-s-h);
+  height: var(--btn-s-h);
+  border-radius: 7px;
 }
 .monitor-shell > .header .header__app {
   gap: 8px;

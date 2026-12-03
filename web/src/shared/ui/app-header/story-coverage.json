@@ -68,13 +68,39 @@
           "interaction": true
         },
         {
+          "id": "shared-ui-header--long-project-name",
+          "states": [
+            "long project name",
+            "cut at the maximum width",
+            "chevron kept",
+            "logo at the button height"
+          ],
+          "interaction": true
+        },
+        {
+          "id": "shared-ui-header--short-project-name",
+          "states": ["short project name", "own width", "logo at the button height"],
+          "interaction": true
+        },
+        {
+          "id": "shared-ui-header--long-project-name-phone-japanese-dark",
+          "states": [
+            "phone",
+            "japanese",
+            "dark",
+            "long project name cut",
+            "logo at the button height"
+          ],
+          "interaction": true
+        },
+        {
           "id": "shared-ui-header--board-dark",
-          "states": ["dark", "one action height"],
+          "states": ["dark", "one action height", "logo at the button height"],
           "interaction": true
         },
         {
           "id": "shared-ui-header--board-narrow-pc",
-          "states": ["narrow pc", "one action height"],
+          "states": ["narrow pc", "one action height", "logo at the button height"],
           "interaction": true
         },
         {
@@ -89,8 +115,8 @@
         },
         {
           "id": "shared-ui-header--board-phone-japanese-dark",
-          "states": ["phone", "japanese", "dark"],
-          "interaction": false
+          "states": ["phone", "japanese", "dark", "one action height"],
+          "interaction": true
         }
       ]
     }

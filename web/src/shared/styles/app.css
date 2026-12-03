@@ -143,21 +143,24 @@ ol {
   white-space: nowrap;
 }
 
+/* The logo square takes the height of the buttons beside it (38px, 44px on touch screens), so the
+   logo and the buttons share one height and one centre line. */
 .header__logo {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: var(--btn-m-h);
+  height: var(--btn-m-h);
   border-radius: 8px;
   background: var(--r-accent);
 }
 
+/* The mark keeps its share of the square as the square follows the button height. */
 .header__logo img {
   display: block;
-  width: 24px;
-  height: 24px;
+  width: 70%;
+  height: 70%;
   object-fit: contain;
 }
 
@@ -166,10 +169,12 @@ ol {
   color: var(--r-muted);
 }
 
+/* A long project name is cut with an ellipsis at this width; a short name keeps its own width. */
 .header__switcher {
   display: flex;
   flex: 0 1 auto;
   min-width: 0;
+  max-width: 220px;
 }
 
 .header__spacer {
@@ -256,9 +261,8 @@ ol {
     font-size: 13px;
   }
 
-  .header__logo {
-    width: 30px;
-    height: 30px;
+  .header__switcher {
+    max-width: 140px;
   }
 }
 

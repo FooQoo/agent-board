@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { ChevronDownIcon } from 'lucide-react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { Project, ProjectId } from '../../api/contracts';
 import { makeProject } from '../../../../.storybook/support/fixtures';
@@ -47,8 +48,9 @@ interface HeaderDemoProps {
 }
 
 /**
- * The header with the page's slots filled in. The project control is a plain button here: the real
- * switcher is covered by its own Stories under features/projects, which the header only hosts.
+ * The header with the page's slots filled in. The project control is a stand-in with the real
+ * switcher's button markup (its behavior is covered by its own Stories under features/projects,
+ * which the header only hosts), so the header's sizes and the cut of a long name show here.
  */
 function HeaderDemo({
   projects,
@@ -66,8 +68,15 @@ function HeaderDemo({
       switchDisabled={switchDisabled}
       projectSwitcher={
         active ? (
-          <Button variant="ghost" size="s" disabled={switchDisabled}>
-            {active.name}
+          <Button
+            variant="outline"
+            size="m"
+            className="project-switcher"
+            disabled={switchDisabled}
+            title={active.name}
+          >
+            <span className="project-switcher__name">{active.name}</span>
+            <ChevronDownIcon aria-hidden="true" />
           </Button>
         ) : null
       }
@@ -272,15 +281,72 @@ export const SettingsOpensAndRestoresFocus: Story = {
   },
 };
 
-/** Every header action shares the M button height, so the row sits on one line at any width. */
+/**
+ * The logo, the project control and every header action share the M button height and one centre
+ * line, so the row sits on one line at any width.
+ */
 async function expectOneActionHeight(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  const heights = [
+  const logo = canvasElement.querySelector<HTMLElement>('.header__logo');
+  const switcher = canvasElement.querySelector<HTMLElement>('.project-switcher');
+  if (!logo || !switcher) throw new Error('the header has no logo or project control');
+  const boxes = [
+    logo,
+    switcher,
     canvas.getByRole('button', { name: /ask ai|AI に依頼/i }),
     canvas.getByRole('button', { name: /^(menu|メニュー)$/i }),
-  ].map((button) => button.getBoundingClientRect().height);
-  await expect(new Set(heights).size).toBe(1);
+  ].map((element) => element.getBoundingClientRect());
+  await expect(new Set(boxes.map((box) => box.height)).size).toBe(1);
+  await expect(logo.getBoundingClientRect().width).toBe(logo.getBoundingClientRect().height);
+  await expect(new Set(boxes.map((box) => box.top + box.height / 2)).size).toBe(1);
 }
+
+/** A project name longer than the header gives it is cut with an ellipsis; the chevron stays. */
+async function expectLongNameCut(canvasElement: HTMLElement, maxWidth: number) {
+  const slot = canvasElement.querySelector<HTMLElement>('.header__switcher');
+  const name = canvasElement.querySelector<HTMLElement>('.project-switcher__name');
+  const chevron = canvasElement.querySelector<SVGElement>('.project-switcher svg');
+  if (!slot || !name || !chevron) throw new Error('the header has no project control');
+  await expect(slot.getBoundingClientRect().width).toBeLessThanOrEqual(maxWidth);
+  await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+  await expect(chevron.getBoundingClientRect().width).toBe(14);
+  await expectOneActionHeight(canvasElement);
+}
+
+const LONG_NAME_PROJECTS: Project[] = [
+  makeProject({
+    id: 'p-long' as ProjectId,
+    name: 'customer-support-dashboard-migration-2026',
+  }),
+];
+
+/** A long project name stops at the switcher's maximum width (220px on a PC) and ends with "…". */
+export const LongProjectName: Story = {
+  args: { projects: LONG_NAME_PROJECTS, activeProjectId: 'p-long' as ProjectId },
+  play: async ({ canvasElement }) => expectLongNameCut(canvasElement, 220),
+};
+
+/** A short project name keeps its own width, below the maximum. */
+export const ShortProjectName: Story = {
+  play: async ({ canvasElement }) => {
+    const slot = canvasElement.querySelector<HTMLElement>('.header__switcher');
+    const name = canvasElement.querySelector<HTMLElement>('.project-switcher__name');
+    if (!slot || !name) throw new Error('the header has no project control');
+    await expect(slot.getBoundingClientRect().width).toBeLessThan(220);
+    await expect(name.scrollWidth).toBe(name.clientWidth);
+    await expectOneActionHeight(canvasElement);
+  },
+};
+
+/**
+ * In a 390px frame, in Japanese and dark, the long name is cut and the row keeps one height. (A phone
+ * viewport of 400px or less narrows the maximum to 140px; a Story frame does not change the viewport.)
+ */
+export const LongProjectNamePhoneJapaneseDark: Story = {
+  args: { projects: LONG_NAME_PROJECTS, activeProjectId: 'p-long' as ProjectId },
+  globals: { width: 'phone-390', locale: 'ja', mode: 'dark' },
+  play: async ({ canvasElement }) => expectLongNameCut(canvasElement, 220),
+};
 
 /** The PC header in the dark theme. */
 export const BoardDark: Story = {
@@ -313,4 +379,5 @@ export const BoardPhone: Story = {
 /** The header at phone width in Japanese and dark. */
 export const BoardPhoneJapaneseDark: Story = {
   globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
+  play: async ({ canvasElement }) => expectOneActionHeight(canvasElement),
 };
