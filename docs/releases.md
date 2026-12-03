@@ -9,10 +9,10 @@ Agent Board v3.0.0 brings the name Agent Board and the `agboard` command back, a
 ### Changes
 
 - **Agent Project is now Agent Board again.** The command is `agboard`, installed with `brew install fooqoo/tap/agboard`. The data folder is `~/.agent-board`, the environment variables start with `AGBOARD_`, the plugin is `agboard`, and the repository is `FooQoo/agent-board`. The board, the phone screens, the home screen app, and notifications say Agent Board. Features are the same ones you had; the new ones are listed below.
-- **The board starts every run.** A run starts when you press **Run now** (on a card, or on an epic), move a card to Todo or Doing and confirm the start question, or send a request. The board gives the session it starts its connection automatically, so there is nothing to connect, no connection code, and nothing to keep listening. A card in Backlog or one you moved back to Todo asks nothing.
+- **The board starts every run.** A run starts with **Run now** on a card, **Run epic** on an epic, the resume button of a card, or a request. Moving a card never starts a run. The board gives the session it starts its connection automatically, so there is nothing to connect, no connection code, and nothing to keep listening.
 - **One request screen to step in.** From **Ask AI** you choose a target and send. A request to a card is handled by the state of the card: a running session gets it as a note, a stopped session is resumed with it, a card that waits for an answer takes it as the answer, and a card that has not started keeps it for its first instruction. A request with no card is planned by the agent you choose. You can also withdraw a question and stop the run from the same screen. Each note keeps its delivery state, from sent to delivered to acknowledged, and reaches the agent through the hook, typed into the live session, or on resume.
 - **Stop and resume.** Stopping a run keeps its session, so a note or **Resume** continues the same conversation. You can resume with another agent, and the new session starts with the log of the earlier runs.
-- **The execution log.** The **Log** button of a running card streams what the agent says and which tools it calls, with long outputs folded. You can type a note to the live session, resume with another agent, or stop the run from the same window. A finished card keeps its log, which opens read-only.
+- **The execution log.** The **Execution log** button of a running card streams what the agent says and which tools it calls, with long outputs folded. You can type a note to the live session, resume with another agent, or stop the run from the same window. A finished card keeps its log, which opens read-only.
 - **Why a run stopped.** A card shows the reason in words: waiting for a slot or the workspace, stalled, awaiting your answer, stopped by you, retrying, at the usage limit until a time, sign-in required, failed, ended with conditions unmet, or denied an operation. The card's state, `agboard ls`, and the progress table now agree, because the state is derived from the run itself.
 - **Automatic recovery and hand-over.** A run that failed, stalled, was denied an operation, or ended with unmet conditions is resumed by itself within bounds, and one that hit a usage limit or needs a sign-in is handed to another agent in the same worktree. Each recovery is one line in the card's history and sends no notification. When the bounds are used up the board asks you, with the next actions as choices.
 - **A restart does not lose runs.** After the server restarts, the board finds the agent processes it left behind, stops them, and resumes the saved sessions.
@@ -90,6 +90,8 @@ Then replace the plugin and the old settings:
 5. Point each clone at the new repository: `git remote set-url origin https://github.com/FooQoo/agent-board.git`.
 
 Start the board with `agboard serve`. `agboard update` is not needed for this release: the new plugin is installed by `agboard setup`, and from then on the plugin updates itself at the next agent session.
+
+A v2.0.0 folder has no agents, and a card with no agent (or an agent with no tool) has no run button. Open **Settings** → **Agents**, choose **Add agent**, and set its **Tool** and roles, or create one AI card, which creates the first agent, and set the tool.
 
 ## v2.0.0
 
