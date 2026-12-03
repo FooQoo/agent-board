@@ -290,7 +290,7 @@ The guide has five steps. At each one, the cards are drawn in a frame at the top
 4. **The plan starts.** The plan is sent to Todo, and the first card moves to In progress with its acceptance conditions being checked.
 5. **Done.** The cards reach Done by themselves once all their acceptance conditions are checked.
 
-If the window width changes in the middle of the guide, it continues from the same step. Any number of browser tabs can show the guide at the same time. See [Before you start](../quickstart.md#before-you-start-the-first-run-guide).
+If the window width changes in the middle of the guide, it continues from the same step. Any number of browser tabs can show the guide at the same time. See [Before you start](../quickstart.md#the-first-run-guide).
 
 ## Next
 

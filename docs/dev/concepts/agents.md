@@ -334,9 +334,9 @@ An epic runs in one session that does its cards, and the run belongs to the epic
 
 ## Sample cards of the first-run guide
 
-Earlier releases created two sample cards for the first-run guide and marked each with an `onboardingSample` identity, which holds the run ID and the ordinal (1 or 2). The current guide runs in the web UI and creates no cards, but the progress table and the hook still leave out every card with this identity, whatever its lane or run state, so an agent never picks one up. The server archives such cards once, when it finds an old guide file (see [saving and recovery](./saving-and-recovery.md#the-first-run-guides-state)).
+Earlier releases created two sample cards for the first-run guide and marked each with an `onboardingSample` identity, which holds the run ID and the ordinal (1 or 2). The current guide runs in the web UI and creates no cards, but the progress table and the hook still leave out every card with this identity, whatever its lane or run state, so an agent never picks one up. The server archives such cards once, when it finds an old guide file (see [saving and recovery](./saving-and-recovery.md#the-first-run-guide-s-state)).
 
-Only the guide writes the identity. Create and edit requests have no field for it, and moves, history updates, archiving, and restoring keep it. The board still shows the cards. For what the user sees, see [Before you start](../../guide/quickstart.md#before-you-start-the-first-run-guide).
+Only the guide writes the identity. Create and edit requests have no field for it, and moves, history updates, archiving, and restoring keep it. The board still shows the cards. For what the user sees, see [Before you start](../../guide/quickstart.md#the-first-run-guide).
 
 ## The plugin
 

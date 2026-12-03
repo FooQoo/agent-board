@@ -55,7 +55,7 @@ just serve        # 保存されたカンバンとViteのHMR、Rustの監視(ポ
 pnpm --dir web dev --mode mock --port <port>
 ```
 
-サンプルデータは新しいデータ領域と同じ状態から始まります。最初にページを開くと[初回の案内](../../guide/quickstart.md#before-you-start-the-first-run-guide)が表示されます。案内はページの中で、カンバンの一部ではないサンプルの依頼と計画を使って動きます。スキップもできます。完了またはスキップしたあとは、ページを再読み込みするか `POST /api/__mock/reset` でサンプルデータを戻すまで表示されません。サンプルデータのサーバーはページの中のService Workerの後ろで動くため、ページを読み込むたび、ブラウザのタブごとに、サンプルデータから始まります。
+サンプルデータは新しいデータ領域と同じ状態から始まります。最初にページを開くと[初回の案内](../../guide/quickstart.md#the-first-run-guide)が表示されます。案内はページの中で、カンバンの一部ではないサンプルの依頼と計画を使って動きます。スキップもできます。完了またはスキップしたあとは、ページを再読み込みするか `POST /api/__mock/reset` でサンプルデータを戻すまで表示されません。サンプルデータのサーバーはページの中のService Workerの後ろで動くため、ページを読み込むたび、ブラウザのタブごとに、サンプルデータから始まります。
 
 手でCLIを試すときは、一時的なデータ領域を使います。
 
@@ -186,6 +186,15 @@ command -v agboard
 `cargo install`は`~/.cargo/bin`（または`$CARGO_HOME/bin`）に書き込みます。そのディレクトリが`PATH`に入っている必要があります。`command -v agboard`が何も表示しなければ、例えば`export PATH="$HOME/.cargo/bin:$PATH"`で追加し、新しいシェルを開きます。
 
 インストールした`agboard`と開発中のビルドは別のファイルです。Hookはインストールした方を呼び、`cargo build`・`cargo run`・`target/debug/agboard`は作業ツリーを使います。Hookで変更を確かめる前に、インストールし直してください。
+
+ソースからビルドしても、プラグインは最新のリリースのタグのものが入ります。`agboard setup`はマーケットプレイスをタグ`v<version>`で追加し、Hookはエージェントのセッションのたびにプラグインをそのタグへ更新するためです。リリース前のチェックアウトのプラグインを使うには、シェルの設定で次の2つを設定してから、`agboard setup --agent all --yes`を実行します。
+
+```sh
+export AGBOARD_PLUGIN_MARKETPLACE="<チェックアウトのパス>"
+export AGBOARD_NO_PLUGIN_AUTO_UPDATE=1
+```
+
+以前のプラグインやそのマーケットプレイスが残っている場合は、先に各エージェントのプラグインのコマンドで外してください。残っていると、Claude Codeが新しいプラグインを「見つからない」と報告することがあります。
 
 ### macOSでキーチェーンの許可を保つ
 

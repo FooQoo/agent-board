@@ -55,7 +55,7 @@ To work on the web UI alone with sample data:
 pnpm --dir web dev --mode mock --port <port>
 ```
 
-The sample data starts like a new data area: the [first-run guide](../../guide/quickstart.md#before-you-start-the-first-run-guide) opens on the first page load, runs in the page with a sample request and a plan that are not part of the board, and can be skipped. Once it is finished or skipped, it stays closed until the page is reloaded or `POST /api/__mock/reset` restores the sample data. The sample-data server runs in the page behind a Service Worker, so each page load, and each browser tab, starts from the sample data.
+The sample data starts like a new data area: the [first-run guide](../../guide/quickstart.md#the-first-run-guide) opens on the first page load, runs in the page with a sample request and a plan that are not part of the board, and can be skipped. Once it is finished or skipped, it stays closed until the page is reloaded or `POST /api/__mock/reset` restores the sample data. The sample-data server runs in the page behind a Service Worker, so each page load, and each browser tab, starts from the sample data.
 
 For manual CLI experiments, use a temporary data area:
 
@@ -186,6 +186,15 @@ command -v agboard
 `cargo install` writes to `~/.cargo/bin` (or `$CARGO_HOME/bin`), which must be on your `PATH`. If `command -v agboard` prints nothing, add it, for example `export PATH="$HOME/.cargo/bin:$PATH"`, and open a new shell.
 
 The installed `agboard` and your development build are separate files. Hooks call the installed one, while `cargo build`, `cargo run`, and `target/debug/agboard` use the working tree. Reinstall before checking a change through a hook.
+
+A build from source still installs the plugin of the latest release tag: `agboard setup` adds the marketplace at the tag `v<version>`, and the hook updates the plugin to that tag at each agent session. To use the plugin of your checkout before it is released, set both variables in your shell profile, then run `agboard setup --agent all --yes`:
+
+```sh
+export AGBOARD_PLUGIN_MARKETPLACE="<path to your checkout>"
+export AGBOARD_NO_PLUGIN_AUTO_UPDATE=1
+```
+
+If an earlier plugin or its marketplace is still installed, remove it with the agent's own plugin commands first; otherwise Claude Code can report the new plugin as not found.
 
 ### Keep the Keychain grant on macOS
 
