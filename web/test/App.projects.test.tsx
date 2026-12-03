@@ -64,7 +64,7 @@ const writes = () =>
 
 async function choose(from: string, to: string) {
   await userEvent.click(switcher(from));
-  await userEvent.click(screen.getByRole('radio', { name: to }));
+  await userEvent.click(screen.getByRole('menuitemradio', { name: to }));
 }
 
 describe('which project is shown', () => {
@@ -114,12 +114,12 @@ describe('which project is shown', () => {
     renderApp(urlOf(PROJECT_B.id));
     await screen.findByText('Eight in knowledge');
     await userEvent.click(switcher('knowledge'));
-    expect(screen.getByRole('radio', { name: 'knowledge' }).getAttribute('aria-checked')).toBe(
-      'true',
-    );
-    expect(screen.getByRole('radio', { name: 'agent-board' }).getAttribute('aria-checked')).toBe(
-      'false',
-    );
+    expect(
+      screen.getByRole('menuitemradio', { name: 'knowledge' }).getAttribute('aria-checked'),
+    ).toBe('true');
+    expect(
+      screen.getByRole('menuitemradio', { name: 'agent-board' }).getAttribute('aria-checked'),
+    ).toBe('false');
   });
 
   it('clears the selected task and does not carry a task number into the other project', async () => {
@@ -566,7 +566,7 @@ describe('states', () => {
     expect(screen.queryByText('Eight in knowledge')).toBeNull();
     expect(screen.getByText('Select a task to see its details.')).toBeTruthy();
     await userEvent.click(switcher('Choose a project'));
-    expect(screen.getAllByRole('radio').map((item) => item.textContent)).toEqual([
+    expect(screen.getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual([
       'agent-board',
       'tech-blog',
     ]);

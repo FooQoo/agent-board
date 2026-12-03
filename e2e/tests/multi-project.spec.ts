@@ -68,7 +68,7 @@ const details = (page: Page) => page.getByRole('complementary', { name: 'Task de
  */
 const switcher = (page: Page) => page.locator('header .project-switcher');
 const switcherBehindDialog = switcher;
-const menuItem = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
+const menuItem = (page: Page, name: string) => page.getByRole('menuitemradio', { name, exact: true });
 const projectParam = (page: Page) => new URL(page.url()).searchParams.get('project');
 
 async function choose(page: Page, name: string): Promise<void> {
@@ -167,7 +167,7 @@ test.describe('a new data area', () => {
     cliCatalogOk(['project', 'create', 'Beta'], home);
     await expect(switcher(page)).toHaveText('Alpha');
     await switcher(page).click();
-    await expect(page.getByRole('dialog', { name: 'Projects' }).getByRole('radio')).toHaveText(['Alpha', 'Beta']);
+    await expect(page.getByRole('menu').getByRole('menuitemradio')).toHaveText(['Alpha', 'Beta']);
     await expect(menuItem(page, 'Alpha')).toHaveAttribute('aria-checked', 'true');
     await expect(menuItem(page, 'Beta')).toHaveAttribute('aria-checked', 'false');
     await page.keyboard.press('Escape');
@@ -185,7 +185,7 @@ test.describe('a new data area', () => {
     await page.goto('/');
     await expect(switcher(page)).toHaveText('Alpha');
     await switcher(page).click();
-    await expect(page.getByRole('dialog', { name: 'Projects' }).getByRole('radio')).toHaveText(['Alpha', 'Beta']);
+    await expect(page.getByRole('menu').getByRole('menuitemradio')).toHaveText(['Alpha', 'Beta']);
   });
 });
 
@@ -285,7 +285,7 @@ test.describe('two projects with the same task numbers', () => {
     cliCatalogOk(['project', 'create', 'Gamma'], home);
     // The menu hears about the new project, which proves the page received the notifications.
     await switcher(page).click();
-    await expect(page.getByRole('dialog', { name: 'Projects' }).getByRole('radio')).toHaveText(['Alpha', 'Beta', 'Gamma']);
+    await expect(page.getByRole('menu').getByRole('menuitemradio')).toHaveText(['Alpha', 'Beta', 'Gamma']);
     await page.keyboard.press('Escape');
 
     await expect(switcher(page)).toHaveText('Alpha');
@@ -301,7 +301,7 @@ test.describe('two projects with the same task numbers', () => {
     await expect(task(page, 1)).toContainText('Alpha: edited from the CLI', { timeout: 10_000 });
   });
 
-  test('the drawer switches projects: the selection clears, the check shows, and the keyboard works', async ({
+  test('the menu switches projects: the selection clears, the check and left edge line up, and the keyboard works', async ({
     page,
   }) => {
     await open(page, alpha);
@@ -309,8 +309,15 @@ test.describe('two projects with the same task numbers', () => {
     await expect(details(page).getByRole('heading', { level: 2 })).toBeVisible();
 
     await switcher(page).click();
-    const menu = page.getByRole('dialog', { name: 'Projects' });
+    const menu = page.getByRole('menu', { name: 'Alpha' });
     await expect(menu).toBeVisible();
+    await expect(menu).toContainText('Projects');
+    const trigger = (await switcher(page).boundingBox())!;
+    const box = (await menu.boundingBox())!;
+    // The menu's left edge is the button's left edge, and it opens right under it.
+    expect(Math.abs(box.x - trigger.x)).toBeLessThanOrEqual(1);
+    expect(box.y).toBeGreaterThanOrEqual(trigger.y + trigger.height);
+    expect(box.y - (trigger.y + trigger.height)).toBeLessThanOrEqual(8);
     // Only the current project carries the check.
     await expect(menuItem(page, 'Alpha')).toHaveAttribute('aria-checked', 'true');
     await expect(menuItem(page, 'Alpha').locator('svg')).toBeVisible();
@@ -336,26 +343,36 @@ test.describe('two projects with the same task numbers', () => {
     await choose(page, 'Beta');
     await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('Beta: pick the database');
 
-    // Keyboard: Enter opens the drawer with the focus on the checked row; the arrows move; Escape closes
-    // it and gives the focus back to the button.
+    // Keyboard: Enter opens the menu with the focus on its first item (not on the checked one); arrows,
+    // Home and End move; Escape closes and gives the focus back to the button.
     await switcher(page).focus();
     await page.keyboard.press('Enter');
-    await expect(menuItem(page, 'Beta')).toBeFocused();
-    await page.keyboard.press('ArrowUp');
     await expect(menuItem(page, 'Alpha')).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(menuItem(page, 'Beta')).toBeFocused();
+    // The list does not wrap: ArrowDown on the last item stays there.
+    await page.keyboard.press('ArrowDown');
+    await expect(menuItem(page, 'Beta')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(menuItem(page, 'Alpha')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(menuItem(page, 'Alpha')).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(menuItem(page, 'Beta')).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(menuItem(page, 'Alpha')).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(menuItem(page, 'Beta')).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog', { name: 'Projects' })).toHaveCount(0);
+    await expect(page.getByRole('menu')).toHaveCount(0);
     await expect(switcher(page)).toBeFocused();
     await expect.poll(() => projectParam(page)).toBe(beta);
 
-    // Enter on the button opens it again; Enter on the focused row chooses that project.
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('ArrowUp');
+    // ArrowDown on the button opens the menu too; Enter chooses the focused project.
+    await page.keyboard.press('ArrowDown');
     await expect(menuItem(page, 'Alpha')).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('dialog', { name: 'Projects' })).toHaveCount(0);
+    await expect(page.getByRole('menu')).toHaveCount(0);
     await expect(switcher(page)).toHaveText('Alpha');
     await expect.poll(() => projectParam(page)).toBe(alpha);
     await expect(task(page, 1)).toHaveText(/Alpha: draft the release notes/);
@@ -368,9 +385,11 @@ test.describe('two projects with the same task numbers', () => {
     await page.keyboard.press('Enter');
     await expect(switcher(page)).toHaveText('Beta');
     await expect.poll(() => projectParam(page)).toBe(beta);
-    await expect(page.getByRole('dialog', { name: 'Projects' })).toHaveCount(0);
+    // The menu closes with a short animation and gives the focus back to the switcher when it is gone. Until
+    // then the closing menu still has the focus and swallows Tab, so wait for the focus to come back.
+    await expect(page.getByRole('menu')).toHaveCount(0);
     await expect(switcher(page)).toBeFocused();
-    // Tab leaves the drawer closed and moves on.
+    // Tab leaves the menu closed and moves on.
     await page.keyboard.press('Tab');
     // The header order is project, version filter, Ask AI, menu.
     await expect(page.getByRole('button', { name: /^Version filter:/ })).toBeFocused();
@@ -732,7 +751,7 @@ test.describe('two projects with the same task numbers', () => {
     await expect(switcher(page)).toHaveText('Alpha Renamed');
     await expect(task(page, 1)).toHaveText(/Alpha: draft the release notes/);
     await switcher(page).click();
-    await expect(page.getByRole('dialog', { name: 'Projects' }).getByRole('radio')).toHaveText(['Alpha Renamed', 'Beta']);
+    await expect(page.getByRole('menu').getByRole('menuitemradio')).toHaveText(['Alpha Renamed', 'Beta']);
     await page.keyboard.press('Escape');
     await expect.poll(() => projectParam(page)).toBe(alpha);
     await other.close();
@@ -797,8 +816,8 @@ test.describe('two projects with the same task numbers', () => {
     await expect(page.getByRole('button', { name: 'Ask AI' })).toHaveCount(0);
     await expect(task(page, 1)).toHaveCount(0);
     await switcher(page).click();
-    await expect(page.getByRole('dialog', { name: 'Projects' }).getByRole('radio')).toHaveText(['Alpha']);
-    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+    await expect(page.getByRole('menu').getByRole('menuitemradio')).toHaveText(['Alpha']);
+    await expect(page.getByRole('menuitemradio', { checked: true })).toHaveCount(0);
     await menuItem(page, 'Alpha').click();
     await expect(task(page, 1)).toHaveText(/Alpha: draft the release notes/);
     await expect.poll(() => projectParam(page)).toBe(alpha);
@@ -837,7 +856,7 @@ test.describe('two projects with the same task numbers', () => {
     await expect(page.getByRole('button', { name: 'AI に依頼' })).toBeVisible();
     await expect(lane(page, '進行中')).toBeVisible();
     await switcher(page).click();
-    await expect(page.getByRole('dialog', { name: 'プロジェクト' })).toContainText('プロジェクト');
+    await expect(page.getByRole('menu', { name: 'Alpha' })).toContainText('プロジェクト');
     await menuItem(page, 'Beta').click();
     await expect(switcher(page)).toHaveText('Beta');
     await expect(lane(page, '進行中').getByRole('button', { name: /^#2 AI 回答待 0\/1 Beta: pick the database / })).toBeVisible();
@@ -887,7 +906,7 @@ test.describe('two projects with the same task numbers', () => {
         await expect(root).toHaveAttribute('data-accent', accent);
         // The menu and the board of both projects are readable in the theme.
         await switcher(page).click();
-        const menu = page.getByRole('dialog');
+        const menu = page.getByRole('menu');
         await expect(menu).toBeVisible();
         const menuBackground = await menu.evaluate((element) => getComputedStyle(element).backgroundColor);
         expect(menuBackground).not.toBe('rgba(0, 0, 0, 0)');
@@ -979,20 +998,22 @@ test.describe('long names and many projects', () => {
       expect(nameBox.width).toBeLessThan(viewport.width / 2);
       await expect(page.getByRole('contentinfo')).toContainText('1 task');
 
-      // The drawer with 101 rows stays inside the screen and scrolls.
+      // The menu with 101 items stays inside the screen, is one scrolling list, and its edge is the button's.
       await button.click();
-      const menu = page.getByRole('dialog');
+      const menu = page.getByRole('menu');
       await expect(menu).toBeVisible();
-      await expect(menu.getByRole('radio')).toHaveCount(101);
+      await expect(menu.getByRole('menuitemradio')).toHaveCount(101);
+      const trigger = (await button.boundingBox())!;
       const box = (await menu.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 0.5);
       expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 0.5);
-      expect(await menu.locator('.surface__body').evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+      expect(Math.abs(box.x - trigger.x)).toBeLessThanOrEqual(1);
+      expect(await menu.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
       // The long name is whole in its item's accessible name. Names sort in code-point order, so the
       // long name ("The ...") is last and "Project 001" first.
       await expect(menuItem(page, longName)).toHaveAttribute('aria-checked', 'true');
-      await expect(menu.getByRole('radio').last()).toHaveAccessibleName(longName);
+      await expect(menu.getByRole('menuitemradio').last()).toHaveAccessibleName(longName);
 
       // Keyboard: End reaches the last project, Home the first; the focused item is always on screen.
       // The pointer is parked outside the menu, so that it does not take the focus from the keys.

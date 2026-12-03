@@ -31,30 +31,31 @@ export const Closed: Story = {
   },
 };
 
-/** Opening the drawer lists the projects under the "Projects" title, with the active one checked. */
+/** Opening the menu lists the projects under the "Projects" label, with the active one checked. */
 export const Open: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'alpha' }));
-    const drawer = within(document.body).getByRole('dialog', { name: 'Projects' });
-    await expect(within(drawer).getAllByRole('radio')).toHaveLength(2);
-    await expect(within(drawer).getByRole('radio', { name: 'alpha' })).toHaveAttribute(
+    const menu = within(document.body).getByRole('menu');
+    await expect(within(menu).getByText('Projects')).toBeInTheDocument();
+    await expect(within(menu).getAllByRole('menuitemradio')).toHaveLength(2);
+    await expect(within(menu).getByRole('menuitemradio', { name: 'alpha' })).toHaveAttribute(
       'aria-checked',
       'true',
     );
   },
 };
 
-/** Choosing another project calls the callback with its ID and closes the drawer. */
+/** Choosing another project calls the callback with its ID and closes the menu. */
 export const SelectsProject: Story = {
   play: async ({ args, canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'alpha' }));
-    await userEvent.click(within(document.body).getByRole('radio', { name: 'beta' }));
+    await userEvent.click(within(document.body).getByRole('menuitemradio', { name: 'beta' }));
     await expect(args.onSelect).toHaveBeenCalledWith('p-beta');
-    await expect(within(document.body).queryByRole('dialog')).toBeNull();
+    await expect(within(document.body).queryByRole('menu')).toBeNull();
   },
 };
 
-/** The drawer is not offered while a card form or a confirmation is open. */
+/** The menu is not offered while a card form or a confirmation is open. */
 export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ canvasElement }) => {
@@ -62,14 +63,14 @@ export const Disabled: Story = {
   },
 };
 
-/** With the all-projects scope, the choice shows the scope's own label and is checked in the drawer. */
+/** With the all-projects scope, the choice shows the scope's own label and is checked in the menu. */
 export const AllProjects: Story = {
   args: { allProjects: true, activeProjectId: 'all', allProjectsLabel: 'All Projects' },
   play: async ({ canvasElement }) => {
     const trigger = within(canvasElement).getByRole('button', { name: 'All Projects' });
     await userEvent.click(trigger);
     await expect(
-      within(document.body).getByRole('radio', { name: 'All Projects' }),
+      within(document.body).getByRole('menuitemradio', { name: 'All Projects' }),
     ).toHaveAttribute('aria-checked', 'true');
   },
 };
@@ -93,7 +94,7 @@ export const NoSelection: Story = {
   },
 };
 
-/** A long name is cut visually, but the full name stays in the tooltip and in the drawer. */
+/** A long name is cut visually, but the full name stays in the tooltip and in the menu. */
 export const LongName: Story = {
   args: {
     projects: [

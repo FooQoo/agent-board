@@ -51,6 +51,12 @@ test('the header, the band, the detail panel and the dialogs have finger-sized c
   await expectFingerSized(header.getByRole('button', { name: 'Menu' }), 'Menu');
   await expectFingerSized(header.locator('.project-switcher'), 'project switcher');
   expect((await header.boundingBox())?.height).toBe(56);
+  // The upright iPad has the PC layout, so the project switcher opens its dropdown menu.
+  await header.locator('.project-switcher').click();
+  const projects = page.getByRole('menu');
+  await expectFingerSized(projects.getByRole('menuitemradio').first(), 'project menu item');
+  await page.keyboard.press('Escape');
+  await expect(projects).toHaveCount(0);
 
   await expectFingerSized(openListButton(page), 'Questions & requests');
 

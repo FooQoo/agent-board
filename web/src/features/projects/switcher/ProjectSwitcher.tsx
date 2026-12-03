@@ -3,6 +3,14 @@ import { ChevronDownIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import { ChoiceSurface } from '@/shared/ui/choice-surface';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/shared/ui/dropdown-menu';
 import type { Project, ProjectId } from '../../../shared/api/contracts';
 import { switchModal } from '../../../shared/lib/modals/modalSwitch';
 import { useNarrowViewport } from '../../../shared/lib/viewport/useNarrowViewport';
@@ -21,9 +29,11 @@ export interface ProjectSwitcherProps {
 }
 
 /**
- * The project name in the header, opening a drawer of all projects: a dialog on the PC board, a
- * bottom sheet on a phone. Choosing a project closes the drawer and switches the board. Long names
- * are cut visually only, so the full name stays in the accessible name and the tooltip.
+ * The project name in the header, listing all projects: a single-choice dropdown menu below the
+ * button on the PC board, a bottom sheet on a phone. Choosing a project closes the list and switches
+ * the board. On the PC the menu's keyboard handling, typeahead and screen-edge placement are Radix's,
+ * as in the other header menus. Long names are cut visually only, so the full name stays in the
+ * accessible name and the tooltip.
  */
 export function ProjectSwitcher({
   projects,
@@ -44,13 +54,48 @@ export function ProjectSwitcher({
     : empty
       ? t('project.none')
       : (active?.name ?? t('project.choose'));
+  const value = all ? 'all' : (active?.id ?? null);
+
+  if (!narrow)
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild disabled={disabled || empty}>
+          <Button
+            type="button"
+            variant="outline"
+            size="m"
+            className="project-switcher"
+            title={active?.name}
+          >
+            <span className="project-switcher__name">{label}</span>
+            <ChevronDownIcon aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuLabel>{t('project.menuLabel')}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={value ?? ''}
+            onValueChange={(next) => onSelect(next as ProjectId)}
+          >
+            {allProjects && (
+              <DropdownMenuRadioItem value="all">{allProjectsLabel}</DropdownMenuRadioItem>
+            )}
+            {projects.map((project) => (
+              <DropdownMenuRadioItem key={project.id} value={project.id} title={project.name}>
+                <span className="menu__name">{project.name}</span>
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
 
   return (
     <>
       <Button
         type="button"
         variant="outline"
-        size={narrow ? 's' : 'm'}
+        size="s"
         className="project-switcher"
         disabled={disabled || empty}
         title={active?.name}
@@ -63,10 +108,10 @@ export function ProjectSwitcher({
       </Button>
       {open && (
         <ChoiceSurface
-          kind={narrow ? 'sheet' : 'dialog'}
+          kind="sheet"
           title={t('project.menuLabel')}
           closeLabel={t('dialog.close')}
-          value={all ? 'all' : (active?.id ?? null)}
+          value={value}
           options={[
             ...(allProjects ? [{ value: 'all', label: allProjectsLabel }] : []),
             ...projects.map((project) => ({
@@ -75,9 +120,9 @@ export function ProjectSwitcher({
               title: project.name,
             })),
           ]}
-          onChoose={(value) => {
+          onChoose={(next) => {
             setOpen(false);
-            onSelect(value as ProjectId);
+            onSelect(next as ProjectId);
           }}
           onClose={() => setOpen(false)}
         />
