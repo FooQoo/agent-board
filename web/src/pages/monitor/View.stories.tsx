@@ -288,6 +288,13 @@ async function expectRoomyHeader(canvasElement: HTMLElement, version: string) {
   await expect(logo.height).toBe(sizeS);
   await expect(logo.width).toBe(sizeS);
   await expect(logo.top + logo.height / 2).toBeCloseTo(selector.top + selector.height / 2, 0);
+  // The sleep chip keeps the size S height; its moon is 18px on the chip's centre line.
+  const chipBox = chip.getBoundingClientRect();
+  await expect(chipBox.height).toBe(sizeS);
+  const moon = (chip.querySelector('svg') as SVGElement).getBoundingClientRect();
+  await expect(moon.width).toBe(18);
+  await expect(moon.height).toBe(18);
+  await expect(moon.top + moon.height / 2).toBeCloseTo(chipBox.top + chipBox.height / 2, 0);
   // The name gives way; the version and the chip do not.
   const name = switcher.querySelector<HTMLElement>('.project-switcher__name') as HTMLElement;
   await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
