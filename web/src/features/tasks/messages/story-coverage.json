@@ -509,6 +509,11 @@
               "id": "task-messages-planoutcome--phone-list",
               "states": ["phone", "planning"],
               "interaction": true
+            },
+            {
+              "id": "task-messages-planoutcome--list-shows-awaiting",
+              "states": ["awaiting answer", "japanese"],
+              "interaction": true
             }
           ]
         }
@@ -568,6 +573,16 @@
             {
               "id": "task-messages-planoutcome--planning-opens-the-log",
               "states": ["planning", "log button"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-planoutcome--awaiting-answer",
+              "states": ["awaiting answer", "open question", "english"],
+              "interaction": true
+            },
+            {
+              "id": "task-messages-planoutcome--phone-awaiting-ja-dark",
+              "states": ["phone", "dark", "japanese", "awaiting answer"],
               "interaction": true
             }
           ]

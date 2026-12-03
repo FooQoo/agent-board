@@ -23,6 +23,20 @@ describe('planningOf', () => {
     expect(plan({ state: 'failed', failure: 'stopped' })?.failure).toBe('stopped');
   });
 
+  it('reads an awaiting plan and the questions the session asked', () => {
+    const value = planningOf(
+      { state: 'awaiting', endedAt: '2026-11-30T09:00:00Z', cards: [], failure: null },
+      {
+        questions: [
+          { id: 'Q-9', status: 'open' },
+          { id: 'Q-8', status: 'weird' },
+        ],
+      },
+    );
+    expect(value?.state).toBe('awaiting');
+    expect(value?.questions).toEqual([{ id: 'Q-9', status: 'open' }]);
+  });
+
   it('is null for a request that is not planned or a state it does not know', () => {
     expect(planningOf(undefined)).toBeNull();
     expect(planningOf({ state: 'queued' })).toBeNull();
@@ -54,6 +68,37 @@ describe('PlanOutcome', () => {
     render_({ state: 'planning', endedAt: null });
     expect(screen.getByText(/A planning session is working on this request/)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('shows an awaiting plan as awaiting an answer, not failed, with a way to the open question', () => {
+    const onOpenQuestion = vi.fn();
+    const value = planningOf(
+      { state: 'awaiting', endedAt: '2026-11-30T09:00:00Z', cards: [], failure: null },
+      {
+        questions: [
+          { id: 'Q-9', status: 'open' },
+          { id: 'Q-7', status: 'answered' },
+        ],
+      },
+    );
+    if (!value) throw new Error('no plan');
+    render(
+      <PlanOutcome
+        plan={value}
+        projectId={PROJECT}
+        busy={false}
+        reason="stalled"
+        onOpenQuestion={onOpenQuestion}
+        onResend={() => {}}
+      />,
+    );
+    expect(screen.getByText('Awaiting answer')).toBeTruthy();
+    expect(screen.queryByText('Not planned')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open question Q-7' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open question Q-9' }));
+    expect(onOpenQuestion).toHaveBeenCalledWith('Q-9');
   });
 
   it('links each card the plan made', () => {

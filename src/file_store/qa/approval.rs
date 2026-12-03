@@ -188,6 +188,7 @@ mod tests {
             urgent: Some(URGENT_REASON.into()),
             approval: Some(approval),
             kind: Default::default(),
+            request_id: None,
         }
     }
 

@@ -63,6 +63,16 @@ pub fn question_defect(question: &Question) -> Option<Defect> {
     if question.tasks.iter().any(|id| *id < 1 || !seen.insert(id)) {
         return Some(defect("tasks", "Tasks are distinct positive task numbers."));
     }
+    if question
+        .request_id
+        .as_deref()
+        .is_some_and(|id| super::model::question_number(id).is_none())
+    {
+        return Some(defect(
+            "request",
+            "The request is a message ID such as Q-12.",
+        ));
+    }
     None
 }
 

@@ -51,8 +51,9 @@ const STOP_REASONS = new Set([
 
 /**
  * What became of a request that names no card: that its planning session is working, what the
- * plan made (the cards, or an epic and its cards), or why it failed, with a way to send the
- * request again.
+ * plan made (the cards, or an epic and its cards), that it waits for the answer to a question it
+ * left (with a way to open each open question), or why it failed, with a way to send the request
+ * again.
  */
 export function PlanOutcome({
   plan,
@@ -61,6 +62,7 @@ export function PlanOutcome({
   reason = null,
   onOpenLog,
   onResend,
+  onOpenQuestion,
 }: {
   plan: MessagePlan;
   projectId: string;
@@ -71,8 +73,11 @@ export function PlanOutcome({
   onOpenLog?: () => void;
   /** Sends the request again; without it a failed plan offers no button. */
   onResend?: () => void;
+  /** Opens a question the planning session left; without it an awaiting plan offers no way to it. */
+  onOpenQuestion?: (questionId: string) => void;
 }) {
   const { t } = useTranslation();
+  const openQuestions = (plan.questions ?? []).filter((question) => question.status === 'open');
   const several = plan.cards.length > 1 || plan.epicId !== null;
   return (
     <section className="plan-outcome" data-state={plan.state} aria-label={t('messages.plan.label')}>
@@ -87,6 +92,20 @@ export function PlanOutcome({
             : t('messages.plan.cards', { count: plan.cards.length })}
         </p>
       )}
+      {plan.state === 'awaiting' && onOpenQuestion && openQuestions.length > 0 && (
+        <div className="message-bar plan-outcome__questions">
+          {openQuestions.map((question) => (
+            <Button
+              key={question.id}
+              type="button"
+              variant="outline"
+              onClick={() => onOpenQuestion(question.id)}
+            >
+              {t('messages.plan.openQuestion', { id: question.id })}
+            </Button>
+          ))}
+        </div>
+      )}
       {plan.cards.length > 0 && <CardLinks projectId={projectId} cards={plan.cards} />}
       {plan.state === 'done' && several && (
         <p className="plan-outcome__text">{t('messages.plan.why')}</p>
@@ -98,7 +117,7 @@ export function PlanOutcome({
           </Button>
         </div>
       )}
-      {plan.state !== 'done' && reason && STOP_REASONS.has(reason) && (
+      {plan.state !== 'done' && plan.state !== 'awaiting' && reason && STOP_REASONS.has(reason) && (
         <p className="plan-outcome__text" role="status">
           {t(`messages.plan.stoppedBecause.${reason}`)}
         </p>

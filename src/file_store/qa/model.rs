@@ -73,6 +73,9 @@ pub struct Question {
     /// A decision waits for an answer; a notice tells the person what the agent decided and
     /// went on with, so no task waits on it.
     pub kind: super::kind::QuestionKind,
+    /// The request whose planning session asked the question; `None` for any other question.
+    /// The board writes it from the session's connection, never from what the session says.
+    pub request_id: Option<String>,
 }
 
 /// A request a person sends an agent.

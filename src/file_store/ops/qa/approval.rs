@@ -82,6 +82,7 @@ impl FileStore {
             urgent: Some(URGENT_REASON.to_string()),
             approval: Some(approval),
             kind: Default::default(),
+            request_id: None,
         };
         if let Some(d) = question_defect(&question) {
             return Err(CliError::InvalidValue {

@@ -227,8 +227,13 @@ fn plan_brief_backlog(project: &str, request_id: &str, text: &str) -> String {
          The project's progress table is added to this session by the Agent Board hook; read it \
          first, then the epics and tasks the request touches, so the plan reuses what exists.\n\n\
          1. If anything is unclear, ask the person with `agboard --project \"{project}\" message ask \
-         --actor ai --questions-json '<JSON>'` (choices and a recommendation where you can) and \
-         wait for the answer. Do not guess. Ask again the same way if the answers leave something \
+         --actor ai --no-wait --kind decision --questions-json '<JSON>'` (choices and a \
+         recommendation where you can; ask everything you need at once). Do not guess, and do \
+         not wait for the answer: do not run `message wait`, and register no epic or card while a \
+         question is open. End the session at once with a last message saying that the plan is \
+         awaiting answers to the questions you asked (name their IDs). The board shows the request \
+         as awaiting an answer, and when the person answers, it resumes this session with the \
+         answers as its first message. Ask again the same way if the answers leave something \
          open.\n\
          2. When the questions are settled, register the plan. Create the epic: \
          `agboard --project \"{project}\" epic add <EPIC-ID> --name \"<name>\" --actor ai`, then write \
@@ -447,6 +452,24 @@ mod tests {
         assert!(brief.contains("Do not create, edit, or delete any file of the repository"));
         assert!(brief.contains("plan mode does not stop the `agboard` commands"));
         assert!(brief.contains("which epic and which tasks you created"));
+    }
+
+    #[test]
+    fn a_planning_session_asks_without_waiting_and_ends_awaiting_the_answer() {
+        for implement in [false, true] {
+            let brief = plan_brief("demo", "Q-9", "Build the export.", implement);
+            assert!(
+                brief.contains("message ask --actor ai --no-wait --kind decision"),
+                "{brief}"
+            );
+            assert!(brief.contains("do not run `message wait`"), "{brief}");
+            assert!(brief.contains("awaiting answers"), "{brief}");
+            assert!(
+                brief.contains("resumes this session with the answers as its first message"),
+                "{brief}"
+            );
+            assert!(!brief.contains("and wait for the answer"), "{brief}");
+        }
     }
 
     #[test]

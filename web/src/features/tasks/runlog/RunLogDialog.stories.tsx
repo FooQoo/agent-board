@@ -120,6 +120,28 @@ export const ResumeWhenEnded: Story = {
     await expect(args.onStart).toHaveBeenCalledTimes(1);
   },
 };
+/** A request's plan that ended with a question left: the bar says it waits for the answer, not that it failed. */
+export const PlanAwaitingAnswer: Story = {
+  args: {
+    log: ENDED_LOG,
+    status: 'ended',
+    run: { ...ENDED_RUN, answersBlocked: 'The planning agent has no tool to resume with.' },
+    awaitingAnswer: true,
+    onStart: fn(async () => null),
+  },
+  play: async () => {
+    const page = within(document.body);
+    await expect(await page.findByText(/waiting for your answer/)).toBeInTheDocument();
+    await expect(page.getByText(/no tool to resume with/)).toBeInTheDocument();
+    await expect(page.queryByText(/The run failed/)).toBeNull();
+  },
+};
+/** The same on a phone, in Japanese and dark. */
+export const PhonePlanAwaitingAnswerJapaneseDark: Story = {
+  ...PHONE,
+  args: { ...PHONE.args, log: ENDED_LOG, status: 'ended', run: ENDED_RUN, awaitingAnswer: true },
+  globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
+};
 /** No saved session: the button says Run and starts a new one. */
 export const RunWhenNoSavedSession: Story = {
   args: { log: ENDED_LOG, status: 'ended', run: ENDED_NEW, onStart: fn(async () => null) },

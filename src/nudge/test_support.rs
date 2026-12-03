@@ -76,6 +76,8 @@ pub struct Scenario {
     pub progress: Option<Progress>,
     /// The facts come from a session the board launched for a card.
     pub board_session: bool,
+    /// The facts come from the planning session the board launched for a request.
+    pub planning_session: bool,
 }
 
 impl Scenario {
@@ -89,6 +91,7 @@ impl Scenario {
             }),
             progress,
             board_session: false,
+            planning_session: false,
         }
     }
 
@@ -96,6 +99,15 @@ impl Scenario {
     pub fn in_board_session(self) -> Scenario {
         Scenario {
             board_session: true,
+            ..self
+        }
+    }
+
+    /// The same scenario, seen from the planning session the board launched for a request.
+    pub fn in_planning_session(self) -> Scenario {
+        Scenario {
+            board_session: true,
+            planning_session: true,
             ..self
         }
     }
@@ -116,6 +128,7 @@ impl Scenario {
             now: chrono::Utc::now(),
             lang: Lang::from_locale(self.progress.as_ref().and_then(|p| p.locale.as_deref())),
             board_session: self.board_session,
+            planning_session: self.planning_session,
         }
     }
 }

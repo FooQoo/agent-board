@@ -121,8 +121,11 @@ export interface SummaryQuestion {
 export type MessageType = 'question' | 'request';
 export type MessageParty = 'ai' | 'human';
 
-/** How the planning of a request that names no card stands. */
-export type MessagePlanState = 'planning' | 'done' | 'failed';
+/**
+ * How the planning of a request that names no card stands. `awaiting`: the session ended without
+ * a card and left a question it asked for the request unanswered; answering it resumes the plan.
+ */
+export type MessagePlanState = 'planning' | 'awaiting' | 'done' | 'failed';
 /** Why a plan made no card: the session failed, a person stopped it, or it made none. */
 export type MessagePlanFailure = 'error' | 'stopped' | 'empty';
 
@@ -140,6 +143,14 @@ export interface MessagePlan {
   hasRun?: boolean;
   /** Why the planning run stopped, as the run state's reason code; null while it has not. */
   reason?: string | null;
+  /** The questions the planning session asked for the request, read with the opened request. */
+  questions?: MessagePlanQuestion[];
+}
+
+/** A question a planning session asked for its request. */
+export interface MessagePlanQuestion {
+  id: string;
+  status: 'open' | 'answered' | 'withdrawn' | 'held';
 }
 
 /**
@@ -157,6 +168,8 @@ export interface Message {
   createdAt: string;
   tasks: number[];
   epicId: string | null;
+  /** For a question a planning session asked: the ID of the request it was asked for. */
+  requestId?: string;
   /** The planning of a request with no card; absent for every other message. */
   plan?: MessagePlan;
   /** A question that needs no answer: the work goes on. Absent for everything else. */
