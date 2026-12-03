@@ -141,6 +141,16 @@
               "id": "task-detail-detailpanel--card-waiting-for-its-turn",
               "states": ["waiting for its turn badge", "with statuses"],
               "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--card-retry-wait-japanese-dark",
+              "states": ["retry wait state", "chips inside the panel", "Japanese", "dark"],
+              "interaction": false
+            },
+            {
+              "id": "task-detail-detailpanel--card-retry-wait-narrow-pc",
+              "states": ["retry wait state", "chips inside the panel", "PC 900"],
+              "interaction": false
             }
           ]
         }

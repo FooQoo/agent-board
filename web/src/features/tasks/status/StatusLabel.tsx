@@ -62,7 +62,10 @@ export function StatusLabel({
       title={reason ? whole : undefined}
     >
       {icon}
-      <span className={reason ? 'min-w-0 max-w-[13rem] truncate' : undefined}>{whole}</span>
+      {/* The text is cut with an ellipsis when the row gives the chip less room than it needs. */}
+      <span className={reason ? 'min-w-0 max-w-[13rem] truncate' : 'min-w-0 truncate'}>
+        {whole}
+      </span>
     </Badge>
   );
 }
