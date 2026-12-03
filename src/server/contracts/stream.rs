@@ -31,6 +31,8 @@ enum State {
         acceptance: bool,
         /// The `attachments` event has come.
         attachments: bool,
+        /// The `run` event has come.
+        run: bool,
     },
     Done,
 }
@@ -72,6 +74,7 @@ impl StreamValidator {
                     count: 0,
                     acceptance: false,
                     attachments: false,
+                    run: false,
                 };
                 Ok(())
             }
@@ -91,9 +94,10 @@ impl StreamValidator {
                     count,
                     acceptance,
                     attachments,
+                    run,
                 },
                 _,
-            ) => self.in_section(*index, *count, *acceptance, *attachments, event),
+            ) => self.in_section(*index, *count, *acceptance, *attachments, *run, event),
             (State::Done, _) => fail("nothing may follow complete"),
             (State::Between { .. }, _) => fail("an item or section-end outside a section"),
         }
@@ -157,10 +161,30 @@ impl StreamValidator {
         count: u32,
         acceptance: bool,
         attachments: bool,
+        run: bool,
         event: &DetailEvent,
     ) -> Result<(), StreamError> {
         let section = self.sections[index];
         let (count, acceptance, attachments) = match (section, event) {
+            (Section::Document, DetailEvent::Run { .. })
+                if self.resource == Some(DetailResource::Task) =>
+            {
+                if run {
+                    return fail("run came twice in the document");
+                }
+                if count > 0 {
+                    return fail("run must come before the first block");
+                }
+                // Not an item: the count stays.
+                self.state = State::InSection {
+                    index,
+                    count,
+                    acceptance,
+                    attachments,
+                    run: true,
+                };
+                return Ok(());
+            }
             (Section::Document, DetailEvent::Attachments { .. }) if attachments => {
                 return fail("attachments came twice in the document");
             }
@@ -206,6 +230,7 @@ impl StreamValidator {
             count,
             acceptance,
             attachments,
+            run,
         };
         Ok(())
     }

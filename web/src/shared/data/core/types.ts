@@ -7,6 +7,7 @@ import type {
   DetailAttachment,
   DetailEvent,
   DetailImage,
+  DetailRunWire,
   DetailSection,
   Summary,
 } from '../api/contracts';
@@ -84,6 +85,8 @@ export interface DocumentData {
   acceptance: DetailAcceptance[];
   /** The attachment list the stream sent; absent when it sent none. */
   attachments?: DetailAttachment[];
+  /** What the run button needs, as the stream sent it; absent for a card that shows none. */
+  run?: DetailRunWire;
 }
 
 /** The `history` section. */

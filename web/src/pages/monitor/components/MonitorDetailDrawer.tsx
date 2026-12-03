@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { TaskAgentRun } from '../../../features/tasks/detail/TaskAgentRun';
+import { runSeedFrom } from '../../../features/tasks/detail/useRunTaskReads';
+import { useTaskDetail } from '../../../shared/data/react';
 import { Drawer } from '../../../shared/ui/drawer';
 import { AssigneeLabel } from '../../../features/tasks/assignee/AssigneeLabel';
 import { EpicLabel } from '../../../features/epics/label/EpicLabel';
@@ -8,6 +10,19 @@ import { StatusLabel } from '../../../features/tasks/status/StatusLabel';
 import { MonitorDrawerPanels } from './MonitorDrawerPanels';
 import type { Problem } from '../../../shared/api/contracts';
 import type { MonitorTask, MonitorDetailTab, MonitorReadResolvers } from '../contracts';
+
+/** The agent and run button of the drawer, fed by the card's Detail that the tabs read too. */
+function MonitorAgentRun({ projectId, task }: { projectId: string; task: MonitorTask['task'] }) {
+  const detail = useTaskDetail(projectId, task.id);
+  return (
+    <TaskAgentRun
+      projectId={projectId}
+      task={task}
+      compact
+      runSeed={runSeedFrom(detail.document)}
+    />
+  );
+}
 
 export { shouldIgnoreTabSwipe } from '../hooks/useMonitorTabSwipe';
 
@@ -94,7 +109,7 @@ export function MonitorDetailDrawer({
           {task.assignee === 'human' ? (
             <AssigneeLabel assignee="human" />
           ) : (
-            <TaskAgentRun projectId={item.projectId} task={task} compact />
+            <MonitorAgentRun projectId={item.projectId} task={task} />
           )}
         </div>
       }

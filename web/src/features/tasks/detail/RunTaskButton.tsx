@@ -9,7 +9,7 @@ import { EpicRunLog } from '../runlog/EpicRunLog';
 import { useOpenRunLog } from './RunLogHost';
 import { RunTaskLog } from './RunTaskLog';
 import { type BoardRun, hasCardRun, neverRan, startBoardRun } from './runApi';
-import { useAgentHasTool, useBoardRun, useCardEpicRun } from './useRunTaskReads';
+import { type RunSeed, useAgentHasTool, useBoardRun, useCardEpicRun } from './useRunTaskReads';
 
 export type { BoardRun } from './runApi';
 
@@ -51,11 +51,18 @@ export function RunTaskButton({
   task,
   disabled,
   compact = false,
+  seed,
 }: {
   projectId: string | null;
   task: TaskSummary;
   disabled?: boolean;
   compact?: boolean;
+  /**
+   * What the card's Detail carries for the button. Given, the button shows at once and reads
+   * nothing until it needs a fresh answer; `null` while the Detail is still on its way, when the
+   * button waits for it; left out, the button reads what it needs itself.
+   */
+  seed?: RunSeed | null;
 }) {
   const { t, i18n } = useTranslation();
   const ja = i18n.language.startsWith('ja');
@@ -73,16 +80,27 @@ export function RunTaskButton({
     task.draft === null &&
     task.assignee === 'ai' &&
     (done || task.taskStatus === 'todo' || task.taskStatus === 'doing');
+  const awaitingDetail = seed === null;
   const hasTool = useAgentHasTool(
-    readable && !done ? projectId : null,
+    readable && !done && !awaitingDetail ? projectId : null,
     readable && !done ? task.assignedAgent?.id : undefined,
+    seed?.hasTool,
   );
   // The run and the epic's run are read at once with the agent's tools, not after them, so the button
   // settles after one round trip. A card with no agent shows no button, so it reads nothing.
-  const readsEnabled = readable && (done || task.assignedAgent !== undefined);
-  const { run, status: runStatus, refresh } = useBoardRun(projectId, task.id, readsEnabled);
+  const readsEnabled = readable && !awaitingDetail && (done || task.assignedAgent !== undefined);
+  const {
+    run,
+    status: runStatus,
+    refresh,
+  } = useBoardRun(projectId, task.id, readsEnabled, seed?.run);
   const epicId = task.epic?.id ?? null;
-  const [epicRun, setEpicRun, epicStatus] = useCardEpicRun(projectId, epicId, readsEnabled);
+  const [epicRun, setEpicRun, epicStatus] = useCardEpicRun(
+    projectId,
+    epicId,
+    readsEnabled,
+    seed?.epicRun,
+  );
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   // Set before the first await, so a second press while the first is on its way starts nothing.

@@ -1,17 +1,55 @@
 import { useCallback, useEffect, useState } from 'react';
 import { loadAgents } from '../../../shared/api/agents';
-import { type EpicRun, fetchRun } from '../../../shared/api/epicRun';
-import { type BoardRun, NO_RUN, fetchBoardRun } from './runApi';
+import { type EpicRun, fetchRun, toEpicRun } from '../../../shared/api/epicRun';
+import type { DetailRunWire } from '../../../shared/data/api/contracts';
+import type { SectionSnapshot } from '../../../shared/data/core/types';
+import { type BoardRun, NO_RUN, fetchBoardRun, toBoardRun } from './runApi';
+
+/**
+ * What the card's Detail carries for the run button, so the button needs no reads of its own to
+ * first appear. `hasTool` is whether the card's agent has a tool, `run` the card's run, and
+ * `epicRun` the run of its epic (`null` for a card outside an epic).
+ */
+export interface RunSeed {
+  hasTool: boolean;
+  run: BoardRun;
+  epicRun: EpicRun | null;
+}
+
+/** The seed a Detail's `run` event makes. */
+export function runSeedOf(wire: DetailRunWire): RunSeed {
+  return {
+    hasTool: wire.hasTool,
+    run: toBoardRun(wire.run as Partial<BoardRun>),
+    epicRun: wire.epicRun ? toEpicRun(wire.epicRun as Partial<EpicRun>) : null,
+  };
+}
+
+/**
+ * The seed of a card's `document` section: the one its Detail carries, `null` while the Detail
+ * has not answered yet (the button waits for it), or `undefined` when the Detail answered without
+ * one or failed (the button reads what it needs itself).
+ */
+export function runSeedFrom(document: SectionSnapshot<'document'>): RunSeed | null | undefined {
+  const wire = (document.data ?? document.partial)?.run;
+  if (wire) return runSeedOf(wire);
+  return document.state === 'absent' || document.state === 'loading' ? null : undefined;
+}
 
 /**
  * Whether the task's agent has a tool, which is what runs the task. `null` while the agents
  * load (the button shows Loading), and `false` when they fail to load (the button is hidden).
  */
-export function useAgentHasTool(projectId: string | null, agentId: string | undefined) {
+export function useAgentHasTool(
+  projectId: string | null,
+  agentId: string | undefined,
+  seed?: boolean,
+) {
   const [hasTool, setHasTool] = useState<{ key: string; value: boolean } | null>(null);
   const key = `${projectId}:${agentId}`;
+  const seeded = seed !== undefined;
   useEffect(() => {
-    if (!projectId || !agentId) return;
+    if (!projectId || !agentId || seeded) return;
     let active = true;
     void loadAgents(projectId).then(
       (agents) => {
@@ -26,7 +64,8 @@ export function useAgentHasTool(projectId: string | null, agentId: string | unde
     return () => {
       active = false;
     };
-  }, [key, projectId, agentId]);
+  }, [key, projectId, agentId, seeded]);
+  if (seed !== undefined && projectId && agentId) return seed;
   return hasTool?.key === key ? hasTool.value : null;
 }
 
@@ -39,10 +78,18 @@ export type ReadStatus = 'loading' | 'ready' | 'failed';
  * The latest run started from the board for the task, refreshed while it is queued or running.
  * `status` tells a run not read yet, or unreadable, from a card that never ran.
  */
-export function useBoardRun(projectId: string | null, taskId: number, enabled: boolean) {
+export function useBoardRun(
+  projectId: string | null,
+  taskId: number,
+  enabled: boolean,
+  seed?: BoardRun,
+) {
   const key = `${projectId}:${taskId}`;
   const [read, setRead] = useState<{ key: string; run: BoardRun; status: ReadStatus } | null>(null);
-  const current = read?.key === key ? read : null;
+  // A read that has answered is newer than the seed; until then the seed stands in for it.
+  const current =
+    read?.key === key ? read : seed ? { key, run: seed, status: 'ready' as ReadStatus } : null;
+  const seeded = seed !== undefined;
   const run = current?.run ?? NO_RUN;
   const status: ReadStatus = current?.status ?? 'loading';
   const refresh = useCallback(async () => {
@@ -61,8 +108,8 @@ export function useBoardRun(projectId: string | null, taskId: number, enabled: b
     });
   }, [projectId, taskId, key]);
   useEffect(() => {
-    if (enabled) void refresh();
-  }, [enabled, refresh]);
+    if (enabled && !seeded) void refresh();
+  }, [enabled, seeded, refresh]);
   const active = run.state === 'queued' || run.state === 'running';
   useEffect(() => {
     if (!enabled || !active) return;
@@ -76,11 +123,17 @@ export function useBoardRun(projectId: string | null, taskId: number, enabled: b
  * The run of the card's epic, read once; `null` for a card outside an epic or until it loads.
  * `status` is `ready` at once for a card outside an epic.
  */
-export function useCardEpicRun(projectId: string | null, epicId: string | null, enabled: boolean) {
+export function useCardEpicRun(
+  projectId: string | null,
+  epicId: string | null,
+  enabled: boolean,
+  seed?: EpicRun | null,
+) {
   const [epicRun, setEpicRun] = useState<{ key: string; run: EpicRun | null } | null>(null);
   const key = `${projectId}:${epicId}`;
+  const seeded = seed !== undefined && seed !== null;
   useEffect(() => {
-    if (!enabled || !projectId || !epicId) return;
+    if (!enabled || !projectId || !epicId || seeded) return;
     let active = true;
     void fetchRun(projectId, epicId).then(
       (result) => {
@@ -93,9 +146,9 @@ export function useCardEpicRun(projectId: string | null, epicId: string | null, 
     return () => {
       active = false;
     };
-  }, [enabled, key, projectId, epicId]);
+  }, [enabled, key, projectId, epicId, seeded]);
   const set = useCallback((run: EpicRun) => setEpicRun({ key, run }), [key]);
-  const current = epicRun?.key === key ? epicRun : null;
+  const current = epicRun?.key === key ? epicRun : seeded ? { key, run: seed } : null;
   const status: ReadStatus =
     epicId === null ? 'ready' : current === null ? 'loading' : current.run ? 'ready' : 'failed';
   return [current?.run ?? null, set, status] as const;

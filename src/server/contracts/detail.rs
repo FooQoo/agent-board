@@ -97,6 +97,18 @@ pub enum DetailEvent {
     Attachments {
         items: Vec<DetailAttachment>,
     },
+    /// What a task's run button needs, once per `document` section of a task: after
+    /// `attachments`, before the first block. It is not an item: `section-end.count` does not
+    /// count it. It is sent only for a card that can run, so a card's detail settles its run
+    /// button without further reads. `run` has the shape of `GET …/tasks/{id}/run` and
+    /// `epic_run` the shape of `GET …/epics/{id}/run`; the latter is absent for a card outside
+    /// an epic.
+    Run {
+        has_tool: bool,
+        run: serde_json::Value,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        epic_run: Option<serde_json::Value>,
+    },
     /// A top-level Markdown block of the document. Concatenating the blocks gives the body.
     Block {
         kind: BlockKind,

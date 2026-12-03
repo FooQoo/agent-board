@@ -79,6 +79,21 @@ export function parseDetailLine(line: string): DetailEvent {
       const o = exact(value, 'attachments', ['type', 'items']);
       return { type, items: list(o.items, 'attachments.items', attachment) };
     }
+    case 'run': {
+      const o = exact(value, 'run', ['type', 'hasTool', 'run'], ['epicRun']);
+      const record = (v: unknown, path: string): Record<string, unknown> => {
+        // The route's own answer: any fields, with a `state` the consumers read.
+        if (typeof v !== 'object' || v === null || Array.isArray(v)) fail(path, 'an object');
+        str((v as Record<string, unknown>).state, `${path}.state`);
+        return v as Record<string, unknown>;
+      };
+      return {
+        type,
+        hasTool: bool(o.hasTool, 'run.hasTool'),
+        run: record(o.run, 'run.run'),
+        ...(o.epicRun === undefined ? {} : { epicRun: record(o.epicRun, 'run.epicRun') }),
+      };
+    }
     case 'block': {
       const o = exact(value, 'block', ['type', 'kind', 'text'], ['images']);
       const event: DetailEvent = {
@@ -124,7 +139,7 @@ export function parseDetailLine(line: string): DetailEvent {
     default:
       return fail(
         'type',
-        'start, section-start, attachments, block, acceptance, history-item, section-end or complete',
+        'start, section-start, attachments, run, block, acceptance, history-item, section-end or complete',
       );
   }
 }
@@ -132,7 +147,14 @@ export function parseDetailLine(line: string): DetailEvent {
 type State =
   | { at: 'init' }
   | { at: 'between'; next: number }
-  | { at: 'section'; index: number; count: number; acceptance: boolean; attachments: boolean }
+  | {
+      at: 'section';
+      index: number;
+      count: number;
+      acceptance: boolean;
+      attachments: boolean;
+      run: boolean;
+    }
   | { at: 'done' };
 
 function sameVersions(a: DetailVersions, b: DetailVersions): boolean {
@@ -197,6 +219,7 @@ export class DetailStreamValidator {
         count: 0,
         acceptance: false,
         attachments: false,
+        run: false,
       };
     } else if (event.type === 'complete') {
       if (next !== this.sections.length) fail('complete', 'every requested section ended first');
@@ -219,6 +242,11 @@ export class DetailStreamValidator {
       if (state.count > 0) fail('attachments', 'attachments before the first block');
       // The list is the document's header, not an item: the count stays.
       this.state = { ...state, attachments: true };
+    } else if (section === 'document' && event.type === 'run' && this.resource === 'task') {
+      if (state.run) fail('run', 'one run event in the document');
+      if (state.count > 0) fail('run', 'run before the first block');
+      // Like the attachments list, it is a header, not an item: the count stays.
+      this.state = { ...state, run: true };
     } else if (section === 'document' && event.type === 'block') {
       if (state.acceptance) fail('block', 'no block after an acceptance condition');
       this.state = { ...state, count: state.count + 1 };

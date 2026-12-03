@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TaskSummary } from '../../../shared/api/contracts';
+import type { EpicRun } from '../../../shared/api/epicRun';
 import { useState } from 'react';
 import { type BoardRun, RunTaskButton, runOutcomeNote } from './RunTaskButton';
 import { RunLogHost } from './RunLogHost';
@@ -656,5 +657,89 @@ describe('RunTaskButton on a done card', () => {
     );
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('RunTaskButton fed by the card detail', () => {
+  const noRun: BoardRun = {
+    state: 'none',
+    workId: null,
+    endedAt: null,
+    exitCode: null,
+    deniedTools: [],
+  };
+
+  it('shows at once with no loading button and reads nothing', () => {
+    const fetcher = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal('fetch', fetcher);
+    const seed = {
+      hasTool: true,
+      run: { ...noRun, workId: 3, state: 'ended' as const },
+      epicRun: null,
+    };
+    render(<RunTaskButton projectId="p1" task={task} seed={seed} />);
+    expect(screen.queryByRole('button', { name: 'Loading…' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Execution log' })).toBeTruthy();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('waits for the detail without reading while the seed is null', () => {
+    const fetcher = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal('fetch', fetcher);
+    render(<RunTaskButton projectId="p1" task={task} seed={null} />);
+    expect(screen.getByRole('button', { name: 'Loading…' })).toBeTruthy();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('stays hidden when the detail says the agent has no tool', () => {
+    const fetcher = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal('fetch', fetcher);
+    render(
+      <RunTaskButton
+        projectId="p1"
+        task={task}
+        seed={{ hasTool: false, run: noRun, epicRun: null }}
+      />,
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('uses the epic run of the detail on a card of an epic', () => {
+    const fetcher = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal('fetch', fetcher);
+    const epic = { ...epicRun({}), remainingTaskIds: [7, 8] } as unknown as EpicRun;
+    render(
+      <RunTaskButton
+        projectId="p1"
+        task={epicTask}
+        seed={{ hasTool: true, run: noRun, epicRun: epic }}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Run epic' })).toBeTruthy();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('keeps polling a running card that came from the detail', async () => {
+    const fetcher = vi.fn(async () =>
+      Response.json({ ...noRun, state: 'ended', workId: 3, exitCode: 0 }),
+    );
+    vi.stubGlobal('fetch', fetcher);
+    vi.useFakeTimers();
+    try {
+      const running = { ...noRun, state: 'running' as const, workId: 3 };
+      render(
+        <RunTaskButton
+          projectId="p1"
+          task={task}
+          seed={{ hasTool: true, run: running, epicRun: null }}
+        />,
+      );
+      expect(fetcher).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(3100);
+      expect(fetcher).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

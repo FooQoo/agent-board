@@ -1,6 +1,7 @@
 import type { TaskSummary } from '../../../shared/api/contracts';
 import { TaskAgentPicker } from '../assignee/TaskAgentPicker';
 import { RunTaskButton } from './RunTaskButton';
+import type { RunSeed } from './useRunTaskReads';
 
 /**
  * The card's assigned agent and the run button, side by side in the detail header: the agent that
@@ -12,6 +13,7 @@ export function TaskAgentRun({
   disabled,
   agentLocked = false,
   compact = false,
+  runSeed,
 }: {
   projectId: string | null;
   task: TaskSummary;
@@ -19,6 +21,8 @@ export function TaskAgentRun({
   /** Disables the agent button (not the run button) while an agent works on the card. */
   agentLocked?: boolean;
   compact?: boolean;
+  /** What the card's Detail carries for the run button; see `RunTaskButton`. */
+  runSeed?: RunSeed | null;
 }) {
   return (
     // The header of a sheet is a drag area: a press on the agent or the button is not a drag.
@@ -39,7 +43,13 @@ export function TaskAgentRun({
           locked={agentLocked}
         />
       ) : null}
-      <RunTaskButton projectId={projectId} task={task} disabled={disabled} compact={compact} />
+      <RunTaskButton
+        projectId={projectId}
+        task={task}
+        disabled={disabled}
+        compact={compact}
+        seed={runSeed}
+      />
     </div>
   );
 }

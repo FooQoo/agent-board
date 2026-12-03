@@ -49,6 +49,9 @@ export function cannotStart(run: EpicRun): boolean {
   );
 }
 
+/** The answer of the epic's run route, or the same object in a card's Detail, as an `EpicRun`. */
+export const toEpicRun = (body: Partial<EpicRun>): EpicRun => ({ ...NO_RUN, ...body }) as EpicRun;
+
 const epicPath = (projectId: string, epicId: string) =>
   `/api/projects/${encodeURIComponent(projectId)}/epics/${encodeURIComponent(epicId)}`;
 
@@ -75,7 +78,7 @@ async function call(
       const error = parsed?.error;
       return { error: (typeof error === 'string' ? error : error?.reason) ?? '' };
     }
-    return { run: { ...NO_RUN, ...parsed } as EpicRun };
+    return { run: toEpicRun(parsed) };
   } catch {
     return { error: '' };
   }

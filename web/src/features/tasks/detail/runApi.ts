@@ -47,6 +47,11 @@ export function hasCardRun(run: BoardRun): boolean {
 const runPath = (projectId: string, taskId: number) =>
   `/api/projects/${encodeURIComponent(projectId)}/tasks/${taskId}/run`;
 
+/** The answer of the run route, or the same object in the card's Detail, as a `BoardRun`. */
+export function toBoardRun(body: Partial<BoardRun>): BoardRun {
+  return { ...NO_RUN, ...body, deniedTools: body.deniedTools ?? [] } as BoardRun;
+}
+
 /** The latest run started from the board for the task, or `null` when the answer is unreadable. */
 export async function fetchBoardRun(projectId: string, taskId: number): Promise<BoardRun | null> {
   const response = await fetch(runPath(projectId, taskId), {
@@ -55,7 +60,7 @@ export async function fetchBoardRun(projectId: string, taskId: number): Promise<
   });
   const body = (await response.json().catch(() => null)) as Partial<BoardRun> | null;
   if (!response.ok || !body || typeof body.state !== 'string') return null;
-  return { ...NO_RUN, ...body, deniedTools: body.deniedTools ?? [] } as BoardRun;
+  return toBoardRun(body);
 }
 
 /**

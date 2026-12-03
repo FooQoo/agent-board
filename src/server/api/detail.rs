@@ -6,8 +6,7 @@
 //! copy, so neither the index nor a file is touched while it goes out.
 
 use std::convert::Infallible;
-use std::path::Path as FsPath;
-use std::sync::{Arc, RwLock};
+use std::sync::Arc;
 
 use axum::body::{Body, Bytes};
 use axum::extract::{Path, RawQuery, State};
@@ -15,11 +14,12 @@ use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use futures_util::stream;
 
+use super::detail_run::run_event;
 use super::parse_task_id;
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::detail::DetailSnapshot;
-use crate::file_store::index::ProjectIndex;
+use crate::file_store::reader::ProjectSnapshot;
 use crate::file_store::validate::EpicId;
 use crate::server::AppState;
 use crate::server::contracts::NDJSON_CONTENT_TYPE;
@@ -52,8 +52,7 @@ pub(crate) enum Target {
 /// Answer a Detail request. A bad `sections` is `400` and a missing project, task or epic is
 /// `404`, both before any byte of the stream.
 pub(crate) async fn detail_response(
-    shared: &FsPath,
-    index: &RwLock<ProjectIndex>,
+    state: &Arc<AppState>,
     raw_project: &str,
     target: Target,
     query: Option<String>,
@@ -85,17 +84,21 @@ pub(crate) async fn detail_response(
         },
     };
     // The index is only read here, and only long enough to take the snapshot's `Arc`.
-    let snapshot = match indexed_view_in(shared, index, &project_id) {
+    let snapshot = match indexed_view_in(&state.shared, &state.index, &project_id) {
         Ok(snapshot) => snapshot,
         Err(error) => return runtime_error_response(&error),
     };
-    let shared = shared.to_path_buf();
+    let state = Arc::clone(state);
     let built = tokio::task::spawn_blocking(move || {
         let detail = match &target {
-            Resolved::Task(id) => DetailSnapshot::task(&shared, &snapshot, *id, &sections),
-            Resolved::Epic(id) => DetailSnapshot::epic(&shared, &snapshot, id, &sections),
+            Resolved::Task(id) => DetailSnapshot::task(&state.shared, &snapshot, *id, &sections),
+            Resolved::Epic(id) => DetailSnapshot::epic(&state.shared, &snapshot, id, &sections),
         }?;
-        Ok::<_, CliError>(detail.events())
+        let mut events = detail.events();
+        if let Resolved::Task(id) = &target {
+            add_run_event(&state, &snapshot, *id, &mut events);
+        }
+        Ok::<_, CliError>(events)
     })
     .await;
     match built {
@@ -104,6 +107,27 @@ pub(crate) async fn detail_response(
         Err(error) => runtime_error_response(&CliError::DatabaseError {
             reason: format!("The detail task failed: {error}"),
         }),
+    }
+}
+
+/// Put the `run` event after the document's `attachments`, for a card that shows a run button.
+fn add_run_event(
+    state: &AppState,
+    snapshot: &ProjectSnapshot,
+    id: i64,
+    events: &mut Vec<DetailEvent>,
+) {
+    let Some(at) = events
+        .iter()
+        .position(|event| matches!(event, DetailEvent::Attachments { .. }))
+    else {
+        return;
+    };
+    let Some(task) = snapshot.tasks.iter().find(|task| task.id == id) else {
+        return;
+    };
+    if let Some(run) = run_event(state, &snapshot.project.id, task) {
+        events.insert(at + 1, run);
     }
 }
 
@@ -149,14 +173,7 @@ pub(super) async fn task_detail(
     Path((project, id)): Path<(String, String)>,
     RawQuery(query): RawQuery,
 ) -> Response {
-    detail_response(
-        &state.shared,
-        &state.index,
-        &project,
-        Target::Task(id),
-        query,
-    )
-    .await
+    detail_response(&state, &project, Target::Task(id), query).await
 }
 
 pub(super) async fn epic_detail(
@@ -164,14 +181,7 @@ pub(super) async fn epic_detail(
     Path((project, epic)): Path<(String, String)>,
     RawQuery(query): RawQuery,
 ) -> Response {
-    detail_response(
-        &state.shared,
-        &state.index,
-        &project,
-        Target::Epic(epic),
-        query,
-    )
-    .await
+    detail_response(&state, &project, Target::Epic(epic), query).await
 }
 
 #[cfg(test)]
