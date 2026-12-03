@@ -1,4 +1,5 @@
 import type { Message } from '@/shared/data/api/contracts';
+import { otherChoice } from './model/messages';
 import type { MessageDetail, MessagesApi, PeriodicSummary } from './model/messages';
 import type { SettledApi } from './model/settled';
 
@@ -175,6 +176,7 @@ export function sampleMessagesApi(language: string, over: Partial<MessagesApi> =
           choices: [
             { id: 'mail', label: s.q13a },
             { id: 'sso', label: s.q13b },
+            otherChoice(language),
           ],
           recommendedChoiceId: null,
           status: 'open',

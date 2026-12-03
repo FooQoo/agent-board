@@ -52,7 +52,7 @@ export const Empty: Story = {
       '/sample-question.png',
     );
     await expect(canvas.getByRole('radiogroup', { name: 'Your answer' })).toBeInTheDocument();
-    await expect(canvas.getAllByRole('radio')).toHaveLength(3);
+    await expect(canvas.getAllByRole('radio')).toHaveLength(4);
     await expect(canvas.getByRole('textbox', { name: 'Note' })).toHaveValue('');
     await expect(canvas.queryByRole('button', { name: 'Clear' })).toBeNull();
   },
@@ -73,14 +73,30 @@ export const ChooseTypeClear: Story = {
   },
 };
 
-/** A question without options is answered with a note; no guide about options is shown. */
+/** A question without options draws only the note; no guide about options is shown. */
 export const NoteOnly: Story = {
   args: { withoutChoices: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole('textbox', { name: 'Note' })).toBeVisible();
     await expect(canvas.queryByRole('radio')).toBeNull();
-    await expect(canvas.queryByText('Choose an option or write a note.')).toBeNull();
+    await expect(canvas.queryByText(/Choose one option/)).toBeNull();
+  },
+};
+
+/** Picking Other asks for a note until one is typed; the hint then goes away. */
+export const OtherNeedsNote: Story = {
+  args: { initial: { choiceId: 'other' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const note = await canvas.findByRole('textbox', { name: 'Note' });
+    await expect(
+      canvas.getByText('Write a note to send "Other (write in the note)".'),
+    ).toBeVisible();
+    await expect(note).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.type(note, 'Something else.');
+    await expect(canvas.queryByText(/Write a note to send/)).toBeNull();
+    await expect(note).toHaveAttribute('aria-invalid', 'false');
   },
 };
 

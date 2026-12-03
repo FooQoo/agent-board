@@ -45,9 +45,11 @@ test('a waiting card opens its answer in a dialog; Later closes it without sendi
   const dialog = await openAnswer(page);
   const note = answerNote(page);
   await expect(dialog).toContainText('Waiting for confirmation on how to replace a board.');
-  // Nothing to send yet; a note alone is enough, even for a question with options.
+  // Nothing to send yet; a note alone is not an answer, a choice is needed.
   await expect(answerSend(page)).toBeDisabled();
   await note.fill('Keep the current name.\nDo not migrate.');
+  await expect(answerSend(page)).toBeDisabled();
+  await dialog.getByRole('radio').first().check();
   await expect(answerSend(page)).toBeEnabled();
 
   // Later closes the dialog without sending, and keeps nothing: the card still asks the question.

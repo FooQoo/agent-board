@@ -98,7 +98,13 @@ fn an_answered_backlog_card_stays_out_of_candidates_and_reminders_until_it_is_se
     let question = qa::ask(&f.store, &f.project, &[plan], "Which way?", &[]);
     assert!(f.next().is_empty());
 
-    qa::answer(&f.store, &f.project, &question.id, None, Some("Plan A."));
+    qa::answer(
+        &f.store,
+        &f.project,
+        &question.id,
+        Some("a"),
+        Some("Plan A."),
+    );
     // Every question is answered, and the card is still a plan.
     assert_eq!(f.lane(plan), Column::Backlog);
     assert!(f.next().is_empty(), "an answer does not make a plan ready");
@@ -118,7 +124,13 @@ fn a_todo_task_is_delivered_after_its_questions_are_answered_without_a_send() {
     let id = f.todo("Execute");
     let question = qa::ask(&f.store, &f.project, &[id], "Which way?", &[]);
     assert!(f.next().is_empty(), "an open question holds the task back");
-    qa::answer(&f.store, &f.project, &question.id, None, Some("Plan A."));
+    qa::answer(
+        &f.store,
+        &f.project,
+        &question.id,
+        Some("a"),
+        Some("Plan A."),
+    );
     assert_eq!(f.next(), vec![id], "the answer alone releases it");
 }
 

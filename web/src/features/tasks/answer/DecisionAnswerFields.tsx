@@ -9,7 +9,7 @@ import { ComposerThumbs } from '@/shared/ui/editor/ComposerThumbs';
 import { Label } from '@/shared/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 import { Textarea } from '@/shared/ui/textarea';
-import type { DecisionAnswerView } from './decisionAnswerView';
+import { type DecisionAnswerView, noteRequired } from './decisionAnswerView';
 import { LinkButton } from '@/shared/ui/row-button';
 import './decision-answer.css';
 
@@ -44,6 +44,7 @@ export function DecisionAnswerFields({
   const { t } = useTranslation();
   const id = useId();
   const picker = useRef<HTMLInputElement>(null);
+  const missingNote = noteRequired(view.choiceId, view.text);
   const noticeText =
     view.notice === 'changed'
       ? t('answer.changed')
@@ -97,7 +98,8 @@ export function DecisionAnswerFields({
         value={view.text}
         placeholder={t('answer.notePlaceholder')}
         disabled={view.disabled}
-        aria-invalid={view.tooLong}
+        aria-invalid={view.tooLong || missingNote}
+        aria-describedby={missingNote ? `${id}-note-hint` : undefined}
         onChange={(event) => onTextChange(event.target.value)}
         onPaste={(event) => {
           if (!images) return;
@@ -107,6 +109,11 @@ export function DecisionAnswerFields({
           images.onFiles(files.filter((file) => file.type.startsWith('image/')));
         }}
       />
+      {missingNote && (
+        <p className="decision-answer__hint" id={`${id}-note-hint`} role="status">
+          {t('answer.noteRequired')}
+        </p>
+      )}
       {images && (
         <div className="decision-answer__images">
           <input

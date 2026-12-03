@@ -237,18 +237,25 @@ export const AnsweredWaitingPickup: Story = {
   },
 };
 
-/** A question with choices takes a choice, a note, or both; with neither, Send stays disabled. */
-export const QuestionNeedsChoiceOrNote: Story = {
+/** An answer needs one choice: a note alone leaves Send disabled, and Other needs its note. */
+export const QuestionNeedsChoice: Story = {
   args: { initial: { tab: 'fromAi', openId: 'Q-13' } },
   globals: { locale: 'en', mode: 'dark' },
   play: async ({ args }) => {
     const dialog = await page().findByRole('dialog', { name: 'Messages' });
     const send = await within(dialog).findByRole('button', { name: 'Send answer' });
     await expect(send).toBeDisabled();
-    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Note' }), 'Not sure');
+    const note = within(dialog).getByRole('textbox', { name: 'Note' });
+    await userEvent.type(note, 'Not sure');
+    await expect(send).toBeDisabled();
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Other (write in the note)' }));
     await expect(send).toBeEnabled();
+    await userEvent.clear(note);
+    await expect(send).toBeDisabled();
+    await within(dialog).findByText('Write a note to send "Other (write in the note)".');
     await userEvent.click(within(dialog).getByRole('radio', { name: 'Email and password only' }));
     await expect(send).toBeEnabled();
+    await userEvent.type(note, 'Not sure');
     await userEvent.click(send);
     await waitFor(() =>
       expect(args.answer).toHaveBeenCalledWith(
@@ -308,7 +315,7 @@ export const AnswerImagesTappableOnPhone: Story = {
   },
 };
 
-/** A question without options takes a note and a picture, and the picture can be pasted. */
+/** The note of Other takes a picture, and the picture can be pasted. */
 export const AnswerTextWithPastedImage: Story = {
   args: {
     initial: { tab: 'fromAi', openId: 'Q-13' },
@@ -316,7 +323,7 @@ export const AnswerTextWithPastedImage: Story = {
       id,
       type: 'question',
       body: 'どの画面で起きましたか。',
-      choices: [],
+      choices: [{ id: 'other', label: 'Other (write in the note)' }],
       recommendedChoiceId: null,
       status: 'open',
       referencedBy: [14],
@@ -326,6 +333,7 @@ export const AnswerTextWithPastedImage: Story = {
   play: async ({ args }) => {
     const dialog = await page().findByRole('dialog', { name: 'Messages' });
     const note = await within(dialog).findByRole('textbox', { name: 'Note' });
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Other (write in the note)' }));
     await userEvent.type(note, 'The login screen');
     const blob = await (await fetch('/sample-attachment.png')).blob();
     const paste = new Event('paste', { bubbles: true, cancelable: true });
@@ -1464,7 +1472,7 @@ export const SummaryCardSwipeLeftOnly: Story = {
   },
 };
 
-/** A chat asks to manage the board: the question names it, and two equal choices decide it. */
+/** A chat asks to manage the board: the question names it, and its three choices decide it, with the same form as any question. */
 const approvalRead =
   (language: string): HarnessProps['read'] =>
   async (projectId, id) => ({
@@ -1474,8 +1482,12 @@ const approvalRead =
         ? 'このチャットをオーケストレーターとして許可しますか?\n\nツール: `claude-code`\nフォルダ: `/work/shop-app`\nセッション: `claude-code 4242 ab12`\nコード: `amber-birch-cedar`'
         : 'Approve this chat as an orchestrator?\n\nTool: `claude-code`\nFolder: `/work/shop-app`\nSession: `claude-code 4242 ab12`\nCode: `amber-birch-cedar`',
     choices: [
-      { id: 'approve', label: 'Approve' },
-      { id: 'deny', label: 'Deny' },
+      { id: 'approve', label: language === 'ja' ? '許可する' : 'Approve' },
+      { id: 'deny', label: language === 'ja' ? '拒否する' : 'Deny' },
+      {
+        id: 'other',
+        label: language === 'ja' ? 'その他(メモに記載)' : 'Other (write in the note)',
+      },
     ],
     recommendedChoiceId: null,
     urgent:
@@ -1491,7 +1503,7 @@ const approvalRead =
     },
   });
 
-/** The approval request is an ordinary message: Approve and Deny are equal, and a tap decides. */
+/** The approval request is answered with the ordinary form: pick a choice, then send. */
 export const ApprovalMessage: Story = {
   args: {
     initial: { tab: 'fromAi', openId: 'Q-12' },
@@ -1502,26 +1514,19 @@ export const ApprovalMessage: Story = {
     const dialog = await page().findByRole('dialog', { name: 'メッセージ' });
     await within(dialog).findByText('amber-birch-cedar', {}, MARKDOWN_LOADED);
     await expect(within(dialog).getByText('/work/shop-app')).toBeInTheDocument();
-    await expect(within(dialog).queryByRole('button', { name: '回答を送る' })).toBeNull();
-    await expect(within(dialog).queryByRole('textbox')).toBeNull();
-    const approve = within(dialog).getByRole('button', { name: '許可する' });
-    const deny = within(dialog).getByRole('button', { name: '拒否する' });
-    await expect(approve.getBoundingClientRect().width).toBeCloseTo(
-      deny.getBoundingClientRect().width,
-      0,
-    );
-    await expect(approve.getBoundingClientRect().height).toBeCloseTo(
-      deny.getBoundingClientRect().height,
-      0,
-    );
-    await userEvent.click(approve);
+    await expect(within(dialog).getByText(/自分で開いたチャットのときだけ許可/)).toBeVisible();
+    const send = within(dialog).getByRole('button', { name: '回答を送る' });
+    await expect(send).toBeDisabled();
+    await expect(within(dialog).getAllByRole('radio')).toHaveLength(3);
+    await userEvent.click(within(dialog).getByRole('radio', { name: '許可する' }));
+    await userEvent.click(send);
     await waitFor(() =>
-      expect(args.decide).toHaveBeenCalledWith(SAMPLE_PROJECT, 'Q-12', 'approve'),
+      expect(args.decide).toHaveBeenCalledWith(SAMPLE_PROJECT, 'Q-12', 'approve', undefined),
     );
   },
 };
 
-/** Denying calls the same route with the other choice. */
+/** Deny calls the deny route with no note. */
 export const ApprovalDenyEnDark: Story = {
   args: {
     initial: { tab: 'fromAi', openId: 'Q-12' },
@@ -1532,12 +1537,37 @@ export const ApprovalDenyEnDark: Story = {
   play: async ({ args }) => {
     const dialog = await page().findByRole('dialog', { name: 'Messages' });
     await within(dialog).findByText('amber-birch-cedar', {}, MARKDOWN_LOADED);
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Deny' }));
-    await waitFor(() => expect(args.decide).toHaveBeenCalledWith(SAMPLE_PROJECT, 'Q-12', 'deny'));
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Deny' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send answer' }));
+    await waitFor(() =>
+      expect(args.decide).toHaveBeenCalledWith(SAMPLE_PROJECT, 'Q-12', 'deny', undefined),
+    );
   },
 };
 
-/** The phone sheet: two large, equal choices under the question. */
+/** Other needs its note, and goes to the deny route with that note. */
+export const ApprovalOtherWithNote: Story = {
+  args: {
+    initial: { tab: 'fromAi', openId: 'Q-12' },
+    read: approvalRead('en'),
+    decide: fn(async () => undefined),
+  },
+  globals: { locale: 'en' },
+  play: async ({ args }) => {
+    const dialog = await page().findByRole('dialog', { name: 'Messages' });
+    await within(dialog).findByText('amber-birch-cedar', {}, MARKDOWN_LOADED);
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Other (write in the note)' }));
+    const send = within(dialog).getByRole('button', { name: 'Send answer' });
+    await expect(send).toBeDisabled();
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Note' }), 'Not my chat');
+    await userEvent.click(send);
+    await waitFor(() =>
+      expect(args.decide).toHaveBeenCalledWith(SAMPLE_PROJECT, 'Q-12', 'deny', 'Not my chat'),
+    );
+  },
+};
+
+/** The phone sheet: the same form under the question. */
 export const PhoneApproval: Story = {
   args: {
     variant: 'phone',
@@ -1550,12 +1580,13 @@ export const PhoneApproval: Story = {
   play: async () => {
     const sheet = await page().findByRole('dialog', { name: 'メッセージ' });
     await within(sheet).findByText('amber-birch-cedar', {}, MARKDOWN_LOADED);
-    await expect(within(sheet).getByRole('button', { name: '許可する' })).toBeInTheDocument();
-    await expect(within(sheet).getByRole('button', { name: '拒否する' })).toBeInTheDocument();
+    await expect(within(sheet).getByRole('radio', { name: '許可する' })).toBeInTheDocument();
+    await expect(within(sheet).getByRole('radio', { name: '拒否する' })).toBeInTheDocument();
+    await expect(within(sheet).getByRole('button', { name: '回答を送る' })).toBeDisabled();
   },
 };
 
-/** The phone sheet in English and dark; a failed tap says so and keeps the choices. */
+/** The phone sheet in English and dark; a failed send says so and keeps the form. */
 export const PhoneApprovalFailsEnDark: Story = {
   args: {
     variant: 'phone',
@@ -1570,8 +1601,9 @@ export const PhoneApprovalFailsEnDark: Story = {
   play: async () => {
     const sheet = await page().findByRole('dialog', { name: 'Messages' });
     await within(sheet).findByText('amber-birch-cedar', {}, MARKDOWN_LOADED);
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Approve' }));
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Approve' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Send answer' }));
     await within(sheet).findByText('Could not send your answer. Try again.');
-    await expect(within(sheet).getByRole('button', { name: 'Deny' })).toBeEnabled();
+    await expect(within(sheet).getByRole('radio', { name: 'Deny' })).toBeEnabled();
   },
 };

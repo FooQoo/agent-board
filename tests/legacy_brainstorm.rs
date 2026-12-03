@@ -191,6 +191,8 @@ fn a_question_saved_with_a_brainstorm_field_is_still_read_and_rewritten_without_
             "human",
             "--via",
             "cli",
+            "--choice",
+            "other",
             "--text",
             "Me",
             "--json",

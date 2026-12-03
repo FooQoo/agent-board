@@ -34,7 +34,7 @@ A request that names no card can also be planned by a session the board launches
 
 A person's answer to your question reaches you the same way as a request, when you did not wait for it with `message ask` or `message wait`:
 
-- `answers` in the progress table (and in the hook output): `[{"id":"Q-12","title":"...","tasks":[21],"choiceId":"keep","choiceLabel":"Keep","text":null,"answeredAt":"..."}]`. `choiceId` and `choiceLabel` are `null` when the user answered with only a note, so read `text` then. The field is absent when every answer was taken in. When the user attached pictures to the answer, `imagePaths` lists their absolute paths (and `message show` prints them as `Image:` lines): open them before you act on the answer.
+- `answers` in the progress table (and in the hook output): `[{"id":"Q-12","title":"...","tasks":[21],"choiceId":"keep","choiceLabel":"Keep","text":null,"answeredAt":"..."}]`. Every answer has a `choiceId`. When it is `other`, the answer is in `text`, so read it then; on another choice `text` is an optional note. The field is absent when every answer was taken in. When the user attached pictures to the answer, `imagePaths` lists their absolute paths (and `message show` prints them as `Image:` lines): open them before you act on the answer.
 
 Read it with `agboard --project "<name>" message show <Q-id> --json`, act on it, and then take it in:
 

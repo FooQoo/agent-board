@@ -3,7 +3,7 @@
 //!
 //! - `remove`: the unmet conditions leave the card's acceptance list, the held result is
 //!   recorded as the agent would have recorded it, and the watcher then completes the card.
-//! - `continue` (and a note without a choice): the held result is discarded.
+//! - `continue`, or `other` with its note: the held result is discarded and the agent goes on.
 //! - `stop`: the held result is discarded; the server stops the card's run.
 
 use std::path::Path;
@@ -32,7 +32,7 @@ enum Choice {
 }
 
 impl Choice {
-    /// A note without one of the three choices keeps the agent working.
+    /// `other`, whose note says what to do instead, keeps the agent working like `continue`.
     fn of(question: &Question) -> Choice {
         match question.reply.as_ref().and_then(|r| r.choice.as_deref()) {
             Some(REMOVE) => Choice::Remove,

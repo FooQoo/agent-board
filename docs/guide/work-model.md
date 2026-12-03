@@ -44,7 +44,7 @@ A task is in one of three **columns**: **Todo** for work that has not started, *
 
 ## Questions {#decisions}
 
-When an agent cannot continue without you, it asks you a **question**, usually with a few options and a recommendation. Questions belong to the project, and the task that refers to one shows **Awaiting answer** and shows the question. You choose an option, write a note, or both; the answer goes into the history and the agent reads it before continuing. A question stays open until it is answered.
+When an agent cannot continue without you, it asks you a **question**, usually with a few options and a recommendation. Questions belong to the project, and the task that refers to one shows **Awaiting answer** and shows the question. You choose one option and can add a note; the answer goes into the history and the agent reads it before continuing. A question stays open until it is answered.
 
 You can answer on the board, on your phone, in the chat, or with the CLI. The first answer recorded is the one that counts. [Decisions](./delegate/decisions) explains how to answer.
 

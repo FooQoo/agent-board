@@ -306,7 +306,7 @@ Fields of a question:
 | `choices` | Required. 2 to 10 items with an ID unique in the question (1 to 64 characters of `[A-Za-z0-9_-]`) and a label of 1 to 200 characters. The board writes `other` as the last item of every question it files; `other` is valid only as the last item. A question without choices is invalid. |
 | `recommended` | Optional. One choice ID. |
 | `brainstorm` | Read and ignored. Questions saved while brainstorm mode existed carry it; it is not written again. |
-| `reply` | `null` until answered. `choice` is never set when the question has no choices, and with choices at least one of `choice` and `text` is set; `text` is 1 to 2,000 characters and required when there are no choices; `images` is optional (omitted when empty): up to 20 plain file names of the pictures the person attached, stored in the question's `attachments/` next to the pictures of the question itself; `via` is `ui`, `chat`, or `cli`; `at` is when it was recorded. `acceptedAt` is optional: absent or `null` until an agent takes the answer in, then when it did. |
+| `reply` | `null` until answered. `choice` is always set and is one of the question's choices (a reply without a choice is a defect); `text` is 1 to 2,000 characters, required when `choice` is `other` and optional otherwise; `images` is optional (omitted when empty): up to 20 plain file names of the pictures the person attached, stored in the question's `attachments/` next to the pictures of the question itself; `via` is `ui`, `chat`, or `cli`; `at` is when it was recorded. `acceptedAt` is optional: absent or `null` until an agent takes the answer in, then when it did. |
 
 Fields of a request:
 

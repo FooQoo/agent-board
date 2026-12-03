@@ -135,13 +135,12 @@ test('a decision request is answered with a choice only, with text only, or with
   expect(show(16)).toMatchObject({ agentStatus: 'paused' });
   expectHistoryNote(show(16).history.at(-1), ['Which way?', 'Proceed']);
 
-  // Text alone, with no choice. No drawer is open, so the new request shows on the card on its own.
+  // The Other choice with its note. No drawer is open, so the new request shows on the card on its own.
   askText(16, 'What name?');
   await expect(answerButton(page, 16)).toBeVisible({ timeout: 15_000 });
-  await sendAnswer(page, 16, { text: 'Keep the old name.' });
+  await sendAnswer(page, 16, { choice: 'Other (write in the note)', text: 'Keep the old name.' });
   await closeMessages(page);
-  expectHistoryNote(show(16).history.at(-1), ['What name?', 'Keep the old name.']);
-  expect(show(16).history.at(-1)).not.toHaveProperty('choiceId');
+  expectHistoryNote(show(16).history.at(-1), ['What name?', 'Other (write in the note)', 'Keep the old name.']);
 
   // A choice and a note together.
   askWithChoices(16, 'Which way now?', choices);

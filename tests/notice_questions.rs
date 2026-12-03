@@ -208,6 +208,36 @@ fn got_it_closes_a_notice() {
 }
 
 #[test]
+fn other_with_a_note_closes_a_notice_and_the_note_is_in_the_history() {
+    let f = fixture();
+    let task = f.task();
+    let id = f
+        .ask(QuestionKind::Notice, Vec::new(), task, Utc::now())
+        .unwrap();
+    f.store
+        .answer_questions(
+            &f.project,
+            vec![AnswerItem {
+                question_id: id.clone(),
+                choice_id: Some("other".into()),
+                text: Some("Keep the larger plan next time.".into()),
+                images: Vec::new(),
+            }],
+            AnswerVia::Ui,
+            Utc::now(),
+        )
+        .unwrap();
+    assert_eq!(f.store.message(&f.project, &id).unwrap().state(), "closed");
+    let history = f.store.task(&f.project, task).unwrap().history;
+    assert!(
+        history
+            .iter()
+            .any(|h| h.reason.contains("Keep the larger plan next time.")),
+        "{history:?}"
+    );
+}
+
+#[test]
 fn a_notice_nobody_answered_closes_itself_after_seven_days() {
     let f = fixture();
     let task = f.task();

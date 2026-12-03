@@ -231,3 +231,38 @@ fn a_request_with_an_unsafe_or_overlong_value_is_not_stored() {
         );
     }
 }
+
+#[test]
+fn a_deny_with_a_note_is_the_choice_other_and_keeps_the_note() {
+    let (_dir, store, project) = board();
+    for pid in [10, 11] {
+        store
+            .file_orchestrator_request(&project, chat(pid), t0())
+            .unwrap();
+    }
+    // A blank note is refused before anything is written.
+    assert!(matches!(
+        store.deny_orchestrator(&project, "Q-1", Some("  "), t0()),
+        Err(CliError::InvalidValue { field, .. }) if field == "text"
+    ));
+    store
+        .deny_orchestrator(&project, "Q-1", Some("Not from this folder."), t0())
+        .unwrap();
+    store
+        .deny_orchestrator(&project, "Q-2", None, t0())
+        .unwrap();
+    let asked = store.approval_requests(&project).unwrap();
+    let noted = asked[0].reply.as_ref().unwrap();
+    assert_eq!(
+        (noted.choice.as_deref(), noted.text.as_deref()),
+        (Some("other"), Some("Not from this folder."))
+    );
+    let plain = asked[1].reply.as_ref().unwrap();
+    assert_eq!(
+        (plain.choice.as_deref(), plain.text.as_deref()),
+        (Some("deny"), None)
+    );
+    // Neither opened a connection, and both are closed.
+    assert!(store.orchestrator_connections(&project).unwrap().is_empty());
+    assert!(asked.iter().all(|q| q.state() == MessageState::Closed));
+}

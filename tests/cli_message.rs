@@ -184,7 +184,8 @@ fn an_answer_is_one_question_at_a_time_and_the_first_one_stands() {
     let text = msg_json(
         home.path(),
         &[
-            "answer", "Q-2", "--actor", "human", "--via", "cli", "--text", "Nothing.",
+            "answer", "Q-2", "--actor", "human", "--via", "cli", "--choice", "other", "--text",
+            "Nothing.",
         ],
     );
     assert_eq!(text["questions"][0]["status"], "answered");
@@ -229,6 +230,8 @@ fn an_answer_can_carry_images_the_waiting_agent_receives() {
             "human",
             "--via",
             "chat",
+            "--choice",
+            "other",
             "--text",
             "Like this.",
             "--image",
@@ -267,14 +270,12 @@ fn an_answer_can_carry_images_the_waiting_agent_receives() {
 }
 
 #[test]
-fn a_question_with_choices_can_be_answered_with_only_a_note() {
+fn every_answer_picks_a_choice_and_other_carries_the_answer_in_its_note() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
     ask(home.path());
-    // Neither a choice nor a note: refused.
-    let (code, error) = json_error(
-        home.path(),
-        &[
+    let answer_args = |extra: &[&'static str]| {
+        let mut args = vec![
             "--project",
             "Demo",
             "message",
@@ -283,11 +284,32 @@ fn a_question_with_choices_can_be_answered_with_only_a_note() {
             "--actor",
             "human",
             "--via",
-            "cli",
-        ],
-    );
-    assert_eq!((code, error.as_str()), (2, "invalid_value"));
-    // A note alone is an answer.
+            "chat",
+            "--json",
+        ];
+        args.extend_from_slice(extra);
+        args
+    };
+    // No choice, with or without a note, and other without a note: each refused with a reason.
+    for (extra, field) in [
+        (&[][..], "choice"),
+        (&["--text", "Neither; ask legal."][..], "choice"),
+        (&["--choice", "other"][..], "text"),
+    ] {
+        let (code, _, err) = run_cli(home.path(), &answer_args(extra));
+        assert_eq!(code, 2, "{err}");
+        let error: Value = serde_json::from_str(err.trim()).unwrap();
+        assert_eq!(error["error"]["code"], "invalid_value", "{err}");
+        assert!(
+            error["error"]["message"]
+                .as_str()
+                .unwrap()
+                .starts_with(field),
+            "{err}"
+        );
+        assert!(!error["error"]["reason"].as_str().unwrap().is_empty());
+    }
+    // An answer in the chat that matches no choice is recorded as other with its words.
     let answered = msg_json(
         home.path(),
         &[
@@ -296,18 +318,20 @@ fn a_question_with_choices_can_be_answered_with_only_a_note() {
             "--actor",
             "human",
             "--via",
-            "cli",
+            "chat",
+            "--choice",
+            "other",
             "--text",
             "Neither; ask legal.",
         ],
     );
     let reply = &answered["questions"][0]["reply"];
-    assert_eq!(reply["choiceId"], Value::Null);
-    assert_eq!(reply["choiceLabel"], Value::Null);
+    assert_eq!(reply["choiceId"], "other");
+    assert_eq!(reply["choiceLabel"], "Other (write in the note)");
     assert_eq!(reply["text"], "Neither; ask legal.");
     let shown = msg_json(home.path(), &["show", "Q-1"]);
     assert_eq!(shown["question"]["reply"]["text"], "Neither; ask legal.");
-    assert_eq!(shown["question"]["reply"]["choiceId"], Value::Null);
+    assert_eq!(shown["question"]["reply"]["choiceId"], "other");
     let (code, plain, _) = msg(home.path(), &["show", "Q-1"]);
     assert_eq!(code, 0);
     assert!(plain.contains("Neither; ask legal."), "{plain}");
@@ -331,10 +355,10 @@ fn a_question_with_choices_can_be_answered_with_only_a_note() {
         ],
     );
     assert_eq!(error, "choice_unknown");
-    // A wait returns the note-only answer.
+    // A wait returns the answer in words.
     let (_, out, _) = msg(home.path(), &["wait", "Q-1", "--json"]);
     let last: Value = serde_json::from_str(out.lines().last().unwrap()).unwrap();
-    assert_eq!(last["answers"][0]["choiceId"], Value::Null);
+    assert_eq!(last["answers"][0]["choiceId"], "other");
     assert_eq!(last["answers"][0]["text"], "Neither; ask legal.");
 }
 

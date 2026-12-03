@@ -91,19 +91,25 @@ fn answered(
             choice_id: id.clone(),
         });
     }
-    if !question.choices.is_empty() && choice.is_none() && text.is_none() {
+    // Every answer picks one choice; "other" says the answer is in the note.
+    let Some(picked) = &choice else {
         return Err(CliError::InvalidValue {
             field: "choice".into(),
             reason: format!(
-                "Choose one of the options of {} or write a note.",
-                question.id
+                "Choose one of the options of {}; when none fits, choose {} and write a note.",
+                question.id,
+                validate::OTHER
             ),
         });
-    }
-    if question.choices.is_empty() && text.is_none() {
+    };
+    if picked == validate::OTHER && text.is_none() {
         return Err(CliError::InvalidValue {
             field: "text".into(),
-            reason: format!("{} has no options; write the answer in words.", question.id),
+            reason: format!(
+                "The choice {} of {} needs a note that says the answer.",
+                validate::OTHER,
+                question.id
+            ),
         });
     }
     let mut next = question.clone();

@@ -75,7 +75,12 @@
             },
             {
               "id": "task-messages-messagecenter--approval-message",
-              "states": ["approval message", "equal choices", "approve calls the person route"],
+              "states": [
+                "approval message",
+                "three choices",
+                "send disabled until chosen",
+                "approve calls the person route"
+              ],
               "interaction": true
             },
             {
@@ -84,13 +89,18 @@
               "interaction": true
             },
             {
+              "id": "task-messages-messagecenter--approval-other-with-note",
+              "states": ["other needs a note", "denies with the note"],
+              "interaction": true
+            },
+            {
               "id": "task-messages-messagecenter--phone-approval",
-              "states": ["phone sheet", "equal choices"],
+              "states": ["phone sheet", "same form"],
               "interaction": true
             },
             {
               "id": "task-messages-messagecenter--phone-approval-fails-en-dark",
-              "states": ["phone", "english", "dark", "failed tap"],
+              "states": ["phone", "english", "dark", "failed send"],
               "interaction": true
             },
             {
@@ -99,8 +109,14 @@
               "interaction": true
             },
             {
-              "id": "task-messages-messagecenter--question-needs-choice-or-note",
-              "states": ["nothing to send", "note alone sendable", "send", "dark"],
+              "id": "task-messages-messagecenter--question-needs-choice",
+              "states": [
+                "nothing to send",
+                "note alone not sendable",
+                "other needs a note",
+                "send",
+                "dark"
+              ],
               "interaction": true
             },
             {
@@ -120,7 +136,7 @@
             },
             {
               "id": "task-messages-messagecenter--answer-text-with-pasted-image",
-              "states": ["no options", "pasted picture", "english"],
+              "states": ["other with a note", "pasted picture", "english"],
               "interaction": true
             },
             {

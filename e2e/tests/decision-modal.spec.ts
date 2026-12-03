@@ -92,16 +92,18 @@ test('the card button answers with a choice only, a note only, or both, and the 
   expect(show(13)).toMatchObject({ agentStatus: 'idle', pendingRequestId: null });
   expectHistoryNote(show(13).history.at(-1), ['First question?', 'Plan A']);
 
-  // A question without options is answered with a note alone, and is sent only once there is text.
+  // A question asked without options still has the board's Other choice, which is sent only once there is a note.
   askNote('Second question?');
   await expect(answerButton(page, 13)).toBeVisible();
   const second = await openAnswer(page, 13);
   await expect(answerSend(page)).toBeDisabled();
   await fillAnswer(second, { text: 'Only a note.' });
+  await expect(answerSend(page)).toBeDisabled();
+  await fillAnswer(second, { choice: 'Other (write in the note)' });
+  await expect(answerSend(page)).toBeEnabled();
   await send(page);
   await closeMessages(page);
-  expectHistoryNote(show(13).history.at(-1), ['Second question?', 'Only a note.']);
-  expect(show(13).history.at(-1)).not.toHaveProperty('choiceId');
+  expectHistoryNote(show(13).history.at(-1), ['Second question?', 'Other (write in the note)', 'Only a note.']);
 
   ask('Third question?');
   await expect(answerButton(page, 13)).toBeVisible();

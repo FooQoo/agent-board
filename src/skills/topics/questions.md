@@ -71,10 +71,10 @@ Right after `registered`, write the question, each choice with its `id` and labe
 
 - **Claude Code.** Run `message ask` in the background, then end your turn. An answer on the board finishes the command and wakes you; read its `answered` line and continue.
 - **Codex.** It cannot be woken from the background, so run `message ask` in the foreground after showing the question. The user answers on the board, or interrupts and replies in the chat.
-- **A chat answer.** Record it with the user's own words, then continue:
+- **A chat answer.** Record it with the user's own words, then continue. Every answer names one choice. When their words match none of the choices, record `--choice other` with their words in `--text`; `other` needs the text, and on any other choice the text is an optional note:
 
 ```sh
-agboard --project "<name>" message answer <Q-id> --actor human --via chat [--choice <id>] [--text "<their words>"] [--image <path> ...]
+agboard --project "<name>" message answer <Q-id> --actor human --via chat --choice <id> [--text "<their words>"] [--image <path> ...]
 ```
 
 Attach with `--image` (repeatable) the pictures the user gave you in the chat; the waiting command then returns their names and paths.

@@ -64,13 +64,13 @@ Select a question in the list, or select **Answer the question** on its card to 
 
 - On the left, the question, drawn like a task body. When tasks wait on it, a note above it says so, such as **Blocked until you reply: #21 #22**.
   A question the agent asked as urgent while the project was in sleep mode shows an **Urgent** mark and the agent's reason above the question.
-- On the right, your answer: choose one of the offered options, write a note, or do both. The last option is always **Other (write in the note)**, which the board adds to every question for an answer none of the agent's options fits.
+- On the right, your answer: choose one of the offered options, and add a note if you like. The last option is always **Other (write in the note)**, which the board adds to every question for an answer none of the agent's options fits.
 
 **Later** and **Send answer** stay at the bottom, so they are in reach however long the question is. **Send answer** sends your answer at once and returns to the list. **Later** closes the list and keeps nothing. You can also close it with the close button, Escape, or a click outside. Closing never asks for confirmation.
 
-A question with choices needs a choice, a note, or both: **Send answer** stays disabled until you do one of them, so you can answer with only a note when none of the options fits. A note added to a choice supplements it. The note takes up to 2,000 characters. Answers are sent one question at a time: there is no review step, and no answer is held on the page.
+Every answer picks exactly one choice: **Send answer** stays disabled until you select one. When none of the options fits, select **Other (write in the note)** and write your answer in the note. With that choice the button also stays disabled until the note is written, and a hint under the note says that a note is needed. On any other choice the note is an optional supplement. The note takes up to 2,000 characters. The same rules apply on the PC dialog and the phone sheet. Answers are sent one question at a time: there is no review step, and no answer is held on the page.
 
-To show the agent what you mean, add pictures to your answer, with or without a choice. Select **Image** under the note to pick PNG, JPEG, WebP, or GIF files, or paste a picture into the note. Each picture appears as a thumbnail that you can remove with its X button before you send; select a thumbnail to see it larger. On a phone the thumbnails are about 88 px square and the X button has a 44 px tap area at the thumbnail's corner. You can add up to 20 pictures and 50 MiB in all. The pictures are saved with the question, shown under your answer while it waits for the agent, and handed to the agent with the answer. A picture that cannot be accepted, such as a file that is not an image, stops the whole answer, and the question stays open.
+To show the agent what you mean, add pictures to your answer, whatever choice you pick. Select **Image** under the note to pick PNG, JPEG, WebP, or GIF files, or paste a picture into the note. Each picture appears as a thumbnail that you can remove with its X button before you send; select a thumbnail to see it larger. On a phone the thumbnails are about 88 px square and the X button has a 44 px tap area at the thumbnail's corner. You can add up to 20 pictures and 50 MiB in all. The pictures are saved with the question, shown under your answer while it waits for the agent, and handed to the agent with the answer. A picture that cannot be accepted, such as a file that is not an image, stops the whole answer, and the question stays open.
 
 On a window narrower than 900 px, the question and the answer stack in one column.
 
@@ -96,7 +96,7 @@ When an agent reports a card as finished but some of its acceptance conditions a
 - **Let the agent keep working.** The held result is discarded and the agent goes on with the unmet conditions. The history records your choice.
 - **Stop the run.** The held result is discarded and the card's run is stopped. The card stays in Doing.
 
-The board adds **Other (write in the note)** as a fourth option. Choosing it, or answering with a note only, works like the second option. A stop from the command line is recorded but does not stop the run; use the board.
+The board adds **Other (write in the note)** as a fourth option. Choosing it works like the second option, and your note goes into the card's history. A stop from the command line is recorded but does not stop the run; use the board.
 
 ## Your requests
 
@@ -145,7 +145,7 @@ sequenceDiagram
     participant U as User
     A->>B: message ask with questions and a task
     Note over B: Task is Awaiting answer and shows an answer button
-    U->>B: Choose an option and/or write a note
+    U->>B: Choose an option and add a note if needed
     Note over B: Answer saved, history added to the task
     B-->>A: message ask prints the answers and ends
     Note over B: Task resumes when all answers are in and its assigned agent is connected
@@ -229,7 +229,7 @@ A person can also answer from the CLI with the question ID, one question per com
 agboard --project "My project" message answer Q-12 --actor human --via cli --choice preview --text "Get feedback before the public launch"
 ```
 
-A question with choices needs `--choice`, a note, or both (a note alone is an answer with no choice); a question without choices needs a note. Give a note with `--text` or `--text-file`. When the user answers in the chat, the agent records the user's words with `--via chat`. The first recorded answer is final: answering an answered question fails with `question_answered` and prints the recorded answer.
+Every answer needs `--choice`. Choosing `other` also needs a note, and with any other choice a note is optional. Give a note with `--text` or `--text-file`. When the user answers in the chat with words that match none of the choices, the agent records `--choice other --text "<their words>"` with `--via chat`, for example `agboard --project demo message answer Q-13 --actor human --via chat --choice other --text "Use the smaller plan."`. The first recorded answer is final: answering an answered question fails with `question_answered` and prints the recorded answer.
 
 After the agent takes in the answers, a Paused task in Doing returns to Running by itself when no other question it refers to is open. The agent re-reads the task and continues only if it is still its to run. If the task is still Paused or Idle in Doing and no person has paused or changed it, the agent sets it to Running; if a person paused it or moved it out of Doing, the agent leaves it as it is. For the full rule, see `agboard skills questions`. Setting it to Running looks like this:
 

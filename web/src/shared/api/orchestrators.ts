@@ -22,13 +22,18 @@ export async function loadOrchestrators(projectId: string): Promise<Orchestrator
   return orchestrators;
 }
 
-/** A person's one tap on an approval message: approve or deny the chat's request. */
+/**
+ * A person's answer to an approval message: approve, or deny the chat's request. A denial may carry
+ * a note, which the server records as the choice `other`; without one it is a plain denial.
+ */
 export async function answerOrchestratorRequest(
   projectId: string,
   id: string,
   answer: 'approve' | 'deny',
+  note?: string,
 ): Promise<void> {
-  await postTask(`${base(projectId)}/requests/${encodeURIComponent(id)}/${answer}`, {});
+  const body = answer === 'deny' && note !== undefined && note !== '' ? { text: note } : {};
+  await postTask(`${base(projectId)}/requests/${encodeURIComponent(id)}/${answer}`, body);
 }
 
 export async function revokeOrchestrator(projectId: string, id: string): Promise<void> {

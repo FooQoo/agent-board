@@ -301,9 +301,9 @@ describe('monitor messages in the bottom bar', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Messages' });
     const send = within(sheet).getByRole('button', { name: 'Send answer' });
     expect((send as HTMLButtonElement).disabled).toBe(true);
-    // A note alone is an answer too; here it is sent together with a choice.
+    // A note alone is not an answer; it goes with a choice.
     await user.type(await within(sheet).findByRole('textbox', { name: 'Note' }), 'maybe');
-    expect((send as HTMLButtonElement).disabled).toBe(false);
+    expect((send as HTMLButtonElement).disabled).toBe(true);
     await user.click(await within(sheet).findByRole('radio', { name: 'Yes' }));
     expect((send as HTMLButtonElement).disabled).toBe(false);
     await user.click(send);

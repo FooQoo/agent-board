@@ -203,6 +203,14 @@
   gap: 8px;
 }
 
+/* Shown under the note while the Other choice is picked and the note is still blank. */
+.decision-answer__hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--destructive);
+}
+
 .decision-answer__guide {
   flex: 1 1 auto;
   margin: 0;

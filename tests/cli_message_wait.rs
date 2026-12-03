@@ -327,7 +327,8 @@ fn one_wait_follows_several_questions_to_the_last_answer() {
     let (code, _, err) = run(
         home.path(),
         &[
-            "message", "answer", "Q-2", "--actor", "human", "--via", "cli", "--text", "Later.",
+            "message", "answer", "Q-2", "--actor", "human", "--via", "cli", "--choice", "other",
+            "--text", "Later.",
         ],
     );
     assert_eq!(code, 0, "{err}");

@@ -24,6 +24,18 @@ it('approves or denies with a POST and revokes with a DELETE', async () => {
   ]);
 });
 
+it('sends the note of an Other choice as the body of a denial', async () => {
+  const fetcher = vi.fn().mockImplementation(async () => Response.json({ ok: true }));
+  vi.stubGlobal('fetch', fetcher);
+  await answerOrchestratorRequest('p1', 'Q-3', 'deny', 'not this one');
+  await answerOrchestratorRequest('p1', 'Q-4', 'approve', 'ignored');
+  const bodies = fetcher.mock.calls.map((c) => [c[0], JSON.parse(c[1].body)]);
+  expect(bodies).toEqual([
+    ['/api/projects/p1/orchestrators/requests/Q-3/deny', { text: 'not this one' }],
+    ['/api/projects/p1/orchestrators/requests/Q-4/approve', {}],
+  ]);
+});
+
 it('reports a refused revoke', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({}, { status: 404 })));
   await expect(revokeOrchestrator('p1', 'C-9')).rejects.toThrow();

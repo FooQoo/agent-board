@@ -21,9 +21,9 @@ import {
   QuestionMarks,
 } from './MessageDetailParts';
 import { MessageList } from './MessageRows';
+import { approvalRoute } from './model/approval';
 import {
   canSendAnswer,
-  type ApprovalDecision,
   type MessageDetail,
   type MessageTab,
   type MessagesApi,
@@ -111,7 +111,11 @@ export function MessagesSurface({
   const answering = opened?.type === 'question' && opened.turn === 'human';
   const approving = answering && detail?.approval != null;
   const sendable =
-    answering && !approving && detail !== null && !busy && canSendAnswer(choices, chosen, text);
+    answering &&
+    detail !== null &&
+    (!approving || api.decide !== undefined) &&
+    !busy &&
+    canSendAnswer(choices, chosen, text);
   const picturesAllowed = import.meta.env.MODE !== 'demo';
   const addImages = (files: File[]) => {
     const pictures = files.filter((file) => file.type.startsWith('image/'));
@@ -130,6 +134,7 @@ export function MessagesSurface({
   };
   const send = () => {
     if (!opened || !sendable) return;
+    if (approving) return decide(opened.id);
     const answer = {
       questionId: opened.id,
       ...(chosen !== null ? { choiceId: chosen } : {}),
@@ -137,12 +142,16 @@ export function MessagesSurface({
     };
     return settle(() => writes.answer([answer], images.attachments), failureKey);
   };
-  const decide = (decision: ApprovalDecision) =>
-    opened &&
-    settle(
-      () => writes.decide(opened.id, decision),
+  // An approval request is answered like any question, but through the orchestrator routes: the
+  // choice picks the route, and the note of `other` goes with the denial.
+  const decide = (messageId: string) => {
+    const route = chosen === null ? null : approvalRoute(chosen, text);
+    if (route === null) return;
+    return settle(
+      () => writes.decide(messageId, route.decision, route.note),
       (error) => (failureKey(error) === 'failed' ? 'decide' : failureKey(error)),
     );
+  };
   const resend = () => detail && settle(() => writes.resend(detail.body), failureKey);
   const withdraw = () =>
     opened &&
@@ -220,16 +229,8 @@ export function MessagesSurface({
           />
         </div>
         <AnswerColumn
-          approval={
-            approving
-              ? {
-                  disabled: busy || !api.decide,
-                  failed: failure === 'decide',
-                  onDecide: (decision) => void decide(decision),
-                }
-              : null
-          }
-          error={failure === 'decide' ? null : failureText}
+          hint={approving ? t('messages.detail.approval.hint') : null}
+          error={failureText}
           fields={{
             choices,
             view,
@@ -240,14 +241,15 @@ export function MessagesSurface({
               setText('');
               images.clear();
             },
-            images: picturesAllowed
-              ? {
-                  attachments: images.attachments,
-                  notice: images.error ? attachmentNoticeText(images.error, t) : '',
-                  onFiles: addImages,
-                  onRemove: images.remove,
-                }
-              : undefined,
+            images:
+              picturesAllowed && !approving
+                ? {
+                    attachments: images.attachments,
+                    notice: images.error ? attachmentNoticeText(images.error, t) : '',
+                    onFiles: addImages,
+                    onRemove: images.remove,
+                  }
+                : undefined,
           }}
         />
       </div>
@@ -285,7 +287,7 @@ export function MessagesSurface({
         (answering || phoneBack) && (
           <MessageFooter
             back={phoneBack ? () => show(null) : null}
-            sendable={answering && !approving}
+            sendable={answering}
             canSend={sendable === true}
             busy={busy}
             onLater={onClose}

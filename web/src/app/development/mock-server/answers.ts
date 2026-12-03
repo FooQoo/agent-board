@@ -33,17 +33,19 @@ export function answerQuestion(
         'invalid text.',
         'An answer up to 2,000 characters is allowed.',
       );
-    if (choiceId === undefined && text === '')
-      return error(422, 'validation', 'answer_empty.', 'Choose an option or write an answer.');
-    const choice =
-      choiceId === undefined ? undefined : task.pendingChoices.find((item) => item.id === choiceId);
-    if (choiceId !== undefined && !choice)
+    // Every answer picks exactly one choice; a note alone is refused, and Other needs its note.
+    if (choiceId === undefined)
+      return error(422, 'validation', 'choice_required.', 'Choose one of the options.');
+    const choice = task.pendingChoices.find((item) => item.id === choiceId);
+    if (!choice)
       return error(
         422,
         'choice_unknown',
         'the choice is not part of this request.',
         'Choose one of the options of the request.',
       );
+    if (choice.id === 'other' && text === '')
+      return error(422, 'validation', 'note_required.', 'Write a note for the Other choice.');
     updates.push({
       before: task,
       after: {
@@ -56,7 +58,7 @@ export function answerQuestion(
         agentStatusChangedAt: at,
         history: [
           ...task.history,
-          { at, reason: [choice?.label, text].filter(Boolean).join(' — ') },
+          { at, reason: [choice.label, text].filter(Boolean).join(' — ') },
         ],
       },
     });

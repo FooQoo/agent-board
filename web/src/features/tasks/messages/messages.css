@@ -566,20 +566,8 @@
   margin: 0 0 8px;
 }
 
-.approval-choices {
-  display: grid;
-  gap: 12px;
-}
-
-.approval-choices__hint {
+.approval-hint {
   margin: 0;
   font-size: 13px;
   color: var(--muted-foreground);
-}
-
-/* Two choices of the same size: they differ in what they say, not in weight. */
-.approval-choices__buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
 }

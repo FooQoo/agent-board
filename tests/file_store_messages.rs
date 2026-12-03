@@ -237,39 +237,39 @@ fn every_message_is_one_file_and_one_sequence_numbers_them() {
 }
 
 #[test]
-fn a_reply_needs_a_choice_or_a_note_when_the_question_has_choices() {
+fn a_reply_picks_one_choice_and_the_choice_other_needs_a_note() {
     let f = fixture();
     let with = f.ask("Keep?", &[("keep", "Keep"), ("drop", "Drop")], &[]);
-    let without = f.ask("Why?", &[], &[]);
-    let note_only = f.ask("Keep it?", &[("keep", "Keep"), ("drop", "Drop")], &[]);
+    let other = f.ask("Keep it?", &[("keep", "Keep"), ("drop", "Drop")], &[]);
 
-    assert!(matches!(
-        f.answer(&with, None, None),
-        Err(CliError::InvalidValue { .. })
-    ));
-    assert!(matches!(
-        f.answer(&with, None, Some("   ")),
-        Err(CliError::InvalidValue { .. })
-    ));
+    // No choice, with or without a note, is refused with the field and a reason.
+    for text in [None, Some("   "), Some("Neither; ask legal.")] {
+        let error = f.answer(&with, None, text).unwrap_err();
+        assert!(
+            matches!(&error, CliError::InvalidValue { field, reason } if field == "choice" && reason.contains("other")),
+            "{error:?}"
+        );
+    }
     assert!(matches!(
         f.answer(&with, Some("nope"), None),
         Err(CliError::ChoiceUnknown { .. })
     ));
-    assert!(matches!(
-        f.answer(&without, Some("keep"), None),
-        Err(CliError::ChoiceUnknown { .. })
-    ));
-    assert!(matches!(
-        f.answer(&without, None, None),
-        Err(CliError::InvalidValue { .. })
-    ));
+    // "other" without a note is refused too.
+    for text in [None, Some("   ")] {
+        let error = f.answer(&other, Some("other"), text).unwrap_err();
+        assert!(
+            matches!(&error, CliError::InvalidValue { field, reason } if field == "text" && !reason.is_empty()),
+            "{error:?}"
+        );
+    }
     let long = "x".repeat(2001);
     assert!(matches!(
-        f.answer(&without, None, Some(&long)),
+        f.answer(&other, Some("other"), Some(&long)),
         Err(CliError::InvalidValue { .. })
     ));
     // Nothing was written by the refusals.
     assert!(f.file(&with).contains("reply: null"));
+    assert!(f.file(&other).contains("reply: null"));
 
     let views = f.answer(&with, Some("keep"), Some("Keep it.")).unwrap();
     assert_eq!(views[0].status, QuestionStatus::Answered);
@@ -280,19 +280,23 @@ fn a_reply_needs_a_choice_or_a_note_when_the_question_has_choices() {
         f.file(&with)
             .contains("reply:\n  choice: keep\n  text: Keep it.\n  via: cli\n")
     );
-    f.answer(&without, None, Some("Because.")).unwrap();
-    assert!(!f.file(&without).contains("choice:"));
 
-    // A note alone answers a question with choices; the reply has no choice.
+    // "other" with a note answers in words.
     let views = f
-        .answer(&note_only, None, Some("Neither; ask legal."))
+        .answer(&other, Some("other"), Some("Neither; ask legal."))
         .unwrap();
     assert_eq!(views[0].status, QuestionStatus::Answered);
     let reply = views[0].reply.as_ref().unwrap();
-    assert_eq!(reply.choice_id, None);
-    assert_eq!(reply.choice_label, None);
+    assert_eq!(reply.choice_id.as_deref(), Some("other"));
+    assert_eq!(
+        reply.choice_label.as_deref(),
+        Some("Other (write in the note)")
+    );
     assert_eq!(reply.text.as_deref(), Some("Neither; ask legal."));
-    assert!(!f.file(&note_only).contains("choice:\n") && !f.file(&note_only).contains("  choice:"));
+    assert!(
+        f.file(&other)
+            .contains("reply:\n  choice: other\n  text: Neither; ask legal.\n")
+    );
 }
 
 #[test]
@@ -468,7 +472,7 @@ fn an_answer_is_accepted_once_and_a_chat_answer_is_accepted_as_it_is_written() {
             &f.project,
             vec![AnswerItem {
                 question_id: chat.clone(),
-                choice_id: None,
+                choice_id: Some("other".into()),
                 text: Some("Blue".into()),
                 images: Vec::new(),
             }],
@@ -480,7 +484,7 @@ fn an_answer_is_accepted_once_and_a_chat_answer_is_accepted_as_it_is_written() {
 
     // The waits accept what they hand over, and only that.
     let later = f.ask("Ship it?", &[], &[]);
-    f.answer(&later, None, Some("Yes")).unwrap();
+    f.answer(&later, Some("a"), Some("Yes")).unwrap();
     let ids = vec![open.clone(), ui.clone(), later.clone()];
     let written = f
         .store
@@ -617,8 +621,14 @@ fn an_answer_keeps_its_images_with_the_question() {
         .unwrap();
     assert_eq!((media.as_str(), bytes.as_slice()), ("image/png", PNG));
 
-    // A text-only answer takes images too, and the paths for agents point at the files.
-    let views = answer(&words, None, Some("Ship it"), vec![image("../a.png", PNG)]).unwrap();
+    // An answer in words takes images too, and the paths for agents point at the files.
+    let views = answer(
+        &words,
+        Some("other"),
+        Some("Ship it"),
+        vec![image("../a.png", PNG)],
+    )
+    .unwrap();
     let with_paths = views[0].clone().with_image_paths(&f.project_dir());
     let paths = &with_paths.reply.unwrap().image_paths;
     assert_eq!(paths.len(), 1);
@@ -646,7 +656,7 @@ fn an_answer_image_named_like_a_held_one_is_renamed_not_replaced() {
             &f.project,
             vec![AnswerItem {
                 question_id: question.clone(),
-                choice_id: None,
+                choice_id: Some("a".into()),
                 text: Some("See these".into()),
                 images: vec![image("Image.png"), image("image-2.png")],
             }],
@@ -916,7 +926,7 @@ fn a_question_copied_into_history_keeps_which_question_an_image_came_from() {
             &f.project,
             vec![AnswerItem {
                 question_id: asked[0].id.clone(),
-                choice_id: None,
+                choice_id: Some("other".into()),
                 text: Some("Ship it".into()),
                 images: Vec::new(),
             }],

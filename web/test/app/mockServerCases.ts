@@ -258,6 +258,22 @@ export function mockServerCases(): void {
       expect(task.history.at(-1)?.reason).toBe('The board view');
     });
 
+    it('refuses an answer without a choice, and Other without its note', () => {
+      const { server } = start();
+      const url = `/api/projects/${PROJECT}/messages/answers`;
+      const id = '13131313131313131313131313131313';
+      const answer = (item: Record<string, string>) =>
+        send(server, post(url, { answers: [{ questionId: id, ...item }] })).status;
+      expect(answer({ text: 'a note alone' })).toBe(422);
+      expect(answer({ choiceId: 'other' })).toBe(422);
+      expect(answer({ choiceId: 'other', text: '   ' })).toBe(422);
+      expect(taskOf(server, 13).awaitingAnswer).toBe(true);
+      expect(answer({ choiceId: 'other', text: 'The settings view' })).toBe(200);
+      expect(taskOf(server, 13).history.at(-1)?.reason).toBe(
+        'Other (write in the note) — The settings view',
+      );
+    });
+
     it('edits a card and an epic, and reports the changed sections', () => {
       const { server, events } = start();
       send(server, {

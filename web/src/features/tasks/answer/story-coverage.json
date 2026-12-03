@@ -44,6 +44,11 @@
               "interaction": false
             },
             {
+              "id": "task-answer-decisionanswerpanel--other-needs-note",
+              "states": ["other chosen", "note required hint"],
+              "interaction": true
+            },
+            {
               "id": "task-answer-decisionanswerpanel--too-long",
               "states": ["note over the limit"],
               "interaction": false

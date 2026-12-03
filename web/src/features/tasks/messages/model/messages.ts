@@ -3,6 +3,7 @@ import type { Message, MessagePlan } from '@/shared/data/api/contracts';
 import type { EditorAttachment } from '@/shared/ui/editor/attachmentTypes';
 import { approvalOf, type ApprovalDecision, type MessageApproval } from './approval';
 import { parseRequestPlan, planningOf, type RequestPlan } from './requestPlan';
+import { noteRequired, OTHER_CHOICE_ID } from '../../answer/decisionAnswerView';
 import type { SettledApi } from './settled';
 
 /** The two tabs of messages: what the AI asks you, and what you asked the AI. */
@@ -62,8 +63,8 @@ export function plainTitle(title: string): string {
 export const MAX_ANSWER_TEXT = 2000;
 
 /**
- * Whether an answer can be sent: a choice, a note, or both. A question without choices needs the
- * note, because there is nothing to choose.
+ * Whether an answer can be sent: exactly one choice of the question, and, for `other`, a note. On
+ * any other choice the note is an optional supplement. A note alone is refused.
  */
 export function canSendAnswer(
   choices: readonly Choice[],
@@ -71,9 +72,15 @@ export function canSendAnswer(
   text: string,
 ): boolean {
   if ([...text].length > MAX_ANSWER_TEXT) return false;
-  const hasNote = text.trim() !== '';
-  return choices.length > 0 ? choiceId !== null || hasNote : hasNote;
+  if (choiceId === null || !choices.some((choice) => choice.id === choiceId)) return false;
+  return !noteRequired(choiceId, text);
 }
+
+/** The choice the board adds last to every question, as the Stories and the samples show it. */
+export const otherChoice = (language: string): Choice => ({
+  id: OTHER_CHOICE_ID,
+  label: language.startsWith('ja') ? 'その他(メモに記載)' : 'Other (write in the note)',
+});
 
 export type MessageStatus = 'open' | 'answered' | 'accepted' | 'withdrawn';
 
@@ -268,11 +275,15 @@ export interface MessagesApi {
   withdraw: (projectId: ProjectId, messageId: string) => Promise<unknown>;
   /** Sends the text of a request whose planning failed again as a new request; without it the request cannot be sent again. */
   resend?: (projectId: ProjectId, text: string) => Promise<unknown>;
-  /** Approves or denies the approval request `messageId`; without it such a request cannot be decided. */
+  /**
+   * Approves or denies the approval request `messageId`; without it such a request cannot be decided.
+   * A `note` goes only with a denial, which the server records as the choice `other`.
+   */
   decide?: (
     projectId: ProjectId,
     messageId: string,
     decision: ApprovalDecision,
+    note?: string,
   ) => Promise<unknown>;
 }
 

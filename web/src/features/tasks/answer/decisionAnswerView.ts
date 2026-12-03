@@ -25,3 +25,11 @@ export interface DecisionAnswerView {
   /** There is an option or a note to clear. */
   hasInput: boolean;
 }
+
+/** The id of the last choice the board appends to every question: `Other (write in the note)`. */
+export const OTHER_CHOICE_ID = 'other';
+
+/** The `other` choice is picked but its note is still blank, so the answer cannot be sent. */
+export function noteRequired(choiceId: string | null, text: string): boolean {
+  return choiceId === OTHER_CHOICE_ID && text.trim() === '';
+}

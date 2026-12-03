@@ -123,7 +123,8 @@ async fn answer(
             &project,
             vec![AnswerItem {
                 question_id,
-                choice_id: None,
+                // The words are the answer: the choice "other" with them as its note.
+                choice_id: Some(crate::file_store::validate::OTHER.into()),
                 text: Some(form.text),
                 images: form.images,
             }],

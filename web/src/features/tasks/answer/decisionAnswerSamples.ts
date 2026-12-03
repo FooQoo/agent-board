@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DecisionAnswerView } from './decisionAnswerView';
+import { type DecisionAnswerView, noteRequired } from './decisionAnswerView';
 
 /** Sample text for the answer Stories: the design's own sentences, in both languages. */
 export interface DecisionAnswerSample {
@@ -53,6 +53,7 @@ v2 の応答から items を外すと、既存の連携が止まります。ど�
     { id: 'keep', label: '互換性を維持する（推奨）' },
     { id: 'allow', label: '破壊的変更を許可する' },
     { id: 'phase', label: '移行期間を設けて段階的に切り替える' },
+    { id: 'other', label: 'その他(メモに記載)' },
   ],
   note: 'v3 の公開までは残したいです。CLI の修正は来週に回します。',
   failure: '保存できませんでした。もう一度お試しください。',
@@ -91,6 +92,7 @@ Removing items from the v2 response stops the existing integrations. Decide how 
     { id: 'keep', label: 'Keep compatibility (recommended)' },
     { id: 'allow', label: 'Allow the breaking change' },
     { id: 'phase', label: 'Switch gradually over a migration period' },
+    { id: 'other', label: 'Other (write in the note)' },
   ],
   note: 'I want to keep it until v3 ships. The CLI fix can wait until next week.',
   failure: 'Could not save. Try again.',
@@ -138,7 +140,7 @@ export function useSampleAnswer(initial: SampleAnswerInput, sample: DecisionAnsw
     notice,
     failure: initial.failure ?? (phase === 'failed' ? sample.failure : null),
     tooLong,
-    sendable: hasInput && !disabled && !tooLong,
+    sendable: choiceId !== null && !noteRequired(choiceId, text) && !disabled && !tooLong,
     disabled,
     hasInput,
   };

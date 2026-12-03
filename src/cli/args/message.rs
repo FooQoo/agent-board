@@ -134,7 +134,7 @@ pub enum AnswerViaArg {
 
 #[derive(Args, Debug)]
 #[command(
-    after_help = "The first recorded answer of a question is final: answering it again fails with question_answered (exit 1) and prints the recorded answer. A question with choices needs --choice; a question without choices needs --text.\n\nExamples:\n  agboard --project demo message answer Q-12 --actor human --via chat --choice a\n  agboard --project demo message answer Q-13 --actor human --via cli --text \"Use the smaller plan.\"\n  agboard --project demo message answer Q-14 --actor human --via chat --text \"Like this.\" --image sketch.png"
+    after_help = "The first recorded answer of a question is final: answering it again fails with question_answered (exit 1) and prints the recorded answer. Every answer needs --choice. When the person's answer in the chat matches none of the choices, record it as --choice other with the answer in --text: the choice other needs a note, and on any other choice the note is optional.\n\nExamples:\n  agboard --project demo message answer Q-12 --actor human --via chat --choice a\n  agboard --project demo message answer Q-13 --actor human --via chat --choice other --text \"Use the smaller plan.\"\n  agboard --project demo message answer Q-14 --actor human --via chat --choice b --text \"Like this.\" --image sketch.png"
 )]
 pub struct MessageAnswerArgs {
     /// The question to answer
@@ -145,10 +145,10 @@ pub struct MessageAnswerArgs {
     /// Where the person answered
     #[arg(long, value_enum, required = true)]
     pub via: AnswerViaArg,
-    /// The chosen option (its ID)
+    /// The chosen option (its ID); every answer needs one, and other needs --text
     #[arg(long, value_name = "CHOICE_ID")]
     pub choice: Option<String>,
-    /// A written answer
+    /// A note with the answer; required with --choice other
     #[arg(long, value_name = "TEXT", group = "text_source")]
     pub text: Option<String>,
     /// Read the written answer from a UTF-8 file

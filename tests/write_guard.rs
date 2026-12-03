@@ -364,7 +364,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
         &fx.store,
         &fx.project,
         &legacy_question.id,
-        None,
+        Some("a"),
         Some("Yes."),
     );
     omit_legacy_owner();
@@ -380,7 +380,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
         &fx.store,
         &fx.project,
         &question.id,
-        None,
+        Some("a"),
         Some("This way."),
     );
     as_session(Some(&other_secret));
@@ -401,7 +401,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
         &fx.store,
         &fx.project,
         &other_question.id,
-        None,
+        Some("a"),
         Some("Yes."),
     );
     let second_task = fx.task(Assignee::Ai);
@@ -423,7 +423,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
         &fx.store,
         &fx.project,
         &other_task_question.id,
-        None,
+        Some("a"),
         Some("No."),
     );
     let unrelated = fx.task(Assignee::Human);

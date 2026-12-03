@@ -364,7 +364,7 @@ mod tests {
                 &project.id,
                 vec![AnswerItem {
                     question_id: qs[0].id.clone(),
-                    choice_id: None,
+                    choice_id: Some("a".into()),
                     text: Some("Yes".into()),
                     images: vec![],
                 }],

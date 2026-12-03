@@ -4,6 +4,7 @@
 
 use std::sync::Arc;
 
+use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
@@ -12,6 +13,7 @@ use axum::{Extension, Router};
 use serde_json::json;
 
 use crate::clock::{Clock, SystemClock};
+use crate::error::CliError;
 use crate::file_store::ApprovedVia;
 use crate::server::AppState;
 use crate::server::response::{json_response, runtime_error_response};
@@ -130,15 +132,40 @@ async fn approve_request(
     }
 }
 
+/// The body a deny may carry: `{"text": "..."}` answers with the choice `other` and its note.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DenyBody {
+    text: String,
+}
+
+/// The note of a deny, if its body has one. An empty body is a plain deny.
+fn deny_note(body: &[u8]) -> Result<Option<String>, CliError> {
+    if body.iter().all(u8::is_ascii_whitespace) {
+        return Ok(None);
+    }
+    serde_json::from_slice::<DenyBody>(body)
+        .map(|b| Some(b.text))
+        .map_err(|_| CliError::InvalidValue {
+            field: "body".into(),
+            reason: "A deny has no body, or {\"text\": \"...\"} for the choice other.".into(),
+        })
+}
+
 /// `POST .../orchestrators/requests/{question_id}/deny`
 async fn deny_request(
     headers: HeaderMap,
     State(state): State<Arc<AppState>>,
     Path((raw_project, question_id)): Path<(String, String)>,
+    body: Bytes,
 ) -> Response {
     let project = project_of!(raw_project);
+    let note = match deny_note(&body) {
+        Ok(note) => note,
+        Err(error) => return runtime_error_response(&error),
+    };
     let saved = with_request_files(&state, &headers, move |files| {
-        files.deny_orchestrator(&project, &question_id, SystemClock.now())
+        files.deny_orchestrator(&project, &question_id, note.as_deref(), SystemClock.now())
     })
     .await;
     match saved {

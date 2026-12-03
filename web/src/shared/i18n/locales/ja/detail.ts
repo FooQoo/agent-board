@@ -69,7 +69,9 @@ export const detailJa = {
     heading: 'あなたの回答',
     note: 'メモ',
     notePlaceholder: '補足があれば書く…',
-    guide: '選択肢を選ぶか、メモを書いてください。',
+    guide:
+      '選択肢を1つ選んでください。メモは任意ですが、「その他(メモに記載)」を選ぶときは必要です。',
+    noteRequired: '「その他(メモに記載)」を送るには、メモを書いてください。',
     clear: '入力をクリア',
     image: '画像',
     removeImage: '{{name}} を外す',

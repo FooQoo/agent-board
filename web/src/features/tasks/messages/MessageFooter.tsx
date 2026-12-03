@@ -4,7 +4,7 @@ import { keepFocusOnPress } from '@/shared/ui/keepFocus';
 
 /**
  * The pinned buttons of an opened message: "Back" to the list on a phone, or "Later", and "Send
- * answer" while a question takes a written answer (an approval request is decided in its body).
+ * answer" while a question takes an answer (an approval request too).
  */
 export function MessageFooter({
   back,
@@ -16,7 +16,7 @@ export function MessageFooter({
 }: {
   /** Goes back to the list; null when the message was not opened from it. */
   back: (() => void) | null;
-  /** The question takes a written answer, so the footer has the send button. */
+  /** The question takes an answer, so the footer has the send button. */
   sendable: boolean;
   /** The answer can be sent now. */
   canSend: boolean;

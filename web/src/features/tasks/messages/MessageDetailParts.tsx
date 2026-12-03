@@ -4,7 +4,7 @@ import { WriteError } from '@/shared/api/writeErrors';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner/Spinner';
-import { type MessageDetail, type NoteDelivery } from './model/messages';
+import type { MessageDetail, NoteDelivery } from './model/messages';
 import type { RequestPlan } from './model/requestPlan';
 
 /** How a failed write is told: a conflict (409) is the question changing under the person. */
@@ -21,7 +21,7 @@ export function failureLine(
 ): string | null {
   if (failure === null) return null;
   const name =
-    failure === 'withdraw' ? 'withdrawFailed' : failure === 'decide' ? 'failed' : failure;
+    failure === 'withdraw' ? 'withdrawFailed' : failure === 'decide' ? 'approval.failed' : failure;
   return t(`messages.detail.${name}`);
 }
 

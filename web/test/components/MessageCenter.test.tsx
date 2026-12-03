@@ -10,6 +10,7 @@ import {
   type MessagesApi,
   parseMessageDetail,
 } from '../../src/features/tasks/messages/model/messages';
+import { approvalRoute } from '../../src/features/tasks/messages/model/approval';
 import { useMessagesPanel } from '../../src/features/tasks/messages/useMessagesPanel';
 import type { Message } from '../../src/shared/data/api/contracts';
 import { selectLocale } from '../../src/shared/i18n';
@@ -35,6 +36,7 @@ const MESSAGES: Message[] = [
 const CHOICES = [
   { id: 'keep', label: 'Keep' },
   { id: 'drop', label: 'Drop' },
+  { id: 'other', label: 'Other (write in the note)' },
 ];
 
 function api(over: Partial<MessagesApi> = {}): MessagesApi {
@@ -92,13 +94,24 @@ describe('messages model', () => {
     expect(firstQuestionOfTask(MESSAGES, 99)).toBeNull();
   });
 
-  it('takes a choice or a note for a question with choices, and a note for one without', () => {
-    expect(canSendAnswer(CHOICES, null, 'a note only')).toBe(true);
-    expect(canSendAnswer(CHOICES, null, '  ')).toBe(false);
-    expect(canSendAnswer(CHOICES, 'keep', '')).toBe(true);
-    expect(canSendAnswer([], null, '   ')).toBe(false);
-    expect(canSendAnswer([], null, 'ok')).toBe(true);
-    expect(canSendAnswer([], null, 'x'.repeat(2001))).toBe(false);
+  it('needs one choice of the question, and a note for Other, and never takes a note alone', () => {
+    const choices = CHOICES;
+    expect(canSendAnswer(choices, null, 'a note only')).toBe(false);
+    expect(canSendAnswer(choices, null, '')).toBe(false);
+    expect(canSendAnswer(choices, 'keep', '')).toBe(true);
+    expect(canSendAnswer(choices, 'keep', 'a supplement')).toBe(true);
+    expect(canSendAnswer(choices, 'gone', '')).toBe(false);
+    expect(canSendAnswer(choices, 'other', '   ')).toBe(false);
+    expect(canSendAnswer(choices, 'other', 'why')).toBe(true);
+    expect(canSendAnswer(choices, 'keep', 'x'.repeat(2001))).toBe(false);
+    expect(canSendAnswer([], null, 'ok')).toBe(false);
+  });
+
+  it('routes an approval request by its choice: other denies with the note', () => {
+    expect(approvalRoute('approve', 'ignored')).toEqual({ decision: 'approve' });
+    expect(approvalRoute('deny', 'ignored')).toEqual({ decision: 'deny' });
+    expect(approvalRoute('other', ' why ')).toEqual({ decision: 'deny', note: 'why' });
+    expect(approvalRoute('unknown', '')).toBeNull();
   });
 
   it('parses a question and a request as the routes return them', () => {
@@ -146,7 +159,7 @@ describe('MessageCenter', () => {
     expect(await screen.findByRole('tab', { name: /AI's questions/ })).toBeTruthy();
   });
 
-  it('sends a note alone for a question with choices, and not an empty answer', async () => {
+  it('refuses a note alone, and sends Other only with its note', async () => {
     const user = userEvent.setup();
     const routes = api();
     const onChanged = vi.fn();
@@ -158,18 +171,65 @@ describe('MessageCenter', () => {
       name: 'Send answer',
     })) as HTMLButtonElement;
     const note = await within(dialog).findByRole('textbox', { name: 'Note' });
-    await user.type(note, '   ');
+    await user.type(note, 'None of these');
     expect(send.disabled).toBe(true);
+    await user.click(within(dialog).getByRole('radio', { name: 'Other (write in the note)' }));
+    expect(send.disabled).toBe(false);
     await user.clear(note);
+    expect(send.disabled).toBe(true);
+    expect(within(dialog).getByText(/Write a note to send/)).toBeTruthy();
     await user.type(note, 'None of these');
     expect(send.disabled).toBe(false);
     await user.click(send);
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(routes.answer).toHaveBeenCalledWith(
       'p',
-      [{ questionId: 'Q-12', text: 'None of these' }],
+      [{ questionId: 'Q-12', choiceId: 'other', text: 'None of these' }],
       [],
     );
+  });
+
+  it('answers an approval request through the orchestrator routes, by its choice', async () => {
+    const user = userEvent.setup();
+    const decide = vi.fn(async () => undefined);
+    const routes = api({
+      decide,
+      read: vi.fn(
+        async (_projectId: string, id: string): Promise<MessageDetail> => ({
+          id,
+          type: 'question',
+          body: 'Approve this chat?',
+          choices: [
+            { id: 'approve', label: 'Approve' },
+            { id: 'deny', label: 'Deny' },
+            { id: 'other', label: 'Other (write in the note)' },
+          ],
+          recommendedChoiceId: null,
+          status: 'open',
+          referencedBy: [],
+          approval: {
+            tool: 'claude-code',
+            workingFolder: '/work',
+            sessionLabel: 's',
+            phrase: 'amber-birch-cedar',
+            expiresAt: '2026-11-30T09:10:00Z',
+          },
+        }),
+      ),
+    });
+    render(<Harness routes={routes} />);
+    await user.click(screen.getByRole('button', { name: 'Questions & requests' }));
+    await user.click(await screen.findByRole('button', { name: /Title of Q-12/ }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(
+      await within(dialog).findByRole('radio', { name: 'Other (write in the note)' }),
+    );
+    const send = within(dialog).getByRole('button', { name: 'Send answer' }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    await user.type(within(dialog).getByRole('textbox', { name: 'Note' }), 'Not mine');
+    await user.click(send);
+    await waitFor(() => expect(decide).toHaveBeenCalledWith('p', 'Q-12', 'deny', 'Not mine'));
+    expect(routes.answer).not.toHaveBeenCalled();
   });
 
   it('says a question was changed elsewhere when the server answers 409', async () => {

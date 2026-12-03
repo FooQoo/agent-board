@@ -7,6 +7,7 @@ use crate::file_store::qa::{
     self, APPROVE, AnswerVia, DENY, Message, MessageState, QaIndex, Question, Reply,
 };
 use crate::file_store::transaction::save_batch_locked;
+use crate::file_store::validate;
 
 /// An orchestrator connection with no activity for this long is ended.
 pub const ORCHESTRATOR_IDLE_HOURS: i64 = 12;
@@ -128,11 +129,16 @@ fn pending_request<'a>(
 }
 
 /// The question as a person's choice closes it. The reply is the person's, so no chat can write it.
-fn answered(question: &Question, choice: &str, at: DateTime<Utc>) -> Question {
+fn answered(
+    question: &Question,
+    choice: &str,
+    text: Option<String>,
+    at: DateTime<Utc>,
+) -> Question {
     let mut next = question.clone();
     next.reply = Some(Reply {
         choice: Some(choice.into()),
-        text: None,
+        text,
         images: Vec::new(),
         via: AnswerVia::Ui,
         at,
@@ -145,11 +151,12 @@ fn save_answer(
     project_dir: &std::path::Path,
     question: &Question,
     choice: &str,
+    text: Option<String>,
     at: DateTime<Utc>,
 ) -> Result<(), CliError> {
     let change = super::super::qa::message_change(
         project_dir,
-        &Message::Question(answered(question, choice, at)),
+        &Message::Question(answered(question, choice, text, at)),
         false,
     )?;
     save_batch_locked(project_dir, vec![change])
@@ -218,22 +225,38 @@ impl FileStore {
             },
         )?;
         save(shared, &connections_path(&dir), &connections)?;
-        save_answer(&dir, question, APPROVE, at)?;
+        save_answer(&dir, question, APPROVE, None, at)?;
         Ok(OrchestratorView::from(&record))
     }
 
-    /// Deny the request `question_id`: the question is answered and no connection is made.
+    /// Deny the request `question_id`: the question is answered and no connection is made. With
+    /// a `note` the answer is the choice `other` and its note, which denies all the same.
     pub fn deny_orchestrator(
         &self,
         project: &ProjectId,
         question_id: &str,
+        note: Option<&str>,
         now: DateTime<Utc>,
     ) -> Result<(), CliError> {
+        let text = match note {
+            Some(note) => Some(validate::normalize_answer_text(note)?.ok_or_else(|| {
+                CliError::InvalidValue {
+                    field: "text".into(),
+                    reason: "The choice other needs a note that says the answer.".into(),
+                }
+            })?),
+            None => None,
+        };
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         let at = stamp(now);
         let index = QaIndex::load(shared, &dir)?;
         let question = pending_request(&index, question_id, at)?;
-        save_answer(&dir, question, DENY, at)
+        let choice = if text.is_some() {
+            validate::OTHER
+        } else {
+            DENY
+        };
+        save_answer(&dir, question, choice, text, at)
     }
 }

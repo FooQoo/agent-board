@@ -210,16 +210,19 @@ fn continuing_discards_the_held_result_and_a_new_attempt_checks_again() {
 }
 
 #[test]
-fn an_answer_with_only_a_note_keeps_the_agent_working() {
+fn other_with_a_note_keeps_the_agent_working_and_the_note_is_in_the_history() {
     let f = fx();
     let id = f.card(Assignee::Ai);
     let (question, _) = f.hold(id);
-    f.answer(&question, None, Some("Please finish the second one."));
-    assert!(f.store.task(&f.project, id).unwrap().results.is_empty());
-    assert_eq!(
-        lines_with(&f.history(id), "asked the agent to keep working"),
-        1
+    f.answer(
+        &question,
+        Some("other"),
+        Some("Please finish the second one."),
     );
+    assert!(f.store.task(&f.project, id).unwrap().results.is_empty());
+    let history = f.history(id);
+    assert_eq!(lines_with(&history, "asked the agent to keep working"), 1);
+    assert_eq!(lines_with(&history, "Please finish the second one."), 1);
 }
 
 #[test]

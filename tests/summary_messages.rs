@@ -120,7 +120,7 @@ impl Fx {
                 &self.project,
                 vec![AnswerItem {
                     question_id: id.into(),
-                    choice_id: None,
+                    choice_id: Some("a".into()),
                     text: Some("ok".into()),
                     images: Vec::new(),
                 }],
@@ -352,8 +352,8 @@ fn the_cli_and_the_api_name_the_unanswered_questions_and_the_summary_lists_messa
             "human",
             "--via",
             "cli",
-            "--text",
-            "A",
+            "--choice",
+            "a",
             "--json",
         ],
     );

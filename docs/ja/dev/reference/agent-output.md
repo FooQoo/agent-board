@@ -54,7 +54,7 @@
 - `nextTasks`は常に含まれ、今すぐ着手できるAI担当のタスクを最大3件並べます。各要素は`{ "id", "title", "epicId", "taskPath", "agentStatus", "why" }`で、エピックのないタスクの`epicId`は`null`、`agentStatus`は`idle`・`running`・`paused`のどれかです。`why`は安定した値で、DoingのRunningのAI担当のタスクで30分（`STALE_RUNNING_MINUTES`）履歴が増えていないものは`stalled`、IdleまたはPausedのDoingのタスクで未回答の質問を待っていないものは`resume`（回答のあとの再開。自動再開があるのでまれです）、Idleの未着手タスクは`next_in_epic`です。`stalled`が先、次にそのほかのDoing、最後に未着手で、それぞれの中は進行表の順（エピックは表の順、エピック内は`waves`の順、エピックのないタスクは最後）です。バックログのタスク、人の下書き、回答待（`awaitingAnswer`が真）のタスクと、止まっていないRunningのタスク、人が担当のタスク、Doneやアーカイブのタスクも載らず、該当がなければ空配列です。同じエピックの前のウェーブに、アーカイブされておらずDoneでないタスクが残っている間は、その未着手のタスクは載りません。同じウェーブのタスクはまとめて載ります。それ以外の依存関係は`EPIC.md`の文章で書かれ、評価されないため、エージェントは着手前にエピックの文書を読みます。
 - `progress`と`hook`に`--include-awaiting-answer`と`--include-done COUNT`を付けると、表に`awaitingAnswer`配列と`done`配列が加わります。`awaitingAnswer`は、`awaitingAnswer`の印が真のAI担当の未着手・進行中のタスクをID順に並べ（待っているタスクはここだけに載り、エピックのグループにも`nextTasks`にも載りません）、それぞれに、IDが最も小さい未回答の質問を200文字までにした`question`が付きます。`done`は直近に完了したタスクを新しい順に`COUNT`件並べ、対象は未着手または進行中のタスクがまだあるエピックに限ります。オプションがなければどちらのフィールドもありません。
 - 進行表、`show`、`ls`、snapshot、hookのsnapshotのタスクはすべて、`openQuestionIds`と`pendingRequestId`・`pendingReason`・`pendingChoices`の隣に真偽値`awaitingAnswer`を持ちます。担当者やレーンを問わず、待っているタスクなら真で、`agentStatus`（`idle`・`running`・`paused`）を置き換えることはありません。`agboard ls --awaiting-answer`は待っているタスクだけを一覧にし、`ls --state`が取るのは`idle`・`running`・`paused`です。
-- 人が質問に回答し、まだどのエージェントも回答を受け取っていない（`reply`に`acceptedAt`がない）とき、表に`answers`配列がID順で加わります。各要素は`{"id":"Q-12","title":"…","tasks":[21,22],"choiceId":"keep","choiceLabel":"Keep","text":null,"answeredAt":"2026-11-17T09:00:00Z"}`に、人が添えた画像の絶対パス`imagePaths`（なければ省略）を加えた形で、`title`は依頼のタイトルと同じ規則、`tasks`はその質問を参照しているアーカイブされていないタスク、`choiceId`・`choiceLabel`・`text`は該当する部分がなければ`null`です。選択肢のある質問にメモだけで答えた場合は、`choiceId`と`choiceLabel`が`null`で`text`が設定されます。該当する回答がなければフィールドはありません。エージェントは`message show`で全文を読み、`message accept`で受け取ります。
+- 人が質問に回答し、まだどのエージェントも回答を受け取っていない（`reply`に`acceptedAt`がない）とき、表に`answers`配列がID順で加わります。各要素は`{"id":"Q-12","title":"…","tasks":[21,22],"choiceId":"keep","choiceLabel":"Keep","text":null,"answeredAt":"2026-11-17T09:00:00Z"}`に、人が添えた画像の絶対パス`imagePaths`（なければ省略）を加えた形で、`title`は依頼のタイトルと同じ規則、`tasks`はその質問を参照しているアーカイブされていないタスク、`choiceId`と`choiceLabel`は常に入り、`text`はメモがなければ`null`です。`choiceId`が`other`のときは、回答は`text`にあります。該当する回答がなければフィールドはありません。エージェントは`message show`で全文を読み、`message accept`で受け取ります。
 - 人からの依頼が未処理（受理も取り下げもされていない）のとき、表に`requests`配列がID順で加わります。各要素は`{"id":"Q-3","createdAt":"…","title":"…"}`で、`title`は依頼の最初の空でない行からMarkdownの記号（見出し・リスト・引用の記号、強調、コード、リンク）を除いたプレーンテキストの80文字までです（超える分は`…`で終わります）。未処理の依頼がなければフィールドはありません。エージェントは`message show`で全文を読み、`message accept`で依頼を引き受けます。
 - AIタスクに受け入れ条件が1件以上あり、そのすべてが完了していて、`--final`の成果がないとき、表に`finalResultMissing`配列がID順で加わります。最大5件で、各要素は`{"id":21,"title":"…","taskPath":"…/tasks/21/TASK.md"}`です。タスクが未着手または進行中にあるあいだと、レーンがDoneに変わってから24時間は一覧に残ります。エージェントが成果を書く前に自動Doneが起きても促せるようにするためです。バックログ、人の下書き、人のタスク、アーカイブ済み、条件が不正なタスクは含みません。エージェントは各要素について`result add --final`を記録し、記録すると要素は消えます。何かを止めたり遅らせたりはしません。自動Doneは成果を待ちません。該当するタスクがなければフィールドはありません。
 - `epicsToClose`は、未アーカイブのタスクがすべて Done で、`EPIC.md`の本文に未チェックの`- [ ]`が残るエピック（`BUG`と`ENHANCEMENT`を除く）をID順に並べます。`[{"id":"SPEC-MIGRATION","name":"…","documentPath":"…/epics/SPEC-MIGRATION/EPIC.md"}]`の形で、該当がなければ出力されません。
@@ -157,7 +157,7 @@
 | `registered` | `questions`（`id`・`kind`。`decision`か`notice`）・`resumed` | 最初。`message wait`では`resumed`が`true`。`--no-wait`ではこの1行だけを書き、終了コード0で終わる。 |
 | `held` | `questions`（`id`） | スリープモードのとき、`registered`の代わりに出る唯一の行。質問は保留として保存され、人には何も届かず、コマンドはすぐに終了コード0で終わります（保留中の質問への`message wait`も同じ）。質問はスリープが解けたときに届きます。取り下げるには`message withdraw`を使います。 |
 | `waiting` | `ids`・`elapsed`・`remaining`（期限なしなら`null`）・`answered`・`total` | `--heartbeat`秒ごと。タイマーから出し、Agent Boardは読まない。 |
-| `answered` | `ids`・`answers`（`id`・`choiceId`・`choiceLabel`・`text`・`images`・`imagePaths`・`via`・`at`） | 最後。未回答の質問がなくなったとき。終了コード0。 |
+| `answered` | `ids`・`answers`（`id`・`choiceId`・`choiceLabel`・`text`・`images`・`imagePaths`・`via`・`at`） | 最後。未回答の質問がなくなったとき。終了コード0。`choiceId`と`choiceLabel`は常に入り、`choiceId`が`other`のときは回答が`text`にあります。 |
 | `timeout` | `ids`・`answered`・`total` | 最後。先に`--timeout`が過ぎたとき。質問は未回答のまま。終了コード5。 |
 | `withdrawn` | `ids`（取り下げられた質問）・`answers` | 最後。未回答の質問がなくなり、その中に取り下げられたものがあったとき。終了コード6。 |
 | `error` | `error`（`code`・`message`・`reason`） | 最後。`board_unavailable`などで待機に失敗したとき。 |
@@ -168,7 +168,7 @@
 
 | コマンド | 出力 |
 | --- | --- |
-| `message answer` | `{questions}`: 記録した質問。すでに回答済みの質問があれば、エラーの出力に記録済みの回答を含む`questions`を加えます。 |
+| `message answer` | `{questions}`: 記録した質問。`--choice`がない、またはメモのない`--choice other`は`invalid_value`で失敗します。すでに回答済みの質問があれば、エラーの出力に記録済みの回答を含む`questions`を加えます。 |
 | `message ls` | `{messages}`: 質問と依頼をまとめたもの。 |
 | `message show` | `{question}`または`{request}`。 |
 | `message send` | `{request}`。`--task`を付けた依頼は`targetTaskId`と`delivery`（`state`・`way`・`deliveredAt`・`acknowledgedAt`）を持ち、対象がなければどちらも`null`。 |

@@ -172,7 +172,13 @@ fn saving_and_answering_never_move_a_plan_and_it_is_all_there_after_a_restart() 
         .unwrap();
     assert_eq!(saved.value.task_status, Column::Backlog);
     assert_eq!(saved.value.draft, None);
-    qa::answer(&f.store, &f.project, &question.id, None, Some("Plan A."));
+    qa::answer(
+        &f.store,
+        &f.project,
+        &question.id,
+        Some("a"),
+        Some("Plan A."),
+    );
     assert_eq!(f.lane(id), Column::Backlog, "an answer is not a start");
 
     // A restart reads everything again from the files.

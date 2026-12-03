@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use super::model::{Message, Question, Request, question_number};
-use crate::file_store::validate::{Defect, choice_defect};
+use crate::file_store::validate::{Defect, OTHER, choice_defect};
 
 /// The most questions one `ask` registers.
 pub const MAX_QUESTIONS: usize = 20;
@@ -78,30 +78,26 @@ pub fn is_image_name(name: &str) -> bool {
 
 fn reply_defect(question: &Question) -> Option<Defect> {
     let reply = question.reply.as_ref()?;
-    if question.choices.is_empty() {
-        if reply.choice.is_some() {
+    match &reply.choice {
+        None => {
             return Some(defect(
                 "reply.choice",
-                "A question without choices takes no choice.",
+                "A reply chooses one of the question's choices.",
             ));
         }
-    } else {
-        match &reply.choice {
-            None if reply.text.is_none() => {
-                return Some(defect(
-                    "reply.choice",
-                    "A question with choices needs a choice or a text.",
-                ));
-            }
-            None => {}
-            Some(id) if !question.choices.iter().any(|c| &c.id == id) => {
-                return Some(defect(
-                    "reply.choice",
-                    "The choice must be one of the question's choices.",
-                ));
-            }
-            Some(_) => {}
+        Some(id) if !question.choices.iter().any(|c| &c.id == id) => {
+            return Some(defect(
+                "reply.choice",
+                "The choice must be one of the question's choices.",
+            ));
         }
+        Some(id) if id == OTHER && reply.text.is_none() => {
+            return Some(defect(
+                "reply.text",
+                "A reply that chooses other has a text.",
+            ));
+        }
+        Some(_) => {}
     }
     if reply.images.len() > crate::domain::MAX_TASK_ATTACHMENTS {
         return Some(defect("reply.images", "A reply has at most 20 images."));
@@ -112,20 +108,11 @@ fn reply_defect(question: &Question) -> Option<Defect> {
             "Image names are 1 to 100 letters, digits, dots, underscores, or hyphens.",
         ));
     }
-    match &reply.text {
-        Some(text) => {
-            let count = text.chars().count();
-            if text.trim() != text || count == 0 || count > MAX_REPLY_CHARS {
-                return Some(defect("reply.text", "The text is 1 to 2000 characters."));
-            }
+    if let Some(text) = &reply.text {
+        let count = text.chars().count();
+        if text.trim() != text || count == 0 || count > MAX_REPLY_CHARS {
+            return Some(defect("reply.text", "The text is 1 to 2000 characters."));
         }
-        None if question.choices.is_empty() => {
-            return Some(defect(
-                "reply.text",
-                "A question without choices needs a text.",
-            ));
-        }
-        None => {}
     }
     None
 }

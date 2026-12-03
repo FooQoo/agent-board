@@ -117,7 +117,6 @@ export const messagesEn = {
         runFailed: 'The run of card #{{id}} ended with an error.',
       },
       approval: {
-        label: 'Approve or deny',
         hint: 'Approve only if you started this chat yourself. The chat shows the same code.',
         failed: 'Could not send your answer. Try again.',
       },

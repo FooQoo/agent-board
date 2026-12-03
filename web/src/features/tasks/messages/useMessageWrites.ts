@@ -28,11 +28,14 @@ export function useMessageWrites(api: MessagesApi, projectId: ProjectId) {
       return api.resend(projectId, text);
     },
   });
-  const decideWrite = useWrite<unknown, { messageId: string; decision: ApprovalDecision }>({
+  const decideWrite = useWrite<
+    unknown,
+    { messageId: string; decision: ApprovalDecision; note?: string }
+  >({
     mutationKey: ['message-decide', projectId],
-    mutationFn: ({ messageId, decision }) => {
+    mutationFn: ({ messageId, decision, note }) => {
       if (!api.decide) return Promise.reject(new Error('This screen cannot decide a request.'));
-      return api.decide(projectId, messageId, decision);
+      return api.decide(projectId, messageId, decision, note);
     },
   });
   return {
@@ -42,9 +45,13 @@ export function useMessageWrites(api: MessagesApi, projectId: ProjectId) {
       decideWrite.isPending ||
       resendWrite.isPending,
     canResend: api.resend !== undefined,
-    async decide(messageId: string, decision: ApprovalDecision) {
+    async decide(messageId: string, decision: ApprovalDecision, note?: string) {
       if (decideWrite.isWriting()) return false;
-      await decideWrite.mutateAsync({ messageId, decision });
+      await decideWrite.mutateAsync({
+        messageId,
+        decision,
+        ...(note !== undefined ? { note } : {}),
+      });
       return true;
     },
     async answer(answers: AnswerItem[], attachments: readonly EditorAttachment[]) {

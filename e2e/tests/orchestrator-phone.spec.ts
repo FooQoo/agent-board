@@ -64,7 +64,7 @@ const waitFor = async (file: string) => {
   return readFileSync(file, 'utf8');
 };
 
-test('a chat is approved with one tap in its message on the phone, listed, revoked, and then refused', async ({ page }) => {
+test('a chat is approved by choosing Approve in its message on the phone, listed, revoked, and then refused', async ({ page }) => {
   const dir = join(home, 'chat');
   mkdirSync(dir, { recursive: true });
   const script = join(dir, 'claude');
@@ -83,12 +83,11 @@ test('a chat is approved with one tap in its message on the phone, listed, revok
   await sheet.getByRole('button', { name: /Approve this chat as an orchestrator/ }).click();
   await expect(sheet.getByText(request.phrase)).toBeVisible();
   await expect(sheet.getByText(home)).toBeVisible();
-  const approve = sheet.getByRole('button', { name: 'Approve', exact: true });
-  const deny = sheet.getByRole('button', { name: 'Deny', exact: true });
-  const [a, d] = [await approve.boundingBox(), await deny.boundingBox()];
-  expect(Math.abs(a!.width - d!.width)).toBeLessThanOrEqual(2);
-  expect(Math.abs(a!.height - d!.height)).toBeLessThanOrEqual(2);
-  expect(a!.height).toBeGreaterThanOrEqual(44);
+  // It is answered with the ordinary form: three choices (Approve, Deny, Other) and one Send button.
+  const approve = sheet.getByRole('radio', { name: 'Approve', exact: true });
+  await expect(sheet.getByRole('radio')).toHaveCount(3);
+  const send = sheet.getByRole('button', { name: 'Send answer', exact: true });
+  await expect(send).toBeDisabled();
 
   // Before the tap the chat can do nothing.
   writeFileSync(join(dir, 'run'), '');
@@ -96,6 +95,7 @@ test('a chat is approved with one tap in its message on the phone, listed, revok
   expect(readFileSync(join(dir, 'err.json'), 'utf8')).toContain('not_connected');
 
   await approve.tap();
+  await send.tap();
   await expect(sheet.getByRole('button', { name: /Approve this chat as an orchestrator/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(sheet).toHaveCount(0);

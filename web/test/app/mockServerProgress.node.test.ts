@@ -149,7 +149,13 @@ describe('automatic Done', () => {
       method: 'POST',
       url: `/api/projects/${PROJECT}/messages/answers`,
       body: JSON.stringify({
-        answers: [{ questionId: '0123456789abcdef0123456789abcdef', text: 'Replace it.' }],
+        answers: [
+          {
+            questionId: '0123456789abcdef0123456789abcdef',
+            choiceId: 'other',
+            text: 'Replace it.',
+          },
+        ],
       }),
     });
     expect(taskOf(server, 12).taskStatus).toBe('done');
