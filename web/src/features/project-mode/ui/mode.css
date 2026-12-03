@@ -30,9 +30,11 @@
   pointer-events: auto;
 }
 
+/* The moon matches the 18px icons of the header buttons beside it; it never shrinks in a narrow bar. */
 .mode-indicator > svg {
-  width: 14px;
-  height: 14px;
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 
 .mode-indicator__detail {
