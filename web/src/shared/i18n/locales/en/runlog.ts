@@ -86,6 +86,9 @@ export const runlogEn = {
     startChangeAgent: 'Change agent and resume',
     startChangeHint:
       'Another agent cannot take over the saved session, so it starts a new one in the same worktree with the earlier run logs.',
+    awaitingAnswer:
+      'The plan is waiting for your answer to its question. Answering it resumes the plan.',
+    answersBlocked: 'Your answer could not resume the plan yet: {{reason}}',
     agentLabel: 'Agent',
     agentCurrent: '{{name}} (current)',
     stopReason: {

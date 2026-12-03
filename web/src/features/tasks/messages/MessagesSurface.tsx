@@ -266,6 +266,10 @@ export function MessagesSurface({
         busy={busy}
         onWithdraw={() => void withdraw()}
         onResend={writes.canResend ? () => void resend() : undefined}
+        onOpenQuestion={(id) => {
+          setFromList(true);
+          show(id);
+        }}
       />
     );
   }

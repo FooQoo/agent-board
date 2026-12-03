@@ -114,6 +114,12 @@ pub fn all() -> Vec<Case> {
         ),
         case(
             "question-wait",
+            "a request's planning session asks and ends without waiting",
+            false,
+            turn("Q-3 asked.", vec![call(ASK_NO_WAIT)]).in_planning_session(),
+        ),
+        case(
+            "question-wait",
             "an ask that waits",
             false,
             turn("Q-3 asked.", vec![call(ASK)]),

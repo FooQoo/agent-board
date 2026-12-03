@@ -7,7 +7,7 @@
 //! Open requests, unaccepted answers, and tasks lacking a final result are always listed. With
 //! [`Include`] the caller also asks for tasks waiting for a decision and recently completed ones.
 
-mod answers;
+pub(crate) mod answers;
 mod count;
 mod epic_close;
 mod final_result;

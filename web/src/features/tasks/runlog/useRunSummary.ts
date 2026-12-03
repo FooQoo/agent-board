@@ -17,6 +17,8 @@ export interface RunSummary {
   agentId?: string | null;
   /** Why the run is in its state: a code of the run state's reasons. */
   reason?: string | null;
+  /** A request's plan: why the answers to its questions could not resume it; absent otherwise. */
+  answersBlocked?: string | null;
 }
 
 async function fetchRunSummary(
@@ -40,6 +42,7 @@ async function fetchRunSummary(
     orderBlockedBy: typeof body.orderBlockedBy === 'number' ? body.orderBlockedBy : null,
     agentId: typeof body.agentId === 'string' ? body.agentId : null,
     reason: typeof body.reason === 'string' ? body.reason : null,
+    ...(typeof body.answersBlocked === 'string' && { answersBlocked: body.answersBlocked }),
   };
 }
 

@@ -43,6 +43,9 @@ pub struct Message {
     /// A question that needs no answer: the work goes on. Absent for everything else.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub notice: bool,
+    /// The request whose planning session asked this question. Absent for everything else.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request_id: Option<String>,
 }
 
 /// What the two kinds have in common.
@@ -85,6 +88,7 @@ impl MessageSource for Question<'_> {
             epic_id: None,
             plan: None,
             notice: q.notice,
+            request_id: q.request_id.clone(),
         }
     }
 }
@@ -100,6 +104,8 @@ impl MessageSource for Request<'_> {
             turn: match (&r.plan, r.status) {
                 (Some(plan), RequestStatus::Accepted) => match plan.state {
                     PlanState::Planning => Some(Party::Ai),
+                    // The plan goes on once the person answers the questions it left.
+                    PlanState::Awaiting => Some(Party::Human),
                     // Over: the person looks at the outcome, until it is no longer listed.
                     PlanState::Done | PlanState::Failed => r
                         .plan
@@ -115,6 +121,7 @@ impl MessageSource for Request<'_> {
             epic_id: None,
             plan: r.plan.clone(),
             notice: false,
+            request_id: None,
         }
     }
 }
@@ -134,4 +141,47 @@ pub fn messages(snapshot: &ProjectSnapshot) -> Vec<Message> {
         .collect();
     all.sort_by(|a, b| (&a.created_at, &a.id).cmp(&(&b.created_at, &b.id)));
     all
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::file_store::qa::{PlanFailure, RequestView};
+
+    fn request(state: PlanState, ended: bool) -> RequestView {
+        let at = crate::clock::now();
+        RequestView {
+            id: "Q-1".into(),
+            kind: "request",
+            from: "human",
+            to: "ai",
+            body: "Plan the export.".into(),
+            status: RequestStatus::Accepted,
+            target_task_id: None,
+            delivery: None,
+            plan: Some(PlanView {
+                state,
+                ended_at: ended.then_some(at),
+                cards: Vec::new(),
+                epic_id: None,
+                failure: (state == PlanState::Failed).then_some(PlanFailure::Empty),
+            }),
+            agent_id: None,
+            accepted_at: Some(at),
+            withdrawn_at: None,
+            created_at: at,
+        }
+    }
+
+    #[test]
+    fn a_plan_that_waits_for_answers_is_the_persons_turn_and_stays_listed() {
+        let waiting = request(PlanState::Awaiting, true);
+        assert_eq!(Request(&waiting).message().turn, Some(Party::Human));
+        let later = crate::clock::now() + chrono::Duration::days(30);
+        assert!(waiting.plan.as_ref().unwrap().listed(later));
+        let planning = request(PlanState::Planning, false);
+        assert_eq!(Request(&planning).message().turn, Some(Party::Ai));
+        let failed = request(PlanState::Failed, true);
+        assert!(!failed.plan.as_ref().unwrap().listed(later));
+    }
 }

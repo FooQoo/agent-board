@@ -412,6 +412,16 @@
               "id": "task-runlog-runlogdialog--phone-read-only-japanese-dark",
               "states": ["sheet", "phone", "completed card", "Japanese", "dark theme", "read-only"],
               "interaction": false
+            },
+            {
+              "id": "task-runlog-runlogdialog--plan-awaiting-answer",
+              "states": ["modal", "plan awaiting answer", "answers blocked reason", "not failed"],
+              "interaction": true
+            },
+            {
+              "id": "task-runlog-runlogdialog--phone-plan-awaiting-answer-japanese-dark",
+              "states": ["sheet", "phone", "plan awaiting answer", "Japanese", "dark theme"],
+              "interaction": false
             }
           ]
         }

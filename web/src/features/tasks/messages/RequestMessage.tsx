@@ -43,6 +43,7 @@ export function RequestMessage({
   busy,
   onWithdraw,
   onResend,
+  onOpenQuestion,
 }: {
   detail: MessageDetail;
   back: ReactNode;
@@ -57,6 +58,8 @@ export function RequestMessage({
   onWithdraw: () => void;
   /** Sends the request again; absent when the screen cannot. */
   onResend?: () => void;
+  /** Opens a question the planning session left, in the same surface; absent when the screen cannot. */
+  onOpenQuestion?: (questionId: string) => void;
 }) {
   const { t } = useTranslation();
   // When hosted inside the board's RunLogHost, opening the log closes the messages modal/sheet so
@@ -82,6 +85,7 @@ export function RequestMessage({
           reason={detail.planning.reason}
           onOpenLog={detail.planning.hasRun ? openLog : undefined}
           onResend={onResend}
+          onOpenQuestion={onOpenQuestion}
         />
       ) : (
         <p className="message-detail__blocks">{t('messages.detail.requestNote')}</p>

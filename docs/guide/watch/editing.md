@@ -63,7 +63,7 @@ The card you choose appears above the toolbar, with one line that says what a se
 
 | Card | What the line says | What happens |
 | --- | --- | --- |
-| None | Starts a planning session | The request is saved and its planning session starts at once. The agent asks its questions and puts an epic and its tasks in the Backlog. |
+| None | Starts a planning session | The request is saved and its planning session starts at once. The agent asks its questions and puts an epic and its tasks in the Backlog. When it asks, the session ends and frees its slot until you answer; your answer resumes it. |
 | Backlog or Todo | Saved on the card; added to the first instruction when it starts | The request is saved as a note on the card. Every note you send is added to the card's first instruction when it starts. |
 | Doing, Running | Delivered to the running session after its next tool call | The note reaches the session that is working on the card. |
 | Doing, Paused or Idle | Resumes the saved session with this note | The agent's saved session starts again with your note. |
@@ -91,6 +91,8 @@ The detail of a request that started a planning session also has **Open the agen
 - **After it stopped or ended**, one button resumes it, with a choice of agent: the same agent resumes its session, and another agent starts a new session with the earlier logs (see [Resume a stopped run with another agent](../delegate/agents.md#resume-with-another-agent)). The cards the plan made before stay.
 
 When the planning stopped without a plan, the detail also says why: you stopped it, the agent reached its usage limit or needs to be signed in, it failed, or it recorded nothing for a while. Resuming it starts the plan again, and the request shows the planning as running until the new run ends.
+
+A planning session can also end without a card because it asked you a question. The request then shows **Awaiting answer**, not **Not planned**, and its detail has **Open question Q-12** (with the question's own ID) for each question still open; it opens the question in the same window. Answer it, and the board resumes the planning session with your answer: the request shows the planning as running again. In the agent's log, the bar under the log says the plan waits for your answer instead of showing a stop reason, and shows why an answer could not resume the plan yet when that happens. You can still resume the session from the bar yourself.
 
 The agent's drawer lists the agents that have a tool and starts on the planning default, the first agent with the planning role, marked "(default)". Leave it there to plan with the default; the cards the plan makes then go to the first agent with the execution role, as any new card does. Choose another agent to have that agent plan the request, and the cards the plan makes are given to it when the plan ends. On a phone, the agent stays in the toolbar while the keyboard is up.
 

@@ -44,7 +44,7 @@ pub use epic_assign::{AgentRef, EpicAssignReport, EpicAssignRow, EpicAssignState
 pub use guard::{SessionWrites, enter_session_writes};
 pub(in crate::file_store::ops) use guard::{
     check_session_write, check_session_write_without_touch, ensure_session_may_write, exempt,
-    new_task_agent_id_locked,
+    new_task_agent_id_locked, session_request_locked,
 };
 pub use model::*;
 use model::{ConnectionRecord, ConnectionsFile};

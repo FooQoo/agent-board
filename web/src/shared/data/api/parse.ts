@@ -166,7 +166,7 @@ function parseProblem(value: unknown, path: string): SummaryProblem {
 
 const MESSAGE_TYPES = ['question', 'request'] as const;
 const PARTIES = ['ai', 'human'] as const;
-const PLAN_STATES = ['planning', 'done', 'failed'] as const;
+const PLAN_STATES = ['planning', 'awaiting', 'done', 'failed'] as const;
 const PLAN_FAILURES = ['error', 'stopped', 'empty'] as const;
 
 function parsePlan(value: unknown, path: string): MessagePlan {
@@ -185,7 +185,7 @@ function parseMessage(value: unknown, path: string): Message {
     value,
     path,
     ['id', 'type', 'from', 'to', 'turn', 'title', 'createdAt', 'tasks', 'epicId'],
-    ['plan', 'notice'],
+    ['plan', 'notice', 'requestId'],
   );
   return {
     id: str(o.id, `${path}.id`),
@@ -199,6 +199,7 @@ function parseMessage(value: unknown, path: string): Message {
     epicId: nullableStr(o.epicId, `${path}.epicId`),
     ...(o.plan === undefined ? {} : { plan: parsePlan(o.plan, `${path}.plan`) }),
     ...(o.notice === undefined ? {} : { notice: bool(o.notice, `${path}.notice`) }),
+    ...(o.requestId === undefined ? {} : { requestId: str(o.requestId, `${path}.requestId`) }),
   };
 }
 

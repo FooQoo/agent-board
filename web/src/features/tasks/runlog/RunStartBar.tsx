@@ -23,6 +23,8 @@ export function RunStartBar({
   agents = [],
   agentId = null,
   stopReason = null,
+  awaiting = false,
+  answersBlocked = null,
   onStart,
   onStartOutOfOrder,
   blockedBy = null,
@@ -39,6 +41,10 @@ export function RunStartBar({
   agentId?: string | null;
   /** Why the run stopped, in the person's words, when it did. */
   stopReason?: string | null;
+  /** A request's plan that waits for the answer to a question it left: it is not a failure. */
+  awaiting?: boolean;
+  /** Why an answer could not resume the awaiting plan, when it could not. */
+  answersBlocked?: string | null;
   /**
    * Starts the run; resolves to `null` when it was accepted, else the reason it was not. It gets the
    * chosen agent's ID only when it is not the current one.
@@ -118,7 +124,17 @@ export function RunStartBar({
           {error}
         </p>
       )}
-      {stopReason && !queued && (
+      {awaiting && !queued && (
+        <p className="m-0 text-xs text-muted-foreground" role="status" data-awaiting-answer>
+          {t('runLog.awaitingAnswer')}
+        </p>
+      )}
+      {awaiting && !queued && answersBlocked && (
+        <p className="m-0 text-xs text-destructive" role="alert">
+          {t('runLog.answersBlocked', { reason: answersBlocked })}
+        </p>
+      )}
+      {stopReason && !queued && !awaiting && (
         <p className="m-0 text-xs text-muted-foreground" role="status">
           {stopReason}
         </p>
@@ -133,7 +149,7 @@ export function RunStartBar({
           {t('order.blocked', { id: blockedBy })}
         </p>
       )}
-      {!error && !blocked && hint && mode !== 'queued' && (
+      {!error && !blocked && !awaiting && hint && mode !== 'queued' && (
         <p className="m-0 text-xs text-muted-foreground">{t(hintKey(mode, changed))}</p>
       )}
       {/* Like the Ask AI form: the agent on the left, the button that starts it on the right. */}

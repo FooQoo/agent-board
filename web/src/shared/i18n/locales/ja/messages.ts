@@ -55,10 +55,13 @@ export const messagesJa = {
     plan: {
       label: 'この依頼の計画',
       planning: '計画中',
+      awaiting: '回答待ち',
       done: '計画済み',
       failed: '計画できず',
       line: {
         planning: '計画のセッションがこの依頼を計画しています。終わると、カードがボードに出ます。',
+        awaiting:
+          '計画のセッションが、あなたへの質問を残して終わりました。回答すると、計画が続きます。',
         done: '計画のセッションが終わりました。',
         failed: '計画のセッションは、計画を作らずに終わりました。',
       },
@@ -75,6 +78,7 @@ export const messagesJa = {
         empty: '計画のセッションは、カードを作らずに終わりました。',
       },
       openLog: 'エージェントのログを開く',
+      openQuestion: '質問 {{id}} を開く',
       stoppedBecause: {
         stopped_by_person: '人が、計画のセッションを止めました。',
         retry_wait: '計画のセッションの開始に失敗し、再試行を待っています。',

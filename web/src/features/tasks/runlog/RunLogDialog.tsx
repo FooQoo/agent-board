@@ -57,6 +57,7 @@ export function RunLogDialog({
   notes,
   locals,
   run = null,
+  awaitingAnswer = false,
   agents,
   onStart,
   onStartOutOfOrder,
@@ -88,6 +89,8 @@ export function RunLogDialog({
   locals?: readonly LocalNote[];
   /** The card's run: queued or running, and whether a saved session can be resumed; `null` until read. */
   run?: RunSummary | null;
+  /** A request's plan ended with a question left unanswered: the bar says so instead of a failure. */
+  awaitingAnswer?: boolean;
   /** The agents the run can be resumed with (live, execution role, a tool), in ID order. */
   agents?: readonly Agent[];
   /**
@@ -172,6 +175,8 @@ export function RunLogDialog({
           agents={agents}
           agentId={run.agentId}
           stopReason={stopReason}
+          awaiting={awaitingAnswer}
+          answersBlocked={run.answersBlocked}
           onStart={onStart}
           onStartOutOfOrder={onStartOutOfOrder}
           blockedBy={run.orderBlockedBy}

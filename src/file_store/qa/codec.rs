@@ -63,6 +63,8 @@ struct QuestionFront {
     approval: Option<super::approval::Approval>,
     #[serde(default, skip_serializing_if = "QuestionKind::is_decision")]
     kind: QuestionKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    request: Option<String>,
     #[serde(default)]
     reply: Option<ReplyFront>,
     #[serde(default, with = "crate::clock::serde_opt_utc")]
@@ -159,6 +161,7 @@ pub fn parse_message(id: &str, text: &str) -> Result<Message, Defect> {
                 urgent: f.urgent,
                 approval: f.approval,
                 kind: f.kind,
+                request_id: f.request,
             }))
         }
         Some("human") => {
@@ -204,6 +207,7 @@ pub fn render_message(message: &Message) -> Result<String, Defect> {
                 urgent: q.urgent.clone(),
                 approval: q.approval.clone(),
                 kind: q.kind,
+                request: q.request_id.clone(),
                 reply: q.reply.as_ref().map(|r| ReplyFront {
                     choice: r.choice.clone(),
                     text: r.text.clone(),
@@ -317,13 +321,35 @@ mod tests {
             urgent: None,
             approval: None,
             kind: QuestionKind::Decision,
+            request_id: None,
         };
         let written = render_message(&Message::Question(q.clone())).unwrap();
         assert!(written.contains("via: cli") && !written.contains("choice:"));
+        assert!(!written.contains("request:"), "{written}");
         assert_eq!(
             parse_message("Q-1", &written).unwrap(),
-            Message::Question(q)
+            Message::Question(q.clone())
         );
+        // The question of a request's planning session keeps its request.
+        let asked = Question {
+            request_id: Some("Q-7".into()),
+            ..q
+        };
+        let written = render_message(&Message::Question(asked.clone())).unwrap();
+        assert!(written.contains("request: Q-7"), "{written}");
+        assert_eq!(
+            parse_message("Q-1", &written).unwrap(),
+            Message::Question(asked.clone())
+        );
+        assert!(
+            crate::file_store::qa::check_message(&Message::Question(asked.clone()), "Q-1")
+                .is_none()
+        );
+        let wrong = Question {
+            request_id: Some("seven".into()),
+            ..asked
+        };
+        assert!(crate::file_store::qa::check_message(&Message::Question(wrong), "Q-1").is_some());
 
         let r = Request {
             id: "Q-2".into(),
@@ -452,6 +478,39 @@ mod tests {
             failure: Some(PlanFailure::Error),
         });
         assert!(check_message(&Message::Request(r.clone()), "Q-4").is_none());
+        let waiting = Plan {
+            state: PlanState::Awaiting,
+            ended_at: Some(at),
+            cards: Vec::new(),
+            epic_id: None,
+            failure: None,
+        };
+        r.plan = Some(waiting.clone());
+        assert!(check_message(&Message::Request(r.clone()), "Q-4").is_none());
+        let written = render_message(&Message::Request(r.clone())).unwrap();
+        assert!(written.contains("state: awaiting"), "{written}");
+        assert_eq!(
+            parse_message("Q-4", &written).unwrap(),
+            Message::Request(r.clone())
+        );
+        // A plan that waits for answers has ended and has not failed.
+        r.plan = Some(Plan {
+            ended_at: None,
+            ..waiting.clone()
+        });
+        assert!(check_message(&Message::Request(r.clone()), "Q-4").is_some());
+        r.plan = Some(Plan {
+            failure: Some(PlanFailure::Empty),
+            ..waiting
+        });
+        assert!(check_message(&Message::Request(r.clone()), "Q-4").is_some());
+        r.plan = Some(Plan {
+            state: PlanState::Failed,
+            ended_at: Some(at),
+            cards: Vec::new(),
+            epic_id: None,
+            failure: Some(PlanFailure::Error),
+        });
         // A plan that is over without an end time, or on a request with a card, is a defect.
         r.plan.as_mut().unwrap().ended_at = None;
         assert!(check_message(&Message::Request(r.clone()), "Q-4").is_some());

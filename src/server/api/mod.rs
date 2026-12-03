@@ -24,6 +24,7 @@ mod onboarding;
 pub(crate) mod orchestrator_scope;
 mod orchestrators;
 mod pages;
+pub(crate) mod plan_answers;
 mod preferences;
 mod projects;
 mod providers;
@@ -55,9 +56,8 @@ mod worktrees;
 
 use std::sync::Arc;
 
-use axum::Router;
 use axum::routing::{delete, get, patch, post, put};
-use axum::{http::StatusCode, middleware, response::Response};
+use axum::{Router, http::StatusCode, middleware, response::Response};
 
 use super::{AppState, events, response::error_response};
 use crate::file_store::ApprovedVia;

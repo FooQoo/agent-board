@@ -66,6 +66,10 @@ fn asks_decision_without_waiting(call: &Call) -> bool {
 
 /// The turn asked a decision with `--no-wait --kind decision` and never waited for the answer.
 pub fn question_wait(facts: &Facts) -> Vec<Finding> {
+    // A request's planning session asks and ends; the answer resumes it.
+    if facts.planning_session {
+        return Vec::new();
+    }
     let calls = facts.calls();
     let Some(last_ask) = calls.iter().rposition(asks_decision_without_waiting) else {
         return Vec::new();

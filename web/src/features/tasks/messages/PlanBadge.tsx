@@ -5,7 +5,8 @@ import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 
 /**
  * The state of a request that names no card, from the planning session: working (with a turning
- * mark that stands still under reduced motion), made its cards, or failed.
+ * mark that stands still under reduced motion), waiting for an answer to a question it left, made
+ * its cards, or failed.
  */
 export function PlanBadge({ plan }: { plan: MessagePlan }) {
   const { t } = useTranslation();
@@ -16,6 +17,8 @@ export function PlanBadge({ plan }: { plan: MessagePlan }) {
         {t('messages.plan.planning')}
       </Badge>
     );
+  if (plan.state === 'awaiting')
+    return <Badge variant="pending">{t('messages.plan.awaiting')}</Badge>;
   return (
     <Badge variant={plan.state === 'failed' ? 'destructive' : 'muted'}>
       {t(`messages.plan.${plan.state}`)}
