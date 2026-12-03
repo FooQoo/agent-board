@@ -24,6 +24,11 @@
               "interaction": true
             },
             {
+              "id": "task-detail-planbox--delivered-japanese",
+              "states": ["Japanese", "holds the delivered result"],
+              "interaction": true
+            },
+            {
               "id": "task-detail-planbox--final-box",
               "states": ["final plan"],
               "interaction": false
