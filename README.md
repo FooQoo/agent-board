@@ -63,7 +63,7 @@ Agent Board has two main screens: the Kanban board and Messages. Watch the work 
 - **Messages.** The agent's questions and your requests gather in one place. Pick an option to answer, and the agent takes your answer and carries on. [Decisions](https://fooqoo.github.io/agent-board/guide/delegate/decisions)
 - **Epics and progress.** An epic holds the plan and the order of its tasks, and the progress table returns the work that can move next to your agent. [Epics and progress](https://fooqoo.github.io/agent-board/guide/watch/epics)
 - **Check from anywhere.** Away from your desk, open the Kanban board and Messages on your phone or tablet with remote access, watch the work, and answer the agent. [Remote access](https://fooqoo.github.io/agent-board/guide/watch/remote-access)
-- **Project docs.** Open the design notes and specs in your project's `docs/` folder right from the Kanban board. In public preview. [Project docs](https://fooqoo.github.io/agent-board/guide/watch/docs)
+- **Project docs.** Open the design notes and specs in your project's `docs/` folder right from the Kanban board. [Project docs](https://fooqoo.github.io/agent-board/guide/watch/docs)
 
 You can also answer in the chat with your agent, and the `agboard` command is what the agent and your scripts use. Plans and results are Markdown files on your machine (`EPIC.md` and `TASK.md`), with acceptance conditions and history in the frontmatter.
 
@@ -123,7 +123,7 @@ The plugin updates itself: when a new agent session starts and the plugin differ
 
 ## Feature stages
 
-Agent Board mixes generally available (GA) features and features in public preview. Docs, and questions and requests are in public preview and may change. GA is not a promise that nothing changes or that nothing is broken. See [Feature stages](https://fooqoo.github.io/agent-board/guide/feature-stages).
+Agent Board mixes generally available (GA) features and features in public preview. Notifications and Summary are in public preview and may change. GA is not a promise that nothing changes or that nothing is broken. See [Feature stages](https://fooqoo.github.io/agent-board/guide/feature-stages).
 
 ## License
 

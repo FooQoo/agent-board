@@ -108,7 +108,6 @@ landing:
         title: プロジェクトのドキュメント
         text: プロジェクトの設計書や仕様を読めます。リリースの記録も自動で残ります。バージョンごとにリリース文書が用意され、そのバージョンで予定した作業、確かめ終えた作業、残った作業がまとめられます。
         link: { text: プロジェクトのドキュメント, link: /ja/guide/watch/docs }
-        preview: /ja/guide/feature-stages#docs
         alt: ファイル一覧とMarkdownの文書を表示した「ドキュメント」ダイアログ
   agents:
     eyebrow: 連携
@@ -148,7 +147,7 @@ landing:
       - { title: インストールする, commands: [brew install fooqoo/tap/agboard] }
       - { title: エージェントとプロジェクトを設定する, commands: [agboard setup, 'agboard project create "My project"'] }
       - { title: カンバンを開く, commands: [agboard serve] }
-    note: "ドキュメントなど、一部の機能はパブリックプレビューです。詳しくは"
+    note: "通知やサマリーなど、一部の機能はパブリックプレビューです。詳しくは"
     noteLinks:
       - { text: 機能の提供段階, link: /ja/guide/feature-stages }
     noteJoin: と

@@ -56,6 +56,13 @@
   }
 }
 
+/* The public preview notice sits at the top of the Notifications dialog. */
+.notification-surface__stage {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--r-border);
+}
+
 /* The Home Screen control above the choices keeps its own rule and a gap before the intro. */
 .notification-surface__push {
   margin-bottom: 14px;
