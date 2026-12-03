@@ -51,9 +51,12 @@ function DrawerStory({
   heavy = false,
   retryWait = false,
   startOpen = true,
+  human = false,
   options = {},
 }: {
   heavy?: boolean;
+  /** The card is a person's. */
+  human?: boolean;
   /** The card's run waits to be tried again: the longest state the head line shows. */
   retryWait?: boolean;
   startOpen?: boolean;
@@ -67,6 +70,10 @@ function DrawerStory({
     if (first) {
       first.summary.title = 'Mobile drawer example';
       if (heavy) first.blocks = heavyBlocks();
+      if (human) {
+        first.summary.assignee = 'human';
+        first.summary.assignedAgent = undefined;
+      }
       if (retryWait) {
         first.summary.id = 1037;
         first.summary.agentStatus = 'paused';
@@ -81,7 +88,7 @@ function DrawerStory({
       }
     }
     return { fixture: value, item: createMonitorFixtureProps(value).todo[0] };
-  }, [heavy, retryWait]);
+  }, [heavy, retryWait, human]);
   if (!item) return null;
   return withMonitorFixtureData(
     fixture,
@@ -198,27 +205,66 @@ export const HeaderPaddingEvenNarrowJapaneseDark: Story = {
 };
 
 /**
- * The head line keeps the id whole; a long state gives way with an ellipsis and never covers the id.
- * The sheet is fixed to the window, which the test runner keeps wide, so the heading is held to the
- * width it has on the phone (the window less the header padding and the close button).
+ * The first row holds the id and the epic label; the row under the title holds one state, then the
+ * agent and the run button. A long state wraps the row instead of covering its neighbours. The sheet
+ * is fixed to the window, which the test runner keeps wide, so the heading is held to the width it has
+ * on the phone (the window less the header padding and the close button).
  */
 function expectHeadLineApart(phoneWidth: number) {
   return async () => {
     const sheet = await within(document.body).findByRole('dialog');
     const heading = sheet.querySelector('.mobile-drawer__heading') as HTMLElement;
     const identity = sheet.querySelector('.mobile-drawer__identity') as HTMLElement;
-    const aside = sheet.querySelector('.mobile-drawer__aside') as HTMLElement;
+    const meta = sheet.querySelector('.monitor-detail-drawer__meta') as HTMLElement;
     if (window.innerWidth > phoneWidth) heading.style.maxWidth = `${phoneWidth - 80}px`;
     await waitFor(() => expect(identity).toBeVisible());
     await expect(identity.scrollWidth).toBeLessThanOrEqual(identity.clientWidth);
+    await expect(identity.querySelector('[data-epic-label]')).not.toBeNull();
+    await expect(meta.querySelectorAll('.status-label')).toHaveLength(1);
+    await expect(sheet.querySelector('.mobile-drawer__header .assignee-label')).toBeNull();
     const row = heading.getBoundingClientRect();
-    for (const chip of aside.children) {
-      const box = chip.getBoundingClientRect();
-      await expect(box.left).toBeGreaterThanOrEqual(identity.getBoundingClientRect().right);
+    const boxes = [...meta.children].map((child) => child.getBoundingClientRect());
+    for (const [index, box] of boxes.entries()) {
       await expect(box.right).toBeLessThanOrEqual(row.right + 0.5);
+      const next = boxes[index + 1];
+      // The next item starts after this one on the same line, or on a line below it.
+      if (next) await expect(next.left >= box.right || next.top >= box.bottom).toBe(true);
     }
   };
 }
+
+/** A person's card: the row under the title is the state and the person's icon, nothing else. */
+export const PersonCard: Story = {
+  args: { human: true },
+  globals: { width: 'phone-390' },
+  play: async () => {
+    const sheet = await within(document.body).findByRole('dialog');
+    const meta = sheet.querySelector('.monitor-detail-drawer__meta') as HTMLElement;
+    await expect([...meta.children].map((child) => child.getAttribute('class'))).toEqual([
+      expect.stringContaining('status-label'),
+      expect.stringContaining('assignee-label'),
+    ]);
+  },
+};
+
+export const PersonCardJapaneseDark: Story = {
+  args: { human: true },
+  globals: { width: 'phone-390', locale: 'ja', mode: 'dark' },
+};
+
+/** The epic label in the first row opens the epic tab. */
+export const EpicLabelOpensEpicTab: Story = {
+  globals: { width: 'phone-390' },
+  play: async () => {
+    const sheet = await within(document.body).findByRole('dialog');
+    const label = sheet.querySelector('.mobile-drawer__identity [data-epic-label]') as HTMLElement;
+    await userEvent.click(label);
+    await expect(within(sheet).getByRole('tab', { name: 'Epic' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  },
+};
 
 export const HeadLineRetryWait: Story = {
   args: { retryWait: true },

@@ -22,8 +22,9 @@ test('selecting a task shows its column, state, and description with line breaks
   const panel = details(page);
   await expect(panel).toContainText('#13');
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Check the board display');
-  await expect(panel).toContainText('Doing');
-  await expect(panel).toContainText('Idle');
+  // A task in progress shows the agent's state only, not its lane.
+  await expect(panel.locator('.detail__meta')).toContainText('Idle');
+  await expect(panel.locator('.detail__meta')).not.toContainText('Doing');
   await expect(panel.getByRole('tab', { name: 'Description' })).toHaveAttribute('aria-selected', 'true');
   await expect(task(page, 13)).toHaveAttribute('aria-current', 'true');
 
@@ -69,7 +70,9 @@ test('the panel shows the run state and the reason for Doing tasks, and an empty
   await expect(panel.locator('.detail__meta .status-label--running svg')).toHaveCount(1);
   await expect(panel.locator('.detail__meta .status-label--running svg')).toHaveCSS('animation-name', 'none');
   await expect(task(page, 11).locator('.assignee-label svg, .card-agent')).toHaveCount(1);
-  await expect(panel.locator('.detail__meta .assignee-label, .detail__toolbar .task-agent')).toHaveCSS('border-top-style', 'none');
+  // The header shows one state, and no robot icon for an AI card.
+  await expect(panel.locator('.detail__meta .status-label')).toHaveCount(1);
+  await expect(panel.locator('.detail__top .assignee-label, .detail__meta .assignee-label')).toHaveCount(0);
 
   // A card outside Doing has a column and no run state. Archive is the right end of the toolbar beside the tabs.
   await task(page, 8).click();

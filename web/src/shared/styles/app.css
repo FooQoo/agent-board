@@ -839,11 +839,6 @@ ol {
   color: var(--r-muted);
 }
 
-.detail__assignee {
-  font-size: 12px;
-  color: var(--r-text2);
-}
-
 /* ---- History timeline ---- */
 
 .history {

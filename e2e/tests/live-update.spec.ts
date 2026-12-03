@@ -182,7 +182,6 @@ test('an open task follows its move to another lane while its details stay open'
   await task(page, 11).click();
   const panel = page.getByRole('complementary', { name: 'Task details' });
   await expect(panel).toContainText('Running');
-  await expect(panel).toContainText('Doing');
 
   // The details panel does not hold the stream's updates back: the card moves and stays selected.
   cliOk(mainProject, ['mv', '11', 'done']);

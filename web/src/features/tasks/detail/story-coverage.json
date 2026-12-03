@@ -108,13 +108,33 @@
               "interaction": true
             },
             {
-              "id": "task-detail-detailpanel--agent-in-header",
-              "states": ["assigned agent in the header", "left of the run button"],
+              "id": "task-detail-detailpanel--agent-row",
+              "states": ["one state, the assigned agent, then the run button under the title"],
               "interaction": true
             },
             {
-              "id": "task-detail-detailpanel--agent-in-header-phone",
-              "states": ["assigned agent in the header", "phone 320", "Japanese", "dark"],
+              "id": "task-detail-detailpanel--agent-row-phone",
+              "states": ["agent row under the title", "phone 320", "Japanese", "dark"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--person-row",
+              "states": ["person's card", "state and person icon only"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--person-row-japanese-dark",
+              "states": ["person's card", "Japanese", "dark"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--epic-label-in-first-row",
+              "states": ["epic label beside the number", "opens the epic"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--epic-label-in-first-row-narrow-japanese-dark",
+              "states": ["epic label beside the number", "narrow PC", "Japanese", "dark"],
               "interaction": true
             },
             {

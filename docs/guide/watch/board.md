@@ -40,6 +40,14 @@ Select a task to open its details on the right. The tabs show:
 
 ![Task details panel with the Conditions tab showing the task's acceptance conditions](../../images/guide/card-detail.png){.screenshot}
 
+The header of the details reads from top to bottom:
+
+- **First row.** The task number, and next to it the epic label if the task belongs to an epic. Choose the label to open the epic. At the right end are **Open full screen**, the archive button (on the Archive screen, **Restore** and the delete button), and the close button.
+- **Title.**
+- **Bottom row.** For an AI task: the state, the assigned agent, and the run or **Execution log** button, in that order. Choose the agent's name to change the agent. When no agent is assigned, the agent is left out. For a task you own: the state and a person icon, nothing else.
+
+The bottom row shows one state. A task in progress shows the agent's state, such as **Running** or **Awaiting answer**; any other task shows the task's own state, such as **Backlog**, **Todo**, or **Done**. The header shows no robot icon and no "AI" label. The phone's task drawer uses the same rows.
+
 The panel on the right shows the selected task. The Conditions tab lists the task's own acceptance conditions with a progress bar. Each condition is drawn as Markdown, like the task body, so it can hold links, code, and images. An epic's own reference conditions stay in its Markdown details.
 
 You can check and uncheck a condition in the Conditions tab. The change shows at once and is saved right away; if it cannot be saved, the checkbox goes back and a message says so. Your choice is saved over the latest file, so it wins even if an agent changed the task after you opened it, and the rest of the file, including the agent's other changes, stays. The history records that a person checked or unchecked the condition.

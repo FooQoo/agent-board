@@ -67,8 +67,9 @@ test('starts in English in a Japanese browser, switches and persists without tra
   await task(page, 12).click();
   const panel = page.getByRole('complementary', { name: 'タスクの詳細' });
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Restore a board from JSON');
-  await expect(panel).toContainText('進行中');
-  await expect(panel).toContainText('回答待');
+  // A task in progress shows the agent's state only, not its lane.
+  await expect(panel.locator('.detail__meta')).toContainText('回答待');
+  await expect(panel.locator('.detail__meta')).not.toContainText('進行中');
   // The question sits on the card (checked above) and in the history, which is read when its tab opens: only the
   // open tab is drawn, so the panel does not hold the history text before then.
   await expect(panel.getByRole('tab', { name: '本文' })).toHaveAttribute('aria-selected', 'true');
