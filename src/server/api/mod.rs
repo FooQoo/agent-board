@@ -8,7 +8,6 @@ pub(crate) mod card_session;
 pub(crate) mod card_workspace;
 mod cli_scope;
 mod detail;
-mod detail_run;
 mod docs;
 mod draft_wire;
 mod epic_attachments;

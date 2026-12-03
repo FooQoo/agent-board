@@ -89,7 +89,6 @@ export function useBoardRun(
   // A read that has answered is newer than the seed; until then the seed stands in for it.
   const current =
     read?.key === key ? read : seed ? { key, run: seed, status: 'ready' as ReadStatus } : null;
-  const seeded = seed !== undefined;
   const run = current?.run ?? NO_RUN;
   const status: ReadStatus = current?.status ?? 'loading';
   const refresh = useCallback(async () => {
@@ -107,9 +106,11 @@ export function useBoardRun(
       return known?.status === 'ready' ? known : { key, run: NO_RUN, status: 'failed' };
     });
   }, [projectId, taskId, key]);
+  // A seed can come from a Detail read earlier (a card that ran since), so the run is read again
+  // in the background; the seed holds the button's place until that answer comes.
   useEffect(() => {
-    if (enabled && !seeded) void refresh();
-  }, [enabled, seeded, refresh]);
+    if (enabled) void refresh();
+  }, [enabled, refresh]);
   const active = run.state === 'queued' || run.state === 'running';
   useEffect(() => {
     if (!enabled || !active) return;
@@ -132,8 +133,9 @@ export function useCardEpicRun(
   const [epicRun, setEpicRun] = useState<{ key: string; run: EpicRun | null } | null>(null);
   const key = `${projectId}:${epicId}`;
   const seeded = seed !== undefined && seed !== null;
+  // Read again in the background even when seeded: the seed may be from an earlier Detail read.
   useEffect(() => {
-    if (!enabled || !projectId || !epicId || seeded) return;
+    if (!enabled || !projectId || !epicId) return;
     let active = true;
     void fetchRun(projectId, epicId).then(
       (result) => {
@@ -146,7 +148,7 @@ export function useCardEpicRun(
     return () => {
       active = false;
     };
-  }, [enabled, key, projectId, epicId, seeded]);
+  }, [enabled, key, projectId, epicId]);
   const set = useCallback((run: EpicRun) => setEpicRun({ key, run }), [key]);
   const current = epicRun?.key === key ? epicRun : seeded ? { key, run: seed } : null;
   const status: ReadStatus =

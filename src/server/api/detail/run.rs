@@ -9,7 +9,7 @@ use crate::file_store::validate::EpicId;
 use crate::server::AppState;
 use crate::server::contracts::detail::DetailEvent;
 
-use super::runtime_bridge::board_run_json;
+use crate::server::api::runtime_bridge::board_run_json;
 
 /// The `run` event for `task`, or `None` for a card that shows no run button (a person's card, a
 /// draft, a backlog card, or a card without an agent that is not done) and when any part cannot

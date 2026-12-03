@@ -14,7 +14,8 @@ use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use futures_util::stream;
 
-use super::detail_run::run_event;
+mod run;
+
 use super::parse_task_id;
 use crate::domain::ProjectId;
 use crate::error::CliError;
@@ -26,6 +27,7 @@ use crate::server::contracts::NDJSON_CONTENT_TYPE;
 use crate::server::contracts::detail::{DetailEvent, Section, parse_sections};
 use crate::server::response::{invalid_sections, runtime_error_response};
 use crate::server::store::{indexed_view_in, parse_project_id};
+use run::run_event;
 
 /// About how many bytes one piece of the response holds.
 const CHUNK_BYTES: usize = 16 * 1024;

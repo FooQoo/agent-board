@@ -61,7 +61,7 @@ Inside `server`, routers depend on shared modules rather than on each other:
 | `contracts/` | The data layer's wire types: the Summary, the Detail NDJSON lines, and the `changed` event. The golden examples in `tests/fixtures/data-layer/` pin their shapes. |
 | `launch`<br>`bind`<br>`idle` | Starting one server and ending it (`launch`); listening and what a failure to listen means, with the port holder and the free-port fallback (`bind`); what counts as use and the idle stop of an automatic server (`idle`). |
 | `change_feed.rs` | Numbers each change set of this server run (`seq`, with an `instanceId` for the run) and holds the events a stream has not yet sent. A stream that falls too far behind gets `resync`. |
-| `summary_response.rs`<br>`api/summary.rs`, `api/detail.rs`, `api/detail_run.rs` | The Summary response with its `ETag`, the Detail streams, and the `run` event a task Detail carries for the run button. |
+| `summary_response.rs`<br>`api/summary.rs`, `api/detail.rs`, `api/detail/run.rs` | The Summary response with its `ETag`, the Detail streams, and the `run` event a task Detail carries for the run button. |
 
 The main files and directories outside `src/` are:
 

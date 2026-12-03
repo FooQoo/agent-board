@@ -669,7 +669,11 @@ describe('RunTaskButton fed by the card detail', () => {
     deniedTools: [],
   };
 
-  it('shows at once with no loading button and reads nothing', () => {
+  // The agents are never read for a seed; the run is read again in the background.
+  const agentsRead = (fetcher: { mock: { calls: unknown[][] } }) =>
+    fetcher.mock.calls.some((c) => String(c[0]).includes('/agents'));
+
+  it('shows at once with no loading button and does not read the agents', () => {
     const fetcher = vi.fn(() => new Promise<Response>(() => {}));
     vi.stubGlobal('fetch', fetcher);
     const seed = {
@@ -680,7 +684,7 @@ describe('RunTaskButton fed by the card detail', () => {
     render(<RunTaskButton projectId="p1" task={task} seed={seed} />);
     expect(screen.queryByRole('button', { name: 'Loading…' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Execution log' })).toBeTruthy();
-    expect(fetcher).not.toHaveBeenCalled();
+    expect(agentsRead(fetcher)).toBe(false);
   });
 
   it('waits for the detail without reading while the seed is null', () => {
@@ -702,7 +706,7 @@ describe('RunTaskButton fed by the card detail', () => {
       />,
     );
     expect(screen.queryByRole('button')).toBeNull();
-    expect(fetcher).not.toHaveBeenCalled();
+    expect(agentsRead(fetcher)).toBe(false);
   });
 
   it('uses the epic run of the detail on a card of an epic', () => {
@@ -717,13 +721,11 @@ describe('RunTaskButton fed by the card detail', () => {
       />,
     );
     expect(screen.getByRole('button', { name: 'Run epic' })).toBeTruthy();
-    expect(fetcher).not.toHaveBeenCalled();
+    expect(agentsRead(fetcher)).toBe(false);
   });
 
-  it('keeps polling a running card that came from the detail', async () => {
-    const fetcher = vi.fn(async () =>
-      Response.json({ ...noRun, state: 'ended', workId: 3, exitCode: 0 }),
-    );
+  it('reads the run again in the background and keeps polling a running card that came from the detail', async () => {
+    const fetcher = vi.fn(async () => Response.json({ ...noRun, state: 'running', workId: 3 }));
     vi.stubGlobal('fetch', fetcher);
     vi.useFakeTimers();
     try {
@@ -735,9 +737,9 @@ describe('RunTaskButton fed by the card detail', () => {
           seed={{ hasTool: true, run: running, epicRun: null }}
         />,
       );
-      expect(fetcher).not.toHaveBeenCalled();
+      expect(fetcher.mock.calls.length).toBe(1);
       await vi.advanceTimersByTimeAsync(3100);
-      expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(fetcher.mock.calls.length).toBeGreaterThanOrEqual(2);
     } finally {
       vi.useRealTimers();
     }

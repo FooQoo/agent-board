@@ -107,6 +107,32 @@ describe('readDetail', () => {
     expect(bare.document?.attachments).toBeUndefined();
   });
 
+  it('keeps the run event of a task document and hands it out as partial', async () => {
+    const withRun: DetailEvent[] = [...full];
+    withRun.splice(2, 0, {
+      type: 'run',
+      hasTool: true,
+      run: { state: 'none' },
+      epicRun: { state: 'idle', hasRun: false },
+    });
+    const onPartial = vi.fn();
+    const result = await readDetail(events(withRun), { ...expectation, sections }, { onPartial });
+    expect(result.document?.run).toEqual({
+      hasTool: true,
+      run: { state: 'none' },
+      epicRun: { state: 'idle', hasRun: false },
+    });
+    expect(result.document?.blocks).toHaveLength(1);
+    expect(onPartial.mock.calls[0]?.[1]).toMatchObject({ run: { hasTool: true } });
+    // Without an epic run the field stays out; a document with no such event has no run.
+    const plain: DetailEvent[] = [...full];
+    plain.splice(2, 0, { type: 'run', hasTool: false, run: { state: 'none' } });
+    const noEpic = await readDetail(events(plain), { ...expectation, sections });
+    expect(noEpic.document?.run).toEqual({ hasTool: false, run: { state: 'none' } });
+    const bare = await readDetail(events(full), { ...expectation, sections });
+    expect(bare.document?.run).toBeUndefined();
+  });
+
   it('rejects an attachments event after a block, or a second one', async () => {
     const list: DetailEvent = { type: 'attachments', items: [] };
     const late: DetailEvent[] = [...full];
