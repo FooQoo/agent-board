@@ -11,7 +11,8 @@ import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
  * What sits under the log while the owner (a card, or a request's planning run) has no live run.
  * One without a saved session offers Run (a new session); one with a saved session offers Resume.
  * Both choose the agent: the current one resumes the saved session, another one starts a new session
- * with the earlier run logs, and the button says so ("Change agent and resume"). A queued run shows
+ * with the earlier run logs, and the button says so ("Change agent and resume"). The agent chip sits
+ * left of the button on the same row, as in the Ask AI form. A queued run shows
  * as a disabled Queued button with a stop beside it. Starting is the only thing this does: once the
  * run is queued or live the dialog swaps it for the message field.
  */
@@ -132,28 +133,31 @@ export function RunStartBar({
           {t('order.blocked', { id: blockedBy })}
         </p>
       )}
-      {choosing && (
-        <div className="runlog-start__agent">
-          <AgentChoiceChip
-            agents={agents}
-            chosen={selected}
-            title={t('runLog.agentLabel')}
-            disabled={busy}
-            label={(agent) =>
-              agent.id === current ? t('runLog.agentCurrent', { name: agent.name }) : agent.name
-            }
-            onChoose={setPicked}
-          />
-        </div>
-      )}
       {!error && !blocked && hint && mode !== 'queued' && (
         <p className="m-0 text-xs text-muted-foreground">{t(hintKey(mode, changed))}</p>
       )}
-      <div className="flex items-center gap-2">
+      {/* Like the Ask AI form: the agent on the left, the button that starts it on the right. */}
+      <div className="runlog-start__row" data-choosing={choosing || undefined}>
+        {choosing && (
+          <div className="runlog-start__agent">
+            <AgentChoiceChip
+              agents={agents}
+              chosen={selected}
+              title={t('runLog.agentLabel')}
+              disabled={busy}
+              variant="ghost"
+              size="m"
+              label={(agent) =>
+                agent.id === current ? t('runLog.agentCurrent', { name: agent.name }) : agent.name
+              }
+              onChoose={setPicked}
+            />
+          </div>
+        )}
         <Button
           type="button"
           size="m"
-          className="min-w-0 flex-1"
+          className="runlog-start__button"
           busy={startingDirect}
           disabled={queued || busy || confirming || (blocked ? !onStartOutOfOrder : !onStart)}
           onClick={() => (blocked ? setConfirming(true) : void start())}

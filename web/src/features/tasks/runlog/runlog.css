@@ -207,8 +207,37 @@
 }
 
 /* The agent chip above the resume button: a small row, so the bar stays one block. */
-.runlog-start__agent {
+/*
+ * The agent chip on the left and the Run or Resume button on the right, on one row as in the Ask AI
+ * form. Without a chip the button takes the whole row. On a narrow row the agent's name is cut first
+ * and its tool is left out, so the button's label stays whole.
+ */
+.runlog-start__row {
+  container: runlog-start-row / inline-size;
   display: flex;
   min-width: 0;
   align-items: center;
+  gap: 8px;
+}
+
+.runlog-start__agent {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+}
+
+.runlog-start__button {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.runlog-start__row[data-choosing] .runlog-start__button {
+  flex: none;
+}
+
+@container runlog-start-row (max-width: 420px) {
+  .runlog-start__agent .agent-chip__tool {
+    display: none;
+  }
 }
