@@ -549,6 +549,14 @@
   justify-content: flex-end;
   gap: 6px;
 }
+/* The id keeps its size; a long state (a retry time, say) gives way with an ellipsis, its whole text in
+   its title, instead of running over the id. */
+.mobile-drawer__aside > .status-label {
+  flex-shrink: 1;
+}
+.mobile-drawer__aside > .status-label > svg {
+  flex-shrink: 0;
+}
 .mobile-drawer__title {
   min-width: 0;
   margin: 0;

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { FEATURE_STAGES_URL } from '@/shared/ui/preview-feature/feature-stage';
 import { modalDocsParameters } from '../../../../.storybook/support/modal-docs';
 import { PushPromptDialogView } from './PushPromptDialogView';
 
@@ -21,6 +22,13 @@ export const Guide: Story = {
     const dialog = await within(document.body).findByRole('dialog');
     const enable = within(dialog).getByRole('button', { name: 'Enable notifications' });
     await waitFor(() => expect(enable).toBeVisible());
+    await expect(
+      within(dialog).getByText('Public preview', { selector: '[data-slot="badge"]' }),
+    ).toBeVisible();
+    await expect(within(dialog).getByRole('link', { name: 'documentation' })).toHaveAttribute(
+      'href',
+      `${FEATURE_STAGES_URL.en}#notifications`,
+    );
     await userEvent.click(enable);
     await expect(args.onEnable).toHaveBeenCalledOnce();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Not now' }));
@@ -35,6 +43,13 @@ export const DarkJapanese: Story = {
     const dialog = await within(document.body).findByRole('dialog');
     await waitFor(() =>
       expect(within(dialog).getByRole('button', { name: '通知を有効にする' })).toBeVisible(),
+    );
+    await expect(
+      within(dialog).getByText('パブリックプレビュー', { selector: '[data-slot="badge"]' }),
+    ).toBeVisible();
+    await expect(within(dialog).getByRole('link', { name: 'ドキュメント' })).toHaveAttribute(
+      'href',
+      `${FEATURE_STAGES_URL.ja}#notifications`,
     );
   },
 };

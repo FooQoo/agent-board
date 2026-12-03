@@ -143,6 +143,16 @@
               "interaction": true
             },
             {
+              "id": "task-detail-detailpanel--card-retry-wait-japanese-dark",
+              "states": ["retry wait state", "chips inside the panel", "Japanese", "dark"],
+              "interaction": false
+            },
+            {
+              "id": "task-detail-detailpanel--card-retry-wait-narrow-pc",
+              "states": ["retry wait state", "chips inside the panel", "PC 900"],
+              "interaction": false
+            },
+            {
               "id": "task-detail-detailpanel--done-card-with-run",
               "states": ["done card with run", "Execution log button"],
               "interaction": true

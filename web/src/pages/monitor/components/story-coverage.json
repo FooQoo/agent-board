@@ -51,6 +51,26 @@
               "id": "pages-monitor-components-monitordetaildrawer--header-padding-even-narrow-japanese-dark",
               "states": ["header padding even on both sides", "phone 320", "Japanese", "dark"],
               "interaction": true
+            },
+            {
+              "id": "pages-monitor-components-monitordetaildrawer--head-line-retry-wait",
+              "states": [
+                "retry wait state",
+                "id kept whole",
+                "state cut with an ellipsis",
+                "phone 390"
+              ],
+              "interaction": false
+            },
+            {
+              "id": "pages-monitor-components-monitordetaildrawer--head-line-retry-wait-japanese-dark",
+              "states": ["retry wait state", "id kept whole", "phone 390", "Japanese", "dark"],
+              "interaction": false
+            },
+            {
+              "id": "pages-monitor-components-monitordetaildrawer--head-line-retry-wait-narrow",
+              "states": ["retry wait state", "id kept whole", "phone 320", "Japanese"],
+              "interaction": false
             }
           ]
         },

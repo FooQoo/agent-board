@@ -9,7 +9,7 @@ const FEATURES = Object.keys(PREVIEW_FEATURES) as PreviewFeature[];
 const meta = {
   title: 'Shared/UI/PreviewFeature',
   component: PreviewNotice,
-  args: { feature: 'docs' },
+  args: { feature: 'notifications' },
   argTypes: { feature: { control: 'select', options: FEATURES } },
 } satisfies Meta<typeof PreviewNotice>;
 
@@ -28,10 +28,10 @@ export const Badge: Story = {
 
 /** The sentence, with the word "documentation" linking to the feature's section in a new tab. */
 export const Notice: Story = {
-  args: { feature: 'docs' },
+  args: { feature: 'notifications' },
   play: async ({ canvasElement }) => {
     const link = within(canvasElement).getByRole('link', { name: 'documentation' });
-    await expect(link).toHaveAttribute('href', `${FEATURE_STAGES_URL.en}#docs`);
+    await expect(link).toHaveAttribute('href', `${FEATURE_STAGES_URL.en}#notifications`);
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   },
@@ -39,11 +39,11 @@ export const Notice: Story = {
 
 /** The Japanese sentence links to the Japanese page. */
 export const NoticeJapanese: Story = {
-  args: { feature: 'docs' },
+  args: { feature: 'summary' },
   globals: { locale: 'ja' },
   play: async ({ canvasElement }) => {
     const link = within(canvasElement).getByRole('link', { name: 'ドキュメント' });
-    await expect(link).toHaveAttribute('href', `${FEATURE_STAGES_URL.ja}#docs`);
+    await expect(link).toHaveAttribute('href', `${FEATURE_STAGES_URL.ja}#summary`);
   },
 };
 

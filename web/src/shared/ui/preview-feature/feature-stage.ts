@@ -6,7 +6,8 @@ import type { Locale } from '@/shared/i18n';
  * on the feature-stages documentation page.
  */
 export const PREVIEW_FEATURES = {
-  docs: { anchor: 'docs' },
+  notifications: { anchor: 'notifications' },
+  summary: { anchor: 'summary' },
 } as const;
 
 export type PreviewFeature = keyof typeof PREVIEW_FEATURES;

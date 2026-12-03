@@ -202,6 +202,10 @@ The Home Screen app is the same board as in the browser, with the same address, 
 
 ## Notifications in the app {#notifications}
 
+::: info Public preview
+This feature is in public preview. Its behavior and specifications may change. See [Feature stages](../feature-stages#notifications) for its current limitations.
+:::
+
 A phone that has the board on its Home Screen can receive notifications from it. No other notification app or account is needed.
 
 ### Turn them on
