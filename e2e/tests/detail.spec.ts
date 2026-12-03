@@ -22,8 +22,9 @@ test('selecting a task shows its column, state, and description with line breaks
   const panel = details(page);
   await expect(panel).toContainText('#13');
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Check the board display');
-  await expect(panel).toContainText('Doing');
-  await expect(panel).toContainText('Idle');
+  // A task in progress shows the agent's state only, not its lane.
+  await expect(panel.locator('.detail__meta')).toContainText('Idle');
+  await expect(panel.locator('.detail__meta')).not.toContainText('Doing');
   await expect(panel.getByRole('tab', { name: 'Description' })).toHaveAttribute('aria-selected', 'true');
   await expect(task(page, 13)).toHaveAttribute('aria-current', 'true');
 

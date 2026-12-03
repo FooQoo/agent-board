@@ -71,6 +71,21 @@
               "id": "pages-monitor-components-monitordetaildrawer--head-line-retry-wait-narrow",
               "states": ["retry wait state", "id kept whole", "phone 320", "Japanese"],
               "interaction": false
+            },
+            {
+              "id": "pages-monitor-components-monitordetaildrawer--person-card",
+              "states": ["person's card", "state and person icon only"],
+              "interaction": false
+            },
+            {
+              "id": "pages-monitor-components-monitordetaildrawer--person-card-japanese-dark",
+              "states": ["person's card", "Japanese", "dark"],
+              "interaction": false
+            },
+            {
+              "id": "pages-monitor-components-monitordetaildrawer--epic-label-opens-epic-tab",
+              "states": ["epic label in the first row", "opens the epic tab"],
+              "interaction": true
             }
           ]
         },

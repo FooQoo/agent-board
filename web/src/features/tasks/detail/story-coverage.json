@@ -118,6 +118,26 @@
               "interaction": true
             },
             {
+              "id": "task-detail-detailpanel--person-row",
+              "states": ["person's card", "state and person icon only"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--person-row-japanese-dark",
+              "states": ["person's card", "Japanese", "dark"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--epic-label-in-first-row",
+              "states": ["epic label beside the number", "opens the epic"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--epic-label-in-first-row-narrow-japanese-dark",
+              "states": ["epic label beside the number", "narrow PC", "Japanese", "dark"],
+              "interaction": true
+            },
+            {
               "id": "task-detail-detailpanel--epic-card-run-epic",
               "states": ["card of an epic that never ran", "Run epic"],
               "interaction": true
