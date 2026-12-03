@@ -118,6 +118,24 @@
               "interaction": true
             },
             {
+              "id": "task-detail-detailpanel--run-note-long-japanese",
+              "states": [
+                "long run note on its own line under the agent and the button",
+                "Japanese"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--run-note-long-narrow-pc-dark",
+              "states": ["long run note on its own line", "PC 900", "dark"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--run-start-failed-note",
+              "states": ["long start failure wraps under the agent and the button", "Japanese"],
+              "interaction": true
+            },
+            {
               "id": "task-detail-detailpanel--person-row",
               "states": ["person's card", "state and person icon only"],
               "interaction": true

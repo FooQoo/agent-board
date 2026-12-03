@@ -8,7 +8,7 @@ import {
   SAMPLE_IMAGE_URL,
 } from '../../../../.storybook/support/fixtures';
 import { detailData } from '../../../../.storybook/support/detailData';
-import { answerJsonRoutes } from '../../../../.storybook/support/msw';
+import { answerJsonPost, answerJsonRoutes } from '../../../../.storybook/support/msw';
 import { DetailPanel } from './DetailPanel';
 
 // The card's attachment is listed but its picture URL is the product's, which Stories do not reach.
@@ -670,6 +670,87 @@ export const RunningCardLockedPhone: Story = {
     await runStateRead();
     expect(canvasElement.querySelector('.detail__meta .task-agent')).toBeDisabled();
     expect(view.getByRole('button', { name: 'タスクをアーカイブ' })).toBeDisabled();
+  },
+};
+
+const ENDED_CARD = sampleCard({
+  id: 13,
+  assignee: 'ai',
+  assignedAgent: { id: 'A-2', name: 'Parser agent with a rather long name' },
+  taskStatus: 'doing',
+  agentStatus: 'idle',
+});
+
+/** A run that ended without finishing the card, stopped on a long list of denied tools. */
+function answerEndedRun() {
+  answerRunRequests();
+  answerJsonRoutes({
+    '/api/projects/:projectId/tasks/:taskId/run': {
+      state: 'ended',
+      workId: 3,
+      endedAt: 1,
+      exitCode: 0,
+      deniedTools: ['Bash', 'Edit', 'Write', 'WebFetch', 'mcp__playwright__browser_navigate'],
+    },
+  });
+}
+
+/**
+ * The run's note goes on a line of its own under the agent and the button and wraps inside the
+ * panel; the agent does not run into the button, and the button keeps its label whole.
+ */
+async function expectNoteUnderRow(canvasElement: HTMLElement, role: 'status' | 'alert') {
+  const meta = canvasElement.querySelector('.detail__meta') as HTMLElement;
+  const note = await within(meta).findByRole(role);
+  const button = meta.querySelector('.task-agent-run > button:not(.task-agent)') as HTMLElement;
+  const agent = meta.querySelector('.task-agent') as HTMLElement;
+  const row = meta.getBoundingClientRect();
+  const box = note.getBoundingClientRect();
+  expect(box.right).toBeLessThanOrEqual(row.right + 0.5);
+  expect(box.top).toBeGreaterThanOrEqual(button.getBoundingClientRect().bottom - 0.5);
+  expect(agent.getBoundingClientRect().right).toBeLessThanOrEqual(
+    button.getBoundingClientRect().left + 0.5,
+  );
+  expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+  expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(row.right + 0.5);
+}
+
+/** A long note on how the run ended, on the PC in Japanese. */
+export const RunNoteLongJapanese: Story = {
+  args: { task: ENDED_CARD },
+  globals: { locale: 'ja' },
+  beforeEach: answerEndedRun,
+  play: async ({ canvasElement }) => {
+    await runStateRead();
+    await expectNoteUnderRow(canvasElement, 'status');
+  },
+};
+
+/** The same at the narrowest PC width, in English and dark. */
+export const RunNoteLongNarrowPcDark: Story = {
+  ...RunNoteLongJapanese,
+  globals: { width: 'desktop-900', mode: 'dark' },
+};
+
+/** Why a start failed, in red, wraps under the agent and the button the same way. */
+export const RunStartFailedNote: Story = {
+  args: { task: sampleCard({ ...ENDED_CARD, id: 14 }) },
+  globals: { locale: 'ja' },
+  beforeEach: () => {
+    answerRunRequests();
+    answerJsonPost(
+      '/api/projects/:projectId/tasks/:taskId/run',
+      {
+        error:
+          'エージェントの接続が見つからないため開始できませんでした。エージェント設定で接続を確かめてから、もう一度実行してください。',
+      },
+      409,
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    await userEvent.click(await view.findByRole('button', { name: /今すぐ実行/ }));
+    await expectNoteUnderRow(canvasElement, 'alert');
   },
 };
 
