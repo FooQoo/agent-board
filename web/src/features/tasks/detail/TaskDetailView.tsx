@@ -58,7 +58,10 @@ export interface TaskDetailViewProps {
   toolbar?: ReactNode;
   /** The assigned agent is shown in the header (beside the run button), not under the title. */
   agentInHeader?: boolean;
-  /** An agent is working on the card: the agent button stays visible but disabled. */
+  /**
+   * An agent is working on the card: the agent button stays visible but disabled, and the conditions
+   * say why they cannot be changed.
+   */
   agentLocked?: boolean;
   /**
    * Lays the tabs' pages side by side and slides them with a finger or a pen, as the phone's task
@@ -196,6 +199,7 @@ export function TaskDetailView({
                 }}
                 onToggle={onToggleCondition}
                 resolveAttachment={attachmentUrl}
+                lockedReason={agentLocked ? t('detail.lockedRunning') : undefined}
               />
             )}
           </DetailSectionView>

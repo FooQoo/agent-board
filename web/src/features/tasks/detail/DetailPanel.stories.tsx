@@ -592,6 +592,9 @@ export const RunningCardLocked: Story = {
     const boxes = panel?.querySelectorAll('[role="checkbox"]') ?? [];
     expect(boxes.length).toBe(5);
     for (const box of boxes) expect(box).toBeDisabled();
+    expect(panel?.querySelector('.acceptance-tab')?.getAttribute('title')).toBe(
+      "Can't change this while an agent is working.",
+    );
   },
 };
 
