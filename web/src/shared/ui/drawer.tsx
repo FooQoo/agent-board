@@ -98,9 +98,12 @@ export function Drawer({
           data-swipe-direction="down"
           aria-describedby={undefined}
           onInteractOutside={(event) => {
-            // The phone's bottom bar stays in front of the sheet: a tap on it switches sheets (or closes
-            // them, for Board) through its own handlers, so it must not first dismiss this one.
-            if (event.target instanceof Element && event.target.closest('[data-phone-nav-bar]')) {
+            // The phone's bottom bar and transient notices stay in front of the sheet: a tap on
+            // either runs its own handler and must not dismiss the sheet underneath.
+            if (
+              event.target instanceof Element &&
+              event.target.closest('[data-phone-nav-bar], [data-transient-notice]')
+            ) {
               event.preventDefault();
             }
           }}

@@ -250,6 +250,6 @@ export const commonJa = {
       'タスクを移動できませんでした。AI のカードには、完了条件が 1 つ以上必要です。カードに完了条件を足してから、もう一度移してください。',
   },
   transientNotice: {
-    close: 'メッセージを閉じる',
+    close: '{{message}}（タップして閉じる）',
   },
 } as const;

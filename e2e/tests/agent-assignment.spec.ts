@@ -84,6 +84,10 @@ test('a person can register an agent and reassign a Doing card on PC and phone',
   await expect(picker.getByRole('radio', { name: /Release reviewer/ })).toBeVisible();
   await picker.getByRole('radio', { name: /^Agent/ }).click();
   await expect(picker).toBeHidden();
+  const notice = page.locator('.transient-notice');
+  await expect(notice).toHaveText('Assigned to Agent');
+  await notice.locator('.transient-notice__button').click();
+  await expect(notice).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Change agent · Agent', exact: true })).toBeVisible();
   const taskState = JSON.parse(cli(project, 'show', String(task.id), '--json').stdout);
   expect(taskState.task).toMatchObject({ taskStatus: 'doing', agentId: 'A-1' });

@@ -250,6 +250,6 @@ export const commonEn = {
       'Could not move the task. An AI card needs at least one acceptance condition first. Add one in the card, then move it again.',
   },
   transientNotice: {
-    close: 'Dismiss message',
+    close: '{{message}} — Tap to dismiss',
   },
 } as const;
