@@ -1,3 +1,8 @@
+.push-prompt__stage {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--r-border);
+}
+
 .push-prompt__lead {
   display: flex;
   align-items: flex-start;

@@ -63,7 +63,7 @@ Agent Boardの主な画面は、カンバンとメッセージの2つです。�
 - **メッセージ。** エージェントからの質問と、あなたからの依頼が一か所に集まります。選択肢を選んで答えると、エージェントがその回答を受け取って作業を続けます。[判断依頼](https://fooqoo.github.io/agent-board/ja/guide/delegate/decisions)
 - **エピックと進行表。** エピックが計画とタスクの順序を持ち、進行表が、いま進められる作業をエージェントに返します。[エピックと進行表](https://fooqoo.github.io/agent-board/ja/guide/watch/epics)
 - **どこからでも確認。** 席を離れていても、リモートアクセスでスマホやタブレットからカンバンとメッセージを開き、仕事を見守り、エージェントの質問に答えられます。[リモートアクセス](https://fooqoo.github.io/agent-board/ja/guide/watch/remote-access)
-- **プロジェクトのドキュメント。** プロジェクトの`docs/`にある設計書や仕様を、カンバンから開いて読めます。パブリックプレビューです。[プロジェクトのドキュメント](https://fooqoo.github.io/agent-board/ja/guide/watch/docs)
+- **プロジェクトのドキュメント。** プロジェクトの`docs/`にある設計書や仕様を、カンバンから開いて読めます。[プロジェクトのドキュメント](https://fooqoo.github.io/agent-board/ja/guide/watch/docs)
 
 エージェントとのチャットで答えることもでき、`agboard`コマンドはエージェントやスクリプトが使う入口です。計画と結果は、手元のMarkdownファイル（`EPIC.md`と`TASK.md`）に残り、完了条件と履歴はfrontmatterに入ります。
 
@@ -123,7 +123,7 @@ brew upgrade fooqoo/tap/agboard
 
 ## 機能の提供段階
 
-Agent Boardには、一般提供（GA）の機能と、パブリックプレビューの機能が混在しています。ドキュメント、質問と依頼はパブリックプレビューで、今後変わる可能性があります。GAは、何も変わらないことや、不具合がないことを約束するものではありません。詳しくは[機能の提供段階](https://fooqoo.github.io/agent-board/ja/guide/feature-stages)を参照してください。
+Agent Boardには、一般提供（GA）の機能と、パブリックプレビューの機能が混在しています。通知とサマリーはパブリックプレビューで、今後変わる可能性があります。GAは、何も変わらないことや、不具合がないことを約束するものではありません。詳しくは[機能の提供段階](https://fooqoo.github.io/agent-board/ja/guide/feature-stages)を参照してください。
 
 ## ライセンス
 

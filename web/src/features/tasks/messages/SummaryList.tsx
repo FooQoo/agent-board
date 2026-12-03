@@ -8,6 +8,8 @@ import { isPlainPrimaryClick, openInPage, summaryResultHref } from './summaryRes
 import { SwipeTrash } from './SwipeTrash';
 import type { SummariesController } from './useSummaries';
 import { Button } from '@/shared/ui/button';
+import { PreviewBadge } from '@/shared/ui/preview-feature/PreviewBadge';
+import { PreviewNotice } from '@/shared/ui/preview-feature/PreviewNotice';
 import { RowButton } from '@/shared/ui/row-button';
 import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import './summary.css';
@@ -209,6 +211,10 @@ export function SummaryList({
   if (loading) return null;
   return (
     <>
+      <div className="summary-stage">
+        <PreviewBadge feature="summary" />
+        <PreviewNotice feature="summary" />
+      </div>
       {dismissFailed && (
         <p className="summary-error" role="alert">
           {t('messages.summary.dismissFailed')}
