@@ -11,7 +11,7 @@
 | `file_store` | 共有領域のデータ形式と読み書き全般。<br>パス、保存、ロック、検証、操作、索引、監視。 |
 | `docs` | プロジェクトのドキュメント。パスの規則（`paths`）、共通の型（`model`）、ツリー・ファイル・画像の読み込み（`reader`）、ファイルの内容の`revision`の計算（`revision`）、新しい`docs/`に置くREADME（`templates`）。 |
 | `domain` | タスク・レーン・稼働状態・エピック・質問・入力の上限・規則。<br>I/Oなし。 |
-| `runtime` | 作業を実行するエンジン。`agboard.db`の`RuntimeStore`とそのマイグレーション（`mod.rs`。マイグレーションごとに1つの`.sql`ファイル）、スケジューラ（`scheduler/`：エージェントごとのセッション上限、枠とワークスペースの確保、ワーカー、プロバイダーのプロセス、`worker/orphan.rs`による取り残されたプロセスの回収）、自前のACPエージェント（`acp_agent/`。内部用の引数`acp codex`と`acp claude`で起動）、プロバイダーに依存しない実行ログ（`runlog/`）、カードやエピックの実行のgit worktree（`worktree/`）、導き出した実行状態（`run_state/`）、ボードの実行とエピックの実行（`board_runs.rs`、`epic_runs.rs`、`run_owner.rs`）、自動の復帰の台帳（`recovery.rs`）、完了（`completion.rs`）。 |
+| `runtime` | 作業を実行するエンジン。`agboard.db`の`RuntimeStore`とそのマイグレーション（`mod.rs`。マイグレーションごとに1つの`.sql`ファイル）、スケジューラ（`scheduler/`：エージェントごとのセッション上限、枠とワークスペースの確保、ワーカー、プロバイダーのプロセス、`worker/orphan.rs`による取り残されたプロセスの回収）、自前のACPエージェント（`acp_agent/`。内部用の引数`acp codex`と`acp claude`で起動）、プロバイダーに依存しない実行ログ（`runlog/`）、カードやエピックの実行のgit worktree（`worktree/`）、導き出した実行状態（`run_state/`）、Agent Boardの実行とエピックの実行（`board_runs.rs`、`epic_runs.rs`、`run_owner.rs`）、自動の復帰の台帳（`recovery.rs`）、完了（`completion.rs`）。 |
 | `server` | axumのアプリ、API、SSE、書き込みの保護、埋め込んだWeb資産、ngrokの入口と、サーバーと並んで動く見回り：実行状態（`run_state_sweep.rs`）、自動の復帰（`recovery/`）、エピックの実行（`epic_run/`）、終わった実行（`finished_runs.rs`）、活動のない接続（`stale_runs.rs`）、worktree（`worktree_sweep.rs`）。 |
 | `agent` | Hookと質問の待機、セッションの接続（`connection_store.rs`）、Hookが加えるノート（`hook_notes.rs`）、orchestratorのチャットの識別（`orchestrator_identity/`）。 |
 | `providers` | 外部のACPプロバイダーの登録：`providers.json`、その解析と検査。 |
@@ -86,7 +86,7 @@
 - `web/src/shared/ui/lightbox/`: 画像や図の拡大表示です。`Lightbox`はダイアログの枠（図にも使います）、`ImageViewer`はスワイプで切り替えるビューア（スライドは`ZoomSlide`で、`useImageZoom`と`web/src/shared/lib/gesture/pinchZoom.ts`が拡大縮小を担います）、`ImageLightbox`はその2つを組み合わせたものです。スタイルは`web/src/shared/styles/lightbox.css`にあります。
 - `web/src/features/settings/`: 設定ダイアログ（`ui/SettingsDialog.tsx`。言語、テーマの行、ほかの機能が加える行）と、それが開くカラーテーマのダイアログ（`ui/ThemeDialog.tsx`。行は`ui/ThemeEntryRow.tsx`、共通の補助は`ui/themeChoice.ts`）。`web/src/shared/ui/settings-entry-row.tsx`は、どの入口の行も共有する行です。
 - `web/src/features/notification-settings/`: 設定ダイアログの「通知」の行と、それが開くダイアログ。読み取りと保存、およびサーバーと同じ種類と既定値を持ちます。
-- `web/src/features/project-mode/`: 設定ダイアログのスリープ時間帯（`ui/ModeSection.tsx`）とヘッダーの**スリープ**表示（`ui/ModeIndicator.tsx`）。`/api/projects/{id}/mode`の読み書き（`api.ts`）と、`mode`イベントで最新に保つページ側のコピー（`store.ts`）を持ちます。`web/src/app/modeSlot.tsx`が、ボードとスマホ画面に配置します。
+- `web/src/features/project-mode/`: 設定ダイアログのスリープ時間帯（`ui/ModeSection.tsx`）とヘッダーの**スリープ**表示（`ui/ModeIndicator.tsx`）。`/api/projects/{id}/mode`の読み書き（`api.ts`）と、`mode`イベントで最新に保つページ側のコピー（`store.ts`）を持ちます。`web/src/app/modeSlot.tsx`が、カンバンとスマホ画面に配置します。
 - `web/src/shared/preferences/`: ブラウザ側の保存した言語とカラーテーマ。読み取りと保存、ブラウザの最初の描画用の控え、`preferences`イベントを扱います。[サーバーと画面](../concepts/server-and-ui.md)を参照してください。
 - `web/.storybook/`: Storybookの設定、架空のfixture、decorator、StoryのためのMSWワーカーとそのハンドラ、共通部分のテストを置きます。UIのStoryと対応台帳は、説明するソースの近くに置きます。詳しくは[Storybookのセットアップと台帳](../getting-started/setup.md#storybook)を参照してください。
 - `tests/`: Rustの結合テストとCLIのテストを置きます。
@@ -126,7 +126,7 @@
 
 ### エージェントと接続
 
-- `src/file_store/ops/assignment/`: 登録と接続（`model.rs`: 記録とビュー、`store.rs`: 読み書きと`verify_locked`、`registry.rs`: 登録・改名・削除、`board_connect.rs`: ボードが開き・取り消す接続、`connect.rs`: 接続の読み取りと稼働中の見回り、`assign.rs`: タスクをエージェントに渡す、`roles.rs`: 役割に応じたエージェントを選ぶ唯一の規則、`planning_agent.rs`: リクエストを計画するエージェント）。`src/file_store/ops/run_state.rs`は実行状態を設定し、プロジェクトにエージェントがあるときは接続を通します。
+- `src/file_store/ops/assignment/`: 登録と接続（`model.rs`: 記録とビュー、`store.rs`: 読み書きと`verify_locked`、`registry.rs`: 登録・改名・削除、`board_connect.rs`: Agent Boardが開き・取り消す接続、`connect.rs`: 接続の読み取りと稼働中の見回り、`assign.rs`: タスクをエージェントに渡す、`roles.rs`: 役割に応じたエージェントを選ぶ唯一の規則、`planning_agent.rs`: リクエストを計画するエージェント）。`src/file_store/ops/run_state.rs`は実行状態を設定し、プロジェクトにエージェントがあるときは接続を通します。
 - `src/agent/connection_store.rs`はセッションの秘密値を環境変数から読み、`src/server/stale_runs.rs`は活動のない接続を見回り、`src/server/api/agents.rs`はルート、`src/cli/commands/agent.rs`は`agent ls`です。 `src/server/epic_run/`はエピックを1つのセッションで実行します（`facts.rs`が事実を集めて実行が進む理由・止まる理由を判断し、`start.rs`が開始や続行を行い、`brief.rs`が最初の指示を書き、`branch.rs`がブランチについてgitとプルリクエストが示すことを読み、`collect.rs`と`progress.rs`がどこまで進んだかを集め、`fate.rs`が実行のために残すものを決め、`summary.rs`が実行のサマリーを返し、`api.rs`がルートを提供します）。そのキーは`src/runtime/epic_runs.rs`が保存します。
 
 ### 実行・復帰・orchestrator

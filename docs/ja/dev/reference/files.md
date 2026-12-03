@@ -86,9 +86,9 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 - `<データフォルダ>/hook-sessions/<セッションキー>.json`は`{version, reminders, nextTaskSent}`で、エージェントのHookが1つのセッションに渡した内容（最後のカンバンの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）です。長く使われないファイルは掃除されます。そのマシンだけで使うファイルです。
 - `bindings.json`と`serve.json`はそのマシンだけで使うファイルです。`serve.json`は、CLIに通知先を、質問の待機に接続先を教えます。トークンは含みません。`agboard stop`もこのファイルからサーバーを見つけます。
 - `cli-secret`は、動いているサーバーが`agboard`コマンドのために作る秘密値で、モードは0600です。サーバーが起動時に書き、止まるときに消します。`message send --plan`がこれを`X-Agboard-Cli`で送ります（[agboardコマンドからの書き込み](../concepts/security.md#writes-from-the-agboard-command)を参照）。そのマシンだけで使うファイルです。
-- `<データフォルダ>/agboard-logs/attempt-<attempt-id>.jsonl`と`.err`は、実行（カード、エピック、またはリクエストの計画の実行）のためにボードが起動したプロバイダーのプロセスの標準出力と標準エラー出力です。`attempt-<attempt-id>.notes.jsonl`は、ボードがその実行中のセッションに入力したノートを記録します。子プロセスはパイプではなくこのファイルに書くので、サーバーより長く生き残れます（パイプはサーバーの終了で壊れ、Codexは次の書き込みで答えを失います）。サーバーは子プロセスの実行中に`.jsonl`を追いかけて、セッションID、レート制限の通知、拒否されたツールを読み取り、再起動後にも読み直します。ファイルはプロバイダーの出力そのままで、接続の秘密値は含みません（秘密値は子プロセスの環境にだけ渡ります）。このマシンだけのファイルで、自動では削除しません。カードのログはこれらを読み直すので、カードが完了したあとも読めます（[実行ログのイベント](./agent-output.md#実行ログのイベント)を参照）。
+- `<データフォルダ>/agboard-logs/attempt-<attempt-id>.jsonl`と`.err`は、実行（カード、エピック、またはリクエストの計画の実行）のためにAgent Boardが起動したプロバイダーのプロセスの標準出力と標準エラー出力です。`attempt-<attempt-id>.notes.jsonl`は、Agent Boardがその実行中のセッションに入力したノートを記録します。子プロセスはパイプではなくこのファイルに書くので、サーバーより長く生き残れます（パイプはサーバーの終了で壊れ、Codexは次の書き込みで答えを失います）。サーバーは子プロセスの実行中に`.jsonl`を追いかけて、セッションID、レート制限の通知、拒否されたツールを読み取り、再起動後にも読み直します。ファイルはプロバイダーの出力そのままで、接続の秘密値は含みません（秘密値は子プロセスの環境にだけ渡ります）。このマシンだけのファイルで、自動では削除しません。カードのログはこれらを読み直すので、カードが完了したあとも読めます（[実行ログのイベント](./agent-output.md#実行ログのイベント)を参照）。
 - `<データフォルダ>/agboard.db`は、作業を実行するエンジンのデータベースです（[実行のデータベース](#runtime-database)を参照）。隣の`agboard.db.objects/`には、データベースがハッシュで参照する文書を置きます。
-- `<データフォルダ>/worktrees/`には、ボードが作ったカードまたはエピックの実行ごとのgit worktreeを置きます。それを説明する行は`board_worktrees`にあります。
+- `<データフォルダ>/worktrees/`には、Agent Boardが作ったカードまたはエピックの実行ごとのgit worktreeを置きます。それを説明する行は`board_worktrees`にあります。
 - `<データフォルダ>/providers.json`は、外部のACPプロバイダーの登録です（`id`・`label`・`command`・`args`・`env`と、任意の`resume`・`planning`・`cwdArg`を持つオブジェクトの配列）。`agboard provider`が編集し、リクエストのたびに読み直します。`GET /api/providers`は、コマンド・引数・変数を除いて一覧にします。エージェントでのプロバイダーのツール名は`external:<id>`です。`<データフォルダ>/agent-policy.json`は任意で、実行セッションが実行・書き込み・到達してよいものの組み込みの規則に重ねて適用します。項目は`deny`・`allow`・`allowWrite`・`allowedDomains`・`sandbox`・`allowScriptRunners`・`publish`・`codexPublish`・`codexSubagents`・`autoRecovery`（`false`で自動の復帰を止めます）です。この項目として読めないファイルは読み飛ばし、既定のままにします。
 - `.internal/modes.json`は、プロジェクトごとのスリープモードとスケジュールを持ちます（[スリープモード](../concepts/agents.md#sleep-mode)を参照）。`modes.lock`で排他します。
 
@@ -256,11 +256,11 @@ history:
 
 `maxSessions` は 1 以上の整数で、省略時は 3 です。スケジューラは `scheduler_work.agent_id` に、その実行や計画を待機列に入れた時点のエージェント ID を記録します。
 
-`<project>/.internal/connections.json`は`{formatVersion: 1, connections}`です。接続は`id`（`C-<hex>`）、`role`、`agentId`、`secretDigest`、`tool`、`sessionLabel`、`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`、`approvedVia`、`issuedAt`、`lastActivityAt`、`revokedAt`、`replacedBy`を持ち、ボードが自分の実行のために開いたagentの接続は`run`も持ちます。秘密値そのものは共有ファイルに書きません。ボードは、起動するセッションに`AGBOARD_CONNECTION_SECRET`で渡します。
+`<project>/.internal/connections.json`は`{formatVersion: 1, connections}`です。接続は`id`（`C-<hex>`）、`role`、`agentId`、`secretDigest`、`tool`、`sessionLabel`、`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`、`approvedVia`、`issuedAt`、`lastActivityAt`、`revokedAt`、`replacedBy`を持ち、Agent Boardが自分の実行のために開いたagentの接続は`run`も持ちます。秘密値そのものは共有ファイルに書きません。Agent Boardは、起動するセッションに`AGBOARD_CONNECTION_SECRET`で渡します。
 
-`role`は`agent`か`orchestrator`です。`agent`の接続は、ボードが起動したセッションのために開くものです。`agentId`は働くエージェントで、オーケストレーター専用のフィールド（`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`）は`null`です。`orchestrator`の接続は、ユーザーが自分のチャットのために承認したものです。`agentId`は`null`で、`sessionKey`はチャットのセッション、`workingFolder`は作業フォルダー、`processPid`と`processFingerprint`（プロセスIDと起動時刻）はそのプロセスを示し、`approvedAt`はユーザーが承認した時刻、`approvedVia`（`phone`か`local`。記録がなければ省略）は承認した場所です。orchestratorの接続を開くと、同じ`sessionKey`の有効な接続だけが取り消されます。agentの接続は置き換えられず、orchestratorはエージェントの有効な接続として数えられません。
+`role`は`agent`か`orchestrator`です。`agent`の接続は、Agent Boardが起動したセッションのために開くものです。`agentId`は働くエージェントで、オーケストレーター専用のフィールド（`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`）は`null`です。`orchestrator`の接続は、ユーザーが自分のチャットのために承認したものです。`agentId`は`null`で、`sessionKey`はチャットのセッション、`workingFolder`は作業フォルダー、`processPid`と`processFingerprint`（プロセスIDと起動時刻）はそのプロセスを示し、`approvedAt`はユーザーが承認した時刻、`approvedVia`（`phone`か`local`。記録がなければ省略）は承認した場所です。orchestratorの接続を開くと、同じ`sessionKey`の有効な接続だけが取り消されます。agentの接続は置き換えられず、orchestratorはエージェントの有効な接続として数えられません。
 
-`run`は、agentの接続が属するボードの実行を示します。カードの実行は`{"kind": "card", "taskId": <n>}`、リクエストの計画の実行は`{"kind": "request", "requestId": "Q-<n>"}`です。計画の実行の接続からセッションが出した質問には、そのリクエストが記録されます（下の`request`を参照）。`run`のない接続は、エージェントのセッション接続です。エージェントは実行ごとに有効な接続を1つ持てるので、複数のカードを並行して実行できます。カードを新しく実行すると、同じカードの前の接続だけを置き換えます。計画の実行は何も置き換えず、新しいセッション接続は、そのエージェントの前のセッション接続だけを置き換えます。`connections.json`の`formatVersion`は1のままで、`role`のない記録は不正なファイルとして拒否されます。
+`run`は、agentの接続が属するAgent Boardの実行を示します。カードの実行は`{"kind": "card", "taskId": <n>}`、リクエストの計画の実行は`{"kind": "request", "requestId": "Q-<n>"}`です。計画の実行の接続からセッションが出した質問には、そのリクエストが記録されます（下の`request`を参照）。`run`のない接続は、エージェントのセッション接続です。エージェントは実行ごとに有効な接続を1つ持てるので、複数のカードを並行して実行できます。カードを新しく実行すると、同じカードの前の接続だけを置き換えます。計画の実行は何も置き換えず、新しいセッション接続は、そのエージェントの前のセッション接続だけを置き換えます。`connections.json`の`formatVersion`は1のままで、`role`のない記録は不正なファイルとして拒否されます。
 
 ## メッセージ
 
@@ -320,7 +320,7 @@ createdAt: 2026-11-14T03:00:00Z
 | `tasks` | 省略できます。質問の対象としたタスク番号です。`message link`と`message unlink`で、そのタスクの`questions`と揃えて保ちます。 |
 | `choices` | 省略できます。2〜10個。選択肢のIDは質問内で一意（1〜64文字の`[A-Za-z0-9_-]`）、ラベルは1〜200文字です。選択肢がなければ、テキストで答えます。 |
 | `recommended` | 省略できます。選択肢のIDを1つ指定します。 |
-| `request` | 省略可。設定したときだけ書きます。質問を出した計画セッションのリクエスト（`Q-<n>`）です。`message ask`は、ボードがそのリクエストの計画の実行のために開いたセッションの接続から書き込みます。コマンドの引数からは受け取りません。 |
+| `request` | 省略可。設定したときだけ書きます。質問を出した計画セッションのリクエスト（`Q-<n>`）です。`message ask`は、Agent Boardがそのリクエストの計画の実行のために開いたセッションの接続から書き込みます。コマンドの引数からは受け取りません。 |
 | `brainstorm` | 読み込んで無視します。壁打ちモードがあった頃に保存した質問が持っていて、書き込みは行いません。 |
 | `reply` | 回答があるまでは`null`。`choice`は質問に選択肢がないときは入らず、選択肢があるときは`choice`と`text`の少なくとも一方が入ります。`text`は1〜2,000文字で、選択肢がなければ必須です。`images`は任意（空なら省略）で、回答に添えた画像の平易なファイル名を最大20件並べます。画像は質問の`attachments/`に、質問自身の画像と並んで保存されます。`via`は`ui`・`chat`・`cli`、`at`は記録した時刻です。`acceptedAt`は任意で、AIが回答を受け取るまでは省略または`null`、受け取るとその時刻です。 |
 
@@ -331,7 +331,7 @@ createdAt: 2026-11-14T03:00:00Z
 | `acceptedAt` | AIが受け付けるまでは`null`で、受け付けるとその時刻です。 |
 | `target` | 省略可。設定したときだけ書きます。依頼をノートとして送るカードの番号です。対象を持つ依頼は、そのカードの受信箱のノートになります。タスクとの紐付けではないので、共通のメッセージの形の`tasks`は依頼では空のままで、バンドや通知がそのカードを待ち状態とみなすことはありません。送る時点でDoneかアーカイブ済みのカードは対象にできません。 |
 | `agentId` | 省略可。設定したときだけ書き、`target`とは併用しません。カードのない依頼を計画するエージェントとして、利用者が選んだエージェント（`A-<n>`）です。計画はこのエージェントで動き、計画が作ったカードは、計画の終わりにこのエージェントの担当になります。ないときは、計画の役割を持つ最初のエージェントが計画します。 |
-| `plan` | 省略可。`target`のない受け付け済みの依頼だけが持ち、ボードが計画セッションを始めたときと終わったときに書きます。`state`は、セッションが待機中か実行中なら`planning`、カードを作らずに終わり、依頼のために出した判断の質問が未回答のまま残っていれば`awaiting`、カードかエピックを作れば`done`、それ以外は`failed`です。`endedAt`はセッションが終わると入ります。`cards`と`epic`は計画が作ったものです。`failure`（`error`・`stopped`・`empty`）は失敗した計画が何も作らなかった理由で、`awaiting`の計画には入りません。 |
+| `plan` | 省略可。`target`のない受け付け済みの依頼だけが持ち、Agent Boardが計画セッションを始めたときと終わったときに書きます。`state`は、セッションが待機中か実行中なら`planning`、カードを作らずに終わり、依頼のために出した判断の質問が未回答のまま残っていれば`awaiting`、カードかエピックを作れば`done`、それ以外は`failed`です。`endedAt`はセッションが終わると入ります。`cards`と`epic`は計画が作ったものです。`failure`（`error`・`stopped`・`empty`）は失敗した計画が何も作らなかった理由で、`awaiting`の計画には入りません。 |
 | `deliveryWay` | 省略可。`target`と`deliveredAt`があるときだけ入ります。ノートがエージェントに届いた方法です。`live`（動いているセッションへ入力）、`resume`（止まったセッションの再開時に渡す）、`hook`（エージェントのフックで渡す）、`brief`（カード開始時の最初の指示に追加）のいずれかです。方法を記録しなかったときは省略します。 |
 | `deliveredAt` | 省略可。`target`があるときだけ入ります。ノートを届けた時刻です。一度だけ書き、後からの配信では変わりません。 |
 | `acknowledgedAt` | 省略可。`deliveredAt`があるときだけ入り、それより前にはなりません。エージェントが`message ack`でノートを確認した時刻です。同じ書き込みで`acceptedAt`も設定され（依頼は未完了の一覧から外れます）、`deliveredAt`が空なら同じ時刻が入り、カードの履歴に1行が加わります。 |
@@ -357,14 +357,14 @@ createdAt: 2026-11-14T03:00:00Z
 | `work_items`、`sessions`、`attempts` | エンジンが知るカードやエピックごとの行（`lane`、`phase`）、作業項目のプロバイダーのセッション（`native_id`はプロバイダー自身のセッションID）、セッションを実行する試行。 |
 | `scheduler_work` | 実行を待つもの。`work_id`、`provider`（`codex`、`claude_code`、または`external:<id>`）、`agent_id`（実行や計画を待機列に入れたときに選ばれたエージェント。エージェントごとのセッション上限が数えるもの）、`planning_authorized`、`waiting_reason`、`retry_at`、`retry_count`。 |
 | `scheduler_dispatches`、`scheduler_workspaces`、`scheduler_waiting`、`scheduler_provider_wait` | 子プロセスを起動する前のセッション枠とワークスペースの確保、プロセスIDとフィンガープリント、答えを待つセッション、レート制限のあとにプロバイダーを再び試せる時刻。セッションの全体の上限はなく、上限は各エージェントの`maxSessions`です。 |
-| `board_runs` | 作業項目と、ボードがそれを何のために始めたかの結び付け、およびその終わり方。1行はカード（`task_id`）か、計画の実行ではリクエスト（`request_id`）のどちらか一方だけを指します。エピックの実行では`task_id`は負の数です（`epic_runs`のキー）。ほかに、`brief`（計画の実行の最初の指示）、`baseline`（実行を結び付けたときにボードが持っていたもの）、`linked_at`、`started_at`、`state_changed_at`、`ended_at`、`exit_code`、`denied_tools`、`stopped_at`、`resume_failed_at`、`resume_fallback`、実装まで進めるリクエストの`implement`、`follow_up_at`、`follow_up`、`follow_up_task`を持ちます。1つのリクエストが、順に複数の実行を持つことがあります。 |
+| `board_runs` | 作業項目と、Agent Boardがそれを何のために始めたかの結び付け、およびその終わり方。1行はカード（`task_id`）か、計画の実行ではリクエスト（`request_id`）のどちらか一方だけを指します。エピックの実行では`task_id`は負の数です（`epic_runs`のキー）。ほかに、`brief`（計画の実行の最初の指示）、`baseline`（実行を結び付けたときにAgent Boardが持っていたもの）、`linked_at`、`started_at`、`state_changed_at`、`ended_at`、`exit_code`、`denied_tools`、`stopped_at`、`resume_failed_at`、`resume_fallback`、実装まで進めるリクエストの`implement`、`follow_up_at`、`follow_up`、`follow_up_task`を持ちます。1つのリクエストが、順に複数の実行を持つことがあります。 |
 | `epic_runs` | エピックの実行。`project_id`、`epic_id`、`run_key`（一度だけ割り当て、再利用しない負の数）、`updated_at`。エージェントの列はありません。エージェントは各カードの項目です。 |
 | `board_recovery` | 自動の復帰の台帳。所有者（`card:<id>`か`request:<id>`）と止まり方ごとの`attempts`、`first_at`、`last_at`、`progress`、`left_agents`、復帰を諦めたときに起票した質問の`question_id`。 |
 | `board_worktrees`、`board_worktree_settings`、`board_worktree_projects` | カードやエピックの実行ごとのgit worktree（`mode`、`state`、`branch`、`base_sha`、セットアップコマンドの終了コードとログ）、worktreeの上限（`max_worktrees`。`NULL`は上限なし）、プロジェクトごとのセットアップコマンド・タイムアウト・シードするパス。 |
-| `sleep_mode`、`delegated_decisions` | エンジン自身のスリープの切り替えと、その間に委ねた判断。ボードが使うプロジェクトのスリープモードは`.internal/modes.json`にあります。 |
+| `sleep_mode`、`delegated_decisions` | エンジン自身のスリープの切り替えと、その間に委ねた判断。Agent Boardが使うプロジェクトのスリープモードは`.internal/modes.json`にあります。 |
 | `work_documents`、`plan_revisions`、`execution_contracts`、`change_requests`、`completion_evidence` | エンジンの文書・計画・契約・変更の依頼・完了の証拠。エンジン自身のルート（`/api/runtime/…`）のためのものです。 |
 
-カードの実行状態は列ではなく、これらの行から導きます。ボードが実行するカードでは、`task.json`の`agentStatus`は読みません（[導出される実行状態](../concepts/tasks-and-states.md#導き出した稼働状態)を参照）。3つのトリガーが、スケジューラ自身の書き込みから`board_runs.started_at`と`state_changed_at`を最新に保ちます。
+カードの実行状態は列ではなく、これらの行から導きます。Agent Boardが実行するカードでは、`task.json`の`agentStatus`は読みません（[導出される実行状態](../concepts/tasks-and-states.md#導き出した稼働状態)を参照）。3つのトリガーが、スケジューラ自身の書き込みから`board_runs.started_at`と`state_changed_at`を最新に保ちます。
 
 ## モニター接続の設定
 

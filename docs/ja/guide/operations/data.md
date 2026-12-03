@@ -22,8 +22,8 @@ Agent Boardのデータは、すべて手元のマシンの一つのフォルダ
   bindings.json          フォルダの登録(マシン固有)
   agboard.db             実行の記録。待ち行列、試行、それぞれの状態
   agboard.db.objects/    その記録と一緒に保存する大きな文書
-  agboard-logs/          ボードが起動したエージェントのプロセスの生の出力
-  worktrees/             ボードが実行のために作るgitのworktree
+  agboard-logs/          Agent Boardが起動したエージェントのプロセスの生の出力
+  worktrees/             Agent Boardが実行のために作るgitのworktree
   providers.json         登録した外部のACP provider(任意)
   agent-policy.json      実行にできることの任意の制限(任意)
   serve.json             CLIが起動中のagboard serveを見つける情報
@@ -53,16 +53,16 @@ Agent Boardのデータは、すべて手元のマシンの一つのフォルダ
         QA.md
         attachments/
       .internal/
-        connections.json   ボードが開いた接続(アプリが書き込む)
+        connections.json   Agent Boardが開いた接続(アプリが書き込む)
 ```
 
 ファイルはプレーンなMarkdownとJSONです。各ファイルに必要な内容は[Markdownファイルの形式](../reference/file-format)に説明があります。`task.json`は`formatVersion: 3`、ほかのJSONファイルは`formatVersion: 1`（ページに書かれている場合は2）を宣言する必要があり、ほかのバージョンのファイルは未対応で、アプリは問題として報告し、ファイルを変更しません。移行、旧形式へのフォールバック、旧データの削除・初期化は行いません。
 
 `.internal/`フォルダには、アプリ自身の設定が入ります。`preferences.json`には、**設定**で選んだ言語とカラーテーマを保存します。この設定は、このPCのすべてのブラウザとリモートアクセスに適用されます。ファイルはアプリが書き込むので、手で編集しないでください。`shared/`の外にあるため、プロジェクトのファイルには含まれません。
 
-各プロジェクトの`agents.json`には、そのプロジェクトのエージェントが入ります。エージェントは、ID（`A-1`、`A-2`など）、名前、任意の`tool`（`codex`、`claude-code`、登録したproviderの`external:<id>`）、`roles`（`planning`と`execution`。それぞれtrueかfalse）、同時に動かせる実行の数`maxSessions`（既定は3）を持ちます。変更は手で行わず、**設定** → **エージェント**で行います。[エージェントを登録する](../delegate/agents#choose-the-tool)を参照してください。`agents.json`と`connections.json`はプロジェクトのファイルで、`shared/`のバックアップに含まれます。`connections.json`には、ボードが実行と承認済みのチャットのために開いた接続が並びます。秘密値は入らず、ダイジェストだけです。アプリが書き込むので、手で編集しないでください。
+各プロジェクトの`agents.json`には、そのプロジェクトのエージェントが入ります。エージェントは、ID（`A-1`、`A-2`など）、名前、任意の`tool`（`codex`、`claude-code`、登録したproviderの`external:<id>`）、`roles`（`planning`と`execution`。それぞれtrueかfalse）、同時に動かせる実行の数`maxSessions`（既定は3）を持ちます。変更は手で行わず、**設定** → **エージェント**で行います。[エージェントを登録する](../delegate/agents#choose-the-tool)を参照してください。`agents.json`と`connections.json`はプロジェクトのファイルで、`shared/`のバックアップに含まれます。`connections.json`には、Agent Boardが実行と承認済みのチャットのために開いた接続が並びます。秘密値は入らず、ダイジェストだけです。アプリが書き込むので、手で編集しないでください。
 
-`agboard.db`、`worktrees/`、`agboard-logs/`は、ボードの実行のためのマシン固有のものです。`agboard.db`とその`.objects/`フォルダには、ボードが実行ごとに知っていること（待ち行列、試行、止まった理由）が入ります。`worktrees/`は、実行どうしがファイルを共有しないようにボードが作るgit worktreeを置き、`agboard-logs/`にはエージェントのプロセスの生の出力が入ります。どれも編集しないでください。`providers.json`は[`agboard provider`](../reference/cli#provider)で登録した外部のACP providerの一覧で、`agent-policy.json`は、作ると実行にできることを変えます。[自動の復帰](../delegate/agents#automatic-recovery)を止める設定もここにあります。
+`agboard.db`、`worktrees/`、`agboard-logs/`は、Agent Boardの実行のためのマシン固有のものです。`agboard.db`とその`.objects/`フォルダには、Agent Boardが実行ごとに知っていること（待ち行列、試行、止まった理由）が入ります。`worktrees/`は、実行どうしがファイルを共有しないようにAgent Boardが作るgit worktreeを置き、`agboard-logs/`にはエージェントのプロセスの生の出力が入ります。どれも編集しないでください。`providers.json`は[`agboard provider`](../reference/cli#provider)で登録した外部のACP providerの一覧で、`agent-policy.json`は、作ると実行にできることを変えます。[自動の復帰](../delegate/agents#automatic-recovery)を止める設定もここにあります。
 
 各プロジェクトの`qa/`には、メッセージを置きます。エージェントが出した質問とその回答、あなたがエージェントに送った依頼です。メッセージは`qa/Q-12/`のように1件1フォルダで、本文と状態は`QA.md`、画像は`attachments/`に入ります。質問と依頼は同じ連番を使うので、`Q-12`のようなIDは質問か依頼のどちらかです。タスクは`TASK.md`の`questions`の一覧から質問を参照します。中身は`agboard message ls`や`agboard message show`で読み、`QA.md`は手で編集しないでください。[判断依頼](../delegate/decisions)を参照してください。
 
@@ -140,7 +140,7 @@ setupはあなたが実行する手順です。通常の作業中にエージェ
 
 ## バックアップと復元
 
-バックアップや復元の前に、`agboard stop`でサーバーを止め、エージェントとファイルへ書き込むエディターも止めてください。すべてのプロジェクトをワークスペースの管理情報とともに保存するには、`shared/`フォルダ全体をコピーします。これで、計画・履歴・成果・エージェントが残ります。実行の記録は`shared/`にないので、ボードが実行について知っていることも残すには、`agboard.db`と`agboard.db.objects/`もコピーします。1つのプロジェクトだけなら、`workspace --json`の`folder`の値を使って、そのフォルダ全体をコピーします。サーバーとエージェントを再起動する前に、コピーを同じ場所へ戻してください。
+バックアップや復元の前に、`agboard stop`でサーバーを止め、エージェントとファイルへ書き込むエディターも止めてください。すべてのプロジェクトをワークスペースの管理情報とともに保存するには、`shared/`フォルダ全体をコピーします。これで、計画・履歴・成果・エージェントが残ります。実行の記録は`shared/`にないので、Agent Boardが実行について知っていることも残すには、`agboard.db`と`agboard.db.objects/`もコピーします。1つのプロジェクトだけなら、`workspace --json`の`folder`の値を使って、そのフォルダ全体をコピーします。サーバーとエージェントを再起動する前に、コピーを同じ場所へ戻してください。
 
 `shared/`をコピーしても`.internal/`は含まれないため、プロジェクトのバックアップには言語とカラーテーマが残りません。それらも残すには、`preferences.json`もあわせてコピーしてください。
 
