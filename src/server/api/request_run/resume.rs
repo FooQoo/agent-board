@@ -49,6 +49,30 @@ fn refused<T>(reason: impl Into<String>) -> Result<T, ResumeError> {
     Err(ResumeError::Refused(reason.into()))
 }
 
+/// What the person gives a plan that continues.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Note<'a> {
+    /// A note the person wrote for the plan.
+    Person(&'a str),
+    /// The answers to questions the planning session asked, as [`super::super::plan_answers`]
+    /// writes them.
+    Answers(&'a str),
+}
+
+impl Note<'_> {
+    /// The message typed into a live session.
+    fn live(self, request_id: &str) -> String {
+        match self {
+            Note::Person(text) => format!(
+                "The person sent a note for the plan of request {request_id}. Follow it as you continue.\n\n{text}"
+            ),
+            Note::Answers(text) => format!(
+                "The person answered questions you asked for the plan of request {request_id}. Continue the plan with these answers.\n\n{text}"
+            ),
+        }
+    }
+}
+
 /// What continuing did.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Continued {
@@ -153,7 +177,7 @@ pub(crate) fn continue_plan(
     project: &ProjectId,
     request_id: &str,
     agent: Option<&str>,
-    note: Option<&str>,
+    note: Option<Note<'_>>,
 ) -> Result<Continued, ResumeError> {
     let files = FileStore::open(&state.shared);
     let MessageView::Request(request) = files.message(project, request_id)? else {
@@ -167,14 +191,12 @@ pub(crate) fn continue_plan(
     let _guard = RESUME_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let run = store.board_run_state_of(project.as_str(), &owner)?;
     match (run.state, note) {
-        ("running", Some(text)) => {
+        ("running", Some(note)) => {
             if let Some(session) = &run.session
                 && state.runtime.live.is_live(session.work_id)
                 && agent.is_none()
             {
-                let message = format!(
-                    "The person sent a note for the plan of request {request_id}. Follow it as you continue.\n\n{text}"
-                );
+                let message = note.live(request_id);
                 state
                     .runtime
                     .live

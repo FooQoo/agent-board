@@ -36,7 +36,7 @@ pub(super) fn continue_brief(
     saved: &Option<SavedSession>,
     request_id: &str,
     name: &str,
-    note: Option<&str>,
+    note: Option<super::resume::Note<'_>>,
     base: &str,
 ) -> String {
     let check = format!(
@@ -58,8 +58,17 @@ pub(super) fn continue_brief(
             text
         }
     };
-    if let Some(note) = note.map(str::trim).filter(|note| !note.is_empty()) {
-        brief.push_str(&format!("## A note from the person\n\n{note}\n\n"));
+    match note {
+        Some(super::resume::Note::Person(text)) if !text.trim().is_empty() => {
+            brief.push_str(&format!("## A note from the person\n\n{}\n\n", text.trim()));
+        }
+        Some(super::resume::Note::Answers(text)) if !text.trim().is_empty() => {
+            brief.push_str(&format!(
+                "## The answers to your questions\n\nThe person answered questions you asked for this plan. Continue the plan with them.\n\n{}\n\n",
+                text.trim()
+            ));
+        }
+        _ => {}
     }
     brief.push_str(base);
     brief

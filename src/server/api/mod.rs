@@ -24,6 +24,7 @@ mod onboarding;
 pub(crate) mod orchestrator_scope;
 mod orchestrators;
 mod pages;
+pub(crate) mod plan_answers;
 mod preferences;
 mod projects;
 mod providers;

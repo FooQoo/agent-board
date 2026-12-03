@@ -116,6 +116,10 @@ pub(super) async fn request_run(
         .flatten()
         .into();
     body["reason"] = plan_reason(&state, &project, &id).into();
+    // Why the answers to the plan's questions could not continue it; absent otherwise.
+    if let Some(blocked) = super::plan_answers::blocked_reason(&project, &id) {
+        body["answersBlocked"] = blocked.into();
+    }
     if run.state == "queued"
         && let Some(work) = run.work_id
         && let Ok(Some(limit)) = state.runtime.scheduler.queued_agent_limit(WorkId(work))
@@ -144,7 +148,13 @@ pub(super) async fn resume_request_run(
     };
     let (agent, note) = (text("agentId"), text("note"));
     let result = tokio::task::spawn_blocking(move || {
-        continue_plan(&state, &project, &id, agent.as_deref(), note.as_deref())
+        continue_plan(
+            &state,
+            &project,
+            &id,
+            agent.as_deref(),
+            note.as_deref().map(resume::Note::Person),
+        )
     })
     .await;
     match result {
