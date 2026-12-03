@@ -488,7 +488,12 @@ export const ReadOnly: Story = {
   play: async () => {
     const page = within(document.body);
     const dialog = await page.findByRole('dialog');
-    await expect(await page.findByText(/Ended \(exit code 0\)/)).toBeInTheDocument();
+    await expect(await page.findByText('Ended with exit code 0')).toBeInTheDocument();
+    await expect(
+      await page.findByText(
+        'I will look for where the run button is drawn, then change its label.',
+      ),
+    ).toBeInTheDocument();
     await expect(page.queryByRole('textbox', { name: 'Note to the run' })).toBeNull();
     await expect(page.queryByRole('button', { name: 'Resume' })).toBeNull();
     await expect(page.queryByRole('button', { name: 'Run' })).toBeNull();
@@ -524,7 +529,12 @@ export const PhoneReadOnly: Story = {
   play: async () => {
     const page = within(document.body);
     const sheet = await page.findByRole('dialog');
-    await expect(await page.findByText(/Ended \(exit code 0\)/)).toBeInTheDocument();
+    await expect(await page.findByText('Ended with exit code 0')).toBeInTheDocument();
+    await expect(
+      await page.findByText(
+        'I will look for where the run button is drawn, then change its label.',
+      ),
+    ).toBeInTheDocument();
     await expect(page.queryByRole('textbox', { name: 'Note to the run' })).toBeNull();
     await expect(page.queryByRole('button', { name: 'Resume' })).toBeNull();
     await expect(page.queryByRole('button', { name: 'Run' })).toBeNull();
