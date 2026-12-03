@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { HOLD_MS } from '@/shared/lib/gesture/sideSwipe';
+import { FEATURE_STAGES_URL } from '@/shared/ui/preview-feature/feature-stage';
 import { modalDocsParameters } from '../../../../.storybook/support/modal-docs';
 import { MessageCenter, type MessageCenterProps } from './MessageCenter';
 import {
@@ -1176,6 +1177,15 @@ export const SummaryTabDesktop: Story = {
     await expect(within(list).getAllByRole('tab')).toHaveLength(3);
     const tab = within(list).getByRole('tab', { name: /サマリー/ });
     await waitFor(() => expect(tab).toHaveTextContent('4'));
+    await waitFor(() =>
+      expect(
+        within(list).getByText('パブリックプレビュー', { selector: '[data-slot="badge"]' }),
+      ).toBeVisible(),
+    );
+    await expect(within(list).getByRole('link', { name: 'ドキュメント' })).toHaveAttribute(
+      'href',
+      `${FEATURE_STAGES_URL.ja}#summary`,
+    );
     await expect(await within(list).findByText('#552')).toBeInTheDocument();
     await expect(within(list).getAllByText(TIME_WINDOW)).toHaveLength(4);
     await expect(within(list).getByText('#552')).toBeInTheDocument();
@@ -1220,6 +1230,15 @@ export const SummaryTabEmpty: Story = {
     const list = await page().findByRole('dialog', { name: 'Messages' });
     await expect(await within(list).findByText('No summaries yet')).toBeInTheDocument();
     await expect(within(list).getByRole('tab', { name: /Summary/ })).toHaveTextContent('0');
+    await waitFor(() =>
+      expect(
+        within(list).getByText('Public preview', { selector: '[data-slot="badge"]' }),
+      ).toBeVisible(),
+    );
+    await expect(within(list).getByRole('link', { name: 'documentation' })).toHaveAttribute(
+      'href',
+      `${FEATURE_STAGES_URL.en}#summary`,
+    );
   },
 };
 
@@ -1272,6 +1291,13 @@ export const SummaryTabPhone: Story = {
   play: async ({ args }) => {
     const sheet = await page().findByRole('dialog', { name: 'メッセージ' });
     const first = (await within(sheet).findAllByText(TIME_WINDOW))[0] as HTMLElement;
+    await expect(
+      within(sheet).getByText('パブリックプレビュー', { selector: '[data-slot="badge"]' }),
+    ).toBeVisible();
+    await expect(within(sheet).getByRole('link', { name: 'ドキュメント' })).toHaveAttribute(
+      'href',
+      `${FEATURE_STAGES_URL.ja}#summary`,
+    );
     await userEvent.click(first);
     const tile = await within(sheet).findByRole('button', { name: 'このサマリーを削除' });
     await userEvent.click(tile);

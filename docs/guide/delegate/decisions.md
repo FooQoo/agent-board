@@ -104,6 +104,10 @@ A request you sent with **Ask AI** shows in the **Your requests** tab as **Waiti
 
 ## Summary
 
+::: info Public preview
+This feature is in public preview. Its behavior and specifications may change. See [Feature stages](../feature-stages#summary) for its current limitations.
+:::
+
 The **Summary** tab lists the periodic summaries the board records of the results in the project (see [Notification settings](../watch/remote-access) for the interval). Its count is the number of summaries you have not deleted. Nothing is marked read or unread, and the **Messages** count in the phone's bottom bar still counts questions only.
 
 Each item shows the window it covers in your local time, such as `11/20 09:00–10:00`, and one row for every result recorded in it: the task number, the result's title, and its version such as `Result v2`. Newest windows come first, and the tab keeps only the latest 10: each time the board records a new summary, older ones beyond 10 are set aside (the board keeps their records on disk). A window without results has no item.

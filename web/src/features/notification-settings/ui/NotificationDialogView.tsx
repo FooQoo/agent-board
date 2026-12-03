@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PreviewBadge } from '@/shared/ui/preview-feature/PreviewBadge';
+import { PreviewNotice } from '@/shared/ui/preview-feature/PreviewNotice';
 import { Surface } from '@/shared/ui/surface/Surface';
 import type { NotificationSettingsPatch } from '../model';
 import type { NotificationSettingsState } from '../useNotificationSettings';
@@ -34,10 +36,12 @@ export function NotificationDialogView({
       exclusive={exclusive}
       restoreToBoard={restoreToBoard}
       title={t('notifications.title')}
+      badge={<PreviewBadge feature="notifications" decorative />}
       closeLabel={t('dialog.close')}
       onClose={onClose}
       className="notification-surface"
     >
+      <PreviewNotice feature="notifications" className="notification-surface__stage" />
       {push ? <div className="settings__entries notification-surface__push">{push}</div> : null}
       <NotificationSettingsView state={state} onChange={onChange} />
     </Surface>

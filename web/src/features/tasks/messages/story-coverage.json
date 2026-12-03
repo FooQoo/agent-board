@@ -299,7 +299,8 @@
                 "tab: summary",
                 "count in tab",
                 "trash button on the left",
-                "dismiss hides the item"
+                "dismiss hides the item",
+                "public preview badge and notice"
               ],
               "interaction": true
             },
@@ -330,7 +331,12 @@
             },
             {
               "id": "task-messages-messagecenter--summary-tab-empty",
-              "states": ["tab: summary", "no summaries", "english"],
+              "states": [
+                "tab: summary",
+                "no summaries",
+                "english",
+                "public preview badge and notice"
+              ],
               "interaction": true
             },
             {

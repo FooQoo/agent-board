@@ -108,7 +108,6 @@ landing:
         title: Project docs
         text: Read your project's design notes and specs. Releases keep their own record too. Each version gets a release document that lists the work planned for it, the work verified, and the work left.
         link: { text: Project docs, link: /guide/watch/docs }
-        preview: /guide/feature-stages#docs
         alt: The Docs dialog with a file list and a rendered Markdown document
   agents:
     eyebrow: Integrations
@@ -148,7 +147,7 @@ landing:
       - { title: Install, commands: [brew install fooqoo/tap/agboard] }
       - { title: Set up your agent and a project, commands: [agboard setup, 'agboard project create "My project"'] }
       - { title: Open the Kanban board, commands: [agboard serve] }
-    note: "Some features, such as Docs, are in public preview. See "
+    note: "Some features, such as Notifications and Summary, are in public preview. See "
     noteLinks:
       - { text: Feature stages, link: /guide/feature-stages }
     noteJoin: " and "

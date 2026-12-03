@@ -25,7 +25,8 @@ Where you see it:
 
 | Feature | Where the notice appears |
 | --- | --- |
-| [Docs](#docs) | The heading of the Docs dialog shows a **Public preview** badge, with the notice and a link to this page below it. |
+| [Notifications](#notifications) | The heading of the **Turn on notifications?** prompt and the **Notifications** dialog shows a **Public preview** badge, with the notice and a link to this page below it. |
+| [Summary](#summary) | The top of the **Summary** tab in **Messages** shows a **Public preview** badge, with the notice and a link to this page below it. |
 
 Features that are GA show no notice.
 
@@ -46,16 +47,26 @@ Features that are GA show no notice.
 | `setup` and `update` | macOS, with Claude Code or Codex found on your `PATH` and a network connection to GitHub | On a terminal both commands ask first; `--yes` agrees in advance. They depend on the plugin commands of Claude Code and Codex. | [Working with agents](./delegate/agents#set-up-your-agents), [CLI reference](./reference/cli#setup-and-update) |
 | Remote access | A browser on a phone, a tablet, or another computer, through ngrok or Tailscale. Below 768px wide it shows the phone screen; at 768px or wider, the same board as on the PC. | It depends on ngrok or Tailscale. With ngrok, ngrok ends the HTTPS connection; with Tailscale, the address is reachable only from your own Tailscale network. It works only while your computer is on and the server is running. | [Remote access](./watch/remote-access) |
 | First-run welcome | PC and phone browsers | It is offered once for a data area, and you can show it again from Settings. It runs in the browser and never changes your board. | [The first-run guide](./watch/board#the-first-run-guide) |
+| Project docs | The board in a PC browser, and the board through remote access at 768px or wider. Opening a document in an app on the PC works only on the PC. | A Markdown or MDX file can be up to 2 MiB, and an image up to 10 MiB. | [Project docs](./watch/docs) |
+| Version planning and release documents | PC browser, CLI, and version filtering on remote access | Assigning a task to a version stays on the PC or CLI. A task counts as published only when a result records `Published: VERSION` with a link; generating a release document publishes nothing. | [Planned versions](./watch/board#planned-versions), [Version reports and theme retrospectives](./delegate/release-reports), [CLI reference](./reference/cli#plan-tasks-for-a-version) |
 
 ## Features in public preview
 
-### Docs {#docs}
+### Notifications {#notifications}
 
-The Docs dialog lets you browse and read the files in a project's `docs/` folder. The feature is still changing.
+A phone that has the board on its Home Screen can receive notifications for results, questions, history additions, and periodic summaries, and you can choose which kinds are sent from **Notification settings**. Its behavior and specifications may change.
 
-- **Supported range:** the board in a PC browser, and the board through remote access at 768px or wider. Opening a document in an app on the PC works only on the PC.
-- **Limits:** a Markdown or MDX file can be up to 2 MiB, and an image up to 10 MiB.
-- **Guide:** [Project docs](./watch/docs).
+- **Supported range:** a phone with the board added to its Home Screen through remote access (iPhone Safari Home Screen app and Android Chrome), and **Notification settings** on PC and phone browsers.
+- **Limits:** notifications are sent only while the remote connection is up and this computer is running. Nothing is sent while the connection is paused or the computer is off. Turning notifications on in a regular iPhone Safari tab is not supported until the board is added to the Home Screen.
+- **Guide:** [Notifications in the app](./watch/remote-access#notifications).
+
+### Summary {#summary}
+
+The **Summary** tab in **Messages** lists periodic summaries of the results recorded in a project, with links to each result. Its behavior and specifications may change.
+
+- **Supported range:** PC browser and remote access (tablet and phone), in the **Summary** tab of **Messages**, with the interval set in **Notification settings**.
+- **Limits:** summaries are recorded only on round times of this computer's clock while the server is running; windows with no results record nothing. The tab shows only the latest 10 summaries.
+- **Guide:** [Summary](./delegate/decisions#summary).
 
 ## Related
 

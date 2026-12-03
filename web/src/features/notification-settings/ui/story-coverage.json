@@ -70,7 +70,14 @@
           "stories": [
             {
               "id": "settings-notificationdialogview--desktop",
-              "states": ["PC modal", "title", "a choice is saved", "close button"],
+              "states": [
+                "PC modal",
+                "title",
+                "a choice is saved",
+                "close button",
+                "public preview badge",
+                "notice with link to notifications section"
+              ],
               "interaction": true
             },
             {
@@ -80,13 +87,17 @@
             },
             {
               "id": "settings-notificationdialogview--phone-with-enable",
-              "states": ["Home Screen app", "enable button above the choices"],
+              "states": [
+                "Home Screen app",
+                "enable button above the choices",
+                "public preview badge"
+              ],
               "interaction": true
             },
             {
               "id": "settings-notificationdialogview--dark-japanese",
-              "states": ["Japanese", "dark theme", "notifications on"],
-              "interaction": false
+              "states": ["Japanese", "dark theme", "notifications on", "public preview badge"],
+              "interaction": true
             },
             {
               "id": "settings-notificationdialogview--load-failed",

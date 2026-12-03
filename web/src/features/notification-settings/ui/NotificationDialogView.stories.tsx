@@ -3,6 +3,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { BellIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { modalDocsParameters } from '../../../../.storybook/support/modal-docs';
+import { FEATURE_STAGES_URL } from '@/shared/ui/preview-feature/feature-stage';
 import { SettingsEntryRow } from '@/shared/ui/settings-entry-row';
 import { DEFAULT_NOTIFICATION_SETTINGS } from '../model';
 import { NotificationDialogView } from './NotificationDialogView';
@@ -44,6 +45,13 @@ export const Desktop: Story = {
     // The dialog fades in, so wait until it is visible rather than asserting at once.
     const heading = within(dialog).getByRole('heading', { name: 'Notifications' });
     await waitFor(() => expect(heading).toBeVisible());
+    await expect(
+      within(dialog).getByText('Public preview', { selector: '[data-slot="badge"]' }),
+    ).toBeVisible();
+    await expect(within(dialog).getByRole('link', { name: 'documentation' })).toHaveAttribute(
+      'href',
+      `${FEATURE_STAGES_URL.en}#notifications`,
+    );
     await userEvent.click(within(dialog).getByRole('checkbox', { name: /^History additions/ }));
     await expect(args.onChange).toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
@@ -75,6 +83,13 @@ export const PhoneWithEnable: Story = {
     await waitFor(() =>
       expect(within(dialog).getByRole('button', { name: 'Enable notifications' })).toBeVisible(),
     );
+    await expect(
+      within(dialog).getByText('Public preview', { selector: '[data-slot="badge"]' }),
+    ).toBeVisible();
+    await expect(within(dialog).getByRole('link', { name: 'documentation' })).toHaveAttribute(
+      'href',
+      `${FEATURE_STAGES_URL.en}#notifications`,
+    );
   },
 };
 
@@ -84,6 +99,18 @@ export const DarkJapanese: Story = {
     push: <EnableRow on />,
   },
   globals: { locale: 'ja', mode: 'dark', accent: 'sky' },
+  play: async () => {
+    const dialog = await within(document.body).findByRole('dialog');
+    await waitFor(() =>
+      expect(
+        within(dialog).getByText('パブリックプレビュー', { selector: '[data-slot="badge"]' }),
+      ).toBeVisible(),
+    );
+    await expect(within(dialog).getByRole('link', { name: 'ドキュメント' })).toHaveAttribute(
+      'href',
+      `${FEATURE_STAGES_URL.ja}#notifications`,
+    );
+  },
 };
 
 export const LoadFailed: Story = {

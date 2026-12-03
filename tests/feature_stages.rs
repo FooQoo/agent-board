@@ -20,9 +20,9 @@ fn preview_anchors(page: &str, marker: &str) -> Vec<String> {
         .collect()
 }
 
-/// The rows of the general availability table (without header and rule).
-fn ga_rows(page: &str, marker: &str) -> Vec<String> {
-    let section = page.split_once(marker).expect("GA section").1;
+/// The rows of a table (without header and rule) under `marker`.
+fn table_rows(page: &str, marker: &str) -> Vec<String> {
+    let section = page.split_once(marker).expect("table section").1;
     let section = section.split("\n## ").next().unwrap();
     section
         .lines()
@@ -41,39 +41,66 @@ fn the_documented_stages_match_the_confirmed_classification() {
         .filter_map(|line| line.split_once("anchor: '"))
         .map(|(_, rest)| rest.split('\'').next().unwrap().to_string())
         .collect();
-    assert_eq!(in_product, ["docs"]);
+    assert_eq!(in_product, ["notifications", "summary"]);
     let mut expected = in_product.clone();
     expected.sort();
 
-    for (path, preview, ga, notice) in [
+    for (path, notice_section, preview, ga, notice, docs_ga, release_ga) in [
         (
             "docs/guide/feature-stages.md",
+            "\n## Notice in the product",
             "\n## Features in public preview",
             "\n## Features in general availability",
             "This feature is in public preview. Its behavior and specifications may change. See the documentation for current limitations.",
+            "Project docs",
+            "Version planning and release documents",
         ),
         (
             "docs/ja/guide/feature-stages.md",
+            "\n## 製品内の表示",
             "\n## パブリックプレビューの機能",
             "\n## 一般提供（GA）の機能",
             "この機能はパブリックプレビューです。仕様や動作が変更される可能性があります。現在の制約はドキュメントをご確認ください。",
+            "プロジェクトのドキュメント",
+            "バージョン計画とリリース文書",
         ),
     ] {
         let page = repo_text(path);
         let mut anchors = preview_anchors(&page, preview);
         anchors.sort();
         assert_eq!(anchors, expected, "{path}: the preview sections");
-        // Thirteen GA features, and none of the preview ones among them.
-        let rows = ga_rows(&page, ga);
-        assert_eq!(rows.len(), 13, "{path}: {rows:#?}");
-        for row in &rows {
-            for name in [
-                "Docs",
-                "ドキュメント",
-                "Questions and requests",
-                "質問と依頼",
-            ] {
-                let cell = row.split('|').nth(1).unwrap();
+
+        // The notice-locations table lists exactly the preview features.
+        let notice_rows = table_rows(&page, notice_section);
+        let mut notice_anchors: Vec<String> = notice_rows
+            .iter()
+            .filter_map(|row| row.split_once("(#"))
+            .map(|(_, rest)| rest.split(')').next().unwrap().to_string())
+            .collect();
+        notice_anchors.sort();
+        assert_eq!(
+            notice_anchors, expected,
+            "{path}: the notice-locations table"
+        );
+
+        // Fifteen GA features (including docs and version planning / release documents),
+        // and none of the preview ones among them.
+        let rows = table_rows(&page, ga);
+        assert_eq!(rows.len(), 15, "{path}: {rows:#?}");
+        let ga_names: Vec<&str> = rows
+            .iter()
+            .map(|row| row.split('|').nth(1).unwrap().trim())
+            .collect();
+        assert!(
+            ga_names.contains(&docs_ga),
+            "{path}: {docs_ga} is not listed as GA"
+        );
+        assert!(
+            ga_names.contains(&release_ga),
+            "{path}: {release_ga} is not listed as GA"
+        );
+        for cell in &ga_names {
+            for name in ["Notifications", "通知", "Summary", "サマリー"] {
                 assert!(!cell.contains(name), "{path}: {name} is listed as GA");
             }
         }

@@ -1,5 +1,15 @@
 /* ---- The Summary tab ---- */
 
+.summary-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--r-border);
+}
+
 .summary-list {
   display: flex;
   flex-direction: column;

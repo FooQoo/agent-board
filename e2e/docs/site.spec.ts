@@ -108,13 +108,10 @@ for (const lang of langs) {
     await expect(landing.locator('.lp-loop .lp-card')).toHaveCount(6);
     await expect(landing.locator('.lp-loop .lp-card--human')).toHaveCount(3);
 
-    // Four features; only Docs carries the public preview badge.
-    await expect(landing.locator('.lp-feature')).toHaveCount(4);
+    // Five features; none of them carries a public preview badge.
+    await expect(landing.locator('.lp-feature')).toHaveCount(5);
     const badges = landing.getByRole('link', { name: en ? 'Public preview' : 'パブリックプレビュー' });
-    const stages = `${siteBase}${pagePath(lang, 'feature-stages')}`;
-    expect(await badges.evaluateAll((els) => els.map((el) => el.getAttribute('href')))).toEqual([
-      `${stages}#docs`,
-    ]);
+    await expect(badges).toHaveCount(0);
 
     const boardSrc = (await docImageSources(page)).find((src) => assetPattern('board', lang).test(src));
     expect(boardSrc).toBeTruthy();
