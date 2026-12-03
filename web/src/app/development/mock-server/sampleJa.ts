@@ -55,6 +55,7 @@ const CHOICES: Record<string, string> = {
   priority: '優先度で並べ替える',
   board: 'ボードの画面',
   archive: 'アーカイブの画面',
+  other: 'その他(メモに記載)',
 };
 
 const CONDITIONS: Record<number, Record<string, string>> = {

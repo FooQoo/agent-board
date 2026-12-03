@@ -41,7 +41,7 @@ fn fixture(home: &Path) -> String {
         );
     }
     for body in ["First question?", "Second question?"] {
-        let questions = serde_json::json!({"questions": [{"body": body}]}).to_string();
+        let questions = serde_json::json!({"questions": [{"body": body, "choices": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]}]}).to_string();
         json_ok(
             home,
             &[

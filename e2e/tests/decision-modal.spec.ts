@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Page } from '../helpers/fixtures';
-import { cliOk, askArgs, decisionJson, mainProject, questionJson, resetBoard, type TaskJson } from '../helpers/cli';
+import { cliOk, askArgs, decisionJson, mainProject, questionJson, resetBoard, simpleChoices, type TaskJson } from '../helpers/cli';
 import {
   answerButton,
   answerDialog,
@@ -42,9 +42,9 @@ function ask(question: string): string {
   return JSON.parse(cliOk(mainProject, ['--json', ...askArgs('13', decisionJson(question))]).stdout.split('\n')[0]).questions[0].id as string;
 }
 
-/** Like `ask`, for a question without options, which is answered with a note alone. */
+/** Like `ask`, for a question answered with a note alone. */
 function askNote(question: string): string {
-  return JSON.parse(cliOk(mainProject, ['--json', ...askArgs('13', questionJson(question, []))]).stdout.split('\n')[0]).questions[0].id as string;
+  return JSON.parse(cliOk(mainProject, ['--json', ...askArgs('13', questionJson(question, simpleChoices))]).stdout.split('\n')[0]).questions[0].id as string;
 }
 
 const png = Buffer.from(

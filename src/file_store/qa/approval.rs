@@ -7,7 +7,8 @@ use serde::{Deserialize, Serialize};
 use super::approval_text::{code_span, is_safe_line};
 use super::model::{MessageState, Question};
 use crate::file_store::model::Choice;
-use crate::file_store::validate::Defect;
+use crate::file_store::validate::{Defect, OTHER, other_choice};
+use crate::nudge::Lang;
 
 /// The choice that approves.
 pub const APPROVE: &str = "approve";
@@ -60,8 +61,9 @@ pub struct Approval {
     pub refused: Option<String>,
 }
 
-/// The two choices every approval question has.
-pub fn approval_choices() -> Vec<Choice> {
+/// The choices every approval question has: approve, deny, and the `other` the board adds to
+/// every question, which does not approve.
+pub fn approval_choices(lang: Lang) -> Vec<Choice> {
     vec![
         Choice {
             id: APPROVE.into(),
@@ -71,6 +73,7 @@ pub fn approval_choices() -> Vec<Choice> {
             id: DENY.into(),
             label: "Deny".into(),
         },
+        other_choice(lang),
     ]
 }
 
@@ -111,10 +114,11 @@ fn defect(field: &str, reason: &str) -> Defect {
 pub fn approval_defect(question: &Question) -> Option<Defect> {
     let approval = question.approval.as_ref()?;
     let ids: Vec<&str> = question.choices.iter().map(|c| c.id.as_str()).collect();
-    if ids != [APPROVE, DENY] {
+    // A request filed before the board added `other` has only approve and deny.
+    if ids != [APPROVE, DENY, OTHER] && ids != [APPROVE, DENY] {
         return Some(defect(
             "choices",
-            "An approval question has the choices approve and deny.",
+            "An approval question has the choices approve, deny, and other.",
         ));
     }
     if !question.tasks.is_empty() {
@@ -175,7 +179,7 @@ mod tests {
             id: "Q-1".into(),
             body: body_of(&approval),
             tasks: vec![],
-            choices: approval_choices(),
+            choices: approval_choices(Lang::En),
             recommended: None,
             reply: None,
             withdrawn_at: None,
@@ -212,6 +216,8 @@ mod tests {
         assert!(check(|q| q.urgent = None).is_some());
         assert!(check(|q| q.tasks = vec![3]).is_some());
         assert!(check(|q| q.choices.reverse()).is_some());
+        assert!(check(|q| q.choices.truncate(1)).is_some());
+        assert!(check(|q| q.choices.truncate(2)).is_none());
         assert!(check(|q| q.approval.as_mut().unwrap().secret_digest = "short".into()).is_some());
         assert!(check(|q| q.approval.as_mut().unwrap().chain.clear()).is_some());
     }

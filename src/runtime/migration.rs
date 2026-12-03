@@ -346,7 +346,10 @@ mod tests {
                     kind: crate::file_store::qa::QuestionKind::Decision,
                     questions: vec![AskQuestion {
                         body: "Ship now?".into(),
-                        choices: vec![],
+                        choices: serde_json::from_str(
+                            r#"[{"id":"a","label":"A"},{"id":"b","label":"B"}]"#,
+                        )
+                        .unwrap(),
                         recommended_choice_id: None,
                         tasks: vec![child.id],
                         images: vec![],

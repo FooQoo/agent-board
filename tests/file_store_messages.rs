@@ -169,7 +169,10 @@ fn every_message_is_one_file_and_one_sequence_numbers_them() {
                     },
                     AskQuestion {
                         body: "Anything else to know?".into(),
-                        choices: Vec::new(),
+                        choices: serde_json::from_str(
+                            r#"[{"id":"a","label":"A"},{"id":"b","label":"B"}]"#,
+                        )
+                        .unwrap(),
                         recommended_choice_id: None,
                         tasks: Vec::new(),
                         images: Vec::new(),
@@ -864,7 +867,8 @@ fn a_question_copied_into_history_keeps_which_question_an_image_came_from() {
     };
     let ask = |body: &str, images: Vec<RequestImage>| AskQuestion {
         body: body.into(),
-        choices: Vec::new(),
+        choices: serde_json::from_str(r#"[{"id":"a","label":"A"},{"id":"b","label":"B"}]"#)
+            .unwrap(),
         recommended_choice_id: None,
         tasks: Vec::new(),
         images,
@@ -940,7 +944,10 @@ fn a_released_held_question_keeps_which_question_an_image_came_from() {
                 actor: Actor::Ai,
                 questions: vec![AskQuestion {
                     body: "Held ![](attachments/layout.png) ![](attachments/gone.png)".into(),
-                    choices: Vec::new(),
+                    choices: serde_json::from_str(
+                        r#"[{"id":"a","label":"A"},{"id":"b","label":"B"}]"#,
+                    )
+                    .unwrap(),
                     recommended_choice_id: None,
                     tasks: Vec::new(),
                     images: vec![RequestImage {

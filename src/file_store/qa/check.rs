@@ -48,9 +48,7 @@ pub fn question_defect(question: &Question) -> Option<Defect> {
         {
             return Some(d);
         }
-    } else if !question.choices.is_empty()
-        && let Some(d) = choice_defect(&question.choices)
-    {
+    } else if let Some(d) = choice_defect(&question.choices) {
         return Some(d);
     }
     if let Some(id) = &question.recommended

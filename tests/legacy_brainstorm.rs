@@ -6,7 +6,7 @@ mod common;
 use common::{Running, demo_project, json_ok, run_cli};
 use serde_json::json;
 
-const QUESTION: &str = r#"{"questions":[{"body":"Who is the reader?"}]}"#;
+const QUESTION: &str = r#"{"questions":[{"body":"Who is the reader?","choices":[{"id":"a","label":"A"},{"id":"b","label":"B"}]}]}"#;
 
 fn project_id(home: &std::path::Path) -> String {
     std::fs::read_dir(home.join("shared/projects"))

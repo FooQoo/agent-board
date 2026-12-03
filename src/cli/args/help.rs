@@ -56,9 +56,9 @@ Workflow for agents:
 
 Rules for agents:
   - Move a task to doing before you report running.
-  - Ask the user with message ask: 1 to 20 questions, each with 2 to 10 choices
-    or none (then the answer is words). Each question is its own message. The
-    tasks named with --task wait until the questions are answered.
+  - Ask the user with message ask: 1 to 20 questions, each with 2 to 9 choices.
+    The board adds \"other\" last for an answer in words. Each question is its own
+    message. The tasks named with --task wait until the questions are answered.
   - Moving a task to todo or done resets it to idle.
   - You cannot delete tasks or projects, or replace a board. Ask a human to do it.
   - Get the shared folder from workspace --json; do not assume its location.

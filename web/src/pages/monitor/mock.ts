@@ -93,6 +93,7 @@ function fixtureTask(id: number, status: ColumnName, long: boolean): FixtureTask
         ? [
             { id: 'a', label: 'Keep the current shared layout' },
             { id: 'b', label: 'Use a separate view' },
+            { id: 'other', label: 'Other (write in the note)' },
           ]
         : [],
       taskStatusChangedAt: at,

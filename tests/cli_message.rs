@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 const TWO: &str = r#"{"questions":[
   {"body":"Keep the data?","choices":[{"id":"keep","label":"Keep"},{"id":"drop","label":"Drop"}],"recommendedChoiceId":"keep"},
-  {"body":"Anything else to know?"}
+  {"body":"Anything else to know?","choices":[{"id":"yes","label":"Yes"},{"id":"no","label":"No"}]}
 ]}"#;
 
 /// A 1x1 PNG.
@@ -109,7 +109,15 @@ fn one_ask_makes_one_message_for_each_question() {
     assert_eq!(listed["messages"][0]["type"], "question");
     assert_eq!(listed["messages"][0]["recommendedChoiceId"], "keep");
     assert_eq!(listed["messages"][0]["referencedBy"], json!([1]));
-    assert_eq!(listed["messages"][1]["choices"], json!([]));
+    // The board adds the reserved last choice to every question.
+    assert_eq!(
+        listed["messages"][1]["choices"],
+        json!([
+            {"id": "yes", "label": "Yes"},
+            {"id": "no", "label": "No"},
+            {"id": "other", "label": "Other (write in the note)"}
+        ])
+    );
 
     let shown = msg_json(home.path(), &["show", "Q-1"]);
     assert_eq!(shown["question"]["body"], "Keep the data?");
@@ -597,8 +605,9 @@ fn a_question_carries_images_stored_under_its_own_folder() {
     let image = home.path().join("mock.png");
     std::fs::write(&image, PNG).unwrap();
     let questions = json!({"questions": [
-        {"body": "Which layout?\n\n![mock](attachments/mock.png)", "images": [image.to_str().unwrap()]},
-        {"body": "Anything else?"}
+        {"body": "Which layout?\n\n![mock](attachments/mock.png)", "images": [image.to_str().unwrap()],
+         "choices": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]},
+        {"body": "Anything else?", "choices": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]}
     ]})
     .to_string();
     let (code, _, err) = msg(
@@ -702,7 +711,7 @@ fn a_question_refuses_too_many_or_duplicate_images() {
         vec![one.to_str().unwrap(), one.to_str().unwrap()],
         vec![one.to_str().unwrap(), upper.to_str().unwrap()],
     ] {
-        let questions = json!({"questions": [{"body": "Which?", "images": images}]}).to_string();
+        let questions = json!({"questions": [{"body": "Which?", "choices": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}], "images": images}]}).to_string();
         let (code, _, _) = msg(
             home.path(),
             &[
@@ -719,4 +728,81 @@ fn a_question_refuses_too_many_or_duplicate_images() {
         assert_ne!(code, 0);
     }
     assert_eq!(msg_json(home.path(), &["ls"])["messages"], json!([]));
+}
+
+#[test]
+fn a_question_needs_two_to_nine_choices_and_never_offers_other() {
+    let home = tempfile::tempdir().unwrap();
+    demo_project(home.path());
+    let choice = |id: String| json!({"id": id, "label": format!("Choice {id}")});
+    let numbered = |n: usize| (0..n).map(|i| choice(format!("c{i}"))).collect::<Vec<_>>();
+    let cases = [
+        (json!({"body": "Which?"}), "questions[0].choices"),
+        (
+            json!({"body": "Which?", "choices": numbered(1)}),
+            "questions[0].choices",
+        ),
+        (
+            json!({"body": "Which?", "choices": numbered(10)}),
+            "questions[0].choices",
+        ),
+        (
+            json!({"body": "Which?", "choices": [choice("a".into()), choice("other".into())]}),
+            "questions[0].choices.id",
+        ),
+        (
+            json!({"body": "Which?", "choices": numbered(2), "recommendedChoiceId": "other"}),
+            "questions[0].recommendedChoiceId",
+        ),
+    ];
+    for (question, field) in cases {
+        let questions = json!({"questions": [question]}).to_string();
+        let (code, _, err) = msg(
+            home.path(),
+            &[
+                "ask",
+                "--actor",
+                "ai",
+                "--questions-json",
+                &questions,
+                "--no-wait",
+                "--kind",
+                "decision",
+                "--json",
+            ],
+        );
+        assert_ne!(code, 0, "{questions}");
+        let error: Value = serde_json::from_str(&err).unwrap();
+        assert_eq!(error["error"]["code"], "invalid_value", "{err}");
+        assert!(
+            error["error"]["message"]
+                .as_str()
+                .unwrap()
+                .starts_with(field),
+            "{err}"
+        );
+        assert!(!error["error"]["reason"].as_str().unwrap().is_empty());
+    }
+    assert_eq!(msg_json(home.path(), &["ls"])["messages"], json!([]));
+
+    // Nine choices are the most an agent offers: with other the question has ten.
+    let questions = json!({"questions": [{"body": "Which?", "choices": numbered(9)}]}).to_string();
+    let (code, _, err) = msg(
+        home.path(),
+        &[
+            "ask",
+            "--actor",
+            "ai",
+            "--questions-json",
+            &questions,
+            "--no-wait",
+            "--kind",
+            "decision",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+    let shown = msg_json(home.path(), &["show", "Q-1"]);
+    let stored = shown["question"]["choices"].as_array().unwrap();
+    assert_eq!(stored.len(), 10);
+    assert_eq!(stored[9]["id"], "other");
 }

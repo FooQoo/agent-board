@@ -7,7 +7,7 @@
 メッセージはタスクではなくプロジェクトに属します。メッセージには、AIから人への質問と、人からAIへの依頼があります。タスクは待っている質問を参照します。
 
 - メッセージは1件1ファイルで、`qa/Q-<n>/QA.md`に保存します。YAMLのfrontmatterとMarkdownの本文で構成します。依頼に添付した画像や、`message ask`の`images`で質問に付けた画像は`qa/Q-<n>/attachments/`に置きます。`ask`は先に質問のファイルを書き、そのあと用意しておいた画像フォルダを質問ごとに1回のrenameで移します。質問と依頼は`project.json`の`nextQuestionId`の1本の連番を共有し、番号は増えるだけです。
-- 質問は`from`、`to`、任意の`tasks`（質問の対象タスク）、任意で2〜10件の`choices`、任意の`recommended`、`reply`、`withdrawnAt`、`createdAt`を持ちます。本文が質問で、1〜5,000文字です。各選択肢は質問内で一意のID（`[A-Za-z0-9_-]`の1〜64文字）と1〜200文字のラベルを持ちます。`recommended`は選択肢のどれかを指します。
+- 質問は`from`、`to`、任意の`tasks`（質問の対象タスク）、2〜10件の`choices`、任意の`recommended`、`reply`、`withdrawnAt`、`createdAt`を持ちます。本文が質問で、1〜5,000文字です。各選択肢は質問内で一意のID（`[A-Za-z0-9_-]`の1〜64文字）と1〜200文字のラベルを持ちます。`recommended`は選択肢のどれかを指します。選択肢`other`は最後にだけ置けます。
 - 依頼は`from`、`to`、`acceptedAt`、`withdrawnAt`、`createdAt`を持ちます。本文が依頼で、1〜20,000文字です。
 - `agboard message ask`は質問1件につき1ファイルを書き、1回に20件まで出せます。`--task <id>`または質問の`tasks`を指定すると、そのタスクのfrontmatterの`questions`に質問IDを足し、質問と選択肢を別々のブロックにした履歴を追加します。DoingにあるAIタスクがRunningなら、同じ保存でPausedになり、履歴にはプロダクトが作る、言語に合わせた定型の理由（`Waiting for the answers to Q-1.`、日本語では`Q-1 の回答を待ちます。`）を残します。指定したタスクが存在しない、アーカイブ済み、下書き、またはAIの操作でDoneのときは、何も書きません。
 - 回答は`{choice, text, via, at}`に、任意の`images`と任意の`acceptedAt`を加えた形です。回答の画像は、回答を保存する前に質問の`attachments/`へ書かれ、保存に失敗したときは取り除かれます。選択肢のある質問には`choice`か`text`（または両方）が必要で、メモだけの回答は`choice`が`null`の回答になります。選択肢のない質問には`text`が必要です。`text`は前後の空白を除いて1〜2,000文字です。未知の選択肢は`choice_unknown`です。回答には選択肢のID、`via`（カンバンとリモートアクセスからは`ui`、チャットで受けた回答をエージェントが記録したときは`chat`、端末からは`cli`）、時刻を保存します。質問を参照しているアーカイブされていないタスクには、質問・選んだラベル・メモを別々のブロックにした履歴を追加します。Doneのタスクにも追加します。履歴には専用の`attachments/`フォルダがなく、2つの質問が同じ名前の画像を持つこともあるため、`ask`や回答が質問の本文を履歴にコピーするときは、その質問の画像のうち単純なファイル名のものについて`![](attachments/<name>)`を`![](attachments/Q-<n>/<name>)`に書き換えます。参照は相対のままなので、保存したファイルの持ち運びに影響しません。質問ファイルの本文は書いたままで、ほかの参照は変えません。カンバンは履歴の`attachments/Q-<n>/<name>`をメッセージ添付のルートに解決します。
@@ -20,11 +20,20 @@
 
 メッセージの状態は3つです。`withdrawnAt`があれば`withdrawn`、質問に回答がある、または依頼が受け付け済みなら`closed`（回答の受け付けは状態を変えません）、それ以外は`open`です。状態は保存せず、ファイルを読むときに導きます。APIとCLIでは、質問は`open`・`answered`・`withdrawn`、依頼は`open`・`accepted`・`withdrawn`と呼びます。絞り込みには`open`・`closed`・`withdrawn`・`all`を使えます。
 
+### 選択肢other {#the-choice-other}
+
+ボードが起票する質問は、どれも最後に選択肢`other`を持ちます。ラベルはボードに保存された言語で「その他(メモに記載)」か"Other (write in the note)"です（`validate::other_choice`）。ほかの選択肢がどれも合わないとき、人はこれを選んでメモに答えを書きます。
+
+- **起票。** エージェントの判断の質問には2〜9件の選択肢が必要で（`validate::asked_choice_defect`）、`ask_kind::choices_for`が`other`を足します。保存される質問の選択肢は最大で`MAX_CHOICES`（10件）です。`other`は予約されたidで、エージェントが渡したり、おすすめに指定したりすると`invalid_value`で拒否します。選択肢のない質問は起票できません。
+- **ボードが書く質問。** 保留した最終成果の質問、自動回復の質問、通知も`ask_questions`を通るので、同じように`other`が付きます。許可の確認（`file_orchestrator_request`）は`approve`、`deny`、`other`で書きます。
+- **保存ファイル。** `question_defect`は、選択肢のない質問と、最後でない`other`を拒否します。`other`ができる前に起票された質問は`other`がなくても有効で、`approve`と`deny`だけの許可の確認も同じです。
+- **回答。** `other`は、選択肢なしのメモと同じ意味です。保留した最終成果の質問では「エージェントに作業を続けさせる」になり、通知は閉じるだけです。
+
 ### 通知
 
 質問には種類があります。`decision`（判断。既定で、何も保存しません）か`notice`（通知。frontmatterの`kind: notice`、`Question::kind`）です。判断は回答を待ちます。通知は、エージェントが決めて作業を進めたことを人に伝えるだけで、何も待ちません。`message ask --no-wait`は既定で通知を出します。`--no-wait --kind decision`は、今は質問だけして、あとで`message wait`で待つ従来の使い方です。待つ`ask`は常に判断で、`--no-wait`のない`--kind notice`は`invalid_value`です。
 
-通知の選択肢は必ず`ok`（「了解」。先頭で、おすすめ）で、`redo`と`stop`は任意です。エージェントが`ok`を省くと、ボードが足します。ほかの選択肢のidは受け付けません。通知は`--task`でカードに結び付けられます。カードの`questions`に加わり、履歴に記録されますが、`QaIndex::is_waiting`と`open_among`は通知を飛ばします。そのためタスクの`awaitingAnswer`は立たず、`openQuestionIds`にも入らず、Runningのタスクも止まらず、`send`の警告にも出ません。SummaryのQuestions（未回答の数）にも入りません。共通の`messages`には`notice: true`として残るので、ボードは判断とは別に表示し、答えなくても作業が進むことを示します。通知に回答すると、受け取るエージェントがいないため、`reply.acceptedAt`もそのときに記録します。
+通知の選択肢は必ず`ok`（「了解」。先頭で、おすすめ）で、`redo`と`stop`は任意です。エージェントが`ok`を省くと、ボードが足します。ほかの選択肢のidは受け付けません。そのあと、すべての質問と同じく最後に`other`を足します（[選択肢other](#the-choice-other)を参照）。通知は`--task`でカードに結び付けられます。カードの`questions`に加わり、履歴に記録されますが、`QaIndex::is_waiting`と`open_among`は通知を飛ばします。そのためタスクの`awaitingAnswer`は立たず、`openQuestionIds`にも入らず、Runningのタスクも止まらず、`send`の警告にも出ません。SummaryのQuestions（未回答の数）にも入りません。共通の`messages`には`notice: true`として残るので、ボードは判断とは別に表示し、答えなくても作業が進むことを示します。通知に回答すると、受け取るエージェントがいないため、`reply.acceptedAt`もそのときに記録します。
 
 回答が記録されたあと、サーバーが回答の動作を実行します（`src/server/notice_actions.rs`）。「了解」は通知を閉じるだけです。「やり直して」は、通知が結び付いている各カードに「The person asked you to redo what you decided: <通知のタイトル>」というノートを出します。「止めて」は、停止ボタンと同じ呼び出しで各カードの実行を止めます。カードのない通知は閉じるだけで、動作が拒否されても通知は閉じたままです。`message answer`による回答は選択を記録するだけで、動作は実行しません。誰も回答しない通知は、7日後にボードが取り下げます（`FileStore::close_expired_notices`。サーバーの1分ごとの掃除から呼ばれます）。
 

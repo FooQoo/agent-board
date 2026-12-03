@@ -72,7 +72,7 @@ fn answers_survive_later_questions_restart_and_empty_history() {
             Utc::now(),
         )
         .unwrap();
-    let options = [("yes", "Proceed"), ("other", "Other")];
+    let options = [("yes", "Proceed"), ("no", "Stop")];
     qa::ask(&store, &project, &[task.id], "First question?", &options);
     qa::answer(&store, &project, "Q-1", Some("yes"), Some("Do it"));
     qa::ask(&store, &project, &[task.id], "Second question?", &options);

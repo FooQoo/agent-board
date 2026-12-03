@@ -117,7 +117,7 @@ test('a history link opens the card on its History tab', async ({ page }) => {
 test('a question link opens that question, and a question that is gone opens the card', async ({ page }) => {
   const asked = cliOk(
     'Alpha',
-    ['message', 'ask', '--actor', 'ai', '--no-wait', '--kind', 'decision', '--task', '1', '--questions-json', JSON.stringify({ questions: [{ body: 'Which title should the notes use?' }] })],
+    ['message', 'ask', '--actor', 'ai', '--no-wait', '--kind', 'decision', '--task', '1', '--questions-json', JSON.stringify({ questions: [{ body: 'Which title should the notes use?', choices: [{ id: "a", label: "Plan A" }, { id: "b", label: "Plan B" }] }] })],
     home,
   );
   const id = /Q-\d+/.exec(`${asked.stdout}${asked.stderr}`)?.[0];

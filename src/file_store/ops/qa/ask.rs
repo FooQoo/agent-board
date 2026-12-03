@@ -29,7 +29,8 @@ use crate::server::preferences::saved_lang;
 #[derive(Debug, Clone)]
 pub struct AskQuestion {
     pub body: String,
-    /// Empty for a question answered in words; otherwise 2 to 10.
+    /// 2 to 9 choices for a decision; the board adds `other` last. A notice takes only `ok`,
+    /// `redo`, and `stop`.
     pub choices: Vec<Choice>,
     pub recommended_choice_id: Option<String>,
     /// Tasks that wait on this question only.
@@ -79,12 +80,9 @@ fn normalize(input: &AskInput, lang: Lang) -> Result<Vec<Question>, CliError> {
         let mut tasks: Vec<i64> = input.tasks.iter().chain(&asked.tasks).copied().collect();
         tasks.sort_unstable();
         tasks.dedup();
-        let (choices, recommended) = choices_for(
-            input.kind,
-            &asked.choices,
-            asked.recommended_choice_id.clone(),
-            lang,
-        )?;
+        let recommended = asked.recommended_choice_id.clone();
+        let (choices, recommended) = choices_for(input.kind, &asked.choices, recommended, lang)
+            .map_err(|d| invalid(format!("questions[{index}].{}", d.field), d.reason))?;
         let question = Question {
             id: String::new(),
             body: validate::normalize_question(&asked.body)?,

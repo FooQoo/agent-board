@@ -86,6 +86,7 @@ export const pendingSample = {
   pendingChoices: [
     { id: 'brief', label: '短く、要点だけ' },
     { id: 'detailed', label: '背景も含めて詳しく' },
+    { id: 'other', label: 'その他(メモに記載)' },
   ],
 };
 export const resumedSample = {

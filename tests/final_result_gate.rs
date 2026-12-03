@@ -147,7 +147,7 @@ fn a_final_result_with_unmet_conditions_is_held_and_a_question_is_filed() {
     assert_eq!(question.tasks, vec![id]);
     assert_eq!(question.status, QuestionStatus::Open);
     let choices: Vec<&str> = question.choices.iter().map(|c| c.id.as_str()).collect();
-    assert_eq!(choices, ["remove", "continue", "stop"]);
+    assert_eq!(choices, ["remove", "continue", "stop", "other"]);
     assert!(
         question.body.contains("- AC-2: Second"),
         "{}",

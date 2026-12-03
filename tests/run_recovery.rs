@@ -401,7 +401,8 @@ fn a_run_that_keeps_ending_unmet_becomes_a_question_with_actions() {
         vec![
             "resume-same".to_owned(),
             format!("resume-{codex}"),
-            "stop".to_owned()
+            "stop".to_owned(),
+            "other".to_owned()
         ]
     );
     // No further automatic run starts while the question is open.

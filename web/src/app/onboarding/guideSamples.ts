@@ -36,6 +36,7 @@ const TEXT: Record<GuideLocale, Text> = {
     choices: [
       { id: 'month', label: '今月だけ' },
       { id: 'quarter', label: '直近3か月' },
+      { id: 'other', label: 'その他(メモに記載)' },
     ],
   },
   en: {
@@ -52,6 +53,7 @@ const TEXT: Record<GuideLocale, Text> = {
     choices: [
       { id: 'month', label: 'This month only' },
       { id: 'quarter', label: 'The last three months' },
+      { id: 'other', label: 'Other (write in the note)' },
     ],
   },
 };

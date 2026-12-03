@@ -129,7 +129,9 @@ fn the_flag_covers_any_assignee_and_lane_and_leaves_the_run_state_alone() {
         assert_eq!(view.task_status, lane);
         assert_eq!(view.agent_status, RunState::Idle, "#{id}");
         assert_eq!(view.pending_reason.as_deref(), Some("Which way?"));
-        assert_eq!(view.pending_choices.len(), 2);
+        // The two choices asked, then the board's own last choice.
+        assert_eq!(view.pending_choices.len(), 3);
+        assert_eq!(view.pending_choices[2].id, "other");
     }
 }
 

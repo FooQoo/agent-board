@@ -18,7 +18,7 @@ fn run(home: &ConnectedDemo, args: &[&str]) -> Value {
 }
 
 fn ask(home: &ConnectedDemo, body: &str, wait: bool) -> Value {
-    let questions = json!({"questions": [{"body": body}]}).to_string();
+    let questions = json!({"questions": [{"body": body, "choices": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]}]}).to_string();
     let mut args = vec![
         "message",
         "ask",

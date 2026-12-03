@@ -78,7 +78,7 @@ pub(super) fn ask_input(value: &str, actor: Actor, tasks: &[i64]) -> Result<AskI
         serde_json::from_str(&text).map_err(|e| CliError::InvalidValue {
             field: "questions-json".into(),
             reason: format!(
-                "The questions must be JSON with 1 to 20 questions, each with a body and, if it has choices, 2 to 10 of them: {e}."
+                "The questions must be JSON with 1 to 20 questions, each with a body and 2 to 9 choices (the board adds \"other\" last): {e}."
             ),
         })?;
     Ok(AskInput {

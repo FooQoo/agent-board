@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { askArgs, cliOk, decisionJson, mainHome, mainProject, resetBoard, listTasks } from '../helpers/cli';
 import { expect, test } from '../helpers/fixtures';
-import { answerDialog, listRow, messageBand, messageList, openMessageList, sendAnswer } from '../helpers/answer';
+import { answerDialog, fillAnswer, listRow, messageBand, messageList, openAnswer, openMessageList, send } from '../helpers/answer';
 import { readBoardAfterReset, waitForSync } from '../helpers/ui';
 
 // The messages of the board: a request sent with Ask AI, a plan the AI proposed as drafts and a person starts,
@@ -134,14 +134,19 @@ test('the pictures sent with a request show in its detail from the message attac
   await expect(answerDialog(page).getByRole('button', { name: 'Withdraw' })).toBeVisible();
 });
 
-test('a question without choices is answered in words from its card', async ({ page }) => {
+test('a question ends its options with Other, and choosing it with a note answers from the card', async ({ page }) => {
   const id = listTasks(mainProject).find((task) => task.taskStatus === 'doing' && task.assignee === 'ai')!.id;
-  cliOk(mainProject, [
-    'message', 'ask', '--actor', 'ai', '--no-wait', '--kind', 'decision', '--task', String(id), '--questions-json',
-    JSON.stringify({ questions: [{ body: 'What should the page say?' }] }),
-  ]);
+  cliOk(mainProject, askArgs(id, JSON.stringify({
+    questions: [{ body: 'What should the page say?', choices: [{ id: 'hello', label: 'Hello' }, { id: 'bye', label: 'Goodbye' }] }],
+  })));
   await readBoardAfterReset(page);
-  await sendAnswer(page, id, { text: 'Say hello.' });
+  const dialog = await openAnswer(page, id);
+  // The board appends the reserved last option after the agent's own.
+  const radios = dialog.getByRole('radio');
+  await expect(radios).toHaveCount(3);
+  await expect(radios.last()).toHaveAccessibleName('Other (write in the note)');
+  await fillAnswer(dialog, { choice: 'Other (write in the note)', text: 'Say hello.' });
+  await send(page);
   const asked = messages('question').find((question) => question.body.includes('What should the page say?'));
   expect(asked?.status).toBe('answered');
 });

@@ -142,7 +142,7 @@ describe('useGuide', () => {
       taskStatus: 'todo',
       awaitingAnswer: true,
     });
-    expect(cardOf(hook, SAMPLE_IDS[0])?.pendingChoices).toHaveLength(2);
+    expect(cardOf(hook, SAMPLE_IDS[0])?.pendingChoices).toHaveLength(3);
     // The question waits for the answer: the explanation's button does nothing.
     act(() => result.current.next());
     expect(result.current.phase).toBe('question');

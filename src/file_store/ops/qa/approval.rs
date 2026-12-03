@@ -14,6 +14,7 @@ use crate::file_store::qa::{
 };
 use crate::file_store::transaction::save_batch_locked;
 use crate::file_store::{io, reader};
+use crate::server::preferences::saved_lang;
 
 /// A request as the board holds it after `file_orchestrator_request`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,7 +73,7 @@ impl FileStore {
             id: String::new(),
             body: body_of(&approval),
             tasks: Vec::new(),
-            choices: approval_choices(),
+            choices: approval_choices(saved_lang(shared)),
             recommended: None,
             reply: None,
             withdrawn_at: approval.refused.as_ref().map(|_| at),

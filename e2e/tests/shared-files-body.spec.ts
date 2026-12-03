@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
-import { cli, cliOk, mainProject, projectId, resetBoard, taskBody, workspace, type TaskJson, askArgs, decisionJson, questionJson } from '../helpers/cli';
+import { cli, cliOk, mainProject, projectId, resetBoard, taskBody, workspace, type TaskJson, askArgs, decisionJson, questionJson, simpleChoices } from '../helpers/cli';
 import { closeForUpdates, readBoardAfterReset, waitForSync } from '../helpers/ui';
 import { putDraft } from '../helpers/drafts';
 import { answerButton, answerNote, answerSend, openAnswer, send, sendAnswer } from '../helpers/answer';
@@ -44,7 +44,7 @@ function askWithChoices(id: number, question: string, choices: { id: string; lab
 
 function askText(id: number, question: string): void {
   cliOk(mainProject, ['state', String(id), 'running', '--actor', 'ai', '--reason', 'Working.']);
-  cliOk(mainProject, askArgs(String(id), questionJson(question, [])));
+  cliOk(mainProject, askArgs(String(id), questionJson(question, simpleChoices)));
 }
 
 let work: string;

@@ -187,14 +187,16 @@ fn state_history_and_questions_survive_reopen() {
         &fx.project,
         &[id],
         "Continue?",
-        &[("yes", "Proceed"), ("other", "Other")],
+        &[("yes", "Proceed"), ("no", "Stop")],
     );
 
     let reopened = FileStore::open(&fx.shared);
     let pending = reopened.task(&fx.project, id).unwrap();
     assert!(pending.awaiting_answer);
     assert_eq!(pending.pending_reason.as_deref(), Some("Continue?"));
-    assert_eq!(pending.pending_choices.len(), 2);
+    // The two choices asked for, then the board's "other".
+    assert_eq!(pending.pending_choices.len(), 3);
+    assert_eq!(pending.pending_choices[2].id, "other");
     assert_eq!(pending.question_ids, vec!["Q-1".to_string()]);
     qa::answer(&reopened, &fx.project, "Q-1", Some("yes"), Some("Proceed"));
     let answered = reopened.task(&fx.project, id).unwrap();

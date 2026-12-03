@@ -6,7 +6,7 @@ use connected_demo::ConnectedDemo;
 
 use common::{demo_project, json_ok, run_cli};
 
-const QUESTION: &str = r#"{"questions":[{"body":"Keep or delete?"}]}"#;
+const QUESTION: &str = r#"{"questions":[{"body":"Keep or delete?","choices":[{"id":"keep","label":"Keep"},{"id":"delete","label":"Delete"}]}]}"#;
 
 /// Asks during sleep: the question is held, not refused.
 fn ask_held(home: &ConnectedDemo) -> String {

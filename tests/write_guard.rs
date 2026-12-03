@@ -677,7 +677,10 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
                 kind: board_core::file_store::qa::QuestionKind::Decision,
                 questions: vec![AskQuestion {
                     body: "Which approach?".into(),
-                    choices: Vec::new(),
+                    choices: serde_json::from_str(
+                        r#"[{"id":"a","label":"A"},{"id":"b","label":"B"}]"#,
+                    )
+                    .unwrap(),
                     recommended_choice_id: None,
                     tasks: Vec::new(),
                     images: Vec::new(),

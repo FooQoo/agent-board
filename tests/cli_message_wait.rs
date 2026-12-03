@@ -301,7 +301,7 @@ fn one_wait_follows_several_questions_to_the_last_answer() {
     let home = tempdir().unwrap();
     demo_project(home.path());
     let server = Running::start(home.path());
-    let both = r#"{"questions":[{"body":"First?","choices":[{"id":"a","label":"A"},{"id":"b","label":"B"}]},{"body":"Second?"}]}"#;
+    let both = r#"{"questions":[{"body":"First?","choices":[{"id":"a","label":"A"},{"id":"b","label":"B"}]},{"body":"Second?","choices":[{"id":"a","label":"A"},{"id":"b","label":"B"}]}]}"#;
     let mut waiter = Waiter::spawn(
         home.path(),
         &[

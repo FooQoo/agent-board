@@ -7,6 +7,7 @@ use board_core::file_store::validate::{
     check_format_version, check_task_body, ensure_task_body, normalize_answer_text,
     normalize_choices, normalize_question, task_template,
 };
+use board_core::nudge::Lang;
 
 fn fields(text: &str) -> Vec<String> {
     check_task_body(text).into_iter().map(|d| d.field).collect()
@@ -83,40 +84,45 @@ fn ensure_task_body_names_the_file_and_the_item() {
 }
 
 #[test]
-fn choices_are_limited_to_ten_unique_ascii_ids_with_short_labels() {
-    let ten: Vec<Choice> = (0..10).map(|i| choice(&format!("c{i}"), "Label")).collect();
-    assert_eq!(normalize_choices(ten).unwrap().len(), 10);
+fn an_agent_offers_two_to_nine_unique_ascii_ids_with_short_labels() {
+    let nine: Vec<Choice> = (0..9).map(|i| choice(&format!("c{i}"), "Label")).collect();
+    let stored = normalize_choices(nine, Lang::En).unwrap();
+    assert_eq!(stored.len(), 10);
+    assert_eq!(stored[9].id, "other");
 
-    let eleven: Vec<Choice> = (0..11).map(|i| choice(&format!("c{i}"), "Label")).collect();
+    let ten: Vec<Choice> = (0..10).map(|i| choice(&format!("c{i}"), "Label")).collect();
     assert!(matches!(
-        normalize_choices(eleven),
+        normalize_choices(ten, Lang::En),
         Err(CliError::InvalidValue { .. })
     ));
     for bad in [
         vec![choice("a", "x"), choice("a", "y")],
-        vec![choice("a b", "x")],
-        vec![choice("", "x")],
-        vec![choice("é", "x")],
-        vec![choice(&"a".repeat(65), "x")],
-        vec![choice("a", "")],
-        vec![choice("a", &"x".repeat(201))],
+        vec![choice("b", "x"), choice("a b", "x")],
+        vec![choice("b", "x"), choice("", "x")],
+        vec![choice("b", "x"), choice("é", "x")],
+        vec![choice("b", "x"), choice(&"a".repeat(65), "x")],
+        vec![choice("b", "x"), choice("a", "")],
+        vec![choice("b", "x"), choice("a", &"x".repeat(201))],
+        vec![choice("b", "x"), choice("other", "Other")],
+        vec![],
     ] {
         assert!(
             matches!(
-                normalize_choices(bad.clone()),
+                normalize_choices(bad.clone(), Lang::En),
                 Err(CliError::InvalidValue { .. })
             ),
             "{bad:?}"
         );
     }
-    let trimmed = normalize_choices(vec![
-        choice("ok-1_x", "  Proceed  "),
-        choice("stop", "Stop"),
-    ])
+    let trimmed = normalize_choices(
+        vec![choice("ok-1_x", "  Proceed  "), choice("stop", "Stop")],
+        Lang::Ja,
+    )
     .unwrap();
     assert_eq!(trimmed[0].label, "Proceed");
+    assert_eq!(trimmed[2].label, "その他(メモに記載)");
     assert!(matches!(
-        normalize_choices(vec![choice("ok-1_x", "Proceed")]),
+        normalize_choices(vec![choice("ok-1_x", "Proceed")], Lang::En),
         Err(CliError::InvalidValue { .. })
     ));
 }

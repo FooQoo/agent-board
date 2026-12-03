@@ -158,7 +158,7 @@ fn a_request_is_an_urgent_board_written_question_and_the_secret_stays_in_a_priva
     );
     assert!(question.tasks.is_empty() && question.held_at.is_none());
     let ids: Vec<&str> = question.choices.iter().map(|c| c.id.as_str()).collect();
-    assert_eq!(ids, ["approve", "deny"]);
+    assert_eq!(ids, ["approve", "deny", "other"]);
     let approval = question.approval.as_ref().unwrap();
     assert_eq!(approval.tool, "claude-code");
     assert_eq!(approval.phrase, phrase);

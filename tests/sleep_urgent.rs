@@ -34,7 +34,7 @@ fn ask_args<'a>(questions: &'a str, extra: &[&'a str]) -> Vec<&'a str> {
 }
 
 fn ask(home: &ConnectedDemo, extra: &[&str]) -> Value {
-    let questions = json!({"questions": [{"body": "Delete the old rows?"}]}).to_string();
+    let questions = json!({"questions": [{"body": "Delete the old rows?", "choices": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]}]}).to_string();
     run(home, &ask_args(&questions, extra))
 }
 
@@ -77,7 +77,7 @@ fn outside_sleep_mode_urgent_is_an_ordinary_question() {
 fn urgent_and_reason_need_each_other_and_the_reason_cannot_be_blank() {
     let home = ConnectedDemo::new();
     run(&home, &["mode", "sleep"]);
-    let questions = json!({"questions": [{"body": "Delete?"}]}).to_string();
+    let questions = json!({"questions": [{"body": "Delete?", "choices": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]}]}).to_string();
     for extra in [
         vec!["--urgent"],
         vec!["--reason", "Blocked."],

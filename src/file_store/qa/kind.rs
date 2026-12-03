@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::file_store::model::Choice;
-use crate::file_store::validate::Defect;
+use crate::file_store::validate::{Defect, OTHER};
 use crate::nudge::Lang;
 
 /// The choice that closes a notice ("Got it"); it is always the first and the recommended one.
@@ -95,8 +95,18 @@ pub fn notice_defect(choices: &[Choice], recommended: Option<&str>) -> Option<De
     if choices.first().map(|c| c.id.as_str()) != Some(NOTICE_OK) {
         return defect("choices", "A notice has the choice ok first.");
     }
+    // The board adds `other` last; a notice stored before it was added has none.
+    let own = match choices.split_last() {
+        Some((last, rest)) if last.id == OTHER => {
+            if !(1..=200).contains(&last.label.trim().chars().count()) {
+                return defect("choices", "A choice label is 1 to 200 characters.");
+            }
+            rest
+        }
+        _ => choices,
+    };
     let mut seen = std::collections::HashSet::new();
-    for choice in choices {
+    for choice in own {
         if !is_notice_choice(&choice.id) || !seen.insert(choice.id.as_str()) {
             return defect(
                 "choices",
@@ -136,6 +146,11 @@ mod tests {
         assert!(notice_choices(vec![choice("maybe", "Maybe")], Lang::En).is_err());
         assert!(notice_choices(vec![choice("ok", "A"), choice("ok", "B")], Lang::En).is_err());
         assert!(notice_defect(&made, Some("ok")).is_none());
+        let mut with_other = made.clone();
+        with_other.push(choice("other", "Other"));
+        assert!(notice_defect(&with_other, Some("ok")).is_none());
+        with_other.swap(1, 2);
+        assert!(notice_defect(&with_other, Some("ok")).is_some());
         assert!(notice_defect(&[choice("stop", "Stop")], None).is_some());
         let ja = notice_choices(vec![choice("stop", "Halt")], Lang::Ja).unwrap();
         assert_eq!((ja[0].id.as_str(), ja[0].label.as_str()), ("ok", "了解"));

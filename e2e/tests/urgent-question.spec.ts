@@ -1,5 +1,5 @@
 import { expect, test } from '../helpers/fixtures';
-import { cliOk, mainProject, mainUrl, nextTaskId, questionJson, resetBoard } from '../helpers/cli';
+import { cliOk, mainProject, mainUrl, nextTaskId, questionJson, simpleChoices, resetBoard } from '../helpers/cli';
 import { answerDialog, messageList, openMessageList } from '../helpers/answer';
 import { resetPreferences } from '../helpers/preferences';
 import { waitForSync } from '../helpers/ui';
@@ -24,12 +24,12 @@ test('an urgent question reaches the board in sleep mode with its reason', async
   cliOk(mainProject, ['add', 'Urgent card', '--assignee', 'ai', '--actor', 'human']);
   cliOk(mainProject, [
     'message', 'ask', '--actor', 'ai', '--task', String(id), '--no-wait', '--kind', 'decision',
-    '--questions-json', questionJson('Held question about the card?', []),
+    '--questions-json', questionJson('Held question about the card?', simpleChoices),
   ]);
   cliOk(mainProject, [
     'message', 'ask', '--actor', 'ai', '--task', String(id), '--no-wait', '--kind', 'decision',
     '--urgent', '--reason', 'Deletes the production data for good.',
-    '--questions-json', questionJson('Delete the production data?', []),
+    '--questions-json', questionJson('Delete the production data?', simpleChoices),
   ]);
   await page.goto(mainUrl());
   await waitForSync(page);

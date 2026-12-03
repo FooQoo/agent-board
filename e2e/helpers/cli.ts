@@ -679,6 +679,12 @@ export function decisionJson(question: string): string {
   });
 }
 
+/** Two plain choices for a question whose test is not about the choices. The board appends its own last choice, "Other (write in the note)". */
+export const simpleChoices = [
+  { id: 'a', label: 'Plan A' },
+  { id: 'b', label: 'Plan B' },
+];
+
 /** A request with one question, in the shape `message ask --questions-json` reads. */
 export function questionJson(question: string, choices: { id: string; label: string }[]): string {
   return JSON.stringify({ questions: [{ body: question, choices }] });

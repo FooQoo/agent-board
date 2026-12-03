@@ -6,7 +6,12 @@ use board_core::file_store::model::Choice;
 use board_core::file_store::qa::{AnswerVia, Question};
 use board_core::file_store::{AnswerItem, AskInput, AskQuestion, FileStore};
 
+/// Every question needs choices; a test that only needs a question gets these two.
+pub const PLAIN: &[(&str, &str)] = &[("a", "Plan A"), ("b", "Plan B")];
+
+/// The choices of `pairs`, or `PLAIN` when there are none. The board adds `other` last.
 pub fn choices(pairs: &[(&str, &str)]) -> Vec<Choice> {
+    let pairs = if pairs.is_empty() { PLAIN } else { pairs };
     pairs
         .iter()
         .map(|(id, label)| Choice {
@@ -88,7 +93,11 @@ pub fn ask_choices(
                 actor: Actor::Ai,
                 questions: vec![AskQuestion {
                     body: body.into(),
-                    choices,
+                    choices: if choices.is_empty() {
+                        self::choices(PLAIN)
+                    } else {
+                        choices
+                    },
                     recommended_choice_id: None,
                     tasks: Vec::new(),
                     images: Vec::new(),

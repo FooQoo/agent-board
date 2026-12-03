@@ -467,7 +467,7 @@ fn the_screen_lists_only_requests_that_wait_for_a_person() {
 }
 
 #[test]
-fn a_waiting_request_is_an_ordinary_message_with_two_choices_and_no_secret() {
+fn a_waiting_request_is_an_ordinary_message_with_fixed_choices_and_no_secret() {
     let home = demo();
     let (store, project) = store_of(home.path());
     // A request the board turned away is stored withdrawn and never listed.
@@ -500,6 +500,7 @@ fn a_waiting_request_is_an_ordinary_message_with_two_choices_and_no_secret() {
     assert!(message["urgent"].is_string());
     assert_eq!(message["choices"][0]["id"], "approve");
     assert_eq!(message["choices"][1]["id"], "deny");
+    assert_eq!(message["choices"][2]["id"], "other");
     assert!(message["approval"]["phrase"].is_string());
     assert!(!message.to_string().contains("ecret"));
     assert!(!message.to_string().contains("digest"));

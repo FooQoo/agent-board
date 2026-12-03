@@ -273,7 +273,10 @@ fn the_conversion_runs_once_and_a_write_triggers_it_too() {
                 actor: Actor::Ai,
                 questions: vec![board_core::file_store::AskQuestion {
                     body: "One more?".into(),
-                    choices: Vec::new(),
+                    choices: serde_json::from_str(
+                        r#"[{"id":"a","label":"A"},{"id":"b","label":"B"}]"#,
+                    )
+                    .unwrap(),
                     recommended_choice_id: None,
                     tasks: vec![],
                     images: Vec::new(),

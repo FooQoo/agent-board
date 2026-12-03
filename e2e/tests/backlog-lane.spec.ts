@@ -20,7 +20,7 @@ function seedBacklog() {
 	}
 	cliOk(mainProject, [
 		"message", "ask", "--actor", "ai", "--no-wait", "--kind", "decision", "--task", String(ids[1]), "--questions-json",
-		JSON.stringify({ questions: [{ body: "Which release name should the plan use?" }] }),
+		JSON.stringify({ questions: [{ body: "Which release name should the plan use?", choices: [{ id: "a", label: "Plan A" }, { id: "b", label: "Plan B" }] }] }),
 	]);
 	return ids;
 }

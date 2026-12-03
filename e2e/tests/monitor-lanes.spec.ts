@@ -104,7 +104,7 @@ test.beforeAll(async () => {
   ]);
   cli('Plans', [
     'message', 'ask', '--actor', 'ai', '--no-wait', '--kind', 'decision', '--task', String(ids.get('Plans:Plan asked')),
-    '--questions-json', JSON.stringify({ questions: [{ body: 'Which release name should the plan use?' }] }),
+    '--questions-json', JSON.stringify({ questions: [{ body: 'Which release name should the plan use?', choices: [{ id: "a", label: "Plan A" }, { id: "b", label: "Plan B" }] }] }),
   ]);
   seed('Edge', [
     { title: 'Edge plan one', lane: 'backlog' },

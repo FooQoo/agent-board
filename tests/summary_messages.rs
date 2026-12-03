@@ -97,7 +97,10 @@ impl Fx {
                     actor: Actor::Ai,
                     questions: vec![AskQuestion {
                         body: body.into(),
-                        choices: Vec::new(),
+                        choices: serde_json::from_str(
+                            r#"[{"id":"a","label":"A"},{"id":"b","label":"B"}]"#,
+                        )
+                        .unwrap(),
                         recommended_choice_id: None,
                         tasks: Vec::new(),
                         images: Vec::new(),
@@ -292,7 +295,7 @@ fn the_cli_and_the_api_name_the_unanswered_questions_and_the_summary_lists_messa
             "--task",
             "2",
             "--questions-json",
-            r#"{"questions":[{"body":"Which?"}]}"#,
+            r#"{"questions":[{"body":"Which?","choices":[{"id":"a","label":"A"},{"id":"b","label":"B"}]}]}"#,
             "--no-wait",
             "--kind",
             "decision",

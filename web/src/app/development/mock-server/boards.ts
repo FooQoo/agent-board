@@ -109,6 +109,9 @@ export function sampleProjects(seed: Pick<MockSeed, 'demo'>): Project[] {
 export const SAMPLE_IMAGE =
   '<svg xmlns="http://www.w3.org/2000/svg" width="312" height="130" viewBox="0 0 312 130"><rect width="312" height="130" fill="#e9effd"/><g fill="none" stroke="#5a6f96" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(136 49)"><rect x="0" y="0" width="40" height="32" rx="4"/><circle cx="10" cy="10" r="3"/><path d="M40 24 28 13 8 32"/></g></svg>';
 
+/** The choice the board adds last to every question. */
+const OTHER_CHOICE = { id: 'other', label: 'Other (write in the note)' };
+
 const EXTRA_PENDING: Record<
   number,
   Pick<Task, 'pendingReason' | 'pendingRequestId' | 'pendingChoices'>
@@ -119,6 +122,7 @@ const EXTRA_PENDING: Record<
     pendingChoices: [
       { id: 'fifo', label: 'Keep the order they were moved in' },
       { id: 'priority', label: 'Sort by priority' },
+      OTHER_CHOICE,
     ],
   },
   13: {
@@ -127,6 +131,7 @@ const EXTRA_PENDING: Record<
     pendingChoices: [
       { id: 'board', label: 'The board view' },
       { id: 'archive', label: 'The archive view' },
+      OTHER_CHOICE,
     ],
   },
 };

@@ -134,7 +134,8 @@ fn a_notice_makes_no_card_wait_and_pauses_no_run() {
     assert_eq!(after.agent_status, before.agent_status);
     assert!(after.question_ids.contains(&id), "the card still shows it");
 
-    // The choices are ok first, then the ones the agent offered; ok is the default.
+    // The choices are ok first, then the ones the agent offered, then the board's other; ok is
+    // the default.
     let view = f.store.message(&f.project, &id).unwrap();
     let json = serde_json::to_value(&view).unwrap();
     assert_eq!(json["notice"], true);
@@ -145,7 +146,7 @@ fn a_notice_makes_no_card_wait_and_pauses_no_run() {
         .iter()
         .map(|c| c["id"].as_str().unwrap())
         .collect();
-    assert_eq!(ids, ["ok", "redo"]);
+    assert_eq!(ids, ["ok", "redo", "other"]);
     assert_eq!(view.state(), "open");
 
     // A decision on the same card still makes it wait; the notice does not count with it.
@@ -176,7 +177,23 @@ fn a_notice_offers_only_ok_redo_and_stop() {
         .ask(QuestionKind::Notice, Vec::new(), task, Utc::now())
         .unwrap();
     let json = serde_json::to_value(f.store.message(&f.project, &bare).unwrap()).unwrap();
-    assert_eq!(json["choices"], json!([{"id": "ok", "label": "Got it"}]));
+    assert_eq!(
+        json["choices"],
+        json!([
+            {"id": "ok", "label": "Got it"},
+            {"id": "other", "label": "Other (write in the note)"}
+        ])
+    );
+    // The board adds other itself; a notice that offers it is refused.
+    assert!(
+        f.ask(
+            QuestionKind::Notice,
+            vec![choice("other", "Other")],
+            task,
+            Utc::now()
+        )
+        .is_err()
+    );
 }
 
 #[test]

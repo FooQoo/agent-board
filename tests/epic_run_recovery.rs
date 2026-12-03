@@ -236,7 +236,7 @@ fn an_epic_run_that_ended_unmet_is_resumed_once_then_asks_what_to_do() {
     );
     let ids: Vec<&str> = question.choices.iter().map(|c| c.id.as_str()).collect();
     assert_eq!(ids.first(), Some(&"resume-same"), "{ids:?}");
-    assert_eq!(ids.last(), Some(&"stop"), "{ids:?}");
+    assert_eq!(ids[ids.len() - 2..], ["stop", "other"], "{ids:?}");
     std::thread::sleep(Duration::from_secs(4));
     assert_eq!(board.runs_started(), 2, "no third run starts");
     let history: Vec<String> = board

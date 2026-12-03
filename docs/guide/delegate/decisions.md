@@ -50,7 +50,7 @@ Choose **Remove** to go on, or **Cancel** to keep the request. While the removal
 
 Sometimes an agent decides for itself and keeps working. It then tells you with a **Notice**: a question that needs no answer. A notice is listed in **AI's questions** with a **Notice** mark and the line "Work continues without an answer", it is not counted as unanswered, and no card waits on it or stops for it. If the agent linked it to a card, the card shows it in its history.
 
-Open a notice and choose one of its buttons, then **Send answer**. **Got it** is chosen for you and closes the notice. **Redo** closes it and sends a note to the card's agent: "The person asked you to redo what you decided: " and the title of the notice. **Stop** closes it and stops the card's run. A notice that has no card only closes. If you leave a notice alone, the board closes it by itself after 7 days.
+Open a notice and choose one of its buttons, then **Send answer**. **Got it** is chosen for you and closes the notice. **Redo** closes it and sends a note to the card's agent: "The person asked you to redo what you decided: " and the title of the notice. **Stop** closes it and stops the card's run. **Other (write in the note)**, which the board adds last to every notice, only closes it and keeps your note. A notice that has no card only closes. If you leave a notice alone, the board closes it by itself after 7 days.
 
 Open messages are listed. A question you have answered stays in the list, marked **Answered, waiting for an AI**, until an agent takes your answer in. Then it leaves the list, as do a request an agent accepted and a message that was withdrawn.
 
@@ -64,11 +64,11 @@ Select a question in the list, or select **Answer the question** on its card to 
 
 - On the left, the question, drawn like a task body. When tasks wait on it, a note above it says so, such as **Blocked until you reply: #21 #22**.
   A question the agent asked as urgent while the project was in sleep mode shows an **Urgent** mark and the agent's reason above the question.
-- On the right, your answer: choose one of the offered options, write a note, or do both.
+- On the right, your answer: choose one of the offered options, write a note, or do both. The last option is always **Other (write in the note)**, which the board adds to every question for an answer none of the agent's options fits.
 
 **Later** and **Send answer** stay at the bottom, so they are in reach however long the question is. **Send answer** sends your answer at once and returns to the list. **Later** closes the list and keeps nothing. You can also close it with the close button, Escape, or a click outside. Closing never asks for confirmation.
 
-A question with choices needs a choice, a note, or both: **Send answer** stays disabled until you do one of them, so you can answer with only a note when none of the options fits. A note added to a choice supplements it. A question without choices needs a note. The note takes up to 2,000 characters. Answers are sent one question at a time: there is no review step, and no answer is held on the page.
+A question with choices needs a choice, a note, or both: **Send answer** stays disabled until you do one of them, so you can answer with only a note when none of the options fits. A note added to a choice supplements it. The note takes up to 2,000 characters. Answers are sent one question at a time: there is no review step, and no answer is held on the page.
 
 To show the agent what you mean, add pictures to your answer, with or without a choice. Select **Image** under the note to pick PNG, JPEG, WebP, or GIF files, or paste a picture into the note. Each picture appears as a thumbnail that you can remove with its X button before you send; select a thumbnail to see it larger. On a phone the thumbnails are about 88 px square and the X button has a 44 px tap area at the thumbnail's corner. You can add up to 20 pictures and 50 MiB in all. The pictures are saved with the question, shown under your answer while it waits for the agent, and handed to the agent with the answer. A picture that cannot be accepted, such as a file that is not an image, stops the whole answer, and the question stays open.
 
@@ -96,7 +96,7 @@ When an agent reports a card as finished but some of its acceptance conditions a
 - **Let the agent keep working.** The held result is discarded and the agent goes on with the unmet conditions. The history records your choice.
 - **Stop the run.** The held result is discarded and the card's run is stopped. The card stays in Doing.
 
-Answering with a note only works like the second option. A stop from the command line is recorded but does not stop the run; use the board.
+The board adds **Other (write in the note)** as a fourth option. Choosing it, or answering with a note only, works like the second option. A stop from the command line is recorded but does not stop the run; use the board.
 
 ## Your requests
 
@@ -176,12 +176,12 @@ cat question.json | agboard --project "My project" message ask --actor ai --task
 
 - `questions` takes 1 to 20 questions.
 - `body` is Markdown, 1 to 5,000 characters. It is drawn like a task body, so headings, lists, code, links, and images attached to the same task appear as they do in the body. Images from `http` or `https` addresses are shown too.
-- `choices` is optional and takes 2 to 10 options. Each `id` is 1 to 64 characters of letters, digits, `_`, or `-`, and each `label` is 1 to 200 characters. A question without choices is answered in words.
+- `choices` is required and takes 2 to 9 options. Each `id` is 1 to 64 characters of letters, digits, `_`, or `-`, and each `label` is 1 to 200 characters. The board adds one more option last, `other`, labeled **Other (write in the note)** (**その他(メモに記載)** on a board set to Japanese), so a question has at most 10. The id `other` is reserved: a question that offers it, or that has no choices, one choice, or 10 or more, is refused with `invalid_value` and nothing is saved.
 - `images` is optional and lists image files (PNG, JPEG, WebP, or GIF; up to 20 files and 50 MiB in all) that the command saves with the question. Show each one in the `body` as `![description](attachments/<file name>)`. The picture appears in the question on the PC and on the phone, so the agent does not need to send a local link that the phone cannot open. An image that is not a picture of one of those types, a duplicate name, or an unreadable file makes the whole command fail and no question is saved.
-- `recommendedChoiceId` is optional and names the option the agent recommends.
+- `recommendedChoiceId` is optional and names the option the agent recommends. It cannot be `other`.
 - `tasks` in a question, such as `"tasks": [421, 422]`, links that question only to those tasks.
 
-The answer note takes up to 2,000 characters. It is required when the question has no choices, and it can stand in for the choice when the question has choices.
+The answer note takes up to 2,000 characters. It can stand in for the choice, and it holds the answer when the person chooses **Other (write in the note)**.
 
 The task must be AI-owned and in Todo or Doing. While it waits, it cannot be set to Running. Moving the task to another column or archiving it does not withdraw its questions.
 
@@ -198,7 +198,7 @@ With `--json`, the command prints one JSON object per line. Without it, it print
 | `withdrawn` | No question is open any more, and some were withdrawn. It holds the withdrawn IDs and the answers that were given. | 6 |
 | `error` | Waiting failed after the questions were saved, for example when the server stopped. The questions stay open. | 1 |
 
-The command waits 600 seconds by default. `--timeout` takes 1 to 86,400 seconds, or `none` to wait without a limit. Waiting needs the server; the CLI checks it before saving anything and starts it in the background when none runs. If it cannot start the server, nothing is saved and the command fails with `board_unavailable`. `--no-wait` saves the questions, prints `registered`, and returns at once, without a server. A plain `--no-wait` posts a notice: a question that needs no answer, with the choices `ok` (**Got it**, always first), and optionally `redo` and `stop`. `--no-wait --kind decision` registers a decision without waiting; wait for it later with `message wait`. `--kind notice` needs `--no-wait`.
+The command waits 600 seconds by default. `--timeout` takes 1 to 86,400 seconds, or `none` to wait without a limit. Waiting needs the server; the CLI checks it before saving anything and starts it in the background when none runs. If it cannot start the server, nothing is saved and the command fails with `board_unavailable`. `--no-wait` saves the questions, prints `registered`, and returns at once, without a server. A plain `--no-wait` posts a notice: a question that needs no answer, with the choices `ok` (**Got it**, always first), optionally `redo` and `stop`, and `other`, which the board adds last. `--no-wait --kind decision` registers a decision without waiting; wait for it later with `message wait`. `--kind notice` needs `--no-wait`.
 
 To wait again after a timeout or an error, pass the question IDs. The questions are not asked a second time:
 

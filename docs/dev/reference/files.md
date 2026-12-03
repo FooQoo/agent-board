@@ -295,7 +295,7 @@ Add a dark theme to the settings screen.
 | `createdAt` | When the message was created. |
 | `withdrawnAt` | `null` or when it was withdrawn. A message with a reply or an acceptance is not withdrawn. |
 | `heldAt` | Questions only; left out unless set. When the question was asked during sleep mode and held back. It is removed when sleep ends and the question is released. |
-| `kind` | Questions only; left out for a decision. `notice` marks a question that needs no answer: the agent decided and went on. No task waits on a notice; its `choices` are `ok` first, then optionally `redo` and `stop`, and `recommended` is `ok`. A notice nobody answers is withdrawn after 7 days. See [Notices](../concepts/history-and-decisions.md#notices). |
+| `kind` | Questions only; left out for a decision. `notice` marks a question that needs no answer: the agent decided and went on. No task waits on a notice; its `choices` are `ok` first, then optionally `redo` and `stop`, then `other`, and `recommended` is `ok`. A notice nobody answers is withdrawn after 7 days. See [Notices](../concepts/history-and-decisions.md#notices). |
 | `urgent` | Questions only; left out unless set. The reason given with `message ask --urgent --reason`, as one line of 1 to 500 characters. An urgent question asked in sleep mode has no `heldAt`: it is open at once. |
 
 Fields of a question:
@@ -303,7 +303,7 @@ Fields of a question:
 | Field | Rule |
 | --- | --- |
 | `tasks` | Optional. The task numbers the question was asked for. It is kept in step with those tasks' `questions` by `message link` and `message unlink`. |
-| `choices` | Optional. 2 to 10 items with an ID unique in the question (1 to 64 characters of `[A-Za-z0-9_-]`) and a label of 1 to 200 characters. Without choices, the question is answered with text. |
+| `choices` | Required. 2 to 10 items with an ID unique in the question (1 to 64 characters of `[A-Za-z0-9_-]`) and a label of 1 to 200 characters. The board writes `other` as the last item of every question it files; `other` is valid only as the last item. A question without choices is invalid. |
 | `recommended` | Optional. One choice ID. |
 | `brainstorm` | Read and ignored. Questions saved while brainstorm mode existed carry it; it is not written again. |
 | `reply` | `null` until answered. `choice` is never set when the question has no choices, and with choices at least one of `choice` and `text` is set; `text` is 1 to 2,000 characters and required when there are no choices; `images` is optional (omitted when empty): up to 20 plain file names of the pictures the person attached, stored in the question's `attachments/` next to the pictures of the question itself; `via` is `ui`, `chat`, or `cli`; `at` is when it was recorded. `acceptedAt` is optional: absent or `null` until an agent takes the answer in, then when it did. |
