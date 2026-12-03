@@ -349,8 +349,8 @@
               "interaction": true
             },
             {
-              "id": "messages-askai--plan-agent-hidden-for-card",
-              "states": ["card picked", "no chip"],
+              "id": "messages-askai--card-agent-cleared",
+              "states": ["card removed", "planning agent back", "drawer opens"],
               "interaction": true
             },
             {
@@ -368,11 +368,6 @@
               "id": "messages-askai--sheet-plan-agent-japanese-dark",
               "states": ["bottom sheet", "japanese", "dark", "three equal controls"],
               "interaction": true
-            },
-            {
-              "id": "messages-askai--sheet-two-controls",
-              "states": ["bottom sheet", "card picked", "two equal controls"],
-              "interaction": true
             }
           ]
         },
@@ -380,6 +375,38 @@
           "name": "PlanAgentMissing",
           "stories": [],
           "exclusion": "PlanAgentMissing is the line under the choices that says why no agent is chosen; the PlanAgentMissing Story shows it and the PlanAgentChoice tests cover its three reasons."
+        }
+      ]
+    },
+    {
+      "file": "features/messages/ask/CardAgentChip.tsx",
+      "exports": [
+        {
+          "name": "CardAgentChip",
+          "stories": [
+            {
+              "id": "messages-askai--card-agent-shown",
+              "states": [
+                "card picked",
+                "card's agent and tool",
+                "card button keeps its label",
+                "notice on press",
+                "no drawer",
+                "another card's agent"
+              ],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--card-agent-locked-japanese-dark",
+              "states": ["card picked", "notice on press", "japanese", "dark"],
+              "interaction": true
+            },
+            {
+              "id": "messages-askai--sheet-card-agent",
+              "states": ["bottom sheet", "card picked", "three equal controls"],
+              "interaction": true
+            }
+          ]
         }
       ]
     },

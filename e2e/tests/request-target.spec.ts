@@ -18,7 +18,7 @@ test.beforeEach(async () => {
   await resetPreferences();
 });
 
-const cardButton = (composer: Locator) => composer.getByRole('button', { name: /^(Card|#\d+)$/ });
+const cardButton = (composer: Locator) => composer.getByRole('button', { name: 'Card', exact: true });
 const picker = (page: Page) => page.getByRole('dialog', { name: 'Target card' });
 const row = (page: Page, id: number) => picker(page).getByRole('button', { name: new RegExp(`#${id}(?!\\d)`) });
 
@@ -40,13 +40,13 @@ async function checkFlow(page: Page, composer: Locator) {
   await expect(row(page, 15)).toContainText('Todo');
   await expect(row(page, 8)).toBeDisabled();
 
-  // Search by number, then pick: the picker closes, the button reads the number, one line explains.
+  // Search by number, then pick: the picker closes, the button keeps its label, one line explains.
   const search = picker(page).getByRole('searchbox', { name: /Search cards/ });
   await search.fill('15');
   await expect(picker(page).getByRole('listitem')).toHaveCount(1);
   await row(page, 15).click();
   await expect(picker(page)).toBeHidden();
-  await expect(cardButton(composer)).toHaveText('#15');
+  await expect(cardButton(composer)).toHaveText('Card');
   await expect(composer.getByText(/Saved on the card/)).toBeVisible();
   await expect(field).toHaveValue(TEXT);
 
@@ -87,7 +87,7 @@ async function checkKeyboard(page: Page, composer: Locator) {
   await expect(row(page, 15)).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(picker(page)).toBeHidden();
-  await expect(cardButton(composer)).toHaveText('#15');
+  await expect(cardButton(composer)).toHaveText('Card');
   await expect(cardButton(composer)).toBeFocused();
 
   // Escape closes the picker only; the composer stays and the button has the focus again.
@@ -99,7 +99,7 @@ async function checkKeyboard(page: Page, composer: Locator) {
   await expect(picker(page)).toBeHidden();
   await expect(composer).toBeVisible();
   await expect(cardButton(composer)).toBeFocused();
-  await expect(cardButton(composer)).toHaveText('#15');
+  await expect(cardButton(composer)).toHaveText('Card');
 }
 
 test.describe('on the board', () => {

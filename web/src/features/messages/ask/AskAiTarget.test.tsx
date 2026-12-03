@@ -84,7 +84,9 @@ describe('the card target of the Ask AI composer', () => {
     for (const [id, line] of lines) {
       await pickCard(user, id);
       expect(screen.getByText(line)).toBeTruthy();
-      expect(screen.getByRole('button', { name: `#${id}` })).toBeTruthy();
+      // The "Card" button keeps its label; the chosen card shows above the toolbar.
+      expect(screen.getByRole('button', { name: 'Card' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: `#${id}` })).toBeNull();
     }
     await user.click(screen.getByRole('button', { name: 'Remove the target' }));
     expect(screen.getByText('Starts a planning session')).toBeTruthy();

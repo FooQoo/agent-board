@@ -50,7 +50,7 @@ async function sendRequest(page: Page) {
 	// The same "Card" control as the real screen offers the sample cards, and picking one only names it.
 	await ask.getByRole('button', { name: 'Card' }).click();
 	await page.getByRole('button', { name: /Write the summary/ }).click();
-	await expect(ask.getByRole('button', { name: '#2' })).toBeVisible();
+	await expect(ask.getByText(/Write the summary/)).toBeVisible();
 	await ask.getByRole('button', { name: 'Send request' }).click();
 }
 

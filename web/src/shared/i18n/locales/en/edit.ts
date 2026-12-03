@@ -21,6 +21,7 @@ export const editEn = {
     agentLabel: 'Agent',
     agentDefault: '{{name}} (default)',
     agentChoose: 'Choose an agent',
+    agentLocked: "The card already has an agent, so it can't be changed here.",
     agentMissingRole:
       'No agent has the planning role. Choose an agent here, or give one the planning role in Settings > Agents.',
     agentMissingTool:

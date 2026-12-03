@@ -12,7 +12,7 @@ import { TargetPicker } from './TargetPicker';
 /**
  * The "Card" button of the Ask AI composer. On the board it opens a popover above the button, on a
  * phone a bottom sheet over the composer; both hold the same picker. Choosing a row picks the card
- * and closes the picker; the button then reads `#<number>`.
+ * and closes the picker. The button keeps reading "Card": the chosen card shows above the toolbar.
  */
 export function PickTarget({
   kind,
@@ -60,7 +60,7 @@ export function PickTarget({
       {...keepFocusOnPress}
       onClick={kind === 'sheet' ? () => openPicker(true) : undefined}
     >
-      <IconLabel icon={HashIcon}>{picked !== null ? `#${picked}` : t('askAi.target')}</IconLabel>
+      <IconLabel icon={HashIcon}>{t('askAi.target')}</IconLabel>
     </Button>
   );
   if (kind === 'sheet') {

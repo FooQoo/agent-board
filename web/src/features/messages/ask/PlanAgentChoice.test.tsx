@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import '@/shared/i18n';
 import type { Agent } from '../../../shared/api/agents';
-import { AskAiDialog } from './AskAiDialog';
+import { AskAiDialog, type AskAiInput } from './AskAiDialog';
 import type { PickerTask } from './pickerTasks';
 
 function agent(id: string, name: string, over: Partial<Agent> = {}): Agent {
@@ -24,7 +24,9 @@ const AGENTS = [
   agent('A-2', 'Ren', { roles: { planning: false, execution: true }, tool: 'codex' }),
   agent('A-3', 'Mio', { tool: null }),
 ];
-const TASKS: PickerTask[] = [{ id: 648, title: 'Keep the phone draft', taskStatus: 'todo' }];
+const TASKS: PickerTask[] = [
+  { id: 648, title: 'Keep the phone draft', taskStatus: 'todo', assignedAgent: AGENTS[1] },
+];
 
 const chip = () => screen.findByRole('button', { name: /^Agent: / });
 const choose = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
@@ -91,11 +93,48 @@ describe('the agent of a request with no card', () => {
     expect(send().disabled).toBe(false);
   });
 
-  it('has no menu for a request to a card, which goes to the card’s agent', async () => {
+  it('shows the card’s own agent for a request to a card, and says why it cannot change', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn(async (_input: AskAiInput) => {});
+    render(
+      <AskAiDialog
+        tasks={[
+          ...TASKS,
+          { id: 650, title: 'Fold the footer', taskStatus: 'todo', assignedAgent: AGENTS[0] },
+        ]}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+        loadAgents={async () => AGENTS}
+      />,
+    );
+    await chip();
+    await user.click(screen.getByRole('button', { name: 'Card' }));
+    await user.click(await screen.findByRole('button', { name: /#648/ }));
+    const cardAgent = await screen.findByRole('button', { name: 'Agent: Ren' });
+    expect(cardAgent.textContent).toContain('Codex');
+    // The "Card" button keeps its label: the chosen card shows above the toolbar.
+    expect(screen.getByRole('button', { name: 'Card' })).toBeTruthy();
+    await user.click(cardAgent);
+    expect(screen.queryByRole('dialog', { name: 'Agent' })).toBeNull();
+    expect((await screen.findByRole('status')).textContent ?? '').toContain(
+      "The card already has an agent, so it can't be changed here.",
+    );
+    // Another card shows its agent instead.
+    await user.click(screen.getByRole('button', { name: 'Card' }));
+    await user.click(await screen.findByRole('button', { name: /#650/ }));
+    expect(await screen.findByRole('button', { name: 'Agent: Aoi' })).toBeTruthy();
+    await user.type(screen.getByRole('textbox', { name: 'What would you like done?' }), 'Note');
+    await user.click(send());
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ targetTaskId: 650 });
+    expect(onSubmit.mock.calls[0]?.[0]).not.toHaveProperty('agentId');
+  });
+
+  it('names a card with no agent by its assignee, and goes back to the menu without a card', async () => {
     const user = userEvent.setup();
     render(
       <AskAiDialog
-        tasks={TASKS}
+        tasks={[{ id: 651, title: 'No agent yet', taskStatus: 'backlog', assignee: 'ai' }]}
         onClose={vi.fn()}
         onSubmit={vi.fn()}
         loadAgents={async () => AGENTS}
@@ -103,7 +142,9 @@ describe('the agent of a request with no card', () => {
     );
     await chip();
     await user.click(screen.getByRole('button', { name: 'Card' }));
-    await user.click(await screen.findByRole('button', { name: /#648/ }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: /^Agent: / })).toBeNull());
+    await user.click(await screen.findByRole('button', { name: /#651/ }));
+    expect(await screen.findByRole('button', { name: 'Agent: AI' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Remove the target' }));
+    expect(await screen.findByRole('button', { name: /^Agent: Aoi/ })).toBeTruthy();
   });
 });
