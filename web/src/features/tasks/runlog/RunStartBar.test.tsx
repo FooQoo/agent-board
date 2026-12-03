@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Agent } from '@/shared/api/agents';
 import { RunStartBar } from './RunStartBar';
 
 afterEach(cleanup);
@@ -108,5 +109,54 @@ describe('RunStartBar behind an unfinished card', () => {
     });
     settleStop(null);
     await waitFor(() => expect(stop.disabled).toBe(false));
+  });
+});
+
+describe('RunStartBar with a choice of agent', () => {
+  const agent = (id: string, name: string): Agent => ({
+    id,
+    name,
+    roles: { planning: false, execution: true },
+    maxSessions: 3,
+    tool: 'claude-code',
+    archivedAt: null,
+    connection: null,
+  });
+  const agents = [agent('A-1', 'Claude'), agent('A-2', 'Codex')];
+
+  it('puts the agent chip left of Resume on one row and resumes with a changed agent', async () => {
+    const onStart = vi.fn(async (_agentId?: string) => null);
+    const { container } = render(
+      <RunStartBar mode="resume" agents={agents} agentId="A-1" onStart={onStart} />,
+    );
+    const row = container.querySelector('.runlog-start__row') as HTMLElement;
+    const chip = screen.getByRole('button', { name: 'Agent: Claude' });
+    const resume = screen.getByRole('button', { name: 'Resume' });
+    expect(row.contains(chip)).toBe(true);
+    expect(row.contains(resume)).toBe(true);
+    expect(chip.compareDocumentPosition(resume) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(resume);
+    await waitFor(() => expect(onStart).toHaveBeenCalledWith(undefined));
+
+    fireEvent.click(chip);
+    fireEvent.click(await screen.findByRole('radio', { name: /Codex/ }));
+    const changed = await screen.findByRole('button', { name: 'Change agent and resume' });
+    expect(row.contains(changed)).toBe(true);
+    fireEvent.click(changed);
+    await waitFor(() => expect(onStart).toHaveBeenLastCalledWith('A-2'));
+  });
+
+  it('lets Run take the whole row when only one agent can run the card', () => {
+    const { container } = render(
+      <RunStartBar
+        mode="run"
+        agents={[agent('A-1', 'Claude')]}
+        agentId="A-1"
+        onStart={async () => null}
+      />,
+    );
+    expect(container.querySelector('.agent-chip')).toBeNull();
+    expect(container.querySelector('.runlog-start__row[data-choosing]')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Run' })).toBeTruthy();
   });
 });
