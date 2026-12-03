@@ -71,9 +71,20 @@ describe('RunLogView', () => {
     expect(screen.getAllByText('Failed')).toHaveLength(2);
   });
 
-  it('says how many earlier events are left out', () => {
-    render(<RunLogView events={[say(5)]} omittedBefore={5} status="open" loaded />);
-    expect(screen.getByText('5 earlier events are not shown.')).toBeTruthy();
+  it('floats the control for earlier runs without a count, with the reason it could not load', () => {
+    render(
+      <RunLogView
+        events={[say(5)]}
+        status="open"
+        loaded
+        onLoadEarlier={async () => {}}
+        earlierError="offline"
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Load earlier runs' });
+    expect(button.closest('.runlog__earlier')).toBeTruthy();
+    expect(screen.queryByText(/earlier events/)).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain('offline');
   });
 
   it('follows the bottom, and after scrolling up counts the new messages, not the tool calls', () => {
@@ -202,7 +213,7 @@ describe('RunLogView', () => {
   it('shows a control for the runs not loaded, and asks for them once', async () => {
     const load = vi.fn(async () => {});
     const { rerender } = render(
-      <RunLogView events={[say(5)]} status="ended" loaded earlierRuns={2} onLoadEarlier={load} />,
+      <RunLogView events={[say(5)]} status="ended" loaded onLoadEarlier={load} />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Load earlier runs' }));
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1));

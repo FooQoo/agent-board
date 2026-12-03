@@ -205,8 +205,6 @@ export function RunLogDialog({
       </div>
       <RunLogView
         events={log.events}
-        omittedBefore={log.omittedBefore}
-        earlierRuns={log.earlierRuns}
         onLoadEarlier={onLoadEarlier}
         earlierError={earlierError}
         end={log.end}

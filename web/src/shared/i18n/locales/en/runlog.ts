@@ -11,7 +11,6 @@ export const runlogEn = {
     endedSignal: 'Ended without an exit code',
     unavailable: 'The log could not be read.',
     reconnecting: 'Connection lost. Reconnecting…',
-    omitted: '{{count}} earlier events are not shown.',
     newMessagesOne: '1 new message',
     newMessagesMany: '{{count}} new messages',
     announceAgent: 'Agent: {{text}}',
