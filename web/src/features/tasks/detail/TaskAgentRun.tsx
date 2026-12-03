@@ -10,11 +10,14 @@ export function TaskAgentRun({
   projectId,
   task,
   disabled,
+  agentLocked = false,
   compact = false,
 }: {
   projectId: string | null;
   task: TaskSummary;
   disabled?: boolean;
+  /** Disables the agent button (not the run button) while an agent works on the card. */
+  agentLocked?: boolean;
   compact?: boolean;
 }) {
   return (
@@ -33,6 +36,7 @@ export function TaskAgentRun({
           agent={task.assignedAgent}
           phone={compact}
           readOnly={task.taskStatus === 'done'}
+          locked={agentLocked}
         />
       ) : null}
       <RunTaskButton projectId={projectId} task={task} disabled={disabled} compact={compact} />

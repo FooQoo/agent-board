@@ -58,6 +58,8 @@ export interface TaskDetailViewProps {
   toolbar?: ReactNode;
   /** The assigned agent is shown in the header (beside the run button), not under the title. */
   agentInHeader?: boolean;
+  /** An agent is working on the card: the agent button stays visible but disabled. */
+  agentLocked?: boolean;
   /**
    * Lays the tabs' pages side by side and slides them with a finger or a pen, as the phone's task
    * drawer does (the PC board on a tablet). A mouse still selects text.
@@ -99,6 +101,7 @@ export function TaskDetailView({
   onToggleCondition,
   toolbar,
   agentInHeader = false,
+  agentLocked = false,
   swipeTabs = false,
   focusResultVersion = null,
   children,
@@ -233,6 +236,7 @@ export function TaskDetailView({
               taskId={task.id}
               agent={task.assignedAgent}
               readOnly={task.taskStatus === 'done'}
+              locked={agentLocked}
             />
           )
         ) : (

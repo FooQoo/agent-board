@@ -24,12 +24,15 @@ export function TaskAgentPicker({
   taskId,
   phone = false,
   readOnly = false,
+  locked = false,
 }: {
   agent: AssignedAgent;
   projectId: string;
   taskId: number;
   phone?: boolean;
   readOnly?: boolean;
+  /** Keeps the button but disables it, for a card an agent is working on. */
+  locked?: boolean;
 }) {
   const { t } = useTranslation();
   const core = useOptionalDataCore();
@@ -103,7 +106,8 @@ export function TaskAgentPicker({
       className="task-agent task-agent--trigger"
       aria-label={`${t('agentConnection.reassign')} · ${agent.name}`}
       aria-haspopup="dialog"
-      disabled={saving}
+      title={locked ? t('detail.lockedRunning') : undefined}
+      disabled={saving || locked}
       onClick={() => openPicker(true)}
     >
       {content}
@@ -114,7 +118,7 @@ export function TaskAgentPicker({
   return (
     <>
       {trigger}
-      {open && options && (
+      {open && options && !locked && (
         <ChoiceSurface
           kind={phone ? 'sheet' : 'dialog'}
           title={t('agentConnection.reassign')}

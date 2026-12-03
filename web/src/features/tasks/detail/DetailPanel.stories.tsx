@@ -548,6 +548,65 @@ export const AgentInHeaderPhone: Story = {
   },
 };
 
+const RUNNING_CARD = sampleCard({
+  id: 9,
+  assignee: 'ai',
+  assignedAgent: { id: 'A-2', name: 'Parser agent' },
+  taskStatus: 'doing',
+  agentStatus: 'running',
+  acceptance: CONDITIONS,
+});
+
+/**
+ * While an agent works on the card, the conditions, the agent and the archive button are greyed out
+ * and disabled; the log and the full-screen preview still open.
+ */
+export const RunningCardLocked: Story = {
+  args: { task: RUNNING_CARD },
+  beforeEach: () => {
+    answerRunRequests();
+    answerJsonRoutes({
+      '/api/projects/:projectId/tasks/:taskId/run': {
+        state: 'running',
+        workId: 'w1',
+        endedAt: null,
+        exitCode: null,
+        deniedTools: [],
+      },
+    });
+  },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    expect(await view.findByRole('button', { name: 'Execution log' })).toBeEnabled();
+    await runStateRead();
+    const agent = canvasElement.querySelector<HTMLButtonElement>('.detail__toolbar .task-agent');
+    expect(agent).toBeDisabled();
+    expect(agent?.title).toBe("Can't change this while an agent is working.");
+    const archive = view.getByRole('button', { name: 'Archive task' });
+    expect(archive).toBeDisabled();
+    expect(view.getByRole('button', { name: 'Open full screen (task)' })).toBeEnabled();
+    await userEvent.click(view.getByRole('tab', { name: 'Conditions' }));
+    const panel = canvasElement.querySelector(
+      '.detail__viewport:not([hidden], [aria-hidden="true"])',
+    );
+    const boxes = panel?.querySelectorAll('[role="checkbox"]') ?? [];
+    expect(boxes.length).toBe(5);
+    for (const box of boxes) expect(box).toBeDisabled();
+  },
+};
+
+export const RunningCardLockedPhone: Story = {
+  ...RunningCardLocked,
+  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    expect(await view.findByRole('button', { name: '実行ログ' })).toBeEnabled();
+    await runStateRead();
+    expect(canvasElement.querySelector('.detail__toolbar .task-agent')).toBeDisabled();
+    expect(view.getByRole('button', { name: 'タスクをアーカイブ' })).toBeDisabled();
+  },
+};
+
 /** A done card with a recorded run keeps the Execution log button in its header. */
 export const DoneCardWithRun: Story = {
   args: {
