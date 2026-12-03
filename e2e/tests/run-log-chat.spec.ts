@@ -230,6 +230,49 @@ for (const device of ['desktop', 'phone'] as const) {
       await expect(thumb.locator('img[src*="/attachments/"]')).toHaveJSProperty('complete', true);
       await expect(bubble.getByText(/Delivered live|Seen by the agent/)).toBeVisible();
     });
+
+    test('a completed card keeps Execution log read-only, and hides it when the card never ran', async ({
+      page,
+    }) => {
+      setMode('plain');
+      const ran = addCard(`Done with run ${device}`);
+      cli('mv', String(ran), 'todo', '--actor', 'human');
+      const dialog = await openLog(page, `Done with run ${device}`);
+      // Send one note so the fake provider finishes its turn cleanly.
+      const box = field(dialog);
+      await box.fill('Finish up.');
+      if (device === 'desktop') await box.press('Enter');
+      else await dialog.getByRole('button', { name: 'Send', exact: true }).click();
+      await expect(dialog.getByText('Got your note.')).toBeVisible();
+      await expect(dialog.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
+      await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+      cli('mv', String(ran), 'done', '--actor', 'human');
+      const neverRanCard = addCard(`Done without run ${device}`);
+      cli('mv', String(neverRanCard), 'done', '--actor', 'human');
+
+      await page.goto(boardUrl());
+      if (device === 'phone') await page.getByRole('tab', { name: /^Done/ }).click();
+
+      // Completed card that never ran: no Execution log button.
+      await page.getByRole('button', { name: new RegExp(`Done without run ${device}`) }).first().click();
+      await expect(page.getByRole('heading', { name: `Done without run ${device}` })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Execution log' })).toHaveCount(0);
+      await page.getByRole('button', { name: /^Close( details)?$/ }).first().click();
+
+      // Completed card that ran: Execution log opens read-only (no composer, no run/resume/stop).
+      await page.getByRole('button', { name: new RegExp(`Done with run ${device}`) }).first().click();
+      const logButton = page.getByRole('button', { name: 'Execution log' });
+      await expect(logButton).toBeVisible();
+      await logButton.click();
+      const readOnlyDialog = page.getByRole('dialog', { name: /Run log/ });
+      await expect(readOnlyDialog).toBeVisible();
+      await expect(readOnlyDialog.getByText('Got your note.')).toBeVisible();
+      await expect(field(readOnlyDialog)).toHaveCount(0);
+      await expect(readOnlyDialog.getByRole('button', { name: 'Resume' })).toHaveCount(0);
+      await expect(readOnlyDialog.getByRole('button', { name: 'Run', exact: true })).toHaveCount(0);
+      await expect(readOnlyDialog.getByRole('button', { name: 'Stop the run' })).toHaveCount(0);
+    });
   });
 }
 

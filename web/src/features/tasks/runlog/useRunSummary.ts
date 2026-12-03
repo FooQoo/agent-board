@@ -54,6 +54,7 @@ export function useRunSummary(
   refreshKey: unknown,
   requestId?: string,
   epicId?: string,
+  enabled = true,
 ): { run: RunSummary | null; refresh: () => void } {
   let queryKey: readonly unknown[] = queryKeys.taskRun(projectId, taskId);
   if (epicId !== undefined) queryKey = queryKeys.epicRun(projectId, epicId);
@@ -61,6 +62,7 @@ export function useRunSummary(
   const query = useReadQuery({
     queryKey,
     queryFn: () => fetchRunSummary(projectId, taskId, requestId, epicId),
+    enabled,
     changedBy: (event) =>
       event.projectId === projectId &&
       // Any card's change can finish the card that comes first in the epic's order. A request's
@@ -72,8 +74,10 @@ export function useRunSummary(
   const { refetch } = query;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `refreshKey` only makes the read run again.
   useEffect(() => {
-    void refetch({ cancelRefetch: false });
-  }, [refreshKey, refetch]);
-  const refresh = useCallback(() => void refetch({ cancelRefetch: false }), [refetch]);
-  return { run: query.data ?? null, refresh };
+    if (enabled) void refetch({ cancelRefetch: false });
+  }, [enabled, refreshKey, refetch]);
+  const refresh = useCallback(() => {
+    if (enabled) void refetch({ cancelRefetch: false });
+  }, [enabled, refetch]);
+  return { run: enabled ? (query.data ?? null) : null, refresh };
 }

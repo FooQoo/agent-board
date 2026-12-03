@@ -27,9 +27,10 @@ export function useOpenRunLog() {
 
 function targetKey(target: LogTarget): string {
   if (target.kind === 'request') return `request:${target.projectId}:${target.requestId}`;
-  if (target.kind === 'epic') return `epic:${target.projectId}:${target.epicId}`;
-  if (target.epicId !== undefined) return `epic:${target.projectId}:${target.epicId}`;
-  return `task:${target.projectId}:${target.taskId}`;
+  const mode = target.readOnly ? ':ro' : '';
+  if (target.kind === 'epic') return `epic:${target.projectId}:${target.epicId}${mode}`;
+  if (target.epicId !== undefined) return `epic:${target.projectId}:${target.epicId}${mode}`;
+  return `task:${target.projectId}:${target.taskId}${mode}`;
 }
 
 /**

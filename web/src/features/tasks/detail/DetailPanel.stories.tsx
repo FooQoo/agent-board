@@ -509,3 +509,52 @@ export const AgentInHeaderPhone: Story = {
     expect(agent?.compareDocumentPosition(run) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   },
 };
+
+/** A done card with a recorded run keeps the Execution log button in its header. */
+export const DoneCardWithRun: Story = {
+  args: {
+    task: sampleCard({
+      id: 11,
+      taskStatus: 'done',
+      assignee: 'ai',
+      assignedAgent: { id: 'A-2', name: 'Parser agent' },
+    }),
+  },
+  beforeEach: () => {
+    answerJsonRoutes({
+      '/api/projects/:projectId/tasks/:taskId/run': {
+        state: 'ended',
+        workId: 3,
+        endedAt: 1,
+        exitCode: 0,
+        deniedTools: [],
+        savedSession: true,
+      },
+    });
+  },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    expect(await view.findByRole('button', { name: 'Execution log' })).toBeEnabled();
+    await runStateRead();
+    expect(view.queryByRole('button', { name: 'Run now' })).toBeNull();
+  },
+};
+
+/** A done card with no recorded run hides the Execution log button. */
+export const DoneCardWithoutRun: Story = {
+  args: {
+    task: sampleCard({
+      id: 12,
+      taskStatus: 'done',
+      assignee: 'ai',
+      assignedAgent: { id: 'A-2', name: 'Parser agent' },
+    }),
+  },
+  beforeEach: answerRunRequests,
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    await runStateRead();
+    expect(view.queryByRole('button', { name: 'Execution log' })).toBeNull();
+    expect(view.queryByRole('button', { name: 'Run now' })).toBeNull();
+  },
+};

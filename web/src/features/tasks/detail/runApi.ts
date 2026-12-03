@@ -39,6 +39,11 @@ export function neverRan(run: BoardRun): boolean {
   );
 }
 
+/** Whether the card has any run recorded from the board, so its execution log can be opened. */
+export function hasCardRun(run: BoardRun): boolean {
+  return run.state !== 'none' || run.workId !== null;
+}
+
 const runPath = (projectId: string, taskId: number) =>
   `/api/projects/${encodeURIComponent(projectId)}/tasks/${taskId}/run`;
 

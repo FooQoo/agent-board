@@ -474,3 +474,72 @@ export const PhoneHeightOfTheDetailSheet: Story = {
     await expect(Math.abs(sheet.offsetHeight - expected)).toBeLessThan(1);
   },
 };
+
+/** A completed card's run log: the conversation is readable, with no composer or run controls. */
+export const ReadOnly: Story = {
+  args: {
+    log: ENDED_LOG,
+    status: 'ended',
+    run: null,
+    onSendNote: undefined,
+    onStart: undefined,
+    onStop: undefined,
+  },
+  play: async () => {
+    const page = within(document.body);
+    const dialog = await page.findByRole('dialog');
+    await expect(await page.findByText(/Ended \(exit code 0\)/)).toBeInTheDocument();
+    await expect(page.queryByRole('textbox', { name: 'Note to the run' })).toBeNull();
+    await expect(page.queryByRole('button', { name: 'Resume' })).toBeNull();
+    await expect(page.queryByRole('button', { name: 'Run' })).toBeNull();
+    await expect(page.queryByRole('button', { name: 'Stop the run' })).toBeNull();
+    await expect(dialog.querySelector('.surface__footer')).toBeNull();
+  },
+};
+
+/** A completed card whose epic session is still running: live output follows, with no controls. */
+export const ReadOnlyLive: Story = {
+  args: {
+    log: LIVE_LOG,
+    status: 'open',
+    run: null,
+    onSendNote: undefined,
+    onStart: undefined,
+    onStop: undefined,
+  },
+  play: async () => {
+    const page = within(document.body);
+    const dialog = await page.findByRole('dialog');
+    await expect(await page.findByText('Live')).toBeInTheDocument();
+    await expect(page.queryByRole('textbox', { name: 'Note to the run' })).toBeNull();
+    await expect(page.queryByRole('button', { name: 'Stop the run' })).toBeNull();
+    await expect(dialog.querySelector('.surface__footer')).toBeNull();
+  },
+};
+
+/** The same read-only log on a phone: a bottom sheet with no composer or run controls. */
+export const PhoneReadOnly: Story = {
+  ...PHONE,
+  args: { ...PHONE.args, ...ReadOnly.args },
+  play: async () => {
+    const page = within(document.body);
+    const sheet = await page.findByRole('dialog');
+    await expect(await page.findByText(/Ended \(exit code 0\)/)).toBeInTheDocument();
+    await expect(page.queryByRole('textbox', { name: 'Note to the run' })).toBeNull();
+    await expect(page.queryByRole('button', { name: 'Resume' })).toBeNull();
+    await expect(page.queryByRole('button', { name: 'Run' })).toBeNull();
+    await expect(page.queryByRole('button', { name: 'Stop the run' })).toBeNull();
+    await expect(sheet.querySelector('.surface__footer')).toBeNull();
+  },
+};
+
+export const ReadOnlyJapanese: Story = {
+  args: ReadOnly.args,
+  globals: { locale: 'ja' },
+};
+
+export const PhoneReadOnlyJapaneseDark: Story = {
+  ...PHONE,
+  args: { ...PHONE.args, ...ReadOnly.args },
+  globals: { width: 'phone-375', locale: 'ja', mode: 'dark' },
+};

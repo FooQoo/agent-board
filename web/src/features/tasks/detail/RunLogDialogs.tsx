@@ -37,6 +37,7 @@ export function RunLogDialogs({
         projectId={target.projectId}
         epicId={target.epicId as string}
         title={target.title}
+        readOnly={target.readOnly}
         exclusive={false}
         restoreToBoard
         onClose={onClose}
@@ -49,6 +50,7 @@ export function RunLogDialogs({
       projectId={target.projectId}
       taskId={target.taskId}
       title={target.title}
+      readOnly={target.readOnly}
       exclusive={false}
       restoreToBoard
       onClose={onClose}

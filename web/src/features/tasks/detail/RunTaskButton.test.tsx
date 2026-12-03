@@ -502,3 +502,159 @@ describe('RunTaskButton', () => {
     expect(runOutcomeNote({ ...ended, state: 'running' }, false)).toBeNull();
   });
 });
+
+describe('RunTaskButton on a done card', () => {
+  const doneTask = {
+    ...task,
+    taskStatus: 'done',
+    title: 'Shipped work',
+  } as unknown as TaskSummary;
+
+  const doneEpicTask = {
+    ...epicTask,
+    taskStatus: 'done',
+    title: 'First card',
+  } as unknown as TaskSummary;
+
+  function sseLog(live: boolean, text: string) {
+    const encoder = new TextEncoder();
+    const events = [{ seq: 1, kind: 'assistant_text', text }];
+    const body =
+      `event: snapshot\ndata: ${JSON.stringify({ workId: 3, events, nextSeq: 2, live })}\n\n` +
+      (live ? '' : 'event: end\ndata: {"exitCode":0,"endedAt":1}\n\n');
+    return new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode(body));
+          if (!live) controller.close();
+        },
+      }),
+    );
+  }
+
+  it('shows Execution log and opens it read-only when a done card has a run', async () => {
+    const fetcher = vi.fn(async (url: string) => {
+      const path = String(url);
+      if (path.includes('/tasks/7/run/log')) return sseLog(false, 'All done.');
+      if (path.endsWith('/tasks/7/run')) {
+        return Response.json({
+          state: 'ended',
+          workId: 3,
+          endedAt: 1,
+          exitCode: 0,
+          deniedTools: [],
+          savedSession: true,
+        });
+      }
+      if (path.endsWith('/notes')) return Response.json({ notes: [] });
+      return Response.json({ agents: [] });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    render(
+      <RunLogHost kind="dialog">
+        <RunTaskButton projectId="p1" task={{ ...doneTask, assignedAgent: undefined }} />
+      </RunLogHost>,
+    );
+    const button = await screen.findByRole('button', { name: 'Execution log' });
+    expect(screen.queryByRole('button', { name: 'Run now' })).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+    fireEvent.click(button);
+    expect(await screen.findByText('All done.')).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Note to the run' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Resume' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Run' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Stop the run' })).toBeNull();
+  });
+
+  it('stays hidden on a done card that has no run', async () => {
+    const fetcher = vi.fn(async (url: string) => {
+      if (String(url).endsWith('/tasks/7/run')) {
+        return Response.json({
+          state: 'none',
+          workId: null,
+          endedAt: null,
+          exitCode: null,
+          deniedTools: [],
+        });
+      }
+      return Response.json({ agents: [agent('A-2', 'claude-code')] });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    render(<RunTaskButton projectId="p1" task={doneTask} />);
+    await waitFor(() =>
+      expect(fetcher.mock.calls.some((c) => String(c[0]).endsWith('/tasks/7/run'))).toBe(true),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('opens the epic log read-only from a done card even while the epic runs, and writable from a doing card', async () => {
+    const fetcher = vi.fn(async (url: string) => {
+      const path = String(url);
+      if (path.includes('/epics/E-1/run/log')) return sseLog(true, 'Working on card 8.');
+      if (path.endsWith('/epics/E-1/run/summary')) {
+        return Response.json({ state: 'running', savedSession: true, agentId: 'A-2' });
+      }
+      if (path.endsWith('/epics/E-1/run')) {
+        return Response.json(epicRun({ state: 'running', hasRun: true, currentTaskId: 8 }));
+      }
+      if (/\/tasks\/\d+\/run$/.test(path)) {
+        return Response.json({
+          state: 'none',
+          workId: null,
+          endedAt: null,
+          exitCode: null,
+          deniedTools: [],
+        });
+      }
+      return Response.json({ agents: [agent('A-2', 'claude-code')] });
+    });
+    vi.stubGlobal('fetch', fetcher);
+
+    const doingEpicTask = {
+      ...epicTask,
+      id: 8,
+      taskStatus: 'doing',
+      title: 'Second card',
+    } as unknown as TaskSummary;
+
+    function Host() {
+      const [selected, setSelected] = useState<'done' | 'doing'>('done');
+      return (
+        <RunLogHost kind="dialog">
+          <button type="button" onClick={() => setSelected('doing')}>
+            Switch to doing
+          </button>
+          <RunTaskButton projectId="p1" task={selected === 'done' ? doneEpicTask : doingEpicTask} />
+        </RunLogHost>
+      );
+    }
+
+    render(<Host />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Execution log' }));
+    expect(await screen.findByText('Working on card 8.')).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Note to the run' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Stop the run' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Run log' })).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to doing' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Execution log' }));
+    expect(await screen.findByText('Working on card 8.')).toBeTruthy();
+    const box = (await screen.findByRole('textbox', {
+      name: 'Note to the run',
+    })) as HTMLTextAreaElement;
+    await waitFor(() => expect(box.disabled).toBe(false));
+  });
+
+  it('stays hidden on a done card of an epic that never ran', async () => {
+    const fetcher = stubEpic({ hasRun: false });
+    render(<RunTaskButton projectId="p1" task={doneEpicTask} />);
+    await waitFor(() =>
+      expect(fetcher.mock.calls.some((c) => String(c[0]).endsWith('/epics/E-1/run'))).toBe(true),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});

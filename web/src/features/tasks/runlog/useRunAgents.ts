@@ -18,9 +18,10 @@ export function runAgentOptions(agents: readonly Agent[]): Agent[] {
  * The agents the resume bar offers, read once when the log opens. An unreadable list leaves the bar
  * without a choice: the run still resumes with its own agent.
  */
-export function useRunAgents(projectId: string): Agent[] {
+export function useRunAgents(projectId: string, enabled = true): Agent[] {
   const [agents, setAgents] = useState<Agent[]>([]);
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     void loadAgents(projectId).then(
       (loaded) => {
@@ -31,6 +32,6 @@ export function useRunAgents(projectId: string): Agent[] {
     return () => {
       active = false;
     };
-  }, [projectId]);
-  return agents;
+  }, [enabled, projectId]);
+  return enabled ? agents : [];
 }

@@ -90,6 +90,8 @@ The button sits beside the card's agent in the task details, on a PC and on a ph
 - **Execution log**, on a card that is queued, running, or has run before, and also when the board could not read the card's run. It opens the log, where you run the card again, resume it, or stop it; those buttons also swap their icon for a spinner while waiting for a response and block repeat presses. When a run ends, a line beside the button says how: for example that it stopped waiting for approval and which tool was denied, that it exited with an error status, or that it exited normally without finishing the task.
 - **Run epic**, on a card of an epic that has never run; see [Run an epic](../watch/epics#start-from-a-card). While the start waits for a response, its icon turns into a spinner while keeping its label and blocking repeat presses.
 
+A completed card keeps the **Execution log** button when the card or its epic has a recorded run, and hides it when none exists. Opening the log from a completed card shows it read-only: you can read the conversation and follow any new output, without the message field or the run, stop, and resume controls.
+
 An agent that runs over ACP, such as Antigravity, can search and read the repository with commands like `rg`, `grep`, `cat` and `git log`.
 
 When the board denies one of an agent's operations, it refuses that operation only:
