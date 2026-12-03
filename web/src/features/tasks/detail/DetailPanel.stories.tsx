@@ -121,6 +121,44 @@ export const CardWaitingForItsTurn: Story = {
   },
 };
 
+const RETRY_WAIT = sampleCard({
+  id: 1037,
+  taskStatus: 'doing',
+  agentStatus: 'paused',
+  runState: {
+    state: 'paused',
+    reason: 'retry_wait',
+    since: null,
+    retryAt: new Date(new Date().setHours(8, 58, 0, 0)).toISOString(),
+    startable: false,
+    source: 'scheduler',
+  },
+});
+
+/** The state chips stay inside the panel and wrap when a long state (a retry time) needs the room. */
+async function expectMetaInside(canvasElement: HTMLElement) {
+  const meta = canvasElement.querySelector('.detail__meta') as HTMLElement;
+  await waitFor(() => expect(meta.querySelector('[data-reason="retry_wait"]')).not.toBeNull());
+  const row = meta.getBoundingClientRect();
+  for (const chip of meta.children) {
+    await expect(chip.getBoundingClientRect().right).toBeLessThanOrEqual(row.right + 0.5);
+  }
+}
+
+/** A card whose run waits to be tried again, in Japanese and dark, on the PC. */
+export const CardRetryWaitJapaneseDark: Story = {
+  args: { task: RETRY_WAIT },
+  globals: { locale: 'ja', mode: 'dark' },
+  play: async ({ canvasElement }) => expectMetaInside(canvasElement),
+};
+
+/** The same at the narrowest PC width (a tablet held sideways), in English. */
+export const CardRetryWaitNarrowPc: Story = {
+  args: { task: RETRY_WAIT },
+  globals: { width: 'desktop-900' },
+  play: async ({ canvasElement }) => expectMetaInside(canvasElement),
+};
+
 /** Owned attachment URLs resolve for both Markdown images and the card's attachment list. */
 export const AttachmentAvailable: Story = {
   args: { attachmentUrl: () => SAMPLE_IMAGE_URL },
