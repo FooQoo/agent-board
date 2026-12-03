@@ -67,7 +67,7 @@ fn person_acted(state: &AppState, project: &ProjectId, epic: &EpicId) {
 }
 
 /// The epic's run as the board shows it.
-fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, CliError> {
+pub(crate) fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, CliError> {
     let files = FileStore::open(&state.shared);
     let facts = gather(&files, project, epic)?;
     let row = state

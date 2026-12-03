@@ -125,6 +125,14 @@ export async function readDetail(
           document.attachments = event.items.map((item) => ({ ...item }));
           options.onPartial?.('document', copyDocument(document));
           break;
+        case 'run':
+          document.run = {
+            hasTool: event.hasTool,
+            run: event.run,
+            ...(event.epicRun ? { epicRun: event.epicRun } : {}),
+          };
+          options.onPartial?.('document', copyDocument(document));
+          break;
         case 'block':
           document.blocks.push({
             kind: event.kind,
@@ -178,5 +186,6 @@ function copyDocument(data: DocumentData): DocumentData {
     blocks: [...data.blocks],
     acceptance: [...data.acceptance],
     ...(data.attachments ? { attachments: [...data.attachments] } : {}),
+    ...(data.run ? { run: data.run } : {}),
   };
 }

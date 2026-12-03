@@ -17,6 +17,7 @@ import { useFinalizeDraft } from './useFinalizeDraft';
 import { BacklogBanner } from './BacklogBanner';
 import { PreviewAction } from './PreviewAction';
 import { TaskAgentRun } from './TaskAgentRun';
+import { runSeedFrom } from './useRunTaskReads';
 import './detail.css';
 
 export interface DetailPanelProps {
@@ -214,6 +215,7 @@ function DetailBody({
             task={task}
             disabled={operationSaving}
             agentLocked={running}
+            runSeed={runSeedFrom(detail.document)}
           />
         )
       }

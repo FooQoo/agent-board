@@ -210,6 +210,13 @@ export interface DetailImage {
 /** One attachment of a task or an epic, as its record in `task.json` / `epic.json` has it. */
 export type DetailAttachment = Attachment;
 
+/** The payload of the `run` event of a task's Detail stream. */
+export interface DetailRunWire {
+  hasTool: boolean;
+  run: Record<string, unknown>;
+  epicRun?: Record<string, unknown>;
+}
+
 export type DetailEvent =
   | {
       type: 'start';
@@ -222,6 +229,17 @@ export type DetailEvent =
   | { type: 'section-start'; section: DetailSection }
   /** The attachments of the resource: once per `document` section, before the first block. */
   | { type: 'attachments'; items: DetailAttachment[] }
+  /**
+   * What a task's run button needs, once per `document` section of a task that can run: after
+   * `attachments`, before the first block. `run` and `epicRun` are the answers of the card's and
+   * its epic's run routes; `epicRun` is absent for a card outside an epic.
+   */
+  | {
+      type: 'run';
+      hasTool: boolean;
+      run: Record<string, unknown>;
+      epicRun?: Record<string, unknown>;
+    }
   | { type: 'block'; kind: BlockKind; text: string; images?: DetailImage[] }
   | { type: 'acceptance'; id: string; text: string; done: boolean }
   | { type: 'history-item'; at: string; reason: string; by?: 'orchestrator' }

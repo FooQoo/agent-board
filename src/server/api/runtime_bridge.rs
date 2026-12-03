@@ -11,8 +11,8 @@ use super::parse_task_id;
 use super::runtime::runtime_error;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
-use crate::runtime::WorkId;
 use crate::runtime::scheduler::{ExternalId, Provider};
+use crate::runtime::{RuntimeError, WorkId};
 use crate::server::AppState;
 use crate::server::response::runtime_error_response;
 use crate::server::store::parse_project_id;
@@ -172,58 +172,61 @@ pub(super) async fn board_task_run_state(
         Ok(id) => id,
         Err(response) => return *response,
     };
-    match state
-        .runtime
-        .store
-        .board_run_state(project_id.as_str(), task_id)
-    {
-        Ok(run) => {
-            // Whether a note could resume the card's session: the chat composer says "send and
-            // resume" for a card that has one.
-            let saved = matches!(
-                state
-                    .runtime
-                    .store
-                    .board_saved_session(project_id.as_str(), task_id),
-                Ok(Some(_))
-            );
-            let mut body = serde_json::to_value(&run).unwrap_or_default();
-            body["savedSession"] = saved.into();
-            if run.state == "queued"
-                && let Some(work) = run.work_id
-            {
-                match state.runtime.scheduler.queued_agent_limit(WorkId(work)) {
-                    Ok(Some(limit)) => body["agentLimit"] = serde_json::json!(limit),
-                    Ok(None) => {}
-                    Err(error) => return runtime_error(error),
-                }
-            }
-            // The card of the epic's order that keeps this card from running yet, if any.
-            let files = FileStore::open(&state.shared);
-            body["orderBlockedBy"] =
-                crate::server::epic_order::order_blocker(&files, &project_id, task_id)
-                    .ok()
-                    .flatten()
-                    .into();
-            // The agent that runs the card now, and why its run stopped (the run state's
-            // reason), for the resume bar: it offers the agent first, and another to change to.
-            body["agentId"] = files
-                .task(&project_id, task_id)
-                .ok()
-                .and_then(|task| task.agent_id)
-                .into();
-            body["reason"] = state
-                .run_states
-                .project(project_id.as_str())
-                .cards
-                .get(&task_id)
-                .and_then(|info| info.reason)
-                .map(crate::domain::RunReason::as_str)
-                .into();
-            Json(body).into_response()
-        }
+    match board_run_json(&state, &project_id, task_id) {
+        Ok(body) => Json(body).into_response(),
         Err(error) => runtime_error(error),
     }
+}
+
+/// The answer of `GET …/tasks/{id}/run`; the card detail carries the same object.
+pub(crate) fn board_run_json(
+    state: &AppState,
+    project_id: &ProjectId,
+    task_id: i64,
+) -> Result<serde_json::Value, RuntimeError> {
+    let run = state
+        .runtime
+        .store
+        .board_run_state(project_id.as_str(), task_id)?;
+    // Whether a note could resume the card's session: the chat composer says "send and
+    // resume" for a card that has one.
+    let saved = matches!(
+        state
+            .runtime
+            .store
+            .board_saved_session(project_id.as_str(), task_id),
+        Ok(Some(_))
+    );
+    let mut body = serde_json::to_value(&run).unwrap_or_default();
+    body["savedSession"] = saved.into();
+    if run.state == "queued"
+        && let Some(work) = run.work_id
+        && let Some(limit) = state.runtime.scheduler.queued_agent_limit(WorkId(work))?
+    {
+        body["agentLimit"] = serde_json::json!(limit);
+    }
+    // The card of the epic's order that keeps this card from running yet, if any.
+    let files = FileStore::open(&state.shared);
+    body["orderBlockedBy"] = crate::server::epic_order::order_blocker(&files, project_id, task_id)
+        .ok()
+        .flatten()
+        .into();
+    // The agent that runs the card now, and why its run stopped (the run state's
+    // reason), for the resume bar: it offers the agent first, and another to change to.
+    body["agentId"] = files
+        .task(project_id, task_id)
+        .ok()
+        .and_then(|task| task.agent_id)
+        .into();
+    body["reason"] = state
+        .run_states
+        .project(project_id.as_str())
+        .cards
+        .get(&task_id)
+        .and_then(|info| info.reason)
+        .map(crate::domain::RunReason::as_str)
+        .into();
+    Ok(body)
 }
 
 mod run_blocker;

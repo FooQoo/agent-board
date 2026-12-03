@@ -61,7 +61,7 @@
 | `contracts/` | データ層の通信の型。Summary、DetailのNDJSONの各行、`changed`イベント。`tests/fixtures/data-layer/`の例が形を固定します。 |
 | `launch`<br>`bind`<br>`idle` | サーバー一つの起動と終了（`launch`）。待ち受けと、その失敗の意味、ポートを使っているもの、空きポートへの切り替え（`bind`）。自動のサーバーで「使われている」とみなすものと、使われないときの停止（`idle`）。 |
 | `change_feed.rs` | このサーバーの実行で変更の組に番号（`seq`、実行ごとの`instanceId`）を付け、まだ送っていないイベントを保持する。遅れすぎたストリームには`resync`を送る。 |
-| `summary_response.rs`<br>`api/summary.rs`・`api/detail.rs` | `ETag`付きのSummaryの応答と、Detailのストリーム。 |
+| `summary_response.rs`<br>`api/summary.rs`・`api/detail.rs`・`api/detail/run.rs` | `ETag`付きのSummaryの応答と、Detailのストリームと、タスクのDetailが実行ボタンのために運ぶ`run`イベント。 |
 
 `src/`以外の主なファイルとディレクトリは次のとおりです。
 
