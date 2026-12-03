@@ -23,10 +23,16 @@ Find the symptom, read the cause, and do what the last column says. Error codes 
 
 | Symptom | Cause | What to do |
 | --- | --- | --- |
-| A task is missing from the board and `problems` lists its `task.json` | The file is malformed, has a `formatVersion` other than 1, or has unknown fields. | Read the `problems` entry: it names the file, field, and reason. Fix the file by hand; the product never repairs it. See [When files are invalid](./concepts/saving-and-recovery.md#when-files-are-invalid). |
+| A task is missing from the board and `problems` lists its `task.json` | The file is malformed, has an unsupported `formatVersion`, or has unknown fields. | Read the `problems` entry: it names the file, field, and reason. Fix the file by hand; the product never repairs it. See [When files are invalid](./concepts/saving-and-recovery.md#when-files-are-invalid). |
 | The body shows a warning and the conditions are empty | The frontmatter of `TASK.md` is not valid YAML. | Fix the frontmatter. The body is still shown meanwhile. |
 | The page does not update after a CLI change | `serve` is not running, the notification was lost, or the shared area is on a network drive. | Reload the page. Changes are also detected from OS events, but network drives may not deliver them. See [Change notifications](./concepts/notifications.md). |
-| A task stays Running after the agent crashed | Running is self-reported; nothing resets it. | Move the task or set its state yourself with `state`. |
+| A task stays Running after the agent crashed | The task was started by hand, not by the board. Running is self-reported there, and a task without a connection is not reset. | Move the task or set its state yourself with `state`. A card the board runs never stays Running: its state is derived from the run. |
+| A card the board runs is Paused or Idle and you want to know why | The run state carries a reason (`stopped_by_person`, `rate_limited`, `auth_required`, `failed`, `ended_unmet`, `denied`, `slot_wait`, and so on). | Read `runState.reason` in `agboard show --json` or the card. The table is in [Derived run state](./concepts/tasks-and-states.md#derived-run-state), and the retry or hand-over that follows is in [Automatic recovery](./concepts/agents.md#automatic-recovery). |
+| A queued run does not start and its reason is `slot_wait` | The agent already holds `maxSessions` sessions (3 unless set). There is no limit for the whole project. | Raise the agent's limit in its settings, or wait for a session to end. See [Choosing an agent and the write guard](./concepts/agents.md#write-guard). |
+| `no_agent_for_role` | No live agent has the role the action needs (planning or execution). | Give an agent the role in the agent settings. |
+| `state` answers `managedByBoardRun: true`, or the agent-status route answers 409 `managed_by_board_run` | The card has a run the board started, so its state follows the run. | Nothing to fix. Stop the run to pause the card. |
+| `orchestrator_refused` from `orchestrate request` | The chat was started by the board, or holds a board connection. Only a chat the user opened can be approved. | Run `orchestrate` in your own Claude Code or Codex chat. See [The orchestrator connection](./concepts/agents.md#orchestrator-connection). |
+| After a restart the server log says `stopping orphan` | The scheduler found a provider process left over from the earlier server and stopped it before resuming the run. | Expected. See [Orphan collection](./concepts/agents.md#orphan-collection). |
 | The board shows "Disconnected" | The SSE connection dropped. | The browser reconnects by itself and then reloads the board. |
 
 ## Servers and waiting

@@ -70,9 +70,30 @@ flowchart LR
 - **SSE。** 1つの`changed`イベントは、変わったタスク・エピック・項目を、`instanceId`と`seq`とともに知らせます。`seq`の欠番や新しい`instanceId`は、ブラウザがキャッシュを捨ててSummaryを読み直す合図です。
 - **キャッシュ。** ブラウザは、読んだデータを[TanStack Query](https://tanstack.com/query)のキャッシュに保持します。変更通知が来るまでデータは新しいものとして扱い、どの画面も表示していないクエリは、Summaryなら30分、Detailなら5分後に捨てます。通知だけでキャッシュを書き換えることはありません。ブラウザは該当するクエリに古い印を付け、データを読み直します。
 
+### 実行の始まりから終わりまで
+
+どの実行もAgent Boardが始めます。人が**Run now**や**エピックを実行**で始めるか、停止のあとにAgent Boardが自動で再開します（[自動の復帰](./agents.md#automatic-recovery)を参照）。手で接続するものはなく、接続コードもありません。`src/runtime/scheduler/`のスケジューラが、エージェントのツールを子プロセスとして起動します。起動の直前に、その実行のための接続を開き、秘密を子の`AGBOARD_CONNECTION_SECRET`に渡します。接続でセッションが書けるのは自分のエージェントのカードだけで、プロセスが終わると取り消されます（[エージェントと接続](./agents.md#agents-and-connections)を参照）。
+
+```mermaid
+flowchart LR
+    Person["人<br/>Run now・エピックを実行"] --> Scheduler["スケジューラ<br/>serveの中"]
+    Scheduler -->|"接続の秘密"| Session["エージェントのセッション<br/>プロバイダーCLI（ACP）"]
+    Session -->|"agboardコマンド"| Files[("共有ファイル")]
+    Session -->|"出力ファイル"| Log["実行ログのストリーム"]
+    Log --> Screen["カンバンの<br/>実行ログ"]
+    Ask["人<br/>AIに依頼"] -->|"ノート"| Inbox[("カードの<br/>ノートの受信箱")]
+    Inbox -->|"live・resume・<br/>hook・brief"| Session
+```
+
+- **見守る。** セッションの出力は試行ごとのファイルに書かれ、サーバーがプロバイダーに依存しないイベントとしてカンバンへストリームします。完了したカードは、同じログを読み取り専用で開きます。[実行ログのストリーム](./agents.md#run-log-stream)を参照してください。
+- **介入する。** 人は依頼の画面（**AI に依頼**）一つから介入します。カードへの依頼はカードの受信箱のノートになり、Agent Boardはカードの状態に合う方法で届けるか、実行を止めます。[カードに送ったノートの届け方](./agents.md#notes-to-a-card)と、画面の説明は[依頼を送る](../../guide/watch/editing.md#依頼を送る)を参照してください。
+- **回復する。** スケジューラは子プロセスのプロセスIDを記録しているので、再起動のあとに残ったプロセスを見つけて止め（孤児の回収）、実行を再開します。[孤児の回収](./agents.md#orphan-collection)を参照してください。
+- **終わる。** カードは、予約した成果が届いたら完了します。[完了条件と自動Done](./history-and-decisions.md#完了条件と自動done)を参照してください。
+- **チャット。** 人が自分のチャットから、承認したorchestrator接続でカンバンを操作することもできます。[orchestrator接続](./agents.md#orchestrator-connection)を参照してください。
+
 ### リモートアクセス
 
-スマホのブラウザは、`serve`の中で動くngrokのトンネルを通して、読み取り中心のモニターに接続します。接続は**設定**か`agboard serve --monitor ngrok`で始め、公開Hostの完全一致と、起動ごとに作る4桁の合言葉で守ります。トンネルの転送先は専用のループバックの入口です。その入口は、ローカルと同じFileStore・ファイル監視・更新通知を使います。詳しくは[リモートアクセス](./remote-access.md)を参照してください。
+スマホのブラウザは、`serve`の中で動くngrokのトンネルを通して、カンバンに接続します。接続は**設定**か`agboard serve --monitor ngrok`で始め、公開Hostの完全一致と、起動ごとに作る4桁の合言葉で守ります。トンネルの転送先は専用のループバックの入口です。その入口は、ローカルと同じFileStore・ファイル監視・更新通知を使います。詳しくは[リモートアクセス](./remote-access.md)を参照してください。
 
 ```mermaid
 flowchart LR
@@ -144,5 +165,6 @@ flowchart LR
 - [履歴と判断依頼](./history-and-decisions.md): 履歴、メッセージ、自動Done。
 - [保存と復旧](./saving-and-recovery.md): ロック、原子的な保存、失敗。
 - [変更の通知](./notifications.md): 変更がブラウザと待機中のエージェントにどう届くか。
-- [サーバーと画面](./server-and-ui.md)、[エージェント連携](./agents.md)、[リモートアクセス](./remote-access.md)、[セキュリティモデル](./security.md)。
+- [エージェント連携](./agents.md): 接続、実行、ノート、復帰、エピックの実行。
+- [サーバーと画面](./server-and-ui.md)、[リモートアクセス](./remote-access.md)、[セキュリティモデル](./security.md)。
 - ファイルを探すときは[コード構成](../reference/code-map.md)。

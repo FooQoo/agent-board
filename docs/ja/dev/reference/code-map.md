@@ -11,19 +11,29 @@
 | `file_store` | 共有領域のデータ形式と読み書き全般。<br>パス、保存、ロック、検証、操作、索引、監視。 |
 | `docs` | プロジェクトのドキュメント。パスの規則（`paths`）、共通の型（`model`）、ツリー・ファイル・画像の読み込み（`reader`）、ファイルの内容の`revision`の計算（`revision`）、新しい`docs/`に置くREADME（`templates`）。 |
 | `domain` | タスク・レーン・稼働状態・エピック・質問・入力の上限・規則。<br>I/Oなし。 |
-| `server` | axumのアプリ、API、SSE、書き込みの保護、埋め込んだWeb資産、ngrokの入口。 |
-| `agent` | Hookと質問の待機。 |
+| `runtime` | 作業を実行するエンジン。`agboard.db`の`RuntimeStore`とそのマイグレーション（`mod.rs`。マイグレーションごとに1つの`.sql`ファイル）、スケジューラ（`scheduler/`：エージェントごとのセッション上限、枠とワークスペースの確保、ワーカー、プロバイダーのプロセス、`worker/orphan.rs`による取り残されたプロセスの回収）、自前のACPエージェント（`acp_agent/`。内部用の引数`acp codex`と`acp claude`で起動）、プロバイダーに依存しない実行ログ（`runlog/`）、カードやエピックの実行のgit worktree（`worktree/`）、導き出した実行状態（`run_state/`）、Agent Boardの実行とエピックの実行（`board_runs.rs`、`epic_runs.rs`、`run_owner.rs`）、自動の復帰の台帳（`recovery.rs`）、完了（`completion.rs`）。 |
+| `server` | axumのアプリ、API、SSE、書き込みの保護、埋め込んだWeb資産、ngrokの入口と、サーバーと並んで動く見回り：実行状態（`run_state_sweep.rs`）、自動の復帰（`recovery/`）、エピックの実行（`epic_run/`）、終わった実行（`finished_runs.rs`）、活動のない接続（`stale_runs.rs`）、worktree（`worktree_sweep.rs`）。 |
+| `agent` | Hookと質問の待機、セッションの接続（`connection_store.rs`）、Hookが加えるノート（`hook_notes.rs`）、orchestratorのチャットの識別（`orchestrator_identity/`）。 |
+| `providers` | 外部のACPプロバイダーの登録：`providers.json`、その解析と検査。 |
+| `mode`<br>`mode_schedule` | プロジェクトのスリープモード（`.internal/modes.json`に保存）と、その毎日の時間帯。 |
+| `nudge` | エージェントが忘れがちなことのリマインダー：規則と、それを動かすHookと進行表の読み手。 |
+| `content_language` | エージェントの新しい文章が、カンバンに保存した言語であるかの検査。 |
+| `brand`<br>`brand_file` | `brand.toml`にある製品の名前を定数にしたもの。 |
+| `skills` | `agboard skills`が表示する`agboard`スキルの文章。 |
 | `autostart` | コマンドが必要とするときに共有のサーバーを起動する。確認、`autostart.lock`、切り離した`serve --auto`の子プロセス（`spawn`）、`autostart.paused`の目印。 |
 | `progress` | `agboard progress`とHookが共有する進行表を組み立てる。 |
 | `interact` | 人による確認（端末の判定、y/N入力）、通知のクライアント、カンバンのページをブラウザーで開く処理（`browser`：カンバンのアドレス、開かない場合の判定、OSごとに開くプログラム）。 |
 | `setup` | Agent Boardプラグインを導入・更新し、データ領域へのエージェントのアクセスを準備する。 |
 | `paths`<br>`lifecycle`<br>`clock`<br>`error` | データ領域の解決、`serve`のロック、UTCの時刻、`CliError`（コード・終了コード・message・reason）。 |
+| `plugin_hash`<br>`remote_settings` | プラグインの内容のハッシュと、保存したリモートアクセスの設定。 |
 
-依存は一方向です。
+依存はおおむね一方向です。
 
-`cli`は`agent`・`autostart`・`interact`・`server`・`setup`・`progress`を使います。`agent`と`cli`は`autostart`を使い、`autostart`は`server`と`file_store`を使います。`agent`は`progress`を使い、`agent`・`progress`・`server`は`file_store`を、`file_store`は`domain`を使います。`server`は`docs`を使い、`docs`はパスと読み込みのエラーに`file_store`の`layout`と`io`を使います。`file_store`が`docs`から使うのは、新しい`docs/`のREADMEを選ぶ`DocsLocale`だけです。
+`cli`は`agent`・`autostart`・`interact`・`server`・`setup`・`progress`を使います。`agent`と`cli`は`autostart`を使い、`autostart`は`server`と`file_store`を使います。`agent`・`progress`・`server`は`file_store`を、`file_store`は`domain`を使います。`server`は`runtime`・`providers`・`docs`を使います。`runtime`は`file_store`・`domain`・`providers`・`mode`を使い、自分では何も起動しません。サーバーが呼び出し、カンバンのカードを`agboard.db`の作業に変えるのは`server/api/runtime_bridge.rs`です。
 
-`interact`と`setup`は`paths`・`error`・`domain`だけを使います。`interact::browser`は、`agboard`のコマンドラインで動いているかどうかを`autostart`にも尋ねます。`server`は、Docsの経路でOSごとに開くプログラムを選ぶのに`interact::browser`を使います。`cli`に依存するものはなく、`server`は`cli`・`agent`・`progress`に依存しません。
+意図して逆向きに参照する箇所が少しあります。`file_store`は、スナップショットとorchestratorの接続のために`runtime::run_state`から導き出した実行状態を読み、契約の型を`server::contracts`から、保存した言語を`server::preferences`から取ります。`domain`には実行状態の純粋な規則があり、その事実を`runtime::run_state`が読みます。`server`は、実行の作業ルールを`agent::turn_context`から、受け取られていない回答を`progress`から取ります。`docs`はパスと読み込みのエラーに`file_store`の`layout`と`io`を使い、`file_store`が`docs`から使うのは、新しい`docs/`のREADMEを選ぶための`DocsLocale`だけです。
+
+`interact`と`setup`は`paths`・`error`・`domain`だけを使います。`interact::browser`は、`agboard`のコマンドラインで動いているかどうかを`autostart`にも尋ねます。`server`は、Docsの経路でOSごとに開くプログラムを選ぶのに`interact::browser`を使います。`cli`に依存するのは`nudge`の対応表だけで、`server`は`cli`に依存しません。
 
 `domain`はI/Oを行わず、`file_store`への参照は型の別名`HistoryRecord`の一つだけです。
 
@@ -76,7 +86,7 @@
 - `web/src/shared/ui/lightbox/`: 画像や図の拡大表示です。`Lightbox`はダイアログの枠（図にも使います）、`ImageViewer`はスワイプで切り替えるビューア（スライドは`ZoomSlide`で、`useImageZoom`と`web/src/shared/lib/gesture/pinchZoom.ts`が拡大縮小を担います）、`ImageLightbox`はその2つを組み合わせたものです。スタイルは`web/src/shared/styles/lightbox.css`にあります。
 - `web/src/features/settings/`: 設定ダイアログ（`ui/SettingsDialog.tsx`。言語、テーマの行、ほかの機能が加える行）と、それが開くカラーテーマのダイアログ（`ui/ThemeDialog.tsx`。行は`ui/ThemeEntryRow.tsx`、共通の補助は`ui/themeChoice.ts`）。`web/src/shared/ui/settings-entry-row.tsx`は、どの入口の行も共有する行です。
 - `web/src/features/notification-settings/`: 設定ダイアログの「通知」の行と、それが開くダイアログ。読み取りと保存、およびサーバーと同じ種類と既定値を持ちます。
-- `web/src/features/project-mode/`: 設定ダイアログのスリープ時間帯（`ui/ModeSection.tsx`）とヘッダーの**スリープ**表示（`ui/ModeIndicator.tsx`）。`/api/projects/{id}/mode`の読み書き（`api.ts`）と、`mode`イベントで最新に保つページ側のコピー（`store.ts`）を持ちます。`web/src/app/modeSlot.tsx`が、ボードとスマホ画面に配置します。
+- `web/src/features/project-mode/`: 設定ダイアログのスリープ時間帯（`ui/ModeSection.tsx`）とヘッダーの**スリープ**表示（`ui/ModeIndicator.tsx`）。`/api/projects/{id}/mode`の読み書き（`api.ts`）と、`mode`イベントで最新に保つページ側のコピー（`store.ts`）を持ちます。`web/src/app/modeSlot.tsx`が、カンバンとスマホ画面に配置します。
 - `web/src/shared/preferences/`: ブラウザ側の保存した言語とカラーテーマ。読み取りと保存、ブラウザの最初の描画用の控え、`preferences`イベントを扱います。[サーバーと画面](../concepts/server-and-ui.md)を参照してください。
 - `web/.storybook/`: Storybookの設定、架空のfixture、decorator、StoryのためのMSWワーカーとそのハンドラ、共通部分のテストを置きます。UIのStoryと対応台帳は、説明するソースの近くに置きます。詳しくは[Storybookのセットアップと台帳](../getting-started/setup.md#storybook)を参照してください。
 - `tests/`: Rustの結合テストとCLIのテストを置きます。
@@ -116,8 +126,21 @@
 
 ### エージェントと接続
 
-- `src/file_store/ops/assignment/`: 登録と接続（`model.rs`: 記録とビュー、`store.rs`: 読み書きと`verify_locked`、`registry.rs`: 登録・改名・削除、`board_connect.rs`: ボードが開き・取り消す接続、`connect.rs`: 接続の読み取りと稼働中の見回り、`assign.rs`: タスクをエージェントに渡す、`roles.rs`: 役割に応じたエージェントを選ぶ唯一の規則、`planning_agent.rs`: リクエストを計画するエージェント）。`src/file_store/ops/run_state.rs`は実行状態を設定し、プロジェクトにエージェントがあるときは接続を通します。
-- `src/agent/connection_store.rs`はセッションの秘密値を環境変数から読み、`src/server/stale_runs.rs`は活動のない接続を見回り、`src/server/api/agents.rs`はルート、`src/cli/commands/agent.rs`は`agent ls`です。 `src/server/series/`はエピックを順に実行します（`decide.rs`が判断し、`facts.rs`が事実を集め、`driver.rs`が1歩進め、`api.rs`がルートを提供します）。その状態は`src/runtime/epic_series.rs`が保存します。
+- `src/file_store/ops/assignment/`: 登録と接続（`model.rs`: 記録とビュー、`store.rs`: 読み書きと`verify_locked`、`registry.rs`: 登録・改名・削除、`board_connect.rs`: Agent Boardが開き・取り消す接続、`connect.rs`: 接続の読み取りと稼働中の見回り、`assign.rs`: タスクをエージェントに渡す、`roles.rs`: 役割に応じたエージェントを選ぶ唯一の規則、`planning_agent.rs`: リクエストを計画するエージェント）。`src/file_store/ops/run_state.rs`は実行状態を設定し、プロジェクトにエージェントがあるときは接続を通します。
+- `src/agent/connection_store.rs`はセッションの秘密値を環境変数から読み、`src/server/stale_runs.rs`は活動のない接続を見回り、`src/server/api/agents.rs`はルート、`src/cli/commands/agent.rs`は`agent ls`です。 `src/server/epic_run/`はエピックを1つのセッションで実行します（`facts.rs`が事実を集めて実行が進む理由・止まる理由を判断し、`start.rs`が開始や続行を行い、`brief.rs`が最初の指示を書き、`branch.rs`がブランチについてgitとプルリクエストが示すことを読み、`collect.rs`と`progress.rs`がどこまで進んだかを集め、`fate.rs`が実行のために残すものを決め、`summary.rs`が実行のサマリーを返し、`api.rs`がルートを提供します）。そのキーは`src/runtime/epic_runs.rs`が保存します。
+
+### 実行・復帰・orchestrator
+
+- `src/server/api/board_run_start.rs`（と`board_run_start/options.rs`）、`runtime_bridge.rs`、`card_session.rs`：**今すぐ実行**。カードを検査し、エージェントとセッションを選び（保存したセッションは、それを実行したエージェントだけが再開します）、カードを`agboard.db`に橋渡しして作業を待機列に入れます。`run_stop.rs`が実行を止め、`run_brief.rs`が最初の指示を書き、`run_publish.rs`がセッションに作業の公開を指示するかを決めます。
+- `src/server/api/notes/`：カードへのノート。受信箱の一覧（`list.rs`）、カードの状態による依頼の行き先（`route.rs`）、ノートを届ける3つの方法：実行中のセッションへの入力（`live.rs`）、止まったセッションの再開時の引き渡し（`resume.rs`）、最初の指示への組み込み（`brief.rs`）。4つ目はHookです（`src/agent/hook_notes.rs`）。
+- `src/server/api/request_plan.rs`、`request_plan_end.rs`、`request_plan_detail.rs`、`request_run.rs`（と`request_run/`）、`request_implement.rs`：リクエストの計画の実行、その終わり、そのログ、その続行、実装まで進めること。`plan_answers.rs`は、質問に答えが付いたときに計画を続けます。
+- `src/server/run_state_sweep.rs`と`run_state_cache.rs`は全カードの実行状態を導いてキャッシュします。`src/runtime/run_state/`が事実を読み、`src/domain/run_state.rs`が規則を持ちます。`src/server/recovery/`は、止まった実行を範囲内で再試行し、別のエージェントへ振り替えます（`policy.rs`が範囲、`step.rs`が1枚のカードの1手、`target.rs`が振り替え先のエージェント、`ask.rs`が復帰を諦めたときの質問、`answers.rs`がその回答の効果）。`src/runtime/recovery.rs`が試行を数えます。`src/server/finished_runs.rs`、`stale_runs.rs`、`worktree_sweep.rs`は、終わった実行が抱えていたものを解放します。
+- `src/runtime/scheduler/worker/orphan.rs`は再起動後にプロバイダーのプロセスを見つけ直し、`src/runtime/scheduler/process.rs`はプロセスを、IDを再利用した後のプロセスと区別します。
+- `src/runtime/scheduler/acp/`はすべての起動のACPクライアントです（自前のエージェントは`own.rs`、`providers.json`のプロバイダーは`external.rs`、`tests/fixtures/acp`を再生するスイートは`parity/`）。`src/runtime/acp_agent/`は自前のエージェントで、内部用の引数`acp codex`と`acp claude`で起動します。
+- `src/runtime/runlog/`はプロバイダーの出力をプロバイダーに依存しないログに変換します（`acp.rs`、`claude.rs`、`codex.rs`。人が入力したノートは`notes.rs`）。`src/runtime/card_runs.rs`と`run_log_source.rs`は実行の出力ファイルを列挙し、`src/server/api/run_log.rs`（と`run_log/`）が、カードの全履歴・リクエスト・エピックのログをストリームします。完了したカードでも同じです。
+- `src/file_store/ops/assignment/orchestrator.rs`、`orchestrator_approve.rs`、`orchestrator_end.rs`、`src/server/api/orchestrators.rs`と`orchestrator_scope.rs`、`src/agent/orchestrator_identity/`、`src/cli/commands/orchestrate/`：orchestratorの接続。チャットが出す依頼から、承認したチャットに許すことの、既定で拒否する表まで。
+- `src/server/notice_actions.rs`と`src/file_store/qa/kind.rs`：知らせ（答えの要らない質問）と、それに答えたときの動作。
+- `web/src/features/messages/ask/`、`web/src/features/tasks/runlog/`、`web/src/features/agent-connection/`、`web/src/features/orchestrators/`：同じ流れのWeb側。依頼画面（対象の選択、ノート、実行の停止、計画のエージェントの選択）、実行ログのダイアログ（`RunLogDialog.tsx`、`EpicRunLog.tsx`、別のエージェントで再開する`RunStartBar.tsx`、ノートを送る`ChatComposer.tsx`）、エージェントの設定（各エージェントの役割・ツール・セッション上限）、orchestratorの承認依頼と有効なチャット。画面そのものは[ユーザーガイド](../../guide/delegate/agents.md)に書いてあります。
 
 ### 初回の案内
 
@@ -164,7 +187,7 @@
 | プラグイン、マーケットプレイス、`Cargo.toml`、`justfile`、文書サイトの設定 | `node scripts/brand/generate.mjs`が`brand.toml`から書き出す。`--check`は、合わないファイルがあると失敗し、CIで実行する。 |
 | 文章、テスト、文書 | `node scripts/brand/check.mjs`は、以前のブランドの名前を含むtrackedファイルがあると失敗する。`node scripts/brand/rename.mjs`は、定義を変えたあとに、その名前を一度に書き換える。 |
 
-ブランドを変えるときは、`brand.toml`の値を変え、`generate.py`と`rename.py`を実行し、差分を読みます。型やモジュールなどのコードの名前は製品名を含まないので、そのままです。
+ブランドを変えるときは、`brand.toml`の値を変え、`node scripts/brand/generate.mjs`と`node scripts/brand/rename.mjs`を実行し、差分を読みます。型やモジュールなどのコードの名前は製品名を含まないので、そのままです。
 
 ## 採用技術
 

@@ -8,7 +8,7 @@ The board is where you watch the work and step in while the agent keeps going. Y
 
 ## Assign a card to an agent
 
-Open **Settings → Agents** to register agents with a name and a tool. The list shows whether each agent is connected; the board connects the sessions it starts.
+Open **Settings → Agents** to register agents with a name, a tool, a role, and a limit on how many sessions it runs at once. The list shows whether each agent is in use or waiting. The board starts every session itself and gives it its connection, so there is nothing to connect (see [Working with agents](../delegate/agents)).
 
 Each AI card shows the assigned agent's icon. Open the card and choose the agent's name to see the other agents. On a PC, the choices appear in a dialog. On a phone, they appear in a bottom sheet. Choose the agent who should take over. The card stays in its lane. A card in progress goes back to waiting for the new agent. While an agent is working on the card, its name is greyed out and cannot be chosen; you can change the agent once the run stops.
 
@@ -52,7 +52,7 @@ The panel on the right shows the selected task. The Conditions tab lists the tas
 
 You can check and uncheck a condition in the Conditions tab. The change shows at once and is saved right away; if it cannot be saved, the checkbox goes back and a message says so. Your choice is saved over the latest file, so it wins even if an agent changed the task after you opened it, and the rest of the file, including the agent's other changes, stays. The history records that a person checked or unchecked the condition.
 
-- When you check the last condition of an AI-owned task in Todo or Doing, the task moves to Done by itself, the same as when an agent checks it.
+- Checking conditions alone does not complete an AI-owned task. It moves to Done by itself once its final result is recorded, every planned result is delivered, and every condition is checked, so checking the last condition completes a task that already has its results (see [When a card is done](../delegate/agents#when-a-card-is-done)).
 - Unchecking a condition of a task in Done leaves it in Done. Move it yourself if work should continue.
 - An archived task's conditions cannot be changed. To change a condition's text, restore the task and open its preview.
 
@@ -116,11 +116,19 @@ The columns mean:
 | Doing | Work in progress. AI-owned tasks also show an agent state. |
 | Done | Completed work. |
 
-AI-owned tasks in Doing show one of three states: **Idle**, **Running**, or **Paused** (the run stopped). Tasks in Todo and Done, and tasks you own, show no state label unless they are awaiting an answer. Cards and the task detail show these labels on the PC board and on the phone. Next to its number, every card shows who owns it, on the PC board and on the phone: a robot icon for an AI task and a person icon for yours.
+AI-owned tasks in Doing show one of three states: **Idle**, **Running**, or **Paused** (the run stopped). The board works them out from the run, and a short reason follows the state, such as **Paused · Stopped, can resume** or **Paused · Limit until 14:30**; the reasons are listed in [Why a run stopped](../delegate/agents#why-a-run-stopped). Tasks in Todo and Done, and tasks you own, show no state label unless they are awaiting an answer. Cards and the task detail show these labels on the PC board and on the phone. Next to its number, every card shows who owns it, on the PC board and on the phone: a robot icon for an AI task and a person icon for yours.
 
 **Awaiting answer** is not a state but a mark: any task, whoever owns it and in any lane, shows it while it refers to an open question, and it replaces the state label. You answer from the card's **Answer the question** button or from the list of the **Messages** band above the lanes (see [Decisions](../delegate/decisions)). Running means the agent is working. When an agent asks a question about a Running task in Doing, the task is paused and the history records "Waiting for the answers to Q-1." It returns to Running by itself when the agent takes in the answers.
 
 Moving a task into Doing or out of Doing resets its state to Idle; reordering inside Doing keeps it. Moving a task keeps its open questions. Every change and its reason stay in the history.
+
+An AI card moves to Done by itself when the results it planned have been delivered: it needs at least one acceptance condition and one planned result, and the agent records a final result when it has verified the conditions (see [When a card is done](../delegate/agents#when-a-card-is-done)).
+
+## Watch a run {#watch-a-run}
+
+A card the board runs shows its state on the card and in the details. Choose **Execution log** in the details to read the run as it happens: the agent's words, the tool calls, and the notes you sent. A log you open from a completed card is read-only. Closing the log never stops the run. When a run stops, the bar under the log says why and offers **Resume**; to send a note, answer, stop, or hand the run to another agent, see [Step in](../delegate/agents#step-in). The board resumes some stops by itself (see [Automatic recovery and hand-over](../delegate/agents#automatic-recovery)).
+
+A card that is Running cannot be changed from its details: its condition checkboxes, its agent, and the archive button are disabled until the run stops.
 
 ## Change a task
 
@@ -282,7 +290,7 @@ The guide has five steps. At each one, the cards are drawn in a frame at the top
 4. **The plan starts.** The plan is sent to Todo, and the first card moves to In progress with its acceptance conditions being checked.
 5. **Done.** The cards reach Done by themselves once all their acceptance conditions are checked.
 
-If the window width changes in the middle of the guide, it continues from the same step. Any number of browser tabs can show the guide at the same time. See [Before you start](../quickstart.md#before-you-start-the-first-run-guide).
+If the window width changes in the middle of the guide, it continues from the same step. Any number of browser tabs can show the guide at the same time. See [Before you start](../quickstart.md#the-first-run-guide).
 
 ## Next
 

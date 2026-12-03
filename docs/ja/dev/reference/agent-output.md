@@ -59,12 +59,12 @@
 - AIタスクに受け入れ条件が1件以上あり、そのすべてが完了していて、`--final`の成果がないとき、表に`finalResultMissing`配列がID順で加わります。最大5件で、各要素は`{"id":21,"title":"…","taskPath":"…/tasks/21/TASK.md"}`です。タスクが未着手または進行中にあるあいだと、レーンがDoneに変わってから24時間は一覧に残ります。エージェントが成果を書く前に自動Doneが起きても促せるようにするためです。バックログ、人の下書き、人のタスク、アーカイブ済み、条件が不正なタスクは含みません。エージェントは各要素について`result add --final`を記録し、記録すると要素は消えます。何かを止めたり遅らせたりはしません。自動Doneは成果を待ちません。該当するタスクがなければフィールドはありません。
 - `epicsToClose`は、未アーカイブのタスクがすべて Done で、`EPIC.md`の本文に未チェックの`- [ ]`が残るエピック（`BUG`と`ENHANCEMENT`を除く）をID順に並べます。`[{"id":"SPEC-MIGRATION","name":"…","documentPath":"…/epics/SPEC-MIGRATION/EPIC.md"}]`の形で、該当がなければ出力されません。
 - 実行中の AI タスクには`lastActivityAt`（最新の履歴の時刻。履歴がなければ最後の実行状態の変更の時刻）が付きます。`{"id":98,…,"agentStatus":"running","lastActivityAt":"2026-11-20T03:12:00Z"}`のような形です。`--final`の成果がある Doing の AI タスクには`"hasFinalResult": true`が付きます。どちらも該当しなければ出力されません。`stale-running`と`conditions`のルールが読みます。
-- ボードが走らせるタスクには、示す理由があるとき、`show`・`ls`・進捗の表に`runState`が付きます。`{"state": "paused", "reason": "rate_limited", "retryAt": "2026-12-01T14:05:00Z", "startable": false, "source": "scheduler"}`のような形です。同じタスクの`agentStatus`は導き出した状態です。理由の一覧は[導き出した稼働状態](../concepts/tasks-and-states.md#導き出した稼働状態)にあります。`agboard ls`と`agboard show`は状態のあとに理由を出します（例: `paused: rate_limited until 2026-12-01T14:05:00Z`）。
+- Agent Boardが走らせるタスクには、示す理由があるとき、`show`・`ls`・進捗の表に`runState`が付きます。`{"state": "paused", "reason": "rate_limited", "retryAt": "2026-12-01T14:05:00Z", "startable": false, "source": "scheduler"}`のような形です。同じタスクの`agentStatus`は導き出した状態です。理由の一覧は[導き出した稼働状態](../concepts/tasks-and-states.md#導き出した稼働状態)にあります。`agboard ls`と`agboard show`は状態のあとに理由を出します（例: `paused: rate_limited until 2026-12-01T14:05:00Z`）。
 - Todo または Doing の AI タスクに、まだ届けていない[成果の予定](./files.md#result-plans)があるときは、タスクのエントリーに`resultPlans`が付きます。`[{"id":"RP-2","content":"The working endpoint","condition":"When the endpoint answers its first request","final":false}]`のように、保存済みの成果がない予定（`show`で`deliveredResultVersion`が`null`のもの）だけを予定の順に並べ、`content`と`condition`は300文字までに切ります。全文は`show`で読みます。`result add <id> --plan RP-<n>`で届けると、次の表からその予定が消え、残りが「まだ届けるもの」になります。別のセッションで再開するAIも、`progress`をもう一度呼ぶ（またはフックの出力を読む）だけで同じ一覧を得られ、専用のコマンドは要りません。未届けの予定がないとき、予定のないタスクや読めない予定のタスク、人のタスク、Backlog、Done、アーカイブ済みのタスクでは、このフィールドは出ません。`progress`のテキスト表示では、タスクの下に`undelivered RP-n: … - deliver when: …`の行が1件ずつ出ます。トップレベルではなくタスクエントリーのフィールドなので、nudgeルールは要りません。着手・再開時に読むことはスキル（`planning`、`results`、`work-loop`）が指示します。
 - `reminders`は、この表だけを読む[忘れごとのルール](../concepts/agents.md#nudge-rules)が見つけたことの一覧です。`[{"rule":"final-result","kind":"definite","text":"Task #21 has all conditions met but no final result: record agboard result add 21 --final ...","taskId":21}]`のような形です。`rule`はルールのID、`kind`はルールが確かめた違反なら`definite`、エージェントが判断すべきことなら`check`、`text`はリマインダーの本文です。`taskId`、`messageId`、`epicId`は、リマインダーがそれらに関するときだけ付きます。並びは登録簿の順です。Hookは作業中に表を渡すので、コマンドを実行しなくてもリマインダーがエージェントに届きます。リマインダーがなければフィールドはありません。既存のフィールドは変わりません。
 - 本文も履歴もありません。エージェントは、必要な`documentPath`と`taskPath`のファイルを読みます。
 - `cursor`は、プロジェクトとその内容のversionを表す`f1:<ProjectId>:<version>`です。
-- `locale`は、設定画面で保存した言語（`"ja"`または`"en"`）で、エージェントがボードに書くものすべて（タイトル、本文、完了条件、エピック、質問と選択肢、履歴の理由、成果）に必須の言語です。会話の言語やタスク本文の言語より優先されます。チャットでの返信は引き続き利用者の言語に従います。サーバーを介さず`<データ領域>/.internal/preferences.json`を呼び出しのたびに読むため、設定を変えると次の書き込みから反映されます。言語が保存されていないとき、ファイルがないか不正なときだけフィールドがなく、その場合エージェントは利用者との会話の言語を使います。`locale`があるとき、CLIは別の言語の新しいエージェントの文章を`content_language_mismatch`で拒否します（[エラー](./errors.md)を参照）。`agboard progress`のテキスト形式には表示しません。
+- `locale`は、設定画面で保存した言語（`"ja"`または`"en"`）で、エージェントがカンバンに書くものすべて（タイトル、本文、完了条件、エピック、質問と選択肢、履歴の理由、成果）に必須の言語です。会話の言語やタスク本文の言語より優先されます。チャットでの返信は引き続き利用者の言語に従います。サーバーを介さず`<データ領域>/.internal/preferences.json`を呼び出しのたびに読むため、設定を変えると次の書き込みから反映されます。言語が保存されていないとき、ファイルがないか不正なときだけフィールドがなく、その場合エージェントは利用者との会話の言語を使います。`locale`があるとき、CLIは別の言語の新しいエージェントの文章を`content_language_mismatch`で拒否します（[エラー](./errors.md)を参照）。`agboard progress`のテキスト形式には表示しません。
 - パスはローカルのCLIとHookの出力にだけ現れ、リモート向けのJSONには出ません。
 - 以前の`planPath`は出力されなくなりました。[データとバックアップ](../../guide/operations/data.md)のEPIC.mdへの移行の節を参照してください。
 
@@ -83,6 +83,8 @@
 - **ノート。** セッションの担当エージェントが実行しているカードに利用者がノートを送り、ライブのメッセージがセッションに届かなかったときは、Hookは進行表のあと（進行表に新しい内容がなければ`AGBOARD_NOTES`だけ）に`AGBOARD_NOTES`とJSON本文`{"notes": [{"id", "taskId", "text", "attachments"}], "instruction"}`を付けます。古い順で、`attachments`はノートに添えた画像のパスです。ノートは付けるときに方法`hook`で配達済みになるので、1回だけ表示されます。ほかの方法で配達済みのノート、実行中でないカードのノート、接続のないセッションには何も付きません。エージェントは`agboard message ack`でノートを確認済みにします。
 - `additionalContext`には、成功時は`AGBOARD_PROGRESS`と進行表のJSONが入ります。失敗時は`AGBOARD_ERROR`に続き、`code`と理由、カンバンに依存する変更を止めるよう促す注意文が入ります。
 - `AGBOARD_ERROR`のコード: `bound_project_missing`・`project_not_found`・`board_unavailable`・`context_too_large`・`invalid_hook_input`（JSONが不正、または`cwd`が文字列でない、絶対パスでない）・`hook_cwd_unavailable`（`cwd`が存在しない、または読めない）。`folder_unbound`は、Hookの出力ではなくなりました。
+- **お知らせ。** SessionStartでは、インストール済みのプラグインがこの`agboard`が持つものと違うとき、Hookは表のあとに`AGBOARD_NOTICE`と1文を加えます。内容は、更新が裏で始まって次のセッションから効くこと、または自動更新が完了せず、利用者に`agboard update`の実行を頼むこと、のどちらかです。[プラグインの自動更新](../concepts/agents.md#プラグインの自動更新)を参照してください。フォルダが未登録のときは、このお知らせが出力のすべてです。
+- **接続。** Hookの出力に秘密は含まれません。Agent Boardが起動したセッションは、接続を環境変数`AGBOARD_CONNECTION_SECRET`で受け取り、`agboard`コマンドがそれを読みます。進行表、ノート、実行ログには出ません。
 - **静かなスキップ。** フォルダの登録情報が正常で、`cwd`が読め、一致する登録がないとき、Hookはstdoutにもstderrにも出力せず、終了コード0で終わります。そのため、GlobalのHookが、プロジェクトのないフォルダでの作業を妨げることはありません。[Hookのスキップとエラー](../concepts/agents.md#hookのスキップとエラー)を参照してください。
 - **Stop。** StopイベントではHookは何も出力しません。ターンの終わりにルールが項目（カンバンにない質問、記録されていない成果）を出したときだけ、一度`{ "decision": "block", "reason": "..." }`を出します。理由はチェックリストで、確定した違反は`Found:`の下に`- NG: ...`、エージェントが判断する項目は`Check:`の下に`- [ ] ...`で並びます。[Stop](../concepts/agents.md)を参照してください。チェックリストと各項目は、プロジェクトの言語（`locale`）で書かれます。`"ja"`のときは日本語、それ以外は英語です。日本語では2つの見出しが`見つかったこと:`と`確認すること:`になり、`NG:`と`[ ]`の印とコマンドはそのままです。
 - 表を加えるとき、サーバーが動いていなければ、Hookは裏で起動もします。出力は変わらず、失敗は`serve.log`に残ります。
@@ -175,9 +177,26 @@
 | `message accept` | 依頼なら`{request}`、回答済みの質問なら`{question}`。質問のテキスト出力は`Accepted the answer of Q-12.`です。 |
 | `message withdraw` | 取り下げたものに応じて`{question}`または`{request}`。 |
 
-質問は`id`・`type`・`from`・`to`・`body`・`tasks`・`choices`・`recommendedChoiceId`・`reply`（`choiceId`・`choiceLabel`・`text`・`images`・`imagePaths`・`via`・`at`・`acceptedAt`、なければ`null`）・`status`・`referencedBy`・`createdAt`・`withdrawnAt`・`urgent`（`message ask --urgent`で渡された理由、なければ`null`）を持ちます。`images`は人が回答に添えた画像のファイル名、`imagePaths`はその絶対パスで、エージェントはこれを開けます。`imagePaths`はCLIの出力と進捗の表にだけあり、サーバーのルートには出ません。`message show`・`message ask`・`message wait`のテキスト出力は、画像ごとに`Image: <path>`の行を1つ出します。`reply`の`acceptedAt`は常にあり、AIが回答を受け取るまでは`null`、受け取るとタイムスタンプです。`message show`は、受け取り済みの回答に`Accepted at …`の行を出します。依頼は`id`・`type`・`from`・`to`・`body`・`status`・`acceptedAt`・`withdrawnAt`・`createdAt`を持ちます。状態の意味は[メッセージ](./files.md#メッセージ)を参照してください。
+質問は`id`・`type`・`from`・`to`・`body`・`tasks`・`choices`・`recommendedChoiceId`・`reply`（`choiceId`・`choiceLabel`・`text`・`images`・`imagePaths`・`via`・`at`・`acceptedAt`、なければ`null`）・`status`・`referencedBy`・`createdAt`・`withdrawnAt`・`urgent`（`message ask --urgent`で渡された理由、なければ`null`）・`notice`（回答が要らない質問なら`true`。[知らせ](../concepts/history-and-decisions.md#通知)を参照）・`requestId`（質問をした計画セッションの依頼。なければ省略）を持ち、orchestratorの承認の依頼には`approval`（`tool`・`workingFolder`・`sessionLabel`・`phrase`・`expiresAt`）もあります。`images`は人が回答に添えた画像のファイル名、`imagePaths`はその絶対パスで、エージェントはこれを開けます。`imagePaths`はCLIの出力と進捗の表にだけあり、サーバーのルートには出ません。`message show`・`message ask`・`message wait`のテキスト出力は、画像ごとに`Image: <path>`の行を1つ出します。`reply`の`acceptedAt`は常にあり、AIが回答を受け取るまでは`null`、受け取るとタイムスタンプです。`message show`は、受け取り済みの回答に`Accepted at …`の行を出します。依頼は`id`・`type`・`from`・`to`・`body`・`status`・`targetTaskId`（ノートの宛先のカード、なければ`null`）・`delivery`（宛先がなければ`null`、あれば`state`・`way`・`deliveredAt`・`acknowledgedAt`）・`plan`（カードを持たない依頼の計画セッション。`state`・`endedAt`・`cards`・`epicId`・`failure`。なければ省略）・`agentId`（計画に選んだエージェント。なければ省略）・`acceptedAt`・`withdrawnAt`・`createdAt`を持ちます。状態の意味は[メッセージ](./files.md#メッセージ)を参照してください。
 
 `message ask`と`message wait`は、質問が回答または取り下げで終わって待機が終わったとき、返した回答を受け取ります。タイムアウトでは何も受け取りません。エージェントがチャットから人の代わりに記録した回答（`message answer --via chat`）は、受け付け済みで書かれます。したがって`message accept`が必要なのは、Hookと進行表で見た回答だけです。
+
+## orchestrateのイベント
+
+`agboard orchestrate request`は、実行しているチャットの承認を利用者に求めます（[orchestrator接続](../concepts/agents.md#orchestrator-connection)を参照）。`--json`では1行に1つのJSONオブジェクトを書き、それぞれに`type`があります。`message wait`と同じように、依頼の寿命である10分まで待ちます。
+
+| `type` | フィールド | いつ |
+| --- | --- | --- |
+| `requested` | `id`（`Q-<n>`）、`phrase`、`resumed`、`expiresInSeconds` | 最初。`phrase`は、利用者がカンバンの画面のものと見比べる合致フレーズで、どこにも入力しません。`--no-wait`では唯一の行で、コマンドは0で終わります。 |
+| `waiting` | `id`、`elapsed`、`remaining` | `--heartbeat`秒ごと。 |
+| `approved` | `id`、`connected` | 最後。利用者が承認した。`connected`は、このチャットの接続が有効かどうか。終了コード0。 |
+| `denied` | `id` | 最後。利用者が拒否した。終了コード7。 |
+| `withdrawn` | `id` | 最後。依頼が取り下げられた。終了コード6。 |
+| `expired` | `id` | 最後。10分のあいだ誰も答えなかったので、依頼は取り下げられる。終了コード5。 |
+| `timeout` | `id` | 最後。`--timeout`のほうが先に過ぎたとき。依頼は開いたまま。終了コード5。 |
+| `error` | `error`（`code`・`message`・`reason`） | 最後。依頼が断られた（`orchestrator_refused`）か、待機に失敗したとき。 |
+
+`orchestrate status`は`{session, request, connection}`（ないものは`null`）、`orchestrate end`は`{withdrawn, ended}`を出力します。`run`・`stop`・`rm`・`assign`・`send`は、呼び出したカンバンのルートの答えをそのまま出力します。
 
 ## 初回案内のサンプルカード
 

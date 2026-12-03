@@ -15,6 +15,7 @@ Use the browser to review and edit work, and `agboard` for agent updates and pro
 | Move a task or report what an agent is doing | `mv`, `state` |
 | List the agents and which are connected | `agent ls` |
 | Record a decision that matters later | `history add` |
+| Mark an acceptance condition as verified | `acceptance check` |
 | Switch between sparring and sleep mode | `mode` |
 | Record a decision a subagent made in sleep mode | `decision add` |
 | Change a task's text | `edit` |
@@ -29,11 +30,13 @@ Use the browser to review and edit work, and `agboard` for agent updates and pro
 | Run the server and the hook | `serve`, `stop`, `hook` |
 | Install and update the Agent Board plugin | `setup`, `update` |
 | Give an epic's open cards to another agent (people only) | `epic assign` |
+| Manage the board from a chat you approved | `orchestrate` |
+| Register an agent tool that speaks ACP | `provider` |
 | Delete things (people only) | `rm`, `project rm`, `epic rm`, `init` |
 
 ## How a session connects to an agent {#how-a-session-connects}
 
-The board connects the sessions it starts. When it runs a task, it opens a connection for the task's agent and gives the session its secret in `AGBOARD_CONNECTION_SECRET`; the board keeps only the secret's digest. A session the board did not start has no connection and cannot write to cards in Doing or later. `agboard agent ls` shows each agent, its roles, its tool, and whether it is connected. The roles read `planning, execution`, `planning`, `execution`, or `no role`. With `--json`, each agent has `roles`:
+The board starts every run and connects the session itself; you never connect one by hand. When it runs a task, it opens a connection for the task's agent and gives the session its secret in `AGBOARD_CONNECTION_SECRET`; the board keeps only the secret's digest. A session the board did not start has no connection and cannot write to cards in Doing or later, unless you approve its chat as an orchestrator (see [Manage the board from a chat](#orchestrate)). `agboard agent ls` shows each agent, its roles, its tool (`codex`, `claude-code`, `external:<id>` for a registered provider, or `no tool`), and whether it is connected. The roles read `planning, execution`, `planning`, `execution`, or `no role`. With `--json`, each agent has `roles`:
 
 ```bash
 agboard --project "My project" agent ls
@@ -65,7 +68,7 @@ agboard --project "My project" mv 1 doing --actor ai --reason "Start implementat
 agboard --project "My project" state 1 running --actor ai --reason "Writing and checking the guide"
 ```
 
-Moves and state changes accept an optional `--reason` of up to 10,000 Unicode characters. A missing or blank reason is generated from the current state. These operations add history by themselves; do not add a second entry for the same change. A question can be up to 5,000 characters, and an answer note up to 2,000 characters.
+On a card the board runs, the run decides the state: `state` succeeds, changes nothing, and answers `managedByBoardRun: true`. Moves and state changes accept an optional `--reason` of up to 10,000 Unicode characters. A missing or blank reason is generated from the current state. These operations add history by themselves; do not add a second entry for the same change. A question can be up to 5,000 characters, and an answer note up to 2,000 characters.
 
 Record a decision that does not change the column or state but matters later, such as keeping a card in Todo:
 
@@ -112,7 +115,7 @@ Use `message ask` to ask the user up to 20 questions. Each question is its own m
 agboard --project "My project" message ask --actor ai --task 1 --questions-json - --json < questions.json
 ```
 
-It ends with `answered` (exit 0), `timeout` (exit 5, the questions stay open), or `withdrawn` (exit 6). Wait again with `message wait Q-12 Q-13`. Waiting needs the server: the command starts it in the background when none is running, before it saves the questions. `--no-wait` registers the questions and returns at once without one; a plain `--no-wait` posts a notice (a question that needs no answer, shown apart from decisions), and `--no-wait --kind decision` registers a decision to wait for later. `--kind decision|notice` states the kind; a notice needs `--no-wait`. `message answer`, `message ls`, `message show`, `message withdraw`, `message link`, and `message unlink` record an answer, read messages, withdraw a question, and change which tasks refer to a question. `message send` and `message accept` handle requests from a person to the agents; `message send --task <id>` sends one as a note to a card, and `message ack` acknowledges a note on your card. A question can carry pictures with `images`, a list of image file paths that the command saves with the question (see [Decisions](../delegate/decisions)). See [Decisions](../delegate/decisions) for the question format and every command. `progress` also lists up to three recommended tasks as `nextTasks` (see [Epics and progress](../watch/epics#read-the-progress-table)). For epics and the progress table, see [Epics and progress](../watch/epics).
+It ends with `answered` (exit 0), `timeout` (exit 5, the questions stay open), or `withdrawn` (exit 6). Wait again with `message wait Q-12 Q-13`. Waiting needs the server: the command starts it in the background when none is running, before it saves the questions. `--no-wait` registers the questions and returns at once without one; a plain `--no-wait` posts a notice (a question that needs no answer, shown apart from decisions), and `--no-wait --kind decision` registers a decision to wait for later. `--kind decision|notice` states the kind; a notice needs `--no-wait`. `message answer`, `message ls`, `message show`, `message withdraw`, `message link`, and `message unlink` record an answer, read messages, withdraw a question, and change which tasks refer to a question. `message send` and `message accept` handle requests from a person to the agents: `message send --plan` starts a planning session for a request (`--agent A-n` picks the agent), and `message send --task <id>` sends one as a note to the card's inbox. `message ack` acknowledges a note on your card; only the agent the card is assigned to can. A question can carry pictures with `images`, a list of image file paths that the command saves with the question (see [Decisions](../delegate/decisions)). See [Decisions](../delegate/decisions) for the question format and every command. `progress` also lists up to three recommended tasks as `nextTasks` (see [Epics and progress](../watch/epics#read-the-progress-table)). For epics and the progress table, see [Epics and progress](../watch/epics).
 
 ## Sleep mode {#sleep-mode}
 
@@ -148,6 +151,40 @@ agboard --project "My project" decision add 1 \
 
 `--decided-by` must look like `subagent:NAME`, and `--basis` is required: give each code path, document, or past question (`Q-<n>`) the decision rests on. The command adds one history entry, `Decided in sleep mode by subagent:reviewer. Question: ... Choice: ... Reason: ... Basis: ...`, so the card's history shows what was decided, by whom, why, and on what grounds. The mode is saved per project and appears as `mode` in `agboard progress --json`.
 
+
+## Manage the board from a chat {#orchestrate}
+
+A chat you opened yourself in Claude Code or Codex can manage the board once you approve it. Normally the chat runs the `orchestrate` skill (`/orchestrate` in Claude Code, `$orchestrate` in Codex), which uses these commands; see [Manage the board from a chat](../delegate/agents#orchestrator) for what you see and approve.
+
+```sh
+agboard --project "My project" orchestrate request
+agboard --project "My project" orchestrate status
+agboard --project "My project" orchestrate run 12
+agboard --project "My project" orchestrate run 12 --agent A-2
+agboard --project "My project" orchestrate stop 12
+agboard --project "My project" orchestrate assign 12 A-2
+agboard --project "My project" orchestrate assign 12 --none
+agboard --project "My project" orchestrate send --epic LAUNCH
+agboard --project "My project" orchestrate end
+```
+
+`orchestrate request` asks you for approval and waits: the request reaches **Messages** as an urgent question that only you can approve or deny, and it lasts 10 minutes. It ends with `approved` (exit 0), `timeout` or `expired` (exit 5), `withdrawn` (exit 6), or `denied` (exit 7); `--no-wait` files the request and returns at once. A session the board started is refused with `orchestrator_refused`. `orchestrate status` shows which chat this is and where its request stands, and `orchestrate end` withdraws the request and ends the connection.
+
+Once approved, `run` (the Run button; with `--agent`, another agent takes the card over), `stop`, `rm`, `assign`, and `send` work with the same checks as the board. Settings, notifications, remote access, sleep mode, agent registration, and answers are never available to an orchestrator.
+
+## Register an external agent tool {#provider}
+
+Claude Code and Codex are built in. Any other command-line tool that speaks the Agent Client Protocol (ACP) over standard input and output can run cards too, once you register it. The registry is `providers.json` in the data folder, and an agent uses a registered provider when its tool is `external:<id>`. The board ships and names no provider: which one you register, and its terms, are yours to settle.
+
+```sh
+agboard provider ls
+agboard provider add -- example-agent acp
+agboard provider add --id example --label "Example Agent" --env EXAMPLE_HOME=/path -- example-agent acp
+agboard provider test example
+agboard provider rm example
+```
+
+`provider add` starts the command once to read what it says about itself (no session is opened and nobody is signed in), then saves the entry. The id and label come from that answer, or from the command's file name, and a taken id gets a number (`-2`, `-3`). `--resume resume|load|none` sets how a session is reopened (by default what the provider advertises), `--no-planning` keeps it out of planning, and `--cwd-arg` passes an extra argument with `{workspace}` and `{writable_roots}` filled in. `provider test` starts a provider and prints what it says about itself.
 
 ## Edit long text from a file
 

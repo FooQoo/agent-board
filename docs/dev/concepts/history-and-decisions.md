@@ -94,6 +94,8 @@ Done tasks refuse AI changes (edit, state, epic, history, and images) and never 
 
 ## Agent Board contracts, completion, and change requests
 
+This section is about the runtime's work items (`src/runtime/contracts.rs`, `completion.rs`, `change_requests.rs`, and the `/api/runtime/work` routes). The completion of a card on the board is the rule in [Acceptance conditions and automatic Done](#acceptance-conditions-and-automatic-done): the final result is recorded, every planned result has arrived, and every remaining condition is met.
+
 Agent Board turns an approved plan revision or an explicit direct-execution authorization into an immutable execution contract tied to a content-addressed document hash. Approving a stale revision is rejected, and stored revisions and contracts cannot be updated or deleted.
 
 Completion is evaluated in a single write transaction: a work item moves to Done only when its current contract matches its current revision, every referenced document passes integrity verification, both verification evidence and a final result are recorded for that contract, and no pending change request remains. Change requests are persisted immediately as pending; a request arriving before completion blocks Done, while a request arriving after completion reopens the work item into revision.

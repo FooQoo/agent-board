@@ -4,7 +4,7 @@ title: Install and start
 
 # Install and start
 
-By the end of this page, `agboard` is installed with Homebrew, your working folder has a project, your agents are set up, and the board is open in your browser. Then continue with the [Quickstart](./quickstart).
+By the end of this page, `agboard` is installed with Homebrew, your working folder has a project, your agents are set up, and the board is open in your browser, ready to start an agent. Then continue with the [Quickstart](./quickstart).
 
 The steps are: install, create or bind a project, set up your agents, and start the server.
 
@@ -60,13 +60,13 @@ Start the server:
 agboard serve
 ```
 
-Open [http://127.0.0.1:7420/](http://127.0.0.1:7420/) and select the project in the header. Press Ctrl+C in its terminal to stop it. You do not have to keep it running for agents: a question that waits and the agent hook start a server in the background when none runs, and that server stops by itself after 30 minutes without use. To keep a server running in the background instead, use `agboard serve -d`. The server listens only on `127.0.0.1`; choose another port with `--port` if 7420 is taken.
+Open [http://127.0.0.1:7420/](http://127.0.0.1:7420/) and select the project in the header. Press Ctrl+C in its terminal to stop it. Keep the server running while agents work, because the board starts and supervises their sessions from it. To keep a server running in the background, use `agboard serve -d`. A server that a command or the agent hook started in the background stops by itself after 30 minutes without use. The server listens only on `127.0.0.1`; choose another port with `--port` if 7420 is taken.
 
-The first AI card creates the project's first agent, with both the planning and execution roles; later AI cards go to the first agent with the execution role. When you run a card, the board starts a session for the card's agent and connects it itself, so there is nothing to connect by hand. If the card is still in Backlog, send it to Todo first.
+The first AI card creates the project's first agent, with both the planning and execution roles; later AI cards go to the first agent with the execution role. Open **Settings**, choose **Manage** in the **Agents** row, and choose the tool of the agent, Codex or Claude Code: a card whose agent has no tool cannot be run. When you run a card, the board starts a session for the card's agent and connects it itself, so there is nothing to connect by hand. If the card is still in Backlog, send it to Todo first.
 
 ![Agent Board in the browser with a project selected, showing tasks in Todo, Doing, and Done](../images/board.png){.screenshot}
 
-The board opens with the selected project in the header. Tasks sit in the Todo, Doing, and Done columns.
+The board opens with the selected project in the header. Tasks sit in the Todo, Doing, and Done lanes.
 
 Most commands name the project explicitly with `--project NAME`. The examples in this guide use `My project`; replace it with your project's name, and use the task IDs that the CLI returns. For renaming projects and registering folders, see [Data and backups](./operations/data#projects-and-folders).
 
@@ -81,7 +81,7 @@ agboard --version
 
 `brew upgrade` replaces the command and the web UI inside it. The Agent Board plugin in your agents updates itself: the next time an agent session starts, the Hook notices that the plugin differs and reinstalls it in the background, and the new plugin applies from the following session. The agent's instructions for Agent Board come from the command itself, so they are the new ones at once. Run `agboard update` yourself only when the automatic update cannot do it, such as the hook trust of Codex, or to repair the plugin. See [Update the plugin](./delegate/agents#update-the-plugin).
 
-Stop and restart `agboard serve` after an upgrade to use the new command and UI. Open boards and monitors reload themselves once the server is back, after you finish any edit or answer in progress.
+Stop and restart `agboard serve` after an upgrade to use the new command and UI. Open boards and monitors reload themselves once the server is back, after you finish any edit or answer in progress. Agent processes that were running when the server stopped are found again, stopped, and resumed when it returns; see [Troubleshooting](./operations/troubleshooting#a-run-stopped).
 
 Hooks and the agent Skill run `agboard` from your `PATH`, so they use the installed version. A development build (`cargo build`, `cargo run`, or `target/debug/agboard`) is a separate executable.
 

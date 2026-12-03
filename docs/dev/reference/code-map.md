@@ -11,19 +11,29 @@ Where things live in the repository. For how the parts work together, read [How 
 | `file_store` | The shared-area format and everything that reads or writes it: paths, saving, locking, validation, operations, the index, and watching. |
 | `docs` | The project docs: path rules (`paths`), the shared types (`model`), the tree, file and image reads (`reader`), the revision of a file's content (`revision`), and the README placed in a new `docs/` folder (`templates`). |
 | `domain` | Tasks, lanes, run states, epics, questions, input limits, and rules.<br>No I/O. |
-| `server` | The axum app, API, SSE, write guards, embedded web assets, and the ngrok entrance. |
-| `agent` | The hook and the question wait. |
+| `runtime` | The engine that runs work. `RuntimeStore` and its migrations over `agboard.db` (`mod.rs`, one `.sql` file per migration), the scheduler (`scheduler/`: the per-agent session limits, reservations of slots and workspaces, the worker, the provider processes, and the collection of left-over processes in `worker/orphan.rs`), our own ACP agents (`acp_agent/`, started with the internal arguments `acp codex` and `acp claude`), the provider-neutral run log (`runlog/`), the git worktrees of cards and epic runs (`worktree/`), the derived run state (`run_state/`), the board runs and the runs of epics (`board_runs.rs`, `epic_runs.rs`, `run_owner.rs`), the ledger of automatic recovery (`recovery.rs`), and completion (`completion.rs`). |
+| `server` | The axum app, API, SSE, write guards, embedded web assets, the ngrok entrance, and the sweeps that run beside the server: the run states (`run_state_sweep.rs`), automatic recovery (`recovery/`), epic runs (`epic_run/`), finished runs (`finished_runs.rs`), quiet connections (`stale_runs.rs`), and worktrees (`worktree_sweep.rs`). |
+| `agent` | The hook and the question wait, the session's connection (`connection_store.rs`), the notes the hook adds (`hook_notes.rs`), and the identity of an orchestrator chat (`orchestrator_identity/`). |
+| `providers` | The registry of external ACP providers: `providers.json`, its parsing, and its checks. |
+| `mode`<br>`mode_schedule` | The sleep mode of a project, stored in `.internal/modes.json`, and its daily window. |
+| `nudge` | The reminders of what agents forget: the rules, and the hook and progress readers that run them. |
+| `content_language` | The check that new agent text is in the board's saved language. |
+| `brand`<br>`brand_file` | The product's names from `brand.toml`, as constants. |
+| `skills` | The text of the `agboard` skill that `agboard skills` prints. |
 | `autostart` | Starting the shared server when a command needs it: the check, `autostart.lock`, the detached `serve --auto` child (`spawn`), and the `autostart.paused` marker. |
 | `progress` | Builds the progress table shared by `agboard progress` and the hook. |
 | `interact` | Human confirmation (terminal detection, y/N), the notify client, and opening a board page in the browser (`browser`: the board address, when no browser is opened, and the platform's opener). |
 | `setup` | Installs and updates the Agent Board plugin and prepares agent access to the data area. |
 | `paths`<br>`lifecycle`<br>`clock`<br>`error` | Data area resolution, the `serve` lock, UTC time, and `CliError` (code, exit code, message, reason). |
+| `plugin_hash`<br>`remote_settings` | The content hash of the plugin, and the saved remote access settings. |
 
-Dependencies point one way.
+Dependencies mostly point one way.
 
-`cli` uses `agent`, `autostart`, `interact`, `server`, `setup`, and `progress`. `agent` and `cli` use `autostart`, which uses `server` and `file_store`. `agent` uses `progress`; `agent`, `progress`, and `server` use `file_store`, which uses `domain`. `server` uses `docs`, which uses `file_store`'s `layout` and `io` for its paths and read errors; `file_store` takes only `DocsLocale` from `docs`, to choose the README of a new `docs/` folder. 
+`cli` uses `agent`, `autostart`, `interact`, `server`, `setup`, and `progress`. `agent` and `cli` use `autostart`, which uses `server` and `file_store`. `agent`, `progress`, and `server` use `file_store`, which uses `domain`. `server` uses `runtime`, `providers`, and `docs`; `runtime` uses `file_store`, `domain`, `providers`, and `mode`, and starts nothing by itself: the server calls it, and `server/api/runtime_bridge.rs` is where a board card becomes work in `agboard.db`.
 
-`interact` and `setup` use only `paths`, `error`, and `domain`; `interact::browser` also asks `autostart` whether it runs in the `agboard` command line. `server` uses `interact::browser` for the platform's opener of the Docs route. Nothing depends on `cli`, and `server` does not depend on `cli`, `agent`, or `progress`. 
+A few references point back, on purpose. `file_store` reads the derived run state from `runtime::run_state` for the snapshot and the orchestrator connections, and takes the contract types from `server::contracts` and the saved language from `server::preferences`. `domain` has a pure run-state rule, and `runtime::run_state` reads the facts for it. `server` takes the working rules of a run from `agent::turn_context` and the unaccepted answers from `progress`. `docs` uses `file_store`'s `layout` and `io` for its paths and read errors, and `file_store` takes only `DocsLocale` from `docs`, to choose the README of a new `docs/` folder.
+
+`interact` and `setup` use only `paths`, `error`, and `domain`; `interact::browser` also asks `autostart` whether it runs in the `agboard` command line. `server` uses `interact::browser` for the platform's opener of the Docs route. Nothing but the coverage table of `nudge` depends on `cli`, and `server` does not depend on `cli`.
 
 `domain` performs no I/O; its one reference to `file_store` is the `HistoryRecord` type alias.
 
@@ -117,7 +127,20 @@ The main files and directories outside `src/` are:
 ### Agents and connections
 
 - `src/file_store/ops/assignment/`: the registry and connections (`model.rs`: records and views, `store.rs`: reading, saving, and `verify_locked`, `registry.rs`: register, rename, delete, `board_connect.rs`: the connections the board opens and revokes, `connect.rs`: reading connections, stale runs, `assign.rs`: giving a task to an agent, `roles.rs`: the one rule that picks an agent for a role, `planning_agent.rs`: the agent that plans a request). `src/file_store/ops/run_state.rs` sets a run state, through a connection when the project has agents.
-- `src/agent/connection_store.rs` reads a session's secret from the environment; `src/server/stale_runs.rs` sweeps quiet connections; `src/server/api/agents.rs` holds the routes; `src/cli/commands/agent.rs` is `agent ls`. `src/server/series/` runs an epic in order (`decide.rs` judges, `facts.rs` gathers, `driver.rs` steps, `api.rs` serves the routes), and `src/runtime/epic_series.rs` stores its state.
+- `src/agent/connection_store.rs` reads a session's secret from the environment; `src/server/stale_runs.rs` sweeps quiet connections; `src/server/api/agents.rs` holds the routes; `src/cli/commands/agent.rs` is `agent ls`. `src/server/epic_run/` runs an epic in one session (`facts.rs` gathers and judges why the run goes or stops, `start.rs` starts or continues it, `brief.rs` writes its first instruction, `branch.rs` reads what git and the pull request say about its branch, `collect.rs` and `progress.rs` gather how far it has come, `fate.rs` decides what is kept for it, `summary.rs` serves the run summary, and `api.rs` the routes), and `src/runtime/epic_runs.rs` stores its key.
+
+### Runs, recovery, and orchestrators
+
+- `src/server/api/board_run_start.rs` (with `board_run_start/options.rs`), `runtime_bridge.rs`, and `card_session.rs`: **Run now**. They check the card, choose the agent and the session (a saved one is resumed only by the agent that ran it), bridge the card into `agboard.db`, and queue the work. `run_stop.rs` stops a run, `run_brief.rs` writes the first instruction, and `run_publish.rs` decides whether the session is told to publish its work.
+- `src/server/api/notes/`: notes to a card: the inbox listing (`list.rs`), where a request goes by the card's state (`route.rs`), and the three ways a note is delivered: typed into a live session (`live.rs`), handed over when a stopped session resumes (`resume.rs`), or put into the first instruction (`brief.rs`); the hook is the fourth (`src/agent/hook_notes.rs`).
+- `src/server/api/request_plan.rs`, `request_plan_end.rs`, `request_plan_detail.rs`, `request_run.rs` (with `request_run/`), and `request_implement.rs`: the planning run of a request, its end, its log, continuing it, and going on to implementation. `plan_answers.rs` continues a plan when its question is answered.
+- `src/server/run_state_sweep.rs` and `run_state_cache.rs` derive and cache the run state of every card; `src/runtime/run_state/` reads the facts and `src/domain/run_state.rs` holds the rule. `src/server/recovery/` retries a stopped run within bounds and hands it to another agent (`policy.rs` holds the bounds, `step.rs` one card's turn, `target.rs` the agents it can go to, `ask.rs` the question raised when recovery gives up, and `answers.rs` what the answer does); `src/runtime/recovery.rs` counts the attempts. `src/server/finished_runs.rs`, `stale_runs.rs`, and `worktree_sweep.rs` free what a finished run held.
+- `src/runtime/scheduler/worker/orphan.rs` finds a provider process again after a restart, and `src/runtime/scheduler/process.rs` tells a process apart from a later one that reuses its id.
+- `src/runtime/scheduler/acp/` is the ACP client of every launch (`own.rs` for our own agents, `external.rs` for a provider in `providers.json`, `parity/` the replay suite over `tests/fixtures/acp`), and `src/runtime/acp_agent/` is our own agents, started with the internal arguments `acp codex` and `acp claude`.
+- `src/runtime/runlog/` turns a provider's output into the provider-neutral log (`acp.rs`, `claude.rs`, `codex.rs`, with `notes.rs` for the notes a person typed), `src/runtime/card_runs.rs` and `run_log_source.rs` list a run's output files, and `src/server/api/run_log.rs` (with `run_log/`) streams it, a card's whole history, a request's, or an epic's, also for a completed card.
+- `src/file_store/ops/assignment/orchestrator.rs`, `orchestrator_approve.rs`, and `orchestrator_end.rs`, `src/server/api/orchestrators.rs` and `orchestrator_scope.rs`, `src/agent/orchestrator_identity/`, and `src/cli/commands/orchestrate/`: the orchestrator connection, from the request a chat files to the default-deny table of what an approved chat may do.
+- `src/server/notice_actions.rs` and `src/file_store/qa/kind.rs`: notices, the questions that need no answer, and what answering one does.
+- `web/src/features/messages/ask/`, `web/src/features/tasks/runlog/`, `web/src/features/agent-connection/`, and `web/src/features/orchestrators/`: the web side of the same flows. The Ask AI screen (the target picker, the notes, stopping a run, and the planning agent choice), the run log dialog (`RunLogDialog.tsx`, `EpicRunLog.tsx`, `RunStartBar.tsx` for resuming with another agent, and `ChatComposer.tsx` for a note), the agent settings (roles, tool, and session limit of each agent), and the approval requests and active chats of orchestrators. The screens themselves are described in the [user guide](../../guide/delegate/agents.md).
 
 ### First-run guide
 
@@ -164,7 +187,7 @@ Every name the product goes by is written once, in `brand.toml` at the repositor
 | Plugin, marketplaces, `Cargo.toml`, `justfile`, docs site settings | `node scripts/brand/generate.mjs` writes them from `brand.toml`. Its `--check` mode fails when a file disagrees, and CI runs it. |
 | Prose, tests, and docs | `node scripts/brand/check.mjs` fails when a tracked file holds a name of an earlier brand. `node scripts/brand/rename.mjs` rewrites those names in one pass after the definition changes. |
 
-To rebrand, change the values in `brand.toml`, run `generate.py`, run `rename.py`, and read the diff. Code names, such as types and modules, carry no product name, so they stay as they are.
+To rebrand, change the values in `brand.toml`, run `node scripts/brand/generate.mjs`, run `node scripts/brand/rename.mjs`, and read the diff. Code names, such as types and modules, carry no product name, so they stay as they are.
 
 ## Technology choices
 

@@ -8,7 +8,7 @@
 
 **Big work moves on without you driving it.**
 
-Agent Board lets you hand off substantial work to Codex or Claude Code, from plan to verification, when you’re building a product on your own. The plan and its progress sit on the Kanban board, and the questions that need your decision arrive in Messages. With these two, the project moves without you watching over it.
+Agent Board lets you hand off substantial work to Codex or Claude Code, from plan to verification, when you’re building a product on your own. Agent Board starts the agent for you, keeps the plan and its progress on the board, and brings the questions that need your decision to Messages. You watch, and step in only when you want to.
 
 ```sh
 brew install fooqoo/tap/agboard
@@ -26,46 +26,50 @@ brew install fooqoo/tap/agboard
 
 ## What is Agent Board?
 
-An AI agent can take on big work, but a long job still needs someone to drive it. The agent wanders, stops, or calls the work done too early, and you end up writing the plan, catching the question buried in the log, explaining the work again in the next session, and checking at the end that it is really done.
+An AI agent can take on big work, but a long job still needs someone to drive it. The agent wanders, stops, or calls the work done too early, and you end up writing the plan, starting each session, catching the question buried in the log, explaining the work again in the next session, and checking at the end that it is really done.
 
-Agent Board gives the agent the project management it lacks, so the work moves on without you driving it. It sits alongside your agent, such as Claude Code or Codex, and does not run it. It keeps four things that agent and person both read and write:
+Agent Board gives the agent the project management it lacks, so the work moves on without you driving it. It starts Claude Code or Codex for you, runs each session under the rules of the board, and keeps four things that agent and person both read and write:
 
 - **A plan in order.** The goal is broken into epics and tasks, and the progress table tells the agent what can move next.
-- **A definition of done.** Each task has acceptance conditions, set before the work starts.
+- **A definition of done.** Each task has acceptance conditions and a plan of the results it will deliver, both set before the work starts. A task is complete when the planned results have arrived.
 - **Questions for you.** When your intent is unclear, your preference decides, an action cannot be undone, or the work grows, the agent stops and asks instead of deciding alone.
-- **A record.** History and results keep what the agent did and decided, so the next session or agent starts from there.
+- **A record.** History, results, and the run log keep what the agent did and decided, so the next session or agent starts from there.
 
 It is built for people building a product alone with Codex or Claude Code. Everything lives in plain files on your machine, with no account or hosted service.
 
 ```mermaid
 flowchart LR
-    A["AI agent"] -- "agboard CLI + hooks" --> M[("Work model: plain files")]
+    B["Agent Board starts the session"] --> A["AI agent"]
+    A -- "agboard CLI + hooks" --> M[("Work model: plain files")]
     U["You: board, phone, chat, CLI"] --> M
+    U -- "Ask AI" --> B
 ```
 
 To see it for yourself, [try the demo](https://fooqoo.github.io/agent-board/demo/) in your browser, with nothing to install. It walks you through the first-run guide on sample data, and reloading the page starts it over.
 
 ## How delegation works
 
-1. **Ask AI to plan.** Tell your agent what you want, in plain words.
-2. **It plans.** The agent puts an epic and its tasks in Backlog, each task with acceptance conditions, and asks the questions it cannot settle itself.
-3. **Start it.** Move the plan from Backlog to Todo, and the agent starts working. Until you do, the agent leaves the plan alone. When you ask for the work itself rather than a plan, the tasks go straight to Todo.
-4. **You answer on the way.** The agent works through the tasks in order and stops for you only when your intent is unclear, your preference decides it, an action cannot be undone, or the work grows beyond what you asked.
-5. **You receive the result.** When the agent has verified every acceptance condition of a task and nothing is waiting on you, the task moves to Done by itself, and what was done and decided stays in its history and results.
+1. **Ask AI to plan.** Choose **Ask AI** on the board and tell the agent what you want, in plain words. The board starts a planning session for the request.
+2. **It plans.** The agent puts an epic and its tasks in Backlog, each task with acceptance conditions and the results it will deliver, and asks the questions it cannot settle itself.
+3. **Start it.** Move the plan from Backlog to Todo, then run it: **Run now** on a card, or **Run epic** for a whole epic. The board starts the agent and connects its session itself, so there is nothing to connect by hand. Until you send the plan to Todo, the agent leaves it alone. When you ask for the work itself rather than a plan, the tasks go straight to Todo.
+4. **You answer on the way.** The agent works through the tasks, and stops for you only when your intent is unclear, your preference decides it, an action cannot be undone, or the work grows beyond what you asked.
+5. **You receive the result.** When the agent has delivered the results it planned for a task, and every acceptance condition is verified, the task moves to Done by itself, and what was done and decided stays in its history and results. If a run stops, the board shows why, and resumes it or hands it to another agent when it can.
 
-You take part in two ways. When the agent stops to ask, you answer wherever is easiest, and the answer is recorded once (human in the loop). While it works, you can watch, move a card back, check a condition, or rewrite a plan without stopping it, and the agent follows the change (human on the loop). See [The work model](https://fooqoo.github.io/agent-board/guide/work-model) and the [Quickstart](https://fooqoo.github.io/agent-board/guide/quickstart).
+You take part in two ways. When the agent stops to ask, you answer wherever is easiest, and the answer is recorded once (human in the loop). While it works, you can watch, read the run log, send a note to the running agent, stop the run, move a card back, check a condition, or rewrite a plan, and the agent follows the change (human on the loop). See [The work model](https://fooqoo.github.io/agent-board/guide/work-model) and the [Quickstart](https://fooqoo.github.io/agent-board/guide/quickstart).
 
-## The Kanban board and Messages
+## The board and Messages
 
-Agent Board has two main screens: the Kanban board and Messages. Watch the work on the Kanban board and answer the agent in Messages. With these two, the project moves on.
+Agent Board has two main screens: the board and Messages. Watch the work on the board and answer the agent in Messages. With these two, the project moves on.
 
-- **The Kanban board.** The plan and the work sit in the Backlog, Todo, Doing, and Done lanes. You see at a glance how far it has come and which task is stuck, and you can step in on a card without stopping the agent. [Using the Kanban board](https://fooqoo.github.io/agent-board/guide/watch/board)
+- **The board.** The plan and the work sit in the Backlog, Todo, Doing, and Done lanes. You see at a glance how far it has come and which task is stuck, and you can step in on a card without stopping the agent. [Using the board](https://fooqoo.github.io/agent-board/guide/watch/board)
+- **Ask AI.** One request screen for everything you tell the agent: a new plan, a note to a running card, an answer to its question, or a stop. The board delivers it the way that fits the card's state. [Editing and image attachments](https://fooqoo.github.io/agent-board/guide/watch/editing)
+- **The run log.** Follow what a running agent says and does as it happens, and read the same log for a finished card. [Using the board](https://fooqoo.github.io/agent-board/guide/watch/board)
 - **Messages.** The agent's questions and your requests gather in one place. Pick an option to answer, and the agent takes your answer and carries on. [Decisions](https://fooqoo.github.io/agent-board/guide/delegate/decisions)
-- **Epics and progress.** An epic holds the plan and the order of its tasks, and the progress table returns the work that can move next to your agent. [Epics and progress](https://fooqoo.github.io/agent-board/guide/watch/epics)
-- **Check from anywhere.** Away from your desk, open the Kanban board and Messages on your phone or tablet with remote access, watch the work, and answer the agent. [Remote access](https://fooqoo.github.io/agent-board/guide/watch/remote-access)
-- **Project docs.** Open the design notes and specs in your project's `docs/` folder right from the Kanban board. [Project docs](https://fooqoo.github.io/agent-board/guide/watch/docs)
+- **Epics and progress.** An epic holds the plan and the order of its tasks, and one epic runs as one agent session. The progress table returns the work that can move next. [Epics and progress](https://fooqoo.github.io/agent-board/guide/watch/epics)
+- **Check from anywhere.** Away from your desk, open the board and Messages on your phone or tablet with remote access, watch the work, and answer the agent. [Remote access](https://fooqoo.github.io/agent-board/guide/watch/remote-access)
+- **Project docs.** Open the design notes and specs in your project's `docs/` folder right from the board. [Project docs](https://fooqoo.github.io/agent-board/guide/watch/docs)
 
-You can also answer in the chat with your agent, and the `agboard` command is what the agent and your scripts use. Plans and results are Markdown files on your machine (`EPIC.md` and `TASK.md`), with acceptance conditions and history in the frontmatter.
+You can also manage the board from a chat you opened yourself: the `/orchestrate` skill asks you to approve that chat, and once you do, it can run, stop, assign, and send cards for you. The `agboard` command is what the agent and your scripts use. Plans and results are Markdown files on your machine (`EPIC.md` and `TASK.md`), with acceptance conditions and history in the frontmatter.
 
 See the [usage guide](https://fooqoo.github.io/agent-board/guide/) for editing, attachments, archiving, and settings.
 
@@ -107,7 +111,7 @@ agboard project create "My project"
 agboard serve
 ```
 
-Open [http://127.0.0.1:7420/](http://127.0.0.1:7420/), select your project, and choose **Ask AI**. Agents do not need you to keep it running: a command that waits for you, and the agent hook, start the server in the background, and it stops by itself after 30 minutes without use. A server started this way opens the project's board in your browser unless a board tab is already open, and `agboard open` opens it at any time. Most board commands use `--project NAME`; `agboard progress` and hooks resolve the project from the current folder unless explicitly overridden.
+Open [http://127.0.0.1:7420/](http://127.0.0.1:7420/), select your project, choose **Settings** → **Agents** to pick the tool of your agent (Codex or Claude Code), and choose **Ask AI**. The board starts and supervises the agent sessions, so keep the server running while they work, for example with `agboard serve -d`. A server that a command or the agent hook started in the background stops by itself after 30 minutes without use. A server started this way opens the project's board in your browser unless a board tab is already open, and `agboard open` opens it at any time. Most board commands use `--project NAME`; `agboard progress` and hooks resolve the project from the current folder unless explicitly overridden.
 
 To check progress and answer questions from your phone, open **Settings** → **Remote connection** and connect with ngrok (your ngrok authtoken) or Tailscale (a private address on your own Tailscale network). The phone has to enter a 4-digit passcode that the board shows on your computer and that changes each time the connection starts; the full board stays on your computer. You can also start it with `NGROK_AUTHTOKEN` set and `agboard serve --monitor ngrok`, which prints the passcode. A 4-digit passcode is weaker than an account sign-in, so keep the address private; the [remote access guide](https://fooqoo.github.io/agent-board/guide/watch/remote-access) explains the limits.
 

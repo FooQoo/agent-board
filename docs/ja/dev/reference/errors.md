@@ -14,13 +14,13 @@
 | `epic_is_draft` | CLIの`epic edit`、または`epic edit --waves`が人の下書きのエピックを対象にした。または、人の下書きのエピックを送ろうとした。 | 1 | 409 |
 | `result_plan_not_found` | `result add --plan`（またはAPIの`plan`）が、タスクにない予定のIDを指定した。存在しないIDや、別のタスクの予定のID。何も書きません。 | 3 | 404 |
 | `result_plan_delivered` | `result add --plan`が、保存済みの成果がすでに届けている予定を指定し、その配信がその成果の再送ではない。何も書かず、メッセージに届けた成果のバージョンを示します。 | 1 | 409 |
-| `final_result_held` | 未達成の受け入れ条件があるAIカード（未着手・進行中）への`result add --final`（またはAPIの`final`、最終予定の指定）。成果としては何も保存せず、ボードは最終成果を保留の記録として保持し、3つの選択肢（`remove`・`continue`・`stop`）の質問をユーザーに出します。メッセージと`reason`に、未達成の条件と質問（`Q-n`）を示します。`agboard message wait Q-n`で回答を待つか、条件を満たしてからもう一度最終成果を記録してください。質問が開いている間の再試行は、同じエラーを返し、2つ目の質問は出しません。 | 1 | 409 |
+| `final_result_held` | 未達成の受け入れ条件があるAIカード（未着手・進行中）への`result add --final`（またはAPIの`final`、最終予定の指定）。成果としては何も保存せず、Agent Boardは最終成果を保留の記録として保持し、3つの選択肢（`remove`・`continue`・`stop`）の質問をユーザーに出します。メッセージと`reason`に、未達成の条件と質問（`Q-n`）を示します。`agboard message wait Q-n`で回答を待つか、条件を満たしてからもう一度最終成果を記録してください。質問が開いている間の再試行は、同じエラーを返し、2つ目の質問は出しません。 | 1 | 409 |
 | `task_is_draft` | AIの`edit`・`history add`・`mv`・`state`が人の下書き（`human`）を対象にした。または人の`mv`による未着手への移動・`epic send`・カンバンからの送信が下書きを対象にした。`reason`は、ユーザーが確定するのを待つよう案内します。 | 1 | 409 |
 | `no_release_version` | リリースバージョンがないプロジェクトで、`add`・`edit`・`ls`・`progress`に`--release-version`を付けた。何も保存しません。`version release VERSION`で設定するか、バージョンの名前を指定します。サーバーのAPIは422を返します。 | 1 | 422 |
 | `task_in_backlog` | エージェントの`mv`・`state`が、バックログのタスクを対象にした。エージェントのDoingやDoneへの移動は拒否され、バックログを出るのは未着手への送信だけです。 | 1 | 409 |
 | `send_with_open_questions` | 人の`mv <id> todo`・`epic send`・Webでの未着手への移動が、未回答の質問がある計画を、確認なし（`--force`、APIでは`ack: true`）で対象にした。何も保存せず、メッセージに質問のIDを示す。確認して送ったあとも質問は残り、回答があるまでタスクはAwaiting answerです。 | 1 | 409 |
 | `human_only` | エージェントが依頼の取り下げ、未回答の質問がある送信の確認（`--force`）、`mv ... backlog`、DoingのタスクのTodoへの差し戻し（「moving a task from Doing back to Todo is for a person only.」）を行おうとした。これを行えるのは人だけ。 | 1 | 403 |
-| `not_connected` | セッションがエージェントに接続していません。ボードが起動したセッションではないか、接続が終わっています。AIタスクへの着手とDoing以降の変更には接続が要ります。 | 1 | 403 |
+| `not_connected` | セッションがエージェントに接続していません。Agent Boardが起動したセッションではないか、接続が終わっています。AIタスクへの着手とDoing以降の変更には接続が要ります。 | 1 | 403 |
 | `not_assignee` | タスクが別のエージェントまたは人のものです。 | 1 | 403 |
 | `agent_in_use` | エージェントにDoingのタスクか有効な接続が残っているため、削除できません。 | 1 | 409 |
 | `no_agent_for_role` | 作業に必要な役割を持つ有効なエージェントがいません（「No agent has the planning role.」または「No agent has the execution role.」）。設定でエージェントにその役割を付けてください。 | 1 | 409 |
@@ -55,8 +55,9 @@
 | `question_open` | 受け付けようとした質問に、まだ回答がない。 | 1 | 409 |
 | `request_withdrawn` | 受け付け、または2回目の取り下げが、取り下げ済みの依頼を指している。取り下げ済みの質問の受け付けは`question_withdrawn`。 | 1 | 409 |
 | `ai_only` | 人が質問の取り下げ、質問の作成、依頼や回答の受け付けをしようとした。これらを行えるのはAIだけ。 | 1 | 403 |
+| `orchestrator_refused` | `orchestrate request`が、ユーザーに尋ねる前に断られた。理由は`reason`に出る。Agent Boardが起動したセッションである（カードの担当エージェントとして動くので、orchestratorにはなれない）、Claude CodeまたはCodexのセッションの中で実行していない、前の依頼がまだ開いている（回答を待つか、10分で期限が切れるのを待つ）のいずれか。[orchestrator接続](../concepts/agents.md#orchestrator-connection)を参照。 | 1 | 403 |
 | `choice_unknown` | 回答が、質問にない選択肢を指している。 | 2 | 422 |
-| `content_language_mismatch` | ボードに保存した言語（`ja`または`en`）があり、エージェントが書いた新しい文章（`--actor ai`、`history add`、`message ask`、`epic edit`、`edit`）に別の言語の行がある。何も書き込まず、理由には保存した言語と問題の行を示す。エージェントは引用・名前・コード・識別子を残したまま、新しい文章をその言語で書き直し、同じコマンドをもう一度実行する。検査するのは新しく書いた行か変えた行だけで、Web APIと`--actor human`は検査しない。[エージェント連携](../concepts/agents.md#language-of-agent-text)を参照。 | 2 | 422 |
+| `content_language_mismatch` | Agent Boardに保存した言語（`ja`または`en`）があり、エージェントが書いた新しい文章（`--actor ai`、`history add`、`message ask`、`epic edit`、`edit`）に別の言語の行がある。何も書き込まず、理由には保存した言語と問題の行を示す。エージェントは引用・名前・コード・識別子を残したまま、新しい文章をその言語で書き直し、同じコマンドをもう一度実行する。検査するのは新しく書いた行か変えた行だけで、Web APIと`--actor human`は検査しない。[エージェント連携](../concepts/agents.md#language-of-agent-text)を参照。 | 2 | 422 |
 | `task_status_changed` | 移動が元の状態（`fromStatus`）を指定したが、タスクがもうその状態にいない。何も書かず、本文に`currentStatus`を加える。 | 1 | 409 |
 | `epic_card_running` | カードの担当の変更はエピックの未完了のカードすべてを変えるが、そのどれかが稼働中。何も書かず、メッセージに稼働中のカードを示す。 | 1 | 409 |
 | `planned_version_changed` | 予定のバージョンの変更が、画面が表示していたバージョン（`expectedPlannedVersion`）を指定したが、タスクがもう別のバージョンを持っている。何も書かず、本文に`currentPlannedVersion`を加える。 | 1 | 409 |
@@ -141,6 +142,7 @@ ngrokの入口では、Hostの確認に失敗した要求は理由`not available
 | `docs_not_found` | `docs/`の下にそのファイルがない、またはパスがフォルダを指す。 | なし | 404 |
 | `docs_not_markdown` | ファイルのルートに、`.md`または`.mdx`で終わらない名前を渡した。 | なし | 415 |
 | `docs_asset_type` | 画像のルートに、PNG・JPEG・WebP・GIF・AVIF・SVG以外を渡した。 | なし | 415 |
+| `docs_not_implemented` | まだ使えないDocsの操作。現在はどのルートも返さないが、エラーの一覧には残している。 | 1 | 501 |
 | `docs_open_failed` | 開くルートが`docs/`またはファイルを開けなかった。フォルダがない、またはプログラムを起動できない。どちらかは`reason`に出る。 | なし | 500 |
 | `release_doc_refused` | `release doc`がリリースドキュメントを書かなかった。`agboard:generated`のマーカー行が、開始行1つとそれに続く終了行1つになっていない、パスが通常のファイルでない、または生成中にファイルが変わった。ファイルは元のまま残ります。マーカーを直すか、コマンドをもう一度実行します。 | 1 | 409 |
 | `docs_too_large` | 2 MiBを超えるファイル、または10 MiBを超える画像。 | なし | 413 |
@@ -185,6 +187,7 @@ ngrokの入口では、Hostの確認に失敗した要求は理由`not available
 | 4 | プロジェクトが見つからない、またはフォルダが紐付いていない。 |
 | 5 | `message ask`や`message wait`が、すべての質問に回答が付く前に`--timeout`に達した。質問は未回答のまま残る。 |
 | 6 | `message ask`や`message wait`がまだ待っていた質問が、すべて取り下げられた。 |
+| 7 | `orchestrate request`がユーザーに拒否された。5と6の意味は`message ask`と同じで、依頼が期限切れになった（5）か、取り下げられた（6）。 |
 
 そのほかのHTTPステータス: 壊れたJSONは400、1 MiBを超える本文は413です。保護は対象を探す前に行うので、拒否された要求から何が存在するかは分かりません。
 

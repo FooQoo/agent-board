@@ -23,10 +23,16 @@
 
 | 症状 | 原因 | 対処 |
 | --- | --- | --- |
-| タスクがカンバンになく、`problems`に`task.json`が載る | ファイルが壊れている、`formatVersion`が1でない、または未知の項目がある。 | `problems`の項目を読みます。ファイル・項目・理由が書かれています。ファイルを手で直してください。Agent Boardによる自動修正は行いません。[ファイルに不備があるとき](./concepts/saving-and-recovery.md#ファイルに不備があるとき)を参照。 |
+| タスクがカンバンになく、`problems`に`task.json`が載る | ファイルが壊れている、対応していない`formatVersion`である、または未知の項目がある。 | `problems`の項目を読みます。ファイル・項目・理由が書かれています。ファイルを手で直してください。Agent Boardによる自動修正は行いません。[ファイルに不備があるとき](./concepts/saving-and-recovery.md#ファイルに不備があるとき)を参照。 |
 | 本文に警告が出て、条件が空になる | `TASK.md`のfrontmatterが正しいYAMLでない。 | frontmatterを直します。その間も本文は表示されます。 |
 | CLIで変更しても画面が更新されない | `serve`が動いていない、通知が失われた、または共有領域がネットワークドライブにある。 | ページを再読み込みします。変更はOSのイベントでも検知しますが、ネットワークドライブではイベントが届かないことがあります。[変更の通知](./concepts/notifications.md)を参照。 |
-| エージェントが異常終了した後もタスクがRunningのまま | Runningは自己申告で、自動で戻すものはない。 | タスクを移動するか、`state`で状態を自分で設定します。 |
+| エージェントが異常終了した後もタスクがRunningのまま | Agent Boardではなく手で始めたタスクです。その場合Runningは自己申告で、接続のないタスクは自動では戻りません。 | タスクを移動するか、`state`で状態を自分で設定します。Agent Boardが走らせるカードは、Runningのまま残りません。状態は実行から導き出されます。 |
+| Agent Boardが走らせるカードがPausedまたはIdleで、理由を知りたい | 稼働状態には理由があります（`stopped_by_person`、`rate_limited`、`auth_required`、`failed`、`ended_unmet`、`denied`、`slot_wait`など）。 | `agboard show --json`かカードで`runState.reason`を読みます。一覧は[導き出した稼働状態](./concepts/tasks-and-states.md#導き出した稼働状態)、そのあとの再試行や振り替えは[自動の復帰](./concepts/agents.md#automatic-recovery)にあります。 |
+| 待機中の実行が始まらず、理由が`slot_wait`である | エージェントがすでに`maxSessions`個のセッションを持っています（未設定なら3）。プロジェクト全体の上限はありません。 | 設定でそのエージェントの上限を上げるか、セッションが終わるのを待ちます。[エージェントの選び方と書き込み保護](./concepts/agents.md#write-guard)を参照。 |
+| `no_agent_for_role` | 操作に必要な役割（計画または実行）を持つ有効なエージェントがいません。 | エージェントの設定で、そのエージェントに役割を付けます。 |
+| `state`が`managedByBoardRun: true`を返す、またはagent-statusのルートが409 `managed_by_board_run`を返す | Agent Boardが始めた実行がそのカードにあるため、状態は実行に従います。 | 直すものはありません。カードを止めるには、実行を止めます。 |
+| `orchestrate request`が`orchestrator_refused`を返す | チャットがAgent Boardに起動されたか、その接続を持っています。承認できるのは、利用者自身が開いたチャットだけです。 | 自分のClaude CodeかCodexのチャットで`orchestrate`を実行します。[orchestrator接続](./concepts/agents.md#orchestrator-connection)を参照。 |
+| 再起動のあと、サーバーのログに`stopping orphan`と出る | スケジューラが、前のサーバーから残ったプロバイダのプロセスを見つけ、実行を再開する前に止めました。 | 想定どおりの動作です。[孤児の回収](./concepts/agents.md#orphan-collection)を参照。 |
 | カンバンに「切断」と出る | SSEの接続が切れた。 | ブラウザが自動で再接続し、カンバンを読み直します。 |
 
 ## サーバーと待機

@@ -69,7 +69,7 @@ The card you choose appears above the toolbar, with one line that says what a se
 | Doing, Paused or Idle | Resumes the saved session with this note | The agent's saved session starts again with your note. |
 | Doing, Awaiting answer | Recorded as the answer to the open question | The text is recorded as your answer to the card's open question. The question is shown small and read-only above the line, so you can write with it in view, and the send button reads **Send answer**. |
 
-Two states offer a choice, drawn as two cells of the same size just above the line:
+How each kind of note reaches the agent, and how you see that it did, is in [Notes](../delegate/agents#notes). Two states offer a choice, drawn as two cells of the same size just above the line:
 
 - **Running.** **Send note** delivers your text to the running session. **Stop the run** stops the run and then delivers the text; the session is kept, so the card is paused and you can resume it. The line then reads "Stops the run; the session is kept so you can resume it", and the send button reads **Stop and send**. The history of the card records that the run was stopped.
 - **Awaiting answer.** **Answer the question** records the text as the answer. **Send a different request** withdraws the open question instead and keeps your text as a note on the card; the line then reads "Withdraws the open question and keeps this as a note on the card", and the send button reads **Send request**.
@@ -104,7 +104,7 @@ Open a request you sent for a card in **Your requests** to see how far it has co
 
 Everything in the picker works from the keyboard. Tab reaches the button, the search field, and each row; Enter picks a row. Escape closes only the picker and returns the focus to the button, with the form and its text unchanged.
 
-The request is a message to the agents, not a task. It is not linked to any task or epic, so the form has no epic picker. When an agent receives it, the agent decides how to turn it into a plan, and the plan appears in Todo for you to review and start. Until then, the request counts under **Your requests** in the band above the lanes, and the list shows it as **Waiting to be picked up**. You can withdraw a request before an agent receives it.
+The request is a message to the agents, not a task. It is not linked to any task or epic, so the form has no epic picker. A request with no card starts a planning session, which turns it into a plan in the Backlog for you to review and send to Todo (or, with **Go on to implementation**, into one card that runs). A request to a card is a note that the card keeps in its inbox. Until an agent receives it, the request counts under **Your requests** in the band above the lanes, and the list shows it as **Waiting to be picked up**. You can withdraw a request before an agent receives it.
 
 The text field is plain text, without headings or lists to format. The text is required, up to 20,000 characters, so an image alone enables **Send request** but the form then asks for text. Images use the same PNG, JPEG, WebP, and GIF limits as task attachments. Choose **Image**, paste an image into the text, or drop one onto the form; the images are sent with the request. While the request is being sent, the send button swaps its icon for a spinner while keeping its label and position, and cannot be pressed again. If sending fails, the spinner clears and the form keeps your text and images so you can try again.
 

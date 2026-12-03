@@ -55,6 +55,7 @@ For causes and fixes of the common ones, see [Troubleshooting](../troubleshootin
 | `question_open` | An acceptance names a question that has no answer yet. | 1 | 409 |
 | `request_withdrawn` | An acceptance or a second withdrawal names a request that was withdrawn. An acceptance of a withdrawn question is `question_withdrawn`. | 1 | 409 |
 | `ai_only` | A person withdraws a question, asks one, or accepts a request or an answer. Only an agent can do these. | 1 | 403 |
+| `orchestrator_refused` | `orchestrate request` was turned away without asking the user. The `reason` says why: the session was started by the board (it works as its card's agent and cannot become an orchestrator), the command did not run inside a Claude Code or Codex session, or an earlier request is still open (wait for the answer or for its 10 minutes to pass). See [Orchestrator connection](../concepts/agents.md#orchestrator-connection). | 1 | 403 |
 | `choice_unknown` | The answer names a choice that is not in the question. | 2 | 422 |
 | `content_language_mismatch` | The board has a saved language (`ja` or `en`), and a line of the new text an agent wrote (`--actor ai`, `history add`, `message ask`, `epic edit`, `edit`) is in the other language. Nothing is written; the reason names the saved language and the offending line. The agent rewrites the new text in that language, keeping quotes, names, code, and identifiers, and runs the command again. Only new or changed lines are checked, and the web API and `--actor human` are not. See [Agents](../concepts/agents.md#language-of-agent-text). | 2 | 422 |
 | `task_status_changed` | A move named the status it started from (`fromStatus`), and the task is no longer in it. Nothing is written; the body adds `currentStatus`. | 1 | 409 |
@@ -141,6 +142,7 @@ These are returned by the `/api/projects/{projectId}/docs/…` routes (see [Web 
 | `docs_not_found` | No such file under `docs/`, or the path names a folder. | n/a | 404 |
 | `docs_not_markdown` | The file routes were given a name that does not end in `.md` or `.mdx`. | n/a | 415 |
 | `docs_asset_type` | The image route was given a file that is not PNG, JPEG, WebP, GIF, AVIF, or SVG. | n/a | 415 |
+| `docs_not_implemented` | A Docs operation that is not available yet. No route returns it now; it stays in the error list. | 1 | 501 |
 | `docs_open_failed` | The open route could not open `docs/` or the file: the folder does not exist, or the program could not be started. The `reason` says which. | n/a | 500 |
 | `release_doc_refused` | `release doc` did not write the release document: its `agboard:generated` marker lines are not exactly one start line followed by one end line, the path is not a regular file, or the file changed while it was generated. The file is left as it was. Fix the markers or run the command again. | 1 | 409 |
 | `docs_too_large` | A file over 2 MiB, or an image over 10 MiB. | n/a | 413 |
@@ -185,6 +187,7 @@ These are returned by the `/api/notification-settings` route (see [Web API](./we
 | 4 | The project was not found or the folder is not bound. |
 | 5 | `message ask` or `message wait` reached its `--timeout` before every question was answered. The questions stay open. |
 | 6 | Every question that `message ask` or `message wait` was still waiting on was withdrawn. |
+| 7 | `orchestrate request` was denied by the user. Exits 5 and 6 mean the same as for `message ask`: the request timed out or expired (5), or was withdrawn (6). |
 
 Other web statuses: 400 for malformed JSON and 413 for a body over 1 MiB. Guards run before the target is looked up, so a refused request never reveals what exists.
 

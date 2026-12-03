@@ -44,6 +44,7 @@ The data area is `.agent-board/` in the home directory on every OS, or a non-emp
     projects/
       <project-id>/
         project.json
+        agents.json
         README.md
         docs/<any folders>/<name>.md
         epics/<EPIC-ID>/{epic.json, EPIC.md, assets/<attachment-id>.<ext>}
@@ -51,19 +52,29 @@ The data area is `.agent-board/` in the home directory on every OS, or a non-emp
         qa/Q-<n>/{QA.md, attachments/<name>}
         notify/{<YYYY-MM-DD>.ldjson, messages-set-aside.json}
         .internal/write.lock
+        .internal/connections.json
         .internal/transactions/<transaction-id>.json
         .internal/batches/<batch-id>.json
+  agboard.db
+  agboard.db.objects/
+  agboard-logs/attempt-<attempt-id>.{jsonl,err,notes.jsonl}
+  worktrees/<card worktree>/
   bindings.json
+  providers.json
+  agent-policy.json
+  hook-sessions/<session key>.json
   serve.json
   cli-secret
   serve.log
-  agboard-logs/attempt-<attempt-id>.{jsonl,err}
   lifecycle.lock
   autostart.lock
   autostart.paused
+  .internal/modes.json
   .internal/monitor-connection.json
   .internal/notification-settings.json
   .internal/push-ledger.json
+  .internal/push-subscriptions.json
+  .internal/vapid-key.json
   .internal/preferences.json
   .internal/remote-devices.json
 ```
@@ -72,10 +83,14 @@ The data area is `.agent-board/` in the home directory on every OS, or a non-emp
 - `workspace.json` is `{"format":"agboard-files","formatVersion":1}`. `project.json` has `formatVersion: 1`. A `task.json` has `formatVersion: 3` (see [Agents and connections](#agents-and-connections)); an `epic.json` that uses the Backlog has `formatVersion: 2` and the files of other epics stay at `formatVersion: 1`, and both are read. Any other version is rejected with `format_unsupported`, reported, and left untouched. An earlier version of `agboard` cannot read a version-2 file. Old AI drafts are converted once, automatically (see [Saving and recovery](../concepts/saving-and-recovery.md#format-versions-and-the-draft-mark)).
 - Names starting with `.` are not source files. `README.md` describes the folder and its editing rules; the product writes it at creation.
 - Images live in the owner's `assets/`. Bodies reference images as `assets/<attachment-id>.<ext>` (or the older `attachment:<id>`). Images are PNG, JPEG, WebP, or GIF; at most 10 MiB each, 20 per owner, and 50 MiB in total.
-- `<data folder>/hook-sessions/<session key>.json` is `{version, reminders, nextTaskSent}`: what the agent hook delivered to one session (the last board `version`, the keys of the reminders shown, and the tasks the Stop hook asked to start). a file that is not used for a long time is pruned, and it is machine-local.
+- `<data folder>/hook-sessions/<session key>.json` is `{version, reminders, nextTaskSent}`: what the agent hook delivered to one session (the last board `version`, the keys of the reminders shown, and the tasks the Stop hook asked to start). A file that is not used for a long time is pruned, and it is machine-local.
 - `bindings.json` and `serve.json` are machine-local. `serve.json` tells the CLI where to notify and where the question wait connects; it never holds a token. `agboard stop` finds the server through it.
 - `cli-secret` holds the running server's secret for the `agboard` command, mode 0600. The server writes it at start and removes it when it stops; `message send --plan` sends it in `X-Agboard-Cli` (see [Writes from the agboard command](../concepts/security.md#writes-from-the-agboard-command)). It is machine-local.
-- `<data folder>/agboard-logs/attempt-<attempt-id>.jsonl` and `.err` are the standard output and the standard error of one provider process the board started with **Run now**. The child writes to these files, not to a pipe, so it can outlive the server (a pipe breaks when the server exits, and Codex loses its answer at the next write). The server follows the `.jsonl` file while the child runs to read the session id, rate-limit notices, and denied tools, and reads it again after a restart. The files are plain provider output and never hold the connection secret, which travels in the child's environment only. They are machine-local and are not removed automatically.
+- `<data folder>/agboard-logs/attempt-<attempt-id>.jsonl` and `.err` are the standard output and the standard error of one provider process the board started for a run (a card's, an epic's, or a request's planning run). `attempt-<attempt-id>.notes.jsonl` holds the notes the board typed into that live session. The child writes to these files, not to a pipe, so it can outlive the server (a pipe breaks when the server exits, and Codex loses its answer at the next write). The server follows the `.jsonl` file while the child runs to read the session id, rate-limit notices, and denied tools, and reads it again after a restart. The files are plain provider output and never hold the connection secret, which travels in the child's environment only. They are machine-local and are not removed automatically. The run log of a card reads them again, also after the card is done (see [Run log events](./agent-output.md#run-log-events)).
+- `<data folder>/agboard.db` is the database of the engine that runs work; see [The runtime database](#runtime-database). `agboard.db.objects/` beside it holds the documents the database refers to by hash.
+- `<data folder>/worktrees/` holds one git worktree per card or epic run that the board created. The rows that describe them are in `board_worktrees`.
+- `<data folder>/providers.json` registers external ACP providers (an array of objects with `id`, `label`, `command`, `args`, `env`, and optionally `resume`, `planning`, and `cwdArg`). `agboard provider` edits it, it is read again at each request, and `GET /api/providers` lists it without the command, arguments, or variables. A provider's tool name in an agent is `external:<id>`. `<data folder>/agent-policy.json` is optional and is merged over the built-in rules of what an execution session may run, write, and reach: `deny`, `allow`, `allowWrite`, `allowedDomains`, `sandbox`, `allowScriptRunners`, `publish`, `codexPublish`, `codexSubagents`, and `autoRecovery` (`false` turns automatic recovery off). A file that cannot be read as these fields is skipped and the defaults stay.
+- `.internal/modes.json` holds each project's sleep mode and schedule (see [Sleep mode](../concepts/agents.md#sleep-mode)), guarded by `modes.lock`.
 
   ```json
   {"pid":41235,"port":7420,"started_at":"2026-11-14T03:00:00Z","mode":"auto","idleTimeoutSeconds":1800}
@@ -237,13 +252,13 @@ Recording a result changes neither `taskStatus` nor `agentStatus`. Under one pro
 
 `task.json` has `formatVersion: 3`. Besides the fields above it holds `agentId` (`null`, or the `A-<n>` of the agent that owns the card; always `null` on a person's card), `assignmentGeneration` (an integer from 1 that goes up at every claim and assignment), and `runConnectionId` (the connection that set the task running, `null` otherwise). Any other version is `format_unsupported`; nothing is converted.
 
-`<project>/agents.json` is `{formatVersion: 1, nextAgentId, agents: [{id, name, roles: {planning, execution}, maxSessions, tool?, createdAt, archivedAt}]}`. `tool` names the AI tool that runs the agent's tasks, `codex` or `claude-code`; it is written only when it is set, and a file without it loads as "no tool" at the same `formatVersion`. `roles.planning` and `roles.execution` are booleans; an agent with both false has no role. The agent for a role is the first live agent, by ID number, that has the role (see [Choosing an agent and the write guard](../concepts/agents.md#write-guard)). A file with a field this version does not know, such as an earlier `role` or `isDefault`, is rejected as an invalid file (`file_invalid`) with the reason. The ID (`A-1`, `A-2`, ...) never changes and is never reused, so a rename or a role edit keeps every card's `agentId`. A live name is unique, at most 50 characters. Deleting an agent sets `archivedAt`.
+`<project>/agents.json` is `{formatVersion: 1, nextAgentId, agents: [{id, name, roles: {planning, execution}, maxSessions, tool?, createdAt, archivedAt}]}`. `tool` names the AI tool that runs the agent's tasks: `codex`, `claude-code`, or `external:<id>` of a provider in `providers.json`; it is written only when it is set, and a file without it loads as "no tool" at the same `formatVersion`. `roles.planning` and `roles.execution` are booleans; an agent with both false has no role. The agent for a role is the first live agent, by ID number, that has the role (see [Choosing an agent and the write guard](../concepts/agents.md#write-guard)). A file with a field this version does not know, such as an earlier `role` or `isDefault`, is rejected as an invalid file (`file_invalid`) with the reason. The ID (`A-1`, `A-2`, ...) never changes and is never reused, so a rename or a role edit keeps every card's `agentId`. A live name is unique, at most 50 characters. Deleting an agent sets `archivedAt`.
 
 `maxSessions` is a positive integer and defaults to 3 when absent. The scheduler stores the agent ID selected when a run or plan was queued in `scheduler_work.agent_id`.
 
-`<project>/.internal/connections.json` is `{formatVersion: 1, connections}`. A connection holds `id` (`C-<hex>`), `role`, `agentId`, `secretDigest`, `tool`, `sessionLabel`, `sessionKey`, `workingFolder`, `processPid`, `processFingerprint`, `approvedAt`, `issuedAt`, `lastActivityAt`, `revokedAt`, `replacedBy`, and, on an agent connection the board opened for one of its runs, `run`. The secret itself is never written to a shared file. The board gives it to the session it starts in `AGBOARD_CONNECTION_SECRET`.
+`<project>/.internal/connections.json` is `{formatVersion: 1, connections}`. A connection holds `id` (`C-<hex>`), `role`, `agentId`, `secretDigest`, `tool`, `sessionLabel`, `sessionKey`, `workingFolder`, `processPid`, `processFingerprint`, `approvedAt`, `approvedVia`, `issuedAt`, `lastActivityAt`, `revokedAt`, `replacedBy`, and, on an agent connection the board opened for one of its runs, `run`. The secret itself is never written to a shared file. The board gives it to the session it starts in `AGBOARD_CONNECTION_SECRET`.
 
-`role` is `agent` or `orchestrator`. An `agent` connection is the one the board opens for a session it starts: `agentId` is the agent it works as, and the orchestrator-only fields (`sessionKey`, `workingFolder`, `processPid`, `processFingerprint`, `approvedAt`) are `null`. An `orchestrator` connection is one the user approved for their own chat: `agentId` is `null`, `sessionKey` identifies the chat session, `workingFolder` is the folder it works in, `processPid` and `processFingerprint` (process id plus start time) identify its process, and `approvedAt` is when the user approved it. Opening an orchestrator connection revokes only the earlier active one of the same `sessionKey`; agent connections are never replaced by it, and an orchestrator is never counted as an agent's active connection.
+`role` is `agent` or `orchestrator`. An `agent` connection is the one the board opens for a session it starts: `agentId` is the agent it works as, and the orchestrator-only fields (`sessionKey`, `workingFolder`, `processPid`, `processFingerprint`, `approvedAt`) are `null`. An `orchestrator` connection is one the user approved for their own chat: `agentId` is `null`, `sessionKey` identifies the chat session, `workingFolder` is the folder it works in, `processPid` and `processFingerprint` (process id plus start time) identify its process, `approvedAt` is when the user approved it, and `approvedVia` (`phone` or `local`, left out when not recorded) is where. Opening an orchestrator connection revokes only the earlier active one of the same `sessionKey`; agent connections are never replaced by it, and an orchestrator is never counted as an agent's active connection.
 
 `run` names the board run an agent connection belongs to: `{"kind": "card", "taskId": <n>}` for the run of a card, or `{"kind": "request", "requestId": "Q-<n>"}` for the planning run of that request. The questions a session asks on a planning run's connection are recorded on its request (see `request` below). A connection without `run` is the agent's session connection. An agent can hold one active connection per run, so its cards run side by side: a new run of a card replaces only the earlier connection of the same card, a planning run replaces nothing, and a new session connection replaces only the agent's earlier session connection. `connections.json` keeps `formatVersion: 1`, and a record without `role` is rejected as invalid.
 
@@ -330,6 +345,26 @@ A reply is written once, by a person, and an acceptance once, by an agent. That 
 A `QA.md` that cannot be read, breaks a rule above, or is in a folder not named `Q-<n>` is left out of every list and reported in `problems` as `projects/<id>/qa/Q-<n>/QA.md`; writes to it fail with `file_invalid`. A task that refers to a question whose file cannot be read is Awaiting answer.
 
 Back up a project by copying `shared/projects/<project-id>/`; restore it by stopping `serve` and putting the folder back. There are no export or import commands. See the [data guide](../../guide/operations/data.md).
+
+## The runtime database {#runtime-database}
+
+`<data-root>/agboard.db` is the SQLite database of the engine that runs work (`src/runtime/`). It holds what is about the runs, not the cards: the cards, epics, messages, and history stay in the files above. The database is machine-local and is not part of the shared area, so a project backup does not include it. Documents it refers to by hash are in `agboard.db.objects/` beside it.
+
+The file carries an application id and a `user_version`. Opening it applies, in order and in one transaction, every migration after the stored version (`MIGRATIONS` in `src/runtime/mod.rs`, one `.sql` file each; a new migration is always appended). A file that belongs to another application is refused as foreign, and a file whose version is newer than the binary knows is refused, so an older `agboard` never writes a newer database. Nothing is converted by hand.
+
+| Table | Holds |
+| --- | --- |
+| `work_items`, `sessions`, `attempts` | One row per card or epic the engine knows (`lane`, `phase`), the provider sessions of a work item (`native_id` is the provider's own session id), and the attempts to run a session. |
+| `scheduler_work` | What waits to run: `work_id`, `provider` (`codex`, `claude_code`, or `external:<id>`), `agent_id` (the agent that was chosen when the run or plan was queued, which the per-agent session limit counts), `planning_authorized`, `waiting_reason`, `retry_at`, and `retry_count`. |
+| `scheduler_dispatches`, `scheduler_workspaces`, `scheduler_waiting`, `scheduler_provider_wait` | The reservation of a session slot and a workspace before a child process starts, the process id and fingerprint, the sessions that wait for an answer, and when a provider may be tried again after a rate limit. There is no global limit of sessions: the limit is each agent's `maxSessions`. |
+| `board_runs` | The link from a work item to what the board started it for, and how it ended. A row names a card (`task_id`) or, for a planning run, a request (`request_id`): exactly one. `task_id` is negative for the run of an epic (the key in `epic_runs`). It also holds `brief` (a planning run's first instruction), `baseline` (what the board held when the run was linked), `linked_at`, `started_at`, `state_changed_at`, `ended_at`, `exit_code`, `denied_tools`, `stopped_at`, `resume_failed_at`, `resume_fallback`, and for a request that carries on to implementation `implement`, `follow_up_at`, `follow_up`, and `follow_up_task`. A request can own several runs one after another. |
+| `epic_runs` | The run of an epic: `project_id`, `epic_id`, `run_key` (a negative number allocated once and never reused), and `updated_at`. It has no agent column: the agent is a field of each card. |
+| `board_recovery` | The ledger of automatic recovery: per owner (`card:<id>` or `request:<id>`) and kind of stop, `attempts`, `first_at`, `last_at`, `progress`, `left_agents`, and the `question_id` of the question raised when recovery gave up. |
+| `board_worktrees`, `board_worktree_settings`, `board_worktree_projects` | The git worktree of each card or epic run (`mode`, `state`, `branch`, `base_sha`, the setup command's exit and log), the worktree limit (`max_worktrees`, `NULL` for no limit), and each project's setup command, timeout, and seed paths. |
+| `sleep_mode`, `delegated_decisions` | The engine's own sleep switch and the decisions delegated while it was on. The project's sleep mode that the board uses is in `.internal/modes.json`. |
+| `work_documents`, `plan_revisions`, `execution_contracts`, `change_requests`, `completion_evidence` | The engine's documents, plans, contracts, change requests, and completion evidence, for its own routes (`/api/runtime/…`). |
+
+The run state of a card is not a column: it is derived from these rows, and `agentStatus` in `task.json` is not read for a card the board runs (see [Derived run state](../concepts/tasks-and-states.md#derived-run-state)). Three triggers keep `board_runs.started_at` and `state_changed_at` current from the scheduler's own writes.
 
 ## Monitor connection settings
 

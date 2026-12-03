@@ -15,6 +15,7 @@ title: CLIリファレンス
 | タスクを移す、エージェントの状態を報告する | `mv`、`state` |
 | エージェントと接続の有無を一覧する | `agent ls` |
 | 後で効く判断を記録する | `history add` |
+| 検証済みの完了条件を達成にする | `acceptance check` |
 | 組手とスリープを切り替える | `mode` |
 | スリープ中にサブエージェントが下した判断を記録する | `decision add` |
 | タスクの本文を編集する | `edit` |
@@ -29,11 +30,13 @@ title: CLIリファレンス
 | サーバーとHookを動かす | `serve`、`stop`、`hook` |
 | Agent Boardプラグインを導入・更新する | `setup`、`update` |
 | エピックの未完了のカードを別のエージェントに渡す（人だけ） | `epic assign` |
+| 承認したチャットからカンバンを管理する | `orchestrate` |
+| ACPに対応したエージェントのツールを登録する | `provider` |
 | 削除する（人だけ） | `rm`、`project rm`、`epic rm`、`init` |
 
 ## セッションがエージェントに接続される仕組み {#how-a-session-connects}
 
-ボードが起動したセッションには、ボードが接続を用意します。ボードはタスクを実行するとき、そのタスクのエージェントの接続を開き、秘密値を環境変数`AGBOARD_CONNECTION_SECRET`でセッションに渡します。ボードが保存するのは秘密値のダイジェストだけです。ボードが起動していないセッションは接続を持たず、Doing以降のカードには書き込めません。`agboard agent ls`は、エージェントごとに役割、ツール、接続の有無を表示します。役割は`planning, execution`、`planning`、`execution`、`no role`のいずれかで表示します。`--json`では、各エージェントが`roles`を持ちます。
+実行はすべてAgent Boardが起動し、セッションの接続も自分で用意します。手でつなぐ必要はありません。Agent Boardはタスクを実行するとき、そのタスクのエージェントの接続を開き、秘密値を環境変数`AGBOARD_CONNECTION_SECRET`でセッションに渡します。Agent Boardが保存するのは秘密値のダイジェストだけです。Agent Boardが起動していないセッションは接続を持たず、Doing以降のカードには書き込めません。ただし、そのチャットをorchestratorとして承認した場合を除きます（[チャットからカンバンを管理する](#orchestrate)を参照）。`agboard agent ls`は、エージェントごとに役割、ツール（`codex`、`claude-code`、登録したproviderの`external:<id>`、`no tool`）、接続の有無を表示します。役割は`planning, execution`、`planning`、`execution`、`no role`のいずれかで表示します。`--json`では、各エージェントが`roles`を持ちます。
 
 ```bash
 agboard --project "My project" agent ls
@@ -41,7 +44,7 @@ agboard --project "My project" agent ls
 
 新しいAIタスクには、エピックに関係なく、実行の役割を持つ最初のエージェントが付きます。プロジェクトにエージェントがなければ、最初のエージェントが作られます。エージェントはいるのに実行の役割を持つものがなければ、タスクは担当なしのままで、実行すると役割を持つエージェントが見つかるまで`no_agent_for_role`で失敗します。人のタスクにエージェントは付きません。Todoの計画は、下書きやアーカイブの既存の保護を守りながら共同編集できます。AIタスクの着手とDoing以降の変更には、担当エージェントへの接続が必要です。接続がない場合や終わった場合は`not_connected`、別担当は`not_assignee`になります。`--actor human`でこの照合を回避することはできません。人は担当を変更でき、旧担当のその後の書き込みは拒否されます。
 
-ボードの実行が終わるか止められると、ボードは接続を取り消し、稼働中のタスクを稼働待（paused）に戻します。強制終了したセッションは終了を知らせないので、接続の活動が30分ないままの稼働中のタスクは、ボードが稼働待に戻します。また、Doingで稼働中のAIタスクは、履歴が60分更新されないと（稼働を始めた時刻と最後の履歴のうち遅いほうから数えます）、ボードが稼働待に戻し、その理由を履歴に一度だけ残します。回答待ち、別のエージェントへの引き継ぎ、Doneのタスクは対象外です。エージェントへの30分のリマインダーは、これより先に出ます。
+Agent Boardの実行が終わるか止められると、接続を取り消し、稼働中のタスクを稼働待（paused）に戻します。強制終了したセッションは終了を知らせないので、接続の活動が30分ないままの稼働中のタスクは、Agent Boardが稼働待に戻します。また、Doingで稼働中のAIタスクは、履歴が60分更新されないと（稼働を始めた時刻と最後の履歴のうち遅いほうから数えます）、Agent Boardが稼働待に戻し、その理由を履歴に一度だけ残します。回答待ち、別のエージェントへの引き継ぎ、Doneのタスクは対象外です。エージェントへの30分のリマインダーは、これより先に出ます。
 
 ## タスクを追加して確認する
 
@@ -65,7 +68,7 @@ agboard --project "My project" mv 1 doing --actor ai --reason "Start implementat
 agboard --project "My project" state 1 running --actor ai --reason "Writing and checking the guide"
 ```
 
-列の移動や状態の変更では、`--reason`で理由を指定できます。指定は任意で、上限は10,000 Unicode文字です。理由を省略するか空白にすると、現在の状態から生成します。これらの操作は履歴を自動で追加するので、同じ操作の履歴を重複して追加しないでください。質問は5,000文字まで、回答のメモは2,000文字までです。
+Agent Boardが実行しているカードでは、状態は実行に従います。`state`は成功しますが何も変えず、`managedByBoardRun: true`を返します。列の移動や状態の変更では、`--reason`で理由を指定できます。指定は任意で、上限は10,000 Unicode文字です。理由を省略するか空白にすると、現在の状態から生成します。これらの操作は履歴を自動で追加するので、同じ操作の履歴を重複して追加しないでください。質問は5,000文字まで、回答のメモは2,000文字までです。
 
 列や状態を変えないが、後で効く判断（カードをTODOに据え置くなど）を記録します。
 
@@ -103,7 +106,7 @@ agboard --project "My project" result ls 1
 
 ### タスクを終える
 
-終えるには、`edit`でタスク本文に検証を保存し、検証した条件ごとに`agboard --project "My project" acceptance check 1 AC-1`を実行し、最後に`agboard --project "My project" result add 1 --final --summary "何ができたかを1〜3行で"`で最終の成果を記録します。`--plan`なしの`--final`は、タスクの最終の予定を届けます。応答の`remainingPlans`は、まだ届いていない成果の予定で、残りがなくなるとタスクは完了します。完了条件が1つでも残っていると、ボードは最終の成果を保留にして人に尋ね、コマンドは`final_result_held`で失敗して、待つ質問を示します。Doing以降の`TASK.md`は直接編集しません。サーバーは、最終の成果が記録され、予約した成果がすべて届くと、対象のAI担当タスクを自動で完了に移すので（サーバーはHookや待つコマンドが必要なときに起動します）、`mv ... done --actor ai`は実行しません。規則は[Markdownファイルの形式](./file-format)を参照してください。完了したタスクはエージェントから読み取り専用で、作業が必要になったら、ユーザーが再開できます。
+終えるには、`edit`でタスク本文に検証を保存し、検証した条件ごとに`agboard --project "My project" acceptance check 1 AC-1`を実行し、最後に`agboard --project "My project" result add 1 --final --summary "何ができたかを1〜3行で"`で最終の成果を記録します。`--plan`なしの`--final`は、タスクの最終の予定を届けます。応答の`remainingPlans`は、まだ届いていない成果の予定で、残りがなくなるとタスクは完了します。完了条件が1つでも残っていると、Agent Boardは最終の成果を保留にして人に尋ね、コマンドは`final_result_held`で失敗して、待つ質問を示します。Doing以降の`TASK.md`は直接編集しません。サーバーは、最終の成果が記録され、予約した成果がすべて届くと、対象のAI担当タスクを自動で完了に移すので（サーバーはHookや待つコマンドが必要なときに起動します）、`mv ... done --actor ai`は実行しません。規則は[Markdownファイルの形式](./file-format)を参照してください。完了したタスクはエージェントから読み取り専用で、作業が必要になったら、ユーザーが再開できます。
 
 ### 質問する
 
@@ -113,11 +116,11 @@ agboard --project "My project" result ls 1
 agboard --project "My project" message ask --actor ai --task 1 --questions-json - --json < questions.json
 ```
 
-`answered`（終了コード0）、`timeout`（終了コード5。質問は未回答のまま残る）、`withdrawn`（終了コード6）のいずれかで終わります。待ち直すには`message wait Q-12 Q-13`を使います。待機にはサーバーが必要です。動いていなければ、質問を保存する前にコマンドが裏で起動します。`--no-wait`を付けると、質問を登録してすぐに戻り、サーバーも要りません。`--no-wait`だけなら通知（答えが要らない質問で、判断とは別に表示されます）になり、`--no-wait --kind decision`なら、あとで待つ判断として登録します。`--kind decision|notice`で種類を指定でき、通知には`--no-wait`が必要です。回答の記録、メッセージの確認、質問の取り下げ、タスクからの参照の変更には、それぞれ`message answer`、`message ls`と`message show`、`message withdraw`、`message link`と`message unlink`を使います。人からエージェントへの依頼には`message send`と`message accept`を使います。`message send --task <id>`は、依頼をカードへのノートとして送り、`message ack`は自分のカードのノートを確認済みにします。質問には`images`で画像ファイルのパスを並べて添えられ、コマンドが質問と一緒に保存します。質問の形式と各コマンドは[判断依頼](../delegate/decisions)を参照してください。`progress`は、おすすめのタスクを最大3件`nextTasks`として返します（[エピックと進行表](../watch/epics#進行表を読む)を参照）。エピックと進行表は[エピックと進行表](../watch/epics)を参照してください。
+`answered`（終了コード0）、`timeout`（終了コード5。質問は未回答のまま残る）、`withdrawn`（終了コード6）のいずれかで終わります。待ち直すには`message wait Q-12 Q-13`を使います。待機にはサーバーが必要です。動いていなければ、質問を保存する前にコマンドが裏で起動します。`--no-wait`を付けると、質問を登録してすぐに戻り、サーバーも要りません。`--no-wait`だけなら通知（答えが要らない質問で、判断とは別に表示されます）になり、`--no-wait --kind decision`なら、あとで待つ判断として登録します。`--kind decision|notice`で種類を指定でき、通知には`--no-wait`が必要です。回答の記録、メッセージの確認、質問の取り下げ、タスクからの参照の変更には、それぞれ`message answer`、`message ls`と`message show`、`message withdraw`、`message link`と`message unlink`を使います。人からエージェントへの依頼には`message send`と`message accept`を使います。`message send --plan`は依頼の計画のセッションを起動し（`--agent A-n`でエージェントを選べます）、`message send --task <id>`は、依頼をカードの受信箱へのノートとして送ります。`message ack`は自分のカードのノートを確認済みにします。確認できるのは、そのカードの担当のエージェントだけです。質問には`images`で画像ファイルのパスを並べて添えられ、コマンドが質問と一緒に保存します。質問の形式と各コマンドは[判断依頼](../delegate/decisions)を参照してください。`progress`は、おすすめのタスクを最大3件`nextTasks`として返します（[エピックと進行表](../watch/epics#進行表を読む)を参照）。エピックと進行表は[エピックと進行表](../watch/epics)を参照してください。
 
 ## スリープモード {#sleep-mode}
 
-`mode`はプロジェクトのモードを表示・切り替えます。既定は組手（`sparring`）で、エージェントはあなたの依頼を受け付け、ボードであなたに質問します。スリープ（`sleep`）にすると、質問はスリープが解けるまで保留されます。
+`mode`はプロジェクトのモードを表示・切り替えます。既定は組手（`sparring`）で、エージェントはあなたの依頼を受け付け、カンバンであなたに質問します。スリープ（`sleep`）にすると、質問はスリープが解けるまで保留されます。
 
 ```sh
 agboard --project "My project" mode            # 現在のモードを表示
@@ -136,9 +139,9 @@ agboard --project "My project" mode auto                                  # 手�
 手動のモードは、設定されているあいだ優先されます。時間帯のあいだに設定したものはその時間帯が終わるまで続き、終わるとスケジュールがまた決めます。時間帯の外で設定したものは、次の時間帯が始まるまで続きます（時間帯がなければ変えるまで）。`mode`は、いま効いているモード、その出どころ（`manual`か`schedule`。モードが終わる時刻の`until`も。時間帯の終わり、手動のモードならその保持の終わり）、時間帯を示します。`message ask`と`agboard progress`も同じ決め方を使い、進行表は`mode`の隣に`modeSource`と`modeUntil`を加えます。
 
 
-スリープ中の`message ask`は拒否されません。質問を保留として保存し、`--no-wait`がなくてもすぐに`Held 2 questions: Q-5, Q-6.`（`--json`では`{"type": "held", "questions": [{"id": "Q-5"}, {"id": "Q-6"}]}`）を出力します。保留中の質問はボード・通知・チャットのどこにも届かず、紐付くタスクは作業を続けます。`agboard message withdraw <id> --actor ai`で取り下げられ、保留中の質問への`agboard message wait`もすぐに戻ります。`agboard mode sparring`や毎日の時間帯の終わりでスリープが解けると、`agboard mode`が`Released 2 held questions: Q-5, Q-6.`を出力し、質問は通常の未回答の質問として扱われます。エージェントは、判断できることはサブエージェントに判断させ、その結論で進め、タスクに記録します。
+スリープ中の`message ask`は拒否されません。質問を保留として保存し、`--no-wait`がなくてもすぐに`Held 2 questions: Q-5, Q-6.`（`--json`では`{"type": "held", "questions": [{"id": "Q-5"}, {"id": "Q-6"}]}`）を出力します。保留中の質問はカンバン・通知・チャットのどこにも届かず、紐付くタスクは作業を続けます。`agboard message withdraw <id> --actor ai`で取り下げられ、保留中の質問への`agboard message wait`もすぐに戻ります。`agboard mode sparring`や毎日の時間帯の終わりでスリープが解けると、`agboard mode`が`Released 2 held questions: Q-5, Q-6.`を出力し、質問は通常の未回答の質問として扱われます。エージェントは、判断できることはサブエージェントに判断させ、その結論で進め、タスクに記録します。
 
-スリープ中でも質問を届けたいとき、エージェントは`--urgent --reason "<待てない理由>"`を付けます。2つのオプションは一緒に指定する必要があり、理由は1〜500文字です。緊急の質問は保留されません。すぐに通常の質問として開き、ボードと通知に届き、タスクはあなたの回答を待ちます。ボードには、質問の上に**緊急**の印と理由が表示され、タスクの履歴には理由つきで「緊急の質問をしました」と残ります。スリープ中でなければ、`--urgent`は保存される印と理由のほかは何も変えません。エージェントが使うのは、取り消せない操作の前、外部に影響する操作の前、作業が本当に止まったときだけです。
+スリープ中でも質問を届けたいとき、エージェントは`--urgent --reason "<待てない理由>"`を付けます。2つのオプションは一緒に指定する必要があり、理由は1〜500文字です。緊急の質問は保留されません。すぐに通常の質問として開き、カンバンと通知に届き、タスクはあなたの回答を待ちます。カンバンには、質問の上に**緊急**の印と理由が表示され、タスクの履歴には理由つきで「緊急の質問をしました」と残ります。スリープ中でなければ、`--urgent`は保存される印と理由のほかは何も変えません。エージェントが使うのは、取り消せない操作の前、外部に影響する操作の前、作業が本当に止まったときだけです。
 
 ```sh
 agboard --project "My project" decision add 1 \
@@ -148,6 +151,40 @@ agboard --project "My project" decision add 1 \
 ```
 
 `--decided-by`は`subagent:NAME`の形で指定し、`--basis`は必須です。判断の根拠にしたコードのパス、ドキュメント、過去の質問（`Q-<n>`）をそれぞれ書きます。履歴に1件、`スリープモード中にsubagent:reviewerが判断しました。質問: ... 選んだ案: ... 理由: ... 根拠: ...`が追加され、カードの履歴で、何を・誰が・なぜ・何を根拠に決めたかを確認できます。モードはプロジェクトごとに保存され、`agboard progress --json`の`mode`に出ます。
+
+## チャットからカンバンを管理する {#orchestrate}
+
+自分で開いたClaude CodeまたはCodexのチャットは、あなたが承認すると、カンバンを管理できます。ふだんはチャットが`orchestrate`スキル（Claude Codeでは`/orchestrate`、Codexでは`$orchestrate`）を実行し、スキルがこれらのコマンドを使います。承認の画面と操作は[チャットからカンバンを管理する](../delegate/agents#orchestrator)を参照してください。
+
+```sh
+agboard --project "My project" orchestrate request
+agboard --project "My project" orchestrate status
+agboard --project "My project" orchestrate run 12
+agboard --project "My project" orchestrate run 12 --agent A-2
+agboard --project "My project" orchestrate stop 12
+agboard --project "My project" orchestrate assign 12 A-2
+agboard --project "My project" orchestrate assign 12 --none
+agboard --project "My project" orchestrate send --epic LAUNCH
+agboard --project "My project" orchestrate end
+```
+
+`orchestrate request`は承認を求めて待ちます。依頼は、あなただけが承認または拒否できる緊急の質問として**メッセージ**に届き、10分間有効です。`approved`（終了コード0）、`timeout`または`expired`（終了コード5）、`withdrawn`（終了コード6）、`denied`（終了コード7）のいずれかで終わります。`--no-wait`を付けると、依頼を出してすぐに戻ります。Agent Boardが起動したセッションは`orchestrator_refused`で拒否されます。`orchestrate status`は、このチャットがどれで、依頼がどこまで進んだかを表示し、`orchestrate end`は依頼を取り下げて接続を終えます。
+
+承認されると、`run`（実行ボタンと同じ。`--agent`を付けると別のエージェントがカードを引き継ぎます）、`stop`、`rm`、`assign`、`send`が、画面と同じ検査つきで使えます。設定、通知、リモートアクセス、スリープ、エージェントの登録、回答は、orchestratorには決して許されません。
+
+## 外部のエージェントツールを登録する {#provider}
+
+Claude CodeとCodexは組み込みです。Agent Client Protocol（ACP）を標準入出力で話せるコマンドラインのツールなら、ほかのものも、登録するとカードを実行できます。登録先はデータフォルダの`providers.json`で、エージェントのツールが`external:<id>`のとき、登録したproviderを使います。Agent Boardはproviderを同梱せず、名前も挙げません。どれを登録するか、その利用条件をどうするかは、あなたが決めます。
+
+```sh
+agboard provider ls
+agboard provider add -- example-agent acp
+agboard provider add --id example --label "Example Agent" --env EXAMPLE_HOME=/path -- example-agent acp
+agboard provider test example
+agboard provider rm example
+```
+
+`provider add`は、コマンドを一度だけ起動して自己紹介を読み取り（セッションは開かず、サインインもしません）、そのあと登録を保存します。idとラベルは、その応答かコマンドのファイル名から決まり、使われているidには番号（`-2`、`-3`）が付きます。`--resume resume|load|none`はセッションの再開方法を決めます（既定は、providerが示すもの）。`--no-planning`は計画に使わせず、`--cwd-arg`は`{workspace}`と`{writable_roots}`を埋めた追加の引数を渡します。`provider test`は、providerを起動して自己紹介を表示します。
 
 ## ファイルを使って本文を編集する
 
@@ -278,7 +315,7 @@ agboard --project "My project" epic plan LAUNCH --unplanned
 
 ### エピックのカードを別のエージェントに渡す {#epic-assign}
 
-エピックの未完了のカードを、まとめて1つのエージェントに渡すのは人の操作で、`epic assign`を使います。ボードで1枚のカードの担当を変えても、エピックの未完了のカードはすべて変わりますが、実行中のカードがあれば断られます。`epic assign`は、カードを1枚ずつ渡し、それぞれの結果を一覧にします。カードは今の列にとどまり、履歴には交代前後のエージェントを書いた1件が残り、実行中だったカードは待機中に戻ります。
+エピックの未完了のカードを、まとめて1つのエージェントに渡すのは人の操作で、`epic assign`を使います。カンバンで1枚のカードの担当を変えても、エピックの未完了のカードはすべて変わりますが、実行中のカードがあれば断られます。`epic assign`は、カードを1枚ずつ渡し、それぞれの結果を一覧にします。カードは今の列にとどまり、履歴には交代前後のエージェントを書いた1件が残り、実行中だったカードは待機中に戻ります。
 
 ```sh
 agboard --project "My project" epic assign LAUNCH --agent Reviewer --dry-run

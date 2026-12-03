@@ -58,6 +58,10 @@ Select a question or a request to open it in place of the list. An answered ques
 
 ![The messages list with the AI's questions tab, showing questions](../../images/guide/messages-list.png){.screenshot}
 
+### Approval requests {#approval-requests}
+
+A chat that asks to manage the board appears in **AI's questions** as an approval request, with the tool, the folder, the session, and a match code that the chat shows too. It has two buttons of the same size, **Approve** and **Deny**. Approve only a chat you started yourself. See [Manage the board from a chat](./agents#orchestrator).
+
 ## Answer in the browser
 
 Select a question in the list, or select **Answer the question** on its card to open the list at that task's first open question. The question opens in a wide modal with two columns:
@@ -88,7 +92,7 @@ A question can be answered somewhere else, for example in the chat, while you ar
 
 The dialog keeps your choice and note and shows **It could not be sent. Try again.** Select **Send answer** again.
 
-### A final result held for unmet conditions
+### A final result held for unmet conditions {#held-final-result}
 
 When an agent reports a card as finished but some of its acceptance conditions are not met, the board does not record the final result. It keeps the result aside and asks you a question that lists the unmet conditions (`AC-n`). The question is written in the board's language: on a board set to Japanese, its text and choices are in Japanese. The card waits on the question. You choose one of three options:
 
@@ -98,9 +102,26 @@ When an agent reports a card as finished but some of its acceptance conditions a
 
 Answering with a note only works like the second option. A stop from the command line is recorded but does not stop the run; use the board.
 
-## Your requests
+## Your requests {#your-requests}
 
 A request you sent with **Ask AI** shows in the **Your requests** tab as **Waiting to be picked up** until an agent accepts it. Open it to read what you sent. The images you sent with it are lined up as thumbnails under the text; select one to see it larger and step through the others, as with the images of a note. While it waits, **Withdraw** takes it back, and the request leaves the list. Once an agent has accepted it, it leaves the list, and it can no longer be withdrawn.
+
+A request with no card starts a planning session at once, and its detail follows the plan (see below). A request you sent to a card is a note: the card keeps it in its inbox, and its detail says whether the note was delivered to the card's session and whether the session acknowledged it (see [Notes](./agents#notes)).
+
+### The planning log of a request {#planning-log}
+
+The detail of a request that started a planning session shows how the plan is going, under **Planning of this request**:
+
+| State | Meaning |
+| --- | --- |
+| **Planning** | The planning session is working. Its cards appear on the board when it finishes. |
+| **Awaiting answer** | The session ended with a question for you. Answer it, and the board resumes the session with your answer. |
+| **Planned** | The session finished. The detail names the epic and the cards the plan made, each with a link (**Open card #12**), and says when the cards wait in the Backlog because the plan needed more than one. |
+| **Not planned** | The session ended without a plan: you stopped it, the agent reached its usage limit or needs to be signed in, it failed, or it recorded nothing for a while. **Send again** plans the request again. |
+
+For a request that goes on to implementation, the detail also lists the card it made and whether that card's run is queued, running, finished, or ended with an error (see [Ask AI](../watch/editing#ask-ai)).
+
+**Open the agent's log** opens the planning session's log, the same log as a card's run, and it stays readable after the session ended (see [The execution log](./agents#execution-log)). **Open question Q-12**, with the question's own ID, opens each question still open in the same window. When you answer, the planning session resumes by itself: the request shows the planning as running again, and the bar under the log says the plan waits for your answer instead of showing a stop reason. A planning session that asks a question ends there and frees its slot, so a plan waiting for you holds no slot.
 
 ## Summary
 
@@ -148,7 +169,7 @@ sequenceDiagram
     U->>B: Choose an option and/or write a note
     Note over B: Answer saved, history added to the task
     B-->>A: message ask prints the answers and ends
-    Note over B: Task resumes when all answers are in and its assigned agent is connected
+    Note over B: Task resumes when all answers are in
     A->>B: Re-read the task
     Note over A: Continue only if it is still Doing and Running
 ```
@@ -237,7 +258,7 @@ After the agent takes in the answers, a Paused task in Doing returns to Running 
 agboard --project "My project" state 1 running --actor ai --reason "Preparing the preview requested by the user"
 ```
 
-## Requests
+## Requests {#requests}
 
 A request is a message in the other direction: a person writes it for the agents. It is saved like a question, with an ID such as `Q-13` from the same numbering, and `message ls --type request` lists requests.
 
@@ -258,5 +279,5 @@ agboard --project "My project" message withdraw Q-13 --actor human
 
 ## Next
 
-- [Working with agents](./agents): the full work loop, including waiting.
+- [Working with agents](./agents): how a run starts, how you watch it, and how you step in.
 - [Troubleshooting](../operations/troubleshooting): an answer that is refused or a question that disappeared.
