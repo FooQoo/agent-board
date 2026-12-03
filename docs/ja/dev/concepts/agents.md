@@ -246,6 +246,25 @@ Codexのセッションには、プルリクエストを作ったところで止
 
   自前のCodexエージェントは、どのセッションでも`codex app-server`を使います。スレッドのサンドボックスは、実行セッションで`workspace-write`、計画で`read-only`です。スレッドの承認ポリシーは`on-request`なので、サンドボックスが許さない操作は承認の要求としてエージェントに届き、エージェントはそれを`session/request_permission`としてボードのクライアントへ転送します。答えるのはボードの許可の表で、人を待つことはありません。
 
+### ACPの経路 {#acp-path}
+
+ボードが始めるすべての実行は、1つのドライバー、`src/runtime/scheduler/acp/`のAgent Client Protocol（ACP）クライアントを通ります。プロバイダー独自の出力形式のための別の経路はありません。ボードはアダプターを子プロセスとして起動し、その標準入出力を通して、ACPクライアントとして話しかけます（`session/prompt`、`session/request_permission`、セッションのメソッド）。
+
+```mermaid
+flowchart LR
+    Scheduler["スケジューラ<br/>driver::select"] --> Client["ACPクライアント<br/>scheduler/acp"]
+    Client -->|"stdio"| Own["自前のエージェント<br/>agboard acp claude / codex"]
+    Client -->|"stdio"| Ext["外部プロバイダー<br/>agy acp・agboard provider"]
+    Own --> CLI["公式CLI<br/>Claude Code・Codex"]
+    Client --> Log[("attempt-N.jsonl")]
+```
+
+- **アダプター。** Claude CodeとCodexは自前のエージェント、つまりボードのバイナリを再び起動した`agboard acp claude`か`agboard acp codex`を通ります（`src/runtime/acp_agent/`。起動は`own.rs`）。ほかに入れるものはありません。外部プロバイダー（Antigravityの`agy acp`、または`agboard provider`で登録したもの）は、登録エントリのコマンドを実行します（`external.rs`）。
+- **セッションと再開。** 同じクライアントが、ライブ、一回きり、計画のセッションを動かします。セッションの保存済みidはACPのセッションidで、再起動や停止のあとは、クライアントが`session/resume`（提供されていなければ`session/load`）を送ります。自動の再開や、止まったカードを再開するノートは、これで動きます。
+- **ライブのノート。** 動いているターンへ入力したノートは、プロバイダーのステアリング拡張を通ります（`steer.rs`）。届け方は[カードに送ったノートの届け方](#notes-to-a-card)にあります。
+- **権限。** クライアントは`session/request_permission`に、前述の表で答えます（`policy.rs`）。
+- **ログ。** クライアントは、両方向の生のJSON-RPCを試行のログに追記し、実行ログがそれを正規化します（[実行ログのストリーム](#run-log-stream)を参照）。
+
 ### 実行ログのストリーム {#run-log-stream}
 
 実行ログは、エージェントが作業している間と、そのあとにカンバンが見せるものです。スケジューラーがすでに書いているファイルから作り、エージェントが何かを送ってくる必要はありません。

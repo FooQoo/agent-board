@@ -44,6 +44,7 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
     projects/
       <project-id>/
         project.json
+        agents.json
         README.md
         docs/<任意のフォルダ>/<名前>.md
         epics/<EPIC-ID>/{epic.json, EPIC.md, assets/<attachment-id>.<ext>}
@@ -51,19 +52,29 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
         qa/Q-<n>/{QA.md, attachments/<name>}
         notify/{<YYYY-MM-DD>.ldjson, messages-set-aside.json}
         .internal/write.lock
+        .internal/connections.json
         .internal/transactions/<transaction-id>.json
         .internal/batches/<batch-id>.json
+  agboard.db
+  agboard.db.objects/
+  agboard-logs/attempt-<attempt-id>.{jsonl,err,notes.jsonl}
+  worktrees/<カードのworktree>/
   bindings.json
+  providers.json
+  agent-policy.json
+  hook-sessions/<セッションキー>.json
   serve.json
   cli-secret
   serve.log
-  agboard-logs/attempt-<attempt-id>.{jsonl,err}
   lifecycle.lock
   autostart.lock
   autostart.paused
+  .internal/modes.json
   .internal/monitor-connection.json
   .internal/notification-settings.json
   .internal/push-ledger.json
+  .internal/push-subscriptions.json
+  .internal/vapid-key.json
   .internal/preferences.json
   .internal/remote-devices.json
 ```
@@ -72,10 +83,14 @@ Agent Boardが保存するすべてのファイルを、項目と例とともに
 - `workspace.json`は`{"format":"agboard-files","formatVersion":1}`です。`project.json`は`formatVersion: 1`です。`task.json`は`formatVersion: 3`です（[エージェントと接続](#agents-and-connections)を参照）。バックログを使う`epic.json`は`formatVersion: 2`、ほかのエピックのファイルは`formatVersion: 1`のままで、どちらも読めます。それ以外のバージョンは`format_unsupported`を報告し、変更せずに残します。以前のバージョンの`agboard`はバージョン2のファイルを読めません。古いAI下書きは一度だけ自動で変換します（[保存と復旧](../concepts/saving-and-recovery.md#形式のバージョンとdraftの値)を参照）。
 - `.`で始まる名前は正本ではありません。`README.md`はフォルダと編集の規則の案内で、製品が作成時に書きます。
 - 画像は所有者の`assets/`に置きます。本文からは`assets/<attachment-id>.<ext>`（または旧形式の`attachment:<id>`）で画像を参照します。画像はPNG・JPEG・WebP・GIFで、1件10 MiBまで、所有者ごとに20件・合計50 MiBまでです。
-- `<データフォルダ>/hook-sessions/<セッションキー>.json`は`{version, reminders, nextTaskSent}`で、エージェントのHookが1つのセッションに渡した内容（最後のボードの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）です。長く使われないファイルは掃除されます。そのマシンだけで使うファイルです。
+- `<データフォルダ>/hook-sessions/<セッションキー>.json`は`{version, reminders, nextTaskSent}`で、エージェントのHookが1つのセッションに渡した内容（最後のカンバンの`version`、見せたリマインダーのキー、Stopフックが着手を促したタスク）です。長く使われないファイルは掃除されます。そのマシンだけで使うファイルです。
 - `bindings.json`と`serve.json`はそのマシンだけで使うファイルです。`serve.json`は、CLIに通知先を、質問の待機に接続先を教えます。トークンは含みません。`agboard stop`もこのファイルからサーバーを見つけます。
 - `cli-secret`は、動いているサーバーが`agboard`コマンドのために作る秘密値で、モードは0600です。サーバーが起動時に書き、止まるときに消します。`message send --plan`がこれを`X-Agboard-Cli`で送ります（[agboardコマンドからの書き込み](../concepts/security.md#writes-from-the-agboard-command)を参照）。そのマシンだけで使うファイルです。
-- `<データフォルダ>/agboard-logs/attempt-<attempt-id>.jsonl`と`.err`は、**今すぐ実行**でボードが起動したプロバイダーのプロセスの標準出力と標準エラー出力です。子プロセスはパイプではなくこのファイルに書くので、サーバーより長く生き残れます（パイプはサーバーの終了で壊れ、Codexは次の書き込みで答えを失います）。サーバーは子プロセスの実行中に`.jsonl`を追いかけて、セッションID、レート制限の通知、拒否されたツールを読み取り、再起動後にも読み直します。ファイルはプロバイダーの出力そのままで、接続の秘密値は含みません（秘密値は子プロセスの環境にだけ渡ります）。このマシンだけのファイルで、自動では削除しません。
+- `<データフォルダ>/agboard-logs/attempt-<attempt-id>.jsonl`と`.err`は、実行（カード、エピック、またはリクエストの計画の実行）のためにボードが起動したプロバイダーのプロセスの標準出力と標準エラー出力です。`attempt-<attempt-id>.notes.jsonl`は、ボードがその実行中のセッションに入力したノートを記録します。子プロセスはパイプではなくこのファイルに書くので、サーバーより長く生き残れます（パイプはサーバーの終了で壊れ、Codexは次の書き込みで答えを失います）。サーバーは子プロセスの実行中に`.jsonl`を追いかけて、セッションID、レート制限の通知、拒否されたツールを読み取り、再起動後にも読み直します。ファイルはプロバイダーの出力そのままで、接続の秘密値は含みません（秘密値は子プロセスの環境にだけ渡ります）。このマシンだけのファイルで、自動では削除しません。カードのログはこれらを読み直すので、カードが完了したあとも読めます（[実行ログのイベント](./agent-output.md#実行ログのイベント)を参照）。
+- `<データフォルダ>/agboard.db`は、作業を実行するエンジンのデータベースです（[実行のデータベース](#runtime-database)を参照）。隣の`agboard.db.objects/`には、データベースがハッシュで参照する文書を置きます。
+- `<データフォルダ>/worktrees/`には、ボードが作ったカードまたはエピックの実行ごとのgit worktreeを置きます。それを説明する行は`board_worktrees`にあります。
+- `<データフォルダ>/providers.json`は、外部のACPプロバイダーの登録です（`id`・`label`・`command`・`args`・`env`と、任意の`resume`・`planning`・`cwdArg`を持つオブジェクトの配列）。`agboard provider`が編集し、リクエストのたびに読み直します。`GET /api/providers`は、コマンド・引数・変数を除いて一覧にします。エージェントでのプロバイダーのツール名は`external:<id>`です。`<データフォルダ>/agent-policy.json`は任意で、実行セッションが実行・書き込み・到達してよいものの組み込みの規則に重ねて適用します。項目は`deny`・`allow`・`allowWrite`・`allowedDomains`・`sandbox`・`allowScriptRunners`・`publish`・`codexPublish`・`codexSubagents`・`autoRecovery`（`false`で自動の復帰を止めます）です。この項目として読めないファイルは読み飛ばし、既定のままにします。
+- `.internal/modes.json`は、プロジェクトごとのスリープモードとスケジュールを持ちます（[スリープモード](../concepts/agents.md#sleep-mode)を参照）。`modes.lock`で排他します。
 
   ```json
   {"pid":41235,"port":7420,"started_at":"2026-11-14T03:00:00Z","mode":"auto","idleTimeoutSeconds":1800}
@@ -237,13 +252,13 @@ history:
 
 `task.json`は`formatVersion: 3`です。上の項目に加えて、`agentId`（`null`、またはカードを持つエージェントの`A-<n>`。人のカードでは常に`null`）、`assignmentGeneration`（1から始まり、取得や割り当てのたびに増える整数）、`runConnectionId`（タスクを稼働中にした接続。そうでなければ`null`）を持ちます。ほかのバージョンは`format_unsupported`で、変換はしません。
 
-`<project>/agents.json`は`{formatVersion: 1, nextAgentId, agents: [{id, name, roles: {planning, execution}, maxSessions, tool?, createdAt, archivedAt}]}`です。`tool`はエージェントのタスクを実行するAIツール（`codex`または`claude-code`）で、設定したときだけ書かれます。`tool`のないファイルは、同じ`formatVersion`のまま「ツールなし」として読み込まれます。`roles.planning`と`roles.execution`は真偽値で、両方`false`のエージェントは役割なしです。役割に応じたエージェントは、その役割を持つ有効なエージェントのうちID番号が最も小さいものです（[エージェントの選び方と書き込み保護](../concepts/agents.md#write-guard)を参照）。以前の`role`や`isDefault`など、この版が知らない項目が残ったファイルは、理由を付けて無効なファイル（`file_invalid`）として拒否します。ID（`A-1`、`A-2`…）は変わらず再利用もしないので、改名や役割の編集をしても、カードの`agentId`はそのまま残ります。有効な名前は重複できず、50文字までです。エージェントを削除すると`archivedAt`が入ります。
+`<project>/agents.json`は`{formatVersion: 1, nextAgentId, agents: [{id, name, roles: {planning, execution}, maxSessions, tool?, createdAt, archivedAt}]}`です。`tool`はエージェントのタスクを実行するAIツール（`codex`、`claude-code`、または`providers.json`のプロバイダーの`external:<id>`）で、設定したときだけ書かれます。`tool`のないファイルは、同じ`formatVersion`のまま「ツールなし」として読み込まれます。`roles.planning`と`roles.execution`は真偽値で、両方`false`のエージェントは役割なしです。役割に応じたエージェントは、その役割を持つ有効なエージェントのうちID番号が最も小さいものです（[エージェントの選び方と書き込み保護](../concepts/agents.md#write-guard)を参照）。以前の`role`や`isDefault`など、この版が知らない項目が残ったファイルは、理由を付けて無効なファイル（`file_invalid`）として拒否します。ID（`A-1`、`A-2`…）は変わらず再利用もしないので、改名や役割の編集をしても、カードの`agentId`はそのまま残ります。有効な名前は重複できず、50文字までです。エージェントを削除すると`archivedAt`が入ります。
 
 `maxSessions` は 1 以上の整数で、省略時は 3 です。スケジューラは `scheduler_work.agent_id` に、その実行や計画を待機列に入れた時点のエージェント ID を記録します。
 
-`<project>/.internal/connections.json`は`{formatVersion: 1, connections}`です。接続は`id`（`C-<hex>`）、`role`、`agentId`、`secretDigest`、`tool`、`sessionLabel`、`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`、`issuedAt`、`lastActivityAt`、`revokedAt`、`replacedBy`を持ち、ボードが自分の実行のために開いたagentの接続は`run`も持ちます。秘密値そのものは共有ファイルに書きません。ボードは、起動するセッションに`AGBOARD_CONNECTION_SECRET`で渡します。
+`<project>/.internal/connections.json`は`{formatVersion: 1, connections}`です。接続は`id`（`C-<hex>`）、`role`、`agentId`、`secretDigest`、`tool`、`sessionLabel`、`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`、`approvedVia`、`issuedAt`、`lastActivityAt`、`revokedAt`、`replacedBy`を持ち、ボードが自分の実行のために開いたagentの接続は`run`も持ちます。秘密値そのものは共有ファイルに書きません。ボードは、起動するセッションに`AGBOARD_CONNECTION_SECRET`で渡します。
 
-`role`は`agent`か`orchestrator`です。`agent`の接続は、ボードが起動したセッションのために開くものです。`agentId`は働くエージェントで、オーケストレーター専用のフィールド（`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`）は`null`です。`orchestrator`の接続は、ユーザーが自分のチャットのために承認したものです。`agentId`は`null`で、`sessionKey`はチャットのセッション、`workingFolder`は作業フォルダー、`processPid`と`processFingerprint`（プロセスIDと起動時刻）はそのプロセスを示し、`approvedAt`はユーザーが承認した時刻です。orchestratorの接続を開くと、同じ`sessionKey`の有効な接続だけが取り消されます。agentの接続は置き換えられず、orchestratorはエージェントの有効な接続として数えられません。
+`role`は`agent`か`orchestrator`です。`agent`の接続は、ボードが起動したセッションのために開くものです。`agentId`は働くエージェントで、オーケストレーター専用のフィールド（`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`）は`null`です。`orchestrator`の接続は、ユーザーが自分のチャットのために承認したものです。`agentId`は`null`で、`sessionKey`はチャットのセッション、`workingFolder`は作業フォルダー、`processPid`と`processFingerprint`（プロセスIDと起動時刻）はそのプロセスを示し、`approvedAt`はユーザーが承認した時刻、`approvedVia`（`phone`か`local`。記録がなければ省略）は承認した場所です。orchestratorの接続を開くと、同じ`sessionKey`の有効な接続だけが取り消されます。agentの接続は置き換えられず、orchestratorはエージェントの有効な接続として数えられません。
 
 `run`は、agentの接続が属するボードの実行を示します。カードの実行は`{"kind": "card", "taskId": <n>}`、リクエストの計画の実行は`{"kind": "request", "requestId": "Q-<n>"}`です。計画の実行の接続からセッションが出した質問には、そのリクエストが記録されます（下の`request`を参照）。`run`のない接続は、エージェントのセッション接続です。エージェントは実行ごとに有効な接続を1つ持てるので、複数のカードを並行して実行できます。カードを新しく実行すると、同じカードの前の接続だけを置き換えます。計画の実行は何も置き換えず、新しいセッション接続は、そのエージェントの前のセッション接続だけを置き換えます。`connections.json`の`formatVersion`は1のままで、`role`のない記録は不正なファイルとして拒否されます。
 
@@ -330,6 +345,26 @@ createdAt: 2026-11-14T03:00:00Z
 読めない`QA.md`、上の規則に反するもの、`Q-<n>`以外の名前のフォルダにあるものは、どの一覧からも外し、`problems`に`projects/<id>/qa/Q-<n>/QA.md`として載せます。そのファイルへの書き込みは`file_invalid`で失敗します。読めない質問を参照するタスクは、回答待（Awaiting answer）です。
 
 プロジェクトは`shared/projects/<project-id>/`を複製してバックアップし、`serve`を止めてフォルダを戻して復元します。エクスポートやインポートのコマンドはありません。[データのガイド](../../guide/operations/data.md)を参照してください。
+
+## 実行のデータベース {#runtime-database}
+
+`<data-root>/agboard.db`は、作業を実行するエンジン（`src/runtime/`）のSQLiteデータベースです。実行についての情報を持ち、カード・エピック・メッセージ・履歴は上のファイルに残ります。データベースはそのマシンだけで使い、共有領域に含まれないので、プロジェクトのバックアップには入りません。ハッシュで参照する文書は、隣の`agboard.db.objects/`にあります。
+
+ファイルはアプリケーションIDと`user_version`を持ちます。開くと、保存されているバージョンより後のマイグレーションを、順に1つのトランザクションで適用します（`src/runtime/mod.rs`の`MIGRATIONS`。1つが1つの`.sql`ファイルで、新しいものは必ず末尾に足します）。別のアプリケーションのファイルは外来として拒否し、このバイナリが知るより新しいバージョンのファイルも拒否するので、古い`agboard`が新しいデータベースに書くことはありません。手で変換する操作はありません。
+
+| テーブル | 内容 |
+| --- | --- |
+| `work_items`、`sessions`、`attempts` | エンジンが知るカードやエピックごとの行（`lane`、`phase`）、作業項目のプロバイダーのセッション（`native_id`はプロバイダー自身のセッションID）、セッションを実行する試行。 |
+| `scheduler_work` | 実行を待つもの。`work_id`、`provider`（`codex`、`claude_code`、または`external:<id>`）、`agent_id`（実行や計画を待機列に入れたときに選ばれたエージェント。エージェントごとのセッション上限が数えるもの）、`planning_authorized`、`waiting_reason`、`retry_at`、`retry_count`。 |
+| `scheduler_dispatches`、`scheduler_workspaces`、`scheduler_waiting`、`scheduler_provider_wait` | 子プロセスを起動する前のセッション枠とワークスペースの確保、プロセスIDとフィンガープリント、答えを待つセッション、レート制限のあとにプロバイダーを再び試せる時刻。セッションの全体の上限はなく、上限は各エージェントの`maxSessions`です。 |
+| `board_runs` | 作業項目と、ボードがそれを何のために始めたかの結び付け、およびその終わり方。1行はカード（`task_id`）か、計画の実行ではリクエスト（`request_id`）のどちらか一方だけを指します。エピックの実行では`task_id`は負の数です（`epic_runs`のキー）。ほかに、`brief`（計画の実行の最初の指示）、`baseline`（実行を結び付けたときにボードが持っていたもの）、`linked_at`、`started_at`、`state_changed_at`、`ended_at`、`exit_code`、`denied_tools`、`stopped_at`、`resume_failed_at`、`resume_fallback`、実装まで進めるリクエストの`implement`、`follow_up_at`、`follow_up`、`follow_up_task`を持ちます。1つのリクエストが、順に複数の実行を持つことがあります。 |
+| `epic_runs` | エピックの実行。`project_id`、`epic_id`、`run_key`（一度だけ割り当て、再利用しない負の数）、`updated_at`。エージェントの列はありません。エージェントは各カードの項目です。 |
+| `board_recovery` | 自動の復帰の台帳。所有者（`card:<id>`か`request:<id>`）と止まり方ごとの`attempts`、`first_at`、`last_at`、`progress`、`left_agents`、復帰を諦めたときに起票した質問の`question_id`。 |
+| `board_worktrees`、`board_worktree_settings`、`board_worktree_projects` | カードやエピックの実行ごとのgit worktree（`mode`、`state`、`branch`、`base_sha`、セットアップコマンドの終了コードとログ）、worktreeの上限（`max_worktrees`。`NULL`は上限なし）、プロジェクトごとのセットアップコマンド・タイムアウト・シードするパス。 |
+| `sleep_mode`、`delegated_decisions` | エンジン自身のスリープの切り替えと、その間に委ねた判断。ボードが使うプロジェクトのスリープモードは`.internal/modes.json`にあります。 |
+| `work_documents`、`plan_revisions`、`execution_contracts`、`change_requests`、`completion_evidence` | エンジンの文書・計画・契約・変更の依頼・完了の証拠。エンジン自身のルート（`/api/runtime/…`）のためのものです。 |
+
+カードの実行状態は列ではなく、これらの行から導きます。ボードが実行するカードでは、`task.json`の`agentStatus`は読みません（[導出される実行状態](../concepts/tasks-and-states.md#導き出した稼働状態)を参照）。3つのトリガーが、スケジューラ自身の書き込みから`board_runs.started_at`と`state_changed_at`を最新に保ちます。
 
 ## モニター接続の設定
 
@@ -500,7 +535,7 @@ ngrokのリモート接続は、秘密ではない設定を`<データ領域>/.i
 | `theme.mode` | `light`か`dark`。既定は`light`。 |
 | `theme.accent` | 12色のいずれか: `blue`・`sky`・`cyan`・`teal`・`green`・`lime`・`yellow`・`orange`・`red`・`pink`・`purple`・`gray`。既定は`blue`。 |
 
-進行表もこのファイルを読みます。`agboard progress --json`とHookは、言語が保存されていれば英語も含めて表に`locale`を加え、エージェントがボードに書く文章をその言語にします（[Hook・進捗・waitの出力](./agent-output.md#進行表)を参照）。READMEの言語と同じく、ファイルだけを読むのでサーバーが動いていなくても読め、ファイルがないか不正なときはフィールドを省くだけです。
+進行表もこのファイルを読みます。`agboard progress --json`とHookは、言語が保存されていれば英語も含めて表に`locale`を加え、エージェントがカンバンに書く文章をその言語にします（[Hook・進捗・waitの出力](./agent-output.md#進行表)を参照）。READMEの言語と同じく、ファイルだけを読むのでサーバーが動いていなくても読め、ファイルがないか不正なときはフィールドを省くだけです。
 
 保存では、送った項目だけを変えます。ほかの項目は保存済みの値を保ちます。後から保存した内容が優先され、競合の確認はありません。このファイルには秘密の値を含みません。トークン、合言葉、sessionは入りません。
 

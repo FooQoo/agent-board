@@ -8,9 +8,11 @@ Each task is a `TASK.md` file and each epic's details are an `EPIC.md` file. Age
 
 | File | Holds | Edit it? |
 | --- | --- | --- |
-| `TASK.md` | The task's body, acceptance conditions, the questions it refers to, and history. | Yes, unless the task is a draft. |
+| `TASK.md` | The task's body, acceptance conditions, planned results, the questions it refers to, and history. | Yes, unless the task is a draft. |
 | `EPIC.md` | The epic's details and the order of its tasks. | Yes. |
 | `task.json`, `epic.json`, `project.json` | State and metadata. | No. Use the CLI. |
+| `agents.json` | The project's agents: name, tool, roles (`planning`, `execution`), and `maxSessions`. | No. Use **Settings** → **Agents**. |
+| `.internal/connections.json` | The connections the board opened for its runs and for approved chats. | No. The app writes it. |
 | `qa/Q-<n>/QA.md` | One question an agent asked with its answer, or one request you sent to agents. | No. Use `message` commands or the board. |
 
 ## TASK.md
@@ -26,6 +28,11 @@ acceptance:
   - id: AC-2
     text: Deleting a task asks for confirmation.
     done: true
+resultPlans:
+  - id: RP-1
+    content: A report of what was made (1 to 3 lines)
+    condition: When every acceptance condition is met
+    final: true
 history: []
 ---
 
@@ -48,6 +55,10 @@ Any headings and text you need.
 | `done` | `true` or `false`. |
 
 Add a condition with the next free number; do not renumber. Other keys in the frontmatter are kept when the board writes the file.
+
+### Planned results
+
+`resultPlans` is an optional list of what the task will deliver and when, set at planning time. Each item has `id` (`RP-` and a number), `content` (what is delivered), `condition` (when it should be delivered, in words), and `final` (`true` for the final result, `false` or absent for an intermediate one). At most one item is final. An AI task is complete when its planned results have been delivered, so an AI task gets a final plan: if you leave the list out, the board adds the final one, "A report of what was made (1 to 3 lines)". Agents deliver a plan with `result add --plan RP-<n>` (see [Deliver a result](./cli#deliver-a-result)); the delivery is recorded in `task.json`, not in this list. `edit --desc-file` replaces the whole list, so keep the plans that stay. The field-by-field rules are in the [developer guide](../../dev/reference/files.md#result-plans).
 
 ### Questions
 
@@ -84,12 +95,14 @@ History keeps the decisions and grounds a reader needs later, not a log of every
 
 Mark a condition `done: true` only after you have verified it. Keep the verification result in the body, and save it before you save the last completed condition.
 
-While the server runs, a task finishes by itself when it is the following. The agent hook starts the server when it is not running, so this works while an agent only edits files.
+A task is complete when the results it planned have been delivered. While the server runs, an AI task finishes by itself when all of these hold. The agent hook starts the server when it is not running, so this works while an agent only edits files.
 
-- AI-owned, not a draft, not archived, and in Todo or Doing;
-- carrying at least one valid condition, with every condition `done: true`.
+- It is AI-owned, not a draft, not archived, and in Todo or Doing;
+- it has at least one valid condition, and every condition is `done: true`;
+- the agent recorded its final result, and every result in `resultPlans` has been delivered;
+- nothing waits for your answer.
 
-The server also checks existing tasks when it starts. Tasks that wait for an answer are skipped until it arrives. User-owned tasks, drafts, tasks with invalid conditions, and tasks with no conditions do not finish automatically. A Done task is read-only for agents and never reopens by itself. If you reopen one without unchecking a condition, it can finish again.
+Checking the last condition is not enough on its own. If the agent records the final result while a condition is unmet, the board holds the result and asks you what to do. Tasks that wait for an answer are skipped until it arrives. User-owned tasks, drafts, tasks with invalid conditions, and tasks with no conditions do not finish automatically. A Done task is read-only for agents and never reopens by itself. If you reopen one without unchecking a condition, it can finish again. See [When a card is done](../delegate/agents#when-a-card-is-done).
 
 ## EPIC.md
 

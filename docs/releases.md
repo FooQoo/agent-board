@@ -1,114 +1,95 @@
 # Release notes
 
-What changed in each published version of Remote Agent Project, formerly Agent Project and Agent Board, newest first. Each version also has a [GitHub Release](https://github.com/FooQoo/remote-agent-project/releases) with its downloads.
+What changed in each published version of Agent Board, newest first. The product was called Agent Project in v2.0.0. Each version also has a [GitHub Release](https://github.com/FooQoo/agent-board/releases) with its downloads.
 
 ## v3.0.0
 
-Remote Agent Project v3.0.0 renames Agent Project to Remote Agent Project and the command to `rap`, and moves the board to a model where you start every run, steer it from one request screen, and can stop it.
+Agent Board v3.0.0 brings the name Agent Board and the `agboard` command back, and changes how you work with agents: the board starts every run, and you watch it and step in from one request screen.
 
 ### Changes
 
-- **Agent Project is now Remote Agent Project.** The product is called RAP for short, and the command is `rap`, installed with `brew install fooqoo/tap/rap`. The board, the phone screens, the home screen app, and notifications say Remote Agent Project.
-- **Only the board starts a run.** A run starts when you press **Run now**, move a card to Todo or Doing and confirm the start question, or send a request. Agents no longer attach to the board by themselves, so a card moved back to Todo or kept in Backlog asks nothing. The question to start also appears when a card returns from Done to Doing.
-- **One request screen for every intervention.** From Ask AI you pick one target card, send a request, add a note to a running card, withdraw a question, or stop the run. A request to a card is routed by the state of the card, and the delivery state of each request is kept.
-- **Stop a run.** Stopping a board-started run keeps its session, so a later note resumes the same conversation.
-- **Notes reach a running agent.** A note for a card in a running session is delivered through the hook, typed into a live Claude Code session, or sent to a live Codex session. The card's agent acknowledges it, and a note for a stopped card resumes the saved session.
-- **Planning sessions.** A request that names no card starts a planning run in a session of the default agent, and the run is linked to the request. When the plan is ready, you can go on to implementation from the same request screen.
-- **Run an epic in series.** One press runs the Todo cards of an epic one after another in wave order, from the progress table of the epic on the PC or from the Epic tab of the phone drawer.
-- **Move the rest of an epic to Todo.** When you send a Backlog card to Todo, the rest of its epic moves with it. In Backlog, an epic's cards select as one merged cell and the message names the epic that moved.
-- **Urgent questions in sleep mode.** An agent can mark a question urgent so that it reaches you even while sleep mode holds the other questions.
-- **Agents, results, and reminders.** Register several agents and hand each task to one, run a task with the tool of its agent, and plan the results a task should deliver with `rap result add --plan RP-<n>`. A running card with no history for 60 minutes goes back to waiting, and the 30-minute progress note goes only to the agent that holds the task.
-- **Sleep and brainstorm modes.** `rap mode sleep` holds questions until sleep ends, on a daily window if you set one, and `rap mode brainstorm --target <task or epic>` asks the agent to question you about one epic or task.
-- **Slimmer hook.** The hook passes only the context that changed since the last one.
-- **Tidier settings.** The sleep schedule has fewer fields, and the color theme choices have their own dialog.
+- **Agent Project is now Agent Board again.** The command is `agboard`, installed with `brew install fooqoo/tap/agboard`. The data folder is `~/.agent-board`, the environment variables start with `AGBOARD_`, the plugin is `agboard`, and the repository is `FooQoo/agent-board`. The board, the phone screens, the home screen app, and notifications say Agent Board. Features are the same ones you had; the new ones are listed below.
+- **The board starts every run.** A run starts when you press **Run now** (on a card, or on an epic), move a card to Todo or Doing and confirm the start question, or send a request. The board gives the session it starts its connection automatically, so there is nothing to connect, no connection code, and nothing to keep listening. A card in Backlog or one you moved back to Todo asks nothing.
+- **One request screen to step in.** From **Ask AI** you choose a target and send. A request to a card is handled by the state of the card: a running session gets it as a note, a stopped session is resumed with it, a card that waits for an answer takes it as the answer, and a card that has not started keeps it for its first instruction. A request with no card is planned by the agent you choose. You can also withdraw a question and stop the run from the same screen. Each note keeps its delivery state, from sent to delivered to acknowledged, and reaches the agent through the hook, typed into the live session, or on resume.
+- **Stop and resume.** Stopping a run keeps its session, so a note or **Resume** continues the same conversation. You can resume with another agent, and the new session starts with the log of the earlier runs.
+- **The execution log.** The **Log** button of a running card streams what the agent says and which tools it calls, with long outputs folded. You can type a note to the live session, resume with another agent, or stop the run from the same window. A finished card keeps its log, which opens read-only.
+- **Why a run stopped.** A card shows the reason in words: waiting for a slot or the workspace, stalled, awaiting your answer, stopped by you, retrying, at the usage limit until a time, sign-in required, failed, ended with conditions unmet, or denied an operation. The card's state, `agboard ls`, and the progress table now agree, because the state is derived from the run itself.
+- **Automatic recovery and hand-over.** A run that failed, stalled, was denied an operation, or ended with unmet conditions is resumed by itself within bounds, and one that hit a usage limit or needs a sign-in is handed to another agent in the same worktree. Each recovery is one line in the card's history and sends no notification. When the bounds are used up the board asks you, with the next actions as choices.
+- **A restart does not lose runs.** After the server restarts, the board finds the agent processes it left behind, stops them, and resumes the saved sessions.
+- **Planning from a request.** A request with no card starts a planning session with the agent you choose (or the first agent with the planning role). The agent asks its questions with `agboard message ask`, answering one resumes the session, and the plan lands in Backlog as an epic and cards. A plan that waits for your answer is shown as such, and the whole planning log can be read. A small request can go on to implementation from the same screen.
+- **Manage the board from a chat.** Run the `orchestrate` skill in a Claude Code or Codex chat you opened yourself (`/orchestrate`, or `$orchestrate`), and approve its request on the PC or the phone. The chat can then move, run, stop, delete, send, and reassign cards like the screen does, and the history marks what it did as orchestrator. It cannot change settings, remote access, sleep mode, or agents. The approval ends with the chat, with **Revoke**, or after 12 hours of inactivity.
+- **Done means the planned results arrived.** An AI card needs at least one acceptance condition and a planned final result before it can be sent to Todo; leave the result out and the board plans "A report of what was made". The card moves to Done by itself when the final result is registered and every planned result has arrived. If a condition is unmet when the agent finishes, the board holds the result and asks you. A result counts when it is registered, and you read it afterwards. An epic is complete when every card of it is Done or archived.
+- **An epic runs in one session.** One press of **Run epic** starts one session with one agent, one worktree, and one branch for the whole epic. The agent gets the plan and where the run stands and chooses how to work; stopping, resuming, recovery, and the log are for the epic as a whole. Epics no longer have an agent of their own: they take the one their cards share.
+- **Agents, roles, and limits.** Register several agents, each with a tool (Codex, Claude Code, or a tool you register with `agboard provider`), roles (planning, execution, both, or none), and its own limit of sessions at once (3 by default). There is no global session limit and no default limit of worktrees. Each card gets its own git worktree, so cards run side by side.
+- **Claude Code and Codex run through Agent Board's own adapters.** Both run over the Agent Client Protocol with the same permission rules, the same log, the same resume, and the same usage-limit handling, with nothing else to install. Other ACP tools run the same way.
+- **Questions and notices.** `agboard message ask` waits for an answer by default. With `--no-wait` it posts a notice: the agent decided and went on, and you can answer **Got it**, **Redo**, or **Stop**. An urgent question reaches you even in sleep mode, with its reason.
+- **Plan the results of a card.** A card can list the results it will deliver, each with a condition, and `agboard result add <id> --plan RP-<n>` delivers one.
+- **Sleep mode.** `agboard mode sleep` holds the agent's questions until sleep ends, on a daily window if you set one.
+- **Several agents, one board.** Hand a card to another agent from the card, or an epic's open cards with `agboard epic assign`. The new agent gets the answers to the questions the earlier one left open.
+- **A tidier board.** One screen is called the board everywhere. Backlog cards swipe left like the others, closed questions and requests are held and swiped to the trash, the agent and project choices open in drawers, buttons that call the server show a spinner, a notice goes away when you tap it, and the dialogs and headers share one set of sizes on the PC, the tablet, and the phone. The agent settings show one agent per row, with its roles, tool, and limit.
+- **Text in your language.** Agent-written text, history lines, and the board's own questions follow the language saved in the settings.
 
 ### Fixes
 
 - **A run whose session failed to start is retried.**
-- **A server restart recovers provider processes** that were left running.
 - **The provider session id is saved however short the run was.**
+- **A denied operation no longer stops the run.** The operation is refused, the agent is told why, and it carries on in the same session.
+- **Codex usage limits are detected** and the reset time is read from the message, so the run waits and continues.
 - **Choice buttons stay equal** when a label is long, and the implementation choice and the chosen card fold while a tablet keyboard is open.
 - **Editing an acceptance checkbox directly in the file** can complete the card when it is the last one.
 - **Question images show in the task history.**
 
 ### Breaking changes
 
-- **New command, plugin, and names.** The command is `rap`, the plugin is `rap@rap` (skills `rap:rap` and `rap:remote`), the Homebrew formula is `rap`, and the release archives are `rap-<version>-<target>.tar.gz`. The data folder is `~/.rap`, environment variables start with `RAP_`, and agents receive `RAP_PROGRESS`, `RAP_NOTES`, `RAP_ERROR`, and `RAP_NOTICE`. HTTP headers start with `X-Rap-`, the release document markers are `<!-- rap:generated:start -->` and `<!-- rap:generated:end -->`, and Codex uses `~/.codex/rules/rap.rules`. The old `agpj` and `agboard` formulas, folders, and plugin are not read or updated; move them by hand (see below).
-- **The storage format name changed.** `workspace.json` now says `"format": "rap-files"`. A folder that still says `agpj-files` is reported as invalid and left untouched.
+- **New command, plugin, and names.** The command is `agboard`, the plugin is `agboard@agboard` (skills `agboard`, `remote`, and `orchestrate`), and the Homebrew formula is `agboard`. The data folder is `~/.agent-board`, environment variables start with `AGBOARD_`, and agents receive `AGBOARD_PROGRESS`, `AGBOARD_NOTES`, `AGBOARD_ERROR`, and `AGBOARD_NOTICE`. HTTP headers start with `X-Agboard-`, the release document markers are `<!-- agboard:generated:start -->` and `<!-- agboard:generated:end -->`, and Codex uses `~/.codex/rules/agboard.rules`. The `agpj` formula, folder, variables, and plugin are not read or updated; move them by hand (see below).
+- **The storage formats changed.** `workspace.json` now says `"format": "agboard-files"`, and a `task.json` is format version 3. A folder that still says `agpj-files`, and a task file of an earlier version, are reported as invalid and left untouched.
 - **Phone and ngrok sign-in start over.** The cookies and the keychain entry have new names, so each phone signs in again with the passcode, and a saved ngrok token has to be saved again.
-- **The resident session is removed.** The board no longer owns a live agent: there is no push to a resident session, no automatic restart, and no resident settings, screens, or skill topic. A run starts only from the board.
-- **The `auto_run` setting and the Todo auto-queue are removed.** Nothing starts by itself when a card moves to Todo.
-- **External sessions are removed.** The connect and disconnect commands, connection codes, the wait command and listening skills, the session registry, and the SessionEnd hook are gone. The board gives a session it starts its agent's connection by itself.
-- **Task work needs the assigned agent.** Only the session of the task's assigned agent can write cards in Doing or later.
+- **The resident session and external sessions are removed.** The board no longer owns a live agent that you listen with, and there is no `wait` command, no listening skills, no connection codes, and no SessionEnd hook. Start work with **Run now** or a request; a session you open yourself can manage the board only as an approved orchestrator.
+- **Task work needs the assigned agent.** Only the session of the card's assigned agent can write cards in Doing or later, and the board gives that session its connection. A card in Doing that is run by the board has the state of its run, not a stored one.
+- **Agent registers changed.** An agent has `roles` (`planning`, `execution`) and `maxSessions` instead of a free-text role and a default flag, and there is no global default agent.
+- **AI cards need acceptance conditions and a planned final result to start.** The board refuses to send an AI card to Todo or move it to Doing without a condition; a card in Backlog can be saved without.
 
 ### Required update steps
 
-Update the command:
-
-```sh
-brew install fooqoo/tap/rap
-```
-
-The old `agpj` formula stays and is not replaced. Move your data before you run `rap` for the first time. If `~/.rap` already exists, `mv` puts the old folder inside it, so rename the existing one out of the way first.
-
-To keep your boards, stop the old server, move the data folder, and rename any `AGPJ_*` variables in your shell profile to `RAP_*`:
+Install the new command. The old `agpj` formula stays at v2.0.0 and is not replaced, so remove it:
 
 ```sh
 agpj stop
-mv ~/.agent-project ~/.rap
+brew uninstall agpj
+brew install fooqoo/tap/agboard
 ```
 
-Remote Agent Project does not convert stored files. Before you start it, edit the moved folder by hand:
+If you used the first Agent Board (v1.7.0 or earlier), run `brew upgrade fooqoo/tap/agboard` instead of `brew install`, and move its `~/.agent-board` data away first (step 1).
 
-- In `~/.rap/shared/workspace.json`, change `"format": "agpj-files"` to `"format": "rap-files"`.
-- If you use the `<!-- agpj:generated:start -->` markers in release documents, change them to `<!-- rap:generated:start -->` and `<!-- rap:generated:end -->`.
+**Move your data.** Agent Board does not read `~/.agent-project` and does not convert stored files, so move the folder and edit the files by hand before you run `agboard` for the first time:
 
-Then replace the plugin and the old command:
+1. If a `~/.agent-board` folder from an earlier Agent Board (v1) still exists, rename it out of the way first, for example `mv ~/.agent-board ~/.agent-board-v1`. Otherwise `mv` in the next step puts the old folder inside it.
+2. Move the data folder: `mv ~/.agent-project ~/.agent-board`. Folder bindings and the `shared` folder move with it. The `resident/` folder it holds is not used any more and can be deleted.
+3. In `~/.agent-board/shared/workspace.json`, change `"format": "agpj-files"` to `"format": "agboard-files"`.
+4. Every `task.json` under `~/.agent-board/shared/projects/*/tasks/` must be format version 3: set `"formatVersion": 3` and add `"assignmentGeneration": 1` (and `"agentId": null` and `"runConnectionId": null`). This one-liner does it for every task, and leaves the rest of each file as it is:
 
-1. Run `rap setup` to install the `rap` plugin in Claude Code and Codex.
-2. Remove the old plugin, `agent-project@agent-project`, with each agent's plugin command, and remove the old command with `brew uninstall agpj`.
-3. In Codex, review the new hooks with `/hooks` and trust them again, or accept the trust question in `rap setup`. Start a new agent session afterward.
-4. Sign in again on each phone with the passcode, and save the ngrok token again if you use one.
+   ```sh
+   node -e 'const fs=require("fs");for(const f of process.argv.slice(1)){const j=JSON.parse(fs.readFileSync(f));j.formatVersion=3;j.assignmentGeneration??=1;j.agentId??=null;j.runConnectionId??=null;fs.writeFileSync(f,JSON.stringify(j,null,2)+"\n")}' ~/.agent-board/shared/projects/*/tasks/*/task.json
+   ```
 
-`rap update` is needed after this release because the hook commands changed and Codex has to trust them again.
+5. If you use the `<!-- agpj:generated:start -->` markers in release documents under `docs/release/`, change them to `<!-- agboard:generated:start -->` and `<!-- agboard:generated:end -->`.
+6. In your shell profile, rename the `AGPJ_*` variables to `AGBOARD_*`.
 
-## v2.1.0
+**If you ran a development build from the main branch after v2.0.0**, your data folder also holds files that a v2.0.0 folder does not have. Fix them as follows; a plain v2.0.0 folder needs none of this.
 
-Agent Project v2.1.0 lets you register several agents and hand each task to one of them, makes Run now start a task with its agent's own tool, and removes the resident session and the automatic start.
+- The database: rename the database file to `agboard.db`, its objects folder to `agboard.db.objects`, and the logs folder to `agboard-logs`. The database applies every newer migration by itself when it opens, including the run-state, recovery, and epic-session ones. A database that was created before some tables took their present shape needs three edits with `sqlite3`: if `board_runs` has no `request_id`, `brief`, `baseline`, or `linked_at` column, recreate the table in the present form (the definition is the first statement of `src/runtime/board_runs.sql`) and copy its rows; if `scheduler_work` has no `agent_id`, run `ALTER TABLE scheduler_work ADD COLUMN agent_id TEXT`; if `epic_runs` has an `agent_id` column, drop it with `ALTER TABLE epic_runs DROP COLUMN agent_id`. The old `scheduler_settings` table is no longer read and can stay.
+- `agents.json` of each project: in every agent, remove `role` and `isDefault`, add `"roles": {"planning": true, "execution": true}` (or the roles it should have), and optionally `"maxSessions": 3`; remove the file-level `defaultAgents`. Without these the agents are reported as invalid.
+- `.internal/connections.json` of each project: in every record add `"role": "agent"` and set `sessionKey`, `workingFolder`, `processPid`, `processFingerprint`, and `approvedAt` to `null`. Without them the agent settings do not load.
 
-### Changes
+Then replace the plugin and the old settings:
 
-- **Register several agents and assign each task to one.** In **Settings**, **Agents** lists the agents of a project with a name, an optional role, and the tool each one uses, Codex or Claude Code. Every task has an assigned agent, and the card shows it. Only the connected session of the current assignee can write a card in Doing or later; a session of another agent is refused. Connect a session with a code from the agent's row, and run `agpj connect <code>` in it.
-- **Hand a card to another agent.** Change the agent from the card on the PC or the phone. The card keeps its lane, the history records the handover as one entry, and answers that are still waiting go to the new assignee. `agpj epic assign` gives an epic's open cards to another agent in one step. It is for people only and asks for confirmation first.
-- **Issue connection codes on every entrance.** The **Connect** and **Issue connection code** buttons are in the settings on the PC and on the phone, so you can connect a session without going back to the computer.
-- **Run now uses the tool of the assigned agent.** The board starts the task with Codex or Claude Code, whichever the agent's tool says. **Run now** is hidden for a task whose agent has no tool, and the server refuses such a request with a conflict. While a run is queued or running, the button is disabled, so pressing it twice, or from two screens, starts one run. Claude Code sessions started this way may use `agpj`, the project's build and test tools, and local commits, and nothing else. The card shows how a run ended, for example that it stopped waiting for approval, exited with an error, or exited without finishing the task.
-- **Stalled cards come back by themselves.** The 30-minute progress reminder now goes only to the agent assigned to the task. A running card with no history for 60 minutes goes back to waiting automatically, so a lost session no longer leaves it looking busy.
-- **Sleep and brainstorm modes.** `agpj mode sleep` holds questions to you until sleep ends, on a daily window if you set one, and `agpj mode brainstorm --target <task or epic>` asks the agent to question you about one epic or task. Both can be switched from the board.
-- **Result plans.** A task can list the results it should deliver, each with a delivery condition. The Results tab shows them as boxes, and `agpj result add --plan RP-<n>` delivers one.
-- **Release-notes card.** The card that asks for a version's release notes moves the release version forward when it first reaches Done.
+1. Run `agboard setup` once. It installs the `agboard` plugin in Claude Code and Codex and asks to trust its Codex hooks, which `agboard update` does not do for a new plugin.
+2. Remove the old plugin, `agent-project@agent-project`, and its marketplace with each agent's plugin commands (for example `claude plugin uninstall agent-project@agent-project`), and delete `~/.codex/rules/agpj.rules`. Change the `Bash(agpj:*)` permission rule in your Claude Code settings to `Bash(agboard:*)`.
+3. In Codex, review the hooks with `/hooks` if you did not accept the trust question in `agboard setup`, then start a new agent session.
+4. Sign in again on each phone with the passcode, save the ngrok token again if you use one (`agboard setup remote`), and add the home screen app again.
+5. Point each clone at the new repository: `git remote set-url origin https://github.com/FooQoo/agent-board.git`.
 
-### Fixes
-
-- **Editing an acceptance checkbox directly in the file** can complete the card when it is the last one.
-- **Question images show in the task history.**
-- **Hook reminders and the turn-end checklist are written in the project's language.**
-- **The Codex hook definition no longer sets a context limit on its Stop hook.** Codex needs to trust the changed hook once (see the update steps).
-
-### Breaking changes
-
-- **The resident session is removed.** The board no longer owns a live agent: there is no push to a resident session, no automatic restart, and no resident settings, screens, or skill topic. Start your agent session yourself and connect it with `agpj connect <code>`, or press **Run now** on a card.
-- **The `auto_run` setting is removed.** Nothing starts by itself when a card moves to Todo. Press **Run now** on each card you want started.
-- **Task work needs a connection.** A session that is not connected as the task's assigned agent can no longer write cards in Doing or later. Issue a connection code in the settings and connect the session.
-
-### Required update steps
-
-Update the command:
-
-```sh
-brew upgrade fooqoo/tap/agpj
-```
-
-Restart `agpj serve` after the upgrade. The plugin updates itself at the first agent session. If you use Codex, also run `agpj update` once: this release changes the Codex hook definition, so Codex must trust it again, and the automatic update cannot do that.
+Start the board with `agboard serve`. `agboard update` is not needed for this release: the new plugin is installed by `agboard setup`, and from then on the plugin updates itself at the next agent session.
 
 ## v2.0.0
 

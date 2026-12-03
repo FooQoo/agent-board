@@ -16,9 +16,24 @@ Find what you see, read the cause, and do what the last column says. The command
 | The board opened in the browser by itself | An agent's command or hook started the server in the background, and no board tab was connected. It opens once for each start. | Keep the tab open, or set `AGBOARD_OPEN_BROWSER=0` to turn this off. See [Open the board in the browser](../reference/cli#open-the-board-in-the-browser). |
 | The board did not open when the server started | A board tab connected first, `AGBOARD_OPEN_BROWSER=0` is set, the command ran over SSH, or Linux has no display. `serve.log` in the data folder says which. | Run `agboard open`, or open the address that `agboard open --print` shows. |
 | The board says it is disconnected | The connection to the local server dropped. | Wait a moment; the page reconnects by itself and reloads the board. If the server stopped, start it again. |
-| A task stays **Running** after the agent stopped | Running is what the agent last reported; it is not a live check. | Move the task, or ask the agent to report a new state. |
+| A task stays **Running** after the agent stopped | On a card the board runs, Running follows the run, so the run is still going or shows its stop reason on the card. On any other card, Running is what the agent last reported and is not a live check. | Open the card's run log. For a card that the board does not run, move the card or ask the agent to report a new state. |
 | A question disappeared | It was answered elsewhere, for example in the chat, or the agent withdrew it. Moving a task does not withdraw its questions. | Open the task's History tab, or run `agboard message ls --status all`, and answer the current question if there is one. |
 | A task or epic stays **Draft** after I closed its preview | A window closed with unsaved changes leaves the draft behind, and it stays until someone finalizes it. | Open the task's or epic's details and choose **Finalize**. Saving or discarding in a new preview keeps the draft. |
+
+## A run stopped {#a-run-stopped}
+
+The card's state and the bar under its run log say why a run is not going; the meaning of each is in [Why a run stopped](../delegate/agents#why-a-run-stopped).
+
+| What you see | Cause | What to do |
+| --- | --- | --- |
+| **Waiting for a free slot** | Every session of the card's agent is in use; each agent has its own limit (**Concurrent sessions**, 3 by default). | Wait, raise the limit in **Settings** → **Agents**, or give the card to another agent. |
+| **Retry at** a time, or **Failed** | The run failed or could not start. The board retries by itself a few times, then stops. | Open the run log, fix the cause it shows, and choose **Resume**. |
+| **Limit until** a time, or **Sign-in required** | The agent reached its usage limit, or its own tool needs a sign-in. The board hands the card to another agent when one is free. | Wait for the limit to end, or sign in to the tool yourself, then choose **Resume**. You can also resume with another agent. |
+| **Stalled** | The run is alive but recorded nothing for 30 minutes. | Read the run log. The board stops and resumes it once by itself; if it is stuck again, send a note from **Ask AI** or stop the run. |
+| **Denied:** an operation | The board refused an operation the session tried (see [Why a run stopped](../delegate/agents#why-a-run-stopped)). | Read the reason in the run log. Run the card again, or do that operation yourself. |
+| **Ended, conditions unmet** | The run ended while an acceptance condition was unmet. | Read the question the board asked, or the run log, and decide. |
+| A run was going when the server stopped | The board finds the agent process it left behind, stops it, and resumes the run's saved session when the server is back. | Start `agboard serve` again and keep it running. If the card still shows a stop reason, open the run log and choose **Resume**. |
+| Every automatic recovery is used up | A card gets a few retries and hand-overs, and at most eight in 24 hours. The board then asks you a question on the card. | Answer it: resume with the same or another agent, or stop here. See [Automatic recovery and hand-over](../delegate/agents#automatic-recovery) for the limits and how to turn recovery off. |
 
 ## An agent cannot do something
 

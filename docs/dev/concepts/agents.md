@@ -247,6 +247,25 @@ A move on the board never starts work: the board does not ask to start the agent
 
   Our own Codex agent runs `codex app-server` for every session: the thread's sandbox is `workspace-write` for an execution session and `read-only` for planning. The thread runs with the approval policy `on-request`, so what the sandbox would not allow comes to the agent as an approval request, which the agent forwards to the board's client as `session/request_permission`; the board's permission table answers it, and nobody waits for a person.
 
+### The ACP path {#acp-path}
+
+Every run the board starts goes through one driver, the Agent Client Protocol (ACP) client in `src/runtime/scheduler/acp/`; there is no second path for a provider's own output format. The board starts an adapter as the child process and talks to it over the child's stdio as an ACP client (`session/prompt`, `session/request_permission`, and the session methods).
+
+```mermaid
+flowchart LR
+    Scheduler["Scheduler<br/>driver::select"] --> Client["ACP client<br/>scheduler/acp"]
+    Client -->|"stdio"| Own["Own agent<br/>agboard acp claude / codex"]
+    Client -->|"stdio"| Ext["External provider<br/>agy acp, agboard provider"]
+    Own --> CLI["Official CLI<br/>Claude Code, Codex"]
+    Client --> Log[("attempt-N.jsonl")]
+```
+
+- **Adapters.** Claude Code and Codex run through our own agents, the board's binary started again as `agboard acp claude` or `agboard acp codex` (`src/runtime/acp_agent/`, started by `own.rs`), so nothing else is installed. An external provider, Antigravity's `agy acp` or one registered with `agboard provider`, runs the command of its registry entry (`external.rs`).
+- **Sessions and resume.** The same client drives a live, a one-shot, and a planning session. The saved id of a session is its ACP session id; after a restart or a stop the client sends `session/resume`, or `session/load` when that is not offered, which is how the automatic resume and a note that resumes a stopped card work.
+- **Live notes.** A note typed into a running turn goes through the provider's steering extension (`steer.rs`); the delivery methods are in [Notes sent to a card](#notes-to-a-card).
+- **Permissions.** The client answers `session/request_permission` from the table described above (`policy.rs`).
+- **Log.** The client appends the raw JSON-RPC of both directions to the attempt's log, which the run log normalizes (see [The run log stream](#run-log-stream)).
+
 ### The run log stream {#run-log-stream}
 
 The run log is what the board shows while an agent works and afterwards. It is built from the files the scheduler already writes, not from anything the agent sends.

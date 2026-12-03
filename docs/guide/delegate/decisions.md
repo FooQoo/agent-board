@@ -52,15 +52,15 @@ Sometimes an agent decides for itself and keeps working. It then tells you with 
 
 Open a notice and choose one of its buttons, then **Send answer**. **Got it** is chosen for you and closes the notice. **Redo** closes it and sends a note to the card's agent: "The person asked you to redo what you decided: " and the title of the notice. **Stop** closes it and stops the card's run. A notice that has no card only closes. If you leave a notice alone, the board closes it by itself after 7 days.
 
-### Approval requests {#approval-requests}
-
-A chat that asks to manage the board appears in **AI's questions** as an approval request, with the tool, the folder, the session, and a match code that the chat shows too. It has two buttons of the same size, **Approve** and **Deny**. Approve only a chat you started yourself. See [Manage the board from a chat](./agents#orchestrator).
-
 Open messages are listed. A question you have answered stays in the list, marked **Answered, waiting for an AI**, until an agent takes your answer in. Then it leaves the list, as do a request an agent accepted and a message that was withdrawn.
 
 Select a question or a request to open it in place of the list. An answered question that waits for an AI opens with the question and **Your answer** read-only, and the note "It leaves the list once an AI takes your answer in." **Back to list** returns to the list. A question opened straight from its card has no list behind it, so it does not show this button. On a phone, **Back to list** is the left button of the footer, in place of **Later**; see [Answer on your phone](#answer-on-your-phone).
 
 ![The messages list with the AI's questions tab, showing questions](../../images/guide/messages-list.png){.screenshot}
+
+### Approval requests {#approval-requests}
+
+A chat that asks to manage the board appears in **AI's questions** as an approval request, with the tool, the folder, the session, and a match code that the chat shows too. It has two buttons of the same size, **Approve** and **Deny**. Approve only a chat you started yourself. See [Manage the board from a chat](./agents#orchestrator).
 
 ## Answer in the browser
 
@@ -169,7 +169,7 @@ sequenceDiagram
     U->>B: Choose an option and/or write a note
     Note over B: Answer saved, history added to the task
     B-->>A: message ask prints the answers and ends
-    Note over B: Task resumes when all answers are in and its assigned agent is connected
+    Note over B: Task resumes when all answers are in
     A->>B: Re-read the task
     Note over A: Continue only if it is still Doing and Running
 ```
