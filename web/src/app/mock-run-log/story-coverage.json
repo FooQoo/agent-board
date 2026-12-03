@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "owner": "U9",
+  "files": [
+    {
+      "file": "app/mock-run-log/RunLogMock.tsx",
+      "exports": [
+        {
+          "name": "RunLogMock",
+          "stories": [
+            {
+              "id": "mocks-runlog-desktop--today",
+              "states": ["840px dialog today"],
+              "interaction": false
+            },
+            {
+              "id": "mocks-runlog-desktop--plan-a-full-width",
+              "states": ["whole window", "rows across the full width"],
+              "interaction": false
+            },
+            {
+              "id": "mocks-runlog-desktop--plan-b-readable-width",
+              "states": ["whole window", "rows at today's line length"],
+              "interaction": false
+            },
+            {
+              "id": "mocks-runlog-desktop--plan-a-whole-history",
+              "states": ["whole window", "several runs"],
+              "interaction": false
+            },
+            {
+              "id": "mocks-runlog-desktop--plan-b-ended",
+              "states": ["whole window", "ended run", "Resume"],
+              "interaction": false
+            },
+            {
+              "id": "mocks-runlog-phone--today",
+              "states": ["sheet with a rounded top today"],
+              "interaction": false
+            },
+            {
+              "id": "mocks-runlog-phone--full-screen",
+              "states": ["full screen", "no pull handle"],
+              "interaction": false
+            },
+            {
+              "id": "mocks-runlog-phone--full-screen-ended",
+              "states": ["full screen", "ended run", "Resume"],
+              "interaction": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

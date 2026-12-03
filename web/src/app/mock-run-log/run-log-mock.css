@@ -1,0 +1,42 @@
+/*
+ * Mock only: the run log reaches the edges of the window. Each plan is scoped by an attribute the mock
+ * sets on the root element, so the product's own run log is untouched.
+ */
+
+/* PC: the whole window. No frame, no corners, no shade around it. */
+:root[data-mock-runlog] .modal.surface-modal.runlog-surface {
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: var(--stable-vh, 100svh);
+  max-height: none;
+  translate: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* PC plan B: the rows and the message field keep a readable line length in the middle of the window.
+   Plan A lets them run across the whole width. */
+:root[data-mock-runlog="measure"] .modal.surface-modal.runlog-surface .runlog__list,
+:root[data-mock-runlog="measure"] .modal.surface-modal.runlog-surface .surface__footer > * {
+  width: 100%;
+  /* Mock token: the width the run log dialog has today, so the text reads as it does now. */
+  max-width: var(--mock-runlog-measure, 840px);
+  margin-inline: auto;
+}
+
+/* Phone: the sheet takes the whole screen, under the status bar, with no rounded top. */
+:root[data-mock-runlog] .mobile-drawer.runlog-surface[data-slot="drawer-popup"] {
+  height: var(--stable-vh, 100svh);
+  max-height: none;
+  padding-top: var(--safe-top, 0px);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* The pull handle closes a sheet that floats; a full screen closes with its close button only. */
+:root[data-mock-runlog] .mobile-drawer.runlog-surface .mobile-drawer__handle {
+  display: none;
+}
