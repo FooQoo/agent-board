@@ -187,9 +187,7 @@ try {
       await shot('notification-settings', notifications, page);
       await page.keyboard.press('Escape');
       await expect(notifications).toHaveCount(0);
-      // Closing a dialog that a settings row opened brings the settings dialog back.
-      await expect(settings).toBeVisible();
-      await page.keyboard.press('Escape');
+      // Opening a settings row closes Settings, and closing its dialog returns to the board.
       await expect(settings).toHaveCount(0);
 
       // editor: the preview of a card with a task list and a Mermaid diagram, conditions panel expanded.
