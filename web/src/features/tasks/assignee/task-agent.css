@@ -53,3 +53,18 @@
 .task-agent-run > :not(.task-agent) {
   flex: none;
 }
+
+/*
+ * On a wider screen, a note on how the run ended, or why it failed to start, goes on its own line
+ * under the agent and the button and wraps there, so a long note stays inside the row.
+ */
+.task-agent-run:not([data-compact]):has(> .task-agent-run__note) {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+.task-agent-run:not([data-compact]) > .task-agent-run__note {
+  flex: 1 1 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

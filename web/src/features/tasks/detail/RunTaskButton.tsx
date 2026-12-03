@@ -304,11 +304,17 @@ export function RunTaskButton({
       ) : null}
       {(runNow || runEpic) && startError !== null ? (
         // Why the start failed, on the phone too, where the header has no room for other notes.
-        <span role="alert" className="task-agent-run__error text-xs text-destructive">
+        <span
+          role="alert"
+          className="task-agent-run__note task-agent-run__error text-xs text-destructive"
+        >
           {note}
         </span>
       ) : note && !compact ? (
-        <span role="status" className="text-xs text-[var(--muted-foreground,inherit)]">
+        <span
+          role="status"
+          className="task-agent-run__note text-xs text-[var(--muted-foreground,inherit)]"
+        >
           {note}
         </span>
       ) : null}
