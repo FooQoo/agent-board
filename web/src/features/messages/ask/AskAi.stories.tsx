@@ -432,7 +432,8 @@ export const TargetBacklogCard: Story = {
   play: async () => {
     await choose(660);
     await shown(/Saved on the card/);
-    await expect(await page().findByRole('button', { name: '#660' })).toBeVisible();
+    await expect(await cardButton()).toHaveTextContent(/^Card$/);
+    await expect(page().getByText('Add more export formats')).toBeVisible();
   },
 };
 
@@ -561,7 +562,7 @@ export const TargetSendFailed: Story = {
     await choose(648);
     await userEvent.click(await sendButton());
     await shown('The request could not be saved.');
-    await expect(await cardButton()).toHaveTextContent('#648');
+    await expect(page().getByText('Keep the phone draft')).toBeVisible();
     await expect(field()).toHaveValue(DRAFT);
   },
 };
@@ -949,13 +950,53 @@ export const PlanAgentMissing: Story = {
   },
 };
 
-/** A request to a card goes to the card's agent, so the chip goes away when a card is picked. */
-export const PlanAgentHiddenForCard: Story = {
+/**
+ * A request to a card goes to the card's agent: the chip shows it, and pressing it says at the top of
+ * the screen why it cannot be changed, without opening the drawer. Clearing the card brings back the
+ * planning agent.
+ */
+export const CardAgentShown: Story = {
   args: WITH_AGENTS,
   play: async () => {
     await agentChip();
     await choose(648);
-    await waitFor(() => expect(page().queryByRole('button', { name: /^Agent: / })).toBeNull());
+    const chip = await page().findByRole('button', { name: 'Agent: Ren' });
+    await expect(chip).toHaveTextContent('Codex');
+    await expect(await cardButton()).toHaveTextContent(/^Card$/);
+    await userEvent.click(chip);
+    await expect(await page().findByRole('status')).toHaveTextContent(
+      "The card already has an agent, so it can't be changed here.",
+    );
+    await expect(page().queryByRole('radio', { name: /Aoi/ })).toBeNull();
+    await choose(660);
+    await expect(await page().findByRole('button', { name: 'Agent: Mio' })).toBeVisible();
+  },
+};
+
+/** The same notice in Japanese and the dark theme. */
+export const CardAgentLockedJapaneseDark: Story = {
+  args: WITH_AGENTS,
+  globals: { locale: 'ja', mode: 'dark' },
+  play: async () => {
+    await agentChip();
+    await choose(648);
+    await userEvent.click(await page().findByRole('button', { name: 'エージェント: Ren' }));
+    await expect(await page().findByRole('status')).toHaveTextContent(
+      'エージェントがタスクに設定済みのため変更できません。',
+    );
+  },
+};
+
+/** Removing the card brings back the planning agent and its drawer. */
+export const CardAgentCleared: Story = {
+  args: WITH_AGENTS,
+  play: async () => {
+    await agentChip();
+    await choose(648);
+    await page().findByRole('button', { name: 'Agent: Ren' });
+    await userEvent.click(page().getByRole('button', { name: 'Remove the target' }));
+    await chooseAgent(/Ren/);
+    await expect(await agentChip()).toHaveAccessibleName('Agent: Ren');
   },
 };
 
@@ -994,16 +1035,16 @@ export const SheetPlanAgentJapaneseDark: Story = {
   },
 };
 
-/** With a card picked the agent goes away, and "Image" and "Card" share the width instead. */
-export const SheetTwoControls: Story = {
+/** With a card picked the card's agent takes the agent's place, and the three still share the width. */
+export const SheetCardAgent: Story = {
   ...PHONE,
   args: { kind: 'sheet', ...WITH_AGENTS },
   play: async () => {
     await agentChip();
     await choose(648);
-    await waitFor(() => expect(page().queryByRole('button', { name: /^Agent: / })).toBeNull());
-    const image = page().getByRole('button', { name: 'Image' });
-    const card = page().getByRole('button', { name: '#648' });
-    await expectEqualAtPhone([image, card], await sendButton());
+    await page().findByRole('button', { name: 'Agent: Ren' });
+    const { image, card, agent, send } = await toolbarControls();
+    await expect(card).toHaveTextContent(/^Card$/);
+    await expectEqualAtPhone([image, card, agent], send);
   },
 };

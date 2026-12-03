@@ -20,6 +20,7 @@ export const editJa = {
     agentLabel: 'エージェント',
     agentDefault: '{{name}}（既定）',
     agentChoose: 'エージェントを選択',
+    agentLocked: 'エージェントがタスクに設定済みのため変更できません。',
     agentMissingRole:
       '計画の役割を持つエージェントがいません。ここでエージェントを選ぶか、設定 > エージェントで計画の役割を付けてください。',
     agentMissingTool:

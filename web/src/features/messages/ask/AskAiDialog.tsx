@@ -1,4 +1,4 @@
-import { type MutableRefObject, useEffect, useRef, useState } from 'react';
+import { type MutableRefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useExclusiveModal } from '../../../shared/lib/modals/useExclusiveModal';
 import { isTouchScreen } from '../../../shared/lib/viewport/isTouchScreen';
@@ -8,7 +8,9 @@ import { DiscardConfirm } from '../../../shared/ui/editor/DiscardConfirm';
 import { attachmentNoticeText } from '../../../shared/ui/editor/AttachmentPanel';
 import type { EditorAttachment } from '../../../shared/ui/editor/attachmentTypes';
 import { useAttachmentState } from '../../../shared/ui/editor/useAttachmentState';
+import { TransientNotice } from '../../../shared/ui/transient-notice/TransientNotice';
 import { AskAiToolbar } from './AskAiToolbar';
+import { CardAgentChip } from './CardAgentChip';
 import { choiceKeyOf, FoldedSummary } from './FoldedSummary';
 import { ImplementChoice } from './ImplementChoice';
 import { PlanAgentChoice, PlanAgentMissing } from './PlanAgentChoice';
@@ -73,6 +75,8 @@ export function AskAiDialog({
   const savingRef = useRef(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [implement, setImplement] = useState(false);
+  const [lockedNotice, setLockedNotice] = useState<string | null>(null);
+  const dismissLocked = useCallback(() => setLockedNotice(null), []);
   const card = useTarget(tasks, loadQuestion);
   const planner = usePlanAgent(loadAgents);
   // A request with no card waits for an agent that can plan it; a note goes to its card's agent.
@@ -204,7 +208,15 @@ export function AskAiDialog({
         onPick={card.pick}
       />
     ) : undefined;
-  const agent = card.target ? undefined : (
+  // A request to a card goes to the card's own agent: the toolbar shows it, and it cannot be changed.
+  const agent = card.target ? (
+    <CardAgentChip
+      task={card.target}
+      agents={planner.state.kind === 'ready' ? planner.state.options : []}
+      disabled={saving}
+      onLocked={() => setLockedNotice(t('askAi.agentLocked'))}
+    />
+  ) : (
     <PlanAgentChoice
       state={planner.state}
       chosen={planner.chosen}
@@ -274,6 +286,7 @@ export function AskAiDialog({
           </div>
         </Surface>
       )}
+      <TransientNotice message={lockedNotice} tone="info" onDismiss={dismissLocked} />
       <DiscardConfirm
         kind={kind}
         open={confirmDiscard}
