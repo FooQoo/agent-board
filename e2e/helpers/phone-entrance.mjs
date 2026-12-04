@@ -93,7 +93,7 @@ function listen(server) {
  * `phoneOrigin` is what the phone's browser opens (`<phoneOrigin>/`);
  * `pcOrigin` is the backend's own PC entrance on loopback, with the normal board.
  */
-export async function startPhoneEntrance(home, { timeoutMs = 120_000, warning = false } = {}) {
+export async function startPhoneEntrance(home, { timeoutMs = 120_000, warning = false, plainCookies = false } = {}) {
   const binary = buildPhoneBackend();
   const target = { addr: '', passcode: '', host: '', origin: '' };
   const lines = [];
@@ -130,7 +130,12 @@ export async function startPhoneEntrance(home, { timeoutMs = 120_000, warning = 
     const upstream = http.request(
       { hostname, port: Number(port), path: req.url, method: req.method, headers },
       (reply) => {
-        res.writeHead(reply.statusCode ?? 502, reply.headers);
+        const replyHeaders = { ...reply.headers };
+        // WebKit keeps no `Secure` cookie that came over http, even on loopback, while the real Edge is https.
+        if (plainCookies && replyHeaders['set-cookie']) {
+          replyHeaders['set-cookie'] = replyHeaders['set-cookie'].map((cookie) => cookie.replace(/;\s*Secure/gi, ''));
+        }
+        res.writeHead(reply.statusCode ?? 502, replyHeaders);
         reply.pipe(res);
         res.on('close', () => reply.destroy());
       },
@@ -248,8 +253,10 @@ export async function startPhoneEntrance(home, { timeoutMs = 120_000, warning = 
     },
     async stop() {
       await quit();
-      await new Promise((resolve) => proxy.close(resolve));
+      // `close` waits for every open connection to end, and a browser keeps idle ones alive, so they are closed first.
+      const closed = new Promise((resolve) => proxy.close(resolve));
       proxy.closeAllConnections?.();
+      await closed;
     },
   };
 }

@@ -201,7 +201,7 @@ When the board stops a run it sends the agent an interrupt (a control request fo
 
 ### A person's own chat
 
-An orchestrator chat is a session the person opened, not one the board started. `claude chat --var project=<name>` runs a script as such a chat: the process is named after the tool (the board finds it from the processes above the `agboard` command), writes no protocol output, and plays only the `run`, `wait`, `mark`, `stop`, and `crash` steps. `orchestrator-phone.spec.ts` starts it with `spawn(path.join(fake.bin, 'claude'), ['chat', '--var', `project=${project}`])` and drives it with `fake.signal` and `fake.output`.
+An orchestrator chat is a session the person opened, not one the board started. `claude chat --var project=<name>` runs a script as such a chat: the process is named after the tool (the board finds it from the processes above the `agboard` command), writes no protocol output, and plays only the `run`, `wait`, `mark`, `stop`, and `crash` steps. `phone/orchestrator.spec.ts` starts it with `spawn(path.join(fake.bin, 'claude'), ['chat', '--var', `project=${project}`])` and drives it with `fake.signal` and `fake.output`.
 
 ## State folder
 

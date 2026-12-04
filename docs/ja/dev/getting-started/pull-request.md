@@ -69,7 +69,7 @@ Webのフォーマットを適用するには`pnpm --dir web format`を実行し
 - ブランドのジョブは、`node scripts/brand/generate.mjs --check`（生成するファイル（プラグイン、マーケットプレイスのカタログ、`Cargo.toml`、Webのブランドのモジュール）が`brand.toml`と合わないと失敗）と、`node scripts/brand/check.mjs`（trackedファイルが以前のブランドの名前を含むと失敗）を実行します。[ブランド](../reference/code-map.md#ブランド)を参照してください。
 - Rustのジョブは、Linux（`ubuntu-latest`）で`cargo fmt`、`cargo clippy`を実行し、Rustのテストを`cargo llvm-cov nextest`で1回だけ実行します。テストが失敗するとジョブも失敗し、同じ実行で出力した`lcov`レポートを[Codecov](https://codecov.io/gh/FooQoo/agent-board)に送ります。
 - Webのジョブは、型チェック、リンター、単体テストを`pnpm --dir web test:coverage`で1回だけ実行し（Webの`lcov`レポートもCodecovに送ります）、Storybookのテストとビルドを実行します。Chromiumとそのシステムライブラリがあらかじめ入っている公式Playwrightコンテナイメージの中で動くため、ブラウザのインストールはしません。
-- E2Eビルドのジョブは、WebのUIとCLI、およびスマホ向けのスペックが使うテスト用バイナリ`monitor_phone_serve`を一度だけビルドし、成果物としてアップロードします。続くE2Eのジョブは、LinuxでPlaywrightのアプリのスイート（`pnpm --dir e2e test`）を実行します。スイートは5つのシャードに分け、Playwrightのコンテナイメージの中で並行して実行します。シャードはファイルではなくテスト単位で分けるため、各シャードが全体のおよそ5分の1を受け持ちます。WebKitのプロジェクトで動かすのは、スマホの入口の確認（`entrance-address.spec.ts`）だけです。各シャードは成果物をダウンロードして`AGBOARD_E2E_PREBUILT=1`を設定するため、グローバルセットアップはビルドをせず、`AGBOARD_E2E_BINARY`と`AGBOARD_E2E_PHONE_BACKEND`が指すバイナリがあることだけを確かめます（イメージにRustのツールチェーンはありません）。どちらのジョブも、すべてのプルリクエスト、`main`へのpush、手動実行で動きます。
+- E2Eビルドのジョブは、WebのUIとCLI、およびスマホ向けのスペックが使うテスト用バイナリ`monitor_phone_serve`を一度だけビルドし、成果物としてアップロードします。続くE2Eのジョブは、LinuxでPlaywrightのアプリのスイート（`pnpm --dir e2e test`）を実行します。スイートは5つのシャードに分け、Playwrightのコンテナイメージの中で並行して実行します。シャードはファイルではなくテスト単位で分けるため、各シャードが全体のおよそ5分の1を受け持ちます。WebKitのプロジェクトで動かすのは、スマホの入口の確認（`smoke/phone-entrance.spec.ts`）だけで、Chromiumのプロジェクトはこのスペックを動かしません。各シャードは成果物をダウンロードして`AGBOARD_E2E_PREBUILT=1`を設定するため、グローバルセットアップはビルドをせず、`AGBOARD_E2E_BINARY`と`AGBOARD_E2E_PHONE_BACKEND`が指すバイナリがあることだけを確かめます（イメージにRustのツールチェーンはありません）。どちらのジョブも、すべてのプルリクエスト、`main`へのpush、手動実行で動きます。
 - イメージのタグ（`mcr.microsoft.com/playwright:v<バージョン>-noble`、ダイジェストで固定）は、`web/package.json`と`e2e/package.json`のPlaywrightのバージョンと一致させます。Playwrightを更新するときは、同じ変更で`ci.yml`の2つのコンテナのジョブのタグも更新します。
 - カバレッジは専用のジョブではなく、RustとWebのジョブの中で測ります。そのため各テストは1回だけ実行されます。Codecovは数値を報告するだけで、カバレッジが低くてもチェックは失敗しません。
 
@@ -108,7 +108,7 @@ Playwrightのテストは`e2e/`にあります。初回は`pnpm --dir e2e instal
 
 - `test`と`expect`は`@playwright/test`ではなく`e2e/helpers/fixtures`から読み込みます。こうすると、ワーカーのサーバーとその`baseURL`を使います。
 - `mainUrl()`、`mainOrigin()`、`mainHome()`は、ファイルの読み込み時ではなく、テストかフックの中で呼びます。
-- 専用のサーバーが必要なテストは`startServe(home)`で起動し、返り値からポートを読みます。同じポートを渡すと、そのポートで再起動します。Playwrightは`beforeAll`より先に`baseURL`を決めるので、`states.spec.ts`のように、先に必要になった方からサーバーを起動します。`startImageServer()`の画像サーバーもポート0を使います。
+- 専用のサーバーが必要なスペックは、`test`を`e2e/helpers/own-serve`から読み込みます。テストごとに専用のデータ領域とサーバー(`ownServe`)が用意され、開いたページの下でサーバーを止めるテストは、`app/restart.spec.ts`のように、`stop()`と同じポートでの`restart()`を使います。`beforeAll`で`startServe(home)`を呼んで自前で起動する必要はありません。Playwrightは`beforeAll`より先に`baseURL`を決めるためです。`startImageServer()`の画像サーバーもポート0を使います。
 - 本物のエージェントCLIは起動せず、スペックの中に偽のCLIを直接書かないでください。ワーカーのメインサーバーには、共通の偽の`claude`、`codex`、プロバイダーのコマンドが最初から`PATH`の先頭にあります（スクリプトは`fakeAgents`フィクスチャで選びます）。専用のサーバーを持つスペックは、`installFakeAgents`でインストールし、`fake.env`を`startServe`に渡します。[偽のエージェントCLI](../concepts/fake-agents.md)を参照してください。
 - `resetBoard`は、ワーカーのサーバーが元に戻したカンバンを表示するまで待ちます。そのため、直後に開いたページはフィクスチャの内容を読み込みます。
 
