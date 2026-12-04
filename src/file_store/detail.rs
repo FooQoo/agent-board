@@ -15,8 +15,8 @@ use super::reader::ProjectSnapshot;
 use super::validate::EpicId;
 use crate::clock::format_utc;
 use crate::domain::Attachment;
-use crate::domain::markdown_blocks::{self, BlockKind as SplitKind};
 use crate::error::CliError;
+use crate::foundation::text::markdown_blocks::{self, BlockKind as SplitKind};
 use crate::server::contracts::Version;
 use crate::server::contracts::detail::{
     BlockKind, DetailAttachment, DetailEvent, DetailImage, DetailResource, ResourceId, Section,

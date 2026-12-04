@@ -165,6 +165,7 @@ pub(crate) fn epic_card_facts(facts: &Facts) -> CardFacts {
         acceptance_done: open.iter().map(|card| card.state.acceptance_done).sum(),
         acceptance_total: open.iter().map(|card| card.state.acceptance_total).sum(),
         stored: RunState::Idle,
+        reported_at: None,
         last_activity: facts
             .cards
             .values()
@@ -317,6 +318,7 @@ mod tests {
                 acceptance_done: 1,
                 acceptance_total: 2,
                 stored: RunState::Idle,
+                reported_at: None,
                 last_activity: Some(100),
             },
             conditions: Vec::new(),

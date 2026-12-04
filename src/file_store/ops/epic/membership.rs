@@ -14,8 +14,7 @@ use crate::file_store::reader;
 use crate::file_store::validate::EpicId;
 
 use super::super::{
-    HistoryKind, Transition, ensure_ai_task_not_done, lock_project, save_task_planning, stamp,
-    transition_event,
+    HistoryKind, Transition, lock_project, save_task_planning, stamp, transition_event,
 };
 use super::read_epic_file;
 
@@ -73,7 +72,7 @@ impl FileStore {
                 return Err(CliError::TaskIsDraft { id: task_id });
             }
         }
-        ensure_ai_task_not_done(&task, actor)?;
+        crate::domain::ensure_ai_task_not_done(task.id, task.task_status, actor)?;
         if let Some(id) = epic {
             read_epic_file(shared, project, id)?;
         }

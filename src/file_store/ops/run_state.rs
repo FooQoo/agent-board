@@ -5,16 +5,11 @@ use chrono::{DateTime, Utc};
 use super::super::FileStore;
 use super::super::model::TaskView;
 use super::super::reader;
-use super::agent::draft_refusal;
 use super::assignment::ConnectionRole;
 use super::{
-    HistoryKind, Transition, ensure_ai_task_not_done, lock_project, save_task, stamp, task_waits,
-    transition_event,
+    HistoryKind, Transition, lock_project, save_task, stamp, task_waits, transition_event,
 };
-use crate::domain::{
-    Actor, ChangeContext, Changed, Column, ProjectId, RunState, check_state_change,
-    check_work_state,
-};
+use crate::domain::{Actor, ChangeContext, Changed, ProjectId, RunState, check_run_report};
 use crate::error::CliError;
 
 impl FileStore {
@@ -96,20 +91,7 @@ impl FileStore {
                     return Err(CliError::NotAssignee { id });
                 }
             }
-            if task.archived_at.is_some() {
-                return Err(CliError::TaskArchived { id });
-            }
-            ensure_ai_task_not_done(&task, ctx.actor)?;
-            if let Some(draft) = task.draft {
-                return Err(draft_refusal(id, draft));
-            }
-            if task.task_status == Column::Backlog {
-                return Err(CliError::TaskInBacklog { id });
-            }
-            check_work_state(task.assignee, task.task_status, state)?;
-            if task.agent_status != state {
-                check_state_change(task.agent_status, state)?;
-            }
+            check_run_report(&task.snapshot(), state, ctx.actor)?;
             if ctx.actor == Actor::Ai
                 && state == RunState::Running
                 && task_waits(shared, project, id)?

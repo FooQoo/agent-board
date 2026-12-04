@@ -68,7 +68,7 @@ agboard --project "My project" mv 1 doing --actor ai --reason "Start implementat
 agboard --project "My project" state 1 running --actor ai --reason "Writing and checking the guide"
 ```
 
-On a card the board runs, the run decides the state: `state` succeeds, changes nothing, and answers `managedByBoardRun: true`. Moves and state changes accept an optional `--reason` of up to 10,000 Unicode characters. A missing or blank reason is generated from the current state. These operations add history by themselves; do not add a second entry for the same change. A question can be up to 5,000 characters, and an answer note up to 2,000 characters.
+While the board runs a card (its run, or its epic's run, waits to start or is in a session), the run decides the state: `state` succeeds, changes nothing, and answers `managedByBoardRun: true`. Once the run is over, `state` changes the card again and the board shows the reported state. When the board's database cannot be read, `state` fails with `database_error` or `database_busy` instead of guessing. Moves and state changes accept an optional `--reason` of up to 10,000 Unicode characters. A missing or blank reason is generated from the current state. These operations add history by themselves; do not add a second entry for the same change. A question can be up to 5,000 characters, and an answer note up to 2,000 characters.
 
 Record a decision that does not change the column or state but matters later, such as keeping a card in Todo:
 

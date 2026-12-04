@@ -179,6 +179,21 @@ pub struct TaskMetadata {
     pub external_edit: bool,
 }
 
+impl TaskFile {
+    /// What the operation rules of `domain` read of the card.
+    pub fn snapshot(&self) -> crate::domain::CardSnapshot {
+        crate::domain::CardSnapshot {
+            id: self.id,
+            assignee: self.assignee,
+            status: self.task_status,
+            agent_status: self.agent_status,
+            draft: self.draft,
+            archived: self.archived_at.is_some(),
+            has_results: !self.results.is_empty(),
+        }
+    }
+}
+
 impl From<&TaskFile> for TaskMetadata {
     fn from(task: &TaskFile) -> Self {
         Self {

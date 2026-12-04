@@ -3,9 +3,7 @@
 
 use chrono::{DateTime, Utc};
 
-use super::super::{
-    HistoryKind, Transition, ensure_ai_task_not_done, lock_project, stamp, transition_event,
-};
+use super::super::{HistoryKind, Transition, lock_project, stamp, transition_event};
 use super::{broken_file_error, message_change};
 use crate::domain::{Actor, ProjectId, RunState};
 use crate::error::CliError;
@@ -47,7 +45,7 @@ impl FileStore {
         if actor == Actor::Ai && task.draft == Some(crate::domain::Draft::Human) {
             return Err(CliError::TaskIsDraft { id: task_id });
         }
-        ensure_ai_task_not_done(&task, actor)?;
+        crate::domain::ensure_ai_task_not_done(task.id, task.task_status, actor)?;
         let index = QaIndex::load(shared, &project_dir)?;
         if link {
             for id in ids {

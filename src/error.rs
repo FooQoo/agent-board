@@ -1,8 +1,6 @@
 // file-size: allow (one enum lists every error of the command line and the server)
 use thiserror::Error;
 
-use crate::domain::{Column, RunState};
-
 /// Whether a file operation was a read or a write (for `file_error`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FileAction {
@@ -116,17 +114,20 @@ pub enum CliError {
         field: String,
         reason: String,
     },
+    /// `state` is the machine name of the run state (`running`), `column` the lane as people read
+    /// it (`Todo`). The error names them as text, so it depends on no domain type.
     InvalidStateForColumn {
         id: i64,
-        state: RunState,
-        column: Column,
+        state: &'static str,
+        column: &'static str,
     },
     InvalidStateForAssignee,
     /// The run state cannot change this way: only idle to running, running to paused, and
     /// paused to running are allowed.
     InvalidStateChange {
-        from: RunState,
-        to: RunState,
+        /// The machine names of the run states (`idle`, `running`, `paused`).
+        from: &'static str,
+        to: &'static str,
     },
     /// The task is a draft: agents and the CLI cannot change it.
     TaskIsDraft {
@@ -203,7 +204,8 @@ pub enum CliError {
     /// Only tasks whose agent status is idle can become drafts.
     InvalidStateForDraft {
         id: i64,
-        state: RunState,
+        /// The machine name of the run state.
+        state: &'static str,
     },
     /// An agent tried to run or finish a task that waits for answers to its questions.
     QuestionsUnanswered {
@@ -258,7 +260,8 @@ pub enum CliError {
     /// A move named the status it started from, and the task is no longer there.
     TaskStatusChanged {
         id: i64,
-        current: Column,
+        /// The machine name of the lane the task is in now (`todo`).
+        current: &'static str,
     },
     /// A card of an epic is running, so the agent of the epic's cards cannot change now.
     EpicCardRunning {
