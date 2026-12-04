@@ -4,7 +4,7 @@ The documentation site lives in `docs/`. This page explains how to preview and b
 
 ## Documentation site
 
-The documentation site lives in `docs/` and is built with VitePress. It has the user guide (`docs/guide/`) and this developer chapter (`docs/dev/`). English is the source language; keep the Japanese pages in `docs/ja/` in step with every English change. It is published to GitHub Pages from `main` by `.github/workflows/docs.yml`; pull requests that change `docs/**`, `web/**`, or the demo suite only build and test it. The same workflow builds the [demo](./getting-started/setup.md#demo-build) after the site and copies `web/dist-demo/` into `docs/.vitepress/dist/demo/`, so it is served at `/<repository name>/demo/`. It then runs the demo suite against that output and stops before the upload if the suite fails; see [The browser demo](./concepts/demo.md#check-it-locally). Links to the demo from the guide use its full URL, because the demo is not a VitePress page.
+The documentation site lives in `docs/` and is built with VitePress. It has the user guide (`docs/guide/`) and this developer chapter (`docs/dev/`). English is the source language; keep the Japanese pages in `docs/ja/` in step with every English change. It is published to GitHub Pages from `main` by `.github/workflows/docs.yml`; pull requests that change `docs/**`, `web/**`, the site or demo suites, or the contributor files the site suite reads (`AGENTS.md`, the READMEs, and the contributing pages) only build and test it. The same workflow builds the [demo](./getting-started/setup.md#demo-build) after the site and copies `web/dist-demo/` into `docs/.vitepress/dist/demo/`, so it is served at `/<repository name>/demo/`. It then runs the site suite and the demo suite against that output and stops before the upload if either fails; see [The browser demo](./concepts/demo.md#check-it-locally). The site suite uploads its Playwright results as the `docs-e2e-results` artifact when it fails. Links to the demo from the guide use its full URL, because the demo is not a VitePress page.
 
 ```sh
 pnpm --dir docs install
@@ -12,6 +12,8 @@ pnpm --dir docs dev --port <port>       # live preview
 pnpm --dir docs build                   # also checks for dead links
 pnpm --dir docs preview --port <port>   # serve the built site
 ```
+
+The site suite (`e2e/playwright.docs.config.ts` and `e2e/docs/`) serves the built site with `vitepress preview` (port 8445, or `AGBOARD_DOCS_E2E_PORT`) and needs no Rust build and no `AGBOARD_HOME`. Run it after `pnpm --dir docs build` with `pnpm --dir e2e test:docs`. `static.spec.ts` and the script tests in `release.spec.ts` need no browser; the other specs open the pages in Chromium. The page lists follow the sidebars in `docs/.vitepress/config.ts`, and a Japanese page is required for every English one, so adding a page needs no edit to the suite. Like the app suite, it must not wait for a fixed time (`pnpm --dir e2e lint`).
 
 Run `pnpm --dir docs build` before committing any change under `docs/`. Links to repository files outside `docs/` use absolute GitHub URLs.
 
@@ -32,7 +34,7 @@ Keep diagrams focused on one flow. Flowcharts and sequence diagrams retain their
 The guide screenshots, the README images, and the demo videos are retaken automatically by CI on `main` (see [Automatic retake on main](#automatic-retake-on-main)). Nobody retakes them locally, and a pull request does not commit them: the captures from CI on Linux are the canonical ones, and a Mac renders fonts differently. The scripts below are the ones CI runs. Run one only to investigate a capture problem, never to commit its output. They need the web UI and CLI [built](./getting-started/setup.md#build) first, and the Playwright browser from [Verification](./getting-started/pull-request.md#verification).
 
 ```sh
-node e2e/scripts/docs-screenshots.mjs   # docs/images/guide/*.png (26 images, English and Japanese)
+node e2e/scripts/docs-screenshots.mjs   # docs/images/guide/*.png (English and Japanese)
 node e2e/scripts/demo-video.mjs         # docs/public/videos/ (also needs ffmpeg)
 ```
 
@@ -143,4 +145,4 @@ node e2e/scripts/readme-screenshots.mjs
 
 The script creates disposable projects in temporary `AGBOARD_HOME` directories, starts its own servers on available loopback ports, and captures the desktop board, the epic progress panel, the board at a tablet width (1024 x 768, behind the remote entrance), and four phone screens (the Doing lane with its tabs, a chosen card slid open to show its buttons, a question with a choice picked, and the bottom drawer) in English and Japanese. It never uses your saved board or port 7420. The browser renders the built UI against the real API; images are not mockups. It checks the four detail tabs, the task editor's folded conditions panel, and browser errors, and removes its temporary data afterwards.
 
-The fourteen images in `docs/images/` are committed by CI. Keep the sample text free of personal data. Screenshots do not replace the regression suite or phone keyboard checks. The guide images in `docs/images/guide/` (26 files) come from the separate script above and are also retaken by CI.
+The fourteen images in `docs/images/` are committed by CI. Keep the sample text free of personal data. Screenshots do not replace the regression suite or phone keyboard checks. The guide images in `docs/images/guide/` (English and Japanese) come from the separate script above and are also retaken by CI.

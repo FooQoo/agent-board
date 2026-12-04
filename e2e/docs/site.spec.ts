@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   allPages,
+  devGroupFiles,
+  guideGroupFiles,
   assetPattern,
   devFiles,
   devPagePath,
@@ -174,11 +176,11 @@ for (const { lang, file, path: urlPath } of allPages.filter((p) => p.file !== 'h
   });
 }
 
-test('the sidebar lists the seventeen guide pages in five groups, in the same order in both languages', async ({ page }) => {
+test('the sidebar lists the guide pages in their groups, in the same order in both languages', async ({ page }) => {
   const hrefs: Record<Lang, string[]> = { en: [], ja: [] };
   for (const lang of langs) {
     await page.goto(pagePath(lang, 'index'));
-    await expect(page.locator('.VPSidebar .VPSidebarItem.level-0')).toHaveCount(5);
+    await expect(page.locator('.VPSidebar .VPSidebarItem.level-0')).toHaveCount(guideGroupFiles.length);
     const links = page.locator('.VPSidebar .VPSidebarItem.level-1 > .item a.link');
     await expect(links).toHaveCount(guideFiles.length);
     hrefs[lang] = await links.evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
@@ -189,13 +191,13 @@ test('the sidebar lists the seventeen guide pages in five groups, in the same or
   expect(hrefs.ja.map((h) => h.replace(`${siteBase}ja/`, siteBase))).toEqual(hrefs.en);
 });
 
-test('the developer chapter is in the nav and its sidebar lists twenty-three pages in four groups', async ({ page }) => {
+test('the developer chapter is in the nav and its sidebar lists its pages in their groups', async ({ page }) => {
   for (const lang of langs) {
     await page.goto(pagePath(lang, 'home'));
     const nav = page.locator('.VPNavBarMenu').getByRole('link', { name: lang === 'en' ? 'Developers' : '開発者向け' });
     await expect(nav).toHaveAttribute('href', `${siteBase}${devPagePath(lang, 'index')}`);
     await page.goto(devPagePath(lang, 'index'));
-    await expect(page.locator('.VPSidebar .VPSidebarItem.level-0')).toHaveCount(4);
+    await expect(page.locator('.VPSidebar .VPSidebarItem.level-0')).toHaveCount(devGroupFiles.length);
     const links = page.locator('.VPSidebar .VPSidebarItem.level-1 > .item a.link');
     expect(await links.evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''))).toEqual(
       devFiles.map((f) => `${siteBase}${devPagePath(lang, f)}`),
@@ -228,7 +230,7 @@ async function docImageSources(page: Page): Promise<string[]> {
   return page.locator('.vp-doc img, .landing img').evaluateAll((els) => els.map((el) => el.getAttribute('src') ?? ''));
 }
 
-// AC-4, AC-5: the nine guide screenshots are shown, in the right language
+// AC-4, AC-5: the guide screenshots are shown, in the right language
 test('every guide screenshot appears on its page in English and Japanese', async ({ page }) => {
   const seen = new Set<string>();
   for (const lang of langs) {
@@ -249,7 +251,7 @@ test('every guide screenshot appears on its page in English and Japanese', async
       seen.add(screenshotFile(name, lang));
     }
   }
-  expect(seen.size).toBe(18);
+  expect(seen.size).toBe(2 * Object.keys(guideScreenshots).length);
 });
 
 // AC-5: the existing board / epic / mobile images are still used

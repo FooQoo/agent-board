@@ -1,7 +1,7 @@
 name: Documentation site
 
-# Builds the documentation site and the browser demo, tests the demo, and publishes both to
-# GitHub Pages. The demo (web/dist-demo/) is served from demo/ inside the site, at
+# Builds the documentation site and the browser demo, tests the site and the demo, and publishes
+# both to GitHub Pages. The demo (web/dist-demo/) is served from demo/ inside the site, at
 # /<repository name>/demo/, so a change to the web UI or the demo suite also rebuilds the site.
 
 on:
@@ -12,6 +12,14 @@ on:
       - "scripts/release/docs-release.mjs"
       - "e2e/demo/**"
       - "e2e/playwright.demo.config.ts"
+      - "e2e/docs/**"
+      - "e2e/playwright.docs.config.ts"
+      - "e2e/site-base.ts"
+      - "AGENTS.md"
+      - "README.md"
+      - "README.ja.md"
+      - "CONTRIBUTING.md"
+      - "CONTRIBUTING.ja.md"
       - "e2e/package.json"
       - "e2e/pnpm-lock.yaml"
       - ".github/workflows/docs.yml"
@@ -23,6 +31,14 @@ on:
       - "scripts/release/docs-release.mjs"
       - "e2e/demo/**"
       - "e2e/playwright.demo.config.ts"
+      - "e2e/docs/**"
+      - "e2e/playwright.docs.config.ts"
+      - "e2e/site-base.ts"
+      - "AGENTS.md"
+      - "README.md"
+      - "README.ja.md"
+      - "CONTRIBUTING.md"
+      - "CONTRIBUTING.ja.md"
       - "e2e/package.json"
       - "e2e/pnpm-lock.yaml"
       - ".github/workflows/docs.yml"
@@ -91,9 +107,25 @@ jobs:
           fi
           cp -R web/dist-demo docs/.vitepress/dist/demo
           test -f docs/.vitepress/dist/demo/index.html
+      - run: pnpm --dir e2e exec playwright install --with-deps chromium
+      # The site suite (e2e/docs) serves the built site with `vitepress preview` and checks its pages,
+      # languages, search, layout, and release notes. It runs on the site with the demo copied in,
+      # as Pages will serve it. A broken page fails here, before anything is uploaded.
+      - name: Test the documentation site
+        run: pnpm --dir e2e test:docs
+      - name: Find the documentation test results
+        if: failure()
+        id: docs-results
+        run: echo "dir=$(node -e "console.log(require('node:path').join(require('node:os').tmpdir(),'agent-board-docs-e2e-results'))")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        if: failure()
+        with:
+          name: docs-e2e-results
+          path: ${{ steps.docs-results.outputs.dir }}
+          if-no-files-found: ignore
+          retention-days: 7
       # The demo suite opens the site as Pages will serve it, runs the guide to the end, and
       # tries the board. A broken demo fails here, before anything is uploaded.
-      - run: pnpm --dir e2e exec playwright install --with-deps chromium
       - name: Test the demo
         run: pnpm --dir e2e test:demo
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

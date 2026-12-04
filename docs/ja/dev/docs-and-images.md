@@ -4,7 +4,7 @@
 
 ## ドキュメントサイト
 
-ドキュメントサイトは`docs/`にあり、VitePressでビルドします。利用者向けのガイド（`docs/guide/`）と、この開発者向けの章（`docs/dev/`）があります。英語が正本で、英語を変えるたびに`docs/ja/`の日本語ページも揃えます。`main`から`.github/workflows/docs.yml`でGitHub Pagesに公開し、`docs/**`、`web/**`、デモのスイートを変えるプルリクエストではビルドとテストだけを行います。同じワークフローが、サイトのあとに[デモ](./getting-started/setup.md#demo-build)をビルドし、`web/dist-demo/`を`docs/.vitepress/dist/demo/`へコピーするので、デモは`/<リポジトリ名>/demo/`で配信されます。続けてその出力に対してデモのスイートを実行し、失敗したときはアップロードの前に止まります。詳しくは[ブラウザのデモ](./concepts/demo.md#手元で確かめる)を参照してください。デモはVitePressのページではないため、ガイドからのリンクには完全なURLを使います。
+ドキュメントサイトは`docs/`にあり、VitePressでビルドします。利用者向けのガイド（`docs/guide/`）と、この開発者向けの章（`docs/dev/`）があります。英語が正本で、英語を変えるたびに`docs/ja/`の日本語ページも揃えます。`main`から`.github/workflows/docs.yml`でGitHub Pagesに公開し、`docs/**`、`web/**`、サイトやデモのスイート、サイトのスイートが読むコントリビューター向けのファイル（`AGENTS.md`、README、コントリビューション用のページ）を変えるプルリクエストではビルドとテストだけを行います。同じワークフローが、サイトのあとに[デモ](./getting-started/setup.md#demo-build)をビルドし、`web/dist-demo/`を`docs/.vitepress/dist/demo/`へコピーするので、デモは`/<リポジトリ名>/demo/`で配信されます。続けてその出力に対してサイトのスイートとデモのスイートを実行し、どちらかが失敗したときはアップロードの前に止まります。サイトのスイートは、失敗するとPlaywrightの結果を`docs-e2e-results`のアーティファクトとしてアップロードします。詳しくは[ブラウザのデモ](./concepts/demo.md#手元で確かめる)を参照してください。デモはVitePressのページではないため、ガイドからのリンクには完全なURLを使います。
 
 ```sh
 pnpm --dir docs install
@@ -12,6 +12,8 @@ pnpm --dir docs dev --port <port>       # ライブプレビュー
 pnpm --dir docs build                   # リンク切れも検査
 pnpm --dir docs preview --port <port>   # ビルドしたサイトを配信
 ```
+
+サイトのスイート（`e2e/playwright.docs.config.ts`と`e2e/docs/`）は、ビルド済みのサイトを`vitepress preview`（ポート8445、または`AGBOARD_DOCS_E2E_PORT`）で配信して検証します。Rustのビルドも`AGBOARD_HOME`も要りません。`pnpm --dir docs build`のあとに`pnpm --dir e2e test:docs`で実行します。`static.spec.ts`と`release.spec.ts`のスクリプトのテストはブラウザを使わず、ほかのスペックはChromiumでページを開きます。ページの一覧は`docs/.vitepress/config.ts`のサイドバーに従い、英語のページには必ず日本語のページが要るので、ページを足してもスイートの修正は要りません。アプリのスイートと同じく、固定の時間で待ってはいけません（`pnpm --dir e2e lint`）。
 
 `docs/`の下を変更したら、コミット前に`pnpm --dir docs build`を実行してください。`docs/`の外にあるリポジトリのファイルへは、GitHubの絶対URLでリンクします。
 
@@ -32,7 +34,7 @@ pnpm --dir docs preview --port <port>   # ビルドしたサイトを配信
 ガイドの画像、READMEの画像、デモ動画は、`main`のCIが自動で撮り直します（[mainでの自動撮り直し](#mainでの自動撮り直し)を参照）。手元では撮り直さず、プルリクエストにも含めません。CIがLinuxで撮ったものを正とし、Macではフォントの描画が異なるためです。以下のスクリプトはCIが実行するものです。撮影の不具合を調べるときにだけ実行し、出力はコミットしないでください。どちらも先に[Web画面とCLIをビルド](./getting-started/setup.md#ビルド)し、[検証](./getting-started/pull-request.md#検証)のPlaywrightのブラウザをインストールしておく必要があります。
 
 ```sh
-node e2e/scripts/docs-screenshots.mjs   # docs/images/guide/*.png(英日26枚)
+node e2e/scripts/docs-screenshots.mjs   # docs/images/guide/*.png(英日)
 node e2e/scripts/demo-video.mjs         # docs/public/videos/(ffmpegも必要)
 ```
 
@@ -143,4 +145,4 @@ node e2e/scripts/readme-screenshots.mjs
 
 スクリプトは一時的な`AGBOARD_HOME`に使い捨てのプロジェクトを作り、空いているループバックのポートで独自のサーバーを起動し、PCのカンバン、エピックの進捗パネル、タブレット幅（1024×768）で開いたカンバン（リモートの入口の背後）、スマホの4画面（タブ付きの進行中レーン、スライドして移動とアーカイブのボタンを出した選択中のカード、選択肢を選んだ質問、下部のドロワー）を英語と日本語で撮影します。普段のカンバンやポート7420は使いません。ブラウザはビルドした画面を実際のAPIに接続して描画するので、画像はモックではありません。詳細の4つのタブ、タスクの編集画面の折りたたんだ完了条件の欄、ブラウザのエラーを確かめ、終わったら一時データを消します。
 
-`docs/images/`の14枚はCIがコミットします。サンプルの文章に個人情報を含めないでください。スクリーンショットは回帰テストやスマホのキーボードの確認の代わりにはなりません。`docs/images/guide/`のガイドの画像（26枚）は上の別のスクリプトで作り、これもCIが撮り直します。
+`docs/images/`の14枚はCIがコミットします。サンプルの文章に個人情報を含めないでください。スクリーンショットは回帰テストやスマホのキーボードの確認の代わりにはなりません。`docs/images/guide/`のガイドの画像（英日）は上の別のスクリプトで作り、これもCIが撮り直します。

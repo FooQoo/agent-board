@@ -161,6 +161,7 @@ The main files and directories outside `src/` are:
 - `web/src/app/development/mocks/`: the MSW handlers over the sample-data server (`handlers.ts`, `request.ts`), shared by the demo, the sample-data mode, the unit tests, and Storybook (see [Mock handlers](../getting-started/setup.md#mock-handlers)). `start.ts` starts the demo or sample-data mode in the page, `browser.ts` starts its Service Worker, and `locale.ts` decides the starting language.
 - `web/mock-browser.ts`: the Vite plugin of the `demo` and `mock` modes. It provides the sample data as a virtual module, serves or emits the worker script, and fills the page's placeholders.
 - `web/demo-build.ts`: the `demo` mode's base path and output folder.
+- `e2e/playwright.docs.config.ts` and `e2e/docs/`: the documentation site suite, run against the built site. See [Documentation and images](../docs-and-images.md#documentation-site).
 - `e2e/playwright.demo.config.ts` and `e2e/demo/`: the demo suite, run against the built documentation site. See [The browser demo](../concepts/demo.md).
 
 ### Fake agent CLIs for E2E
