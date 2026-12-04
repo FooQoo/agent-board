@@ -104,10 +104,17 @@ test('pulling a lane down from its top refreshes the board, a short pull does no
   // A short pull shows the hint at most and refreshes nothing. A refresh starts when the finger lifts: the page sends
   // a marker request after the gesture has ended, and requests are reported in order, so once the marker is seen, a
   // refresh of the short pull would have been seen before it.
-  await finger(page, from, { x: from.x, y: from.y + 40 });
-  await page.evaluate(() => fetch('/pull-marker').catch(() => undefined));
-  await expect.poll(() => markerSeen).toBe(true);
-  expect(summaries).toHaveLength(0);
+  // The fresh serve may still send the page one late update of its own, which also reads the Summary; such a stray
+  // read is not the pull's, so the short pull is tried again until a window passes without one. A short pull that
+  // refreshed would refresh every time and still fail.
+  await expect(async () => {
+    summaries.length = 0;
+    markerSeen = false;
+    await finger(page, from, { x: from.x, y: from.y + 40 });
+    await page.evaluate(() => fetch('/pull-marker').catch(() => undefined));
+    await expect.poll(() => markerSeen).toBe(true);
+    expect(summaries).toHaveLength(0);
+  }).toPass({ timeout: 20_000 });
 
   // A long pull releases into a refresh: the board asks for its Summary again.
   await finger(page, from, { x: from.x, y: from.y + 140 });

@@ -253,8 +253,10 @@ export async function startPhoneEntrance(home, { timeoutMs = 120_000, warning = 
     },
     async stop() {
       await quit();
-      await new Promise((resolve) => proxy.close(resolve));
+      // `close` waits for every open connection to end, and a browser keeps idle ones alive, so they are closed first.
+      const closed = new Promise((resolve) => proxy.close(resolve));
       proxy.closeAllConnections?.();
+      await closed;
     },
   };
 }
