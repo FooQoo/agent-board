@@ -8,6 +8,7 @@ use super::approval_text::{code_span, is_safe_line};
 use super::model::{MessageState, Question};
 use crate::file_store::model::Choice;
 use crate::file_store::validate::Defect;
+use crate::nudge::Lang;
 
 /// The choice that approves.
 pub const APPROVE: &str = "approve";
@@ -21,9 +22,14 @@ pub const APPROVAL_LIFETIME_SECONDS: i64 = 600;
 /// the board itself.
 pub const REFUSED_BOARD_SESSION: &str = "board_session";
 
-/// The reason an approval question is stored urgent: the board writes it, so a chat cannot
-/// word it.
-pub const URGENT_REASON: &str = "A chat asks to become an orchestrator. It needs your approval.";
+/// The reason an approval question is stored urgent, in the board's saved language: the board
+/// writes it, so a chat cannot word it.
+pub fn urgent_reason(lang: Lang) -> &'static str {
+    lang.pick(
+        "A chat asks to become an orchestrator. It needs your approval.",
+        "チャットがオーケストレーターになる許可を求めています。",
+    )
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -60,30 +66,36 @@ pub struct Approval {
     pub refused: Option<String>,
 }
 
-/// The two choices every approval question has.
-pub fn approval_choices() -> Vec<Choice> {
+/// The two choices every approval question has. Only the labels follow the language; the ids
+/// never change.
+pub fn approval_choices(lang: Lang) -> Vec<Choice> {
     vec![
         Choice {
             id: APPROVE.into(),
-            label: "Approve".into(),
+            label: lang.pick("Approve", "許可する").into(),
         },
         Choice {
             id: DENY.into(),
-            label: "Deny".into(),
+            label: lang.pick("Deny", "拒否する").into(),
         },
     ]
 }
 
-/// The text of the question, written by the board.
-pub fn body_of(approval: &Approval) -> String {
+/// The text of the question, written by the board in its saved language.
+pub fn body_of(approval: &Approval, lang: Lang) -> String {
     // The chat controls these values, so each is shown inside a code span.
-    format!(
-        "Approve this chat as an orchestrator?\n\nTool: {}\nFolder: {}\nSession: {}\nCode: {}",
-        code_span(&approval.tool, false),
-        code_span(&approval.working_folder, true),
-        code_span(&approval.session_label, false),
-        code_span(&approval.phrase, false)
-    )
+    let tool = code_span(&approval.tool, false);
+    let folder = code_span(&approval.working_folder, true);
+    let session = code_span(&approval.session_label, false);
+    let code = code_span(&approval.phrase, false);
+    match lang {
+        Lang::En => format!(
+            "Approve this chat as an orchestrator?\n\nTool: {tool}\nFolder: {folder}\nSession: {session}\nCode: {code}"
+        ),
+        Lang::Ja => format!(
+            "このチャットをオーケストレーターとして許可しますか?\n\nツール: {tool}\nフォルダ: {folder}\nセッション: {session}\nコード: {code}"
+        ),
+    }
 }
 
 impl Question {
@@ -173,15 +185,15 @@ mod tests {
         };
         Question {
             id: "Q-1".into(),
-            body: body_of(&approval),
+            body: body_of(&approval, Lang::En),
             tasks: vec![],
-            choices: approval_choices(),
+            choices: approval_choices(Lang::En),
             recommended: None,
             reply: None,
             withdrawn_at: None,
             held_at: None,
             created_at: crate::clock::parse_utc("2026-11-30T09:00:00Z").unwrap(),
-            urgent: Some(URGENT_REASON.into()),
+            urgent: Some(urgent_reason(Lang::En).into()),
             approval: Some(approval),
             kind: Default::default(),
             request_id: None,
@@ -237,15 +249,57 @@ mod tests {
     fn the_body_shows_the_values_as_code_without_links_or_tags() {
         let mut approval = sample().approval.unwrap();
         approval.working_folder = "/a`[click](https://evil.example)<img src=x>&\u{202E}".into();
-        let body = body_of(&approval);
+        let body = body_of(&approval, Lang::En);
         assert!(body.contains(
             "Folder: `/a[click](https://evil.example)\u{FF1C}img src=x\u{FF1E}\u{FF06}`"
         ));
         assert!(!body.contains('<') && !body.contains('\u{202E}'));
         approval.working_folder = format!("/{}", "d".repeat(4000));
-        let long = body_of(&approval);
+        let long = body_of(&approval, Lang::En);
         assert!(long.chars().count() < 600, "{}", long.chars().count());
         assert!(long.contains("Folder: `\u{2026}ddd"), "{long}");
+    }
+
+    #[test]
+    fn the_board_writes_the_question_in_its_language_with_the_same_ids_and_values() {
+        let approval = sample().approval.unwrap();
+        assert_eq!(
+            body_of(&approval, Lang::Ja),
+            "このチャットをオーケストレーターとして許可しますか?\n\nツール: `claude-code`\nフォルダ: `a-folder`\nセッション: `claude-code 7 abcd`\nコード: `amber-birch-cedar`"
+        );
+        assert_eq!(
+            body_of(&approval, Lang::En),
+            "Approve this chat as an orchestrator?\n\nTool: `claude-code`\nFolder: `a-folder`\nSession: `claude-code 7 abcd`\nCode: `amber-birch-cedar`"
+        );
+        let labels = |lang| {
+            approval_choices(lang)
+                .into_iter()
+                .map(|c| (c.id, c.label))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            labels(Lang::Ja),
+            [
+                ("approve".into(), "許可する".into()),
+                ("deny".into(), "拒否する".into())
+            ]
+        );
+        assert_eq!(
+            labels(Lang::En),
+            [
+                ("approve".into(), "Approve".into()),
+                ("deny".into(), "Deny".into())
+            ]
+        );
+        assert_eq!(
+            urgent_reason(Lang::Ja),
+            "チャットがオーケストレーターになる許可を求めています。"
+        );
+        let mut japanese = sample();
+        japanese.body = body_of(&approval, Lang::Ja);
+        japanese.choices = approval_choices(Lang::Ja);
+        japanese.urgent = Some(urgent_reason(Lang::Ja).into());
+        assert!(check_message(&Message::Question(japanese), "Q-1").is_none());
     }
 
     #[test]
