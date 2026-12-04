@@ -8,6 +8,7 @@ import { RadioGroup } from '@/shared/ui/radio-group';
 import { switchModal } from '../../../shared/lib/modals/modalSwitch';
 import { Surface } from '../../../shared/ui/surface/Surface';
 import { sortVersions } from '../model/order';
+import { versionName } from '../model/versionName';
 import { OptionRow } from './Options';
 import './versions.css';
 
@@ -38,7 +39,8 @@ export interface ReleaseVersionMenuProps {
  * project's versions, newest first, under "All": choosing one filters the Todo, Doing and Done lanes
  * to it, and "All" clears the filter. Choosing only changes this screen. The release version is marked
  * with a star and changes only with the button at the bottom. The top row is a text field: typing a
- * version and confirming only lists it.
+ * version and confirming only lists it. A bare version number gets a leading `v` (`3.2.0` is listed
+ * as `v3.2.0`); any other name is listed as typed.
  */
 export function ReleaseVersionMenu({
   versions,
@@ -74,7 +76,7 @@ export function ReleaseVersionMenu({
     }
   };
 
-  const name = draft.trim();
+  const name = versionName(draft);
   const value = filter ?? t('versions.header.all');
   const trigger = (
     <Button
