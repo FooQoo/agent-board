@@ -207,7 +207,8 @@ test('a draft stays a draft over time; history updates the displayed time', asyn
   await expect.poll(() => show(13).draft).toBeNull();
   const finalized = show(13);
   expect(finalized.draft).toBeNull();
-  expect(Date.parse(finalized.updatedAt)).toBeGreaterThan(Date.parse(drafted.updatedAt));
+  // The time is kept to the second, so a finalize within the same second as the draft shows the same time.
+  expect(Date.parse(finalized.updatedAt)).toBeGreaterThanOrEqual(Date.parse(drafted.updatedAt));
   expect(finalized.history).toHaveLength(drafted.history.length + 1);
   expect(finalized.history.at(-1)?.reason).toContain('draft');
   expect(Object.keys(finalized.history.at(-1)!).sort()).toEqual(['at', 'reason']);
