@@ -108,7 +108,7 @@ export function NoteBubble({
     >
       {/* A div, not a p: the unlayered reset of p in app.css would beat the padding utilities. */}
       <div
-        className="max-w-[85%] rounded-xl bg-accent px-4 py-2.5 text-sm leading-normal break-words whitespace-pre-wrap text-accent-foreground"
+        className="max-w-[85%] rounded-xl bg-accent px-4 py-1.5 text-sm leading-normal break-words whitespace-pre-wrap text-accent-foreground"
         data-note-text
       >
         {bubble.text}
