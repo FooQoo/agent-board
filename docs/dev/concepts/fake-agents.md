@@ -17,8 +17,8 @@ flowchart LR
 
 | Fake | Started as | Speaks | Source |
 | --- | --- | --- | --- |
-| `claude` | `claude -p --input-format stream-json --output-format stream-json …`, by `agboard acp claude` | The JSON lines of Claude Code, in the shapes `src/runtime/acp_agent/claude/items.rs` reads | `e2e/helpers/agents/fake-claude.mjs` |
-| `codex` | `codex … app-server --listen stdio://`, by `agboard acp codex` | The JSON-RPC of the Codex app-server | `e2e/helpers/agents/fake-codex.mjs` |
+| `claude` | `claude -p --input-format stream-json --output-format stream-json …`, by the board's own Claude agent (the hidden `acp claude` subcommand) | The JSON lines of Claude Code, in the shapes `src/runtime/acp_agent/claude/items.rs` reads | `e2e/helpers/agents/fake-claude.mjs` |
+| `codex` | `codex … app-server --listen stdio://`, by the board's own Codex agent (the hidden `acp codex` subcommand) | The JSON-RPC of the Codex app-server | `e2e/helpers/agents/fake-codex.mjs` |
 | `fake-provider` | The command of a provider registered with `agboard provider add -- <command>` | ACP over stdio, with `session/resume` and the steering extension | `e2e/helpers/agents/fake-provider.mjs` |
 
 `claude` and `codex` also answer the plugin commands that `agboard setup` runs (`plugin list`, `plugin marketplace add`, `plugin add`, and, for `codex`, `app-server`'s `hooks/list` and `config/value/write`). They keep what is "installed" in files of the state folder, so the setup specs run on the same two commands (`plugin.mjs`). Any other arguments fail with `fake: unexpected arguments`, as an unexpected command should.

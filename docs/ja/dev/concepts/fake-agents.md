@@ -17,8 +17,8 @@ flowchart LR
 
 | 偽のコマンド | 起動のされ方 | 話すプロトコル | ソース |
 | --- | --- | --- | --- |
-| `claude` | `agboard acp claude`による`claude -p --input-format stream-json --output-format stream-json …` | Claude CodeのJSON行。`src/runtime/acp_agent/claude/items.rs`が読む形です | `e2e/helpers/agents/fake-claude.mjs` |
-| `codex` | `agboard acp codex`による`codex … app-server --listen stdio://` | Codex app-serverのJSON-RPC | `e2e/helpers/agents/fake-codex.mjs` |
+| `claude` | ボードの自前のClaudeエージェント(隠しサブコマンド`acp claude`)による`claude -p --input-format stream-json --output-format stream-json …` | Claude CodeのJSON行。`src/runtime/acp_agent/claude/items.rs`が読む形です | `e2e/helpers/agents/fake-claude.mjs` |
+| `codex` | ボードの自前のCodexエージェント(隠しサブコマンド`acp codex`)による`codex … app-server --listen stdio://` | Codex app-serverのJSON-RPC | `e2e/helpers/agents/fake-codex.mjs` |
 | `fake-provider` | `agboard provider add -- <command>`で登録したプロバイダーのコマンド | stdio上のACP。`session/resume`とsteering拡張を備えます | `e2e/helpers/agents/fake-provider.mjs` |
 
 `claude`と`codex`は、`agboard setup`が実行するプラグインのコマンドにも答えます（`plugin list`、`plugin marketplace add`、`plugin add`と、`codex`では`app-server`の`hooks/list`と`config/value/write`）。「インストール済み」の状態は状態フォルダのファイルに持つので、セットアップのスペックも同じ2つのコマンドで動きます（`plugin.mjs`）。それ以外の引数は`fake: unexpected arguments`で失敗します。

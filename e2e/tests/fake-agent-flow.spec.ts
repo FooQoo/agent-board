@@ -63,6 +63,11 @@ test('a request is planned into a card by the script, and running the card strea
   const composer = await openAskAi(page);
   await fillRequest(composer, 'Describe the project in one card.');
   await sendRequest(composer);
+  // The sent request is shown in Messages, on "Your requests"; it reads Planned once the session has filed the card.
+  const messages = page.getByRole('dialog', { name: 'Messages' });
+  await expect(messages.getByRole('button', { name: /Describe the project in one card\. Planned/ })).toBeVisible();
+  await messages.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(messages).toBeHidden();
   const backlog = page.getByRole('region', { name: 'Backlog' });
   const planned = backlog.getByRole('button', { name: /Planned by the fake agent/ });
   await expect(planned).toBeVisible();
