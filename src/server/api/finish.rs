@@ -7,6 +7,8 @@ use axum::middleware;
 use super::AppState;
 use super::guards::no_referrer;
 
+pub(super) mod refusal_lang;
+
 const MAX_MULTIPART_BODY: usize = 52 * 1024 * 1024;
 
 pub(super) trait Finish {
@@ -16,6 +18,10 @@ pub(super) trait Finish {
 impl Finish for Router<Arc<AppState>> {
     fn finish(self, state: Arc<AppState>) -> Router {
         self.layer(middleware::from_fn_with_state(
+            state.clone(),
+            refusal_lang::localize_refusals,
+        ))
+        .layer(middleware::from_fn_with_state(
             state.activity.clone(),
             super::super::idle::track,
         ))

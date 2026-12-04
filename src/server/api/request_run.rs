@@ -83,6 +83,7 @@ pub(crate) fn plan_reason(
 
 /// `GET …/messages/{id}/run`: the planning run of the request.
 pub(super) async fn request_run(
+    headers: axum::http::HeaderMap,
     State(state): State<Arc<AppState>>,
     Path((raw_project, id)): Path<(String, String)>,
 ) -> Response {
@@ -118,7 +119,8 @@ pub(super) async fn request_run(
     body["reason"] = plan_reason(&state, &project, &id).into();
     // Why the answers to the plan's questions could not continue it; absent otherwise.
     if let Some(blocked) = super::plan_answers::blocked_reason(&project, &id) {
-        body["answersBlocked"] = blocked.into();
+        let lang = super::finish::refusal_lang::response_lang(&state, &headers);
+        body["answersBlocked"] = crate::server::refusal_text::localize(&blocked, lang).into();
     }
     if run.state == "queued"
         && let Some(work) = run.work_id
