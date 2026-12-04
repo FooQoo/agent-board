@@ -62,6 +62,8 @@ const poster = computed(() => withBase(`/videos/demo${ja.value ? '.ja' : ''}.jpg
 const href = (link: string) => (link.startsWith('/') ? withBase(link) : link)
 const lines = (text: string) => text.split('\n')
 const laneTone = ['todo', 'doing', 'done']
+// The status chips above the title follow the app: Backlog, Todo, Doing, Done.
+const statusTone = ['backlog', 'todo', 'doing', 'done']
 // The loop has four lanes: plan, start, work, and result.
 const loopTone = ['todo', 'todo', 'doing', 'done']
 const featureTone: Record<string, string> = { board: 'doing', messages: 'pending', epic: 'todo', mobile: 'pending', docs: 'done' }
@@ -93,7 +95,7 @@ onMounted(() => {
       <div class="lp-container lp-hero__grid">
         <div class="lp-hero__copy">
           <ul class="lp-lanes" aria-hidden="true">
-            <li v-for="(lane, i) in c.lanes" :key="lane" :class="`lp-dot--${laneTone[i]}`">{{ lane }}</li>
+            <li v-for="(lane, i) in c.lanes" :key="lane" :class="`lp-dot--${statusTone[i]}`">{{ lane }}</li>
           </ul>
           <h1 class="lp-hero__title">
             <template v-for="(line, i) in lines(c.hero.title)" :key="line"><br v-if="i" />{{ line }}</template>
@@ -584,6 +586,8 @@ onMounted(() => {
   font-weight: 600;
 }
 .lp-lanes li {
+  justify-content: flex-start;
+  min-width: 104px;
   padding: 3px 10px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 12px;
@@ -596,6 +600,9 @@ onMounted(() => {
   height: 8px;
   border-radius: 50%;
   background: var(--lp-dot);
+}
+.lp-dot--backlog {
+  --lp-dot: var(--vp-c-text-3);
 }
 .lp-dot--todo {
   --lp-dot: var(--lp-todo);

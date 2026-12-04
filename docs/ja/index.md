@@ -4,7 +4,7 @@ title: Agent Board
 markdownStyles: false
 
 landing:
-  lanes: [未着手, 進行中, 完了]
+  lanes: [バックログ, 未着手, 進行中, 完了]
   copy:
     label: コマンドをコピー
     done: コピーしました
