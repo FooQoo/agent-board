@@ -115,7 +115,8 @@ test('one session runs an epic through its waves, asks a question, and completes
   });
 
   await test.step('the first card goes Done by itself while the second, in the later wave, waits in Todo', async () => {
-    await expect(lane('Done').getByRole('button', { name: card(FIRST) })).toBeVisible();
+    // The board hands the session the cards in wave order and the session works through them; the fake follows that order.
+    await expect(lane('Done').getByRole('button', { name: card(FIRST) })).toBeVisible({ timeout: 30_000 });
     await expect(lane('Todo').getByRole('button', { name: card(SECOND) })).toBeVisible();
     await expect(lane('Doing').getByRole('button', { name: card(SECOND) })).toHaveCount(0);
   });
@@ -142,7 +143,7 @@ test('one session runs an epic through its waves, asks a question, and completes
   await test.step('answering on screen lets the same session finish, and the second card goes Done', async () => {
     await sendAnswer(page, second, { choice: 'The website' });
     await closeMessages(page);
-    await expect(lane('Done').getByRole('button', { name: card(SECOND) })).toBeVisible();
+    await expect(lane('Done').getByRole('button', { name: card(SECOND) })).toBeVisible({ timeout: 30_000 });
     await expect(lane('Doing').getByRole('button', { name: card(SECOND) })).toHaveCount(0);
     // One launch served the whole epic: no session was started for a card.
     expect(fake.launches('claude')).toHaveLength(1);

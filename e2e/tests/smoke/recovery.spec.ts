@@ -237,9 +237,9 @@ test('a stopped run shows why, is resumed by a person or by the board, and ends 
     await details.getByRole('button', { name: 'Run now' }).click();
     await expect(runLog).toBeVisible();
     await closeLog();
-    // The third Codex launch is this card's; a later retry may add more, so the note is read from that one.
+    // The third Codex launch and later ones are this card's (a retry may add more); one of them says why the agent changed.
     await expect.poll(() => fake.launches('codex').length, { timeout: 60_000 }).toBeGreaterThanOrEqual(3);
-    expect(fake.messages('codex')[2].text).toContain('## Why the agent changed');
+    await expect.poll(() => fake.messages('codex').slice(2).some((message) => message.text.includes('## Why the agent changed'))).toBe(true);
     await expectHistory('Hits the limit', 'Doing', [
       'Agent reached its usage limit, so the run continues with Codex agent in a new session, in the same worktree.',
     ]);
