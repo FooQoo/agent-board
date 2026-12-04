@@ -1,0 +1,11 @@
+{
+  "description": "A session that works a little and then hits the provider's usage limit.",
+  "sessions": [
+    {
+      "steps": [
+        { "say": "Working on it." },
+        { "limit": { "resetsAt": 4000000000, "message": "You've hit your limit" } }
+      ]
+    }
+  ]
+}

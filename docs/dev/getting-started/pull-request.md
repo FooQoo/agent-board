@@ -103,4 +103,5 @@ When you write an app spec:
 - Import `test` and `expect` from `e2e/helpers/fixtures`, not from `@playwright/test`, so the spec uses the worker's server and its `baseURL`.
 - Call `mainUrl()`, `mainOrigin()`, and `mainHome()` inside a test or a hook, not when the file loads.
 - A spec that needs its own server starts it with `startServe(home)` and reads the port from the result; passing the same port restarts the server on it. Playwright resolves `baseURL` before `beforeAll` runs, so start the server from whichever needs it first, as `states.spec.ts` does. Image servers from `startImageServer()` also use port 0.
+- Never start a real agent CLI, and never write a fake CLI inline in a spec. The worker's main serve already has the shared fake `claude`, `codex`, and provider commands first on its `PATH` (the `fakeAgents` fixture chooses their script); a spec with its own server installs them with `installFakeAgents` and passes `fake.env` to `startServe`. See [The fake agent CLIs](../concepts/fake-agents.md).
 - `resetBoard` waits until the worker's server shows the restored board, so a page opened right after it loads the fixture.

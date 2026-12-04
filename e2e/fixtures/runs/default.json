@@ -1,0 +1,46 @@
+{
+  "description": "The script every launch plays unless a spec chooses another: a planning session files one Backlog card (or one Todo card when the request goes on to implementation), and an execution session does the work and registers its final result.",
+  "sessions": [
+    {
+      "when": { "prompt": "Plan the request.*decide the size of the work" },
+      "steps": [
+        { "say": "Reading the request and the board." },
+        { "tool": "Read", "input": { "file_path": "README.md" }, "output": "ok" },
+        {
+          "run": "agboard --project \"{{project}}\" add \"Planned by the fake agent\" --assignee ai --actor ai --json --desc='---\nacceptance:\n  - id: AC-1\n    text: \"The work is described in the result.\"\n    done: false\n---\n\nPlanned by the fake agent.\n'",
+          "as": "card"
+        },
+        { "say": "I created card #{{card.task.id}} in Todo." },
+        { "end": true }
+      ]
+    },
+    {
+      "when": { "prompt": "Plan the request" },
+      "steps": [
+        { "say": "Reading the request and the board." },
+        { "tool": "Read", "input": { "file_path": "README.md" }, "output": "ok" },
+        {
+          "run": "agboard --project \"{{project}}\" add \"Planned by the fake agent\" --assignee ai --actor ai --backlog --json --desc='---\nacceptance:\n  - id: AC-1\n    text: \"The work is described in the result.\"\n    done: false\n---\n\nPlanned by the fake agent.\n'",
+          "as": "card"
+        },
+        { "say": "I created card #{{card.task.id}} in the Backlog." },
+        { "end": true }
+      ]
+    },
+    {
+      "when": { "resumed": true },
+      "steps": [{ "say": "Resumed the session." }, { "end": true }]
+    },
+    {
+      "steps": [
+        { "say": "Starting work on card #{{task}}." },
+        { "tool": "Read", "input": { "file_path": "README.md" }, "output": "ok" },
+        { "tool": "Edit", "input": { "file_path": "notes.md" }, "output": "ok" },
+        { "run": "agboard --project \"{{project}}\" acceptance check {{task}} AC-1" },
+        { "result": { "summary": "The fake agent did the work.", "final": true } },
+        { "say": "The work is done." },
+        { "end": true }
+      ]
+    }
+  ]
+}

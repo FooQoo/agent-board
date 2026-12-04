@@ -1,0 +1,18 @@
+{
+  "description": "A run you can talk to: it greets, reads a file, waits for a note, answers it, and ends the turn. A launch that resumes the session greets as resumed and ends.",
+  "sessions": [
+    {
+      "when": { "resumed": true },
+      "steps": [{ "say": "Resumed the session." }, { "end": true }]
+    },
+    {
+      "steps": [
+        { "say": "Ready for instructions." },
+        { "tool": "Read", "input": { "file_path": "README.md" }, "output": "ok" },
+        { "wait": "message" },
+        { "say": "Got your note." },
+        { "end": true }
+      ]
+    }
+  ]
+}

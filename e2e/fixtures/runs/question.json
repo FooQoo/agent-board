@@ -1,0 +1,22 @@
+{
+  "description": "An execution session that asks the person a question and waits for the answer; the tool call stays running until the answer arrives. It then reports the answer and registers its result.",
+  "sessions": [
+    {
+      "steps": [
+        { "say": "I need a decision before I go on." },
+        { "mark": "before-question" },
+        {
+          "question": {
+            "questions": [
+              { "body": "Which approach should we take?", "choices": [{ "id": "a", "label": "Plan A" }, { "id": "b", "label": "Plan B" }] }
+            ]
+          }
+        },
+        { "say": "Thanks, I have the answer." },
+        { "run": "agboard --project \"{{project}}\" acceptance check {{task}} AC-1" },
+        { "result": { "summary": "Went on with the chosen plan.", "final": true } },
+        { "end": true }
+      ]
+    }
+  ]
+}

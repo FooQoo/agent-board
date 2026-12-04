@@ -1,0 +1,81 @@
+{
+  "description": "A long log: 24 steps at once, then three more once the spec sends the signal `go`.",
+  "sessions": [
+    {
+      "when": {
+        "resumed": true
+      },
+      "steps": [
+        {
+          "say": "Resumed the session."
+        },
+        {
+          "end": true
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "say": "Ready for instructions."
+        },
+        {
+          "repeat": 24,
+          "steps": [
+            {
+              "say": "Step {{i}} done."
+            },
+            {
+              "tool": "Read",
+              "input": {
+                "file_path": "src/file{{i}}.ts"
+              },
+              "output": "ok"
+            }
+          ]
+        },
+        {
+          "mark": "many-steps-written"
+        },
+        {
+          "wait": {
+            "file": "go"
+          }
+        },
+        {
+          "say": "Step a done."
+        },
+        {
+          "tool": "Read",
+          "input": {
+            "file_path": "src/filea.ts"
+          },
+          "output": "ok"
+        },
+        {
+          "say": "Step b done."
+        },
+        {
+          "tool": "Read",
+          "input": {
+            "file_path": "src/fileb.ts"
+          },
+          "output": "ok"
+        },
+        {
+          "say": "Step c done."
+        },
+        {
+          "tool": "Read",
+          "input": {
+            "file_path": "src/filec.ts"
+          },
+          "output": "ok"
+        },
+        {
+          "end": true
+        }
+      ]
+    }
+  ]
+}

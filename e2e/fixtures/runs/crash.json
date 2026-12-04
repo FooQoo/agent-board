@@ -1,0 +1,14 @@
+{
+  "description": "A session that crashes after some work, with the exit code and message of the crash step.",
+  "sessions": [
+    {
+      "steps": [
+        { "say": "Starting." },
+        { "tool": "Read", "input": { "file_path": "README.md" }, "output": "ok" },
+        { "mark": "before-crash" },
+        { "crash": { "code": 3, "stderr": "the fake agent crashed" } },
+        { "say": "This is never reached." }
+      ]
+    }
+  ]
+}

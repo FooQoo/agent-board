@@ -163,6 +163,13 @@ The main files and directories outside `src/` are:
 - `web/demo-build.ts`: the `demo` mode's base path and output folder.
 - `e2e/playwright.demo.config.ts` and `e2e/demo/`: the demo suite, run against the built documentation site. See [The browser demo](../concepts/demo.md).
 
+### Fake agent CLIs for E2E
+
+- `e2e/helpers/agents/`: the fake `claude`, `codex`, and external ACP provider. `install.mjs` (typed by `install.d.mts`) writes the commands into a folder and returns the handle that specs and capture scripts use; `fake-claude.mjs`, `fake-codex.mjs`, and `fake-provider.mjs` are the three protocol adapters; `engine.mjs` reads a script and plays its steps through an adapter; `plugin.mjs` answers the plugin commands of `agboard setup`; `chat.mjs` plays a script as a person's own chat; `util.mjs` has the shared waiting, running, and logging pieces.
+- `e2e/fixtures/runs/`: the scripts the fakes play, one JSON file each. See [The fake agent CLIs](../concepts/fake-agents.md).
+- `e2e/helpers/fixtures.ts`: puts the fakes first on the `PATH` of each worker's main serve and gives every test the `fakeAgents` fixture. `e2e/scripts/lib/sample-board.mjs` has `fakeAgents()` for the capture scripts.
+- `e2e/tests/fake-agent-flow.spec.ts`: the plan and run flow on the fakes.
+
 ### Planned versions
 
 - `web/src/features/versions/api/versions.ts`: the write requests.

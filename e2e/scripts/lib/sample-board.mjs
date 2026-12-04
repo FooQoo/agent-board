@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { installFakeAgents } from '../../helpers/agents/install.mjs';
 import { connectFixtureAgent, fixtureEnv } from '../../helpers/fixture-agent.mjs';
 import { buildPhoneBackend, startPhoneEntrance } from '../../helpers/phone-entrance.mjs';
 
@@ -158,22 +159,16 @@ export async function freePort(preferred = 0) {
 }
 
 /**
- * Stand-in `claude` and `codex` commands in `dir/agent-bin`, for the board's server to find on PATH. Sending a
- * request that names no card starts a planning session of the tool of the first agent with the planning role, and a machine that only
- * records (a CI runner) has neither agent. The stand-in starts and ends cleanly without doing anything, so the
- * script puts the plan on the board itself. Returns the folder to put first on the server's PATH.
+ * The shared fake `claude`, `codex` and provider commands (see e2e/helpers/agents) in `dir/agent-bin`, for the board's
+ * server to find on PATH: give `fake.env` to the server. Sending a request that names no card starts a planning
+ * session of the tool of the first agent with the planning role, and a machine that only records (a CI runner) has
+ * neither agent. The `quiet` script starts and ends the session cleanly without doing anything, so the capture
+ * puts the plan on the board itself; pass another script name to let the fake do the work.
  */
-export function standInAgents(dir) {
-  const bin = path.join(dir, 'agent-bin');
-  mkdirSync(bin, { recursive: true });
-  const script = [
-    '#!/bin/sh',
-    `echo '{"type":"system","subtype":"init","session_id":"stand-in-session"}'`,
-    `echo '{"type":"result","subtype":"success"}'`,
-    '',
-  ].join('\n');
-  for (const name of ['claude', 'codex']) writeFileSync(path.join(bin, name), script, { mode: 0o755 });
-  return bin;
+export function fakeAgents(dir, script = 'quiet') {
+  const fake = installFakeAgents(path.join(dir, 'agent-bin'), { binary });
+  fake.useScript(script);
+  return fake;
 }
 
 /**

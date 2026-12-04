@@ -1,0 +1,4 @@
+{
+  "description": "A session that does nothing: it starts, takes its first message, and ends the turn. For captures that put the board's content there themselves and only need a session that starts cleanly.",
+  "sessions": [{ "steps": [] }]
+}

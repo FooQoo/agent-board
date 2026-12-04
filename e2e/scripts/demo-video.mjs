@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, expect } from '@playwright/test';
 import { forgetFixtureConnections } from '../helpers/fixture-agent.mjs';
 import { setPreferences } from '../helpers/preferences.mjs';
-import { binary, browserArgs, cli, connectSampleAgent, freezeClock, setFirstAgentTool, standInAgents } from './lib/sample-board.mjs';
+import { binary, browserArgs, cli, connectSampleAgent, fakeAgents, freezeClock, setFirstAgentTool } from './lib/sample-board.mjs';
 import { captureLaunchOptions } from './lib/capture-fonts.mjs';
 
 // Records the English and Japanese demo videos from the real UI.
@@ -168,11 +168,12 @@ async function record(browser, locale, tmp) {
     let stderr = '';
     server = spawn(binary, ['serve', '--port', String(port)], {
       cwd: home, stdio: ['ignore', 'ignore', 'pipe'],
-      // The planning session of a request starts the tool of the first agent with the planning role. The stand-ins stay first on PATH, so
-      // the capture never reaches a real agent, and a machine without one (a CI runner) records the same.
+      // The planning session of a request starts the tool of the first agent with the planning role. The shared fake
+      // agents stay first on PATH, so the capture never reaches a real agent, and a machine without one (a CI runner)
+      // records the same.
       env: {
         ...process.env, AGBOARD_HOME: home, TZ: 'UTC', AGBOARD_WATCH: 'poll',
-        PATH: `${standInAgents(tmp)}${path.delimiter}${process.env.PATH}`,
+        ...fakeAgents(tmp).env,
       },
     });
     server.stderr.on('data', (chunk) => { stderr += chunk; });

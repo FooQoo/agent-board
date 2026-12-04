@@ -1,0 +1,14 @@
+{
+  "description": "A live session for the modal and drawer switching specs: it announces itself, reads a file, waits for a note, and confirms it.",
+  "sessions": [
+    {
+      "steps": [
+        { "say": "Live switching session ready." },
+        { "tool": "Read", "input": { "file_path": "README.md" }, "output": "ok" },
+        { "wait": "message" },
+        { "say": "Follow-up received." },
+        { "end": true }
+      ]
+    }
+  ]
+}

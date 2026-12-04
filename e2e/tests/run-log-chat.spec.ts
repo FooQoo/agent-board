@@ -1,8 +1,11 @@
-import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
+import { installFakeAgents, type FakeAgents } from '../helpers/agents/install.mjs';
 import { expect, test } from '../helpers/fixtures';
 import {
+  cliBinary,
   connectFixtureAgent,
   createEmptyProject,
   makeHome,
@@ -15,7 +18,7 @@ import {
   type Serve,
 } from '../helpers/cli';
 
-// The run log is a chat with the running agent. A stand-in `claude` on PATH plays the agent, so the
+// The run log is a chat with the running agent. The shared fake `claude` (helpers/agents) plays the agent, so the
 // specs reach the real server paths: the live delivery of a note, the resume of a saved session, and the
 // notes of the card with their delivery.
 test.describe.configure({ mode: 'serial' });
@@ -27,62 +30,9 @@ const PNG = Buffer.from(
 );
 
 let home: string;
-let state: string;
+let fakeDir: string;
+let fake: FakeAgents;
 let serve: Serve;
-let savedPath: string | undefined;
-
-/**
- * The stand-in provider. `mode` (a file in the state folder) says how the run goes:
- * - `plain`: greets, waits for a note on stdin, answers it, then ends the turn;
- * - `many`: writes 24 steps, waits for the file `go`, writes 3 more steps and ends the turn;
- * A start with `--resume` greets as a resumed session and ends its turn.
- */
-function writeFakeClaude(bin: string, out: string) {
-  const step = (id: string, n: string) =>
-    [
-      `printf '%s\\n' '{"type":"assistant","message":{"content":[{"type":"text","text":"Step '${n}' done."}]}}'`,
-      `printf '%s\\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"'${id}'","name":"Read","input":{"file_path":"src/file'${n}'.ts"}}]}}'`,
-      `printf '%s\\n' '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"'${id}'","content":"ok"}]}}'`,
-    ].join('\n');
-  const script = `#!/bin/sh
-OUT="${out}"
-MODE=$(cat "$OUT/mode" 2>/dev/null || echo plain)
-case "$*" in *--resume*) RESUMED=1 ;; *) RESUMED=0 ;; esac
-IFS= read -r first
-printf '%s\\n' '{"type":"system","subtype":"init","session_id":"chat-session"}'
-if [ "$RESUMED" = 1 ]; then
-  printf '%s\\n' '{"type":"assistant","message":{"content":[{"type":"text","text":"Resumed the session."}]}}'
-  printf '%s\\n' '{"type":"result","subtype":"success","session_id":"chat-session","result":"ok"}'
-  cat > /dev/null
-  exit 0
-fi
-printf '%s\\n' '{"type":"assistant","message":{"content":[{"type":"text","text":"Ready for instructions."}]}}'
-if [ "$MODE" = many ]; then
-  i=1
-  while [ $i -le 24 ]; do
-    n=$i
-${step('m$n', '$n')}
-    i=$((i+1))
-  done
-  while [ ! -f "$OUT/go" ]; do sleep 0.1; done
-  for n in a b c; do
-${step('x$n', '$n')}
-  done
-  printf '%s\\n' '{"type":"result","subtype":"success","session_id":"chat-session","result":"ok"}'
-  cat > /dev/null
-  exit 0
-fi
-printf '%s\\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"pl1","name":"Read","input":{"file_path":"README.md"}}]}}'
-printf '%s\\n' '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"pl1","content":"ok"}]}}'
-IFS= read -r second
-printf '%s\\n' '{"type":"assistant","message":{"content":[{"type":"text","text":"Got your note."}]}}'
-printf '%s\\n' '{"type":"result","subtype":"success","session_id":"chat-session","result":"ok"}'
-cat > /dev/null
-`;
-  const file = path.join(bin, 'claude');
-  writeFileSync(file, script);
-  chmodSync(file, 0o755);
-}
 
 const cli = (...args: string[]) => cliOk(PROJECT, args, home);
 
@@ -91,22 +41,21 @@ function addCard(title: string): number {
   return added.task.id as number;
 }
 
+/**
+ * Chooses the script of the next run: `chat-plain` greets, waits for a note, answers it, and ends the turn;
+ * `chat-many` writes 24 steps, waits for the signal `go`, writes 3 more steps and ends the turn. A start that
+ * resumes the session greets as resumed and ends its turn.
+ */
 function setMode(mode: 'plain' | 'many') {
-  writeFileSync(path.join(state, 'mode'), mode);
-  // `many` waits for this file; a spec creates it when the agent may go on.
-  rmSync(path.join(state, 'go'), { force: true });
+  fake.reset();
+  fake.useScript(mode === 'many' ? 'chat-many' : 'chat-plain');
 }
 
 test.beforeAll(async () => {
   test.setTimeout(180_000);
   home = makeHome('run-log-chat');
-  state = path.join(home, 'state');
-  const bin = path.join(home, 'bin');
-  mkdirSync(state);
-  mkdirSync(bin);
-  writeFakeClaude(bin, state);
-  savedPath = process.env.PATH;
-  process.env.PATH = `${bin}:${savedPath ?? ''}`;
+  fakeDir = mkdtempSync(path.join(os.tmpdir(), 'agent-board-e2e-fake-chat-'));
+  fake = installFakeAgents(fakeDir, { binary: cliBinary() });
   createEmptyProject(home, PROJECT);
   cli('add', 'Seed', '--assignee', 'ai', '--actor', 'human');
   connectFixtureAgent(home, PROJECT);
@@ -115,13 +64,13 @@ test.beforeAll(async () => {
   for (const agent of agents.agents) agent.tool = 'claude-code';
   writeFileSync(agentsFile, JSON.stringify(agents));
   writeFileSync(path.join(home, 'shot.png'), PNG);
-  serve = await startServe(home);
+  serve = await startServe(home, 0, { env: fake.env });
 });
 
 test.afterAll(async () => {
   await stopServe(serve);
-  process.env.PATH = savedPath;
   if (home) removeHome(home);
+  if (fakeDir) rmSync(fakeDir, { recursive: true, force: true });
 });
 
 const boardUrl = () => new URL(`/?project=${projectId(PROJECT, home)}`, serve.url).href;
@@ -194,7 +143,7 @@ for (const device of ['desktop', 'phone'] as const) {
         el.dispatchEvent(new Event('scroll'));
       });
       await expect(dialog.getByRole('button', { name: /new message/ })).toHaveCount(0);
-      writeFileSync(path.join(state, 'go'), '');
+      fake.signal('go');
       const jump = dialog.getByRole('button', { name: '3 new messages' });
       await expect(jump).toBeVisible();
       await jump.click();
