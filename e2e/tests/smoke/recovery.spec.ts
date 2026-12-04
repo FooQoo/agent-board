@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { installFakeAgents, type FakeAgents } from '../../helpers/agents/install.mjs';
-import { answerButton, fillAnswer, openAnswer, send } from '../../helpers/answer';
+import { answerButton, fillAnswer, openAnswer, openMessageList, send } from '../../helpers/answer';
 import { closeMessages } from '../../helpers/answer-flow';
 import { fillRequest, openAskAi, sendRequest } from '../../helpers/ask-ai';
 import {
@@ -192,6 +192,9 @@ test('a stopped run shows why, is resumed by a person or by the board, and ends 
     await runLog.getByRole('button', { name: 'Stop the run' }).click();
     await expect(runLog.getByText('You stopped this run.', { exact: true })).toBeVisible();
     await closeLog();
+    // Closing the log closes Messages too, so the request is opened again from the list.
+    const list = await openMessageList(page);
+    await list.getByRole('button', { name: /Plan something small\./ }).click();
     await expect(planning.getByText('The planning session ended without a plan.', { exact: true })).toBeVisible();
     await expect(planning.getByText('You stopped the planning session.', { exact: true })).toBeVisible();
     // A person re-runs the plan: the same text goes out again, and this time the planning session files a card.
