@@ -22,7 +22,7 @@ import {
   type CliResult,
   type TaskJson,
 } from '../helpers/cli';
-import { waitForSync, waitUntilStable } from '../helpers/ui';
+import { servedCard, waitForSync } from '../helpers/ui';
 import { putDraft } from '../helpers/drafts';
 
 // What a draft means for the CLI, and the limits of a body, with the real binary and a real serve.
@@ -195,8 +195,11 @@ test('a draft stays a draft over time; history updates the displayed time', asyn
   expect(drafted.history.at(-1)?.reason).toContain('draft');
   expect(Object.keys(drafted.history.at(-1)!).sort()).toEqual(['at', 'reason']);
 
-  // It does not clear by itself: the draft marker stays where it is.
-  await waitUntilStable(() => show(13).draft);
+  // It does not clear by itself: after a later change to another card has gone through the serve, the draft
+  // marker is still where it was.
+  const servedBefore = await servedCard(15);
+  cliOk(mainProject, ['history', 'add', '15', '--reason', 'A later change']);
+  await expect.poll(async () => (await servedCard(15)).history).not.toBe(servedBefore.history);
   expect(show(13).draft).toBe('human');
 
   // Finalizing is a change too: it adds one more history event and advances the display time.
