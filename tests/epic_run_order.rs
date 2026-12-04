@@ -206,6 +206,21 @@ impl Board {
         serde_json::from_str(&self.server().get(&path).body).unwrap()
     }
 
+    /// The `run` event of the card's Detail: what its run button shows with the preview.
+    fn detail_run(&self, card: usize) -> Value {
+        let path = format!(
+            "/api/projects/{}/tasks/{}/detail?sections=document",
+            self.project, self.cards[card]
+        );
+        self.server()
+            .get(&path)
+            .body
+            .lines()
+            .map(|line| serde_json::from_str::<Value>(line).unwrap())
+            .find(|event| event["type"] == "run")
+            .expect("a run event")
+    }
+
     fn wait_for_runs(&self, count: usize) {
         let deadline = Instant::now() + Duration::from_secs(30);
         while self.runs_started() < count {
@@ -248,6 +263,41 @@ fn a_card_runs_once_the_cards_before_it_are_done() {
     let reply = board.run(1, "{}");
     assert_eq!(reply.status, 202, "{}", reply.body);
     board.wait_for_runs(1);
+}
+
+#[test]
+fn the_detail_gives_the_run_button_what_its_routes_give() {
+    let board = Board::start(&[&[0], &[1]], 2, None);
+    for card in 0..2 {
+        let event = board.detail_run(card);
+        assert_eq!(event["run"], board.run_state(card));
+        let epic_path = format!("/api/projects/{}/epics/SER/run", board.project);
+        let epic: Value = serde_json::from_str(&board.server().get(&epic_path).body).unwrap();
+        assert_eq!(event["epicRun"], epic);
+    }
+    assert_eq!(board.detail_run(1)["run"]["orderBlockedBy"], board.cards[0]);
+    assert!(board.detail_run(0)["run"]["orderBlockedBy"].is_null());
+    assert!(board.detail_run(1)["run"]["agentId"].is_string());
+
+    // The Detail follows a change of the files once the server has read them again.
+    board
+        .store
+        .move_work_task_for_user(
+            &board.project,
+            board.cards[0],
+            Column::Done,
+            board_core::domain::ChangeContext {
+                actor: Actor::Human,
+                reason: String::new(),
+            },
+            Utc::now(),
+        )
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !board.detail_run(1)["run"]["orderBlockedBy"].is_null() {
+        assert!(Instant::now() < deadline, "the Detail kept the old order");
+        std::thread::sleep(Duration::from_millis(100));
+    }
 }
 
 #[test]

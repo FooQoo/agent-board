@@ -200,6 +200,34 @@ impl FileStore {
         Ok(snapshot)
     }
 
+    /// [`FileStore::board`] made from a read of the project already in memory (the server's
+    /// index), so the files are not read again. Reading them takes the project's lock and parses
+    /// every task, archived ones too, which takes long on a large project.
+    pub fn board_of(&self, read: &ProjectSnapshot) -> ProjectSnapshot {
+        let mut snapshot = ProjectSnapshot {
+            project: read.project.clone(),
+            next_task_id: read.next_task_id,
+            version: read.version.clone(),
+            cursor: read.cursor.clone(),
+            epics: read.epics.clone(),
+            tasks: read
+                .tasks
+                .iter()
+                .filter(|task| task.archived_at.is_none())
+                .cloned()
+                .collect(),
+            problems: read.problems.clone(),
+            versions: read.versions.clone(),
+            release_version: read.release_version.clone(),
+            questions: read.questions.clone(),
+            requests: read.requests.clone(),
+            agents: read.agents.clone(),
+        };
+        let id = snapshot.project.id.clone();
+        crate::runtime::run_state::overlay_tasks(self.shared_dir(), &id, &mut snapshot.tasks);
+        snapshot
+    }
+
     /// One project's archived tasks, read the same way as [`FileStore::board`].
     pub fn archive_snapshot(&self, id: &ProjectId) -> Result<ProjectSnapshot, CliError> {
         Ok(read_snapshot(self.shared_dir(), id)?.only_archived())

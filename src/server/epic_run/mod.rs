@@ -13,7 +13,7 @@ mod progress;
 mod start;
 mod summary;
 
-pub(crate) use api::{routes, view as epic_run_view};
+pub(crate) use api::{routes, view_in as epic_run_view_in};
 pub(crate) use facts::{epic_card_facts, gather_from};
 pub(crate) use fate::{EpicFate, epic_fate, run_settled};
 pub(crate) use start::{Ask, StartFail, start as start_run};

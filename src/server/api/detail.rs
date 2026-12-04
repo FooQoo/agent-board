@@ -128,7 +128,7 @@ fn add_run_event(
     let Some(task) = snapshot.tasks.iter().find(|task| task.id == id) else {
         return;
     };
-    if let Some(run) = run_event(state, &snapshot.project.id, task) {
+    if let Some(run) = run_event(state, snapshot, task) {
         events.insert(at + 1, run);
     }
 }
