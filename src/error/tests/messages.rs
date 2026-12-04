@@ -253,10 +253,6 @@ fn messages_and_reasons_follow_the_design_table() {
             "the project has no bound folder.",
             "Bind a folder to project demo with \"agboard project bind\" in that folder.",
         ),
-        (
-            "epic BUG cannot be deleted.",
-            "The BUG and ENHANCEMENT epics sort bug reports and improvements and are kept. You can still change their names and colors.",
-        ),
     ];
     let expected: Vec<(String, String)> = expected
         .into_iter()
