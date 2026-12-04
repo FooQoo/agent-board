@@ -20,22 +20,27 @@
             },
             {
               "id": "projectmode-modesection--by-schedule",
-              "states": ["enabled schedule and both pickers show the saved times"],
+              "states": ["enabled schedule and both time fields show the saved times"],
               "interaction": true
             },
             {
-              "id": "projectmode-modesection--pick-with-mouse",
-              "states": ["time picker chosen with the mouse"],
+              "id": "projectmode-modesection--type-and-confirm",
+              "states": ["time typed and confirmed with Enter or Tab, arrow keys change nothing"],
               "interaction": true
             },
             {
-              "id": "projectmode-modesection--pick-with-keyboard",
-              "states": ["time picker chosen with the keyboard"],
+              "id": "projectmode-modesection--escape-keeps-saved",
+              "states": ["Escape puts the saved time back"],
               "interaction": true
             },
             {
-              "id": "projectmode-modesection--cancel-keeps-saved",
-              "states": ["cancelled picker keeps the saved time"],
+              "id": "projectmode-modesection--invalid-refused",
+              "states": ["unfinished or invalid time refused with its reason"],
+              "interaction": true
+            },
+            {
+              "id": "projectmode-modesection--invalid-japanese-dark",
+              "states": ["PC", "Japanese", "dark theme", "reason under a refused time field"],
               "interaction": true
             },
             {

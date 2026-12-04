@@ -6,11 +6,8 @@ export const modeJa = {
     scheduleNote: '毎日、このコンピューターの時刻で動きます。日をまたぐ指定もできます。',
     scheduleStart: '開始',
     scheduleEnd: '終了',
-    timeHour: '時',
-    timeMinute: '分',
-    timeSet: '設定',
-    timeCancel: 'キャンセル',
-    sameTime: '開始と終了には別の時刻を選んでください。',
+    invalidTime: '00:00から23:59までの時刻を、23:30のように入力してください。',
+    sameTime: '開始と終了には別の時刻を入力してください。',
     manualHolds:
       '手動の設定です。いまの時間帯が終わるまで、時間帯の外で設定したなら次の時間帯が始まるまで、そのままです。',
     followSchedule: 'スケジュールに従う',

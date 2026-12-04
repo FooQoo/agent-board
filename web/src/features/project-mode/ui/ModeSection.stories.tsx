@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fireEvent, fn, screen, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
 import { SPARRING } from '../model';
 import { ModeSection } from './ModeSection';
 
@@ -22,8 +22,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The open picker; it is drawn in a popover outside the section. */
-const picker = (name: string) => screen.findByRole('dialog', { name });
+/** Replaces the text of a time field with what the keyboard types. */
+async function retype(field: HTMLElement, text: string) {
+  await userEvent.clear(field);
+  await userEvent.type(field, text);
+}
 
 /** The project settings have yet to load. */
 export const Unknown: Story = {
@@ -31,8 +34,8 @@ export const Unknown: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('checkbox', { name: 'Sleep on a schedule' })).toBeDisabled();
-    await expect(canvas.getByRole('button', { name: /^From:/ })).toBeDisabled();
-    await expect(canvas.getByRole('button', { name: /^Until:/ })).toBeDisabled();
+    await expect(canvas.getByRole('textbox', { name: 'From' })).toBeDisabled();
+    await expect(canvas.getByRole('textbox', { name: 'Until' })).toBeDisabled();
   },
 };
 
@@ -44,7 +47,7 @@ export const SaveFailed: Story = {
   },
 };
 
-/** The saved daily window is enabled; both pickers show the saved times. */
+/** The saved daily window is enabled; both fields show the saved times. */
 export const BySchedule: Story = {
   args: {
     mode: {
@@ -58,74 +61,67 @@ export const BySchedule: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByLabelText('Sleep on a schedule')).toBeChecked();
-    await expect(canvas.getByRole('button', { name: 'From: 23:00' })).toHaveTextContent('23:00');
-    await expect(canvas.getByRole('button', { name: 'Until: 08:00' })).toHaveTextContent('08:00');
+    await expect(canvas.getByRole('textbox', { name: 'From' })).toHaveValue('23:00');
+    await expect(canvas.getByRole('textbox', { name: 'Until' })).toHaveValue('08:00');
   },
 };
 
-/** The mouse picks an hour and a minute; only Set saves them. */
-export const PickWithMouse: Story = {
-  args: { mode: SCHEDULED },
-  play: async ({ canvasElement, args }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: 'From: 23:00' }));
-    const pop = within(await picker('From'));
-    await expect(pop.getByRole('listbox', { name: 'Hour' })).toHaveFocus();
-    await userEvent.click(
-      within(pop.getByRole('listbox', { name: 'Hour' })).getByRole('option', { name: '22' }),
-    );
-    await userEvent.click(
-      within(pop.getByRole('listbox', { name: 'Minute' })).getByRole('option', { name: '45' }),
-    );
-    await expect(args.onSaveSchedule).not.toHaveBeenCalled();
-    await userEvent.click(pop.getByRole('button', { name: 'Set' }));
-    await expect(args.onSaveSchedule).toHaveBeenCalledWith({ ...SCHEDULE, start: '22:45' });
-  },
-};
-
-/** The arrow keys move through each column, Tab goes from hours to minutes, and Enter sets the time. */
-export const PickWithKeyboard: Story = {
-  args: { mode: SCHEDULED },
-  play: async ({ canvasElement, args }) => {
-    within(canvasElement).getByRole('button', { name: 'Until: 08:00' }).focus();
-    await userEvent.keyboard('{Enter}');
-    const pop = within(await picker('Until'));
-    const hours = pop.getByRole('listbox', { name: 'Hour' });
-    await waitFor(() => expect(hours).toHaveFocus());
-    await userEvent.keyboard('{ArrowUp}');
-    await expect(within(hours).getByRole('option', { name: '07' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    await userEvent.tab();
-    await expect(pop.getByRole('listbox', { name: 'Minute' })).toHaveFocus();
-    await userEvent.keyboard('{End}');
-    await expect(args.onSaveSchedule).not.toHaveBeenCalled();
-    await userEvent.keyboard('{Enter}');
-    await expect(args.onSaveSchedule).toHaveBeenCalledWith({ ...SCHEDULE, end: '07:59' });
-  },
-};
-
-/** Cancel and Escape close the picker and keep the saved time. */
-export const CancelKeepsSaved: Story = {
+/** Typing saves nothing; Enter commits the typed time, and Tab moves on and commits too. */
+export const TypeAndConfirm: Story = {
   args: { mode: SCHEDULED },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('button', { name: 'From: 23:00' }));
-    let pop = within(await picker('From'));
-    await userEvent.click(
-      within(pop.getByRole('listbox', { name: 'Hour' })).getByRole('option', { name: '20' }),
-    );
-    await userEvent.click(pop.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'From' })).toBeNull());
-    await userEvent.click(canvas.getByRole('button', { name: 'From: 23:00' }));
-    pop = within(await picker('From'));
-    // Reopened, the picker starts again from the saved time.
-    await expect(
-      within(pop.getByRole('listbox', { name: 'Hour' })).getByRole('option', { name: '23' }),
-    ).toHaveAttribute('aria-selected', 'true');
-    await userEvent.keyboard('{ArrowDown}{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'From' })).toBeNull());
+    const from = canvas.getByRole('textbox', { name: 'From' });
+    const until = canvas.getByRole('textbox', { name: 'Until' });
+    await retype(from, '22:45');
     await expect(args.onSaveSchedule).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onSaveSchedule).toHaveBeenCalledWith({ ...SCHEDULE, start: '22:45' });
+    // The arrow keys move the caret; they do not change the time.
+    await userEvent.click(until);
+    await userEvent.keyboard('{ArrowUp}{ArrowDown}');
+    await expect(until).toHaveValue('08:00');
+    // Digits without the colon read as HH:mm; Tab leaves the field and commits.
+    await retype(until, '730');
+    await userEvent.tab();
+    await expect(until).not.toHaveFocus();
+    await expect(args.onSaveSchedule).toHaveBeenLastCalledWith({ ...SCHEDULE, end: '07:30' });
+  },
+};
+
+/** Escape puts the saved time back without saving. */
+export const EscapeKeepsSaved: Story = {
+  args: { mode: SCHEDULED },
+  play: async ({ canvasElement, args }) => {
+    const from = within(canvasElement).getByRole('textbox', { name: 'From' });
+    await retype(from, '20:1');
+    await userEvent.keyboard('{Escape}');
+    await expect(from).toHaveValue('23:00');
+    await userEvent.tab();
+    await expect(args.onSaveSchedule).not.toHaveBeenCalled();
+  },
+};
+
+/** An unfinished or invalid time is not saved and says why; the field keeps the typed text. */
+export const InvalidRefused: Story = {
+  args: { mode: SCHEDULED },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const from = canvas.getByRole('textbox', { name: 'From' });
+    for (const text of ['22:', '24:00', '12:60', 'ab']) {
+      await retype(from, text);
+      await userEvent.keyboard('{Enter}');
+      await expect(from).toHaveValue(text);
+      await expect(from).toHaveAttribute('aria-invalid', 'true');
+      await expect(from).toHaveAccessibleDescription(
+        'Enter a time from 00:00 to 23:59, such as 23:30.',
+      );
+    }
+    await userEvent.tab();
+    await expect(args.onSaveSchedule).not.toHaveBeenCalled();
+    // Typing again clears the reason until the next commit.
+    await retype(from, '21:00');
+    await expect(from).not.toHaveAttribute('aria-invalid');
   },
 };
 
@@ -133,26 +129,14 @@ export const CancelKeepsSaved: Story = {
 export const SameTimeRefused: Story = {
   args: { mode: SCHEDULED },
   play: async ({ canvasElement, args }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: 'From: 23:00' }));
-    const pop = within(await picker('From'));
-    await userEvent.click(
-      within(pop.getByRole('listbox', { name: 'Hour' })).getByRole('option', { name: '08' }),
-    );
-    await userEvent.click(
-      within(pop.getByRole('listbox', { name: 'Minute' })).getByRole('option', { name: '00' }),
-    );
-    await expect(pop.getByText('Choose a time different from the other end.')).toBeVisible();
-    await expect(pop.getByRole('button', { name: 'Set' })).toBeDisabled();
+    const from = within(canvasElement).getByRole('textbox', { name: 'From' });
+    await retype(from, '08:00');
     await userEvent.keyboard('{Enter}');
+    await expect(from).toHaveAccessibleDescription('Enter a time different from the other end.');
     await expect(args.onSaveSchedule).not.toHaveBeenCalled();
     // 21:30 to 08:00 crosses midnight and is saved.
-    await userEvent.click(
-      within(pop.getByRole('listbox', { name: 'Hour' })).getByRole('option', { name: '21' }),
-    );
-    await userEvent.click(
-      within(pop.getByRole('listbox', { name: 'Minute' })).getByRole('option', { name: '30' }),
-    );
-    await userEvent.click(pop.getByRole('button', { name: 'Set' }));
+    await retype(from, '21:30');
+    await userEvent.keyboard('{Enter}');
     await expect(args.onSaveSchedule).toHaveBeenCalledWith({ ...SCHEDULE, start: '21:30' });
   },
 };
@@ -201,4 +185,16 @@ export const PhoneJapaneseDark: Story = {
 export const DesktopJapaneseDark: Story = {
   args: { mode: SCHEDULED },
   globals: { locale: 'ja', mode: 'dark' },
+};
+
+/** A refused time on the PC in Japanese and dark: the reason sits under its field. */
+export const InvalidJapaneseDark: Story = {
+  args: { mode: SCHEDULED },
+  globals: { locale: 'ja', mode: 'dark' },
+  play: async ({ canvasElement }) => {
+    const from = within(canvasElement).getByRole('textbox', { name: '開始' });
+    await retype(from, '25:00');
+    await userEvent.keyboard('{Enter}');
+    await expect(from).toHaveAttribute('aria-invalid', 'true');
+  },
 };
