@@ -68,8 +68,19 @@ pub(crate) fn run(
         .and_then(|path| nudge::read_turn(path, input.turn_id.as_deref()));
     let now = SystemClock.now();
     let snapshot = store.board(project).ok();
+    // A session the board started for cards is checked against those cards only, as the table
+    // the hook adds to its context is; any other session is checked against the whole board.
+    let scope = crate::agent::session_scope::session_scope(shared, project)
+        .filter(|scope| scope.cards.is_some());
     let progress = snapshot.as_ref().map(|snapshot| {
-        progress::build_with(snapshot, store.shared_dir(), now, Include::default())
+        progress::build_scoped(
+            snapshot,
+            store.shared_dir(),
+            now,
+            Include::default(),
+            None,
+            scope.as_ref(),
+        )
     });
     let facts = Facts {
         progress: progress.as_ref(),

@@ -282,6 +282,7 @@ impl FileStore {
         Ok(AgentScope {
             agent,
             execution_agent: resolve_agent_id_locked(shared, &dir, None)?,
+            cards: RunCards::of_run(verified.run.as_ref()),
         })
     }
 }

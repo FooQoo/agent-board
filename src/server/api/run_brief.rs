@@ -1,6 +1,6 @@
 //! The first message of a session the board starts with "Run now": the task, the notes the
 //! person already sent to the card, and the few working rules the agent needs from the first
-//! turn. The project's progress table is not repeated here: the session-start hook of the
+//! turn. The progress table of the card is not repeated here: the session-start hook of the
 //! plugin already adds it to this session.
 
 use super::run_publish::Publish;
@@ -63,14 +63,13 @@ impl Finish {
 fn rules(task_id: i64, project: &str, finish: Finish) -> String {
     let mut rules = format!(
         "---\n\n\
-         You are working on board task #{task_id}. The project's progress table is added to this \
+         You are working on board task #{task_id}. The progress table of this card is added to this \
          session by the Agent Board hook; read it before you start.\n\n\
          - The board moved this card to Doing and set it running on this session's connection \
          when it launched you, so do not run `mv {task_id} doing` or `state {task_id} running` to \
          start it. While it waits for an answer it is Paused, and taking in the answer resumes \
          it.\n\
-         - Work on this card only. Do not pick up another card, even when the progress table \
-         lists one as next.\n\
+         - Work on this card only. Do not pick up another card.\n\
          - {}\n",
         crate::agent::turn_context::EXECUTION_COMMANDS
     );

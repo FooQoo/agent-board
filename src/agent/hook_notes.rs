@@ -1,5 +1,6 @@
 //! The notes a person sent to the cards of a running session, handed over by the hook at the
-//! next step when no live delivery reached the session. This is the delivery way `hook`.
+//! next step when no live delivery reached the session. This is the delivery way `hook`. A session
+//! the board started for a card (or an epic) is handed the notes of those cards only.
 
 use std::path::Path;
 
@@ -21,7 +22,8 @@ pub(super) fn take(shared: &Path, project: &ProjectId) -> Option<String> {
             && task.task_status == Column::Doing
             && task.agent_status == RunState::Running
             && task.archived_at.is_none()
-            && scope.owns(task.agent_id.as_deref());
+            && scope.owns(task.agent_id.as_deref())
+            && !scope.excludes(task.id, task.epic_id.as_deref());
         if !own {
             continue;
         }

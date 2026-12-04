@@ -111,7 +111,8 @@ pub fn build_with(
 /// ready, and `nextTasks` holds the first ready tasks that the filter keeps. An epic left with no
 /// task is dropped. Requests, answers, epics to close, and reminders are not narrowed.
 /// With a `scope`, `nextTasks` and the unaccepted answers hold only what belongs to the session's
-/// agent, so a session is never handed another agent's work; `None` is the view of a person.
+/// agent; `None` is the view of a person. A scope that names cards (a board run) narrows the whole
+/// table to them (see `narrow::scope_cards`).
 pub fn build_scoped(
     snapshot: &ProjectSnapshot,
     shared: &std::path::Path,
@@ -178,7 +179,7 @@ pub fn build_scoped(
         epics: groups,
         next_tasks: next::next_tasks(&listed, snapshot, &project_dir, fetched_at, &|task| {
             filter.is_none_or(|filter| filter.keeps(task.planned_version.as_deref()))
-                && scope.is_none_or(|scope| scope.owns(task.agent_id.as_deref()))
+                && scope.is_none_or(|scope| scope.takes(task))
         }),
         unassigned: unassigned
             .into_iter()
@@ -206,6 +207,7 @@ pub fn build_scoped(
                 .tasks
                 .iter()
                 .filter(|task| task.task_status == Column::Done && !is_sample(task))
+                .filter(|task| scope.is_none_or(|s| !s.excludes(task.id, task.epic_id.as_deref())))
                 .filter(|task| {
                     task.epic_id
                         .as_deref()

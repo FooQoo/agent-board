@@ -4,7 +4,9 @@ The JSON that agents receive. The pieces are explained in [Agent integration](..
 
 ## Progress table
 
-`agboard progress --json` and the hook return the same table:
+`agboard progress --json` and the hook return the same table. A session the board started for a card or an epic gets, from the hook, the table of those cards only: `epics`, `unassigned`, `nextTasks`, `finalResultMissing`, `epicsToClose`, the optional `awaitingAnswer` and `done` lists, the `requests` and `answers` aimed at other cards, and the `reminders` that name something else are narrowed (see [Cards of a board run](../concepts/agents.md#cards-of-a-board-run)). `agboard progress` itself always prints the whole table.
+
+The table has this shape:
 
 ```json
 {
@@ -81,7 +83,7 @@ While the project sleeps the table also carries `modeSource` (`manual` or `sched
 ```
 
 - `additionalContext` is `AGBOARD_PROGRESS` followed by the table above, or `AGBOARD_ERROR` followed by a body with a `code` and a reason, and a reminder not to make board-dependent changes.
-- **Notes.** When a person sent notes to cards that the session's agent is running and no live message reached the session, the hook adds `AGBOARD_NOTES` and a JSON body after the table (or alone, when the table has nothing new): `{"notes": [{"id", "taskId", "text", "attachments"}], "instruction"}`, oldest first, with `attachments` holding the paths of the images sent with a note. Each note is marked delivered with way `hook` when it is added, so it is shown once; a note delivered another way, a note for a card that is not running, and a session with no connection add nothing. The agent acknowledges a note with `agboard message ack`.
+- **Notes.** When a person sent notes to cards that the session's agent is running and no live message reached the session, the hook adds `AGBOARD_NOTES` and a JSON body after the table (or alone, when the table has nothing new): `{"notes": [{"id", "taskId", "text", "attachments"}], "instruction"}`, oldest first, with `attachments` holding the paths of the images sent with a note. The notes are those of the session's own cards when the board started it for cards. Each note is marked delivered with way `hook` when it is added, so it is shown once; a note delivered another way, a note for a card that is not running, and a session with no connection add nothing. The agent acknowledges a note with `agboard message ack`.
 - `AGBOARD_ERROR` codes: `bound_project_missing`, `project_not_found`, `board_unavailable`, `context_too_large`, `invalid_hook_input` (bad JSON, or a `cwd` that is not a string or not absolute), and `hook_cwd_unavailable` (the `cwd` does not exist or cannot be read). `folder_unbound` is no longer a hook output.
 - **Notice.** At SessionStart the hook adds `AGBOARD_NOTICE` and a plain sentence after the table when the installed plugin differs from the one this `agboard` ships: either that the update started in the background and applies from the next session, or that the automatic update did not complete and the user should run `agboard update`. See [Automatic plugin update](../concepts/agents.md#automatic-plugin-update). The notice is the whole output when the folder is unbound.
 - **Connection.** The hook output holds no secret. A session the board starts receives its connection in the environment variable `AGBOARD_CONNECTION_SECRET`, which `agboard` commands read; it never appears in the table, the notes, or the run log.

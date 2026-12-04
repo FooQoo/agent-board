@@ -63,16 +63,39 @@ pub(super) fn progress_context(
     crate::mode::fill_progress(&mut value, store.shared_dir(), meta.id.as_str());
     let json = serde_json::to_string(&value)
         .map_err(|error| Failure::new("board_unavailable", error.to_string()))?;
+    // A session narrowed to its cards is told about its own cards only, so what it was shown is
+    // judged by the narrowed table, not by the board version that any card moves.
+    let version = if scope.as_ref().is_some_and(|scope| scope.cards.is_some()) {
+        narrowed_digest(&value)
+    } else {
+        value.version.clone()
+    };
     Ok(Some(Context {
         text: progress_text(&json)?,
         project: meta.id,
-        version: value.version.clone(),
+        version,
         reminders: value
             .reminders
             .iter()
             .map(super::hook_state::reminder_key)
             .collect(),
     }))
+}
+
+/// A digest of a narrowed table without what changes whenever anything on the board does: the
+/// fetch time, the board version, and the change cursor. The reminders are left out too: their
+/// text counts elapsed time, and the session state remembers them by key.
+fn narrowed_digest(table: &progress::Progress) -> String {
+    use sha2::{Digest, Sha256};
+    let mut value = serde_json::to_value(table).unwrap_or_default();
+    if let Some(map) = value.as_object_mut() {
+        for key in ["fetchedAt", "version", "cursor", "reminders"] {
+            map.remove(key);
+        }
+    }
+    let hash = Sha256::digest(value.to_string().as_bytes());
+    let hex: String = hash.iter().map(|byte| format!("{byte:02x}")).collect();
+    format!("cards:{hex}")
 }
 
 /// Frame the progress JSON, or refuse it when it is over the limit. The whole

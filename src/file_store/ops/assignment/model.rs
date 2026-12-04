@@ -5,6 +5,8 @@ use std::num::NonZeroU32;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+use super::RunCards;
+
 /// The `formatVersion` of `agents.json` and `.internal/connections.json`.
 pub const REGISTRY_FORMAT_VERSION: u32 = 1;
 /// The longest agent name, in characters.
@@ -139,6 +141,10 @@ pub enum RunScope {
     /// The run of a card.
     #[serde(rename_all = "camelCase")]
     Card { task_id: i64 },
+    /// The run of an epic: one session for the whole epic, working on its cards one after
+    /// another.
+    #[serde(rename_all = "camelCase")]
+    Epic { epic_id: String },
     /// The planning run of a request without a card. The questions its session asks are
     /// recorded on that request.
     #[serde(rename_all = "camelCase")]
@@ -245,6 +251,9 @@ pub struct OrchestratorConnected {
 pub struct AgentScope {
     pub agent: String,
     pub execution_agent: Option<String>,
+    /// The cards of the board run the session was started for; `None` when it was not started
+    /// for cards (a session a person opened, a planning run).
+    pub cards: Option<RunCards>,
 }
 
 impl AgentScope {
