@@ -187,8 +187,8 @@ fn run_now_uses_the_tool_of_the_tasks_agent_and_refuses_without_one() {
     // No agent has the execution role, so the unassigned card is refused with `no_agent_for_role`.
     let (status, body) = board.run(default_task);
     assert_eq!(status, 409, "{body}");
-    assert_eq!(body["code"], "no_agent_for_role", "{body}");
-    let reason = body["error"].as_str().unwrap();
+    assert_eq!(body["error"]["code"], "no_agent_for_role", "{body}");
+    let reason = body["error"]["reason"].as_str().unwrap();
     assert!(
         reason.contains("execution role") && reason.contains("settings"),
         "{body}"
@@ -200,7 +200,7 @@ fn run_now_uses_the_tool_of_the_tasks_agent_and_refuses_without_one() {
     assert_eq!(status, 409, "{body}");
     assert!(body.get("code").is_none(), "{body}");
     assert!(
-        body["error"]
+        body["error"]["reason"]
             .as_str()
             .unwrap()
             .contains("no agent with a tool"),
@@ -246,8 +246,8 @@ fn run_now_distinguishes_missing_execution_role_archived_agent_and_person() {
     // No agent has the execution role.
     let (status, body) = board.run(unassigned);
     assert_eq!(status, 409, "{body}");
-    assert_eq!(body["code"], "no_agent_for_role", "{body}");
-    let reason = body["error"].as_str().unwrap();
+    assert_eq!(body["error"]["code"], "no_agent_for_role", "{body}");
+    let reason = body["error"]["reason"].as_str().unwrap();
     assert!(
         reason.contains("execution role") && reason.contains("settings"),
         "{body}"
@@ -275,7 +275,7 @@ fn run_now_distinguishes_missing_execution_role_archived_agent_and_person() {
     let (status, body) = board.run(orphaned);
     assert_eq!(status, 409, "{body}");
     assert!(body.get("code").is_none(), "{body}");
-    let reason = body["error"].as_str().unwrap();
+    let reason = body["error"]["reason"].as_str().unwrap();
     assert!(
         reason.contains("deleted") && reason.contains("choose another agent"),
         "{body}"
@@ -300,7 +300,10 @@ fn run_now_distinguishes_missing_execution_role_archived_agent_and_person() {
         .id;
     let (status, body) = board.run(human_task);
     assert_eq!(status, 409, "{body}");
-    assert!(body["error"].as_str().unwrap().contains("person"), "{body}");
+    assert!(
+        body["error"]["reason"].as_str().unwrap().contains("person"),
+        "{body}"
+    );
     assert_eq!(board.queued(), 0);
 
     // Once an execution agent exists, the unassigned card can run. A queued card reserves the
@@ -443,7 +446,10 @@ fn run_now_refuses_a_task_that_is_already_queued_or_running() {
         let (status, body) = board.run(id);
         assert_eq!(status, 409, "{body}");
         assert!(
-            body["error"].as_str().unwrap().contains("already"),
+            body["error"]["reason"]
+                .as_str()
+                .unwrap()
+                .contains("already"),
             "{body}"
         );
         assert_eq!(board.queued(), 1);

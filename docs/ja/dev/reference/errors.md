@@ -8,7 +8,7 @@
 
 ## 失敗の本文
 
-サーバーが返す失敗も、`agboard --json`が出力する失敗も、形は1つです。
+サーバーが返す失敗も、CLIが`--json`で出力する失敗も、形は1つです。
 
 ```json
 {"error": {"code": "task_not_found", "message": "task #42 not found.", "reason": "No task has ID 42. Run \"agboard ls\" to see the tasks."}}

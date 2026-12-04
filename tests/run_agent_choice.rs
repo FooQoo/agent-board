@@ -283,12 +283,27 @@ fn an_agent_that_cannot_run_cards_is_refused_with_the_reason() {
     let toolless = register("Toolless", AgentRoles::BOTH, None);
     let (status, body) = board.run(Some(&planner));
     assert_eq!(status, 409, "{body}");
-    assert!(body["error"].as_str().unwrap().contains("execution role"));
+    assert!(
+        body["error"]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("execution role")
+    );
     let (status, body) = board.run(Some(&toolless));
     assert_eq!(status, 409, "{body}");
-    assert!(body["error"].as_str().unwrap().contains("no tool"));
+    assert!(
+        body["error"]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("no tool")
+    );
     let (status, body) = board.run(Some("A-99"));
     assert_eq!(status, 409, "{body}");
-    assert!(body["error"].as_str().unwrap().contains("does not exist"));
+    assert!(
+        body["error"]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("does not exist")
+    );
     assert_eq!(board.state()["state"], "none", "nothing started");
 }

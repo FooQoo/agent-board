@@ -8,7 +8,7 @@ For causes and fixes of the common ones, see [Troubleshooting](../troubleshootin
 
 ## The failure body
 
-Every failure the server answers, and every failure `agboard --json` prints, has one shape:
+Every failure the server answers, and every failure the CLI prints with `--json`, has one shape:
 
 ```json
 {"error": {"code": "task_not_found", "message": "task #42 not found.", "reason": "No task has ID 42. Run \"agboard ls\" to see the tasks."}}
