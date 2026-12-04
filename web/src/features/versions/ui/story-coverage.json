@@ -43,6 +43,26 @@
       ]
     },
     {
+      "file": "features/versions/ui/PlanTagPicker.tsx",
+      "exports": [
+        {
+          "name": "PlanTagPicker",
+          "stories": [
+            {
+              "id": "versions-parts--plan-tag-picker-sheet",
+              "states": ["tag button", "sheet of versions", "saved version", "unplanned"],
+              "interaction": true
+            },
+            {
+              "id": "versions-parts--plan-tag-picker-conflict",
+              "states": ["refused save", "newer version reported"],
+              "interaction": true
+            }
+          ]
+        }
+      ]
+    },
+    {
       "file": "features/versions/ui/ReleaseVersionMenu.tsx",
       "exports": [
         {

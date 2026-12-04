@@ -26,6 +26,10 @@ export const versionsEn = {
         'Another change set the planned version to {{version}} first. Your choice was not saved. Choose again and save to replace it.',
       conflictNone:
         'Another change cleared the planned version first. Your choice was not saved. Choose again and save to set it.',
+      pickConflict:
+        'Another change set the planned version to {{version}} first. Your choice was not saved. Choose it again to replace it.',
+      pickConflictNone:
+        'Another change cleared the planned version first. Your choice was not saved. Choose it again to set it.',
     },
     bulk: {
       title: "Planned version of this epic's tasks",
