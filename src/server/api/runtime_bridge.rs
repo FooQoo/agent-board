@@ -184,6 +184,48 @@ pub(crate) fn board_run_json(
     project_id: &ProjectId,
     task_id: i64,
 ) -> Result<serde_json::Value, RuntimeError> {
+    let files = FileStore::open(&state.shared);
+    let mut body = board_run_body(state, project_id, task_id)?;
+    // The card of the epic's order that keeps this card from running yet, if any.
+    body["orderBlockedBy"] = crate::server::epic_order::order_blocker(&files, project_id, task_id)
+        .ok()
+        .flatten()
+        .into();
+    // The agent that runs the card now, for the resume bar: it offers the agent first, and
+    // another to change to.
+    body["agentId"] = files
+        .task(project_id, task_id)
+        .ok()
+        .and_then(|task| task.agent_id)
+        .into();
+    Ok(body)
+}
+
+/// [`board_run_json`] with the card's order and agent taken from a board read already made (see
+/// [`FileStore::board_of`]), so the project's files are not read again.
+pub(crate) fn board_run_json_in(
+    state: &AppState,
+    board: &crate::file_store::reader::ProjectSnapshot,
+    task_id: i64,
+) -> Result<serde_json::Value, RuntimeError> {
+    let mut body = board_run_body(state, &board.project.id, task_id)?;
+    body["orderBlockedBy"] = crate::server::epic_order::order_blocker_in(board, task_id).into();
+    body["agentId"] = board
+        .tasks
+        .iter()
+        .find(|task| task.id == task_id)
+        .and_then(|task| task.agent_id.clone())
+        .into();
+    Ok(body)
+}
+
+/// The parts of [`board_run_json`] that come from the run database, without the card's order
+/// and agent.
+fn board_run_body(
+    state: &AppState,
+    project_id: &ProjectId,
+    task_id: i64,
+) -> Result<serde_json::Value, RuntimeError> {
     let run = state
         .runtime
         .store
@@ -205,19 +247,7 @@ pub(crate) fn board_run_json(
     {
         body["agentLimit"] = serde_json::json!(limit);
     }
-    // The card of the epic's order that keeps this card from running yet, if any.
-    let files = FileStore::open(&state.shared);
-    body["orderBlockedBy"] = crate::server::epic_order::order_blocker(&files, project_id, task_id)
-        .ok()
-        .flatten()
-        .into();
-    // The agent that runs the card now, and why its run stopped (the run state's
-    // reason), for the resume bar: it offers the agent first, and another to change to.
-    body["agentId"] = files
-        .task(project_id, task_id)
-        .ok()
-        .and_then(|task| task.agent_id)
-        .into();
+    // Why the card's run stopped (the run state's reason), for the resume bar.
     body["reason"] = state
         .run_states
         .project(project_id.as_str())

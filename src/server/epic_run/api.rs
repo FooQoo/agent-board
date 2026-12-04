@@ -13,17 +13,18 @@ use axum::response::Response;
 use axum::routing::{get, post};
 use serde_json::json;
 
-use super::facts::{Run, View, gather, judge};
+use super::facts::{Facts, Run, View, gather, gather_from, judge};
 use super::start::{Ask, EpicAgent, StartFail, Started, epic_agent, start};
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::FileStore;
+use crate::file_store::reader::ProjectSnapshot;
 use crate::file_store::validate::EpicId;
 use crate::runtime::RunOwner;
 use crate::server::AppState;
 use crate::server::api::request_run::stop_owner_run;
 use crate::server::response::{json_response, runtime_error_response};
-use crate::server::store::parse_project_id;
+use crate::server::store::{indexed_view, parse_project_id};
 
 pub(crate) fn routes() -> Router<Arc<AppState>> {
     Router::new()
@@ -70,12 +71,35 @@ fn person_acted(state: &AppState, project: &ProjectId, epic: &EpicId) {
 pub(crate) fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Result<View, CliError> {
     let files = FileStore::open(&state.shared);
     let facts = gather(&files, project, epic)?;
+    view_of(state, &files, project, epic, &facts)
+}
+
+/// [`view`] from a board read already made (see [`FileStore::board_of`]), so the project's files
+/// are not read again.
+pub(crate) fn view_in(
+    state: &AppState,
+    board: &ProjectSnapshot,
+    epic: &EpicId,
+) -> Result<View, CliError> {
+    let files = FileStore::open(&state.shared);
+    let facts = gather_from(board, epic)?;
+    view_of(state, &files, &board.project.id, epic, &facts)
+}
+
+/// The epic's run as the board shows it, from the facts of its cards.
+fn view_of(
+    state: &AppState,
+    files: &FileStore,
+    project: &ProjectId,
+    epic: &EpicId,
+    facts: &Facts,
+) -> Result<View, CliError> {
     let row = state
         .runtime
         .store
         .epic_run(project.as_str(), epic.as_str())
         .map_err(runtime_failure)?;
-    let EpicAgent { agent, .. } = epic_agent(&files, project, &facts, None)?;
+    let EpicAgent { agent, .. } = epic_agent(files, project, facts, None)?;
     // A key given to an epic whose start was refused is not a run: `has_run` says a run exists.
     let (run, has_run) = match &row {
         Some(row) => {
@@ -96,7 +120,7 @@ pub(crate) fn view(state: &AppState, project: &ProjectId, epic: &EpicId) -> Resu
         }
         None => (Run::None, false),
     };
-    let (state_name, stop) = judge(&facts, agent, run);
+    let (state_name, stop) = judge(facts, agent, run);
     let remaining = facts.remaining();
     Ok(View {
         state: state_name,
@@ -129,7 +153,18 @@ async fn get_run(
         Ok(pair) => pair,
         Err(error) => return runtime_error_response(&error),
     };
-    match blocking(&state, move |state| view(state, &project, &epic)).await {
+    // The board beside the epic asks for this often: it is read from the index the Summary is
+    // made from, not from the files, which would take the project's lock for the whole read.
+    match blocking(&state, move |state| {
+        let read = indexed_view(state, &project)?;
+        view_in(
+            state,
+            &FileStore::open(&state.shared).board_of(&read),
+            &epic,
+        )
+    })
+    .await
+    {
         Ok(body) => json_response(StatusCode::OK, &body),
         Err(error) => runtime_error_response(&error),
     }
