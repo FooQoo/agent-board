@@ -196,8 +196,17 @@ fn the_skill_asks_on_the_board_and_in_the_chat() {
         "every question must go to the board"
     );
     assert!(
-        skill.contains("Do not use your agent's question tool"),
+        skill.contains("Outside an orchestrator chat, do not use your agent's question tool"),
         "the Skill must keep the agent's question tool out of a conversation"
+    );
+    assert!(
+        skill.contains("## An orchestrator chat asks in the chat")
+            && skill.contains("Ask with AskUserQuestion, the chat's choice question"),
+        "an orchestrator chat must ask its own questions with the chat's choice question"
+    );
+    assert!(
+        skill.contains("It does not cover the questions of the agents of the cards"),
+        "the questions of the cards' agents must stay on the board"
     );
     assert!(
         skill.contains("show the question in the chat as plain text"),
