@@ -11,6 +11,8 @@ use std::time::Duration;
 use board_core::domain::{Actor, Assignee, NewTask, ProjectId};
 use board_core::file_store::FileStore;
 use board_core::file_store::index::{ProjectEntry, ProjectIndex};
+use board_core::file_store::layout;
+use board_core::file_store::lock::{WRITE_LOCK_WAIT, WriteLock};
 use board_core::file_store::projection::ChangeSet;
 use board_core::file_store::watch::Watch;
 use chrono::{TimeZone, Utc};
@@ -183,6 +185,40 @@ async fn a_defective_project_json_is_invalid_and_recovers_when_fixed() {
         index.entry(&fx.project).unwrap(),
         ProjectEntry::Ready { .. }
     ));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_reload_blocked_by_a_writer_keeps_the_board_and_reads_again_after_the_writer() {
+    let mut fx = Fixture::start().await;
+    fx.drain();
+    let project_dir = fx.shared.join("projects").join(fx.project.as_str());
+    let lock = WriteLock::acquire(&layout::write_lock(&project_dir)).unwrap();
+    // The save is seen while the lock is held, and its reload gives up after the wait.
+    fs::write(fx.task_md(), body("Saved by the writer")).unwrap();
+    tokio::time::sleep(WRITE_LOCK_WAIT + Duration::from_secs(1)).await;
+    {
+        let index = fx.index.read().unwrap();
+        match index.entry(&fx.project).unwrap() {
+            ProjectEntry::Ready { view, .. } => {
+                assert!(!view.tasks[0].description.contains("Saved by the writer"));
+            }
+            other => panic!("the last read must stay readable, got {other:?}"),
+        }
+    }
+
+    // Letting go changes no file, and the project is still read again.
+    drop(lock);
+    assert!(
+        fx.changed_within(Duration::from_secs(5)).await,
+        "no reload after the writer let go"
+    );
+    let index = fx.index.read().unwrap();
+    match index.entry(&fx.project).unwrap() {
+        ProjectEntry::Ready { view, .. } => {
+            assert!(view.tasks[0].description.contains("Saved by the writer"));
+        }
+        other => panic!("expected a ready project, got {other:?}"),
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

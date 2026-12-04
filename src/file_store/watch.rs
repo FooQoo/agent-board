@@ -26,6 +26,8 @@ use super::index::ProjectIndex;
 use super::projection::ChangeSink;
 use crate::domain::ProjectId;
 use crate::error::{CliError, FileAction};
+pub use apply::RETRY;
+use apply::{apply, queue_retries};
 pub use classify::classify;
 pub use mode::{POLL_INTERVAL, WatchMode};
 
@@ -179,6 +181,12 @@ async fn reload_loop(
     docs: DocsSink,
 ) {
     let mut due: HashMap<Target, Instant> = HashMap::new();
+    // The first read happened before this loop; a project it could not get at is read again.
+    let first = index
+        .write()
+        .unwrap_or_else(|e| e.into_inner())
+        .take_retries();
+    queue_retries(&mut due, first);
     let mut prints = prints::NotifyPrints::baseline(&root);
     loop {
         let next = due.values().min().copied();
@@ -231,7 +239,10 @@ async fn reload_loop(
                 let root = root.clone();
                 let index = index.clone();
                 let changed = changed.clone();
-                let _ = tokio::task::spawn_blocking(move || apply(&root, &index, &changed, &ready)).await;
+                let retries = tokio::task::spawn_blocking(move || apply(&root, &index, &changed, &ready))
+                    .await
+                    .unwrap_or_default();
+                queue_retries(&mut due, retries);
             }
         }
     }
@@ -244,42 +255,7 @@ async fn wait_until(at: Option<Instant>) {
     }
 }
 
-/// Reload the ready targets and announce the changes the reload found.
-fn apply(root: &Path, index: &RwLock<ProjectIndex>, changed: &ChangeSink, ready: &[Target]) {
-    // A canonical file save (including a direct TASK.md edit) may complete a
-    // task. Reconcile before loading the version that clients will observe.
-    let store = FileStore::open(root);
-    if ready.contains(&Target::All) {
-        if let Ok(projects) = store.projects() {
-            for project in projects {
-                let _ = store.auto_complete_project(&project.id, crate::clock::now());
-            }
-        }
-    } else {
-        for target in ready {
-            if let Target::Project(id) = target {
-                let _ = store.auto_complete_project(id, crate::clock::now());
-            }
-        }
-    }
-
-    let mut guard = index.write().unwrap_or_else(|e| e.into_inner());
-    if ready.contains(&Target::All) {
-        let _ = guard.reload_all(root);
-    } else {
-        for target in ready {
-            if let Target::Project(id) = target {
-                guard.reload_project(root, id);
-            }
-        }
-    }
-    let found = guard.take_changes();
-    drop(guard);
-    for set in found {
-        changed.send(set);
-    }
-}
-
+mod apply;
 mod classify;
 mod mode;
 mod prints;
