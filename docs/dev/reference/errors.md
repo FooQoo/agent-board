@@ -18,21 +18,21 @@ The three fields are always there and always strings. A few answers add fields o
 
 One builder makes the body: `CliError::body` (`src/error/body.rs`) for the CLI, and `src/server/response.rs` on top of it for the server. The server takes the HTTP status from the error with `status_of`, so the same error gets the same status on every route. A failure of the run store (`RuntimeError`) becomes a `CliError` through one conversion (`src/runtime/cli_error.rs`) before it is answered.
 
-| Status | Codes |
-| --- | --- |
-| 400 | `invalid_request`, `note_target_closed`, `docs_path_invalid`, `invalid_sections`, and malformed JSON |
-| 401 | `session_required` (the phone entrance) |
-| 403 | `forbidden`, `page_out_of_date`, `human_only`, `ai_only`, `not_connected`, `not_assignee`, `orchestrator_refused` |
-| 404 | `not_found` and the other `*_not_found` codes |
-| 409 | `conflict` and the other refusals of the current state |
-| 405 | `method_not_allowed` (the phone entrance) |
-| 413 | `docs_too_large`, `payload_too_large`, and a body over 1 MiB |
-| 415 | `docs_not_markdown`, `docs_asset_type` |
-| 422 | Input that breaks a rule: `invalid_argument`, `invalid_value`, `file_invalid`, and the others marked 422 below |
-| 429 | `unlock_locked` (the phone entrance) |
-| 500 | `internal_error`, `database_error`, and the other failures inside the server |
-| 501 | `docs_not_implemented` |
-| 503 | `database_busy` |
+The statuses and the codes that use them:
+
+- 400: `invalid_request`, `note_target_closed`, `docs_path_invalid`, `invalid_sections`, and malformed JSON
+- 401: `session_required` (the phone entrance)
+- 403: `forbidden`, `page_out_of_date`, `human_only`, `ai_only`, `not_connected`, `not_assignee`, `orchestrator_refused`
+- 404: `not_found` and the other `*_not_found` codes
+- 405: `method_not_allowed` (the phone entrance)
+- 409: `conflict` and the other refusals of the current state
+- 413: `docs_too_large`, `payload_too_large`, and a body over 1 MiB
+- 415: `docs_not_markdown`, `docs_asset_type`
+- 422: Input that breaks a rule: `invalid_argument`, `invalid_value`, `file_invalid`, and the others marked 422 below
+- 429: `unlock_locked` (the phone entrance)
+- 500: `internal_error`, `database_error`, and the other failures inside the server
+- 501: `docs_not_implemented`
+- 503: `database_busy`
 
 The tables below give the status of each code.
 

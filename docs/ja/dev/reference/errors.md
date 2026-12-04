@@ -18,21 +18,21 @@
 
 本文を組み立てるのは1か所です。CLIは`CliError::body`(`src/error/body.rs`)を使い、サーバーはその上の`src/server/response.rs`を使います。サーバーはHTTPステータスを`status_of`でエラーから決めるので、同じエラーはどの経路でも同じステータスになります。実行の記録(`RuntimeError`)の失敗は、1つの変換(`src/runtime/cli_error.rs`)で`CliError`にしてから返します。
 
-| ステータス | コード |
-| --- | --- |
-| 400 | `invalid_request`、`note_target_closed`、`docs_path_invalid`、`invalid_sections`、不正なJSON |
-| 401 | `session_required`(スマホの入口) |
-| 403 | `forbidden`、`page_out_of_date`、`human_only`、`ai_only`、`not_connected`、`not_assignee`、`orchestrator_refused` |
-| 404 | `not_found`と、ほかの`*_not_found` |
-| 405 | `method_not_allowed`(スマホの入口) |
-| 409 | `conflict`と、ほかの今の状態による拒否 |
-| 413 | `docs_too_large`、`payload_too_large`、1 MiBを超える本文 |
-| 415 | `docs_not_markdown`、`docs_asset_type` |
-| 422 | 規則に合わない入力: `invalid_argument`、`invalid_value`、`file_invalid`と、下の表で422のもの |
-| 429 | `unlock_locked`(スマホの入口) |
-| 500 | `internal_error`、`database_error`と、ほかのサーバー内部の失敗 |
-| 501 | `docs_not_implemented` |
-| 503 | `database_busy` |
+ステータスと、それを使うコードは次のとおりです。
+
+- 400: `invalid_request`、`note_target_closed`、`docs_path_invalid`、`invalid_sections`、不正なJSON
+- 401: `session_required`(スマホの入口)
+- 403: `forbidden`、`page_out_of_date`、`human_only`、`ai_only`、`not_connected`、`not_assignee`、`orchestrator_refused`
+- 404: `not_found`と、ほかの`*_not_found`
+- 405: `method_not_allowed`(スマホの入口)
+- 409: `conflict`と、ほかの今の状態による拒否
+- 413: `docs_too_large`、`payload_too_large`、1 MiBを超える本文
+- 415: `docs_not_markdown`、`docs_asset_type`
+- 422: 規則に合わない入力: `invalid_argument`、`invalid_value`、`file_invalid`と、下の表で422のもの
+- 429: `unlock_locked`(スマホの入口)
+- 500: `internal_error`、`database_error`と、ほかのサーバー内部の失敗
+- 501: `docs_not_implemented`
+- 503: `database_busy`
 
 各コードのステータスは、下の表にあります。
 
