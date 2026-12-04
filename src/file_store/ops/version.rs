@@ -6,10 +6,7 @@ use chrono::{DateTime, Utc};
 use super::epic::read_epic_file;
 pub(super) use super::version_names::resolve;
 use super::version_plan::EpicVersionScope;
-use super::{
-    ensure_ai_task_not_done, lock_project, reason_or_default, save_project, save_task_planning,
-    stamp,
-};
+use super::{lock_project, reason_or_default, save_project, save_task_planning, stamp};
 use crate::domain::{Actor, Changed, Draft, ProjectId, validate_version_name};
 use crate::error::CliError;
 use crate::file_store::FileStore;
@@ -216,7 +213,12 @@ impl FileStore {
                 || (scope == EpicVersionScope::UnplannedOnly && task.planned_version.is_some())
                 || (actor == Actor::Ai
                     && (task.draft == Some(Draft::Human)
-                        || ensure_ai_task_not_done(&task, actor).is_err()));
+                        || crate::domain::ensure_ai_task_not_done(
+                            task.id,
+                            task.task_status,
+                            actor,
+                        )
+                        .is_err()));
             if blocked {
                 result.skipped.push(task_id);
                 continue;

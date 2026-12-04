@@ -12,8 +12,7 @@ use crate::file_store::reader;
 use crate::file_store::{DraftSave, FileStore, TaskTextParts};
 
 use super::super::{
-    ensure_ai_task_not_done, lock_project, save_task_text, save_task_with_markdown, stamp,
-    write_parts, write_text,
+    lock_project, save_task_text, save_task_with_markdown, stamp, write_parts, write_text,
 };
 use super::draft::draft_event;
 use super::saved::SavedDraft;
@@ -41,7 +40,7 @@ impl FileStore {
         if task.draft == Some(Draft::Human) {
             return Err(CliError::TaskIsDraft { id });
         }
-        ensure_ai_task_not_done(&task, Actor::Ai)?;
+        crate::domain::ensure_ai_task_not_done(task.id, task.task_status, Actor::Ai)?;
         let (changed, markdown) =
             write_text(shared, project, &project_dir, &mut task, title, description)?;
         self.record_replacement_plan(project, &mut task, markdown.as_deref(), now)?;
@@ -78,7 +77,7 @@ impl FileStore {
         if task.draft == Some(Draft::Human) {
             return Err(CliError::TaskIsDraft { id });
         }
-        ensure_ai_task_not_done(&task, Actor::Ai)?;
+        crate::domain::ensure_ai_task_not_done(task.id, task.task_status, Actor::Ai)?;
         let title_changed = title.as_ref().is_some_and(|value| *value != task.title);
         let markdown = write_parts(shared, &project_dir, &mut task, parts)?;
         if !title_changed && markdown.is_none() {

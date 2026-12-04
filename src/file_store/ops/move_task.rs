@@ -1,8 +1,9 @@
-//! Agent operations: lane moves and run states.
+//! Moving a card between lanes.
 //!
-//! A lane move returns the task to idle; the questions a task refers to stay. A run-state
-//! change keeps the lane. A completion report is an idle state in Doing, so
-//! the task stays in Doing until the coordinator moves it.
+//! A lane move returns the task to idle; the questions a task refers to stay. The rules are
+//! `domain::plan_move`; this file reads the card, makes the checks that need the files, and
+//! saves. A completion report is an idle state in Doing, so the task stays in Doing until the
+//! coordinator moves it.
 
 use chrono::{DateTime, Utc};
 
@@ -10,23 +11,16 @@ use super::super::FileStore;
 use super::super::model::TaskView;
 use super::super::reader;
 use super::acceptance_check::ensure_acceptance_met;
-use super::send::{check_sender, open_questions};
+use super::send::open_questions;
 use super::{
-    HistoryKind, Transition, ensure_ai_task_not_done, lane_end, lock_project,
-    save_task_with_markdown, stamp, task_waits, transition_event,
+    HistoryKind, Transition, lane_end, lock_project, save_task_with_markdown, stamp, task_waits,
+    transition_event,
 };
-use crate::domain::{Actor, ChangeContext, Changed, Column, Draft, ProjectId, RunState};
+use crate::domain::{
+    Actor, ChangeContext, Changed, Column, MoveMode, MovePlan, ProjectId, RunState,
+    check_move_target, check_sender, plan_move,
+};
 use crate::error::CliError;
-
-/// Who moves: the CLI (drafts stay), the CLI with the open questions confirmed (`--force`), a
-/// person in the Web UI, or that person after confirming the open questions.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum MoveMode {
-    Agent,
-    AgentConfirmed,
-    User,
-    UserConfirmed,
-}
 
 impl FileStore {
     /// Move a task to the end of a lane. A draft is refused for agents.
@@ -113,87 +107,44 @@ impl FileStore {
         now: DateTime<Utc>,
         mode: MoveMode,
     ) -> Result<Changed<TaskView>, CliError> {
-        let block_drafts = matches!(mode, MoveMode::Agent | MoveMode::AgentConfirmed);
-        let ack = matches!(mode, MoveMode::UserConfirmed | MoveMode::AgentConfirmed);
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let mut task = reader::read_task_strict(shared, project, id)?;
-        if task.archived_at.is_some() {
-            return Err(CliError::TaskArchived { id });
-        }
-        if let Some(from) = from
-            && task.task_status != from
-        {
-            return Err(CliError::TaskStatusChanged {
-                id,
-                current: task.task_status,
-            });
-        }
-        ensure_ai_task_not_done(&task, ctx.actor)?;
+        check_move_target(&task.snapshot(), from, ctx.actor)?;
         super::assignment::ensure_session_may_write(shared, &project_dir, &task)?;
-        if block_drafts && let Some(draft) = task.draft {
-            return Err(draft_refusal(id, draft));
+        let checks = match plan_move(&task.snapshot(), to, ctx.actor, mode)? {
+            MovePlan::Send { confirmed } => {
+                return self.send_task_locked(project, &project_dir, task, &ctx, confirmed, now);
+            }
+            MovePlan::Move(checks) => checks,
+        };
+        if checks.open_questions {
+            check_sender(
+                Actor::Human,
+                checks.confirmed,
+                open_questions(shared, project, &[id])?,
+            )?;
         }
-        if task.task_status == Column::Backlog && to != Column::Backlog {
-            // Only a send leaves the Backlog: a move to Todo is the send (the one function the Web
-            // UI's send route calls too); Doing and Done follow its rules, then move like any card.
-            if to == Column::Todo {
-                return self.send_task_locked(project, &project_dir, task, &ctx, ack, now);
-            }
-            if ctx.actor != Actor::Human {
-                return Err(CliError::TaskInBacklog { id });
-            }
-            if task.draft == Some(Draft::Human) {
-                return Err(CliError::TaskIsDraft { id });
-            }
-            check_sender(Actor::Human, ack, open_questions(shared, project, &[id])?)?;
-        }
-        if to == Column::Backlog && task.task_status != Column::Backlog {
-            // Taking a card back to the Backlog is a person's decision, and only
-            // for a card nobody has started.
-            if ctx.actor == Actor::Ai {
-                return Err(CliError::HumanOnly {
-                    action: "moving a card back to the Backlog".into(),
-                });
-            }
-            if task.task_status != Column::Todo
-                || task.agent_status != RunState::Idle
-                || !task.results.is_empty()
-            {
-                return Err(CliError::InvalidValue {
-                    field: "to".into(),
-                    reason:
-                        "Only a Todo card that has not been started can go back to the Backlog."
-                            .into(),
-                });
-            }
-        }
-        if ctx.actor == Actor::Ai && to == Column::Done && task.task_status != Column::Done {
+        if checks.ai_done {
             ensure_acceptance_met(shared, project, id)?;
             if task_waits(shared, project, id)? {
                 return Err(CliError::QuestionsUnanswered { id });
             }
         }
-        if ctx.actor == Actor::Ai && task.task_status == Column::Doing && to == Column::Todo {
-            return Err(CliError::HumanOnly {
-                action: "moving a task from Doing back to Todo".into(),
-            });
-        }
         // An AI card needs a condition before it is in Todo or Doing; checked before the agent's
         // connection, so the refusal names what the card lacks.
-        let markdown = if matches!(to, Column::Todo | Column::Doing) && task.task_status != to {
+        let markdown = if checks.ready_to_work {
             let language = self.history_language(project, &task)?;
             self.ensure_ready_to_work(shared, project, &task, language)?
         } else {
             None
         };
-        if to == Column::Doing
-            && task.task_status != Column::Doing
+        if checks.agent_live
             && let Some(agent_id) = task.agent_id.as_deref()
         {
             super::assignment::ensure_agent_live_locked(shared, &project_dir, agent_id)?;
         }
-        if task.task_status == to {
+        if !checks.changes_lane {
             return Ok(Changed {
                 value: reader::read_task_locked(shared, project, id)?,
                 changed: false,
@@ -232,13 +183,5 @@ impl FileStore {
             value: reader::read_task_locked(shared, project, id)?,
             changed: true,
         })
-    }
-}
-
-/// The refusal of a move or state change on a draft: a person's own draft waits for its
-/// owner to finalize it.
-pub(super) fn draft_refusal(id: i64, draft: crate::domain::Draft) -> CliError {
-    match draft {
-        crate::domain::Draft::Human => CliError::TaskIsDraft { id },
     }
 }

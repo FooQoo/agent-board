@@ -105,6 +105,8 @@ pub struct CardFacts {
     pub acceptance_total: u32,
     /// The value in the card file.
     pub stored: RunState,
+    /// When the value in the card file last changed (Unix seconds).
+    pub reported_at: Option<i64>,
     /// The latest time anything was recorded or achieved on the card (Unix seconds).
     pub last_activity: Option<i64>,
 }
@@ -180,7 +182,7 @@ pub fn derive_run_state(card: &CardFacts, run: Option<&RunFacts>, policy: &Polic
     {
         return info(RunState::Idle, None, scheduler);
     }
-    let Some(run) = run else {
+    let Some(run) = run.filter(|run| !reported_after(card, run)) else {
         return match card.stored {
             RunState::Idle => info(RunState::Idle, Some(R::NotRun), StateSource::Stored),
             stored => info(stored, None, StateSource::Stored),
@@ -215,6 +217,28 @@ pub fn derive_run_state(card: &CardFacts, run: Option<&RunFacts>, policy: &Polic
     };
     out.since = out.since.or(since);
     out
+}
+
+/// Whether a running or paused state was reported for the card after its run was over, by a
+/// person or a session outside the board: the card follows the report, as a card without a run
+/// does. A run that is open, or a report from before the run's last fact, leaves the run in
+/// charge. A lane move stores idle and is no report, so a card moved after a failed run still
+/// shows why the run stopped.
+fn reported_after(card: &CardFacts, run: &RunFacts) -> bool {
+    if run.open || run.dispatched || card.stored == RunState::Idle {
+        return false;
+    }
+    let last = [
+        Some(run.linked_at),
+        run.started_at,
+        run.state_changed_at,
+        run.stopped_at,
+        run.ended_at,
+    ]
+    .into_iter()
+    .flatten()
+    .max();
+    matches!((card.reported_at, last), (Some(at), Some(last)) if at > last)
 }
 
 /// A session slot is held: the provider process lives, in a turn or between turns.
@@ -290,6 +314,7 @@ mod tests {
             acceptance_done: 1,
             acceptance_total: 3,
             stored: RunState::Idle,
+            reported_at: None,
             last_activity: None,
         }
     }
@@ -324,6 +349,40 @@ mod tests {
         c.stored = RunState::Idle;
         let out = derive_run_state(&c, None, &POLICY);
         assert_eq!(out.reason, Some(RunReason::NotRun));
+    }
+
+    #[test]
+    fn a_report_after_the_run_is_over_shows() {
+        let mut r = run();
+        r.ended_at = Some(1_050);
+        r.exit_code = Some(0);
+        r.open = false;
+        let mut c = card();
+        c.stored = RunState::Running;
+        c.reported_at = Some(1_050);
+        assert_eq!(
+            derive(&c, &r),
+            (RunState::Paused, Some(RunReason::EndedUnmet))
+        );
+        c.reported_at = Some(1_051);
+        let out = derive_run_state(&c, Some(&r), &POLICY);
+        assert_eq!(
+            (out.state, out.source),
+            (RunState::Running, StateSource::Stored)
+        );
+        // A lane move stores idle: the card still shows why the run stopped.
+        c.stored = RunState::Idle;
+        assert_eq!(
+            derive(&c, &r),
+            (RunState::Paused, Some(RunReason::EndedUnmet))
+        );
+        // While the run is open, the run decides.
+        c.stored = RunState::Running;
+        r.open = true;
+        assert_eq!(
+            derive(&c, &r),
+            (RunState::Paused, Some(RunReason::EndedUnmet))
+        );
     }
 
     #[test]

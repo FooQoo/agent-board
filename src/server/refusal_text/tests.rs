@@ -51,13 +51,13 @@ fn board_errors() -> Vec<CliError> {
         },
         CliError::InvalidStateForColumn {
             id: 3,
-            state: RunState::Running,
-            column: Column::Done,
+            state: RunState::Running.as_str(),
+            column: Column::Done.label(),
         },
         CliError::InvalidStateForAssignee,
         CliError::InvalidStateChange {
-            from: RunState::Idle,
-            to: RunState::Paused,
+            from: RunState::Idle.as_str(),
+            to: RunState::Paused.as_str(),
         },
         CliError::TaskIsDraft { id: 3 },
         CliError::TaskInBacklog { id: 3 },
@@ -95,7 +95,7 @@ fn board_errors() -> Vec<CliError> {
         CliError::TaskNotDraft { id: 3 },
         CliError::InvalidStateForDraft {
             id: 3,
-            state: RunState::Running,
+            state: RunState::Running.as_str(),
         },
         CliError::QuestionsUnanswered { id: 3 },
         CliError::QuestionAnswered { ids: vec![] },
@@ -114,7 +114,7 @@ fn board_errors() -> Vec<CliError> {
         CliError::RequestWithdrawn { id: s("Q-1") },
         CliError::TaskStatusChanged {
             id: 3,
-            current: Column::Done,
+            current: Column::Done.as_str(),
         },
         CliError::EpicCardRunning { id: 3 },
         CliError::PlannedVersionChanged {

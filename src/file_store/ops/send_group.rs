@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
 
-use crate::domain::{Actor, Changed, Column, Draft, ProjectId};
+use crate::domain::{Actor, Changed, Column, Draft, ProjectId, check_send, check_sender};
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::model::TaskFile;
@@ -20,7 +20,7 @@ use crate::file_store::validate::EpicId;
 
 use super::epic::read_epic_file;
 use super::save::task_pair_changes;
-use super::send::{check_sender, move_to_todo, open_questions, series_note};
+use super::send::{move_to_todo, open_questions, series_note};
 use super::{lane_end, lock_project, stamp};
 
 /// How many cards of an epic went to Todo in one send.
@@ -62,13 +62,7 @@ impl FileStore {
                 .iter()
                 .find(|t| t.id == *id)
                 .ok_or(CliError::TaskNotFound { id: *id })?;
-            if task.archived_at.is_some() {
-                return Err(CliError::TaskArchived { id: *id });
-            }
-            if task.draft == Some(Draft::Human) {
-                return Err(CliError::TaskIsDraft { id: *id });
-            }
-            if task.task_status == Column::Backlog && !asked.contains(id) {
+            if check_send(&task.snapshot())? && !asked.contains(id) {
                 asked.push(*id);
             }
         }

@@ -10,7 +10,7 @@ use crate::file_store::model::{AttachmentOwner, EpicFile, TaskFile};
 use crate::file_store::reader;
 
 use super::super::epic::read_epic_file;
-use super::super::{ensure_ai_task_not_done, save_task};
+use super::super::save_task;
 use chrono::{DateTime, Utc};
 
 /// The record that owns the images, read strictly.
@@ -62,7 +62,11 @@ impl Loaded {
                 Err(CliError::TaskArchived { id: task.id })
             }
             Loaded::Task(task) if block_drafts => {
-                ensure_ai_task_not_done(task, crate::domain::Actor::Ai)?;
+                crate::domain::ensure_ai_task_not_done(
+                    task.id,
+                    task.task_status,
+                    crate::domain::Actor::Ai,
+                )?;
                 if task.draft == Some(crate::domain::Draft::Human) {
                     Err(CliError::TaskIsDraft { id: task.id })
                 } else {

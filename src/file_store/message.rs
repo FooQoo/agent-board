@@ -55,7 +55,7 @@ pub trait MessageSource {
 
 /// The first non-empty line of a text as plain text, up to 200 characters: Markdown marks are removed.
 pub fn title_of(body: &str) -> String {
-    crate::domain::first_line_plain(body)
+    crate::foundation::text::first_line_plain(body)
         .chars()
         .take(200)
         .collect()
