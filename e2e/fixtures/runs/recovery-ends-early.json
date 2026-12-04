@@ -1,0 +1,14 @@
+{
+  "description": "An execution session that does some work and ends its turn without meeting the card's acceptance condition, so the run stops as 'ended, conditions unmet'.",
+  "sessions": [
+    {
+      "steps": [
+        { "say": "Starting work on board task #{{task}}." },
+        { "tool": "Read", "input": { "file_path": "README.md" }, "output": "ok" },
+        { "mark": "ended-early" },
+        { "say": "That is all I will do for now." },
+        { "end": true }
+      ]
+    }
+  ]
+}

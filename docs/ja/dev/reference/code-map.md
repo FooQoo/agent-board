@@ -170,7 +170,7 @@
 - `e2e/helpers/agents/`: 偽の`claude`、`codex`、外部ACPプロバイダー。`install.mjs`（型は`install.d.mts`）がコマンドをフォルダに書き出し、スペックやキャプチャのスクリプトが使うハンドルを返します。`fake-claude.mjs`、`fake-codex.mjs`、`fake-provider.mjs`が3つのプロトコルのアダプターで、`engine.mjs`がスクリプトを読み、アダプターを通してステップを再生します。`plugin.mjs`は`agboard setup`のプラグインのコマンドに答え、`chat.mjs`はスクリプトを人自身のチャットとして動かし、`util.mjs`は待機・実行・ログの共通部品を持ちます。
 - `e2e/fixtures/runs/`: 偽のコマンドが再生するスクリプト。1つにつきJSONファイル1つです。[偽のエージェントCLI](../concepts/fake-agents.md)を参照してください。
 - `e2e/helpers/fixtures.ts`: 各ワーカーのメインサーバーの`PATH`の先頭に偽のコマンドを置き、すべてのテストに`fakeAgents`フィクスチャを渡します。`e2e/scripts/lib/sample-board.mjs`には、キャプチャのスクリプト用の`fakeAgents()`があります。
-- `e2e/tests/smoke/`: 偽のコマンドで 1 本ずつ順に通すスモーク仕様。`completion.spec.ts` は依頼から完了までの流れです。
+- `e2e/tests/smoke/`: 偽のコマンドで 1 本ずつ順に通すスモーク仕様。`completion.spec.ts` は依頼から完了までの流れ、`epic-session.spec.ts` は 1 つのセッションがエピックを完了まで進める流れ、`recovery.spec.ts` は止まった実行を人またはボードが再開する流れです。
 
 ### 予定バージョン
 

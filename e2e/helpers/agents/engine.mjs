@@ -97,6 +97,9 @@ function promptVars(prompt) {
   // A card's run names its card; an epic's run lists its cards, and the first one is the one to work on.
   const task = /board task #(\d+)/.exec(prompt) ?? /^1\. #(\d+) /m.exec(prompt);
   if (task) vars.task = task[1];
+  // An epic's run lists every card still to do; `{{cards.0}}` is the first card's number, `{{cards.1}}` the second's.
+  const cards = [...prompt.matchAll(/^\d+\. #(\d+) /gm)].map((match) => match[1]);
+  if (cards.length > 0) vars.cards = cards;
   return vars;
 }
 

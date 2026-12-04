@@ -1,0 +1,27 @@
+{
+  "description": "An execution session that takes the card over (or resumes it), meets its acceptance condition, delivers the final result, and ends. A planning session files one Backlog card.",
+  "sessions": [
+    {
+      "when": { "prompt": "Plan the request" },
+      "steps": [
+        { "say": "Reading the request and the board." },
+        {
+          "run": "agboard --project \"{{project}}\" add \"Planned after the retry\" --assignee ai --actor ai --backlog --json --desc='---\nacceptance:\n  - id: AC-1\n    text: \"The plan is filed.\"\n    done: false\n---\n\nPlanned after the retry.\n'",
+          "as": "card"
+        },
+        { "say": "I created card #{{card.task.id}} in the Backlog." },
+        { "end": true }
+      ]
+    },
+    {
+      "steps": [
+        { "say": "Taking over board task #{{task}}." },
+        { "mark": "took-over" },
+        { "run": "agboard --project \"{{project}}\" acceptance check {{task}} AC-1" },
+        { "result": { "summary": "The work is finished after the recovery.", "final": true } },
+        { "say": "The work is done." },
+        { "end": true }
+      ]
+    }
+  ]
+}
