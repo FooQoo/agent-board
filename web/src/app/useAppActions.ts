@@ -186,14 +186,6 @@ export function useAppActions(model: AppControllerModel) {
       model.clearResultLink?.();
       model.messages.panel.returnToList();
     },
-    onLeaveDetails: () => {
-      dispatch({
-        type: viewMode === 'archive' ? 'SELECT_ARCHIVE_CARD' : 'SELECT_CARD',
-        id: null,
-      });
-      model.clearResultLink?.();
-      model.messages.panel.close();
-    },
   };
 
   const submitDialog = useDialogSubmit(session, refreshProject, openMessages);

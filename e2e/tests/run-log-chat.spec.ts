@@ -272,6 +272,13 @@ for (const device of ['desktop', 'phone'] as const) {
       await expect(readOnlyDialog.getByRole('button', { name: 'Resume' })).toHaveCount(0);
       await expect(readOnlyDialog.getByRole('button', { name: 'Run', exact: true })).toHaveCount(0);
       await expect(readOnlyDialog.getByRole('button', { name: 'Stop the run' })).toHaveCount(0);
+
+      // Closing the log: on a PC the card's details stayed open behind it; a phone drawer did not.
+      await readOnlyDialog.getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(readOnlyDialog).toHaveCount(0);
+      const heading = page.getByRole('heading', { name: `Done with run ${device}` });
+      if (device === 'desktop') await expect(heading).toBeVisible();
+      else await expect(heading).toHaveCount(0);
     });
   });
 }
