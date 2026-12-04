@@ -110,7 +110,8 @@ test('a request is planned, run, and completed by itself, and the requester sees
   await test.step('a person sends the card to Todo', async () => {
     const backlog = lane('Backlog');
     await backlog.getByRole('button', { name: 'Select cards to send to Todo' }).click();
-    await backlog.getByRole('checkbox', { name: /^Select #\d+$/ }).click();
+    // A card of an epic has no checkbox: the send takes its whole epic, so pressing the card picks the epic.
+    await backlog.getByRole('button', { name: new RegExp(CARD) }).click({ position: { x: 12, y: 12 } });
     await backlog.getByRole('button', { name: 'Send to Todo (1)' }).click();
     await expect(lane('Todo').getByRole('button', { name: new RegExp(CARD) })).toBeVisible();
   });
