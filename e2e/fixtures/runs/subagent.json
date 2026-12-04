@@ -1,0 +1,23 @@
+{
+  "description": "A session that hands a part of its work to a subagent, whose messages and tool calls belong to that call.",
+  "sessions": [
+    {
+      "steps": [
+        { "say": "I will ask a subagent." },
+        {
+          "subagent": {
+            "description": "Check the layout",
+            "prompt": "Check the layout.",
+            "steps": [
+              { "say": "The subagent is looking." },
+              { "tool": "Read", "input": { "file_path": "src/layout.ts" }, "output": "ok" }
+            ],
+            "output": "The layout is fine."
+          }
+        },
+        { "say": "The subagent is done." },
+        { "end": true }
+      ]
+    }
+  ]
+}

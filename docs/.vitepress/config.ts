@@ -82,6 +82,7 @@ const devGroups: Group[] = [
       { file: 'concepts/notifications', en: 'Change notifications', ja: '変更の通知' },
       { file: 'concepts/server-and-ui', en: 'Server and web UI', ja: 'サーバーと画面' },
       { file: 'concepts/demo', en: 'The browser demo', ja: 'ブラウザのデモ' },
+      { file: 'concepts/fake-agents', en: 'The fake agent CLIs', ja: '偽のエージェントCLI' },
       { file: 'concepts/agents', en: 'Agent integration', ja: 'エージェント連携' },
       { file: 'concepts/remote-access', en: 'Remote access', ja: 'リモートアクセス' },
       { file: 'concepts/security', en: 'Security model', ja: 'セキュリティモデル' },

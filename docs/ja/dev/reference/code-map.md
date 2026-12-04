@@ -163,6 +163,13 @@
 - `web/demo-build.ts`: `demo`モードのベースパスと出力フォルダ。
 - `e2e/playwright.demo.config.ts`と`e2e/demo/`: ビルド済みのドキュメントサイトを相手にするデモのスイート。[ブラウザのデモ](../concepts/demo.md)を参照してください。
 
+### E2E用の偽のエージェントCLI
+
+- `e2e/helpers/agents/`: 偽の`claude`、`codex`、外部ACPプロバイダー。`install.mjs`（型は`install.d.mts`）がコマンドをフォルダに書き出し、スペックやキャプチャのスクリプトが使うハンドルを返します。`fake-claude.mjs`、`fake-codex.mjs`、`fake-provider.mjs`が3つのプロトコルのアダプターで、`engine.mjs`がスクリプトを読み、アダプターを通してステップを再生します。`plugin.mjs`は`agboard setup`のプラグインのコマンドに答え、`chat.mjs`はスクリプトを人自身のチャットとして動かし、`util.mjs`は待機・実行・ログの共通部品を持ちます。
+- `e2e/fixtures/runs/`: 偽のコマンドが再生するスクリプト。1つにつきJSONファイル1つです。[偽のエージェントCLI](../concepts/fake-agents.md)を参照してください。
+- `e2e/helpers/fixtures.ts`: 各ワーカーのメインサーバーの`PATH`の先頭に偽のコマンドを置き、すべてのテストに`fakeAgents`フィクスチャを渡します。`e2e/scripts/lib/sample-board.mjs`には、キャプチャのスクリプト用の`fakeAgents()`があります。
+- `e2e/tests/fake-agent-flow.spec.ts`: 偽のコマンドでの計画と実行の流れのテスト。
+
 ### 予定バージョン
 
 - `web/src/features/versions/api/versions.ts`: 書き込みのリクエスト。

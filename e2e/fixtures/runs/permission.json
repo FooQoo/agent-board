@@ -1,0 +1,13 @@
+{
+  "description": "A session that asks the board for permission to run a command, and says what the board decided.",
+  "sessions": [
+    {
+      "steps": [
+        { "say": "I will run a command." },
+        { "permission": { "tool": "Bash", "input": { "command": "cargo test" } } },
+        { "say": "decision: {{decision}}" },
+        { "end": true }
+      ]
+    }
+  ]
+}

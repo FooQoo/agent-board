@@ -1,0 +1,17 @@
+{
+  "description": "A person's own chat (started as `claude chat --var project=<name>`), not a session the board started: it files an orchestrator request, then runs `orchestrate rm 1` each time the spec sends the next signal (run-1, run-2, run-3), keeping each result as the output rm-1, rm-2, rm-3, and ends when the signal `stop` comes.",
+  "sessions": [
+    {
+      "steps": [
+        { "run": "agboard --project \"{{project}}\" orchestrate request --no-wait --json", "save": "request" },
+        { "wait": { "file": "run-1" } },
+        { "run": "agboard --project \"{{project}}\" orchestrate rm 1 --json", "save": "rm-1" },
+        { "wait": { "file": "run-2" } },
+        { "run": "agboard --project \"{{project}}\" orchestrate rm 1 --json", "save": "rm-2" },
+        { "wait": { "file": "run-3" } },
+        { "run": "agboard --project \"{{project}}\" orchestrate rm 1 --json", "save": "rm-3" },
+        { "wait": { "file": "stop" } }
+      ]
+    }
+  ]
+}

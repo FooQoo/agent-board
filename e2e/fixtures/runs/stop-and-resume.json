@@ -1,0 +1,20 @@
+{
+  "description": "A run that waits until the board stops it (an interrupt) and goes on from the next message; a launch that resumes the session says so.",
+  "sessions": [
+    {
+      "when": { "resumed": true },
+      "steps": [{ "say": "Resumed the session." }, { "end": true }]
+    },
+    {
+      "steps": [
+        { "say": "Working." },
+        { "mark": "working" },
+        { "wait": { "file": "never" } },
+        { "say": "This is skipped when the run is stopped." },
+        { "wait": "message" },
+        { "say": "Got a message after the stop." },
+        { "end": true }
+      ]
+    }
+  ]
+}

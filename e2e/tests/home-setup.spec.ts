@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from '../helpers/fixtures';
 import { cliBinary, replaceFileAtomically } from '../helpers/cli';
-import { fakeAgents } from '../helpers/fake-agents';
+import { installFakeAgents } from '../helpers/agents/install.mjs';
 
 // `agboard setup` and a CLI project that uses the shared folder it prepares, run with the real binary.
 // Every run has a cleared environment (only HOME, TZ, and a PATH that holds only fake `codex` and `claude`
@@ -89,7 +89,7 @@ test.beforeEach(() => {
 	mkdirSync(path.dirname(claudeSettings), { recursive: true });
 	writeFileSync(codexConfig, CODEX_SENTINEL);
 	writeFileSync(claudeSettings, CLAUDE_SENTINEL);
-	fakeBin = fakeAgents(root, cliVersion());
+	fakeBin = installFakeAgents(root, { binary: cliBinary(), version: cliVersion() }).bin;
 });
 
 /** The version of the binary, which the fake agents report as the installed plugin version. */

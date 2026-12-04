@@ -1,5 +1,9 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test as base } from '@playwright/test';
-import { mainProject, makeHome, removeHome, resetBoard, serveStartTimeout, startServe, stopServe, type Serve } from './cli';
+import { installFakeAgents, type FakeAgents } from './agents/install.mjs';
+import { cliBinary, mainProject, makeHome, removeHome, resetBoard, serveStartTimeout, startServe, stopServe, type Serve } from './cli';
 
 // Every spec imports `test` and `expect` from here instead of from @playwright/test.
 export * from '@playwright/test';
@@ -13,9 +17,17 @@ interface TestOptions {
   dropPlanPart: boolean;
 }
 
+interface TestFixtures {
+  /**
+   * The fake agent CLIs on this worker's main serve (see docs/dev/concepts/fake-agents.md). Every test starts with
+   * the default script, no signals or marks, and empty launch logs.
+   */
+  fakeAgents: FakeAgents;
+}
+
 interface WorkerFixtures {
-  /** This worker's data area and the main serve on it. */
-  mainServe: Serve & { home: string };
+  /** This worker's data area and the main serve on it; the serve finds the fake agent CLIs first on its PATH. */
+  mainServe: Serve & { home: string; fake: FakeAgents };
 }
 
 /**
@@ -24,7 +36,7 @@ interface WorkerFixtures {
  * `mainUrl()` and the CLI helpers read them, and every page opens on that serve through `baseURL`. Specs in
  * one worker run one after another, so they share the area as they did when the suite had one worker.
  */
-export const test = base.extend<TestOptions, WorkerFixtures>({
+export const test = base.extend<TestOptions & TestFixtures, WorkerFixtures>({
   dropPlanPart: [true, { option: true }],
   context: async ({ context, dropPlanPart }, use) => {
     if (dropPlanPart) {
@@ -37,18 +49,29 @@ export const test = base.extend<TestOptions, WorkerFixtures>({
     }
     await use(context);
   },
+  fakeAgents: [
+    async ({ mainServe }, use) => {
+      mainServe.fake.reset();
+      await use(mainServe.fake);
+    },
+    { auto: true },
+  ],
   mainServe: [
     async ({}, use, workerInfo) => {
       const home = makeHome(`main-${workerInfo.workerIndex}`);
       process.env.AGBOARD_E2E_HOME = home;
       resetBoard(mainProject, home);
-      const serve = await startServe(home);
+      // The fake CLIs sit on a folder of their own, first on the PATH of this worker's serve only.
+      const fakeDir = mkdtempSync(path.join(os.tmpdir(), `agent-board-e2e-fake-${workerInfo.workerIndex}-`));
+      const fake = installFakeAgents(fakeDir, { binary: cliBinary() });
+      const serve = await startServe(home, 0, { env: fake.env });
       process.env.AGBOARD_E2E_MAIN_URL = serve.url;
-      await use({ ...serve, home });
+      await use({ ...serve, home, fake });
       await stopServe(serve);
       delete process.env.AGBOARD_E2E_MAIN_URL;
       delete process.env.AGBOARD_E2E_HOME;
       removeHome(home);
+      rmSync(fakeDir, { recursive: true, force: true });
     },
     { scope: 'worker', auto: true, timeout: serveStartTimeout + 30_000 },
   ],

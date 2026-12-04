@@ -635,12 +635,14 @@ async function waitForHealth(url: string, child: ChildProcess): Promise<void> {
 /**
  * Start `agboard serve` on `home` and wait until it answers. It listens on a port the system picks (`--port 0`),
  * read back from its startup line. A spec that restarts a serve under an open page passes the earlier serve's
- * port, so the page reconnects to the same address.
+ * port, so the page reconnects to the same address. `options.env` is added to the serve's environment: pass
+ * `fake.env` (see helpers/agents/install.mjs) so the serve finds the fake agent CLIs first on its PATH, and never
+ * change `process.env.PATH` of the test process.
  */
-export async function startServe(home: string, port = 0): Promise<Serve> {
+export async function startServe(home: string, port = 0, options: { env?: NodeJS.ProcessEnv } = {}): Promise<Serve> {
   if (port !== 0 && !(await portIsFree(port))) throw new Error(`port ${port} is already in use`);
   const child = spawn(cliBinary(), ['--json', 'serve', '--port', String(port)], {
-    env: serveEnv(home),
+    env: { ...serveEnv(home), ...options.env },
     cwd: home,
     stdio: ['ignore', 'pipe', 'pipe'],
   });

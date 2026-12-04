@@ -104,4 +104,5 @@ Playwrightのテストは`e2e/`にあります。初回は`pnpm --dir e2e instal
 - `test`と`expect`は`@playwright/test`ではなく`e2e/helpers/fixtures`から読み込みます。こうすると、ワーカーのサーバーとその`baseURL`を使います。
 - `mainUrl()`、`mainOrigin()`、`mainHome()`は、ファイルの読み込み時ではなく、テストかフックの中で呼びます。
 - 専用のサーバーが必要なテストは`startServe(home)`で起動し、返り値からポートを読みます。同じポートを渡すと、そのポートで再起動します。Playwrightは`beforeAll`より先に`baseURL`を決めるので、`states.spec.ts`のように、先に必要になった方からサーバーを起動します。`startImageServer()`の画像サーバーもポート0を使います。
+- 本物のエージェントCLIは起動せず、スペックの中に偽のCLIを直接書かないでください。ワーカーのメインサーバーには、共通の偽の`claude`、`codex`、プロバイダーのコマンドが最初から`PATH`の先頭にあります（スクリプトは`fakeAgents`フィクスチャで選びます）。専用のサーバーを持つスペックは、`installFakeAgents`でインストールし、`fake.env`を`startServe`に渡します。[偽のエージェントCLI](../concepts/fake-agents.md)を参照してください。
 - `resetBoard`は、ワーカーのサーバーが元に戻したカンバンを表示するまで待ちます。そのため、直後に開いたページはフィクスチャの内容を読み込みます。

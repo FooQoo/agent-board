@@ -1,8 +1,11 @@
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
+import { installFakeAgents, type FakeAgents } from '../helpers/agents/install.mjs';
 import { expect, test } from '../helpers/fixtures';
 import {
+  cliBinary,
   cliOk,
   connectFixtureAgent,
   createEmptyProject,
@@ -26,35 +29,18 @@ const PROJECT = 'Switching';
 
 let home: string;
 let serve: Serve;
-let savedPath: string | undefined;
-
-function writeFakeClaude(bin: string) {
-  const script = `#!/bin/sh
-IFS= read -r first
-printf '%s\\n' '{"type":"system","subtype":"init","session_id":"switch-session"}'
-printf '%s\\n' '{"type":"assistant","message":{"content":[{"type":"text","text":"Live switching session ready."}]}}'
-printf '%s\\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"pl1","name":"Read","input":{"file_path":"README.md"}}]}}'
-printf '%s\\n' '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"pl1","content":"ok"}]}}'
-IFS= read -r second
-printf '%s\\n' '{"type":"assistant","message":{"content":[{"type":"text","text":"Follow-up received."}]}}'
-printf '%s\\n' '{"type":"result","subtype":"success","session_id":"switch-session","result":"ok"}'
-cat > /dev/null
-`;
-  const file = path.join(bin, 'claude');
-  writeFileSync(file, script);
-  chmodSync(file, 0o755);
-}
+let fakeDir: string;
+let fake: FakeAgents;
 
 const cli = (...args: string[]) => cliOk(PROJECT, args, home);
 
 test.beforeAll(async () => {
   test.setTimeout(180_000);
   home = makeHome('modal-switching');
-  const bin = path.join(home, 'bin');
-  mkdirSync(bin);
-  writeFakeClaude(bin);
-  savedPath = process.env.PATH;
-  process.env.PATH = `${bin}:${savedPath ?? ''}`;
+  // The `switching` script plays the agent: it announces itself, waits for a note, and confirms it.
+  fakeDir = mkdtempSync(path.join(os.tmpdir(), 'agent-board-e2e-fake-switching-'));
+  fake = installFakeAgents(fakeDir, { binary: cliBinary() });
+  fake.useScript('switching');
   createEmptyProject(home, PROJECT);
   cli('add', 'PC switching task', '--assignee', 'ai', '--actor', 'human');
   cli('add', 'Phone switching task', '--assignee', 'ai', '--actor', 'human');
@@ -63,13 +49,13 @@ test.beforeAll(async () => {
   const agents = JSON.parse(readFileSync(agentsFile, 'utf8'));
   for (const agent of agents.agents) agent.tool = 'claude-code';
   writeFileSync(agentsFile, JSON.stringify(agents));
-  serve = await startServe(home);
+  serve = await startServe(home, 0, { env: fake.env });
 });
 
 test.afterAll(async () => {
   await stopServe(serve);
-  process.env.PATH = savedPath;
   if (home) removeHome(home);
+  if (fakeDir) rmSync(fakeDir, { recursive: true, force: true });
 });
 
 const boardUrl = () => new URL(`/?project=${projectId(PROJECT, home)}`, serve.url).href;
