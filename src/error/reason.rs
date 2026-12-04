@@ -196,7 +196,11 @@ impl CliError {
                 language_name(language)
             ),
             CliError::DatabaseBusy => "Another agboard command is writing. Try again.".to_string(),
-            CliError::DatabaseError { reason } => reason.clone(),
+            CliError::DatabaseError { reason }
+            | CliError::RequestInvalid { reason }
+            | CliError::RecordNotFound { reason }
+            | CliError::Refused { reason }
+            | CliError::ServerFailed { reason } => reason.clone(),
             CliError::AlreadyServing { port, auto: false } => {
                 format!("Open http://127.0.0.1:{port}/ or stop the other \"agboard serve\".")
             }

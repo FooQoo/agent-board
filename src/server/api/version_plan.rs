@@ -14,7 +14,7 @@ use crate::error::CliError;
 use crate::file_store::{EpicVersionScope, VersionChoice};
 use crate::server::AppState;
 use crate::server::request::StrictJson;
-use crate::server::response::{json_response, runtime_error_response};
+use crate::server::response::{cli_error_with, json_response, runtime_error_response};
 use crate::server::store::{parse_project_id, refresh_index, with_request_files};
 
 /// Which version to plan: a named one, the project's release version, or none.
@@ -105,16 +105,9 @@ pub(super) async fn set_task_version(
                 CliError::PlannedVersionChanged { current, .. } => current.clone(),
                 _ => None,
             };
-            json_response(
-                StatusCode::CONFLICT,
-                &serde_json::json!({
-                    "error": {
-                        "code": error.code(),
-                        "message": error.message(),
-                        "reason": error.reason(),
-                    },
-                    "currentPlannedVersion": current,
-                }),
+            cli_error_with(
+                &error,
+                serde_json::json!({ "currentPlannedVersion": current }),
             )
         }
         Err(error) => runtime_error_response(&error),

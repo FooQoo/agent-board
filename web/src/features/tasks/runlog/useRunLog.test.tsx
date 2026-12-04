@@ -71,7 +71,18 @@ describe('useRunLog', () => {
   it('stops with the reason when the server refuses', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Response.json({ error: 'This card has no run.' }, { status: 404 })),
+      vi.fn(async () =>
+        Response.json(
+          {
+            error: {
+              code: 'conflict',
+              message: 'the request was refused.',
+              reason: 'This card has no run.',
+            },
+          },
+          { status: 404 },
+        ),
+      ),
     );
     const { result } = renderHook(() => useRunLog('p1', 7));
     await waitFor(() => expect(result.current.status).toBe('error'));

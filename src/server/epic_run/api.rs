@@ -11,7 +11,6 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::Response;
 use axum::routing::{get, post};
-use serde_json::json;
 
 use super::facts::{Facts, Run, View, gather, gather_from, judge};
 use super::start::{Ask, EpicAgent, StartFail, Started, epic_agent, start};
@@ -23,7 +22,7 @@ use crate::file_store::validate::EpicId;
 use crate::runtime::RunOwner;
 use crate::server::AppState;
 use crate::server::api::request_run::stop_owner_run;
-use crate::server::response::{json_response, runtime_error_response};
+use crate::server::response::{json_response, refused, runtime_error_response};
 use crate::server::store::parse_project_id;
 
 pub(crate) fn routes() -> Router<Arc<AppState>> {
@@ -204,7 +203,7 @@ async fn start_run(
     .await;
     match result {
         Ok(Ok((status, body))) => json_response(status, &body),
-        Ok(Err(reason)) => json_response(StatusCode::CONFLICT, &json!({ "error": reason })),
+        Ok(Err(reason)) => refused(reason),
         Err(error) => runtime_error_response(&error),
     }
 }
@@ -236,7 +235,7 @@ async fn stop_run(
     .await;
     match stopped {
         Ok(Ok(_)) => {}
-        Ok(Err(reason)) => return json_response(StatusCode::CONFLICT, &json!({ "error": reason })),
+        Ok(Err(reason)) => return refused(reason),
         Err(error) => return runtime_error_response(&error),
     }
     state.runtime.notify("epic_run", None, None);

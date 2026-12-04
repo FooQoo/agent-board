@@ -1,4 +1,4 @@
-import { authHeaders } from '../../../shared/api/http';
+import { authHeaders, failureReason } from '../../../shared/api/http';
 
 export interface AgentLimit {
   name: string;
@@ -90,8 +90,7 @@ export async function startBoardRun(
       }),
     });
     if (response.ok) return null;
-    const body = (await response.json().catch(() => null)) as { error?: string } | null;
-    return body?.error ?? '';
+    return failureReason(await response.json().catch(() => null)) ?? '';
   } catch {
     return '';
   }
@@ -110,8 +109,7 @@ export async function stopBoardRun(projectId: string, taskId: number): Promise<s
       headers: { Accept: 'application/json', ...authHeaders() },
     });
     if (response.ok) return null;
-    const body = (await response.json().catch(() => null)) as { error?: string } | null;
-    return body?.error ?? '';
+    return failureReason(await response.json().catch(() => null)) ?? '';
   } catch {
     return '';
   }

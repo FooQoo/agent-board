@@ -19,10 +19,10 @@ use super::runtime_actions::{
 };
 use super::runtime_bridge::{board_task_run_state, run_board_task};
 use crate::runtime::{
-    ChangeRequest, CompletionCheck, NewWork, RuntimeError, RuntimeResult, WorkId, WorkItem,
-    WorkKind,
+    ChangeRequest, CompletionCheck, NewWork, RuntimeResult, WorkId, WorkItem, WorkKind,
 };
 use crate::server::AppState;
+use crate::server::response::runtime_error;
 
 pub(super) fn routes() -> Router<Arc<AppState>> {
     Router::new()
@@ -102,22 +102,6 @@ pub(super) fn now_secs() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
-}
-
-pub(super) fn runtime_error(error: RuntimeError) -> Response {
-    let status = match error {
-        RuntimeError::NotFound(_) => StatusCode::NOT_FOUND,
-        RuntimeError::InvalidInput(_) => StatusCode::BAD_REQUEST,
-        RuntimeError::Conflict(_)
-        | RuntimeError::CompletionBlocked(_)
-        | RuntimeError::DocumentIntegrity(_) => StatusCode::CONFLICT,
-        _ => StatusCode::INTERNAL_SERVER_ERROR,
-    };
-    (
-        status,
-        Json(serde_json::json!({ "error": error.to_string() })),
-    )
-        .into_response()
 }
 
 async fn runtime_events(

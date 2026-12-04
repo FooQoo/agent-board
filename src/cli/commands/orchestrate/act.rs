@@ -145,17 +145,12 @@ pub(super) fn run(ctx: &Context, env: &mut Env, command: &OrchestrateCommand) ->
     1
 }
 
-/// The line that says why the board refused an action. A refusal to start a run carries its
-/// reason as a plain `error` string; other errors carry a message and a reason.
+/// The line that says why the board refused an action, from the message and the reason of the
+/// failure body `{"error":{"code","message","reason"}}`.
 fn refusal(status: u16, value: &Value) -> String {
     let error = &value["error"];
-    match (
-        error["message"].as_str(),
-        error["reason"].as_str(),
-        error.as_str(),
-    ) {
-        (Some(message), Some(reason), _) => format!("Error: {message} {reason}"),
-        (_, _, Some(reason)) if !reason.trim().is_empty() => format!("Error: {}", reason.trim()),
+    match (error["message"].as_str(), error["reason"].as_str()) {
+        (Some(message), Some(reason)) => format!("Error: {message} {reason}"),
         _ => format!("Error: the board answered {status}."),
     }
 }
@@ -167,9 +162,12 @@ mod tests {
     #[test]
     fn a_refused_run_says_why() {
         let reason = "Waiting for a worktree: 1 of 1 worktrees exist.";
+        let refused = crate::error::CliError::Refused {
+            reason: reason.into(),
+        };
         assert_eq!(
-            refusal(409, &serde_json::json!({ "error": reason })),
-            format!("Error: {reason}")
+            refusal(409, &refused.body()),
+            format!("Error: the request was refused. {reason}")
         );
         let coded = serde_json::json!({ "error": { "message": "No task.", "reason": "Gone." } });
         assert_eq!(refusal(404, &coded), "Error: No task. Gone.");

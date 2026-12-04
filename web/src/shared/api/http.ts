@@ -74,6 +74,18 @@ export async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+/**
+ * The `reason` of the server's failure body `{"error":{"code","message","reason"}}`, or null
+ * when the body is not one.
+ */
+export function failureReason(body: unknown): string | null {
+  if (typeof body !== 'object' || body === null) return null;
+  const error = (body as { error?: unknown }).error;
+  if (typeof error !== 'object' || error === null) return null;
+  const reason = (error as { reason?: unknown }).reason;
+  return typeof reason === 'string' ? reason : null;
+}
+
 export function projectPath(projectId: ProjectId): string {
   return `/api/projects/${encodeURIComponent(projectId)}`;
 }

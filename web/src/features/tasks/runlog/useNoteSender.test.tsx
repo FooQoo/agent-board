@@ -42,7 +42,15 @@ describe('useNoteSender', () => {
   it('keeps a refused note with its reason and sends it again on retry', async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(reply(409, { error: 'The card is Done.' }))
+      .mockResolvedValueOnce(
+        reply(409, {
+          error: {
+            code: 'conflict',
+            message: 'the request was refused.',
+            reason: 'The card is Done.',
+          },
+        }),
+      )
       .mockResolvedValueOnce(reply(201, { request: { id: 'Q-4' } }));
     vi.stubGlobal('fetch', fetchMock);
     const { result } = renderHook(() => useNoteSender(P1, 7, { refresh: async () => {} }));

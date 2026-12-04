@@ -44,6 +44,7 @@ fn internal() -> Response {
         StatusCode::INTERNAL_SERVER_ERROR,
         "internal",
         "could not save the subscription.",
+        "try again.",
     )
 }
 
@@ -51,7 +52,8 @@ fn device_required() -> Response {
     plain(
         StatusCode::CONFLICT,
         "device_required",
-        "this browser is not registered as a device. Enter the passcode again to register it.",
+        "this browser is not registered as a device.",
+        "Enter the passcode again to register it.",
     )
 }
 
@@ -76,7 +78,12 @@ pub(super) async fn handle(
         (SUBSCRIPTION_PATH, Method::PUT) => subscribe(policy, session, request).await,
         (SUBSCRIPTION_PATH, Method::DELETE) => unsubscribe(policy, session),
         (SUBSCRIPTION_PATH, _) => method_not_allowed("PUT, DELETE"),
-        _ => plain(StatusCode::NOT_FOUND, "not_found", "not found."),
+        _ => plain(
+            StatusCode::NOT_FOUND,
+            "not_found",
+            "not found.",
+            "not available",
+        ),
     }
 }
 
@@ -108,6 +115,7 @@ async fn subscribe(policy: &BackendPolicy, session: &AuthSession, request: Reque
         return plain(
             StatusCode::UNSUPPORTED_MEDIA_TYPE,
             "unsupported_media_type",
+            "the body type is not supported.",
             "send the body as application/json.",
         );
     }
@@ -116,12 +124,14 @@ async fn subscribe(policy: &BackendPolicy, session: &AuthSession, request: Reque
             StatusCode::PAYLOAD_TOO_LARGE,
             "payload_too_large",
             "the request body is too large.",
+            "send a smaller body.",
         );
     };
     let Ok(body) = serde_json::from_slice::<Body>(&bytes) else {
         return plain(
             StatusCode::BAD_REQUEST,
             "invalid_json",
+            "the body is not valid.",
             "the body must be a push subscription with an endpoint and keys.",
         );
     };
@@ -133,11 +143,13 @@ async fn subscribe(policy: &BackendPolicy, session: &AuthSession, request: Reque
         Ok(Err(Invalid::Endpoint)) => plain(
             StatusCode::BAD_REQUEST,
             "invalid_subscription",
+            "the subscription is not valid.",
             "the endpoint must be a public https address.",
         ),
         Ok(Err(Invalid::Keys)) => plain(
             StatusCode::BAD_REQUEST,
             "invalid_subscription",
+            "the subscription is not valid.",
             "the subscription keys are not valid.",
         ),
         Err(_) => internal(),

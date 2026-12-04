@@ -169,7 +169,7 @@ impl Events<'_> {
     pub(super) fn error(&mut self, error: &CliError, stderr: &mut dyn Write) -> i32 {
         if self.json {
             self.line(
-                json!({"type": "error", "error": {"code": error.code(), "message": error.message(), "reason": error.reason()}}),
+                json!({"type": "error", "error": error.detail()}),
                 String::new(),
             );
         } else {

@@ -111,6 +111,7 @@ pub(super) async fn unlock(policy: &BackendPolicy, request: Request) -> Response
         return plain(
             StatusCode::UNSUPPORTED_MEDIA_TYPE,
             "unsupported_media_type",
+            "the body type is not supported.",
             "send the body as application/json.",
         );
     }
@@ -119,12 +120,14 @@ pub(super) async fn unlock(policy: &BackendPolicy, request: Request) -> Response
             StatusCode::PAYLOAD_TOO_LARGE,
             "payload_too_large",
             "the request body is too large.",
+            "send a smaller body.",
         );
     };
     let Ok(body) = serde_json::from_slice::<UnlockBody>(&bytes) else {
         return plain(
             StatusCode::BAD_REQUEST,
             "invalid_json",
+            "the body is not valid.",
             "the body must be {\"code\":\"....\"}.",
         );
     };
@@ -134,11 +137,13 @@ pub(super) async fn unlock(policy: &BackendPolicy, request: Request) -> Response
             StatusCode::FORBIDDEN,
             "unlock_failed",
             "the passcode was not accepted.",
+            "check the passcode shown on the PC and enter it again.",
         ),
         Unlock::Locked => plain(
             StatusCode::TOO_MANY_REQUESTS,
             "unlock_locked",
-            "too many wrong passcodes. Start the connection again on the PC.",
+            "too many wrong passcodes.",
+            "Start the connection again on the PC.",
         ),
     }
 }
@@ -172,6 +177,7 @@ fn start_session(policy: &BackendPolicy, headers: &HeaderMap) -> Response {
             StatusCode::INTERNAL_SERVER_ERROR,
             "internal",
             "could not start a session.",
+            "try again.",
         );
     };
     if let Some(token) = new_token {

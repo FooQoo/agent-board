@@ -14,7 +14,7 @@ use axum::response::{IntoResponse, Response};
 
 use super::request_plan_detail::Baseline;
 use super::run_brief::plan_brief;
-use super::runtime::{now_secs, runtime_error};
+use super::runtime::now_secs;
 use super::runtime_bridge::{RunBlock, provider_for_tool, run_blocker};
 use crate::domain::{Actor, ProjectId};
 use crate::file_store::bindings::resolve_project;
@@ -23,16 +23,8 @@ use crate::file_store::{FileStore, PlanningAgent};
 use crate::runtime::scheduler::Provider;
 use crate::runtime::{NewWork, WorkKind};
 use crate::server::AppState;
-use crate::server::response::runtime_error_response;
+use crate::server::response::{refused, runtime_error, runtime_error_response};
 use crate::server::store::{parse_project_id, refresh_index, with_files};
-
-fn conflict(reason: &str) -> Response {
-    (
-        StatusCode::CONFLICT,
-        Json(serde_json::json!({ "error": reason })),
-    )
-        .into_response()
-}
 
 /// Serializes the checks and the start of planning runs, like "Run now" does for cards.
 static PLAN_START_LOCK: Mutex<()> = Mutex::new(());
@@ -66,11 +58,11 @@ pub(crate) async fn plan_agent(
     .await;
     let no_tool = || {
         if explicit {
-            conflict(
+            refused(
                 "The selected agent has no runnable tool; choose a tool for it in settings, then send the request again.",
             )
         } else {
-            conflict(
+            refused(
                 "The agent that plans the request has no tool set; choose a tool for it in settings, then send the request again.",
             )
         }
@@ -81,7 +73,7 @@ pub(crate) async fn plan_agent(
             Ok((agent_id, provider))
         }
         Ok(PlanningAgent::NoTool { .. }) => Err(no_tool()),
-        Err(crate::error::CliError::NoAgentForRole { .. }) => Err(conflict(
+        Err(crate::error::CliError::NoAgentForRole { .. }) => Err(refused(
             "No agent has the planning role; give an agent the planning role in settings, then send the request again.",
         )),
         Err(error) => Err(runtime_error_response(&error)),
@@ -108,14 +100,14 @@ async fn start_existing_plan(state: &AppState, project: &ProjectId, id: &str) ->
     let (pid, rid) = (project.clone(), id.to_owned());
     let request = match with_files(state, move |store| store.message(&pid, &rid)).await {
         Ok(MessageView::Request(request)) => request,
-        Ok(MessageView::Question(_)) => return conflict("Only a request can be planned."),
+        Ok(MessageView::Question(_)) => return refused("Only a request can be planned."),
         Err(error) => return runtime_error_response(&error),
     };
     if request.target_task_id.is_some() {
-        return conflict("A request for a card is a note for it and starts no plan.");
+        return refused("A request for a card is a note for it and starts no plan.");
     }
     if request.status != RequestStatus::Open {
-        return conflict("Only an open request can be planned.");
+        return refused("Only an open request can be planned.");
     }
     // The agent chosen when the request was sent, or else the first with the planning role.
     let agent = match plan_agent(state, project, request.agent_id.clone()).await {
@@ -153,14 +145,14 @@ pub(crate) fn start_request_plan(
         .store
         .request_plan_run(project.as_str(), &request.id)
     {
-        Ok(Some(_)) => return Err(Box::new(conflict("This request already started a plan."))),
+        Ok(Some(_)) => return Err(Box::new(refused("This request already started a plan."))),
         Ok(None) => {}
         Err(error) => return Err(Box::new(runtime_error(error))),
     }
     if let Some(RunBlock::Refused(reason)) =
         run_blocker(state, &workspace, agent.1, (project, &agent.0), now_secs())
     {
-        return Err(Box::new(conflict(&reason)));
+        return Err(Box::new(refused(&reason)));
     }
     let started = begin(
         state,

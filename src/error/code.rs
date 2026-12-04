@@ -91,6 +91,10 @@ impl CliError {
             CliError::KeychainUnavailable { .. } => "keychain_unavailable",
             CliError::BrowserOpenFailed { .. } => "browser_open_failed",
             CliError::ProjectHasNoFolder { .. } => "project_has_no_folder",
+            CliError::RequestInvalid { .. } => "invalid_request",
+            CliError::RecordNotFound { .. } => "not_found",
+            CliError::Refused { .. } => "conflict",
+            CliError::ServerFailed { .. } => "internal_error",
         }
     }
 

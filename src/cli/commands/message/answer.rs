@@ -93,11 +93,7 @@ fn refused(
         _ => None,
     };
     let text = if ctx.json {
-        let mut value = json!({"error": {
-            "code": error.code(),
-            "message": error.message(),
-            "reason": error.reason(),
-        }});
+        let mut value = error.body();
         if let Some(question) = &recorded {
             value["questions"] = json!([question]);
         }

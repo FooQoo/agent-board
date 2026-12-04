@@ -6,9 +6,10 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 
-use super::runtime::{now_secs, runtime_error};
+use super::runtime::now_secs;
 use crate::runtime::{Evidence, QuestionId, ResultId, RevisionId, RuntimeResult, WorkId};
 use crate::server::AppState;
+use crate::server::response::runtime_error;
 
 #[derive(Serialize)]
 struct WorkResultsResponse {

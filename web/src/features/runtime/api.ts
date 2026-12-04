@@ -1,4 +1,4 @@
-import { authHeaders } from '../../shared/api/http';
+import { authHeaders, failureReason } from '../../shared/api/http';
 import type {
   RuntimeChangeRequest,
   RuntimeEvent,
@@ -31,10 +31,7 @@ async function requestJson<T>(
   }
   const payload = await response.json().catch(() => null);
   if (!response.ok || payload === null) {
-    const detail =
-      payload && typeof payload === 'object' && 'error' in payload
-        ? String((payload as { error: unknown }).error)
-        : undefined;
+    const detail = failureReason(payload) ?? undefined;
     throw new RuntimeApiError(response.status, detail);
   }
   return payload as T;

@@ -9,6 +9,7 @@ mod board_run_stop;
 mod board_runs;
 pub mod card_runs;
 mod change_requests;
+mod cli_error;
 mod collaboration;
 mod completion;
 mod contracts;

@@ -8,13 +8,14 @@ use axum::response::{IntoResponse, Response};
 
 use super::board_run_start::{Order, Refusal, StartError, StartOptions, start_card_run_with};
 use super::parse_task_id;
-use super::runtime::runtime_error;
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::runtime::scheduler::{ExternalId, Provider};
 use crate::runtime::{RuntimeError, WorkId};
 use crate::server::AppState;
-use crate::server::response::runtime_error_response;
+use crate::server::response::{
+    refused, refused_as, runtime_error, runtime_error_response, server_failed,
+};
 use crate::server::store::parse_project_id;
 
 /// Maps an agent's tool name to the Agent Board provider that runs it; `None` for no tool or an
@@ -92,36 +93,17 @@ pub(super) async fn run_board_task(
         Ok(Err(StartError::Refused {
             kind: Refusal::Order(blocker),
             reason,
-        })) => (
-            StatusCode::CONFLICT,
-            Json(serde_json::json!({
-                "error": reason,
-                "code": "blocked_by_order",
-                "blockedBy": blocker,
-            })),
-        )
-            .into_response(),
+        })) => refused_as(
+            "blocked_by_order",
+            reason,
+            serde_json::json!({ "blockedBy": blocker }),
+        ),
         Ok(Err(StartError::Refused {
             kind: Refusal::NoAgentForRole,
             reason,
-        })) => (
-            StatusCode::CONFLICT,
-            Json(serde_json::json!({
-                "error": reason,
-                "code": "no_agent_for_role",
-            })),
-        )
-            .into_response(),
-        Ok(Err(StartError::Refused { reason, .. })) => (
-            StatusCode::CONFLICT,
-            Json(serde_json::json!({ "error": reason })),
-        )
-            .into_response(),
-        Err(error) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(serde_json::json!({ "error": error.to_string() })),
-        )
-            .into_response(),
+        })) => refused_as("no_agent_for_role", reason, serde_json::json!({})),
+        Ok(Err(StartError::Refused { reason, .. })) => refused(reason),
+        Err(error) => server_failed(error),
     }
 }
 

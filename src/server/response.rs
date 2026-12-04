@@ -1,22 +1,14 @@
-//! The JSON error body and the responses every router shares.
+//! The JSON failure body and the responses every router shares. Every failure the server
+//! answers is `{"error":{"code","message","reason"}}`, built by [`crate::error::error_body`],
+//! the same builder `agboard --json` prints with. A few answers add fields of their own next to
+//! `error` (see [`cli_error_with`]).
 
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
+use serde_json::Value;
 
-use crate::error::CliError;
-
-#[derive(Serialize)]
-struct ErrorBody {
-    error: ErrorDetail,
-}
-
-#[derive(Serialize)]
-struct ErrorDetail {
-    code: String,
-    message: String,
-    reason: String,
-}
+use crate::error::{CliError, error_body};
 
 pub(crate) fn error_response(
     status: StatusCode,
@@ -24,24 +16,19 @@ pub(crate) fn error_response(
     message: impl Into<String>,
     reason: impl Into<String>,
 ) -> Response {
-    let body = ErrorBody {
-        error: ErrorDetail {
-            code: code.to_string(),
-            message: message.into(),
-            reason: reason.into(),
-        },
-    };
-    json_response(status, &body)
+    json_response(status, &error_body(code, &message.into(), &reason.into()))
 }
 
-pub(crate) fn runtime_error_response(error: &CliError) -> Response {
-    let status = match error {
+/// The HTTP status of an error.
+pub(crate) fn status_of(error: &CliError) -> StatusCode {
+    match error {
         CliError::TaskNotFound { .. }
         | CliError::ResultPlanNotFound { .. }
         | CliError::ProjectNotFound { .. }
         | CliError::AttachmentNotFound { .. }
         | CliError::EpicNotFound { .. }
-        | CliError::MessageNotFound { .. } => StatusCode::NOT_FOUND,
+        | CliError::MessageNotFound { .. }
+        | CliError::RecordNotFound { .. } => StatusCode::NOT_FOUND,
         CliError::HumanOnly { .. }
         | CliError::AiOnly { .. }
         | CliError::OrchestratorRefused { .. }
@@ -51,7 +38,9 @@ pub(crate) fn runtime_error_response(error: &CliError) -> Response {
         | CliError::AgentNameTaken { .. }
         | CliError::NoAgentForRole { .. } => StatusCode::CONFLICT,
         CliError::AgentNotFound { .. } => StatusCode::NOT_FOUND,
-        CliError::NoteTargetClosed { .. } => StatusCode::BAD_REQUEST,
+        CliError::NoteTargetClosed { .. } | CliError::RequestInvalid { .. } => {
+            StatusCode::BAD_REQUEST
+        }
         CliError::QuestionsUnanswered { .. }
         | CliError::QuestionAnswered { .. }
         | CliError::QuestionWithdrawn { .. }
@@ -79,7 +68,8 @@ pub(crate) fn runtime_error_response(error: &CliError) -> Response {
         | CliError::EpicIdTaken { .. }
         | CliError::EpicInUse { .. }
         | CliError::EpicOpenEnded { .. }
-        | CliError::ProjectHasNoFolder { .. } => StatusCode::CONFLICT,
+        | CliError::ProjectHasNoFolder { .. }
+        | CliError::Refused { .. } => StatusCode::CONFLICT,
         CliError::TaskArchived { .. }
         | CliError::TaskNotArchived { .. }
         | CliError::ArchiveTargetsChanged
@@ -106,8 +96,56 @@ pub(crate) fn runtime_error_response(error: &CliError) -> Response {
         CliError::DocsNotUtf8 { .. } => StatusCode::UNPROCESSABLE_ENTITY,
         CliError::DocsNotImplemented => StatusCode::NOT_IMPLEMENTED,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
+    }
+}
+
+/// The error's body with its status.
+pub(crate) fn runtime_error_response(error: &CliError) -> Response {
+    json_response(status_of(error), &error.body())
+}
+
+/// The error's body with fields of the answer's own next to `error`, such as the status a
+/// task has now. `extra` is a JSON object; its `error` field, if any, is ignored.
+pub(crate) fn cli_error_with(error: &CliError, extra: Value) -> Response {
+    json_response(status_of(error), &with_extra(error.body(), extra))
+}
+
+/// `body` with the fields of the object `extra` added; `error` is never replaced.
+fn with_extra(mut body: Value, extra: Value) -> Value {
+    if let (Value::Object(fields), Value::Object(more)) = (&mut body, extra) {
+        for (key, value) in more {
+            fields.entry(key).or_insert(value);
+        }
+    }
+    body
+}
+
+/// A 409 refusal whose reason says why, such as a run start the board refuses.
+pub(crate) fn refused(reason: impl Into<String>) -> Response {
+    runtime_error_response(&CliError::Refused {
+        reason: reason.into(),
+    })
+}
+
+/// A 409 refusal under a code of its own, so a caller can tell it from other refusals.
+pub(crate) fn refused_as(code: &str, reason: impl Into<String>, extra: Value) -> Response {
+    let error = CliError::Refused {
+        reason: reason.into(),
     };
-    error_response(status, error.code(), error.message(), error.reason())
+    let body = error_body(code, &error.message(), &error.reason());
+    json_response(StatusCode::CONFLICT, &with_extra(body, extra))
+}
+
+/// A 500 for a failure inside the server, such as a blocking task that did not finish.
+pub(crate) fn server_failed(error: impl std::fmt::Display) -> Response {
+    runtime_error_response(&CliError::ServerFailed {
+        reason: error.to_string(),
+    })
+}
+
+/// A failure of the run store, converted by the one `From<RuntimeError> for CliError`.
+pub(crate) fn runtime_error(error: crate::runtime::RuntimeError) -> Response {
+    runtime_error_response(&CliError::from(error))
 }
 
 /// A `sections` query that is not `document`, `history` or `document,history`.
