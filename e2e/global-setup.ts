@@ -21,7 +21,7 @@ function checkPrebuilt(): void {
 }
 
 // Locally the binary embeds web/dist, so the screen is built first. Every run builds what the specs use, so one spec
-// can be run alone: `pnpm --dir e2e exec playwright test tests/board.spec.ts --project chromium`.
+// can be run alone: `pnpm --dir e2e exec playwright test tests/board/lanes.spec.ts --project chromium`.
 function buildLocally(): void {
   run('corepack', ['pnpm', '--dir', 'web', 'build']);
   run('cargo', ['build']);

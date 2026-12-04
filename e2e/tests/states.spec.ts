@@ -36,21 +36,6 @@ test.afterAll(async () => {
   removeHome(home);
 });
 
-test('an empty board shows the lanes and a hint for agents', async ({ page }) => {
-  await page.goto('/');
-  await expect(page).toHaveTitle('Empty Board - Agent Board');
-  await expect(page.getByRole('banner')).toContainText('Empty Board');
-  for (const name of ['Todo', 'Doing', 'Done']) {
-    const lane = page.getByRole('region', { name });
-    await expect(lane.getByRole('heading', { level: 2 })).toHaveText(name);
-    await expect(lane.getByText('0', { exact: true })).toBeVisible();
-  }
-  await expect(page.getByText('No tasks yet.')).toBeVisible();
-  await expect(page.getByText('Ask AI to get started.')).toBeVisible();
-  await expect(page.getByRole('contentinfo')).toContainText('0 tasks');
-  await expect(page.getByRole('contentinfo').getByRole('status')).toHaveText(/^Synced \d{2}:\d{2}$/);
-});
-
 test('stopping the serve shows Disconnected, and restarting it reconnects and fetches the latest', async ({
   page,
 }) => {

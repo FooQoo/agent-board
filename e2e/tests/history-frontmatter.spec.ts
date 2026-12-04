@@ -20,6 +20,9 @@ import { putDraft } from '../helpers/drafts';
 import { answerDialog, fillAnswer, pressSend } from '../helpers/answer';
 import { closeMessages } from '../helpers/answer-flow';
 
+// What is left here belongs to other cards: the phone half of the history and the phone answer (987), the automatic
+// Done and the archive and restore (983, 988), and the files this version refuses (a CLI-only check).
+// The PC half of the history lives in card/history.spec.ts.
 test.describe.configure({ mode: 'serial' });
 test.use({ viewport: { width: 1280, height: 900 }, timezoneId: 'UTC', locale: 'en-US' });
 
@@ -201,51 +204,6 @@ test('a mobile answer updates TASK.md and exposes the same answer in show', asyn
 	await expect(details(page).getByRole('tabpanel')).toContainText('Ship the stable release.');
 });
 
-test('saving a body edit after a concurrent lane change keeps the newest event and CLI replacements keep history', async ({ page }) => {
-	const id = addTask('Concurrent edit history', '## Work\n\nOriginal body.');
-	await openPc(page);
-	await page.getByRole('button', { name: new RegExp(`^#${id} .*Concurrent edit history`) }).click();
-	const panel = details(page);
-	await putDraft(id, true, { origin: serve.pcOrigin, project, home });
-	await panel.getByRole('button', { name: 'Open full screen (task)', exact: true }).click();
-	const dialog = page.getByRole('dialog', { name: new RegExp(`^#${id} Task preview`) });
-	const editor = dialog.getByRole('textbox', { name: 'Description (Markdown)' });
-	await expect(editor.getByText('Original body.')).toBeVisible();
-	await editor.getByText('Original body.').click();
-	await page.keyboard.press('End');
-	await page.keyboard.type('\nSaved after status update.');
-	const moved = await page.evaluate(async ({ taskId, projectId }) => {
-		const token = document.querySelector('meta[name="agboard-token"]')?.getAttribute('content') ?? '';
-		const response = await fetch(`/api/projects/${projectId}/tasks/${taskId}/move`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json', 'X-Agboard-Token': token },
-			body: JSON.stringify({ taskStatus: 'doing', reason: 'Concurrent lane update' }),
-		});
-		return response.status;
-	}, { taskId: id, projectId: pid });
-	expect(moved).toBe(200);
-	await dialog.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(dialog).toHaveCount(0);
-	let task = show(id);
-	expect(task.body).toContain('Saved after status update.');
-	expect(task.taskStatus).toBe('doing');
-	expect(task.history.at(-1)).toMatchObject({ reason: 'Concurrent lane update' });
-	expect(task.history.filter((event) => event.reason === 'Concurrent lane update')).toHaveLength(1);
-	await panel.getByRole('button', { name: 'Finalize', exact: true }).click();
-	// The CLI refuses a draft, so wait until the finalized task is saved.
-	await expect.poll(() => show(id).draft).toBeNull();
-
-	const replacement = path.join(home, 'replacement.md');
-	replaceFileAtomically(replacement, '## Work\n\nCLI replacement without a history field.\n');
-	cliOk(['edit', String(id), '--desc-file', replacement]);
-	task = show(id);
-	expect(task.body).toContain('CLI replacement without a history field.');
-	expect(task.history).toHaveLength(4);
-	expect(task.history.some((event) => event.reason === 'Concurrent lane update')).toBe(true);
-	expect(task.history.at(-1)?.reason).toContain('draft');
-	expect(readFileSync(taskFile(id), 'utf8')).toContain('Concurrent lane update');
-});
-
 test('auto-Done is recorded once, and archive/restore retain their history in the archive screen', async ({ page }) => {
 	const id = addTask('Automatic completion history', '---\nacceptance:\n  - id: AC-1\n    text: All work is complete\n    done: false\n---\n\nComplete this task.');
 	cliOk(['mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Start completed work']);
@@ -295,31 +253,6 @@ test('auto-Done is recorded once, and archive/restore retain their history in th
 	expect(readFileSync(file, 'utf8')).toContain('Restored');
 });
 
-test('direct TASK.md edits advance watch; invalid history stays visible and rejects writes unchanged', async ({ page }) => {
-	const id = addTask('Direct history edits', 'Before external edit.');
-	await openPc(page);
-	const before = snapshot();
-	replaceTaskBodyPreservingFrontmatter(taskFile(id), 'After external edit.');
-	await expect.poll(() => snapshot().cursor).not.toBe(before.cursor);
-	await expect.poll(() => show(id).body).toContain('After external edit.');
-	await page.reload();
-	await waitForSync(page);
-	await page.getByRole('button', { name: new RegExp(`^#${id} .*Direct history edits`) }).click();
-	await expect(details(page).getByRole('tabpanel')).toContainText('After external edit.');
-
-	const invalid = `---\nacceptance:\n  - id: AC-1\n    text: Valid acceptance remains readable\n    done: false\nhistory: null\n---\n\nBody with invalid history.`;
-	replaceFileAtomically(taskFile(id), invalid);
-	await expect.poll(() => snapshot().problems.some((problem) => problem.file.endsWith(`tasks/${id}/TASK.md`))).toBe(true);
-	const beforeRejectedWrite = readFileSync(taskFile(id), 'utf8');
-	const refused = cli(['mv', String(id), 'doing', '--actor', 'human', '--reason', 'Must be refused']);
-	expect(refused.code).not.toBe(0);
-	expect(readFileSync(taskFile(id), 'utf8')).toBe(beforeRejectedWrite);
-	const broken = showFromSnapshot(id);
-	expect(broken.body).toBe('Body with invalid history.');
-	expect(broken.acceptance[0]).toMatchObject({ id: 'AC-1', done: false });
-	expect(broken.history).toEqual([]);
-});
-
 function showFromSnapshot(id: number): TaskView {
 	const task = snapshot().tasks.find((item) => item.id === id);
 	if (!task) throw new Error(`task ${id} is missing from lenient snapshot`);
@@ -338,41 +271,6 @@ for (const version of [0, 1, 2, 4]) test(`version-${version} task files are refu
 	const strict = cli(['show', String(id), '--json']);
 	expect(strict.code).not.toBe(0);
 	expect([hash(metadataFile), hash(taskFile(id))]).toEqual(before);
-});
-
-test('history add timestamps free work notes and defaults without changing lane timestamps', async ({ page }) => {
-  const id = addTask('AI work notes');
-  const initial = show(id);
-  const before = Date.now();
-  cliOk(['history', 'add', String(id), '--reason', 'AI checked the implementation.\nAll targeted tests passed.']);
-  const recorded = show(id);
-  expect(recorded.history.at(-1)).toEqual({ at: expect.any(String), reason: 'AI checked the implementation.\nAll targeted tests passed.' });
-  expect(Date.parse(recorded.history.at(-1)!.at)).toBeGreaterThanOrEqual(before - 1000);
-  expect(Date.parse(recorded.history.at(-1)!.at)).toBeLessThanOrEqual(Date.now() + 1000);
-  expect(recorded.taskStatusChangedAt).toBe(initial.taskStatusChangedAt);
-  cliOk(['history', 'add', String(id)]);
-  expect(show(id).history.at(-1)?.reason).toMatch(/todo/i);
-  expect(show(id).history.at(-1)?.reason).toMatch(/idle/i);
-  const reasonFile = path.join(home, 'work-note.txt');
-  replaceFileAtomically(reasonFile, 'Verified persistence after restart.');
-  cliOk(['history', 'add', String(id), '--reason-file', reasonFile]);
-  expect(show(id).history.at(-1)?.reason).toBe('Verified persistence after restart.');
-  const rows = details(page).getByRole('tabpanel').getByRole('listitem');
-  // The server sees the last note on its next scan, and an open details panel holds updates back, so a page
-  // opened in between is opened again.
-  await expect(async () => {
-    await openPc(page);
-    await page.getByRole('button', { name: new RegExp(`^#${id} .*AI work notes`) }).click();
-    await details(page).getByRole('tab', { name: /^History/ }).click();
-    await expect(rows.first()).toContainText('Verified persistence after restart.', { timeout: 2_000 });
-  }).toPass({ timeout: 20_000 });
-  await expect(rows).toHaveCount(4);
-  await expect(details(page).getByRole('tabpanel')).toContainText('All targeted tests passed.');
-  const unchanged = show(id);
-  cliOk(['mv', String(id), 'todo', '--actor', 'human']);
-  cliOk(['state', String(id), 'idle', '--actor', 'ai']);
-  expect(show(id).history).toEqual(unchanged.history);
-  expect(show(id).taskStatusChangedAt).toBe(initial.taskStatusChangedAt);
 });
 
 for (const [name, record] of [
