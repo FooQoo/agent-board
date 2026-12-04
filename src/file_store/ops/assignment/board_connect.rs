@@ -87,10 +87,14 @@ impl FileStore {
         connections.connections.push(record.clone());
         store_secret(&secret)?;
         let reason = match new.run {
-            Some(RunScope::Card { .. } | RunScope::Epic { .. }) => {
-                "The board started this task again in a new session; the task is waiting."
-            }
-            _ => "The agent was switched to another session; the task is waiting.",
+            Some(RunScope::Card { .. } | RunScope::Epic { .. }) => (
+                "The board started this task again in a new session; the task is waiting.",
+                "ボードが新しいセッションでこのタスクを始め直したため、タスクを待機にしました。",
+            ),
+            _ => (
+                "The agent was switched to another session; the task is waiting.",
+                "エージェントが別のセッションに切り替わったため、タスクを待機にしました。",
+            ),
         };
         // The tasks go back to waiting first: if the save by the caller fails, the old
         // connection is still the live one and nothing runs on a connection that was meant to
@@ -272,7 +276,10 @@ impl FileStore {
             project,
             &dir,
             |task| task.run_connection_id.as_deref() == Some(connection_id),
-            "The board's session ended; the task is waiting.",
+            (
+                "The board's session ended; the task is waiting.",
+                "ボードのセッションが終わったため、タスクを待機にしました。",
+            ),
             now,
         )?;
         save(shared, &connections_path(&dir), &connections)?;

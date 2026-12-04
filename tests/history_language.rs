@@ -26,7 +26,10 @@ fn japanese_body_localizes_generated_operations_and_preserves_authored_reasons()
     let task = store
         .create_task(&project, new_task("作業の本文。"), Utc::now())
         .unwrap();
-    assert!(task.history[0].reason.contains("作成しました"));
+    assert_eq!(
+        task.history[0].reason,
+        "タスクを未着手に作成しました。エージェントは未稼働です。"
+    );
     let id = task.id;
     let ctx = || ChangeContext {
         actor: Actor::Ai,
@@ -42,7 +45,7 @@ fn japanese_body_localizes_generated_operations_and_preserves_authored_reasons()
             .last()
             .unwrap()
             .reason
-            .contains("移動しました")
+            .contains("未着手から進行中に移動しました")
     );
     let running = store
         .set_agent_status(&project, id, RunState::Running, ctx(), Utc::now())

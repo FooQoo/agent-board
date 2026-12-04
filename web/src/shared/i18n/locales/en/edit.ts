@@ -50,6 +50,7 @@ export const editEn = {
   },
   lightbox: {
     imagePosition: '{{index}} / {{count}}',
+    slide: 'slide',
   },
   dialog: {
     cardStatus: 'Move to',

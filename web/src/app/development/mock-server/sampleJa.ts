@@ -34,9 +34,9 @@ const CARDS: Record<number, CardText> = {
 };
 
 const HISTORY: Record<string, string> = {
-  'Created task in Todo.': 'タスクをTodoに作成しました。',
-  'Moved task from Todo to Doing.': 'タスクをTodoからDoingに移動しました。',
-  'Moved task from Doing to Done.': 'タスクをDoingからDoneに移動しました。',
+  'Created task in Todo.': 'タスクを未着手に作成しました。',
+  'Moved task from Todo to Doing.': 'タスクを未着手から進行中に移動しました。',
+  'Moved task from Doing to Done.': 'タスクを進行中から完了に移動しました。',
   'Working on this task': 'このタスクに取り組んでいます',
   'Waiting for confirmation on how to replace a board.':
     'ボードを置き換える方法の確認を待っています。',

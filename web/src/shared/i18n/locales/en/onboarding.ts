@@ -12,6 +12,7 @@ export const onboardingEn = {
       start: 'Start guide',
     },
     guide: {
+      label: 'Guide',
       step: 'Guide {{current}} / {{total}}',
       exit: 'End guide',
       next: 'Next',

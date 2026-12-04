@@ -96,7 +96,10 @@ impl FileStore {
                     None => true,
                 }
             },
-            "The session shows no activity; the task is waiting.",
+            (
+                "The session shows no activity; the task is waiting.",
+                "セッションに動きがないため、タスクを待機にしました。",
+            ),
             now,
         )
     }

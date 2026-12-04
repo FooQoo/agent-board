@@ -9,14 +9,19 @@ use axum::http::HeaderMap;
 
 use super::AppState;
 use super::api::run_stop::stop_card_run;
+use super::preferences::saved_lang;
 use super::store::{refresh_index, with_request_files};
 use crate::domain::ProjectId;
 use crate::file_store::SendRequestInput;
 use crate::file_store::qa::{NOTICE_REDO, NOTICE_STOP, QuestionView};
+use crate::nudge::Lang;
 
-/// The text of the note a "Redo" files, with the title of the notice.
-pub(crate) fn redo_text(title: &str) -> String {
-    format!("The person asked you to redo what you decided: {title}")
+/// The text of the note a "Redo" files, with the title of the notice, in the board's language.
+pub(crate) fn redo_text(lang: Lang, title: &str) -> String {
+    match lang {
+        Lang::En => format!("The person asked you to redo what you decided: {title}"),
+        Lang::Ja => format!("決めたことのやり直しを頼まれました: {title}"),
+    }
 }
 
 /// Run the action of each answered notice, for each card it is linked to. A notice with no
@@ -35,7 +40,7 @@ pub(super) async fn run(
             match choice {
                 Some(NOTICE_REDO) => {
                     let project = project.clone();
-                    let text = redo_text(&title);
+                    let text = redo_text(saved_lang(&state.shared), &title);
                     let _ = with_request_files(state, headers, move |store| {
                         store.send_request(
                             &project,
@@ -67,8 +72,12 @@ mod tests {
     #[test]
     fn the_redo_note_names_the_notice() {
         assert_eq!(
-            redo_text("Used the smaller plan"),
+            redo_text(Lang::En, "Used the smaller plan"),
             "The person asked you to redo what you decided: Used the smaller plan"
+        );
+        assert_eq!(
+            redo_text(Lang::Ja, "小さい案にした"),
+            "決めたことのやり直しを頼まれました: 小さい案にした"
         );
     }
 }

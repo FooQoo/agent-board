@@ -15,9 +15,7 @@ impl FileStore {
     ) -> Result<bool, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
-        let task = reader::read_task_strict(shared, project, id)?;
-        let language = self.history_language(project, &task)?;
-        let reason = language.text("A person stopped the run.", "人が実行を止めました。");
+        let reason = ("A person stopped the run.", "人が実行を止めました。");
         let paused =
             self.pause_runs_locked(project, &dir, |task| task.id == id, reason, stamp(now))?;
         Ok(!paused.is_empty())

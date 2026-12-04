@@ -32,6 +32,16 @@ impl Column {
             Column::Done => "Done",
         }
     }
+
+    /// The name of the lane on the Japanese screen.
+    pub fn label_ja(&self) -> &'static str {
+        match self {
+            Column::Backlog => "バックログ",
+            Column::Todo => "未着手",
+            Column::Doing => "進行中",
+            Column::Done => "完了",
+        }
+    }
 }
 
 impl FromStr for Column {
@@ -80,6 +90,15 @@ impl RunState {
             RunState::Idle => "Idle",
             RunState::Running => "Running",
             RunState::Paused => "Paused",
+        }
+    }
+
+    /// The name of the run state on the Japanese screen.
+    pub fn label_ja(&self) -> &'static str {
+        match self {
+            RunState::Idle => "未稼働",
+            RunState::Running => "稼働中",
+            RunState::Paused => "稼働待",
         }
     }
 }

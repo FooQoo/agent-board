@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ViewerImage } from './viewerImage';
 import { useImageZoom } from './useImageZoom';
 
@@ -18,6 +19,7 @@ export function ZoomSlide({
   eager: boolean;
   active: boolean;
 }) {
+  const { t } = useTranslation();
   const slide = useRef<HTMLDivElement>(null);
   const picture = useRef<HTMLImageElement>(null);
   const { zoom, handlers } = useImageZoom(slide, picture, active);
@@ -27,7 +29,7 @@ export function ZoomSlide({
       ref={slide}
       className="lightbox__slide"
       role="group"
-      aria-roledescription="slide"
+      aria-roledescription={t('lightbox.slide')}
       aria-label={label}
       data-zoomed={zoomed ? '' : undefined}
       {...handlers}

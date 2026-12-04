@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent } from '@/shared/ui/dialog';
 import { Spotlight, type SpotlightRect } from '@/shared/ui/spotlight/Spotlight';
 import { STAGE_DIALOG_CLASS } from './dialog-classes';
@@ -34,13 +35,14 @@ export function OnboardingStage({
   guide: ReactNode;
   onExit: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open>
       <DialogContent
         showCloseButton={false}
         overlayClassName="onboarding-overlay--stage"
         className={`onboarding-dialog ${overDialog ? 'onboarding-dialog--over-dialog ' : ''}${STAGE_DIALOG_CLASS}`}
-        aria-label="Guide"
+        aria-label={t('onboarding.guide.label')}
         onOpenAutoFocus={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => {
           event.preventDefault();

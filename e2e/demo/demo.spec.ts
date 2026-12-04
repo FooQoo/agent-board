@@ -195,7 +195,7 @@ test.describe('in a Japanese browser', () => {
     await expect(ask.getByRole('textbox')).toHaveValue(/月次レポート/);
     await ask.getByRole('button', { name: '依頼する' }).click();
     await expect(page.getByText('使い方ガイド 2 / 5')).toBeVisible();
-    await expect(page.getByRole('dialog', { name: 'Guide' }).getByText('今月の数値を集める')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: '使い方ガイド', exact: true }).getByText('今月の数値を集める')).toBeVisible();
     await expect(cards.filter({ hasText: '今月の数値を集める' })).toHaveCount(0);
 
     expect(errors).toEqual([]);

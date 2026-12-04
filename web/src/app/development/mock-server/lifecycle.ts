@@ -180,7 +180,10 @@ function createTask(
     archivedAt: null,
     // The page's language, as `agboard serve` writes the history of the cards it creates.
     history: [
-      { at, reason: language === 'ja' ? 'タスクをTodoに作成しました。' : 'Created task in Todo.' },
+      {
+        at,
+        reason: language === 'ja' ? 'タスクを未着手に作成しました。' : 'Created task in Todo.',
+      },
     ],
     attachments: [],
   };

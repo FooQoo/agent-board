@@ -85,6 +85,8 @@ describe('Japanese sample data', () => {
     });
     expect(result?.kind === 'response' && result.status).toBe(201);
     const created = server.boards()[PROJECT]?.tasks.find((task) => task.title === '新しいカード');
-    expect(created?.history.map((entry) => entry.reason)).toEqual(['タスクをTodoに作成しました。']);
+    expect(created?.history.map((entry) => entry.reason)).toEqual([
+      'タスクを未着手に作成しました。',
+    ]);
   });
 });
