@@ -171,6 +171,22 @@
               "interaction": true
             },
             {
+              "id": "task-detail-detailpanel--open-ended-epic-card-run-now",
+              "states": ["card of the BUG epic that ran as a whole", "Run now"],
+              "interaction": true
+            },
+            {
+              "id": "task-detail-detailpanel--open-ended-epic-card-run-now-phone",
+              "states": [
+                "card of the ENHANCEMENT epic",
+                "Run now",
+                "phone 320",
+                "Japanese",
+                "dark"
+              ],
+              "interaction": true
+            },
+            {
               "id": "task-detail-detailpanel--epic-running-shows-log",
               "states": ["epic running", "Execution log"],
               "interaction": true
