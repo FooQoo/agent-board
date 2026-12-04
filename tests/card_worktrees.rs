@@ -364,4 +364,16 @@ fn a_setup_command_runs_before_the_card_and_a_full_limit_makes_the_next_card_wai
         board.project, board.cards[0]
     ));
     assert!(log.body.contains("setup says hi"), "{}", log.body);
+    assert!(log.body.contains("Worktree setup"), "{}", log.body);
+    // The heading the board adds follows the saved language; the command's output keeps its text.
+    let saved = board
+        .server
+        .write("PUT", "/api/preferences", Some(r#"{"locale":"ja"}"#));
+    assert_eq!(saved.status, 200, "{}", saved.body);
+    let log = board.server.get(&format!(
+        "/api/projects/{}/tasks/{}/run/log",
+        board.project, board.cards[0]
+    ));
+    assert!(log.body.contains("worktree の準備"), "{}", log.body);
+    assert!(log.body.contains("setup says hi"), "{}", log.body);
 }

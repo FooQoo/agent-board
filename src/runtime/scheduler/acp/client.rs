@@ -30,7 +30,7 @@ use tokio::sync::oneshot;
 use super::answers::answer;
 use super::channel::Command;
 use super::failure;
-use super::limit::usage_limit_until;
+use super::limit::{limit_text, usage_limit_until};
 use super::open::{Way, way};
 use super::said::keep_text;
 use super::steer::steer;
@@ -72,6 +72,7 @@ pub(super) async fn run(
     let denied = observed.clone();
     let said = observed.clone();
     let log = session.log.clone();
+    let lang = session.lang;
     Client
         .v1()
         .name(crate::brand::ID)
@@ -84,7 +85,13 @@ pub(super) async fn run(
         )
         .on_receive_request(
             async move |request: RequestPermissionRequest, responder, _cx| {
-                responder.respond(answer(phase, sandboxed, &denied, &request, Some(&log)))
+                responder.respond(answer(
+                    phase,
+                    sandboxed,
+                    &denied,
+                    &request,
+                    Some((&log, lang)),
+                ))
             },
             agent_client_protocol::on_receive_request!(),
         )
@@ -208,7 +215,12 @@ async fn drive(
                 match response {
                     Ok(response) => {
                         let cancelled = response.stop_reason == StopReason::Cancelled;
-                        told.after_turn(observed, cancelled, &session.log, &mut queue);
+                        told.after_turn(
+                            observed,
+                            cancelled,
+                            (&session.log, session.lang),
+                            &mut queue,
+                        );
                         observed.turns_ended.fetch_add(1, Ordering::SeqCst);
                     }
                     Err(error) => {
@@ -217,9 +229,19 @@ async fn drive(
                                 .rate_limit_until
                                 .lock()
                                 .unwrap_or_else(|e| e.into_inner()) = Some(until);
-                            notice(&session.log, "warning", &limit_text(&error, until));
+                            notice(
+                                &session.log,
+                                "warning",
+                                &limit_text(&error, until, session.lang),
+                            );
                         } else {
-                            failure::record_turn_error(&error, cancel_sent, observed, &session.log);
+                            failure::record_turn_error(
+                                &error,
+                                cancel_sent,
+                                observed,
+                                &session.log,
+                                session.lang,
+                            );
                         }
                         // The turn failed: end the session, which the board counts as a
                         // failed run, not a finished one.
@@ -270,17 +292,4 @@ enum Event {
 /// The stand-in for the turn while none runs: it never finishes.
 fn idle_turn() -> Fuse<BoxFuture<'static, agent_client_protocol::Result<PromptResponse>>> {
     futures_util::future::pending().boxed().fuse()
-}
-
-/// What the log says when a turn ended on the provider's usage limit: why, and when the run
-/// starts again.
-fn limit_text(error: &agent_client_protocol::Error, until: i64) -> String {
-    let at = chrono::DateTime::from_timestamp(until, 0).map_or_else(
-        || until.to_string(),
-        |time| time.format("%Y-%m-%d %H:%M UTC").to_string(),
-    );
-    format!(
-        "The provider's usage limit was reached ({}). The run waits and starts again at {at}.",
-        error.message
-    )
 }

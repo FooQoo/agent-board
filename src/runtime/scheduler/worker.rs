@@ -198,6 +198,7 @@ impl ProviderAdapter for CliProviderAdapter {
             done: done.clone(),
             log: &out_path,
             board: self.board_turn(&request.claim),
+            lang: self.log_lang(),
         });
         self.live.lock().unwrap_or_else(|e| e.into_inner()).insert(
             attempt,

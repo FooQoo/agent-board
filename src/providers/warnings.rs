@@ -39,12 +39,23 @@ pub fn auto_approve_args(provider: &ExternalProvider) -> Vec<String> {
         .collect()
 }
 
-/// The sentence that reports `args` for the run log, the settings screen, and `agboard setup`.
+/// The sentence that reports `args` for `agboard setup`; the settings screen words it itself.
 pub fn auto_approve_message(label: &str, args: &[String]) -> String {
     format!(
         "{label} is registered with {}, which approves every action without asking. The board does not add this and does not check it; it is your choice and your responsibility.",
         args.join(", ")
     )
+}
+
+/// The same sentence for the run log, in the board's language `lang`.
+pub fn auto_approve_message_in(label: &str, args: &[String], lang: crate::nudge::Lang) -> String {
+    match lang {
+        crate::nudge::Lang::En => auto_approve_message(label, args),
+        crate::nudge::Lang::Ja => format!(
+            "{label} は {} 付きで登録されており、確認なしにすべての操作を承認します。ボードはこれを追加せず、確認もしません。利用者の選択であり、利用者の責任です。",
+            args.join(", ")
+        ),
+    }
 }
 
 /// The warning of each registered provider of the data area `data_dir` that has an argument

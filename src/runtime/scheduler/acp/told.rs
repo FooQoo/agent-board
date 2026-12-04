@@ -14,8 +14,9 @@
 use std::collections::{HashSet, VecDeque};
 use std::path::Path;
 
-use super::answers::denial_text;
+use super::answers::{denial_note, denial_text};
 use super::transport::notice;
+use crate::nudge::Lang;
 use crate::runtime::SessionPhase;
 use crate::runtime::scheduler::output::Observed;
 
@@ -51,12 +52,12 @@ impl Told {
     /// After a turn ended: queue the turn about its denials, when the turn was not cancelled,
     /// it was denied a request the agent has not been told about, nothing else waits in the
     /// queue, and the session has turns about denials left. The message goes to the run log
-    /// too.
+    /// too, in the log's language; the agent is told in English.
     pub(super) fn after_turn(
         &mut self,
         observed: &Observed,
         cancelled: bool,
-        log: &Path,
+        (log, lang): (&Path, Lang),
         queue: &mut VecDeque<String>,
     ) {
         if cancelled || !self.execution || !queue.is_empty() || self.follow_ups >= MAX_FOLLOW_UPS {
@@ -79,13 +80,22 @@ impl Told {
              user with `agboard message ask` and wait for the answer, or record why the work \
              is left undone with `agboard history add`; do not report it as finished.\n",
         );
+        let mut note = String::from(lang.pick(
+            text.as_str(),
+            "前のターンでボードがいくつかの要求を拒否したため、それらは実行されませんでした。\
+             拒否はその要求だけを断るものです。このセッションで、許可されている範囲で作業を続けてください。\
+             拒否されたコマンドなしでは作業できない場合は、`agboard message ask` で利用者に尋ねて答えを待つか、\
+             作業が終わっていない理由を `agboard history add` で記録してください。完了として報告しないでください。\n",
+        ));
         for call in new {
             self.subjects.insert(call.subject.clone());
             text.push_str("\n- ");
             text.push_str(&denial_text(call));
+            note.push_str("\n- ");
+            note.push_str(&denial_note(call, lang));
         }
         self.follow_ups += 1;
-        notice(log, "info", &text);
+        notice(log, "info", &note);
         queue.push_back(text);
     }
 }
@@ -116,7 +126,7 @@ mod tests {
         for subject in denied {
             deny(observed, subject);
         }
-        told.after_turn(observed, cancelled, log, &mut queue);
+        told.after_turn(observed, cancelled, (log, Lang::En), &mut queue);
         queue.pop_front()
     }
 
@@ -154,6 +164,37 @@ mod tests {
     }
 
     #[test]
+    fn a_japanese_board_logs_the_turn_in_japanese_and_tells_the_agent_in_english() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("attempt.jsonl");
+        let observed = Observed::default();
+        let mut told = Told::new(SessionPhase::Execution);
+        let mut queue = VecDeque::new();
+        told.turn_starts(&observed);
+        deny(&observed, "node build.js");
+        told.after_turn(&observed, false, (&log, Lang::Ja), &mut queue);
+        let text = queue.pop_front().unwrap();
+        assert!(
+            text.starts_with("The board denied some of your requests"),
+            "{text}"
+        );
+        assert!(
+            text.contains("This was not allowed: `node build.js`"),
+            "{text}"
+        );
+        let written = std::fs::read_to_string(&log).unwrap();
+        assert!(
+            written.contains("前のターンでボードがいくつかの要求を拒否した"),
+            "{written}"
+        );
+        assert!(
+            written.contains("許可されなかった要求: `node build.js`(許可されたコマンドではない)"),
+            "{written}"
+        );
+        assert!(!written.contains("The board denied"), "{written}");
+    }
+
+    #[test]
     fn a_session_gets_a_bounded_number_of_turns_about_denials() {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("attempt.jsonl");
@@ -183,7 +224,12 @@ mod tests {
         let mut told = Told::new(SessionPhase::Execution);
         told.turn_starts(&observed);
         deny(&observed, "make");
-        told.after_turn(&observed, false, &dir.path().join("log"), &mut queue);
+        told.after_turn(
+            &observed,
+            false,
+            (&dir.path().join("log"), Lang::En),
+            &mut queue,
+        );
         assert_eq!(queue.len(), 1);
     }
 

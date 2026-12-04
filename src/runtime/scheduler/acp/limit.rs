@@ -165,6 +165,44 @@ fn usage_limit_until_in<Tz: TimeZone>(
     Some(reset.unwrap_or(now + LIMIT_RETRY_SECS))
 }
 
+/// What the log says when a turn ended on the provider's usage limit: why, and when the run
+/// starts again, in `lang`. Japanese gives the time in this machine's time zone, where the board
+/// and its user are; the provider's message keeps its own text.
+pub(super) fn limit_text(
+    error: &agent_client_protocol::Error,
+    until: i64,
+    lang: crate::nudge::Lang,
+) -> String {
+    use crate::nudge::Lang;
+    let time = chrono::DateTime::from_timestamp(until, 0);
+    let message = &error.message;
+    match lang {
+        Lang::En => {
+            let at = time.map_or_else(
+                || until.to_string(),
+                |time| time.format("%Y-%m-%d %H:%M UTC").to_string(),
+            );
+            format!(
+                "The provider's usage limit was reached ({message}). The run waits and starts \
+                 again at {at}."
+            )
+        }
+        Lang::Ja => {
+            let at = time.map_or_else(
+                || until.to_string(),
+                |time| {
+                    time.with_timezone(&chrono::Local)
+                        .format("%Y-%m-%d %H:%M")
+                        .to_string()
+                },
+            );
+            format!(
+                "プロバイダーの使用量の上限に達しました({message})。実行は待機し、{at} に再開します。"
+            )
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};

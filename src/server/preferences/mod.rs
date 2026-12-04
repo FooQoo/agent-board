@@ -95,6 +95,12 @@ pub(crate) fn saved_lang(shared: &Path) -> crate::nudge::Lang {
     crate::nudge::Lang::from_locale(saved_language(shared).as_deref())
 }
 
+/// [`saved_lang`] for the data area `data_dir` itself, the folder that holds `shared`.
+pub(crate) fn saved_lang_in(data_dir: &Path) -> crate::nudge::Lang {
+    let saved = PreferencesStore::new(data_dir).read_saved();
+    crate::nudge::Lang::from_locale(saved.map(|saved| saved.locale).as_deref())
+}
+
 /// Reads and atomically replaces the preferences file. Clones share one lock,
 /// so two saves never interleave their read and write.
 #[derive(Debug, Clone)]

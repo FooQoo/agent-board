@@ -81,7 +81,8 @@ impl CliProviderAdapter {
         }
         observed.stopped_on_denial.store(true, Ordering::SeqCst);
         let (english, japanese) = notes(&denials);
-        notice(&output_path(&self.log_dir, claim.attempt_id.0), &english);
+        let logged = self.log_lang().pick(&english, &japanese);
+        notice(&output_path(&self.log_dir, claim.attempt_id.0), logged);
         if let Some(sessions) = &self.sessions {
             sessions.note_on_card(claim, &english, &japanese);
         }

@@ -175,12 +175,65 @@ fn the_run_log_says_which_permission_rules_decide_and_why() {
         CODEX.table(&request(Provider::Codex, SessionPhase::Planning)),
         Table::Planning
     );
-    assert!(Table::Sandboxed.note().contains("inside the OS sandbox"));
-    let fallback = Table::AllowList("the sandbox probe failed".to_owned()).note();
+    assert!(
+        Table::Sandboxed
+            .note(Lang::En)
+            .contains("inside the OS sandbox")
+    );
+    let fallback = Table::AllowList("the sandbox probe failed".to_owned()).note(Lang::En);
     assert!(
         fallback.contains("without the OS sandbox (the sandbox probe failed)"),
         "{fallback}"
     );
     assert!(fallback.contains("loops"), "{fallback}");
-    assert!(Table::Planning.note().contains("planning session"));
+    assert!(Table::Planning.note(Lang::En).contains("planning session"));
+}
+
+#[test]
+fn the_permission_note_follows_the_board_language() {
+    assert!(
+        Table::Sandboxed
+            .note(Lang::Ja)
+            .starts_with("権限: セッションは OS のサンドボックスの中で動く")
+    );
+    assert!(
+        Table::Planning
+            .note(Lang::Ja)
+            .contains("計画のセッションは、ボードのコマンド、読み取り専用の git コマンド")
+    );
+    // The board's own reason is translated; a probe's reason keeps its text.
+    let external = Table::AllowList(NO_BOARD_SANDBOX.to_owned()).note(Lang::Ja);
+    assert!(
+        external.contains("(エージェントはボードが用意したサンドボックスでは動きません)"),
+        "{external}"
+    );
+    let probe = Table::AllowList("the sandbox probe failed".to_owned()).note(Lang::Ja);
+    assert!(probe.contains("(the sandbox probe failed)"), "{probe}");
+    assert!(probe.contains("パイプ"), "{probe}");
+}
+
+#[test]
+fn the_usage_limit_line_follows_the_board_language() {
+    let error = agent_client_protocol::Error::internal_error();
+    let until = 1_800_000_000;
+    let english = limit::limit_text(&error, until, Lang::En);
+    assert!(english.starts_with("The provider's usage limit was reached"));
+    assert!(
+        english.ends_with("starts again at 2027-01-15 08:00 UTC."),
+        "{english}"
+    );
+    let japanese = limit::limit_text(&error, until, Lang::Ja);
+    assert!(
+        japanese.starts_with("プロバイダーの使用量の上限に達しました("),
+        "{japanese}"
+    );
+    let local = chrono::DateTime::from_timestamp(until, 0)
+        .unwrap()
+        .with_timezone(&chrono::Local)
+        .format("%Y-%m-%d %H:%M")
+        .to_string();
+    assert!(
+        japanese.ends_with(&format!("実行は待機し、{local} に再開します。")),
+        "{japanese}"
+    );
 }

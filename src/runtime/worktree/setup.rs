@@ -8,9 +8,14 @@ use std::path::{Component, Path};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+use super::seed_note::SeedNote;
+use crate::nudge::Lang;
+
 /// The most of a setup command's output that is kept: its end, where the failure is.
 const OUTPUT_KEEP: usize = 16 * 1024;
 pub(super) const SEED_TIMEOUT: Duration = Duration::from_secs(300);
+/// How the output of a command that could not start begins.
+const NOT_STARTED: &str = "The setup command could not start: ";
 
 /// How a setup command ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,9 +33,18 @@ impl SetupOutcome {
     }
 }
 
-/// Runs `command` with `sh -c` in `dir`, killing its whole process group at `timeout`.
-pub fn run_setup(dir: &Path, command: &str, timeout: Duration) -> SetupOutcome {
-    run_shell(dir, &format!("exec 2>&1; {command}"), timeout, OUTPUT_KEEP)
+/// Runs `command` with `sh -c` in `dir`, killing its whole process group at `timeout`. A
+/// command that cannot start is reported in `lang`.
+pub fn run_setup(dir: &Path, command: &str, timeout: Duration, lang: Lang) -> SetupOutcome {
+    let mut outcome = run_shell(dir, &format!("exec 2>&1; {command}"), timeout, OUTPUT_KEEP);
+    if lang == Lang::Ja
+        && outcome.exit.is_none()
+        && !outcome.timed_out
+        && let Some(why) = outcome.output.strip_prefix(NOT_STARTED)
+    {
+        outcome.output = format!("セットアップのコマンドを開始できませんでした: {why}");
+    }
+    outcome
 }
 
 fn run_shell(dir: &Path, script: &str, timeout: Duration, keep: usize) -> SetupOutcome {
@@ -50,7 +64,7 @@ fn run_shell(dir: &Path, script: &str, timeout: Duration, keep: usize) -> SetupO
             return SetupOutcome {
                 exit: None,
                 timed_out: false,
-                output: format!("The setup command could not start: {e}"),
+                output: format!("{NOT_STARTED}{e}"),
             };
         }
     };
@@ -111,8 +125,8 @@ pub fn is_seed_path(path: &str) -> bool {
 /// Copies each ignored folder (such as `node_modules`) that the main checkout has and the
 /// worktree lacks, by copy-on-write where the file system supports it (`cp -c` on macOS,
 /// `cp --reflink=auto` elsewhere), so a second checkout of a large dependency folder costs
-/// almost no disk. Returns one line per path that was copied or could not be.
-pub fn seed(repo: &Path, worktree: &Path, paths: &[String]) -> Vec<String> {
+/// almost no disk. Returns one line per path that was copied or could not be, in `lang`.
+pub fn seed(repo: &Path, worktree: &Path, paths: &[String], lang: Lang) -> Vec<String> {
     let mut notes = Vec::new();
     for path in paths.iter().filter(|p| is_seed_path(p)) {
         let (from, to) = (repo.join(path), worktree.join(path));
@@ -129,10 +143,13 @@ pub fn seed(repo: &Path, worktree: &Path, paths: &[String]) -> Vec<String> {
         };
         let script = format!("cp {flags} \"$1\" \"$2\"");
         let outcome = run_shell_args(&script, &[&from, &to], SEED_TIMEOUT);
-        notes.push(match outcome.exit {
-            Some(0) => format!("seeded {path}"),
-            _ => format!("could not seed {path}: {}", outcome.output.trim()),
-        });
+        notes.push(
+            match outcome.exit {
+                Some(0) => SeedNote::Seeded(path),
+                _ => SeedNote::Failed(path, outcome.output.trim()),
+            }
+            .line(lang),
+        );
     }
     notes
 }

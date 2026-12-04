@@ -204,6 +204,7 @@ fn the_board_writes_its_questions_in_the_saved_language() {
     let tmp = tempfile::tempdir().unwrap();
     let shared = tmp.path().join("shared");
     assert_eq!(saved_lang(&shared), crate::nudge::Lang::En);
+    assert_eq!(saved_lang_in(tmp.path()), crate::nudge::Lang::En);
     let s = store(tmp.path());
     s.update(Patch {
         locale: Some("ja".to_string()),
@@ -211,6 +212,7 @@ fn the_board_writes_its_questions_in_the_saved_language() {
     })
     .unwrap();
     assert_eq!(saved_lang(&shared), crate::nudge::Lang::Ja);
+    assert_eq!(saved_lang_in(tmp.path()), crate::nudge::Lang::Ja);
     s.update(Patch {
         locale: Some("en".to_string()),
         theme: None,

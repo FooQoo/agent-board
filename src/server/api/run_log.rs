@@ -152,6 +152,7 @@ async fn owner_log(
         project: project.as_str().to_owned(),
         owner,
         dir: crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs")),
+        lang: crate::server::preferences::saved_lang(&state.shared),
     };
     if let Some(before) = before {
         let body = tokio::task::spawn_blocking(move || card::earlier(&ctx, before))
@@ -188,6 +189,7 @@ pub(super) async fn run_log(
         return runtime_error_response(&error);
     }
     let store = state.runtime.store.clone(); // RuntimeStore is a cheap handle
+    let lang = crate::server::preferences::saved_lang(&state.shared);
     let dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
     let Some(work) = query.work_id else {
         let ctx = Ctx {
@@ -195,6 +197,7 @@ pub(super) async fn run_log(
             project: project.as_str().to_owned(),
             owner: RunOwner::Card(task_id),
             dir,
+            lang,
         };
         if let Some(before) = query.before {
             let body = tokio::task::spawn_blocking(move || card::earlier(&ctx, before))
@@ -214,7 +217,8 @@ pub(super) async fn run_log(
         Err(error) => return runtime_error(error),
     };
     let (tx, rx) = tokio::sync::mpsc::channel(256);
-    tokio::task::spawn_blocking(move || follow(&store, work, &dir, after, &tx));
+    let tail = Follower::new(dir, 0).with_lang(lang);
+    tokio::task::spawn_blocking(move || follow(&store, work, tail, after, &tx));
     stream(rx)
 }
 
@@ -231,10 +235,9 @@ fn state_of(store: &RuntimeStore, work: WorkId) -> Option<RunLogState> {
 }
 
 /// The log of one run, numbered from 0.
-fn follow(store: &RuntimeStore, work: WorkId, dir: &std::path::Path, after: Option<u64>, tx: &Out) {
+fn follow(store: &RuntimeStore, work: WorkId, mut tail: Follower, after: Option<u64>, tx: &Out) {
     let wanted =
         |event: &crate::runtime::runlog::LogEvent| after.is_none_or(|after| event.seq > after);
-    let mut follower = Follower::new(dir.to_path_buf(), 0);
     let Some(mut state) = state_of(store, work) else {
         return;
     };
@@ -244,14 +247,14 @@ fn follow(store: &RuntimeStore, work: WorkId, dir: &std::path::Path, after: Opti
         .board_run_of(work)
         .ok()
         .flatten()
-        .and_then(|(project, task)| setup_event(store, &project, task));
+        .and_then(|(project, task)| setup_event(store, &project, task, tail.lang));
     if let Some(event) = event {
-        follower.next_seq = 1;
+        tail.next_seq = 1;
         if wanted(&event) {
             ring.push(event);
         }
     }
-    follower.advance(&state.attempts, !state.live, &mut |event| {
+    tail.advance(&state.attempts, !state.live, &mut |event| {
         if wanted(&event) {
             ring.push(event);
         }
@@ -259,7 +262,7 @@ fn follow(store: &RuntimeStore, work: WorkId, dir: &std::path::Path, after: Opti
     let mut snapshot = serde_json::json!({
         "workId": work.0,
         "events": ring.events,
-        "nextSeq": follower.next_seq,
+        "nextSeq": tail.next_seq,
         "live": state.live,
     });
     if ring.omitted > 0 {
@@ -278,7 +281,7 @@ fn follow(store: &RuntimeStore, work: WorkId, dir: &std::path::Path, after: Opti
         };
         state = fresh;
         let mut open = true;
-        follower.advance(&state.attempts, !state.live, &mut |event| {
+        tail.advance(&state.attempts, !state.live, &mut |event| {
             if open && wanted(&event) {
                 let seq = event.seq;
                 let data = serde_json::to_value(&event).unwrap_or_default();

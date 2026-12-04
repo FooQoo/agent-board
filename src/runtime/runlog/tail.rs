@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use super::event::{LogEvent, LogKind, LogStatus};
 use super::normalizer::{LogProvider, Normalizer};
 use super::notes::{RunNote, read_notes};
+use crate::nudge::Lang;
 
 /// The longest line read, in bytes. A longer line is skipped with a note.
 pub const LINE_LIMIT: usize = 1024 * 1024;
@@ -36,6 +37,8 @@ pub struct LogTail {
     notes_path: Option<PathBuf>,
     notes_seen: usize,
     pending: VecDeque<RunNote>,
+    /// The language of the note on a skipped line.
+    lang: Lang,
 }
 
 impl LogTail {
@@ -57,7 +60,15 @@ impl LogTail {
             notes_path: None,
             notes_seen: 0,
             pending: VecDeque::new(),
+            lang: Lang::En,
         }
+    }
+
+    /// Writes the note on a skipped line in `lang`, the board's language.
+    #[must_use]
+    pub fn with_lang(mut self, lang: Lang) -> Self {
+        self.lang = lang;
+        self
     }
 
     /// Also reads the notes recorded in `path` and puts each one among the events where it was
@@ -202,7 +213,14 @@ impl LogTail {
     fn note_skipped(&mut self, each: &mut impl FnMut(LogEvent)) {
         let mut note = LogEvent::new(LogKind::Status, None);
         note.status = Some(LogStatus::Error);
-        note.detail = Some("A line over 1 MB was skipped.".to_owned());
+        note.detail = Some(
+            self.lang
+                .pick(
+                    "A line over 1 MB was skipped.",
+                    "1 MB を超える行を読み飛ばしました。",
+                )
+                .to_owned(),
+        );
         each(self.normalizer.number(note));
     }
 }
@@ -264,12 +282,24 @@ mod tests {
             .poll()
             .unwrap();
         assert_eq!(events[0].status, Some(LogStatus::Error));
+        assert_eq!(
+            events[0].detail.as_deref(),
+            Some("A line over 1 MB was skipped.")
+        );
         assert!(events.len() > 1);
-        let small = LogTail::new(path, LogProvider::Claude)
+        let small = LogTail::new(path.clone(), LogProvider::Claude)
             .with_chunk(7)
             .poll()
             .unwrap();
         assert_eq!(events, small);
+        let japanese = LogTail::new(path, LogProvider::Claude)
+            .with_lang(Lang::Ja)
+            .poll()
+            .unwrap();
+        assert_eq!(
+            japanese[0].detail.as_deref(),
+            Some("1 MB を超える行を読み飛ばしました。")
+        );
     }
 
     #[test]
