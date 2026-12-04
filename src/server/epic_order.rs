@@ -36,6 +36,10 @@ pub(crate) fn order_blocker(
     else {
         return Ok(None);
     };
+    // The cards of an open-ended epic keep no order: each runs on its own.
+    if crate::domain::is_open_ended_epic(epic_id) {
+        return Ok(None);
+    }
     let Some(epic) = snapshot.epics.iter().find(|e| e.id.as_str() == epic_id) else {
         return Ok(None);
     };

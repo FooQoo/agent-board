@@ -24,11 +24,13 @@ agboard --project "My project" edit 1 --clear-epic
 - Use `--name` or `--color '#7C3AED'` with `epic edit` to change the name or color.
 - A task belongs to at most one epic.
 
-## Default epics
+## Default epics {#default-epics}
 
 Every project starts with two epics, `BUG` (named Bug) and `ENHANCEMENT` (named Enhancement), so that bug reports and improvements have a place to go. A project that already exists gets them the next time the server starts. You can rename, recolor, and delete them. A deleted default epic is not created again.
 
 The agent skill treats these two IDs as ongoing classification epics with fixed bodies. `BUG` collects defects in existing behavior; `ENHANCEMENT` collects requests for new capabilities and improvements. Empty details are initialized once from the skill’s fixed template in the board’s language. Per-task plans, decisions, and verification stay in task bodies and history. Agents do not append progress or completion summaries to these epic bodies. They preserve a non-empty body unless you explicitly request replacing or changing it, and keep useful existing records in relevant task bodies before a replacement. Task order can still be changed. This is a skill workflow; the browser editor remains available.
+
+The cards of these two epics are independent pieces of work, so each runs on its own. A card never waits for an earlier card of the same epic, and its details show **Run now** and the card's own **Execution log**, as a card outside an epic does (see [Start from a card](#start-from-a-card)).
 
 ## Browse all epics
 
@@ -61,7 +63,7 @@ waves:
 - 4
 ```
 
-The entries must be distinct positive task IDs across all waves, and only current members of the epic are kept. A wave that ends up empty is dropped. Unlisted members follow in ascending ID order, and a task that no wave lists is never held back. Pass `--waves ""` to clear the explicit order. The order is independent of where tasks sit on the board.
+The entries must be distinct positive task IDs across all waves, and only current members of the epic are kept. A wave that ends up empty is dropped. Unlisted members follow in ascending ID order, and a task that no wave lists is never held back. Pass `--waves ""` to clear the explicit order. The order is independent of where tasks sit on the board. The `BUG` and `ENHANCEMENT` epics are the exception: their cards keep no order (see [Default epics](#default-epics)).
 
 The next-task list for agents holds back a Todo task while any task of an earlier wave is not Done. Archived tasks no longer count as unfinished. Stalled work in Doing is still offered to resume.
 
@@ -110,7 +112,7 @@ The button beside a card's agent in its details usually reads **Execution log**.
 - **A card whose earlier card is not done.** The card shows **Waiting for its turn**, but its **Execution log** still opens. The log says "Card #N is not done yet." and keeps its **Run** (or **Resume**) button. Pressing it asks "Run this card before card #N is done?"; choose **Run it now** to run the card out of order, or **Cancel** to leave it. The choice is recorded in the card's history.
 - **A completed card.** When the card or its epic has a recorded run, **Execution log** stays available and opens the log read-only, without the message field or the run, stop, and resume controls. Even while the epic's session is working on the next card, opening the log from a completed card is read-only and still follows new output; open it from an in-progress card to send a note or control the run. A completed card with no recorded run hides the button.
 
-A card outside an epic that has never run shows **Run now** instead; see [Choose the tool of an agent](../delegate/agents#choose-the-tool).
+A card outside an epic that has never run shows **Run now** instead; see [Choose the tool of an agent](../delegate/agents#choose-the-tool). A card of the `BUG` or `ENHANCEMENT` epic behaves like a card outside an epic: it shows **Run now** until it has run and then its own **Execution log**, never **Run epic** or **Waiting for its turn**, even when the epic has run as a whole before.
 
 
 ## Plan an epic at once {#plan-an-epic}

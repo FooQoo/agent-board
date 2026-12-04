@@ -37,6 +37,13 @@ describe('waitingForByTask', () => {
     ]);
   });
 
+  it('keeps no order for the cards of the BUG and ENHANCEMENT epics', () => {
+    for (const id of ['BUG', 'ENHANCEMENT']) {
+      const tasks = [card(1, 'todo', id), card(2, 'todo', id), card(3, 'todo', id)];
+      expect(waitingForByTask(tasks, [{ id, waves: [[1], [2]] }]).size).toBe(0);
+    }
+  });
+
   it('ignores the order when the waves cannot be read', () => {
     const tasks = [card(1, 'todo'), card(2, 'todo')];
     const result = waitingForByTask(tasks, [{ id: 'E', waves: [[2], [1]], wavesError: true }]);

@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/button';
 import { SpinnerIcon } from '@/shared/ui/spinner/Spinner';
 import type { TaskSummary } from '../../../shared/api/contracts';
 import { type EpicRun, cannotStart, runNote, startRun } from '../../../shared/api/epicRun';
+import { isOpenEndedEpic } from '../../../shared/api/openEndedEpic';
 import { EpicRunLog } from '../runlog/EpicRunLog';
 import { useOpenRunLog } from './RunLogHost';
 import { RunTaskLog } from './RunTaskLog';
@@ -94,7 +95,9 @@ export function RunTaskButton({
     status: runStatus,
     refresh,
   } = useBoardRun(projectId, task.id, readsEnabled, seed?.run);
-  const epicId = task.epic?.id ?? null;
+  // A card of an open-ended epic (BUG, ENHANCEMENT) runs on its own, as a card outside an epic
+  // does, even when its epic has run as a whole: the button and the log are the card's.
+  const epicId = task.epic && !isOpenEndedEpic(task.epic.id) ? task.epic.id : null;
   const [epicRun, setEpicRun, epicStatus] = useCardEpicRun(
     projectId,
     epicId,

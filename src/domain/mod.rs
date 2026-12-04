@@ -3,6 +3,7 @@
 mod column;
 mod limits;
 pub mod markdown_blocks;
+mod open_ended_epic;
 mod plain_title;
 mod project;
 mod result_title;
@@ -18,6 +19,7 @@ pub use limits::{
     MAX_TITLE_CHARS, MIN_CHOICES, normalize_and_validate_description, validate_attachment,
     validate_board_name, validate_project_name, validate_reason, validate_title,
 };
+pub use open_ended_epic::is_open_ended_epic;
 pub use plain_title::{first_line_plain, strip_inline_markdown};
 pub use project::{ChangeCursor, ProjectCatalog, ProjectId, ProjectMeta};
 pub use result_title::{MAX_RESULT_TITLE_CHARS, derive_result_title};

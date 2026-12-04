@@ -266,6 +266,27 @@ fn a_wave_waits_for_the_waves_before_it_and_the_tasks_of_one_wave_are_listed_tog
 }
 
 #[test]
+fn the_cards_of_an_open_ended_epic_keep_no_order() {
+    // A new project has the BUG epic already.
+    let home = board(&[]);
+    let first = ready(home.path(), Some("BUG"));
+    let second = ready(home.path(), Some("BUG"));
+    run_cli(
+        home.path(),
+        &[
+            "epic",
+            "edit",
+            "BUG",
+            "--waves",
+            &first.to_string(),
+            &second.to_string(),
+        ],
+    );
+    let ids: Vec<i64> = next(home.path()).into_iter().map(|(id, _)| id).collect();
+    assert_eq!(ids, vec![first, second]);
+}
+
+#[test]
 fn stalled_doing_work_is_resumed_even_when_its_wave_is_not_open_and_unlisted_tasks_are_not_gated() {
     let home = board(&["ALPHA"]);
     let first = ready(home.path(), Some("ALPHA"));

@@ -46,11 +46,13 @@ pub struct NextTask {
 
 /// A Todo task of an epic that orders its tasks in waves is held back while a task
 /// of an earlier wave is not Done. Archived tasks are ignored, tasks that no wave
-/// lists are never held back, and an unreadable order gates nothing.
+/// lists are never held back, and an unreadable order gates nothing. The cards of an open-ended
+/// epic keep no order, so they are never held back either.
 pub(crate) fn gated_by_waves(task: &TaskView, snapshot: &ProjectSnapshot) -> bool {
     let Some(epic) = task
         .epic_id
         .as_deref()
+        .filter(|id| !crate::domain::is_open_ended_epic(id))
         .and_then(|id| snapshot.epics.iter().find(|epic| epic.id.as_str() == id))
     else {
         return false;
