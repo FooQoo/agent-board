@@ -586,7 +586,7 @@ onMounted(() => {
   font-weight: 600;
 }
 .lp-lanes li {
-  justify-content: center;
+  justify-content: flex-start;
   min-width: 104px;
   padding: 3px 10px;
   border: 1px solid var(--vp-c-divider);
