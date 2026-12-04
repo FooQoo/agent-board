@@ -36,18 +36,13 @@ async function openSettings(page: Page, phone = false) {
   return dialog;
 }
 
-/** Sets a time with the PC picker: open it, pick the hour and the minute, and press Set. */
-async function pickTime(page: Page, settings: Locator, label: string, time: string) {
-  const [hour, minute] = time.split(':');
-  await settings.getByRole('button', { name: new RegExp(`^${label}:`) }).click();
-  const picker = page.getByRole('dialog', { name: label });
-  const option = (column: string, name: string | undefined) =>
-    picker.getByRole('listbox', { name: column }).getByRole('option', { name, exact: true });
-  await option('Hour', hour).click();
-  await option('Minute', minute).click();
-  await picker.getByRole('button', { name: 'Set' }).click();
-  await expect(picker).toHaveCount(0);
-  await expect(settings.getByRole('button', { name: `${label}: ${time}` })).toBeVisible();
+/** Sets a time in a PC time field: type it and press Enter. */
+async function typeTime(settings: Locator, label: string, time: string) {
+  const field = settings.getByRole('textbox', { name: label });
+  await field.fill(time);
+  await field.press('Enter');
+  await expect(field).not.toHaveAttribute('aria-invalid');
+  await expect(field).toHaveValue(time);
 }
 
 // The e2e servers and commands run with TZ=UTC, so the window is written in UTC, as an offset from `anchor`.
@@ -68,9 +63,9 @@ test('a sleep schedule saved on the PC updates both headers and can be turned of
     const settings = await openSettings(page);
     const start = clock(-2);
     const end = clock(2);
-    await pickTime(page, settings, 'From', start);
+    await typeTime(settings, 'From', start);
     await expect.poll(() => readMode().schedule.start).toBe(start);
-    await pickTime(page, settings, 'Until', end);
+    await typeTime(settings, 'Until', end);
     await expect.poll(() => readMode().schedule.end).toBe(end);
     const enabled = settings.getByRole('checkbox', { name: 'Sleep on a schedule' });
     await enabled.click();
