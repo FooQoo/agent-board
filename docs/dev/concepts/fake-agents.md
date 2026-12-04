@@ -160,7 +160,7 @@ A script that runs out of steps ends the turn that is still open, and the fake t
 | --- | --- |
 | `project` | The project named in the first message (``--project "<name>"``, or ``project `<name>` ``). |
 | `request` | The request ID of a planning session (`Q-1`). |
-| `task` | The card the first message names (`board task #12`). |
+| `task` | The card the first message names (`board task #12`), or, in the run of an epic, the first card of its list (`1. #12 Title`). |
 | `prompt`, `message` | The first message, and the last message a `wait` took. |
 | `session`, `cwd`, `state` | The session ID, the working folder, and the state folder. |
 | `decision` | The board's decision after a `permission` step. |
@@ -185,6 +185,7 @@ When the board stops a run it sends the agent an interrupt (a control request fo
 | `chat-many` | A long log: 24 steps, then three more after `fake.signal('go')`. |
 | `switching` | The live session of `modal-switching.spec.ts`. |
 | `question` | Asks a decision and waits for the answer, then registers its result. |
+| `request-to-done` | The completion smoke spec: a planning session files an epic with one Backlog card (a condition, an intermediate and a final planned result); the execution session delivers the first result, holds until signalled, checks the condition, asks a question, and on the answer registers the final result. |
 | `permission` | Asks the board for permission to run a command and reports the decision. |
 | `subagent` | Hands part of its work to a subagent. |
 | `usage-limit` | Works a little, then hits the usage limit. |

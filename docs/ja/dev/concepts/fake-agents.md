@@ -160,7 +160,7 @@ spawn(binary, ['serve', '--port', String(port)], { env: { ...process.env, ...fak
 | --- | --- |
 | `project` | 最初のメッセージが名指しするプロジェクト（``--project "<name>"``、または``project `<name>` ``）。 |
 | `request` | 計画セッションの依頼ID（`Q-1`）。 |
-| `task` | 最初のメッセージが名指しするカード（`board task #12`）。 |
+| `task` | 最初のメッセージが名指しするカード（`board task #12`）。エピックの実行では、その一覧の最初のカード（`1. #12 タイトル`）。 |
 | `prompt`、`message` | 最初のメッセージと、`wait`が最後に受け取ったメッセージ。 |
 | `session`、`cwd`、`state` | セッションID、作業フォルダ、状態フォルダ。 |
 | `decision` | `permission`ステップのあとの、ボードの判断。 |
@@ -185,6 +185,7 @@ spawn(binary, ['serve', '--port', String(port)], { env: { ...process.env, ...fak
 | `chat-many` | 長いログ。24ステップのあと、`fake.signal('go')`で3ステップ続きます。 |
 | `switching` | `modal-switching.spec.ts`の動いているセッション。 |
 | `question` | 判断を質問して答えを待ち、そのあと結果を登録します。 |
+| `request-to-done` | 完了の通しスモーク用です。計画のセッションが、完了条件と途中・最終の結果の計画を持つカード 1 枚のエピックを Backlog に作ります。実行のセッションは、最初の結果を届け、合図まで待ち、条件を確かめ、質問して答えを待ち、答えが来たら最終結果を登録します。 |
 | `permission` | コマンドの実行許可をボードに求め、判断を報告します。 |
 | `subagent` | 作業の一部をサブエージェントに任せます。 |
 | `usage-limit` | 少し作業してから利用上限に当たります。 |
