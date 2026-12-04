@@ -94,7 +94,8 @@ function promptVars(prompt) {
   if (project) vars.project = project[1];
   const request = /# Plan the request (\S+)/.exec(prompt);
   if (request) vars.request = request[1];
-  const task = /board task #(\d+)/.exec(prompt);
+  // A card's run names its card; an epic's run lists its cards, and the first one is the one to work on.
+  const task = /board task #(\d+)/.exec(prompt) ?? /^1\. #(\d+) /m.exec(prompt);
   if (task) vars.task = task[1];
   return vars;
 }

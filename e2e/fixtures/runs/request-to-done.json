@@ -1,0 +1,105 @@
+{
+  "description": "The request-to-done flow of the completion smoke spec: a planning session files one epic with one Backlog card that has an acceptance condition and two planned results (an intermediate one and the final one). The execution session delivers the intermediate result and holds at a mark until the spec lets it go, checks the condition, asks a question and waits for the answer, and then delivers the final result, so the card and its epic complete by themselves.",
+  "sessions": [
+    {
+      "when": {
+        "prompt": "Plan the request"
+      },
+      "steps": [
+        {
+          "say": "Reading the request and the board."
+        },
+        {
+          "run": "agboard --project \"{{project}}\" epic add FLOW --name \"Request to done\" --actor ai"
+        },
+        {
+          "run": "agboard --project \"{{project}}\" add \"Deliver the request\" --assignee ai --actor ai --backlog --epic FLOW --json --desc='---\nacceptance:\n  - id: AC-1\n    text: \"The request is delivered.\"\n    done: false\nresultPlans:\n  - id: RP-1\n    content: \"A first look at the work\"\n    condition: \"When the work has started\"\n  - id: RP-2\n    content: \"The finished work\"\n    condition: \"When every acceptance condition is met\"\n    final: true\n---\n\nDeliver the request.\n'",
+          "as": "card"
+        },
+        {
+          "say": "I created card #{{card.task.id}} in the Backlog, in the epic FLOW."
+        },
+        {
+          "end": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "resumed": true
+      },
+      "steps": [
+        {
+          "say": "Resumed the session."
+        },
+        {
+          "end": true
+        }
+      ]
+    },
+    {
+      "steps": [
+        {
+          "say": "Starting work on board task #{{task}}."
+        },
+        {
+          "result": {
+            "summary": "A first look: the work has started.",
+            "plan": "RP-1"
+          }
+        },
+        {
+          "mark": "first-look"
+        },
+        {
+          "wait": {
+            "file": "finish"
+          }
+        },
+        {
+          "run": "agboard --project \"{{project}}\" acceptance check {{task}} AC-1"
+        },
+        {
+          "say": "The condition is met. I need a decision before I finish."
+        },
+        {
+          "mark": "before-question"
+        },
+        {
+          "question": {
+            "questions": [
+              {
+                "body": "Which release plan should we use?",
+                "choices": [
+                  {
+                    "id": "a",
+                    "label": "Plan A"
+                  },
+                  {
+                    "id": "b",
+                    "label": "Plan B"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "say": "Thanks, I have the answer."
+        },
+        {
+          "result": {
+            "summary": "The request is delivered.",
+            "final": true
+          }
+        },
+        {
+          "say": "The work is done."
+        },
+        {
+          "end": true
+        }
+      ]
+    }
+  ]
+}

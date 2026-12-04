@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '../helpers/fixtures';
-import { ensureProject, makeHome, projectId, removeHome, startServe, type Serve } from '../helpers/cli';
+import { ensureProject, makeHome, projectId, removeHome, startServe, stopServe, type Serve } from '../helpers/cli';
 import { openHeaderItem } from '../helpers/ui';
 
 // The first-run guide runs in the browser: the request, the plan and the cards are drawn over the
@@ -19,7 +19,8 @@ async function openBoard(guide: 'unseen' | 'skipped' = 'unseen'): Promise<string
 
 test.afterEach(async () => {
 	if (serve) {
-		serve.process.kill();
+		// Wait until the serve has exited, so it writes nothing into the folder being removed.
+		await stopServe(serve);
 		serve = null;
 	}
 	if (home) removeHome(home);
