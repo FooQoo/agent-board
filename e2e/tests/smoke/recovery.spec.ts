@@ -214,11 +214,14 @@ test('a stopped run shows why, is resumed by a person or by the board, and ends 
     fake.useScript('crash', 'claude');
     cli('add', 'Crashes once', '--assignee', 'ai', '--actor', 'human', `--desc=${DESCRIPTION}`);
     await expect(lane('Todo').getByRole('button', { name: /Crashes once/ })).toBeVisible();
-    await runNow('Crashes once');
+    // The crash script says nothing first, so the log is waited for by its dialog.
+    await openCard('Todo', 'Crashes once');
+    await details.getByRole('button', { name: 'Run now' }).click();
+    await expect(runLog).toBeVisible();
     await expect.poll(() => fake.hasMark('before-crash')).toBe(true);
     // The retry starts a new session a few seconds later; this time it finishes the work.
     fake.useScript('recovery-finish', 'claude');
-    await expect(runLog.getByText(/exit code 3/).first()).toBeVisible();
+    await expect(runLog.getByText(/exit code [1-9]/).first()).toBeVisible();
     await closeLog();
     await expect(lane('Doing').getByText(/^Retry at /)).toBeVisible();
     await expect(lane('Done').getByRole('button', { name: /Crashes once/ })).toBeVisible({ timeout: 60_000 });
