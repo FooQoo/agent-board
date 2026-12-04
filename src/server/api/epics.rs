@@ -169,8 +169,9 @@ pub(super) async fn create_epic(
     }
 }
 
-/// Delete an epic. Refused with `epic_in_use` while any task, archived ones
-/// included, names it; nothing is changed then.
+/// Delete an epic. Refused with `epic_open_ended` for BUG and ENHANCEMENT, and
+/// with `epic_in_use` while any task, archived ones included, names it; nothing
+/// is changed then.
 pub(super) async fn delete_epic(
     State(state): State<Arc<AppState>>,
     Path((raw_project, raw_epic)): Path<(String, String)>,

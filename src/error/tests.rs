@@ -183,6 +183,7 @@ pub(super) fn all_errors() -> Vec<CliError> {
         CliError::ProjectHasNoFolder {
             project: "demo".into(),
         },
+        CliError::EpicOpenEnded { id: "BUG".into() },
     ]
 }
 
@@ -261,6 +262,7 @@ fn codes_and_exit_codes_follow_the_design_table() {
             ("keychain_unavailable", 1),
             ("browser_open_failed", 1),
             ("project_has_no_folder", 1),
+            ("epic_open_ended", 1),
         ]
     );
 }

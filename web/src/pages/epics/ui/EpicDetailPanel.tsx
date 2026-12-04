@@ -7,6 +7,7 @@ import { useEpicDetail } from '../../../shared/data/react';
 import { useTranslation } from 'react-i18next';
 import type { Epic, EpicTaskCounts, ProjectId } from '../../../shared/api/contracts';
 import { WriteError } from '../../../shared/api/writeErrors';
+import { isOpenEndedEpic } from '../../../shared/api/openEndedEpic';
 import { noOperations, type OperationControls } from '../../../shared/lib/operations/operations';
 import { EpicBadge } from '../../../features/epics/label/EpicBadge';
 import { EpicCompleteMark } from '../../../features/epics/summary/EpicCompleteMark';
@@ -25,7 +26,7 @@ export interface EpicDetailPanelProps {
   epic: Epic;
   /** Opens the existing epic editor. */
   onEdit: () => void;
-  /** Deletes the epic; the server refuses while a task still names it. */
+  /** Deletes the epic; the server refuses while a task still names it. BUG and ENHANCEMENT offer no delete. */
   onDelete: () => Promise<void>;
   /** Finalizes the draft epic (the "Finalize" button of the draft box); shown only for a draft. */
   onFinalize?: () => Promise<void>;
@@ -50,7 +51,10 @@ export function EpicDetailPlaceholder() {
   );
 }
 
-/** The read-only details of the selected epic: its label, name, details, and images, with edit, delete, and close. */
+/**
+ * The read-only details of the selected epic: its label, name, details, and images, with edit, delete, and close.
+ * The BUG and ENHANCEMENT epics are kept, so they have no delete button.
+ */
 export function EpicDetailPanel({
   projectId,
   epic,
@@ -65,6 +69,7 @@ export function EpicDetailPanel({
   sendBusy,
 }: EpicDetailPanelProps) {
   const { t } = useTranslation();
+  const deletable = !isOpenEndedEpic(epic.id);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -155,25 +160,27 @@ export function EpicDetailPanel({
             >
               <PencilIcon aria-hidden="true" />
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="s"
-              iconOnly
-              className="detail__tool detail__tool--delete"
-              aria-label={t('epics.delete')}
-              title={t('epics.delete')}
-              onClick={() => {
-                setDeleteError(null);
-                setConfirming(true);
-              }}
-            >
-              <Trash2Icon aria-hidden="true" />
-            </Button>
+            {deletable && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="s"
+                iconOnly
+                className="detail__tool detail__tool--delete"
+                aria-label={t('epics.delete')}
+                title={t('epics.delete')}
+                onClick={() => {
+                  setDeleteError(null);
+                  setConfirming(true);
+                }}
+              >
+                <Trash2Icon aria-hidden="true" />
+              </Button>
+            )}
           </div>
         }
       />
-      {confirming && (
+      {deletable && confirming && (
         <ConfirmPanel
           title={t('epic.deleteTitle')}
           message={t('epic.deleteBody', { id: epic.id })}

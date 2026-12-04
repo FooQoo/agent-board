@@ -23,6 +23,7 @@ impl CliError {
             CliError::EpicIdTaken { .. } => "epic_id_taken",
             CliError::EpicNotFound { .. } => "epic_not_found",
             CliError::EpicInUse { .. } => "epic_in_use",
+            CliError::EpicOpenEnded { .. } => "epic_open_ended",
             CliError::InvalidArgument { .. } => "invalid_argument",
             CliError::InvalidValue { .. } => "invalid_value",
             CliError::InvalidStateForColumn { .. } => "invalid_state_for_column",

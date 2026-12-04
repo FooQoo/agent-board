@@ -102,6 +102,10 @@ pub enum CliError {
     EpicInUse {
         id: String,
     },
+    /// The epic is one of the open-ended epics (BUG, ENHANCEMENT), which are never deleted.
+    EpicOpenEnded {
+        id: String,
+    },
     /// `message` is the argument parser's message. `command` is the
     /// subcommand name used in the reason (`None` for the top level).
     InvalidArgument {

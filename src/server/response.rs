@@ -78,6 +78,7 @@ pub(crate) fn runtime_error_response(error: &CliError) -> Response {
         | CliError::ProjectNameExists { .. }
         | CliError::EpicIdTaken { .. }
         | CliError::EpicInUse { .. }
+        | CliError::EpicOpenEnded { .. }
         | CliError::ProjectHasNoFolder { .. } => StatusCode::CONFLICT,
         CliError::TaskArchived { .. }
         | CliError::TaskNotArchived { .. }

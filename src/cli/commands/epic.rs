@@ -8,7 +8,7 @@ use crate::cli::args::{
     EpicAddArgs, EpicArgs, EpicCommand, EpicEditArgs, EpicIdArgs, EpicSendArgs,
 };
 use crate::cli::{Context, Outcome};
-use crate::domain::Draft;
+use crate::domain::{Draft, is_open_ended_epic};
 use crate::error::CliError;
 use crate::file_store::model::{EpicUpdate, EpicView, NewEpic};
 use crate::file_store::reader::ProjectSnapshot;
@@ -182,7 +182,8 @@ fn edit(ctx: &mut Context, args: &EpicEditArgs) -> Result<Outcome, CliError> {
 }
 
 /// Delete an epic after a person confirms it at a terminal. The epic must
-/// exist, and the store refuses it while a task names it (`epic_in_use`).
+/// exist and not be BUG or ENHANCEMENT (`epic_open_ended`), and the store
+/// refuses it while a task names it (`epic_in_use`).
 pub fn rm_with_io(
     ctx: &Context,
     args: &EpicIdArgs,
@@ -192,6 +193,9 @@ pub fn rm_with_io(
     let id = EpicId::normalize(&args.id)?;
     let project = ctx.project_id()?;
     ctx.files.epic(project, &id)?;
+    if is_open_ended_epic(id.as_str()) {
+        return Err(CliError::EpicOpenEnded { id: id.to_string() });
+    }
     if ctx.json || !ctx.interactive {
         return Err(CliError::ConfirmationRequired {
             operation: "deleting an epic".into(),

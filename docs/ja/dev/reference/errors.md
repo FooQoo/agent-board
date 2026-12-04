@@ -76,6 +76,7 @@
 | `epic_not_found` | EPIC-IDがない。 | 1 | 404 |
 | `epic_id_taken` | 同じEPIC-IDのエピックがある。 | 1 | 409 |
 | `epic_in_use` | まだタスクがエピックを参照している。 | 1 | 409 |
+| `epic_open_ended` | エピックが`BUG`か`ENHANCEMENT`である。不具合の報告と改善を仕分けるために残すので、削除できない。名前と色は変えられる。 | 1 | 409 |
 | `attachment_not_found` | 画像のIDがない。 | 1 | 404 |
 | `attachment_limit_exceeded` | 画像が大きすぎる、または添付先の画像件数や合計サイズが上限を超える。 | 1 | 422 |
 
