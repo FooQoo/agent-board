@@ -22,6 +22,14 @@ use sha2::{Digest, Sha256};
 
 const CHAT: &str = "#!/bin/sh\n\"$1\" --project Demo orchestrate request --no-wait --json\n";
 
+/// The check of approval that a chat runs no work of the board, read from the store's data area.
+fn board_work(
+    store: &board_core::file_store::FileStore,
+) -> impl Fn(&[(u32, String)]) -> Result<bool, board_core::error::CliError> {
+    let shared = store.shared_dir().to_path_buf();
+    move |processes| board_core::runtime::runs_board_work(&shared, processes)
+}
+
 fn demo() -> tempfile::TempDir {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());
@@ -189,7 +197,13 @@ fn approving_from_the_phone_entrance_is_recorded_as_the_phone() {
     let id = real_request(home.path());
     let (store, project) = store_of(home.path());
     let view = store
-        .approve_orchestrator(&project, &id, ApprovedVia::Phone, Utc::now())
+        .approve_orchestrator(
+            &project,
+            &id,
+            ApprovedVia::Phone,
+            Utc::now(),
+            &board_work(&store),
+        )
         .unwrap();
     assert_eq!(view.approved_via.as_deref(), Some("phone"));
 }
@@ -223,7 +237,9 @@ fn denying_answers_the_request_and_opens_nothing() {
 fn an_expired_withdrawn_refused_or_unknown_request_cannot_be_approved() {
     let home = demo();
     let (store, project) = store_of(home.path());
-    let approve = |id: &str, at| store.approve_orchestrator(&project, id, ApprovedVia::Local, at);
+    let approve = |id: &str, at| {
+        store.approve_orchestrator(&project, id, ApprovedVia::Local, at, &board_work(&store))
+    };
     store
         .file_orchestrator_request(&project, made_up(10, "10:a", 1), t0())
         .unwrap();
@@ -285,7 +301,13 @@ fn a_chat_that_became_board_work_after_it_asked_is_refused_at_approval() {
         )
         .unwrap();
     let error = store
-        .approve_orchestrator(&project, "Q-1", ApprovedVia::Local, t0())
+        .approve_orchestrator(
+            &project,
+            "Q-1",
+            ApprovedVia::Local,
+            t0(),
+            &board_work(&store),
+        )
         .unwrap_err();
     assert!(
         matches!(&error, CliError::OrchestratorRefused { reason } if reason == "board_session"),
@@ -346,10 +368,22 @@ fn the_sweep_ends_connections_of_gone_or_idle_chats_and_deletes_their_secrets() 
         .file_orchestrator_request(&project, made_up(me, &mine, 6), t0())
         .unwrap();
     store
-        .approve_orchestrator(&project, "Q-1", ApprovedVia::Local, t0())
+        .approve_orchestrator(
+            &project,
+            "Q-1",
+            ApprovedVia::Local,
+            t0(),
+            &board_work(&store),
+        )
         .unwrap();
     store
-        .approve_orchestrator(&project, "Q-2", ApprovedVia::Local, t0())
+        .approve_orchestrator(
+            &project,
+            "Q-2",
+            ApprovedVia::Local,
+            t0(),
+            &board_work(&store),
+        )
         .unwrap();
     let gone_file = secret_file_of(home.path(), 30, "30:gone");
     let live_file = secret_file_of(home.path(), me, &mine);

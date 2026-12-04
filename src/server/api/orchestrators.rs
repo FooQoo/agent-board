@@ -118,7 +118,14 @@ async fn approve_request(
 ) -> Response {
     let project = project_of!(raw_project);
     let saved = with_request_files(&state, &headers, move |files| {
-        files.approve_orchestrator(&project, &question_id, via, SystemClock.now())
+        let shared = files.shared_dir().to_path_buf();
+        files.approve_orchestrator(
+            &project,
+            &question_id,
+            via,
+            SystemClock.now(),
+            &|processes| crate::runtime::runs_board_work(&shared, processes),
+        )
     })
     .await;
     match saved {

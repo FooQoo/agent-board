@@ -71,11 +71,11 @@ pub(super) fn data_dir(shared: &std::path::Path) -> std::path::PathBuf {
 
 /// Whether the chat, or one of the processes between it and the system, is the process of work
 /// the board has not released: a session the board started never becomes an orchestrator.
-fn runs_board_work(shared: &std::path::Path, approval: &qa::Approval) -> Result<bool, CliError> {
-    let database = data_dir(shared).join(crate::brand::DB_FILE);
-    if !database.is_file() {
-        return Ok(false);
-    }
+/// `runs_board_work` answers it for the processes of the chain.
+fn runs_board_work_of(
+    approval: &qa::Approval,
+    runs_board_work: &RunsBoardWork<'_>,
+) -> Result<bool, CliError> {
     let mut processes: Vec<(u32, String)> =
         vec![(approval.process_pid, approval.process_fingerprint.clone())];
     for entry in &approval.chain {
@@ -83,12 +83,12 @@ fn runs_board_work(shared: &std::path::Path, approval: &qa::Approval) -> Result<
             processes.push((pid, entry.clone()));
         }
     }
-    crate::runtime::RuntimeStore::open(&database)
-        .and_then(|store| store.runs_any_work_of(&processes))
-        .map_err(|error| CliError::DatabaseError {
-            reason: error.to_string(),
-        })
+    runs_board_work(&processes)
 }
+
+/// Whether one of the processes (a process id and its fingerprint) runs work the board has not
+/// released. The caller reads it from the board's run records.
+pub type RunsBoardWork<'a> = dyn Fn(&[(u32, String)]) -> Result<bool, CliError> + 'a;
 
 fn refused(reason: &str) -> CliError {
     CliError::OrchestratorRefused {
@@ -165,6 +165,7 @@ impl FileStore {
         question_id: &str,
         via: ApprovedVia,
         now: DateTime<Utc>,
+        runs_board_work: &RunsBoardWork<'_>,
     ) -> Result<OrchestratorView, CliError> {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
@@ -192,7 +193,7 @@ impl FileStore {
             .approval
             .as_ref()
             .expect("a request has its approval");
-        if runs_board_work(shared, approval)? {
+        if runs_board_work_of(approval, runs_board_work)? {
             return Err(refused(qa::REFUSED_BOARD_SESSION));
         }
         let new = NewOrchestrator {

@@ -30,6 +30,14 @@ while IFS= read -r line; do
 done < "$LINES"
 "#;
 
+/// The check of approval that a chat runs no work of the board, read from the store's data area.
+fn board_work(
+    store: &board_core::file_store::FileStore,
+) -> impl Fn(&[(u32, String)]) -> Result<bool, board_core::error::CliError> {
+    let shared = store.shared_dir().to_path_buf();
+    move |processes| board_core::runtime::runs_board_work(&shared, processes)
+}
+
 fn spawn_chat(home: &Path, lines: &[&str], go: &Path) -> Child {
     let dir = home.join("chat");
     std::fs::create_dir_all(&dir).unwrap();
@@ -117,7 +125,13 @@ fn approved_live(home: &Path) -> String {
         .file_orchestrator_request(&project, approval, Utc::now())
         .unwrap();
     store
-        .approve_orchestrator(&project, &filed.question.id, ApprovedVia::Local, Utc::now())
+        .approve_orchestrator(
+            &project,
+            &filed.question.id,
+            ApprovedVia::Local,
+            Utc::now(),
+            &board_work(&store),
+        )
         .unwrap();
     secret.to_string()
 }
@@ -364,7 +378,13 @@ fn an_approved_chat_acts_through_the_command_and_an_unapproved_one_cannot() {
         "an unapproved chat deletes nothing"
     );
     store
-        .approve_orchestrator(&project, "Q-1", ApprovedVia::Local, Utc::now())
+        .approve_orchestrator(
+            &project,
+            "Q-1",
+            ApprovedVia::Local,
+            Utc::now(),
+            &board_work(&store),
+        )
         .unwrap();
     std::fs::write(&go, "").unwrap();
     std::thread::sleep(std::time::Duration::from_millis(2500));

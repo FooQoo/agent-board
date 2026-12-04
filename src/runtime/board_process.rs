@@ -1,8 +1,25 @@
 //! Telling a session the board started from a session the user opened by hand.
 
+use std::path::Path;
+
 use rusqlite::params;
 
 use super::{RuntimeError, RuntimeStore};
+use crate::error::CliError;
+
+/// Whether one of `processes` runs work the board has not released, read from the board's
+/// database beside `shared` (see [`RuntimeStore::runs_any_work_of`]). No database means no work.
+pub fn runs_board_work(shared: &Path, processes: &[(u32, String)]) -> Result<bool, CliError> {
+    let database = crate::mode::data_dir_of(shared).join(crate::brand::DB_FILE);
+    if !database.is_file() {
+        return Ok(false);
+    }
+    RuntimeStore::open(&database)
+        .and_then(|store| store.runs_any_work_of(processes))
+        .map_err(|error| CliError::DatabaseError {
+            reason: error.to_string(),
+        })
+}
 
 impl RuntimeStore {
     /// Whether one of `processes` (a process id and its fingerprint) is the provider process of
