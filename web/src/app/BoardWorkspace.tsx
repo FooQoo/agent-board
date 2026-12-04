@@ -124,14 +124,9 @@ export function BoardWorkspace({
     />
   );
   return (
-    // The run log is hosted here (or delegated to AppScreen): opening a card/epic log closes the card detail.
-    <RunLogHost
-      kind="dialog"
-      projectId={activeId}
-      onOpen={(target) => {
-        if (target.kind !== 'request') (actions.onLeaveDetails ?? actions.onCloseDetails)();
-      }}
-    >
+    // The run log is hosted here (or delegated to AppScreen). The card detail panel stays open
+    // behind it, so closing the log returns to the same card.
+    <RunLogHost kind="dialog" projectId={activeId}>
       {stalePage ? <StalePageNotice /> : null}
       <Header
         menu

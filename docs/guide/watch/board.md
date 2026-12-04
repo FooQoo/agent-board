@@ -126,7 +126,7 @@ An AI card moves to Done by itself when the results it planned have been deliver
 
 ## Watch a run {#watch-a-run}
 
-A card the board runs shows its state on the card and in the details. Choose **Execution log** in the details to read the run as it happens: the agent's words, the tool calls, and the notes you sent. A log you open from a completed card is read-only. Closing the log never stops the run. When a run stops, the bar under the log says why and offers **Resume**; to send a note, answer, stop, or hand the run to another agent, see [Step in](../delegate/agents#step-in). The board resumes some stops by itself (see [Automatic recovery and hand-over](../delegate/agents#automatic-recovery)).
+A card the board runs shows its state on the card and in the details. Choose **Execution log** in the details to read the run as it happens: the agent's words, the tool calls, and the notes you sent. A log you open from a completed card is read-only. Closing the log never stops the run. On a PC the details stay open behind the log, so closing the log takes you back to the same card. When a run stops, the bar under the log says why and offers **Resume**; to send a note, answer, stop, or hand the run to another agent, see [Step in](../delegate/agents#step-in). The board resumes some stops by itself (see [Automatic recovery and hand-over](../delegate/agents#automatic-recovery)).
 
 A card that is Running cannot be changed from its details: its condition checkboxes, its agent, and the archive button are disabled until the run stops.
 

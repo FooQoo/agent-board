@@ -56,20 +56,18 @@ function RunLogSlot({
 
 /**
  * Hosts the run log of a card, an epic, or a request above the screens that open it. Opening a log
- * closes any open modal or drawer (and the card detail on PC), so the log outlives the screen that
- * opened it; closing the log never reopens that screen.
+ * closes any open modal or drawer, so the log outlives the screen that opened it; closing the log
+ * never reopens that screen. The PC card detail panel is not a modal, so it stays open behind the
+ * log and is still there when the log closes.
  */
 export function RunLogHost({
   kind,
   projectId,
-  onOpen,
   children,
 }: {
   kind: 'dialog' | 'sheet';
   /** Closes an open run log when the active project changes. */
   projectId?: string | null;
-  /** Runs when a log opens from this subtree (for example, closing the PC detail panel). */
-  onOpen?: (target: LogTarget) => void;
   children: ReactNode;
 }) {
   const parent = useOpenRunLog();
@@ -82,16 +80,12 @@ export function RunLogHost({
   const open = useCallback(
     (next: LogTarget) => {
       if (parent !== null) {
-        onOpen?.(next);
         parent(next);
         return;
       }
-      switchModal(() => {
-        onOpen?.(next);
-        setTarget(next);
-      });
+      switchModal(() => setTarget(next));
     },
-    [parent, onOpen],
+    [parent],
   );
 
   const close = useCallback(() => setTarget(null), []);

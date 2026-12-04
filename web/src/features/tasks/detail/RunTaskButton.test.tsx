@@ -5,6 +5,7 @@ import type { EpicRun } from '../../../shared/api/epicRun';
 import { useState } from 'react';
 import { type BoardRun, RunTaskButton, runOutcomeNote } from './RunTaskButton';
 import { RunLogHost } from './RunLogHost';
+import { useExclusiveModal } from '../../../shared/lib/modals/useExclusiveModal';
 
 afterEach(() => {
   cleanup();
@@ -349,29 +350,51 @@ describe('RunTaskButton', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Run log' })).toBeNull());
   });
 
-  it('hands the log to its host and closes the card detail that held the button', async () => {
+  it('hands the log to its host and keeps the PC card detail open behind it', async () => {
     stubRun({ state: 'running', workId: 3 });
-    // The host: the card detail holds the button; the log is hosted beside it, so it outlives the detail.
+    // The PC host: the card detail panel holds the button and is not a modal, so the log opens above it.
+    render(
+      <RunLogHost kind="dialog">
+        <aside aria-label="Card detail">
+          <RunTaskButton projectId="p1" task={{ ...task, title: 'Fix it' } as TaskSummary} />
+        </aside>
+      </RunLogHost>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Execution log' }));
+    expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: 'Card detail', hidden: true })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Run log' })).toBeNull());
+    // Closing the log returns to the same card detail.
+    expect(screen.getByRole('complementary', { name: 'Card detail' })).toBeTruthy();
+  });
+
+  it('closes the phone detail drawer when the log opens, and does not reopen it', async () => {
+    stubRun({ state: 'running', workId: 3 });
+    // The phone detail is a drawer that takes the exclusive modal slot, as the shared Drawer does.
+    function DetailDrawer({ onClose }: { onClose: () => void }) {
+      useExclusiveModal(true, { onClose });
+      return (
+        <aside aria-label="Card detail">
+          <RunTaskButton projectId="p1" task={{ ...task, title: 'Fix it' } as TaskSummary} />
+        </aside>
+      );
+    }
     function Host() {
       const [detailOpen, setDetailOpen] = useState(true);
       return (
-        <RunLogHost kind="dialog" onOpen={() => setDetailOpen(false)}>
-          {detailOpen ? (
-            <aside aria-label="Card detail">
-              <RunTaskButton projectId="p1" task={{ ...task, title: 'Fix it' } as TaskSummary} />
-            </aside>
-          ) : null}
+        <RunLogHost kind="sheet">
+          {detailOpen ? <DetailDrawer onClose={() => setDetailOpen(false)} /> : null}
         </RunLogHost>
       );
     }
     render(<Host />);
     fireEvent.click(await screen.findByRole('button', { name: 'Execution log' }));
     expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
-    expect(screen.queryByRole('complementary', { name: 'Card detail' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Card detail', hidden: true })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Run log' })).toBeNull());
-    // Closing the log does not bring the detail back.
-    expect(screen.queryByRole('complementary', { name: 'Card detail' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Card detail', hidden: true })).toBeNull();
   });
 
   /** A card outside an epic that never ran; the start answers with `start`. */
@@ -412,19 +435,13 @@ describe('RunTaskButton', () => {
           accept = resolve;
         }),
     );
-    function Host() {
-      const [detailOpen, setDetailOpen] = useState(true);
-      return (
-        <RunLogHost kind="dialog" onOpen={() => setDetailOpen(false)}>
-          {detailOpen ? (
-            <aside aria-label="Card detail">
-              <RunTaskButton projectId="p1" task={{ ...task, title: 'Fix it' } as TaskSummary} />
-            </aside>
-          ) : null}
-        </RunLogHost>
-      );
-    }
-    render(<Host />);
+    render(
+      <RunLogHost kind="dialog">
+        <aside aria-label="Card detail">
+          <RunTaskButton projectId="p1" task={{ ...task, title: 'Fix it' } as TaskSummary} />
+        </aside>
+      </RunLogHost>,
+    );
     const button = (await screen.findByRole('button', { name: 'Run now' })) as HTMLButtonElement;
     expect(button.className).toContain('detail-btn');
     fireEvent.click(button);
@@ -434,7 +451,7 @@ describe('RunTaskButton', () => {
     accept(Response.json({ state: 'queued' }, { status: 202 }));
     expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
     expect(posts(fetcher).map((c) => String(c[0]))).toEqual(['/api/projects/p1/tasks/7/run']);
-    expect(screen.queryByRole('complementary', { name: 'Card detail' })).toBeNull();
+    expect(screen.getByRole('complementary', { name: 'Card detail', hidden: true })).toBeTruthy();
   });
 
   it('says why Run now could not start, and lets it be pressed again', async () => {
