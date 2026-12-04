@@ -17,7 +17,8 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   outputDir: path.join(os.tmpdir(), 'agent-board-docs-e2e-results'),
-  reporter: [['list']],
+  // The GitHub reporter annotates the pull request with a failure on CI.
+  reporter: process.env.CI ? [['github'], ['list']] : [['list']],
   webServer: {
     command: `pnpm --dir ../docs preview --port ${port} --strictPort --host 127.0.0.1`,
     url: `http://127.0.0.1:${port}${siteBase}`,

@@ -36,6 +36,8 @@ test.describe('Pages workflow (AC-9)', () => {
     '"web/**"',
     '"e2e/demo/**"',
     '"e2e/playwright.demo.config.ts"',
+    '"e2e/docs/**"',
+    '"e2e/playwright.docs.config.ts"',
     '".github/workflows/docs.yml"',
   ];
 
@@ -94,6 +96,13 @@ test.describe('Pages workflow (AC-9)', () => {
     expect(demoTest).toBeLessThan(build.indexOf('actions/upload-pages-artifact'));
     // No `if:` on the step: the next line starts the next step.
     expect(build).toMatch(/- name: Test the demo\n\s+run: pnpm --dir e2e test:demo\n\s+- /);
+    // The site suite runs on the finished site, demo included, before the demo suite, and keeps its
+    // results when it fails.
+    const siteTest = build.indexOf('pnpm --dir e2e test:docs');
+    expect(siteTest).toBeGreaterThan(browser);
+    expect(siteTest).toBeLessThan(demoTest);
+    expect(build).toMatch(/- name: Test the documentation site\n\s+run: pnpm --dir e2e test:docs\n\s+- /);
+    expect(build).toContain('agent-board-docs-e2e-results');
     expect(build).not.toMatch(/pages: write|id-token: write/);
     // Upload and Pages configuration are skipped on pull requests.
     for (const action of ['actions/configure-pages', 'actions/upload-pages-artifact']) {
@@ -227,10 +236,24 @@ test.describe('site sources', () => {
       const sections = (text: string) => text.split('\n').filter((line) => /^##+ /.test(line)).length;
       expect(sections(ja), `dev/${file}: headings`).toBe(sections(en));
     }
-    expect(allPages).toHaveLength(82);
   });
 
-  test('the twenty-two guide screenshots exist as readable PNGs', () => {
+  test('every guide and developer page on disk is in the sidebar, in both languages', () => {
+    const onDisk = (...dir: string[]) => {
+      const root = path.join(repoRoot, ...dir);
+      return (fs.readdirSync(root, { recursive: true }) as string[])
+        .filter((name) => name.endsWith('.md'))
+        .map((name) => name.slice(0, -3).split(path.sep).join('/'))
+        .sort();
+    };
+    for (const [chapter, files] of [['guide', guideFiles], ['dev', devFiles]] as const) {
+      expect(onDisk('docs', chapter), `docs/${chapter}`).toEqual([...files].sort());
+      expect(onDisk('docs', 'ja', chapter), `docs/ja/${chapter}`).toEqual([...files].sort());
+    }
+    expect(allPages).toHaveLength(2 * (1 + guideFiles.length + devFiles.length));
+  });
+
+  test('the guide screenshots exist as readable PNGs, each in English and Japanese', () => {
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     for (const name of Object.keys(guideScreenshots)) {
       for (const suffix of ['.png', '.ja.png']) {
@@ -241,7 +264,12 @@ test.describe('site sources', () => {
         expect(data.readUInt32BE(20), `${name}${suffix} height`).toBeGreaterThan(0);
       }
     }
-    expect(fs.readdirSync(path.join(repoRoot, 'docs', 'images', 'guide')).filter((f) => f.endsWith('.png'))).toHaveLength(22);
+    // No screenshot exists in one language only.
+    const files = fs.readdirSync(path.join(repoRoot, 'docs', 'images', 'guide')).filter((f) => f.endsWith('.png'));
+    const english = files.filter((f) => !f.endsWith('.ja.png')).map((f) => f.replace(/\.png$/, '')).sort();
+    const japanese = files.filter((f) => f.endsWith('.ja.png')).map((f) => f.replace(/\.ja\.png$/, '')).sort();
+    expect(japanese).toEqual(english);
+    for (const name of Object.keys(guideScreenshots)) expect(english).toContain(name);
   });
 
   test('demo videos and posters are committed and the videos are small enough', () => {

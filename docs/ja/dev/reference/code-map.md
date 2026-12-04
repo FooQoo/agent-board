@@ -161,6 +161,7 @@
 - `web/src/app/development/mocks/`: サンプルデータサーバーを包むMSWハンドラ（`handlers.ts`、`request.ts`）。デモ、サンプルデータモード、単体テスト、Storybookで共有します（[モックハンドラ](../getting-started/setup.md#モックハンドラ)を参照）。`start.ts`がページの中でデモまたはサンプルデータモードを開始し、`browser.ts`がそのService Workerを起動し、`locale.ts`が始めの言語を判定します。
 - `web/mock-browser.ts`: `demo`モードと`mock`モードのViteプラグイン。サンプルデータを仮想モジュールとして渡し、ワーカーのスクリプトを配信または書き出し、ページのプレースホルダーを埋めます。
 - `web/demo-build.ts`: `demo`モードのベースパスと出力フォルダ。
+- `e2e/playwright.docs.config.ts`と`e2e/docs/`: ビルド済みのドキュメントサイトを相手にするサイトのスイート。[ドキュメントと画像](../docs-and-images.md#ドキュメントサイト)を参照してください。
 - `e2e/playwright.demo.config.ts`と`e2e/demo/`: ビルド済みのドキュメントサイトを相手にするデモのスイート。[ブラウザのデモ](../concepts/demo.md)を参照してください。
 
 ### E2E用の偽のエージェントCLI

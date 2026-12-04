@@ -6,56 +6,30 @@ export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)
 
 export type Lang = 'en' | 'ja';
 
-// Sidebar order of the guide, from the site's information architecture. The first group
-// sits at the chapter root and the other groups are folders.
-export const guideFiles = [
-  'index',
-  'getting-started',
-  'quickstart',
-  'work-model',
-  'feature-stages',
-  'delegate/agents',
-  'delegate/decisions',
-  'watch/board',
-  'watch/remote-access',
-  'watch/epics',
-  'watch/editing',
-  'watch/docs',
-  'reference/cli',
-  'reference/file-format',
-  'operations/data',
-  'operations/troubleshooting',
-] as const;
+// The sidebars come from docs/.vitepress/config.ts, so a page added or removed there is
+// followed here without editing a list. Each group's pages are read in order, in the
+// guideGroups and devGroups declarations.
+function sidebarGroups(name: string, next: string): string[][] {
+  const config = fs.readFileSync(path.join(repoRoot, 'docs', '.vitepress', 'config.ts'), 'utf8');
+  const start = config.indexOf(`const ${name}: Group[]`);
+  const end = config.indexOf(next, start);
+  if (start < 0 || end < 0) throw new Error(`docs/.vitepress/config.ts no longer declares ${name}`);
+  return config
+    .slice(start, end)
+    .split(/^ {2}\{\n {4}en:/m)
+    .slice(1)
+    .map((group) => [...group.matchAll(/file: '([^']+)'/g)].map((m) => m[1]));
+}
 
-// Sidebar order of the developer chapter.
-export const devFiles = [
-  'index',
-  'getting-started/setup',
-  'getting-started/first-change',
-  'getting-started/pull-request',
-  'concepts/overview',
-  'concepts/work-model',
-  'concepts/tasks-and-states',
-  'concepts/history-and-decisions',
-  'concepts/saving-and-recovery',
-  'concepts/notifications',
-  'concepts/server-and-ui',
-  'concepts/demo',
-  'concepts/agents',
-  'concepts/remote-access',
-  'concepts/security',
-  'reference/files',
-  'reference/web-api',
-  'reference/errors',
-  'reference/agent-output',
-  'reference/remote-routes',
-  'reference/code-map',
-  'troubleshooting',
-  'docs-and-images',
-] as const;
+export const guideGroupFiles = sidebarGroups('guideGroups', 'const devGroups');
+export const devGroupFiles = sidebarGroups('devGroups', 'function pageLink');
 
-export type GuideFile = (typeof guideFiles)[number];
-export type DevFile = (typeof devFiles)[number];
+// Sidebar order of the guide and of the developer chapter.
+export const guideFiles: string[] = guideGroupFiles.flat();
+export const devFiles: string[] = devGroupFiles.flat();
+
+export type GuideFile = string;
+export type DevFile = string;
 export type PageFile = GuideFile | 'home';
 
 export function pagePath(lang: Lang, file: PageFile): string {
@@ -69,8 +43,7 @@ export function devPagePath(lang: Lang, file: DevFile): string {
   return file === 'index' ? `${prefix}dev/` : `${prefix}dev/${file}`;
 }
 
-// Every page of the site in both languages: the home page, the seventeen guide pages, and the twenty-three
-// developer pages (82).
+// Every page of the site in both languages: the home page, the guide pages, and the developer pages.
 export const allPages: { lang: Lang; file: string; path: string }[] = (['en', 'ja'] as Lang[]).flatMap((lang) => [
   ...(['home', ...guideFiles] as PageFile[]).map((file) => ({ lang, file, path: pagePath(lang, file) })),
   ...devFiles.map((file) => ({ lang, file: `dev/${file}`, path: devPagePath(lang, file) })),
@@ -79,7 +52,7 @@ export const allPages: { lang: Lang; file: string; path: string }[] = (['en', 'j
 // Pages that must render a Mermaid diagram.
 export const mermaidFiles: PageFile[] = ['index', 'delegate/decisions', 'delegate/agents'];
 
-// The nine guide screenshots covered by the page-level language checks (eighteen files with the Japanese set)
+// The guide screenshots covered by the page-level language checks (each also has a Japanese file)
 // and the guide page that shows each one.
 export const guideScreenshots: Record<string, GuideFile> = {
   'card-detail': 'watch/board',

@@ -89,7 +89,7 @@ Rules for tests:
 - `agboard serve` listens only on `127.0.0.1`. Do not use port 7420; use an available port or port 0, and connect to `http://127.0.0.1:<port>/` rather than `localhost`.
 - Test what the product does now. When you remove a feature, delete its tests along with it, and do not add a test that checks the removed route, field, or screen is gone.
 
-The Playwright suites live in `e2e/`. Install them once with `pnpm --dir e2e install --frozen-lockfile` and `pnpm --dir e2e exec playwright install chromium`. `pnpm --dir e2e test` runs the app suite (its global setup builds the web UI and the CLI); `pnpm --dir e2e test:docs` runs the documentation site suite against a built site, and `pnpm --dir e2e test:demo` runs the demo suite against the built site with the demo copied in (see [The browser demo](../concepts/demo.md#check-it-locally)).
+The Playwright suites live in `e2e/`. Install them once with `pnpm --dir e2e install --frozen-lockfile` and `pnpm --dir e2e exec playwright install chromium`. `pnpm --dir e2e test` runs the app suite (its global setup builds the web UI and the CLI); `pnpm --dir e2e test:docs` runs the documentation site suite against a built site (the documentation site workflow runs it on every pull request that triggers that workflow), and `pnpm --dir e2e test:demo` runs the demo suite against the built site with the demo copied in (see [The browser demo](../concepts/demo.md#check-it-locally)).
 
 The app suite runs its spec files on several Playwright workers at once:
 
