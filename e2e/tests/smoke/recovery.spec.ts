@@ -214,7 +214,10 @@ test('a stopped run shows why, is resumed by a person or by the board, and ends 
     fake.useScript('recovery-crash', 'claude');
     cli('add', 'Crashes once', '--assignee', 'ai', '--actor', 'human', `--desc=${DESCRIPTION}`);
     await expect(lane('Todo').getByRole('button', { name: /Crashes once/ })).toBeVisible();
-    await runNow('Crashes once');
+    // The log shows the agent's words when its turn goes on, so while the session holds it shows only that it works.
+    await openCard('Todo', 'Crashes once');
+    await details.getByRole('button', { name: 'Run now' }).click();
+    await expect(runLog.getByText('The agent is working', { exact: true })).toBeVisible();
     await expect.poll(() => fake.hasMark('before-crash')).toBe(true);
     // The session holds before it crashes, so the board's restart plays the script that finishes the work.
     fake.useScript('recovery-finish', 'claude');
