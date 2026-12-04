@@ -6,11 +6,8 @@ export const modeEn = {
     scheduleNote: 'Daily, in this computer’s local time. A window may cross midnight.',
     scheduleStart: 'From',
     scheduleEnd: 'Until',
-    timeHour: 'Hour',
-    timeMinute: 'Minute',
-    timeSet: 'Set',
-    timeCancel: 'Cancel',
-    sameTime: 'Choose a time different from the other end.',
+    invalidTime: 'Enter a time from 00:00 to 23:59, such as 23:30.',
+    sameTime: 'Enter a time different from the other end.',
     manualHolds:
       'Set by hand: it holds until the current window ends, or until the next one starts when it was set outside a window.',
     followSchedule: 'Follow the schedule',

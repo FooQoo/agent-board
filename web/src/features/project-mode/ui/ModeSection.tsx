@@ -8,7 +8,7 @@ import { MoonIcon } from 'lucide-react';
 import { saveMode, type ModeChange } from '../api';
 import { DEFAULT_SCHEDULE, type ProjectMode, type Schedule } from '../model';
 import { setProjectMode, useProjectMode } from '../store';
-import { TimePicker } from './TimePicker';
+import { TimeField } from './TimeField';
 import './mode.css';
 
 /** The daily sleep settings. */
@@ -20,7 +20,7 @@ export function ModeSection({
   onFollowSchedule,
   onSaveSchedule,
 }: {
-  /** The phone keeps its own native time fields; the PC uses the time picker. */
+  /** The phone keeps its own native time fields; the PC uses text fields that take `HH:mm`. */
   phone?: boolean;
   /** `null` while the mode is not known; settings are disabled until it loads. */
   mode: ProjectMode | null;
@@ -79,14 +79,14 @@ export function ModeSection({
             </div>
           ) : (
             <div className="mode-schedule__times">
-              <TimePicker
+              <TimeField
                 label={t('mode.scheduleStart')}
                 value={schedule.start}
                 disabled={unavailable}
                 rejected={(time) => (time === schedule.end ? t('mode.sameTime') : null)}
                 onCommit={(start) => saveSchedule({ start })}
               />
-              <TimePicker
+              <TimeField
                 label={t('mode.scheduleEnd')}
                 value={schedule.end}
                 disabled={unavailable}
