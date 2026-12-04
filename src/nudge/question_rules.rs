@@ -99,6 +99,10 @@ fn mentions_question_id(text: &str) -> bool {
 
 /// The last reply is a question to the user and none was put on the board.
 pub fn question(facts: &Facts) -> Vec<Finding> {
+    // An orchestrator chat asks its own questions in the chat, not on the board.
+    if facts.orchestrator_session {
+        return Vec::new();
+    }
     let Some(reply) = facts.reply() else {
         return Vec::new();
     };

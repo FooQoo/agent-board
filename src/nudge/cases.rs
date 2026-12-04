@@ -51,6 +51,18 @@ pub fn all() -> Vec<Case> {
         ),
         case(
             "question",
+            "an orchestrator chat asks its own question in the chat",
+            false,
+            Scenario::turn("May I proceed?", vec![call("ls")], None).in_orchestrator_session(),
+        ),
+        case(
+            "question",
+            "a card's session still puts its question on the board",
+            true,
+            Scenario::turn("May I proceed?", vec![call("ls")], None).in_board_session(),
+        ),
+        case(
+            "question",
             "a reply that is not a question",
             false,
             Scenario::turn("All done.", vec![], None),

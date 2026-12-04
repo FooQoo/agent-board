@@ -170,6 +170,10 @@ pub struct Facts<'a> {
     /// its questions without waiting and ends, and the answer resumes it, so the rules that
     /// tell a session to wait for an answer stay silent.
     pub planning_session: bool,
+    /// This process belongs to a chat the user approved as an orchestrator. It asks its own
+    /// questions in the chat, with the chat's choice question, not on the board, so the rule
+    /// that tells a session to put its question on the board stays silent.
+    pub orchestrator_session: bool,
 }
 
 /// Whether this process belongs to a session the board launched for a card.
@@ -245,6 +249,7 @@ pub fn state_reminders(
         lang: Lang::from_locale(progress.locale.as_deref()),
         board_session,
         planning_session: false,
+        orchestrator_session: false,
     };
     reminders(&facts, rules::RULES, |rule| {
         rule.source == Source::State && rule.when.in_table()

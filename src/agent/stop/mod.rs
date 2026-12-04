@@ -90,6 +90,7 @@ pub(crate) fn run(
         lang: Lang::from_locale(progress.as_ref().and_then(|p| p.locale.as_deref())),
         board_session: nudge::in_board_session(),
         planning_session: in_planning_session(&store, project),
+        orchestrator_session: in_orchestrator_chat(&store, project),
     };
     let paused: Vec<i64> = snapshot.as_ref().map_or_else(Vec::new, |snapshot| {
         snapshot
@@ -147,6 +148,26 @@ fn in_planning_session(store: &FileStore, project: &ProjectId) -> bool {
                 Some(crate::file_store::RunScope::Request { .. })
             )
         })
+}
+
+/// Whether this process belongs to a chat the user approved as an orchestrator of `project`:
+/// the chat found above the hook kept a secret that opens an active orchestrator connection. A
+/// session the board launched is never one.
+fn in_orchestrator_chat(store: &FileStore, project: &ProjectId) -> bool {
+    if crate::agent::connection_store::load_secret().is_some() {
+        return false;
+    }
+    let Some(data_dir) = store.shared_dir().parent() else {
+        return false;
+    };
+    let Ok((identity, _)) = crate::agent::orchestrator_identity::detect() else {
+        return false;
+    };
+    crate::agent::orchestrator_identity::load_secret(data_dir, &identity).is_some_and(|secret| {
+        store
+            .orchestrator_connection_of(project, &secret)
+            .is_ok_and(|connection| connection.is_some())
+    })
 }
 
 fn pause_explained(task: &crate::file_store::model::TaskView) -> bool {

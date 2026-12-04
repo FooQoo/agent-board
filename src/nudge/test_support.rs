@@ -78,6 +78,8 @@ pub struct Scenario {
     pub board_session: bool,
     /// The facts come from the planning session the board launched for a request.
     pub planning_session: bool,
+    /// The facts come from a chat the user approved as an orchestrator.
+    pub orchestrator_session: bool,
 }
 
 impl Scenario {
@@ -92,6 +94,15 @@ impl Scenario {
             progress,
             board_session: false,
             planning_session: false,
+            orchestrator_session: false,
+        }
+    }
+
+    /// The same scenario, seen from a chat the user approved as an orchestrator.
+    pub fn in_orchestrator_session(self) -> Scenario {
+        Scenario {
+            orchestrator_session: true,
+            ..self
         }
     }
 
@@ -129,6 +140,7 @@ impl Scenario {
             lang: Lang::from_locale(self.progress.as_ref().and_then(|p| p.locale.as_deref())),
             board_session: self.board_session,
             planning_session: self.planning_session,
+            orchestrator_session: self.orchestrator_session,
         }
     }
 }
