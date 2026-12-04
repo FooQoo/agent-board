@@ -148,6 +148,10 @@ export const DeliveryStages: Story = {
     await expect(view.getByText('Queued')).toBeInTheDocument();
     await expect(view.getByText('Sending')).toBeInTheDocument();
     await expect(view.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    // The bubble keeps its inner room: a global reset must not flatten it.
+    const bubble = canvasElement.querySelector('[data-note-text]') as HTMLElement;
+    await expect(getComputedStyle(bubble).paddingLeft).toBe('16px');
+    await expect(getComputedStyle(bubble).paddingTop).toBe('10px');
     await userEvent.click(view.getAllByRole('button', { name: /before.png/ })[0] as HTMLElement);
     await expect(await within(document.body).findByRole('dialog')).toBeInTheDocument();
   },
