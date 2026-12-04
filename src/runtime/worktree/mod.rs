@@ -277,7 +277,7 @@ impl WorktreeManager {
         let lang = self
             .root
             .parent()
-            .map(crate::server::preferences::saved_lang_in)
+            .map(crate::foundation::lang::saved_lang_in)
             .unwrap_or_default();
         // Folders the project named override the automatic list; an empty list means none.
         let notes = match &settings.seed_paths {

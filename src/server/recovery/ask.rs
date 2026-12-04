@@ -11,7 +11,7 @@ use crate::file_store::model::Choice;
 use crate::file_store::qa::QuestionKind;
 use crate::file_store::{AskInput, AskQuestion, FileStore};
 use crate::mode::ModeKind;
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 use crate::server::store::refresh_index;
 
 /// The choice that resumes the run with the agent that ran it.
@@ -131,7 +131,7 @@ impl Step<'_> {
 
     /// The language the board writes the question in: the board's saved language.
     fn lang(&self) -> Lang {
-        crate::server::preferences::saved_lang(&self.state.shared)
+        crate::foundation::lang::saved_lang(&self.state.shared)
     }
 }
 

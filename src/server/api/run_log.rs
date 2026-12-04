@@ -152,7 +152,7 @@ async fn owner_log(
         project: project.as_str().to_owned(),
         owner,
         dir: crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs")),
-        lang: crate::server::preferences::saved_lang(&state.shared),
+        lang: crate::foundation::lang::saved_lang(&state.shared),
     };
     if let Some(before) = before {
         let body = tokio::task::spawn_blocking(move || card::earlier(&ctx, before))
@@ -189,7 +189,7 @@ pub(super) async fn run_log(
         return runtime_error_response(&error);
     }
     let store = state.runtime.store.clone(); // RuntimeStore is a cheap handle
-    let lang = crate::server::preferences::saved_lang(&state.shared);
+    let lang = crate::foundation::lang::saved_lang(&state.shared);
     let dir = crate::mode::data_dir_of(&state.shared).join(crate::id_name!("-logs"));
     let Some(work) = query.work_id else {
         let ctx = Ctx {

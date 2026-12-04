@@ -10,7 +10,7 @@ use super::AppState;
 use crate::domain::{Column, ProjectId};
 use crate::file_store::index::ProjectIndex;
 use crate::file_store::layout;
-use crate::runtime::scheduler::process::{STOP_GRACE, is_alive_as};
+use crate::foundation::process::{STOP_GRACE, is_alive_as};
 use crate::runtime::scheduler::{OpenCardWork, stop_run};
 
 /// Whether the card of a run is finished: done, archived, or deleted. A card that cannot be

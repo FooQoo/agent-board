@@ -4,7 +4,7 @@ use super::orchestrator_approve::{
     ORCHESTRATOR_IDLE_HOURS, OrchestratorView, data_dir, is_orchestrator,
 };
 use super::*;
-use crate::runtime::scheduler::process;
+use crate::foundation::process;
 
 impl FileStore {
     /// The ID of the active orchestrator connection the secret belongs to, recording its activity

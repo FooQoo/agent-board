@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::file_store::model::Choice;
 use crate::file_store::validate::Defect;
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 
 /// The choice that closes a notice ("Got it"); it is always the first and the recommended one.
 pub const NOTICE_OK: &str = "ok";

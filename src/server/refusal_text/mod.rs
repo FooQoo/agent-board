@@ -7,7 +7,7 @@
 //! sentence, where `{0}`, `{1}`… take those parts in order. A reason no entry matches, such as the
 //! output of git or a provider, is kept as it is.
 
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 
 mod error_patterns;
 mod errors;

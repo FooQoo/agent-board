@@ -19,7 +19,7 @@ impl HistoryLanguage {
     /// The language saved in the settings of the data area that holds `shared`, English
     /// included, or `None` when no usable setting is saved. Reads the file on every call.
     pub(crate) fn saved(shared: &std::path::Path) -> Option<Self> {
-        crate::server::preferences::saved_language(shared)
+        crate::foundation::lang::saved_language(shared)
             .as_deref()
             .and_then(Self::from_setting)
     }

@@ -4,7 +4,7 @@ use crate::error::CliError;
 use crate::file_store::model::Choice;
 use crate::file_store::qa::{NOTICE_OK, QuestionKind, notice_choices};
 use crate::file_store::validate;
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 
 /// The choices and the recommended choice a question is stored with. A decision keeps what the
 /// agent gave. A notice always has `ok` first and recommends it, so "Got it" ("了解" on a Japanese board) is the default.

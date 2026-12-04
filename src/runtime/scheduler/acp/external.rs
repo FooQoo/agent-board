@@ -85,7 +85,7 @@ pub(super) fn env(provider: Provider) -> Vec<(String, String)> {
 pub(super) fn attach_settings(
     provider: Provider,
     log: &std::path::Path,
-    lang: crate::nudge::Lang,
+    lang: crate::foundation::lang::Lang,
 ) -> (providers::ResumeMode, bool) {
     let Some(entry) = registered(provider) else {
         return (providers::ResumeMode::Advertised, false);

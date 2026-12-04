@@ -9,12 +9,12 @@ use axum::http::HeaderMap;
 
 use super::AppState;
 use super::api::run_stop::stop_card_run;
-use super::preferences::saved_lang;
+use crate::foundation::lang::saved_lang;
 use super::store::{refresh_index, with_request_files};
 use crate::domain::ProjectId;
 use crate::file_store::SendRequestInput;
 use crate::file_store::qa::{NOTICE_REDO, NOTICE_STOP, QuestionView};
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 
 /// The text of the note a "Redo" files, with the title of the notice, in the board's language.
 pub(crate) fn redo_text(lang: Lang, title: &str) -> String {

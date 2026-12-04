@@ -9,7 +9,6 @@
 //! `docs/dev/concepts/agents.md`.
 
 mod commands;
-mod lang;
 mod question_rules;
 mod record_rules;
 mod rules;
@@ -43,7 +42,7 @@ use serde::Serialize;
 use crate::progress::Progress;
 
 pub use commands::{ends_with_question, runs_cli};
-pub use lang::Lang;
+pub use crate::foundation::lang::Lang;
 pub use rules::RULES;
 pub use turn::{Call, Turn, read_turn};
 

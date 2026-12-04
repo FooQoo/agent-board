@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use super::live::{LiveInput, now_millis};
 use super::output::Observed;
-use super::process::{STOP_GRACE, fingerprint_of, stop_group};
+use crate::foundation::process::{STOP_GRACE, fingerprint_of, stop_group};
 
 /// How long after the end of a turn, and after the last write, stdin stays open for a
 /// message that starts another turn.

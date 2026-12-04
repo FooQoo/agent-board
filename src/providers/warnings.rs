@@ -48,10 +48,10 @@ pub fn auto_approve_message(label: &str, args: &[String]) -> String {
 }
 
 /// The same sentence for the run log, in the board's language `lang`.
-pub fn auto_approve_message_in(label: &str, args: &[String], lang: crate::nudge::Lang) -> String {
+pub fn auto_approve_message_in(label: &str, args: &[String], lang: crate::foundation::lang::Lang) -> String {
     match lang {
-        crate::nudge::Lang::En => auto_approve_message(label, args),
-        crate::nudge::Lang::Ja => format!(
+        crate::foundation::lang::Lang::En => auto_approve_message(label, args),
+        crate::foundation::lang::Lang::Ja => format!(
             "{label} は {} 付きで登録されており、確認なしにすべての操作を承認します。ボードはこれを追加せず、確認もしません。利用者の選択であり、利用者の責任です。",
             args.join(", ")
         ),

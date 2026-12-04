@@ -2,7 +2,7 @@
 //! kept with the worktree and shown at the top of the card's run log. What `cp` or the setup
 //! command printed keeps its own text.
 
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 
 /// What happened to one folder, or to seeding as a whole.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -171,9 +171,9 @@ fn usage_limit_until_in<Tz: TimeZone>(
 pub(super) fn limit_text(
     error: &agent_client_protocol::Error,
     until: i64,
-    lang: crate::nudge::Lang,
+    lang: crate::foundation::lang::Lang,
 ) -> String {
-    use crate::nudge::Lang;
+    use crate::foundation::lang::Lang;
     let time = chrono::DateTime::from_timestamp(until, 0);
     let message = &error.message;
     match lang {

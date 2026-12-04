@@ -8,7 +8,7 @@ use super::approval_text::{code_span, is_safe_line};
 use super::model::{MessageState, Question};
 use crate::file_store::model::Choice;
 use crate::file_store::validate::Defect;
-use crate::nudge::Lang;
+use crate::foundation::lang::Lang;
 
 /// The choice that approves.
 pub const APPROVE: &str = "approve";
