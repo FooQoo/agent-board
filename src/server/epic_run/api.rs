@@ -24,7 +24,7 @@ use crate::runtime::RunOwner;
 use crate::server::AppState;
 use crate::server::api::request_run::stop_owner_run;
 use crate::server::response::{json_response, runtime_error_response};
-use crate::server::store::{indexed_view, parse_project_id};
+use crate::server::store::parse_project_id;
 
 pub(crate) fn routes() -> Router<Arc<AppState>> {
     Router::new()
@@ -153,18 +153,7 @@ async fn get_run(
         Ok(pair) => pair,
         Err(error) => return runtime_error_response(&error),
     };
-    // The board beside the epic asks for this often: it is read from the index the Summary is
-    // made from, not from the files, which would take the project's lock for the whole read.
-    match blocking(&state, move |state| {
-        let read = indexed_view(state, &project)?;
-        view_in(
-            state,
-            &FileStore::open(&state.shared).board_of(&read),
-            &epic,
-        )
-    })
-    .await
-    {
+    match blocking(&state, move |state| view(state, &project, &epic)).await {
         Ok(body) => json_response(StatusCode::OK, &body),
         Err(error) => runtime_error_response(&error),
     }
