@@ -643,17 +643,28 @@ fn epic_ids(f: &Fixture) -> Vec<String> {
 }
 
 #[test]
-fn a_new_project_starts_with_the_default_epics_and_one_can_be_deleted() {
+fn a_new_project_starts_with_the_default_epics() {
     let f = fixture();
     assert_eq!(epic_ids(&f), ["BUG", "ENHANCEMENT"]);
-    f.store.delete_epic(&f.project, &epic_id("BUG")).unwrap();
-    assert_eq!(epic_ids(&f), ["ENHANCEMENT"]);
 }
 
 #[test]
-fn a_deleted_default_epic_is_not_offered_again() {
+fn the_default_epics_cannot_be_deleted_even_without_cards() {
     let f = fixture();
-    f.store.delete_epic(&f.project, &epic_id("BUG")).unwrap();
+    for id in ["BUG", "ENHANCEMENT"] {
+        let json_before = bytes_of(f.epic_dir(id).join("epic.json"));
+        let err = f.store.delete_epic(&f.project, &epic_id(id)).unwrap_err();
+        assert!(matches!(err, CliError::EpicOpenEnded { .. }), "{err:?}");
+        assert_eq!(err.code(), "epic_open_ended");
+        assert_eq!(bytes_of(f.epic_dir(id).join("epic.json")), json_before);
+    }
+    assert_eq!(epic_ids(&f), ["BUG", "ENHANCEMENT"]);
+}
+
+#[test]
+fn a_default_epic_removed_by_hand_is_not_offered_again() {
+    let f = fixture();
+    fs::remove_dir_all(f.epic_dir("BUG")).unwrap();
     f.store.seed_default_epics(&f.project, at(5)).unwrap();
     f.store.seed_unseeded_projects(at(5));
     assert_eq!(epic_ids(&f), ["ENHANCEMENT"]);
@@ -663,10 +674,8 @@ fn a_deleted_default_epic_is_not_offered_again() {
 fn an_existing_project_is_offered_the_defaults_once_on_start() {
     let f = fixture();
     // A project from before the defaults: no default epics and no seeded flag.
-    f.store.delete_epic(&f.project, &epic_id("BUG")).unwrap();
-    f.store
-        .delete_epic(&f.project, &epic_id("ENHANCEMENT"))
-        .unwrap();
+    fs::remove_dir_all(f.epic_dir("BUG")).unwrap();
+    fs::remove_dir_all(f.epic_dir("ENHANCEMENT")).unwrap();
     let path = f.project_dir().join("project.json");
     let mut file: serde_json::Value = serde_json::from_slice(&bytes_of(path.clone())).unwrap();
     file.as_object_mut().unwrap().remove("defaultEpicsSeeded");
@@ -675,22 +684,7 @@ fn an_existing_project_is_offered_the_defaults_once_on_start() {
     f.store.seed_unseeded_projects(at(6));
     assert_eq!(epic_ids(&f), ["BUG", "ENHANCEMENT"]);
 
-    f.store.delete_epic(&f.project, &epic_id("BUG")).unwrap();
+    fs::remove_dir_all(f.epic_dir("BUG")).unwrap();
     f.store.seed_unseeded_projects(at(7));
     assert_eq!(epic_ids(&f), ["ENHANCEMENT"]);
-}
-
-#[test]
-fn a_default_epic_in_use_by_a_task_is_refused_and_kept() {
-    let f = fixture();
-    let task = f.task("Bug report");
-    f.store
-        .set_task_epic(&f.project, task.id, Some(&epic_id("BUG")), Actor::Ai, at(5))
-        .unwrap();
-    let err = f
-        .store
-        .delete_epic(&f.project, &epic_id("BUG"))
-        .unwrap_err();
-    assert!(matches!(err, CliError::EpicInUse { .. }), "{err:?}");
-    assert_eq!(epic_ids(&f), ["BUG", "ENHANCEMENT"]);
 }

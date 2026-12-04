@@ -77,7 +77,7 @@ Summary の AI タスクには、担当の `id` と `name` を持つ `assignedAg
 | `POST …/tasks/{id}/results` | タスクのバージョンへの公開の記録、または成果の予定を届ける配信を記録します。画像は追加できません（画像は`result add --file`を使います）。JSON本文は`{summary, title?, key?, link?, final?, plan?, published?}`で、ほかのフィールドは422/400です。`published`（バージョン名。`version add`と同じ規則で検証）があると公開の記録になり、`link`は必須、`final`と`plan`は拒否され、要約の先頭に`Published: <published>`の行が付き、種別は途中（progress）になります。`plan`（`RP-<n>`。このタスクの予定）があると、`result add --plan`と同じにその予定を届けます。`summary`は省略でき、省くと予定の内容が要約になり、タイトルの既定も予定の内容で、最終成果の予定なら成果も最終になり、中間成果の予定に`final: true`を付けると422 `invalid_value`です。存在しない予定は404 `result_plan_not_found`、保存済みの成果がすでに届けている予定は409 `result_plan_delivered`です。タスクのオブジェクトは、`resultPlans`の各予定に`deliveredResultVersion`を持ちます。Doneのタスクは、公開の記録と、まだ最終成果がないときの最終成果だけを受け付け、それ以外の成果は`task_is_done`で拒否します（記録済みの成果の再送は成功します）。アーカイブ済み（`task_archived`）と下書き（`task_is_draft`）は受け付けません。201で`{task, result, created}`を返し、同じ記録（同じ`key`、既定では同じ内容）がすでにあるときは`created: false`で200です。 |
 | `…/tasks/{id}/attachments`、`…/attachments/{attachmentId}` | タスクの画像（GET・POST・DELETE）。ProjectId・タスクID・添付IDで照合する。 |
 | `GET`・`POST /api/projects/{projectId}/epics` | エピックの一覧と作成（id・name・color・draft・documentまたはbody）。`acceptance`の入力は受け付けない。201。 |
-| `GET`・`PATCH`・`DELETE /api/projects/{projectId}/epics/{epicId}` | 取得、またはname・color・draft・documentまたはbody・作業順（`waves`、タスクIDのリストのリスト）の更新。本文と未知のメタデータを保つ。下書きのエピックを拒否するのはCLIだけで、この更新は拒否しない。`draft: null`で人の下書きを解除する。エピックには履歴がないので、何も記録しない。`EPIC.md`→`epic.json`の順に保存する。`DELETE`は204を返す。そのエピックを名指ししているタスク（アーカイブ済みを含む）が一つでもあれば、409 `epic_in_use`で拒否する。 |
+| `GET`・`PATCH`・`DELETE /api/projects/{projectId}/epics/{epicId}` | 取得、またはname・color・draft・documentまたはbody・作業順（`waves`、タスクIDのリストのリスト）の更新。本文と未知のメタデータを保つ。下書きのエピックを拒否するのはCLIだけで、この更新は拒否しない。`draft: null`で人の下書きを解除する。エピックには履歴がないので、何も記録しない。`EPIC.md`→`epic.json`の順に保存する。`DELETE`は204を返す。`BUG`と`ENHANCEMENT`は409 `epic_open_ended`で拒否する。そのエピックを名指ししているタスク（アーカイブ済みを含む）が一つでもあれば、409 `epic_in_use`で拒否する。 |
 | `…/epics/{epicId}/attachments`、`…/{attachmentId}` | エピックの画像。 |
 | `POST …/tasks/{id}/archive`、`POST …/tasks/{id}/restore` | 本文なし。すでにその状態のタスクに繰り返すと、変更せず同じタスクを返す。 |
 | `POST …/tasks/archive-done` | `{ids: number[]}`。空・重複・不正なIDは422。`{tasks, archivedCount}`を返す。 |
@@ -330,7 +330,7 @@ Web UIは、PCの一覧とスマートフォンのシートの両方で、一つ
 | 400 | 壊れたJSON、不正な`sections`クエリ（`invalid_sections`）、または不正なドキュメントのパス（`docs_path_invalid`）。 |
 | 403 | 保護に失敗した。または`ai_only`（人が質問を取り下げようとした）。 |
 | 404 | プロジェクト・タスク・エピック・メッセージがない。またはドキュメントのファイルがない。 |
-| 409 | `question_answered`・`question_withdrawn`・`message_closed`・`request_accepted`・`answer_accepted`・`question_open`・`request_withdrawn`・`task_status_changed`・`planned_version_changed`・`task_not_draft`・`invalid_state_for_draft`・`task_in_backlog`・`acceptance_required`・`send_with_open_questions`・`task_is_draft`・`epic_is_draft`・`epic_in_use`・`epic_id_taken`・`task_not_archived`・`archive_targets_changed`。 |
+| 409 | `question_answered`・`question_withdrawn`・`message_closed`・`request_accepted`・`answer_accepted`・`question_open`・`request_withdrawn`・`task_status_changed`・`planned_version_changed`・`task_not_draft`・`invalid_state_for_draft`・`task_in_backlog`・`acceptance_required`・`send_with_open_questions`・`task_is_draft`・`epic_is_draft`・`epic_in_use`・`epic_open_ended`・`epic_id_taken`・`task_not_archived`・`archive_targets_changed`。 |
 | 413 | 1 MiBを超える本文。または、上限を超えるドキュメントのファイル（`docs_too_large`）。 |
 | 415 | Markdownでないドキュメントのファイル、または提供しない形式の画像（`docs_not_markdown`・`docs_asset_type`）。 |
 | 422 | ID構文・入力・状態の規則の違反。UTF-8でないドキュメントのファイル（`docs_not_utf8`）。または、パス・項目・理由つきの正本ファイルの不備（`file_invalid`）。 |

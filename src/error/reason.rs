@@ -44,6 +44,7 @@ impl CliError {
             CliError::EpicIdTaken { .. } => "Choose another EPIC-ID.".into(),
             CliError::EpicNotFound { .. } => "No epic has this EPIC-ID in the project.".into(),
             CliError::EpicInUse { .. } => "Move or clear the tasks that belong to this epic first.".into(),
+            CliError::EpicOpenEnded { .. } => "The BUG and ENHANCEMENT epics sort bug reports and improvements and are kept. You can still change their names and colors.".into(),
             CliError::InvalidArgument { command, .. } => match command {
                 Some(command) => format!("Run \"agboard {command} --help\" for usage."),
                 None => "Run \"agboard --help\" for usage.".to_string(),
