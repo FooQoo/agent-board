@@ -131,7 +131,7 @@ test('project setup, progress hook, indefinite question, auto-Done, and AI write
 
     await page.goto(`${serve.url}?project=${projectId}`);
     // The file was edited behind the server's back: read the board again before the card is opened.
-    await readBoardAfterReset(page);
+    await readBoardAfterReset(page, { origin: serve.url.replace(/\/$/, ''), project, home });
     const taskButton = page.getByRole('button', { name: new RegExp(`^#${publish}(?!\\d)`) });
     await expect(taskButton).toBeVisible();
     // The card is narrow beside the Backlog lane: its epic label can sit at its center, so press near the corner.

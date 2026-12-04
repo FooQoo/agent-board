@@ -37,6 +37,7 @@ while (Date.now() < deadline) {
   } catch (error) {
     last = String(error);
   }
+  // biome-ignore lint/plugin: the interval between two checks of the condition above, not a wait for time to pass; this script runs outside Playwright, so it cannot use expect.poll
   await new Promise((resolve) => setTimeout(resolve, 100));
 }
 process.stderr.write(`the serve at ${base} did not show the restored ${input.project} board; last seen ${last}\n`);

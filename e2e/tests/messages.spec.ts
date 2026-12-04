@@ -3,7 +3,7 @@ import path from 'node:path';
 import { askArgs, cliOk, decisionJson, mainHome, mainProject, resetBoard, listTasks } from '../helpers/cli';
 import { expect, test } from '../helpers/fixtures';
 import { answerDialog, listRow, messageBand, messageList, openMessageList, sendAnswer } from '../helpers/answer';
-import { readBoardAfterReset, waitForSync } from '../helpers/ui';
+import { readBoardAfterReset, waitForSync, waitUntilStable } from '../helpers/ui';
 
 // The messages of the board: a request sent with Ask AI, a plan the AI proposed as drafts and a person starts,
 // and the images that travel with a request.
@@ -52,7 +52,7 @@ test('a request sent with Ask AI waits in the Messages band until it is picked u
   const list = messageList(page);
   await expect(list.getByRole('tab', { name: /^Your requests/ })).toHaveAttribute('aria-selected', 'true');
   if (process.env.AB_SHOTS) {
-    await page.waitForTimeout(600);
+    await waitUntilStable(() => list.boundingBox());
     await page.screenshot({ path: `${process.env.AB_SHOTS}/pc-after-send.png` });
   }
   await expect(listRow(page, /^Request You → AI/)).toContainText('Waiting to be picked up');

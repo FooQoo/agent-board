@@ -2,7 +2,7 @@ import { expect, test } from '../helpers/fixtures';
 import { mainProject, resetBoard } from '../helpers/cli';
 import { stubArchivePages } from '../helpers/archive-pages';
 import { resetPreferences } from '../helpers/preferences';
-import { openHeaderItem } from '../helpers/ui';
+import { openHeaderItem, waitUntilStable } from '../helpers/ui';
 
 // #664: the PC archive list reads 50 tasks at a time and reads the next page when the last row comes into view.
 // The server's paging is tested in Rust; here the reads are answered with 130 synthetic tasks.
@@ -66,8 +66,8 @@ test('a failed page shows a retry under the rows and reads again only when it is
 		})
 		.toBe(true);
 	const failedReads = reads.length;
-	// It does not ask again by itself.
-	await page.waitForTimeout(500);
+	// It does not ask again by itself: the number of reads stays where it is.
+	await waitUntilStable(() => reads.length);
 	expect(reads.length).toBe(failedReads);
 	// The rows read so far are still there.
 	expect(await page.locator('.archive-row').count()).toBeGreaterThan(0);

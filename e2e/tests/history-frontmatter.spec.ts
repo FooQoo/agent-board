@@ -263,7 +263,15 @@ test('auto-Done is recorded once, and archive/restore retain their history in th
 	expect(automaticDone).toHaveLength(1);
 	const afterDone = task.history.length;
 	replaceFileAtomically(file, readFileSync(file, 'utf8'));
-	await page.waitForTimeout(300);
+	// The serve reads the rewritten file when it reloads the project. A card added afterwards is in the same or a later
+	// reload, so once the serve lists it the rewrite has been read.
+	const marker = addTask('Reload marker', 'Marker.', 'human');
+	await expect
+		.poll(async () => {
+			const response = await fetch(`${serve.pcOrigin}/api/projects/${pid}/summary`);
+			return ((await response.json()) as { tasks: { id: number }[] }).tasks.some((card) => card.id === marker);
+		})
+		.toBe(true);
 	task = show(id);
 	expect(task.history).toHaveLength(afterDone);
 

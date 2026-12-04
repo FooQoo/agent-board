@@ -115,7 +115,7 @@ test('two working directories read and write one shared TASK.md; the page follow
 
   // The page shows the new text with no reload and no manual step, also when the task is opened again.
   await details(page).getByRole('button', { name: 'Close details' }).click();
-  await page.waitForTimeout(3_500);
+  // The page holds the change back for 3 seconds after the panel closes; the text is read with retries until it shows.
   await task(page, 13).click();
   await expect(details(page)).toContainText('Checked from worktree A.');
 

@@ -3,6 +3,7 @@ import { mainProject, resetBoard } from '../helpers/cli';
 import { resetPreferences } from '../helpers/preferences';
 import { requestField } from '../helpers/ask-ai';
 import { askItem } from '../helpers/answer';
+import { waitUntilStable } from '../helpers/ui';
 
 // An iPhone-sized touch screen. Chromium stands in for Safari here: see the note in the test.
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: process.env.AB_SHOTS ? 2 : 1 });
@@ -42,12 +43,7 @@ test('the sheet keeps its toolbar above the keyboard and its field at 16px', asy
   const send = sheet.getByRole('button', { name: 'Send request' });
   await expect(send).toBeInViewport({ ratio: 1 });
   // Measure only once the sheet has stopped moving (its slide-in, or the visual viewport settling).
-  const settle = () =>
-    expect(async () => {
-      const first = await sheet.boundingBox();
-      await page.waitForTimeout(100);
-      expect(await sheet.boundingBox()).toEqual(first);
-    }).toPass();
+  const settle = () => waitUntilStable(() => sheet.boundingBox());
   // Positions and sizes are compared with 2px of room for subpixel rounding.
   const tolerance = 2;
   await settle();
@@ -142,7 +138,7 @@ test('a sent request opens the Messages list on Your requests, and a refused one
   await expect(list.getByRole('tab', { name: /^Your requests/ })).toHaveAttribute('aria-selected', 'true');
   await expect(list.getByRole('button', { name: /^Request You → AI/ })).toContainText('Show me where this went');
   if (process.env.AB_SHOTS) {
-    await page.waitForTimeout(600);
+    await waitUntilStable(() => list.boundingBox());
     await page.screenshot({ path: `${process.env.AB_SHOTS}/phone-after-send.png` });
   }
 });

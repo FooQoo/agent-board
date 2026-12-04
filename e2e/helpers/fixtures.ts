@@ -1,14 +1,37 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { test as base } from '@playwright/test';
+import { test as base, type BrowserContext, type Page } from '@playwright/test';
 import { installFakeAgents, type FakeAgents } from './agents/install.mjs';
+import { resetPreferences } from './preferences';
 import { cliBinary, mainProject, makeHome, removeHome, resetBoard, serveStartTimeout, startServe, stopServe, type Serve } from './cli';
 
 // Every spec imports `test` and `expect` from here instead of from @playwright/test.
 export * from '@playwright/test';
 
+/**
+ * The instant the browser clock is fixed to when a spec asks for it: a UTC time that is not near a day, month,
+ * or year boundary. The suite's browser time zone is UTC (playwright.config.ts) and the CLI and the serve run with
+ * TZ=UTC, so a time shown on screen is this instant's UTC time whatever the machine's own zone.
+ */
+export const fixedInstant = '2026-03-14T09:41:00Z';
+
+/**
+ * Fix the browser's clock to `instant` (UTC): `Date.now()` and `new Date()` in the page return it and stay there,
+ * while timers keep running, so waits and animations behave as usual. Call it before the page loads, or load the
+ * page again after it. This fixes the browser only: the serve and the CLI read the machine's clock themselves.
+ */
+export async function pinClock(target: Page | BrowserContext, instant: string | Date = fixedInstant): Promise<void> {
+  await target.clock.setFixedTime(new Date(instant));
+}
+
 interface TestOptions {
+  /**
+   * Fix every page of the test to this UTC instant (see `pinClock`), for a spec whose result depends on the time
+   * the browser shows. `test.use({ fixedTime: fixedInstant })`. Null leaves the browser on the real clock.
+   */
+  fixedTime: string | null;
+
   /**
    * The fixture agents have no tool, so a request with no card could not start its planning session
    * (the server answers 409). By default the browser drops the `plan` part of such a request, so the
@@ -23,6 +46,8 @@ interface TestFixtures {
    * the default script, no signals or marks, and empty launch logs.
    */
   fakeAgents: FakeAgents;
+  /** Every test starts with the saved language and theme at their defaults, so no value leaks from the test before. */
+  savedSettings: void;
 }
 
 interface WorkerFixtures {
@@ -37,8 +62,10 @@ interface WorkerFixtures {
  * one worker run one after another, so they share the area as they did when the suite had one worker.
  */
 export const test = base.extend<TestOptions & TestFixtures, WorkerFixtures>({
+  fixedTime: [null, { option: true }],
   dropPlanPart: [true, { option: true }],
-  context: async ({ context, dropPlanPart }, use) => {
+  context: async ({ context, dropPlanPart, fixedTime }, use) => {
+    if (fixedTime) await pinClock(context, fixedTime);
     if (dropPlanPart) {
       await context.route('**/api/projects/*/messages/requests', async (route) => {
         const body = route.request().postDataBuffer();
@@ -49,6 +76,13 @@ export const test = base.extend<TestOptions & TestFixtures, WorkerFixtures>({
     }
     await use(context);
   },
+  savedSettings: [
+    async ({ mainServe }, use) => {
+      await resetPreferences(mainServe.url.replace(/\/$/, ''));
+      await use();
+    },
+    { auto: true },
+  ],
   fakeAgents: [
     async ({ mainServe }, use) => {
       mainServe.fake.reset();

@@ -210,6 +210,8 @@ jobs:
       - run: |
           pnpm --dir web install --frozen-lockfile
           pnpm --dir e2e install --frozen-lockfile
+      # Fails the shard before any browser starts when a spec waits for a fixed time (e2e/biome-plugins/no-fixed-wait.grit).
+      - run: pnpm --dir e2e lint
       # Each worker starts its own `agboard serve` on port 0 with its own temporary data area.
       - run: pnpm --dir e2e test --shard=${{ matrix.shard }}/5
       - name: Find the results folder

@@ -171,11 +171,11 @@ test('the details panel does not hold updates; a dialog holds them while open an
   // dialog closes without sending, so nothing reads the board at once.
   const create = await openAskAi(page);
   cliOk(mainProject, ['mv', '15', 'doing']);
-  await page.waitForTimeout(1000);
+  // The serve has the change, so the page has been told of it while the dialog is open.
+  await expect.poll(async () => (await servedCard(15)).taskStatus).toBe('doing');
   await expect(lane(page, 'Doing').getByRole('button', { name: /^#15 /, includeHidden: true })).toHaveCount(0);
   await create.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(create).toHaveCount(0);
-  await page.waitForTimeout(1500);
   await expect(lane(page, 'Doing').getByRole('button', { name: /^#15 / })).toHaveCount(0);
   // After the wait it is shown, with no reload.
   await expect(lane(page, 'Doing').getByRole('button', { name: /^#15 / })).toBeVisible({ timeout: 5_000 });

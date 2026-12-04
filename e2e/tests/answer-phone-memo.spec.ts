@@ -1,6 +1,7 @@
 import { cliOk, listTasks, mainProject, resetBoard } from '../helpers/cli';
 import { listRow, messagesItem, openMessageList } from '../helpers/answer';
 import { expect, test } from '../helpers/fixtures';
+import { waitUntilStable } from '../helpers/ui';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 
 test.use({ hasTouch: true, isMobile: true });
@@ -60,12 +61,7 @@ for (const size of [
         const body = sheet.locator('.surface__body');
         const footer = sheet.locator('.surface__footer');
         await expect(footer.getByRole('button', { name: '回答を送る' })).toBeVisible();
-        const settle = () =>
-          expect(async () => {
-            const first = await sheet.boundingBox();
-            await page.waitForTimeout(100);
-            expect(await sheet.boundingBox()).toEqual(first);
-          }).toPass();
+        const settle = () => waitUntilStable(() => sheet.boundingBox());
         await settle();
         expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(size.height);
 
@@ -76,7 +72,7 @@ for (const size of [
         await memo.evaluate((el) => (el as HTMLTextAreaElement).focus({ preventScroll: true }));
         await page.evaluate((h) => (window as unknown as { setKeyboard: (height: number) => void }).setKeyboard(h), size.keyboard);
         await settle();
-        await page.waitForTimeout(500);
+        await waitUntilStable(async () => [await memo.boundingBox(), await body.evaluate((el) => el.scrollTop)]);
 
         const visible = async () => {
           const field = await memo.boundingBox();
@@ -94,7 +90,7 @@ for (const size of [
 
         // Typing more lines keeps the line being typed in sight.
         for (let i = 0; i < 12; i++) await page.keyboard.type(`行 ${i}\n`);
-        await page.waitForTimeout(300);
+        await waitUntilStable(async () => [await memo.boundingBox(), await body.evaluate((el) => el.scrollTop)]);
         const typed = await visible();
         expect(typed.field.y + typed.field.height).toBeLessThanOrEqual(typed.bar.y + tolerance);
         expect(typed.field.y + typed.field.height).toBeGreaterThan(typed.area.y);

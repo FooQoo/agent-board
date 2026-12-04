@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '../helpers/fixtures';
+import { expect, fixedInstant, pinClock, test, type Locator } from '../helpers/fixtures';
 import { resetBoard, mainProject } from '../helpers/cli';
 
 // The seed is the eight sample cards; see fixtures/agent-board.json.
@@ -88,10 +88,9 @@ test('the footer shows the task count and the sync time', async ({ page }) => {
   const status = footer.getByRole('status');
   await expect(status).toHaveText(/^Synced \d{2}:\d{2}$/);
 
-  // The sync time is the browser's local time (UTC here), within a minute of now.
-  const shown = (await status.innerText()).replace('Synced ', '');
-  const [hours, minutes] = shown.split(':').map(Number);
-  const now = new Date();
-  const diff = Math.abs(hours * 60 + minutes - (now.getUTCHours() * 60 + now.getUTCMinutes()));
-  expect(Math.min(diff, 1440 - diff)).toBeLessThanOrEqual(1);
+  // The sync time is the browser's clock in its local time zone (UTC here). With the clock fixed, the page shows
+  // that instant, so the expectation holds at any time of day.
+  await pinClock(page, fixedInstant);
+  await page.reload();
+  await expect(footer.getByRole('status')).toHaveText('Synced 09:41');
 });

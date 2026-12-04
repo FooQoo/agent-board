@@ -1,10 +1,11 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { expect } from '@playwright/test';
 import { connectFixtureAgent, fixtureEnv, forgetFixtureConnections } from './fixture-agent.mjs';
 
 export { connectFixtureAgent };
@@ -396,6 +397,11 @@ export function seedProject(project: string, file: string, home: string = mainHo
   rmSync(path.join(folder, 'qa'), { recursive: true, force: true });
   // The IDs a person set aside belong to the messages that were removed, and the next messages reuse them.
   rmSync(path.join(folder, 'notify', 'messages-set-aside.json'), { force: true });
+  // The periodic summaries a notification test wrote, and the version files a release test listed.
+  for (const [dir, keep] of [[path.join(folder, 'notify'), /\.ldjson$/], [path.join(folder, 'docs', 'release'), /\.md$/]] as const) {
+    if (!existsSync(dir)) continue;
+    for (const name of readdirSync(dir)) if (keep.test(name) && name !== 'TEMPLATE.md') rmSync(path.join(dir, name), { force: true });
+  }
   let nextQuestionId = 1;
   for (const item of fixture.tasks) {
     const dir = path.join(folder, 'tasks', String(item.id));
@@ -419,7 +425,9 @@ export function seedProject(project: string, file: string, home: string = mainHo
   const projectFile = path.join(folder, 'project.json');
   const current = JSON.parse(readFileSync(projectFile, 'utf8')) as Record<string, unknown>;
   const writtenBefore = statSync(projectFile).mtimeMs;
-  writeJson(projectFile, { ...current, nextTaskId: fixture.board.nextTaskId, nextQuestionId });
+  // The versions a release test listed and its release version belong to that test, so the board starts without them.
+  const { versions: _versions, releaseVersion: _releaseVersion, ...kept } = current;
+  writeJson(projectFile, { ...kept, nextTaskId: fixture.board.nextTaskId, nextQuestionId });
   // A serve that polls compares modification times in whole seconds and then contents. Seeding the same
   // fixture again right after the previous seed rewrites every file to what it was, so the poll would find
   // nothing to report. A reload the previous seed had queued can still run while the tasks folder is
@@ -618,18 +626,19 @@ function readStartupUrl(child: ChildProcess, stderr: () => string): Promise<stri
 }
 
 async function waitForHealth(url: string, child: ChildProcess): Promise<void> {
-  const deadline = Date.now() + serveStartTimeout;
-  while (Date.now() < deadline) {
-    if (child.exitCode !== null) throw new Error(`agboard serve exited with ${child.exitCode}`);
-    try {
-      const response = await fetch(`${url}api/health`);
-      if (response.ok) return;
-    } catch {
-      // not answering yet
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  throw new Error(`agboard serve did not answer at ${url}`);
+  await expect
+    .poll(
+      async () => {
+        if (child.exitCode !== null) throw new Error(`agboard serve exited with ${child.exitCode}`);
+        try {
+          return (await fetch(`${url}api/health`)).ok;
+        } catch {
+          return false; // not answering yet
+        }
+      },
+      { timeout: serveStartTimeout, message: `agboard serve did not answer at ${url}` },
+    )
+    .toBe(true);
 }
 
 /**
@@ -661,11 +670,10 @@ export async function stopServe(serve: Serve | undefined): Promise<void> {
   if (!child || child.exitCode !== null || child.signalCode !== null) return;
   const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()));
   child.kill('SIGTERM');
-  await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 5_000))]);
-  if (child.exitCode === null && child.signalCode === null) {
-    child.kill('SIGKILL');
-    await exited;
-  }
+  // A serve that does not exit on SIGTERM within 5 seconds is killed; the exit is what is awaited.
+  const forceKill = setTimeout(() => child.kill('SIGKILL'), 5_000);
+  await exited;
+  clearTimeout(forceKill);
 }
 
 /** A request for `message ask --questions-json`: one question and two choices. */

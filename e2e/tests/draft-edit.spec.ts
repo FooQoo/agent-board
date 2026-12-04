@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
 import { cliOk, listTasks, mainProject, nextTaskId, resetBoard, taskBody, type TaskJson } from '../helpers/cli';
 import { putDraft } from '../helpers/drafts';
-import { editorValue, readBoardAfterReset, waitForSync } from '../helpers/ui';
+import { editorValue, readBoardAfterReset, waitForSync, waitUntilStable } from '../helpers/ui';
 
 // The whole path of a draft on the real page: make a card a draft, edit its body in the rich editor, save it, and
 // hand it back. The CLI shows what was stored. A body keeps the three required headings; edits add text at its end.
@@ -264,7 +264,8 @@ test('a body of exactly 50,000 characters saves, and one more cannot be saved', 
   // The counter counts the Markdown the editor writes, so the count is read rather than computed from the seed.
   await page.keyboard.insertText('あ'.repeat(40_000));
   await expect.poll(shown).toBeGreaterThan(40_000);
-  await page.waitForTimeout(300);
+  // The counter follows the typing a moment later: read the settled count.
+  await waitUntilStable(shown);
   await page.keyboard.insertText('あ'.repeat(50_000 - (await shown())));
   await expect(dialog.locator('.editor__counter', { hasText: '50,000 / 50,000' })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();

@@ -20,7 +20,7 @@ import {
 import { spawnSync } from 'node:child_process';
 import { resetPreferences, setPreferences, type Accent, type Mode } from '../helpers/preferences';
 import { fillRequest, openAskAi, requestField, sendRequest } from '../helpers/ask-ai';
-import { waitForDrop } from '../helpers/ui';
+import { afterRender, waitForDrop } from '../helpers/ui';
 import { answerButton, fillAnswer, openAnswer, send } from '../helpers/answer';
 import { closeMessages } from '../helpers/answer-flow';
 
@@ -120,8 +120,6 @@ async function answerCard(page: Page, id: number, text: string): Promise<void> {
   await send(page);
   await closeMessages(page);
 }
-
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let pageErrors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -597,17 +595,30 @@ test.describe('two projects with the same task numbers', () => {
 
     // Alpha -> Beta -> Alpha: Beta's board is slow; Alpha is shown again before it arrives.
     let betaCalls = 0;
+    let betaAnswered = 0;
+    let releaseBeta!: () => void;
+    const betaGate = new Promise<void>((resolve) => {
+      releaseBeta = resolve;
+    });
     await page.route(boardPath(beta), async (route) => {
       betaCalls += 1;
-      await delay(2000);
-      await route.continue();
+      await betaGate;
+      try {
+        await route.fulfill({ response: await route.fetch() });
+      } catch {
+        // The page gave the read up.
+      }
+      betaAnswered += 1;
     });
     await choose(page, 'Beta');
     await expect.poll(() => betaCalls).toBeGreaterThan(0);
     await choose(page, 'Alpha');
     await expect(switcher(page)).toHaveText('Alpha');
     await expect(task(page, 1)).toHaveText(/Alpha: draft the release notes/);
-    await delay(2600);
+    // Let the slow answer arrive now, and give the page the chance to draw it if it were going to.
+    releaseBeta();
+    await expect.poll(() => betaAnswered).toBeGreaterThanOrEqual(betaCalls);
+    await afterRender(page);
     await expect(switcher(page)).toHaveText('Alpha');
     await expect(task(page, 1)).toHaveText(/Alpha: draft the release notes/);
     await expect(page.getByText('Beta: benchmark the importer')).toHaveCount(0);
@@ -618,16 +629,28 @@ test.describe('two projects with the same task numbers', () => {
     await choose(page, 'Beta');
     await expect(task(page, 1)).toHaveText(/Beta: benchmark the importer/);
     let alphaCalls = 0;
+    let alphaAnswered = 0;
+    let releaseAlpha!: () => void;
+    const alphaGate = new Promise<void>((resolve) => {
+      releaseAlpha = resolve;
+    });
     await page.route(boardPath(alpha), async (route) => {
       alphaCalls += 1;
-      await delay(2000);
-      await route.continue();
+      await alphaGate;
+      try {
+        await route.fulfill({ response: await route.fetch() });
+      } catch {
+        // The page gave the read up.
+      }
+      alphaAnswered += 1;
     });
     await choose(page, 'Alpha');
     await expect.poll(() => alphaCalls).toBeGreaterThan(0);
     await choose(page, 'Beta');
     await expect(task(page, 1)).toHaveText(/Beta: benchmark the importer/);
-    await delay(2600);
+    releaseAlpha();
+    await expect.poll(() => alphaAnswered).toBeGreaterThanOrEqual(alphaCalls);
+    await afterRender(page);
     await expect(switcher(page)).toHaveText('Beta');
     await expect(task(page, 1)).toHaveText(/Beta: benchmark the importer/);
     await expect(page.getByText('Alpha: draft the release notes')).toHaveCount(0);

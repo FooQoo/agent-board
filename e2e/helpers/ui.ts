@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { mainHome, mainOrigin, mainProject, projectId } from './cli';
+import { cliOk, mainHome, mainOrigin, mainProject, projectId } from './cli';
 
 /**
  * The Markdown of the rich editor (ProseMirror), rebuilt from its blocks: headings get their `#` marks, list items
@@ -84,17 +84,96 @@ export async function waitForDrop(page: Page): Promise<void> {
   await expect(page.locator('[data-dnd-dragging]')).toHaveCount(0);
 }
 
+/** What both the serve's Summary and the CLI's `ls --json` say of a card. */
+interface CardRow {
+  id: number;
+  title: string;
+  taskStatus: string;
+  agentStatus: string;
+  position: number;
+  epicId: string | null;
+  awaitingAnswer: boolean;
+  openQuestionIds: string[];
+  updatedAt: string;
+  archivedAt?: string | null;
+}
+
+const rowKey = (row: CardRow) =>
+  [row.id, row.title, row.taskStatus, row.agentStatus, row.position, row.epicId, row.awaitingAnswer, row.openQuestionIds.join(','), row.updatedAt].join('|');
+
+/** The serve and the project a page shows. A spec with a serve of its own passes it; the default is the main serve. */
+export interface BoardTarget {
+  origin: string;
+  project: string;
+  home: string;
+}
+
 /**
- * Read the board again after the files under it were replaced. The server notices a changed file
- * 200 ms later, so the first read of a page opened right after the CLI wrote may predate the change,
- * and the page holds the stream's updates back while a drawer or a dialog is open and for 3 seconds
- * after. The PC board has no refresh button, so the page is loaded again once the server has seen
- * the change. Any open drawer or dialog closes.
+ * Whether the serve's Summary shows what the files hold. The CLI reads the files and the serve answers from
+ * an index its watcher updates, so the two agree once the serve has noticed every write. Every card the files hold
+ * outside the archive is in the Summary with the same fields, and the Summary lists no card the files lack.
  */
-export async function readBoardAfterReset(page: Page): Promise<void> {
-  await page.waitForTimeout(500);
+async function serveShowsFiles(target: BoardTarget): Promise<boolean> {
+  const response = await fetch(`${target.origin}/api/projects/${projectId(target.project, target.home)}/summary`);
+  const served = ((await response.json()) as { tasks: CardRow[] }).tasks;
+  const held = (JSON.parse(cliOk(target.project, ['ls', '--json'], target.home).stdout) as { tasks: CardRow[] }).tasks;
+  // An archived card is left out of the Summary; the CLI may or may not list it, so it counts only when the Summary has it.
+  const servedByCard = new Map(served.map((row) => [row.id, rowKey(row)]));
+  const heldByCard = new Map(held.filter((row) => !row.archivedAt || servedByCard.has(row.id)).map((row) => [row.id, rowKey(row)]));
+  return servedByCard.size === heldByCard.size && [...heldByCard].every(([id, key]) => servedByCard.get(id) === key);
+}
+
+/**
+ * Read the board again after the files under it were replaced. The serve answers from an index its file watcher
+ * updates, so a page opened right after the CLI wrote could read the board as it was before. The wait is on a
+ * condition: the serve's Summary matches what the CLI reads from the files (`serveShowsFiles`). Then the page is
+ * loaded again, because the page holds the stream's updates back while a drawer or a dialog is open and the PC
+ * board has no refresh button. Any open drawer or dialog closes.
+ */
+export async function readBoardAfterReset(
+  page: Page,
+  target: BoardTarget = { origin: mainOrigin(), project: mainProject, home: mainHome() },
+): Promise<void> {
+  await expect.poll(() => serveShowsFiles(target), { message: 'the serve shows the cards the files hold' }).toBe(true);
   await page.reload();
   await waitForSync(page);
+}
+
+/**
+ * Read a value until two reads in a row agree, and return it. This is how a spec waits for something that moves
+ * and then rests, such as a sheet that slides in, a box the layout pushes down, or a counter that follows typing:
+ * it waits for the end of the movement, not for a time. The reads are as far apart as `expect.poll` puts them.
+ * A value is compared by its JSON text, so a box or a list can be read directly.
+ */
+export async function waitUntilStable<T>(read: () => Promise<T> | T): Promise<T> {
+  let previous: { text: string; value: T } | undefined;
+  await expect
+    .poll(async () => {
+      const value = await read();
+      const text = JSON.stringify(value) ?? 'undefined';
+      const same = previous?.text === text;
+      previous = { text, value };
+      return same;
+    })
+    .toBe(true);
+  return previous!.value;
+}
+
+/** The box of an element once it has stopped moving (a slide-in, or a band above it that pushes it down). */
+export async function settledBox(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await waitUntilStable(() => locator.boundingBox());
+  if (!box) throw new Error('the element has no box');
+  return box;
+}
+
+/** Let the page draw what it has just been told to: resolves after two animation frames, not after a time. */
+export async function afterRender(page: Page): Promise<void> {
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+}
+
+/** Wait until the serve's Summary lists a card, so a reload the serve ran after a write is known to have happened. */
+export async function waitForServedCard(id: number): Promise<void> {
+  await expect.poll(() => servedCard(id).then(() => true, () => false)).toBe(true);
 }
 
 /**
