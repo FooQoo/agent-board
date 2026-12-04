@@ -19,6 +19,11 @@
               "interaction": true
             },
             {
+              "id": "pages-monitor-components-monitordetaildrawer--planned-version-tag-japanese-dark",
+              "states": ["planned-version tag", "Japanese", "dark"],
+              "interaction": false
+            },
+            {
               "id": "pages-monitor-components-monitordetaildrawer--epic-error",
               "states": ["epic read error", "retry"],
               "interaction": true
