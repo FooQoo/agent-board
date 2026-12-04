@@ -44,8 +44,9 @@ node e2e/scripts/demo-video.mjs         # docs/public/videos/(ffmpegも必要)
 
 同じコミットから2回撮影すると同じ画像になります。そのため、画像が変わったときは製品が変わったと分かります。3つのスクリプト(`readme-screenshots.mjs`、`docs-screenshots.mjs`、`demo-video.mjs`)は、`e2e/scripts/lib/sample-board.mjs`の設定を共有します。
 
-- **「現在」を1つに固定します。** `FIXED_NOW`(`2026-10-15T09:41:00Z`)を、`AGBOARD_FIXED_NOW`としてCLIとサーバーに渡します。製品のコードは時刻を`crate::clock::now()`から取り、この変数にUTCの時刻が入っていればその時刻を返すので、サンプルデータに書かれる時刻はすべて同じになります。カードの更新日のようにタスクファイルの更新時刻から読む日付も、これに従います。変数がない、または読み取れない場合は何も起きません。
-- **ブラウザにも同じ時計を持たせます。** `freezeClock(context)`が`context.clock.setFixedTime`を呼ぶので、どのページでも`Date.now()`と`new Date()`が同じ時刻を返します。「同期済み」の時刻とカードの日付が、データと一致します。タイマーは動き続けます。コンテキストのタイムゾーンもUTCです。
+- **「現在」を1つに固定します。** `FIXED_NOW`は`e2e/helpers/clock.mjs`の`fixedInstant`で、E2Eのテストがブラウザを固定する時刻と同じです。テストと撮影が1つの定数を共有します。これを`AGBOARD_FIXED_NOW`としてCLIとサーバーに渡します。製品のコードは時刻を`crate::clock::now()`から取り、この変数にUTCの時刻が入っていればその時刻を返すので、サンプルデータに書かれる時刻はすべて同じになります。カードの更新日のようにタスクファイルの更新時刻から読む日付も、これに従います。変数がない、または読み取れない場合は何も起きません。
+- **ブラウザにも同じ時計を持たせます。** `newPinnedContext(browser, options)`がUTCのコンテキストを開いて、E2Eのテストと同じ`pinClock`を呼ぶので、どのページでも`Date.now()`と`new Date()`が同じ時刻を返します。「同期済み」の時刻とカードの日付が、データと一致します。タイマーは動き続けます。
+- **E2Eと同じ偽のエージェントを使います。** `startServer`は、共有の偽の`claude`・`codex`・プロバイダーのコマンド(`installFakeAgents`。[偽のエージェント](./concepts/fake-agents.md)を参照)を、ボードのサーバーのPATHの先頭に置きます。`demo-video.mjs`も自分のサーバーに同じことをします。撮影が本物のエージェントに届くことはなく、エージェントのないランナーでも同じ結果になります。デモの計画セッションは`e2e/fixtures/runs/`の`quiet`の再生スクリプトを流します。セッションをきれいに開始して終えるだけで、計画はスクリプトがCLIでボードに置きます。
 - **描画を安定させます。** Chromiumは`--disable-gpu --disable-lcd-text --font-render-hinting=none`で起動します。`settle()`は繰り返しのアニメーション(スピナー)を最初のフレームで止め、そのあと3回続けて同じ画面が撮れるまで待つので、フェードやカルーセルの途中は撮りません。
 
 この手順で撮ったスクリーンショットは、前回と画素まで一致します。ただし、スマホとタブレットの一部の画像では、角丸の枠線のアンチエイリアスにより、数画素がチャンネルあたり1〜2段階ずれることがあります。録画した動画は実時間で進むため、実行のたびにフレームが少しずれ、許容を付けて比べます。
@@ -89,7 +90,7 @@ node e2e/scripts/compare-captures.mjs --captured /tmp/captures --apply    # 変�
 
 `.github/workflows/ci.yml`の`retake-media`ジョブが、手作業で撮り直さなくてもコミット済みの画像と動画を最新に保ちます。画像と動画は手元でもプルリクエストでも撮り直しません。撮り直すのはこのジョブだけで、追うのは`main`です。
 
-- **動くとき。** `main`へのpushで、Rust・web・E2Eの各ジョブがすべて成功した後にだけ動きます。E2Eビルドのジョブがアップロードした CLI のバイナリを使うので、ビルドし直しません。プルリクエストでは動きません。
+- **動くとき。** `main`へのpushで、Rust・web・E2Eの各ジョブがすべて成功した後にだけ動きます。E2Eビルドのジョブがアップロードした CLI のバイナリを使うので、ビルドし直しません。プルリクエストでは動きません。同じスクリプトは[プルリクエストでの確認](#プルリクエストでの確認)が、何も保存せずに実行します。
 - **やること。** 3つの撮影スクリプトを一時的な`AGBOARD_MEDIA_OUT`フォルダーに実行し、`compare-captures.mjs --image-tolerance 4`で比べます。ファイルのバイト列ではなく復号した画素を比べます。見た目の差がなければ、何も push せずに終わります。
 - **パスの検査。** 差があれば`--apply`で変わったファイルを所定の場所に写します。そのうえで、変更または追加されたファイルをすべて列挙し、`docs/images/`と`docs/public/videos/`の外のパスが1つでもあれば、push せずにジョブを失敗させます。
 - **push。** 画像のボットの GitHub App のインストールトークン(`actions/create-github-app-token`、権限は Contents: write のみ、シークレットは`AUTO_IMAGES_APP_ID`と`AUTO_IMAGES_APP_PRIVATE_KEY`)を取得し、App の名義でコミットして`main`へ push します。`main`のルールセットはこの App にプルリクエストとステータスチェックの規則を免除しているため、[AGENTS.md](https://github.com/FooQoo/agent-board/blob/main/AGENTS.md)の「`main`へ直接 push しない」の唯一の例外です。push の前に`main`を取得し、撮影したコミットより`main`が進んでいれば、push せずに止めて、新しいコミットの実行に撮り直しを任せます。push が拒否されても、失敗ではなく警告として報告します。
@@ -98,6 +99,15 @@ node e2e/scripts/compare-captures.mjs --captured /tmp/captures --apply    # 変�
 - **サイトの公開。** ワークフローのトークンではなく App トークンで push するので、`.github/workflows/docs.yml`が起動します。その`push`の対象は`docs/**`を含むため、新しい画像でサイトとデモが再ビルドされます。
 
 ジョブは`ubuntu-latest`で、Mac のフォントの代わりに固定した[撮影用のフォント](#撮影用のフォント)を使って撮影し、この撮影結果を正とします。このジョブを入れた後の最初の実行では多くのファイルが置き換わることがあります。以降は、製品が変わったときだけ差が出ます。
+
+### プルリクエストでの確認
+
+`.github/workflows/ci.yml`の`capture-check`ジョブ(「Captures (README, guide, demo video)」)が、すべてのプルリクエストで3つの撮影スクリプトを最後まで実行します。撮影を壊す変更は、`main`での撮り直しではなく、そのプルリクエストで失敗します。
+
+- E2Eビルドのジョブの`e2e-bin`アーティファクトをダウンロードし、撮り直しと同じようにChromiumとffmpegを入れ、`AGBOARD_MEDIA_OUT`を`$RUNNER_TEMP`の中のフォルダーに向けます。比較も、コピーも、コミットもしないので、プルリクエストに画像や動画は入りません。
+- **失敗時のメッセージ。** 各スクリプトは、手順が失敗したときに撮影の名前と要素を示します。例: `docs-screenshots: guide/ask-ai [en]: the element getByRole('button', { name: 'Ask AI' }) is missing or not ready (...)`。名前は`e2e/scripts/lib/capture-step.mjs`が付けます。スクリプトは作業中の画像や場面を`track.at(...)`で示し、手順全体を`track.fail(error)`で包みます。続けて元のエラーの1行目が付き、元のエラーは`cause`に残ります。
+- **固定時間の待ちはありません。** スクリプトはE2Eと一緒にlintされ(`pnpm --dir e2e lint`は`e2e/scripts/`と`e2e/demo/`も対象です)、条件を待ちます。例外は、デモ動画を見る人に必要な間(クリックの前に一呼吸おくなど)だけです。`demo-video.mjs`の`holdForViewer(page, ms)`がその録画上の間で、`biome-ignore`のコメントで示しています。
+- **動画の長さ。** `demo-video.mjs`は、エンコードした動画が20秒から40秒の外にあるとエラーで止まります。間の合計は約33秒で、上下に数秒の余裕があります。間を足すときは、別の間を短くしてください。
 
 ## ページを移してもURLを保つ
 

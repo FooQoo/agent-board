@@ -169,7 +169,7 @@
 
 - `e2e/helpers/agents/`: 偽の`claude`、`codex`、外部ACPプロバイダー。`install.mjs`（型は`install.d.mts`）がコマンドをフォルダに書き出し、スペックやキャプチャのスクリプトが使うハンドルを返します。`fake-claude.mjs`、`fake-codex.mjs`、`fake-provider.mjs`が3つのプロトコルのアダプターで、`engine.mjs`がスクリプトを読み、アダプターを通してステップを再生します。`plugin.mjs`は`agboard setup`のプラグインのコマンドに答え、`chat.mjs`はスクリプトを人自身のチャットとして動かし、`util.mjs`は待機・実行・ログの共通部品を持ちます。
 - `e2e/fixtures/runs/`: 偽のコマンドが再生するスクリプト。1つにつきJSONファイル1つです。[偽のエージェントCLI](../concepts/fake-agents.md)を参照してください。
-- `e2e/helpers/fixtures.ts`: 各ワーカーのメインサーバーの`PATH`の先頭に偽のコマンドを置き、すべてのテストに`fakeAgents`フィクスチャを渡します。`e2e/scripts/lib/sample-board.mjs`には、キャプチャのスクリプト用の`fakeAgents()`があります。
+- `e2e/helpers/fixtures.ts`: 各ワーカーのメインサーバーの`PATH`の先頭に偽のコマンドを置き、すべてのテストに`fakeAgents`フィクスチャを渡します。`e2e/helpers/clock.mjs`には、テストと撮影のスクリプトが共有する`fixedInstant`と`pinClock`があります。`e2e/scripts/lib/sample-board.mjs`は撮影用のサンプルボードを作り(`startServer`と`fakeAgents()`が偽のコマンドをサーバーのPATHに置きます)、`e2e/scripts/lib/capture-step.mjs`は失敗時に撮影の名前と要素を示します。
 - `e2e/helpers/agent-run.ts`: エージェントが偽の`claude`であるボード。実行を始めるスペックが使います。ワーカーごとにサーバーを 1 つ立て、2 つのプロジェクト（`Run log`と、エージェントが同時に 1 セッションしか動かせない`Run queue`）を置き、カードを開いて実行を始める部品（`runNow`）を持ちます。
 - `e2e/tests/messages/`: 質問と通知の画面仕様（回答、添付、一覧と件数、要約、緊急の質問、スマホのスワイプ）。`e2e/tests/request/`: Ask AI の入力、添付、対象カード。`e2e/tests/run-log/`: 実行ログのチャット、実行の経過（サブエージェント、停止と再開、順番待ち）、モーダルとドロワーの切り替えの規則。いずれも偽のコマンドで動かします。
 - `e2e/tests/board/`、`e2e/tests/card/`、`e2e/tests/epic/`: ボード(レーン、並べ替えと移動、Backlog、まとめてアーカイブ、ライブ更新、プロジェクト、ヘッダーのメニュー、ドキュメント、計画バージョン)、カードの詳細と編集(完了条件、下書きとプレビュー、Markdown、添付、履歴、パネルの幅)、エピック(一覧、詳細とウェーブ、編集、移動)の画面ごとの仕様。`e2e/helpers/board-ui.ts` にレーン、カード、通知、ドラッグの補助があり、`e2e/helpers/own-serve.ts` は、仕様のテストごとに専用のデータ領域と再起動できる serve を用意します。

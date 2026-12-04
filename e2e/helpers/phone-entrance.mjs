@@ -93,7 +93,7 @@ function listen(server) {
  * `phoneOrigin` is what the phone's browser opens (`<phoneOrigin>/`);
  * `pcOrigin` is the backend's own PC entrance on loopback, with the normal board.
  */
-export async function startPhoneEntrance(home, { timeoutMs = 120_000, warning = false, plainCookies = false } = {}) {
+export async function startPhoneEntrance(home, { timeoutMs = 120_000, warning = false, plainCookies = false, env = {} } = {}) {
   const binary = buildPhoneBackend();
   const target = { addr: '', passcode: '', host: '', origin: '' };
   const lines = [];
@@ -179,7 +179,7 @@ export async function startPhoneEntrance(home, { timeoutMs = 120_000, warning = 
     waiters.length = 0;
     child = spawn(binary, ['--ignored', '--nocapture'], {
       cwd: repo,
-      env: { ...process.env, AGBOARD_PHONE_HOME: home, TZ: 'UTC', AGBOARD_WATCH: 'poll' },
+      env: { ...process.env, AGBOARD_PHONE_HOME: home, TZ: 'UTC', AGBOARD_WATCH: 'poll', ...env },
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     let partial = '';

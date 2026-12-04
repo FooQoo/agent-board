@@ -3,8 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium, expect } from '@playwright/test';
 import { setPreferences } from '../helpers/preferences.mjs';
-import { browserArgs, cli, copy, freezeClock, markdown, project, repo, seed, seedProposal, settle, startServer, stop } from './lib/sample-board.mjs';
+import { browserArgs, cli, copy, markdown, newPinnedContext, project, repo, seed, seedProposal, settle, startServer, stop } from './lib/sample-board.mjs';
 import { captureLaunchOptions } from './lib/capture-fonts.mjs';
+import { captureTracker } from './lib/capture-step.mjs';
 
 // Captures the screenshots used by the guide pages into docs/images/guide.
 // Build web/ and the CLI first. Only disposable sample data and free loopback ports are used.
@@ -79,6 +80,7 @@ try {
     const home = mkdtempSync(path.join(os.tmpdir(), 'agboard-docs-'));
     let server;
     const contexts = [];
+    const track = captureTracker('docs-screenshots', locale);
     try {
       const text = copy[locale];
       const more = extra[locale];
@@ -91,9 +93,7 @@ try {
       const open = async (mode) => {
         // The language and theme are saved on the board, as the settings screen does. Every open page follows.
         await setPreferences(origin, { locale, theme: { mode, accent: 'blue' } });
-        const ctx = await freezeClock(await browser.newContext({
-          viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, timezoneId: 'UTC',
-        }));
+        const ctx = await newPinnedContext(browser, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
         contexts.push(ctx);
         const tab = await ctx.newPage();
         tab.on('pageerror', (error) => errors.push(error.message));
@@ -112,9 +112,11 @@ try {
         await settle(tab);
         await target.screenshot({ path: path.join(output, `${name}${suffix}.png`) });
       };
+      track.at('guide/board-open');
       const page = await open('light');
       const task = (n) => page.getByRole('button', { name: new RegExp(`^#${n}(?!\\d)`) });
 
+      track.at('guide/ask-ai');
       // ask-ai: the request dialog with an image attached.
       await page.getByRole('button', { name: more.askAi, exact: true }).click();
       const request = page.getByRole('dialog', { name: more.askAi });
@@ -132,6 +134,7 @@ try {
       await page.getByRole('button', { name: more.discard, exact: true }).click();
       await expect(request).toHaveCount(0);
 
+      track.at('guide/question');
       // question: the answer dialog, opened from the Pending card's answer button.
       await expect(task(3)).toBeVisible();
       const answerButton = page.locator('[data-decision-answer][data-task-id="3"]');
@@ -143,6 +146,7 @@ try {
       await answerDialog.getByRole('button', { name: more.later, exact: true }).click();
       await expect(answerDialog).toHaveCount(0);
 
+      track.at('guide/messages-list');
       // messages-list: the band's list with a question and a request.
       await page.getByRole('region', { name: more.messages }).getByRole('button').last().click();
       await expect(answerDialog.getByRole('tablist')).toBeVisible();
@@ -150,6 +154,7 @@ try {
       await page.keyboard.press('Escape');
       await expect(answerDialog).toHaveCount(0);
 
+      track.at('guide/card-detail');
       // card-detail: the Conditions tab of the selected card.
       await task(3).click();
       await page.getByRole('tab', { name: text.tab, exact: true }).click();
@@ -164,6 +169,7 @@ try {
       }).toBe(0);
       await shot('card-detail', page, page);
 
+      track.at('guide/board-dark');
       // board-dark: the whole board in the dark theme, in its own browser context.
       const dark = await open('dark');
       await expect(dark.getByRole('button', { name: /^#3(?!\d)/ })).toBeVisible();
@@ -173,12 +179,14 @@ try {
       await setPreferences(origin, { theme: { mode: 'light', accent: 'blue' } });
       await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
 
+      track.at('guide/settings');
       // settings: the language and theme choices.
       await openMenuItem(more.settings);
       const settings = page.getByRole('dialog', { name: more.settings });
       await expect(settings).toBeVisible();
       await expect(settings.getByRole('radio').first()).toBeVisible();
       await shot('settings', page, page);
+      track.at('guide/notification-settings');
       // notification-settings: the dialog of the Notifications row, which replaces the inline section.
       await settings.getByRole('button', { name: more.notificationRow }).click();
       const notifications = page.getByRole('dialog', { name: more.notificationDialog });
@@ -190,6 +198,7 @@ try {
       // Opening a settings row closes Settings, and closing its dialog returns to the board.
       await expect(settings).toHaveCount(0);
 
+      track.at('guide/editor');
       // editor: the preview of a card with a task list and a Mermaid diagram, conditions panel expanded.
       // Opening the preview changes nothing: the card stays as it is and the dialog offers Close, not Cancel.
       await task(4).click();
@@ -204,6 +213,7 @@ try {
       await editor.getByRole('button', { name: more.close, exact: true }).first().click();
       await expect(editor).toHaveCount(0);
 
+      track.at('guide/archive');
       // archive: archive the completed cards, then open the archive list.
       await page.locator('.lane-header__archive').click();
       // The Done lane's button picks every completed card and shows a bar under the lane.
@@ -215,6 +225,7 @@ try {
       await expect(page.locator('.archive-row > button')).toHaveCount(2 + more.archived.length);
       await shot('archive', page, page);
 
+      track.at('guide/epic-list');
       // epic-list: every epic with its task counts, and the plan of one beside the list.
       await page.locator('.header__back').click();
       await openMenuItem('.header__epics', true);
@@ -224,6 +235,7 @@ try {
       await expect(page.locator('.epic-detail')).toBeVisible();
       await shot('epic-list', page, page);
 
+      track.at('guide/docs');
       // docs: the project's docs with a file chosen in the list, its front matter, a diagram and a table.
       await page.locator('.header__back').click();
       await openMenuItem('.header__docs', true);
@@ -235,13 +247,13 @@ try {
       await expect(docsDialog.locator('.rich-mermaid svg').first()).toBeVisible();
       await shot('docs', page, page);
 
-
       expect(errors).toEqual([]);
       console.log(`${locale}: captured 11 guide screenshots; no browser errors.`);
+    } catch (error) {
+      throw track.fail(error);
     } finally {
       await Promise.all(contexts.map((ctx) => ctx.close()));
       await stop(server);
-      delete process.env.AGBOARD_CLAUDE_BIN;
       rmSync(home, { recursive: true, force: true });
     }
   }
