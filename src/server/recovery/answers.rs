@@ -9,10 +9,11 @@ use super::ask::{RESUME_PREFIX, RESUME_SAME, STOP};
 use crate::domain::ProjectId;
 use crate::file_store::FileStore;
 use crate::file_store::qa::QuestionView;
+use crate::nudge::Lang;
 use crate::runtime::{RunOwner, WorkId};
 use crate::server::AppState;
 use crate::server::api::board_run_start::options::release_waiting_run;
-use crate::server::api::board_run_start::{Order, StartError, StartOptions, start_card_run_with};
+use crate::server::api::board_run_start::{Order, StartOptions, start_card_run_with};
 
 /// Runs the action of each answered question that the board raised for a run.
 pub(in crate::server) async fn run(
@@ -83,18 +84,21 @@ fn resume(state: &AppState, project: &ProjectId, task_id: i64, agent: Option<&st
         agent,
         recovery: None,
     };
-    let reason = match start_card_run_with(state, project, task_id, &options) {
-        Ok(_) => return,
-        Err(StartError::Refused { reason, .. }) => reason,
-        Err(StartError::Cli(error)) => error.to_string(),
-        Err(StartError::Runtime(error)) => error.to_string(),
+    let Err(error) = start_card_run_with(state, project, task_id, &options) else {
+        return;
     };
     let files = FileStore::open(&state.shared);
     let _ = files.add_localized_history(
         project,
         task_id,
-        &format!("The run could not be resumed after the answer: {reason}"),
-        &format!("回答のあと、実行を再開できませんでした: {reason}"),
+        &format!(
+            "The run could not be resumed after the answer: {}",
+            error.reason_in(Lang::En)
+        ),
+        &format!(
+            "回答のあと、実行を再開できませんでした: {}",
+            error.reason_in(Lang::Ja)
+        ),
         crate::clock::now(),
     );
 }

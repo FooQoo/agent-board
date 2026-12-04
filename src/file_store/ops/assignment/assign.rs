@@ -185,13 +185,14 @@ impl FileStore {
     }
 
     /// Pause the running tasks that `select` picks, with one history entry each. The project
-    /// lock is held by the caller. Returns the IDs.
+    /// lock is held by the caller. `reason` is the English and the Japanese sentence; each task
+    /// gets the one in its history language. Returns the IDs.
     pub(super) fn pause_runs_locked(
         &self,
         project: &ProjectId,
         dir: &std::path::Path,
         select: impl Fn(&TaskFile) -> bool,
-        reason: &str,
+        reason: (&str, &str),
         now: DateTime<Utc>,
     ) -> Result<Vec<i64>, CliError> {
         let shared = self.shared_dir();
@@ -207,10 +208,11 @@ impl FileStore {
             {
                 continue;
             }
+            let language = self.history_language(project, &task)?;
             let event = transition_event(Transition {
-                language: self.history_language(project, &task)?,
+                language,
                 kind: HistoryKind::Agent,
-                reason: Some(reason),
+                reason: Some(language.text(reason.0, reason.1)),
                 from_task: Some(task.task_status),
                 to_task: task.task_status,
                 from_agent: Some(RunState::Running),

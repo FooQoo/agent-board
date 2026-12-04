@@ -148,8 +148,8 @@ impl FileStore {
         );
         let japanese = format!(
             "{}での進捗を記録しました。エージェントは{}です。",
-            task.task_status.label(),
-            task.agent_status.as_str()
+            task.task_status.label_ja(),
+            task.agent_status.label_ja()
         );
         let reason =
             super::reason_or_default(reason, language.text(&fallback, &japanese).to_owned())?;

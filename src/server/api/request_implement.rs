@@ -9,10 +9,12 @@ use super::board_run_start::{Refusal, StartError, start_board_run};
 use super::request_plan_detail::created_during;
 use super::request_plan_end::assign_plan_cards;
 use super::runtime::now_secs;
-use crate::domain::{Assignee, ProjectId};
+use crate::domain::{Assignee, Column, ProjectId};
 use crate::file_store::qa::MessageView;
+use crate::nudge::Lang;
 use crate::runtime::{PendingImplementation, RuntimeStore};
 use crate::server::AppState;
+use crate::server::preferences::saved_lang;
 use crate::server::store::with_files;
 
 /// How long a start that is refused for a busy session or workspace is tried again after the
@@ -47,27 +49,32 @@ pub(in crate::server) fn sweep_implementations(state: &Arc<AppState>) {
 
 async fn follow_up(state: &Arc<AppState>, run: &PendingImplementation) {
     let store: &RuntimeStore = &state.runtime.store;
-    if let Decision::Done(reason, task) = decide(state, run).await {
+    let lang = saved_lang(&state.shared);
+    if let Decision::Done(reason, task) = decide(state, run, lang).await {
         let _ = store.record_follow_up(run.work_id, now_secs(), &reason, task);
         state.runtime.notify("planning_followed_up", None, None);
     }
 }
 
-async fn decide(state: &Arc<AppState>, run: &PendingImplementation) -> Decision {
+async fn decide(state: &Arc<AppState>, run: &PendingImplementation, lang: Lang) -> Decision {
+    let done = |en: &str, ja: &str| Decision::Done(lang.pick(en, ja).to_owned(), None);
     if run.stopped {
-        return Decision::Done(
-            "The planning session was stopped; no card was started.".to_owned(),
-            None,
+        return done(
+            "The planning session was stopped; no card was started.",
+            "計画のセッションが止められたため、カードは始めていません。",
         );
     }
     if run.exit_code != Some(0) {
-        return Decision::Done(
-            "The planning session did not end well; no card was started.".to_owned(),
-            None,
+        return done(
+            "The planning session did not end well; no card was started.",
+            "計画のセッションがうまく終わらなかったため、カードは始めていません。",
         );
     }
     let Ok(project) = run.project_id.parse::<ProjectId>() else {
-        return Decision::Done("The project is not available.".to_owned(), None);
+        return done(
+            "The project is not available.",
+            "プロジェクトを使えません。",
+        );
     };
     let Ok(Some(plan)) = state
         .runtime
@@ -82,28 +89,33 @@ async fn decide(state: &Arc<AppState>, run: &PendingImplementation) -> Decision 
         return Decision::Retry;
     };
     if !created.epics.is_empty() || created.tasks.len() > 1 {
-        return Decision::Done(
-            "The plan has several cards; sent to Backlog.".to_owned(),
-            None,
+        return done(
+            "The plan has several cards; sent to Backlog.",
+            "計画のカードが複数あるため、バックログに送りました。",
         );
     }
     let Some(card) = created.tasks.first() else {
-        return Decision::Done(
-            "The planning session created no card; nothing was started.".to_owned(),
-            None,
+        return done(
+            "The planning session created no card; nothing was started.",
+            "計画のセッションがカードを作らなかったため、何も始めていません。",
         );
     };
     let id = card.id;
     if card.task_status != "todo" {
-        return Decision::Done(
-            format!(
+        let lane = card.task_status.parse::<Column>().ok();
+        let reason = match lang {
+            Lang::En => format!(
                 "The card is in {}, not Todo; it was not started.",
-                card.task_status
+                lane.map_or(card.task_status.as_str(), |lane: Column| lane.label())
             ),
-            None,
-        );
+            Lang::Ja => format!(
+                "カードが未着手ではなく{}にあるため、始めていません。",
+                lane.map_or(card.task_status.as_str(), |lane| lane_ja(lane))
+            ),
+        };
+        return Decision::Done(reason, None);
     }
-    start_card(state, run, &project, id).await
+    start_card(state, run, &project, id, lang).await
 }
 
 async fn start_card(
@@ -111,6 +123,7 @@ async fn start_card(
     run: &PendingImplementation,
     project: &ProjectId,
     id: i64,
+    lang: Lang,
 ) -> Decision {
     let (pid, request_id) = (project.clone(), run.request_id.clone());
     let checked = with_files(state, move |files| {
@@ -126,7 +139,11 @@ async fn start_card(
         Ok(Assignee::Ai) => {}
         Ok(Assignee::Human) => {
             return Decision::Done(
-                "The card is assigned to a person; it was not started.".to_owned(),
+                lang.pick(
+                    "The card is assigned to a person; it was not started.",
+                    "カードが人の担当のため、始めていません。",
+                )
+                .to_owned(),
                 None,
             );
         }
@@ -136,16 +153,69 @@ async fn start_card(
     let started = tokio::task::spawn_blocking(move || start_board_run(&shared, &pid, id)).await;
     let reason = match started {
         Ok(Ok(_)) => return Decision::Done(String::new(), Some(id)),
-        Ok(Err(StartError::Refused { kind, reason })) => {
+        Ok(Err(error)) => {
             // A busy session or workspace is released a moment after the planning run ends.
-            if kind == Refusal::Busy && now_secs() - run.ended_at < RETRY_SECONDS {
+            if let StartError::Refused {
+                kind: Refusal::Busy,
+                ..
+            } = error
+                && now_secs() - run.ended_at < RETRY_SECONDS
+            {
                 return Decision::Retry;
             }
-            reason
+            error.reason_in(lang)
         }
-        Ok(Err(StartError::Cli(error))) => error.to_string(),
-        Ok(Err(StartError::Runtime(error))) => error.to_string(),
         Err(error) => error.to_string(),
     };
-    Decision::Done(format!("The card was not started: {reason}"), None)
+    let reason = match lang {
+        Lang::En => format!("The card was not started: {reason}"),
+        Lang::Ja => format!("カードを始められませんでした: {reason}"),
+    };
+    Decision::Done(reason, None)
+}
+
+/// The name of a lane as the Japanese screen shows it.
+fn lane_ja(lane: Column) -> &'static str {
+    match lane {
+        Column::Backlog => "バックログ",
+        Column::Todo => "未着手",
+        Column::Doing => "進行中",
+        Column::Done => "完了",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refusal_whose_kind_fixes_its_meaning_follows_the_language() {
+        let refused = |kind| StartError::Refused {
+            kind,
+            reason: "English reason.".to_owned(),
+        };
+        assert_eq!(
+            refused(Refusal::NotAi).reason_in(Lang::En),
+            "English reason."
+        );
+        assert_eq!(
+            refused(Refusal::NotAi).reason_in(Lang::Ja),
+            "このタスクは人の担当です。実行するにはエージェントの担当にしてください。"
+        );
+        assert_eq!(
+            refused(Refusal::Order(7)).reason_in(Lang::Ja),
+            "エピックでこのカードより前のカード #7 が完了していません。"
+        );
+        // A busy slot keeps its text: it can carry the runtime's own words.
+        assert_eq!(
+            refused(Refusal::Busy).reason_in(Lang::Ja),
+            "English reason."
+        );
+    }
+
+    #[test]
+    fn japanese_lane_names_match_the_screen() {
+        assert_eq!(lane_ja(Column::Backlog), "バックログ");
+        assert_eq!(lane_ja(Column::Done), "完了");
+    }
 }

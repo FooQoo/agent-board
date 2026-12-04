@@ -96,7 +96,7 @@ export const detailJa = {
     restoreError: 'タスクを復元できませんでした。もう一度お試しください。',
   },
   markdown: {
-    noImage: 'No image',
+    noImage: '画像なし',
     image: '画像',
     enlargeImage: '{{name}}を拡大',
     enlargeDiagram: '図を拡大',

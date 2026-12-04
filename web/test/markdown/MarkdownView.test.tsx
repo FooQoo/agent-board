@@ -129,7 +129,7 @@ describe('MarkdownView', () => {
   it('translates the placeholder label', () => {
     selectLocale('ja');
     view('![a](rel.png)');
-    expect(screen.getByText('No image')).toBeTruthy();
+    expect(screen.getByText('画像なし')).toBeTruthy();
   });
 });
 

@@ -49,6 +49,7 @@ export const editJa = {
   },
   lightbox: {
     imagePosition: '{{index}} / {{count}}',
+    slide: 'スライド',
   },
   dialog: {
     cardStatus: '移動先',

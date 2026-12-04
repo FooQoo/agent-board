@@ -31,7 +31,10 @@ impl FileStore {
                     && task.draft.is_none()
                     && now - last >= limit
             },
-            "No history was recorded for 60 minutes; the task is waiting.",
+            (
+                "No history was recorded for 60 minutes; the task is waiting.",
+                "60分間履歴の記録がなかったため、タスクを待機にしました。",
+            ),
             now,
         )
     }

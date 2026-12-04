@@ -12,6 +12,7 @@ export const onboardingJa = {
       start: 'ガイドを始める',
     },
     guide: {
+      label: '使い方ガイド',
       step: '使い方ガイド {{current}} / {{total}}',
       exit: 'ガイドを終了',
       next: '次へ',

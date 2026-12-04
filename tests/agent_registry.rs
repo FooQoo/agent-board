@@ -1316,3 +1316,58 @@ fn an_agents_file_in_the_old_shape_is_refused_as_invalid() {
         other => panic!("expected an invalid file, got {other:?}"),
     }
 }
+
+/// Save the board language as the settings page does, in the data area that holds `shared`.
+fn save_language(fx: &Fx, locale: &str) {
+    let dir = fx.store.shared_dir().parent().unwrap().join(".internal");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("preferences.json"),
+        format!(
+            r#"{{"formatVersion":1,"revision":1,"locale":"{locale}","theme":{{"mode":"light","accent":"blue"}}}}"#
+        ),
+    )
+    .unwrap();
+}
+
+fn last_reason(fx: &Fx, id: i64) -> String {
+    let task = fx.store.task(&fx.project, id).unwrap();
+    task.history.last().unwrap().reason.clone()
+}
+
+#[test]
+fn the_board_writes_the_pause_of_a_run_in_the_saved_language() {
+    let fx = fx();
+    save_language(&fx, "ja");
+    let (idle, _secret) = fx.running_task();
+    let due = t0() + Duration::minutes(IDLE);
+    assert_eq!(
+        fx.store.release_idle_runs(&fx.project, due).unwrap(),
+        vec![idle]
+    );
+    assert_eq!(
+        last_reason(&fx, idle),
+        "60分間履歴の記録がなかったため、タスクを待機にしました。"
+    );
+
+    let fx = self::fx();
+    save_language(&fx, "ja");
+    let (ended, secret) = fx.running_task();
+    assert_eq!(fx.disconnect(&secret, due), vec![ended]);
+    assert_eq!(
+        last_reason(&fx, ended),
+        "ボードのセッションが終わったため、タスクを待機にしました。"
+    );
+}
+
+#[test]
+fn the_board_writes_the_pause_of_a_run_in_english_when_english_is_saved() {
+    let fx = fx();
+    save_language(&fx, "en");
+    let (id, secret) = fx.running_task();
+    assert_eq!(fx.disconnect(&secret, t0()), vec![id]);
+    assert_eq!(
+        last_reason(&fx, id),
+        "The board's session ended; the task is waiting."
+    );
+}

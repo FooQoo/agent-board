@@ -37,7 +37,7 @@ export const commonJa = {
     },
   },
   orchestrator: {
-    badge: 'orchestrator',
+    badge: 'オーケストレーター',
     approve: '許可する',
     deny: '拒否する',
     listTitle: 'Orchestrator',
