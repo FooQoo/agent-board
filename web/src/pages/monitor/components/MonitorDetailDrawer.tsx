@@ -1,15 +1,44 @@
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TaskAgentRun } from '../../../features/tasks/detail/TaskAgentRun';
 import { runSeedFrom } from '../../../features/tasks/detail/useRunTaskReads';
-import { useTaskDetail } from '../../../shared/data/react';
+import { setTaskPlannedVersion, type VersionChoice } from '../../../features/versions/api/versions';
+import { PlanTagPicker } from '../../../features/versions/ui/PlanTagPicker';
+import { useDataCore, useTaskDetail } from '../../../shared/data/react';
 import { Drawer } from '../../../shared/ui/drawer';
 import { AssigneeLabel } from '../../../features/tasks/assignee/AssigneeLabel';
 import { EpicLabel } from '../../../features/epics/label/EpicLabel';
 import { stateLabel } from '../../../features/tasks/model/format';
 import { StatusLabel } from '../../../features/tasks/status/StatusLabel';
 import { MonitorDrawerPanels } from './MonitorDrawerPanels';
-import type { Problem } from '../../../shared/api/contracts';
+import type { Problem, ProjectId } from '../../../shared/api/contracts';
 import type { MonitorTask, MonitorDetailTab, MonitorReadResolvers } from '../contracts';
+
+/**
+ * The card's planned version, changed from its tag. The Summary is read again after a save, or
+ * after a refused one, so the card and the tag show what the server has. A running card holds its
+ * plan, as the PC editor does.
+ */
+function MonitorPlan({ projectId, task }: { projectId: string; task: MonitorTask['task'] }) {
+  const core = useDataCore();
+  const save = useCallback(
+    async (choice: VersionChoice, expected: string | null) => {
+      try {
+        await setTaskPlannedVersion(projectId as ProjectId, task.id, choice, expected);
+      } finally {
+        await core.refreshSummary(projectId as ProjectId);
+      }
+    },
+    [core, projectId, task.id],
+  );
+  return (
+    <PlanTagPicker
+      planned={task.plannedVersion ?? null}
+      disabled={task.agentStatus === 'running'}
+      onSave={save}
+    />
+  );
+}
 
 /** The agent and run button of the drawer, fed by the card's Detail that the tabs read too. */
 function MonitorAgentRun({ projectId, task }: { projectId: string; task: MonitorTask['task'] }) {
@@ -111,6 +140,7 @@ export function MonitorDetailDrawer({
           ) : (
             <MonitorAgentRun projectId={item.projectId} task={task} />
           )}
+          <MonitorPlan projectId={item.projectId} task={task} />
         </div>
       }
     >

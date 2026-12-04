@@ -126,7 +126,7 @@ Images are referenced in the Markdown as `attachment:<attachment-id>`, and the i
 
 On the PC board, a task's planned version is edited in its preview dialog (**Open full screen** in the task's details). The **Planned version** field is in the right column, under the epic. It shows the task's version; choosing it opens the same kind of chooser as the agents (a dialog on the PC, a bottom sheet on a phone), whose list holds the project's versions, newest first, and **Unplanned**. The project's release version is one of the versions, marked with a star; choosing it saves its name on the task.
 
-Only this task changes; the project's release version stays as it is. The choice is saved with the dialog's **Save**, which is enabled when only this field changed. It does not make the task a draft. The field is not shown for a task that is running or archived.
+Only this task changes; the project's release version stays as it is. The choice is saved with the dialog's **Save**, which is enabled when only this field changed. It does not make the task a draft. The field cannot be changed while an agent is working on the task; on an archived task it can. On the phone, the plan is changed from the tag in the task's details; see [Planned versions on the board](./board#planned-versions).
 
 The save carries the planned version the field showed. If the task was planned differently in the meantime, for example from the CLI, nothing is overwritten: the field says that another change set the version first, the board is read again, and your choice is not saved. Choose again and save to replace it.
 

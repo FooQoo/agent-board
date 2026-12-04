@@ -14,6 +14,16 @@
               "interaction": true
             },
             {
+              "id": "pages-monitor-components-monitordetaildrawer--planned-version-tag",
+              "states": ["planned-version tag in the meta row", "sheet of versions"],
+              "interaction": true
+            },
+            {
+              "id": "pages-monitor-components-monitordetaildrawer--planned-version-tag-japanese-dark",
+              "states": ["planned-version tag", "Japanese", "dark"],
+              "interaction": false
+            },
+            {
               "id": "pages-monitor-components-monitordetaildrawer--epic-error",
               "states": ["epic read error", "retry"],
               "interaction": true

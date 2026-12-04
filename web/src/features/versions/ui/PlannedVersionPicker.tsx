@@ -34,13 +34,42 @@ export interface PlannedVersionPickerProps {
 }
 
 /** What the saved state looks like among the rows. */
-function savedKey(planned: string | null): string {
+export function savedKey(planned: string | null): string {
   return planned === null ? NONE : `v:${planned}`;
 }
 
 export function choiceOf(key: string): VersionChoice {
   if (key === NONE) return { choice: 'unset' };
   return { choice: 'named', version: key.slice(2) };
+}
+
+/**
+ * The rows a task's planned version is chosen from: the versions newest first, the release version
+ * marked with a star, then none. The release version and the version the task has are listed even
+ * when the project's list lacks them.
+ */
+export function planOptions(
+  versions: readonly string[],
+  release: string | null,
+  planned: string | null,
+  t: (key: string) => string,
+): ChoiceOption[] {
+  const extra = [release, planned].filter(
+    (version): version is string => version !== null && !versions.includes(version),
+  );
+  return [
+    ...sortVersions([...versions, ...extra]).map((version) => ({
+      value: `v:${version}`,
+      label: version,
+      hint:
+        release === version ? (
+          <Badge variant="accent" title={t('versions.header.markRelease')}>
+            {'★'}
+          </Badge>
+        ) : undefined,
+    })),
+    { value: NONE, label: t('versions.tag.none') },
+  ];
 }
 
 type Notice = { kind: 'failed' } | { kind: 'conflict'; version: string | null };
@@ -71,11 +100,6 @@ export function PlannedVersionPicker({
   const narrow = useNarrowViewport();
   const saved = savedKey(planned);
   const value = pick ?? saved;
-  // The release version and the version the task has are listed even when the project's list lacks them.
-  const extra = [release, planned].filter(
-    (version): version is string => version !== null && !versions.includes(version),
-  );
-  const rows = sortVersions([...versions, ...extra]);
   const shown = value === NONE ? t('versions.tag.none') : value.slice(2);
 
   // The pending change saves over the value the person saw when choosing. When the task changed
@@ -113,19 +137,7 @@ export function PlannedVersionPicker({
     report(key, planned);
   };
 
-  const options: ChoiceOption[] = [
-    ...rows.map((version) => ({
-      value: `v:${version}`,
-      label: version,
-      hint:
-        release === version ? (
-          <Badge variant="accent" title={t('versions.header.markRelease')}>
-            {'\u2605'}
-          </Badge>
-        ) : undefined,
-    })),
-    { value: NONE, label: t('versions.tag.none') },
-  ];
+  const options = planOptions(versions, release, planned, t);
   const titleId = `ver-picker-${taskId}`;
   return (
     <section className="ver-picker" aria-labelledby={titleId}>

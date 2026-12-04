@@ -5,6 +5,7 @@ import type { MonitorDetailTab, MonitorReadResolvers } from '../contracts';
 import { withMonitorFixtureData } from '../fixture-provider';
 import { createMonitorFixture, createMonitorFixtureProps, type MonitorFixture } from '../mock';
 import type { FixtureAdapterOptions } from '../mock-adapter';
+import { PlanContext } from '../../../features/versions/ui/PlanContext';
 import { MonitorDetailDrawer } from './MonitorDetailDrawer';
 
 const meta = {
@@ -52,8 +53,11 @@ function DrawerStory({
   retryWait = false,
   startOpen = true,
   human = false,
+  plan = false,
   options = {},
 }: {
+  /** The screen plans versions: the row under the title holds the planned-version tag. */
+  plan?: boolean;
   heavy?: boolean;
   /** The card is a person's. */
   human?: boolean;
@@ -70,6 +74,7 @@ function DrawerStory({
     if (first) {
       first.summary.title = 'Mobile drawer example';
       if (heavy) first.blocks = heavyBlocks();
+      if (plan) first.summary.plannedVersion = 'v1.8.0';
       if (human) {
         first.summary.assignee = 'human';
         first.summary.assignedAgent = undefined;
@@ -88,7 +93,7 @@ function DrawerStory({
       }
     }
     return { fixture: value, item: createMonitorFixtureProps(value).todo[0] };
-  }, [heavy, retryWait, human]);
+  }, [heavy, retryWait, human, plan]);
   if (!item) return null;
   return withMonitorFixtureData(
     fixture,
@@ -96,14 +101,18 @@ function DrawerStory({
       <button type="button" onClick={() => setOpen(true)}>
         Open details
       </button>
-      <MonitorDetailDrawer
-        item={item}
-        open={open}
-        tab={tab}
-        onOpenChange={setOpen}
-        onTabChange={setTab}
-        resolvers={resolvers}
-      />
+      <PlanContext.Provider
+        value={plan ? { versions: ['v1.8.0', 'v1.9.0', 'v2.0.0'], release: 'v1.8.0' } : null}
+      >
+        <MonitorDetailDrawer
+          item={item}
+          open={open}
+          tab={tab}
+          onOpenChange={setOpen}
+          onTabChange={setTab}
+          resolvers={resolvers}
+        />
+      </PlanContext.Provider>
     </>,
     options,
   );
@@ -249,6 +258,36 @@ export const PersonCard: Story = {
 
 export const PersonCardJapaneseDark: Story = {
   args: { human: true },
+  globals: { width: 'phone-390', locale: 'ja', mode: 'dark' },
+};
+
+/**
+ * The row under the title ends with the card's planned-version tag. Tapping it opens a sheet of the
+ * project's versions, newest first, with Unplanned at the end.
+ */
+export const PlannedVersionTag: Story = {
+  args: { plan: true },
+  globals: { width: 'phone-390' },
+  play: async () => {
+    const body = within(document.body);
+    const sheet = within(await body.findByRole('dialog'));
+    await userEvent.click(sheet.getByRole('button', { name: 'Planned version: v1.8.0' }));
+    const rows = await body.findAllByRole('radio');
+    await expect(rows.map((row) => row.textContent)).toEqual([
+      'v2.0.0',
+      'v1.9.0',
+      expect.stringContaining('v1.8.0'),
+      'Unplanned',
+    ]);
+    await expect(body.getByRole('radio', { name: /v1\.8\.0/ })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+  },
+};
+
+export const PlannedVersionTagJapaneseDark: Story = {
+  args: { plan: true },
   globals: { width: 'phone-390', locale: 'ja', mode: 'dark' },
 };
 

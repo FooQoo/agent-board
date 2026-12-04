@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, within } from 'storybook/test';
+import { useState } from 'react';
+import { expect, fn, userEvent, within } from 'storybook/test';
+import { PlannedVersionChangedError, type VersionChoice } from '../api/versions';
 import { PlanContext, PlanTag } from './PlanContext';
+import { PlanTagPicker } from './PlanTagPicker';
 import { VersionTag } from './VersionTag';
 
 const meta = {
@@ -25,6 +28,63 @@ export const VersionTagStates: Story = {
     await expect(view.getByText('v1.9.0')).toBeVisible();
     await expect(view.getByText('Release version')).toBeVisible();
     await expect(view.getByText('Unplanned')).toBeVisible();
+  },
+};
+
+/**
+ * The phone's card detail plans the task from its tag: the sheet lists the versions and Unplanned,
+ * and a choice is saved at once over the version the tag showed.
+ */
+export const PlanTagPickerSheet: Story = {
+  render: function Render() {
+    const [planned, setPlanned] = useState<string | null>('v1.8.0');
+    const save = fn(async (choice: VersionChoice) => {
+      setPlanned(choice.choice === 'named' ? choice.version : null);
+    });
+    return (
+      <PlanContext.Provider value={{ versions: ['v1.8.0', 'v1.9.0'], release: 'v1.8.0' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxWidth: 320 }}>
+          <PlanTagPicker planned={planned} onSave={save} />
+        </div>
+      </PlanContext.Provider>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(view.getByRole('button', { name: 'Planned version: v1.8.0' }));
+    await userEvent.click(await page.findByRole('radio', { name: /v1\.9\.0/ }));
+    await expect(
+      await view.findByRole('button', { name: 'Planned version: v1.9.0' }),
+    ).toBeVisible();
+    await userEvent.click(view.getByRole('button', { name: 'Planned version: v1.9.0' }));
+    await userEvent.click(await page.findByRole('radio', { name: 'Unplanned' }));
+    await expect(
+      await view.findByRole('button', { name: 'Planned version: Unplanned' }),
+    ).toBeVisible();
+  },
+};
+
+/** A refused save leaves the tag as it was and says which version the task has now. */
+export const PlanTagPickerConflict: Story = {
+  render: () => (
+    <PlanContext.Provider value={{ versions: ['v1.8.0', 'v1.9.0'], release: 'v1.8.0' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxWidth: 320 }}>
+        <PlanTagPicker
+          planned={null}
+          onSave={fn(async () => {
+            throw new PlannedVersionChangedError('changed', 'v1.9.0');
+          })}
+        />
+      </div>
+    </PlanContext.Provider>
+  ),
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(view.getByRole('button', { name: 'Planned version: Unplanned' }));
+    await userEvent.click(await page.findByRole('radio', { name: /v1\.8\.0/ }));
+    await expect(await view.findByRole('alert')).toHaveTextContent('v1.9.0');
   },
 };
 

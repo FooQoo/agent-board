@@ -86,6 +86,47 @@
   color: var(--r-accent);
 }
 
+/*
+ * The phone's card detail: the tag is the button that changes the planned version. The button keeps
+ * a 44px touch target around the tag without making the row taller than its other parts need.
+ */
+.ver-tag-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  /* biome-ignore lint/plugin: the tag keeps the 44px touch target */
+  min-height: 44px;
+  margin-block: -10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--r-muted);
+  cursor: pointer;
+}
+
+.ver-tag-pick:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.ver-tag-pick:focus-visible {
+  outline: 2px solid var(--r-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.ver-tag-pick__chevron {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.ver-tag-pick__notice {
+  flex-basis: 100%;
+}
+
 /* ---- Fields of the editors ---- */
 
 /*
