@@ -65,6 +65,16 @@ pub(super) async fn stop_board_run(
     }
 }
 
+/// Who asked for a stop, for the server log: an approved orchestrator names itself with its
+/// header; every other caller reached here through the board page.
+fn caller_of(headers: &HeaderMap) -> &'static str {
+    if headers.contains_key(super::orchestrator_scope::HEADER) {
+        "an orchestrator chat"
+    } else {
+        "the screen or API"
+    }
+}
+
 /// Stop the active run of a card. A card with no active run is left as it is.
 pub(crate) async fn stop_card_run(
     state: &Arc<AppState>,
@@ -72,6 +82,11 @@ pub(crate) async fn stop_card_run(
     project: &ProjectId,
     task_id: i64,
 ) -> Result<StopResult, Box<Response>> {
+    eprintln!(
+        "run stop: card #{task_id} of project {} stopped by {}",
+        project.as_str(),
+        caller_of(headers)
+    );
     // A person stopped the card: what the board counted against it starts over.
     crate::server::recovery::person_acted(state, project, task_id);
     let read = |state: &Arc<AppState>, project: &ProjectId| {
@@ -170,4 +185,20 @@ pub(crate) async fn stop_card_run(
         task,
         run,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_caller_is_named_by_the_orchestrator_header() {
+        let mut headers = HeaderMap::new();
+        assert_eq!(caller_of(&headers), "the screen or API");
+        headers.insert(
+            super::super::orchestrator_scope::HEADER,
+            "secret".parse().unwrap(),
+        );
+        assert_eq!(caller_of(&headers), "an orchestrator chat");
+    }
 }
