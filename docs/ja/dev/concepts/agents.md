@@ -77,7 +77,7 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 
 ルールは次のとおりです。
 
-  - **`question`**（Turn、TurnEnd、Check）。返信の最後の空でない行が`?`か`？`で終わり（閉じ括弧、引用符、Markdownの強調は無視します）、ターン中に`agboard ... message ask`または`message answer`を実行したツール呼び出しがないときに引き金が引かれます。リマインダーを2つ出します。質問がユーザーの回答を待つものか（そうなら`message ask`でカンバンに出し、チャットにも示す）、見た目に関するものか（そうなら画像を添付する）です。
+  - **`question`**（Turn、TurnEnd、Check）。返信の最後の空でない行が`?`か`？`で終わり（閉じ括弧、引用符、Markdownの強調は無視します）、ターン中に`agboard ... message ask`または`message answer`を実行したツール呼び出しがないときに引き金が引かれます。リマインダーを2つ出します。質問がユーザーの回答を待つものか（そうなら`message ask`でカンバンに出し、チャットにも示す）、見た目に関するものか（そうなら画像を添付する）です。オーケストレーターとして承認されたチャット（`orchestrator_session`）では何も言いません。そのチャットは自分の質問をチャットで聞くからです（[orchestrator接続](#orchestrator-connection)を参照）。
   - **`question-images`**（Turn、TurnEnd、Check）。ターン中に画像を作り（`result-artifact`と同じ判定）、`agboard ... message ask`を実行したのに、質問に画像がない場合に引かれます。質問のJSONに`images`がなく、本文に`attachment:`の参照がなく、ターン中に`agboard attachment add`もありません。見た目に関する質問なら画像を添付するよう求めます。
   - **`question-in-chat`**（Turn、TurnEnd、Definite）。ターン中に実際の`message ask`（`--help`ではない）を実行したのに、最後の返信に`Q-<n>`の参照がない場合です。質問をQ-idつきでチャットにも示すよう求めます。返信を読めないときは何も言いません。
   - **`question-wait`**（Turn、TurnEnd、Definite）。ターン中に`message ask ... --no-wait --kind decision`を実行し、その後に`agboard message wait`がない場合です。`--no-wait`だけの呼び出しは通知なので、対象外です。`agboard message wait <Q-id>`をバックグラウンドで実行して回答を待つか、待たない理由を説明するよう求めます。Agent Boardがリクエストのために起動した計画セッションでは出しません（`Facts::planning_session`。セッションの接続の秘密がリクエストの計画の実行の接続を開くときに真）。そのセッションは待たずに質問して終わり、回答で再開するからです。
@@ -164,6 +164,7 @@ Hookは、入力の`cwd`（なければプロセスのcwd）に最も近い登�
 - **チャットの特定。** 何も入力せず、環境変数も読みません。コマンドは親プロセスをたどって最初のClaude CodeまたはCodexのプロセスを見つけ、そのプロセス、フィンガープリント、作業フォルダを記録します（`src/agent/orchestrator_identity.rs`）。チャットが持つ秘密値は、データ領域にあるそのプロセス名の非公開ファイルに置かれ、Agent Boardに届くのはダイジェストだけです。
 - **承認。** 承認と拒否ができるのはカンバンのページかスマホだけで、人だけの経路を通ります（`/api/projects/{id}/orchestrators/requests/{questionId}/approve`と`deny`、`src/server/api/orchestrators.rs`）。エージェントやチャットがそこへ届く経路はありません。承認すると接続が開き（`src/file_store/ops/assignment/orchestrator_approve.rs`の`approve_orchestrator`）、同じセッションキーの以前の接続だけが取り消されます。`GET …/orchestrators`は有効な接続を一覧し、`DELETE …/orchestrators/{id}`は1件を取り消します。
 - **操作。** `orchestrate run`、`stop`、`rm`、`assign`、`send`は、それぞれAgent Board自身のルートを1回呼ぶので、画面を押したときと同じ検査で判断されます（`src/cli/commands/orchestrate/act.rs`）。呼び出しは秘密値を`X-Agboard-Orchestrator`ヘッダーに載せ、ルート側は既定で拒否する表（`src/server/api/orchestrator_scope.rs`の`ALLOWED`）にある組だけを受け付けます。実行と停止、削除、エージェントの変更、送信、依頼またはノート、移動、エージェントの状態です。設定、エージェントの登録、回答、orchestratorのルート自体を含め、それ以外はすべて拒否されるので、チャットが自分を承認することはできません。CLIの書き込み保護も、この秘密値にはどのカードのタスクも書かせます（[セキュリティ](./security.md#sessions-the-board-starts)を参照）。
+- **利用者への質問。** 本人がそのチャットにいるので、チャットは自分の質問をチャットの選択式の質問（Claude CodeではAskUserQuestion、Codexでは返信に選択肢を書く）で聞き、`message ask`で起票しません。スキル（`orchestrate`スキルと`agboard skills questions`）にそう書いてあり、Stopフックの`question`ルールもこのチャットでは何も言いません。`src/agent/stop/mod.rs`の`in_orchestrator_chat`が、フックの上にいるチャットを見つけ、そのチャットが保存した秘密を読み、プロジェクトに有効なオーケストレーターの接続があるかを確かめます。カンバンが起動したセッションは、オーケストレーターとして扱いません。カードのエージェントの質問は、これまでどおりカンバンに起票されます。
 - **終了。** `orchestrate end`は依頼を取り下げ、接続を終えます。サーバーの1分ごとの掃除（`src/server/stale_runs.rs`から呼ぶ`sweep_orchestrators`）は、チャットのプロセスが消えた接続と、12時間動きのない接続（`ORCHESTRATOR_IDLE_HOURS`）を取り消し、秘密値のファイルを消します。この接続は実行を持たず、エージェントの接続として数えられることもありません。
 
 ## エージェントが書く文章の言語 {#language-of-agent-text}

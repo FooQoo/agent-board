@@ -52,6 +52,12 @@ agboard --project "<name>" orchestrate send <TASK>
 
 Ask the user before you delete a card (`rm`) or stop a run (`stop`), and name the card in the question. The board applies its own rules to each action; when it refuses, report the reason and do not try another way around it.
 
+## Ask the user in this chat
+
+Once approved, ask your own questions in this chat, not on the board: do not file them with `message ask`. Use the chat's choice question: AskUserQuestion in Claude Code, with 2 to 4 choices and your recommendation first. An agent with no choice question, such as Codex, writes the question and its choices in the reply and ends the turn. This covers permission, confirming `rm` or `stop`, and a question that ends a report.
+
+The questions of the agents of the cards stay on the board, and the user answers them there. Do not relay them to this chat and never answer them. The approval request above also stays on the board.
+
 When the work is done, end the connection:
 
 ```sh

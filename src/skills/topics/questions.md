@@ -2,7 +2,7 @@
 
 Check the project's `mode` in `agboard progress --json` first. When it is `sleep`, have a subagent decide and record it with `decision add`, as `agboard skills sleep` describes, and hold a question with `message ask` only when it truly needs the person: it is stored as held and delivered when sleep ends, as `agboard skills sleep` describes. Add `--urgent --reason "<why it cannot wait>"` only before an irreversible action, before an action with external effects, or when work is truly blocked: such a question is not held and reaches the person at once. Otherwise a question is asked as usual.
 
-Every question goes on the board with `message ask`, never only in chat. Permission ("may I...?"), a question ending a progress report, and confirming an action a subagent was denied are questions too. Before ending a turn, re-read your reply: if it still asks anything that waits on the user, put it on the board now. Before asking, update the task plan if needed with the facts, impact, options, and recommendation. Each question is its own message (`Q-<n>`) and belongs to the project; `--task` makes the task refer to it, and the task has `awaitingAnswer: true` while any question it refers to is open. `--task` pauses a `running` Doing task for you with a generated history reason; `message link` does the same. Do not pause it by hand for a question. Taking in the last open answer sets it back to `running` automatically. The command records the question in the task's history. Write the questions as JSON and pass them with `--questions-json`, inline or from standard input with `-`:
+Every question goes on the board with `message ask`, never only in chat, except the questions of an orchestrator chat (see "An orchestrator chat asks in the chat" below). Permission ("may I...?"), a question ending a progress report, and confirming an action a subagent was denied are questions too. Before ending a turn, re-read your reply: if it still asks anything that waits on the user, put it on the board now. Before asking, update the task plan if needed with the facts, impact, options, and recommendation. Each question is its own message (`Q-<n>`) and belongs to the project; `--task` makes the task refer to it, and the task has `awaitingAnswer: true` while any question it refers to is open. `--task` pauses a `running` Doing task for you with a generated history reason; `message link` does the same. Do not pause it by hand for a question. Taking in the last open answer sets it back to `running` automatically. The command records the question in the task's history. Write the questions as JSON and pass them with `--questions-json`, inline or from standard input with `-`:
 
 ```json
 {
@@ -28,6 +28,15 @@ cat <path> | agboard --project "<name>" message ask --actor ai --task <id> --que
 - **Visual questions carry their images** in `images`, shown in the `body`; never only a local link (the user may be on a phone).
 - The command prints one JSON line per event. The first line is `registered`, with the question IDs (`Q-<n>`); keep them. While it waits it prints a short `waiting` line every 60 seconds. The last line is `answered` with all answers (exit 0), `timeout` (exit 5), `withdrawn` (exit 6), or `error`.
 - The task must be an AI task in `todo` or `doing`. While it waits, `state <id> running` is refused with `questions_unanswered`.
+
+## An orchestrator chat asks in the chat
+
+A chat the user approved as an orchestrator (`orchestrate request`) is the one exception to the rule above. The user is in that chat, so it asks its own questions there and does not put them on the board with `message ask`:
+
+- **Claude Code.** Ask with AskUserQuestion, the chat's choice question: give each question 2 to 4 choices, with your recommendation first.
+- **An agent with no choice question, such as Codex.** Write the question and its choices in the reply, with your recommendation, and end the turn; the user answers in the chat.
+
+This covers permission, confirming a delete or a stop, and a question ending a report, too. It does not cover the questions of the agents of the cards: they stay on the board, and the user answers them there; do not relay them to the chat or answer them. The approval request itself (`orchestrate request`) also stays on the board.
 
 ## Tell the user what you decided: a notice
 
@@ -67,7 +76,7 @@ Keep the command running until its last line, with the default 600-second limit.
 
 ## In a conversation, also show the question in the chat as plain text
 
-Right after `registered`, write the question, each choice with its `id` and label, and your recommendation in the chat, and say the same question is on the board. Do not use your agent's question tool (such as AskUserQuestion in Claude Code): it blocks you, so you cannot notice an answer given on the board, and dismissing it looks like a refusal. The user may answer in the chat or on the board, whichever comes first. Once either has an answer, never ask the same question again in the other place.
+Right after `registered`, write the question, each choice with its `id` and label, and your recommendation in the chat, and say the same question is on the board. Outside an orchestrator chat, do not use your agent's question tool (such as AskUserQuestion in Claude Code): it blocks you, so you cannot notice an answer given on the board, and dismissing it looks like a refusal. The user may answer in the chat or on the board, whichever comes first. Once either has an answer, never ask the same question again in the other place.
 
 - **Claude Code.** Run `message ask` in the background, then end your turn. An answer on the board finishes the command and wakes you; read its `answered` line and continue.
 - **Codex.** It cannot be woken from the background, so run `message ask` in the foreground after showing the question. The user answers on the board, or interrupts and replies in the chat.
