@@ -1,5 +1,5 @@
-import { expect, test } from '../helpers/fixtures';
-import { cliOk, listTasks, mainOrigin, mainPort, mainProject, projectId, resetBoard, taskBody, type TaskJson } from '../helpers/cli';
+import { expect, test } from '../../helpers/fixtures';
+import { cliOk, listTasks, mainOrigin, mainPort, mainProject, projectId, resetBoard, taskBody, type TaskJson } from '../../helpers/cli';
 
 // Writes go to /api/projects/<ProjectId>/cards/<number>; the guard answers before it looks at the project.
 let task15: string;

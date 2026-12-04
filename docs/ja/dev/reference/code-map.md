@@ -151,7 +151,7 @@
 - `web/src/app/onboarding/`: リクエスト、制御、サンプルカードと質問、サンプルの回答フォーム、層。
 - `web/src/app/development/mock-server/guide.ts`: デモの案内の2つのルート。
 - `web/src/features/onboarding/ui/`: 表示部品。
-- `e2e/tests/onboarding.spec.ts`: E2Eテスト。
+- `e2e/tests/app/onboarding.spec.ts`: E2Eテスト。
 - `web/src/app/dialogs/TaskPreviewDialog.tsx`: タスクのプレビューとサーバーの接続。下書きの出入り、カードの読み直し、稼働中とアーカイブの状態を扱います。
 - `web/src/app/model/useStreamSubscriptions.ts`: プレビューとドキュメントのダイアログが追従する変更通知の購読。
 - `e2e/tests/card/preview.spec.ts` と `e2e/tests/epic/preview.spec.ts`: タスクのプレビューとエピックのプレビューのE2Eテスト。
@@ -173,7 +173,7 @@
 - `e2e/helpers/agent-run.ts`: エージェントが偽の`claude`であるボード。実行を始めるスペックが使います。ワーカーごとにサーバーを 1 つ立て、2 つのプロジェクト（`Run log`と、エージェントが同時に 1 セッションしか動かせない`Run queue`）を置き、カードを開いて実行を始める部品（`runNow`）を持ちます。
 - `e2e/tests/messages/`: 質問と通知の画面仕様（回答、添付、一覧と件数、要約、緊急の質問、スマホのスワイプ）。`e2e/tests/request/`: Ask AI の入力、添付、対象カード。`e2e/tests/run-log/`: 実行ログのチャット、実行の経過（サブエージェント、停止と再開、順番待ち）、モーダルとドロワーの切り替えの規則。いずれも偽のコマンドで動かします。
 - `e2e/tests/board/`、`e2e/tests/card/`、`e2e/tests/epic/`: ボード(レーン、並べ替えと移動、Backlog、まとめてアーカイブ、ライブ更新、プロジェクト、ヘッダーのメニュー、ドキュメント、計画バージョン)、カードの詳細と編集(完了条件、下書きとプレビュー、Markdown、添付、履歴、パネルの幅)、エピック(一覧、詳細とウェーブ、編集、移動)の画面ごとの仕様。`e2e/helpers/board-ui.ts` にレーン、カード、通知、ドラッグの補助があり、`e2e/helpers/own-serve.ts` は、仕様のテストごとに専用のデータ領域と再起動できる serve を用意します。
-- `e2e/tests/settings/`、`e2e/tests/archive/`、`e2e/tests/app/`: 設定(テーマとストレージの失敗、ダイアログのフォーカス、通知、睡眠スケジュール、画面をまたぐ言語とテーマ、エージェント)、アーカイブ(アーカイブ・復元・削除、履歴、PC幅とスマホ幅のページ送り)、アプリ全体(言語、初回ガイド、`agboard setup`、サーバーの再起動をまたぐページ)の画面スペックです。`e2e/helpers/settings-ui.ts`は設定とテーマのダイアログのヘルパー、`e2e/tests/card/history-files.spec.ts`はこの版が受け付けないタスクファイルの確認、`e2e/tests/messages/answer-record.spec.ts`はスマホのシートで答えた回答の確認です。
+- `e2e/tests/settings/`、`e2e/tests/archive/`、`e2e/tests/app/`: 設定(テーマとストレージの失敗、ダイアログのフォーカス、通知、睡眠スケジュール、画面をまたぐ言語とテーマ、エージェント)、アーカイブ(アーカイブ・復元・削除、履歴、PC幅とスマホ幅のページ送り)、アプリ全体(言語、初回ガイド、`agboard setup`、サーバーの再起動をまたぐページ、書き込みに要るトークンと Origin を確かめるサーバーの保護(`protection.spec.ts`))の画面スペックです。`e2e/helpers/settings-ui.ts`は設定とテーマのダイアログのヘルパー、`e2e/tests/card/history-files.spec.ts`はこの版が受け付けないタスクファイルの確認、`e2e/tests/messages/answer-record.spec.ts`はスマホのシートで答えた回答の確認です。
 - `e2e/tests/phone/`、`e2e/tests/remote/`: スマホ画面(レーンとスワイプ、長押ししたカードのタイル、Backlog の選択、Done レーンのアーカイブ、アーカイブのドロワー、下部バーとシート、セーフエリア、スマホとタブレットのソフトウェアキーボード、768px での表示の切り替え、タスクのドロワーによる更新の保留、結果へのリンク、オーケストレーターの承認、予定バージョン)と、リモートの入口(パスコード、プロジェクトの切り替え、回答、ディープリンク、ngrok の警告ページ、PC の接続ダイアログ、ライブ更新)の画面ごとの仕様です。スマホの仕様は `e2e/helpers/phone.ts`(テストごとに専用のデータ領域と serve、プロジェクト 1 つ、指の操作の補助)と `e2e/helpers/keyboard.ts`(iOS のキーボードの代役)を使い、リモートの仕様は `e2e/helpers/remote.ts` を使います。これは、サンプルのボードを入れたデータ領域の上で `e2e/helpers/phone-entrance.mjs` のスマホ用の入口を起動します。`e2e/tests/smoke/phone-entrance.spec.ts` は WebKit(`webkit-iphone` プロジェクト)だけで動き、Chromium では動かさない唯一の仕様です。
 - `e2e/tests/smoke/`: 偽のコマンドで 1 本ずつ順に通すスモーク仕様。`completion.spec.ts` は依頼から完了までの流れ、`epic-session.spec.ts` は 1 つのセッションがエピックを完了まで進める流れ、`recovery.spec.ts` は止まった実行を人またはボードが再開する流れです。
 
