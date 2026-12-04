@@ -31,14 +31,14 @@ import { waitForSync } from '../../helpers/ui';
 //    bound is used up; answering it with another agent completes the card.
 // 3. A request whose planning session a person stops: the request screen shows the planning log and the reason, and
 //    "Send again" plans it.
-// 4. A run that crashes shows its exit code and when it is retried; the board's retry, about 5 seconds later,
-//    completes the card.
+// 4. A run whose agent process crashes mid-turn shows why in its log, and the board restarts it in a new session
+//    that completes the card.
 // 5. A card whose agent reaches its usage limit is handed to the other agent by the board, with a note and a line in
 //    its history. This comes last, because the first agent stays limited afterwards.
 //
 // The waits of the board are shortened, not waited for: `AGBOARD_RECOVERY_DELAY_SECS` and
 // `AGBOARD_RECOVERY_SWITCH_DELAY_SECS` are 0 for this serve, and `agent-policy.json` turns automatic recovery off
-// for the first step and back on. The first retry after a crash comes after 5 seconds, which no setting shortens.
+// for the first step and back on.
 test.use({ dropPlanPart: false });
 
 const PROJECT = 'Recovery flow';
@@ -210,20 +210,18 @@ test('a stopped run shows why, is resumed by a person or by the board, and ends 
     await expect(lane('Backlog').getByRole('button', { name: /Planned after the retry/ })).toBeVisible();
   });
 
-  await test.step('a crashed run shows its exit code and the retry time, and the retry completes the card', async () => {
-    fake.useScript('crash', 'claude');
+  await test.step('a crashed run shows why in its log, and the board restarts it to completion', async () => {
+    fake.useScript('recovery-crash', 'claude');
     cli('add', 'Crashes once', '--assignee', 'ai', '--actor', 'human', `--desc=${DESCRIPTION}`);
     await expect(lane('Todo').getByRole('button', { name: /Crashes once/ })).toBeVisible();
-    // The crash script says nothing first, so the log is waited for by its dialog.
-    await openCard('Todo', 'Crashes once');
-    await details.getByRole('button', { name: 'Run now' }).click();
-    await expect(runLog).toBeVisible();
+    await runNow('Crashes once');
     await expect.poll(() => fake.hasMark('before-crash')).toBe(true);
-    // The retry starts a new session a few seconds later; this time it finishes the work.
+    // The session holds before it crashes, so the board's restart plays the script that finishes the work.
     fake.useScript('recovery-finish', 'claude');
-    await expect(runLog.getByText(/exit code [1-9]/).first()).toBeVisible();
+    fake.signal('crash');
+    await expect(runLog.getByText(/the agent process ended during the turn/).first()).toBeVisible();
+    await expect(runLog.getByText(/Taking over board task #\d+\./)).toBeVisible();
     await closeLog();
-    await expect(lane('Doing').getByText(/^Retry at /)).toBeVisible();
     await expect(lane('Done').getByRole('button', { name: /Crashes once/ })).toBeVisible({ timeout: 60_000 });
   });
 
