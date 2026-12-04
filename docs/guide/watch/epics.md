@@ -149,6 +149,7 @@ agboard progress --include-awaiting-answer --include-done 5
 - `--include-awaiting-answer` adds a "Waiting for a decision" section. Each task shows the start of its question (`question` in JSON).
 - `--include-done COUNT` adds a "Recently done" section with the most recently completed tasks, newest first. Only tasks of epics that still have Todo or Doing work are included, so finished epics and tasks without an epic stay out. Archived tasks are never included.
 - Without these options the output is the same as before. To give agents these sections, add the same options to the hook command, for example `agboard hook --agent claude --include-awaiting-answer --include-done 5`.
+- A session that the board started with **Run now** or **Run epic** sees only its own cards in the table the hook adds (the card, or the cards of the epic), including these sections. `agboard progress` always prints the whole table.
 
 Epics appear in ID order. Within an epic, the `waves` list decides the order of its tasks, and tasks not listed follow in ascending ID order. Work without an epic is also sorted by ID. Epics with no listed tasks are left out.
 

@@ -94,6 +94,12 @@ impl BoardSessions {
         // Each run has its own connection: a run of another card of the same agent keeps its
         // own, and only a new run of this card replaces the earlier one.
         let run = match card {
+            // An epic's run is tied to the epic, so the session sees the cards of that epic.
+            Some(key) if is_run_key(key) => match self.store.epic_of_run_key(project.as_str(), key)
+            {
+                Ok(Some(epic_id)) => RunScope::Epic { epic_id },
+                _ => RunScope::Card { task_id: key },
+            },
             Some(task_id) => RunScope::Card { task_id },
             None => RunScope::Request {
                 request_id: request_id.unwrap_or_default(),

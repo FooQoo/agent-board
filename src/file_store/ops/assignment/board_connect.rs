@@ -20,6 +20,12 @@ fn replaced_by_new(old: &ConnectionRecord, run: Option<&RunScope>) -> bool {
     match run {
         None => old.run.is_none(),
         Some(RunScope::Card { task_id }) => old.run == Some(RunScope::Card { task_id: *task_id }),
+        Some(RunScope::Epic { epic_id }) => {
+            old.run
+                == Some(RunScope::Epic {
+                    epic_id: epic_id.clone(),
+                })
+        }
         Some(RunScope::Request { .. }) => false,
     }
 }
@@ -81,7 +87,7 @@ impl FileStore {
         connections.connections.push(record.clone());
         store_secret(&secret)?;
         let reason = match new.run {
-            Some(RunScope::Card { .. }) => {
+            Some(RunScope::Card { .. } | RunScope::Epic { .. }) => {
                 "The board started this task again in a new session; the task is waiting."
             }
             _ => "The agent was switched to another session; the task is waiting.",

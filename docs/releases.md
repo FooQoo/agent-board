@@ -18,6 +18,7 @@ Agent Board v3.0.0 brings the name Agent Board and the `agboard` command back, a
 - **Stop and resume.** Stopping a run keeps its session, so a note or **Resume** continues the same conversation. You can also resume with another agent, which starts with the log of the earlier runs.
 - **Automatic recovery.** A run that failed or stalled is resumed by itself within bounds, and one that hit a usage limit or needs a sign-in is handed to another agent. After a server restart the board resumes the saved sessions. When the bounds are used up, the board asks you what to do next.
 - **An epic runs in one session.** One press of **Run epic** runs the whole epic with one agent, one worktree, and one branch.
+- **A run sees only its own cards.** A session the board starts for a card or an epic gets a progress table with just those cards, so a change to another card no longer interrupts it.
 - **Agents with roles and limits.** Register several agents, each with a tool (Claude Code, Codex, or a tool you register with `agboard provider`), roles (planning, execution), and its own limit of sessions at once. Each card gets its own git worktree, so cards run side by side. Claude Code and Codex need nothing else installed, and a card can be handed to another agent.
 
 **Watching and stepping in**

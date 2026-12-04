@@ -82,6 +82,7 @@ impl Fx {
         let scope = AgentScope {
             agent: agent.to_string(),
             execution_agent: Some(self.a.clone()),
+            cards: None,
         };
         progress::build_scoped(
             &snapshot,

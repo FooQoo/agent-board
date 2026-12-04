@@ -4,7 +4,7 @@
 
 ## 進行表
 
-`agboard progress --json`とHookは、同じ表を返します。
+`agboard progress --json`とHookは、同じ表を返します。ボードがカードまたはエピックのために始めたセッションには、Hookはそれらのカードだけの表を渡します。`epics`、`unassigned`、`nextTasks`、`finalResultMissing`、`epicsToClose`、任意の`awaitingAnswer`と`done`、ほかのカードに向けた`requests`と`answers`、ほかを名指しする`reminders`が絞られます（[Agent Boardの実行のカード](../concepts/agents.md#cards-of-a-board-run)を参照）。`agboard progress`自体は常に全体の表を出力します。
 
 ```json
 {
@@ -80,7 +80,7 @@
 { "hookSpecificOutput": { "hookEventName": "PostToolUse", "additionalContext": "AGBOARD_PROGRESS\n{…}" } }
 ```
 
-- **ノート。** セッションの担当エージェントが実行しているカードに利用者がノートを送り、ライブのメッセージがセッションに届かなかったときは、Hookは進行表のあと（進行表に新しい内容がなければ`AGBOARD_NOTES`だけ）に`AGBOARD_NOTES`とJSON本文`{"notes": [{"id", "taskId", "text", "attachments"}], "instruction"}`を付けます。古い順で、`attachments`はノートに添えた画像のパスです。ノートは付けるときに方法`hook`で配達済みになるので、1回だけ表示されます。ほかの方法で配達済みのノート、実行中でないカードのノート、接続のないセッションには何も付きません。エージェントは`agboard message ack`でノートを確認済みにします。
+- **ノート。** セッションの担当エージェントが実行しているカードに利用者がノートを送り、ライブのメッセージがセッションに届かなかったときは、Hookは進行表のあと（進行表に新しい内容がなければ`AGBOARD_NOTES`だけ）に`AGBOARD_NOTES`とJSON本文`{"notes": [{"id", "taskId", "text", "attachments"}], "instruction"}`を付けます。古い順で、`attachments`はノートに添えた画像のパスです。ボードがカードのために始めたセッションでは、そのセッション自身のカードのノートだけです。ノートは付けるときに方法`hook`で配達済みになるので、1回だけ表示されます。ほかの方法で配達済みのノート、実行中でないカードのノート、接続のないセッションには何も付きません。エージェントは`agboard message ack`でノートを確認済みにします。
 - `additionalContext`には、成功時は`AGBOARD_PROGRESS`と進行表のJSONが入ります。失敗時は`AGBOARD_ERROR`に続き、`code`と理由、カンバンに依存する変更を止めるよう促す注意文が入ります。
 - `AGBOARD_ERROR`のコード: `bound_project_missing`・`project_not_found`・`board_unavailable`・`context_too_large`・`invalid_hook_input`（JSONが不正、または`cwd`が文字列でない、絶対パスでない）・`hook_cwd_unavailable`（`cwd`が存在しない、または読めない）。`folder_unbound`は、Hookの出力ではなくなりました。
 - **お知らせ。** SessionStartでは、インストール済みのプラグインがこの`agboard`が持つものと違うとき、Hookは表のあとに`AGBOARD_NOTICE`と1文を加えます。内容は、更新が裏で始まって次のセッションから効くこと、または自動更新が完了せず、利用者に`agboard update`の実行を頼むこと、のどちらかです。[プラグインの自動更新](../concepts/agents.md#プラグインの自動更新)を参照してください。フォルダが未登録のときは、このお知らせが出力のすべてです。

@@ -260,7 +260,7 @@ history:
 
 `role`は`agent`か`orchestrator`です。`agent`の接続は、Agent Boardが起動したセッションのために開くものです。`agentId`は働くエージェントで、オーケストレーター専用のフィールド（`sessionKey`、`workingFolder`、`processPid`、`processFingerprint`、`approvedAt`）は`null`です。`orchestrator`の接続は、ユーザーが自分のチャットのために承認したものです。`agentId`は`null`で、`sessionKey`はチャットのセッション、`workingFolder`は作業フォルダー、`processPid`と`processFingerprint`（プロセスIDと起動時刻）はそのプロセスを示し、`approvedAt`はユーザーが承認した時刻、`approvedVia`（`phone`か`local`。記録がなければ省略）は承認した場所です。orchestratorの接続を開くと、同じ`sessionKey`の有効な接続だけが取り消されます。agentの接続は置き換えられず、orchestratorはエージェントの有効な接続として数えられません。
 
-`run`は、agentの接続が属するAgent Boardの実行を示します。カードの実行は`{"kind": "card", "taskId": <n>}`、リクエストの計画の実行は`{"kind": "request", "requestId": "Q-<n>"}`です。計画の実行の接続からセッションが出した質問には、そのリクエストが記録されます（下の`request`を参照）。`run`のない接続は、エージェントのセッション接続です。エージェントは実行ごとに有効な接続を1つ持てるので、複数のカードを並行して実行できます。カードを新しく実行すると、同じカードの前の接続だけを置き換えます。計画の実行は何も置き換えず、新しいセッション接続は、そのエージェントの前のセッション接続だけを置き換えます。`connections.json`の`formatVersion`は1のままで、`role`のない記録は不正なファイルとして拒否されます。
+`run`は、agentの接続が属するAgent Boardの実行を示します。カードの実行は`{"kind": "card", "taskId": <n>}`、エピックの実行は`{"kind": "epic", "epicId": "<ID>"}`、リクエストの計画の実行は`{"kind": "request", "requestId": "Q-<n>"}`です。計画の実行の接続からセッションが出した質問には、そのリクエストが記録されます（下の`request`を参照）。`run`のない接続は、エージェントのセッション接続です。エージェントは実行ごとに有効な接続を1つ持てるので、複数のカードを並行して実行できます。カード（またはエピック）を新しく実行すると、同じカード（またはエピック）の前の接続だけを置き換えます。計画の実行は何も置き換えず、新しいセッション接続は、そのエージェントの前のセッション接続だけを置き換えます。`connections.json`の`formatVersion`は1のままで、`role`のない記録は不正なファイルとして拒否されます。
 
 ## メッセージ
 

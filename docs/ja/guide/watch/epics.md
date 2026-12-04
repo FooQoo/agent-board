@@ -149,6 +149,7 @@ agboard progress --include-awaiting-answer --include-done 5
 - `--include-awaiting-answer`は「Waiting for a decision」の節を追加します。各タスクに質問の冒頭が付きます（JSONでは`question`）。
 - `--include-done COUNT`は「Recently done」の節を追加し、直近に完了したタスクを新しい順に出します。対象は、未着手または進行中のタスクがまだあるエピックのタスクだけです。完了済みのエピックやエピックのないタスクは含みません。アーカイブ済みのタスクも含みません。
 - 指定しなければ、出力はこれまでと同じです。エージェントにこれらの節を渡すには、Hookのコマンドに同じオプションを付けます（例: `agboard hook --agent claude --include-awaiting-answer --include-done 5`）。
+- ボードが**今すぐ実行**または**エピック実行**で始めたセッションには、Hookが加える表にそのセッション自身のカード（カード、またはエピックのカード）だけが載り、これらの節も同じです。`agboard progress`は常に全体の表を出力します。
 
 エピックはIDの昇順に並びます。エピック内のタスクの順序は`waves`で決まり、記載のないタスクはIDの昇順で後に続きます。エピックのない作業もIDで並べます。表に載るタスクのないエピックは含まれません。
 

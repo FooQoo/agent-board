@@ -20,6 +20,7 @@ mod orchestrator_end;
 mod planning_agent;
 mod registry;
 mod roles;
+mod run_cards;
 mod stop;
 mod store;
 
@@ -54,6 +55,7 @@ pub use planning_agent::PlanningAgent;
 pub(in crate::file_store::ops) use registry::{ensure_agent_live_locked, resolve_agent_id_locked};
 pub(crate) use registry::{registered_agents, registered_execution_agent_id};
 pub use roles::AgentRole;
+pub use run_cards::RunCards;
 pub(crate) use store::digest_of;
 use store::*;
 pub(in crate::file_store::ops) use store::{authorize_locked, authorize_locked_without_touch};
