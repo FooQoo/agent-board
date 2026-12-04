@@ -40,6 +40,7 @@ fn board_errors() -> Vec<CliError> {
         CliError::EpicIdTaken { id: s("E") },
         CliError::EpicNotFound { id: s("E") },
         CliError::EpicInUse { id: s("E") },
+        CliError::EpicOpenEnded { id: s("BUG") },
         CliError::InvalidArgument {
             message: s("m"),
             command: Some(s("mv")),

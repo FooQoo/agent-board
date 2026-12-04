@@ -42,6 +42,7 @@ impl CliError {
             CliError::EpicIdTaken { id } => format!("epic {id} already exists."),
             CliError::EpicNotFound { id } => format!("epic {id} not found."),
             CliError::EpicInUse { id } => format!("epic {id} is used by tasks."),
+            CliError::EpicOpenEnded { id } => format!("epic {id} cannot be deleted."),
             CliError::InvalidArgument { message, .. } => message.clone(),
             CliError::InvalidValue { field, .. } => format!("{field} is invalid."),
             CliError::InvalidStateForColumn { id, state, .. } => {

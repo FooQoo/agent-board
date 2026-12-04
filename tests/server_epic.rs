@@ -308,27 +308,53 @@ fn an_epic_is_deleted_over_http_and_an_epic_in_use_is_refused() {
     let server = Running::start(home.path());
     let epics = format!("/api/projects/{pid}/epics");
 
-    let created = server.write("POST", &epics, Some(r#"{"id":"SPARE","name":"Spare"}"#));
-    assert_eq!(created.status, 201, "{}", created.body);
+    for id in ["SPARE", "USED"] {
+        let created = server.write(
+            "POST",
+            &epics,
+            Some(&format!(r#"{{"id":"{id}","name":"{id}"}}"#)),
+        );
+        assert_eq!(created.status, 201, "{}", created.body);
+    }
 
-    // A default epic can be deleted like any other.
-    let bug = server.write("DELETE", &format!("{epics}/BUG"), None);
-    assert_eq!(bug.status, 204, "{}", bug.body);
-    let gone = server.get(&format!("{epics}/BUG"));
+    // An unused epic is deleted.
+    let spare = server.write("DELETE", &format!("{epics}/SPARE"), None);
+    assert_eq!(spare.status, 204, "{}", spare.body);
+    let gone = server.get(&format!("{epics}/SPARE"));
     assert_eq!(gone.status, 404);
     assert_eq!(gone.code(), "epic_not_found");
+
+    // BUG and ENHANCEMENT are kept even without cards, and the reason follows the saved language.
+    for id in ["BUG", "ENHANCEMENT"] {
+        let kept = server.write("DELETE", &format!("{epics}/{id}"), None);
+        assert_eq!(kept.status, 409, "{}", kept.body);
+        assert_eq!(kept.code(), "epic_open_ended");
+        assert_eq!(server.get(&format!("{epics}/{id}")).status, 200);
+    }
+    let saved = server.write("PUT", "/api/preferences", Some(r#"{"locale":"ja"}"#));
+    assert_eq!(saved.status, 200, "{}", saved.body);
+    let kept = server.write("DELETE", &format!("{epics}/BUG"), None);
+    assert_eq!(kept.code(), "epic_open_ended");
+    let reason = kept.json()["error"]["reason"].as_str().unwrap().to_owned();
+    assert!(reason.contains("名前と色は変えられます"), "{reason}");
+    let renamed = server.write(
+        "PATCH",
+        &format!("{epics}/BUG"),
+        Some(r##"{"name":"Defects","color":"#EF4444"}"##),
+    );
+    assert_eq!(renamed.status, 200, "{}", renamed.body);
 
     // An epic that a task names is refused, and nothing changes.
     let set = server.write(
         "PUT",
         &format!("/api/projects/{pid}/tasks/1/epic"),
-        Some(r#"{"epicId":"ENHANCEMENT"}"#),
+        Some(r#"{"epicId":"USED"}"#),
     );
     assert_eq!(set.status, 200, "{}", set.body);
-    let in_use = server.write("DELETE", &format!("{epics}/ENHANCEMENT"), None);
+    let in_use = server.write("DELETE", &format!("{epics}/USED"), None);
     assert_eq!(in_use.status, 409, "{}", in_use.body);
     assert_eq!(in_use.code(), "epic_in_use");
-    assert_eq!(server.get(&format!("{epics}/ENHANCEMENT")).status, 200);
+    assert_eq!(server.get(&format!("{epics}/USED")).status, 200);
 
     let missing = server.write("DELETE", &format!("{epics}/NOPE-1"), None);
     assert_eq!(missing.status, 404);

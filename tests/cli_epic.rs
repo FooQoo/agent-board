@@ -267,6 +267,20 @@ fn epic_rm_without_a_terminal_is_refused_and_changes_nothing() {
 }
 
 #[test]
+fn epic_rm_refuses_the_bug_and_enhancement_epics_before_asking() {
+    let home = tempfile::tempdir().unwrap();
+    demo_project(home.path());
+    for id in ["BUG", "ENHANCEMENT"] {
+        let (code, code_name) = json_error(home.path(), &["--project", "Demo", "epic", "rm", id]);
+        assert_eq!((code, code_name.as_str()), (1, "epic_open_ended"));
+        json_ok(
+            home.path(),
+            &["--project", "Demo", "epic", "show", id, "--json"],
+        );
+    }
+}
+
+#[test]
 fn an_image_added_from_the_cli_returns_its_asset_path_and_can_be_read_back() {
     let home = tempfile::tempdir().unwrap();
     demo_project(home.path());

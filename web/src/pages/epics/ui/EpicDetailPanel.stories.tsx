@@ -23,10 +23,22 @@ export const Selected: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('heading', { name: 'Alpha delivery' })).toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: 'Delete epic' })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', { name: 'Edit epic' }));
     await expect(args.onEdit).toHaveBeenCalledOnce();
     await userEvent.click(canvas.getByRole('button', { name: 'Close details' }));
     await expect(args.onClose).toHaveBeenCalledOnce();
+  },
+};
+/** The BUG and ENHANCEMENT epics are kept: they can be edited but offer no delete. */
+export const KeptEpic: Story = {
+  args: { epic: makeEpic({ id: 'BUG', name: 'Bug', body: '' }) },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('heading', { name: 'Bug' })).toBeInTheDocument();
+    await expect(canvas.queryByRole('button', { name: 'Delete epic' })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Edit epic' }));
+    await expect(args.onEdit).toHaveBeenCalledOnce();
   },
 };
 export const WithDocument: Story = {

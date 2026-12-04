@@ -4,7 +4,7 @@ use std::fs;
 
 use chrono::{DateTime, Utc};
 
-use crate::domain::{Actor, Changed, ProjectId};
+use crate::domain::{Actor, Changed, ProjectId, is_open_ended_epic};
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::io;
@@ -20,10 +20,14 @@ use super::super::{
 use super::read_epic_file;
 
 impl FileStore {
-    /// Delete an epic folder. Refused with `epic_in_use` while any task, archived
-    /// ones included, names the epic. The folder is renamed out of the way first,
+    /// Delete an epic folder. Refused with `epic_open_ended` for the BUG and
+    /// ENHANCEMENT epics, and with `epic_in_use` while any task, archived ones
+    /// included, names the epic. The folder is renamed out of the way first,
     /// then removed. A folder whose `epic.json` is broken can still be deleted.
     pub fn delete_epic(&self, project: &ProjectId, id: &EpicId) -> Result<(), CliError> {
+        if is_open_ended_epic(id.as_str()) {
+            return Err(CliError::EpicOpenEnded { id: id.to_string() });
+        }
         let shared = self.shared_dir();
         let (project_dir, _lock) = lock_project(shared, project)?;
         let dir = layout::epic_dir(&project_dir, id);

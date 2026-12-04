@@ -64,6 +64,10 @@ pub(super) const ENTRIES: &[(&str, &str)] = &[
         "先に、このエピックに属するタスクを移すか、エピックから外してください。",
     ),
     (
+        "The BUG and ENHANCEMENT epics sort bug reports and improvements and are kept. You can still change their names and colors.",
+        "BUG と ENHANCEMENT のエピックは、不具合の報告と改善を仕分けるために残しておくエピックです。名前と色は変えられます。",
+    ),
+    (
         "Only an AI-owned task in Doing can be running or paused.",
         "running や paused にできるのは、Doing にある AI 担当のタスクだけです。",
     ),

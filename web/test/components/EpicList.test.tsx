@@ -64,7 +64,7 @@ describe('EpicList', () => {
           <output data-testid="active-project">{session.activeProjectId}</output>
           <EpicDetailPanel
             projectId={PROJECT_A.id}
-            epic={epic('BUG')}
+            epic={epic('FILE-SHARE')}
             onEdit={() => {}}
             onDelete={async () => {}}
             onClose={() => {}}
@@ -202,7 +202,7 @@ describe('EpicList', () => {
     renderDetail(
       <EpicDetailPanel
         projectId={PROJECT_A.id}
-        epic={epic('BUG', { body: 'Plan.' })}
+        epic={epic('FILE-SHARE', { body: 'Plan.' })}
         onEdit={() => {}}
         onDelete={onDelete}
         onClose={() => {}}
@@ -216,12 +216,26 @@ describe('EpicList', () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['BUG', 'ENHANCEMENT'])('offers no delete for the %s epic but keeps its edit', (id) => {
+    renderDetail(
+      <EpicDetailPanel
+        projectId={PROJECT_A.id}
+        epic={epic(id)}
+        onEdit={() => {}}
+        onDelete={async () => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Delete epic' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Edit epic' })).toBeTruthy();
+  });
+
   it('keeps the question open and says why when the delete is refused', async () => {
     const { WriteError } = await import('../../src/shared/api/writeErrors');
     renderDetail(
       <EpicDetailPanel
         projectId={PROJECT_A.id}
-        epic={epic('BUG', { body: 'Plan.' })}
+        epic={epic('FILE-SHARE', { body: 'Plan.' })}
         onEdit={() => {}}
         onDelete={async () => {
           throw new WriteError('refused', 409, 'epic_in_use');
