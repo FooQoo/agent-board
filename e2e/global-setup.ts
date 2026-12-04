@@ -10,20 +10,27 @@ function run(command: string, args: string[]): void {
   }
 }
 
-// Builds once for the whole run. Each worker then starts its own serve and data area (helpers/fixtures.ts).
-export default async function globalSetup(): Promise<void> {
-  // CI builds once in another job and hands the shards the finished binaries, because the Playwright image
-  // has no Rust toolchain. AGBOARD_E2E_BINARY and AGBOARD_E2E_PHONE_BACKEND name them.
-  if (process.env.AGBOARD_E2E_PREBUILT === '1') {
-    for (const name of ['AGBOARD_E2E_BINARY', 'AGBOARD_E2E_PHONE_BACKEND']) {
-      const file = process.env[name];
-      if (!file || !existsSync(file)) throw new Error(`AGBOARD_E2E_PREBUILT is set, but ${name} does not name an existing file`);
-    }
-    return;
+// On CI the e2e-build job builds the binaries once and hands them to every shard, because the Playwright image has no
+// Rust toolchain. A shard only checks that they are where the workflow says; it never builds.
+function checkPrebuilt(): void {
+  for (const name of ['AGBOARD_E2E_BINARY', 'AGBOARD_E2E_PHONE_BACKEND']) {
+    const file = process.env[name];
+    if (!file) throw new Error(`AGBOARD_E2E_PREBUILT=1 requires ${name} to name a prebuilt file, but ${name} is not set`);
+    if (!existsSync(file)) throw new Error(`AGBOARD_E2E_PREBUILT=1 expects the e2e-build artifact at ${name}=${file}, but the file does not exist`);
   }
-  // The binary embeds web/dist, so the screen is built first.
+}
+
+// Locally the binary embeds web/dist, so the screen is built first. Every run builds what the specs use, so one spec
+// can be run alone: `pnpm --dir e2e exec playwright test tests/board.spec.ts --project chromium`.
+function buildLocally(): void {
   run('corepack', ['pnpm', '--dir', 'web', 'build']);
   run('cargo', ['build']);
   // Building the phone backend links target/debug/agboard again, so it happens here, before the workers use it.
   process.env.AGBOARD_E2E_PHONE_BACKEND = buildPhoneBackend();
+}
+
+// Runs once for the whole run. Each worker then starts its own serve and data area (helpers/fixtures.ts).
+export default async function globalSetup(): Promise<void> {
+  if (process.env.AGBOARD_E2E_PREBUILT === '1') checkPrebuilt();
+  else buildLocally();
 }

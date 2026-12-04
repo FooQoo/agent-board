@@ -69,13 +69,17 @@ Webのフォーマットを適用するには`pnpm --dir web format`を実行し
 - ブランドのジョブは、`node scripts/brand/generate.mjs --check`（生成するファイル（プラグイン、マーケットプレイスのカタログ、`Cargo.toml`、Webのブランドのモジュール）が`brand.toml`と合わないと失敗）と、`node scripts/brand/check.mjs`（trackedファイルが以前のブランドの名前を含むと失敗）を実行します。[ブランド](../reference/code-map.md#ブランド)を参照してください。
 - Rustのジョブは、Linux（`ubuntu-latest`）で`cargo fmt`、`cargo clippy`を実行し、Rustのテストを`cargo llvm-cov nextest`で1回だけ実行します。テストが失敗するとジョブも失敗し、同じ実行で出力した`lcov`レポートを[Codecov](https://codecov.io/gh/FooQoo/agent-board)に送ります。
 - Webのジョブは、型チェック、リンター、単体テストを`pnpm --dir web test:coverage`で1回だけ実行し（Webの`lcov`レポートもCodecovに送ります）、Storybookのテストとビルドを実行します。Chromiumとそのシステムライブラリがあらかじめ入っている公式Playwrightコンテナイメージの中で動くため、ブラウザのインストールはしません。
-- E2Eビルドのジョブは、WebのUIとCLI、およびスマホ向けのスペックが使うテスト用バイナリ`monitor_phone_serve`を一度だけビルドし、成果物としてアップロードします。続くE2Eのジョブは、LinuxでPlaywrightのアプリのスイート（`pnpm --dir e2e test`）を実行します。スイートは5つのシャードに分け、Playwrightのコンテナイメージの中で並行して実行します。各シャードは成果物をダウンロードして`AGBOARD_E2E_PREBUILT=1`を設定するため、グローバルセットアップはビルドを省き、`AGBOARD_E2E_BINARY`と`AGBOARD_E2E_PHONE_BACKEND`が指すバイナリを使います（イメージにRustのツールチェーンはありません）。どちらのジョブも、すべてのプルリクエスト、`main`へのpush、手動実行で動きます。
+- E2Eビルドのジョブは、WebのUIとCLI、およびスマホ向けのスペックが使うテスト用バイナリ`monitor_phone_serve`を一度だけビルドし、成果物としてアップロードします。続くE2Eのジョブは、LinuxでPlaywrightのアプリのスイート（`pnpm --dir e2e test`）を実行します。スイートは5つのシャードに分け、Playwrightのコンテナイメージの中で並行して実行します。シャードはファイルではなくテスト単位で分けるため、各シャードが全体のおよそ5分の1を受け持ちます。WebKitのプロジェクトで動かすのは、スマホの入口の確認（`entrance-address.spec.ts`）だけです。各シャードは成果物をダウンロードして`AGBOARD_E2E_PREBUILT=1`を設定するため、グローバルセットアップはビルドをせず、`AGBOARD_E2E_BINARY`と`AGBOARD_E2E_PHONE_BACKEND`が指すバイナリがあることだけを確かめます（イメージにRustのツールチェーンはありません）。どちらのジョブも、すべてのプルリクエスト、`main`へのpush、手動実行で動きます。
 - イメージのタグ（`mcr.microsoft.com/playwright:v<バージョン>-noble`、ダイジェストで固定）は、`web/package.json`と`e2e/package.json`のPlaywrightのバージョンと一致させます。Playwrightを更新するときは、同じ変更で`ci.yml`の2つのコンテナのジョブのタグも更新します。
 - カバレッジは専用のジョブではなく、RustとWebのジョブの中で測ります。そのため各テストは1回だけ実行されます。Codecovは数値を報告するだけで、カバレッジが低くてもチェックは失敗しません。
 
 プルリクエストに新しいコミットが届くと、実行中のCIは取り消されます。`main`のCIは取り消されず、新しいpushは前の実行が終わるのを待ちます。そのため、マージのたびに最後まで走ったCIが残ります。プルリクエストがマージまたはクローズされると、[Cancel CI of a closed pull request](https://github.com/FooQoo/agent-board/blob/main/.github/workflows/cancel-closed-pr.yml)のワークフローがそのプルリクエストの残りのCIとRelease buildを取り消します。これで、`main`のCIが必要とするmacOSのランナーを占有し続けることはありません。
 
-マージする前に、RustとWebのジョブが成功していることを確かめます。アプリの動作に関わる変更では、手元で`pnpm --dir e2e test`も実行します。E2Eのジョブが失敗したときは、失敗したシャードのトレースが`e2e-results-<シャード>`という成果物として実行結果に添付されます。
+マージする前に、RustとWebのジョブが成功していることを確かめます。アプリの動作に関わる変更では、手元で`pnpm --dir e2e test`も実行します。E2Eのジョブが失敗したときは、次の順に調べます。
+
+1. ログとプルリクエストのチェックに、失敗ごとにGitHubのアノテーションが出ます。失敗したスペック、ステップ、テストが待っていた条件が分かります。
+2. 失敗したシャードは、実行結果に2つの成果物を添付します。`e2e-report-<シャード>`（HTMLレポート）と`e2e-results-<シャード>`（トレースとスクリーンショット）です。
+3. 成果物をダウンロードしてPlaywrightで開きます。`pnpm --dir e2e exec playwright show-report <フォルダー>`でレポートを、`pnpm --dir e2e exec playwright show-trace <trace.zip>`で結果フォルダーのトレースを1つ開きます。
 
 Rustのテストは[cargo-nextest](https://nexte.st/)で実行します（`cargo install cargo-nextest --locked`でインストールします）。テストはそれぞれ別のプロセスで動き、`.config/nextest.toml`の設定で、2分を超えたテストは止まります。`cargo test`も使えますが、テストバイナリごとに1つのプロセスでまとめて動き、時間の上限もありません。
 
@@ -90,14 +94,15 @@ Rustのテストは[cargo-nextest](https://nexte.st/)で実行します（`cargo
 
 Playwrightのテストは`e2e/`にあります。初回は`pnpm --dir e2e install --frozen-lockfile`で依存関係を、`pnpm --dir e2e exec playwright install chromium`でブラウザをインストールします。
 
-`pnpm --dir e2e test`はアプリのテストを実行し、共通の事前処理（global setup）でWeb画面とCLIをビルドします。`pnpm --dir e2e test:docs`は、ビルド済みのドキュメントサイトを検証します（ドキュメントサイトのワークフローが動くプルリクエストでは、CIでも実行します）。`pnpm --dir e2e test:demo`は、デモをコピーしたビルド済みのサイトでデモを検証します（[ブラウザのデモ](../concepts/demo.md#手元で確かめる)を参照）。
+`pnpm --dir e2e test`はアプリのテストを実行し、共通の事前処理（global setup）でWeb画面、CLI、スマホ向けバックエンドをビルドします（ビルドは差分だけです）。`pnpm --dir e2e test:docs`は、ビルド済みのドキュメントサイトを検証します（ドキュメントサイトのワークフローが動くプルリクエストでは、CIでも実行します）。`pnpm --dir e2e test:demo`は、デモをコピーしたビルド済みのサイトでデモを検証します（[ブラウザのデモ](../concepts/demo.md#手元で確かめる)を参照）。
 
-アプリのテストは、複数のPlaywrightワーカーでテストファイルを並行して実行します。
+アプリのテストは、複数のPlaywrightワーカーでテストを並行して実行します。1つのスペックだけを動かすときは、パスとプロジェクトを指定します。たとえば`pnpm --dir e2e exec playwright test tests/board.spec.ts --project chromium`です。必要なビルドはglobal setupが先に行います。
+
 
 - ワーカーごとに、一時的なデータ領域と、ポート0で起動した`agboard serve`を1つずつ持ちます。固定のポートは使わないため、2つのチェックアウトで同時に実行できます。
-- ワーカー数の既定値はCPU数の半分です。変えるときは`AGBOARD_E2E_WORKERS`を設定するか、`--workers`を指定します。1つのファイルのテストは同じワーカーのカンバンを共有するため、1つのワーカーで順に実行されます。
+- ワーカー数の既定値はCPU数の半分です。変えるときは`AGBOARD_E2E_WORKERS`を設定するか、`--workers`を指定します。テストはテスト単位で並行して動くため、同じファイルのテストが別のワーカーで動くことがあります。多くのスペックは、テストごとにカンバンをリセットします。テスト同士がつながっているスペックは、`test.describe.configure({ mode: 'default' })`か`serial`で順序を保ち、1つのワーカーで動かします。
 - 別の`agboard`バイナリを使うときは`AGBOARD_E2E_BINARY`を指定します。`AGBOARD_E2E_PREBUILT=1`（CIで使います）を設定すると、グローバルセットアップはビルドをせず、`AGBOARD_E2E_BINARY`と`AGBOARD_E2E_PHONE_BACKEND`が既存のファイルを指していることを求めます。`AGBOARD_E2E_HOME`と`AGBOARD_E2E_MAIN_URL`はワーカーのフィクスチャが設定するので、自分では設定しません。
-- 結果とトレースは、システムの一時ディレクトリにある`agent-board-e2e-results-<チェックアウト>`に、チェックアウトごとに保存されます。
+- 結果とトレースは、システムの一時ディレクトリにある`agent-board-e2e-results-<チェックアウト>`に、チェックアウトごとに保存されます。CI（`CI`を設定）では、HTMLレポートも隣の`agent-board-e2e-report-<チェックアウト>`に書き出し、失敗をGitHubのアノテーションとして出力します。
 
 アプリのテストを書くときは、次の点を守ります。
 

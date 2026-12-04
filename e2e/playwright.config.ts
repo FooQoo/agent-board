@@ -11,23 +11,29 @@ process.env.AGBOARD_AUTOSTART = '0';
 process.env.AGBOARD_OPEN_BROWSER = '0';
 
 // Each worker starts its own `agboard serve` on a port the system picks, with its own data area (see
-// helpers/fixtures.ts), so workers and separate checkouts never share a port or a board. Specs in a file still run
-// in order, because many of them build on the board the previous test left.
+// helpers/fixtures.ts), so workers and separate checkouts never share a port or a board. Tests run in parallel
+// across workers and shards, one test at a time. Most specs reset the board before each test; a spec whose tests
+// build on one another is kept in order with `test.describe.configure({ mode: 'default' })` or `serial`.
 const workers = Number(process.env.AGBOARD_E2E_WORKERS) || Math.max(1, Math.floor(os.cpus().length / 2));
 
 // Traces, screenshots, and failure context go to the OS temp directory, not into the repository. Playwright empties
-// this folder at the start of a run, so each checkout has its own.
+// this folder at the start of a run, so each checkout has its own. The HTML report goes next to it, in a folder of
+// its own, because the report folder must not sit inside the results folder that Playwright empties.
 const checkout = createHash('sha256').update(repoRoot).digest('hex').slice(0, 8);
+const outputDir = path.join(os.tmpdir(), `agent-board-e2e-results-${checkout}`);
+const reportDir = path.join(os.tmpdir(), `agent-board-e2e-report-${checkout}`);
 
 export default defineConfig({
   testDir: './tests',
   workers,
-  fullyParallel: false,
+  fullyParallel: true,
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  outputDir: path.join(os.tmpdir(), `agent-board-e2e-results-${checkout}`),
-  reporter: [['list']],
+  outputDir,
+  // On CI the `github` reporter writes each failure as an annotation (spec, step, and the condition it waited for)
+  // and the HTML report is uploaded with the traces. Locally the list is enough.
+  reporter: process.env.CI ? [['github'], ['list'], ['html', { open: 'never', outputFolder: reportDir }]] : [['list']],
   globalSetup: './global-setup.ts',
   use: {
     // baseURL comes from the worker's serve, in helpers/fixtures.ts.
@@ -38,7 +44,9 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { browserName: 'chromium' } },
-    // The WebKit engine (Safari's), for the phone address checks behind ngrok's warning page.
-    { name: 'webkit-iphone', testMatch: /(entrance-address|result-link)\.spec\.ts$/, use: { ...devices['iPhone 13'] } },
+    // The WebKit engine (Safari's) runs only the phone entrance smoke: the first visit through ngrok's warning page,
+    // where Safari handles the cookie and the board's scripts and stylesheets differently from Chromium. The other
+    // phone specs run in Chromium with a phone viewport, so they do not need a second engine.
+    { name: 'webkit-iphone', testMatch: /entrance-address\.spec\.ts$/, use: { ...devices['iPhone 13'] } },
   ],
 });

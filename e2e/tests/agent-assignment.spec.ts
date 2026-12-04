@@ -16,6 +16,9 @@ import {
 import { expect, test } from '../helpers/fixtures';
 import { openHeaderItem } from '../helpers/ui';
 
+// Runs in order until the screen specs are rebuilt.
+test.describe.configure({ mode: 'default' });
+
 const assignmentProject = 'Assignment UI';
 const existingProject = 'Existing assignments';
 let home: string;
