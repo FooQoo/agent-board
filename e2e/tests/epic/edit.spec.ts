@@ -86,7 +86,7 @@ test('a task opened from the progress table asks first when the epic has unsaved
   await dialog.getByRole('textbox', { name: 'Title' }).fill('Unsaved name');
 
   // The task name in the list asks before the dialog closes.
-  await dialog.getByRole('button', { name: 'Prepare the Windows build' }).click();
+  await dialog.getByRole('button', { name: 'Prepare the Windows build', exact: true }).click();
   const ask = page.getByRole('dialog', { name: /Discard changes\?/ });
   await expect(ask.getByText('You have unsaved changes. If you close now, what you entered will be lost.')).toBeVisible();
   // Back returns to the epic with the text kept.
@@ -95,7 +95,7 @@ test('a task opened from the progress table asks first when the epic has unsaved
   await expect(dialog.getByRole('textbox', { name: 'Title' })).toHaveValue('Unsaved name');
 
   // Moving discards the epic's change and shows the task.
-  await dialog.getByRole('button', { name: 'Prepare the Windows build' }).click();
+  await dialog.getByRole('button', { name: 'Prepare the Windows build', exact: true }).click();
   await page.getByRole('dialog', { name: /Discard changes\?/ }).getByRole('button', { name: 'Discard and move', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('Prepare the Windows build');

@@ -36,7 +36,7 @@ test('an attachment added from the CLI appears in the detail list, and the CLI c
   const preview = list.getByRole('button', { name: 'Preview cli.png' });
   await expect(preview).toHaveCount(1);
   // The image itself loads from the card's attachment route.
-  await expect.poll(() => preview.getByRole('img').evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(1);
+  await expect.poll(() => preview.locator('img').evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(1);
 });
 
 test('an image added in the edit dialog is stored with the card', async ({ page }, info) => {

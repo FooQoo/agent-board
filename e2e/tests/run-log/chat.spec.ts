@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
-import { expect, noteField, openCard, RUN_PROJECT, runLog, runNow, sendButton, test } from '../../helpers/agent-run';
+import { expect, noteField, openCard, runLog, runNow, sendButton, test } from '../../helpers/agent-run';
 
 // The run log is a chat with the running agent. The shared fake `claude` plays the agent through the script
 // `chat-plain` (it greets, reads a file, waits for a note, answers it, and ends its turn; a launch that resumes the
@@ -134,7 +134,7 @@ for (const device of ['desktop', 'phone'] as const) {
       await expect(dialog.getByText('Got your note.')).toBeVisible();
       await expect(dialog.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
       await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-      runBoard.cli(RUN_PROJECT, 'mv', String(card), 'done', '--actor', 'human');
+      runBoard.cli(runBoard.project, 'mv', String(card), 'done', '--actor', 'human');
 
       await page.goto(runBoard.boardUrl());
       await openCard(page, new RegExp(title), 'Done');
@@ -160,7 +160,7 @@ for (const device of ['desktop', 'phone'] as const) {
     test('a completed card that never ran has no Execution log button', async ({ page, runBoard }) => {
       const title = `Done without run ${device}`;
       const card = runBoard.addCard(title);
-      runBoard.cli(RUN_PROJECT, 'mv', String(card), 'done', '--actor', 'human');
+      runBoard.cli(runBoard.project, 'mv', String(card), 'done', '--actor', 'human');
       await page.goto(runBoard.boardUrl());
       await openCard(page, new RegExp(title), 'Done');
       await expect(page.getByRole('heading', { name: title })).toBeVisible();

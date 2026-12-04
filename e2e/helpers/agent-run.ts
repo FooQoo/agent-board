@@ -19,17 +19,18 @@ import {
 import { expect, test as base } from './fixtures';
 
 // A board whose agent is the shared fake `claude` (docs/dev/concepts/fake-agents.md), for the specs that start runs
-// and read their logs. Each worker has one serve on a data area of its own with two projects, both created before
-// the serve starts: `Run log`, whose agent may run many sessions at once, and `Run queue`, whose agent may run one.
-// A test adds the cards it needs with its own titles and chooses the script of its runs with `fake.useScript`, so
-// no test relies on a card or a run of another. The main serve of the suite has no tool for its agent, so it
-// cannot start a run.
+// and read their logs. Each worker has one serve on a data area of its own. Every test gets a project of its own (one
+// session runs in a project's workspace at a time, so a run left live would block the next test), whose agent has the
+// tool `claude-code`; `Run queue` is made once, with an agent that may run one session, for the test of a run that
+// waits. A test adds the cards it needs and chooses the script of its runs with `fake.useScript`. The main serve of
+// the suite has no tool for its agent, so it cannot start a run.
 
-export const RUN_PROJECT = 'Run log';
 export const QUEUE_PROJECT = 'Run queue';
 
 export interface RunBoard {
   home: string;
+  /** The project of this test: a board of its own, so no run of another test holds its workspace. */
+  project: string;
   /** The address of this worker's serve of the run board. */
   url: string;
   fake: FakeAgents;
@@ -55,13 +56,14 @@ function prepareProject(home: string, project: string, maxSessions: number): voi
   writeFileSync(file, JSON.stringify(registry));
 }
 
+let nextProject = 0;
+
 export const test = base.extend<{ runBoard: RunBoard }, { runServe: RunBoard }>({
   runServe: [
     async ({}, use, workerInfo) => {
       const home = makeHome(`run-${workerInfo.workerIndex}`);
       const fakeDir = mkdtempSync(path.join(os.tmpdir(), `agent-board-e2e-run-${workerInfo.workerIndex}-`));
       const fake = installFakeAgents(fakeDir, { binary: cliBinary() });
-      prepareProject(home, RUN_PROJECT, 20);
       prepareProject(home, QUEUE_PROJECT, 1);
       const serve = await startServe(home, 0, { env: fake.env });
       const cli = (project: string, ...args: string[]) => cliOk(project, args, home).stdout;
@@ -70,8 +72,9 @@ export const test = base.extend<{ runBoard: RunBoard }, { runServe: RunBoard }>(
         url: serve.url,
         fake,
         cli,
-        boardUrl: (project = RUN_PROJECT) => new URL(`/?project=${projectId(project, home)}`, serve.url).href,
-        addCard: (title, project = RUN_PROJECT) =>
+        project: QUEUE_PROJECT,
+        boardUrl: (project = QUEUE_PROJECT) => new URL(`/?project=${projectId(project, home)}`, serve.url).href,
+        addCard: (title, project = QUEUE_PROJECT) =>
           (JSON.parse(cli(project, 'add', title, '--assignee', 'ai', '--actor', 'human', '--json')) as { task: { id: number } }).task.id,
       });
       await stopServe(serve);
@@ -82,9 +85,26 @@ export const test = base.extend<{ runBoard: RunBoard }, { runServe: RunBoard }>(
   ],
   // Every test starts with the default script and no signals or marks.
   runBoard: [
-    async ({ runServe }, use) => {
+    async ({ runServe }, use, testInfo) => {
       runServe.fake.reset();
-      await use(runServe);
+      // One session of the agent runs in a project's workspace at a time, and a run a test leaves live would hold it
+      // for the next test of the worker, so every test works in a project of its own.
+      const project = `Run ${testInfo.workerIndex}-${nextProject++}`;
+      prepareProject(runServe.home, project, 20);
+      await expect
+        .poll(async () => {
+          const listed = (await (await fetch(`${runServe.url}api/projects`)).json()) as { projects: { id: string }[] };
+          return listed.projects.some((candidate) => candidate.id === projectId(project, runServe.home));
+        })
+        .toBe(true);
+      const cli = (name: string, ...args: string[]) => cliOk(name, args, runServe.home).stdout;
+      await use({
+        ...runServe,
+        project,
+        boardUrl: (name = project) => new URL(`/?project=${projectId(name, runServe.home)}`, runServe.url).href,
+        addCard: (title, name = project) =>
+          (JSON.parse(cli(name, 'add', title, '--assignee', 'ai', '--actor', 'human', '--json')) as { task: { id: number } }).task.id,
+      });
     },
     { auto: true },
   ],

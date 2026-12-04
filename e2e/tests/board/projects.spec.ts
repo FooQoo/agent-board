@@ -142,6 +142,7 @@ test('task #1 and #2 of each project show their own content, and acting in one n
   await answerCard(page, 2, 'Use the MIT license.');
   await expect(answerButton(page, 2)).toHaveCount(0);
   await expect(task(page, 2)).toContainText('Paused');
+  await details(page).getByRole('tab', { name: /^History/ }).click();
   await expect(details(page).getByRole('listitem').first()).toContainText('Use the MIT license.');
   expect(snapshotOf('Beta', home)).toEqual(betaBefore);
 

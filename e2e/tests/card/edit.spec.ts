@@ -279,7 +279,7 @@ test('a body of exactly 50,000 characters saves, and one more cannot be saved', 
 
   // One character over: the count turns to the danger color, the limit is explained, and nothing can be saved.
   await page.keyboard.insertText('い');
-  await expect(dialog.getByText('50,001 / 50,000')).toBeVisible();
+  await expect(dialog.getByText('50,001 / 50,000').first()).toBeVisible();
   await expect(dialog.getByText('Over the 50,000-character limit. Remove 1 character.')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
   expect(show(id).body).toBe(SEED);

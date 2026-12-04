@@ -63,7 +63,8 @@ for (const size of [
         await expect(footer.getByRole('button', { name: '回答を送る' })).toBeVisible();
         const settle = () => waitUntilStable(() => sheet.boundingBox());
         await settle();
-        expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(size.height);
+        // The question is drawn after the sheet opens, so the scrollable height is waited for, not read once.
+        await expect.poll(() => body.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(size.height);
 
         await body.evaluate((el, at) => {
           el.scrollTop = at === 'top' ? 0 : at === 'middle' ? (el.scrollHeight - el.clientHeight) / 2 : el.scrollHeight;

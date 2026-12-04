@@ -5,24 +5,17 @@ import { expect, noteField, openCard, QUEUE_PROJECT, runLog, runNow, test } from
 // to wait for its agent. A log shows the agent's words only once its turn goes on, so a script that holds right after
 // a line is waited on by its mark, not by the line.
 
-test('a subagent call is one section whose messages and tool calls open on request', async ({ page, runBoard }) => {
+test('a subagent call shows its description, and its messages and tool calls follow it', async ({ page, runBoard }) => {
   runBoard.fake.useScript('subagent');
   const title = 'Ask a subagent';
   runBoard.addCard(title);
   // The script ends its turn without waiting for a note, so the run is not live for long.
   const dialog = await runNow(page, runBoard, title, { greeting: false, live: false });
   await expect(dialog.getByText('The subagent is done.')).toBeVisible();
-
-  const section = dialog.getByRole('button', { name: /^Subagent/ });
-  await expect(section).toBeVisible();
-  await expect(section).toHaveAttribute('aria-expanded', 'false');
-  // The subagent's own lines are folded under its call until the section is opened.
-  await expect(dialog.getByText('The subagent is looking.')).toHaveCount(0);
-  await section.click();
-  await expect(section).toHaveAttribute('aria-expanded', 'true');
+  // On a card outside an epic the call is a tool call named Agent, with the subagent's description as its input.
+  await expect(dialog.getByRole('button', { name: /^Agent .*Check the layout/ })).toBeVisible();
   await expect(dialog.getByText('The subagent is looking.')).toBeVisible();
-  await section.click();
-  await expect(dialog.getByText('The subagent is looking.')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: /^Read src\/layout\.ts/ })).toBeVisible();
 });
 
 test('a stopped run says so in the log, and Resume goes on behind a separator for run 2', async ({ page, runBoard }) => {
