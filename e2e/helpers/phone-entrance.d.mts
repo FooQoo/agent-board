@@ -22,5 +22,5 @@ export interface PhoneEntrance {
 export function buildPhoneBackend(): string;
 export function startPhoneEntrance(
   home: string,
-  options?: { timeoutMs?: number; warning?: boolean; plainCookies?: boolean },
+  options?: { timeoutMs?: number; warning?: boolean; plainCookies?: boolean; env?: Record<string, string> },
 ): Promise<PhoneEntrance>;

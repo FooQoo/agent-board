@@ -1,9 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { expect } from '@playwright/test';
 import { installFakeAgents } from '../../helpers/agents/install.mjs';
+import { fixedInstant, pinClock } from '../../helpers/clock.mjs';
 import { connectFixtureAgent, fixtureEnv } from '../../helpers/fixture-agent.mjs';
 import { buildPhoneBackend, startPhoneEntrance } from '../../helpers/phone-entrance.mjs';
 
@@ -12,18 +15,23 @@ export const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const binary = process.env.AGBOARD_E2E_BINARY ?? path.join(repo, 'target/debug/agboard');
 export const project = 'website-launch';
 
-// The one instant every capture treats as now, so two captures of the same commit show the same dates and times.
-// The CLI and the server read it from AGBOARD_FIXED_NOW (they inherit this process's environment), and
-// `freezeClock` gives the browser the same time. Set it before any child process starts.
-export const FIXED_NOW = '2026-10-15T09:41:00Z';
+// The one instant every capture treats as now, so two captures of the same commit show the same dates and times. It is
+// the instant the E2E suite pins its browser to (e2e/helpers/clock.mjs). The CLI and the server read it from
+// AGBOARD_FIXED_NOW (they inherit this process's environment), and `newPinnedContext` gives the browser the same
+// time. Set it before any child process starts.
+export const FIXED_NOW = fixedInstant;
 process.env.AGBOARD_FIXED_NOW = FIXED_NOW;
 
 // Chromium flags that keep the rasterizer from varying: software rendering, no LCD text, no font hinting.
 export const browserArgs = ['--disable-gpu', '--disable-lcd-text', '--font-render-hinting=none'];
 
-/** Makes `Date.now()` and `new Date()` in every page of the context return FIXED_NOW; timers still run. */
-export async function freezeClock(context) {
-  await context.clock.setFixedTime(new Date(FIXED_NOW));
+/**
+ * A browser context in the UTC time zone whose pages all read FIXED_NOW as the time (the E2E suite's `pinClock`);
+ * timers still run. `options` are the context options: viewport, touch, video, and so on.
+ */
+export async function newPinnedContext(browser, options) {
+  const context = await browser.newContext({ timezoneId: 'UTC', ...options });
+  await pinClock(context);
   return context;
 }
 
@@ -213,23 +221,37 @@ export async function settle(page) {
       .map((a) => a.finished.catch(() => undefined)));
   });
   await page.mouse.move(0, 0);
-  // Some motion lies outside the Web Animations API (requestAnimationFrame, the last frames of a fade). Wait until
-  // three screenshots in a row, 250 ms apart, match, so the one that is saved shows the finished state.
+  // Some motion lies outside the Web Animations API (requestAnimationFrame, the last frames of a fade). Poll until
+  // three screenshots in a row, 250 ms apart, match, so the one that is saved shows the finished state. A screen that
+  // never stops moving is saved as it is after 10 s, with a warning, as before.
   let previous = await page.screenshot();
   let same = 0;
-  for (let attempt = 0; attempt < 40 && same < 2; attempt += 1) {
-    await page.waitForTimeout(250);
-    const current = await page.screenshot();
-    same = current.equals(previous) ? same + 1 : 0;
-    previous = current;
+  try {
+    await expect.poll(async () => {
+      const current = await page.screenshot();
+      same = current.equals(previous) ? same + 1 : 0;
+      previous = current;
+      return same;
+    }, { intervals: [250], timeout: 10_000 }).toBeGreaterThanOrEqual(2);
+  } catch {
+    console.warn('settle: the screen was still changing after 10 s; capturing it as it is.');
   }
 }
 
 /**
  * Starts the board for the scripts: the PC board on loopback (`origin`) and the phone screen behind
- * the ngrok entrance stand-in (`remote`), both over `home`. No connection to ngrok is made.
+ * the ngrok entrance stand-in (`remote`), both over `home`. No connection to ngrok is made. The server runs with the
+ * shared fake `claude`, `codex` and provider commands first on its PATH (see `fakeAgents`), so a capture never
+ * reaches a real agent and a runner without one records the same. `fake` is their handle.
  */
-export async function startServer(home) {
-  const entrance = await startPhoneEntrance(home);
-  return { server: entrance, origin: entrance.pcOrigin, remote: entrance.phoneOrigin };
+export async function startServer(home, script = 'quiet') {
+  const agentsDir = mkdtempSync(path.join(os.tmpdir(), 'agboard-capture-agents-'));
+  const fake = fakeAgents(agentsDir, script);
+  const entrance = await startPhoneEntrance(home, { env: fake.env });
+  const stopEntrance = entrance.stop;
+  entrance.stop = async () => {
+    await stopEntrance();
+    rmSync(agentsDir, { recursive: true, force: true });
+  };
+  return { server: entrance, origin: entrance.pcOrigin, remote: entrance.phoneOrigin, fake };
 }

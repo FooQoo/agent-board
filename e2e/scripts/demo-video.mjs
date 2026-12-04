@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { chromium, expect } from '@playwright/test';
 import { forgetFixtureConnections } from '../helpers/fixture-agent.mjs';
 import { setPreferences } from '../helpers/preferences.mjs';
-import { binary, browserArgs, cli, connectSampleAgent, fakeAgents, freezeClock, setFirstAgentTool } from './lib/sample-board.mjs';
+import { binary, browserArgs, cli, connectSampleAgent, fakeAgents, newPinnedContext, setFirstAgentTool } from './lib/sample-board.mjs';
 import { captureLaunchOptions } from './lib/capture-fonts.mjs';
+import { captureTracker } from './lib/capture-step.mjs';
 
 // Records the English and Japanese demo videos from the real UI.
 // Build web/ and the CLI first. Needs ffmpeg and ffprobe. Only disposable data is used.
@@ -20,6 +21,20 @@ const project = 'release-demo';
 const heroId = 4;
 const maxBytes = 6 * 1024 * 1024;
 const size = { width: 1280, height: 800 };
+// The encoded video must be this long. The beats below add up to about 33 s of the recording on CI, so there is
+// a margin of several seconds on each side.
+const minSeconds = 20;
+const maxSeconds = 40;
+
+/**
+ * A deliberate pause of the recording for the person who watches the video: the pointer rests, a caption is read, a
+ * change on the board is seen. It never waits for the app: every wait for the app is a condition (`expect`). Keep
+ * the beats short, because they add up to the length of the video (see `maxSeconds`).
+ */
+async function holdForViewer(page, ms) {
+  // biome-ignore lint/plugin: a recording beat for the viewer, not a wait for the app
+  await page.waitForTimeout(ms);
+}
 
 // UI labels are the app's own; the rest is sample text in each language.
 const copy = {
@@ -145,6 +160,7 @@ async function caption(page, textValue) {
   await page.evaluate((value) => {
     const element = document.getElementById('demo-caption');
     element.dataset.on = 'false';
+    // The old caption fades out (the 0.35 s transition) before the new text fades in: a visual beat in the page.
     setTimeout(() => { element.textContent = value; element.dataset.on = 'true'; }, 250);
   }, textValue);
 }
@@ -159,6 +175,7 @@ async function record(browser, locale, tmp) {
   const home = path.join(tmp, `home-${locale}`);
   mkdirSync(home);
   const videoDir = path.join(tmp, `video-${locale}`);
+  const track = captureTracker('demo-video', locale);
   let server;
   let context;
   try {
@@ -183,9 +200,7 @@ async function record(browser, locale, tmp) {
     }).toBe(true);
     const run = (...args) => cli(home, ['--project', project, ...args]);
     await setFirstAgentTool(origin, home, project, projectId);
-    context = await freezeClock(await browser.newContext({
-      viewport: size, timezoneId: 'UTC', recordVideo: { dir: videoDir, size },
-    }));
+    context = await newPinnedContext(browser, { viewport: size, recordVideo: { dir: videoDir, size } });
     // The language and theme are saved on the board, as the settings screen does.
     await setPreferences(origin, { locale, theme: { mode: 'light', accent: 'blue' } });
     const created = Date.now();
@@ -203,25 +218,26 @@ async function record(browser, locale, tmp) {
     // Keep a card selected so the detail panel has content.
     await card(3).click();
     await page.mouse.move(size.width - 40, size.height - 120);
-    await page.waitForTimeout(600);
+    await holdForViewer(page, 600);
     const start = (Date.now() - created) / 1000;
 
+    track.at('scene-1-ask');
     // 1. You ask for the work in your own words.
     await caption(page, text.captions[0]);
-    await page.waitForTimeout(1200);
+    await holdForViewer(page, 800);
     const askButton = page.getByRole('button', { name: text.ui.askAi, exact: true });
     await moveTo(page, askButton);
-    await page.waitForTimeout(250);
+    await holdForViewer(page, 250);
     await askButton.click();
     const ask = page.getByRole('dialog', { name: text.ui.askAi });
     const field = ask.getByRole('textbox', { name: text.ui.prompt });
     await expect(field).toBeVisible();
     await field.click();
     await field.pressSequentially(text.request, { delay: locale === 'ja' ? 55 : 28 });
-    await page.waitForTimeout(500);
+    await holdForViewer(page, 400);
     const send = ask.getByRole('button', { name: text.ui.send, exact: true });
     await moveTo(page, send);
-    await page.waitForTimeout(250);
+    await holdForViewer(page, 250);
     await send.click();
     await expect(ask).toBeHidden();
     // Sending starts the planning session of the stand-in agent. The session takes the first agent's connection
@@ -235,62 +251,66 @@ async function record(browser, locale, tmp) {
     forgetFixtureConnections(home, project);
     connectSampleAgent(home, project);
     // Sending opens the Messages dialog on the sent request; close it so the board stays in view.
+    // The planning session has ended, so the dialog is already open when it is going to be.
     const sent = page.getByRole('dialog');
-    if (await sent.waitFor({ timeout: 2500 }).then(() => true, () => false)) {
-      await page.waitForTimeout(900);
+    if (await sent.count() > 0) {
+      await holdForViewer(page, 700);
       await page.keyboard.press('Escape');
       await expect(sent).toBeHidden();
     }
     await page.mouse.move(size.width - 40, size.height - 120, { steps: 20 });
-    await page.waitForTimeout(1200);
+    await holdForViewer(page, 700);
 
+    track.at('scene-2-plan');
     // 2. The agent takes the request and puts its plan on the board as draft tasks.
     await caption(page, text.captions[1]);
-    await page.waitForTimeout(900);
+    await holdForViewer(page, 600);
     // Sending already started the planning session (the stand-in agent), which accepted the request.
     const request = run('message', 'ls').messages.find((message) => message.type === 'request');
     if (request) run('message', 'accept', request.id, '--actor', 'ai');
     run('epic', 'add', text.epic, '--name', text.epicName, '--color', '#008FCC', '--actor', 'ai');
     for (const title of text.plan) {
       run('add', title, '--assignee', 'ai', '--actor', 'ai', '--epic', text.epic, `--desc=${markdown(text, 0)}`);
-      await page.waitForTimeout(650);
+      await holdForViewer(page, 450);
     }
     await expect(task).toBeVisible();
-    await page.waitForTimeout(800);
+    await holdForViewer(page, 600);
     await moveTo(page, task);
     await task.click();
     await page.mouse.move(size.width - 40, size.height - 120, { steps: 20 });
-    await page.waitForTimeout(800);
+    await holdForViewer(page, 600);
 
+    track.at('scene-3-answer');
     // 3. The agent asks what only you can decide, and you answer on the card.
     await caption(page, text.captions[2]);
-    await page.waitForTimeout(900);
+    await holdForViewer(page, 600);
     run('message', 'ask', '--actor', 'ai', '--task', String(heroId), '--no-wait', '--kind', 'decision', '--questions-json', JSON.stringify({
       questions: [{ body: text.question, choices: text.choices.map(([id, label]) => ({ id, label })) }],
     }));
     const answerButton = page.locator(`[data-decision-answer][data-task-id="${heroId}"]`);
     await expect(answerButton).toBeVisible();
-    await page.waitForTimeout(1400);
+    await holdForViewer(page, 900);
     await moveTo(page, answerButton);
-    await page.waitForTimeout(250);
+    await holdForViewer(page, 250);
     await answerButton.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.locator('.decision-panel')).toContainText(text.question);
-    await page.waitForTimeout(700);
+    await holdForViewer(page, 500);
     const choice = dialog.getByRole('radio').first();
     await moveTo(page, choice);
-    await page.waitForTimeout(250);
+    await holdForViewer(page, 250);
     await choice.click();
-    await page.waitForTimeout(700);
+    await holdForViewer(page, 500);
     const answer = dialog.getByRole('button', { name: text.ui.answer, exact: true });
     await expect(answer).toBeEnabled();
     await moveTo(page, answer);
-    await page.waitForTimeout(300);
+    await holdForViewer(page, 300);
     await answer.click();
     // The answered card closes its dialog, or returns to the message list when more is open there.
-    const listShown = await dialog.getByRole('tablist').waitFor({ timeout: 2500 }).then(() => true, () => false);
-    if (listShown) {
-      await page.waitForTimeout(700);
+    const list = dialog.getByRole('tablist');
+    await expect.poll(async () => (await dialog.count()) === 0 || (await list.count()) > 0).toBe(true);
+    if (await list.count() > 0) {
+      await holdForViewer(page, 500);
       const close = dialog.getByRole('button', { name: text.ui.close, exact: true }).first();
       await moveTo(page, close);
       await close.click();
@@ -298,30 +318,32 @@ async function record(browser, locale, tmp) {
     await expect(dialog).toBeHidden();
     await expect(answerButton).toHaveCount(0);
     await page.mouse.move(size.width - 40, size.height - 120, { steps: 20 });
-    await page.waitForTimeout(1000);
+    await holdForViewer(page, 600);
 
+    track.at('scene-4-work');
     // 4. The agent starts its plan and works through the first task's conditions.
     await caption(page, text.captions[3]);
-    await page.waitForTimeout(900);
+    await holdForViewer(page, 600);
     run('mv', String(heroId), 'doing', '--actor', 'ai', '--reason', text.reasons.start);
     run('state', String(heroId), 'running', '--actor', 'ai', '--reason', text.reasons.resume);
     await expect(lanes.nth(2).getByRole('button', { name: new RegExp(`^#${heroId}(?!\\d)`) })).toBeVisible();
-    await page.waitForTimeout(1600);
+    await holdForViewer(page, 1000);
     // Checking the conditions alone does not complete the card, and a final result recorded while one is unmet is held.
     for (let done = 1; done <= 3; done++) {
       run('edit', String(heroId), `--desc=${markdown(text, done)}`);
       await expect(task.locator('.acceptance-chip')).toContainText(`${done}/3`);
-      await page.waitForTimeout(1300);
+      await holdForViewer(page, 900);
     }
 
+    track.at('scene-5-done');
     // 5. The final result, recorded once every condition is checked, completes the card on its own.
     await caption(page, text.captions[4]);
     run('result', 'add', String(heroId), '--final', `--summary=${text.reasons.running}`, '--actor', 'ai');
     await expect(lanes.nth(3).getByRole('button', { name: new RegExp(`^#${heroId}(?!\\d)`) })).toBeVisible();
-    await page.waitForTimeout(800);
+    await holdForViewer(page, 600);
     run('mv', String(heroId + 1), 'doing', '--actor', 'ai', '--reason', text.reasons.start);
     run('state', String(heroId + 1), 'running', '--actor', 'ai', '--reason', text.reasons.running);
-    await page.waitForTimeout(2600);
+    await holdForViewer(page, 1800);
     const end = (Date.now() - created) / 1000;
     expect(run('show', String(heroId)).task.taskStatus).toBe('done');
     expect(errors).toEqual([]);
@@ -330,6 +352,8 @@ async function record(browser, locale, tmp) {
     context = undefined;
     const webm = readdirSync(videoDir).find((name) => name.endsWith('.webm'));
     return { webm: path.join(videoDir, webm), start, end };
+  } catch (error) {
+    throw track.fail(error);
   } finally {
     await context?.close().catch(() => undefined);
     await stop(server);
@@ -353,7 +377,9 @@ function encode(source, start, end, suffix) {
   if (streams.length !== 1 || streams[0].codec_name !== 'h264' || streams[0].pix_fmt !== 'yuv420p') {
     throw new Error(`Unexpected streams in ${mp4}: ${JSON.stringify(streams)}`);
   }
-  if (duration < 20 || duration > 40) throw new Error(`Duration ${duration}s of ${mp4} is outside 20-40 s`);
+  if (duration < minSeconds || duration > maxSeconds) {
+    throw new Error(`Duration ${duration}s of ${mp4} is outside ${minSeconds}-${maxSeconds} s`);
+  }
   if (statSync(mp4).size > maxBytes) throw new Error(`${mp4} is larger than 6 MB`);
   return { mp4, duration };
 }

@@ -3,8 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium, expect } from '@playwright/test';
 import { setPreferences } from '../helpers/preferences.mjs';
-import { browserArgs, cli, copy, freezeClock, project, repo, seed, seedProposal, settle, startServer, stop } from './lib/sample-board.mjs';
+import { browserArgs, cli, copy, newPinnedContext, project, repo, seed, seedProposal, settle, startServer, stop } from './lib/sample-board.mjs';
 import { captureLaunchOptions } from './lib/capture-fonts.mjs';
+import { captureTracker } from './lib/capture-step.mjs';
 
 // Build web/ and the CLI first. Only disposable sample data is used.
 // AGBOARD_MEDIA_OUT points the images at another folder, so a check run does not touch the repository's files.
@@ -15,6 +16,7 @@ const browser = await chromium.launch(await captureLaunchOptions(browserArgs));
 try {
   for (const locale of ['en', 'ja']) {
     const home = mkdtempSync(path.join(os.tmpdir(), 'agboard-readme-'));
+    const track = captureTracker('readme-screenshots', locale);
     let server;
     let context;
     let phoneContext;
@@ -31,13 +33,14 @@ try {
       expect(progress.project.id).toBe(id);
       expect(progress.epics.find((epic) => epic.id === 'LAUNCH').tasks.map((task) => task.id))
         .toEqual([4, 7, 5]);
-      context = await freezeClock(await browser.newContext({ viewport: { width: 1600, height: 1000 }, timezoneId: 'UTC' }));
+      context = await newPinnedContext(browser, { viewport: { width: 1600, height: 1000 } });
       // The language and theme are saved on the board, as the settings screen does.
       await setPreferences(origin, { locale, theme: { mode: 'light', accent: 'blue' } });
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
       const suffix = locale === 'ja' ? '.ja' : '';
+      track.at('board');
       await page.goto(`${origin}/?project=${id}`);
       const task = page.getByRole('button', { name: /^#3(?!\d)/ });
       await task.click();
@@ -48,6 +51,7 @@ try {
       await settle(page);
       await page.screenshot({ path: path.join(output, `board${suffix}.png`) });
 
+      track.at('epic');
       await page.locator('[data-epic-label="LAUNCH"]').first().click();
       const epic = page.locator('.editor-dialog');
       await expect(epic.locator('.ProseMirror')).toBeVisible();
@@ -56,8 +60,9 @@ try {
       await settle(page);
       await page.screenshot({ path: path.join(output, `epic${suffix}.png`) });
 
+      track.at('tablet');
       // The remote entrance serves the same board app, so a tablet width (with touch, as on an iPad) shows the lanes side by side.
-      tabletContext = await freezeClock(await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, timezoneId: 'UTC' }));
+      tabletContext = await newPinnedContext(browser, { viewport: { width: 1024, height: 768 }, hasTouch: true });
       const tablet = await tabletContext.newPage();
       tablet.on('pageerror', (error) => errors.push(error.message));
       // `open` shrinks the page to phone width; the tablet keeps its own width, so it unlocks the page itself.
@@ -71,8 +76,9 @@ try {
       await settle(tablet);
       await tablet.screenshot({ path: path.join(output, `tablet${suffix}.png`) });
 
+      track.at('mobile-cards');
       // The phone is a touch device of its own: a long press and a swipe are real touch events.
-      phoneContext = await freezeClock(await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, timezoneId: 'UTC' }));
+      phoneContext = await newPinnedContext(browser, { viewport: { width: 390, height: 844 }, hasTouch: true });
       const phone = await phoneContext.newPage();
       phone.on('pageerror', (error) => errors.push(error.message));
       await server.open(phone, `${remote}/?project=${id}`);
@@ -96,6 +102,7 @@ try {
       await stable(waiting);
       await settle(phone);
       await phone.screenshot({ path: path.join(output, `mobile-cards${suffix}.png`) });
+      track.at('mobile-swipe');
       // A card held for a moment is chosen; sliding it open shows its buttons.
       const swipeCard = phone.locator('[data-swipe-card]').filter({ has: phone.getByRole('article', { name: /^#7(?!\d)/ }) });
       await stable(swipeCard);
@@ -115,6 +122,7 @@ try {
       await expect(swipeCard).toHaveAttribute('data-revealed', 'right');
       await settle(phone);
       await phone.screenshot({ path: path.join(output, `mobile-swipe${suffix}.png`) });
+      track.at('mobile-question');
       // The question of the waiting card opens in the messages sheet, with the first choice picked and not yet sent.
       await waiting.getByRole('button', { name: answerLabel, exact: true }).scrollIntoViewIfNeeded();
       await waiting.getByRole('button', { name: answerLabel, exact: true }).click();
@@ -123,6 +131,7 @@ try {
       await sheet.getByRole('radio', { name: text.choices[0], exact: true }).click();
       await settle(phone);
       await phone.screenshot({ path: path.join(output, `mobile-question${suffix}.png`) });
+      track.at('mobile');
       // Later closes the sheet and leaves the question open.
       await sheet.getByRole('button', { name: locale === 'ja' ? 'あとでやる' : 'Later', exact: true }).click();
       await expect(sheet).toHaveCount(0);
@@ -142,6 +151,8 @@ try {
       await phone.screenshot({ path: path.join(output, `mobile${suffix}.png`) });
       expect(errors).toEqual([]);
       console.log(`${locale}: captured board, epic progress, the tablet board, the mobile lane, swipe buttons, question, and drawer; no browser errors.`);
+    } catch (error) {
+      throw track.fail(error);
     } finally {
       await phoneContext?.close();
       await tabletContext?.close();
