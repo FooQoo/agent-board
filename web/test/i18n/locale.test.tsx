@@ -2,13 +2,19 @@ import { act, render, screen } from '@testing-library/react';
 import { useTranslation } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  initializeLocale,
+  applyLocale,
   i18n,
   LOCALE_STORAGE_KEY,
   readLocale,
   selectLocale,
   type LocaleStorageProvider,
 } from '../../src/shared/i18n';
+
+function initializeLocale(storageProvider: LocaleStorageProvider): 'en' | 'ja' {
+  const locale = readLocale(storageProvider);
+  applyLocale(locale);
+  return locale;
+}
 
 function memoryStorage(value: string | null) {
   return {

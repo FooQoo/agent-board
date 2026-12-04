@@ -514,7 +514,7 @@ fn inspection_lists_what_a_removal_would_lose_and_discard_keeps_unpublished_comm
         .manager
         .ensure_worktree("p1", 40, "Lose", &f.repo)
         .unwrap();
-    assert!(f.manager.inspect("p1", 40).unwrap().is_clean());
+    assert_eq!(f.manager.inspect("p1", 40).unwrap().reason(), None);
     commit_in(&row, "saved.txt");
     std::fs::write(row.path.join("scratch.txt"), "y").unwrap();
     let seen = f.manager.inspect("p1", 40).unwrap();

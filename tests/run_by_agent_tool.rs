@@ -103,17 +103,15 @@ impl Board {
     }
 
     fn queued(&self) -> usize {
-        let text = ureq::get(&format!(
-            "{}/api/runtime/projects/{}/summary",
-            self.base, self.project
-        ))
-        .call()
-        .unwrap()
-        .body_mut()
-        .read_to_string()
-        .unwrap();
-        let summary: Value = serde_json::from_str(&text).unwrap();
-        summary["items"].as_array().unwrap().len()
+        let conn = rusqlite::Connection::open(self._home.path().join("agboard.db")).unwrap();
+        let count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM work_items WHERE project_id = ?1",
+                [self.project.as_str()],
+                |row| row.get(0),
+            )
+            .unwrap();
+        usize::try_from(count).unwrap()
     }
 
     fn run(&self, id: i64) -> (u16, Value) {

@@ -81,11 +81,6 @@ export function setAcceptance(
   );
 }
 
-/** Puts a card into the epic (`epicId`) or takes it out (`null`). */
-export function setTaskEpic(projectId: ProjectId, id: number, epicId: string | null) {
-  return sendTask('PUT', `${projectPath(projectId)}/tasks/${id}/epic`, { epicId });
-}
-
 export function confirmExternalEdit(
   projectId: ProjectId,
   id: number,

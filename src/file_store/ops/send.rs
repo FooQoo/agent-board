@@ -113,28 +113,9 @@ pub(super) fn move_to_todo(
 }
 
 impl FileStore {
-    /// Send one Backlog card to Todo, at the end of the lane. A card that is
-    /// already out of the Backlog changes nothing, so a retry is safe. A card a
-    /// person is editing (`draft: human`) is refused with `task_is_draft`.
-    pub fn send_task(
-        &self,
-        project: &ProjectId,
-        id: i64,
-        actor: Actor,
-        ack: bool,
-        now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, CliError> {
-        let shared = self.shared_dir();
-        let (project_dir, _lock) = lock_project(shared, project)?;
-        let task = reader::read_task_strict(shared, project, id)?;
-        let ctx = ChangeContext {
-            actor,
-            reason: String::new(),
-        };
-        self.send_task_locked(project, &project_dir, task, &ctx, ack, now)
-    }
-
-    /// [`FileStore::send_task`] with the project lock held and the card read.
+    /// Send one Backlog card to Todo, at the end of the lane, with the project lock held and the
+    /// card read. A card that is already out of the Backlog changes nothing, so a retry is safe.
+    /// A card a person is editing (`draft: human`) is refused with `task_is_draft`.
     pub(super) fn send_task_locked(
         &self,
         project: &ProjectId,

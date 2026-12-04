@@ -85,11 +85,6 @@ export function hasActiveModal(): boolean {
   return active !== null;
 }
 
-/** Whether a switch between two modals is currently in progress. */
-export function isSwitchingModal(): boolean {
-  return switching;
-}
-
 /** Whether a closing modal should return focus to the board (no replacement modal is active). */
 export function shouldRestoreBoardFocus(): boolean {
   return active === null && !switching && !document.querySelector('[role="dialog"]');

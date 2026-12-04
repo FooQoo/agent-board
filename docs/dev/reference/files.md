@@ -361,8 +361,7 @@ The file carries an application id and a `user_version`. Opening it applies, in 
 | `epic_runs` | The run of an epic: `project_id`, `epic_id`, `run_key` (a negative number allocated once and never reused), and `updated_at`. It has no agent column: the agent is a field of each card. |
 | `board_recovery` | The ledger of automatic recovery: per owner (`card:<id>` or `request:<id>`) and kind of stop, `attempts`, `first_at`, `last_at`, `progress`, `left_agents`, and the `question_id` of the question raised when recovery gave up. |
 | `board_worktrees`, `board_worktree_settings`, `board_worktree_projects` | The git worktree of each card or epic run (`mode`, `state`, `branch`, `base_sha`, the setup command's exit and log), the worktree limit (`max_worktrees`, `NULL` for no limit), and each project's setup command, timeout, and seed paths. |
-| `sleep_mode`, `delegated_decisions` | The engine's own sleep switch and the decisions delegated while it was on. The project's sleep mode that the board uses is in `.internal/modes.json`. |
-| `work_documents`, `plan_revisions`, `execution_contracts`, `change_requests`, `completion_evidence` | The engine's documents, plans, contracts, change requests, and completion evidence, for its own routes (`/api/runtime/…`). |
+| `work_documents`, `plan_revisions`, `execution_contracts` | The documents, plan revisions, and execution contracts of a work item. A plan revision or contract cannot be updated or deleted once stored. |
 
 The run state of a card is not a column: it is derived from these rows, and `agentStatus` in `task.json` is not read for a card the board runs (see [Derived run state](../concepts/tasks-and-states.md#derived-run-state)). Three triggers keep `board_runs.started_at` and `state_changed_at` current from the scheduler's own writes.
 

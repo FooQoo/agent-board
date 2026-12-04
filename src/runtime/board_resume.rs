@@ -104,15 +104,6 @@ impl RuntimeStore {
         })
     }
 
-    /// The agent that ran the latest run started from a board card, when the run recorded one.
-    pub fn latest_run_agent(
-        &self,
-        project_id: &str,
-        task_id: i64,
-    ) -> Result<Option<String>, RuntimeError> {
-        self.latest_run_agent_of(project_id, &RunOwner::Card(task_id))
-    }
-
     /// The agent that ran the latest run of any owner of runs.
     pub fn latest_run_agent_of(
         &self,

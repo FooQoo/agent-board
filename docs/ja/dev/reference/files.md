@@ -361,8 +361,7 @@ createdAt: 2026-11-14T03:00:00Z
 | `epic_runs` | エピックの実行。`project_id`、`epic_id`、`run_key`（一度だけ割り当て、再利用しない負の数）、`updated_at`。エージェントの列はありません。エージェントは各カードの項目です。 |
 | `board_recovery` | 自動の復帰の台帳。所有者（`card:<id>`か`request:<id>`）と止まり方ごとの`attempts`、`first_at`、`last_at`、`progress`、`left_agents`、復帰を諦めたときに起票した質問の`question_id`。 |
 | `board_worktrees`、`board_worktree_settings`、`board_worktree_projects` | カードやエピックの実行ごとのgit worktree（`mode`、`state`、`branch`、`base_sha`、セットアップコマンドの終了コードとログ）、worktreeの上限（`max_worktrees`。`NULL`は上限なし）、プロジェクトごとのセットアップコマンド・タイムアウト・シードするパス。 |
-| `sleep_mode`、`delegated_decisions` | エンジン自身のスリープの切り替えと、その間に委ねた判断。Agent Boardが使うプロジェクトのスリープモードは`.internal/modes.json`にあります。 |
-| `work_documents`、`plan_revisions`、`execution_contracts`、`change_requests`、`completion_evidence` | エンジンの文書・計画・契約・変更の依頼・完了の証拠。エンジン自身のルート（`/api/runtime/…`）のためのものです。 |
+| `work_documents`、`plan_revisions`、`execution_contracts` | 作業項目の文書・計画版・実行契約。保存した計画版と実行契約は、更新も削除もできません。 |
 
 カードの実行状態は列ではなく、これらの行から導きます。Agent Boardが実行するカードでは、`task.json`の`agentStatus`は読みません（[導出される実行状態](../concepts/tasks-and-states.md#導き出した稼働状態)を参照）。3つのトリガーが、スケジューラ自身の書き込みから`board_runs.started_at`と`state_changed_at`を最新に保ちます。
 

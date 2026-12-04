@@ -58,68 +58,8 @@ impl FileStore {
         })
     }
 
-    /// Edit body fields against the latest TASK.md read under the project lock.
-    pub fn edit_task_parts(
-        &self,
-        project: &ProjectId,
-        id: i64,
-        title: Option<&str>,
-        parts: TaskTextParts<'_>,
-        now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, CliError> {
-        let title = title.map(validate_title).transpose()?;
-        let shared = self.shared_dir();
-        let (project_dir, _lock) = lock_project(shared, project)?;
-        let mut task = reader::read_task_strict(shared, project, id)?;
-        if task.archived_at.is_some() {
-            return Err(CliError::TaskArchived { id });
-        }
-        if task.draft == Some(Draft::Human) {
-            return Err(CliError::TaskIsDraft { id });
-        }
-        crate::domain::ensure_ai_task_not_done(task.id, task.task_status, Actor::Ai)?;
-        let title_changed = title.as_ref().is_some_and(|value| *value != task.title);
-        let markdown = write_parts(shared, &project_dir, &mut task, parts)?;
-        if !title_changed && markdown.is_none() {
-            return Ok(Changed {
-                value: view(shared, project, id)?,
-                changed: false,
-            });
-        }
-        if let Some(title) = title {
-            task.title = title;
-        }
-        task.updated_at = stamp(now);
-        save_task_with_markdown(shared, &project_dir, &task, markdown.as_deref())?;
-        Ok(Changed {
-            value: view(shared, project, id)?,
-            changed: true,
-        })
-    }
-
-    /// Save the title and body of a draft. With `finalize`, the draft flag is
-    /// cleared in the same operation. `updatedAt` moves only when a text changes.
-    pub fn edit_draft_task(
-        &self,
-        project: &ProjectId,
-        id: i64,
-        title: Option<&str>,
-        description: Option<&str>,
-        finalize: bool,
-        now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, CliError> {
-        self.edit_draft_task_to(
-            project,
-            id,
-            title,
-            description,
-            DraftSave::from_finalize(finalize),
-            now,
-        )
-    }
-
-    /// Like `edit_draft_task`, with the draft the task ends as: `None` saves and
-    /// keeps the draft, `Some(None)` finalizes it.
+    /// Save the title and body of a draft, ending as the draft `finalize` says: `None` saves and
+    /// keeps the draft, `Some(None)` finalizes it. `updatedAt` moves only when a text changes.
     pub fn edit_draft_task_to(
         &self,
         project: &ProjectId,
@@ -198,26 +138,6 @@ impl FileStore {
         // The commit returns the text it wrote, so the response needs no later read.
         let description = save_task_text(shared, project_dir, &task, markdown.as_deref())?;
         Ok(SavedDraft::committed(task, description))
-    }
-
-    /// Edit a draft against the latest TASK.md and finalize in one pair save.
-    pub fn edit_draft_task_parts(
-        &self,
-        project: &ProjectId,
-        id: i64,
-        title: Option<&str>,
-        parts: TaskTextParts<'_>,
-        finalize: bool,
-        now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, CliError> {
-        self.edit_draft_task_parts_to(
-            project,
-            id,
-            title,
-            parts,
-            DraftSave::from_finalize(finalize),
-            now,
-        )
     }
 
     /// `edit_draft_task_to` for body and acceptance parts.

@@ -32,7 +32,6 @@ export interface RunStateInfo {
   source: 'stored' | 'scheduler';
 }
 export type Assignee = 'ai' | 'human';
-export type Actor = 'ai' | 'human';
 /** Who still writes a card or epic: a person in the browser (an edit lock). */
 export type Draft = 'human';
 

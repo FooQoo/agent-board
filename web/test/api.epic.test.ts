@@ -1,12 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  addEpicAttachments,
-  deleteEpicAttachment,
-  setTaskEpic,
-  updateEpic,
-  WriteError,
-} from '../src/app/api';
+import { addEpicAttachments, deleteEpicAttachment, updateEpic } from '../src/app/api';
 import { useEpicWrites } from '../src/features/epics/editor/epicApi';
 import type { EditorAttachment } from '../src/shared/ui/editor/attachmentTypes';
 
@@ -73,17 +67,6 @@ describe('epic writes', () => {
     expect(JSON.parse(String(second?.[1]?.body))).toEqual({ draft: null });
   });
 
-  it('puts a task into an epic and takes it out with null', async () => {
-    const fetchMock = stubFetch(200, { task: { id: 27 } });
-    await setTaskEpic(PROJECT, 27, 'FILE-SHARE');
-    await setTaskEpic(PROJECT, 27, null);
-    const [first, second] = fetchMock.mock.calls;
-    expect(first?.[0]).toBe(`/api/projects/${PROJECT}/tasks/27/epic`);
-    expect(first?.[1]?.method).toBe('PUT');
-    expect(JSON.parse(String(first?.[1]?.body))).toEqual({ epicId: 'FILE-SHARE' });
-    expect(JSON.parse(String(second?.[1]?.body))).toEqual({ epicId: null });
-  });
-
   it('sends the new images as a multipart write with the IDs the screen made', async () => {
     const fetchMock = stubFetch(201, { epic: EPIC });
     const file = new File(['png'], 'shot.png', { type: 'image/png' });
@@ -114,15 +97,5 @@ describe('epic writes', () => {
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     expect(url).toBe(`/api/projects/${PROJECT}/epics/FILE-SHARE/attachments/${'b'.repeat(32)}`);
     expect(init?.method).toBe('DELETE');
-  });
-
-  it('turns a refused write into a WriteError with the server reason', async () => {
-    stubFetch(409, {
-      error: { code: 'task_archived', message: 'x', reason: 'Task #8 is archived.' },
-    });
-    const failure = await setTaskEpic(PROJECT, 8, 'FILE-SHARE').catch((error: unknown) => error);
-    expect(failure).toBeInstanceOf(WriteError);
-    expect((failure as WriteError).message).toBe('Task #8 is archived.');
-    expect((failure as WriteError).code).toBe('task_archived');
   });
 });

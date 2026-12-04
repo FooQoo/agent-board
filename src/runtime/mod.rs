@@ -8,64 +8,49 @@ mod board_run_requests;
 mod board_run_stop;
 mod board_runs;
 pub mod card_runs;
-mod change_requests;
-mod collaboration;
-mod completion;
 mod contracts;
 mod documents;
 mod epic_runs;
 pub mod host;
-pub mod migration;
 mod model;
-mod notifications;
 #[cfg(test)]
 mod old_database_tests;
 mod recovery;
-mod results;
 pub mod run_log_source;
 mod run_owner;
 pub mod run_state;
 pub mod runlog;
 pub mod scheduler;
-pub mod security;
-mod sleep;
 pub mod worktree;
 
 pub use board_resume::SavedSession;
 pub use board_run_implement::PendingImplementation;
 pub use board_run_requests::{BoardRunLink, EndedPlanRun, RequestPlanRun};
 pub use board_runs::{BoardRunState, RunSession};
-pub use change_requests::*;
-pub use collaboration::*;
-pub use completion::*;
 pub use contracts::*;
 pub use documents::DocumentHash;
 pub use epic_runs::{EpicRunRow, is_run_key};
-pub use host::{RuntimeEvent, RuntimeHost};
-pub use migration::{LegacyMapping, MigrationReport, copy_and_digest_tree, digest_tree};
+pub use host::RuntimeHost;
 pub use model::*;
-pub use notifications::*;
 pub use recovery::RecoveryRow;
-pub use results::*;
 pub use run_owner::RunOwner;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, TransactionBehavior, params};
-pub use security::{
-    verify_irreversible_approval, verify_remote_session, verify_workspace_within_roots,
-};
-pub use sleep::*;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+const RETIRED: &str = "";
 const MIGRATIONS: &[&str] = &[
     include_str!("schema.sql"),
     include_str!("documents.sql"),
     include_str!("contracts.sql"),
     scheduler::MIGRATION,
-    include_str!("collaboration.sql"),
-    include_str!("sleep.sql"),
-    include_str!("results.sql"),
-    include_str!("notifications.sql"),
-    include_str!("migration.sql"),
+    // Retired models (questions, sleep, results, notifications, file migration). A database
+    // counts migrations by position, so the slots stay; `drop_old_models.sql` removes their tables.
+    RETIRED,
+    RETIRED,
+    RETIRED,
+    RETIRED,
+    RETIRED,
     include_str!("board_runs.sql"),
     include_str!("board_run_stop.sql"),
     include_str!("board_run_implement.sql"),
@@ -84,6 +69,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("run_recovery_question.sql"),
     include_str!("request_reruns.sql"),
     include_str!("epic_session.sql"),
+    include_str!("drop_old_models.sql"),
 ];
 const APPLICATION_ID: i64 = 0x0052_4150;
 
@@ -103,8 +89,6 @@ pub enum RuntimeError {
     Conflict(&'static str),
     #[error("Agent Board document {0} is missing, unreadable, or has changed")]
     DocumentIntegrity(String),
-    #[error("Agent Board completion is blocked: {0:?}")]
-    CompletionBlocked(Vec<CompletionBlocker>),
     #[error("Agent Board {0} was not found")]
     NotFound(&'static str),
 }

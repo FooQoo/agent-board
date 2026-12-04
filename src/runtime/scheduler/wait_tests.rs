@@ -46,7 +46,4 @@ fn a_session_that_needs_a_sign_in_waits_for_a_person_and_is_never_retried() {
         Some(("auth_required".to_owned(), None))
     );
     assert!(scheduler.due_retries(i64::MAX / 2).unwrap().is_empty());
-    // A person's run clears the wait.
-    scheduler.resume_work(work).unwrap();
-    assert_eq!(scheduler.waiting_reason(work).unwrap(), None);
 }

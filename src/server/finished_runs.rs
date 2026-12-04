@@ -108,7 +108,7 @@ pub(super) fn release_finished_runs(state: &AppState) -> bool {
     }
     if released {
         // The slot is free: let the worker start the card that waits for it.
-        state.runtime.notify("run_released", None, None);
+        state.runtime.wake_worker();
     }
     released
 }

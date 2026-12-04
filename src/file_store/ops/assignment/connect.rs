@@ -2,17 +2,6 @@
 
 use super::*;
 
-/// The ID of the connection that stands for an agent (see [`agent_connection`]), read under a
-/// project lock the caller holds.
-pub(in crate::file_store::ops) fn active_connection_locked(
-    shared: &std::path::Path,
-    project_dir: &std::path::Path,
-    agent_id: &str,
-) -> Result<Option<String>, CliError> {
-    let connections: ConnectionsFile = load(shared, &connections_path(project_dir))?;
-    Ok(agent_connection(&connections, agent_id).map(|c| c.id.clone()))
-}
-
 /// The connection a paused card of `agent_id` resumes on: the connection of the card's own
 /// board run, or else the agent's session connection. The run of another card never takes it,
 /// because that session works on its own card only. A connection that has shown no activity
@@ -57,17 +46,6 @@ impl FileStore {
         let shared = self.shared_dir();
         let (dir, _lock) = lock_project(shared, project)?;
         verify_locked(shared, &dir, secret, stamp(now))
-    }
-
-    /// The active connection of an agent, if it has one.
-    pub fn active_connection_of(
-        &self,
-        project: &ProjectId,
-        agent_id: &str,
-    ) -> Result<Option<String>, CliError> {
-        let shared = self.shared_dir();
-        let (dir, _lock) = lock_project(shared, project)?;
-        active_connection_locked(shared, &dir, agent_id)
     }
 
     /// Put running tasks back to waiting when the connection that set them running is gone

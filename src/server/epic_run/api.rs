@@ -194,7 +194,7 @@ async fn start_run(
             Err(StartFail::Runtime(error)) => return Err(runtime_failure(error)),
             Err(StartFail::Refused(reason)) => return Ok(Err(reason)),
         };
-        state.runtime.notify("epic_run", None, None);
+        state.runtime.wake_worker();
         let status = match started {
             Started::Live => StatusCode::OK,
             Started::Run => StatusCode::ACCEPTED,
@@ -239,7 +239,7 @@ async fn stop_run(
         Ok(Err(reason)) => return json_response(StatusCode::CONFLICT, &json!({ "error": reason })),
         Err(error) => return runtime_error_response(&error),
     }
-    state.runtime.notify("epic_run", None, None);
+    state.runtime.wake_worker();
     match blocking(&state, move |state| view(state, &project, &epic)).await {
         Ok(body) => json_response(StatusCode::OK, &body),
         Err(error) => runtime_error_response(&error),

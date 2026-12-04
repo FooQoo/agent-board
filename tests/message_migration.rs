@@ -249,7 +249,16 @@ fn an_unanswered_start_approval_moves_its_ai_tasks_to_the_backlog() {
     // A person sends the plan to Todo.
     let result = b
         .store
-        .send_task(&b.project, importer, Actor::Human, false, Utc::now())
+        .move_work_task(
+            &b.project,
+            importer,
+            board_core::domain::Column::Todo,
+            board_core::domain::ChangeContext {
+                actor: Actor::Human,
+                reason: String::new(),
+            },
+            Utc::now(),
+        )
         .unwrap();
     assert!(result.changed);
 }

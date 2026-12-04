@@ -62,10 +62,6 @@ impl Stage {
         Self::Cleanup,
         Self::CleanupDirectorySync,
     ];
-
-    pub fn is_after_commit(self) -> bool {
-        matches!(self, Self::Cleanup | Self::CleanupDirectorySync)
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

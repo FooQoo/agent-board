@@ -10,10 +10,10 @@ use std::collections::BTreeSet;
 use std::sync::Mutex;
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
+use board_core::file_store::FileStore;
 use board_core::file_store::frontmatter::AcceptanceItem;
 use board_core::file_store::model::NewEpic;
 use board_core::file_store::validate::EpicId;
-use board_core::file_store::{FileStore, TaskTextParts};
 use board_core::server::contracts::Summary;
 use chrono::{TimeZone, Utc};
 use serde_json::Value;
@@ -88,19 +88,7 @@ fn home() -> (tempfile::TempDir, ProjectId) {
         text: "Verify it".into(),
         done: false,
     }];
-    store
-        .edit_task_parts(
-            &project,
-            1,
-            None,
-            TaskTextParts {
-                body: None,
-                acceptance: Some(&items),
-                ..Default::default()
-            },
-            at(5),
-        )
-        .unwrap();
+    common::set_acceptance(&store, &project, 1, &items, at(5));
     store.archive_task(&project, 2, at(6)).unwrap();
     (home, project)
 }

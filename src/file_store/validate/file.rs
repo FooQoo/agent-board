@@ -86,13 +86,6 @@ pub fn check_project(file: &ProjectFile, folder_id: &str) -> Vec<Defect> {
     out
 }
 
-/// Defects of `task.json`. `folder_id` is the task ID of the folder.
-pub fn check_task(task: &TaskFile, folder_id: i64) -> Vec<Defect> {
-    let mut out = check_task_metadata(task, folder_id);
-    out.extend(check_history(&task.history));
-    out
-}
-
 /// Defects of the task metadata independent of TASK.md history validity.
 pub fn check_task_metadata(task: &TaskFile, folder_id: i64) -> Vec<Defect> {
     let mut out = Vec::new();

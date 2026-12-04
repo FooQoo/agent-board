@@ -19,6 +19,14 @@ struct Fx {
     project: ProjectId,
 }
 
+/// The id of the connection shown with agent A-1, if it has one.
+fn active_connection(fx: &Fx) -> Option<String> {
+    fx.store.list_agents(&fx.project).unwrap()[0]
+        .connection
+        .as_ref()
+        .map(|connection| connection.id.clone())
+}
+
 fn fx() -> Fx {
     let root = tempfile::tempdir().unwrap();
     let store = FileStore::open(&root.path().join("shared"));
@@ -249,10 +257,7 @@ fn a_session_connection_replaces_only_the_agents_earlier_session_connection() {
     assert!(fx.connected(&run.secret));
     assert_eq!(fx.state(card), RunState::Idle);
     // The agent is shown with its session connection.
-    assert_eq!(
-        fx.store.active_connection_of(&fx.project, "A-1").unwrap(),
-        Some(second.connection.id)
-    );
+    assert_eq!(active_connection(&fx), Some(second.connection.id));
 }
 
 #[test]

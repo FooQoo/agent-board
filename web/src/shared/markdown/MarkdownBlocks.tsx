@@ -35,11 +35,6 @@ const virtual = preloadable(() =>
   import('./VirtualMarkdown').then((module) => module.VirtualMarkdown),
 );
 
-/** Fetches the virtual list; a failed fetch is tried again when a large document is first shown. */
-export function preloadVirtualMarkdown(): Promise<unknown> {
-  return virtual.preload();
-}
-
 /**
  * A document as an array of blocks, drawn as the `MarkdownView` draws a text. A document of 5,000
  * characters or 40 blocks or more is virtualized: only the blocks near the viewport are mounted. A

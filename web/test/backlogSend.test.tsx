@@ -8,9 +8,7 @@ vi.mock('../src/shared/api/write', () => ({ postTask: (...args: unknown[]) => po
 const { sendTasks, withOpenQuestions } = await import('../src/features/backlog/send');
 const { useBacklogSend } = await import('../src/features/backlog/useBacklogSend');
 const { useBacklogMove } = await import('../src/features/backlog/useBacklogMove');
-const { useBacklogSelection, useLaneSelection } = await import(
-  '../src/features/backlog/useSelection'
-);
+const { useLaneSelection } = await import('../src/features/backlog/useSelection');
 
 const PROJECT = 'a1b2c3d4e5f60718293a4b5c6d7e8f90' as ProjectId;
 
@@ -300,30 +298,6 @@ describe('useBacklogMove', () => {
     await waitFor(() => expect(result.current.confirming).toBeNull());
     expect(postTask.mock.calls[0]?.[1]).toEqual({ ack: true });
     expect(result.current.notice).toBeNull();
-  });
-});
-
-describe('useBacklogSelection', () => {
-  it('picks cards, drops the ones that left the Backlog, and leaves the mode', () => {
-    const { result, rerender } = renderHook(({ ids }) => useBacklogSelection(ids), {
-      initialProps: { ids: [1, 2, 3] },
-    });
-    act(() => result.current.enter());
-    act(() => result.current.toggle(1));
-    act(() => result.current.toggle(3));
-    expect(result.current.picked).toEqual([1, 3]);
-    act(() => result.current.toggle(1));
-    expect(result.current.picked).toEqual([3]);
-    rerender({ ids: [1, 2] });
-    expect(result.current.picked).toEqual([]);
-    act(() => result.current.leave());
-    expect(result.current.selecting).toBe(false);
-  });
-
-  it('is not a mode while the Backlog is empty', () => {
-    const { result } = renderHook(() => useBacklogSelection([]));
-    act(() => result.current.enter());
-    expect(result.current.selecting).toBe(false);
   });
 });
 

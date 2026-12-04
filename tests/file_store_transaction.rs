@@ -42,6 +42,10 @@ fn pair_save_commits_and_cleanup_is_idempotent() {
     assert_eq!(recover_locked(root.path()).unwrap().recovered, 0);
 }
 
+fn after_commit(stage: Stage) -> bool {
+    matches!(stage, Stage::Cleanup | Stage::CleanupDirectorySync)
+}
+
 #[test]
 fn each_precommit_failure_rolls_back_and_each_postcommit_failure_keeps_new() {
     for stage in Stage::SAVE_STAGES {
@@ -53,7 +57,7 @@ fn each_precommit_failure_rolls_back_and_each_postcommit_failure_keeps_new() {
                 Ok(())
             }
         });
-        if stage.is_after_commit() {
+        if after_commit(*stage) {
             assert!(result.is_ok(), "{stage:?}");
         } else {
             assert!(result.is_err(), "{stage:?}");
@@ -62,7 +66,7 @@ fn each_precommit_failure_rolls_back_and_each_postcommit_failure_keeps_new() {
         assert_pair(
             root.path(),
             &targets,
-            if stage.is_after_commit() { &new } else { &old },
+            if after_commit(*stage) { &new } else { &old },
         );
     }
 }
@@ -91,7 +95,7 @@ fn interrupted_prepared_journal_recovers_old_and_committed_keeps_new() {
         assert_pair(
             root.path(),
             &targets,
-            if stage.is_after_commit() { &new } else { &old },
+            if after_commit(stage) { &new } else { &old },
         );
         assert_eq!(recover_locked(root.path()).unwrap().recovered, 0);
     }

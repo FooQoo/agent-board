@@ -11,7 +11,6 @@ use std::path::PathBuf;
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId};
 use board_core::file_store::FileStore;
-use board_core::file_store::TaskTextParts;
 use board_core::file_store::frontmatter::AcceptanceItem;
 use board_core::file_store::index::{ProjectEntry, ProjectIndex};
 use board_core::file_store::model::{EpicUpdate, NewEpic};
@@ -201,17 +200,7 @@ fn projection_a_body_change_is_summary_and_document() {
     let before = fx.projection().tasks[0].clone();
     let body = common::BODY.replace("Details", "Other details");
     fx.store
-        .edit_task_parts(
-            &fx.project,
-            1,
-            None,
-            TaskTextParts {
-                body: Some(&body),
-                acceptance: None,
-                ..Default::default()
-            },
-            at(11),
-        )
+        .edit_task(&fx.project, 1, None, Some(&body), at(11))
         .unwrap();
     let sets = fx.reload();
     let facets = task_facets(&sets, 1).expect("task 1 changed");
@@ -234,19 +223,7 @@ fn projection_an_acceptance_change_is_summary_and_document() {
         text: "Done differently".into(),
         done: true,
     }];
-    fx.store
-        .edit_task_parts(
-            &fx.project,
-            1,
-            None,
-            TaskTextParts {
-                body: None,
-                acceptance: Some(&items),
-                ..Default::default()
-            },
-            at(11),
-        )
-        .unwrap();
+    common::set_acceptance(&fx.store, &fx.project, 1, &items, at(11));
     let sets = fx.reload();
     let facets = task_facets(&sets, 1).expect("task 1 changed");
     assert!(facets.contains(&Facet::Summary), "{facets:?}");

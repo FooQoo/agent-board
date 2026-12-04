@@ -109,7 +109,7 @@ pub(super) fn start(
     };
     match start_run(state, project, &epic.id, ask) {
         Ok(_) => {
-            state.runtime.notify("epic_run", None, None);
+            state.runtime.wake_worker();
             Ok(())
         }
         Err(StartFail::Refused(reason)) => Err(reason),
@@ -155,7 +155,7 @@ pub(super) fn resume(state: &AppState, project: &ProjectId, key: i64, agent: Opt
     };
     let reason = match start_run(state, project, &epic, ask) {
         Ok(_) => {
-            state.runtime.notify("epic_run", None, None);
+            state.runtime.wake_worker();
             return;
         }
         Err(StartFail::Refused(reason)) => reason,

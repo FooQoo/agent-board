@@ -66,15 +66,6 @@ pub fn shared_dir() -> Result<PathBuf, CliError> {
     Ok(data_dir()?.join("shared"))
 }
 
-pub fn serve_info_path() -> Result<PathBuf, CliError> {
-    Ok(data_dir()?.join("serve.json"))
-}
-
-/// Read `serve.json`. A missing, unreadable or malformed file is `None`.
-pub fn read_serve_info() -> Option<ServeInfo> {
-    read_serve_info_in(&data_dir().ok()?)
-}
-
 /// Read the `serve.json` inside `dir`: the data directory a command was
 /// actually run against.
 pub fn read_serve_info_in(dir: &std::path::Path) -> Option<ServeInfo> {
@@ -82,15 +73,8 @@ pub fn read_serve_info_in(dir: &std::path::Path) -> Option<ServeInfo> {
     serde_json::from_str(&text).ok()
 }
 
-/// Write `serve.json`, creating the data directory if needed. Best effort:
+/// Write `serve.json` inside `dir`, creating the data directory if needed. Best effort:
 /// failures are ignored because update notification is optional.
-pub fn write_serve_info(info: &ServeInfo) {
-    if let Ok(dir) = data_dir() {
-        write_serve_info_in(&dir, info);
-    }
-}
-
-/// Write the registration to the data directory captured by the caller.
 pub fn write_serve_info_in(dir: &std::path::Path, info: &ServeInfo) {
     let path = dir.join("serve.json");
     if let Some(dir) = path.parent() {
@@ -98,13 +82,6 @@ pub fn write_serve_info_in(dir: &std::path::Path, info: &ServeInfo) {
     }
     if let Ok(text) = serde_json::to_string(info) {
         let _ = std::fs::write(path, text);
-    }
-}
-
-/// Remove `serve.json` if it exists.
-pub fn remove_serve_info() {
-    if let Ok(path) = serve_info_path() {
-        let _ = std::fs::remove_file(path);
     }
 }
 
@@ -189,7 +166,6 @@ mod tests {
         with_home(Some(tmp.path()), || {
             assert_eq!(data_dir().unwrap(), tmp.path());
             assert_eq!(shared_dir().unwrap(), tmp.path().join("shared"));
-            assert_eq!(serve_info_path().unwrap(), tmp.path().join("serve.json"));
         });
     }
 
@@ -204,22 +180,16 @@ mod tests {
     }
 
     #[test]
-    fn serve_info_round_trips_and_is_removed() {
+    fn serve_info_round_trips() {
         let tmp = tempfile::tempdir().unwrap();
-        with_home(Some(tmp.path()), || {
-            assert_eq!(read_serve_info(), None);
-            write_serve_info(&sample());
-            assert_eq!(read_serve_info(), Some(sample()));
-            let text = std::fs::read_to_string(serve_info_path().unwrap()).unwrap();
-            assert_eq!(
-                serde_json::from_str::<serde_json::Value>(&text).unwrap(),
-                serde_json::json!({"pid": 41235, "port": 7420, "started_at": "2026-10-02T01:00:00Z", "mode": "manual"})
-            );
-            remove_serve_info();
-            assert_eq!(read_serve_info(), None);
-            // removing again is harmless
-            remove_serve_info();
-        });
+        assert_eq!(read_serve_info_in(tmp.path()), None);
+        write_serve_info_in(tmp.path(), &sample());
+        assert_eq!(read_serve_info_in(tmp.path()), Some(sample()));
+        let text = std::fs::read_to_string(tmp.path().join("serve.json")).unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&text).unwrap(),
+            serde_json::json!({"pid": 41235, "port": 7420, "started_at": "2026-10-02T01:00:00Z", "mode": "manual"})
+        );
     }
 
     #[test]
@@ -244,30 +214,27 @@ mod tests {
     fn write_serve_info_creates_the_data_dir() {
         let tmp = tempfile::tempdir().unwrap();
         let home = tmp.path().join("nested").join("agent-board");
-        with_home(Some(&home), || {
-            write_serve_info(&sample());
-            assert_eq!(read_serve_info(), Some(sample()));
-        });
+        write_serve_info_in(&home, &sample());
+        assert_eq!(read_serve_info_in(&home), Some(sample()));
     }
 
     #[test]
     fn broken_serve_info_reads_as_none() {
         let tmp = tempfile::tempdir().unwrap();
-        with_home(Some(tmp.path()), || {
-            for text in [
-                "",
-                "not json",
-                "{}",
-                r#"{"pid":1,"port":99999,"started_at":"x"}"#,
-                "[1,2]",
-            ] {
-                std::fs::write(serve_info_path().unwrap(), text).unwrap();
-                assert_eq!(read_serve_info(), None, "{text:?}");
-            }
-            // a directory where the file should be is also unreadable
-            std::fs::remove_file(serve_info_path().unwrap()).unwrap();
-            std::fs::create_dir(serve_info_path().unwrap()).unwrap();
-            assert_eq!(read_serve_info(), None);
-        });
+        let path = tmp.path().join("serve.json");
+        for text in [
+            "",
+            "not json",
+            "{}",
+            r#"{"pid":1,"port":99999,"started_at":"x"}"#,
+            "[1,2]",
+        ] {
+            std::fs::write(&path, text).unwrap();
+            assert_eq!(read_serve_info_in(tmp.path()), None, "{text:?}");
+        }
+        // a directory where the file should be is also unreadable
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        assert_eq!(read_serve_info_in(tmp.path()), None);
     }
 }

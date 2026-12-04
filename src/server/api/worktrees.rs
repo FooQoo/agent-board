@@ -130,7 +130,7 @@ async fn remove(
         }
         let files = FileStore::open(&state.shared);
         let _ = files.unbind_worktree(&row.path);
-        state.runtime.notify("worktree_removed", None, None);
+        state.runtime.wake_worker();
         Ok(())
     })
     .await;

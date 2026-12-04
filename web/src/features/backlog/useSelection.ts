@@ -54,6 +54,3 @@ export function useLaneSelection(
   const set = useCallback((ids: number[]) => setRaw(ids), []);
   return { selecting: selecting && laneIds.length > 0, picked, enter, leave, toggle, set };
 }
-
-/** The Backlog lane's selection: it starts with nothing picked. */
-export const useBacklogSelection = (laneIds: readonly number[]) => useLaneSelection(laneIds);

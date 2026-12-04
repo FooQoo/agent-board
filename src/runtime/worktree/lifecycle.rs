@@ -22,10 +22,6 @@ pub struct Inspection {
 }
 
 impl Inspection {
-    pub fn is_clean(&self) -> bool {
-        self.changes.is_empty() && self.unpublished_commits.is_empty()
-    }
-
     /// The reason a safe removal is refused, if it is.
     pub fn reason(&self) -> Option<String> {
         if !self.changes.is_empty() {

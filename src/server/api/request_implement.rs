@@ -52,7 +52,7 @@ async fn follow_up(state: &Arc<AppState>, run: &PendingImplementation) {
     let lang = saved_lang(&state.shared);
     if let Decision::Done(reason, task) = decide(state, run, lang).await {
         let _ = store.record_follow_up(run.work_id, now_secs(), &reason, task);
-        state.runtime.notify("planning_followed_up", None, None);
+        state.runtime.wake_worker();
     }
 }
 
