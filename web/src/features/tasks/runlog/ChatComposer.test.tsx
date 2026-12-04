@@ -1,9 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ChatComposer, type ComposerMode } from './ChatComposer';
+import { ChatComposer, type ComposerMode, STOP_GUARD_MS } from './ChatComposer';
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   sessionStorage.clear();
   vi.unstubAllGlobals();
 });
@@ -38,6 +40,36 @@ const coarse = (on: boolean) =>
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: on && query.includes('coarse') }));
 
 describe('ChatComposer', () => {
+  it('keeps Send, not Stop, for a moment after a note is sent', () => {
+    coarse(false);
+    vi.useFakeTimers();
+    const { onSend } = setup({ working: true });
+    expect(screen.getByRole('button', { name: 'Stop the run' })).toBeDefined();
+    fireEvent.change(field(), { target: { value: 'hi' } });
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Stop the run' })).toBeNull();
+    expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(true);
+    act(() => {
+      vi.advanceTimersByTime(STOP_GUARD_MS - 1);
+    });
+    expect(screen.queryByRole('button', { name: 'Stop the run' })).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.getByRole('button', { name: 'Stop the run' })).toBeDefined();
+  });
+
+  it('clears the guard timer on unmount', () => {
+    coarse(false);
+    vi.useFakeTimers();
+    const { view } = setup({ working: true });
+    fireEvent.change(field(), { target: { value: 'hi' } });
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    view.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('sends with Enter on a computer, adds a line with Shift+Enter, and ignores Enter while composing', async () => {
     coarse(false);
     const { onSend } = setup();
