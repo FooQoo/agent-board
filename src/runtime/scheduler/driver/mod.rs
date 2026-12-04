@@ -49,6 +49,9 @@ pub(super) struct Attach<'a> {
     /// The board the session works on, when the client adds its progress table and the usage of
     /// `agboard` to each message itself (a provider with no hook).
     pub(super) board: Option<BoardTurn>,
+    /// The language of the lines the board itself writes to the log. What the agent is told
+    /// stays in English.
+    pub(super) lang: crate::nudge::Lang,
 }
 
 /// One way of driving a provider over ACP.

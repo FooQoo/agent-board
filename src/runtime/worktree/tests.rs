@@ -878,7 +878,7 @@ fn a_folder_over_the_size_cap_and_a_symlink_are_skipped() {
     std::os::unix::fs::symlink(&outside, f.repo.join("target")).unwrap();
     let to = f.repo.parent().unwrap().join("wt");
     std::fs::create_dir_all(&to).unwrap();
-    let notes = autoseed::auto_seed(&f.repo, &to, plain_copy, 0);
+    let notes = autoseed::auto_seed(&f.repo, &to, plain_copy, 0, crate::nudge::Lang::En);
     assert!(
         notes
             .iter()

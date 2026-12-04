@@ -8,6 +8,15 @@ use crate::runtime::scheduler::Claim;
 use crate::runtime::{BoardRunLink, SessionPhase, is_run_key};
 
 impl CliProviderAdapter {
+    /// The language of the lines the board writes to a run's log: the board's saved language,
+    /// read at each launch, and English for an adapter with no data area.
+    pub(super) fn log_lang(&self) -> crate::nudge::Lang {
+        self.data_dir
+            .as_deref()
+            .map(crate::server::preferences::saved_lang)
+            .unwrap_or_default()
+    }
+
     /// The first instruction of the work item's planning run when it is the planning run of a
     /// request, which registers its plan on the board and has no plan to approve.
     pub(super) fn request_plan_brief(&self, claim: &Claim) -> Option<String> {

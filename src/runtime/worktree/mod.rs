@@ -10,6 +10,7 @@ mod lifecycle;
 mod removal;
 pub mod sandbox;
 mod scratch;
+mod seed_note;
 mod settings;
 pub mod setup;
 mod store;
@@ -272,14 +273,21 @@ impl WorktreeManager {
     /// stays on the row; a command that fails or times out fails the worktree.
     fn prepare(&self, row: &Worktree) -> Result<(), WorktreeError> {
         let settings = self.store.worktree_project_settings(&row.project_id)?;
+        // The board's language, read from the data area that holds the worktrees folder.
+        let lang = self
+            .root
+            .parent()
+            .map(crate::server::preferences::saved_lang_in)
+            .unwrap_or_default();
         // Folders the project named override the automatic list; an empty list means none.
         let notes = match &settings.seed_paths {
-            Some(paths) => setup::seed(&row.repo_root, &row.path, paths),
+            Some(paths) => setup::seed(&row.repo_root, &row.path, paths, lang),
             None => autoseed::auto_seed(
                 &row.repo_root,
                 &row.path,
                 self.copier,
                 autoseed::AUTO_SEED_MAX_BYTES,
+                lang,
             ),
         };
         let mut log = notes.join("\n");
@@ -287,7 +295,7 @@ impl WorktreeManager {
         let mut exit = None;
         if !settings.setup_command.trim().is_empty() {
             let timeout = std::time::Duration::from_secs(settings.setup_timeout_seconds as u64);
-            let outcome = setup::run_setup(&row.path, &settings.setup_command, timeout);
+            let outcome = setup::run_setup(&row.path, &settings.setup_command, timeout, lang);
             exit = outcome.exit;
             if !log.is_empty() {
                 log.push('\n');

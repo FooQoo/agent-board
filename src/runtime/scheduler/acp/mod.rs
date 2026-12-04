@@ -38,6 +38,8 @@ use std::thread::JoinHandle;
 
 use serde_json::Value;
 
+use crate::nudge::Lang;
+
 use self::channel::AcpDialect;
 use super::claude_policy;
 use super::driver::{Attach, LiveDriver};
@@ -61,6 +63,9 @@ pub(super) struct AcpDriver {
     pub(super) provider: Provider,
 }
 
+/// Why an external provider's session is held to the allow-list.
+const NO_BOARD_SANDBOX: &str = "the agent does not run in a sandbox of the board's";
+
 /// Which rules of the permission table judge a session's commands.
 #[derive(Debug, PartialEq, Eq)]
 enum Table {
@@ -73,8 +78,31 @@ enum Table {
 }
 
 impl Table {
-    /// The line of the run log that says which rules decide, and why.
-    fn note(&self) -> String {
+    /// The line of the run log that says which rules decide, and why, in `lang`. A sandbox
+    /// probe's reason names programs and their errors, so it keeps its text.
+    fn note(&self, lang: Lang) -> String {
+        if lang == Lang::Ja {
+            return match self {
+                Self::Sandboxed => "権限: セッションは OS のサンドボックスの中で動くため、\
+                    拒否のルールに当たらないコマンドはすべて許可されます。"
+                    .to_owned(),
+                Self::AllowList(reason) => {
+                    let reason = if reason == NO_BOARD_SANDBOX {
+                        "エージェントはボードが用意したサンドボックスでは動きません"
+                    } else {
+                        reason.as_str()
+                    };
+                    format!(
+                        "権限: セッションは OS のサンドボックスなしで動くため({reason})、\
+                     許可リストにある単独のコマンドと読み取り専用のコマンドだけが許可されます。\
+                     コマンドのつなぎ、パイプ、ループ、置換は拒否されます。"
+                    )
+                }
+                Self::Planning => "権限: 計画のセッションは、ボードのコマンド、読み取り専用の \
+                    git コマンド、読み取り専用のコマンドだけを実行でき、ファイルは編集しません。"
+                    .to_owned(),
+            };
+        }
         match self {
             Self::Sandboxed => "Permissions: the session runs inside the OS sandbox, so every \
                 command is allowed unless a deny rule matches it."
@@ -115,9 +143,7 @@ impl AcpDriver {
                 claude_policy::Launch::Sandboxed { .. } => Table::Sandboxed,
                 claude_policy::Launch::Fallback { reason, .. } => Table::AllowList(reason),
             },
-            Provider::External(_) => {
-                Table::AllowList("the agent does not run in a sandbox of the board's".to_owned())
-            }
+            Provider::External(_) => Table::AllowList(NO_BOARD_SANDBOX.to_owned()),
         }
     }
 
@@ -164,6 +190,7 @@ impl LiveDriver for AcpDriver {
             done,
             log,
             board,
+            lang,
         } = attach;
         let (commands, receiver) = tokio::sync::mpsc::unbounded_channel();
         let input = LiveInput::new(child.stdin.take()?, Arc::new(AcpDialect { commands }));
@@ -171,9 +198,9 @@ impl LiveDriver for AcpDriver {
             transport::lines(input.clone(), child.stdout.take()?, log).ok()?;
         hub.register(request.claim.work_id.0, input.clone());
         let process = Process::of(child.id());
-        let (resume, queue_notes) = external::attach_settings(self.provider, log);
+        let (resume, queue_notes) = external::attach_settings(self.provider, log, lang);
         let table = self.table(request);
-        transport::notice(log, "info", &table.note());
+        transport::notice(log, "info", &table.note(lang));
         let session = client::Session {
             workspace: request.claim.workspace.clone(),
             native_id: request.claim.native_id.clone(),
@@ -186,6 +213,7 @@ impl LiveDriver for AcpDriver {
             resume,
             queue_notes,
             board,
+            lang,
         };
         let log = log.to_path_buf();
         Some(std::thread::spawn(move || {
@@ -209,7 +237,7 @@ impl LiveDriver for AcpDriver {
                     input.clone(),
                 ));
                 if let Err(error) = ended {
-                    failure::record(&error, &observed, &log);
+                    failure::record(&error, &observed, &log, lang);
                 }
             }
             // The connection is over: the child gets no more input.

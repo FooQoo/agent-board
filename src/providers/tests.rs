@@ -139,4 +139,13 @@ fn arguments_that_approve_everything_are_found_in_the_command_line() {
     assert!(AUTO_APPROVE_PATTERNS.contains(&"--dangerously-skip-permissions"));
     let message = auto_approve_message("Example", &["--yolo".to_owned()]);
     assert!(message.contains("--yolo") && message.contains("Example"));
+    let english =
+        auto_approve_message_in("Example", &["--yolo".to_owned()], crate::nudge::Lang::En);
+    assert_eq!(english, message);
+    let japanese =
+        auto_approve_message_in("Example", &["--yolo".to_owned()], crate::nudge::Lang::Ja);
+    assert!(
+        japanese.starts_with("Example は --yolo 付きで登録されており"),
+        "{japanese}"
+    );
 }

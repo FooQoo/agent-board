@@ -29,4 +29,6 @@ pub(super) struct Session {
     pub(super) queue_notes: bool,
     /// The board whose progress table and `agboard` usage go with every message.
     pub(super) board: Option<BoardTurn>,
+    /// The language of the notices the client writes to the log; the agent is told in English.
+    pub(super) lang: crate::nudge::Lang,
 }

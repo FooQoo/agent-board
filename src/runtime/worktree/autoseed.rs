@@ -13,7 +13,9 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use super::seed_note::SeedNote;
 use super::setup::{SEED_TIMEOUT, run_shell_args};
+use crate::nudge::Lang;
 
 /// Folders, relative to the project's folder, that hold dependencies or build output.
 pub const AUTO_SEED_CANDIDATES: &[&str] = &[
@@ -110,8 +112,14 @@ fn size_over(dir: &Path, cap: u64) -> bool {
 }
 
 /// Copies the candidate folders that exist, are ignored, and fit the size cap. Returns one line
-/// for each folder copied or skipped for a reason worth knowing.
-pub fn auto_seed(repo: &Path, worktree: &Path, copier: CowCopier, max_bytes: u64) -> Vec<String> {
+/// for each folder copied or skipped for a reason worth knowing, in `lang`.
+pub fn auto_seed(
+    repo: &Path,
+    worktree: &Path,
+    copier: CowCopier,
+    max_bytes: u64,
+    lang: Lang,
+) -> Vec<String> {
     let mut notes = Vec::new();
     for path in AUTO_SEED_CANDIDATES {
         let (from, to) = (repo.join(path), worktree.join(path));
@@ -123,25 +131,19 @@ pub fn auto_seed(repo: &Path, worktree: &Path, copier: CowCopier, max_bytes: u64
             continue;
         }
         if size_over(&from, max_bytes) {
-            notes.push(format!(
-                "not seeding {path}: it is larger than {} bytes",
-                max_bytes
-            ));
+            notes.push(SeedNote::TooLarge(path, max_bytes).line(lang));
             continue;
         }
         if let Some(parent) = to.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
         match copier(&from, &to) {
-            CowResult::Copied => notes.push(format!("seeded {path} (copy-on-write)")),
+            CowResult::Copied => notes.push(SeedNote::SeededByClone(path).line(lang)),
             CowResult::Unsupported => {
-                notes.push(
-                    "dependencies not copied: copy-on-write is not available on this volume"
-                        .to_owned(),
-                );
+                notes.push(SeedNote::NoClone.line(lang));
                 return notes;
             }
-            CowResult::Failed(why) => notes.push(format!("could not seed {path}: {why}")),
+            CowResult::Failed(why) => notes.push(SeedNote::Failed(path, &why).line(lang)),
         }
     }
     notes

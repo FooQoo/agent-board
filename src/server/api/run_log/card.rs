@@ -60,7 +60,7 @@ fn read_run(
     // planning run has none.
     if run.ordinal == 1
         && let RunOwner::Card(task) | RunOwner::Epic(task) = &ctx.owner
-        && let Some(mut event) = setup_event(&ctx.store, &ctx.project, *task)
+        && let Some(mut event) = setup_event(&ctx.store, &ctx.project, *task, ctx.lang)
     {
         event.seq = next_seq;
         next_seq += 1;
@@ -68,7 +68,7 @@ fn read_run(
             ring.push(event);
         }
     }
-    let mut follower = Follower::new(ctx.dir.clone(), next_seq);
+    let mut follower = Follower::new(ctx.dir.clone(), next_seq).with_lang(ctx.lang);
     follower.advance(&run.attempts, !run.live, &mut |event| {
         if wanted(&event) {
             ring.push(event);
@@ -82,6 +82,8 @@ pub(super) struct Ctx {
     pub(super) project: String,
     pub(super) owner: RunOwner,
     pub(super) dir: std::path::PathBuf,
+    /// The board's saved language, which the lines the board adds are written in.
+    pub(super) lang: crate::nudge::Lang,
 }
 
 /// Events of the newest runs before `upto` (all of them without it), oldest first.

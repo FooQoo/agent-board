@@ -12,6 +12,7 @@ use serde_json::Value;
 
 use super::policy::{Denial, Kind, Verdict, allowed_commands, decide};
 use super::transport::notice;
+use crate::nudge::Lang;
 use crate::runtime::SessionPhase;
 use crate::runtime::scheduler::output::{DeniedCall, Observed};
 
@@ -42,6 +43,22 @@ pub(super) fn denial_text(call: &DeniedCall) -> String {
     )
 }
 
+/// What the run log says about a denial, in `lang`: the same as [`denial_text`], whose English
+/// is what the agent is told.
+pub(super) fn denial_note(call: &DeniedCall, lang: Lang) -> String {
+    match lang {
+        Lang::En => denial_text(call),
+        Lang::Ja => format!(
+            "許可されなかった要求: `{}`({})。ボードが許可するコマンドは次のとおりで、1 つずつ、\
+             つなげず、パイプや引用符の外のリダイレクトなしで実行できます: {}。\
+             エージェント自身のツールでファイルを読んだり検索したりすることは、いつでも許可されています。",
+            quoted(&call.subject),
+            call.japanese,
+            allowed_commands().join(", "),
+        ),
+    }
+}
+
 /// The agent's own name for the tool (see `runlog::tool_name_in_meta`), when it gives one.
 fn tool_name(meta: Option<&serde_json::Map<String, Value>>) -> Option<String> {
     crate::runtime::runlog::tool_name_in_meta(meta?)
@@ -49,13 +66,13 @@ fn tool_name(meta: Option<&serde_json::Map<String, Value>>) -> Option<String> {
 
 /// Answer `request` for a session in `phase`. The adapter's options are chosen by kind, never
 /// by position or name; a request with no option of the wanted kind is cancelled. A denial is
-/// written to `log` as a notice, when there is one.
+/// written to `log` as a notice in its language, when there is one.
 pub(super) fn answer(
     phase: SessionPhase,
     sandboxed: bool,
     observed: &Observed,
     request: &RequestPermissionRequest,
-    log: Option<&Path>,
+    log: Option<(&Path, Lang)>,
 ) -> RequestPermissionResponse {
     let fields = &request.tool_call.fields;
     let kind = serde_json::to_value(fields.kind)
@@ -106,7 +123,7 @@ pub(super) fn answer(
 }
 
 /// Record a denial on the run and in its log; the text the agent is told.
-fn record(observed: &Observed, denial: &Denial, log: Option<&Path>) -> String {
+fn record(observed: &Observed, denial: &Denial, log: Option<(&Path, Lang)>) -> String {
     let mut tools = observed
         .denied_tools
         .lock()
@@ -121,8 +138,8 @@ fn record(observed: &Observed, denial: &Denial, log: Option<&Path>) -> String {
         japanese: denial.reason.japanese(),
     };
     let text = denial_text(&call);
-    if let Some(log) = log {
-        notice(log, "warning", &text);
+    if let Some((log, lang)) = log {
+        notice(log, "warning", &denial_note(&call, lang));
     }
     observed
         .denials
@@ -260,7 +277,7 @@ mod tests {
             false,
             &observed,
             &request("bare", &allowed),
-            Some(&log),
+            Some((&log, Lang::En)),
         );
         assert_eq!(decision(&response), "allow");
         assert!(response.meta.is_none());
@@ -272,7 +289,7 @@ mod tests {
             false,
             &observed,
             &request("bare", &piped),
-            Some(&log),
+            Some((&log, Lang::En)),
         );
         assert_eq!(decision(&response), "reject");
         let told = response.meta.as_ref().unwrap()["board"]["denied"]
@@ -288,6 +305,33 @@ mod tests {
         let written = std::fs::read_to_string(&log).unwrap();
         assert!(written.contains(r#""board":"notice""#), "{written}");
         assert!(written.contains("rg -n x src | head"), "{written}");
+    }
+
+    #[test]
+    fn a_japanese_board_logs_the_denial_in_japanese_and_tells_the_agent_in_english() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("attempt.jsonl");
+        let observed = Observed::default();
+        let piped = json!({"kind": "execute", "command": "rg -n x src | head"});
+        let response = answer(
+            SessionPhase::Execution,
+            false,
+            &observed,
+            &request("bare", &piped),
+            Some((&log, Lang::Ja)),
+        );
+        let told = response.meta.as_ref().unwrap()["board"]["denied"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert!(told.starts_with("This was not allowed:"), "{told}");
+        let written = std::fs::read_to_string(&log).unwrap();
+        assert!(
+            written.contains("許可されなかった要求: `rg -n x src | head`"),
+            "{written}"
+        );
+        assert!(written.contains("rg, grep"), "{written}");
+        assert!(!written.contains("This was not allowed"), "{written}");
     }
 
     #[test]

@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use axum::response::sse::Event;
 use tokio::sync::mpsc::Sender;
 
+use crate::nudge::Lang;
 use crate::runtime::RuntimeStore;
 use crate::runtime::run_log_source::LogAttempt;
 use crate::runtime::runlog::{LogEvent, LogKind, LogProvider, LogStatus, LogTail, notes_path};
@@ -24,6 +25,8 @@ pub(super) struct Follower {
     pub(super) index: usize,
     pub(super) next_seq: u64,
     pub(super) tail: Option<LogTail>,
+    /// The language of the lines the board adds to what it reads.
+    pub(super) lang: Lang,
 }
 
 impl Follower {
@@ -33,7 +36,14 @@ impl Follower {
             index: 0,
             next_seq,
             tail: None,
+            lang: Lang::En,
         }
+    }
+
+    /// Writes the lines the board adds in `lang`, the board's language.
+    pub(super) fn with_lang(mut self, lang: Lang) -> Self {
+        self.lang = lang;
+        self
     }
 
     fn provider(attempt: &LogAttempt) -> LogProvider {
@@ -60,6 +70,7 @@ impl Follower {
                     self.next_seq,
                 )
                 .with_notes(notes_path(&self.dir, attempt.attempt_id))
+                .with_lang(self.lang)
             });
             let _ = tail.poll_each(&mut *each);
             let more = self.index + 1 < attempts.len();
@@ -110,8 +121,14 @@ pub(super) fn send(tx: &Out, name: &str, id: Option<u64>, data: &serde_json::Val
 }
 
 /// The first event of a card's log when its worktree was seeded or set up: a status row whose
-/// detail is the end of the output, an error when the setup command did not succeed.
-pub(super) fn setup_event(store: &RuntimeStore, project: &str, task: i64) -> Option<LogEvent> {
+/// detail is the end of the output, an error when the setup command did not succeed. The
+/// heading is in `lang`; the output keeps its own text.
+pub(super) fn setup_event(
+    store: &RuntimeStore,
+    project: &str,
+    task: i64,
+    lang: Lang,
+) -> Option<LogEvent> {
     let row = store.worktree_of(project, task).ok().flatten()?;
     if row.setup_log.trim().is_empty() {
         return None;
@@ -122,6 +139,7 @@ pub(super) fn setup_event(store: &RuntimeStore, project: &str, task: i64) -> Opt
     } else {
         LogStatus::Started
     });
-    event.detail = Some(format!("Worktree setup\n{}", row.setup_log.trim()));
+    let heading = lang.pick("Worktree setup", "worktree の準備");
+    event.detail = Some(format!("{heading}\n{}", row.setup_log.trim()));
     Some(event)
 }
