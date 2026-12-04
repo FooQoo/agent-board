@@ -102,7 +102,7 @@ Moving a card never starts anything by itself, and no question follows a move: t
 
 When **Run now** or an epic's **Run epic** launches the agent of a card, the board moves the card from Todo to Doing and shows it Running, with one history entry. An epic's run does this for its first card; its other cards stay in Todo until the session takes them up (see [Run an epic](./epics#run-in-order)). A queued card stays in Todo until its agent is launched, and when the run ends the card stays in Doing as Paused. See [Choose the tool of an agent](../delegate/agents#choose-the-tool).
 
-On a card of an epic, the button in the card's details reads **Run epic** until the epic has run, and starts the whole epic, and a card that waits for an earlier card can still run out of order from its log. See [Start from a card](./epics#start-from-a-card).
+On a card of an epic, the button in the card's details reads **Run epic** until the epic has run, and starts the whole epic, and a card that waits for an earlier card can still run out of order from its log. Cards of the `BUG` and `ENHANCEMENT` epics run one by one, like cards outside an epic. See [Start from a card](./epics#start-from-a-card).
 
 If an agent or another browser moved the task after the board last showed it, the move is not made. The card goes back to the column it was in (the one it is in now), and a short notice names that column. If the move fails for any other reason, the card also goes back and a notice says it stays where it was. Drag it again to move it from there.
 

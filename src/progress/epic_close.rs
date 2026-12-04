@@ -1,15 +1,12 @@
 //! `epicsToClose`: epics whose tasks are all Done while `EPIC.md` still has an unchecked
 //! reference condition. The text comes from the snapshot; a missing file reads as empty.
 
-use crate::domain::Column;
+use crate::domain::{Column, is_open_ended_epic};
 use crate::file_store::layout;
 use crate::file_store::onboarding_model::is_onboarding_sample;
 use crate::file_store::reader::ProjectSnapshot;
 
 use super::EpicToClose;
-
-/// The epics that serve as buckets for stray work; they are never closed.
-const OPEN_ENDED: [&str; 2] = ["BUG", "ENHANCEMENT"];
 
 /// Epics other than the open-ended ones with at least one unarchived task, every one Done, and
 /// an unchecked `- [ ]` in the body of `EPIC.md`. In ID order.
@@ -20,7 +17,7 @@ pub(super) fn epics_to_close(
     let mut epics: Vec<_> = snapshot
         .epics
         .iter()
-        .filter(|epic| !OPEN_ENDED.contains(&epic.id.as_str()) && epic.draft.is_none())
+        .filter(|epic| !is_open_ended_epic(epic.id.as_str()) && epic.draft.is_none())
         .filter(|epic| has_unchecked_condition(&epic.body))
         .filter(|epic| {
             let mut tasks = snapshot

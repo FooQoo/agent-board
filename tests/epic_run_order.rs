@@ -56,6 +56,16 @@ impl Board {
     /// A project with one epic whose cards are the given waves; the card at `no_tool` has an
     /// agent without a tool.
     fn start(waves: &[&[usize]], card_count: usize, no_tool: Option<usize>) -> Board {
+        Board::start_in("SER", waves, card_count, no_tool)
+    }
+
+    /// [`Board::start`] with the cards in the epic `epic_id`, made unless the project has it.
+    fn start_in(
+        epic_id: &str,
+        waves: &[&[usize]],
+        card_count: usize,
+        no_tool: Option<usize>,
+    ) -> Board {
         let home = tempfile::tempdir().unwrap();
         let store = FileStore::open(&home.path().join("shared"));
         let project = store.create_project("Alpha", Utc::now()).unwrap().id;
@@ -82,20 +92,22 @@ impl Board {
                 Utc::now(),
             )
             .unwrap();
-        let epic = EpicId::normalize("SER").unwrap();
-        store
-            .create_epic(
-                &project,
-                NewEpic {
-                    id: "SER".into(),
-                    name: "Series".into(),
-                    color: None,
-                    draft: None,
-                    document: None,
-                },
-                Utc::now(),
-            )
-            .unwrap();
+        let epic = EpicId::normalize(epic_id).unwrap();
+        let made = store.create_epic(
+            &project,
+            NewEpic {
+                id: epic_id.into(),
+                name: "Series".into(),
+                color: None,
+                draft: None,
+                document: None,
+            },
+            Utc::now(),
+        );
+        // A new project has the BUG epic already.
+        if epic_id != "BUG" {
+            made.unwrap();
+        }
         let mut cards = Vec::new();
         for index in 0..card_count {
             let id = store
@@ -286,4 +298,13 @@ fn running_out_of_order_on_purpose_starts_the_card_and_is_recorded() {
         "{:?}",
         card.history
     );
+}
+
+#[test]
+fn a_card_of_an_open_ended_epic_runs_on_its_own_whatever_the_order() {
+    let board = Board::start_in("BUG", &[&[0], &[1]], 2, None);
+    // The run is accepted without `ignoreOrder`: the epic's order does not refuse it.
+    assert!(board.run_state(1)["orderBlockedBy"].is_null());
+    let reply = board.run(1, "{}");
+    assert_eq!(reply.status, 202, "{}", reply.body);
 }

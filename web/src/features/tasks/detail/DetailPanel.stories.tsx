@@ -599,6 +599,42 @@ export const EpicRunningShowsLog: Story = {
   },
 };
 
+const BUG_CARD = sampleCard({
+  id: 9,
+  assignee: 'ai',
+  assignedAgent: { id: 'A-2', name: 'Parser agent' },
+  epic: { id: 'BUG', name: 'Bug', color: '#d0453b' },
+});
+
+/**
+ * A card of the BUG epic runs on its own, as a card outside an epic does: the button is Run now,
+ * even when the epic has run as a whole before.
+ */
+export const OpenEndedEpicCardRunNow: Story = {
+  args: { task: BUG_CARD },
+  beforeEach: () => answerEpicRun({ state: 'stopped', hasRun: true }),
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    expect(await view.findByRole('button', { name: 'Run now' })).toBeEnabled();
+    await runStateRead();
+    expect(view.queryByRole('button', { name: 'Run epic' })).toBeNull();
+  },
+};
+
+export const OpenEndedEpicCardRunNowPhone: Story = {
+  args: {
+    task: { ...BUG_CARD, epic: { id: 'ENHANCEMENT', name: 'Enhancement', color: '#3b7dd0' } },
+  },
+  beforeEach: () => answerEpicRun({}),
+  globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    expect(await view.findByRole('button', { name: /今すぐ実行/ })).toBeEnabled();
+    await runStateRead();
+    expect(view.queryByRole('button', { name: /エピック実行/ })).toBeNull();
+  },
+};
+
 export const AgentRowPhone: Story = {
   ...AgentRow,
   globals: { width: 'phone-320', locale: 'ja', mode: 'dark' },

@@ -208,6 +208,58 @@ describe('RunTaskButton on a card of an epic', () => {
   });
 });
 
+describe('RunTaskButton on a card of the BUG or ENHANCEMENT epic', () => {
+  it('is Run now and starts only the card, on a desktop and on a phone, even after the epic ran', async () => {
+    for (const id of ['BUG', 'ENHANCEMENT']) {
+      for (const compact of [false, true]) {
+        // The epic has run as a whole before; the card still runs on its own.
+        const fetcher = stubEpic({ state: 'stopped', hasRun: true });
+        const card = { ...task, epic: { id, name: id, color: '#336699' } } as TaskSummary;
+        const { unmount } = render(<RunTaskButton projectId="p1" task={card} compact={compact} />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Run now' }));
+        await waitFor(() =>
+          expect(
+            fetcher.mock.calls
+              .filter((c) => ((c as unknown[])[1] as RequestInit | undefined)?.method === 'POST')
+              .map((c) => String(c[0])),
+          ).toEqual(['/api/projects/p1/tasks/7/run']),
+        );
+        expect(fetcher.mock.calls.some((c) => String(c[0]).includes('/epics/'))).toBe(false);
+        unmount();
+      }
+    }
+  });
+
+  it('opens the log of the card, not of its epic', async () => {
+    const fetcher = vi.fn(async (url: string) => {
+      const path = String(url);
+      if (path.endsWith('/tasks/7/run')) {
+        return Response.json({
+          state: 'ended',
+          workId: 3,
+          endedAt: 1,
+          exitCode: 1,
+          deniedTools: [],
+        });
+      }
+      return Response.json({ agents: [agent('A-2', 'claude-code')] });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    const card = {
+      ...task,
+      taskStatus: 'doing',
+      waitingFor: undefined,
+      epic: { id: 'BUG', name: 'Bug', color: '#336699' },
+    } as TaskSummary;
+    render(<RunTaskButton projectId="p1" task={card} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Execution log' }));
+    expect(await screen.findByRole('heading', { name: 'Run log' })).toBeTruthy();
+    const logs = fetcher.mock.calls.map((c) => String(c[0])).filter((u) => u.includes('/log'));
+    expect(logs.some((u) => u.includes('/tasks/7/run/log'))).toBe(true);
+    expect(logs.some((u) => u.includes('/epics/'))).toBe(false);
+  });
+});
+
 describe('RunTaskButton', () => {
   it('shows the Execution log button when the task agent has a tool', async () => {
     stubAgents([agent('A-1', null), agent('A-2', 'claude-code')]);

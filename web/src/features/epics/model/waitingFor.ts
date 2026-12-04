@@ -1,4 +1,5 @@
 import type { TaskSummary } from '../../../shared/api/contracts';
+import { isOpenEndedEpic } from '../../../shared/api/openEndedEpic';
 
 /** The part of an epic the order needs: its waves, unless they cannot be read. */
 export interface EpicOrder {
@@ -35,6 +36,8 @@ export function waitingForByTask(
   const result = new Map<number, number>();
   const byId = new Map(tasks.map((task) => [task.id, task]));
   for (const epic of epics) {
+    // The cards of an open-ended epic keep no order, so none of them waits.
+    if (isOpenEndedEpic(epic.id)) continue;
     const members = tasks.filter((task) => task.epic?.id === epic.id);
     const waves = orderedWaves(epic, members);
     waves.forEach((wave, at) => {
