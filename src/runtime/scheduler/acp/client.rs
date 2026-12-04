@@ -172,6 +172,8 @@ async fn drive(
         idle_turn();
     let mut running = false;
     let mut told = Told::new(session.phase);
+    // Set once the board has sent `session/cancel`: a turn that fails after it was cut off.
+    let mut cancel_sent = false;
     loop {
         if !running && let Some(text) = queue.pop_front() {
             told.turn_starts(observed);
@@ -217,7 +219,7 @@ async fn drive(
                                 .unwrap_or_else(|e| e.into_inner()) = Some(until);
                             notice(&session.log, "warning", &limit_text(&error, until));
                         } else {
-                            failure::record(&error, observed, &session.log);
+                            failure::record_turn_error(&error, cancel_sent, observed, &session.log);
                         }
                         // The turn failed: end the session, which the board counts as a
                         // failed run, not a finished one.
@@ -228,6 +230,7 @@ async fn drive(
             }
             Event::Command(None) | Event::Gone => return Ok(()),
             Event::Command(Some(Command::Cancel { reply })) => {
+                cancel_sent = true;
                 let before = written.load(Ordering::SeqCst);
                 let sent = cx.send_notification(CancelNotification::new(session_id.clone()));
                 // The caller closes the input next, so the line has to be out first.

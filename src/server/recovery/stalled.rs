@@ -27,6 +27,10 @@ pub(super) fn stop_stalled(state: &AppState, project: &ProjectId, task_id: i64) 
         return false;
     };
     let work = WorkId(session.work_id);
+    eprintln!(
+        "run stop: card #{task_id} of project {} stopped by automatic stall handling",
+        project.as_str()
+    );
     let _ = store.request_board_run_stop(work, chrono::Utc::now().timestamp());
     if !stop_run(&state.runtime.live, work.0, pid, &fingerprint, STOP_GRACE) {
         return false;
