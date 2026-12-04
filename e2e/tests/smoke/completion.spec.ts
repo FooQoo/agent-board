@@ -130,7 +130,7 @@ test('a request is planned, run, and completed by itself, and the requester sees
     await expect(lane('Doing').getByRole('button', { name: /^#\d+ AI Running 0\/1 .*Deliver the request/ })).toBeVisible();
     await openCard('Doing');
     await details.getByRole('tab', { name: 'Results' }).click();
-    await expect(details.getByText('A first look: the work has started.')).toBeVisible();
+    await expect(details.getByText('A first look: the work has started.', { exact: true })).toBeVisible();
     await expect(details.getByText('In progress', { exact: true })).toBeVisible();
     await expect(details.getByText('Not delivered')).toHaveCount(1);
   });
@@ -154,7 +154,7 @@ test('a request is planned, run, and completed by itself, and the requester sees
   await test.step('the requester sees both results, and every planned result is delivered', async () => {
     await openCard('Done');
     await details.getByRole('tab', { name: 'Results' }).click();
-    await expect(details.getByText('A first look: the work has started.')).toBeVisible();
+    await expect(details.getByText('A first look: the work has started.', { exact: true })).toBeVisible();
     await expect(details.getByText('The request is delivered.').first()).toBeVisible();
     await expect(details.getByText('Final', { exact: true }).first()).toBeVisible();
     await expect(details.getByText('Not delivered')).toHaveCount(0);
