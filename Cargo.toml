@@ -1,6 +1,6 @@
 [package]
 name = "agent-board"
-version = "2.0.0"
+version = "3.0.0"
 license = "MIT"
 description = "A local, history-backed work board for users and AI agents."
 repository = "https://github.com/FooQoo/agent-board"
