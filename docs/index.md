@@ -4,7 +4,7 @@ title: Agent Board
 markdownStyles: false
 
 landing:
-  lanes: [Todo, Doing, Done]
+  lanes: [Backlog, Todo, Doing, Done]
   copy:
     label: Copy command
     done: Copied
