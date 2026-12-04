@@ -10,9 +10,9 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use board_core::domain::ProjectId;
+use board_core::file_store::FileStore;
 use board_core::file_store::detail::{epic_version, task_versions};
 use board_core::file_store::model::NewEpic;
-use board_core::file_store::{FileStore, TaskTextParts};
 use board_core::server::contracts::{
     DetailEvent, ResourceId, Section, StreamValidator, detail::DetailResource,
 };
@@ -289,17 +289,7 @@ fn pc_a_stream_in_progress_keeps_one_version_and_never_blocks_a_write() {
     let files = store(home.path());
     let big = long_body(600);
     files
-        .edit_task_parts(
-            &id,
-            1,
-            None,
-            TaskTextParts {
-                body: Some(&big),
-                acceptance: None,
-                ..Default::default()
-            },
-            chrono::Utc::now(),
-        )
+        .edit_task(&id, 1, None, Some(&big), chrono::Utc::now())
         .unwrap();
     let server = common::Running::start(home.path());
     let before = task_versions(&files.snapshot(&id).unwrap().tasks[0]);
@@ -316,15 +306,11 @@ fn pc_a_stream_in_progress_keeps_one_version_and_never_blocks_a_write() {
     // The response is half read. A write goes through at once and moves the document on.
     let started = Instant::now();
     files
-        .edit_task_parts(
+        .edit_task(
             &id,
             1,
             None,
-            TaskTextParts {
-                body: Some("Replaced while streaming.\n"),
-                acceptance: None,
-                ..Default::default()
-            },
+            Some("Replaced while streaming.\n"),
             chrono::Utc::now(),
         )
         .unwrap();
@@ -382,17 +368,7 @@ fn pc_a_client_that_leaves_early_does_not_hurt_the_server() {
     let files = store(home.path());
     let big = long_body(600);
     files
-        .edit_task_parts(
-            &id,
-            1,
-            None,
-            TaskTextParts {
-                body: Some(&big),
-                acceptance: None,
-                ..Default::default()
-            },
-            chrono::Utc::now(),
-        )
+        .edit_task(&id, 1, None, Some(&big), chrono::Utc::now())
         .unwrap();
     let server = common::Running::start(home.path());
     for _ in 0..5 {

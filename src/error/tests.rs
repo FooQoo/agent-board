@@ -32,13 +32,13 @@ pub(super) fn all_errors() -> Vec<CliError> {
         },
         CliError::InvalidStateForColumn {
             id: 11,
-            state: RunState::Running,
-            column: Column::Todo,
+            state: "running",
+            column: "Todo",
         },
         CliError::InvalidStateForAssignee,
         CliError::InvalidStateChange {
-            from: RunState::Running,
-            to: RunState::Idle,
+            from: "running",
+            to: "idle",
         },
         CliError::NoReleaseVersion,
         CliError::TaskIsDraft { id: 5 },
@@ -60,7 +60,7 @@ pub(super) fn all_errors() -> Vec<CliError> {
         CliError::TaskNotDraft { id: 5 },
         CliError::InvalidStateForDraft {
             id: 6,
-            state: RunState::Running,
+            state: "running",
         },
         CliError::QuestionsUnanswered { id: 5 },
         CliError::QuestionAnswered {
@@ -91,7 +91,7 @@ pub(super) fn all_errors() -> Vec<CliError> {
         },
         CliError::TaskStatusChanged {
             id: 5,
-            current: Column::Done,
+            current: "done",
         },
         CliError::EpicCardRunning { id: 5 },
         CliError::PlannedVersionChanged {

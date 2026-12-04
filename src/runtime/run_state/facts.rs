@@ -6,6 +6,7 @@ use std::path::Path;
 use rusqlite::{Connection, OpenFlags};
 
 use crate::domain::RunFacts;
+use crate::error::CliError;
 
 /// A card: its project and number.
 pub type CardKey = (String, i64);
@@ -13,21 +14,46 @@ pub type CardKey = (String, i64);
 /// The scheduler database opened for reading only, or `None` when it does not exist or is not
 /// at the schema this build reads. Nothing is created or migrated.
 pub fn open_read_only(database: &Path) -> Option<Connection> {
+    open_read_only_checked(database).ok().flatten()
+}
+
+/// [`open_read_only`] for a caller that must not guess: a database that does not exist is
+/// `None` (nothing has run), and one that cannot be opened or is at another schema is an error.
+pub fn open_read_only_checked(database: &Path) -> Result<Option<Connection>, CliError> {
     if !database.is_file() {
-        return None;
+        return Ok(None);
     }
     let connection = Connection::open_with_flags(
         database,
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )
-    .ok()?;
+    .map_err(database_error)?;
     connection
         .busy_timeout(std::time::Duration::from_secs(1))
-        .ok()?;
+        .map_err(database_error)?;
     let version: i64 = connection
         .pragma_query_value(None, "user_version", |row| row.get(0))
-        .ok()?;
-    (usize::try_from(version).ok()? == super::super::MIGRATIONS.len()).then_some(connection)
+        .map_err(database_error)?;
+    if usize::try_from(version).ok() != Some(super::super::MIGRATIONS.len()) {
+        return Err(CliError::DatabaseError {
+            reason: format!(
+                "The scheduler database is at schema version {version}, which this build does not read."
+            ),
+        });
+    }
+    Ok(Some(connection))
+}
+
+/// A failed read of the scheduler database: a busy database is `database_busy`.
+pub fn database_error(error: rusqlite::Error) -> CliError {
+    match error.sqlite_error_code() {
+        Some(rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked) => {
+            CliError::DatabaseBusy
+        }
+        _ => CliError::DatabaseError {
+            reason: error.to_string(),
+        },
+    }
 }
 
 /// The facts of the newest run of each card, for one project or for all. `session_limit` gives

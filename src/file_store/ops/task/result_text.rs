@@ -11,8 +11,9 @@ use super::super::super::layout;
 use super::super::super::model::TaskFile;
 use super::super::super::reader;
 use super::result::{MAX_RESULT_KEY_CHARS, MAX_RESULT_TEXT_CHARS};
-use crate::domain::{AttachmentInput, MAX_RESULT_TITLE_CHARS, ProjectId, ResultKind, TaskResult};
+use crate::domain::{AttachmentInput, ProjectId, ResultKind, TaskResult};
 use crate::error::CliError;
+use crate::foundation::text::MAX_RESULT_TITLE_CHARS;
 
 pub(super) fn invalid(field: &str, reason: &str) -> CliError {
     CliError::InvalidValue {

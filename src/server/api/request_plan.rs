@@ -227,8 +227,6 @@ fn begin(
         .configure_agent_work(item.id, agent.1, true, Some(agent.0))
         .map_err(|e| Box::new(runtime_error(e)))?;
     state.runtime.enqueue_manual_run(item.id);
-    state
-        .runtime
-        .notify("planning_started", Some(item.id), Some(item.version));
+    state.runtime.wake_worker();
     Ok((item.id.0, accepted))
 }

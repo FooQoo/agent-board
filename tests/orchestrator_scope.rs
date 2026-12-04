@@ -270,8 +270,6 @@ fn every_mounted_write_route_is_allowed_to_an_orchestrator_or_refused() {
     for forbidden in [
         ("PUT", "/api/preferences"),
         ("PUT", "/api/notification-settings"),
-        ("POST", "/api/runtime/sleep/enter"),
-        ("POST", "/api/runtime/sleep/wake"),
         ("POST", "/api/projects/{project_id}/agents"),
         ("PATCH", "/api/projects/{project_id}/agents/{agent_id}"),
         ("DELETE", "/api/projects/{project_id}/agents/{agent_id}"),

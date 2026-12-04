@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { TFunction } from 'i18next';
-import { taskCountLabel, columnLabel, stateLabel } from '../src/features/tasks/model/format';
+import { columnLabel, stateLabel } from '../src/features/tasks/model/format';
 import { formatDateTime, formatDay, formatTime } from '../src/shared/lib/time/formatTime';
 import { makeTask } from './fixtures';
 
@@ -55,23 +55,6 @@ describe('formatTime', () => {
   it('formats a date as local HH:mm', () => {
     expect(formatTime(new Date('2026-10-02T10:42:00Z'))).toBe('10:42');
     expect(formatTime(new Date('2026-10-02T09:05:00Z'))).toBe('09:05');
-  });
-});
-
-describe('cardCountLabel', () => {
-  it('uses the singular for exactly one task', () => {
-    expect(taskCountLabel(1)).toBe('1 task');
-  });
-
-  it('uses the plural otherwise', () => {
-    expect(taskCountLabel(0)).toBe('0 tasks');
-    expect(taskCountLabel(8)).toBe('8 tasks');
-  });
-
-  it('uses the selected language for zero, one and multiple tasks', () => {
-    expect(taskCountLabel(0, translate)).toBe('0件');
-    expect(taskCountLabel(1, translate)).toBe('1件');
-    expect(taskCountLabel(8, translate)).toBe('8件');
   });
 });
 

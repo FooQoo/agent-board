@@ -96,7 +96,7 @@ The tables below give the status of each code.
 
 ## Runs
 
-These come from the routes that start, stop, and read runs (a card's, an epic's, and a request's planning run), from `/api/runtime/*`, and from the worktree routes. Their `message` is fixed, and their `reason` says what happened in words a person can act on, for example "This task is already running.".
+These come from the routes that start, stop, and read runs (a card's, an epic's, and a request's planning run) and from the worktree routes. Their `message` is fixed, and their `reason` says what happened in words a person can act on, for example "This task is already running.".
 
 | Code | When | Exit | HTTP |
 | --- | --- | --- | --- |

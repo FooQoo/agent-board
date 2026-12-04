@@ -81,20 +81,6 @@ impl<'a> RuntimeRunner<'a> {
         }
     }
 
-    /// Claims one ready work item, verifies its contract document if executing,
-    /// and launches a fresh planning or execution session through the adapter.
-    #[cfg(test)]
-    pub fn dispatch_next(
-        &self,
-        now: i64,
-        available_providers: &[Provider],
-    ) -> Result<Option<Claim>, RuntimeError> {
-        let Some(claim) = self.scheduler.claim_next(now, available_providers)? else {
-            return Ok(None);
-        };
-        self.launch_claimed(claim, now)
-    }
-
     /// Manually dispatches one specific authorized work item that a person started.
     pub fn dispatch_work_now(
         &self,
@@ -303,7 +289,7 @@ mod tests {
         let adapter = FakeAdapter::new();
         let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
         let claim = runner
-            .dispatch_next(10, &[Provider::Codex])
+            .dispatch_work_now(work, 10, &[Provider::Codex])
             .unwrap()
             .unwrap();
         assert_eq!(
@@ -343,7 +329,7 @@ mod tests {
 
         // 1. Dispatch planning session.
         let plan_claim = runner
-            .dispatch_next(10, &[Provider::Codex])
+            .dispatch_work_now(work, 10, &[Provider::Codex])
             .unwrap()
             .unwrap();
         assert_eq!(plan_claim.phase, SessionPhase::Planning);
@@ -361,11 +347,11 @@ mod tests {
         assert_eq!(report.confirmed_stopped, 1);
         let item = store.work(work).unwrap();
         assert_eq!(item.phase, WorkPhase::AwaitingApproval);
-        let rev_id = item.current_revision_id.expect("plan revision recorded");
+        assert!(item.current_revision_id.is_some(), "plan revision recorded");
 
-        // 3. Human approves the revision -> separate execution session starts with contract bytes.
+        // 3. The plan is authorized as the brief -> a separate execution session starts with it.
         store
-            .approve_plan_revision(work, rev_id, "human", 20)
+            .authorize_direct_execution(work, b"# Approved Plan", "human", 20)
             .unwrap();
         *adapter.next_start.borrow_mut() = Ok(LaunchHandle {
             process: ProcessIdentity {
@@ -375,7 +361,7 @@ mod tests {
             native_id: Some("native-exec".into()),
         });
         let exec_claim = runner
-            .dispatch_next(21, &[Provider::Codex])
+            .dispatch_work_now(work, 21, &[Provider::Codex])
             .unwrap()
             .unwrap();
         assert_eq!(exec_claim.phase, SessionPhase::Execution);
@@ -385,7 +371,7 @@ mod tests {
             launches[1].contract_document.as_deref(),
             Some(&b"# Approved Plan"[..])
         );
-        assert!(!launches[1].is_direct_execution);
+        assert!(launches[1].is_direct_execution);
     }
 
     #[test]
@@ -401,7 +387,7 @@ mod tests {
         let runner = RuntimeRunner::new(&store, &scheduler, &adapter);
 
         let claim = runner
-            .dispatch_next(11, &[Provider::ClaudeCode])
+            .dispatch_work_now(work, 11, &[Provider::ClaudeCode])
             .unwrap()
             .unwrap();
         assert_eq!(claim.phase, SessionPhase::Execution);
@@ -436,12 +422,16 @@ mod tests {
         // Uncertain launch -> stays unknown and blocks second launch until probe confirms stopped.
         *adapter.next_start.borrow_mut() = Err(AdapterError::LaunchUncertain);
         assert_eq!(
-            runner.dispatch_next(12, &[Provider::ClaudeCode]).unwrap(),
+            runner
+                .dispatch_work_now(work, 12, &[Provider::ClaudeCode])
+                .unwrap(),
             None
         );
         assert_eq!(scheduler.in_flight().unwrap().len(), 1);
         assert_eq!(
-            runner.dispatch_next(13, &[Provider::ClaudeCode]).unwrap(),
+            runner
+                .dispatch_work_now(work, 13, &[Provider::ClaudeCode])
+                .unwrap(),
             None
         );
         let unknown_claim = scheduler.in_flight().unwrap()[0].claim.clone();
@@ -481,7 +471,9 @@ mod tests {
             .unwrap();
         *adapter.next_start.borrow_mut() = Err(AdapterError::RateLimited { until });
         assert_eq!(
-            runner.dispatch_next(21, &[Provider::ClaudeCode]).unwrap(),
+            runner
+                .dispatch_work_now(work2, 21, &[Provider::ClaudeCode])
+                .unwrap(),
             None
         );
         assert_eq!(
@@ -498,12 +490,12 @@ mod tests {
         });
         assert_eq!(
             runner
-                .dispatch_next(until - 1, &[Provider::ClaudeCode])
+                .dispatch_work_now(work2, until - 1, &[Provider::ClaudeCode])
                 .unwrap(),
             None
         );
         let after = runner
-            .dispatch_next(until, &[Provider::ClaudeCode])
+            .dispatch_work_now(work2, until, &[Provider::ClaudeCode])
             .unwrap()
             .unwrap();
         assert_eq!(after.work_id, work2);

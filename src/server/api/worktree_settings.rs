@@ -51,7 +51,7 @@ async fn update_limit(State(state): State<Arc<AppState>>, Json(body): Json<Limit
     if let Err(e) = state.runtime.store.set_worktree_limit(body.max_worktrees) {
         return runtime_error(e);
     }
-    state.runtime.notify("settings_updated", None, None);
+    state.runtime.wake_worker();
     match limit_json(&state) {
         Ok(body) => Json(body).into_response(),
         Err(e) => runtime_error(e),

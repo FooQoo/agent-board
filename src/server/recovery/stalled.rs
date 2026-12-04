@@ -35,7 +35,7 @@ pub(super) fn stop_stalled(state: &AppState, project: &ProjectId, task_id: i64) 
     if !stop_run(&state.runtime.live, work.0, pid, &fingerprint, STOP_GRACE) {
         return false;
     }
-    state.runtime.notify("run_stopped", Some(work), None);
+    state.runtime.wake_worker();
     let deadline = Instant::now() + CONFIRM_WAIT;
     while Instant::now() < deadline {
         match store.board_run_state(project.as_str(), task_id) {

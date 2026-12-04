@@ -96,7 +96,7 @@
 
 ## 実行
 
-実行の開始・停止・読み出し(カード、エピック、依頼の計画セッション)、`/api/runtime/*`、worktreeの経路が返します。`message`は決まった文で、`reason`が何が起きたかを、人が対処できる言葉で伝えます(例: 「This task is already running.」)。
+実行の開始・停止・読み出し(カード、エピック、依頼の計画セッション)と、worktreeの経路が返します。`message`は決まった文で、`reason`が何が起きたかを、人が対処できる言葉で伝えます(例: 「This task is already running.」)。
 
 | コード | 発生条件 | 終了コード | HTTP |
 | --- | --- | --- | --- |

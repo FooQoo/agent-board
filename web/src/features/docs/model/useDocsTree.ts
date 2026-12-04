@@ -4,11 +4,6 @@ import { queryKeys } from '@/shared/data/core/query-keys';
 import { useReadClient, useReadQuery } from '@/shared/data/react';
 import { type DocsTree, fetchDocsTree } from '../api/docsApi';
 
-export type DocsTreeState =
-  | { status: 'loading'; tree: null }
-  | { status: 'error'; tree: null }
-  | { status: 'ready'; tree: DocsTree };
-
 /**
  * The file list of a project's docs. It is read when the dialog opens (this hook mounts) and
  * again when `reload` is called; opening or closing a folder does not read. `refresh` reads it

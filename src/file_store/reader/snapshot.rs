@@ -228,11 +228,6 @@ impl FileStore {
         snapshot
     }
 
-    /// One project's archived tasks, read the same way as [`FileStore::board`].
-    pub fn archive_snapshot(&self, id: &ProjectId) -> Result<ProjectSnapshot, CliError> {
-        Ok(read_snapshot(self.shared_dir(), id)?.only_archived())
-    }
-
     /// Every project's unarchived snapshot in name order, with the catalog
     /// version. A project whose `project.json` is defective fails the whole read.
     pub fn all_snapshots(&self) -> Result<AllSnapshots, CliError> {

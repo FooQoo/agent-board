@@ -17,7 +17,7 @@ use super::super::super::FileStore;
 use super::super::super::frontmatter::ResultPlan;
 use super::super::super::model::{HistoryRecord, TaskView};
 use super::super::super::reader;
-use super::super::{ensure_ai_task_not_done, lock_project, save_task, stamp};
+use super::super::{lock_project, save_task, stamp};
 use super::final_gate::{self, Candidate};
 use super::result_record::{
     Source, bind_plan, history_text, published_summary, remove_files, store_images,
@@ -27,11 +27,9 @@ use super::result_text::{
     undelivered_plans,
 };
 use super::view;
-use crate::domain::{
-    Actor, Attachment, AttachmentInput, Draft, ProjectId, ResultKind, TaskResult,
-    derive_result_title,
-};
+use crate::domain::{Actor, Attachment, AttachmentInput, Draft, ProjectId, ResultKind, TaskResult};
 use crate::error::CliError;
+use crate::foundation::text::derive_result_title;
 
 /// The most results one task keeps.
 pub const MAX_RESULTS: usize = 100;
@@ -220,7 +218,7 @@ impl FileStore {
         let late_final =
             kind == ResultKind::Final && !task.results.iter().any(|r| r.kind == ResultKind::Final);
         if !late_final && !published {
-            ensure_ai_task_not_done(&task, Actor::Ai)?;
+            crate::domain::ensure_ai_task_not_done(task.id, task.task_status, Actor::Ai)?;
         }
         if task.draft == Some(Draft::Human) {
             return Err(CliError::TaskIsDraft { id });

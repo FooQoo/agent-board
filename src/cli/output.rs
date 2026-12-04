@@ -85,10 +85,6 @@ pub fn render_json(value: &Value) -> String {
     }
 }
 
-pub fn task_value(task: &TaskView) -> Value {
-    serde_json::to_value(task).expect("Agent Board tasks serialize")
-}
-
 pub fn state_text(task: &TaskView) -> String {
     match (task.awaiting_answer, task.pending_reason.as_deref()) {
         (true, Some(reason)) => format!("awaiting_answer: {reason}"),

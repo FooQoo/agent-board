@@ -107,64 +107,6 @@ impl RuntimeStore {
         })
     }
 
-    /// Approves the current plan revision and freezes it as an immutable execution contract.
-    pub fn approve_plan_revision(
-        &self,
-        work: WorkId,
-        revision: RevisionId,
-        authorized_by: &str,
-        now: i64,
-    ) -> Result<ExecutionContract, RuntimeError> {
-        if authorized_by.trim().is_empty() {
-            return Err(RuntimeError::InvalidInput("approver identity is required"));
-        }
-        self.write(|tx| {
-            let item = fetch_work(tx, work)?;
-            if matches!(item.lane, BoardLane::Done | BoardLane::Canceled) {
-                return Err(RuntimeError::Conflict("approving finished work"));
-            }
-            if item.current_revision_id != Some(revision) {
-                return Err(RuntimeError::Conflict(
-                    "only the current plan revision can be approved",
-                ));
-            }
-            let raw_hash: String = tx
-                .query_row(
-                    "SELECT document_hash FROM plan_revisions WHERE id = ?1 AND work_id = ?2",
-                    params![revision.0, work.0],
-                    |row| row.get(0),
-                )
-                .optional()?
-                .ok_or(RuntimeError::NotFound("plan revision"))?;
-            self.verify_work_documents_in(tx, work)?;
-            let id: i64 = tx.query_row(
-                "INSERT INTO execution_contracts
-                    (work_id, kind, revision_id, document_hash, authorized_by, authorized_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6) RETURNING id",
-                params![
-                    work.0,
-                    ContractKind::PlanApproval.as_str(),
-                    revision.0,
-                    raw_hash,
-                    authorized_by,
-                    now,
-                ],
-                |row| row.get(0),
-            )?;
-            let next_lane = match item.lane {
-                BoardLane::Backlog => BoardLane::Todo,
-                other => other,
-            };
-            tx.execute(
-                "UPDATE work_items
-                 SET lane = ?1, phase = ?2, current_contract_id = ?3, version = version + 1
-                 WHERE id = ?4",
-                params![next_lane, WorkPhase::Ready, id, work.0],
-            )?;
-            fetch_contract(tx, ContractId(id))
-        })
-    }
-
     /// Explicitly authorizes direct execution without a plan revision.
     pub fn authorize_direct_execution(
         &self,
@@ -281,7 +223,7 @@ mod tests {
     }
 
     #[test]
-    fn approves_current_revision_rejects_stale_and_forbids_overwrites() {
+    fn recorded_revisions_and_contracts_cannot_be_overwritten() {
         let root = tempfile::tempdir().unwrap();
         let db = root.path().join(crate::brand::DB_FILE);
         let store = RuntimeStore::open(&db).unwrap();
@@ -296,25 +238,11 @@ mod tests {
         assert_eq!(rev1.revision_number, 1);
         assert_eq!(rev2.revision_number, 2);
 
-        // Stale revision approval is rejected.
-        assert!(matches!(
-            store.approve_plan_revision(work, rev1.id, "human", 100),
-            Err(RuntimeError::Conflict(_))
-        ));
-
-        // Current revision approval freezes an immutable contract.
+        // A contract freezes the work; its rows cannot be overwritten or deleted.
         let contract = store
-            .approve_plan_revision(work, rev2.id, "human", 101)
+            .authorize_direct_execution(work, b"Ship it directly", "human", 101)
             .unwrap();
-        assert_eq!(contract.kind, ContractKind::PlanApproval);
-        assert_eq!(contract.revision_id, Some(rev2.id));
-        assert_eq!(contract.document_hash, rev2.document_hash);
-        let item = store.work(work).unwrap();
-        assert_eq!(item.lane, BoardLane::Todo);
-        assert_eq!(item.phase, WorkPhase::Ready);
-        assert_eq!(item.current_contract_id, Some(contract.id));
-
-        // Approved revision and contract rows cannot be overwritten or deleted.
+        assert_eq!(contract.kind, ContractKind::DirectExecution);
         let update_rev = store.write(|tx| {
             tx.execute(
                 "UPDATE plan_revisions SET summary = 'tampered' WHERE id = ?1",
@@ -358,9 +286,8 @@ mod tests {
             b"corrupted",
         )
         .unwrap();
-        let rev = store.record_plan_revision(work, "v1", b"# Replan").unwrap();
         assert!(matches!(
-            store.approve_plan_revision(work, rev.id, "human", 201),
+            store.authorize_direct_execution(work, b"Again", "human", 201),
             Err(RuntimeError::DocumentIntegrity(_))
         ));
     }

@@ -98,6 +98,7 @@ fn card() -> CardFacts {
         acceptance_done: 0,
         acceptance_total: 2,
         stored: RunState::Idle,
+        reported_at: None,
         last_activity: None,
     }
 }

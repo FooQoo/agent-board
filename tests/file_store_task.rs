@@ -6,8 +6,8 @@ use std::path::PathBuf;
 
 use board_core::domain::{Actor, Assignee, Changed, Draft, NewTask, ProjectId};
 use board_core::error::CliError;
-use board_core::file_store::FileStore;
 use board_core::file_store::model::TaskView;
+use board_core::file_store::{DraftSave, FileStore};
 use chrono::{TimeZone, Utc};
 
 fn now() -> chrono::DateTime<Utc> {
@@ -370,7 +370,14 @@ fn finalizing_a_draft_saves_its_body_and_clears_the_flag() {
 
     let Changed { value, changed } = fx
         .store
-        .edit_draft_task(&fx.project, 1, None, Some(VALID_BODY), true, later())
+        .edit_draft_task_to(
+            &fx.project,
+            1,
+            None,
+            Some(VALID_BODY),
+            DraftSave::from_finalize(true),
+            later(),
+        )
         .unwrap();
     assert!(changed);
     assert!(value.draft.is_none());
@@ -391,7 +398,14 @@ fn a_task_that_is_not_a_draft_is_refused_by_the_draft_edit() {
     fx.create("Plain");
     let err = fx
         .store
-        .edit_draft_task(&fx.project, 1, Some("X"), None, false, later())
+        .edit_draft_task_to(
+            &fx.project,
+            1,
+            Some("X"),
+            None,
+            DraftSave::from_finalize(false),
+            later(),
+        )
         .unwrap_err();
     assert!(matches!(err, CliError::TaskNotDraft { id: 1 }), "{err:?}");
 }

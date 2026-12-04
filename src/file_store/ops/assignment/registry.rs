@@ -86,26 +86,6 @@ impl FileStore {
             .find(|agent| agent.id == id && agent.archived_at.is_none()))
     }
 
-    /// The tool (`codex` or `claude-code`) of the agent a task is assigned to. `None` when the
-    /// task has no agent, the agent is not registered, or the agent has no tool. A legacy AI task
-    /// without an agent counts as assigned to the first agent with the execution role.
-    pub fn task_agent_tool(
-        &self,
-        project: &ProjectId,
-        task_id: i64,
-    ) -> Result<Option<String>, CliError> {
-        let task = self.task(project, task_id)?;
-        let Some(agent_id) = task.agent_id else {
-            return Ok(None);
-        };
-        let dir = layout::project_dir(self.shared_dir(), project);
-        Ok(registered_agents(self.shared_dir(), &dir)
-            .agents
-            .into_iter()
-            .find(|agent| agent.id == agent_id)
-            .and_then(|agent| agent.tool))
-    }
-
     /// The project's agents, oldest first, archived ones last.
     pub fn list_agents(&self, project: &ProjectId) -> Result<Vec<AgentView>, CliError> {
         let shared = self.shared_dir();

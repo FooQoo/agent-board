@@ -2,10 +2,7 @@
 
 use chrono::{DateTime, Utc};
 
-use super::super::{
-    HistoryKind, Transition, ensure_ai_task_not_done, lock_project, save_project, stamp,
-    transition_event,
-};
+use super::super::{HistoryKind, Transition, lock_project, save_project, stamp, transition_event};
 use super::ask_kind::choices_for;
 use super::ask_text::{asked_text, urgent_reason};
 use super::history_images::qualify_attachment_refs;
@@ -155,7 +152,7 @@ impl FileStore {
             if task.draft == Some(crate::domain::Draft::Human) {
                 return Err(CliError::TaskIsDraft { id: *id });
             }
-            ensure_ai_task_not_done(&task, input.actor)?;
+            crate::domain::ensure_ai_task_not_done(task.id, task.task_status, input.actor)?;
             super::super::assignment::check_session_write_without_touch(
                 shared,
                 &project_dir,

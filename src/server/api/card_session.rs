@@ -262,8 +262,6 @@ pub(crate) fn enqueue_card_run(
         );
     }
     state.runtime.enqueue_manual_run(item.id);
-    state
-        .runtime
-        .notify("direct_authorized", Some(item.id), Some(item.version));
+    state.runtime.wake_worker();
     Ok(item.id)
 }

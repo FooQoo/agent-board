@@ -25,7 +25,10 @@ pub(super) fn short_plan(text: &str) -> String {
 /// The first non-empty line as plain text, cut to `TITLE_LIMIT` characters with an
 /// ellipsis when it was longer.
 pub(super) fn request_title(body: &str) -> String {
-    cut(&crate::domain::first_line_plain(body), TITLE_LIMIT)
+    cut(
+        &crate::foundation::text::first_line_plain(body),
+        TITLE_LIMIT,
+    )
 }
 
 fn cut(text: &str, limit: usize) -> String {

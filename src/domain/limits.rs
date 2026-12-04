@@ -125,3 +125,16 @@ pub fn validate_reason(value: &str) -> Result<String, CliError> {
     one_line(value, REASON_MAX)
         .ok_or_else(|| invalid("reason", "Reasons must be 1 to 100 characters on one line."))
 }
+
+const WORK_REASON_MAX: usize = 10_000;
+
+/// Normalize line endings, trim the outer boundary, and validate a work-history reason.
+pub fn validate_work_reason(value: &str) -> Result<String, CliError> {
+    let normalized = value.replace("\r\n", "\n").replace('\r', "\n");
+    let trimmed = normalized.trim();
+    let count = value.chars().count();
+    if trimmed.is_empty() || count > WORK_REASON_MAX {
+        return Err(invalid("reason", "Reasons must be 1 to 10000 characters."));
+    }
+    Ok(trimmed.to_owned())
+}

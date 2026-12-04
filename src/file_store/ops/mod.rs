@@ -7,8 +7,8 @@
 //! do not take the lock.
 
 mod acceptance_check;
-mod agent;
 mod assignment;
+mod move_task;
 
 mod attachment;
 mod completion;
@@ -61,22 +61,12 @@ use chrono::{DateTime, Utc};
 use super::io;
 use super::layout;
 use super::lock::WriteLock;
-use super::model::{ProjectFile, TaskFile};
+use super::model::ProjectFile;
 use super::reader;
 use super::transaction;
 use crate::clock::{format_utc, parse_utc};
-use crate::domain::{Actor, Column, ProjectId};
+use crate::domain::{Column, ProjectId};
 use crate::error::CliError;
-
-/// A Done task is immutable to agent-facing FileStore operations. User
-/// operations keep their existing reopen/edit paths.
-pub(super) fn ensure_ai_task_not_done(task: &TaskFile, actor: Actor) -> Result<(), CliError> {
-    if actor == Actor::Ai && task.task_status == Column::Done {
-        Err(CliError::TaskIsDone { id: task.id })
-    } else {
-        Ok(())
-    }
-}
 
 /// A timestamp as it is stored: UTC, second precision.
 pub(super) fn stamp(now: DateTime<Utc>) -> DateTime<Utc> {

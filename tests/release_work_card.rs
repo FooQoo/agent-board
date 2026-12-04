@@ -7,9 +7,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, ProjectId};
+use board_core::file_store::FileStore;
 use board_core::file_store::frontmatter::AcceptanceItem;
 use board_core::file_store::history_language::HistoryLanguage;
-use board_core::file_store::{FileStore, TaskTextParts};
 use chrono::{DateTime, TimeZone, Utc};
 use common::{Running, run_cli};
 
@@ -63,18 +63,7 @@ impl Fixture {
             text: "The release is published.".into(),
             done: false,
         }];
-        self.store
-            .edit_task_parts(
-                &self.project,
-                id,
-                None,
-                TaskTextParts {
-                    acceptance: Some(&items),
-                    ..Default::default()
-                },
-                at(6),
-            )
-            .unwrap();
+        common::set_acceptance(&self.store, &self.project, id, &items, at(6));
     }
 
     fn done(&self, id: i64) {

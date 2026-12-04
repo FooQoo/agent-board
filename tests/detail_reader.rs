@@ -6,10 +6,10 @@ use std::path::Path;
 
 use board_core::domain::{Actor, Assignee, AttachmentInput, NewTask, ProjectId};
 use board_core::error::CliError;
+use board_core::file_store::FileStore;
 use board_core::file_store::detail::{DetailSnapshot, epic_version, task_versions};
 use board_core::file_store::model::{AttachmentOwner, NewEpic};
 use board_core::file_store::validate::EpicId;
-use board_core::file_store::{FileStore, TaskTextParts};
 use board_core::server::contracts::{
     BlockKind, DetailEvent, DetailResource, ResourceId, Section, StreamValidator,
 };
@@ -297,17 +297,7 @@ fn versions_follow_the_content_and_ignore_other_fields() {
     // A body change moves the document version and, through its history entry, the history one.
     world
         .store
-        .edit_task_parts(
-            &world.project,
-            id,
-            None,
-            TaskTextParts {
-                body: Some("Changed.\n"),
-                acceptance: None,
-                ..Default::default()
-            },
-            at(6),
-        )
+        .edit_task(&world.project, id, None, Some("Changed.\n"), at(6))
         .unwrap();
     let v3 = task_versions(world.snapshot().tasks.iter().find(|t| t.id == id).unwrap());
     assert_ne!(v2.document, v3.document);
@@ -322,17 +312,7 @@ fn the_events_are_a_copy_that_later_changes_do_not_reach() {
     let before = detail.events();
     world
         .store
-        .edit_task_parts(
-            &world.project,
-            id,
-            None,
-            TaskTextParts {
-                body: Some("Replaced text.\n"),
-                acceptance: None,
-                ..Default::default()
-            },
-            at(7),
-        )
+        .edit_task(&world.project, id, None, Some("Replaced text.\n"), at(7))
         .unwrap();
     // The files are changed; the copy still says what it said.
     assert_eq!(detail.events(), before);
@@ -377,17 +357,7 @@ fn a_block_lists_the_images_it_refers_to_with_their_size() {
     );
     world
         .store
-        .edit_task_parts(
-            &world.project,
-            id,
-            None,
-            TaskTextParts {
-                body: Some(&body),
-                acceptance: None,
-                ..Default::default()
-            },
-            at(8),
-        )
+        .edit_task(&world.project, id, None, Some(&body), at(8))
         .unwrap();
     let snapshot = world.snapshot();
     let events = DetailSnapshot::task(world.shared(), &snapshot, id, &[Section::Document])
@@ -432,19 +402,19 @@ fn acceptance_conditions_follow_the_blocks_with_their_full_text() {
             done: false,
         },
     ];
+    let body = world.store.task(&world.project, id).unwrap().body;
+    let mut text = String::from("---\nacceptance:\n");
+    for item in &items {
+        text.push_str(&format!(
+            "  - id: {}\n    text: {:?}\n    done: {}\n",
+            item.id, item.text, item.done
+        ));
+    }
+    text.push_str("---\n");
+    text.push_str(&body);
     world
         .store
-        .edit_task_parts(
-            &world.project,
-            id,
-            None,
-            TaskTextParts {
-                body: None,
-                acceptance: Some(&items),
-                ..Default::default()
-            },
-            at(9),
-        )
+        .edit_task(&world.project, id, None, Some(&text), at(9))
         .unwrap();
     let snapshot = world.snapshot();
     let events = DetailSnapshot::task(world.shared(), &snapshot, id, &[Section::Document])

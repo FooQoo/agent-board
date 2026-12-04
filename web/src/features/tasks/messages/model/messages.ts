@@ -50,14 +50,6 @@ export function firstQuestionOfTask(messages: readonly Message[], taskId: number
   );
 }
 
-/** The question's first line without the Markdown marks that start a heading, a quote or a list. */
-export function plainTitle(title: string): string {
-  return title
-    .replace(/^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+|\d+[.)]\s+)/, '')
-    .replace(/\*\*|__|`/g, '')
-    .trim();
-}
-
 /** The note's limit, as the server checks it. */
 export const MAX_ANSWER_TEXT = 2000;
 

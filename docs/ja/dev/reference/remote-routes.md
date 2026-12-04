@@ -60,7 +60,7 @@ ngrokの入口の背後で配信する経路です。PCと同じアプリとAPI�
 
 クエリに`result`があるときは、`tab`と`question`より優先します。壊れた`result`、未知の`tab`の値、`Q-`と正の整数でない`question`は対象になりません。通常のカンバンを開きます。`useResultLink`は`tab`と`question`も読み、`task`や`result`と一緒に外します。
 
-**リンクの作り方。** `PublicOrigin::result_link(project_id, task_id, version)`（`src/server/monitor_connection/contracts/access.rs`）を使います。`https://<host>[:port]/?project=<id>&task=<n>&result=<version>`を返し、小文字16進32桁でないプロジェクトや、1未満のタスクまたはバージョンには`None`を返します。Web側にも同じ規則の`resultLinkUrl`（`web/src/features/tasks/results/resultLink.ts`）があります。プッシュ通知は、このURLをクリック先に持たせます。ほかの2つ（`…&tab=history`、`…&question=<Q-n>`）は、同じ制限で`PublicOrigin::history_link(project_id, task_id)`と`PublicOrigin::question_link(project_id, task_id, question_id)`が作ります。`question_id`は`Q-`と正の整数でなければなりません。Web側には同じファイルに`historyLinkQuery`と`questionLinkQuery`があります。
+**リンクの作り方。** `PublicOrigin::result_link(project_id, task_id, version)`（`src/server/monitor_connection/contracts/access.rs`）を使います。`https://<host>[:port]/?project=<id>&task=<n>&result=<version>`を返し、小文字16進32桁でないプロジェクトや、1未満のタスクまたはバージョンには`None`を返します。Web側では、同じ規則の`resultLinkQuery`（`web/src/features/tasks/results/resultLink.ts`）が同じクエリーを作ります。プッシュ通知は、このURLをクリック先に持たせます。ほかの2つ（`…&tab=history`、`…&question=<Q-n>`）は、同じ制限で`PublicOrigin::history_link(project_id, task_id)`と`PublicOrigin::question_link(project_id, task_id, question_id)`が作ります。`question_id`は`Q-`と正の整数でなければなりません。Web側には同じファイルに`historyLinkQuery`があります。
 
 ## 旧モニターのアドレスは廃止
 

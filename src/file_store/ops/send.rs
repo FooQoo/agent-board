@@ -10,7 +10,9 @@ use std::path::Path;
 
 use chrono::{DateTime, Utc};
 
-use crate::domain::{Actor, ChangeContext, Changed, Column, Draft, ProjectId};
+use crate::domain::{
+    Actor, ChangeContext, Changed, Column, Draft, ProjectId, check_send, check_sender,
+};
 use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::history_language::HistoryLanguage;
@@ -48,21 +50,6 @@ pub(super) fn open_questions(
         .collect();
     open.sort_by_key(|id| question_number(id).unwrap_or(i64::MAX));
     Ok(open)
-}
-
-/// A person or an agent (on the user's instruction) sends a plan. An open
-/// question is a warning only a person confirms with `ack`; the question stays,
-/// so no agent can run the card until it is answered.
-pub(super) fn check_sender(actor: Actor, ack: bool, open: Vec<String>) -> Result<(), CliError> {
-    if ack && actor == Actor::Ai {
-        return Err(CliError::HumanOnly {
-            action: "confirming a send with open questions".into(),
-        });
-    }
-    if !open.is_empty() && !ack {
-        return Err(CliError::SendWithOpenQuestions { ids: open });
-    }
-    Ok(())
 }
 
 /// The note on a card that went to Todo with the other cards of its epic.
@@ -126,28 +113,9 @@ pub(super) fn move_to_todo(
 }
 
 impl FileStore {
-    /// Send one Backlog card to Todo, at the end of the lane. A card that is
-    /// already out of the Backlog changes nothing, so a retry is safe. A card a
-    /// person is editing (`draft: human`) is refused with `task_is_draft`.
-    pub fn send_task(
-        &self,
-        project: &ProjectId,
-        id: i64,
-        actor: Actor,
-        ack: bool,
-        now: DateTime<Utc>,
-    ) -> Result<Changed<TaskView>, CliError> {
-        let shared = self.shared_dir();
-        let (project_dir, _lock) = lock_project(shared, project)?;
-        let task = reader::read_task_strict(shared, project, id)?;
-        let ctx = ChangeContext {
-            actor,
-            reason: String::new(),
-        };
-        self.send_task_locked(project, &project_dir, task, &ctx, ack, now)
-    }
-
-    /// [`FileStore::send_task`] with the project lock held and the card read.
+    /// Send one Backlog card to Todo, at the end of the lane, with the project lock held and the
+    /// card read. A card that is already out of the Backlog changes nothing, so a retry is safe.
+    /// A card a person is editing (`draft: human`) is refused with `task_is_draft`.
     pub(super) fn send_task_locked(
         &self,
         project: &ProjectId,
@@ -160,13 +128,7 @@ impl FileStore {
         let (actor, note) = (ctx.actor, ctx.reason.as_str());
         let shared = self.shared_dir();
         let id = task.id;
-        if task.archived_at.is_some() {
-            return Err(CliError::TaskArchived { id });
-        }
-        if task.draft == Some(Draft::Human) {
-            return Err(CliError::TaskIsDraft { id });
-        }
-        if task.task_status != Column::Backlog {
+        if !check_send(&task.snapshot())? {
             return Ok(Changed {
                 value: reader::read_task_locked(shared, project, id)?,
                 changed: false,
@@ -226,8 +188,8 @@ impl FileStore {
             .filter(|t| task_ids.is_none_or(|ids| ids.contains(&t.id)))
             .collect();
         chosen.sort_by_key(|t| (t.position, t.id));
-        if let Some(task) = chosen.iter().find(|t| t.draft == Some(Draft::Human)) {
-            return Err(CliError::TaskIsDraft { id: task.id });
+        for task in &chosen {
+            check_send(&task.snapshot())?;
         }
         let sent: Vec<i64> = chosen.iter().map(|t| t.id).collect();
         if chosen.is_empty() {

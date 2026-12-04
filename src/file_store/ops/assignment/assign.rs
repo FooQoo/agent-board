@@ -106,7 +106,7 @@ impl FileStore {
         if task.archived_at.is_none() && task.task_status == Column::Done {
             return Err(CliError::TaskStatusChanged {
                 id,
-                current: Column::Done,
+                current: Column::Done.as_str(),
             });
         }
         let to = checked_agent(shared, &dir, &task, agent_id)?;

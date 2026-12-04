@@ -37,11 +37,7 @@ impl SchedulerStore {
                     "SELECT r.path, r.fingerprint, ((s.phase = 'planning' AND sw.planning_authorized = 1
                            AND w.phase IN ('planning', 'revising')) OR
                           (s.phase = 'execution' AND w.phase = 'executing'
-                           AND a.contract_id = w.current_contract_id
-                           AND NOT EXISTS (
-                               SELECT 1 FROM change_requests c
-                               WHERE c.work_id = w.id AND c.state = 'pending'
-                           )))
+                           AND a.contract_id = w.current_contract_id))
                      FROM scheduler_dispatches d
                      JOIN attempts a ON a.id = d.attempt_id
                      JOIN sessions s ON s.id = a.session_id
@@ -200,19 +196,6 @@ impl SchedulerStore {
                     params![next, claim.work_id.0, previous],
                 )?;
             }
-            Ok(())
-        })
-    }
-
-    /// Clear a scheduler wait after the relevant input or explicit retry
-    /// was authorized. The contract and other claim checks still apply.
-    pub fn resume_work(&self, work_id: WorkId) -> Result<(), Error> {
-        self.store.write(|tx| {
-            tx.execute(
-                "UPDATE scheduler_work SET waiting_reason = NULL, retry_at = NULL, retry_count = 0
-                 WHERE work_id = ?1 AND waiting_reason IN ('awaiting_input', 'retry_exhausted', 'auth_required')",
-                [work_id.0],
-            )?;
             Ok(())
         })
     }

@@ -139,11 +139,6 @@ impl Question {
         !self.is_notice() && self.state() == MessageState::Open
     }
 
-    /// The reply no agent has taken in yet.
-    pub fn unaccepted_reply(&self) -> Option<&Reply> {
-        self.reply.as_ref().filter(|reply| reply.unaccepted())
-    }
-
     pub fn state(&self) -> MessageState {
         if self.withdrawn_at.is_some() {
             MessageState::Withdrawn

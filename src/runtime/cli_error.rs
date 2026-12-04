@@ -13,9 +13,9 @@ impl From<RuntimeError> for CliError {
         match error {
             RuntimeError::NotFound(_) => CliError::RecordNotFound { reason },
             RuntimeError::InvalidInput(_) => CliError::RequestInvalid { reason },
-            RuntimeError::Conflict(_)
-            | RuntimeError::CompletionBlocked(_)
-            | RuntimeError::DocumentIntegrity(_) => CliError::Refused { reason },
+            RuntimeError::Conflict(_) | RuntimeError::DocumentIntegrity(_) => {
+                CliError::Refused { reason }
+            }
             RuntimeError::Database(_)
             | RuntimeError::Io(_)
             | RuntimeError::ForeignDatabase

@@ -62,31 +62,6 @@ export function resultsTabLinkQuery(projectId: string, taskId: number): string |
 }
 
 /**
- * The address of one result at the public origin of the connection, for a notification to open.
- * Gives nothing for a bad ProjectId, task, or version, or an origin that is not http(s).
- */
-export function resultLinkUrl(
-  origin: string | null,
-  projectId: string,
-  taskId: number,
-  version: number,
-): string | null {
-  const query = resultLinkQuery(projectId, taskId, version);
-  if (!origin || query === null) return null;
-  let url: URL;
-  try {
-    url = new URL(origin);
-  } catch {
-    return null;
-  }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
-  url.pathname = '/';
-  url.hash = '';
-  url.search = query;
-  return url.toString();
-}
-
-/**
  * The result a page query asks for. `project` must be a ProjectId and both `task` and `result`
  * positive integers; anything
  * else (missing, zero, text, a fraction) is no target, so a damaged link opens the plain board.
@@ -113,21 +88,6 @@ export function parseResultTarget(search: string | URLSearchParams): ResultLinkT
 /** The id of a question: `Q-` and a positive number. */
 export function isQuestionId(value: string): boolean {
   return /^Q-[1-9][0-9]{0,15}$/.test(value);
-}
-
-/** The query of a question link: `?project=<ProjectId>&task=<id>&question=<Q-n>`. */
-export function questionLinkQuery(
-  projectId: string,
-  taskId: number,
-  questionId: string,
-): string | null {
-  if (!isProjectIdValue(projectId) || !isPositiveInteger(taskId) || !isQuestionId(questionId))
-    return null;
-  const params = new URLSearchParams();
-  params.set('project', projectId);
-  params.set('task', String(taskId));
-  params.set('question', questionId);
-  return `?${params.toString()}`;
 }
 
 /** Names one link, so a link is acted on once. */

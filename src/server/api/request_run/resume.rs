@@ -158,7 +158,7 @@ pub(crate) fn stop_active(state: &AppState, project: &ProjectId, owner: &RunOwne
     if !stop_run(&state.runtime.live, work.0, pid, &fingerprint, STOP_GRACE) {
         return false;
     }
-    state.runtime.notify("run_stopped", Some(work), None);
+    state.runtime.wake_worker();
     let deadline = Instant::now() + Duration::from_secs(10);
     while Instant::now() < deadline {
         match store.board_run_state_of(project.as_str(), owner) {
@@ -268,8 +268,6 @@ pub(crate) fn continue_plan(
         }
     }
     state.runtime.enqueue_manual_run(item.id);
-    state
-        .runtime
-        .notify("planning_started", Some(item.id), Some(item.version));
+    state.runtime.wake_worker();
     Ok(Continued::Run(item.id.0))
 }

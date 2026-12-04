@@ -63,9 +63,16 @@ impl Fx {
 fn an_ai_card_without_a_condition_cannot_be_sent_or_moved_or_created_in_todo() {
     let f = fx();
     let id = f.backlog("", Assignee::Ai);
-    let sent = f
-        .store
-        .send_task(&f.project, id, Actor::Human, false, now());
+    let sent = f.store.move_work_task(
+        &f.project,
+        id,
+        board_core::domain::Column::Todo,
+        board_core::domain::ChangeContext {
+            actor: Actor::Human,
+            reason: String::new(),
+        },
+        now(),
+    );
     assert!(
         matches!(sent, Err(CliError::AcceptanceRequired { id: n }) if n == id),
         "{sent:?}"
@@ -106,7 +113,16 @@ fn a_person_card_needs_no_condition() {
     let f = fx();
     let id = f.backlog("", Assignee::Human);
     f.store
-        .send_task(&f.project, id, Actor::Human, false, now())
+        .move_work_task(
+            &f.project,
+            id,
+            board_core::domain::Column::Todo,
+            board_core::domain::ChangeContext {
+                actor: Actor::Human,
+                reason: String::new(),
+            },
+            now(),
+        )
         .unwrap();
     let direct = f
         .store
@@ -128,7 +144,16 @@ fn a_send_fills_the_default_final_plan_and_never_a_condition() {
             .is_empty()
     );
     f.store
-        .send_task(&f.project, id, Actor::Human, false, now())
+        .move_work_task(
+            &f.project,
+            id,
+            board_core::domain::Column::Todo,
+            board_core::domain::ChangeContext {
+                actor: Actor::Human,
+                reason: String::new(),
+            },
+            now(),
+        )
         .unwrap();
     let view = f.store.task(&f.project, id).unwrap();
     assert_eq!(view.task_status, Column::Todo);
@@ -148,7 +173,16 @@ fn the_default_plan_follows_the_language_of_the_card() {
         Assignee::Ai,
     );
     f.store
-        .send_task(&f.project, id, Actor::Human, false, now())
+        .move_work_task(
+            &f.project,
+            id,
+            board_core::domain::Column::Todo,
+            board_core::domain::ChangeContext {
+                actor: Actor::Human,
+                reason: String::new(),
+            },
+            now(),
+        )
         .unwrap();
     let plan = &f.store.task(&f.project, id).unwrap().result_plans[0].plan;
     assert_eq!(plan.content, "何ができたかの報告(1〜3 行)");
@@ -160,10 +194,28 @@ fn an_existing_final_plan_is_left_alone_and_a_middle_plan_keeps_its_number() {
     let kept = f.backlog(WITH_PLANS, Assignee::Ai);
     let middle = f.backlog(MIDDLE_PLAN_ONLY, Assignee::Ai);
     f.store
-        .send_task(&f.project, kept, Actor::Human, false, now())
+        .move_work_task(
+            &f.project,
+            kept,
+            board_core::domain::Column::Todo,
+            board_core::domain::ChangeContext {
+                actor: Actor::Human,
+                reason: String::new(),
+            },
+            now(),
+        )
         .unwrap();
     f.store
-        .send_task(&f.project, middle, Actor::Human, false, now())
+        .move_work_task(
+            &f.project,
+            middle,
+            board_core::domain::Column::Todo,
+            board_core::domain::ChangeContext {
+                actor: Actor::Human,
+                reason: String::new(),
+            },
+            now(),
+        )
         .unwrap();
     let kept = f.store.task(&f.project, kept).unwrap();
     assert_eq!(kept.result_plans.len(), 2);

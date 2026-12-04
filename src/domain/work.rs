@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use super::{Column, RunState, derive_result_title};
+use crate::foundation::text::derive_result_title;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -49,8 +49,6 @@ impl Draft {
     }
 }
 
-pub type HistoryEvent = crate::file_store::model::HistoryRecord;
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChangeContext {
     pub actor: Actor,
@@ -71,38 +69,6 @@ pub struct NewTask {
 pub struct Changed<T> {
     pub value: T,
     pub changed: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Task {
-    pub id: i64,
-    pub title: String,
-    pub description: String,
-    pub assignee: Assignee,
-    pub task_status: Column,
-    pub position: i64,
-    pub agent_status: RunState,
-    pub pending_reason: Option<String>,
-    pub pending_request_id: Option<String>,
-    #[serde(with = "crate::clock::serde_utc")]
-    pub created_at: DateTime<Utc>,
-    #[serde(with = "crate::clock::serde_utc")]
-    pub updated_at: DateTime<Utc>,
-    #[serde(with = "crate::clock::serde_utc")]
-    pub agent_status_changed_at: DateTime<Utc>,
-    /// A person holds the edit lock. See [`Draft`].
-    #[serde(
-        default,
-        alias = "isDraft",
-        deserialize_with = "Draft::deserialize_stored"
-    )]
-    pub draft: Option<Draft>,
-    #[serde(default, with = "crate::clock::serde_opt_utc")]
-    pub archived_at: Option<DateTime<Utc>>,
-    pub history: Vec<HistoryEvent>,
-    #[serde(default)]
-    pub attachments: Vec<Attachment>,
 }
 
 /// Metadata for an image attached to a task. The image bytes are deliberately
@@ -244,32 +210,4 @@ pub struct AttachmentInput {
     pub id: String,
     pub name: String,
     pub bytes: Vec<u8>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AttachmentData {
-    pub metadata: Attachment,
-    pub bytes: Vec<u8>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct BulkArchiveResult {
-    pub tasks: Vec<Task>,
-    pub archived_count: usize,
-}
-
-/// A backup that passed every check, ready to be restored. It carries only
-/// what the backup file holds: no project ID, revision or cursor.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ValidatedBoard {
-    pub metadata: super::BoardMeta,
-    pub tasks: Vec<Task>,
-    pub attachments: Vec<ValidatedAttachment>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ValidatedAttachment {
-    pub task_id: i64,
-    pub data: AttachmentData,
 }

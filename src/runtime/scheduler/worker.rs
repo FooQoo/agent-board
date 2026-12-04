@@ -92,13 +92,6 @@ impl CliProviderAdapter {
         self.hub = Some(hub);
         self
     }
-
-    /// How long an orphan gets to leave after an interrupt before it is killed.
-    #[must_use]
-    pub fn with_stop_grace(mut self, grace: Duration) -> Self {
-        self.stop_grace = grace;
-        self
-    }
 }
 
 impl ProviderAdapter for CliProviderAdapter {

@@ -4,10 +4,14 @@ use std::path::Path;
 
 use chrono::Utc;
 
-use super::facts::{open_read_only, read_epic_run_keys, read_facts, run_of_card};
+use super::facts::{
+    database_error, open_read_only, open_read_only_checked, read_epic_run_keys, read_facts,
+    run_of_card,
+};
 use crate::domain::{
     CardFacts, Policy, ProjectId, RunFacts, RunReason, RunStateInfo, derive_run_state,
 };
+use crate::error::CliError;
 use crate::file_store::FileStore;
 use crate::file_store::model::TaskView;
 
@@ -42,6 +46,7 @@ pub fn card_facts(task: &TaskView) -> CardFacts {
         acceptance_done: task.acceptance.iter().filter(|item| item.done).count() as u32,
         acceptance_total: task.acceptance.len() as u32,
         stored: task.agent_status,
+        reported_at: Some(task.agent_status_changed_at.timestamp()),
         last_activity: Some(newest.timestamp()),
     }
 }
@@ -124,26 +129,27 @@ pub fn apply(task: &mut TaskView, info: RunStateInfo) {
     task.run_state = Some(info);
 }
 
-/// Whether the board runs this card: it has a run started from the board, or its epic has, so its
-/// run state is derived from the scheduler and nothing a session reports changes it. A card the
-/// database cannot be read for counts as not managed.
-pub fn is_board_managed(shared: &Path, project: &ProjectId, task_id: i64) -> bool {
+/// Whether the board runs this card now (`domain::is_board_managed`): the newest run of the card
+/// or of its epic is open. A database that does not exist has no runs; one that cannot be read is
+/// an error, so a report is never let through on a guess.
+pub fn is_board_managed(
+    shared: &Path,
+    project: &ProjectId,
+    task_id: i64,
+) -> Result<bool, CliError> {
+    let task = crate::file_store::reader::read_task_strict(shared, project, task_id)?;
     let database = crate::mode::data_dir_of(shared).join(crate::brand::DB_FILE);
-    let epic = crate::file_store::reader::read_task_strict(shared, project, task_id)
-        .ok()
-        .and_then(|task| task.epic_id);
-    open_read_only(&database)
-        .and_then(|connection| {
-            connection
-                .query_row(
-                    "SELECT EXISTS(SELECT 1 FROM board_runs WHERE project_id = ?1 AND task_id = ?2)
-                         OR EXISTS(SELECT 1 FROM epic_runs e JOIN board_runs b
-                                     ON b.project_id = e.project_id AND b.task_id = e.run_key
-                                   WHERE e.project_id = ?1 AND e.epic_id = ?3)",
-                    rusqlite::params![project.as_str(), task_id, epic],
-                    |row| row.get::<_, bool>(0),
-                )
-                .ok()
-        })
-        .unwrap_or(false)
+    let Some(connection) = open_read_only_checked(&database)? else {
+        return Ok(false);
+    };
+    let facts =
+        read_facts(&connection, Some(project.as_str()), &|_, _| None).map_err(database_error)?;
+    let epics = read_epic_run_keys(&connection, Some(project.as_str())).map_err(database_error)?;
+    let key = |task_id: i64| (project.as_str().to_owned(), task_id);
+    let own = facts.get(&key(task_id));
+    let epic = task
+        .epic_id
+        .and_then(|epic| epics.get(&(project.as_str().to_owned(), epic)))
+        .and_then(|run_key| facts.get(&key(*run_key)));
+    Ok(crate::domain::is_board_managed(own, epic))
 }

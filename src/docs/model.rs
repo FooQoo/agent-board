@@ -7,7 +7,6 @@ use serde::Serialize;
 use crate::domain::ProjectId;
 use crate::error::CliError;
 use crate::file_store::layout;
-use crate::paths;
 
 /// Docs failures are ordinary [`CliError`]s with `docs_*` codes, so they
 /// reach HTTP through the same mapping as every other error.
@@ -21,11 +20,6 @@ pub struct DocsRoot {
 }
 
 impl DocsRoot {
-    pub fn for_project(project: &ProjectId) -> Result<DocsRoot, DocsError> {
-        let shared = paths::data_dir()?.join("shared");
-        Ok(DocsRoot::of_project(&shared, project))
-    }
-
     /// The Docs folder of a project under the shared folder.
     pub fn of_project(shared: &Path, project: &ProjectId) -> DocsRoot {
         DocsRoot {

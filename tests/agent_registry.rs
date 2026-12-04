@@ -30,6 +30,25 @@ struct Fx {
     project: ProjectId,
 }
 
+/// The id of the connection shown with agent A-1, if it has one.
+fn active_connection(fx: &Fx) -> Option<String> {
+    fx.store.list_agents(&fx.project).unwrap()[0]
+        .connection
+        .as_ref()
+        .map(|connection| connection.id.clone())
+}
+
+/// The tool of the agent a card is assigned to.
+fn task_agent_tool(fx: &Fx, task: i64) -> Option<String> {
+    let agent_id = fx.store.task(&fx.project, task).unwrap().agent_id?;
+    fx.store
+        .list_agents(&fx.project)
+        .unwrap()
+        .into_iter()
+        .find(|agent| agent.id == agent_id)
+        .and_then(|agent| agent.tool)
+}
+
 fn fx() -> Fx {
     let root = tempfile::tempdir().unwrap();
     let store = FileStore::open(&root.path().join("shared"));
@@ -718,7 +737,7 @@ fn a_task_resolves_to_the_tool_of_its_agent() {
     };
     let first = add("first");
     // The default agent was created with the first AI task and has no tool.
-    assert_eq!(fx.store.task_agent_tool(&fx.project, first).unwrap(), None);
+    assert_eq!(task_agent_tool(&fx, first), None);
     let coder = fx
         .store
         .register_agent(
@@ -732,27 +751,15 @@ fn a_task_resolves_to_the_tool_of_its_agent() {
     fx.store
         .assign_task_agent(&fx.project, first, Some(&coder.id), t0())
         .unwrap();
-    assert_eq!(
-        fx.store
-            .task_agent_tool(&fx.project, first)
-            .unwrap()
-            .as_deref(),
-        Some("claude-code")
-    );
+    assert_eq!(task_agent_tool(&fx, first).as_deref(), Some("claude-code"));
     // Changing the agent's tool changes the answer for every card it holds.
     fx.store
         .update_agent(&fx.project, &coder.id, None, None, Some("codex"), None)
         .unwrap();
-    assert_eq!(
-        fx.store
-            .task_agent_tool(&fx.project, first)
-            .unwrap()
-            .as_deref(),
-        Some("codex")
-    );
+    assert_eq!(task_agent_tool(&fx, first).as_deref(), Some("codex"));
     // A card handed back to the default agent has no tool again.
     let second = add("second");
-    assert_eq!(fx.store.task_agent_tool(&fx.project, second).unwrap(), None);
+    assert_eq!(task_agent_tool(&fx, second), None);
 }
 
 // A running AI task whose history went quiet for 60 minutes returns to waiting (idle run).
@@ -955,10 +962,7 @@ fn an_orchestrator_is_never_the_agents_connection() {
         .store
         .open_orchestrator_connection(&fx.project, &orchestrator_input("chat-1"), t0())
         .unwrap();
-    assert_eq!(
-        fx.store.active_connection_of(&fx.project, "A-1").unwrap(),
-        None
-    );
+    assert_eq!(active_connection(&fx), None);
     assert!(
         fx.store.list_agents(&fx.project).unwrap()[0]
             .connection
@@ -972,19 +976,13 @@ fn an_orchestrator_is_never_the_agents_connection() {
         .unwrap();
     assert_eq!(agent_view.role, ConnectionRole::Agent);
     assert_eq!(agent_view.agent_id.as_deref(), Some("A-1"));
-    assert_eq!(
-        fx.store.active_connection_of(&fx.project, "A-1").unwrap(),
-        Some(agent_view.id.clone())
-    );
+    assert_eq!(active_connection(&fx), Some(agent_view.id.clone()));
     // Neither connection replaces the other.
     let again = fx
         .store
         .open_orchestrator_connection(&fx.project, &orchestrator_input("chat-2"), t0())
         .unwrap();
-    assert_eq!(
-        fx.store.active_connection_of(&fx.project, "A-1").unwrap(),
-        Some(agent_view.id)
-    );
+    assert_eq!(active_connection(&fx), Some(agent_view.id));
     let verified = fx
         .store
         .verify_connection(&fx.project, &agent_secret, t0())
