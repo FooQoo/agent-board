@@ -194,6 +194,7 @@ test('a stopped run shows why, is resumed by a person or by the board, and ends 
     await closeLog();
     // Closing the log closes Messages too, so the request is opened again from the list.
     const list = await openMessageList(page);
+    await list.getByRole('tab', { name: /^Your requests/ }).click();
     await list.getByRole('button', { name: /Plan something small\./ }).click();
     await expect(planning.getByText('The planning session ended without a plan.', { exact: true })).toBeVisible();
     await expect(planning.getByText('You stopped the planning session.', { exact: true })).toBeVisible();
