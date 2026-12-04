@@ -75,11 +75,12 @@ test('a request is planned, run, and completed by itself, and the requester sees
   // The card is narrow beside the next lane and its epic label can sit at its center, so press near the corner.
   const openCard = async (laneName: string) => {
     await lane(laneName).getByRole('button', { name: new RegExp(CARD) }).click({ position: { x: 12, y: 12 } });
-    await expect(details).toBeVisible();
+    await expect(details.getByRole('heading', { level: 2 })).toBeVisible();
   };
   const closeDetails = async () => {
     await details.getByRole('button', { name: 'Close details' }).click();
-    await expect(details).toBeHidden();
+    // The panel stays on the PC board with a hint; it no longer shows a card.
+    await expect(details.getByRole('heading', { level: 2 })).toHaveCount(0);
   };
 
   await test.step('a request makes the planning session file an epic with one Backlog card', async () => {
