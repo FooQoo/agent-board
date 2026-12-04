@@ -49,7 +49,9 @@ test('a tablet-wide page through the entrance shows the PC board without the rem
   // An iPad is wide enough for the PC layout; the connection is started and stopped on the computer.
   const entrance = await remote.start();
   await page.setViewportSize({ width: 1180, height: 820 });
-  await entrance.open(page, remote.phoneUrl(entrance));
+  // `entrance.open` narrows a wide window to a phone, so the page is opened and unlocked by hand.
+  await page.goto(remote.phoneUrl(entrance));
+  await entrance.unlockPage(page);
   await expect(page.getByRole('button', { name: /^#11(?!\d)/ })).toBeVisible();
   await openHeaderItem(page, 'Settings');
   const settings = page.getByRole('dialog', { name: 'Settings' });

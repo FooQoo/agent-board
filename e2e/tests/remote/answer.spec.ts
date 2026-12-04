@@ -70,7 +70,8 @@ test('the phone answers a question from the sheet, and the answer reaches the sh
     history: { reason: string }[];
   };
   expect(task.pendingRequestId).toBeNull();
-  expect(task.agentStatus).toBe('idle');
+  // The sample card was paused on its question; the answer does not start it again.
+  expect(task.agentStatus).toBe('paused');
   expect(task.history.at(-1)?.reason).toContain('Reviewed on the phone.');
 });
 

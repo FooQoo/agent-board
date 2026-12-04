@@ -3,17 +3,26 @@ import { expect, fixedInstant, pinClock, test, type Locator, type Page } from '.
 import { openHeaderItem } from '../../helpers/ui';
 
 // The sleep schedule in Settings and in the header, on the PC and the phone. The browser's clock is fixed to
-// `fixedInstant` (09:41 UTC). The serve and the CLI read the machine's own clock, which no spec can set, so the
-// schedule is one window that covers the whole day, 00:00 to 23:59 (UTC, as the serve and the CLI run with TZ=UTC): the
-// board is inside it at every minute but the last one of the day, and nothing depends on when the test runs.
+// `fixedInstant`, so what the page shows does not move. The serve and the CLI read the machine's own clock, which no
+// spec can set, so the window is written as an offset from the machine's clock at the start of the test: it
+// reaches 2 hours to either side of it, so the minutes a test takes cannot carry the clock out of the window, whatever
+// the time of day (a window across midnight follows the same rule). Times are UTC, as the serve and the CLI run with TZ=UTC.
 // Every test has a data area and a serve of its own, so no mode is left over from another test.
 test.use({ fixedTime: fixedInstant });
 
 const PROJECT = 'Sleep Board';
-const START = '00:00';
-const END = '23:59';
+let START = '';
+let END = '';
+
+/** The UTC time of day `offsetHours` from now, as HH:MM. */
+function clock(offsetHours: number): string {
+  const time = new Date(Date.now() + offsetHours * 3_600_000);
+  return `${String(time.getUTCHours()).padStart(2, '0')}:${String(time.getUTCMinutes()).padStart(2, '0')}`;
+}
 
 test.beforeEach(({ ownServe }) => {
+  START = clock(-2);
+  END = clock(2);
   createEmptyProject(ownServe.home, PROJECT);
 });
 
@@ -41,7 +50,7 @@ async function typeTime(settings: Locator, label: string, time: string) {
 
 test('a sleep schedule saved on the PC updates both headers and can be turned off on the phone', async ({ page, browser, ownServe }) => {
   // The schedule has times to show but is off, as it is after a person set it and turned it off.
-  cli(ownServe, 'mode', 'schedule', '--start', '01:00', '--end', '02:00');
+  cli(ownServe, 'mode', 'schedule', '--start', clock(-6), '--end', clock(-5));
   cli(ownServe, 'mode', 'schedule', '--off');
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, baseURL: ownServe.url });
   try {

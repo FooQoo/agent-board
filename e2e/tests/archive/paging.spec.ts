@@ -29,7 +29,8 @@ const pc: Screen = {
     await openHeaderItem(page, 'Archive');
     // The list's rows: the pane that scrolls has no name of its own, so it only scopes the rows.
     const rows = page.locator('.list-pane').getByRole('listitem');
-    await expect(page.getByText(`${TOTAL} archived tasks`)).toBeVisible();
+    // The footer also shows the count, so the list's own header is found in the main area.
+    await expect(page.getByRole('main').getByText(`${TOTAL} archived tasks`)).toBeVisible();
     await expect(rows.first()).toBeVisible();
     return rows;
   },

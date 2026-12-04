@@ -8,11 +8,12 @@ import { expect, test } from '../../helpers/remote';
 // ordered flow. WebKit handles cookies, stylesheets and module scripts differently from Chromium, so a regression there
 // shows only here. The same steps are covered one by one in Chromium by remote/ and phone/; the Chromium project does
 // not run this spec. The warning page and the Edge are emulated by the phone entrance (helpers/phone-entrance.mjs),
+// (its session cookie loses `Secure`, which WebKit refuses over http though the real Edge is https),
 // and the data area is the sample board of the suite: #12 waits on a question, #13 is idle in Doing.
 test.use({ locale: 'en-US', timezoneId: 'UTC' });
 
 test('a phone gets through the warning page and the passcode, answers a question, and opens a result link', async ({ page, remote }) => {
-  const entrance = await remote.start({ warning: true });
+  const entrance = await remote.start({ warning: true, plainCookies: true });
 
   await test.step('the warning page, then the passcode', async () => {
     const warned: string[] = [];

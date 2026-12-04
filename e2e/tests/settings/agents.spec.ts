@@ -79,8 +79,8 @@ test('on the phone, the agent of a Doing card is changed from the picker, and th
   await picker.getByRole('radio', { name: /Release reviewer/ }).click();
   await expect(picker).toBeHidden();
   await expect(notice(page, 'Assigned to Release reviewer')).toBeVisible();
-  await expect(card.getByTitle('Release reviewer')).toBeVisible();
-  await expect(card).toHaveAccessibleDescription('Release reviewer');
+  // The details drawer stays open over the card, and shows the agent on its change button.
+  await expect(page.getByRole('button', { name: 'Change agent · Release reviewer' })).toBeVisible();
 
   // Choosing the first agent again moves it back; the notice goes when it is dismissed.
   await page.getByRole('button', { name: 'Change agent · Release reviewer' }).click();

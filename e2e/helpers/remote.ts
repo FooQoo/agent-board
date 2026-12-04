@@ -15,8 +15,8 @@ export interface Remote {
   home: string;
   /** The ID of the sample board's project, as the address names it. */
   project: string;
-  /** Start the entrance. `warning` puts ngrok's free-plan warning page in front of it. */
-  start(options?: { warning?: boolean }): Promise<PhoneEntrance>;
+  /** Start the entrance. `warning` puts ngrok's free-plan warning page in front of it; `plainCookies` drops `Secure` from the session cookie, for WebKit, which refuses it over http. */
+  start(options?: { warning?: boolean; plainCookies?: boolean }): Promise<PhoneEntrance>;
   /** What the phone opens: the board of the sample project, at the entrance. */
   phoneUrl(entrance: PhoneEntrance, query?: string): string;
 }
