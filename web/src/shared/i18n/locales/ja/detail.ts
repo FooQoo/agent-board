@@ -27,6 +27,10 @@ export const detailJa = {
     openEpicFullscreen: '全画面で開く（エピック）',
     problem: 'ファイルに不備があります: {{file}}（{{field}}） — {{reason}}',
     problemNoField: 'ファイルに不備があります: {{file}} — {{reason}}',
+    problemReason: {
+      jsonMalformed: 'JSON の形式が正しくありません: {{detail}}',
+      qaMissing: 'QA.md がありません。',
+    },
     saveError: '保存できませんでした。もう一度お試しください。',
     externalEditNotice:
       'ボード外で TASK.md が変更されました。確認後に確定してください。確定するまで自動完了しません。',

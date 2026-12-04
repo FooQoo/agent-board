@@ -2,6 +2,8 @@
 
 Every failure has a stable machine-readable `code`, a one-line `message`, and a `reason` that says what to do. The CLI prints them (with `--json`, as `{"error": {...}}`) and exits with a code; the web API returns them with an HTTP status. The codes are defined in `src/error.rs`.
 
+The `reason` is written in English, the language agents read. When the board's saved language is Japanese, the web API answers the board page with the `reason` in Japanese, and a refusal that carries its reason in `error` itself, such as a refused run, gets it in Japanese too. The `code` and the `message` do not change, and the `agboard` command and an orchestrator always get English. A reason that holds the output of another program, such as git or a provider, keeps that output as it is. The sentences are listed in `src/server/refusal_text/`.
+
 For causes and fixes of the common ones, see [Troubleshooting](../troubleshooting.md).
 
 ## Tasks and states

@@ -27,6 +27,10 @@ export const detailEn = {
     openEpicFullscreen: 'Open full screen (epic)',
     problem: 'This file has a problem: {{file}} ({{field}}) — {{reason}}',
     problemNoField: 'This file has a problem: {{file}} — {{reason}}',
+    problemReason: {
+      jsonMalformed: 'The JSON is malformed: {{detail}}.',
+      qaMissing: 'QA.md is missing.',
+    },
     saveError: 'Could not save. Try again.',
     externalEditNotice:
       'TASK.md changed outside the board. Review the current file before confirming; automatic completion is paused.',

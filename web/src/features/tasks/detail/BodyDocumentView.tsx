@@ -1,6 +1,7 @@
 import { Suspense, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Problem, ProjectId } from '../../../shared/api/contracts';
+import { problemReason } from '../../../shared/i18n/problemReason';
 import type { DocumentData, SectionSnapshot } from '../../../shared/data/core';
 import { preloadable } from '../../../shared/lib/lazy/preloadable';
 import { DetailAttachments } from './DetailAttachments';
@@ -92,7 +93,7 @@ export function BodyDocumentView({
               {t('acceptance.unreadableProblem', {
                 file: problem.file,
                 field: problem.field,
-                reason: problem.reason,
+                reason: problemReason(problem.reason, t),
               })}
             </p>
           ))}

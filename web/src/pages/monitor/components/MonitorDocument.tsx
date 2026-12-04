@@ -4,6 +4,7 @@ import { MarkdownBlocks } from '../../../shared/markdown/MarkdownBlocks';
 import type { MarkdownBlockData } from '../../../shared/markdown/model/blocks';
 import type { DetailBlock } from '../../../shared/data/core';
 import type { Problem } from '../../../shared/api/contracts';
+import { problemReason } from '../../../shared/i18n/problemReason';
 
 /** The blocks of a Detail stream as the Markdown renderer takes them. */
 export function markdownBlocksOf(blocks: readonly DetailBlock[]): MarkdownBlockData[] {
@@ -40,7 +41,7 @@ export function MonitorDocument({
           {t('acceptance.unreadableProblem', {
             file: problem.file,
             field: problem.field,
-            reason: problem.reason,
+            reason: problemReason(problem.reason, t),
           })}
         </p>
       ))}
