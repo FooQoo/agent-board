@@ -124,12 +124,17 @@ test('a stopped run shows why, is resumed by a person or by the board, and ends 
     await runNow('Ends early');
     await expect.poll(() => fake.hasMark('ended-early')).toBe(true);
     await expect(runLog.getByText('The run ended, but the acceptance conditions are not all met.', { exact: true })).toBeVisible();
+    // The log is a modal dialog, so the board behind it is read after it closes.
+    await closeLog();
     await expect(lane('Doing').getByText('Ended, conditions unmet')).toBeVisible();
     // Automatic recovery is off, so the board leaves the card for a person.
     expect(fake.launches('claude')).toHaveLength(1);
   });
 
   await test.step('a person changes the agent and resumes, and the other agent takes over with a fitting note', async () => {
+    await openCard('Doing', 'Ends early');
+    await details.getByRole('button', { name: 'Execution log' }).click();
+    await expect(runLog.getByText('The run ended, but the acceptance conditions are not all met.', { exact: true })).toBeVisible();
     await runLog.getByRole('button', { name: /^Agent:/ }).click();
     await page.getByRole('radio', { name: /Codex agent/ }).click();
     await runLog.getByRole('button', { name: 'Change agent and resume' }).click();

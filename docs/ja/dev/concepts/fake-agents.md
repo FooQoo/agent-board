@@ -161,7 +161,7 @@ spawn(binary, ['serve', '--port', String(port)], { env: { ...process.env, ...fak
 | `project` | 最初のメッセージが名指しするプロジェクト（``--project "<name>"``、または``project `<name>` ``）。 |
 | `request` | 計画セッションの依頼ID（`Q-1`）。 |
 | `task` | 最初のメッセージが名指しするカード（`board task #12`）。エピックの実行では、その一覧の最初のカード（`1. #12 タイトル`）。 |
-| `cards` | エピックの実行では、その一覧のカードの番号を順に持ちます。`{{cards.0}}`が最初のカード、`{{cards.1}}`が 2 枚目です。 |
+| `cards` | エピックの実行では、その一覧のカードの番号を順に持ちます。<code v-pre>{{cards.0}}</code>が最初のカード、<code v-pre>{{cards.1}}</code>が 2 枚目です。 |
 | `prompt`、`message` | 最初のメッセージと、`wait`が最後に受け取ったメッセージ。 |
 | `session`、`cwd`、`state` | セッションID、作業フォルダ、状態フォルダ。 |
 | `decision` | `permission`ステップのあとの、ボードの判断。 |
