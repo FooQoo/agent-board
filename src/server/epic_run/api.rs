@@ -49,12 +49,6 @@ pub(super) fn parse(raw_project: &str, raw_epic: &str) -> Result<(ProjectId, Epi
     Ok((parse_project_id(raw_project)?, EpicId::normalize(raw_epic)?))
 }
 
-pub(super) fn runtime_failure(error: crate::runtime::RuntimeError) -> CliError {
-    CliError::DatabaseError {
-        reason: error.to_string(),
-    }
-}
-
 /// A person runs the epic: what the recovery counted for it starts again.
 fn person_acted(state: &AppState, project: &ProjectId, epic: &EpicId) {
     if let Ok(Some(row)) = state
@@ -97,7 +91,7 @@ fn view_of(
         .runtime
         .store
         .epic_run(project.as_str(), epic.as_str())
-        .map_err(runtime_failure)?;
+        .map_err(CliError::from)?;
     let EpicAgent { agent, .. } = epic_agent(files, project, facts, None)?;
     // A key given to an epic whose start was refused is not a run: `has_run` says a run exists.
     let (run, has_run) = match &row {
@@ -106,7 +100,7 @@ fn view_of(
                 .runtime
                 .store
                 .board_run_state_of(project.as_str(), &RunOwner::Epic(row.run_key))
-                .map_err(runtime_failure)?;
+                .map_err(CliError::from)?;
             let judged = match run.state {
                 "queued" | "running" => Run::Active,
                 "ended" => Run::Ended {
@@ -190,7 +184,7 @@ async fn start_run(
         let started = match start(state, &project, &epic, ask) {
             Ok(started) => started,
             Err(StartFail::Cli(error)) => return Err(error),
-            Err(StartFail::Runtime(error)) => return Err(runtime_failure(error)),
+            Err(StartFail::Runtime(error)) => return Err(error.into()),
             Err(StartFail::Refused(reason)) => return Ok(Err(reason)),
         };
         state.runtime.notify("epic_run", None, None);
@@ -224,7 +218,7 @@ async fn stop_run(
             .runtime
             .store
             .epic_run(p.as_str(), e.as_str())
-            .map_err(runtime_failure)?
+            .map_err(CliError::from)?
         else {
             return Ok(Ok(false));
         };

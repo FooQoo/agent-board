@@ -205,3 +205,38 @@ pub(crate) fn file_response(content_type: &str, bytes: Vec<u8>) -> Response {
     )
         .into_response()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::runtime::RuntimeError;
+
+    #[test]
+    fn a_run_store_failure_keeps_its_status() {
+        let status = |error: RuntimeError| status_of(&CliError::from(error));
+        assert_eq!(
+            status(RuntimeError::NotFound("work")),
+            StatusCode::NOT_FOUND
+        );
+        assert_eq!(
+            status(RuntimeError::InvalidInput("bad")),
+            StatusCode::BAD_REQUEST
+        );
+        assert_eq!(status(RuntimeError::Conflict("run")), StatusCode::CONFLICT);
+        assert_eq!(
+            status(RuntimeError::ForeignDatabase),
+            StatusCode::INTERNAL_SERVER_ERROR
+        );
+    }
+
+    #[test]
+    fn extra_fields_sit_next_to_the_error_and_never_replace_it() {
+        let body = with_extra(
+            CliError::Refused { reason: "r".into() }.body(),
+            serde_json::json!({ "blockedBy": 3, "error": "x" }),
+        );
+        assert_eq!(body["blockedBy"], 3);
+        assert_eq!(body["error"]["code"], "conflict");
+        assert_eq!(body["error"]["reason"], "r");
+    }
+}
