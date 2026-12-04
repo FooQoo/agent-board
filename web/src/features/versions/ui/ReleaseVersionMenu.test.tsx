@@ -109,6 +109,19 @@ describe('the version filter in the header', () => {
     );
   });
 
+  it('adds a leading v to a bare version number and keeps any other name as typed', async () => {
+    const { onAdd } = menu(null, null);
+    const field = screen.getByLabelText('New version');
+    const confirm = screen.getByRole('button', { name: 'Add this version to the project' });
+    fireEvent.change(field, { target: { value: '3.2.0' } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(onAdd).toHaveBeenLastCalledWith('v3.2.0'));
+    await waitFor(() => expect((field as HTMLInputElement).value).toBe(''));
+    fireEvent.change(field, { target: { value: 'spring-release' } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(onAdd).toHaveBeenLastCalledWith('spring-release'));
+  });
+
   it('keeps the list open and says so when making the release version fails', async () => {
     const onMakeRelease = vi.fn(async () => {
       throw new Error('no');
