@@ -70,7 +70,7 @@ pub(super) fn update_with<E>(
     let dir = path.parent().unwrap_or(data_dir);
     crate::foundation::storage::create_private_dir(dir)?;
     // Exclusive from the read to the rename: the board and the CLI cannot overwrite each other.
-    let _lock = crate::file_store::lock::WriteLock::acquire(&dir.join(LOCK_NAME))
+    let _lock = crate::foundation::lock::WriteLock::acquire(&dir.join(LOCK_NAME))
         .map_err(std::io::Error::other)?;
     let mut projects = read_projects_strict(data_dir)?;
     let mut entry = projects

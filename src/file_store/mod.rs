@@ -16,7 +16,7 @@ pub mod image_size;
 pub mod index;
 pub mod io;
 pub mod layout;
-pub mod lock;
+pub use crate::foundation::lock;
 pub mod message;
 pub mod model;
 pub mod notify;

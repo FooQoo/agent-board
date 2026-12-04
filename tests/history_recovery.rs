@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use board_core::domain::{Actor, Assignee, NewTask};
 use board_core::file_store::FileStore;
-use board_core::file_store::lock::WriteLock;
+use board_core::foundation::lock::WriteLock;
 use board_core::file_store::transaction::{
     Fault, PairBytes, PairTargets, Stage, save_pair_with_hook_locked,
 };

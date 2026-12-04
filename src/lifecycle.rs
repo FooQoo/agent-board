@@ -6,7 +6,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use crate::error::CliError;
-use crate::file_store::lock::LifecycleLock;
+use crate::foundation::lock::LifecycleLock;
 
 pub struct LifecycleGuard {
     _lock: LifecycleLock,

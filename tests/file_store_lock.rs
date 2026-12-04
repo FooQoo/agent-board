@@ -5,7 +5,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use board_core::error::CliError;
-use board_core::file_store::lock::{LifecycleLock, WriteLock};
+use board_core::foundation::lock::{LifecycleLock, WriteLock};
 use board_core::lifecycle::LifecycleGuard;
 
 #[test]
