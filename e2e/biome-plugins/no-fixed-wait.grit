@@ -1,0 +1,16 @@
+language js
+
+// A spec waits on a condition, never on elapsed time. These patterns reject the ways a fixed wait is
+// written: Playwright's waitForTimeout, a promise that resolves from setTimeout, and a sleep or delay helper.
+or {
+  `$page.waitForTimeout($ms)` as $call where {
+    register_diagnostic(span=$call, message="Do not wait for a fixed time. Wait for a condition: expect(...) on the screen, expect.poll(...) on an API response, or a change of the board version.")
+  },
+  `new Promise($executor)` as $call where {
+    $executor <: contains `setTimeout($handler, $ms)` where { $handler <: or { r"^(?:r|res|resolve|done|ok|fn|cb)$", r"^\(\) => (?:r|res|resolve|done|ok)\(.*\)$" } },
+    register_diagnostic(span=$call, message="Do not wait for a fixed time with setTimeout. Wait for a condition: expect(...) on the screen, expect.poll(...) on an API response, or a change of the board version.")
+  },
+  or { `sleep($ms)`, `delay($ms)`, `wait($ms)`, `$obj.sleep($ms)`, `$obj.delay($ms)` } as $call where {
+    register_diagnostic(span=$call, message="Do not wait for a fixed time. Wait for a condition: expect(...) on the screen, expect.poll(...) on an API response, or a change of the board version.")
+  }
+}

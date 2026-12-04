@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../helpers/fixtures";
 import { cliOk, listTasks, mainProject, nextTaskId, resetBoard, defaultAcceptanceBody } from "../helpers/cli";
 import { resetPreferences } from "../helpers/preferences";
+import { settledBox } from "../helpers/ui";
 
 // When a person sends a Backlog card to Todo, the other Backlog cards of its epic go with it in one request.
 test.beforeEach(() => resetPreferences());
@@ -104,18 +105,6 @@ test("dragging one epic card to Todo moves its epic with it, and two epics are b
 	await sendFromDetails(page, "Later plan");
 	await expect.poll(() => lanes(ids)).toEqual(["todo", "todo", "todo", "todo", "backlog"]);
 });
-
-/** The box of an element once its place has stayed the same for a moment (the band above the lanes may still push it down). */
-async function settledBox(locator: Locator) {
-	let last = await locator.boundingBox();
-	for (let attempt = 0; attempt < 20; attempt++) {
-		await locator.page().waitForTimeout(150);
-		const now = await locator.boundingBox();
-		if (now && last && now.x === last.x && now.y === last.y && now.width === last.width && now.height === last.height) return now;
-		last = now;
-	}
-	throw new Error("the element did not settle");
-}
 
 /** The details' button is a person's move of one card too. */
 async function sendFromDetails(page: Page, title: string) {

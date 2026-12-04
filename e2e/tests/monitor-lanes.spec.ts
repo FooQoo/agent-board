@@ -4,6 +4,7 @@ import path from 'node:path';
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
 import { cli as cliResult, cliCatalogOk, connectFixtureAgent, defaultAcceptanceBody, projectId, skipGuide, taskBody } from '../helpers/cli';
 import { startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
+import { waitUntilStable } from '../helpers/ui';
 
 // The phone monitor's lane view through the phone entrance, driven with a finger: one lane on screen,
 // lane tabs, a horizontal swipe between lanes, a card chosen by a long press and slid open for its
@@ -839,8 +840,10 @@ test('pulling a lane down from its top refreshes the board, a short pull does no
   await openPhone(page, 'Quiet');
   await expect(page.getByRole('button', { name: 'Refresh' })).toHaveCount(0);
   const summaries: string[] = [];
+  let markerSeen = false;
   page.on('request', (request) => {
     if (/\/api\/projects\/[^/]+\/summary/.test(request.url())) summaries.push(request.url());
+    if (request.url().includes('pull-marker')) markerSeen = true;
   });
   const card = swipeCard(page, 'Quiet todo');
   const b = await box(card);
@@ -848,7 +851,11 @@ test('pulling a lane down from its top refreshes the board, a short pull does no
 
   // A short pull shows the hint at most and refreshes nothing.
   await finger(page, from, { x: from.x, y: from.y + 40 });
-  await page.waitForTimeout(500);
+  // A refresh starts when the finger lifts. The page sends a marker request after the gesture has ended; requests
+  // are reported in order, so once the marker is seen, a refresh of the short pull would have been seen before it.
+  await expect(page.locator('.monitor-pull')).toHaveCount(0);
+  await page.evaluate(() => fetch('/pull-marker').catch(() => undefined));
+  await expect.poll(() => markerSeen).toBe(true);
   expect(summaries).toHaveLength(0);
 
   // A long pull releases into a refresh: the board asks for its Summary again.
@@ -914,7 +921,7 @@ test('the bottom bar stays in front of an open sheet, the sheet runs behind it a
   await bottomBar(page).getByRole('button', { name: 'Messages' }).tap();
   const messages = page.getByRole('dialog', { name: 'Messages' });
   await expect(messages).toBeVisible();
-  await page.waitForTimeout(500);
+  await waitUntilStable(() => messages.boundingBox());
 
   const sheetBox = await messages.boundingBox();
   const barBox = await bar.boundingBox();

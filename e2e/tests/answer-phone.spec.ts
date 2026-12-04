@@ -1,6 +1,7 @@
 import { cliOk, listTasks, mainProject, resetBoard } from '../helpers/cli';
 import { listRow, messagesItem, openMessageList } from '../helpers/answer';
 import { expect, test } from '../helpers/fixtures';
+import { waitUntilStable } from '../helpers/ui';
 import { resetPreferences, setPreferences } from '../helpers/preferences';
 
 // An iPhone-sized touch screen, Japanese, dark.
@@ -110,12 +111,7 @@ test('the answer sheet fills the visible area above the keyboard with its footer
   const sheet = page.getByRole('dialog', { name: 'メッセージ' });
   const send = sheet.getByRole('button', { name: '回答を送る' });
   await expect(send).toBeInViewport({ ratio: 1 });
-  const settle = () =>
-    expect(async () => {
-      const first = await sheet.boundingBox();
-      await page.waitForTimeout(100);
-      expect(await sheet.boundingBox()).toEqual(first);
-    }).toPass();
+  const settle = () => waitUntilStable(() => sheet.boundingBox());
   await settle();
   const closed = await sheet.boundingBox();
   await sheet.getByRole('textbox', { name: 'メモ' }).focus();

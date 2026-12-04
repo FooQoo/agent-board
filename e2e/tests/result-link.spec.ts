@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { cliOk, makeHome, projectId, removeHome, resetAlphaBeta, startServe, stopServe, type Serve } from '../helpers/cli';
 import { expect, test } from '../helpers/fixtures';
+import { waitUntilStable } from '../helpers/ui';
 
 // A result link opens the phone task detail on the delivered result: `/?project=<id>&task=<n>&result=<version>`.
 // An iPhone-sized touch screen; the CLI, the server and the browser are real.
@@ -145,7 +146,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(target).toHaveAttribute('data-focused', 'true');
     await expect(target.locator('img')).toBeVisible();
     // Let the sheet finish sliding in and the scroll to the result settle.
-    await page.waitForTimeout(600);
+    await waitUntilStable(() => drawer.boundingBox());
+    await waitUntilStable(() => target.boundingBox());
 
     if (process.env.DRAWER_SHOTS) await page.screenshot({ path: path.join(process.env.DRAWER_SHOTS, `${test.info().project.name}-${colorScheme}.png`) });
     const outlines = await page.evaluate(() => {

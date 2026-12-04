@@ -4,6 +4,7 @@ import path from 'node:path';
 import { expect, test, type Locator, type Page } from '../helpers/fixtures';
 import { cli, cliCatalogOk, projectId, skipGuide, taskBody } from '../helpers/cli';
 import { stubArchivePages } from '../helpers/archive-pages';
+import { waitUntilStable } from '../helpers/ui';
 import { startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
 
 // #664: the phone's archive sheet reads 50 tasks at a time and reads the next page as the list scrolls.
@@ -86,7 +87,7 @@ test('a failed page shows a retry in the sheet and reads again only when it is p
     })
     .toBe(true);
   const failedReads = reads.length;
-  await page.waitForTimeout(500);
+  await waitUntilStable(() => reads.length);
   expect(reads.length).toBe(failedReads);
 
   await sheet.getByRole('button', { name: 'Retry' }).tap();

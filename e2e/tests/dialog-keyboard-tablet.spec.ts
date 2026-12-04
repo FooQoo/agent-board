@@ -2,6 +2,7 @@ import { expect, test } from '../helpers/fixtures';
 import { mainProject, resetBoard } from '../helpers/cli';
 import { resetPreferences } from '../helpers/preferences';
 import { openAskAi } from '../helpers/ask-ai';
+import { waitUntilStable } from '../helpers/ui';
 import { answerNote, openAnswer } from '../helpers/answer';
 import type { Locator, Page } from '@playwright/test';
 
@@ -102,7 +103,7 @@ for (const screen of screens) {
         await typed.focus();
         await expect(page.locator('html')).toHaveAttribute('data-visual-keyboard', '');
         if (process.env.AB_SHOTS) {
-          await page.waitForTimeout(600);
+          await waitUntilStable(() => dialog.boundingBox());
           await page.screenshot({ path: `${process.env.AB_SHOTS}/${screen.name}-${name}.png` });
         }
         await expect

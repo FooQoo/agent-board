@@ -114,7 +114,8 @@ async function settledBox(locator: Locator) {
 
 /** Drags the Backlog card named `name` onto the lane named `lane`, the way a person does with the mouse. */
 async function dragBacklogCardTo(page: Page, name: RegExp, lane: string) {
-	await page.getByRole("region", { name: "Backlog" }).getByRole("button", { name }).scrollIntoViewIfNeeded();
+	// hover scrolls the card into view and, unlike scrollIntoViewIfNeeded, retries when the board renders it again.
+	await page.getByRole("region", { name: "Backlog" }).getByRole("button", { name }).hover();
 	const source = await settledBox(page.getByRole("region", { name: "Backlog" }).getByRole("button", { name }));
 	const target = await settledBox(page.getByRole("region", { name: lane }));
 	await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);

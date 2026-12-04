@@ -59,14 +59,22 @@ async function openPreview(page: Page, id: number): Promise<Locator> {
   return dialog;
 }
 
-/** Slows the page's reads of the board, so a change made in the meantime is not seen by the open dialog yet. */
-async function slowReads(page: Page, ms: number): Promise<void> {
+/**
+ * Holds the page's reads of the board, so a change made in the meantime is not seen by the open dialog yet.
+ * The reads go on when the returned function is called.
+ */
+async function holdReads(page: Page): Promise<() => void> {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   const slow = async (route: import('@playwright/test').Route) => {
-    await new Promise((resolve) => setTimeout(resolve, ms));
+    await gate;
     await route.continue().catch(() => undefined);
   };
   await page.route('**/api/projects/*/summary**', slow);
   await page.route('**/api/projects/*/tasks/*/detail**', slow);
+  return release;
 }
 
 test.beforeEach(() => {
@@ -242,7 +250,7 @@ test('PM-4 a run that began before the first change stops the save and keeps the
   const dialog = await openPreview(page, id);
 
   // The page does not see the change for a while, so the dialog still shows an idle task.
-  await slowReads(page, 4_000);
+  const release = await holdReads(page);
   cliOk(mainProject, ['mv', String(id), 'doing', '--actor', 'ai', '--reason', 'Start']);
   cliOk(mainProject, ['state', String(id), 'running', '--actor', 'ai', '--reason', 'Working']);
   await titleField(dialog).fill('Typed while it runs');
@@ -253,6 +261,7 @@ test('PM-4 a run that began before the first change stops the save and keeps the
   await expect(titleField(dialog)).toHaveValue('Typed while it runs');
   await expect(saveButton(dialog)).toBeDisabled();
   expect(show(id)).toMatchObject({ draft: null, title: 'Runs under the dialog', agentStatus: 'running' });
+  release();
 });
 
 test('PM-5 an untouched preview follows the latest and shows when; a change that slipped in stops the save', async ({
@@ -273,13 +282,14 @@ test('PM-5 an untouched preview follows the latest and shows when; a change that
 
   // Crossed: the agent wrote after the dialog read, and before the first change was typed.
   dialog = await openPreview(page, crossed);
-  await slowReads(page, 4_000);
+  const releaseCrossed = await holdReads(page);
   cliOk(mainProject, ['edit', String(crossed), '--title', 'Crossed, by the agent']);
   await titleField(dialog).fill('Crossed, by the person');
   await expect(dialog.getByText("An agent changed this task while it was open, so it can't be saved.")).toBeVisible();
   await expect(dialog.getByText('You have unsaved changes.')).toBeVisible();
   await expect(titleField(dialog)).toHaveValue('Crossed, by the person');
   await expect(saveButton(dialog)).toBeDisabled();
+  releaseCrossed();
   await page.unroute('**/api/projects/*/summary**');
   await page.unroute('**/api/projects/*/tasks/*/detail**');
   // Closing drops the input and the draft; the agent's text stays.
@@ -291,12 +301,13 @@ test('PM-5 an untouched preview follows the latest and shows when; a change that
 
   // Only the state and the history changed: that is not a crossing, and the change can be saved.
   dialog = await openPreview(page, statusOnly);
-  await slowReads(page, 4_000);
+  const releaseStatus = await holdReads(page);
   cliOk(mainProject, ['mv', String(statusOnly), 'doing', '--actor', 'ai', '--reason', 'Start']);
   await titleField(dialog).fill('Status only, saved');
   await expect(dialog.getByText(LOCKED)).toBeVisible();
   await expect(dialog.getByText("An agent changed this task while it was open, so it can't be saved.")).toHaveCount(0);
   await expect(saveButton(dialog)).toBeEnabled();
+  releaseStatus();
   await page.unroute('**/api/projects/*/summary**');
   await page.unroute('**/api/projects/*/tasks/*/detail**');
   await saveButton(dialog).click();

@@ -1,5 +1,6 @@
 import { cliOk, listTasks, mainProject, resetBoard } from '../helpers/cli';
 import { expect, type Page, test } from '../helpers/fixtures';
+import { settledBox } from '../helpers/ui';
 
 // Every way the phone's task drawer closes must release the hold on automatic updates: the card
 // follows the next edit about 3 seconds later. Driven with a mouse at phone width.
@@ -12,8 +13,7 @@ const closers: Record<string, (page: Page) => Promise<void>> = {
   'a tap on the backdrop': (page) => page.mouse.click(195, 20),
   'a swipe down on the handle': async (page) => {
     // The sheet is still sliding in right after it opens; its handle moves until it rests.
-    await page.waitForTimeout(800);
-    const box = (await page.getByRole('button', { name: 'Swipe down to close details' }).boundingBox())!;
+    const box = await settledBox(page.getByRole('button', { name: 'Swipe down to close details' }));
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
     await page.mouse.move(x, y);

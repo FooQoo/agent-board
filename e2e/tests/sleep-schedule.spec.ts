@@ -1,9 +1,18 @@
-import { expect, test, type Locator, type Page } from '../helpers/fixtures';
+import { expect, pinClock, test, type Locator, type Page } from '../helpers/fixtures';
 import { cliOk, mainProject, mainUrl, resetBoard } from '../helpers/cli';
 import { resetPreferences } from '../helpers/preferences';
 import { openHeaderItem } from '../helpers/ui';
 
-test.beforeEach(async () => {
+// The serve and the CLI evaluate the schedule on the machine's own clock, which no spec can set, so the window
+// cannot be tied to a time the spec chooses. Instead the spec reads the clock once per test, writes every window
+// as an offset from that one instant, and fixes the browser to the same instant. A window reaches at least 2 hours
+// to either side of it (see `clock`), so the minutes a test takes cannot carry the machine's clock out of the
+// window, and a window across midnight is evaluated by the same rule as any other.
+let anchor = new Date();
+
+test.beforeEach(async ({ context }) => {
+  anchor = new Date();
+  await pinClock(context, anchor);
   resetBoard(mainProject);
   await resetPreferences();
   cliOk(mainProject, ['mode', 'schedule', '--start', clock(-4), '--end', clock(4)]);
@@ -41,9 +50,9 @@ async function pickTime(page: Page, settings: Locator, label: string, time: stri
   await expect(settings.getByRole('button', { name: `${label}: ${time}` })).toBeVisible();
 }
 
-// The e2e servers and commands run with TZ=UTC, so the window is written in UTC.
+// The e2e servers and commands run with TZ=UTC, so the window is written in UTC, as an offset from `anchor`.
 function clock(offsetHours: number) {
-  const time = new Date(Date.now() + offsetHours * 3_600_000);
+  const time = new Date(anchor.getTime() + offsetHours * 3_600_000);
   return `${String(time.getUTCHours()).padStart(2, '0')}:${String(time.getUTCMinutes()).padStart(2, '0')}`;
 }
 
@@ -53,6 +62,7 @@ test('a sleep schedule saved on the PC updates both headers and can be turned of
 }) => {
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
   try {
+    await pinClock(phone, anchor);
     const phonePage = await phone.newPage();
     await Promise.all([page.goto(mainUrl()), phonePage.goto(mainUrl())]);
     const settings = await openSettings(page);

@@ -134,7 +134,7 @@ test('a task nobody opened is not read, and opening a task reads its epic once, 
 });
 
 // I-028: an agent's progress shows on the board while a person reads a task's details beside it.
-test('the details panel does not hold updates; a dialog holds them while open and for 3 seconds after', async ({ page }) => {
+test('the details panel does not hold updates; a dialog holds them while open and for 3 seconds after', async ({ page, context }) => {
   await task(page, 8).click();
   await expect(details(page).getByRole('heading', { level: 2 })).toHaveText('Initialize the board');
 
@@ -169,13 +169,20 @@ test('the details panel does not hold updates; a dialog holds them while open an
 
   // A change from the CLI made while a dialog is open waits until it has been closed for 3 seconds. The Ask AI
   // dialog closes without sending, so nothing reads the board at once.
+  // A second page with no dialog open watches the same board: once its stream shows the change, the stream has told
+  // this page of it too, while the dialog is open here.
+  const watcher = await context.newPage();
+  await watcher.goto(page.url());
+  await waitForSync(watcher);
+  await expect(lane(watcher, 'Doing').getByRole('button', { name: /^#15 / })).toHaveCount(0);
+  await page.bringToFront();
   const create = await openAskAi(page);
   cliOk(mainProject, ['mv', '15', 'doing']);
-  await page.waitForTimeout(1000);
+  await expect(lane(watcher, 'Doing').getByRole('button', { name: /^#15 / })).toBeVisible();
+  await watcher.close();
   await expect(lane(page, 'Doing').getByRole('button', { name: /^#15 /, includeHidden: true })).toHaveCount(0);
   await create.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(create).toHaveCount(0);
-  await page.waitForTimeout(1500);
   await expect(lane(page, 'Doing').getByRole('button', { name: /^#15 / })).toHaveCount(0);
   // After the wait it is shown, with no reload.
   await expect(lane(page, 'Doing').getByRole('button', { name: /^#15 / })).toBeVisible({ timeout: 5_000 });

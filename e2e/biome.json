@@ -1,0 +1,11 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+  "root": true,
+  "files": {
+    "includes": ["helpers/**", "tests/**", "global-setup.ts", "!!**/node_modules"]
+  },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "plugins": ["./biome-plugins/no-fixed-wait.grit"],
+  "linter": { "enabled": true, "rules": { "preset": "none" } }
+}

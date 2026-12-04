@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { cli, cliCatalogOk, defaultAcceptanceBody, projectId, skipGuide, taskBody } from '../helpers/cli';
 import { expect, test } from '../helpers/fixtures';
+import { expect as expectPoll } from '@playwright/test';
 import { startPhoneEntrance, type PhoneEntrance } from '../helpers/monitor';
 
 // The phone screen keeps following the change feed after a task drawer has been opened and closed.
@@ -52,7 +53,13 @@ test('the phone screen follows edits made before, during and after an open drawe
     const drawer = page.getByRole('dialog');
     await expect(drawer).toBeVisible();
     edit(`While open ${round}`);
-    await page.waitForTimeout(4_000);
+    // The edit is held behind the drawer: wait until the serve has it, so the page has been told while the drawer is open.
+    await expectPoll
+      .poll(async () => {
+        const response = await fetch(`${entrance.pcOrigin}/api/projects/${projectId('Live', home)}/summary`);
+        return ((await response.json()) as { tasks: { title: string }[] }).tasks.map((task) => task.title);
+      })
+      .toContain(`While open ${round}`);
     await drawer.getByRole('button', { name: 'Close details', exact: true }).click();
     await expect(drawer).toBeHidden();
     // What arrived while the drawer was open is applied once the 3 second hold has ended.
