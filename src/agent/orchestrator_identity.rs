@@ -185,6 +185,6 @@ pub(super) fn new_secret() -> Result<String, CliError> {
 }
 
 mod secret;
-pub(crate) use secret::{load_or_create_secret, load_secret, remove_secret, remove_secret_of};
+pub(crate) use secret::{load_or_create_secret, load_secret, remove_secret};
 #[cfg(test)]
 mod tests;

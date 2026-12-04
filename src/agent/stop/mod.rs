@@ -70,7 +70,7 @@ pub(crate) fn run(
     let snapshot = store.board(project).ok();
     // A session the board started for cards is checked against those cards only, as the table
     // the hook adds to its context is; any other session is checked against the whole board.
-    let scope = crate::agent::session_scope::session_scope(shared, project)
+    let scope = crate::file_store::session_secret::session_scope(shared, project)
         .filter(|scope| scope.cards.is_some());
     let progress = snapshot.as_ref().map(|snapshot| {
         progress::build_scoped(
@@ -137,7 +137,7 @@ pub(crate) fn run(
 /// Whether this process belongs to the planning session the board launched for a request: its
 /// connection secret opens a connection of a request's planning run.
 fn in_planning_session(store: &FileStore, project: &ProjectId) -> bool {
-    let Some(secret) = crate::agent::connection_store::load_secret() else {
+    let Some(secret) = crate::file_store::session_secret::load_secret() else {
         return false;
     };
     store
@@ -154,7 +154,7 @@ fn in_planning_session(store: &FileStore, project: &ProjectId) -> bool {
 /// the chat found above the hook kept a secret that opens an active orchestrator connection. A
 /// session the board launched is never one.
 fn in_orchestrator_chat(store: &FileStore, project: &ProjectId) -> bool {
-    if crate::agent::connection_store::load_secret().is_some() {
+    if crate::file_store::session_secret::load_secret().is_some() {
         return false;
     }
     let Some(data_dir) = store.shared_dir().parent() else {

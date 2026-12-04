@@ -1,6 +1,7 @@
 //! A question asked by the planning session of a request is recorded on that request, from the
 //! session's connection; any other question is not.
 
+use board_core::file_store::session_secret::load_secret;
 use std::sync::Mutex;
 
 use board_core::domain::{Actor, ProjectId};
@@ -15,7 +16,7 @@ fn t0() -> DateTime<Utc> {
 }
 
 struct Fx {
-    root: tempfile::TempDir,
+    _root: tempfile::TempDir,
     store: FileStore,
     project: ProjectId,
 }
@@ -34,7 +35,7 @@ fn fx() -> Fx {
         )
         .unwrap();
     Fx {
-        root,
+        _root: root,
         store,
         project,
     }
@@ -62,7 +63,7 @@ impl Fx {
     /// server when `secret` is `None`.
     fn ask(&self, secret: Option<&str>) -> String {
         as_secret(secret);
-        let _session = secret.map(|_| enter_session_writes(self.root.path().join("data")));
+        let _session = secret.map(|_| enter_session_writes(load_secret));
         let asked = self
             .store
             .ask_questions(

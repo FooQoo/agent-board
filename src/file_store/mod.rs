@@ -27,6 +27,7 @@ pub mod qa;
 pub mod reader;
 pub mod release_doc;
 pub mod releases;
+pub mod session_secret;
 pub mod transaction;
 pub mod validate;
 mod versions;

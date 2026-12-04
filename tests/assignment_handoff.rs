@@ -5,6 +5,7 @@
 
 use board_core::domain::{Actor, Assignee, ChangeContext, Column, NewTask, ProjectId, RunState};
 use board_core::error::CliError;
+use board_core::file_store::session_secret::load_secret;
 use board_core::file_store::{FileStore, enter_session_writes};
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::Value;
@@ -227,7 +228,7 @@ fn after_a_b_a_the_first_runs_connection_no_longer_holds_the_run() {
     {
         // SAFETY: serialized by SESSION_ENV_LOCK; restored below.
         unsafe { std::env::set_var("AGBOARD_CONNECTION_SECRET", &secret_a) };
-        let _session = enter_session_writes(fx.root.path().to_path_buf());
+        let _session = enter_session_writes(load_secret);
         let err = fx
             .store
             .add_result(&fx.project, id, result_input(), t0())

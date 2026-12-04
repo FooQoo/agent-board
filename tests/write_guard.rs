@@ -6,6 +6,7 @@ use board_core::domain::{
     RunState,
 };
 use board_core::error::CliError;
+use board_core::file_store::session_secret::load_secret;
 use board_core::file_store::{
     AskInput, AskQuestion, FileStore, NewOrchestrator, ResultInput, enter_session_writes,
 };
@@ -162,7 +163,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
         .id;
     let default_secret = fx.connect(&default_agent);
     let other_secret = fx.connect(&other);
-    let _session = enter_session_writes(fx.root.path().to_path_buf());
+    let _session = enter_session_writes(load_secret);
     let as_session = |secret: Option<&str>| {
         // SAFETY: only this test sets the variable, and it runs on one thread.
         unsafe {
@@ -186,7 +187,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
         let barrier = std::sync::Barrier::new(2);
         std::thread::scope(|scope| {
             let start = scope.spawn(|| {
-                let _session = enter_session_writes(fx.root.path().to_path_buf());
+                let _session = enter_session_writes(load_secret);
                 barrier.wait();
                 fx.store
                     .move_work_task(&fx.project, raced, Column::Doing, ctx(Actor::Ai), t0())
@@ -210,7 +211,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
         });
     }
 
-    let _session = enter_session_writes(fx.root.path().to_path_buf());
+    let _session = enter_session_writes(load_secret);
 
     fx.store.edit_task(&fx.project, id, None, Some(
         "---\nacceptance:\n  - id: AC-1\n    text: Verified\n    done: false\n---\n\nPlan.\n"
@@ -536,7 +537,7 @@ fn only_the_assigned_agents_connection_may_write_from_doing_onward() {
     fx.store
         .assign_task_agent(&fx.project, id, Some(&other), t0())
         .unwrap();
-    let _session = enter_session_writes(fx.root.path().to_path_buf());
+    let _session = enter_session_writes(load_secret);
     as_session(Some(&default_secret));
     assert!(matches!(
         fx.store.add_result(&fx.project, id, input(), t0()),
@@ -556,7 +557,7 @@ fn the_first_agent_cannot_start_without_a_connection() {
     assert!(agents[0].roles.execution);
     let before = fx.store.task(&fx.project, id).unwrap();
 
-    let _session = enter_session_writes(fx.root.path().to_path_buf());
+    let _session = enter_session_writes(load_secret);
     assert!(matches!(
         fx.store
             .move_work_task(&fx.project, id, Column::Doing, ctx(Actor::Ai), t0()),
@@ -584,7 +585,7 @@ fn a_board_written_without_a_registry_still_requires_a_connection_to_work() {
         .unwrap();
     std::fs::remove_file(registry).unwrap();
 
-    let _session = enter_session_writes(fx.root.path().to_path_buf());
+    let _session = enter_session_writes(load_secret);
     let before = fx.store.task(&fx.project, id).unwrap();
     assert!(matches!(
         fx.store.add_result(&fx.project, id, input(), t0()),
@@ -656,7 +657,7 @@ fn refused_multi_task_question_does_not_touch_connection_or_write_questions() {
     let secret = fx.connect("A-1");
     // SAFETY: only this test sets the session secret; other tests do not mutate it.
     unsafe { std::env::set_var("AGBOARD_CONNECTION_SECRET", &secret) };
-    let _session = enter_session_writes(fx.root.path().to_path_buf());
+    let _session = enter_session_writes(load_secret);
     let connections = fx
         .root
         .path()
@@ -747,7 +748,7 @@ fn an_orchestrator_may_write_any_card_and_an_assigned_agent_still_may_not() {
         .store
         .open_orchestrator_connection(&fx.project, &orchestrator("chat-1"), t0())
         .unwrap();
-    let _session = enter_session_writes(fx.root.path().to_path_buf());
+    let _session = enter_session_writes(load_secret);
 
     // The card belongs to the default agent: another agent's connection is refused, the
     // orchestrator is not, on every kind of write.
@@ -821,7 +822,7 @@ fn a_revoked_or_unknown_orchestrator_secret_is_not_connected() {
         .store
         .open_orchestrator_connection(&fx.project, &orchestrator("chat-1"), t0())
         .unwrap();
-    let _session = enter_session_writes(fx.root.path().to_path_buf());
+    let _session = enter_session_writes(load_secret);
     let to_doing = || {
         fx.store
             .move_work_task(&fx.project, id, Column::Doing, ctx(Actor::Ai), t0())
@@ -857,7 +858,7 @@ fn a_record_whose_role_and_agent_disagree_is_not_trusted_as_either() {
         text.replace("\"role\": \"orchestrator\"", "\"role\": \"agent\""),
     )
     .unwrap();
-    let _session = enter_session_writes(fx.root.path().to_path_buf());
+    let _session = enter_session_writes(load_secret);
     as_secret(Some(&orch.secret));
     assert!(matches!(
         fx.store

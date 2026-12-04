@@ -6,30 +6,36 @@
 //! the agent the task is assigned to, or is an orchestrator the user approved, which may write any task. A Todo plan stays co-editable. Nothing is trusted from the
 //! caller: not the task number, an agent name, a session ID, or the claimed actor.
 
-use std::cell::{Cell, RefCell};
-use std::path::{Path, PathBuf};
+use std::cell::Cell;
+use std::path::Path;
 
 use super::*;
 use crate::file_store::model::TaskMetadata;
 
 thread_local! {
-    static SESSION: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+    static SESSION: Cell<Option<fn() -> Option<String>>> = const { Cell::new(None) };
     static EXEMPT: Cell<u32> = const { Cell::new(0) };
 }
 
 /// Marks this thread as a session's command line until dropped.
 pub struct SessionWrites(());
 
-/// Check every task write of this thread against the session's connection. `data_dir` is where
-/// the session's secret is kept.
-pub fn enter_session_writes(data_dir: PathBuf) -> SessionWrites {
-    SESSION.with(|s| *s.borrow_mut() = Some(data_dir));
+/// Check every task write of this thread against the session's connection. `load_secret` finds
+/// the secret the session writes with; it is asked at each checked write, so a secret kept after
+/// the command started still counts.
+pub fn enter_session_writes(load_secret: fn() -> Option<String>) -> SessionWrites {
+    SESSION.with(|s| s.set(Some(load_secret)));
     SessionWrites(())
+}
+
+/// The secret the session writes with, when this thread is a session's command line.
+fn session_secret() -> Option<String> {
+    SESSION.with(Cell::get).and_then(|load| load())
 }
 
 impl Drop for SessionWrites {
     fn drop(&mut self) {
-        SESSION.with(|s| *s.borrow_mut() = None);
+        SESSION.with(|s| s.set(None));
     }
 }
 
@@ -80,7 +86,7 @@ fn check_session_write_inner(
     task: &TaskFile,
     touch: bool,
 ) -> Result<(), CliError> {
-    if SESSION.with(|s| s.borrow().is_none()) {
+    if SESSION.with(Cell::get).is_none() {
         return Ok(());
     }
     if EXEMPT.with(Cell::get) > 0 {
@@ -95,8 +101,7 @@ fn check_session_write_inner(
         None => task.agent_id.as_deref(),
     };
     let owner = resolve_agent_id_locked(shared, dir, old_agent)?;
-    let secret =
-        crate::agent::connection_store::load_write_secret().ok_or(CliError::NotConnected)?;
+    let secret = session_secret().ok_or(CliError::NotConnected)?;
     let authorize = |verified: &Verified| {
         // An approved orchestrator writes any card, and may hand one to another agent.
         if verified.role == ConnectionRole::Orchestrator {
@@ -130,8 +135,7 @@ pub(in crate::file_store::ops) fn session_request_locked(
     shared: &Path,
     dir: &Path,
 ) -> Option<String> {
-    SESSION.with(|s| s.borrow().as_ref().map(|_| ()))?;
-    let secret = crate::agent::connection_store::load_write_secret()?;
+    let secret = session_secret()?;
     let verified = super::authorize_locked_without_touch(shared, dir, &secret, |_| Ok(())).ok()?;
     match verified.run {
         Some(RunScope::Request { request_id }) if !request_id.is_empty() => Some(request_id),

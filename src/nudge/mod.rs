@@ -177,7 +177,7 @@ pub struct Facts<'a> {
 
 /// Whether this process belongs to a session the board launched for a card.
 pub fn in_board_session() -> bool {
-    crate::agent::connection_store::load_secret().is_some()
+    crate::file_store::session_secret::load_secret().is_some()
 }
 
 impl<'a> Facts<'a> {

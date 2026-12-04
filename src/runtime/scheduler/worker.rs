@@ -12,7 +12,7 @@ use super::live::LiveHub;
 use super::output::{Observed, error_path, follow_with, output_path, session_id_in};
 use super::runner::{AdapterError, LaunchHandle, LaunchRequest, ProbeState, ProviderAdapter};
 use super::{BoardSessions, Claim, ProcessIdentity};
-use crate::agent::connection_store::SECRET_ENV;
+use crate::file_store::session_secret::SECRET_ENV;
 use crate::foundation::process::{STOP_GRACE, fingerprint_of, is_alive_as, stop_group};
 use crate::runtime::{RuntimeStore, SessionPhase};
 

@@ -64,7 +64,8 @@ pub(super) fn send(ctx: &Context, args: &MessageSendArgs) -> Result<Printed, Cli
 }
 
 pub(super) fn accept(ctx: &Context, args: &MessageAcceptArgs) -> Result<Printed, CliError> {
-    let _session = crate::file_store::enter_session_writes(super::data_dir(ctx.files.shared_dir()));
+    let _session =
+        crate::file_store::enter_session_writes(crate::agent::connection_store::load_write_secret);
     let accepted =
         ctx.files
             .accept_message(ctx.project_id()?, &args.id, Actor::Ai, ctx.clock.now())?;
@@ -83,7 +84,8 @@ pub(super) fn accept(ctx: &Context, args: &MessageAcceptArgs) -> Result<Printed,
 }
 
 pub(super) fn ack(ctx: &Context, args: &MessageAckArgs) -> Result<Printed, CliError> {
-    let _session = crate::file_store::enter_session_writes(super::data_dir(ctx.files.shared_dir()));
+    let _session =
+        crate::file_store::enter_session_writes(crate::agent::connection_store::load_write_secret);
     let (request, changed) =
         ctx.files
             .acknowledge_note(ctx.project_id()?, &args.id, Actor::Ai, ctx.clock.now())?;
