@@ -51,8 +51,7 @@ impl CliError {
             },
             CliError::InvalidValue { reason, .. } => reason.clone(),
             CliError::InvalidStateForColumn { id, column, .. } => format!(
-                "Only tasks in Doing can be running or paused. #{id} is in {}.",
-                column.label()
+                "Only tasks in Doing can be running or paused. #{id} is in {column}."
             ),
             CliError::InvalidStateForAssignee => {
                 "Only an AI-owned task in Doing can be running or paused.".into()

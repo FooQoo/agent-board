@@ -35,12 +35,12 @@ cargo run -- --project demo mv 1 done --actor ai
 
 ## 3. 規則を探す
 
-`move_work_task`は`src/file_store/ops/agent.rs`にあります。関数を順に読みます。
+`move_work_task`は`src/file_store/ops/move_task.rs`にあります。関数を順に読みます。
 
 1. プロジェクトの書き込みロック（`lock_project`）を取ります。以降の処理を最新のファイルに対して行うためです。
 2. タスクを厳密に読みます（`read_task_strict`）。ファイルに不備のあるタスクは、ここで拒否されます。
-3. アーカイブ済みのタスクと、AIによるDoneのタスクへの変更を拒否します。
-4. **ここが規則です**: actorが`Ai`、移動先が`Done`、タスクがまだDoneでないときに、`ensure_acceptance_met`を呼びます。この関数が、未達成の条件を付けて`AcceptanceUnmet`を返します。
+3. `src/domain/rules/moves.rs`の規則に尋ねます。`check_move_target`がアーカイブ済みのタスクと、AIによるDoneのタスクへの変更を拒否し、`plan_move`が決して許されない移動を拒否して、ファイルを読む必要のある確認を返します。規則そのものは何も読みません。
+4. **ここが規則です**: actorが`Ai`、移動先が`Done`、タスクがまだDoneでないときに、`plan_move`が`ai_done`を立て、`move_task`が`ensure_acceptance_met`を呼びます。この関数が、未達成の条件を付けて`AcceptanceUnmet`を返します。
 5. 続いて履歴を追加し、タスクの各フィールドを更新して、`save_task`を呼びます。`save_task`は`task.json`と`TASK.md`を一組で確定します（[保存と復旧](../concepts/saving-and-recovery.md)を参照）。
 
 この層では、画面やCLIの表示文言、JSON出力は組み立てません。エラーはコード（`acceptance_unmet`）を持ち、`src/error.rs`がメッセージ・終了コード・HTTPステータスに変えます。[エラーコード](../reference/errors.md)を参照してください。

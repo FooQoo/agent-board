@@ -308,19 +308,84 @@ fn a_stopped_or_ended_epic_run_leaves_its_cards_in_doing_and_no_longer_running()
 }
 
 #[test]
-fn a_session_state_report_on_an_epic_card_changes_nothing_while_the_epic_has_a_run() {
+fn the_board_manages_an_epic_card_only_while_the_epic_run_is_open() {
     let fx = fx();
     let shared = fx.root.path().join("shared");
-    assert!(!board_core::runtime::run_state::is_board_managed(
-        &shared,
-        &fx.project,
-        fx.cards[0]
-    ));
-    fx.queue(fx.key, t0().timestamp());
-    assert!(board_core::runtime::run_state::is_board_managed(
-        &shared,
-        &fx.project,
-        fx.cards[0]
+    let managed = |index: usize| {
+        board_core::runtime::run_state::is_board_managed(&shared, &fx.project, fx.cards[index])
+    };
+    assert_eq!(managed(0), Ok(false));
+    let work = fx.queue(fx.key, t0().timestamp());
+    assert_eq!(managed(0), Ok(true));
+    assert_eq!(managed(2), Ok(true));
+    fx.conn
+        .execute(
+            "UPDATE work_items SET lane = 'done', phase = 'completed' WHERE id = ?1",
+            [work],
+        )
+        .unwrap();
+    assert_eq!(managed(0), Ok(false));
+}
+
+#[test]
+fn a_report_after_the_epic_run_ended_shows_on_the_card() {
+    let fx = fx();
+    let work = fx.queue(fx.key, t0().timestamp());
+    fx.launch(work);
+    fx.open();
+    fx.conn
+        .execute(
+            "UPDATE scheduler_dispatches SET state = 'released' WHERE work_id = ?1",
+            [work],
+        )
+        .unwrap();
+    fx.conn
+        .execute(
+            "UPDATE board_runs SET ended_at = ?2, exit_code = 0 WHERE work_id = ?1",
+            rusqlite::params![work, t0().timestamp() + 10],
+        )
+        .unwrap();
+    fx.conn
+        .execute(
+            "UPDATE work_items SET lane = 'done', phase = 'completed' WHERE id = ?1",
+            [work],
+        )
+        .unwrap();
+    // The run's end decides the state until somebody reports one.
+    let card = fx.card(0);
+    assert_eq!(card.agent_status, RunState::Paused);
+    assert_eq!(card.run_state.unwrap().reason, Some(RunReason::EndedUnmet));
+
+    let human = ChangeContext {
+        actor: Actor::Human,
+        reason: String::new(),
+    };
+    // A person takes the card up in a session outside the board. The database stamps the run's
+    // changes with the real clock, so the report comes after it.
+    fx.store
+        .set_agent_status(
+            &fx.project,
+            fx.cards[0],
+            RunState::Running,
+            human,
+            Utc::now() + chrono::Duration::seconds(60),
+        )
+        .unwrap();
+    let card = fx.card(0);
+    assert_eq!(card.agent_status, RunState::Running);
+    assert_eq!(card.run_state.unwrap().source, StateSource::Stored);
+}
+
+#[test]
+fn a_database_that_cannot_be_read_fails_the_board_run_check() {
+    let fx = fx();
+    fx.conn.pragma_update(None, "user_version", 9_999).unwrap();
+    let shared = fx.root.path().join("shared");
+    let checked =
+        board_core::runtime::run_state::is_board_managed(&shared, &fx.project, fx.cards[0]);
+    assert!(matches!(
+        checked,
+        Err(board_core::error::CliError::DatabaseError { .. })
     ));
 }
 

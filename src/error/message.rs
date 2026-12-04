@@ -46,15 +46,11 @@ impl CliError {
             CliError::InvalidArgument { message, .. } => message.clone(),
             CliError::InvalidValue { field, .. } => format!("{field} is invalid."),
             CliError::InvalidStateForColumn { id, state, .. } => {
-                format!("cannot set #{id} to {}.", state.as_str())
+                format!("cannot set #{id} to {state}.")
             }
             CliError::InvalidStateForAssignee => "state is invalid for this assignee.".into(),
             CliError::InvalidStateChange { from, to } => {
-                format!(
-                    "cannot change the state from {} to {}.",
-                    from.as_str(),
-                    to.as_str()
-                )
+                format!("cannot change the state from {from} to {to}.")
             }
             CliError::TaskIsDraft { id } => {
                 format!("task #{id} is a draft and read-only for agents.")
@@ -100,7 +96,7 @@ impl CliError {
             ),
             CliError::TaskNotDraft { id } => format!("task #{id} is not a draft."),
             CliError::InvalidStateForDraft { id, state } => {
-                format!("cannot make #{id} a draft while it is {}.", state.as_str())
+                format!("cannot make #{id} a draft while it is {state}.")
             }
             CliError::QuestionsUnanswered { id } => {
                 format!("task #{id} waits for answers to its questions.")
@@ -131,7 +127,7 @@ impl CliError {
             CliError::QuestionOpen { id } => format!("question {id} has no answer yet."),
             CliError::RequestWithdrawn { id } => format!("request {id} was withdrawn."),
             CliError::TaskStatusChanged { id, current } => {
-                format!("task #{id} is now {}.", current.as_str())
+                format!("task #{id} is now {current}.")
             }
             CliError::EpicCardRunning { id } => format!("Card #{id} is running."),
             CliError::PlannedVersionChanged { id, .. } => {

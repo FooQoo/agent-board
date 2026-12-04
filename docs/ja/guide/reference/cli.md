@@ -68,7 +68,7 @@ agboard --project "My project" mv 1 doing --actor ai --reason "Start implementat
 agboard --project "My project" state 1 running --actor ai --reason "Writing and checking the guide"
 ```
 
-Agent Boardが実行しているカードでは、状態は実行に従います。`state`は成功しますが何も変えず、`managedByBoardRun: true`を返します。列の移動や状態の変更では、`--reason`で理由を指定できます。指定は任意で、上限は10,000 Unicode文字です。理由を省略するか空白にすると、現在の状態から生成します。これらの操作は履歴を自動で追加するので、同じ操作の履歴を重複して追加しないでください。質問は5,000文字まで、回答のメモは2,000文字までです。
+Agent Boardがカードを実行している間（カードかそのエピックの実行が開始待ちか、セッションの中にある間）は、状態は実行に従います。`state`は成功しますが何も変えず、`managedByBoardRun: true`を返します。実行が終わると、`state`でまた状態を変えられ、ボードには報告した状態が表示されます。Agent Boardのデータベースが読めないときは、推測せずに`database_error`か`database_busy`で失敗します。列の移動や状態の変更では、`--reason`で理由を指定できます。指定は任意で、上限は10,000 Unicode文字です。理由を省略するか空白にすると、現在の状態から生成します。これらの操作は履歴を自動で追加するので、同じ操作の履歴を重複して追加しないでください。質問は5,000文字まで、回答のメモは2,000文字までです。
 
 列や状態を変えないが、後で効く判断（カードをTODOに据え置くなど）を記録します。
 

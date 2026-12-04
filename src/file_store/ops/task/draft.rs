@@ -49,7 +49,7 @@ impl FileStore {
         if draft == Some(Draft::Human) && task.agent_status == RunState::Running {
             return Err(CliError::InvalidStateForDraft {
                 id,
-                state: task.agent_status,
+                state: task.agent_status.as_str(),
             });
         }
         task.draft = draft;

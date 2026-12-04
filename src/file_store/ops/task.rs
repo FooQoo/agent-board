@@ -25,7 +25,7 @@ use chrono::{DateTime, Utc};
 use super::super::FileStore;
 use super::super::model::{Decision, HistoryRecord, TaskView};
 use super::super::reader;
-use super::{ensure_ai_task_not_done, lock_project, save_task, stamp};
+use super::{lock_project, save_task, stamp};
 use crate::domain::{Actor, Changed, Column, ProjectId, normalize_and_validate_description};
 use crate::error::CliError;
 
@@ -136,7 +136,7 @@ impl FileStore {
         if task.archived_at.is_some() {
             return Err(CliError::TaskArchived { id });
         }
-        ensure_ai_task_not_done(&task, Actor::Ai)?;
+        crate::domain::ensure_ai_task_not_done(task.id, task.task_status, Actor::Ai)?;
         if task.draft == Some(crate::domain::Draft::Human) {
             return Err(CliError::TaskIsDraft { id });
         }

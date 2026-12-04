@@ -30,7 +30,7 @@
 | Agent Boardが走らせるカードがPausedまたはIdleで、理由を知りたい | 稼働状態には理由があります（`stopped_by_person`、`rate_limited`、`auth_required`、`failed`、`ended_unmet`、`denied`、`slot_wait`など）。 | `agboard show --json`かカードで`runState.reason`を読みます。一覧は[導き出した稼働状態](./concepts/tasks-and-states.md#導き出した稼働状態)、そのあとの再試行や振り替えは[自動の復帰](./concepts/agents.md#automatic-recovery)にあります。 |
 | 待機中の実行が始まらず、理由が`slot_wait`である | エージェントがすでに`maxSessions`個のセッションを持っています（未設定なら3）。プロジェクト全体の上限はありません。 | 設定でそのエージェントの上限を上げるか、セッションが終わるのを待ちます。[エージェントの選び方と書き込み保護](./concepts/agents.md#write-guard)を参照。 |
 | `no_agent_for_role` | 操作に必要な役割（計画または実行）を持つ有効なエージェントがいません。 | エージェントの設定で、そのエージェントに役割を付けます。 |
-| `state`が`managedByBoardRun: true`を返す、またはagent-statusのルートが409 `managed_by_board_run`を返す | Agent Boardが始めた実行がそのカードにあるため、状態は実行に従います。 | 直すものはありません。カードを止めるには、実行を止めます。 |
+| `state`が`managedByBoardRun: true`を返す、またはagent-statusのルートが409 `managed_by_board_run`を返す | Agent Boardがそのカードかエピックを今実行している（実行が開始待ちか、セッションの中にある）ため、状態は実行に従います。 | 直すものはありません。実行が終われば、また状態を報告できます。すぐに終えるには、実行を止めます。 |
 | `orchestrate request`が`orchestrator_refused`を返す | チャットがAgent Boardに起動されたか、その接続を持っています。承認できるのは、利用者自身が開いたチャットだけです。 | 自分のClaude CodeかCodexのチャットで`orchestrate`を実行します。[orchestrator接続](./concepts/agents.md#orchestrator-connection)を参照。 |
 | 再起動のあと、サーバーのログに`stopping orphan`と出る | スケジューラが、前のサーバーから残ったプロバイダのプロセスを見つけ、実行を再開する前に止めました。 | 想定どおりの動作です。[孤児の回収](./concepts/agents.md#orphan-collection)を参照。 |
 | カンバンに「切断」と出る | SSEの接続が切れた。 | ブラウザが自動で再接続し、カンバンを読み直します。 |

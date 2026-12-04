@@ -236,6 +236,7 @@ mod tests {
                 acceptance_done: 0,
                 acceptance_total: 0,
                 stored: RunState::Idle,
+                reported_at: None,
                 last_activity: None,
             },
             conditions: done

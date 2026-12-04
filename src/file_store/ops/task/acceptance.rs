@@ -63,7 +63,7 @@ impl FileStore {
             if task.draft == Some(Draft::Human) {
                 return Err(CliError::TaskIsDraft { id });
             }
-            super::super::ensure_ai_task_not_done(&task, Actor::Ai)?;
+            crate::domain::ensure_ai_task_not_done(task.id, task.task_status, Actor::Ai)?;
             super::super::assignment::ensure_session_may_write(shared, &project_dir, &task)?;
         }
         if task.archived_at.is_some() {
