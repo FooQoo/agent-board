@@ -586,10 +586,9 @@ onMounted(() => {
   font-weight: 600;
 }
 .lp-lanes li {
-  position: relative;
-  justify-content: center;
+  justify-content: flex-start;
   min-width: 104px;
-  padding: 3px 10px 3px 22px;
+  padding: 3px 10px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 12px;
   background: var(--vp-c-bg);
@@ -601,12 +600,6 @@ onMounted(() => {
   height: 8px;
   border-radius: 50%;
   background: var(--lp-dot);
-}
-.lp-lanes li::before {
-  position: absolute;
-  top: 50%;
-  left: 10px;
-  transform: translateY(-50%);
 }
 .lp-dot--backlog {
   --lp-dot: var(--vp-c-text-3);
