@@ -23,6 +23,9 @@ const checkout = createHash('sha256').update(repoRoot).digest('hex').slice(0, 8)
 const outputDir = path.join(os.tmpdir(), `agent-board-e2e-results-${checkout}`);
 const reportDir = path.join(os.tmpdir(), `agent-board-e2e-report-${checkout}`);
 
+// The one spec that runs in WebKit and nowhere else.
+const phoneEntranceSmoke = /smoke\/phone-entrance\.spec\.ts$/;
+
 export default defineConfig({
   testDir: './tests',
   workers,
@@ -43,10 +46,14 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { browserName: 'chromium' } },
+    // The phone entrance smoke runs only in WebKit (below), so Chromium skips it: the same steps are covered one by
+    // one in Chromium by tests/remote/ and tests/phone/, and running the smoke there too would add a second, redundant
+    // pass of the slowest spec.
+    { name: 'chromium', testIgnore: phoneEntranceSmoke, use: { browserName: 'chromium' } },
     // The WebKit engine (Safari's) runs only the phone entrance smoke: the first visit through ngrok's warning page,
-    // where Safari handles the cookie and the board's scripts and stylesheets differently from Chromium. The other
-    // phone specs run in Chromium with a phone viewport, so they do not need a second engine.
-    { name: 'webkit-iphone', testMatch: /entrance-address\.spec\.ts$/, use: { ...devices['iPhone 13'] } },
+    // the passcode, an answer, and a result's deep link, where Safari handles the cookie and the board's scripts and
+    // stylesheets differently from Chromium. Every other phone spec runs in Chromium with a phone viewport, so it does
+    // not need a second engine.
+    { name: 'webkit-iphone', testMatch: phoneEntranceSmoke, use: { ...devices['iPhone 13'] } },
   ],
 });

@@ -21,9 +21,12 @@ export interface OwnServe {
  * the page opens on it (`baseURL`). The area is empty: the test builds the projects it needs with the CLI helpers
  * (which take its `home`), and the area is deleted with the test.
  */
-export const test = base.extend<{ ownServe: OwnServe }>({
-  ownServe: async ({ fakeAgents }, use, testInfo) => {
-    const home = makeHome(`own-${testInfo.workerIndex}`);
+export const test = base.extend<{ ownServe: OwnServe; guide: 'skipped' | 'unseen' }>({
+  // The first-run guide of the area: skipped by default, so the board is seen without the guide on top. The guide's
+  // own specs set `test.use({ guide: 'unseen' })`.
+  guide: ['skipped', { option: true }],
+  ownServe: async ({ fakeAgents, guide }, use, testInfo) => {
+    const home = makeHome(`own-${testInfo.workerIndex}`, guide);
     let serve: Serve | undefined = await startServe(home, 0, { env: fakeAgents.env });
     const port = serve.port;
     const url = serve.url;

@@ -201,7 +201,7 @@ spawn(binary, ['serve', '--port', String(port)], { env: { ...process.env, ...fak
 
 ### 人自身のチャット
 
-オーケストレーターのチャットは、ボードが始めたものではなく、人が開いたセッションです。`claude chat --var project=<name>`は、スクリプトをそのようなチャットとして動かします。プロセスの名前はツールの名前になり（ボードは`agboard`コマンドの上のプロセスからそれを見つけます）、プロトコルの出力は書かず、`run`、`wait`、`mark`、`stop`、`crash`のステップだけを再生します。`orchestrator-phone.spec.ts`は`spawn(path.join(fake.bin, 'claude'), ['chat', '--var', `project=${project}`])`で起動し、`fake.signal`と`fake.output`で操作します。
+オーケストレーターのチャットは、ボードが始めたものではなく、人が開いたセッションです。`claude chat --var project=<name>`は、スクリプトをそのようなチャットとして動かします。プロセスの名前はツールの名前になり（ボードは`agboard`コマンドの上のプロセスからそれを見つけます）、プロトコルの出力は書かず、`run`、`wait`、`mark`、`stop`、`crash`のステップだけを再生します。`phone/orchestrator.spec.ts`は`spawn(path.join(fake.bin, 'claude'), ['chat', '--var', `project=${project}`])`で起動し、`fake.signal`と`fake.output`で操作します。
 
 ## 状態フォルダ
 
