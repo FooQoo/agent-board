@@ -20,6 +20,12 @@ export type ComposerMode = 'live' | 'queue' | 'resume';
 const MAX_FIELD_PX = 152;
 
 /**
+ * Sending empties the field, which would turn Send into Stop under the finger at once. For this long
+ * after a note is sent the button stays Send, so a second tap cannot stop the run by accident.
+ */
+export const STOP_GUARD_MS = 1500;
+
+/**
  * The message field at the bottom of the run log, as in a chat. It grows with its lines (about six,
  * then scrolls). On a computer Enter sends and Shift+Enter adds a line (never while an input method
  * is composing); on a phone Enter adds a line and the button sends. One button at the field's
@@ -54,6 +60,8 @@ export function ChatComposer({
   const [error, setError] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
   const stoppingRef = useRef(false);
+  const [guarded, setGuarded] = useState(false);
+  const guardTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const images = useAttachmentState({ resolveStoredUrl: () => '' });
@@ -65,6 +73,9 @@ export function ChatComposer({
   const trimmed = text.trim();
   const length = [...text].length;
   const stop = !off && working && mode === 'live' && trimmed === '' && onStop !== undefined;
+  const showStop = stop && !guarded;
+
+  useEffect(() => () => clearTimeout(guardTimer.current), []);
 
   // On a computer the field is ready to type in; a touch screen would raise its keyboard over the log.
   useEffect(() => {
@@ -96,6 +107,9 @@ export function ChatComposer({
     void onSend(trimmed, images.attachments);
     images.clear();
     setText('');
+    clearTimeout(guardTimer.current);
+    setGuarded(true);
+    guardTimer.current = setTimeout(() => setGuarded(false), STOP_GUARD_MS);
   };
   const doStop = async () => {
     if (!onStop || stoppingRef.current || stopping) return;
@@ -222,7 +236,7 @@ export function ChatComposer({
             addImages(files);
           }}
         />
-        {stop ? (
+        {showStop ? (
           <Button
             type="button"
             size="m"
