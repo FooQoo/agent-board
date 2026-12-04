@@ -170,7 +170,7 @@ The main files and directories outside `src/` are:
 - `e2e/helpers/agents/`: the fake `claude`, `codex`, and external ACP provider. `install.mjs` (typed by `install.d.mts`) writes the commands into a folder and returns the handle that specs and capture scripts use; `fake-claude.mjs`, `fake-codex.mjs`, and `fake-provider.mjs` are the three protocol adapters; `engine.mjs` reads a script and plays its steps through an adapter; `plugin.mjs` answers the plugin commands of `agboard setup`; `chat.mjs` plays a script as a person's own chat; `util.mjs` has the shared waiting, running, and logging pieces.
 - `e2e/fixtures/runs/`: the scripts the fakes play, one JSON file each. See [The fake agent CLIs](../concepts/fake-agents.md).
 - `e2e/helpers/fixtures.ts`: puts the fakes first on the `PATH` of each worker's main serve and gives every test the `fakeAgents` fixture. `e2e/scripts/lib/sample-board.mjs` has `fakeAgents()` for the capture scripts.
-- `e2e/tests/smoke/`: the smoke specs, one ordered flow each on the fakes; `completion.spec.ts` is the request-to-done flow.
+- `e2e/tests/smoke/`: the smoke specs, one ordered flow each on the fakes; `completion.spec.ts` is the request-to-done flow, `epic-session.spec.ts` is one session running an epic to completion, and `recovery.spec.ts` is a stopped run resumed by a person or by the board.
 
 ### Planned versions
 

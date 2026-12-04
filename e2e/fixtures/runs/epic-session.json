@@ -1,0 +1,73 @@
+{
+  "description": "The epic-session smoke spec: one session runs an epic of two cards in two waves. It does the first card, delivers its final result, and holds until the spec lets it go; then it takes up the second card, asks a question on it and waits for the answer, and finishes the card, so the epic completes by itself. Every launch plays this one session, so a spec can count the launches to show that the epic ran in one session.",
+  "sessions": [
+    {
+      "steps": [
+        {
+          "say": "Starting the epic with card #{{cards.0}} of wave 1."
+        },
+        {
+          "run": "agboard --project \"{{project}}\" acceptance check {{cards.0}} AC-1"
+        },
+        {
+          "result": {
+            "summary": "The outline is drafted.",
+            "task": "{{cards.0}}"
+          }
+        },
+        {
+          "mark": "wave-1-done"
+        },
+        {
+          "wait": {
+            "file": "wave-2"
+          }
+        },
+        {
+          "run": "agboard --project \"{{project}}\" mv {{cards.1}} doing --actor ai"
+        },
+        {
+          "say": "Card #{{cards.0}} is done. Taking up card #{{cards.1}} of wave 2."
+        },
+        {
+          "mark": "wave-2-started"
+        },
+        {
+          "question": {
+            "questions": [
+              {
+                "body": "Where should the outline be published?",
+                "choices": [
+                  {
+                    "id": "a",
+                    "label": "The website"
+                  },
+                  {
+                    "id": "b",
+                    "label": "The wiki"
+                  }
+                ]
+              }
+            ]
+          },
+          "task": "{{cards.1}}"
+        },
+        {
+          "run": "agboard --project \"{{project}}\" acceptance check {{cards.1}} AC-1"
+        },
+        {
+          "result": {
+            "summary": "The outline is published.",
+            "task": "{{cards.1}}"
+          }
+        },
+        {
+          "say": "Both cards are done."
+        },
+        {
+          "end": true
+        }
+      ]
+    }
+  ]
+}

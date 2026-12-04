@@ -1,0 +1,13 @@
+{
+  "description": "The recovery smoke spec's crash: the session says it starts, holds until the spec lets it go (so the spec can switch the script the board's restart will play), and then crashes.",
+  "sessions": [
+    {
+      "steps": [
+        { "say": "Starting work on board task #{{task}}." },
+        { "mark": "before-crash" },
+        { "wait": { "file": "crash" } },
+        { "crash": { "code": 3, "stderr": "the fake agent crashed" } }
+      ]
+    }
+  ]
+}

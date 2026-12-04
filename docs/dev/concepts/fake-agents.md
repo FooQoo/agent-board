@@ -161,6 +161,7 @@ A script that runs out of steps ends the turn that is still open, and the fake t
 | `project` | The project named in the first message (``--project "<name>"``, or ``project `<name>` ``). |
 | `request` | The request ID of a planning session (`Q-1`). |
 | `task` | The card the first message names (`board task #12`), or, in the run of an epic, the first card of its list (`1. #12 Title`). |
+| `cards` | In the run of an epic, the numbers of the cards of its list, in order: <code v-pre>{{cards.0}}</code> is the first card, <code v-pre>{{cards.1}}</code> the second. |
 | `prompt`, `message` | The first message, and the last message a `wait` took. |
 | `session`, `cwd`, `state` | The session ID, the working folder, and the state folder. |
 | `decision` | The board's decision after a `permission` step. |
@@ -186,11 +187,14 @@ When the board stops a run it sends the agent an interrupt (a control request fo
 | `switching` | The live session of `modal-switching.spec.ts`. |
 | `question` | Asks a decision and waits for the answer, then registers its result. |
 | `request-to-done` | The completion smoke spec: a planning session files an epic with one Backlog card (a condition, an intermediate and a final planned result); the execution session delivers the first result, holds until signalled, checks the condition, asks a question, and on the answer registers the final result. |
+| `epic-session` | The epic-session smoke spec: one session runs an epic of two cards in two waves. It does the first card, holds until signalled, takes up the second, asks a question, and on the answer finishes it. |
 | `permission` | Asks the board for permission to run a command and reports the decision. |
 | `subagent` | Hands part of its work to a subagent. |
 | `usage-limit` | Works a little, then hits the usage limit. |
 | `crash` | Works a little, then exits with code 3. |
 | `stop-and-resume` | Waits until the board stops it; a launch that resumes says so. |
+| `recovery-ends-early` | The recovery smoke spec: does a little work and ends its turn without meeting the card's condition, so the run stops as ended with conditions unmet. |
+| `recovery-finish` | The recovery smoke spec: an execution session that takes a card over, meets its condition, and delivers the final result; a planning session files one Backlog card. |
 | `orchestrator-chat` | Not an agent the board started: a person's own `claude` chat that files an orchestrator request and runs `orchestrate rm 1` on signals. See below. |
 
 ### A person's own chat
