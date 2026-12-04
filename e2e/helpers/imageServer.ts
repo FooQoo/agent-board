@@ -52,6 +52,11 @@ export async function startImageServer(): Promise<ImageServer> {
     origin: `http://127.0.0.1:${port}`,
     referers,
     paths,
-    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    // Open keep-alive connections of a browser would keep `close` waiting, so they are dropped first.
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.close(() => resolve());
+        server.closeAllConnections();
+      }),
   };
 }

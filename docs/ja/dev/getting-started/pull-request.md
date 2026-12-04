@@ -96,7 +96,7 @@ Playwrightのテストは`e2e/`にあります。初回は`pnpm --dir e2e instal
 
 `pnpm --dir e2e test`はアプリのテストを実行し、共通の事前処理（global setup）でWeb画面、CLI、スマホ向けバックエンドをビルドします（ビルドは差分だけです）。`pnpm --dir e2e test:docs`は、ビルド済みのドキュメントサイトを検証します（ドキュメントサイトのワークフローが動くプルリクエストでは、CIでも実行します）。`pnpm --dir e2e test:demo`は、デモをコピーしたビルド済みのサイトでデモを検証します（[ブラウザのデモ](../concepts/demo.md#手元で確かめる)を参照）。
 
-アプリのテストは、複数のPlaywrightワーカーでテストを並行して実行します。1つのスペックだけを動かすときは、パスとプロジェクトを指定します。たとえば`pnpm --dir e2e exec playwright test tests/board.spec.ts --project chromium`です。必要なビルドはglobal setupが先に行います。
+アプリのテストは、複数のPlaywrightワーカーでテストを並行して実行します。1つのスペックだけを動かすときは、パスとプロジェクトを指定します。たとえば`pnpm --dir e2e exec playwright test tests/board/lanes.spec.ts --project chromium`です。必要なビルドはglobal setupが先に行います。
 
 
 - ワーカーごとに、一時的なデータ領域と、ポート0で起動した`agboard serve`を1つずつ持ちます。固定のポートは使わないため、2つのチェックアウトで同時に実行できます。

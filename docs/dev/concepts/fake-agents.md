@@ -52,6 +52,8 @@ test.afterAll(async () => {
 
 Never change `process.env.PATH` of the test process: `fake.env` holds the `PATH` for the child that needs the fakes, and `startServe` takes it in its `env` option.
 
+The run log specs need a project whose agent has a tool, which the main serve's board does not have. They take `test` from `helpers/agent-run.ts` instead: each worker starts one serve with the fakes and two projects, a test adds the cards it needs with their own titles, and the `runBoard` fixture resets the fake before each test.
+
 The handle (`FakeAgents`, `helpers/agents/install.d.mts`) has these members:
 
 | Member | What it does |
@@ -182,9 +184,9 @@ When the board stops a run it sends the agent an interrupt (a control request fo
 | --- | --- |
 | `default` | The script of every launch that chose none. A planning session files one card in the Backlog (Todo for a request that goes on to implementation); a resumed session says so and ends; an execution session works, checks its condition, registers the final result, and ends, so the card completes by itself. |
 | `quiet` | Starts and ends the turn, doing nothing. For the captures. |
-| `chat-plain` | A run you can talk to: it greets, waits for a note, answers it, and ends its turn. Used by `run-log-chat.spec.ts`. |
+| `chat-plain` | A run you can talk to: it greets, waits for a note, answers it, and ends its turn. Used by `run-log/chat.spec.ts`, `run-log/runs.spec.ts`, and `run-log/switching.spec.ts`. |
 | `chat-many` | A long log: 24 steps, then three more after `fake.signal('go')`. |
-| `switching` | The live session of `modal-switching.spec.ts`. |
+| `switching` | The live session of `run-log/switching.spec.ts`. |
 | `question` | Asks a decision and waits for the answer, then registers its result. |
 | `request-to-done` | The completion smoke spec: a planning session files an epic with one Backlog card (a condition, an intermediate and a final planned result); the execution session delivers the first result, holds until signalled, checks the condition, asks a question, and on the answer registers the final result. |
 | `epic-session` | The epic-session smoke spec: one session runs an epic of two cards in two waves. It does the first card, holds until signalled, takes up the second, asks a question, and on the answer finishes it. |

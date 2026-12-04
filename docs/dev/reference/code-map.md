@@ -154,7 +154,7 @@ The main files and directories outside `src/` are:
 - `e2e/tests/onboarding.spec.ts`: the end-to-end tests.
 - `web/src/app/dialogs/TaskPreviewDialog.tsx`: the task preview's server wiring: entering and leaving the draft, reading the card again, and the running and archived states.
 - `web/src/app/model/useStreamSubscriptions.ts`: the change subscriptions that the previews and the Docs dialog follow.
-- `e2e/tests/preview-modal.spec.ts`: the preview's end-to-end tests.
+- `e2e/tests/card/preview.spec.ts` and `e2e/tests/epic/preview.spec.ts`: the task preview's and the epic preview's end-to-end tests.
 
 ### Browser demo
 
@@ -170,6 +170,9 @@ The main files and directories outside `src/` are:
 - `e2e/helpers/agents/`: the fake `claude`, `codex`, and external ACP provider. `install.mjs` (typed by `install.d.mts`) writes the commands into a folder and returns the handle that specs and capture scripts use; `fake-claude.mjs`, `fake-codex.mjs`, and `fake-provider.mjs` are the three protocol adapters; `engine.mjs` reads a script and plays its steps through an adapter; `plugin.mjs` answers the plugin commands of `agboard setup`; `chat.mjs` plays a script as a person's own chat; `util.mjs` has the shared waiting, running, and logging pieces.
 - `e2e/fixtures/runs/`: the scripts the fakes play, one JSON file each. See [The fake agent CLIs](../concepts/fake-agents.md).
 - `e2e/helpers/fixtures.ts`: puts the fakes first on the `PATH` of each worker's main serve and gives every test the `fakeAgents` fixture. `e2e/scripts/lib/sample-board.mjs` has `fakeAgents()` for the capture scripts.
+- `e2e/helpers/agent-run.ts`: a board whose agent is the fake `claude`, for the specs that start runs. Each worker gets one serve with two projects (`Run log`, and `Run queue` whose agent runs one session at a time) and the helpers that open a card and start its run (`runNow`).
+- `e2e/tests/messages/`: the screen specs of questions and notices (answering, attachments, the list and its counts, summaries, urgent questions, the phone swipe). `e2e/tests/request/`: the Ask AI input, its attachments, and its target card. `e2e/tests/run-log/`: the run log chat, the course of a run (subagents, stop and resume, queue), and the modal and drawer switching rule, all on the fakes.
+- `e2e/tests/board/`, `e2e/tests/card/`, and `e2e/tests/epic/`: the screen specs of the board (lanes, reorder and move, Backlog, bulk archive, live updates, projects, header menu, docs, planned versions), of a card's details and editing (acceptance conditions, drafts and previews, Markdown, attachments, history, the panel width), and of the epics (list, details and waves, editing, move). `e2e/helpers/board-ui.ts` has their lane, card, notice, and drag helpers, and `e2e/helpers/own-serve.ts` gives a spec a data area and a serve of its own for each test, which it can restart.
 - `e2e/tests/smoke/`: the smoke specs, one ordered flow each on the fakes; `completion.spec.ts` is the request-to-done flow, `epic-session.spec.ts` is one session running an epic to completion, and `recovery.spec.ts` is a stopped run resumed by a person or by the board.
 
 ### Planned versions
@@ -182,7 +185,7 @@ The main files and directories outside `src/` are:
 - `web/src/features/versions/model/useVersionFilter.ts`: the version filter state both the PC board and the phone screen use.
 - `web/src/pages/monitor/model/planProject.ts`: the versions the phone's cards read their tag from.
 - `web/src/app/development/mock-server/versions.ts`: the sample-data server's version routes.
-- `e2e/tests/release-plan.spec.ts`: the end-to-end tests.
+- `e2e/tests/board/release-plan.spec.ts`: the end-to-end tests of the PC board; `e2e/tests/release-plan-phone.spec.ts` has the phone's.
 
 ## The brand
 

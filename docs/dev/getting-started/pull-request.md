@@ -95,7 +95,7 @@ Rules for tests:
 
 The Playwright suites live in `e2e/`. Install them once with `pnpm --dir e2e install --frozen-lockfile` and `pnpm --dir e2e exec playwright install chromium`. `pnpm --dir e2e test` runs the app suite (its global setup builds the web UI, the CLI, and the phone backend; the builds are incremental); `pnpm --dir e2e test:docs` runs the documentation site suite against a built site (the documentation site workflow runs it on every pull request that triggers that workflow), and `pnpm --dir e2e test:demo` runs the demo suite against the built site with the demo copied in (see [The browser demo](../concepts/demo.md#check-it-locally)).
 
-The app suite runs its tests on several Playwright workers at once. To run one spec, pass its path and a project, for example `pnpm --dir e2e exec playwright test tests/board.spec.ts --project chromium`; the global setup builds what the run needs first.
+The app suite runs its tests on several Playwright workers at once. To run one spec, pass its path and a project, for example `pnpm --dir e2e exec playwright test tests/board/lanes.spec.ts --project chromium`; the global setup builds what the run needs first.
 
 
 - Each worker has its own temporary data area and its own `agboard serve` on port 0. The suite uses no fixed port, so two checkouts can run it at the same time.
